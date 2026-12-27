@@ -6,5 +6,5 @@ test("only a private terminal observation supports absence; an own write keeps i
   expect(unavailableVerdict({ tideline: "hearth-private", awaitingOwnWrite: false })).toBe("terminal");
   const v = bootFaultVerdict({ reason: "terminal", label: "control", url: "automerge:real" });
   expect(v.reason).toBe("doc-unavailable"); expect(v.message).toContain("automerge:real");
-  expect(v.message.indexOf("vessel read vessel")).toBeLessThan(v.message.indexOf("restore a known-good carrier"));
+  expect(v.message.indexOf("restore a known-good carrier")).toBeLessThan(v.message.indexOf("found a fresh root"));
 });

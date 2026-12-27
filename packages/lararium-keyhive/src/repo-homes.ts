@@ -7,7 +7,8 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/repo-homes
  */
-import { addressOfDocument, openRepo, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, openRepo, parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { LinkHome } from "@lararium/mesh/gate-link";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "./face-home.js";
@@ -54,6 +55,13 @@ export async function faceCardOn(repo: Repo, key: string, atomSeed: Uint8Array, 
   const homes = homesOf(repo);
   await homes.light(key, atomSeed, group);
   return homes.hives.face(key)!.hive.card();
+}
+
+/** What rests of a document, read once: the Repo holds nothing for it afterwards. A Repo this module never stood finds it. */
+export async function docAtRest(repo: Repo, url: string): Promise<LarDoc | null> {
+  const homes = STOOD.get(repo);
+  if (homes) return await homes.hives.read(parseAutomergeUrl(url as AutomergeUrl).documentId);
+  return (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null;
 }
 
 /** Name the place's own hive as a document's home before its first word. A Repo this module never stood keeps one home already. */

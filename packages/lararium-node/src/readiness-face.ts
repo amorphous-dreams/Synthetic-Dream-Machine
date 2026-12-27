@@ -3,8 +3,8 @@
  *
  * `/api/health` reports only whether this selected Node boot path completed its
  * required local setup. It carries no identity, authority, document, Oracle,
- * Pronaos, or causal-freshness claim. Where planes stand held back (pending or
- * degraded, read-only), a `held` note counts them, never naming a document and
+ * Pronaos, or causal-freshness claim. Where planes stand held back (pending,
+ * read-only), a `held` note counts them, never naming a document and
  * never flipping liveness: a held plane leaves the vessel ready. Where the vessel
  * arms its engine meter, an `engine` note reads its memory (`engine-meter`): sizes
  * alone, never a document.
@@ -26,13 +26,20 @@ export interface ReadinessState {
   readonly markReady: () => void;
   /** The engine's fall body where it has fallen (`engine-watch`), else null. */
   readonly fall?: () => Record<string, unknown> | null;
-  /** Keep the live manifest for counts of pending and degraded planes. */
+  /** Keep the live manifest for the count of pending planes. */
   readonly notePlanes?: (manifest: MountManifest) => void;
   /** The planes held back, where any stand; null where none do. */
-  readonly held?: () => { readonly pending: number; readonly degraded: number } | null;
+  readonly held?: () => { readonly pending: number } | null;
   /** The body health answers on GET: the fall's, or the status with any held planes; each carries the engine meter's reading
    *  where a meter stands (`engine-meter`). */
   readonly body?: () => Record<string, unknown>;
+}
+
+/** The boot's lines for every plane it holds back: each mounted read-only, no bytes moved. */
+export function heldPlaneLines(prefix: string, manifest: MountManifest): string[] {
+  return manifest.entries
+    .filter((e) => e.status === "pending")
+    .map((e) => `${prefix} PENDING plane — ${e.documentId} (${e.reason ?? "?"}); mounted read-only, no bytes moved`);
 }
 
 export interface ReadinessFace {
@@ -41,7 +48,7 @@ export interface ReadinessFace {
 
 /**
  * A DEAD ENGINE TAKES HEALTH DOWN. With an `engine` watch, a fall (`engine-watch`) reads `engine-terminated` whatever the
- * boot reached, and the health answer names the cause, its time, the last settled wave, the document in flight and the one
+ * boot reached, and the health answer names the cause, its time, the last settled wave and the one
  * hand act. Nothing here restarts anything: the vessel's entry answers the fall (`engine-fall`), flushing and exiting once.
  *
  * With a `meter`, every GET body (the status, or the fall's) carries its reading as `engine`: the engine's wasm memory and
@@ -52,10 +59,9 @@ export function createReadinessState(engine?: EngineWatch, meter?: () => unknown
   let planes: MountManifest | null = null;
   const status = (): NodeReadiness => (engine?.fallen() ? "engine-terminated" : current);
   const fall = (): Record<string, unknown> | null => { const fallen = engine?.fallen(); return fallen ? engineFallBody(fallen) : null; };
-  const held = (): { pending: number; degraded: number } | null => {
+  const held = (): { pending: number } | null => {
     const pending = planes?.entries.filter((e) => e.status === "pending").length ?? 0;
-    const degraded = planes?.entries.filter((e) => e.status === "degraded").length ?? 0;
-    return pending + degraded > 0 ? { pending, degraded } : null;
+    return pending > 0 ? { pending } : null;
   };
   /** THE ENGINE METER RIDES HEALTH (`engine-meter`): a reading that throws costs the answer nothing, it just goes unsaid. */
   const reading = (): Record<string, unknown> => {

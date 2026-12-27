@@ -26,9 +26,10 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/cohomological-gate · lar:///ha.ka.ba/lares/api/pono/sensorium-machina
  */
 
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { readManifest, resolveCapDir, capDir, planeVariance, SHEAF_PLANES } from "./sensorium.js";
 import type { SensoriumManifest } from "./sensorium.js";
-import { enumerateStoreDocs } from "./doctor.js";
 import { consistencyRadius, assertSheafPlanes } from "@lararium/mesh/sensorium-consistency";
 import { fuse } from "@lararium/mesh/sensorium-fusion";
 import type { ConsistencyRadius, ComparisonStalk, PlaneRestriction } from "@lararium/mesh/sensorium-consistency";
@@ -48,6 +49,16 @@ export type PlaneReader = (args: {
   readonly manifest: SensoriumManifest;
 }) => PlaneRestriction | null;
 
+/** The ids a plane's store rests under: `<dir>/<shard2>/<rest>/{snapshot,incremental}`, the id reading back as `shard2 + rest`. */
+function planeStoreIds(dir: string): string[] {
+  const dirs = (at: string): string[] => {
+    try { return readdirSync(at).filter((n) => statSync(join(at, n)).isDirectory()); } catch { return []; }
+  };
+  return dirs(dir).filter((shard) => /^[0-9A-Za-z]{2}$/.test(shard)).flatMap((shard) => dirs(join(dir, shard))
+    .filter((rest) => existsSync(join(dir, shard, rest, "snapshot")) || existsSync(join(dir, shard, rest, "incremental")))
+    .map((rest) => shard + rest));
+}
+
 /**
  * The DEFAULT plane reader — read a plane's OWN store as a COVERAGE indicator: every cid the store holds
  * gets salience 1 (the plane covers that record). Over a sensorium's own `content/structure/form` planes
@@ -55,7 +66,7 @@ export type PlaneReader = (args: {
  * that uses it carries `dependenceRisk: "nested-cover"`. Absent / empty store ⇒ `null` (the plane drops).
  */
 export const coveragePlaneReader: PlaneReader = ({ plane, capDir }) => {
-  const cids = enumerateStoreDocs(capDir);
+  const cids = planeStoreIds(capDir);
   if (cids.length === 0) return null;
   const value = new Map<string, number>();
   for (const cid of cids) value.set(cid, 1);

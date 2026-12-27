@@ -291,9 +291,9 @@ function familiarFor(ctx: HomeContext, path: string, folder: string): string | n
   return null;
 }
 
-/** The scripts under the house's hooks folder that a value names and no home entry declares for this entry's host and file. */
+/** The scripts under the house's hooks folder that a value names and no home entry declares for this entry's host, file and event. */
 const straysOf = (s: Spec, d: Declared) =>
-  strays(d.hooks, d.home.filter((h) => h.host === s.host && h.file === s.file && typeof h["script"] === "string").map((h) => String(h["script"]).split("/").at(-1)!));
+  strays(d.hooks, d.home.filter((h) => h.host === s.host && h.file === s.file && typeof h["script"] === "string").map((h) => ({ event: str(h, "event"), name: String(h["script"]).split("/").at(-1)! })));
 
 function homeItem(
   s: Spec, path: string, home: string, clone: string, d: Declared, script: string, mcp: LaresMcpCommand | null,

@@ -18,9 +18,8 @@ export function seatHarnessRoutes(node) {
   // face route it finds seated, as it keeps the ward gatherer.
   node.seatFaceRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: "test-founding-passphrase" }] }]);
   node.seatFaceCard(async ({ index }) => {
-    const { faceFromCard } = await import(new URL("../packages/lararium-mesh/dist/src/face-card.js", import.meta.url).href);
-    const { root, recovery } = await faceFromCard(new Uint8Array(createHash("sha256").update(`test-face-card:${node.larIdentityDir()}`).digest()), index);
-    return { root, recovery };
+    const { faceFromCard } = await import(new URL("../packages/lararium-mesh/dist/face-card.js", import.meta.url).href);
+    return faceFromCard(new Uint8Array(createHash("sha256").update(`test-face-card:${node.larIdentityDir()}`).digest()), index);
   });
 }
 

@@ -34,7 +34,7 @@ function compose() {
     standing = true;
   } });
   const roll = createAfterRoll({
-    refoldAntigen: async () => {}, refoldMembership: async () => {}, reverdict: () => {},
+    refoldAntigen: async () => {}, refoldMembership: async () => {},
     representIfMoved: (ward) => dial(ward), log: () => {},
   });
   const deps: StoreDoorDeps = { storageDir: "/tmp/unused", sealHome: "/tmp/unused-seal", repo: {} as StoreDoorDeps["repo"], onRolled: roll };

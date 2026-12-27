@@ -14,7 +14,7 @@
  * vessel's real SEALED GATE (a Noise IK flight, a sealed presentation, a signed verdict),
  * and watched the ring's `compose` actually widen `selfSlotFedGate` for that peer's sync.
  *
- * THE SHAPE (mirrors two-vessel-mesh.test.ts's founding + live-wire-node-crossing.test.ts's real WS
+ * THE SHAPE (mirrors two-vessel-mesh.test.ts's founding + nexus-client-dial.test.ts's real WS
  * dial, composed together — no new rig invented):
  *   1. A FOUNDER vessel founds (`runInit`) and wears a face (`runFoundTheFace`) — a real PersonaGroup,
  *      a real self-signed device edge, a real persona-KEL inception. It then boots LIVE
@@ -134,7 +134,7 @@ const dialFounder = (url: string, pin: GateBundlePin, face: CrossingFace): Promi
   GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
 
 /** Race a doc-find against a bound timeout — a denied peer never resolves, so "pending" reads as refused
- *  (mirrors live-wire-node-crossing.test.ts's denial race). */
+ *  (as nexus-client-dial.test.ts's refused calls). */
 async function findWithin(repo: Repo, url: string, ms: number): Promise<"found" | "unavailable" | "pending"> {
   return Promise.race([
     repo.find<LarDoc>(url as AutomergeUrl).then(() => "found" as const, () => "unavailable" as const),

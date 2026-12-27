@@ -166,7 +166,7 @@ The bulb carries the exact seed bytes by seed CID at `/bulb/<cid>.bin`; the floo
 
 Write-back routes by ''type'', in three rules:
 
-# ''Group rule.'' `type: text/memetic-wikitext` records form a ''tiddler-group'' keyed by the carrier parent (a fragment URI belongs to its parent's group). A group MUST write back as ''ONE markdown-meme `.md`'' — the whole carrier (#/granularity). A child's change re-flushes its group, never its own file. One exception keeps a record from vanishing: a slot whose root reads absent projects as a plain record file under #/the-orphan-folder.
+# ''Group rule.'' `type: text/memetic-wikitext` records form a ''tiddler-group'' keyed by the carrier parent (a fragment URI belongs to its parent's group). A group MUST write back as ''ONE markdown-meme `.md`'' — the whole carrier (#/granularity). A child's change re-flushes its group, never its own file. Two exceptions keep a record from vanishing, and each projects as a plain record file under #/the-orphan-folder: a slot whose root reads absent, and any slot under a root of another type, called or not, since that root's file holds its own text alone.
 # ''Default rule.'' Every other tiddler follows the ''standard TW5 path'' — `$tw.utils.generateTiddlerFileInfo` semantics, run inside the island's own TW5 VM: `.tid` for tw5-wikitext, content-file + `.meta` sidecar for foreign types, `.json` for unsafe fields. One tiddler, one file, TW5's own format law — for a record whose title sites (a `lar:///w.w.w/…` address; `carrierBaseRelPath` returns null for any other title). A foreign-titled record (a `.json` / `.multids` / `.tid` pack member) owns no file of its own: its membership rides `$:/config/OriginalTiddlerPaths` and its pack re-renders whole by REPACK (wiki-layer-ontology#/pack-refinements).
 # ''Cascade rule.'' Siting and format overrides ride TW5's OWN cascade tiddlers — `$:/config/FileSystemPaths` and `$:/config/FileSystemExtensions`, first non-empty filter result wins — read EXACTLY as the stock filesystem adaptor reads them (a REAL tiddler in the wiki, `tiddlerExists`; `tw5-file-info.ts` `readSitingCascades`). The render shore (`exportCarrierFile`) hands the projector a ruled `relPath` when a rule reached the title; the projector sites there, remembers the siting per mirror (the adaptor's `$tw.boot.files` memory — a delete runs after the tiddler has gone), unlinks the previous files when a rule moves a carrier and those files stand agreed (#/projection-law, an unlink reads the file first), and otherwise sites by the address siting rule below. ONE spelling: a stock server and an island read the same tiddler and site the same file; a `lar:` twin honoured by one door only would make the disagreement. A rule that escapes the mirror meets the disk ward. Parity against the fork's own `generateTiddlerFileInfo`: `packages/lararium-tw5/tests/tw5-file-info-parity.test.ts`; the projector's half: `packages/lararium-node/tests/ruled-siting.test.ts`.
 
@@ -263,6 +263,6 @@ between casual chat-use and the defined parser core.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xY_v7vMol3iHu1YpwKnzAshWYgspLTfQSSppVenLr9k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hIsT4EYA2W1QFTRRRDsBbGTEPMHbAcEqG1VvnH4ziiU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

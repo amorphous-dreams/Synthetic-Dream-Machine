@@ -15,7 +15,7 @@
  * beside the parent's, else the parent's Agent call its `.meta.json` `toolUseId` names): the brief's own breath line
  * (`lares spirit om|hum <pet> bearing=<ha.ka.ba>`) first, so the hook's breath and the arm's hand breath meet on one stream, else
  * its `Branch: bench/<pet>/<bearing>` or `stream <pet>/<bearing>` line where that bearing holds three terms (the hum door keys a
- * return on a three-term root). Where none names them, the arm stays unbreathed and the hook says so in one line. Pure over the
+ * return on a three-term root). Where none names them, the arm stays unbreathed. Pure over the
  * texts it is handed; the hooks read the files and run the plan.
  */
 import { basename, dirname, join } from "node:path";

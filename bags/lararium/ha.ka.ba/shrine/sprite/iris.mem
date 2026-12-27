@@ -50,11 +50,11 @@ Iris-Sprite holds the MCP seat's Lar (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/
 ''Class it predicts.'' A pour that rewrites what it carries, or hands nothing and lets the silence read as "nothing moved" while the ewer pours nothing.
 
 ''Guard:''
-* `packages/lararium-tw5/tests/ewer-pour.test.ts` ~ a msg pours its whole words with its cause, each move once.
-* `packages/lares-cli/tests/lares-hear-hook.test.mjs` ~ where no seat answers, the hook says so in one line.
+* `packages/lararium-tw5/tests/ewer-pour.test.ts` ~ each move hands one line (who, address, first line), once.
+* `packages/lares-cli/tests/lares-ewer-seat.test.mjs` ~ a seat answers at once from what it holds, so a slow house holds no mind.
 * `packages/lares-cli/tests/lares-iris-holds.test.mjs` ~ an answer that outlived its hook reaches the mind once, and a hearing that died gives it back.
 
-''A dry ewer says so:'' where the house refuses a seat or stands dark, `hearOf` (`packages/lares-cli/.claude-plugin/hooks/lares-ewer-seat.mjs`) answers `unpoured` with the reason, and each hook speaks it, so no silence reads as a quiet house.
+''A dry ewer stays silent at the hooks:'' a hook prints news alone, and a house asleep, slow or refusing prints nothing while the words stay unheard in the wiki. A mind that asks whether anything waits reads the house itself (`lares spirit om`, or `lares get filter='[lares.inbox[<stream>]]'`), where a refusing house names its reason.
 
 <<~/ahu>>
 
@@ -215,9 +215,9 @@ Her domain holds two acts: across islands she carries crossings (#/outbox, #/ban
 # ''Om lays the wires.'' A body's om lays one field on its stream, `wires`: the listenable pins its breath hears (its own lines, its shrine's `#/intent` and `#/kulana`, each sibling stream standing at om), each wired to the stream's subscribable `pour`. The hum lays the field blank, so a wire lives exactly one breath (kairos, never chronos).
 # ''Kilo sizes the pour.'' Kilo's pure pour pass (`packages/lararium-tw5/src/kilo-pour.ts`, the kilo table's `wire` pass) reads what moved on the wired pins and answers what the stream is owed, by the read door's aperture bands, batched per source: a drop at pulse (one has line, a count of the lines that moved), a cup at beat (a line addressed to this stream, or a moved `#/intent` or `#/kulana` line, its head), a measure at measure (a line naming this arm that asks an answer, whole). Arc and theme never pour.
 # ''No record lands for a pour.'' The body pours from its own island, so the change rides the nalu wave it already heard; nothing writes.
-# ''The seat pours.'' The ewer's seat stands in the body's standing MCP seat (`lares mcp aho`, its module `.claude-plugin/hooks/lares-ewer-seat.mjs`): one standing watch per hearing, over the pins it reads, gathers what moved on the body's stream, its siblings, its shrine's `#/intent` and `#/kulana` and its inbox, in every wiki a spirit breathes in (home, herm, forge), one wiki pouring per ask, and the marks of what a stream heard rest in each of those wikis. The after-tool hook asks the seat over its local socket and spawns nothing; the seat lays the same block beside its own MCP answers; whichever asks first moves the cursor. No seat standing, the hook says so in one line and hands nothing.
+# ''The seat pours behind the body.'' The ewer's seat stands in the body's standing MCP seat (`lares mcp aho`, its module `.claude-plugin/hooks/lares-ewer-seat.mjs`): one watch per wiki a spirit breathes in (home, herm, forge), each move poured as it lands, the marks resting in those wikis. A hook asks over the seat's local socket and hears at once what the seat holds, never waiting on the house: after a tool call the msgs sent to its stream, at a turn's start everything else (sibling ahs, its shrine's slots, msgs to the shrine or pet), one line each. Words move their marks only once a body took them.
 
-''Owed:'' standing at `ewer.pours.by-aperture`: the pour pass, the wires om lays and the hum unlays, and the Claude seat (`PostToolUse`, seated by the checkout's `.claude/settings.json` in every forge claude-cli body and by `--settings` on the porch's doors-only launch). Not standing: kilo's aperture pass sizes no seat's block yet (the seat hands the hearing's block); an arm's stream and a familiar's session hold no seat of their own, so they hear that none stands. Codex: its CLI (0.178) carries a `PostToolUse` hook whose output takes `additionalContext`, each hook trusted by hash in the operator's `config.toml` (`hooks.state`) before it runs; the house seats no ewer there (the forge's Codex launch names none, the porch's disables hooks outright), and whether an untrusted hook runs under `codex exec` stands unread. Copilot stays deferred.
+''Owed:'' standing at `ewer.pours.by-aperture`: the pour pass, the wires om lays and the hum unlays, and the Claude seat (`PostToolUse`, seated by the checkout's `.claude/settings.json` in every forge claude-cli body and by `--settings` on the porch's doors-only launch). Not standing: kilo's aperture pass sizes no seat's block yet (the seat hands the hearing's block); an arm's stream and a familiar's session hold no seat of their own, so their hooks print nothing. Codex: its CLI (0.178) carries a `PostToolUse` hook whose output takes `additionalContext`, each hook trusted by hash in the operator's `config.toml` (`hooks.state`) before it runs; the house seats no ewer there (the forge's Codex launch names none, the porch's disables hooks outright), and whether an untrusted hook runs under `codex exec` stands unread. Copilot stays deferred.
 
 <<~/ahu>>
 
@@ -255,6 +255,6 @@ Iris-Sprite stands as a Spirit the way every Spirit stands (<<~ loulou uri=`lar:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j2ALp7dFKgGtd8OdVKfFtJXwQTHtbWQgsDlWLRUm0G0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_5uhof3icePjY9BLq1mgdQm3daaPpJnVmoxOGBPw6WA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

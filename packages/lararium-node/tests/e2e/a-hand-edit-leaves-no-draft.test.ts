@@ -15,7 +15,6 @@ import { createConnection } from "node:net";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { WebSocketServer } from "isomorphic-ws";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, seatWardGatherer, seatFaceRoute,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, loadVesselVerifyingKey,
@@ -43,7 +42,7 @@ const until = async (read: () => string | Promise<string>, words: string): Promi
 };
 
 describe("a hand saves a file in a face's folder", () => {
-  let vessel: NodeVesselResult, http: Server, wss: WebSocketServer, requestedBy: string;
+  let vessel: NodeVesselResult, http: Server, requestedBy: string;
   let release = (): void => {};
   let front: ReturnType<typeof serveUdsFront>;
   let asks = 0;
@@ -79,9 +78,8 @@ describe("a hand saves a file in a face's folder", () => {
       requestedBy = `0x${await loadVesselVerifyingKey()}`;
       setMountedFace(0);
       http = createServer();
-      wss = new WebSocketServer({ noServer: true });
       await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
-      vessel = await openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS, wss, dispatcher: mountHttpFaceDispatcher(http) });
+      vessel = await openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS, dispatcher: mountHttpFaceDispatcher(http) });
       front = serveUdsFront({ claim: vessel.storeClaim });
       front.attach(makeUdsSeat({ standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo, floorVerbs: floorVerbsFor(vessel.floorKey === "stands") }));
     })).release;
@@ -91,7 +89,6 @@ describe("a hand saves a file in a face's folder", () => {
     try { await front?.close(); await vessel?.teardown(); }
     finally {
       release();
-      wss?.close();
       await new Promise<void>((resolve) => { if (http) http.close(() => resolve()); else resolve(); });
       rmSync(ROOT, { recursive: true, force: true });
     }

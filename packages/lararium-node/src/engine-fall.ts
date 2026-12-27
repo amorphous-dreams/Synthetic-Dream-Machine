@@ -14,27 +14,14 @@
  * `<storageDir>/.engine-falls`, one record per fall. A fall that finds `ENGINE_RESTART_CAP` falls already resting from earlier
  * lives stays down: it flushes and names the hand act, and does not exit, so `unless-stopped` has nothing to restart (Docker
  * restarts on exit, never on an unhealthy answer). A fall whose record cannot rest (a full or refusing disk) stays down too, so
- * no count it cannot keep feeds a loop.
- *
- * THE HOLD RIDES THE COUNT. The held set derives from the resting falls (`heldInFlight`), so whatever clears the count frees
- * every hold with it: the next stand mounts each document a fall named in flight writable, and a document that brings the
- * engine down again falls once more, rises once, and stands held on that rise. The hand acts name the house's own commands
- * (`lares vessel read`, which reads the falls from the files with the engine down; `lares vessel stop`; `lares vessel stand`).
+ * no count it cannot keep feeds a loop. The hand acts name the house's own commands (`lares vessel read`, which reads the
+ * falls from the files with the engine down; `lares vessel stop`; `lares vessel stand`).
  *
  * ONLY TWO ACTS CLEAR THE COUNT: a clean stop (exit 0), and the hand's act (a signal reaching a fallen engine reads as the
  * hand having seen the named state, which grants one more rise, bounded by the count again). No run clears it by itself: a
  * trap outside the probe's guard (a peer's resync after any settle) would otherwise loop (fall, exit, boot, settle, clear,
  * fall), and Docker's backoff resets after ten seconds up, so that loop would never slow. So a vessel that ran healthy for
- * weeks stays down on its next fall and names the hand act. That fails safe, by design. While a held or degraded document
- * stands, nothing clears the count but those same two acts.
- *
- * WHAT THE BOOT DOES WITH THE DOCUMENT IN FLIGHT. Each document a resting fall named in flight (`EngineFall.inFlight`) runs
- * the REAL probe at the composition's own social mount (`fallAwareProbeDoors`). A torn one takes the existing path: the
- * clean-tail recovery, then the whole-document quarantine and the degraded stand-in. One that loads clean stands HELD: it
- * reads as the probe's `unresolved` class, so the mount takes its `pending` branch, read-only, no bytes moved and no writable
- * stand-in, and the vessel names it and the hand act that releases it (`HELD_HAND_ACT`). Under an OOM the document in flight
- * usually stands innocent, so no sound document's bytes ever move. The probe reaches the social mounts alone, so the boot
- * also marks each held document read-only (`heldBackReason`).
+ * weeks stays down on its next fall and names the hand act. That fails safe, by design.
  *
  * STAY DOWN MEANS STAY DOWN (`keepFallDown`): from the fall on, a later throw from the dead module ends nothing; only the
  * fall's own answer exits, once.
@@ -43,11 +30,8 @@
  */
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { isCondemned, type DocLoadProbe, type ProbeResult } from "@lararium/mesh/doc-load-probe-contract";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { engineFatalCauseOf, type EngineFall, type EngineWatch } from "./engine-watch.js";
-import type { PieceRest } from "@lararium/mesh/piece-trade";
-import type { HiveRest } from "@lararium/keyhive/hive";
 import { shoreFlushLines, type ShoreFlushReading } from "./shore-verb.js";
 
 /** The exit a fallen engine's vessel takes: sysexits' EX_SOFTWARE (an internal fault), apart from 0, 1, 2, 75 and 76. */
@@ -59,11 +43,10 @@ export const ENGINE_RESTART_CAP = 1;
 /** The hand act a vessel that stays down names. */
 export const ENGINE_DOWN_HAND_ACT =
   "the vessel already rose once from an engine fall and fell again, so it stays down: health answers 503 (after a fall during boot "
-  + "no verb reaches it). `lares vessel read` reads the resting falls and every held id from the files beside the store, with no "
-  + "verb; `lares vessel stop` stops it by hand (the stop clears the count, and with it the hold on each document a fall named in "
-  + "flight, and exits 0); preserve the hearth (copy it aside); `lares vessel read vessel` probes every document; then `lares vessel stand`, whose pour lands a torn one again "
-  + "from its disk mirror (canon reads the floor beneath it): the vessel may rise "
-  + "once more, and each document a fall named in flight mounts writable. A hearth past repair restores from its keep onto a "
+  + "no verb reaches it). `lares vessel read` reads the resting falls from the files beside the store, with no "
+  + "verb; `lares vessel stop` stops it by hand (the stop clears the count, and exits 0); preserve the hearth (copy it aside); "
+  + "then `lares vessel stand`, whose pour lands a damaged document again from its disk mirror (canon reads the floor beneath it): the vessel may rise "
+  + "once more. A hearth past repair restores from its keep onto a "
   + "brand-new house, the damaged one kept aside and never reset: walk founding runbook 11a "
   + "(lar:///ha.ka.ba/lararium/mesh/founding-runbook#/carry-across-refound) whole, its census step with it; on the new "
   + "root it clones each face and realm tree out of its private repo into `faces/` and `realms/` (beside `config/` and "
@@ -72,7 +55,7 @@ export const ENGINE_DOWN_HAND_ACT =
 
 const FALLS_FILE = ".engine-falls";
 
-/** One fall at rest: the life it ended, its cause, path and time, the document in flight where the watch knew it, and the
+/** One fall at rest: the life it ended, its cause, path and time, and the
  *  process that fell (`pid`, null where unknown), so a hand act can tell a husk that still stands from a fall long past. */
 export interface RestingFall {
   readonly life: string | null;
@@ -80,7 +63,6 @@ export interface RestingFall {
   readonly cause: string;
   readonly path: string;
   readonly since: string;
-  readonly inFlight: string | null;
 }
 
 /** The falls file's path in a vessel's storage dir. */
@@ -92,9 +74,7 @@ const isRestingFall = (v: unknown): v is RestingFall => {
   const r = v as Record<string, unknown> | null;
   return r !== null && typeof r === "object" && typeof r["cause"] === "string" && typeof r["path"] === "string"
     && typeof r["since"] === "string" && (r["life"] === null || typeof r["life"] === "string")
-    && (r["inFlight"] === null || typeof r["inFlight"] === "string")
-    // A record rested before falls named their pid carries no `pid` key: it reads whole, its pid null, so the hold it names
-    // stands across the upgrade. A pid of any other kind reads the file torn.
+    // A record naming no `pid` key reads whole, its pid null. A pid of any other kind reads the file torn.
     && (r["pid"] === undefined || r["pid"] === null || (typeof r["pid"] === "number" && Number.isSafeInteger(r["pid"]) && r["pid"] > 0));
 };
 
@@ -107,12 +87,12 @@ export function readEngineFalls(storageDir: string): RestingFall[] {
     const parsed = JSON.parse(raw) as { falls?: unknown };
     if (Array.isArray(parsed.falls) && parsed.falls.every(isRestingFall)) return parsed.falls.map((f) => ({ ...f, pid: f.pid ?? null }));
   } catch { /* torn: read below */ }
-  return [{ life: null, pid: null, cause: "unknown", path: "unknown", since: "unknown", inFlight: null }];
+  return [{ life: null, pid: null, cause: "unknown", path: "unknown", since: "unknown" }];
 }
 
 /** Rest one more fall (atomic: a reader never sees a torn file), naming the process that fell. Answers every fall now resting. */
 export function restEngineFall(storageDir: string, fall: EngineFall, life: string | null, pid: number = process.pid): RestingFall[] {
-  const falls = [...readEngineFalls(storageDir), { life, pid, cause: fall.cause, path: fall.path, since: fall.since, inFlight: fall.inFlight }];
+  const falls = [...readEngineFalls(storageDir), { life, pid, cause: fall.cause, path: fall.path, since: fall.since }];
   // THE CAP RIDES WITH THE COUNT: a reader outside this process (the MCP seat's `step_in.py`, the shim's host read) learns
   // whether the count already keeps the vessel down from the file itself, and this constant stays its one owner.
   atomicWriteFileSync(engineFallsPath(storageDir), `${JSON.stringify({ cap: ENGINE_RESTART_CAP, falls }, null, 2)}\n`);
@@ -173,8 +153,7 @@ export async function answerEngineFall(fall: EngineFall, ports: FallPorts): Prom
     rested = false;
     ports.log(`engine fall: the fall did not rest at ${engineFallsPath(ports.storageDir)} (${err instanceof Error ? err.message : String(err)}); a count that cannot rest raises no restart`);
   }
-  const inFlight = fall.inFlight !== null ? `; the document in flight: ${fall.inFlight}` : "; no document named in flight";
-  ports.log(`engine fall: ${fall.cause} on the ${fall.path} path (${fall.detail})${inFlight}; health answers 503 and every verb refuses \`engine-terminated\``);
+  ports.log(`engine fall: ${fall.cause} on the ${fall.path} path (${fall.detail}); health answers 503 and every verb refuses \`engine-terminated\``);
   let flush: ShoreFlushReading | null = null;
   try {
     flush = await ports.flush();
@@ -192,50 +171,6 @@ export async function answerEngineFall(fall: EngineFall, ports: FallPorts): Prom
   ports.log(`engine fall: exiting ${ENGINE_FALL_EXIT} so the supervisor raises a fresh engine once; a second fall before a clean stop keeps the vessel down`);
   ports.exit(ENGINE_FALL_EXIT);
   return { verdict: "rise-once", exit: ENGINE_FALL_EXIT, flush };
-}
-
-/** The keel's three probe doors (`VesselKeel`): the probe, the clean-tail recovery (L3) and the quarantine (L2). */
-export interface ProbeDoors {
-  readonly docLoadProbe: DocLoadProbe;
-  readonly recoverCleanTail: (verdict: ProbeResult) => Promise<ProbeResult | null>;
-  readonly quarantineDoc: (verdict: ProbeResult, bagId: string) => void;
-}
-
-/** Why a held document stands pending. */
-export const HELD_IN_FLIGHT = "held: the document in flight at the last engine fall loads clean, so it stands read-only, its bytes in place";
-
-/** The hand act that releases a held document. */
-export const HELD_HAND_ACT = "the plane reads empty, read-only, while its bytes rest in place; stop the vessel by hand with `lares vessel stop` (a clean stop (exit 0) clears the restart count and the hold; an errored or killed stop keeps both), then `lares vessel stand`: the document mounts writable";
-
-/**
- * THE KEEL'S PROBE DOORS, AWARE OF THE RESTING FALLS. Each document a resting fall named in flight runs the REAL probe. A
- * condemned verdict passes through unchanged, so the social mount runs its own path (the clean-tail recovery, then the
- * quarantine and the degraded stand-in). Any other verdict comes back as the probe's `unresolved` class, named held, so the
- * mount takes its `pending` branch: read-only, no bytes moved, no writable stand-in. Every other document, and the recovery
- * and quarantine doors, read through unchanged. Nothing moves before the composition stands.
- */
-export function fallAwareProbeDoors(falls: readonly RestingFall[], doors: {
-  readonly probe: DocLoadProbe;
-  readonly recoverCleanTail: (verdict: ProbeResult) => Promise<ProbeResult | null>;
-  readonly quarantineDoc: (verdict: ProbeResult, bagId: string) => void;
-}): ProbeDoors {
-  const held = new Set(heldInFlight(falls));
-  return {
-    docLoadProbe: {
-      probe: async (documentId, options) => {
-        const verdict = await doors.probe.probe(documentId, options);
-        if (!held.has(documentId) || isCondemned(verdict)) return verdict;
-        return { documentId, status: "unresolved", reason: `${HELD_IN_FLIGHT}; hand act: ${HELD_HAND_ACT}` };
-      },
-    },
-    recoverCleanTail: (verdict) => doors.recoverCleanTail(verdict),
-    quarantineDoc: (verdict, bagId) => doors.quarantineDoc(verdict, bagId),
-  };
-}
-
-/** The documents the resting falls name in flight: each one a boot holds where it loads clean. */
-export function heldInFlight(falls: readonly RestingFall[]): string[] {
-  return [...new Set(falls.map((f) => f.inFlight).filter((d): d is string => d !== null))];
 }
 
 /**
@@ -344,35 +279,4 @@ export function armFallKeeper(
   proc.on("uncaughtException", (error) => keeper.uncaught(error));
   proc.on("unhandledRejection", (error) => keeper.uncaught(error));
   for (const signal of ["SIGINT", "SIGTERM"] as const) proc.on(signal, () => { if (!keeper.handStop(signal)) otherwise(signal); });
-}
-
-/** Why a held-back document stands read-only. */
-export const HELD_BACK = "held: a resting engine fall names this document in flight, so the Repo's storage hands the engine none of its chunks; its plane stands read-only and empty, its bytes in place";
-
-/** Stop disk mutations once the engine falls; reads still reach the resting pieces. */
-export function guardPieceRest(inner: PieceRest, fallen: () => boolean): PieceRest {
-  const check = (): void => { if (fallen()) throw new Error("engine-terminated"); };
-  return {
-    names: (store) => inner.names(store),
-    read: (store, name) => inner.read(store, name),
-    write: async (store, name, piece) => { check(); await inner.write(store, name, piece); },
-    drop: async (store) => { check(); await inner.drop(store); },
-  };
-}
-
-/** Stop archive swaps once the engine falls. */
-export function guardHiveRest(inner: HiveRest, fallen: () => boolean): HiveRest {
-  return {
-    read: () => inner.read(),
-    swap: async (archive) => {
-      if (fallen()) throw new Error("engine-terminated");
-      await inner.swap(archive);
-    },
-  };
-}
-
-/** The seated door's answer for a held-back document (`SealedRestDoor.heldBack`): why it stands read-only, or null. */
-export function heldBackReason(held: readonly string[]): (documentId: string) => string | null {
-  const holds = new Set(held);
-  return (documentId) => (holds.has(documentId) ? `${HELD_BACK}; hand act: ${HELD_HAND_ACT}` : null);
 }

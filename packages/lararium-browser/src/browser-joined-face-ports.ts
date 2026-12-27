@@ -53,7 +53,7 @@ export interface BrowserJoinedFaceSeat {
   readonly carried?: () => readonly (LarDoc | null | undefined)[];
 }
 
-/** The planes a sibling's record names, proven once per ask: its seat must hold from before the read until the proof lands. */
+/** The planes a sibling's record names, proven once per ask: its seat holds when the read begins and still holds when the proof lands. */
 async function proveBrowserSibling(seat: BrowserJoinedFaceSeat, group: string, overlay: BrowserFaceOverlayPins, chainOf: (prefix: string) => Promise<readonly PersonaKelEvent[] | null>): Promise<SiblingProof | null> {
   const { personaUrl, intentsUrl, personaKelPrefix } = overlay;
   if (!personaUrl || !intentsUrl || !personaKelPrefix) return null;

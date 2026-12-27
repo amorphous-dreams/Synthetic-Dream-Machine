@@ -27,7 +27,7 @@ export const WALK_DOORS = ["om", "msg", "put", "get", "rename", "oracle", "meme"
 export type WalkDoor = (typeof WALK_DOORS)[number];
 
 const SCRATCH_ROOT = "lar:///ha.ka.ba/memory/state/contact-walk";
-const STREAM_ROOT = "lar:///ha.ka.ba/memory/stream";
+const BEARING = "contact.walk.answers";
 const SHRINE_ROOT = "lar:///ha.ka.ba/shrine/spirit";
 const ORACLE_ASKING = "does the contact walk answer";
 const API_TAG = "lar:///ha.ka.ba/lares/api";
@@ -76,8 +76,8 @@ async function liveDoorTable(): Promise<DoorTable> {
 
 /** What one dispatched door ended on: its exit and everything it printed. */
 export interface Ran { readonly code: number; readonly out: string }
-/** Run one door line and hand back what it printed. */
-export type RunDoor = (argv: readonly string[]) => Promise<Ran>;
+/** Run one door line, `words` on its stdin where the door takes them, and hand back what it printed. */
+export type RunDoor = (argv: readonly string[], words?: string) => Promise<Ran>;
 
 /** One door's answer: ok, or red with its code. */
 export interface DoorAnswer { readonly door: WalkDoor; readonly ok: boolean; readonly code?: string }
@@ -92,8 +92,8 @@ export interface WalkAnswer {
 /** Run a door line as a child of this CLI, the way a hand's terminal runs it: the whole road (the bridge, the forward into the
  *  vessel, the dispatcher) answers, stdin closed, stdout and stderr read. */
 export function childRun(bin: string = process.argv[1] ?? ""): RunDoor {
-  return async (argv) => {
-    const r = spawnSync(process.execPath, [bin, ...argv], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: process.env });
+  return async (argv, words) => {
+    const r = spawnSync(process.execPath, [bin, ...argv], { encoding: "utf8", ...(words === undefined ? { stdio: ["ignore", "pipe", "pipe"] as const } : { input: words }), env: process.env });
     return { code: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
   };
 }
@@ -136,10 +136,10 @@ export async function walkHouse(
   const doors: DoorAnswer[] = [];
   let entry: string | null = null;
 
-  const touch = async (door: WalkDoor, argv: readonly string[], check?: (data: Record<string, unknown>, out: string) => string | null): Promise<void> => {
+  const touch = async (door: WalkDoor, argv: readonly string[], check?: (data: Record<string, unknown>, out: string) => string | null, words?: string): Promise<void> => {
     if (!wanted.has(door)) return;
     let ran: Ran;
-    try { ran = await run([...argv, "json=true"]); }
+    try { ran = await run([...argv, "json=true"], words); }
     catch (error) { doors.push({ door, ok: false, code: error instanceof Error ? error.name : "thrown" }); return; }
     const envelope = envelopeOf(ran.out);
     if (ran.code !== 0 || envelope === null || envelope.ok !== true) {
@@ -150,7 +150,7 @@ export async function walkHouse(
     doors.push(wrong === null ? { door, ok: true } : { door, ok: false, code: wrong });
   };
 
-  // THE BASE DOOR: a put under the base last read lands, a put under a stale base answers conflict and moves nothing.
+  // THE BASE DOOR: a put under the base last read lands and covers nothing; a put under a stale base lands too and names what it covered.
   const based = `${scratch}-base`;
   const baseDoor = async (): Promise<void> => {
     if (!wanted.has("meme")) return;
@@ -159,18 +159,20 @@ export async function walkHouse(
       const first = envelopeOf((await run(["put", `title=${based}`, "text=one", "json=true"])).out);
       if (first?.ok !== true) return fail(first?.error?.code ?? "put-refused");
       const read = envelopeOf((await run(["get", `title=${based}`, "json=true"])).out);
-      const tiddler = read?.data?.["tiddler"] as { hash?: unknown } | undefined;
-      const base = tiddler?.hash;
+      const tiddler = read?.data?.["tiddler"] as { base?: unknown } | undefined;
+      const base = tiddler?.base;
       if (typeof base !== "string") return fail("base-unread");
       const fresh = envelopeOf((await run(["put", `title=${based}`, "text=two", `base=${base}`, "json=true"])).out);
       if (fresh?.ok !== true) return fail(fresh?.error?.code ?? "fresh-base-refused");
       const stale = envelopeOf((await run(["put", `title=${based}`, "text=three", `base=${base}`, "json=true"])).out);
-      if (stale?.data?.["decision"] !== "conflict") return fail("stale-base-moved");
+      if (fresh.data?.["covered"] !== undefined) return fail("fresh-base-covered");
+      if (stale?.ok !== true) return fail(stale?.error?.code ?? "stale-base-refused");
+      if (stale.data?.["covered"] === undefined) return fail("covered-words-unsaid");
       doors.push({ door: "meme", ok: true });
     } catch (error) { fail(error instanceof Error ? error.name : "thrown"); }
   };
 
-  await touch("om", ["spirit", "om", pet]);
+  await touch("om", ["spirit", "om", pet, `bearing=${BEARING}`, "intent=the contact walk asks each door once"]);
   await touch("msg", ["msg", `stream=${pet}`, `to=${pet}`, "note=the contact walk speaks"], (data) => {
     const title = data["title"];
     if (typeof title === "string") entry = title;
@@ -187,7 +189,7 @@ export async function walkHouse(
   await touch("oracle", ["oracle", "cast", `asking=${ORACLE_ASKING}`]);
   await baseDoor();
   await touch("delete", ["delete", `title=${scratch}`]);
-  await touch("hum", ["spirit", "hum", pet]);
+  await touch("hum", ["spirit", "hum", pet, `bearing=${BEARING}`], undefined, "the contact walk rests\n");
   // THE HELP DOOR: the spellings the herm renders, read against the door table this terminal dispatches.
   if (wanted.has("help")) {
     try {
@@ -200,17 +202,15 @@ export async function walkHouse(
     } catch (error) { doors.push({ door: "help", ok: false, code: error instanceof Error ? error.name : "thrown" }); }
   }
 
-  // THE SWEEP: the scratch spirit's shrine and the stream the msg wrote burn, and a scratch tiddler a red door left behind.
-  const sweep = async (title: string, family: boolean): Promise<void> => {
-    try { await run(["delete", `title=${title}`, ...(family ? ["family=true"] : []), "json=true"]); } catch { /* the sweep never changes the walk's answer */ }
+  // THE SWEEP: whatever stands under this walk's own names burns, the drafts a covered word rests in among it.
+  // The shrine burns whole, as the meme it stands.
+  const shrine = `${SHRINE_ROOT}/${pet}`;
+  const sweep = async (title: string): Promise<void> => {
+    try { await run(["delete", `title=${title}`, ...(title === shrine ? ["family=true"] : []), "json=true"]); } catch { /* the sweep never changes the walk's answer */ }
   };
-  const left = await run(["get", `filter=[prefix[${STREAM_ROOT}/${pet}]]`, "json=true"]).catch(() => null);
-  const streams = (envelopeOf(left?.out ?? "")?.data?.["titles"] as string[] | undefined) ?? [];
-  for (const title of new Set([...streams, ...(entry === null ? [] : [entry])])) await sweep(title, false);
-  await sweep(scratch, false);
-  await sweep(based, false);
-  await sweep(`${scratch}-moved`, false);
-  await sweep(`${SHRINE_ROOT}/${pet}`, true);
+  const left = await run(["get", `filter=[prefix[${scratch}]] [prefix[${shrine}]] [draft.of[${based}]]`, "all=true", "json=true"]).catch(() => null);
+  const titles = (envelopeOf(left?.out ?? "")?.data?.["titles"] as string[] | undefined) ?? [];
+  for (const title of new Set([...titles.filter((t) => !t.startsWith(`${shrine}#/`)), ...(entry === null ? [] : [entry])])) await sweep(title);
 
   const red = doors.filter((d) => !d.ok).map((d) => `${d.door}:${d.code ?? "red"}`);
   return { doors, revision: (opts.revision ?? imageRevision)(), verdict: red.length === 0 ? "ok" : "red", red };

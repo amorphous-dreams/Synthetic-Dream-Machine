@@ -11,7 +11,6 @@
  *   R3c  CONTROL: a board that owes no raise asks nothing once the island answers.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { EventEmitter } from "node:events";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

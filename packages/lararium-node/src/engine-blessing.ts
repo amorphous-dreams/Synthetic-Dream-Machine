@@ -4,21 +4,22 @@ import { buildIntent, buildOutcome, faceRosterForIntents } from "@lararium/mesh/
 import { intentEntryRecordsOfGroup, intentId, landIntent, readIntentEntry } from "@lararium/mesh/intent-entry";
 import { intentAdmissionRecordsOfGroup } from "@lararium/mesh/intent-admission";
 import { readEngineBlessings, readIntentPlane } from "@lararium/mesh/intent-read";
-import { loadFaceFold, loadFacePlane } from "./commands/intent.js";
+import { docAtRest } from "@lararium/keyhive/repo-homes";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { type FaceFold, facePlaneUrl, loadFaceFold, loadFacePlane } from "./commands/intent.js";
 
-async function enginePlane(repo: Repo, catalogUrl: string | undefined, founding: boolean) {
-  const fold = await loadFaceFold(repo, catalogUrl, { index: 0 }, founding ? { foundingBootstrap: true } : undefined);
-  const plane = await loadFacePlane(fold);
-  const records = intentEntryRecordsOfGroup(plane.doc(), fold.group);
-  const view = readIntentPlane({ group: fold.group, records, admissions: intentAdmissionRecordsOfGroup(plane.doc(), fold.group),
+function viewOf(fold: FaceFold, plane: LarDoc | undefined) {
+  const records = intentEntryRecordsOfGroup(plane, fold.group);
+  const view = readIntentPlane({ group: fold.group, records, admissions: intentAdmissionRecordsOfGroup(plane, fold.group),
     face: faceRosterForIntents(fold.projection, fold.face.lineage), standing: fold.standing,
     heldFrontiers: fold.heldFrontiers(), verbs: fold.verbs });
-  return { fold, plane, records, view };
+  return { records, view };
 }
 
 /** Called only inside the founding hand act; repeat writes the same signed entries. */
 export async function landFoundingEngineBlessing(repo: Repo, charter: string, cid: string): Promise<void> {
-  const { fold, plane, records, view } = await enginePlane(repo, undefined, true);
+  const fold = await loadFaceFold(repo, undefined, { index: 0 }, { foundingBootstrap: true }), plane = await loadFacePlane(fold);
+  const { records, view } = viewOf(fold, plane.doc());
   // A later founding replay must not turn a changed engine into a second first blessing.
   const known = new Set(view.intents.filter((entry) => entry.verb === "engine-bless").map((entry) => entry.cid));
   for (const raw of records) {
@@ -34,11 +35,13 @@ export async function landFoundingEngineBlessing(repo: Repo, charter: string, ci
   await repo.flush();
 }
 
-/** A locked or otherwise unread face stays unknown; absence never masquerades as a failed blessing. */
+/** A report, so it reads what rests and holds no face's plane open. A locked or otherwise unread face stays unknown; absence never masquerades as a failed blessing. */
 export async function engineBlessingLine(repo: Repo, catalogUrl: string, charter: string | null, cid: string): Promise<string | null> {
   if (!charter) return null;
   try {
-    const { fold, records, view } = await enginePlane(repo, catalogUrl, false);
+    const fold = await loadFaceFold(repo, catalogUrl, { index: 0 }, { glance: true }), plane = await docAtRest(repo, await facePlaneUrl(fold));
+    if (plane === null) throw new Error("intent-plane-unregistered");
+    const { records, view } = viewOf(fold, plane);
     const lineage = readEngineBlessings(view, records, fold.group, charter);
     if (view.intents.some((entry) => entry.verb === "engine-bless" && entry.status === "unknown-frontier"))
       return `[engine-bless] running ${cid}; lineage unread here (authority awaits)`;

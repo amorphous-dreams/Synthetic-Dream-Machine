@@ -19,7 +19,9 @@ import { createServer, type Server } from "node:http";
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import { type Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { buildGenesisDoc, type GenesisInputs } from "@lararium/mesh/genesis-doc";
 import { didKeyFromVerifyingKey } from "@lararium/mesh/cold-boot-ceremony";
 import { identityTiddlerUri, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
@@ -54,7 +56,7 @@ describe("BULB — serve a held snapshot; kindle a sovereign hearth (serve fire,
   const repos: Repo[] = [];
   const dirs: string[] = [];
   const mkDir = (t: string): string => { const d = mkdtempSync(join(tmpdir(), `lares-bulb-${t}-`)); dirs.push(d); return d; };
-  const newRepo = (): Repo => { const r = new Repo({ sharePolicy: async () => true }); repos.push(r); return r; };
+  const newRepo = (): Repo => { const r = openRepo({ backend: new MemoryBackend() }); repos.push(r); return r; };
   const priorLarRoot = process.env["LAR_ROOT"];
 
   // Kindle under a FRESH LAR_ROOT — the vessel identity home is machine-global (a cold device = one machine), so a

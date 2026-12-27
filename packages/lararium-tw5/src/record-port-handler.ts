@@ -16,7 +16,7 @@ import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
 import { draftBaseFields, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
-import { localFilter, projectRecord, load, portBatches, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
+import { islandSays, localFilter, projectRecord, load, portBatches, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
 import { gateInvoke, type AuthorityResult, type InvokeRequest } from "./record-port-invoke-gate.js";
 import { RecordingDocument, RecordingNode, cameraContainer, cameraDocument, fireRecorded } from "./recording-document.js";
@@ -102,7 +102,7 @@ function affordanceNodes(block: Block, root: RecordingNode): Map<string, { node:
 const fieldsOf = (record: LarTiddlerRecord): Record<string, string> => withoutDraftBase(fieldStringsOf(record.tiddler));
 
 function visible(title: string, port: OpenPort): boolean {
-  return !localFilter(title) && !(port.open.localFilter ?? []).some(prefix => title.startsWith(prefix));
+  return (!localFilter(title) || islandSays(title)) && !(port.open.localFilter ?? []).some(prefix => title.startsWith(prefix));
 }
 
 /**

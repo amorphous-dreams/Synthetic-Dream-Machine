@@ -7,9 +7,9 @@
 cacheable     = true
 heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-cas-wire"
-role          = "code-meme: names the fetch door and the receipt and rest asks"
+role          = "code-meme: names the fetch door and the plugin-set ask"
 source-file   = "packages/lararium-mesh/src/island-protocol/cas-wire.ts"
-source-sha256 = "sha256:60931fe7cec6a15329e2dc9022571f98ff9824c29473fa5901618689fc3741ea"
+source-sha256 = "sha256:3706ef2592e1b95962d8fe0220d78a41593b4c0a4750c0c4c3cc0857b143c933"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-cas-wire"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-cas-wire"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-cas-wire"
 
 <<~ ahu slot=`#/purpose`>>
 
-The fetch door (`cas:want`, `cas:block`) and the receipt and rest asks (`receipt:request`, `receipt:issued`, `rest:ask`, `rest:answer`) with `REST_ASK_REFUSALS`. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+The fetch door (`cas:want`, `cas:block`), the word that a missed body arrived (`cas:arrived`), and the plugin-set ask (`plugins:ask`, `plugins:read`). The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ The fetch door (`cas:want`, `cas:block`) and the receipt and rest asks (`receipt
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NojluXmOJVGdZFZCMum57zcqUP0C08PvUJdFJGW9BII`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bVyFEVIXLaei1y-r3Cyjiwfj0fw8eXxCSYklFjiQYhc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -138,7 +138,7 @@ describe("face-join — the granting half, proven end to end", () => {
     await stranger.ingestPeerEvents(await founder.eventsForPeer(outcome.grant.joineeAgentIdHex));
     stranger.adoptBag(BAG, docId);
     for (const sealed of [sealedEarly, sealedLate]) await expect(stranger.decryptContent(BAG, sealed)).rejects.toThrow();
-  }, 60_000);
+  });
 
   test("a WIPED joinee recovers from its ARCHIVE — never from a re-summons, forced or not", async () => {
     // Case 3 of the repeat scenarios: browser storage evicted (Safari's 7-day rule, an OPFS sweep) while the

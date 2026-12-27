@@ -18,7 +18,7 @@ test("offline opener saves a word across openings", async () => {
   try {
     const url = await ownedStore(dir, place, async (repo) => (await repo.create<{ word: string }>({ word: "hello" })).url);
     await ownedStore(dir, place, async (repo) => {
-      expect((await waitHandle<{ word: string }>(repo, url)).doc().word).toBe("hello");
+      expect((await waitHandle<{ word: string }>(repo, url)).doc()?.word).toBe("hello");
     });
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
@@ -36,7 +36,7 @@ test("an offline act reads a face's word once it lights that face", async () => 
     await ownedStore(dir, place, async (opened) => {
       await expect(opened.find(url), "control: the place alone holds no such document").rejects.toThrow();
       await homesOf(opened).light("face", await seeded(9)(), "0xcircle");
-      expect((await waitHandle<{ word: string }>(opened, url)).doc().word).toBe("kept");
+      expect((await waitHandle<{ word: string }>(opened, url)).doc()?.word).toBe("kept");
     });
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

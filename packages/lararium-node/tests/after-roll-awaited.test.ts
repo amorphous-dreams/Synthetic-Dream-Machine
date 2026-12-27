@@ -18,7 +18,6 @@ describe("★ H2 — the roll answers Promise<boolean> from a pass that began AF
     const roll = createAfterRoll({
       refoldAntigen: async () => { await Promise.resolve(); await Promise.resolve(); refolded = true; },
       refoldMembership: async () => {},
-      reverdict: () => {},
       representIfMoved: async () => {},
       log: () => {},
     });
@@ -35,7 +34,6 @@ describe("★ H2 — the roll answers Promise<boolean> from a pass that began AF
     const roll = createAfterRoll({
       refoldAntigen: async () => { const me = ++n; events.push(`start${me}`); if (me === 1) await parked; events.push(`end${me}`); },
       refoldMembership: async () => {},
-      reverdict: () => {},
       log: () => {},
     });
     const first = roll("a");

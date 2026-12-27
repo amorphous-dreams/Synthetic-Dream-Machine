@@ -14,12 +14,16 @@
  *       the digest the door painted against the ask's words, proves the person's password against the slot trees, and answers ONE
  *       pass for that act (no route byte on it); the pass spends once; a wrong password mints no pass (`no-slot-opens`), and a
  *       declined ask answers null before any proof.
+ *   KR4 A CANON TAKE UNDER A WORN FACE rides that password act: the host asks once, takes, and the keeper admits the taken floor; a
+ *       declined ask and a wrong password take nothing; a go-back asks only where the floor it returns to stands unadmitted; a take
+ *       whose admission refuses gets undone. CONTROL: with no face worn the take asks nothing and admits nothing.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { dialBrowserKeeper, keeperSeatOf, type HandPass, type KeeperRoute, lockBrowserCustody, sealBrowserKeystore, unlockBrowserCustody, type BrowserKeeperClient } from "@lararium/browser";
 import { standCeremonyDoor, type DoorToPage } from "../src/workers/ceremony-door.js";
+import { boundFace, fakeVessel, hostOver, until } from "./vessel-host.rig.js";
 import type { CeremonyAnswer, CeremonyAsk, VesselToCeremony } from "../src/ceremony-protocol.js";
 
 const PASSPHRASE = "the keeper reads the real wire";
@@ -120,5 +124,87 @@ describe("the keeper reads a ceremony's answer with the page's own codec", () =>
     expect(await refusal(keeper.act("hand.prove", [await door.ask({ kind: "hand", act: "floor accept", face: null })])), "a wrong password").toBe("no-slot-opens");
     next = () => ({ answer: null, transfer: [] });
     expect(await door.ask({ kind: "hand", act: "floor accept", face: null }), "declined: nothing to prove").toBeNull();
+  });
+});
+
+describe("a canon take at the glass", () => {
+  const OLD = "a".repeat(64), NEW = "b".repeat(64);
+  const heldBy = (idbName: string): readonly string[] => (keeperSeatOf(idbName)?.mirror().floors ?? []).map((f) => f.manifest);
+
+  /** A host over a vessel that stands on OLD with NEW waiting, its keeper the page's own worker; `admit` asks that worker's hand door. */
+  async function scene(worn: boolean) {
+    const idbName = await sealedStore();
+    const face = worn ? await boundFace(idbName, PASSPHRASE) : undefined;
+    lockBrowserCustody(idbName);
+    const worker = new Worker(new URL("../src/workers/keeper.worker.ts", import.meta.url), { type: "module" });
+    workers.push(worker);
+    const { port1, port2 } = new MessageChannel();
+    worker.postMessage({ t: "vessel", mounted: OLD }, [port2]);
+    const canon = { floor: OLD, engine: null, waiting: NEW as string | null, peer: NEW, left: null as string | null, taken: null as string | null };
+    const did: string[] = [];
+    let onTake = async (): Promise<void> => undefined;
+    const open = async (o: { idbName: string; face?: string | null }) => ({
+      ...(await fakeVessel()(o)),
+      canonStanding: async () => ({ ...canon }),
+      takeCanon: async () => { did.push("take"); Object.assign(canon, { waiting: null, left: OLD, taken: NEW }); await onTake(); return { ok: true, floor: NEW, left: OLD, moved: true, takes: "the next boot mounts it" }; },
+      leaveCanon: async () => { did.push("back"); Object.assign(canon, { waiting: NEW, left: null, taken: null }); return { ok: true, floor: OLD, leaves: NEW, takes: "the next boot mounts it" }; },
+    });
+    const say: { route: string } = { route: PASSPHRASE };
+    const tab = hostOver(idbName, open, { keeper: Promise.resolve(port1) })({ ...(face ? { face } : {}), route: null });
+    // THE CEREMONY answers each ask with the words `say` holds when it rises; an empty word declines.
+    let answered = 0;
+    const answering = setInterval(() => {
+      for (const ask of tab.asks().slice(answered)) {
+        answered++;
+        const channel = new MessageChannel();
+        channel.port2.onmessage = (e: MessageEvent) => {
+          const m = e.data as { t: string; askId: string };
+          if (m.t !== "ask") return;
+          const bytes = new TextEncoder().encode(say.route).buffer as ArrayBuffer;
+          if (say.route === "") channel.port2.postMessage({ t: "answer", askId: m.askId, answer: null }); else channel.port2.postMessage({ t: "answer", askId: m.askId, answer: { kind: "passphrase", bytes } }, [bytes]);
+        };
+        tab.send({ t: "ceremony:port", askId: ask.askId, port: channel.port1 });
+      }
+    }, 10);
+    stops.push(() => clearInterval(answering));
+    await until("the tab's vessel", () => tab.admitted());
+    const hands = () => tab.asks().filter((a) => a.kind === "hand");
+    const verb = (...argv: string[]) => tab.call({ t: "verb", argv, readFace: "" });
+    const hand = (name: string, args: Record<string, unknown>) => new Promise<unknown>((resolve) => { const c = new MessageChannel(); c.port1.onmessage = (e) => resolve(e.data); worker.postMessage({ t: "hand", verb: name, args }, [c.port2]); });
+    return { idbName, did, say, hands, verb, hand, canon, onTake: (f: () => Promise<void>) => { onTake = f; } };
+  }
+  const stops: Array<() => void> = [];
+  afterEach(() => { for (const stop of stops.splice(0)) stop(); });
+
+  test("KR4 RED a faced take asks the password once and admits the taken floor; declined or wrong, it takes nothing; the way back asks only where its floor stands unadmitted", async () => {
+    const s = await scene(true);
+    s.say.route = "";
+    expect(JSON.stringify(await s.verb("canon", "take"))).toContain("hand-declined");
+    s.say.route = "not the passphrase";
+    expect(JSON.stringify(await s.verb("canon", "take"))).toContain("no-slot-opens");
+    expect(s.did, "a refused proof takes nothing").toEqual([]);
+    expect(heldBy(s.idbName)).not.toContain(NEW);
+    s.say.route = PASSPHRASE;
+    expect(await s.verb("canon", "take")).toMatchObject({ value: { ok: true, floor: NEW, admitted: { reading: "admitted", nexus: null, floor: NEW } } });
+    expect([s.did, s.hands().length, heldBy(s.idbName)]).toEqual([["take"], 3, [NEW]]);
+    // THE WAY BACK: the take's pin replaced OLD's, so the go-back asks and admits OLD.
+    expect(await s.verb("canon", "back")).toMatchObject({ value: { ok: true, floor: OLD, admitted: { floor: OLD } } });
+    expect([s.hands().length, heldBy(s.idbName)]).toEqual([4, [OLD]]);
+    // OLD admitted at a Nexus as well: a take asks, and the go-back then asks nothing.
+    expect(await s.hand("admit", { floor: OLD, nexus: `nexus-${"1".repeat(64)}` })).toMatchObject({ ok: true });
+    await s.verb("canon", "take");
+    expect(s.hands()).toHaveLength(5);
+    expect(await s.verb("canon", "back")).toMatchObject({ value: { ok: true, floor: OLD } });
+    expect(s.hands(), "an admitted floor asks nothing").toHaveLength(5);
+  });
+
+  test("KR4b RED a take whose admission refuses gets undone — CONTROL: with no face worn a take asks nothing and admits nothing", async () => {
+    const s = await scene(true);
+    s.onTake(async () => { await s.hand("lock", {}); });
+    expect(JSON.stringify(await s.verb("canon", "take"))).toContain("pulama-locked");
+    expect([s.did, s.canon.taken]).toEqual([["take", "back"], null]);
+    const bare = await scene(false);
+    expect(await bare.verb("canon", "take")).toMatchObject({ value: { ok: true, floor: NEW } });
+    expect([bare.did, bare.hands(), heldBy(bare.idbName)]).toEqual([["take"], [], []]);
   });
 });

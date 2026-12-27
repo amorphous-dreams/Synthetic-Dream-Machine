@@ -25,32 +25,22 @@ describe("composition shutdown owns its last wave and store", () => {
     expect(entries).toEqual([]);
   });
 
-  test("a flush failure still ends hydration and closes the Repo, preserving the failure", async () => {
+  test("a flush failure still closes the Repo, preserving the failure", async () => {
     const seen: string[] = [];
     const failure = new Error("disk full");
     const entries: ShutdownEntry[] = [{ what: "repo", phase: "repo", down: () => closeCompositionRepo({
-      flush: async () => { throw failure; }, seal: async () => { seen.push("seal"); },
-      endHydration: () => { seen.push("hydration"); }, shutdown: async () => { seen.push("repo"); },
+      flush: async () => { throw failure; },
+      shutdown: async () => { seen.push("repo"); },
     }) }];
     await expect(shutdownComposition(entries, async () => { seen.push("claim"); })).rejects.toMatchObject({ storeClosed: true, errors: [expect.objectContaining({ errors: [failure] })] });
-    expect(seen).toEqual(["seal", "hydration", "repo", "claim"]);
-  });
-
-  test("a sealed-store flush failure still closes the Repo and keeps its cause", async () => {
-    const failure = new Error("sealed store refused");
-    let closed = false;
-    await expect(closeCompositionRepo({
-      flush: async () => {}, seal: async () => { throw failure; }, endHydration: () => {},
-      shutdown: async () => { closed = true; },
-    })).rejects.toMatchObject({ storeClosed: true, errors: [failure] });
-    expect(closed).toBe(true);
+    expect(seen).toEqual(["repo", "claim"]);
   });
 
   test("a Repo close failure retains the claim and all failure evidence", async () => {
     const failure = new Error("owner still open");
     let released = false;
     await expect(shutdownComposition([{ what: "repo", phase: "repo", down: () => closeCompositionRepo({
-      flush: async () => {}, seal: async () => {}, endHydration: () => {}, shutdown: async () => { throw failure; },
+      flush: async () => {}, shutdown: async () => { throw failure; },
     }) }], async () => { released = true; })).rejects.toMatchObject({ storeClosed: false });
     expect(released).toBe(false);
   });

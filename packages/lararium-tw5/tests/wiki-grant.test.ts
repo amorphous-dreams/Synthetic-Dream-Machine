@@ -78,7 +78,7 @@ describe("the grant for one asker in one wiki", () => {
   test("C4 RED: a broken read crosses as a fault and the other bags still answer", async () => {
     const working = wikiSlotUri("herm", "working"), canon = LARARIUM_DOC_URI;
     const grant = await wikiGrantOf(input({
-      cap: async (access, bag) => {
+      cap: async (_access, bag) => {
         if (bag === canon) throw new Error("hive-unread");
         return { ok: true };
       },

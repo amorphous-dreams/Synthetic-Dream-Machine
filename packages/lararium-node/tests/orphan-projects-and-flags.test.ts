@@ -90,6 +90,37 @@ function readTid(path: string): Record<string, string> {
 }
 
 describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
+  test("RED a plain page that calls its section leaves the section a file of its own, and a start finds one that has none", async () => {
+    const r = await shoreRig();
+    await r.adaptor.armSeedCheckpoint();
+    await r.adaptor.landingIdle();
+    const root = "lar:///ha.ka.ba/test/plain/ruling", stem = "ha.ka.ba/test/plain/ruling";
+    const records: LarTiddlerRecord[] = [
+      { tiddler: { title: root, text: "<<~ kahea ahu slot=`#/entry`>>" } },
+      { tiddler: { title: `${root}#/entry`, type: CARRIER, text: "the whole ruling" } },
+    ];
+    const p = stand(r);
+    await peerChange(r, (store) => store.writeFamily(records, [], peer), records.map((x) => x.tiddler.title));
+    await p.projector.idle();
+    const files = tree(dir).filter((f) => !f.endsWith(".kapae"));
+    expect(files).toEqual([`${stem}#/entry.tid`, `${stem}.tid`]);
+    expect(readTid(join(dir, `${stem}#/entry.tid`))["text"]).toBe("the whole ruling");
+    expect(r.wiki.getTiddler(memeOrphanAlertTitle(root)), "the page stands, so nobody gets told of an orphan").toBeUndefined();
+    await p.stop();
+
+    rmSync(join(dir, `${stem}#`), { recursive: true });
+    const again = new LarDiskProjector({
+      mirrors: [{ bagId: workingBag, mirrorRoot: dir }],
+      stores: new Map([[workingBag, new AutomergeDocStore(r.handles[workingBag]! as never, workingBag)]]),
+      carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(r.engine, uri)); } catch { return Promise.resolve(null); } },
+    });
+    const stop = again.start(r.engine as never);
+    await again.idle();
+    expect(existsSync(join(dir, `${stem}#/entry.tid`)), "a start writes the file that was missing").toBe(true);
+    await stop();
+    expect(surfaced).toEqual([]);
+  });
+
   test("★ a merge that kills the root projects each orphan as a plain .tid and raises the flag; the root's return clears both ★", async () => {
     const r = await shoreRig();
     await r.adaptor.armSeedCheckpoint();

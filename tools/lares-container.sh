@@ -53,8 +53,8 @@
 #                                                restart then relights the keeper with no route, one counted return each;
 #                                                `lei unstring rite=hoala` ends it at once, `lei show rite=hoala` reads it
 #   lares-container.sh <anything else>           run the lares CLI inside the standing vessel; with none standing it
-#                                                refuses on Iris's void band (`vessel release` alone claims the store on
-#                                                the host, and `vessel read` reads the hearth's files there)
+#                                                refuses on Iris's void band (`vessel read` reads the hearth's files on the
+#                                                host)
 #
 # THE HOST `lares` COMES THROUGH HERE. With LAR_ROOT unset and the env file below standing, the host CLI hands every
 # vessel verb to this shim with the same argv (packages/lares-cli/src/host-bridge.ts), so `lares <verb>` from the host
@@ -176,8 +176,8 @@ done
 . "$HERE/lares-container.d/house-binds.sh"
 # shellcheck source=tools/lares-container.d/compose.sh
 . "$HERE/lares-container.d/compose.sh"
-# Whether a vessel stands. A `ps` that fails reads as UNKNOWN, never as "none stands": the host's release claims the store only
-# on a reading, so a broken engine never routes an act beside a live holder.
+# Whether a vessel stands. A `ps` that fails reads as UNKNOWN, never as "none stands": a broken engine never routes an act
+# beside a live holder.
 running_vessel() {
   running_id=$(compose ps -q --status running lares) || die "cannot read the vessel's state (docker compose ps failed); nothing ran"
   [ -n "$running_id" ]
@@ -1713,14 +1713,6 @@ case "$verb" in
       stop) [ "$#" -eq 1 ] || die "vessel stop takes no option through this shim"; ai_restand_gate "vessel stop"; compose stop lares ;;
       # THE STEP-IN READ asks no standing verdict after it: a fallen engine answers none, and the read reads its files.
       read) vessel_read "$@" ;;
-      # THE RELEASE ASKS, THE STAND ACTS: a standing container refuses here, naming the stop, before anything execs; with the
-      # vessel stopped the host CLI rests the hand's ask beside the store (it moves no store byte), and the next stand acts it.
-      release)
-        # A PAUSED container still holds the store (its process stands frozen mid-act), so it reads as standing here.
-        if running_vessel || [ -n "$(compose ps -q --status paused lares 2>/dev/null)" ]; then die "vessel release holds the store, and a vessel stands; stop it first with \`lares vessel stop\`, then release again"; fi
-        command -v node >/dev/null 2>&1 || die "vessel release claims the store with the host's node, and none answers here; nothing released"
-        ensure_house
-        LAR_ROOT=$HOUSE node "${LARES_BIN:-$HERE/../packages/lares-cli/bin/lares.mjs}" "$verb" "$@" ;;
       rite) route_cli "$verb" "$@" ;;
       *) route_cli "$verb" "$@" ;;
     esac ;;

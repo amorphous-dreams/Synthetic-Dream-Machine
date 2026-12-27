@@ -390,11 +390,6 @@ describe("⑪ one face's sessions", () => {
     expect(stripped(["lararium-mesh", "src", "island-plugins.ts"])).toMatch(/resolveRecipePluginCids\(/);
   });
 
-  test("an admitted leaf wears the one-way gate over its hearth's canon", () => {
-    const browser = stripped(["lararium-browser", "src", "open-browser-vessel.ts"]);
-    expect(browser).toMatch(/new GatedSyncLeg\(adapter, oneWayDocumentsGate\(\{ receiveOnly: canonIds \}\)\)/);
-  });
-
   test.skip("A HEARTH TAKES NO CHANGE TO ITS CANON FROM A LEAF — DEFERRED: the leaf wears the one-way gate over its hearth's canon (`open-browser-vessel.ts`), which keeps an honest leaf from sending a change. The hearth's own socket still takes one: no `sendOnly` twin wraps its adapter (`open-node-vessel.ts`), so a leaf that drops its gate still writes the hearth's canon. Lands when the hearth knows which peers stand as its admitted leaves at the adapter (the share verdict's peer classes) and wraps its socket with `oneWayDocumentsGate({ sendOnly })`.", () => {
     const node = stripped(["lararium-node", "src", "open-node-vessel.ts"]);
     expect(node).toMatch(/oneWayDocumentsGate\(/);
@@ -523,11 +518,6 @@ describe("⑫ session, sealed rest and hosting launch gates", () => {
     expect(identity).not.toMatch(/createObjectStore\((NEXUS_KEY_STORE|VESSEL_FACE_KEY_STORE|WALK_STORE)\)/);
     const join = stripped(["lararium-browser", "src", "browser-fleet-join.ts"]);
     expect(join).not.toMatch(/`secret:\$\{/);
-  });
-
-  test("FRESH_BASE_PRECEDES_FROM_NOW_CHANGE — `content-key-holder.ts` refuses an admission without `freshBase`, and the node daemon island hands its seat the document store's cut: the island asks the vessel's Repo for the bag's live document across the document store's door (`islandLiveDocDoor`), and `freshBasePort` cuts the base from it. Behaviour in sealed-doc-store.test.ts and content-key-holder.test.ts.", () => {
-    const node = stripped(["lararium-node", "src", "node-daemon-island.ts"]);
-    expect(node).toMatch(/freshBase\s*:/);
   });
 
   test("HOSTING_ACT_BINDS_OPERATOR_SEAT_AND_THREE_DIALS — the pure act stands in `hosting-delegation.ts`: the seat's delegation and the hosting key's signature bind the Nexus, the epoch parent and the three dials, so a moved seat or dial refuses. Behaviour and the vector set in hosting-delegation.test.ts; the live cut of issuer, reader, store and sorter waits on W", async () => {

@@ -11,7 +11,8 @@ import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
  */
 
 import { describe, test, expect, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { MESH_PALACE_BAG } from "@lararium/mesh/mesh-palace";
 import { type VesselDaemonVm } from "@lararium/tw5";
@@ -58,7 +59,7 @@ describe("daemon cap — the immune core boots WITH or WITHOUT a wiki slot (the 
 
 describe("meshpalace cap — a writable meshpalace FLOW-map layer", () => {
   test("adds the meshpalace doc layer (writable); a lit face, never a pin, keeps it warm", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const added: Array<{ bagId: string; writable?: boolean; defaultWritable?: boolean }> = [];
     const composite = { addLayer: (l: { bagId: string; writable?: boolean; defaultWritable?: boolean }) => added.push(l) };
 

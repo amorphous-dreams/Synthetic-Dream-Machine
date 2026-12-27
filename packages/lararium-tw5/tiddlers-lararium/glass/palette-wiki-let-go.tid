@@ -1,0 +1,19 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-wiki-let-go
+command-palette-name: Wiki: let one go
+command-palette-hint: Type the wiki's word, then press Enter
+command-palette-type: actionString
+command-palette-user-input: true
+role: Command palette command: the switcher's let go, on the wiki whose word the person types
+tags: $:/tags/CommandPaletteCommand
+type: text/memetic-wikitext+tiddlywiki
+
+\import lar:///ha.ka.ba/lararium/tw5/ui/glass/wiki-acts
+<$let word={{{ [lar.wiki.said<commandpaletteinput>] }}} rank={{{ [lar.wiki.said<commandpaletteinput>addprefix[$:/temp/lares/wikis/]get[rank]] }}}>
+<%if [<rank>is[blank]] %>
+<<lar-wiki-say "No wiki named <$text text={{!!said}}/> stands beside this page.">>
+<%elseif [<rank>match[beneath]] %>
+<<lar-wiki-say "The wiki <$text text={{!!said}}/> stands beneath this page and stays there.">>
+<%else%>
+<<lar-wiki-let-go>>
+<%endif%>
+</$let>

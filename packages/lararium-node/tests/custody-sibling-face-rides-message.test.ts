@@ -3,7 +3,6 @@ import type { Socket } from "node:net";
 import { afterEach, expect, test, vi } from "vitest";
 import { faceLives } from "@lararium/mesh/face-lifecycle";
 import { custodyFrameHandler, doorDarkLine, servedDark } from "../src/custody-frames.js";
-import { mountedFaceOrdinal } from "../src/node-vessel-identity.js";
 import { setMountedFace } from "../src/node-vessel-identity.js";
 import type { CustodyHolder } from "../src/custody-holder.js";
 

@@ -254,7 +254,7 @@ describe("R4 — what never retires", () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0x82);
     const floorOnly = makeCatalogAccessorOver(v.repo, makeCatalogView(v.floor as DocHandle<LarDoc>, null));
-    const shell = wikiShellPorts({ retiredHome: async () => null, face: engineer.group, hive: async () => engineer.device, ownLayer: async () => null, shares: async () => [], layers: async () => ({ working: null, draft: null, personal: null }), unbindSlots: async () => [] });
+    const shell = wikiShellPorts({ retiredHome: async () => null, face: engineer.group, hive: async () => Object.assign(engineer.device, { locks: async () => [] }), ownLayer: async () => null, shares: async () => [], layers: async () => ({ working: null, draft: null, personal: null }), unbindSlots: async () => [] });
     await expect(makeRetireWikiReactor({ catalog: floorOnly, shell })({ slug: SLUG }, HAND)).rejects.toThrow(/^no-face:/);
   });
 });
@@ -373,7 +373,7 @@ describe("R9 (F1/F2) — the CLI hand alone, and the face's own slots alone", ()
     const byUrl = new Map<string, DocHandle<LarDoc>>([[floorDraft.url, floorDraft], [floorPersonal.url, floorPersonal]]);
     const own = async (prefix: string, url: string) => { const s = await faceOwnSlot(store, prefix, ENGINEER, url); return s ? byUrl.get(s.url)! : null; };
     const shell = wikiShellPorts({
-      retiredHome: async () => null, face: engineer.group, hive: async () => engineer.device, ownLayer: async () => null, shares: async () => [], unbindSlots: async () => [],
+      retiredHome: async () => null, face: engineer.group, hive: async () => Object.assign(engineer.device, { locks: async () => [] }), ownLayer: async () => null, shares: async () => [], unbindSlots: async () => [],
       // The resolver's fallback hands the floor's urls; the port keeps only the face's own.
       layers: async () => ({ working: await engineer.working(), draft: await own(DRAFT_BINDINGS_PREFIX, floorDraft.url), personal: await own(PERSONAL_BINDINGS_PREFIX, floorPersonal.url) }),
     });
@@ -495,7 +495,7 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
   }
 
   test("an effect-only shell carries its N records out, names where they went, and the carried copy reads back whole", async () => {
-    const { v, engineer, workingLayer, originals } = await effectOnly(0xa1);
+    const { engineer, workingLayer, originals } = await effectOnly(0xa1);
     expect(await engineer.retire({ "dry-run": true })).toMatchObject({ status: "would-retire", total: 0, records: { effects: 3 }, carryTo: { title: retiredShellUri(SLUG), bag: wikiSlotUri("daemon", "working") } });
     expect(carried(engineer)).toBeNull();
     const r = await engineer.retire();
@@ -513,7 +513,7 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
 
   for (const fault of ["absent", "throws", "drops"] as const) {
     test(`a carry that cannot land (home ${fault}) refuses \`retire-carry-unlanded\` and erases nothing`, async () => {
-      const { v, engineer, workingLayer } = await effectOnly(0xa2);
+      const { engineer, workingLayer } = await effectOnly(0xa2);
       engineer.faults.home = fault;
       await expect(engineer.retire()).rejects.toThrow(/^retire-carry-unlanded:.*nothing retired/);
       expect([live(workingLayer), live(engineer.personal)]).toEqual([2, 1]);

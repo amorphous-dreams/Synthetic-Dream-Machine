@@ -1,10 +1,10 @@
 /**
  * a-wear-turns-the-hat: WEARING ANOTHER FACE MOVES THE POINTER OVER A STANDING VESSEL, and no moment of it serves one face's
- * documents under the other's proof. A real vessel holds two faces; a peer of another operator holds a grant the first face signed.
+ * documents under the other's proof. A real vessel holds two faces; a peer of another operator calls at its gate.
  *
  *   W1  the vessel turns in place: its Repo, its pool and its daemon door stand on, and each face reads its own page under one title
- *   W2  RED: the peer that reads the first face's plane by its grant asks for the second face's documents before, during and after the
- *       wear, on a session that stood and on a fresh one, and gets none. CONTROL: with the first face worn again it reads that plane
+ *   W2  a peer of another operator, seated at the gate, reads the place's public board and no plane of either face: before, during and
+ *       after the wear, on a session that stood and on fresh ones
  *   W3  RED: each ask placed before the wear answers with the page of the face it was made to, or refuses by name
  *   W4  RED: a dress that fails midway leaves no face worn: the peer reads neither face's plane, and the next wears stand
  *   W5  RED: the documents of the face that left leave the vessel's Repo with it, and turning over and over holds no more than one turn
@@ -22,16 +22,14 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { WebSocketServer } from "isomorphic-ws";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
-import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { GatePeer } from "./gate-peer.js";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import type { GateBundlePin } from "@lararium/mesh/gate-bundle-door";
+import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { DAEMON_CANON_TITLE_ROOT, DAEMON_SLOT_TITLE_ROOT } from "@lararium/mesh/device-daemon-docs";
-import { signFaceGrantRecord, faceGrantTitle } from "@lararium/keyhive";
-import { makeCatalogAccessor } from "@lararium/tw5";
 import { strangerFace, type CrossingFace } from "../../probes/crossing-synthetic-world.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, loadIdentityAnchors, openNodeVessel, larBootstrapPath,
@@ -41,7 +39,6 @@ import {
 import { mountHttpFaceDispatcher } from "../../dist/src/http-face-dispatcher.js";
 import { hearthSovereignPin } from "../../dist/src/hearth-sovereign-pin.js";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
-import { loadFaceAtomOfGroup } from "../../dist/src/face-atom-store.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { bagProjectedEvent } from "../../dist/src/journal-append-gate.js";
 import { nameRealm, placeInRealm } from "../../dist/src/realm-labels.js";
@@ -65,17 +62,9 @@ describe("a wear turns the hat over a standing vessel", () => {
   let release = (): void => {};
   let front: ReturnType<typeof serveUdsFront>;
   const groups: string[] = [], planes: string[] = [];
-  const holderFace = (): Promise<CrossingFace> => strangerFace(nexus, "holds a grant of the first face");
-  /** The face `from` grants `to` its persona plane; answers that plane's address. */
-  const grants = async (from: number, to: CrossingFace): Promise<string> => {
-    const group = groups[from]!, bag = personaScopedBagIds(group).persona;
-    const anchors = (await loadIdentityAnchors(from))!, seed = (await loadFaceAtomOfGroup(group))!;
-    const joineeAgentIdHex = `0x${to.certificate.scope.faceKey}`;
-    const rec = await signFaceGrantRecord({ kind: "face-join-grant", groupId: group, joineeAgentIdHex, founderCard: "test-founder-card", capEvents: [], reKeyed: false, serial: 1, founderEdge: anchors.deviceEdge! }, ed25519SignerFromSeed(seed));
-    const catalog = makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl);
-    await (await catalog.homeStoreOf!(bag))!.put({ tiddler: { title: faceGrantTitle(group, joineeAgentIdHex), text: JSON.stringify(rec), kind: "face-join-grant" }, meta: { authority: "test-mint" } }, { kind: "lares-verb", requestId: `grant-${from}` });
-    return (await catalog.urlOf(bag))!;
-  };
+  const callerFace = (): Promise<CrossingFace> => strangerFace(nexus, "calls at the gate");
+  /** A public board resting at the place: what any peer the gate seats may read. */
+  let board = "";
   /** Open a fresh session as `face` on every beat until `rest`, and ask each for all of `docs`. No session waits on another, so one
    *  ask left hanging hides no other's bytes. `met` counts the sessions the gate opened; `beside` runs `work` and fails at the first
    *  document that arrives, whatever `work` still waits on. */
@@ -142,11 +131,10 @@ describe("a wear turns the hat over a standing vessel", () => {
         groups.push(anchors.personaGroupId);
         planes.push(...Object.values(personaScopedBagIds(anchors.personaGroupId)).flatMap((bag) => (typeof bag === "string" && entries[bag]?.text ? [`${face}|${entries[bag]!.text}`] : [])));
       }
-      // THE FIRST FACE GRANTS THE PEER ITS PLANE, as its own join publishes a grant.
-      planeOf0 = await grants(0, await holderFace());
+      const at = deterministicDocUrl("wear-control-board");
+      board = (await materializeSharedLarDoc(vessel.repo, at, "wear-control-board")).url;
     })).release;
   });
-  let planeOf0 = "";
   const documentsOf = (face: number): string[] => planes.flatMap((p) => (p.startsWith(`${face}|`) ? [p.slice(2)] : []));
 
   afterAll(async () => {
@@ -174,39 +162,27 @@ describe("a wear turns the hat over a standing vessel", () => {
     expect([vessel.repo === repo, vessel.pool === pool, vessel.daemon === daemon]).toEqual([true, true, true]);
   });
 
-  test("W2 RED: a peer contracted with the first face gets no document of the second, before, during or after; CONTROL: a peer the second face grants does", async () => {
-    const second = documentsOf(1);
-    expect(second.length, "the second face's documents stand named").toBeGreaterThan(0);
-    const face = await holderFace();
+  test("W2 a peer at the gate reads the place's public board and no plane of either face, before, during or after a wear", async () => {
+    const theirs = [...documentsOf(0), ...documentsOf(1)], face = await callerFace();
+    expect(documentsOf(1).length, "the second face's documents stand named").toBeGreaterThan(0);
     const standing = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
-    await standing.readsAtLast(planeOf0);
-    expect(await standing.firstOf(second), "before the wear").toBeNull();
-    const endedBefore = standing.ended, during = asking(face, second);
-    const granted: GatePeer[] = [];
+    await standing.readsAtLast(board);
+    expect(await standing.firstOf(theirs), "before the wear").toBeNull();
+    const during = asking(face, theirs);
     try {
       await during.beside(async () => {
-      expect(await wear(1)).toEqual({ turned: true });
-      expect(standing.ended, "the session the peer held under the first face ended with that face's reach").toBeGreaterThan(endedBefore);
-      // CONTROL: the second face's plane crosses this same gate, to the peer it granted.
-      const other = await strangerFace(nexus, "holds a grant of the second face"), planeOf1 = await grants(1, other);
-      expect(second).toContain(planeOf1);
-      granted.push(await GatePeer.stand(url, pin, other, DAEMON_BAG_ID));
-      await granted[0]!.readsAtLast(planeOf1);
-      const fresh = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
-      // The first face's grant opens nothing under the second face's proof either.
-      try { expect(await fresh.firstOf([...second, planeOf0]), "a new session after the wear").toBeNull(); expect(fresh.met, "the gate opened that session").toBe(true); }
-      finally { await fresh.leave(); }
+        expect(await wear(1)).toEqual({ turned: true });
+        const fresh = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
+        try { await fresh.readsAtLast(board); expect(await fresh.firstOf(theirs), "a new session after the wear").toBeNull(); }
+        finally { await fresh.leave(); }
       });
     } finally {
       const served = await during.rest();
       await standing.leave();
-      for (const peer of granted) await peer.leave();
       expect(during.met(), "sessions opened while it asked").toBeGreaterThan(1);
       expect(served, "during the wear and after it").toEqual([]);
     }
     expect(await wear(0)).toEqual({ turned: true });
-    const again = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
-    try { await again.readsAtLast(planeOf0); } finally { await again.leave(); }
   });
 
   test("W3 RED: an ask waiting across the wear answers for the face it was made to, or refuses by name", async () => {
@@ -231,10 +207,10 @@ describe("a wear turns the hat over a standing vessel", () => {
       ["a plane its book lacks", (book) => { delete book.entries[bagsOf(1).intents]; }, /TORN/],
       ["the first face's plane named as its own", (book) => { book.entries[bagsOf(1).persona]!.text = book.entries[bagsOf(0).persona]!.text; }, /./],
     ];
-    const face = await holderFace();
+    const face = await callerFace();
     const standing = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
-    await standing.readsAtLast(planeOf0);
-    const during = asking(face, documentsOf(1));
+    await standing.readsAtLast(board);
+    const during = asking(face, [...documentsOf(0), ...documentsOf(1)]);
     try {
       await during.beside(async () => { for (const [what, harm, why] of breaks) {
         const book = JSON.parse(whole) as Book;
@@ -244,7 +220,7 @@ describe("a wear turns the hat over a standing vessel", () => {
         expect(vessel.mountOrdinal(), `${what}: no face stands worn`).toBeNull();
         expect(await reads(), what).not.toMatch(/written by (one|two)/);
         const peer = await GatePeer.stand(url, pin, face, DAEMON_BAG_ID);
-        try { expect(await peer.firstOf([...documentsOf(1), planeOf0]), what).toBeNull(); expect(peer.met, `${what}: with no face worn, the gate opens no session`).toBe(false); }
+        try { expect(await peer.seated(3_000), `${what}: with no face worn, the gate opens no session`).toBe(false); }
         finally { await peer.leave(); }
         expect(standing.ended, `${what}: the session held under the first face ended`).toBeGreaterThan(0);
       } });
@@ -300,7 +276,7 @@ describe("a wear turns the hat over a standing vessel", () => {
   });
 
   test("W6 RED: a folder laid mid-switch takes no watch for the face that leaves, and an event for the restarting island drops by name", async () => {
-    for (const slug of ["tide", "ebb"]) { nameRealm(ROOT, slug); placeInRealm(ROOT, slug, { slug, id: null }); }
+    for (const slug of ["tide", "ebb"]) { nameRealm(ROOT, slug); placeInRealm(ROOT, slug, { slug }); }
     const folderOf = (slug: string): string => join(ROOT, "realms", slug, "wikis", slug);
     const watches = (slug: string): string[] => vessel.standingParts().filter((part) => part.startsWith("the workspace ") && part.includes(slug));
     const lay = (slug: string): void => {

@@ -2,7 +2,7 @@
  * hive-idb: where a browser's hive rests: its key archive, its sealed pieces, its notes on folds and on locks, in one IndexedDB database.
  *
  * Every write asks for `strict` durability and answers only once its transaction completes, so a tab that closes or a worker that
- * ends mid-write leaves the old bytes or the new ones. The bytes arrive sealed; nothing here opens them.
+ * ends mid-write leaves one whole piece, never a mix. The bytes arrive sealed; nothing here opens them.
  *
  * ONE HOLDER AT A TIME. A hive reads its archive once and swaps it whole, so two holders over one database would each overwrite the
  * keys the other just earned. Opening takes the browser's own lock on the database's name and keeps it for the holder's life. A

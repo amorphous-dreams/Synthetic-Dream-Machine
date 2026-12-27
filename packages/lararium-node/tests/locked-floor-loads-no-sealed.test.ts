@@ -12,7 +12,6 @@
  *   F2 — CONTROL: the floor tears down, the key opens, and the sovereign composition stands the control document itself
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { EventEmitter } from "node:events";
 import { createServer } from "node:http";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -5,7 +5,9 @@ import { makeHandLineage } from "@lararium/mesh/hand-lineage";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { intentEntryRecordsOfGroup } from "@lararium/mesh/intent-entry";
 
-vi.mock("../src/commands/intent.js", () => ({ loadFaceFold: vi.fn(), loadFacePlane: vi.fn() }));
+vi.mock("../src/commands/intent.js", () => ({ loadFaceFold: vi.fn(), loadFacePlane: vi.fn(), facePlaneUrl: async () => "automerge:the-face-plane" }));
+vi.mock("@lararium/keyhive/repo-homes", () => ({ docAtRest: vi.fn() }));
+import { docAtRest } from "@lararium/keyhive/repo-homes";
 import { loadFaceFold, loadFacePlane } from "../src/commands/intent.js";
 import { engineBlessingLine, landFoundingEngineBlessing } from "../src/engine-blessing.js";
 
@@ -20,6 +22,7 @@ describe("the founding engine blessing and boot reading", () => {
     vi.mocked(loadFaceFold).mockResolvedValue({ group: "face", signer, verbs: faceIntentVerbs(),
       projection: { devices: [signer.key], cids: [], admissions: [] }, face: { lineage },
       standing: () => "stands", heldFrontiers: () => new Set() } as never);
+    vi.mocked(docAtRest).mockImplementation(async (_repo, url) => { expect(url).toBe("automerge:the-face-plane"); return doc; });
     vi.mocked(loadFacePlane).mockResolvedValue({ doc: () => doc, change: (fn: (d: typeof doc) => void) => fn(doc) } as never);
   });
   test("founding signs once on replay, and boot distinguishes matching and mismatching engines", async () => {
@@ -30,6 +33,7 @@ describe("the founding engine blessing and boot reading", () => {
     expect(await engineBlessingLine(repo, "catalog", "charter", "engine-one")).toContain("pin matches a blessed engine");
     expect(await engineBlessingLine(repo, "catalog", "charter", "engine-two")).toContain("pin has no matching blessing");
     expect(await engineBlessingLine(repo, "catalog", null, "engine-one")).toBeNull();
+    expect(loadFacePlane, "the founding alone holds the plane open; a report reads what rests").toHaveBeenCalledTimes(3);
   });
   test("a locked face reports unread without refusing boot", async () => {
     vi.mocked(loadFaceFold).mockRejectedValue(new Error("custody locked"));

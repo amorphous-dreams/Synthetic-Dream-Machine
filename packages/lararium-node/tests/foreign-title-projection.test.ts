@@ -87,15 +87,11 @@ test("a held durable receipt plus a production boundary never opens a parallel w
   const reached = new Promise<void>((resolve) => { started = resolve; });
   let first = true;
   const capability = makeReceiptCapability({
-    post: (message) => {
-      if (message.type !== "receipt:request") return;
-      if (first) {
-        first = false;
-        started();
-        void (async () => { await held; capability.answer({ type: "receipt:issued", requestId: message.requestId, issued: true }); })();
-        return;
-      }
-      capability.answer({ type: "receipt:issued", requestId: message.requestId, issued: true });
+    flush: async () => {
+      if (!first) return;
+      first = false;
+      started();
+      await held;
     },
     handles: () => new Map(Object.entries(r.handles)),
   });
@@ -460,7 +456,7 @@ test("a wiki that slept through a delete its hand never saw wakes to the words a
   const { mountDiskProjection, mountedDiskProjector } = await import("../src/island-behaviors.js");
   root = mkdtempSync(join(tmpdir(), "lar-slept-"));
   const origin = { kind: "operator-import", sessionId: "test" } as const;
-  const laptop = await openRepo({ backend: new MemoryBackend() }).create(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() }), laptop = await repo.create(emptyLarDoc());
   await new AutomergeDocStore(laptop, "working").writeFamily(["Note", "Heard", "Other"].map((title) => ({ tiddler: { title, text: `old ${title}` } })), [], origin);
   const phone = await openRepo({ backend: new MemoryBackend() }).clone(laptop);
   const raised: string[] = [];
@@ -474,14 +470,14 @@ test("a wiki that slept through a delete its hand never saw wakes to the words a
     const engine = new TW5Engine();
     await engine.boot(vendoredCore());
     for (const title of await store.listVisible()) engine.$tw.wiki.addTiddler(new engine.$tw.Tiddler({ ...(await store.get(title))!.tiddler, "rig-bag": "working" }));
-    const stop = mountDiskProjection({ diskMirrors: [{ bagId: "working", mirrorRoot: join(root, "working"), scope: "working" }] } as never, { tw5: engine, composite, post: () => {}, wikiUri: "test" } as never)!;
+    const stop = mountDiskProjection({ diskMirrors: [{ bagId: "working", mirrorRoot: join(root, "working"), scope: "working" }] } as never, { tw5: engine, composite, repo, post: () => {}, wikiUri: "test" } as never)!;
     await mountedDiskProjector()!.idle();
     await stop();
     store.dispose();
   };
   await awake(async (store) => { await store.put({ tiddler: { title: "Note", text: "written on the laptop" } }, origin); });
   await new AutomergeDocStore(phone, "working").writeFamily([], [], origin, { retracts: ["Note", "Heard"] } as never);
-  laptop.merge(phone);
+  await laptop.merge(phone);
   await awake();
   expect(raised).toEqual(["Note: written on the laptop"]);
 });

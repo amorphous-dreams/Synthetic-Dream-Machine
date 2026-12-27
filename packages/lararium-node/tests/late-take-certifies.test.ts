@@ -130,7 +130,7 @@ describe("one ward answer, one act: the route certifies the taken Nexus alone", 
   test("RED: the take's Nexus threads from the after-roll pass through the one flight into the stand", async () => {
     const stood: Array<[WardCredential | undefined, string | undefined]> = [];
     const ask = lateDialOnce({ standing: () => false, tornDown: () => false, stand: async (_live, w, aid) => { stood.push([w, aid]); } });
-    const roll = createAfterRoll({ refoldAntigen: async () => {}, refoldMembership: async () => {}, reverdict: () => {}, log: () => {}, representIfMoved: (w, aid) => ask(w, aid) });
+    const roll = createAfterRoll({ refoldAntigen: async () => {}, refoldMembership: async () => {}, log: () => {}, representIfMoved: (w, aid) => ask(w, aid) });
     const ward = route();
     await roll(X, ward);
     expect(stood).toEqual([[ward, X]]);

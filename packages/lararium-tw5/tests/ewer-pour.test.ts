@@ -38,14 +38,14 @@ const msg = (n: string, text: string, more: Record<string, string> = {}) => add(
 type Listener = { got: string };
 const body: Listener = { got: "" };
 /** One hearing, as one door call runs it: a fresh widget, the act live; what it answered (only where it offered words). */
-function hear(said = "", who: Listener = body, reaches = true, room = ""): { heard: string | null; pending: number } {
+function hear(who: Listener = body, reaches = true, room = ""): { heard: string | null; pending: number } {
   const OFFERED = `${MARKS}/offered`;
   const before = tw.wiki.getTiddler(OFFERED)?.fields;
   const widget = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", ""), { document: tw.fakeDocument });
   widget.render(tw.fakeDocument.createElement("div"), null);
   widget.invokeActionString(tw.wiki.getTiddlerText(EWER_ACT), widget, undefined, {
     "ewer-pins": `[[${STREAM}]] [prefix[${SHRINE}/]] [[${SHRINE}#/intent]] [[${SHRINE}#/kulana]] [field:msg-to[${SHRINE}]]`,
-    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ewer.x", "ewer-to": `[[${STREAM}]] [[${SHRINE}]]`, "ewer-self": `[[${STREAM}]]`, "ewer-said": said, "ewer-got": who.got, ...(room === "" ? {} : { "ewer-room": room }),
+    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ewer.x", "ewer-to": `[[${STREAM}]] [[${SHRINE}]]`, "ewer-self": `[[${STREAM}]]`, "ewer-got": who.got, ...(room === "" ? {} : { "ewer-room": room }),
   });
   const after = tw.wiki.getTiddler(OFFERED)?.fields;
   if (after === undefined || after === before) return { heard: null, pending: 0 };
@@ -61,22 +61,21 @@ describe("the ewer's act", () => {
     add({ title: `${SHRINE}/sib.ling`, text: "sib head" });
     msg("0", "an old word");
     expect(hear()).toEqual({ heard: null, pending: 0 });
-    expect(Object.keys(JSON.parse(tw.wiki.getTiddler(MARKS)!.fields["text"]!))).toEqual([STREAM, `${SHRINE}/sib.ling`, `${SHRINE}#/intent`, `${SHRINE}/msg/hear/0`]);
+    expect(Object.keys(JSON.parse(tw.wiki.getTiddler(MARKS)!.fields["text"]!))).toEqual([STREAM, `${SHRINE}#/intent`, `${SHRINE}/msg/hear/0`]);
     expect(tw.wiki.getTiddler(MARKS)!.fields["type"]).toBe("application/json");
     expect(hear()).toEqual({ heard: null, pending: 0 });
   });
 
-  test("each move hands once: an append its new line, a msg its whole words with its cause, a sibling's ah whole", () => {
+  test("each move hands one line: who, its address, its first line; the words stay whole where they rest", () => {
     add({ title: STREAM, text: "orders\na hand's new word\nand its second" });
-    add({ title: "lar:///ha.ka.ba/memory/stream/cause-1", text: "the whole words\nacross two lines" });
-    msg("1", "the note's one line", { "caused-by": "lar:///ha.ka.ba/memory/stream/cause-1" });
+    msg("1", "the note's one line\nand the rest", { "caused-by": "lar:///ha.ka.ba/memory/stream/cause-1" });
     add({ title: `${SHRINE}/sib.ling/ah/aa`, text: `${LONG}\nsecond line`, bearing: "sib.ling" });
-    const { heard, pending } = hear("ls");
+    const { heard, pending } = hear();
     expect(pending).toBe(3);
     expect(heard).toBe([
-      `· your stream · ${STREAM} · a hand's new word\n    and its second`,
-      `· sibling sib.ling · ${SHRINE}/sib.ling/ah/aa · ${LONG}\n    second line`,
-      `· ${AHI} · ${SHRINE}/msg/hear/1 · the whole words\n    across two lines\n    (caused-by lar:///ha.ka.ba/memory/stream/cause-1)`,
+      `· your stream · ${STREAM} · a hand's new word`,
+      `· sibling sib.ling · ${SHRINE}/sib.ling/ah/aa · ${LONG.slice(0, 160)}…`,
+      `· ${AHI} · ${SHRINE}/msg/hear/1 · the note's one line`,
     ].join("\n"));
     expect(hear()).toEqual({ heard: null, pending: 0 });
   });
@@ -86,17 +85,23 @@ describe("the ewer's act", () => {
     const title = shrineMsgTitle(SHRINE, AHI, source);
     const fields = { title, stream: "ahi", note: "whole …", text: "whole\nsecond line", "msg-to": SHRINE, "msg-from": AHI };
     add(fields);
-    expect(hear().heard).toContain(`· ${AHI} · ${title} · whole\n    second line`);
+    expect(hear().heard).toContain(`· ${AHI} · ${title} · whole`);
     add(fields);
     expect(hear()).toEqual({ heard: null, pending: 0 });
   });
 
-  test("its own breath never echoes: its own ah the call said, its own msg; a hand's word in its stream still reads", () => {
+  test("a sibling's stream record stays quiet: orders or a wake this stream sent never come back", () => {
+    add({ title: `${SHRINE}/woken.by.me`, text: "the orders I sent", "msg-from": STREAM, "msg-to": `${SHRINE}/woken.by.me` });
+    add({ title: `${SHRINE}/sib.ling`, text: "sib head\nrewritten" });
+    expect(hear()).toEqual({ heard: null, pending: 0 });
+  });
+
+  test("its own breath never echoes: its own ah and its own msg", () => {
     add({ title: `${STREAM}/ah/bb`, text: "my own ah words", bearing: "ewer.x" });
     add({ title: `${SHRINE}/msg/hear/2`, text: "my own msg", "msg-to": SHRINE, "msg-from": STREAM });
-    expect(hear("lares spirit ah lamp <<'EOF'\nmy own ah words\nEOF")).toEqual({ heard: null, pending: 0 });
+    expect(hear()).toEqual({ heard: null, pending: 0 });
     add({ title: STREAM, text: "orders\na hand's new word\nand its second\nanother order" });
-    expect(hear("lares spirit ah lamp <<'EOF'\nsomething else\nEOF")?.heard).toBe(`· your stream · ${STREAM} · another order`);
+    expect(hear().heard).toBe(`· your stream · ${STREAM} · another order`);
   });
 
   test("RED: a letter to a sibling's stream pours into that sibling alone; one to this stream pours here", () => {
@@ -120,59 +125,50 @@ describe("the ewer's act", () => {
   });
 
   test("marks never lost: a pin that leaves keeps its mark, so its return as it stood hands nothing", () => {
-    const sib = tw.wiki.getTiddler(`${SHRINE}/sib.ling`)!.fields;
-    tw.wiki.deleteTiddler(`${SHRINE}/sib.ling`);
+    const old = tw.wiki.getTiddler(`${SHRINE}/msg/hear/0`)!.fields;
+    tw.wiki.deleteTiddler(`${SHRINE}/msg/hear/0`);
     expect(hear()).toEqual({ heard: null, pending: 0 });
-    add({ ...sib });
+    add({ ...old });
     expect(hear()).toEqual({ heard: null, pending: 0 });
   });
 
   test("RED: a word whose listener died pours again for the next one, and rests once an ask names its offer", () => {
     msg("4", "stop, the file reads wrong");
     const words = `· ${AHI} · ${SHRINE}/msg/hear/4 · stop, the file reads wrong`;
-    expect(hear("", { got: "" }).heard).toBe(words);
+    expect(hear({ got: "" }).heard).toBe(words);
     const next: Listener = { got: "" };
-    expect(hear("", next).heard, "a new listener never got them").toBe(words);
-    expect(hear("", next)).toEqual({ heard: null, pending: 0 });
+    expect(hear(next).heard, "a new listener never got them").toBe(words);
+    expect(hear(next)).toEqual({ heard: null, pending: 0 });
     expect(tw.wiki.getTiddler(`${MARKS}/offered`), "a cleared offer leaves nothing behind").toBeUndefined();
-    expect(hear("", { got: "" }), "and nobody hears them a third time").toEqual({ heard: null, pending: 0 });
+    expect(hear({ got: "" }), "and nobody hears them a third time").toEqual({ heard: null, pending: 0 });
   });
 
   test("RED: an answer that never arrived pours again beside what landed since; what the ask did name stays cleared", () => {
     const who: Listener = { got: "" };
-    msg("5", "the first word"); expect(hear("", who).heard).toContain("the first word");
-    msg("6", "the lost word"); expect(hear("", who, false).heard).toContain("the lost word");
+    msg("5", "the first word"); expect(hear(who).heard).toContain("the first word");
+    msg("6", "the lost word"); expect(hear(who, false).heard).toContain("the lost word");
     msg("7", "a later word");
-    const { heard, pending } = hear("", who);
+    const { heard, pending } = hear(who);
     expect(pending).toBe(2);
     expect(heard).toContain("the lost word"); expect(heard).toContain("a later word"); expect(heard).not.toContain("the first word");
-    expect(hear("", who)).toEqual({ heard: null, pending: 0 });
+    expect(hear(who)).toEqual({ heard: null, pending: 0 });
   });
 
   test("RED: a full inbox pours what the cup holds, and the rest waits for the asks after; no word clears unpoured", () => {
     hear(); hear();
-    const words = ["a", "b", "c", "d"].map((n) => `${n.repeat(300)} end-${n}`);
+    const words = ["a", "b", "c", "d"].map((n) => `end-${n} ${n.repeat(300)}`);
     words.forEach((w, i) => msg(`room-${i}`, w));
     const poured: string[] = [];
     let left = 4;
     for (let ask = 0; ask < 4 && left > 0; ask++) {
-      const { heard, pending } = hear("", body, true, "900");
+      const { heard, pending } = hear(body, true, "600");
       expect(pending, "the count names every word that waits").toBe(left);
-      expect(heard!.length).toBeLessThanOrEqual(900);
-      const now = words.filter((w) => heard!.includes(w));
+      expect(heard!.length).toBeLessThanOrEqual(600);
+      const now = words.filter((w) => heard!.includes(w.slice(0, 100)));
       expect(now.length).toBeGreaterThan(0);
       poured.push(...now); left -= now.length;
     }
     expect(poured).toEqual(words);
-    expect(hear("", body, true, "900")).toEqual({ heard: null, pending: 0 });
-  });
-
-  test("one word past the whole cup pours its head, says it was cut, and names where the rest stands", () => {
-    msg("huge", `${"x".repeat(5000)} the tail`);
-    const { heard } = hear("", body, true, "900");
-    expect(heard!.length).toBeLessThanOrEqual(900);
-    expect(heard).toContain(`${SHRINE}/msg/hear/huge`);
-    expect(heard).toContain("cut here; read it whole at its address");
-    expect(hear("", body, true, "900")).toEqual({ heard: null, pending: 0 });
+    expect(hear(body, true, "600")).toEqual({ heard: null, pending: 0 });
   });
 });

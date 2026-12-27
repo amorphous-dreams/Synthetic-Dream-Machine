@@ -1,6 +1,6 @@
 import { faceWho } from "@lararium/mesh/face-who";
 import { serveHives } from "@lararium/keyhive/hive-port";
-import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { docAtRest, standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { bootPlanes } from "./boot-planes.js";
 import { circleSeeks } from "@lararium/mesh/home-dials";
 import type { GateLink } from "@lararium/mesh/gate-link";
@@ -342,7 +342,6 @@ import { makeRecallHolder, type RecallHolder } from "./recall-holder.js";
 import { holderJobWaitRoad, listContentDrawers, makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, } from "./repo-helpers.js";
-import { actReleaseAsks, makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recoverCleanTail, releaseAskLine } from "./doc-load-probe.js";
 import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
 import { readFaceMount } from "./worn-mount.js";
@@ -355,7 +354,6 @@ import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
 import { readFaceCircle } from "./face-circle-part.js";
 import { askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
 import { islandAskRefusal, } from "./engine-watch.js";
-import { fallAwareProbeDoors, readEngineFalls, type ProbeDoors } from "./engine-fall.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "@lararium/mesh/routing-arg";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
@@ -691,12 +689,6 @@ export async function standNodeFloor(storageDir: string): Promise<NodeFloor> {
     onAwait: (heldBy) => console.log(`[lararium] the store waits on a direct act before this vessel opens it: ${heldBy}`),
   });
   console.log(`[lararium] this vessel holds its store at ${storeClaim.socketPath}`);
-  // THE HAND'S RELEASE ASKS: under this claim and before any Repo opens, each word the hand rested (`lares vessel release`)
-  // acts here and burns; a stand with no ask moves nothing.
-  for (const acted of actReleaseAsks(storageDir)) {
-    console.log(`[lararium] ${releaseAskLine(acted)}`);
-    if (!acted.ok) console.log("[lararium] <<~ lares vessel read>>");
-  }
   let released: Promise<void> | null = null;
   return { storageDir, storeClaim, release: () => (released ??= storeClaim.release()) };
 }
@@ -805,10 +797,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   hostingDoor: HostingDoor;
   /** What this composition lends a backup bundle's cut: the mounted face, its own edge's shadow, the island's memory section and the board's key history. */
   backupDoor: BackupDoor;
-  /** M15: which social planes mounted live vs degraded vs PENDING (probe answered no verdict at all —
-   *  distinct from a real condemn). `degraded` already logs its own line live (`quarantineDoc`
-   *  above); `pending` entries carried NO log line at all until this field threaded them out here for
-   *  the boot log to name (main.ts). */
+  /** Which social planes mounted live and which stand PENDING; the boot log names the pending ones (main.ts). */
   mountManifest: MountManifest;
   /** The session socket's door: each face this vessel holds opens its own session at the Nexus the vessel dials. */
   sessionDoor: UdsSessionDoor;
@@ -873,7 +862,7 @@ export interface NodeHermResult {
   /** The floor's rest key as this composition began with it: `stands` on an unlocked veil floor, else the floor's refusal. */
   floorKey:        "stands" | "vessel-locked" | "floor-unkeyed";
   floorStanding: () => string | null;
-  /** M15: which social planes mounted live vs degraded vs PENDING — see `NodeVesselResult.mountManifest`. */
+  /** Which social planes mounted live and which stand PENDING — see `NodeVesselResult.mountManifest`. */
   mountManifest:    MountManifest;
   /** Tear down the read-face + the daemon island, then the composed vessel (reverse build order). */
   dispose:          () => Promise<void>;
@@ -2824,39 +2813,6 @@ async function prepareNodeBootOn(
 
     tempStore: () => new MemoryTiddlerStore(),
 
-    // L1/L2 — the child_process load-probe + quarantine, closing over this vessel's
-    // storageDir. Each social-plane doc materializes in a disposable process before the
-    // live repo touches it; a condemned doc gets MOVED aside (never deleted) and its plane
-    // mounts read-only, so a torn doc downgrades the vessel to degraded instead of aborting
-    // the whole boot. L3 — clean-tail recovery, tried AHEAD of quarantine: salvage the doc's
-    // verified clean record-prefix and drop only the torn tail, so a torn-tail doc promotes to a
-    // writable mount (a suffix of edits lost) instead of downgrading the vessel to degraded.
-    // THE DOCUMENT IN FLIGHT AT AN ENGINE FALL runs this same probe (`fallAwareProbeDoors`): a torn one takes this same path,
-    // and a clean one stands held in the pending branch, read-only, its bytes in place.
-    ...((): ProbeDoors => {
-      const doors = fallAwareProbeDoors(readEngineFalls(storageDir), {
-        probe: makeChildProcessDocLoadProbe(storageDir),
-        recoverCleanTail: (verdict) => recoverCleanTail(storageDir, verdict),
-        quarantineDoc: (verdict, bagId) => {
-          const moved = quarantineDoc(storageDir, verdict, { bagId });
-          console.warn(quarantineMoveLine(verdict, moved));
-        },
-      });
-      return {
-        ...doors,
-        recoverCleanTail: async (verdict) => {
-          const promoted = await doors.recoverCleanTail(verdict);
-          if (promoted?.status === "ok" || promoted?.status === "sealed") {
-            console.warn(
-              `[lararium] PROMOTED plane — clean-tail recovered ${verdict.documentId} (${verdict.reason ?? "?"})` +
-              ` → ${promoted.reason ?? "recovered"}; the torn tail sits in quarantine-torn-tail-*`,
-            );
-          }
-          return promoted;
-        },
-      };
-    })(),
-
     // THE KAHU REALM'S LIVE CANON: the documents the cabal's registrations name, held only where the board carries a
     // counted admission for this vessel's group. A vessel outside the cabal names none and reads the floor.
     systemCanon: async () => {
@@ -3451,7 +3407,7 @@ async function prepareNodeBootOn(
         let opened: { readonly custodyId: string; readonly opening: string } | null = null;
         return await siblingFaceProof({ group: plane.personaGroupId, personaUrl: plane.url, anchor: other, chain,
           urls: { circles: otherFace.circlesUrl, identities: otherFace.identitiesUrl, sessions: otherFace.sessionsUrl, intents: otherFace.intentsUrl },
-          read: async (url) => (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null,
+          read: (url) => docAtRest(repo, url),
           face: {
             open: async () => {
               const holder = standingCustody();
@@ -5640,8 +5596,8 @@ async function prepareNodeBootOn(
     liftSessionSign,
     facePoolStandDown: async () => { await facePoolWatch?.down("down"); await Promise.all([...workspaceWatches].map((w) => w.down("down"))); },
     shoreFlush: () => flushShores(),
-    // THE DOCUMENT CENSUS reads this vessel's own stores, read-only: the pointers this composition reads back, the roles
-    // it knows its documents by, and the sealed rest under the worn session for a sealed document no handle holds.
+    // THE DOCUMENT CENSUS reads this vessel's own homes, read-only: the pointers this composition reads back, the roles it knows
+    // its documents by, and one document at a time where no handle holds it and a standing home may read it.
     docCensus: () => {
       const idOf = (url: string | null | undefined): string | null => documentIdOfUrl(url);
       const daemonId = idOf(bootstrap?.daemonUrl);
@@ -5652,7 +5608,8 @@ async function prepareNodeBootOn(
       if (faceCatalogDocId !== null) { roles.set(faceCatalogDocId, "catalog"); pointers.push({ id: faceCatalogDocId, kind: "catalog", by: "the face's catalog" }); }
       if (daemonId !== null) { roles.set(daemonId, "daemon"); pointers.push({ id: daemonId, kind: "pointer", by: "the bootstrap's daemon document" }); }
       return readDocCensus({
-        storageDir, repo: repo as unknown as DocCensusDoor["repo"], roles: () => roles, pointers: () => pointers,
+        storageDir, placeKey: place.key, repo: repo as unknown as DocCensusDoor["repo"], roles: () => roles, pointers: () => pointers,
+        open: (id) => hives.read(id),
       });
     },
     floorStanding: () => checkoutFloorStanding,

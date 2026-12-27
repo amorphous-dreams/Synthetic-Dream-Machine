@@ -28,9 +28,9 @@ describe("promotion receipt (verifyPromotionReceipt)", () => {
       subjectUri: "lar:///ha.ka.ba/lares/docs/pono/t-witness-promote", carrierHash: "ni:///sha-256;s9wMX2yprC8TPIZRdXj0IdPXjLCmt9WM-qYIq-7UQSo",
       fromBag: "lar:///ha.ka.ba/bags/working", toBag: DEST, proposerNym: "proposer-nym", approverNym: approver.key, approverKeyDid: approver.key,
       subject: { tags: ["docs/pono/design", "lifecycle/standing"] },
-      holdsAdmin: (nym: string, bag: string) => nym === approver.key && bag === DEST,
+      holdsEdit: (nym: string, bag: string) => nym === approver.key && bag === DEST,
       sign: approver.sign,
-    } as Parameters<typeof mintPromotionReceipt>[0]);
+    });
     if (!minted.ok) throw new Error(minted.reason);
     return minted.receipt;
   };

@@ -9,7 +9,6 @@
  */
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";

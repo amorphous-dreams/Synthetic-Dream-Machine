@@ -31,7 +31,7 @@ let text = "";
 let projections = "";
 let answer: { status: string; errorMessage?: string; output?: Record<string, unknown> } = { status: "done" };
 const calls: Array<{ verb: string; args: Record<string, unknown>; face: number }> = [];
-const realmDoors = (): RealmDoors => ({ projections: () => projections, seat: async () => ({ answered: true }), wikis: async () => null, out: () => {}, err: () => {} });
+const realmDoors = (): RealmDoors => ({ projections: () => projections, seat: async () => ({ house: "seated" }), wikis: async () => null, out: () => {}, err: () => {} });
 const retireDoors: RetireDoors = {
   wornFace: async () => 2,
   call: async (verb, args, face) => {

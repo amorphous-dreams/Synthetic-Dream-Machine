@@ -170,7 +170,7 @@ export interface DeviceAdmitPayload {
    * onto the HEARTH's daemon doc, and this names it. The joinee resolves it the way it resolves `islandDocUrl`
    * and `personaUrl`: over the crossing its device edge already opened.
    *
-   * The route runs both ways already: `browser-crossing` proves a leaf resolving a HEARTH-owned doc by url
+   * The route runs both ways already: `gate-sync-hives` proves a vessel resolving another's doc by url
    * and writing to it, with the hearth observing the change over the same crossed socket. Naming the door is
    * what was missing, never the opening of it.
    *

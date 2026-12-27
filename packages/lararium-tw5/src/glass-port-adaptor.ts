@@ -4,7 +4,7 @@ import { PORT_ARRIVING_PREFIX, PORT_OPEN_REFUSALS, readPortVesselMsg } from "@la
 import type { PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, PortWidthName, PortWriteRecord, PortWrittenRecord } from "@lararium/mesh/record-port";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
-import { portBatches, PORT_MESSAGE_BYTES } from "./record-port-projection.js";
+import { islandSays, portBatches, PORT_MESSAGE_BYTES } from "./record-port-projection.js";
 import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 
 /** The bags the herm reads canon from (`HERM_CANON`, canon-standing): a copy resting in one says canon's own words. */
@@ -143,10 +143,10 @@ export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" 
     ...(opts.localFilter ? { localFilter: opts.localFilter } : {}), ...(boot ? { boot: true } : {}) };
 }
 /**
- * A title the island speaks and the page only shows: a bag's arriving tiddler (`PORT_ARRIVING_PREFIX`). It lands and leaves by the
- * port's word like any record, and no edit of it here crosses back.
+ * A title the island speaks and the page only shows: a bag's arriving tiddler (`PORT_ARRIVING_PREFIX`), and what the island says of
+ * its own engine and plugins (`islandSays`). It lands and leaves by the port's word like any record, and no edit of it here crosses back.
  */
-export const glassFedTitle = (title: string): boolean => title.startsWith(PORT_ARRIVING_PREFIX);
+export const glassFedTitle = (title: string): boolean => title.startsWith(PORT_ARRIVING_PREFIX) || islandSays(title);
 /** True for a title the glass keeps to itself: its own story and history, and the tier-local prefixes. */
 export function glassLocalTitle(title: string, localFilter: readonly string[] = []): boolean {
   return title === "$:/StoryList" || title === "$:/HistoryList" ||

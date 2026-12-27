@@ -11,12 +11,10 @@ import { afterAll, describe, expect, test } from "vitest";
 import { runDeviceAdmitEdge, foundTheFace, foundThePlace } from "@lararium/keyhive";
 import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { documentIdToBinary, parseAutomergeUrl } from "@automerge/automerge-repo";
 import { standVesselHives } from "@lararium/keyhive/vessel-hives";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { openHiveFiles } from "../src/hive-files.js";
-import { carriageDocUrl, crossroadsDocUrl, kapaeAntigenDocUrl, materializeSharedLarDoc, personaKelBoardDocUrl, publicationDocUrl, realmAnnounceDocUrl, whoBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { hex } from "@lararium/mesh/crypto";
+import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -80,15 +78,13 @@ async function founderForB() {
   const signerSeed = new Uint8Array(32).fill(92);
   const atomSeed = new Uint8Array(32).fill(93);
   const founderKey = faceAtomKeyFromSeed(vesselSeed, "founder-vessel").key;
-  // The founder and the joining place stand on one Nexus. The founder keeps a place hive of its own and serves that Nexus's
-  // boards, as a vessel there does, and no other.
+  // The founder and the joining place stand on one Nexus. The founder keeps a place hive of its own, as a vessel
+  // there does.
   const nexus = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey() });
   const dir = mkdtempSync(join(tmpdir(), "lar-founder-b-"));
   roots.push(dir);
-  const served = new Set([crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl, carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl]
-    .map((board) => hex(documentIdToBinary(parseAutomergeUrl(board(nexus)).documentId)!).padEnd(64, "0")));
   const hives = await standVesselHives(
-    { seed: async () => Uint8Array.from(vesselSeed), rests: await openHiveFiles(join(dir, "place")), serves: (address) => served.has(address) },
+    { seed: async () => Uint8Array.from(vesselSeed), rests: await openHiveFiles(join(dir, "place")) },
     (where, error) => { throw new Error(where, { cause: error }); },
   );
   const founderRepo = openRepo({ backend: hives.backend });

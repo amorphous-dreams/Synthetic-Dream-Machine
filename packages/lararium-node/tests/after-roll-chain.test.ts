@@ -22,14 +22,13 @@ function stagesOf(trace: Trace, over: Partial<AfterRollStages> = {}): AfterRollS
     refoldMembership: async () => { trace.push("membership"); },
     refreshRealmPlane: async () => { trace.push("realm"); },
     refoldEdgeShadows: async () => { trace.push("edge"); },
-    reverdict: () => { trace.push("reverdict"); },
     representIfMoved: async () => { trace.push("represent"); },
     log: (line) => { trace.push(`log:${line}`); },
     ...over,
   };
 }
 
-const ORDER = ["land", "antigen", "membership", "realm", "edge", "reverdict", "represent"];
+const ORDER = ["land", "antigen", "membership", "realm", "edge", "represent"];
 
 describe("★ the chain stands as a module — the present ordering holds (CONTROL) ★", () => {
   test("a single roll runs the stages in the house order and answers true", async () => {
@@ -46,18 +45,18 @@ describe("★ the chain stands as a module — the present ordering holds (CONTR
     expect(trace).toEqual(ORDER);
   });
 
-  test("★ a fault in the realm plane never skips reverdict or representIfMoved (the three-way split) ★", async () => {
+  test("★ a fault in the realm plane never skips representIfMoved ★", async () => {
     const trace: Trace = [];
     const roll = createAfterRoll(stagesOf(trace, { refreshRealmPlane: async () => { throw new Error("realm boom"); } }));
     expect(await roll()).toBe(true);
-    expect(trace).toEqual(["land", "antigen", "membership", "log:after-roll refold failed (realm plane): realm boom", "edge", "reverdict", "represent"]);
+    expect(trace).toEqual(["land", "antigen", "membership", "log:after-roll refold failed (realm plane): realm boom", "edge", "represent"]);
   });
 
   test("a fault in the antigen stage skips membership alone and the later stages still run", async () => {
     const trace: Trace = [];
     const roll = createAfterRoll(stagesOf(trace, { refoldAntigen: async () => { throw new Error("antigen boom"); } }));
     expect(await roll()).toBe(true);
-    expect(trace).toEqual(["land", "log:after-roll refold failed (antigen/membership): antigen boom", "realm", "edge", "reverdict", "represent"]);
+    expect(trace).toEqual(["land", "log:after-roll refold failed (antigen/membership): antigen boom", "realm", "edge", "represent"]);
   });
 
   test("a fault in an edge-shadow refold is logged and the pass still answers true", async () => {
@@ -65,7 +64,7 @@ describe("★ the chain stands as a module — the present ordering holds (CONTR
     const roll = createAfterRoll(stagesOf(trace, { refoldEdgeShadows: async () => { throw new Error("edge boom"); } }));
     expect(await roll()).toBe(true);
     expect(trace).toContain("log:after-roll refold failed (edge shadows): edge boom");
-    expect(trace.slice(-2)).toEqual(["reverdict", "represent"]);
+    expect(trace.slice(-1)).toEqual(["represent"]);
   });
 
   test("★ the return answers ONE question — representIfMoved ran without throwing ★", async () => {
@@ -77,9 +76,9 @@ describe("★ the chain stands as a module — the present ordering holds (CONTR
 
   test("absent stages (a vessel with no realm plane, no edge shadows, no presenter) are skipped, never required", async () => {
     const trace: Trace = [];
-    const roll = createAfterRoll({ refoldAntigen: async () => { trace.push("antigen"); }, refoldMembership: async () => { trace.push("membership"); }, reverdict: () => { trace.push("reverdict"); }, log: () => {} });
+    const roll = createAfterRoll({ refoldAntigen: async () => { trace.push("antigen"); }, refoldMembership: async () => { trace.push("membership"); }, log: () => {} });
     expect(await roll("h")).toBe(true);
-    expect(trace).toEqual(["antigen", "membership", "reverdict"]);
+    expect(trace).toEqual(["antigen", "membership"]);
   });
 
   test("a throw out of landOwedHostingActs rejects THAT roll's caller and leaves the queue serving the next", async () => {
@@ -122,7 +121,6 @@ describe("★ the bound — a roll storm completes in bounded passes, one holder
         inFlight -= 1;
       },
       refoldMembership: async () => {},
-      reverdict: () => {},
       log: () => {},
     });
     return { passes, stages, setCurrent: (h: string) => { current = h; }, maxInFlight: () => maxInFlight };
@@ -218,7 +216,6 @@ describe("★ the bound — a roll storm completes in bounded passes, one holder
     const roll = createAfterRoll({
       refoldAntigen: async () => { const g = gate(); gates.push(g); await g.wait; },
       refoldMembership: async () => {},
-      reverdict: () => {},
       representIfMoved: async () => { n += 1; if (n === 1) throw new Error("first present fails"); },
       log: () => {},
     });

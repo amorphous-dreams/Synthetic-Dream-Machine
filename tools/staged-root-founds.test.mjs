@@ -50,3 +50,13 @@ test("a scratch root founds on the build's shipped genesis with no hand copy, an
     rmSync(unseeded, { recursive: true, force: true });
   }
 });
+
+test("a scratch hearth founds its zero face from the card the harness keeps", () => {
+  const root = mkdtempSync(join(tmpdir(), "lares-staged-face-"));
+  try {
+    const marked = spawnSync(process.execPath, [join(repo, "tools/test-scratch-marker.mjs"), root], { encoding: "utf8" });
+    assert.equal(marked.status, 0, marked.stderr);
+    const found = run(root, ["found", "hearth=true", "name=staged-zero", "faces=staged-one", `root=${root}`, "skip-build=true"]);
+    assert.equal(found.status, 0, `${found.stdout}\n${found.stderr}`);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

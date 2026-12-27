@@ -372,6 +372,10 @@
       "import": "./dist/record-session.js",
       "types": "./dist/record-session.d.ts"
     },
+    "./rest-read": {
+      "import": "./dist/rest-read.js",
+      "types": "./dist/rest-read.d.ts"
+    },
     "./bag-home": {
       "import": "./dist/bag-home.js",
       "types": "./dist/bag-home.d.ts"
@@ -579,14 +583,6 @@
     "./doc-census": {
       "import": "./dist/doc-census.js",
       "types": "./dist/doc-census.d.ts"
-    },
-    "./doc-load-probe-contract": {
-      "import": "./dist/doc-load-probe-contract.js",
-      "types": "./dist/doc-load-probe-contract.d.ts"
-    },
-    "./doctor-sweep": {
-      "import": "./dist/doctor-sweep.js",
-      "types": "./dist/doctor-sweep.d.ts"
     },
     "./domains": {
       "import": "./dist/domains.js",

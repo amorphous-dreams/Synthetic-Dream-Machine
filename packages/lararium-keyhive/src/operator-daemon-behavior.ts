@@ -895,7 +895,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   /** One lit face's own door to its hive at the vessel. */
   const doorOf = (key: string): Promise<HiveDoor> => {
-    if (!hiveDoor) throw new WorkingLayerRefusal("hive-unreached", "this island reaches no hive, so no layer of that face can be judged");
+    if (!hiveDoor) throw new WorkingLayerRefusal("hive-unreached", "this island reaches no hive, so no layer of that face reads");
     return hiveDoor(bareKey(key));
   };
   /** Where that face's own documents begin. */

@@ -12,7 +12,6 @@
  *        floor's key as standing: it names the daemon wiki's working document to a binding ask
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { EventEmitter } from "node:events";
 import { createServer } from "node:http";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

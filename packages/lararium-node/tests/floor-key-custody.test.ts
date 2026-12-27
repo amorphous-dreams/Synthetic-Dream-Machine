@@ -9,7 +9,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO } from "@lararium/mesh/domains";
 import { floorRestKey } from "@lararium/mesh/held-rest-key";
-import { mintSecretHomeAddress } from "@lararium/mesh/secret-home";
 import { type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { CustodyLocked } from "../src/custody-holder.js";
 import { CustodyRootRefused } from "../src/custody-root.js";
@@ -29,8 +28,6 @@ describe("the node's floor key derives through the custody root, and only while 
     expect([...a]).toEqual([...b]);
     expect([...a]).toEqual([...seat.holder.derive(FLOOR_REST_KEY_INFO)]);
     expect([...a]).not.toEqual([...custodyGateDoor().derive(GATE_BUNDLE_INFO)]);
-    // The secret home's key mints at random with a face; nothing of the floor's key derives it.
-    expect([...a]).not.toEqual([...mintSecretHomeAddress().key]);
     // The door derives the floor's key alone.
     expect(() => custodyFloorKeyDoor()(GATE_BUNDLE_INFO)).toThrow(CustodyRootRefused);
   });

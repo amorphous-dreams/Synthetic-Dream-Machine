@@ -92,10 +92,10 @@ Rote takes no move but one: say so, and let the throw seed free talk.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/record`>>
 <<~ loulou uri=`lar:///library.oracle.speaks`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/library/oracles/e-jing/index`>>
+<<~ loulou uri=`lar://library/ha.ka.ba/lares/library/oracles/e-jing/index`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DkKktkUm-wKzm7q3nN9U6rAcYSKUkJ6N_0GQ7bN8YK8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dmY0-uYkSfiisFKueRFs_CkIPiPgUKex5kK0CaEqs_Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

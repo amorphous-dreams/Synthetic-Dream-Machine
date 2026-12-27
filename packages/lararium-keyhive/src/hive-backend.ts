@@ -25,6 +25,11 @@
  * passes those by. The note never travels and no peer's claim enters it; a lost note costs one slow opening. A fold that no
  * longer counts, its writer removed, covers nothing, and its small pieces open again. Every piece stays at rest.
  *
+ * A WORD WAITS FOR THE ONE IT FOLLOWS. Repo calls a document ready once every record of its opening fits together, so one lost or
+ * damaged piece would hold the whole document shut. A record therefore reaches Repo once each change it follows stands there; the
+ * rest waits here (`loose`), named at the opening, and enters the moment the missing piece comes. A document whose first change
+ * never came reads as not here yet.
+ *
  * A SEARCH ENDS WHEN THE LAST LINKED PEER HAS SPOKEN: it greeted this link with its key news, and then said it has
  * nothing more, or it holds no seat on the store and so never gets asked. A cut link ends its own part. No clock ends a search, and an
  * ended one means "not yet": a piece that comes later still enters the document.
@@ -41,7 +46,7 @@ import { BackendError, copyRecord, isZeroSuffixed, readBundle, sedimentreeId, ty
 import { hex, hexToBytes, sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { isOpenGround } from "@lararium/mesh/deterministic-doc";
 import { hiveFramed, hiveUnframed } from "@lararium/mesh/hive-rest";
-import { PieceTrade, type PieceLink, type PieceRest } from "@lararium/mesh/piece-trade";
+import { PieceTrade, pieceName, type PieceLink, type PieceRest } from "@lararium/mesh/piece-trade";
 import { EarlyLocks } from "./early-locks.js";
 import type { Hive, HivePower, Opened, Sealed } from "./hive.js";
 import { RecordSession as Session } from "@lararium/mesh/record-session";
@@ -126,9 +131,28 @@ class Shelf {
   readonly byHead = new Map<string, string[]>();
   readonly marks = new Set<string>();
   readonly sessions = new Set<Session>();
+  /** Words that count while a change they follow has not come. */
+  readonly loose = new Map<string, Counted>();
   sequence = 0;
   /** A session still waits to hear whether any peer holds this store. */
   searching = false;
+  /** Does this change stand in the document: in a small piece's own word, or in a fold? */
+  stands(change: string): boolean {
+    if ((this.byHead.get(change) ?? []).some((ref) => this.counted.has(ref) && !this.loose.has(ref))) return true;
+    const waiting = new Set([...this.loose.values()].map(({ word }) => word.name));
+    for (const [name, fold] of this.folds) if (fold.holds.has(change) && !waiting.has(name)) return true;
+    return false;
+  }
+  /** Of these and the waiting words, those whose every prior change stands. The rest waits on. */
+  ground(counted: readonly Counted[]): Counted[] {
+    for (const one of counted) this.loose.set(one.word.ref, one);
+    const out: Counted[] = [];
+    for (let moved = true; moved;) {
+      moved = false;
+      for (const [ref, one] of [...this.loose]) if (priorsOf(one.record).every((prior) => this.stands(prior))) { this.loose.delete(ref); out.push(one); moved = true; }
+    }
+    return out;
+  }
   /** Take a word in; answers every record that counts because of it. */
   take(word: Word, seated: boolean): Counted[] {
     if (this.words.has(word.ref)) return [];
@@ -245,7 +269,7 @@ export class HiveBackend implements DocumentBackend {
       const records = first?.map((counted) => counted.record) ?? [];
       if (first === null) for (const ref of shelf.counted) {
         const word = shelf.words.get(ref);
-        if (!word || shelf.covered.has(word.name)) continue;
+        if (!word || shelf.covered.has(word.name) || shelf.loose.has(ref)) continue;
         const piece = await this.ports.rest.read(word.lock, word.name), opened = piece && await this.#read(id, word.lock, piece);
         if (opened && opened !== "other") records.push(opened.record);
       }
@@ -319,10 +343,10 @@ export class HiveBackend implements DocumentBackend {
     this.#shelves.clear();
   }
 
-  #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "Backend is closed"); }
+  #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "the store stands closed"); }
   /** A 16-byte address that fails its own check belongs to a private document gone astray. */
   #served(operation: "open" | "store", store: string): void {
-    if (isZeroSuffixed(store as DocumentAddress) && !isOpenGround(store)) throw new BackendError(operation, "unsupported", `no key guards ${store}, and its 16 bytes were never computed as a public board's`);
+    if (isZeroSuffixed(store as DocumentAddress) && !isOpenGround(store)) throw new BackendError(operation, "unsupported", `no key guards ${store}, and its 16 bytes answer to no public board`);
   }
   async #shares(peer: string, lock: string): Promise<boolean> {
     return isOpenGround(lock) || await this.ports.hive.power(lock, peer) !== null;
@@ -418,11 +442,12 @@ export class HiveBackend implements DocumentBackend {
   }
   async #emit(store: string, shelf: Shelf, counted: readonly Counted[]): Promise<void> {
     if (counted.length === 0) return;
-    const records = counted.map((one) => one.record);
+    await this.#noteFolds(store, shelf, counted);
+    const records = shelf.ground(counted).map((one) => one.record);
+    if (records.length === 0) return;
     shelf.searching = false;
     shelf.sequence += 1;
     for (const session of shelf.sessions) session.push({ type: "records", phase: "live", sequence: shelf.sequence, records: records.map(copyRecord) });
-    await this.#noteFolds(store, shelf, counted);
   }
   /** Read out of each new fold which changes it holds, and note the pieces that stand for them. A small piece that came after its fold joins that fold's note at the next opening. */
   async #noteFolds(store: string, shelf: Shelf, counted: readonly Counted[], opening = false): Promise<void> {
@@ -470,6 +495,9 @@ export class HiveBackend implements DocumentBackend {
           }
         }
         await this.#noteFolds(store, shelf, first, true);
+        const stood = shelf.ground(first);
+        first.length = 0; for (const one of stood) first.push(one);
+        if (shelf.loose.size > 0) this.ports.fault(store, new Error(`words-wait: ${shelf.loose.size} here follow one that rests nowhere on this device`));
         return shelf;
       })();
       this.#shelves.set(store, standing);
@@ -489,7 +517,11 @@ export class HiveBackend implements DocumentBackend {
       if (!knew && seated && await this.#vouches(word.by)) shelf.trusted.add(lock);
       const counted = shelf.take({ ...opened, lock, name }, seated && (knew || shelf.trusted.has(lock)));
       return !knew && shelf.trusted.has(lock) ? [...counted, ...await this.#recount(shelf)] : counted;
-    } catch (error) { shelf.closed.delete(name); this.ports.fault(`${store}/${name}`, error); return []; }
+    } catch (error) {
+      shelf.closed.delete(name); this.ports.fault(`${store}/${name}`, error);
+      if (pieceName(piece) !== name) { shelf.under.delete(name); await this.trade.lost(lock, name); }
+      return [];
+    }
   }
   /** Read a lock's pieces onto a standing shelf. */
   async #readLock(shelf: Shelf, store: string, lock: string): Promise<Counted[]> {

@@ -12,7 +12,9 @@
  * Canon: lar:///ha.ka.ba/lararium/docs/crossroads
  */
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import { type Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { whoFaceCap, WHO_FACE_CAP, type WhoFaceComponent } from "@lararium/mesh/who-face-cap";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -40,7 +42,7 @@ async function composeWhoPlane(repo: Repo, nexusPubkey: string, composite: Compo
 
 describe("node WHO-plane parity — anchor and leaf reach one board", () => {
   test("the anchor's gate key and a leaf's admitted island resolve the SAME board + layer", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
 
     // the ANCHOR composes with its own gate key (openNodeVessel's wiring) …
     const anchorComposite = new CompositeStore();
@@ -66,7 +68,7 @@ describe("node WHO-plane parity — anchor and leaf reach one board", () => {
   });
 
   test("a node composing the WHO plane announces NOTHING — recognition without disclosure", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const anchor = await composeWhoPlane(repo, ANCHOR_GATE_KEY, new CompositeStore());
 
     // the board resolved, and it carries no card at all — boot binds the vessel, it never announces it
@@ -78,7 +80,7 @@ describe("node WHO-plane parity — anchor and leaf reach one board", () => {
   });
 
   test("a DIFFERENT Nexus key reaches a DIFFERENT board — the island scopes the WHO plane", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const ours   = await composeWhoPlane(repo, ANCHOR_GATE_KEY, new CompositeStore());
     const theirs = await composeWhoPlane(repo, "0011223344556677889900aabbccddee", new CompositeStore());
 

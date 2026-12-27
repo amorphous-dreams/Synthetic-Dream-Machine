@@ -12,7 +12,9 @@ import { createServer, type Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import { type Repo } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { buildGenesisDoc, type GenesisInputs } from "@lararium/mesh/genesis-doc";
 import { didKeyFromVerifyingKey } from "@lararium/mesh/cold-boot-ceremony";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
@@ -70,7 +72,7 @@ describe("the first arrival — kindle from the lararium's own Pronaos", () => {
   async function kindleAsFreshDevice(origin: string, tag: string): Promise<KindleResult> {
     const fire = await pullArrival(httpBulbTransport(origin));
     process.env["LAR_ROOT"] = mkDir(`root-${tag}`);
-    const repo = new Repo({ sharePolicy: async () => true }); repos.push(repo);
+    const repo = openRepo({ backend: new MemoryBackend() }); repos.push(repo);
     try { return await kindleFromBulb({ placeFoundingCard: { readBack: async () => {} }, bulb: fire, repo, storageDir: mkDir(`store-${tag}`) }); }
     finally { if (priorLarRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = priorLarRoot; }
   }

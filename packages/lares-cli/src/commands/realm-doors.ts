@@ -13,17 +13,18 @@ import {
   RealmRefused, setAsideRetiredWiki, type RealmEnsured, type RealmLabel,
 } from "@lararium/node";
 import { vesselDid } from "../env.js";
+import { readFault, readRefusal, type HouseReading } from "../house-reading.js";
 import { runVerb } from "../verb-call.js";
 import { summaryOutput } from "../verb-result.js";
 
-/** What the vessel answered a wiki's seat: whether any vessel answered at all. */
-export interface RealmSeat { readonly answered: boolean }
+/** What the vessel answered a wiki's seat: `seated`, else how the house read. */
+export interface RealmSeat { readonly house: "seated" | HouseReading }
 
 /** What `lares realm` reads, injectable for a scratch house. */
 export interface RealmDoors {
   /** The house's projections home. */
   projections(): string;
-  /** Ask the vessel a wiki's working layer seat (`working-layer-seat`); `answered: false` where no vessel answers. */
+  /** Ask the vessel a wiki's working layer seat (`working-layer-seat`). */
   seat(slug: string): Promise<RealmSeat>;
   /** The slugs the vessel's catalog holds (`list-wikis`); null where no vessel answers. */
   wikis(): Promise<readonly string[] | null>;
@@ -31,18 +32,15 @@ export interface RealmDoors {
   err(line: string): void;
 }
 
-const UNREACHED = /daemon-unreachable|DaemonUnreachable|ECONNREFUSED|ENOENT|no vessel/i;
-
 /** The doors over the house LAR_ROOT names. */
 export const LIVE_REALM_DOORS: RealmDoors = {
   projections: () => larHouseRoot(),
   seat: async (slug) => {
     try {
       const r = await runVerb("working-layer-seat", { slug }, await vesselDid());
-      void r;
-      return { answered: true };
+      return { house: r.status === "error" ? readRefusal(r.errorMessage ?? "", r.refusal?.reason) : "seated" };
     } catch (e) {
-      return { answered: !UNREACHED.test(e instanceof Error ? `${e.name} ${e.message}` : String(e)) };
+      return { house: readFault(e) };
     }
   },
   wikis: async () => {

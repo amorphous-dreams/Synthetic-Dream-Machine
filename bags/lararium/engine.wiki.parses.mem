@@ -16,7 +16,7 @@ uri-path  = "engine.wiki.parses"
 
 ! engine.wiki.parses ~ the trees a render walks, cut by aperture
 
-Exactly one of `title` (a tiddler) or `text` (a wikitext span). The wiki's own engine parses it (`wiki.parseText(type, text).tree`) and `aperture` names the cut that answers: ''pulse'' the node types the parse tree carries, each with its count · ''beat'' the parse tree's nodes with their attributes, source positions dropped (the default) · ''measure'' the widget tree the render built, past the house's own globals · ''arc'' the transclusion edges the render followed, each from the title the enclosing transclusion reached · ''theme'' the whole: the tree, the widgets, the edges and the rendered text. Pulse and beat read the words as written and build no widget; measure and above render once. `max-bytes` caps the answer, and a cut past it refuses `parse-byte-budget` naming a narrower aperture. A parse fires no action and dispatches no message; read reach and the withheld law ride as `lar:///engine.wiki.renders` rides them. `target` visits another lit face's read view.
+Exactly one of `title` (a tiddler) or `text` (a wikitext span). The wiki's own engine parses it (`wiki.parseText(type, text).tree`) and `aperture` names the cut that answers: ''pulse'' the node types the parse tree carries, each with its count · ''beat'' the parse tree's nodes with their attributes, source positions dropped (the default) · ''measure'' the widget tree the render built, past the house's own globals · ''arc'' the transclusion edges the render followed, each from the title the enclosing transclusion reached · ''theme'' the whole: the tree, the widgets, the edges and the rendered text. A mark left open reads as prose, and `unclosed` names each one with its line, at every aperture. Pulse and beat read the words as written and build no widget; measure and above render once. `max-bytes` caps the answer, and a cut past it refuses `parse-byte-budget` naming a narrower aperture. A parse fires no action and dispatches no message; read reach and the withheld law ride as `lar:///engine.wiki.renders` rides them. `target` visits another lit face's read view.
 
 The address stands ''candidate'' until the operator reads the landing's list. The terminal speaks it today; the MCP seat's own act stays owed.
 
@@ -91,6 +91,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nxINSmJVO952KeMexjP9n3WrBxTj2H0GrjjWAaAbsXY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3aI4mptfAIUYbRSktVVUasc65hKPuZPASrlS28HB96k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

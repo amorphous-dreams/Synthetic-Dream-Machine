@@ -623,9 +623,6 @@ export * from "./sensorium-lifecycle.js";
 
 export * from "./store-integrity.js";
 
-export * from "./doc-load-probe-contract.js";
-
-export * from "./doctor-sweep.js";
 export * from "./pack-provenance.js";
 
 // One boot-time doc resolver for both vessels — races local readiness, then MERGES a late remote
@@ -758,5 +755,6 @@ export * from "./line-text.js";
 export * from "./document-backend.js";
 export * from "./backend-port.js";
 export * from "./record-session.js";
+export * from "./rest-read.js";
 export * from "./home-dials.js";
 export * from "./worn-catalog.js";

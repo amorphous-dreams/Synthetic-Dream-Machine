@@ -176,8 +176,6 @@ export async function runRealmBag(opts: {
   readonly args: Record<string, unknown>;
   /** The registry planes this vessel names a bag's doc on, in reading order. */
   readonly registryDocs: () => ReadonlyArray<LarDoc | undefined | null>;
-  /** Fired after the record lands: the realm gate's standing set moved. */
-  readonly reverdict?: () => void;
   readonly vault?: StewardVault;
 }): Promise<RealmBagVerbResult> {
   const { plane, args, vault = nodeStewardVault } = opts;
@@ -226,7 +224,6 @@ export async function runRealmBag(opts: {
     ? await target.coSign({ bagUri, ...signer, ...(withName === undefined ? {} : { withName }) })
     : join ? await target.join({ bagUri, ...signer })
     : await target.register({ bagUri, docUrl, signers: [signer], propose, ...(tier ? { readTier: tier } : {}), ...(expiry === undefined ? {} : { expiry }), ...(charters ? { charters } : {}) });
-  opts.reverdict?.();
   // THE REPORT READS VERIFIED SEALS: a name a record lists, and a seal that fails, each still read as awaited.
   const { counts, sealedBy } = await target.reading(rec);
   return { verb: "realm-bag", realm: rec.realmId, bag: rec.bagUri, doc: rec.docUrl, keptBy: rec.keptBy,

@@ -32,10 +32,10 @@ import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import type { IslandContext } from "./island-context.js";
 import { startPluginWatch } from "./plugin-watch.js";
+import { ENGINE_WAITING_ALERT_TITLE } from "./record-port-projection.js";
 
-/** The engine-waiting alert tiddler title. Stable title = one coalesced alert;
- *  volatile (temp) → self-clearing on the reboot that adopts the epoch. */
-export const ENGINE_WAITING_ALERT_TITLE = "$:/temp/lares/alert/engine-waiting";
+/** The alert's title rests beside the port's filter, which lets it cross to the page (`islandSays`). */
+export { ENGINE_WAITING_ALERT_TITLE };
 /** TW5's built-in alert tag — tiddlers carrying it surface in the alerts area. */
 const TW5_ALERT_TAG = "$:/tags/Alert";
 

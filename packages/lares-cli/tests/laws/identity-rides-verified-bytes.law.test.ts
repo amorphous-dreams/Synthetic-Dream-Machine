@@ -67,7 +67,7 @@ async function mint(subjectUri: string, carrierHash: string, fromBag: string, to
   const r = await mintPromotionReceipt({
     subjectUri, carrierHash, fromBag, toBag, proposerNym, approverNym: did, approverKeyDid: did,
     subject: { tags: ["lifecycle/standing"] },
-    holdsAdmin: (n, b) => n === did && b === toBag,
+    holdsEdit: (n, b) => n === did && b === toBag,
     sign: async (b) => hex(await ed.signAsync(b, SEED)),
   });
   if (!r.ok) throw new Error(r.reason);

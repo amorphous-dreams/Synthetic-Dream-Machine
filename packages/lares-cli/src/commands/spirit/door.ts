@@ -1,4 +1,5 @@
 // DAM: imports the door call; holds the command's owed span and answered face.
+import type { HouseReading } from "../../house-reading.js";
 import { runDoor } from "../door-call.js";
 import { owedLine } from "../../verb-result.js";
 import type { ParsedArgs } from "../../parse-args.js";
@@ -34,7 +35,7 @@ export function homeArgs(args: ParsedArgs, verb: string, value: Record<string, u
 /** One door call; a refusal the door already printed rides out as its exit. */
 export async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>): Promise<Record<string, unknown>> {
   const ran = await runDoor(args, `spirit ${label}`, { verb, args: homeArgs(args, verb, verbArgs) }, { carryOwed: owedCarry !== null });
-  if (!ran.ok) throw new Printed(ran.exit);
+  if (!ran.ok) throw new Printed(ran.exit, ran.house);
   if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
   const owed = owedCarry !== null ? owedLine(ran.output) : null;
   if (owed !== null) owedCarry!.push(owed);
@@ -51,7 +52,7 @@ let owedCarry: string[] | null = null;
  * latest word for this command; the wake reports it as data and the burns read their pool from it. Null where no answer named a face.
  */
 let answeredFace: number | null = null;
-export class Printed extends Error { constructor(readonly exit: number) { super("printed"); } }
+export class Printed extends Error { constructor(readonly exit: number, readonly house: HouseReading = "refused") { super("printed"); } }
 
 export const faceAnswered = (): number | null => answeredFace;
 export const forgetFace = (): void => { answeredFace = null; };

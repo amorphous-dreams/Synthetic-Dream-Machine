@@ -28,7 +28,7 @@ import { DOMAIN_ROOT, RECOVERY_CONTACT_REGISTRATION_DOMAIN, RECOVERY_CONTACT_POS
  *   guardian-registration/v1        -> recovery-contact-registration   (the registration phrase)
  *   guardian-possession             -> recovery-contact-possession     (the possession bytes)
  *   guardian-confirm/v1             -> custodian-confirm               (each seed-share card's phrase)
- *   face-bundle-guardian-set        -> face-bundle-recovery-contact-set (the bundle's format mark)
+ *   face-bundle-guardian-set        -> face-bundle-circle (the bundle's format mark)
  *   kind "guardian-enrolment"       -> "recovery-contact-enrolment"    (the typed event: its bytes, cid and every cid after)
  *   party "guardian"                -> "recovery-contact"              (a face-log view's signed party; FACE_LOG_VIEW_DOMAIN is unchanged, so an old-party view now fails the reader)
  *   the enrolment event               gains enrolCount 3 and enrolThreshold 2 in its signed bytes, and every later rotation and veto on that log carries them forward (the KEL verifier decides the 2-of-3 law; the reveal decides the set)
@@ -130,7 +130,7 @@ describe("the weld: enrolment, the seed-share card and the recovery rotation, by
 
   test("the domains that ride bytes", () => {
     expect([RECOVERY_CONTACT_REGISTRATION_DOMAIN, RECOVERY_CONTACT_POSSESSION_DOMAIN, CUSTODIAN_CONFIRM_DOMAIN, FACE_BUNDLE_DOMAIN, RECOVERY_CONTACT_ENROLMENT_KIND])
-      .toEqual([`${DOMAIN_ROOT}/recovery-contact-registration`, `${DOMAIN_ROOT}/recovery-contact-possession`, `${DOMAIN_ROOT}/custodian-confirm`, `${DOMAIN_ROOT}/face-bundle-recovery-contact-set`, "recovery-contact-enrolment"]);
+      .toEqual([`${DOMAIN_ROOT}/recovery-contact-registration`, `${DOMAIN_ROOT}/recovery-contact-possession`, `${DOMAIN_ROOT}/custodian-confirm`, `${DOMAIN_ROOT}/face-bundle-circle`, "recovery-contact-enrolment"]);
   });
 
   test("the face-log view's signed parties", () => {

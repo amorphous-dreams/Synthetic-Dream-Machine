@@ -33,7 +33,7 @@ beforeEach(() => {
   said = []; live = false;
   doors = {
     projections: () => p,
-    seat: async (slug) => (live ? { answered: true } : { answered: false }),
+    seat: async () => ({ house: live ? "seated" : "asleep" }),
     wikis: async () => (live ? ["notes", "elyncia"] : null),
     out: (l) => { said.push(l); },
     err: (l) => { said.push(l); },

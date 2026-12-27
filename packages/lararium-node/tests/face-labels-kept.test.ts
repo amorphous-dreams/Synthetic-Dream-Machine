@@ -69,7 +69,7 @@ describe("the vessel keeps each face's label and bases", () => {
   });
 
   test("K3 — two faces: each keeper reads its own group's working slot through the owner table", async () => {
-    const table = deviceDaemonDocs({ enrollFloor: () => {} });
+    const table = deviceDaemonDocs();
     const control: LarDoc = emptyLarDoc();
     const G1 = "group-one", G3 = "group-three";
     control.tiddlers[`${VESSEL_STATE_HOME}/daemon-slot/working/${G1}`] = storedLarRecord(`${VESSEL_STATE_HOME}/daemon-slot/working/${G1}`, { text: "automerge:2DrjgbFdhNzMs7KwYv3jcFpqxH3L" }, "t") as never;
@@ -80,7 +80,7 @@ describe("the vessel keeps each face's label and bases", () => {
       "3TzPkAHbW2dVcYgnJ1ofoaJv7mNS": new Doc({ tiddlers: { pond: { meta: { overrideBase: B3 } } } }),
     };
     const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
-    const keep = (group: string, relation: string) => keepFaceBases({ relation, projections: root, docs: () => table.docsOf(WORKING, [{ group, relation, face: null }]).map((id) => docs[id]!).filter(Boolean) });
+    const keep = (group: string, relation: string) => keepFaceBases({ relation, projections: root, docs: () => table.docsOf(WORKING, [{ group, relation }]).map((id) => docs[id]!).filter(Boolean) });
     const one = keep(G1, F1), three = keep(G3, F3);
     expect(readFaceBases(F1, root)).toEqual({ pond: B1 });
     expect(readFaceBases(F3, root)).toEqual({ pond: B3 });

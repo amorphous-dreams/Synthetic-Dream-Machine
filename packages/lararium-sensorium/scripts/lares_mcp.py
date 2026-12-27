@@ -1457,40 +1457,12 @@ def build_mcp(coordinator: LaresCoordinator):
         args["today"] = {"year": today.year, "month": today.month, "day": today.day}
         return _meme_wire("ddate", args)
 
-    def oracle_cast(recipe: "str | None" = None, bag: "str | None" = None, coins: "list | None" = None,
-                    caster: "str | None" = None, asking: "str | None" = None, uncertain: "str | None" = None,
-                    ground: "list | str | None" = None, by: "str | None" = None) -> dict:
-        # THE SEAT'S OWN ACT FOR lar:///library.oracle.speaks: the vessel binds its args against the carrier and answers handler/seat;
-        # this function keeps behaviour alone, and the carrier holds its words.
+    def oracle_cast(recipe: "str | None" = None, bag: "str | None" = None, **asked) -> dict:
+        # THE SEAT'S OWN ACT FOR lar:///library.oracle.speaks: the carrier names the words, the vessel reads and refuses each one, and
+        # this hand adds the two things a seat knows alone: that an agent casts where no caster stands named, and its own clock's testimony.
         import datetime
-        args: dict = dict(_meme_container("oracle_cast", recipe, bag))
-        if coins is not None:
-            if (not isinstance(coins, list) or len(coins) != 6
-                    or not all(isinstance(v, int) and not isinstance(v, bool) and v in (6, 7, 8, 9) for v in coins)):
-                raise SeatArgumentRefused("oracle_cast: `coins` names six line values of 6, 7, 8 or 9, bottom line first")
-            args["coins"] = list(coins)
-        args["caster"] = caster.strip() if isinstance(caster, str) and caster.strip() else "agent"
-        # THE KIND RIDES AS DATA: `by` names the library shelf (library/oracles/<kind>/, default e-jing); the vessel reads the
-        # method the shelf declares and refuses an unknown kind or an unrun method by name, the shelves that stand in its cure.
-        if by is not None:
-            if not isinstance(by, str) or not by.strip():
-                raise SeatArgumentRefused("oracle_cast: `by` names a library shelf, e.g. e-jing or doa")
-            if by.strip() != "e-jing":
-                args["by"] = by.strip()
-        if isinstance(asking, str) and asking.strip():
-            args["asking"] = asking.strip()
-        if isinstance(uncertain, str) and uncertain.strip():
-            args["uncertain"] = uncertain.strip()
-        if ground is not None:
-            pointers = ground.split() if isinstance(ground, str) else ground
-            if not isinstance(pointers, list) or not all(isinstance(x, str) for x in pointers):
-                raise SeatArgumentRefused("oracle_cast: `ground` names context pointers, a list of strings or one line")
-            pointers = [x.strip() for x in pointers if x.strip()]
-            if pointers:
-                args["ground"] = pointers
-        now = datetime.datetime.now(datetime.timezone.utc)
-        args["at"] = now.isoformat(timespec="milliseconds").replace("+00:00", "Z")
-        return _meme_wire("oracle-cast", args)
+        at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        return _meme_wire("oracle-cast", {**_meme_container("oracle_cast", recipe, bag), "caster": "agent", **asked, "at": at})
 
     # ── THE HEARTH ROSTER — who is home, the vessel's own reading ──
 
@@ -1718,13 +1690,10 @@ def build_mcp(coordinator: LaresCoordinator):
 
     # ── THE WORK DOOR (lar:///engine.work.reads) — a reader sees the writer's code and writes nothing ──
 
-    def work_read(seat: "str | None" = None, branch: "str | None" = None, path: "str | None" = None,
-                  against: "str | None" = None, max_bytes: "int | None" = None) -> dict:
-        """Read a seat's bench diff against its base, one file's content at `path`, or a pushed branch through the library
-        mirror: the seat's own act for `lar:///engine.work.reads`, running `lares get work=<seat>` (the one implementation the
-        terminal rides too, `packages/lares-cli/src/work-door.ts`). This signature carries the read args alone, so a write-shaped
-        name the vessel might bind never reaches the verb, and the verb refuses each by name besides. Returns {kind, via, seat,
-        branch, base, baseSha, headSha, path, text, bytes, truncated, untracked}."""
+    def work_read(**asked) -> dict:
+        """Read a pushed branch through the forge mirror, its diff or one file: the seat's own act for
+        `lar:///engine.work.reads`, running the terminal's `lares get work=<branch>`. The carrier's #/takes names the words and the
+        verb (`packages/lares-cli/src/work-door.ts`) refuses every other one by name, so this hand keeps no list and drops nothing."""
         import shutil
         import subprocess
         named = os.environ.get("LARES_BIN", "").strip()
@@ -1735,10 +1704,8 @@ def build_mcp(coordinator: LaresCoordinator):
             if found is None:
                 raise SeatVerbOwed("work-door-cli-absent: no `lares` stands on this seat's path (set LARES_BIN to the built CLI). Nothing read.")
             cli = [found]
-        argv = [*cli, "get", f"work={seat}" if seat is not None and str(seat).strip() != "" else "work=", "json=true"]
-        for name, value in (("branch", branch), ("path", path), ("against", against), ("max-bytes", max_bytes)):
-            if value is not None and str(value).strip() != "":
-                argv.append(f"{name}={value}")
+        given = {name: value for name, value in asked.items() if value is not None and str(value).strip() != ""}
+        argv = [*cli, "get", f"work={given.pop('branch', '')}", "json=true", *(f"{name}={value}" for name, value in given.items())]
         ran = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL)   # the house CLI answers by its own exit
         body = None
         for line in reversed((ran.stdout or "").strip().splitlines()):
@@ -1798,14 +1765,16 @@ def build_mcp(coordinator: LaresCoordinator):
     mcp.seat_acts = seat_acts
 
     def _run_seat(address: str, bound: dict):
-        """Run one seat act with the args the vessel bound: each neutral name in its Python spelling, the handler's own names alone
+        """Run one seat act with the args the vessel bound: every word whole where the handler takes any; else each neutral name in its Python spelling, the handler's own names alone
         (a shared entry's default the handler takes no word for stays at the vessel)."""
         import inspect
         handler = seat_acts.get(address)
         if handler is None:
             raise SeatVerbOwed(f"seat-act-unheld: the vessel answered handler/seat for {address}, and this seat holds no handler "
                                "for it; read its carrier with get(title=\"" + address + "\", aperture=\"measure\")")
-        names = set(inspect.signature(handler).parameters)
+        names = inspect.signature(handler).parameters
+        if any(p.kind is p.VAR_KEYWORD for p in names.values()):
+            return handler(**(bound or {}))   # the handler's verb reads each word by its own neutral name
         kwargs = {k.replace("-", "_"): v for k, v in (bound or {}).items()}
         return handler(**{k: v for k, v in kwargs.items() if k in names})
 

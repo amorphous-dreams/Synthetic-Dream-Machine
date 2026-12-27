@@ -67,6 +67,7 @@ export const REDIAL_PACE = { firstMs: 500, capMs: 30_000 } as const;
 export type RedialPause = (ms: number, signal: AbortSignal) => Promise<void>;
 
 const timerPause: RedialPause = (ms, signal) => new Promise((resolve) => {
+  // clockless: P — the pause spaces the redials; the gate's own answer ends them.
   const timer = setTimeout(resolve, ms);
   signal.addEventListener("abort", () => { clearTimeout(timer); }, { once: true });
 });

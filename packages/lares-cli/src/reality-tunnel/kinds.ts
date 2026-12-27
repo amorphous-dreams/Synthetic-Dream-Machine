@@ -210,29 +210,34 @@ const jsonHooks = (cur: string | null): Json | null => {
   return isObject(hooks) ? hooks : null;
 };
 
-/** The scripts under the house's hooks folder that a value names and no entry declares for its target, by file name. */
-export type Strays = (v: unknown) => string[];
-export const strays = (folder: string, declared: readonly string[]): Strays => {
+/** The scripts under the house's hooks folder that a value names under an event and no entry declares there, by file name. */
+export type Strays = (v: unknown, event: string) => string[];
+export const strays = (folder: string, declared: readonly { readonly event: string; readonly name: string }[]): Strays => {
   const re = new RegExp(`${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/([A-Za-z0-9._-]+)`, "g");
-  return (v) => {
+  return (v, event) => {
     const text = typeof v === "string" ? v : JSON.stringify(v ?? null);
-    return [...new Set([...text.matchAll(re)].map((m) => m[1]!))].filter((name) => !declared.includes(name)).sort();
+    const stands = declared.filter((d) => d.event === event).map((d) => d.name);
+    return [...new Set([...text.matchAll(re)].map((m) => m[1]!))].filter((name) => !stands.includes(name)).sort();
   };
 };
+
+/** The strays a `hooks` table names, event by event, each name once. */
+const straysIn = (stray: Strays, hooks: unknown): string[] =>
+  isObject(hooks) ? [...new Set(Object.entries(hooks).flatMap(([event, held]) => stray(held, event)))].sort() : [];
 
 /**
  * A JSON hook file (Claude's `settings.json`, Copilot's `hooks/lares.json`): under every event, each command that names
  * a stray leaves, a group and an event left empty go with it, and every other command stands. An absent file stays absent.
  */
 export const jsonHooksOwned = (stray: Strays) => ({
-  lifts: (cur: string | null): string[] => stray(jsonHooks(cur)),
+  lifts: (cur: string | null): string[] => straysIn(stray, jsonHooks(cur)),
   transform: ((cur) => {
     const before = jsonHooks(cur);
-    if (before === null || stray(before).length === 0) return cur;
-    const names = (v: unknown): boolean => stray(v).length > 0;
+    if (before === null || straysIn(stray, before).length === 0) return cur;
     const hooks: Json = {};
     for (const [event, held] of Object.entries(before)) {
       if (!Array.isArray(held)) { hooks[event] = held; continue; }
+      const names = (v: unknown): boolean => stray(v, event).length > 0;
       const kept = held
         .map((m: unknown) => (isObject(m) && Array.isArray(m["hooks"]) ? { ...m, hooks: m["hooks"].filter((c) => !names(c)) } : m))
         .filter((m: unknown) => (isObject(m) && Array.isArray(m["hooks"]) ? m["hooks"].length > 0 : !names(m)));
@@ -248,7 +253,7 @@ export const jsonHooksOwned = (stray: Strays) => ({
  * ownership.
  */
 export const tomlHooksOwned = (stray: Strays) => {
-  const lifts = (cur: string | null): string[] => (cur === null ? [] : stray((tomlTryParse(cur) ?? {})["hooks"]));
+  const lifts = (cur: string | null): string[] => (cur === null ? [] : straysIn(stray, (tomlTryParse(cur) ?? {})["hooks"]));
   const transform: Transform = (cur) => {
     if (cur === null || lifts(cur).length === 0) return cur;
     const lines = cur.split("\n");
@@ -258,7 +263,7 @@ export const tomlHooksOwned = (stray: Strays) => {
       if (m) {
         let j = i + 1;
         while (j < lines.length && (!lines[j]!.trimStart().startsWith("[") || lines[j]!.trim() === `[[hooks.${m[1]}.hooks]]`)) j++;
-        if (stray(lines.slice(i, j).join("\n")).length > 0) { i = j - 1; continue; }
+        if (stray(lines.slice(i, j).join("\n"), m[1]!).length > 0) { i = j - 1; continue; }
       }
       out.push(lines[i]!);
     }
@@ -270,7 +275,7 @@ export const tomlHooksOwned = (stray: Strays) => {
     const events = (tomlTryParse(cur) ?? {})["hooks"] as Record<string, unknown>;
     for (const [event, groups] of Object.entries(events)) {
       for (const g of (Array.isArray(groups) ? groups : []) as Array<{ hooks?: unknown[] }>) {
-        if (stray(g).length > 0 && (g.hooks ?? []).some((h) => stray(h).length === 0)) {
+        if (stray(g, event).length > 0 && (g.hooks ?? []).some((h) => stray(h, event).length === 0)) {
           return `a [[hooks.${event}]] block shares a house hook script no entry declares with another command; the house rewrites none of it`;
         }
       }

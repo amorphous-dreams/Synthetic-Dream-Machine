@@ -1,0 +1,20 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/wiki-acts
+caption: what a person does to a wiki beside this page
+role: The acts on a wiki beside the page: pin it, let it go, turn its skin on or off. The switcher's controls and the command palette's commands both call these
+type: text/vnd.tiddlywiki
+
+<!-- Import this tiddler, name the wiki in the variable `word`, and call the act.
+
+     lar-wiki-pin        the page's door opens the wiki beside the face and rests its pin (`wikis-beside.ts`)
+     lar-wiki-let-go     the same door closes it and takes its pin away; the wiki beneath stays
+     lar-wiki-turn-skin  turns the switch the face's own wiki keeps, `$:/config/lares/wikis/<word>/skin`
+
+     `lar.wiki.wears` answers `yes` or `no` for that switch, worn where nobody turned it. `lar.wiki.said` reads what a person
+     typed, a word or a whole address, through the page's one address door, and answers nothing where no wiki beside this page
+     can bear it. -->
+\procedure lar-wiki-pin() <$action-sendmessage $message="tm-lar-wiki-pin" $param=<<word>>/>
+\procedure lar-wiki-let-go() <$action-sendmessage $message="tm-lar-wiki-unpin" $param=<<word>>/>
+\procedure lar-wiki-turn-skin() <$action-setfield $tiddler={{{ [<word>addprefix[$:/config/lares/wikis/]addsuffix[/skin]] }}} $field="text" $value={{{ [lar.wiki.wears<word>match[yes]then[no]] ~[[yes]] }}}/>
+\procedure lar-wiki-say(words) <$action-setfield $tiddler="$:/temp/lares/alert/palette/wiki" tags="$:/tags/Alert" component="lararium" said=<<commandpaletteinput>> text=<<words>>/>
+\function lar.wiki.wears(word) [<word>addprefix[$:/config/lares/wikis/]addsuffix[/skin]get[text]trim[]match[no]] ~[[yes]]
+\function lar.wiki.said(typed) [<typed>trim[]lar.place[wiki]] ~[<typed>trim[]lowercase[]addprefix[lar://]addsuffix[/]lar.place[wiki]]

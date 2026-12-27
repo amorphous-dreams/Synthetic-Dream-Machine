@@ -96,6 +96,9 @@ export interface VesselHostEnv {
 const NEW_FACE_WORDS = "Choose a passphrase for your new face. It opens this face alone. This browser keeps the passphrase it already has, and asks for that one too where the two differ. Nothing here recovers either.";
 const BOOT_READING = { unlock: "opens", "bind-first": "bound", clear: "clear" } as const;
 
+/** What a canon move answers, as the lit vessel words it. */
+type CanonMove = Awaited<ReturnType<BrowserVesselResult["takeCanon"]>> | Awaited<ReturnType<BrowserVesselResult["leaveCanon"]>>;
+
 /** Stand the vessel host: one house per store, one session per connected port. */
 export function standVesselHost(env: VesselHostEnv = {}) {
   type Conn = { readonly post: (msg: VesselToPage, transfer?: Transferable[]) => void; readonly door: ReturnType<typeof standCeremonyDoor>; session: VesselSession | null };
@@ -234,6 +237,24 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     }
     await keeperAct(keeper, "hand.spend", [pass.pass, pass.act]);
     return { ...outcome, hand: { act: pass.act, digest: pass.digest } };
+  };
+
+  /**
+   * A CANON MOVE UNDER A WORN FACE (`canon take`, `canon back`): the next boot mounts `floor`, and the keeper serves a face's keys
+   * only over an admitted floor, so the move rides the same password act a floor accept does (`FLOOR_ACCEPT_ACT`): the pass first,
+   * then the move, then `floor.admit` spends the pass on the surface's own pin. It asks nothing where no face stands worn, where the
+   * keeper already admits `floor`, and where nothing would move. A take whose admission refuses gets undone (`undo`), so no boot
+   * mounts a floor the keeper refuses.
+   */
+  const canonMoveOf = async (conn: Conn, lit: BrowserVesselResult, floor: string | null, move: () => Promise<CanonMove>, undo?: () => Promise<unknown>): Promise<unknown> => {
+    const keeper = keeperSeatOf(idbName);
+    if (!keeper || lit.face === null || floor === null || keeper.mirror().floors?.some((f) => f.manifest === floor)) return move();
+    const pass = await handPassOf(conn)(FLOOR_ACCEPT_ACT);
+    const spend = (): Promise<unknown> => keeperAct(keeper, "hand.spend", [pass.pass, pass.act]).catch(() => null);
+    const outcome = await move().catch(async (err: unknown) => { await spend(); throw err; });
+    if (!outcome.ok || outcome.floor === null) { await spend(); return outcome; }
+    const admitted = await keeperAct<unknown>(keeper, "floor.admit", [pass.pass, null, outcome.floor]).catch(async (err: unknown) => { await undo?.(); throw err; });
+    return { ...outcome, admitted, hand: { act: pass.act, digest: pass.digest } };
   };
 
   /**
@@ -848,12 +869,13 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   canonTake: async () => {
                     const lit = litVessel;
                     if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes");
-                    return lit.takeCanon();
+                    const standing = await lit.canonStanding();
+                    return canonMoveOf(conn, lit, standing.waiting ?? standing.taken, () => lit.takeCanon(), () => lit.leaveCanon());
                   },
                   canonBack: async () => {
                     const lit = litVessel;
                     if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes");
-                    return lit.leaveCanon();
+                    return canonMoveOf(conn, lit, (await lit.canonStanding()).left, () => lit.leaveCanon());
                   },
                   ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn) } : {}),
                   faceOrdinals,

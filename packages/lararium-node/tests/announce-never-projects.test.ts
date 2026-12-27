@@ -7,7 +7,9 @@ import { afterEach, describe, expect, test } from "vitest";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
+import { type Repo, type AutomergeUrl } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import * as ed from "@noble/ed25519";
 import {
   REALM_BAG_ANNOUNCE_PREFIX,
@@ -39,7 +41,7 @@ const ISLAND = "ee".repeat(32);
 const REALM = `nexus-${"7a".repeat(32)}`;
 const BOOK_DOC = "automerge:4NMNnkMhL8jXrdJ9jamS58PAVdXu";
 const STEWARD = new Uint8Array(32).fill(9);
-const repo = (): Repo => new Repo({ sharePolicy: async () => true });
+const repo = (): Repo => openRepo({ backend: new MemoryBackend() });
 const board = (r: Repo, url: AutomergeUrl) => materializeSharedLarDoc(r, url, "test:board");
 const announceTitles = (doc: LarDoc | undefined): string[] =>
   Object.keys(doc?.tiddlers ?? {}).filter((t) => t.startsWith(REALM_BAG_ANNOUNCE_PREFIX));

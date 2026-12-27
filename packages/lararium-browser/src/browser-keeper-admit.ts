@@ -11,9 +11,11 @@
  *            floor every vessel stands on before any Nexus) stands innermost, and each Nexus pin stacks outward in the order
  *            it arrived. A second pin at one Nexus replaces the first in its place: a Nexus holds one floor at a time
  *
- * The keeper worker reads both roots of what the origin serves (the closure it re-hashed, the floor its seed names) and binds
- * them to each door the page hands it; the vessel names neither, since a vessel could name any. The keeper's gate serves a
- * hello only where the image stands admitted AND the served floor stands among the admitted pins; any other answers by name
+ * The keeper worker binds both roots to each door the page hands it, and no hello names either: the image reads off the closure
+ * the worker re-hashed, and the floor names the one the page's vessel MOUNTS, as the page kept it from the vessel's last standing
+ * word. Where the page kept none (a first arrival, whose vessel mounts the seed), the floor the origin's seed names binds. A floor
+ * the origin serves beside a mounted one counts as an offer and gates nothing. The keeper's gate serves a
+ * hello only where the image stands admitted AND the bound floor stands among the admitted pins; any other answers by name
  * (`pulama-image-unadmitted` / `-unverified`, `pulama-floor-unadmitted` / `-unverified`), and the vessel stands at its floor:
  * the keys stay where they rest. The mirror carries the admitted floor pins to the vessel, whose floor pull-swap mounts a
  * Nexus accept only where its manifest stands admitted at that Nexus (`admitsFloor`).
@@ -138,7 +140,8 @@ export function admitsFloor(floors: readonly FloorRoot[], nexus: string | null, 
   return floors.some((f) => f.nexus === nexus && f.manifest === manifest);
 }
 
-/** What the keeper read of the bundle and the floor the origin served, bound to one door. */
+/** The two roots bound to one door: the image the keeper read off the served bundle, and the floor the page's vessel mounts (the
+ *  origin's seed names it where the page kept none). */
 export interface ServedRoots { readonly image: string | null; readonly floor: string | null }
 
 export type GateReading =
@@ -147,12 +150,12 @@ export type GateReading =
 
 /**
  * THE GATE'S READING for a hello whose door reports `served`: both roots admitted, both admitted now by the founding (the place
- * admits nothing yet), or refused by name. The image gates first; the served floor stands admitted where any pin in the stack
+ * admits nothing yet), or refused by name. The image gates first; the mounted floor stands admitted where any pin in the stack
  * names its manifest (a Nexus may pin the very floor the surface serves).
  */
 export async function gateRoots(idbName: string, served: ServedRoots): Promise<GateReading> {
   if (!isImageDigest(served.image)) return { ok: false, reading: "pulama-image-unverified", why: "no closure verified for the bundle this vessel runs, so the keeper serves it no key", roots: null };
-  if (!isFloorManifest(served.floor)) return { ok: false, reading: "pulama-floor-unverified", why: "the keeper read no floor manifest off the seed this origin serves, so it serves it no key", roots: null };
+  if (!isFloorManifest(served.floor)) return { ok: false, reading: "pulama-floor-unverified", why: "the page names no mounted floor and the keeper read none off the seed this origin serves, so it serves no key", roots: null };
   const standing = await readAdmittedRoots(idbName);
   if (standing.images.length === 0 && standing.floors.length === 0) {
     await admitImage(idbName, served.image, "founding");
@@ -161,7 +164,7 @@ export async function gateRoots(idbName: string, served: ServedRoots): Promise<G
   const held = standing.images.find((a) => a.image === served.image);
   if (!held) return { ok: false, reading: "pulama-image-unadmitted", why: `the bundle ${served.image.slice(0, 12)}… stands unadmitted here; the person admits it at the glass (pulama admit)`, roots: standing };
   if (!standing.floors.some((f) => f.manifest === served.floor)) {
-    return { ok: false, reading: "pulama-floor-unadmitted", why: `the floor ${served.floor.slice(0, 12)}… this origin serves stands among no admitted floor pin; the person admits it at the glass (pulama admit floor=…) or by an invite`, roots: standing };
+    return { ok: false, reading: "pulama-floor-unadmitted", why: `the floor ${served.floor.slice(0, 12)}… this page mounts stands among no admitted floor pin; the person admits it at the glass (pulama admit floor=…) or by an invite`, roots: standing };
   }
   return { ok: true, act: held.act, roots: standing };
 }

@@ -1,7 +1,7 @@
 /** Two devices and a relay under automerge-repo 3: what each one's documents read after dropped links, restarts and a removal. */
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { expect, test } from "vitest";
-import { openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "../src/hive.js";
 import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
@@ -18,6 +18,8 @@ class Vessel {
   hive!: Hive; backend!: HiveBackend; repo!: Repo;
   readonly pieces = new Map<string, Map<string, Uint8Array>>();
   readonly faults: string[] = [];
+  /** Where each fault arose, whole. */
+  readonly wheres: string[] = [];
   readonly folds = new Map<string, Fold[]>();
   readonly locks: [string, string][] = [];
   readsSince = 0;
@@ -32,7 +34,7 @@ class Vessel {
     this.readsSince = 0;
     this.hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(this.seed), rest });
     const circle = this.circle?.();
-    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, folds, locks: { all: async () => [...this.locks], add: async (store, lock) => { this.locks.push([store, lock]); } }, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
+    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, folds, locks: { all: async () => [...this.locks], add: async (store, lock) => { this.locks.push([store, lock]); } }, ...(circle ? { circle } : {}), fault: (where, error) => { this.wheres.push(where); this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
     this.repo = openRepo({ backend: this.backend });
     return this;
   }
@@ -361,4 +363,59 @@ test("a device that begins a document before it hears of its circle carries its 
   await write(phone, again, "later", "both"); await link.settle();
   await reads(read, { phone: "before the grant", laptop: "after it", later: "both" });
   expect([...laptop.faults, ...phone.faults]).toEqual([]);
+});
+
+/** One document of five changes rested over one vessel, then one byte of one resting piece altered and the vessel stood again. */
+async function damaged(at: number): Promise<{ laptop: Vessel; url: AutomergeUrl; store: string; name: string; before: Map<string, Uint8Array> }> {
+  const laptop = await new Vessel(95).stand();
+  const made = await laptop.repo.create<Note>({ words: {} });
+  await laptop.repo.flush();
+  for (const key of ["a", "b", "c", "d"]) await write(laptop, made, key, key);
+  const [[lock, pieces]] = [...laptop.pieces] as [[string, Map<string, Uint8Array>]];
+  expect(pieces.size, "control: each change rests as its own piece").toBe(5);
+  await laptop.repo.shutdown(); await laptop.backend.close(); await laptop.hive.close();
+  const [name, piece] = [...pieces][at]!, torn = Uint8Array.from(piece);
+  torn[torn.length >> 1]! ^= 1;
+  pieces.set(name, torn);
+  const before = new Map(pieces);
+  await laptop.stand();
+  return { laptop, url: made.url, store: lock, name, before };
+}
+
+const DOC = (url: AutomergeUrl): string => addressOfDocument(parseAutomergeUrl(url).documentId);
+test("one altered byte in a later piece spoils that piece alone: the document opens, the earlier changes read, the fault names the piece, and every piece stays", async () => {
+  const { laptop, url, store, name, before } = await damaged(3);
+  const query = laptop.repo.query<Note>(url);
+  await expect.poll(() => laptop.wheres, { timeout: 5000, interval: 10 }).toEqual([`${store}/${name}`, DOC(url)]);
+  expect(laptop.pieces.get(store)).toEqual(before);
+  await expect.poll(() => query.state().status, { timeout: 5000, interval: 10 }).toBe("ready");
+  const doc = await laptop.repo.find<Note>(url);
+  await reads(doc, { a: "a", b: "b" });
+  await write(laptop, doc, "e", "written meanwhile"); await reads(doc, { a: "a", b: "b", e: "written meanwhile" });
+});
+
+test("a spoiled piece comes back whole from another device, and the words behind it enter with it", async () => {
+  const { laptop, phone } = await household();
+  const made = await laptop.repo.create<Note>({ words: {} }), url = made.url;
+  for (const key of ["a", "b", "c", "d"]) await write(laptop, made, key, key);
+  const first = wire(laptop, phone); await first.open(); await first.settle();
+  await reads(await phone.repo.find<Note>(url), { a: "a", b: "b", c: "c", d: "d" }); first.cut();
+  const [[store, pieces]] = [...laptop.pieces] as [[string, Map<string, Uint8Array>]], [name, whole] = [...pieces][3]!, torn = Uint8Array.from(whole);
+  torn[torn.length >> 1]! ^= 1; pieces.set(name, torn);
+  await laptop.stand();
+  const doc = await laptop.repo.find<Note>(url);
+  await reads(doc, { a: "a", b: "b" });
+  const again = wire(laptop, phone); await again.open(); await again.settle();
+  await reads(doc, { a: "a", b: "b", c: "c", d: "d" });
+  expect(laptop.pieces.get(store)!.get(name), "the true bytes rest over the spoiled ones").toEqual(whole);
+  expect(phone.faults).toEqual([]);
+});
+
+test("one altered byte in the first change's piece: the open settles, the fault names the piece, nothing new rests at the address", async () => {
+  const { laptop, url, store, name, before } = await damaged(0);
+  const query = laptop.repo.query<Note>(url);
+  await expect.poll(() => laptop.wheres, { timeout: 5000, interval: 10 }).toEqual([`${store}/${name}`, DOC(url)]);
+  expect(laptop.pieces.get(store)).toEqual(before);
+  await expect.poll(() => query.state().status, { timeout: 5000, interval: 10 }).toBe("unavailable");
+  expect(laptop.pieces.get(store)).toEqual(before);
 });

@@ -205,10 +205,26 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
     expect(at.currentResults[0]).toEqual({ innerText: name, title: "handler/host" });
   });
 
+  test("the herm window's Waiting tab says so where nothing waits, and lists what does", () => {
+    const tab = (): string => draw(`<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-waits" $mode="block"/>`);
+    // The page's own list of waits, as `packPageWiki` packs it: it draws nothing while no wait stands.
+    e.wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/tw5/ui/page-waits", text: `<$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]]"><$text text={{!!waits-on}}/></$list>` });
+    expect(tab()).toContain("Nothing waits right now.");
+    e.wiki.addTiddler({ title: "$:/temp/lares/saving/Room 4", state: "saving" });
+    expect(tab()).toContain("Changes still wait on the house");
+    expect(tab()).not.toContain("Nothing waits");
+    e.wiki.addTiddler({ title: "$:/temp/lares/waits/store", "waits-on": "the store another tab holds" });
+    expect(tab()).toContain("the store another tab holds");
+    expect(tab()).not.toContain("Nothing waits");
+    e.wiki.addTiddler({ title: "$:/temp/lares/alert/x", tags: "$:/tags/Alert", said: "its own field", text: "<$text text={{!!said}}/>" });
+    expect(tab()).toContain("its own field");
+    for (const title of ["$:/temp/lares/saving/Room 4", "$:/temp/lares/waits/store", "$:/temp/lares/alert/x", "lar:///ha.ka.ba/lararium/tw5/ui/page-waits"]) e.wiki.deleteTiddler(title);
+  });
+
   test("the page's own acts stand as commands: the Notes tab, the palette switch and Note this", () => {
     const names = e.wiki.filterTiddlers("[all[shadows]tag[$:/tags/CommandPaletteCommand]get[command-palette-name]]");
     const command = (name: string): string => text(e.wiki.filterTiddlers(`[all[shadows]tag[$:/tags/CommandPaletteCommand]] :filter[get[command-palette-name]prefix[${name}]]`)[0]!);
-    for (const name of ["Note this", "Notes tab", "Palette: "]) expect(names.some((n) => n.startsWith(name)), name).toBe(true);
+    for (const name of ["Note this", "Notes tab", "Palette: ", "Wiki: pin", "Wiki: let one go", "Wiki: wear its skin"]) expect(names.some((n) => n.startsWith(name)), name).toBe(true);
     tw().rootWidget.invokeActionString(command("Notes tab"));
     expect(text("$:/state/tab/sidebar--595412856")).toBe("$:/core/ui/SideBar/More");
     expect(text("$:/state/tab/moresidebar-1850697562")).toBe("lar:///ha.ka.ba/lararium/templates/note/shelf");

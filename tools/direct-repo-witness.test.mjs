@@ -177,10 +177,10 @@ await test("RED: a file that takes the engine by value around mesh is named; a t
 });
 
 await test("RED: a raw `new Repo(` in any package but mesh is named, under an alias too and in a file lawful for the engine", async () => {
-  for (const name of ["../../lararium-web/src/page.ts", "doc-load-probe.ts"]) {
+  for (const name of ["../../lararium-web/src/page.ts", "durable-storage-adapter.ts"]) {
     await withFixture({ [name]: `import { Repo as R } from "@automerge/automerge-repo";\nexport const r = new R({});\n` }, (result) => {
       assert.equal(result.status, 1, result.stdout);
-      assert.match(result.stdout, /RAW\s+lararium-(web\/src\/page|node\/src\/doc-load-probe)\.ts/);
+      assert.match(result.stdout, /RAW\s+lararium-(web\/src\/page|node\/src\/durable-storage-adapter)\.ts/);
     });
   }
 });
