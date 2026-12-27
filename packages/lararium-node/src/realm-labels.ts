@@ -216,7 +216,7 @@ export function markWikiFounded(projections: string, slug: string, owner: string
   return true;
 }
 
-/** A face takes a new pet name: every label naming the old one follows. */
+/** Every label that names one pet name as a wiki's founder names the other instead. */
 export function renameWikiOwner(projections: string, from: string, to: string): void {
   if (from === "" || to === "" || from === to) return;
   for (const label of readRealmLabels(projections)) {

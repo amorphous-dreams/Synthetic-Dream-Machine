@@ -825,7 +825,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   held.stood.push({ what: "hives", down: () => hives.close() });
 
   // THE SECRET HOME STANDS IN THE PLACE'S HIVE, named there before its first word, and no wiki island reaches it.
-  bindBrowserPlace(repo, (documentId) => { secretHomes.add(documentId); void hives.begins(documentId, null); });
+  bindBrowserPlace(repo, (documentId) => { secretHomes.add(documentId); hives.begins(documentId, null); });
   /** The custody door the island reads the vessel's standing through: a keystore that names no secret home holds no face,
    *  and that refusal rides out by name, so the standing reads `place-faceless`. */
   const vesselDoor = async (): Promise<boolean> => {
