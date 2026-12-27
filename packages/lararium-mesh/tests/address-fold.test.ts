@@ -280,6 +280,19 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(readQualifiedLar(`lar://@/${STREAM}`)).toEqual({ ok: false, refusal: "who-malformed" });
   });
 
+  test("★ a refusal's cure keeps the wiki it was asked for, and folds as written; where no wiki answers it names none ★", () => {
+    const book = islandBookOf({ labels: { library: "library" } }), ctx = { book, faces: { mara: "default" }, visits: { self: 0, lit: {}, dark: [] } };
+    const refused = foldAddressParams({ title: `mara:lar://library/${STREAM}` }, book, ctx).refusal;
+    expect(refused).toMatchObject({ reason: "address-out-of-reach", cure: { title: `lar://library/${STREAM}` } });
+    expect(foldAddressParams({ ...refused!.cure }, book, ctx).params).toEqual({ title: HOSTLESS, recipe: "library" });
+    for (const title of [`mara:lar://nowhere/${STREAM}`, `lar://nowhere/${STREAM}`, `ghost:lar:///${STREAM}`]) {
+      const none = foldAddressParams({ title }, book, ctx).refusal;
+      expect(none?.reason, title).toMatch(/^address-(out-of-reach|owner-unknown)$/);
+      expect(none?.cure, title).toBeUndefined();
+      expect(none?.detail, title).not.toContain(`title=${HOSTLESS}`);
+    }
+  });
+
   test("a face stands as a realm and `daemon` names its own wiki there, by pet name or by key-id", () => {
     const book = islandBookOf({ labels: {} }), keys: Record<string, string> = { "140ae733af31": "mara", "35c8c83c5ecf": "engineer" };
     const ctx = { book, faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["steward"], keyed: (k: string) => keys[k] ?? null } };
