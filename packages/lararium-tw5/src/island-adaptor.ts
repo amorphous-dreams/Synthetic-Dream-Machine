@@ -279,7 +279,7 @@ export interface WholeAct {
   /** The heads the act read, and the change's own message. */
   readonly base?: readonly string[] | undefined;
   readonly message?: string | undefined;
-  /** One title a person moved on a page of this island: it leaves as this wiki's own save does, at what this wiki holds (`_basePlan`). */
+  /** One title a person moved on a page of this island: it leaves as this wiki's own save does, at what this wiki holds (`_baseFor`). */
   readonly own?: true | undefined;
 }
 interface Whole extends WholeAct {
@@ -763,12 +763,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       if ("why" in answer) noFile.push({ title, why: answer.why });
     }
     return { rested: true, filed: noFile.length === 0, ...(noFile.length > 0 ? { noFile } : {}) };
-  }
-
-  /** Resolves once each parallel draft this shore began to keep stands in its layer and shows in the wiki. */
-  async draftsShown(): Promise<void> {
-    await Promise.allSettled([...this.surfacings]);
-    await this.landingIdle();
   }
 
   /** The reader a vessel seats where a disk projector mounts: a put's answer says "on disk" from what it reads. */
@@ -1497,6 +1491,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     return typeof this.store.storeForBag === "function" ? this.store.storeForBag(bag) : null;
   }
 
+  /** The heads of `bag`'s document this wiki last heard, or undefined where it heard none. */
+  private _seenHeads(bag: string): readonly string[] | undefined { return this.landedHeads.get(bag) ?? this.joinedHeads.get(bag); }
+
   /** The heads a bag's store reads now, or undefined when the store offers none. */
   private _headsOfBag(bag: string): readonly string[] | undefined {
     const source = this._storeFor(bag) as { headsNow?: () => readonly string[] | null } | null;
@@ -1506,7 +1503,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   /**
    * Whether a title's record in `bag` differs, as content (its tiddler fields and live-versus-deleted,
    * never `meta` ceremony), between `heads` and the bag's heads now. A store offering neither read
-   * answers unmoved. A base the store cannot read answers moved, so the hand surfaces rather than lands.
+   * answers unmoved; heads the store cannot read answer moved, so a landing reads the title again.
    */
   private _sourceMoved(title: string, bag: string, heads: readonly string[]): boolean {
     const source = this._storeFor(bag) as {
@@ -1520,46 +1517,19 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     catch { return true; }
   }
 
-  /**
-   * The base a write of `title` to `dest` builds on, read immediately before the write is issued.
-   * The hand's own base answers first, then the landed one. The same bag hands its heads to the write. Another bag is
-   * a copy-up: the source is read at the base and now, an unmoved source lands in `dest` carrying the
-   * destination-side heads only where the ledger holds destination-side knowledge of the title, and a
-   * moved source answers `moved` with the write withheld. Source heads never ride into `dest`.
-   */
-  private _basePlan(title: string, dest: string): { base?: readonly string[]; moved?: string } {
-    const entry = this.ledger.landedOf(title);
-    const source = this.handBase.get(title) ?? (entry?.bag && entry.heads ? { bag: entry.bag, heads: entry.heads } : undefined);
-    if (!source) return {};
-    if (source.bag === dest) {
-      // THE RECORD LEFT since this hand read it (another device's plain delete, a residency move): a write at the older heads lands
-      // inside a record that already left the document, and its words go with it.
-      if (!this._holdsRecord(source.bag, title) && this._sourceMoved(title, source.bag, source.heads)) return { moved: source.bag };
-      return source.heads.length > 0 ? { base: source.heads } : {};
-    }
-    if (!this.unlanded.has(title) && this._sourceMoved(title, source.bag, source.heads)) return { moved: source.bag };
-    // The destination's record NOW, whatever the ledger says: a peer's copy-up may sit in the document with
-    // its wave still queued. A record there that differs, as content, from the source as the hand saw it
-    // surfaces the hand; an absent or equal record lands clean.
-    if (this._destinationDiffers(title, source, dest)) return { moved: dest };
-    return entry?.bag === dest && entry.heads ? { base: entry.heads } : {};
-  }
-
   /** True where the last thing this wiki sent or landed for `title` reads as its absence. */
   private _knownGone(title: string): boolean {
     return this.sent.has(title) ? this.sent.get(title) === null : this.ledger.landedOf(title)?.tiddler === null;
   }
 
-  private _destinationDiffers(title: string, source: { bag: string; heads: readonly string[] }, dest: string): boolean {
-    const from = this._storeFor(source.bag) as { getAt?: (t: string, h: readonly string[]) => LarTiddlerRecord | null } | null;
-    const to = this._storeFor(dest) as { headsNow?: () => readonly string[] | null; getAt?: (t: string, h: readonly string[]) => LarTiddlerRecord | null } | null;
-    if (typeof from?.getAt !== "function" || typeof to?.getAt !== "function" || typeof to.headsNow !== "function") return false;
-    const now = to.headsNow();
-    if (!now) return false;
-    try {
-      const current = to.getAt(title, now);
-      return current !== null && contentKey(from.getAt(title, source.heads)) !== contentKey(current);
-    } catch { return true; }
+  /**
+   * The heads a write of `title` to `dest` builds on: where its hand read it, in that layer. A title this hand read elsewhere, or nowhere,
+   * builds on what this wiki last saw of the layer, so another hand's copy it has yet to see stands beside this one. AUTOMERGE MERGES;
+   * the shore says where an edit began and weighs nothing (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page).
+   */
+  private _baseFor(title: string, dest: string): readonly string[] | undefined {
+    const heads = this._handBaseFor(title, dest) ?? this._seenHeads(dest);
+    return heads !== undefined && heads.length > 0 ? heads : undefined;
   }
 
   /**
@@ -1604,9 +1574,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   }
 
   /**
-   * A hand whose source moved: the hand's value stands as a parallel draft of the title in the draft bag
-   * (persistence awaited and tracked), nothing reaches the destination bag, and the source's record
-   * lands in the wiki again so the wiki never disagrees with the store.
+   * A hand the store refused: its value stands as a parallel draft of the title in the draft bag (persistence awaited and tracked), and
+   * the store's record lands in the wiki again, so the wiki never disagrees with the store.
    */
   private async _surfaceHand(title: string, fields: Record<string, string>, sourceBag: string): Promise<void> {
     const bare = withoutDraftBase(fields);
@@ -1680,15 +1649,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   // The draft book
   // ---------------------------------------------------------------------------
 
-  /** The base a draft of `target` carries when it opens: where the target lives (or would land) and at which heads. */
+  /** The base a draft of `target` carries when it opens: the layer its save lands in, at the heads this wiki last saw there. */
   private _captureBase(target: string): DraftBase {
     const entry = this.ledger.landedOf(target);
     const own = this.unlanded.has(target) ? this.handBase.get(target) : undefined;
     if (own) return { baseBag: own.bag, baseHeads: own.heads, absent: false };
-    if (entry?.tiddler != null && entry.bag) return { baseBag: entry.bag, baseHeads: entry.heads ?? [], absent: false };
-    const bag = this._saveBag(target);
-    if (bag === null) return { baseHeads: [], absent: true };
-    return { baseBag: bag, baseHeads: this._headsOfBag(bag) ?? [], absent: true };
+    const absent = entry?.tiddler == null, bag = this._saveBag(target);
+    if (bag === null) return { baseHeads: [], absent };
+    return { baseBag: bag, baseHeads: (entry?.bag === bag ? entry.heads : this._seenHeads(bag)) ?? this._headsOfBag(bag) ?? [], absent };
   }
 
   /**
@@ -1813,8 +1781,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         if (dest !== null) {
           const landed = this.ledger.landedOf(target);
           const standsAtY = rename && landed?.tiddler != null && landed.bag !== undefined && landed.heads !== undefined;
-          // A save builds on the draft-open base, a rename onto a standing title on that title's landed base; a retry keeps it. A target
-          // this wiki has read gone since the draft opened builds on that absence, so the save brings it back.
+          // A save builds on the draft-open base, a rename onto a standing title on that title's landed base; a retry keeps it. A hand that has
+          // seen the page leave writes it anew, which lifts a kāpae (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page).
           const from = standsAtY ? { bag: landed!.bag!, heads: landed!.heads! } : this._knownGone(target) ? undefined : draftBase;
           if (from) this.handBase.set(target, from);
           targetGeneration = this.drain.mark(target);
@@ -2049,8 +2017,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   /** Write a whole act: each title's state in the wiki now, in one change. */
   private async _flushWhole(whole: Whole): Promise<void> {
     const wiki = this.tw5.$tw.wiki, { bag, titles } = whole;
-    const plan = whole.base || !whole.own ? { base: whole.base } : wiki.getTiddler(titles[0]!) ? this._basePlan(titles[0]!, bag) : { base: this._handBaseFor(titles[0]!, bag) };
-    const base = plan.base;
+    const base = whole.base ?? (!whole.own ? undefined : wiki.getTiddler(titles[0]!) ? this._baseFor(titles[0]!, bag) : this._handBaseFor(titles[0]!, bag));
     const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, act: whole.act, ...(whole.face !== undefined ? { face: whole.face } : {}), ...(whole.fence ? { fence: whole.fence } : {}) };
     const collecting = this._collecting(whole.act);
     const states = new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null] as const));
@@ -2072,8 +2039,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       const leaves = whole.retracts === undefined ? await this._leavesAs(bag, gone, base)
         : { retracts: gone.filter((title) => whole.retracts!.includes(title)), tombstones: gone.filter((title) => !whole.retracts!.includes(title)) };
       for (const [title, state] of states) this.sent.set(title, state);
-      if ("moved" in plan && plan.moved !== undefined) await this._surfaceHand(titles[0]!, fieldStringsOf(puts[0]!.tiddler), plan.moved);
-      else await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
+      await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
       whole.landed = true;
     } catch (error) {
       whole.refused = { error };
@@ -2188,16 +2154,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // Only a seated custody port takes a turn here: with none, the write leaves in the same turn as ever.
       if (this.caps.custody && await this._votumLeaves(title, dest, fields, state, receiptFace, receiptAct)) return;
       if (collecting) receiptAfter = shoreRecordHash(fields);
-      // The base, and the cross-bag read behind it, are settled immediately before the write is issued.
-      const plan = this._basePlan(title, dest);
+      const base = this._baseFor(title, dest);
       this.sent.set(title, state);
-      if (plan.moved !== undefined) {
-        if (this.handed.get(title) === state) this.handed.delete(title);
-        this.lastFlushWrote.set(title, false);
-        await this._surfaceHand(title, fields, plan.moved);
-        return;
-      }
-      const base = plan.base;
       task = this._writeMeme(title, fields, origin, dest, base).catch(async (error: unknown) => {
         if (!(error instanceof Error) || !error.message.includes("requested base contains heads outside this document history")) throw error;
         console.warn(`[island-adaptor] retrying "${title}" without unavailable base`);
