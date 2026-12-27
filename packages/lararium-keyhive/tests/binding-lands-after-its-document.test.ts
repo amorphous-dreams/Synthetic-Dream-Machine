@@ -5,7 +5,6 @@ import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { resolveOrMintBinding, unboundMints } from "../src/resolve-binding.js";
-import { makeFaceBagDoor } from "../src/face-bag-door.js";
 
 const prefix = "lar:///ha.ka.ba/bags/daemon/draft-bindings";
 const fingerprint = "a".repeat(64);
@@ -35,14 +34,7 @@ function harness(options: { failFlush?: boolean; initial?: Array<[string, string
       if (options.failFlush) throw new Error("document did not rest");
     },
   };
-  const keyhive = {
-    registerBag: async () => { calls.push("registerBag"); return { docId: "kh-1" }; },
-    delegate: async () => { calls.push("delegate"); return { delegationId: "del-1", bytes: new Uint8Array() }; },
-    adoptBag: () => {},
-  } as never;
-  const faceDoor = makeFaceBagDoor({ face: keyhive, groupId: "synthetic-agent" });
-  const args = { faceDoor, kind: "draft-binding" as const, prefix, fingerprint, repo, daemonStore: store, keyhive,
-    personaGroupId: "synthetic-agent", faceSeated: async () => true,
+  const args = { kind: "draft-binding" as const, prefix, fingerprint, repo, daemonStore: store,
     mintedByHex: "synthetic", recipeTrace: { wikiDocId: "wiki", libraryBagDocIds: [] } };
   return { args, calls, records, store };
 }
@@ -51,7 +43,7 @@ describe("binding lands after its document", () => {
   test("V1 — records the mint and flushes its document before writing the binding", async () => {
     const h = harness();
     await resolveOrMintBinding(h.args);
-    expect(h.calls).toEqual(["create", "registerBag", "delegate", "put(mint record)", "flush([doc-1])", "put(binding)"]);
+    expect(h.calls).toEqual(["create", "put(mint record)", "flush([doc-1])", "put(binding)"]);
     expect(h.calls.indexOf("flush([doc-1])")).toBeLessThan(h.calls.indexOf("put(binding)"));
   });
 
@@ -63,7 +55,7 @@ describe("binding lands after its document", () => {
 
     const passed = harness();
     await resolveOrMintBinding(passed.args);
-    expect(passed.records.has(slotBindingKey(prefix, fingerprint, "synthetic-agent")), "the seated face binds under its own group").toBe(true);
+    expect(passed.records.has(slotBindingKey(prefix, fingerprint)), "the floor binds under its own title").toBe(true);
     expect(await unboundMints(passed.store)).toEqual([]);
   });
 
@@ -84,17 +76,14 @@ describe("binding lands after its document", () => {
     expect(Object.keys(bindingModule).some((name) => /delete|remove|prune|sweep/i.test(name))).toBe(false);
   });
 
-  test("V-floor — a faceless floor binds its document with no Keyhive and records no Keyhive document id", async () => {
+  test("V-floor — the floor binds its document as the vessel's own, and an entry the Lift carried under a face names no floor document", async () => {
     const h = harness();
-    const { keyhive: _none, faceDoor: _door, personaGroupId: _group, faceSeated: _seated, ...floorArgs } = h.args;
-    await expect(resolveOrMintBinding(floorArgs)).resolves.toMatchObject({ url: "automerge:minted", minted: true });
-    expect(h.calls).toEqual(["create", "put(mint record)", "flush([doc-1])", "put(binding)"]);
+    await expect(resolveOrMintBinding(h.args)).resolves.toMatchObject({ url: "automerge:minted", minted: true });
     const record = h.records.get(`${prefix}/${fingerprint}`)!;
     expect(record.tiddler["face-reach"]).toBe("vessel-only");
     expect(record.tiddler["keyhive-doc-id"]).toBeUndefined();
-    // CONTROL: the seated face registers its document and records the id.
-    const seated = harness();
-    await resolveOrMintBinding(seated.args);
-    expect(seated.records.get(slotBindingKey(prefix, fingerprint, "synthetic-agent"))!.tiddler["keyhive-doc-id"]).toBe("kh-1");
+    const carried = harness({ initial: [[`${prefix}/${fingerprint}`, "automerge:carried", "draft-binding"]] });
+    carried.records.get(`${prefix}/${fingerprint}`)!.tiddler["face-reach"] = "face";
+    await expect(resolveOrMintBinding(carried.args)).resolves.toMatchObject({ url: "automerge:minted", minted: true });
   });
 });

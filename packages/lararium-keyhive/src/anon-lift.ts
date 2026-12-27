@@ -54,9 +54,9 @@
  */
 import { FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { floorDaemonSlotTitle, floorLiftedTitle, FLOOR_SLOT_ROOT, floorSlotOf } from "@lararium/mesh/device-daemon-docs";
-import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { canonicalJson, sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
-import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiBagUri, wikiDraftDocKey } from "@lararium/mesh/wiki-recipe";
 import { requireLarDid } from "@lararium/mesh/lar-did";
 import { plainEntries, plainRecord, storedDeleted, ownEntry } from "@lararium/mesh/stored-value";
@@ -65,7 +65,6 @@ import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import type { CatalogAccessor } from "@lararium/tw5";
-import type { FaceBagDoor } from "./face-bag-door.js";
 import { bindingFlight } from "./resolve-binding.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
@@ -99,7 +98,10 @@ export interface LiftArgs {
   readonly repo: LiftRepo;
   readonly daemonStore: CompositeStore;
   readonly catalog: CatalogAccessor | null;
-  readonly faceDoor: FaceBagDoor;
+  /** The face's own layer of a wiki, at the address its private name computes (stood on ask); null where the face holds no name. */
+  readonly faceLayer: (slug: string, kind: "draft" | "personal") => Promise<string | null>;
+  /** The wiki a canon document belongs to, or null where neither a mount nor the catalog names it. */
+  readonly slugOfCanon: (wikiDocId: string) => Promise<string | null>;
   /** The face the lift moves the floor under: its binding entries ride under this group (`slotBindingKey`). */
   readonly personaGroupId: string;
   readonly mintedByHex: string;
@@ -165,8 +167,8 @@ export interface LiftResult {
 }
 
 const PREFIXES = [
-  { prefix: PERSONAL_BINDINGS_PREFIX, kind: "personal-binding" },
-  { prefix: DRAFT_BINDINGS_PREFIX, kind: "draft-binding" },
+  { prefix: PERSONAL_BINDINGS_PREFIX, kind: "personal" },
+  { prefix: DRAFT_BINDINGS_PREFIX, kind: "draft" },
 ] as const;
 
 /** Whether this vessel minted the record: under the lit face's label, or under the floor's public place label. */
@@ -267,13 +269,15 @@ async function openDoc(args: LiftArgs, url: string): Promise<LiftDoc> {
   return libraryRead(args, url, "arrival", () => args.repo.find(url));
 }
 
-/** Mint a fresh document under the face and carry the floor document's tiddlers into it; answers the heads that copy read. */
-async function rehome(args: LiftArgs, old: LiftDoc): Promise<{ url: string; keyhiveDocId: string; doc: LiftDoc; heads: Heads }> {
-  const fresh = await args.repo.create<LarDoc>(emptyLarDoc());
-  const { docId } = await args.faceDoor.mint(fresh.url, "admin");
-  const { heads } = await carryWords(old, fresh, null, new Set());
-  await libraryRead(args, fresh.url, "rest", () => args.repo.flush([fresh.documentId]));
-  return { url: fresh.url, keyhiveDocId: docId, doc: fresh, heads };
+/**
+ * Carry the floor document's tiddlers into the face's own layer, each title the layer lacks; answers the heads that copy read and
+ * the titles the layer holds otherwise, which stay at the floor.
+ */
+async function rehome(args: LiftArgs, old: LiftDoc, intoUrl: string): Promise<{ url: string; heads: Heads; stays: string[] }> {
+  const into = await openDoc(args, intoUrl), stays = new Set<string>();
+  const { heads } = await carryWords(old, into, null, stays);
+  await libraryRead(args, intoUrl, "rest", () => args.repo.flush([into.documentId]));
+  return { url: intoUrl, heads, stays: [...stays].sort() };
 }
 
 /** Every string-bearing field of a record as a plain string: an Automerge string reads as an object, never as a primitive. */
@@ -293,21 +297,18 @@ const carried = (fields: Record<string, string>): Record<string, string> => {
   return rest;
 };
 
-async function putBinding(args: LiftArgs, title: string, fields: Record<string, string>, tag: string): Promise<void> {
-  await args.daemonStore.put(mutableLarRecord(title, fields, "personal-bindings"), originFor(tag), { bag: DAEMON_BAG_ID });
-}
 
 /** The heads an entry says its copy read, or null where it names none. */
 const headsIn = (text: string | undefined): Heads | null => text ? text.split(" ") as Heads : null;
 
 /** Where a floor document's words went: the face's document, and what its binding needs. */
-interface Lifted { readonly into: string; readonly keyhiveDocId?: string; readonly slot?: string }
+interface Lifted { readonly into: string; readonly slot?: string }
 const liftedTitle = (args: LiftArgs, oldUrl: string): string => floorLiftedTitle(args.personaGroupId, documentIdOfUrl(oldUrl)!);
 /** Name a lifted document under this stand. `heads` stay off where a title stays, so the next pass compares every title again. */
 async function nameLifted(args: LiftArgs, oldUrl: string, to: Lifted, heads: Heads | null): Promise<void> {
   await args.daemonStore.put(mutableLarRecord(liftedTitle(args, oldUrl), {
     text: oldUrl, kind: "registry", "lifted-into": to.into, ...(args.stand ? { stand: args.stand } : {}), ...(heads ? { heads: heads.join(" ") } : {}),
-    ...(to.keyhiveDocId ? { "keyhive-doc-id": to.keyhiveDocId } : {}), ...(to.slot ? { "floor-slot": to.slot } : {}),
+    ...(to.slot ? { "floor-slot": to.slot } : {}),
   }, "anon-lift"), originFor("lifted"), { bag: DAEMON_BAG_ID });
 }
 /** What an earlier pass said of a floor document this face lifted, or null. */
@@ -338,8 +339,8 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     if (end.end !== "burned") waiting.push({ url, heads: end.heads });
   };
 
-  // 1 — daemon-bag bindings minted at the floor by this vessel: the FLOOR's entries alone (no group in the title). Each moves
-  // under this face's own entry, and the floor's entry leaves; another face's entry never moves.
+  // 1 — daemon-bag bindings minted at the floor by this vessel (no group in the title). Each one's words go into the face's own
+  // layer of that wiki and kind, at its computed address, and the floor's entry leaves.
   for (const { title, bagId, record } of entries) {
     const slot = PREFIXES.find((p) => title.startsWith(`${p.prefix}/`));
     if (bagId !== DAEMON_BAG_ID || !slot) continue;
@@ -348,20 +349,30 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     if (!fields || !oldUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
     const fingerprint = title.slice(slot.prefix.length + 1);
     if (fingerprint.includes("/")) continue;   // a face's entry: its own face lifts nothing from it
-    const faceTitle = slotBindingKey(slot.prefix, fingerprint, args.personaGroupId);
-    if (tiddlerText(await args.daemonStore.get(faceTitle)) && !(await liftedOf(args, oldUrl))) continue;
+    // THE FACE'S LAYER HAS A COMPUTED ADDRESS, by wiki: the entry's trace names the wiki's canon, and the canon names the wiki.
+    let canonOf: string | null = null;
+    try { canonOf = String((JSON.parse(fields["recipe-trace"] ?? "null") as { wikiDocId?: unknown } | null)?.wikiDocId ?? "") || null; } catch { canonOf = null; }
+    const slug = canonOf === null ? null : await args.slugOfCanon(canonOf);
+    const intoUrl = slug === null ? null : await args.faceLayer(slug, slot.kind);
+    if (intoUrl === null) {
+      console.warn(`[anon-lift] the floor's ${slot.kind} layer ${oldUrl} stays at the floor: ${slug === null ? "no mount and no catalog entry names its wiki yet" : "this face holds no private name to compute its layer from"}; the next pass carries it (the record: ${title})`);
+      skipped.push(title);
+      continue;
+    }
     try {
       // The floor document arrives BEFORE the slot's flight opens, so a silent one never holds a mount that reads this slot.
       const old = await openDoc(args, oldUrl);
       await bindingFlight(args.daemonStore, slot.prefix, fingerprint, async () => {
-        const earlier = await liftedOf(args, oldUrl), stands = tiddlerText(await args.daemonStore.get(faceTitle));
-        // The face already holds its own entry for this slot: the floor's stays where it stands, named, and nothing overwrites.
-        if (stands && !earlier) return;
-        const next = earlier ? { url: earlier["lifted-into"]!, keyhiveDocId: earlier["keyhive-doc-id"] ?? "", heads: headsIn(earlier["heads"]) } : await rehome(args, old);
-        await nameLifted(args, oldUrl, { into: next.url, keyhiveDocId: next.keyhiveDocId }, next.heads);
-        if (!stands) await putBinding(args, faceTitle, {
-          ...carried(fields), text: next.url, "face-reach": "face", "keyhive-doc-id": next.keyhiveDocId, "lifted-from": digestOf(title),
-        }, `bind-${title.slice(-8)}`);
+        const earlier = await liftedOf(args, oldUrl);
+        const next = earlier ? { url: earlier["lifted-into"]!, heads: headsIn(earlier["heads"]), stays: [] } : await rehome(args, old, intoUrl);
+        // A title the face's layer holds otherwise stays at the floor, under the floor's entry, named: nothing overwrites it.
+        if (next.stays.length > 0) {
+          kept.push({ slug: slug!, titles: next.stays });
+          console.warn(`[anon-lift] ${slug}: ${next.stays.length} floor ${slot.kind} entries stay at the floor; the face's layer holds each title otherwise (${next.stays.slice(0, 5).join(", ")}${next.stays.length > 5 ? ", …" : ""})`);
+          skipped.push(title);
+          return;
+        }
+        await nameLifted(args, oldUrl, { into: next.url }, next.heads);
         await dropFloorBinding(args, title);
         moved.push(title);
       });
@@ -383,29 +394,20 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const slug = floorKey.slice(0, -mark.length).replace(/^.*\/wikis\//, "");
       const trace = await args.traceOf(slug);
       if (!trace) continue;
-      const bindingKey = slotBindingKey(DRAFT_BINDINGS_PREFIX, trace.fingerprint, args.personaGroupId);
+      const intoUrl = await args.faceLayer(slug, "draft");
+      if (intoUrl === null) { console.warn(`[anon-lift] ${slug}: the floor draft ${oldUrl} stays at the floor, since this face holds no private name to compute its layer from`); skipped.push(floorKey); continue; }
       try {
-        // Both documents arrive before the slot's flight opens, as in leg 1.
         const old = await openDoc(args, oldUrl);
-        const awaited = tiddlerText(await args.daemonStore.get(bindingKey));
-        if (awaited) await openDoc(args, awaited);
         await bindingFlight(args.daemonStore, DRAFT_BINDINGS_PREFIX, trace.fingerprint, async () => {
-          const standing = await args.daemonStore.get(bindingKey);
-          const standingUrl = tiddlerText(standing);
           const earlier = await liftedOf(args, oldUrl);
-          let url: string, keyhiveDocId: string, heads: Heads | null;
-          if (earlier) { url = earlier["lifted-into"]!; keyhiveDocId = earlier["keyhive-doc-id"] ?? ""; heads = headsIn(earlier["heads"]); }
-          else if (standingUrl && fieldsOf(standing)?.["face-reach"] === "face") {
-            // The face already holds a draft for this wiki: the floor draft joins it, additively.
-            const end = await settleFloor(args, old, oldUrl, await openDoc(args, standingUrl), standingUrl, null, new Set());
-            if (end.end !== "still") { ended(end, floorKey, oldUrl, slug); return; }
-            url = standingUrl; keyhiveDocId = String(fieldsOf(standing)?.["keyhive-doc-id"] ?? ""); heads = end.heads;
-          } else ({ url, keyhiveDocId, heads } = await rehome(args, old));
-          await nameLifted(args, oldUrl, { into: url, keyhiveDocId }, heads);
-          if (!standingUrl) await putBinding(args, bindingKey, {
-            text: url, kind: "draft-binding", fingerprint: trace.fingerprint, "recipe-trace": canonicalJson(trace.recipeTrace),
-            "minted-by": args.mintedByHex, "face-reach": "face", "keyhive-doc-id": keyhiveDocId, "lifted-from": digestOf(floorKey),
-          }, `floor-${slug.slice(0, 12)}`);
+          const next = earlier ? { url: earlier["lifted-into"]!, heads: headsIn(earlier["heads"]), stays: [] } : await rehome(args, old, intoUrl);
+          if (next.stays.length > 0) {
+            kept.push({ slug, titles: next.stays });
+            console.warn(`[anon-lift] ${slug}: ${next.stays.length} floor draft entries stay at the floor; the face's draft holds each title otherwise (${next.stays.slice(0, 5).join(", ")}${next.stays.length > 5 ? ", …" : ""})`);
+            skipped.push(floorKey);
+            return;
+          }
+          await nameLifted(args, oldUrl, { into: next.url }, next.heads);
           await landRecords(handle, {}, [floorKey]);
           moved.push(floorKey);
         });
@@ -485,14 +487,13 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const url = tiddlerText(record);
       if (!named || named.kind !== "canon" || !fields || !url || documentIdOfUrl(url) === null || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
       const key = wikiBagUri(named.slug);
-      const { docId } = await args.faceDoor.mint(key, "admin");
       const handle = await args.catalog?.handle();
       const entry = handle ? ownEntry(handle.doc()?.tiddlers, key) : undefined;
       const entryFields = fieldsOf(entry as { tiddler?: unknown } | undefined);
       // Only the entry this canon stands under lifts: an entry naming another document stays as it reads.
       if (handle && entryFields && entryFields["text"] === url && entryFields["face-reach"] === "vessel-only") {
         const { ["minted-by"]: _by, ...rest } = entryFields;
-        await landRecords(handle, { [key]: storedRecord(mutableLarRecord(key, { ...carried(rest), "face-reach": "face", "keyhive-doc-id": docId, "lifted-from": digestOf(title) }, "anon-lift")) });
+        await landRecords(handle, { [key]: storedRecord(mutableLarRecord(key, { ...carried(rest), "face-reach": "face", "lifted-from": digestOf(title) }, "anon-lift")) });
       }
       await canon.floor.remove(title, `anon-lift-canon-${named.slug.slice(0, 12)}`);
       canon.lifted(named.slug, documentIdOfUrl(url)!);

@@ -15,8 +15,7 @@ export type {
 
 export { foundCircle, seatFromCard, endSeat, type CircleOnFile, type ClosedCircle, type FoundedCircle } from "./circle-founding.js";
 export { KeyhiveProvider, ArchiveIdentityMismatch, RevocationStrandsMembers, PrekeySecretAbsent, SealedUnderLostDocument, ContentKeyNotHeld, ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-provider.js";
-export { makeFaceBagDoor } from "./face-bag-door.js";
-export type { FaceBagDoor } from "./face-bag-door.js";
+export { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
 export { answerKahuaCap } from "./kahua-cap.js";
 export { proposeDraftsToKahua, pageTitleList, KahuaProposeRefused, type PageProposeInput } from "./kahua-page-propose.js";
 export { registerBagsDurably, daemonBagDocLedger, planeBagDocLedger } from "./bag-doc-ledger.js";
@@ -35,10 +34,10 @@ export type {
 } from "./face-join.js";
 // THE KEY SIDE OF A REMOVAL (kapae#/keys): the executor that answers a plan, the fleet's own answer, and the
 // seat-roll subscription a bag's content-key roll rides.
-export { runSeatDuties, keyhiveSeatShore, subscribeSeatRolls, announceSeatRoll } from "./seat-duty-executor.js";
-export type { SeatKeyShore, SeatShoreProvider, SeatDutyOutcome, SeatDutyDid } from "./seat-duty-executor.js";
+export { runSeatDuties, hiveSeatShore, subscribeSeatRolls, announceSeatRoll } from "./seat-duty-executor.js";
+export type { SeatKeyShore, SeatDutyOutcome, SeatDutyDid } from "./seat-duty-executor.js";
 export { answerFleetSeatDuties } from "./fleet-seat-duties.js";
-export type { FleetSeatFacts, FleetSeatProvider, FleetSeatAnswer } from "./fleet-seat-duties.js";
+export type { FleetSeatFacts, FleetSeatAnswer } from "./fleet-seat-duties.js";
 
 export { InMemoryEventStore, inIslandSlice, inSelfSlice } from "./event-store.js";
 export type { EventStore, EventRecord } from "./event-store.js";
@@ -46,16 +45,10 @@ export type { EventStore, EventRecord } from "./event-store.js";
 export { DaemonEventStore, capEventTitle } from "./daemon-event-store.js";
 export type { DaemonEventStoreOptions } from "./daemon-event-store.js";
 
-export { bootDaemonKeyhive, FacelessKeyhiveRefused, FaceHoldsNoPrekeySecret, FaceRecardRefused, recardCommand } from "./boot-daemon-keyhive.js";
-export type { BootDaemonKeyhiveInput, BootDaemonKeyhiveResult, BootDaemonKeyhiveRecard } from "./boot-daemon-keyhive.js";
+export { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
 // THE ONE ROAD a daemon island reads its lease frontier by — its own daemon layer, two verdicts never merged.
 export { readLeaseFrontier, stateLayerOf } from "./lease-frontier.js";
 export type { LeaseFrontier, StateLayerHolder } from "./lease-frontier.js";
-// THE ONE DOOR that lands the sovereign identity archive — and the standing gate standing on it.
-export { persistArchiveFloor } from "./archive-floor-write.js";
-export type {
-  ArchiveFloorCarrier, ArchiveFloorWriters, ArchiveFloorRefusal, ArchiveFloorOutcome, ArchiveFloorInput,
-} from "./archive-floor-write.js";
 
 export { resolveOrMintBinding, unboundMints } from "./resolve-binding.js";
 export type {
@@ -228,7 +221,7 @@ export type CarriedAdmitPayload = DeviceAdmitPayload & {
   readonly hearthIslandScope?: string;
 };
 export { boardDyadReader, intentDoorStandings } from "./board-dyad-reader.js";
-export { kahuReachSourceOf } from "./kahu-reach-source.js";
+export { kahuReachSourceOf, sentinelSeat } from "./kahu-reach-source.js";
 export { serveHive, serveHives, hiveOverPort, hivesOverPort, type PortHomes, HivePortRefused, type HiveDoor } from "./hive-port.js";
 export { homesBackend, type Home } from "./homes-backend.js";
 export { EarlyLocks } from "./early-locks.js";
@@ -237,6 +230,7 @@ export { faceHomeOver, nameFaceDocuments, type FaceHome, type LightFaceHome } fr
 export { beginsAtPlace, homesOf, lightFaceOn, standRepoHomes, type KeyedHome, type RepoHomes, type RepoHomesPorts } from "./repo-homes.js";
 export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
 export { sayHandedBags, followHandedBags } from "./handed-bags.js";
+export { standFaceIdentity, FacelessIdentityRefused, type FaceIdentityInput } from "./face-identity-gate.js";
 export { hiveVerifier, type HiveVerifierPorts, type VerifiedFace } from "./hive-verifier.js";
 export { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 export { landSharedLayer, type SharedLayerGuest, type SharedLayerLanded, type SharedLayerLanding } from "./share-layer.js";

@@ -3,7 +3,7 @@
  *
  * The one reader (`foldPersonaContests`) lets an event that does not verify move nothing, so a board writer's junk rolls
  * no revocation back. Set aside in silence, though, it would hide that someone wrote it. Each door surfaces it:
- *   · the Binding Gate at boot — on the log and in its result (`boot-daemon-keyhive`, pinned in the node suite);
+ *   · the Binding Gate at boot — on the log and in its result (`face-identity-gate`, pinned in the node suite);
  *   · the face-grant verifier — in its verdict (`face-grant-record.test`);
  *   · `kelWalkNote` (`operator-daemon-behavior`) — the note any admission verdict carries, pinned here by behaviour.
  */

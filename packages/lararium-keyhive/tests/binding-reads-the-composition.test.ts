@@ -24,8 +24,8 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
+import { faceHivePort } from "./face-hive-port.js";
 import { Hive } from "../src/hive.js";
-import { serveHives } from "../src/hive-port.js";
 import { nameWikiStore } from "@lararium/mesh/wiki-stores";
 import { ownLayerUrl } from "./own-layer.js";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
@@ -73,6 +73,9 @@ beforeAll(async () => {
 
 afterAll(async () => { if (repo) await repo.shutdown(); });
 
+/** The worn face's hive as its founding left it, behind a vessel's port. */
+const wornHive = (holds?: (address: string) => boolean) => faceHivePort({ ...(holds ? { holds } : {}), atom: { seed: Buffer.from(ceremony.atomSeed).toString("hex"), key: ceremony.founderEdge.deviceVerifyingKey }, archive: ceremony.veilArchive });
+
 async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: boolean; hivePort?: MessagePort } = {}) {
   const composite = new CompositeStore();
   const daemonStore = new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID);
@@ -107,7 +110,9 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
       veilArchiveBytes: ceremony.veilArchive,
     }),
   };
-  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" as const, ...(options.hivePort ? { hivePort: options.hivePort } : {}) });
+  // The worn face's own hive stands at the vessel, grown from its atom seed, unless the test hands its own port.
+  const hivePort = options.hivePort ?? (options.floor ? undefined : (await wornHive()).port);
+  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" as const, ...(hivePort ? { hivePort } : {}) });
   const trace = { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] as readonly string[] };
   return {
     stateHandle,
@@ -227,10 +232,8 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
 
   test("a share another face lands moves the wiki's standing island onto the shared layer, once the hive seats this face there", async () => {
     const open = (fill: number) => Hive.open({ seed: async () => new Uint8Array(32).fill(fill), rest: { read: async () => null, swap: async () => {} } });
-    const mine = await open(0x71), owner = await open(0x72), { port1, port2 } = new MessageChannel();
-    const home = { hive: mine, backend: { locks: async () => [], holds: async (address: string) => /^[0-9a-f]{64}$/.test(address), news: async () => {}, handed: async () => {} } };
-    const shut = serveHives({ place: home, face: (key) => key === ceremony.founderEdge.deviceVerifyingKey ? home : null, begins: () => {}, onDark: () => () => {} }, port1 as unknown as MessagePort);
-    const { bind, stand, hear, ctx } = await island({ catalogs: true, hivePort: port2 as unknown as MessagePort });
+    const rig = await wornHive(), mine = rig.hives.get(ceremony.founderEdge.deviceVerifyingKey)!, owner = await open(0x72);
+    const { bind, stand, hear, ctx } = await island({ catalogs: true, hivePort: rig.port });
     await stand();
     const { pool, cap, grants } = vesselOver("orchard", bind, hear);
     expect((await cap.ensureActive("orchard")).ok).toBe(true);
@@ -249,7 +252,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await vi.waitFor(() => { expect(grants).toHaveLength(2); expect(pool.has("orchard")).toBe(true); });
     expect([grants[1]!["workingUrl"], grants[1]!["writeSlot"]], "a reader mounts the shared layer and writes its own personal one").toEqual([shared, "personal"]);
     await pool.disposeAll();
-    shut(); port1.close(); await mine.close(); await owner.close();
+    rig.shut(); await mine.close(); await owner.close();
   });
 
   test("a wiki that wakes before the seat's lift stands on the face's own layers already, so the lift moves no island", async () => {
@@ -274,10 +277,8 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
 
   test("retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async () => {
     // The face's hive at the vessel: its home here keeps no layer of the wiki yet, so nobody else can sit on one.
-    const mine = await Hive.open({ seed: async () => new Uint8Array(32).fill(0x73), rest: { read: async () => null, swap: async () => {} } }), { port1, port2 } = new MessageChannel();
-    const home = { hive: mine, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } };
-    const shut = serveHives({ place: home, face: (key) => key === ceremony.founderEdge.deviceVerifyingKey ? home : null, begins: () => {}, onDark: () => () => {} }, port1 as unknown as MessagePort);
-    const { bind, stand, hear, ctx, options_ } = await island({ catalogs: true, hivePort: port2 as unknown as MessagePort });
+    const rig = await wornHive(() => false), mine = rig.hives.get(ceremony.founderEdge.deviceVerifyingKey)!;
+    const { bind, stand, hear, ctx, options_ } = await island({ catalogs: true, hivePort: rig.port });
     await stand();
     const { pool, cap } = vesselOver("willow", bind, hear);
     expect((await cap.ensureActive("willow")).ok).toBe(true);
@@ -291,6 +292,6 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await vi.waitFor(() => expect(pool.keptWikis()).toEqual([]));
     expect(pool.has("willow")).toBe(false);
     await pool.disposeAll();
-    shut(); port1.close(); port2.close(); await mine.close();
+    rig.shut(); await mine.close();
   });
 });

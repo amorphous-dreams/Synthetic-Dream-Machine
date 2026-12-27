@@ -8,7 +8,8 @@ const harness = vi.hoisted(() => ({
   boot: vi.fn(),
 }));
 
-vi.mock("../src/boot-daemon-keyhive.js", () => ({ bootDaemonKeyhive: harness.boot }));
+// The identity gate stands proven on its own (`face-identity-gate.test.ts`); here it clears, so the attach alone decides the boot.
+vi.mock("../src/face-identity-gate.js", () => ({ standFaceIdentity: harness.boot, FacelessIdentityRefused: class extends Error {} }));
 vi.mock("../src/slot-doc-resolver.js", () => ({
   makeSlotDocResolver: (args: never) => (harness.resolverArgs = args, { bindings: (...args: unknown[]) => harness.bindings(...args), slotDoc: (...args: unknown[]) => harness.slotDoc(...args) }),
 }));
@@ -17,6 +18,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { makeOperatorDaemonBehavior, operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
+import { faceHivePort } from "./face-hive-port.js";
 
 const working = wikiSlotUri("daemon", "working");
 const daemonBag = wikiBagUri("daemon");
@@ -24,13 +26,8 @@ const manifest = {
   daemonAuth: { atom: { seed: "00".repeat(32), key: "b".repeat(64) }, placeVerifyingKey: "a".repeat(64), registerBags: [], archiveOpens: false },
 } as never;
 
-function fakeProvider() {
-  return {
-    registerBag: vi.fn(async () => ({ docId: "f".repeat(64) })),
-    exportArchive: vi.fn(async () => new Uint8Array()),
-    onMembership: vi.fn(() => () => {}),
-  };
-}
+/** The worn face's own hive, behind the port a vessel hands its island. */
+const hive = async () => ({ hivePort: (await faceHivePort({ atom: { seed: "00".repeat(32), key: "b".repeat(64) } })).port });
 
 function context(options: { daemonHandle?: boolean; composite?: CompositeStore } = {}) {
   const handles = new Map<string, unknown>();
@@ -65,7 +62,7 @@ beforeEach(() => {
   harness.bindings.mockReset();
   harness.slotDoc.mockReset();
   harness.boot.mockReset();
-  harness.boot.mockImplementation(async () => ({ keyhive: fakeProvider(), did: "device", unreadable: null }));
+  harness.boot.mockImplementation(async () => ({ unreadable: null }));
   harness.slotDoc.mockRejectedValue(new Error("working-slot resolver failed: resolver planted"));
 });
 
@@ -105,7 +102,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
 
 
   test("a resolver failure rejects boot with the named slot refusal", async () => {
-    const behavior = makeOperatorDaemonBehavior(manifest);
+    const behavior = makeOperatorDaemonBehavior(manifest, await hive());
     const error = await behavior.onWritable!(context({ daemonHandle: true }) as never).catch((err: unknown) => err);
     expect((error as Error | undefined)?.name).toBe("WorkingLayerAttachRefusal");
     expect(error?.constructor.name).toBe("WorkingLayerAttachRefusal");
@@ -115,7 +112,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
   });
 
   test("a missing daemon handle refuses with the same name", async () => {
-    const behavior = makeOperatorDaemonBehavior(manifest);
+    const behavior = makeOperatorDaemonBehavior(manifest, await hive());
     const error = await behavior.onWritable!(context() as never).catch((err: unknown) => err);
     expect((error as Error | undefined)?.name).toBe("WorkingLayerAttachRefusal");
     expect(error?.constructor.name).toBe("WorkingLayerAttachRefusal");
@@ -136,7 +133,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
     const workingDoc = { tiddlers: {} as Record<string, unknown> };
     const workingHandle = { url: "automerge:daemon-working", doc: () => workingDoc, heads: () => [], on: () => () => {}, change: async (fn: (doc: typeof workingDoc) => void) => { fn(workingDoc); } };
     (ctx.repo as unknown as { find: () => Promise<typeof workingHandle> }).find = async () => workingHandle;
-    await makeOperatorDaemonBehavior(manifest).onWritable!(ctx as never);
+    await makeOperatorDaemonBehavior(manifest, await hive()).onWritable!(ctx as never);
     expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "working");
     expect(harness.bindings).not.toHaveBeenCalled();
     expect(log.mock.calls.flat().join(" ")).toContain(`[daemon] working layer attached: ${working}`);

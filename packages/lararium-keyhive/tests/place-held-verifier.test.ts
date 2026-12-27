@@ -10,7 +10,7 @@
 import { describe, test, expect } from "vitest";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { placeHeldVerifier, PLACE_HELD_BAGS } from "../src/face-bag-door.js";
+import { placeHeldVerifier, PLACE_HELD_BAGS } from "../src/place-held-verifier.js";
 
 const refusing: CapabilityVerifier = {
   verify: async ({ bagUrl }) => ({ ok: false, kind: "layers-unlaid", bagUrl, reason: `bag not registered: ${bagUrl}` }),

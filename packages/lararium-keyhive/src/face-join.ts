@@ -67,14 +67,15 @@ export interface FaceJoinGrant {
 export type FaceJoinRefusal = { readonly ok: false; readonly reason: string };
 export type FaceJoinOutcome = { readonly ok: true; readonly grant: FaceJoinGrant } | FaceJoinRefusal;
 
-/** What the island supplies. Structural, so a test stands it without a WASM provider. */
+/**
+ * What the island supplies: the worn face's own hive, which meets a card, reads the circle's seats and invites. It ends no
+ * seat: a device holds `edit` in its circle, and the card's circle key alone ends one (`endSeat`). Structural, so a test
+ * stands it without a hive.
+ */
 export interface FaceJoinProvider {
   receiveContactCard(bytes: Uint8Array): Promise<{ id: string }>;
   verifyGroupMembership(agentIdHex: string, groupId: string): Promise<{ ok: boolean; reason?: string }>;
   addGroupMember(memberIdentifierHex: string, groupId: string): Promise<void>;
-  /** Roll one seat: revoke it and say how the key group answered (`KeyhiveProvider.revokeGroupSeat`). A join
-   *  for a device that returns while its earlier seat stands runs this first. Absent, such a join refuses. */
-  revokeGroupSeat?(memberIdentifierHex: string, groupId: string): Promise<{ how: "revoked" | "gone" | "no-authority" }>;
   eventsForPeer(peerAgentIdHex: string): Promise<Uint8Array[]>;
   contactCard(): Promise<Uint8Array>;
 }
@@ -104,8 +105,7 @@ export interface FaceJoinContext {
    *                  missed in a bag sealed through the group's own Keyhive document. Content under a lockbox
    *                  keeps that span shut: each wrap seats its own readers (kapae#/re-admission).
    *   · `owing`    — the same, and the vessel has not yet answered every raise: where the device's earlier seat
-   *                  still stands, the join rolls it first (revoke, then a fresh seat), or refuses where this
-   *                  hand holds no authority over that seat.
+   *                  still stands, the join refuses `needs-the-card`, since the card alone ends a seat.
    *   · `clear`    — no raise ever named the device.
    *
    * The caller reads it where the fleet board folds (`edgeStandingOf`), and answers `aside` while that fold has
@@ -206,19 +206,13 @@ export async function runFaceJoin(
   const addUnlessRolled = summons.force === true || !seated.ok;
   const dyad = ctx.dyad(summons.deviceEdge.deviceVerifyingKey);
   if (dyad === "unknown") return { ok: false, reason: "no qualifying signed edge frontier" };
-  // THE EARLIER SEAT LEAVES FIRST. A device that returns while a raise still owes its roll may hold the very seat
-  // the raise names, and its earlier key epoch with it. So the join rolls the seat before it seats: revoke, then add.
-  // Where this hand holds no authority over the earlier seat, or no revoke capability at all, the join REFUSES:
-  // the raise still owes its roll, and the vessel that seated the device answers it first (kapae#/keys).
-  let rolledFirst = false;
+  // THE EARLIER SEAT LEAVES FIRST, AND NO DEVICE ENDS IT. A device that returns while a raise still owes its roll may hold
+  // the very seat the raise names, and its earlier key epoch with it. This hearth invites and ends nobody's seat, so the
+  // join REFUSES by name: the face's card ends the earlier seat, and the join then seats afresh (kapae#/keys).
   if (dyad === "owing" && seated.ok) {
-    const how = provider.revokeGroupSeat ? (await provider.revokeGroupSeat(joineeAgentIdHex, ctx.personaGroupId)).how : "no-authority";
-    if (how === "no-authority") {
-      return { ok: false, reason: "the earlier seat still stands and its roll stays owed — the vessel that seated this device answers the raise first, and the join then seats afresh" };
-    }
-    rolledFirst = true;
+    return { ok: false, reason: "needs-the-card: the earlier seat still stands and its roll stays owed; no device ends a seat, so wake the face's card to end it, and the join then seats afresh" };
   }
-  const mustAdd = addUnlessRolled || rolledFirst;
+  const mustAdd = addUnlessRolled;
   if (mustAdd) {
     await provider.addGroupMember(joineeAgentIdHex, ctx.personaGroupId);
     // The seat joins the key agreement of every bag the group reaches and carries their earlier root secrets with it,

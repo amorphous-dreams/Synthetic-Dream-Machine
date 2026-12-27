@@ -27,7 +27,6 @@ import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { foundThePlace, meshCabalSentinelUriFor } from "../src/ceremony-core.js";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
-import { makeFaceBagDoor } from "../src/face-bag-door.js";
 
 /** The singular face titles pin step 6 burned: neither a place nor a face writes any into the daemon document. */
 const HEARTH_TRUE_NAME_TITLE = `${PERSONA_NAMESPACE}/hearth/true-name`;
@@ -105,9 +104,9 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     const key = "cd".repeat(32);
     const refiled: string[] = [];
     const faced = makeSlotDocResolver({
-      repo, daemonStore: daemon, state: control, keyhive: kh, deviceScoped: (slug: string) => slug === "daemon", catalog: makeCatalogAccessor(repo, catalogHandle.url),
+      repo, daemonStore: daemon, state: control, deviceScoped: (slug: string) => slug === "daemon", catalog: makeCatalogAccessor(repo, catalogHandle.url),
       vesselDid: () => didFromVerifyingKey(key), mintedByHex: () => key, personaGroupId: group.groupId, faceSeated: async () => true,
-      faceDoor: makeFaceBagDoor({ face: kh, groupId: group.groupId }) as never,
+      faceLayer: async () => { throw new Error("an unwritten floor asks no face layer"); },
       announceLifted: (slug: string, documentId: string) => { refiled.push(`${slug}:${documentId}`); },
     } as never);
     const out = await faced.liftFloor();

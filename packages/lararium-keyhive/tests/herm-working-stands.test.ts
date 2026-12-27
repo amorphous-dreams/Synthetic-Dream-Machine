@@ -36,14 +36,13 @@ import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { ownLayer, ownLayerUrl } from "./own-layer.js";
+import { ownFaceLayer, ownLayer, ownLayerUrl } from "./own-layer.js";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
 import { floorRegistryOf, FLOOR_UNKEYED, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
-import { makeFaceBagDoor } from "../src/face-bag-door.js";
 import { watchWikiSeats } from "../src/wiki-seat-watch.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
@@ -70,13 +69,13 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; writes?: boolean
   const floor = floorRegistryOf(daemon, () => opts.floorKey ?? null);
   const order: string[] = [];
   const base = {
-    repo, daemonStore: daemon, floor, keyhive: kh, deviceScoped: (slug: string) => slug === "daemon",
+    repo, daemonStore: daemon, floor, deviceScoped: (slug: string) => slug === "daemon",
     catalog: makeCatalogAccessor(repo, catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
     announceFloor: (slug: string, kind: string, documentId: string) => { order.push(`floor:${slug}:${kind}:${documentId}`); },
   };
   const facedArgs = {
     ...base, personaGroupId: group.groupId, faceSeated: async () => true,
-    faceDoor: makeFaceBagDoor({ face: kh, groupId: group.groupId }) as never, workingLayer: opts.writes === false ? async (slug: string) => ({ ...(await ownLayer()(slug)), writes: false }) : ownLayer(),
+    faceLayer: ownFaceLayer(), workingLayer: opts.writes === false ? async (slug: string) => ({ ...(await ownLayer()(slug)), writes: false }) : ownLayer(),
     announceWorking: (slug: string, url: string) => { order.push(`bench:${slug}:${url}`); },
     workingLayerDoc: (url: string) => materializeSharedLarDoc(repo, url as never, "board:working-layer"),
   };

@@ -18,7 +18,8 @@ import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { hex, hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { hiveRestKey, sealHiveArchive } from "@lararium/mesh/hive-rest";
-import type { FaceArchives } from "@lararium/keyhive/operator-daemon-behavior";
+import { Hive } from "@lararium/keyhive/hive";
+import { serveHives } from "@lararium/keyhive/hive-port";
 import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -109,22 +110,29 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
     faceAnchor: mintFaceAnchor({ personaGroup: cer.personaGroupId, personaKelPrefix: cer.personaKelPrefix,
       personaRootDid: cer.founderEdge.personaRootDid, edge: cer.founderEdge, leaseEpoch: 0 }),
   };
+  founded.set(daemonAuth.atom.key, { seed: daemonAuth.atom.seed, archive: veil.archive });
   return { ctx, daemonAuth, daemonHandle, secretHandle: secret.secretHandle, vesselRepo, veil, placeSeed: Uint8Array.from(founderSeed) };
 }
 
+/** Every face founded in this file's run, by atom key: its seed and the Archive its founding left. */
+const founded = new Map<string, { readonly seed: string; readonly archive: Uint8Array }>();
+
 /**
- * THE ISLAND'S ARCHIVES, WITH EACH FOUNDING'S VEIL LANDED: a memory shelf holding each island's founding Archive, sealed
- * under the key its atom seed grows (`@lararium/mesh/hive-rest`), as the founding ceremony lands it. The island that
- * stands over it restores each face's keyhive from there; no manifest carries an Archive.
+ * THE VESSEL'S SIDE OF THE HIVE PORT: one real hive per founded face, grown from its atom seed over the Archive its founding
+ * left, as a founded vessel's rest holds it. An island takes the port as `hivePort`; a face nobody founded here has no door.
  */
-export async function veilArchives(...islands: Array<{ daemonAuth: { atom: { seed: string }; personaGroupId: string }; veil: { archive: Uint8Array } }>): Promise<FaceArchives> {
-  const sealed = new Map<string, Uint8Array>();
-  for (const st of islands) {
-    const key = hiveRestKey(meshHexToBytes(st.daemonAuth.atom.seed));
-    try { sealed.set(st.daemonAuth.personaGroupId, sealHiveArchive(key, st.veil.archive)); } finally { key.fill(0); }
+export const foundedHivePort = (): Promise<MessagePort> => hivePortFor([...founded].map(([key, face]) => ({ key, ...face })));
+
+/** The same port over the faces named: each hive grows from its atom seed, over its founding's Archive where one comes along. */
+export async function hivePortFor(faces: ReadonlyArray<{ readonly key: string; readonly seed: string; readonly archive?: Uint8Array }>): Promise<MessagePort> {
+  const hives = new Map<string, Hive>();
+  for (const face of faces) {
+    let sealed: Uint8Array | null = null;
+    if (face.archive) { const rest = hiveRestKey(meshHexToBytes(face.seed)); try { sealed = sealHiveArchive(rest, face.archive); } finally { rest.fill(0); } }
+    hives.set(face.key, await Hive.open({ seed: async () => meshHexToBytes(face.seed), rest: { read: async () => sealed, swap: async (next: Uint8Array) => { sealed = next; } } } as never));
   }
-  return {
-    read: async (face) => sealed.get(face)?.slice() ?? null,
-    swap: async (face, next) => { sealed.set(face, next.slice()); },
-  };
+  const homeOf = (hive: Hive) => ({ hive, backend: { locks: async () => [], holds: async (address: string) => /^[0-9a-f]{64}$/.test(address), news: async () => {}, handed: async () => {} } });
+  const { port1, port2 } = new MessageChannel();
+  serveHives({ place: homeOf([...hives.values()][0]!), face: (key: string) => { const hive = hives.get(key); return hive ? homeOf(hive) : null; }, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
+  return port2 as unknown as MessagePort;
 }
