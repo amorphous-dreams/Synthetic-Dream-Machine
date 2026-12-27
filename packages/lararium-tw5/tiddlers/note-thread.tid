@@ -4,23 +4,21 @@ type: text/vnd.tiddlywiki
 <!-- WHAT STANDS UNDER A NOTE'S WORDS: its foot, then each answer in the order of who answered whom (`lar.note.thread`), each with
      a foot of its own. A date shows as its writer's word, and orders nothing.
 
-     THE MSG DOOR LANDS IN THE CALLER'S OWN WIKI, whatever wiki the page draws, so an answer to a note in a wiki beside the face
-     would stand under nothing here. The foot says so and offers no Answer there.
+     Answer stands on every note, in the face's own wiki and in a wiki beside it, since the answer lands where its note rests
+     (`note/card`).
 
-     LETTING GO rides the doors, one press for each road. A note on this face's own trail leaves by the delete door
-     (`way=reveal`: this copy leaves, and nothing gets hidden); an answer this
-     face wrote leaves by the msg door's own withdrawal. Where an answer names the note, no press shows, since the answer would
-     stand under nothing.
+     LETTING GO rides the doors, one press for each road, and each takes the record's address in its own wiki. A note on this
+     face's own trail leaves by the delete door (`way=reveal`: this copy leaves, and nothing gets hidden); an answer this face
+     wrote leaves by the msg door's withdrawal, which reveals the same way of its own accord. Where an answer names the note, no
+     press shows, since the answer would stand under nothing.
 
-     `lar.note.mine` holds the one question of whose trail a note stands on: the key in the note's address against the key the
-     vessel names for the worn face. A note from another face, from a face's earlier founding, or read with no face worn shows
-     no press and says who can let it go. A msg names no trail, so an answer reads as one's own in the face's own wiki alone. -->
+     `lar.note.mine` holds the one question of who wrote a record: the worn face's trail, by the key the vessel names, against the
+     trail a note stands on or the one an answer left from (`msg-from`). A record from another face, from a face's earlier
+     founding, from a Spirit, or read with no face worn shows no press; a note then says who can let it go. -->
 \import lar:///ha.ka.ba/lararium/templates/note/doors
 \whitespace trim
-\function lar.note.sent() [<lar-wiki>is[blank]then<note>get[stream]match[daemon]then<note>get[from]match[lar:///ha.ka.ba/shrine/daemon]]
 \function lar.note.why(code)
 [<code>match[msg-not-yours]then[Someone else wrote this answer, so only they can take it back.]]
-~[<code>match[msg-followed]then[A later answer follows this one. Let that one go first.]]
 ~[<code>match[msg-answered]then[An answer stands under this one, so it stays.]]
 \end
 \procedure lar-note-answer()
@@ -34,21 +32,19 @@ type: text/vnd.tiddlywiki
 \procedure lar-note-foot(note)
 <$let leave={{{ [<note>addprefix[$:/temp/lares/note/leave/]] }}} draft={{{ [<note>sha256[12]addprefix[Draft of 'answer ]addsuffix[']] }}} card={{{ [<draft>is[tiddler]] }}}>
 <div class="lar-note-foot">
-<$list filter="[<note>get[stream]!match[daemon]]" variable="by"><span class="lar-note-by"><$text text=<<by>>/></span>&#32;·&#32;</$list>
+<$list filter="[<note>get[stream]!prefix[daemon-]]" variable="by"><span class="lar-note-by"><$text text=<<by>>/></span>&#32;·&#32;</$list>
 <$list filter="[<note>get[created]format:date[YYYY-0MM-0DD]]" variable="day"><span class="lar-note-day" title="The writer's own date"><$text text=<<day>>/></span>&#32;·&#32;</$list>
-<%if [<lar-wiki>!is[blank]] %>
-<%if [<note>match<root>] %><span class="lar-note-stays">An answer cannot reach this wiki yet</span>&#32;·&#32;<%endif%>
-<%elseif [<card>is[blank]] :else[[$:/temp/lares/note/speaks]!is[tiddler]] %>
+<%if [<card>is[blank]] :else[[$:/temp/lares/note/speaks]!is[tiddler]] %>
 <$button class="tc-btn-invisible tc-tiddlylink lar-note-answer" actions=<<lar-note-answer>>>Answer</$button>&#32;·&#32;
 <%endif%>
 <$link to=<<note>>>Open</$link>
 <%if [<note>lar.note.thread[]] %>
 <span class="lar-note-stays">&#32;· An answer names this, so it stays</span>
-<%elseif [<note>lar.note.mine[]] %>
+<%elseif [<note>lar.note.mine[]!has[msg-from]] %>
 &#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.record.removes" $result=<<leave>> $door={{{ [function[lar.note.door],[lar:///engine.record.removes]] }}} title={{{ [function[lar.note.at],<note>] }}} way="reveal"/>Let this note go</$button>
-<%elseif [function[lar.note.sent]!is[blank]] %>
-&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.msg.lands" $result=<<leave>> $door={{{ [function[lar.note.door],[lar:///engine.msg.lands]] }}} stream="daemon" mu="00" title=<<note>>/>Let this answer go</$button>
-<%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]] %>
+<%elseif [<note>lar.note.mine[]] %>
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-note-release"><$action-call $word="lar:///engine.msg.lands" $result=<<leave>> $door={{{ [function[lar.note.door],[lar:///engine.msg.lands]] }}} stream="daemon" mu="00" title={{{ [function[lar.note.at],<note>] }}}/>Let this answer go</$button>
+<%elseif [<note>prefix[lar:///ha.ka.ba/shrine/daemon/]!has[msg-from]] %>
 <span class="lar-note-stays">&#32;· Only the face that wrote this note can let it go</span>
 <%endif%>
 </div>

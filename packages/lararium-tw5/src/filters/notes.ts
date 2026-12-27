@@ -21,10 +21,11 @@ module-type: filteroperator
  * `lar-note-card`. A note that answers another (`caused-by`) reads in that note's thread, and stands on its own where the note it
  * answers left.
  *
- *   [<note>lar.note.mine[]]              the note, where it stands on the worn face's own trail: the key in its address against
- *                                        the one the vessel names (`$tw.lares.trailKey`). No key named, no note reads as mine
+ *   [<note>lar.note.mine[]]              the note or answer, where the worn face wrote it: a note stands on that face's trail, and
+ *                                        an answer left from it (`msg-from`), wherever it landed. The vessel names the trail's
+ *                                        key (`$tw.lares.trailKey`); where it names none, nothing reads as mine
  *   [<note>lar.note.thread[]]           each record that answers the note, or an answer to it, as "<depth> <title>": an answer
- *                                         follows what it answers, two on one stream in the order `prev` gives, and no clock counts
+ *                                         follows what it answers; two answers to one record stand by stream, then by title, and no clock counts
  *   [<note>lar.note.loose[]]            the note, where its words alone place it (the neighbours around them changed)
  *   [<selection>lar.note.cut[]]           -> {"text":…,"prefix":…,"suffix":…}, the fields a note on that selection takes
  *   [<note>lar.note.voiced[]]           the note's text, a drawn glyph ahead of each house Persona's line; nothing where none speaks
@@ -139,17 +140,8 @@ function heldIn(wiki: Wiki): Held {
       if (of !== "" || String(fields["annotate-text"] ?? "") !== "") standing.push(title);
       for (const cause of causesOf(tiddler)) answers.set(cause, [...(answers.get(cause) ?? []), title]);
     });
-    /** How many entries stand before this one on its stream: a later entry names an earlier one in `prev`. */
-    const before = (title: string): number => {
-      const seen = new Set<string>();
-      for (let at = title; at !== "" && !seen.has(at) && wiki.getTiddler(at); at = field(wiki, at, "prev")) seen.add(at);
-      return seen.size;
-    };
-    for (const said of answers.values()) {
-      const key = new Map(said.map((title) => [title, { stream: field(wiki, title, "stream"), before: before(title) }]));
-      const less = (a: string | number, b: string | number): number => (a < b ? -1 : a > b ? 1 : 0);
-      said.sort((a, b) => less(key.get(a)!.stream, key.get(b)!.stream) || less(key.get(a)!.before, key.get(b)!.before) || less(a, b));
-    }
+    const less = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+    for (const said of answers.values()) said.sort((a, b) => less(field(wiki, a, "stream"), field(wiki, b, "stream")) || less(a, b));
     const notes = new Set(standing), threaded = new Set<string>();
     /** True where walking back from what this record answers meets a note. */
     const answersNote = (title: string, seen: Set<string>): boolean => causesOf(wiki.getTiddler(title)).some((cause) => {
@@ -309,10 +301,12 @@ function cells(source: Source): string[] {
   return out;
 }
 
-/** Whose trail a note stands on, asked in this one place. The key stays out of every tiddler. */
-function mine(source: Source): string[] {
+/** Who wrote a note or an answer, asked in this one place. The key stays out of every tiddler. */
+function mine(source: Source, _operator: Operator, options: Options): string[] {
   const key = $tw.lares?.trailKey?.() ?? null, held: string[] = [];
-  if (key !== null) source((_tiddler, title) => { if (title.startsWith(`lar:///ha.ka.ba/shrine/daemon/${key}/ah/`)) held.push(title); });
+  if (key === null) return held;
+  const trail = `lar:///ha.ka.ba/shrine/daemon/${key}`;
+  source((_tiddler, title) => { if (title.startsWith(`${trail}/ah/`) || field(options.wiki, title, "msg-from") === trail) held.push(title); });
   return held;
 }
 
