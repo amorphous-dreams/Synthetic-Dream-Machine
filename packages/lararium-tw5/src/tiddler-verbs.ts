@@ -2437,7 +2437,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const place = standing ? await seat.place(title) : PLAIN_PLACE;
     const answer = (decision: string, more: Record<string, unknown>): Record<string, unknown> =>
       ({ ...seat.answered, title, decision, ...seat.landing, ...more, ...placeFields(place) });
-    const unmoved = { created: false, changed: [], hash: liveHash, textHash: before ? textHashOf(before) : null };
+    const restsAt = headsBase(seat.sink.headsNow?.());
+    const unmoved = { ...(restsAt !== null ? { base: restsAt } : {}), created: false, changed: [], hash: liveHash, textHash: before ? textHashOf(before) : null };
     if (round >= PUT_SETTLE_ROUNDS) return answer("conflict", { ...unmoved, unsettled: round });
     // A LEAVE THIS DOCUMENT ALREADY CARRIES ANSWERS AS LANDED, AND MOVES NOTHING: the receiving door names the votum it runs (`leftId`), and the
     // change that landing wrote carries that id as its own message. A run that meets its own id again (the house stopped after the

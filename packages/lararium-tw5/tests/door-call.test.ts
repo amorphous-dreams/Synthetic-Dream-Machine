@@ -214,6 +214,9 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
     expect((await r.call(wick, { wick: "long" }))["params"], "a blank wiki binds none").toEqual({ wick: "long" });
     await expect(r.call("lar://nowhere/lantern.wick.trims", { wick: "long" })).rejects.toMatchObject({ reason: "address-out-of-reach", detail: expect.stringContaining("shelf") });
     await expect(r.call("lar://shelf/lantern.lamp.lights", { wick: "long" })).rejects.toMatchObject({ reason: "act-wiki-unread" });
+    const slip = await refusalOf(r.call("lar://shelf/lantern.wick.trims", { wik: "long" }));
+    expect(slip.reason).toBe("param-unknown");
+    expect(await r.sigil(slip.cure!), "the printed cure runs as pasted, in the wiki the caller named").toMatchObject({ params: { wick: "long", recipe: "shelf" } });
     await expect(r.call("lar://shelf/lantern.wick.trims", { wick: "long", recipe: "default" })).rejects.toMatchObject({ reason: expect.stringMatching(/^(recipe-unspoken|address-wikis-crossed)$/) });
   });
 
