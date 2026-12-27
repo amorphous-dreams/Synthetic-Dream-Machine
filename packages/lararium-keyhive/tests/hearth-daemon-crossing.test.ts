@@ -30,7 +30,7 @@ function rig(hearthWorking?: () => string | null) {
     flush: (ids?: string[]) => repo.flush(ids as never),
   };
   const resolver = makeSlotDocResolver({ repo: minter as never, daemonStore: control, state: control, catalog: null, vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
-    personaGroupId: "face", faceSeated: async () => true, faceDoor: { mint: async () => {} } as never, deviceScoped: (slug) => slug === "daemon",
+    personaGroupId: "face", faceSeated: async () => true, faceLayer: async () => { throw new Error("the daemon wiki asks no wiki layer"); }, deviceScoped: (slug) => slug === "daemon",
     announceDevice: (kind, documentId) => { events.push(`announce:${kind}:${documentId}`); },
     ...(hearthWorking ? { hearthWorking } : {}) });
   const named = async (kind: string) => (await control.get(entry(kind)))?.tiddler.text;

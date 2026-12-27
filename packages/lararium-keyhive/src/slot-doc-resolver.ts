@@ -50,15 +50,15 @@ import {
   type WikiSlotKind,
 } from "@lararium/mesh/wiki-recipe";
 import { mutableLarRecord, tiddlerText } from "@lararium/mesh/base-doc";
+import { plainEntries } from "@lararium/mesh/stored-value";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { requireLarDid } from "@lararium/mesh/lar-did";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { catalogCanonAddress, type CatalogAccessor, type SlotBindings } from "@lararium/tw5";
-import type { CapabilityProvider } from "./capability-provider.js";
-import type { FaceBagDoor } from "./face-bag-door.js";
 import type { HeldLayer } from "./layer-standing.js";
 import { resolveOrMintBinding, standFreshDoc, type BindingKind, type DocMinter } from "./resolve-binding.js";
 import type { FaceHome } from "./face-home.js";
+import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { liftVesselOnlyIntoFace, type LiftRepo, type LiftResult } from "./anon-lift.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
@@ -103,12 +103,12 @@ export interface SlotDocResolverArgs {
    * computes, so it reads before the document materializes.
    */
   readonly announceWorking?: (slug: string, url: string) => void;
+  /** Name a seated face's DRAFT or PERSONAL layer document to the vessel before anyone may write there, as `announceWorking` does. */
+  readonly announceLayer?: (slug: string, kind: "draft" | "personal", url: string) => void;
   /** The Lift carried a veil-minted wiki's canon in place: tell the vessel, which files it under the face (`slot-notice`, `lifted`). */
   readonly announceLifted?: (slug: string, documentId: string) => void;
   /** The daemon-bag composite — binding records live here. */
   readonly daemonStore: CompositeStore;
-  /** Absent at the faceless floor: a floor document carries no Keyhive registration. */
-  readonly keyhive?: CapabilityProvider;
   /** The user registry — floor docs and user wikis' canon urls. Null when the vessel holds no catalog grant. */
   readonly catalog: CatalogAccessor | null;
   /** The vessel DID, the one spelling (`didFromVerifyingKey`) — the floor key derives from it. */
@@ -122,7 +122,11 @@ export interface SlotDocResolverArgs {
   /** Read the veil seat without taking a grant. */
   readonly faceSeated?: () => Promise<boolean>;
   readonly seatSettled?: () => Promise<void>;
-  readonly faceDoor?: FaceBagDoor;
+  /**
+   * THE WORN FACE'S OWN DRAFT AND PERSONAL LAYER of a wiki, at the address its private name computes (`layerDocUrl`). It
+   * refuses by name where the face's hive stands unreached or its home holds no private name; it never guesses an address.
+   */
+  readonly faceLayer?: (slug: string, kind: "draft" | "personal") => Promise<string>;
   /**
    * Which layer of a wiki THIS face stands in and whether it writes there (`layerStanding`): its own, at an address it computes, or
    * one another face shared and the hive seats it on. A face always stands in one, so nothing founds.
@@ -185,6 +189,16 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
    */
   const mounted = new Map<string, { fingerprint: string; recipeTrace: RecipeTrace }>();
 
+  /** The wiki whose canon the catalog names at this address, for a floor entry no mount of this session traced. */
+  const slugOfCatalogCanon = async (wikiDocId: string): Promise<string | null> => {
+    const catalog = args.catalog ? (await args.catalog.handle()).doc() : null, canonRoot = wikiBagUri("");
+    for (const [title, entry] of plainEntries(catalog?.tiddlers)) {
+      const slug = title.startsWith(canonRoot) ? title.slice(canonRoot.length) : "";
+      if (slug && !slug.includes("/") && tiddlerText(entry as never) === wikiDocId) return slug;
+    }
+    return null;
+  };
+
   const wikiUrlOf = async (slug: string): Promise<string> => {
     const key = wikiBagUri(slug);
     // A house canon wiki keys on the Kahu realm's standing document, or on its floor address where the vessel holds none
@@ -194,31 +208,42 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     return url;
   };
 
-  /**
-   * The binding entry that STANDS for this resolver's face, read without a mint: the face's own entry (`slotBindingKey` under its
-   * group), or the floor's entry while no seat stands or the Lift has not moved it.
-   */
+  /** The unkeyed floor's binding entry for this fingerprint, read without a mint. An entry the Lift carried under a face names no floor document. */
+  /** The face's layer documents this resolver materialized, so one process materializes each once. */
+  const stood = new Set<string>();
   const standingBinding = async (kind: "draft" | "personal", fingerprint: string): Promise<SlotDoc | null> => {
-    const prefix = PREFIX_OF[kind].prefix;
-    const own = args.personaGroupId ? await args.daemonStore.get(slotBindingKey(prefix, fingerprint, args.personaGroupId)) : null;
-    const floorEntry = tiddlerText(own) ? null : await args.daemonStore.get(slotBindingKey(prefix, fingerprint));
-    const rec = tiddlerText(own) ? own : floorEntry && floorEntry.tiddler["face-reach"] !== "face" ? floorEntry : null;
-    const url = tiddlerText(rec);
-    return url ? { url, reach: rec?.tiddler["face-reach"] === "face" ? "face" : "vessel-only" } : null;
+    const entry = await args.daemonStore.get(slotBindingKey(PREFIX_OF[kind].prefix, fingerprint));
+    const url = entry && entry.tiddler["face-reach"] !== "face" ? tiddlerText(entry) : undefined;
+    return url ? { url, reach: "vessel-only" } : null;
   };
 
-  /** The PersonaGroup × fingerprint binding (mint-on-absent) — vessel-key when unseated. */
+  /** The unkeyed floor's own document for this fingerprint, minted where none stands. */
   const binding = async (kind: "draft" | "personal", fingerprint: string, recipeTrace: RecipeTrace): Promise<SlotDoc> => {
     const r = await resolveOrMintBinding({
       kind: PREFIX_OF[kind].kind, prefix: PREFIX_OF[kind].prefix, fingerprint, recipeTrace,
-      repo: args.repo, ...(args.faceHome ? { faceHome: args.faceHome } : {}), daemonStore: args.daemonStore, ...(args.keyhive ? { keyhive: args.keyhive } : {}),
-      ...(args.personaGroupId ? { personaGroupId: args.personaGroupId } : {}),
-      ...(args.faceDoor ? { faceDoor: args.faceDoor } : {}),
-      ...(args.faceSeated ? { faceSeated: args.faceSeated } : {}),
-      ...(args.seatSettled ? { seatSettled: args.seatSettled } : {}),
-      mintedByHex: args.mintedByHex(),
+      repo: args.repo, daemonStore: args.daemonStore, mintedByHex: args.mintedByHex(),
     });
-    return { url: r.url, reach: r.reach };
+    return { url: r.url, reach: "vessel-only" };
+  };
+
+  /** Whether the worn face holds a seat and a road to its own layers. */
+  const faced = async (): Promise<boolean> => !!args.faceLayer && await seated();
+  /**
+   * A SEATED FACE'S DRAFT OR PERSONAL LAYER stands at the address its private name computes, one document on every device
+   * of the face. It materializes in the face's home and rests before the slot answers; a read that mints nothing answers null
+   * for a layer this device never began.
+   */
+  const faceLayerDoc = async (slug: string, kind: "draft" | "personal", mint: boolean): Promise<SlotDoc | null> => {
+    const url = await args.faceLayer!(slug, kind);
+    if (!mint && !stood.has(url) && !((await args.workingLayerRests?.(url)) ?? true)) return null;
+    args.announceLayer?.(slug, kind, url);
+    if (args.workingLayerDoc && !stood.has(url)) {
+      await args.faceHome?.begins(documentIdOfUrl(url) ?? url);
+      const handle = await args.workingLayerDoc(url, slug);
+      await args.repo.flush([handle.documentId]);
+      stood.add(url);
+    }
+    return { url, reach: "face" };
   };
 
   /** The draft FLOOR doc — keyed by the vessel DID in the catalog registry; minted on absent. */
@@ -235,8 +260,6 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       nameInCatalog(await catalog.handle(), key, url, { kind: "registry", "face-reach": "vessel-only", "minted-by": args.mintedByHex() }, "slot-doc:floor") });
   };
 
-  /** The working layer documents this resolver materialized, so one process materializes each once. */
-  const stood = new Set<string>();
   /**
    * THE ONE PATH: a face stands in one working layer of a wiki (`workingLayer`), and a vessel with no face stands the floor's. The
    * document materializes at its address and rests before the slot answers. A read that mints nothing answers null for a layer
@@ -265,22 +288,23 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   };
 
   /**
-   * THE PERSONAL LAYER. A seated face holds it by binding (PersonaGroup × fingerprint). With no seat, where the floor's
-   * rest key stands, it rests in a floor document the floor's registry names (`floor/slot/<slug>/personal`); the Lift
-   * carries it under the face's binding when a seat lands. A floor with no key keeps the faceless binding entry.
+   * THE PERSONAL LAYER. A seated face holds it at its computed address. With no seat, where the floor's rest key stands, it
+   * rests in a floor document the floor's registry names (`floor/slot/<slug>/personal`); the Lift carries its words into the
+   * face's layer when a seat lands. A floor with no key keeps the daemon document's binding entry.
    */
   const personalDoc = async (slug: string, fingerprint: string, recipeTrace: RecipeTrace): Promise<SlotDoc> => {
-    if (!(await seated()) && floorStands()) return (await floorSlot(slug, "personal", true))!;
+    if (await faced()) return (await faceLayerDoc(slug, "personal", true))!;
+    if (floorStands()) return (await floorSlot(slug, "personal", true))!;
     return binding("personal", fingerprint, recipeTrace);
   };
 
   /** A seated face's write layer: `working` where it writes the layer it stands in, `personal` where that layer only lets it read. */
   const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => (await args.workingLayer!(slug)).writes ? "working" : "personal";
 
-  const draftDoc = async (slug: string, fingerprint: string, recipeTrace: RecipeTrace): Promise<SlotDoc> =>
+  const draftDoc = async (slug: string, _fingerprint: string, _recipeTrace: RecipeTrace): Promise<SlotDoc> =>
     resolveSlotDoc({
-      seated,
-      faceDoc:  async () => (await binding("draft", fingerprint, recipeTrace)).url,
+      seated: faced,
+      faceDoc:  async () => (await faceLayerDoc(slug, "draft", true))!.url,
       floorDoc: async () => (await floor(slug, true))!,
     });
 
@@ -406,16 +430,14 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const { fingerprint, recipeTrace } = await traceOf(slug);
     if (kind === "draft") {
       if (mint) return draftDoc(slug, fingerprint, recipeTrace);
-      if (await seated()) {
-        const standing = await standingBinding("draft", fingerprint);
-        return standing ? { url: standing.url, reach: "face" } : null;
-      }
+      if (await faced()) return faceLayerDoc(slug, "draft", false);
       const url = await floor(slug, false);
       return url ? { url, reach: "vessel-only" } : null;
     }
-    if (mint) return kind === "personal" ? personalDoc(slug, fingerprint, recipeTrace) : binding(kind, fingerprint, recipeTrace);
-    if (kind === "personal" && !(await seated()) && floorStands()) return floorSlot(slug, "personal", false);
-    return standingBinding(kind, fingerprint);
+    if (mint) return personalDoc(slug, fingerprint, recipeTrace);
+    if (await faced()) return faceLayerDoc(slug, "personal", false);
+    if (floorStands()) return floorSlot(slug, "personal", false);
+    return standingBinding("personal", fingerprint);
   };
 
   /** A wiki's bindings as they stand, every layer read and none minted: what the minting answer names once each layer stands. */
@@ -469,11 +491,14 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     slotDoc,
     draft: async (slug) => (await slotDoc(slug, "draft"))!,
     liftFloor: async (opts) => {
-      if (!args.faceDoor || !args.personaGroupId || !(await seated())) return { moved: [], finished: [], skipped: [], skippedDocs: [], waiting: [] };   // no seat, nothing to lift into
+      if (!args.faceLayer || !args.personaGroupId || !(await seated())) return { moved: [], finished: [], skipped: [], skippedDocs: [], waiting: [] };   // no seat, nothing to lift into
       const repo = args.repo as unknown as Partial<LiftRepo>;
       if (typeof repo.find !== "function" || typeof repo.delete !== "function") throw new Error("slot-doc: the lift needs a repo that finds and deletes documents");
       return liftVesselOnlyIntoFace({
-        repo: args.repo as unknown as LiftRepo, daemonStore: args.daemonStore, catalog: args.catalog, faceDoor: args.faceDoor,
+        repo: args.repo as unknown as LiftRepo, daemonStore: args.daemonStore, catalog: args.catalog,
+        // THE FACE'S OWN LAYERS take the floor's words at their computed addresses, stood on ask. A face with no private name answers null, and the floor keeps its words.
+        faceLayer: async (slug, kind) => { try { return (await faceLayerDoc(slug, kind, true))!.url; } catch (error) { if (error instanceof WorkingLayerRefusal && (error.reason === "face-name-absent" || error.reason === "hive-unreached")) return null; throw error; } },
+        slugOfCanon: async (wikiDocId) => { for (const [slug, known] of mounted) if (known.recipeTrace.wikiDocId === wikiDocId) return slug; return slugOfCatalogCanon(wikiDocId); },
         mintedByHex: args.mintedByHex(), vesselDid: String(await args.vesselDid()), personaGroupId: args.personaGroupId,
         ...(args.stand ? { stand: args.stand } : {}), ...(opts?.landed ? { landed: opts.landed } : {}),
         ...(args.floorMinter ? { floor: args.floorMinter() } : {}),
@@ -481,11 +506,8 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
         ...(args.floor && args.workingLayer ? { working: { floor: args.floor, workingLayer: async (slug: string) => {
           return (await workingDoc(slug, true))!.url;
         }, keeps: isPlaceWiki } } : {}),
-        // THE FLOOR'S DRAFT AND PERSONAL LAYER lift into the face's own binding of that kind, stood on ask.
-        ...(args.floor ? { faceLayers: { floor: args.floor, keeps: isHermWiki, faceSlot: async (slug: string, kind: "draft" | "personal") => {
-          const trace = await traceOf(slug).catch(() => null);   // the mount's trace where this session mounted the wiki
-          return trace ? (await binding(kind, trace.fingerprint, trace.recipeTrace)).url : null;
-        } } } : {}),
+        // THE FLOOR'S DRAFT AND PERSONAL LAYER lift into the face's own layer of that kind, stood on ask.
+        ...(args.floor ? { faceLayers: { floor: args.floor, keeps: isHermWiki, faceSlot: async (slug: string, kind: "draft" | "personal") => (await faceLayerDoc(slug, kind, true))!.url } } : {}),
         // THE DAEMON WIKI'S FLOOR MEMORY lifts into the face's own device slot of each kind (face-private).
         ...(args.floor ? { daemon: { floor: args.floor, faceSlot: async (kind: "working" | "personal" | "draft") => (await deviceSlot(kind, true))!.url } } : {}),
         // THE CANON OF A WIKI THE VEIL MINTED stays where it stands; the vessel files it under the face on this word.

@@ -231,7 +231,7 @@ import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
 import { base64ToBytes } from "./bytes-base64.js";
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
-import { makeFaceBagDoor, placeHeldVerifier, PLACE_HELD_BAGS } from "./face-bag-door.js";
+import { placeHeldVerifier, PLACE_HELD_BAGS } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
@@ -572,8 +572,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   let faceLedger: BagDocLedger | null = null;
   const faceGroupOf = (): { group?: string } => daemonAuth?.personaGroupId ? { group: daemonAuth.personaGroupId } : {};
-  const faceDoor = () => kh && daemonAuth.personaGroupId
-    ? makeFaceBagDoor({ face: kh, groupId: daemonAuth.personaGroupId, ...(faceLedger ? { ledger: faceLedger } : {}) }) : null;
   const faceAtom = () => {
     if (!daemonAuth.atom || !daemonAuth.personaGroupId || !daemonAuth.deviceEdge) throw new Error("[daemon] face atom absent");
     const atom = faceAtomKeyFromSeed(meshHexToBytes(daemonAuth.atom.seed), daemonAuth.personaGroupId);
@@ -1085,9 +1083,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     });
   };
   /** The address of a face's own working layer of a wiki, computed from its private name. */
-  const ownLayerUrl = (secretHex: string, slug: string): string => {
+  const ownLayerUrl = (secretHex: string, slug: string, layer: "working" | "draft" | "personal" = "working"): string => {
     const secret = meshHexToBytes(secretHex);
-    try { return layerDocUrl(wikiAddressKey(secret, slug), "working"); } finally { secret.fill(0); }
+    try { return layerDocUrl(wikiAddressKey(secret, slug), layer); } finally { secret.fill(0); }
   };
   /** One lit face's own door to its hive at the vessel. */
   const doorOf = (key: string): Promise<HiveDoor> => {
@@ -1174,14 +1172,23 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ...(slotNotices ? { announceLifted: (slug: string, documentId: string) => nameSlotDoc(slotNotices, wikiBagUri(slug), documentId, { lifted: true }) } : {}),
       // THE WORKING LAYER names itself before it materializes (`workingDoc`), so its first save finds its bag mapped.
       announceWorking: (slug: string, url: string) => announced(slug, "working", url),
-      daemonStore: ctx.composite, ...(kh ? { keyhive: kh } : {}),
+      daemonStore: ctx.composite,
       catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null,
       vesselDid: () => didFromVerifyingKey(mintedByHex),
       mintedByHex: () => mintedByHex,
       ...(daemonAuth.stand ? { stand: daemonAuth.stand } : {}),
       floorMinter: () => ({ mintedByHex: daemonAuth.placeVerifyingKey, vesselDid: didFromVerifyingKey(daemonAuth.placeVerifyingKey) }),
       ...(daemonAuth.personaGroupId ? { personaGroupId: daemonAuth.personaGroupId } : {}),
-      ...(faceDoor() ? { faceDoor: faceDoor()! } : {}),
+      // THE WORN FACE'S DRAFT AND PERSONAL LAYER of each wiki: its own, at the address its private name computes. No book
+      // names them, and a face whose home holds no name refuses by that word.
+      ...(daemonAuth.atom ? {
+        faceLayer: async (slug: string, kind: "draft" | "personal") => {
+          const secret = daemonAuth.faceAddressSecret;
+          if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for the worn face, so its ${kind} layer of "${slug}" has no address`);
+          return ownLayerUrl(secret, slug, kind);
+        },
+        announceLayer: (slug: string, kind: "draft" | "personal", url: string) => announced(slug, kind, url),
+      } : {}),
       faceSeated: async () => faceSeat ? faceSeat.seated() : !!(kh && daemonAuth.personaGroupId && await kh.knowsAgent(daemonAuth.personaGroupId)),
       seatSettled: async () => { await faceSeat?.settled(); },
       // THE WORKING SLOT: the layer the worn face stands in, and whether it rests here already.

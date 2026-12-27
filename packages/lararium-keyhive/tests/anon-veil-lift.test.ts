@@ -20,7 +20,6 @@
  */
 import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
-import { identityShareDecision } from "@lararium/mesh/federation-gate";
 import { type DocHandle } from "@lararium/mesh/automerge";
 
 type DocumentId = DocHandle<unknown>["documentId"];
@@ -36,7 +35,8 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver, type SlotDocResolver } from "../src/slot-doc-resolver.js";
-import { makeFaceBagDoor, type FaceBagDoor } from "../src/face-bag-door.js";
+import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { ownFaceLayer, ownFaceLayerUrl } from "./own-layer.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "ab".repeat(32);
@@ -61,21 +61,22 @@ async function vessel(): Promise<Vessel> {
 }
 
 /** A resolver over the vessel for one face (or none): the same repo, daemon bag and catalog every time. */
-function resolverFor(v: Vessel, face: { seated: () => boolean; door: FaceBagDoor; group: string } | null, repo: unknown = v.repo, mintedBy = MINTED_BY, stand = "stand-one"): SlotDocResolver {
+function resolverFor(v: Vessel, face: { seated: () => boolean; fill: number; group: string } | null, repo: unknown = v.repo, mintedBy = MINTED_BY, stand = "stand-one"): SlotDocResolver {
   return makeSlotDocResolver({
-    repo: repo as Repo, daemonStore: v.daemon, keyhive: v.kh,
+    repo: repo as Repo, daemonStore: v.daemon,
     catalog: makeCatalogAccessor(v.repo, v.catalogUrl),
     vesselDid: () => DID, mintedByHex: () => mintedBy, stand,
-    ...(face ? { personaGroupId: face.group, faceSeated: async () => face.seated(), faceDoor: face.door } : {}),
+    ...(face ? { personaGroupId: face.group, faceSeated: async () => face.seated(), faceLayer: ownFaceLayer(face.fill),
+      workingLayerDoc: (url: string) => materializeSharedLarDoc(v.repo, url as never, "board:working-layer") } : {}),
   });
 }
 
+let faces = 0;
+/** One face of the vessel: its group and the private name its layers compute from. */
 async function newFace(v: Vessel, seated: { on: boolean }) {
   const group = await v.kh.createGroup();
-  const door = makeFaceBagDoor({ face: v.kh, groupId: group.groupId });
-  const minted: string[] = [];
-  const counting: FaceBagDoor = { ...door, mint: async (url, access) => { minted.push(url); return door.mint(url, access); } };
-  return { face: { seated: () => seated.on, door: counting, group: group.groupId }, minted };
+  const fill = 0x40 + faces++;
+  return { face: { seated: () => seated.on, fill, group: group.groupId }, draftUrl: ownFaceLayerUrl("garden", "draft", fill) };
 }
 
 /** The draft binding entry: a face's own under its group, the floor's with none (`slotBindingKey`). */
@@ -98,7 +99,7 @@ async function opens(v: Vessel, url: string): Promise<boolean> {
 }
 
 describe("the anon-veil lift on join", () => {
-  test("L1 — a draft made while anonymous is the face's draft after the join, moved: a new URL, equal content, the floor record and the old document gone", async () => {
+  test("L1 — a draft made while anonymous reads in the face's draft after the join, at the face's computed address: equal content, the floor record and the old document gone", async () => {
     const v = await vessel();
     const joined = { on: false };
     const a = await newFace(v, joined);
@@ -113,13 +114,12 @@ describe("the anon-veil lift on join", () => {
     expect(after.reach).toBe("face");
     expect(after.url, "the face's draft is a NEW document").not.toBe(anon.url);
     expect(await textOf(v, after.url, "Draft")).toBe("ANONYMOUS-SECRET-DRAFT");
-    expect(a.minted, "the new document registers under the face's cap stack").toEqual([after.url]);
-    expect(v.kh.docIdOfBag(after.url)).not.toBeNull();
+    expect(after.url, "the face's draft stands at its computed address").toBe(a.draftUrl);
     expect(await floorRecord(v), "the floor index keeps no record and no mark").toBeNull();
     expect(await opens(v, anon.url), "the old document outlives the stand that lifted it").toBe(true);
     expect((await resolverFor(v, a.face, v.repo, MINTED_BY, "stand-two").liftFloor()).finished).toHaveLength(1);
     expect(await opens(v, anon.url), "a later stand burned it").toBe(false);
-    expect(await bindingOf(v, draftKey(v, a.face.group))).toMatchObject({ text: after.url, "face-reach": "face" });
+    expect(await bindingOf(v, draftKey(v, a.face.group)), "no binding entry names the face's draft").toBeUndefined();
   });
 
   test("L8 — a draft bound at the faceless floor under the public place label lifts under the face that lights later (control: unnamed, it stays)", async () => {
@@ -136,8 +136,9 @@ describe("the anon-veil lift on join", () => {
     const joined = { on: true };
     const a = await newFace(v, joined);
     const lit = (named: boolean) => makeSlotDocResolver({
-      repo: v.repo as never, daemonStore: v.daemon, keyhive: v.kh, catalog, vesselDid: () => DID, mintedByHex: () => MINTED_BY,
-      personaGroupId: a.face.group, faceSeated: async () => true, faceDoor: a.face.door,
+      repo: v.repo as never, daemonStore: v.daemon, catalog, vesselDid: () => DID, mintedByHex: () => MINTED_BY,
+      personaGroupId: a.face.group, faceSeated: async () => true, faceLayer: ownFaceLayer(a.face.fill),
+      workingLayerDoc: (url: string) => materializeSharedLarDoc(v.repo, url as never, "board:working-layer"),
       ...(named ? { floorMinter: () => ({ mintedByHex: PLACE_KEY, vesselDid: PLACE_DID }) } : {}),
     });
     expect((await lit(false).liftFloor()).moved, "control: without the floor's label nothing lifts").toEqual([]);
@@ -156,15 +157,13 @@ describe("the anon-veil lift on join", () => {
     await write(v, anon.url, "Draft", "once");
     first.on = true;
     await resolver.liftFloor();
-    const landed = (await bindingOf(v, draftKey(v, a.face.group)))!["text"];
     expect((await resolver.liftFloor()).moved).toEqual([]);                       // a second pass
     expect((await resolverFor(v, a.face).liftFloor()).moved).toEqual([]);         // a replayed join: a fresh resolver over the same stores
-    expect(a.minted, "one lift, one new document").toHaveLength(1);
     const second = { on: true };
     const b = await newFace(v, second);
     expect((await resolverFor(v, b.face).liftFloor()).moved, "the second face finds nothing at the floor").toEqual([]);
-    expect(b.minted).toEqual([]);
-    expect((await bindingOf(v, draftKey(v, a.face.group)))?.["text"]).toBe(landed);
+    expect(await opens(v, b.draftUrl), "and the second face's draft never began").toBe(false);
+    expect(await textOf(v, a.draftUrl, "Draft")).toBe("once");
   });
 
   test("L3 — the lift carries no other vessel's material: a floor doc another vessel minted never moves", async () => {
@@ -178,7 +177,6 @@ describe("the anon-veil lift on join", () => {
     const a = await newFace(v, { on: true });
     const resolver = resolverFor(v, a.face);
     expect((await resolver.liftFloor()).moved).toEqual([]);
-    expect(a.minted).toEqual([]);
     expect(await opens(v, strangerDoc.url)).toBe(true);
     expect(await catalog.recordOf(key)).not.toBeNull();
   });
@@ -208,9 +206,7 @@ describe("the anon-veil lift on join", () => {
     await write(v, anon.url, "Draft", "never asked for again");
     joined.on = true;
     await resolver.liftFloor();                                                   // no draft() call after the join
-    const binding = (await bindingOf(v, draftKey(v, a.face.group)))!;
-    expect(binding["face-reach"]).toBe("face");
-    expect(await textOf(v, String(binding["text"]), "Draft")).toBe("never asked for again");
+    expect(await textOf(v, a.draftUrl, "Draft")).toBe("never asked for again");
   });
 
   test("L6 — a later stand whose burn faults keeps the old document named, and the next one finishes with no second copy", async () => {
@@ -221,42 +217,15 @@ describe("the anon-veil lift on join", () => {
     await write(v, anon.url, "Draft", "survives a crash");
     joined.on = true;
     await resolverFor(v, a.face).liftFloor();
-    const bound = (await bindingOf(v, draftKey(v, a.face.group)))!["text"];
     const crashing = { create: v.repo.create.bind(v.repo), find: v.repo.find.bind(v.repo), flush: v.repo.flush.bind(v.repo), delete: () => { throw new Error("the disk faulted"); } };
     await expect(resolverFor(v, a.face, crashing, MINTED_BY, "stand-two").liftFloor()).rejects.toThrow(/the disk faulted/);
     expect(await opens(v, anon.url)).toBe(true);
     const finished = await resolverFor(v, a.face, v.repo, MINTED_BY, "stand-two").liftFloor();
     expect(finished.finished).toHaveLength(1);
     expect(finished.moved).toEqual([]);
-    expect((await bindingOf(v, draftKey(v, a.face.group)))!["text"], "the same new document, not a second copy").toBe(bound);
+    expect(await textOf(v, a.draftUrl, "Draft"), "the face's draft keeps the words").toBe("survives a crash");
     expect(await opens(v, anon.url)).toBe(false);
     expect(await floorRecord(v)).toBeNull();
-    expect(a.minted).toHaveLength(1);
   });
 
-});
-
-describe("a vessel-only document never reaches a peer", () => {
-  test("N1 — no cap names a floor document, so the share verdict denies it; CONTROL: the lifted face document is registered and the same verdict allows it", async () => {
-    const v = await vessel();
-    const joined = { on: false };
-    const a = await newFace(v, joined);
-    const resolver = resolverFor(v, a.face);
-    const anon = await resolver.draft("garden");
-    const floorHandle = await v.repo.find<LarDoc>(anon.url as never);
-    const floorId = floorHandle.documentId as unknown as DocumentId;
-    expect(v.kh.docIdOfBag(anon.url), "the cap layer holds no document for the floor URL").toBeNull();
-    joined.on = true;
-    await resolver.liftFloor();
-    const faceUrl = String((await bindingOf(v, draftKey(v, a.face.group)))!["text"]);
-    const faceId = (await v.repo.find<LarDoc>(faceUrl as never)).documentId as unknown as DocumentId;
-    const ring = {
-      slot: { verifyCapability: async () => true } as never,
-      bagUrlForDoc: (id: DocumentId) => (id === faceId && v.kh.docIdOfBag(faceUrl) !== null ? faceUrl : id === floorId && v.kh.docIdOfBag(anon.url) !== null ? anon.url : null),
-    };
-    const relay = new Set(["peer"]);
-    const open = { mayFederate: () => true };
-    expect(await identityShareDecision(relay, open, ring, "peer", floorId)).toBe(false);   // the floor document reaches no peer
-    expect(await identityShareDecision(relay, open, ring, "peer", faceId)).toBe(true);     // CONTROL: the face document does
-  });
 });

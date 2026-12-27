@@ -27,17 +27,16 @@ import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { makeSlotDocResolver, type SlotDocResolverArgs } from "../src/slot-doc-resolver.js";
 import type { HeldLayer } from "../src/layer-standing.js";
-import { ownLayer, ownLayerUrl } from "./own-layer.js";
+import { ownFaceLayer, ownLayer, ownLayerUrl } from "./own-layer.js";
 import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "../src/lit-face-target.js";
 import { slotAnnouncer } from "../src/slot-announcer.js";
 
 const WORKING = wikiSlotUri("daemon", "working");
 const R0 = "11111111-1111-4111-8111-111111111110", R1 = "11111111-1111-4111-8111-111111111111";
 
-const faceDoor = { mint: async () => ({ docId: `0x${"d".repeat(64)}` }) } as never;
 /** One seated face's resolver over the vessel's shared stores. */
 const faceSlots = (repo: ReturnType<typeof memoryRepo>, home: CompositeStore, group: string, fill: number, more: Partial<SlotDocResolverArgs> = {}) => makeSlotDocResolver({
-  repo, daemonStore: home, state: home, catalog: null, deviceScoped: (slug) => slug === "daemon", personaGroupId: group, faceDoor,
+  repo, daemonStore: home, state: home, catalog: null, deviceScoped: (slug) => slug === "daemon", personaGroupId: group, faceLayer: ownFaceLayer(fill),
   mintedByHex: () => "a0".repeat(32), vesselDid: () => didFromVerifyingKey("ab".repeat(32)), faceSeated: async () => true, workingLayer: ownLayer(fill), ...more,
 });
 

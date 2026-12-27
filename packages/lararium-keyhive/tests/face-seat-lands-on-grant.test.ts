@@ -265,23 +265,6 @@ describe("a causal face seat", () => {
   });
 });
 
-import { resolveOrMintBinding } from "../src/resolve-binding.js";
-
-test("R6 mint settles a running seat before its read", async () => {
-  const order: string[] = [];
-  await resolveOrMintBinding({
-    kind: "personal-binding", prefix: "binding", fingerprint: "fingerprint",
-    recipeTrace: { wikiDocId: "wiki", libraryBagDocIds: [] }, mintedByHex: "vessel", personaGroupId: group,
-    repo: { create: async () => ({ url: "automerge:mint", documentId: "mint" }), flush: async () => {} },
-    daemonStore: { get: async () => null, put: async () => {} } as never,
-    keyhive: { registerBag: async () => ({ docId: "vessel-doc" }) } as never,
-    faceDoor: { mint: async () => ({ docId: "face-doc" }), adopt: () => {} } as never,
-    seatSettled: async () => { order.push("settled"); },
-    faceSeated: async () => { order.push("seated"); return true; },
-  });
-  expect(order).toEqual(["settled", "seated"]);
-});
-
 test("R6 a lift inside the act completes while settlement points to that act", async () => {
   let seat!: ReturnType<typeof makeFaceSeat>;
   let known = true;
@@ -296,34 +279,12 @@ test("R6 a lift inside the act completes while settlement points to that act", a
   await seatSettled();
 });
 
-test("R6 reuse of a vessel-only record reads the record and asks no seat; a face record still adopts", async () => {
-  const asked: string[] = [];
-  const adopted: string[] = [];
-  const store = (reach: string) => ({
-    get: async () => ({ tiddler: { title: "binding/fingerprint", text: `automerge:${reach}`, "face-reach": reach, "keyhive-doc-id": "doc" } }),
-    put: async () => { throw new Error("reuse writes nothing"); },
-  }) as never;
-  const base = {
-    kind: "personal-binding" as const, prefix: "binding", fingerprint: "fingerprint",
-    recipeTrace: { wikiDocId: "wiki", libraryBagDocIds: [] }, mintedByHex: "vessel", personaGroupId: group,
-    repo: { create: async () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
-    keyhive: {} as never, faceDoor: { mint: async () => { throw new Error("reuse mints nothing"); }, adopt: (url: string) => { adopted.push(url); } } as never,
-    seatSettled: async () => { asked.push("settled"); },
-    faceSeated: async () => { asked.push("seated"); return true; },
-  };
-  expect(await resolveOrMintBinding({ ...base, daemonStore: store("vessel-only") })).toMatchObject({ url: "automerge:vessel-only", minted: false });
-  expect(asked).toEqual([]);
-  expect(await resolveOrMintBinding({ ...base, daemonStore: store("face") })).toMatchObject({ url: "automerge:face", minted: false });
-  expect(adopted).toEqual(["automerge:face"]);
-  expect(asked).toEqual([]);
-});
-
 test("R6 the resolver's lift never waits on the seat act", async () => {
   const { makeSlotDocResolver } = await import("../src/slot-doc-resolver.js");
   let settledCalls = 0;
   const resolver = makeSlotDocResolver({
-    repo: {} as never, daemonStore: {} as never, keyhive: {} as never, catalog: null, vesselDid: () => "did", mintedByHex: () => "vessel",
-    personaGroupId: group, faceSeated: async () => false, faceDoor: {} as never,
+    repo: {} as never, daemonStore: {} as never, catalog: null, vesselDid: () => "did", mintedByHex: () => "vessel",
+    personaGroupId: group, faceSeated: async () => false, faceLayer: async () => { throw new Error("an unseated face asks no layer"); },
     seatSettled: async () => { settledCalls++; await new Promise(() => {}); },
   });
   expect(await resolver.liftFloor()).toEqual({ moved: [], finished: [], skipped: [], skippedDocs: [], waiting: [] });
