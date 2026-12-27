@@ -76,7 +76,7 @@
  * the family (the record takes its place, the carrier recomposes, the gate re-splits and reseals in the root's turn), and a
  * first record of the carrier type founds its family the same way. The answer adds `canonicalHash`, `landed`, `kept`, `tombstoned`. ABSENCE NEVER
  * DELETES: a slot the new text omits stays standing by reference (`kept`); `cut` names the slots that leave.
- * `base` reads a record hash (`sha256-…`) or, on a family's text, the carrier's canonical hash (`sha256:…`). A PARTIAL BASE
+ * `base` names the heads a read handed back; a hash of the words names no beginning, and the put lands and says so. A PARTIAL BASE
  * (a slot's read, a page short of the end) guards a put on a slot within the span it read and refuses `base-outside-span`
  * beyond it; a put that speaks for the whole carrier refuses it (`base-from-partial`). A slot's text put needs no base and
  * moves the slot's own record alone: its standing `$preamble` / `$postamble` carriage stays.
@@ -870,7 +870,7 @@ async function entriesOver(opts: TiddlerVerbOptions, window: readonly string[], 
     if (depth === "whole" && lens === null && typeof held["text"] === "string") fields["text"] = held["text"];
     const lines = lens !== null && typeof held["text"] === "string" ? matchingLines(held["text"], lens) : {};
     const has = depth !== null && record !== null
-      ? { has: recordHas(name, held, { layer }, placeOf(anchor, view, title), headsBase(opts.composite.storeForBag(layer ?? "")?.headsNow?.(), depth === "card" || typeof fields["text"] !== "string")) }
+      ? { has: recordHas(name, held, { layer }, placeOf(anchor, view, title), headsBase(writtenHeads(opts, anchor, layer), depth === "card" || typeof fields["text"] !== "string")) }
       : {};
     return { title: name, ...has, fields, ...collapsed.get(name), ...lines };
   };
@@ -1410,6 +1410,13 @@ async function recordRead(engine: Engine, held: Record<string, string>, title: s
   return done(held, true, `the text runs past one page (${bytes} of ${READ_PAGE_BYTES} bytes): the fields first`, { aperture: "arc" });
 }
 
+/**
+ * THE HEADS A READ HANDS BACK name the layer a write of the title lands in: its own layer where a hand writes there (the wiki's working
+ * layer, a draft's), else the working layer, which holds nothing of the title yet. A save from them starts where the reader stood.
+ */
+const writtenHeads = (opts: TiddlerVerbOptions, anchor: Anchor, layer: string | null | undefined): readonly string[] | null =>
+  opts.composite.storeForBag(layer != null && opts.composite.layerIndexOf(layer) > opts.composite.layerIndexOf(anchor.bag) ? layer : anchor.bag)?.headsNow?.() ?? null;
+
 /** A record lens answer: the has line first, then the record with its range and next. */
 function recordAnswer(from: Provenance & { readonly answered: Record<string, unknown> }, title: string, read: RecordRead, bag: string | null, place: { position: TiddlerPosition; family?: string | null }, note?: string): Record<string, unknown> {
   // A CARD'S BASE NAMES THE CARD: an answer that left the text home hands a marked base, which no text write takes.
@@ -1507,7 +1514,7 @@ async function memeAnswer(
   const base = memeBase(meme.canonicalHash, read, slot);
   // THE VERSION THIS READ SAW: a write that hands it back merges section by section (`familyAt`), where the carrier's hash can only say "moved".
   const version = from.takesWrites ? headsBase(from.heads) : null;
-  const measures = [param("type", CARRIER_TYPE), param("position", "root"), param("slots", read.slots.length), param("bytes", read.bytes), param("base", base)];
+  const measures = [param("type", CARRIER_TYPE), param("position", "root"), param("slots", read.slots.length), param("bytes", read.bytes), param("base", version !== null ? memeBase(version, read, slot) : base)];
   const rootLine = hasLine(root, [...provenanceParams(from), ...tagTokens(rootFields["tags"]), ...measures], rootFields["description"] ?? rootFields["role"]);
   // Each narrow band carries only the structure it promises; JSON and the has-stack share that projection.
   const slots = read.aperture.applied !== "measure" ? read.slots
@@ -1636,7 +1643,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       const prefix = `${rootAddressOf(title)}#`;
       const withheld = wiki.allTitles().filter((t) => t.startsWith(prefix) && !staysHome(t) && !view.tiddlerExists(t)).length;
       const over = await canonStanding(opts.composite, anchor.slug, title, true);
-      return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, takesWrites: bag === anchor.bag, answered: { ...answered, ...over } }, title, args, asked, opts.resolveByCid, placeIn, withheld);
+      return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: writtenHeads(opts, anchor, bag), takesWrites: true, answered: { ...answered, ...over } }, title, args, asked, opts.resolveByCid, placeIn, withheld);
     }
     // A READ AT HEADS reads the wiki's own layer as it stood there, through the wiki seat's sink (`readAtHeads`).
     const at = optionalStringArg(args, "at");
@@ -1660,7 +1667,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     const mark = laidMark(title, fields, wiki.getTiddler(`${MARK_PREFIX}${title}`)?.fields as Record<string, string> | undefined);
     if (mark !== null) wiki.addTiddler(new engine.Tiddler(mark));
     const over = await canonStanding(opts.composite, anchor.slug, title);
-    return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered: { ...answered, ...over } }, title, read, bag, placeIn(title));
+    return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: writtenHeads(opts, anchor, bag), answered: { ...answered, ...over } }, title, read, bag, placeIn(title));
   };
 });
 
@@ -2116,6 +2123,10 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     ...(lane?.holdsHeads ? { holdsHeads: (heads: readonly string[]) => lane.holdsHeads!(heads) } : {}),
     ...(lane?.getAt ? { readAt: (title: string, heads: readonly string[]) => { const at = lane.getAt!(title, heads); return at && !at.meta?.deleted ? at.tiddler as Record<string, unknown> : null; } } : {}),
     ...(lane?.parallelDrafts ? { crossed: (title: string) => draftsOffLive(lane.parallelDrafts!(title)).map((draft) => draft.tiddler as Record<string, unknown>) } : {}),
+    below: async (title) => {
+      const at = opts.composite.layerIndexOf(laneBag), under = (await opts.composite.resolveAll(title)).find(({ bagId }) => opts.composite.layerIndexOf(bagId) < at);
+      return under ? under.record.tiddler as Record<string, unknown> : null;
+    },
     setAside: async (title) => (await lane?.get(title))?.meta?.deleted === true,
     land: async (fields, at) => {
       const landed = String((fields as { title?: unknown }).title ?? "");
@@ -2282,10 +2293,10 @@ async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string,
 }
 
 /**
- * THE BASE A PUT NAMES. A record's hash guards the record; a carrier's canonical hash guards the family. A PARTIAL BASE
+ * THE BASE A PUT NAMES: the heads its reader stood at, for a tiddler and for a whole family alike. A PARTIAL BASE
  * (one slot's read, `partial:#/a:<hash>`; a page short of the end, `partial:pN:<hash>`) names a carrier its reader saw in
  * part, so it guards a put WITHIN THE SPAN IT READ: a put whose title names that slot or a slot nested in it, or a slot
- * the page carried (recomputed from the carrier the base names; a carrier that moved reads stale at the gate). Beyond the
+ * the page carried (recomputed from the carrier the base names). Beyond the
  * span the put refuses `base-outside-span`, and a partial that names no readable span refuses the same. A put that speaks
  * for the whole carrier (its title names the root) refuses a partial base by `readBase`'s own law (`base-from-partial`).
  */
@@ -2314,10 +2325,10 @@ async function putBaseOf(raw: string | null, title: string, writesText: boolean,
  * records that differ from that version, written there. A section another hand moved since stays as it stands, a section both
  * moved raises the store's own parallel draft, and nothing here compares two hands' words.
  */
-function familyAt(sink: MemeSink, heads: readonly string[], landing?: (moves: readonly TiddlerFields[]) => void): MemeSink {
-  const at = (title: string): Record<string, unknown> | null => sink.readAt?.(title, heads) ?? null;
-  const same = (fields: TiddlerFields): boolean => {
-    const stood = at(String(fields.title));
+function familyAt(sink: MemeSink, heads: readonly string[], landing?: (moves: readonly TiddlerFields[]) => void | Promise<void>): MemeSink {
+  const at = (title: string): Promise<Record<string, unknown> | null> => stoodFor(sink, title, heads);
+  const same = async (fields: TiddlerFields): Promise<boolean> => {
+    const stood = await at(String(fields.title));
     if (stood === null) return false;
     const was = stringsOf(stood), now = stringsOf(fields as Record<string, unknown>);
     return Object.keys({ ...was, ...now }).every((name) => was[name] === now[name]);
@@ -2325,21 +2336,25 @@ function familyAt(sink: MemeSink, heads: readonly string[], landing?: (moves: re
   const now = sink.headsNow?.() ?? null;
   return {
     ...sink,
-    // A title the layer took since reads absent; one it never held reads from the layers beneath, as the writer read it.
-    read: (title) => {
-      const stood = at(title);
+    // A title the layer took since reads as the layers beneath hold it, absent where none does; one it never held reads as it stands.
+    read: async (title) => {
+      const stood = await at(title);
       if (stood !== null) return stood as TiddlerFields;
       return now !== null && sink.readAt?.(title, now) ? undefined : sink.read(title);
     },
     landFamily: async (records, leaving, message) => {
-      const moves = records.filter((fields) => !same(fields));
-      landing?.(moves);
+      const kept = await Promise.all(records.map(same)), moves = records.filter((_, i) => !kept[i]);
+      await landing?.(moves);
       if (sink.landFamily) return sink.landFamily(moves, leaving, message, heads);
       for (const fields of moves) await sink.land(fields, heads, message);
       for (const title of leaving) await sink.tombstone(title, message, heads);
     },
   };
 }
+
+/** What a reader at `heads` saw of a title: the layer's own copy there, else the copy the layers beneath hold. */
+const stoodFor = async (sink: Pick<MemeSink, "readAt" | "below">, title: string, heads: readonly string[]): Promise<Record<string, unknown> | null> =>
+  sink.readAt?.(title, heads) ?? await sink.below?.(title) ?? null;
 
 /**
  * What a write says of the words it met. A put alone answers `stepped`: whether the other hand's words left the page; `draft` then names
@@ -2355,17 +2370,17 @@ interface Crossing { readonly title: string; readonly by: string; readonly mine:
  * values. Stamps lose no act, and a list or structure merges by its members, so neither counts. A `modifier` that held still since the read
  * and names this writer proves nothing: a hand that writes none leaves whichever name it met, so those words read as another hand's.
  */
-function crossingsOf(sink: Pick<MemeSink, "readAt" | "headsNow">, base: readonly string[], landing: readonly Record<string, unknown>[], writer: string | null): Crossing[] {
+async function crossingsOf(sink: Pick<MemeSink, "readAt" | "headsNow" | "below">, base: readonly string[], landing: readonly Record<string, unknown>[], writer: string | null): Promise<Crossing[]> {
   const now = sink.headsNow?.() ?? null;
   if (now === null) return [];
-  return landing.flatMap((record) => {
+  return (await Promise.all(landing.map(async (record): Promise<Crossing[]> => {
     const title = String(record["title"] ?? ""), stands = sink.readAt?.(title, now) ?? null;
     if (stands === null) return [];
-    const was = stringsOf(sink.readAt?.(title, base) ?? {}), theirs = stringsOf(stands), mine = stringsOf(record);
+    const was = stringsOf(await stoodFor(sink, title, base) ?? {}), theirs = stringsOf(stands), mine = stringsOf(record);
     const both = Object.keys(theirs).filter((name) => !STAMP_FIELDS.has(name) && theirs[name] !== was[name] && mine[name] !== was[name] && mine[name] !== theirs[name]
       && !["members", "structure"].includes(formOf(stands, name)));
     return both.length === 0 ? [] : [{ title, by: !theirs["modifier"] || (theirs["modifier"] === writer && was["modifier"] === writer) ? "another hand" : theirs["modifier"], mine: Object.fromEntries(both.map((name) => [name, mine[name] ?? ""])) }];
-  });
+  }))).flat();
 }
 
 /**
@@ -2437,23 +2452,20 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // A TEXT WRITE BY ANY PATH: `text`, a field patch naming `text`, or an unset of it. A card's base takes none of them.
     const writesText = cut.length > 0 || typeof args["text"] === "string" || Object.prototype.hasOwnProperty.call(patchArg(args["fields"]), "text") || unsetNames(args["unset"]).includes("text");
     const base = await putBaseOf(optionalStringArg(args, "base"), title, writesText, seat);
-    // TWO BASES, ONE DOOR: a record's hash (`sha256-…`, the record lens) guards the record; a carrier's canonical hash
-    // (`sha256:…`, the meme lens) guards the family, and the three-way gate reads it below where the put moves a family's text.
-    const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
     // A WRITE LANDS AT THE HEADS IT READ (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page): a base that names heads this layer holds
     // lands there, and the store's own road merges the words beside whatever landed after (a field two hands moved stands as a draft, a meme or tiddler
-    // set aside keeps the words beneath the mark). A base that names no known heads reads as no base, and the answer says so.
+    // set aside keeps the words beneath the mark). A base that names no known heads, a hash of the words among them, reads as no base, and the answer says so.
     let basisHeads: readonly string[] | undefined;
     let basis: Record<string, string> | undefined;
     let baseNote: string | undefined;
-    if (base !== null && carrierBase === null) {
+    if (base !== null) {
       const given = headsOfBase(base);
       if (given === null || seat.sink.holdsHeads?.(given) !== true) {
         baseNote = `the base names no heads this layer holds, so the write landed with no base (read the page again for the base to hand back)`;
       } else if (!sameHeads(given, seat.sink.headsNow?.()) && cut.length === 0) {
-        const read = seat.sink.readAt?.(title, given) ?? null;
-        // A MEMBER'S WRITE LANDS AT ITS READ where the layer held both it and its root there; a family that stood in a lower layer lands as it stands.
-        if (place.position === "plain" || (read !== null && !!seat.sink.readAt?.(place.family ?? title, given))) {
+        const read = await stoodFor(seat.sink, title, given);
+        // A MEMBER'S WRITE LANDS AT ITS READ, whether this layer held the family there or a layer beneath it did.
+        if (place.position === "plain" || (read !== null && await stoodFor(seat.sink, place.family ?? title, given) !== null)) {
           basisHeads = given;
           basis = stringsOf(read ?? { title });
         }
@@ -2523,7 +2535,6 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (cut.length > 0 && !(member && standing)) {
       throw new VerbRefusal("cut-not-omitted", `cut-not-omitted: a cut names slots of a standing meme family, and "${title}" stands as ${standing ? "a plain tiddler" : "no record"}. Name the family's root or the slot's parent (\`lares put ${seat.root} cut-slot='#/slot'\`). Nothing moved.`);
     }
-    if (carrierBase !== null && !familyWrite) return answer("conflict", unmoved);
     // ONLY THE RENDERER WRITES A RENDERED TIDDLER: a put over one, or one that would land carrying `rendered-from`, refuses.
     refuseRenderedWrite(title, before, next, "tiddler put");
     refuseMalformedStagePath(title);
@@ -2551,15 +2562,15 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       let carrier: { text: string; baseHash: string | null } | null = null;
       // THE FAMILY AS THE WRITER READ IT: the split compares against that version, and only the sections this write moved land, there.
       const crossed: Crossing[] = [];
-      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads, (moves) => { crossed.push(...crossingsOf(seat.sink, basisHeads!, moves, leaver)); }) : seat.sink;
+      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads, async (moves) => { crossed.push(...await crossingsOf(seat.sink, basisHeads!, moves, leaver)); }) : seat.sink;
       if (whole) {
         // An unset beside a whole carrier refuses as a field beside it does, even one naming a field no record carries.
         const beside = [...new Set([...changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds)), ...unsetNames(args["unset"]).map((name) => `unset ${name}`)])];
         if (beside.length > 0) throw new VerbRefusal("carrier-speaks-whole", `carrier-speaks-whole: this text frames a whole carrier, which names its fields in its own meta block, and the put also moves ${beside.map((n) => `\`${n}\``).join(", ")}. Send the carrier alone, or write those fields into its \`toml meta\` block; a field patch lands as its own put. Nothing moved.`);
-        carrier = { text: next["text"]!, baseHash: basisHeads !== undefined ? (await readMeme(root, sink))?.canonicalHash ?? null : carrierBase };
+        carrier = { text: next["text"]!, baseHash: basisHeads === undefined ? null : (await readMeme(root, sink))?.canonicalHash ?? null };
       } else {
         const composed = await composeMemberCarrier({ uri: root, title, fields: seat.member(next) }, sink);
-        if (composed.kind === "carrier") carrier = { text: composed.text, baseHash: carrierBase ?? composed.canonicalHash };
+        if (composed.kind === "carrier") carrier = { text: composed.text, baseHash: composed.canonicalHash };
       }
       // No carrier stands at the root (an orphaned slot, a root that left): the record lands plainly, below.
       if (carrier !== null) {
@@ -2581,11 +2592,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         }
         const landed = await seat.read(title);
         const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) };
-        if (receipt.decision === "conflict") {
-          // A base the caller named answers; a base this put composed over moved under it, and the round reads again.
-          if (carrierBase === null) continue;
-          return answer("conflict", { ...unmoved, ...family });
-        }
+        // The family moved while this put composed over it: the round reads again.
+        if (receipt.decision === "conflict") continue;
         if (receipt.decision === "noop" && cut.length > 0) {
           throw new VerbRefusal(CUT_NOT_OMITTED_CODE, `${CUT_NOT_OMITTED_CODE}: "${title}" calls none of ${cut.map((slot) => `\`${slot}\``).join(", ")}, so the cut moved nothing. Name the slot's parent as the put's title (\`lares get${seat.lists} meme=true tree=true\` shows which record calls it). Nothing moved.`);
         }
@@ -2597,7 +2605,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         };
       }
     }
-    const crossed = basisHeads !== undefined ? crossingsOf(seat.sink, basisHeads, [next], leaver) : [];
+    const crossed = basisHeads !== undefined ? await crossingsOf(seat.sink, basisHeads, [next], leaver) : [];
     // THE SWAP: the record lands only where it still stands as this round read it.
     const dated = seat.moment === undefined ? next : datedWords(standing || basis ? from : null, next, seat.moment);
     if (!(await seat.swap(title, liveHash, dated, basisHeads, mark))) continue;
@@ -2644,7 +2652,7 @@ function drySeatOf(seat: PutSeat): DrySeat {
   const real = seat.sink;
   const { beneath } = real;
   // The layer's history reads through, so a write at an older version, a repeated leave and a kāpae answer as the real write answers them.
-  const past = Object.fromEntries((["headsNow", "holdsHeads", "readAt", "setAside", "carriesMessage"] as const)
+  const past = Object.fromEntries((["headsNow", "holdsHeads", "readAt", "below", "setAside", "carriesMessage"] as const)
     .flatMap((name) => { const read = real[name]; return read === undefined ? [] : [[name, (read as (...asked: unknown[]) => unknown).bind(real)]]; })) as Partial<MemeSink>;
   const sink: MemeSink = {
     ...past,
@@ -2803,13 +2811,9 @@ function dryAnswer(answer: Record<string, unknown>, depth: DryDepth, needs: Reco
   return { ...answer, dry: depth, needs, ...(diff !== null ? { diff } : {}), note: [answer["note"], "a dry run: the door walked its law to the last step and landed nothing"].filter(Boolean).join("; ") };
 }
 
-/** The base a write on `title` takes: the record's hash, and on a family member the carrier's canonical hash. */
+/** The base a write on `title` takes: the heads its layer stands at. */
 async function baseNeeded(seat: PutSeat, title: string): Promise<Record<string, unknown>> {
-  const before = await seat.read(title);
-  if (before === null) return { base: null };
-  const place = await seat.place(title);
-  const carrier = place.position === "plain" ? null : await readMeme(place.family ?? rootAddressOf(title), seat.sink);
-  return { base: headsBase(seat.sink.headsNow?.()), ...(carrier ? { carrierBase: carrier.canonicalHash } : {}) };
+  return { base: (await seat.read(title)) === null ? null : headsBase(seat.sink.headsNow?.()) };
 }
 
 /** A DRY PUT: the one put law, whole, over a dry seat; the answer names what the real put lands, hash for hash. */

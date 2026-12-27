@@ -124,16 +124,16 @@ async function readSlot(args: ParsedArgs, label: string, rec: Record_, slot: str
   }
   if (!rec.slots.some((s) => s.slot === slot)) return null;
   const out = await door(args, label, "tiddler-get", { recipe: RECIPE, title: rec.uri, meme: true, slot });
-  const meme = out["meme"] as { slotText?: string; canonicalHash?: string } | undefined;
+  const meme = out["meme"] as { slotText?: string; base?: string } | undefined;
   if (typeof meme?.slotText !== "string") return null;
-  return { text: meme.slotText, body: slotBody(meme.slotText), base: String(meme.canonicalHash ?? "") };
+  return { text: meme.slotText, body: slotBody(meme.slotText), base: meme.base ?? "" };
 }
 
 /**
  * One slot write under the base its read named, every kind through the tiddler door's `tiddler-put`: a shrine's as the text of the
  * slot's own title (`<uri>#/x`) under the partial base its slot read handed back, a card's as its field under the card's hash, the
  * stack as its tags and fields. Each answers in the put's own words: `put`, `noop` or `conflict`, and `canonicalHash` names the
- * base the next write hands back (the carrier's, where the put recomposed a family; else the record's).
+ * base the next write hands back.
  */
 async function patchSlot(args: ParsedArgs, label: string, rec: Record_, slot: string, body: string, base: string): Promise<Record<string, unknown>> {
   if (slot === STACK_SLOT) {
@@ -154,9 +154,9 @@ async function patchSlot(args: ParsedArgs, label: string, rec: Record_, slot: st
   return baseNamed(await door(args, label, "tiddler-put", { recipe: RECIPE, title: rec.uri, ...(base !== "" ? { base } : {}), fields: { [cardField(slot)!]: body } }));
 }
 
-/** A put's answer with the base its next write names: the carrier's where the put recomposed a family, else the record's. */
+/** A put's answer with the base its next write names: the heads it landed at, else the record's hash. */
 const baseNamed = (receipt: Record<string, unknown>): Record<string, unknown> =>
-  ({ ...receipt, canonicalHash: String(receipt["canonicalHash"] ?? receipt["hash"] ?? "") });
+  ({ ...receipt, canonicalHash: String(receipt["base"] ?? receipt["hash"] ?? "") });
 
 /**
  * A SIBLING'S WORDS SURVIVE. `add=` appends one line over the slot as it stands, re-reading past a conflict, so additions from

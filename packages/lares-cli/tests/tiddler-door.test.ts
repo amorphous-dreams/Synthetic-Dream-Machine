@@ -514,10 +514,10 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     expect(landed.exit).toBe(0);
     expect(landed.out).toContain("<<~ has name=`T` params=`decision/put`>>\nput: T\n  created text\n  in lar:///ha.ka.ba/wikis/daemon/working");
     // The heads the put landed at ride back as the base: a write lands at the heads it read (a-write-never-refuses-a-moved-page).
-    expect(landed.out).toContain("  base: heads:ab (record: hand it back on a put to T)");
+    expect(landed.out).toContain("  base: heads:ab");
     h.reply = { decision: "conflict", hash: "sha256-live", changed: [], ...by("engine.record.puts") };
     const conflict = await run(line("put", "title=T", "fields={\"a\":\"b\"}", "base=sha256-old"));
-    expect(conflict).toMatchObject({ exit: 4, printed: { ok: false, error: { code: "conflict", message: expect.stringContaining("moved past sha256-old") }, data: { hash: "sha256-live" } } });
+    expect(conflict).toMatchObject({ exit: 4, printed: { ok: false, error: { code: "conflict", message: expect.stringContaining("kept moving") }, data: { hash: "sha256-live" } } });
     h.reply = { decision: "exists", hash: "sha256-live", changed: [], ...by("engine.record.puts") };
     const exists = await run(line("put", "title=Room 4", "text=x", "create=true"));
     expect(exists).toMatchObject({ exit: 4, printed: { error: { code: "conflict", message: expect.stringContaining("`lares get title='Room 4' aperture=measure`") } } });

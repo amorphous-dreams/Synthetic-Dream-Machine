@@ -176,7 +176,11 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   }
   emit(args, {
     ok: true, data: { pet, uri: rec.uri, slot, ...(spoke === null ? {} : { span: spoke }), ...receipt },
-    human: () => console.log(`${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes)\n  base: ${String(receipt["canonicalHash"] ?? "")}`),
+    human: () => {
+      console.log(`${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes)\n  base: ${String(receipt["base"] ?? receipt["canonicalHash"] ?? "")}`);
+      const met = (receipt["covered"] as { words?: string } | undefined)?.words;
+      if (met) console.log(`  ! ${met}`);
+    },
   });
   return 0;
 }
