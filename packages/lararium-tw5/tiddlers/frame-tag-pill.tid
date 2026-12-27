@@ -1,0 +1,35 @@
+title: lar:///ha.ka.ba/lararium/tw5/macros/tag-pill
+tags: $:/tags/Macro
+list-after: $:/core/macros/tag
+type: text/vnd.tiddlywiki
+
+<!-- A PILL DRAWS A PULSE. This definition leads the core's `tag-pill-inner` (`$:/core/macros/tag`), the one place every pill
+     draws its label: the page's pills, the sidebar's Tags tab, the tag manager, a draft's pills, `<<tag>>` in prose. The label
+     says the tag's name down the frame's gradient (`lar.name`) and keeps the literal title on its hover. A tag whose address
+     names another wiki wears ⇄, with that wiki's word on the mark's hover. Colour and icon stay the core's own fields.
+
+     COST. One field read and one pass of the address reader over the tag's title.
+
+     Like the core's, this definition trims no whitespace at its head, so `$actions$` passes as written. -->
+\define tag-pill-inner(tag,icon,colour,fallbackTarget,colourA,colourB,element-tag,element-attributes,actions)
+\whitespace trim
+<$let
+	foregroundColor=<<contrastcolour target:"""$colour$""" fallbackTarget:"""$fallbackTarget$""" colourA:"""$colourA$""" colourB:"""$colourB$""">>
+	backgroundColor=<<__colour__>>
+	here={{{ [<lar-wiki>!is[blank]] ~[[$:/temp/lares/wikis]get[here]] }}}
+	far={{{ [<__tag__>lar.uri:trail[]first[]lar.uri:name[]] :filter[<here>!match<currentTiddler>] }}}
+>
+<$element-tag$
+	$element-attributes$
+	class="tc-tag-label tc-btn-invisible"
+	style=<<tag-pill-styles>>
+>
+	<<__actions__>>
+	<$transclude tiddler=<<__icon__>>/>
+	<%if [<far>!is[blank]] %><span class="lar-pill-rests" title=<<far>>>⇄</span><%endif%>
+	<span class={{{ [<__tag__>is[missing]then[tc-tag-missing]else[tc-tag-exists]] }}} title=<<__tag__>>>
+		<$text text={{{ [<__tag__>lar.name[]] }}}/>
+	</span>
+</$element-tag$>
+</$let>
+\end

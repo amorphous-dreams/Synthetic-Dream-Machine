@@ -1,0 +1,37 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/tags
+type: text/vnd.tiddlywiki
+
+<!-- A DOCUMENT'S TAG PILLS. Each pill draws through the core's own tag template, whose label the house leads (macros/tag-pill).
+     Two cuts shape the line:
+
+     A pill that only repeats a segment of the page's own trail falls away: the nav line above already says where the page rests.
+
+     Plumbing folds behind one quiet count, and a press unfolds it (one state per page, page-local). Three things mark a tag as
+     plumbing: a `$:/` title, as the core reads a system title; a `lar-tag: plumbing` field on the tag's own tiddler; a `$:/tags/…`
+     tag on the tag's own tiddler, which marks it as a piece of the wiki's machinery (a global, a macro, a stylesheet).
+
+     The pills stand in the order of their names.
+
+     COST. A draw reads the page's tags, splits its title once, and reads two fields of each tag's own tiddler. -->
+\whitespace trim
+\function lar.tag.quiet() [is[system]] [get[lar-tag]match[plumbing]] [tags[]prefix[$:/tags/]] +[limit[1]]
+\function lar.tags.own() [all[current]tags[]] :except[all[current]lar.uri:trail[]] :sort:string:caseinsensitive[lar.name[]]
+\function lar.tags.plumbing() [function[lar.tags.own]] :filter[function[lar.tag.quiet]]
+\function lar.tags.shown() [function[lar.tags.own]] :except[function[lar.tags.plumbing]]
+
+<$reveal type="nomatch" stateTitle=<<folded-state>> text="hide" tag="div" animate="yes">
+<div class="tc-tags-wrapper lar-tags">
+<$list filter="[function[lar.tags.shown]]" template="$:/core/ui/TagTemplate" storyview="pop"/>
+<%if [function[lar.tags.plumbing]count[]compare:number:gt[0]] %>
+<$let fold={{{ [<currentTiddler>addprefix[$:/temp/lares/tags/]] }}} open={{{ [<fold>get[text]match[open]] }}}>
+<$button class={{{ [<open>match[open]then[tc-btn-invisible lar-tags-more lar-tags-open]] ~[[tc-btn-invisible lar-tags-more]] }}} set=<<fold>> setTo={{{ [<open>match[open]then[shut]] ~[[open]] }}} tooltip="the plumbing tags" aria-label="the plumbing tags"><$text text={{{ [function[lar.tags.plumbing]count[]addprefix[+]] }}}/></$button>
+<%if [<open>match[open]] %>
+<span class="lar-tags-plumbing"><$list filter="[function[lar.tags.plumbing]]" template="$:/core/ui/TagTemplate"/></span>
+<%endif%>
+</$let>
+<%endif%>
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/ViewTemplate/Tags]!has[draft.of]]">
+<$transclude mode="inline"/>
+</$list>
+</div>
+</$reveal>
