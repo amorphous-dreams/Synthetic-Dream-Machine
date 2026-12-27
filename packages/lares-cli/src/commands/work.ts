@@ -3,7 +3,7 @@
  * lar:///engine.work.reads).
  *
  * A reader on the lanai sees the writer's code: a pushed branch's diff against its base, or one file's content at a path, read
- * through the forge mirror. The door writes nothing and refuses any write-shaped arg by name (`work-door.ts`). The read rides
+ * through the forge mirror. The door writes nothing and refuses every name but its own (`work-door.ts`). The read rides
  * `get` (no top-level `work` verb stands): the call door hands a line naming `work=` to `cmdWorkRead` below, since git and the
  * mirror live on the host. The MCP seat's `act(address="lar:///engine.work.reads")` runs this same line and carries its
  * `json=true` body.
@@ -14,8 +14,8 @@ import { askOf, readWork, WorkRefusal, type WorkPorts } from "../work-door.js";
 import { liveWorkPorts } from "../work-door-live.js";
 import { guardDoor } from "./door-call.js";
 
-/** The exit a refusal's code reads as: a malformed or write-shaped ask is usage; an absent subject is nothing found. */
-const exitOf = (code: string): number => (/-(absent|unknown)$/.test(code) ? exitFor("not-found") : exitFor("usage"));
+/** The exit a refusal's code reads as: a malformed ask, or a word the door does not take, is usage; an absent subject is nothing found. */
+const exitOf = (code: string): number => (/-absent$/.test(code) ? exitFor("not-found") : exitFor("usage"));
 
 /**
  * The params a `get work=…` line carries as the door's ask: `work=` names the pushed branch, the other call params ride as

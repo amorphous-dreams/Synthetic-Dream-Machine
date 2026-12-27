@@ -47,14 +47,14 @@ describe("the work read folds into get", () => {
   });
 });
 
-describe("a write-shaped line refuses before any port answers", () => {
+describe("a line that shapes a write refuses before any port answers", () => {
   const ports: WorkPorts = { mirror: async () => { throw new Error("no read"); }, git: async () => { throw new Error("no read"); } };
-  test("an option, and a true/false flag, each refuse work-door-write-shaped", async () => {
+  test("an option, and a true/false flag, each refuse by name", async () => {
     const a = await run(argv({ work: "ferry", text: "x" }), ports);
-    expect((a.printed["error"] as { code: string }).code).toBe("work-door-write-shaped");
+    expect((a.printed["error"] as { code: string }).code).toBe("work-door-arg-unknown");
     expect(a.exit).toBe(2);
     const b = await run(argv({ work: "ferry" }, { create: true }), ports);
-    expect((b.printed["error"] as { code: string }).code).toBe("work-door-write-shaped");
+    expect((b.printed["error"] as { code: string }).code).toBe("work-door-arg-unknown");
     expect(paramsOf({ work: "b", path: "p" }, { create: true })).toEqual({ branch: "b", path: "p", create: true });
   });
 });

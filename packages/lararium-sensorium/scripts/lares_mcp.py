@@ -1718,13 +1718,10 @@ def build_mcp(coordinator: LaresCoordinator):
 
     # ── THE WORK DOOR (lar:///engine.work.reads) — a reader sees the writer's code and writes nothing ──
 
-    def work_read(seat: "str | None" = None, branch: "str | None" = None, path: "str | None" = None,
-                  against: "str | None" = None, max_bytes: "int | None" = None) -> dict:
-        """Read a seat's bench diff against its base, one file's content at `path`, or a pushed branch through the library
-        mirror: the seat's own act for `lar:///engine.work.reads`, running `lares get work=<seat>` (the one implementation the
-        terminal rides too, `packages/lares-cli/src/work-door.ts`). This signature carries the read args alone, so a write-shaped
-        name the vessel might bind never reaches the verb, and the verb refuses each by name besides. Returns {kind, via, seat,
-        branch, base, baseSha, headSha, path, text, bytes, truncated, untracked}."""
+    def work_read(**asked) -> dict:
+        """Read a pushed branch through the forge mirror, its diff or one file: the seat's own act for
+        `lar:///engine.work.reads`, running the terminal's `lares get work=<branch>`. The carrier's #/takes names the words and the
+        verb (`packages/lares-cli/src/work-door.ts`) refuses every other one by name, so this hand keeps no list and drops nothing."""
         import shutil
         import subprocess
         named = os.environ.get("LARES_BIN", "").strip()
@@ -1735,10 +1732,8 @@ def build_mcp(coordinator: LaresCoordinator):
             if found is None:
                 raise SeatVerbOwed("work-door-cli-absent: no `lares` stands on this seat's path (set LARES_BIN to the built CLI). Nothing read.")
             cli = [found]
-        argv = [*cli, "get", f"work={seat}" if seat is not None and str(seat).strip() != "" else "work=", "json=true"]
-        for name, value in (("branch", branch), ("path", path), ("against", against), ("max-bytes", max_bytes)):
-            if value is not None and str(value).strip() != "":
-                argv.append(f"{name}={value}")
+        given = {name: value for name, value in asked.items() if value is not None and str(value).strip() != ""}
+        argv = [*cli, "get", f"work={given.pop('branch', '')}", "json=true", *(f"{name}={value}" for name, value in given.items())]
         ran = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL)   # the house CLI answers by its own exit
         body = None
         for line in reversed((ran.stdout or "").strip().splitlines()):
@@ -1798,14 +1793,16 @@ def build_mcp(coordinator: LaresCoordinator):
     mcp.seat_acts = seat_acts
 
     def _run_seat(address: str, bound: dict):
-        """Run one seat act with the args the vessel bound: each neutral name in its Python spelling, the handler's own names alone
+        """Run one seat act with the args the vessel bound: every word whole where the handler takes any; else each neutral name in its Python spelling, the handler's own names alone
         (a shared entry's default the handler takes no word for stays at the vessel)."""
         import inspect
         handler = seat_acts.get(address)
         if handler is None:
             raise SeatVerbOwed(f"seat-act-unheld: the vessel answered handler/seat for {address}, and this seat holds no handler "
                                "for it; read its carrier with get(title=\"" + address + "\", aperture=\"measure\")")
-        names = set(inspect.signature(handler).parameters)
+        names = inspect.signature(handler).parameters
+        if any(p.kind is p.VAR_KEYWORD for p in names.values()):
+            return handler(**(bound or {}))   # the handler's verb reads each word by its own neutral name
         kwargs = {k.replace("-", "_"): v for k, v in (bound or {}).items()}
         return handler(**{k: v for k, v in kwargs.items() if k in names})
 
