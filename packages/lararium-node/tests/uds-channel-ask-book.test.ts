@@ -20,7 +20,7 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { answerRingOf, answerStore, ANSWER_STORE_RING } from "@lararium/mesh/answer-home";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
@@ -28,6 +28,8 @@ import { EFFECT_URI_PREFIX, OUTCOME_URI_PREFIX, type Verb } from "@lararium/mesh
 import { writeOutcome } from "@lararium/tw5";
 import { AskBook, startUdsChannel, type UdsChannel } from "../src/uds-channel.js";
 import { claimStore, type StoreClaim } from "../src/owned-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** Where receipt facts rested before they burned: no title stands under it. */
 const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
@@ -73,7 +75,7 @@ class Vessel {
   }
 
   static async boot(): Promise<Vessel> {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const v = new Vessel(repo, mkdtempSync(join(tmpdir(), "uds-ask-book-")));
     await v.start();
     return v;

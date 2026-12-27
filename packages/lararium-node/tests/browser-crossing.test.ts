@@ -68,8 +68,8 @@ describe("leaf↔node crossing — real gate · real Noise IK · real admit · r
     const leaf = await stand({ storageDir: mkDir(), nexus: "nexus-a.synthetic", dialOut: { node, label: "leaf" } });
     await waitFor(() => node.seated() === 1, "the gate to seat the admitted leaf");
     expect(leaf.client?.anergized).toBeNull();
-    const doc = node.repo.create<Doc>({ tiddlers: {} });
-    doc.change((d) => { d.tiddlers[GREETING] = { text: "the DreamNet breathes" }; });
+    const doc = await node.repo.create<Doc>({ tiddlers: {} });
+    await doc.change((d) => { d.tiddlers[GREETING] = { text: "the DreamNet breathes" }; });
     expect(await leafReads(leaf, doc.url, GREETING, 5_000)).toBe(true);
     // THE GATE PROVED ITSELF BACK: the node's peer, met on the socket whose verdict the pinned gate key signed, reads
     // as that key. A peer this transport never met reads null.
@@ -79,8 +79,8 @@ describe("leaf↔node crossing — real gate · real Noise IK · real admit · r
 
   test("a FOUNDED anon leaf (no admit) is silence under PRIVATE — never a peer, never a doc", async () => {
     const node = await stand({ storageDir: mkDir() });
-    const doc = node.repo.create<Doc>({ tiddlers: {} });
-    doc.change((d) => { d.tiddlers[GREETING] = { text: "not for the anon" }; });
+    const doc = await node.repo.create<Doc>({ tiddlers: {} });
+    await doc.change((d) => { d.tiddlers[GREETING] = { text: "not for the anon" }; });
     const leaf = await stand({ storageDir: mkDir(), nexus: "nexus-a.synthetic", dialOut: { node, arm: null, label: "anon" } });
     expect(await leafReads(leaf, doc.url, GREETING)).toBe(false);
     expect(node.seated()).toBe(0);
@@ -110,12 +110,12 @@ describe("leaf↔node crossing — real gate · real Noise IK · real admit · r
 
   test("the breath runs both ways — a leaf change propagates back to the node", async () => {
     const node = await stand({ storageDir: mkDir() });
-    const nodeDoc = node.repo.create<Doc>({ tiddlers: {} });
+    const nodeDoc = await node.repo.create<Doc>({ tiddlers: {} });
     const leaf = await stand({ storageDir: mkDir(), nexus: "nexus-a.synthetic", dialOut: { node, label: "leaf" } });
     await waitFor(() => node.seated() === 1, "the leaf to cross");
     const found = await leaf.repo.find<Doc>(nodeDoc.url);
     await found.whenReady();
-    found.change((d) => { d.tiddlers[REPLY] = { text: "a citizen answers" }; });
+    await found.change((d) => { d.tiddlers[REPLY] = { text: "a citizen answers" }; });
     await waitFor(() => Boolean(nodeDoc.doc()?.tiddlers?.[REPLY]), "the node to see the leaf's change");
     expect(nodeDoc.doc()?.tiddlers?.[REPLY]?.text).toBe("a citizen answers");
   });
