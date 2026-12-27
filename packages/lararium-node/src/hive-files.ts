@@ -5,7 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { Hive, seatHiveArchive, type HiveRest } from "@lararium/keyhive/hive";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import type { Fold, FoldNotes, LockNotes } from "@lararium/keyhive/hive-backend";
-import type { PieceRest } from "@lararium/mesh/piece-trade";
+import { pieceName, type PieceRest } from "@lararium/mesh/piece-trade";
 import { ownerOnlyDir, stageAtomicWrite } from "./fs-atomic.js";
 import { flockOn } from "./kernel-lock.js";
 
@@ -58,7 +58,7 @@ export async function openHiveFiles(dir: string): Promise<HiveFiles> {
       read: (store, piece) => read(join(shelf("pieces", store), name(piece))),
       write: async (store, piece, bytes) => {
         const path = join(shelf("pieces", store), name(piece));
-        const act = piecesTurn.then(async () => { if (await read(path) !== null) return; prepare(join(dir, "pieces")); prepare(shelf("pieces", store)); await write(path, bytes); });
+        const act = piecesTurn.then(async () => { const resting = await read(path); if (resting !== null && pieceName(resting) === piece) return; prepare(join(dir, "pieces")); prepare(shelf("pieces", store)); await write(path, bytes); });
         piecesTurn = act.catch(() => {}); await act;
       },
       drop: async (store) => { const path = shelf("pieces", store); const act = piecesTurn.then(() => drop(path)); piecesTurn = act.catch(() => {}); await act; },

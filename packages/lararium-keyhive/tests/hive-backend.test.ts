@@ -1,7 +1,7 @@
 /** Two devices and a relay under automerge-repo 3: what each one's documents read after dropped links, restarts and a removal. */
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { expect, test } from "vitest";
-import { openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "../src/hive.js";
 import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
@@ -382,20 +382,40 @@ async function damaged(at: number): Promise<{ laptop: Vessel; url: AutomergeUrl;
   return { laptop, url: made.url, store: lock, name, before };
 }
 
+const DOC = (url: AutomergeUrl): string => addressOfDocument(parseAutomergeUrl(url).documentId);
 test("one altered byte in a later piece spoils that piece alone: the document opens, the earlier changes read, the fault names the piece, and every piece stays", async () => {
   const { laptop, url, store, name, before } = await damaged(3);
   const query = laptop.repo.query<Note>(url);
-  await expect.poll(() => laptop.wheres, { timeout: 5000, interval: 10 }).toEqual([`${store}/${name}`]);
+  await expect.poll(() => laptop.wheres, { timeout: 5000, interval: 10 }).toEqual([`${store}/${name}`, DOC(url)]);
   expect(laptop.pieces.get(store)).toEqual(before);
   await expect.poll(() => query.state().status, { timeout: 5000, interval: 10 }).toBe("ready");
-  await reads(await laptop.repo.find<Note>(url), { a: "a", b: "b" });
+  const doc = await laptop.repo.find<Note>(url);
+  await reads(doc, { a: "a", b: "b" });
+  await write(laptop, doc, "e", "written meanwhile"); await reads(doc, { a: "a", b: "b", e: "written meanwhile" });
+});
+
+test("a spoiled piece comes back whole from another device, and the words behind it enter with it", async () => {
+  const { laptop, phone } = await household();
+  const made = await laptop.repo.create<Note>({ words: {} }), url = made.url;
+  for (const key of ["a", "b", "c", "d"]) await write(laptop, made, key, key);
+  const first = wire(laptop, phone); await first.open(); await first.settle();
+  await reads(await phone.repo.find<Note>(url), { a: "a", b: "b", c: "c", d: "d" }); first.cut();
+  const [[store, pieces]] = [...laptop.pieces] as [[string, Map<string, Uint8Array>]], [name, whole] = [...pieces][3]!, torn = Uint8Array.from(whole);
+  torn[torn.length >> 1]! ^= 1; pieces.set(name, torn);
+  await laptop.stand();
+  const doc = await laptop.repo.find<Note>(url);
+  await reads(doc, { a: "a", b: "b" });
+  const again = wire(laptop, phone); await again.open(); await again.settle();
+  await reads(doc, { a: "a", b: "b", c: "c", d: "d" });
+  expect(laptop.pieces.get(store)!.get(name), "the true bytes rest over the spoiled ones").toEqual(whole);
+  expect(phone.faults).toEqual([]);
 });
 
 test("one altered byte in the first change's piece: the open settles, the fault names the piece, nothing new rests at the address", async () => {
   const { laptop, url, store, name, before } = await damaged(0);
   const query = laptop.repo.query<Note>(url);
-  await expect.poll(() => laptop.wheres, { timeout: 5000, interval: 10 }).toEqual([`${store}/${name}`]);
+  await expect.poll(() => laptop.wheres, { timeout: 5000, interval: 10 }).toEqual([`${store}/${name}`, DOC(url)]);
   expect(laptop.pieces.get(store)).toEqual(before);
-  await expect.poll(() => query.state().status, { timeout: 5000, interval: 10 }).not.toBe("loading");
+  await expect.poll(() => query.state().status, { timeout: 5000, interval: 10 }).toBe("unavailable");
   expect(laptop.pieces.get(store)).toEqual(before);
 });

@@ -7,6 +7,7 @@ import { openHiveFiles, type HiveFiles } from "../src/hive-files.js";
 import { durableSyncIo } from "../src/fs-atomic.js";
 import { Hive } from "@lararium/keyhive/hive";
 import { HiveBackend } from "@lararium/keyhive/hive-backend";
+import { pieceName } from "@lararium/mesh/piece-trade";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 
 const dirs: string[] = [], opened: HiveFiles[] = [];
@@ -27,13 +28,16 @@ test("archive swaps whole and rejects bytes that moved after read", async () => 
 
 test("pieces, folds, and lock notes survive reopening", async () => {
   const { dir, files } = await fresh();
-  await files.pieces.write("aa", "ab", bytes(1)); await files.pieces.write("aa", "ab", bytes(2));
+  const kept = pieceName(bytes(1)), path = join(dir, "pieces", "aa", kept);
+  await files.pieces.write("aa", kept, bytes(1)); const { ino } = await stat(path);
+  await files.pieces.write("aa", kept, bytes(1)); expect((await stat(path)).ino, "a held piece written again changes nothing").toBe(ino);
+  await writeFile(path, bytes(9)); await files.pieces.write("aa", kept, bytes(1)); expect(await files.pieces.read("aa", kept), "true bytes rest over spoiled ones").toEqual(bytes(1));
   await files.pieces.write("aa", "ac", bytes(3));
-  const fold = { name: "ab", over: ["ac"], holds: ["dd"] };
+  const fold = { name: kept, over: ["ac"], holds: ["dd"] };
   await files.folds.write("aa", fold); await files.locks.add("aa", "ff"); await files.locks.add("aa", "ff");
   await files.close(); opened.pop(); const again = await openHiveFiles(dir); opened.push(again);
-  expect([...await again.pieces.names("aa")].sort()).toEqual(["ab", "ac"]);
-  expect(await again.pieces.read("aa", "ab")).toEqual(bytes(1)); expect(await again.pieces.read("aa", "ff")).toBeNull();
+  expect([...await again.pieces.names("aa")].sort()).toEqual([kept, "ac"].sort());
+  expect(await again.pieces.read("aa", kept)).toEqual(bytes(1)); expect(await again.pieces.read("aa", "ff")).toBeNull();
   expect(await again.folds.read("aa")).toEqual([fold]); expect(await again.locks.all()).toEqual([["aa", "ff"]]);
   await again.pieces.drop("aa"); await again.folds.drop("aa");
   expect(await again.pieces.names("aa")).toEqual([]); expect(await again.folds.read("aa")).toEqual([]);
