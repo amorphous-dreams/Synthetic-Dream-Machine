@@ -131,7 +131,7 @@ import { retitled } from "./ingest-gate.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
 import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
-import type { TiddlerFields } from "./deserializer.js";
+import { sectionWords, type TiddlerFields } from "./deserializer.js";
 import { arrivingBagOf, arrivingBags } from "./floor-arriving.js";
 import { canonStanding, HERM_CANON } from "./canon-standing.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
@@ -2473,7 +2473,9 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     }
 
     // THE PATCH: named fields set, named fields unset, tags added and removed; the text moves only where the caller names it.
-    const patch = patchArg(args["fields"]);
+    // A SECTION PUT BACK AS IT READ: the fence heading its words holds its fields, as its file does.
+    const section = place.position !== "plain" && isFragmentTitle(title) && typeof args["text"] === "string" ? sectionWords(args["text"]) : null;
+    const patch = { ...(section === null ? {} : stringsOf(section.fields)), ...patchArg(args["fields"]) };
     if (patch["title"] !== undefined && patch["title"] !== title) throw new VerbRefusal("fields-malformed", "fields-malformed: a put never re-titles; `fields.title` must match args.title or stay absent.");
     const next: Record<string, string> = { ...(basis ?? before ?? {}), ...patch, title };
     if (isBenchSlot(title) && patch["state"] === "ready") {
@@ -2488,7 +2490,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (sourceOf(title) !== null && patch["breath"] === "owed" && ["hum", "refused", "cut"].includes(before?.["breath"] ?? "")) {
       for (const name of ["place", "pid", "bench", "exit", "why", "refused", "doors-only", "log"]) delete next[name];
     }
-    if (typeof args["text"] === "string") next["text"] = args["text"];
+    if (typeof args["text"] === "string") next["text"] = section?.text ?? args["text"];
     // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`.
     if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
     // A cut takes the slot's call out of this record's text, so the text omits what the cut names.
@@ -2591,7 +2593,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
           throw new VerbRefusal("family-gate-refused", `family-gate-refused: with this text the family of "${root}" no longer reads as one carrier: ${receipt.warnings.join("; ") || "the gate named no finding"}. Mend the text and put again; \`lares get ${seat.calls(root)} aperture=arc\` shows the carrier as it stands. Nothing moved.`);
         }
         const landed = await seat.read(title);
-        const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) };
+        const landedAt = headsBase(seat.sink.headsNow?.());
+        const family = { ...(landedAt !== null ? { base: landedAt } : {}), canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}), ...await crossedAnswer(crossed, stoodAt, seat, leaver) };
         // The family moved while this put composed over it: the round reads again.
         if (receipt.decision === "conflict") continue;
         if (receipt.decision === "noop" && cut.length > 0) {

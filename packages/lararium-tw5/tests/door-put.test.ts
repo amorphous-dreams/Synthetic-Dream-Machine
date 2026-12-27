@@ -311,6 +311,31 @@ describe.skipIf(wikiSkip)(`two hands on one canon page${skipNote}`, () => {
     expect(copies.map((f) => f["caption"] ?? String(f["text"]).match(/a fourth hand/)?.[0]).sort()).toEqual(["a fourth hand", "one hand"]);
   });
 
+  test("a section read and put back carries its fields as fields, however often a hand adds a line", async () => {
+    const { s, get, put } = await stand([]);
+    await put({ title: MEME, text: memeText(["a", "b"]) });
+    await put({ title: A_SLOT, fields: { caption: "said once" } });
+    const read = async (): Promise<{ body: string; base: string }> => {
+      const { slotText, base } = (await get({ title: MEME, slot: "#/a", meme: true, aperture: "arc" }))["meme"];
+      return { body: slotText.split("\n").slice(1).join("\n").replace(/<<~\/ahu>>\s*$/, ""), base };
+    };
+    for (const line of ["one line", "another line"]) {
+      const { body, base } = await read();
+      expect(body).toContain("toml meta");
+      const landed = await put({ title: A_SLOT, text: `${body.trim()}\n${line}`, base });
+      expect(landed).toMatchObject({ decision: "put", base: expect.stringMatching(/^heads:/) });
+      expect(landed["covered"]).toBeUndefined();
+    }
+    expect(s.fields(A_SLOT)["text"]).toMatch(/one line\nanother line/);
+    expect(s.fields(A_SLOT)["text"]).not.toContain("toml meta");
+    // A field the hand changed in the fence moves; fences of stamps already sitting in the words leave with the next save.
+    const { body, base } = await read();
+    const stamp = '```toml meta\nmodified = "20261227000000000"\n```\n\n';
+    await put({ title: A_SLOT, text: body.trim().replace("said once", "said anew").replace("one line", "a first line").replace(/(```\n)/, `$1\n${stamp}${stamp}`), base });
+    expect(s.fields(A_SLOT)).toMatchObject({ caption: "said anew", text: expect.stringMatching(/a first line/) });
+    expect(s.fields(A_SLOT)["text"]).not.toContain("toml meta");
+  });
+
   test("a hash of the words names no beginning: the save lands and says so", async () => {
     const { get, put } = await stand(await canonMeme());
     const { canonicalHash } = (await get({ title: MEME, meme: true, aperture: "arc" }))["meme"];
