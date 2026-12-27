@@ -32,8 +32,6 @@ export const DEEP_CARRY = 3;
 export const PRECOMPACT_CARD_CHARS = 4000;
 /** How many titles #/intent names the wake unfolds. */
 export const ATTENTION_TITLES = 12;
-/** How many times a write reads again over a record that moved under it before it refuses. */
-export const CAS_ROUNDS = 4;
 /**
  * A pet name: lower-case letters, digits and hyphens. It holds no `#`, since `#` carries the slot (`#/slot`) in memetic
  * wikitext (lar:///ha.ka.ba/memory/rulings/one-meaning-per-symbol); a name breaking the grammar refuses by the grammar alone.
@@ -45,8 +43,8 @@ export const PET_NAME_LAW = "a pet name holds lowercase letters, digits and hyph
 export const INSTANCE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 /** The instance a carry names: its `instance` field. */
 export const carryInstanceOf = (fields: Readonly<Record<string, string>>): string => fields["instance"] ?? "";
-/** A slot digest: 16 hex. */
-export const SLOT_DIGEST = /^[0-9a-f]{16}$/;
+/** The base a whole-slot write names: the heads its reader stood at, as a wake, a listing or the last ah handed them back. */
+export const SLOT_BASE = /^(?:partial:#\/[^:\s]+:)?heads:[0-9a-f]+(?:,[0-9a-f]+)*$/;
 /** The wake sources `om` reads. */
 export const SPIRIT_SOURCES = ["startup", "resume", "clear", "compact", "fork", "precompact"] as const;
 export type SpiritSource = (typeof SPIRIT_SOURCES)[number];

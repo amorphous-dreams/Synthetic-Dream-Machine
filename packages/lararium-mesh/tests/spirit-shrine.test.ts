@@ -41,15 +41,12 @@ describe("the lifted core answers as spirit.ts answered", () => {
     compactionTitle: S.compactionTitle(ID, "0123456789abcdef".repeat(4)),
     residueTitle: S.residueTitle("om-wright", "fedcba9876543210".repeat(4)),
     shq: S.shq("it's a 'quote'"),
-    slotDigest: [S.slotDigest("!! X\n\n* a"), S.slotDigest(""), S.slotDigest("kūlana ʻokina ✶")],
     slotBody: [S.slotBody(framed("#/x", "!! X\n\n* a")), S.slotBody("no frame\n\n"), S.slotBody(framed("#/y", ""))],
     residueOf: [S.residueOf(["lares-alpha", ID], [round, hand, other, URI]), S.residueOf("lares-alpha", [round, round, other])],
     secretCount: [S.secretCount(`a ward ticket ${hex}`), S.secretCount("a clean loop")],
     testimonyLines: [S.testimonyLines({ base: "sha256:" + "22".repeat(32) }, carry, 2), S.testimonyLines({ base: "x" }, null, 0)],
     advisoryLine: [S.advisoryLine({ slots }), S.advisoryLine({ slots: slots.slice(0, 1) }), S.advisoryLine({ slots: slots.slice(0, 1) }, true)],
     measure: S.measure({ slots, budgets: { slot: null, record: 7000 } }),
-    stanzaVersions: [S.stanzaVersions("plain"), S.stanzaVersions(S.conflictStanza("#/kulana", [{ who: "a", words: "one" }, { who: "b", words: "two" }]))],
-    conflictStanza: S.conflictStanza("#/kulana", [{ who: "c", words: "three" }, { who: "older", words: S.conflictStanza("#/kulana", [{ who: "a", words: "one" }, { who: "b", words: "two" }]) }, { who: "dup", words: "one" }]),
     starterText: S.starterText("om-wright"),
     shrineSlots: S.SHRINE_SLOTS,
     constants: { RECORD_BUDGET_BYTES: S.RECORD_BUDGET_BYTES, TRUE_UP_EVERY: S.TRUE_UP_EVERY, RESIDUE_CAP_CHARS: S.RESIDUE_CAP_CHARS, DEEP_CARRY: S.DEEP_CARRY, PRECOMPACT_CARD_CHARS: S.PRECOMPACT_CARD_CHARS, ATTENTION_TITLES: S.ATTENTION_TITLES, MEMORY_PREFIX: S.MEMORY_PREFIX },
@@ -67,9 +64,8 @@ describe("the lifted core answers as spirit.ts answered", () => {
   test("every golden case stands in the run", () => {
     expect(Object.keys(now).sort()).toEqual(Object.keys(GOLDEN).sort());
   });
-  test("the slot digest rides the house's sync sha256 and answers as node:crypto did", () => {
+  test("the spirit hash rides the house's sync sha256 and answers as node:crypto did", () => {
     for (const body of ["!! X\n\n* a", "", "kūlana ʻokina ✶", "x".repeat(70_000)]) {
-      expect(S.slotDigest(body)).toBe(createHash("sha256").update(body, "utf8").digest("hex").slice(0, 16));
       expect(S.spiritHash(body)).toBe(createHash("sha256").update(body, "utf8").digest("hex"));
       expect(S.bytesOf(body)).toBe(Buffer.byteLength(body, "utf8"));
     }
@@ -78,12 +74,6 @@ describe("the lifted core answers as spirit.ts answered", () => {
 
 describe("the merges the host loops ran inline", () => {
   const NOW = new Date("2026-11-24T12:00:00Z");
-  test("a slot write appends, replaces, or lands both versions in one stanza", () => {
-    expect(S.slotWriteBody("#/kulana", "!! Open\n\n* a", { add: "* b" }, false, "x")).toBe("!! Open\n\n* a\n* b");
-    expect(S.slotWriteBody("#/kulana", "old", { words: "new\n\n", base: null, who: "p#me" }, false, "x")).toBe("new");
-    const clash = S.slotWriteBody("#/kulana", "theirs", { words: "mine", base: "0".repeat(16), who: "p#me" }, true, "p#sib");
-    expect(S.stanzaVersions(clash)).toEqual([{ who: "p#me", words: "mine" }, { who: "p#sib", words: "theirs" }]);
-  });
   test("the fold and the ash ledger burned: the core names no fold, no ledger, no settled-line pick", () => {
     for (const name of ["foldOut", "pickLine", "settledSlotLines", "ashLedgerOf", "foldAshLine", "ledgerDescription", "ASH_ROUNDS"]) expect(name in S).toBe(false);
   });

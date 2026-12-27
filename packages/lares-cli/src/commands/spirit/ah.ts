@@ -12,7 +12,7 @@ import { BREATHES } from "../spirit-summon.js";
 
 import { ECHO_HEAD, breathWords, headOf, landedEcho, namesAFile, sourceText } from "./words.js";
 
-import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, redactedText, tiddlersOf, shq, cardField, cardSlotHeld, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, DISTILL_SLOT, SLOT_BASE, SPIRIT_RECIPE, SpiritRefusal, redactedText, tiddlersOf, shq, cardField, cardSlotHeld, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
 import { AH_SEGMENT, STACK_SLOT, STREAMS_SLOT, capLine, spiritOf } from "@lararium/mesh/spirit-stack";
 import { placelessTitle } from "@lararium/mesh/realm-prefix";
@@ -51,8 +51,8 @@ export function ahOf<C extends { hand: () => HandReading; now: () => Date }>(dep
  petOf: (args: ParsedArgs, verb: string) => string;
  switchOf: (args: ParsedArgs, name: string) => boolean;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
- } & Pick<ReturnType<typeof slots>, "mergeSlot" | "writeFields"> & Pick<ReturnType<typeof summons<C>>, "newShrine">) {
-const { petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine, streamOf, streamSaid } = deps;
+ } & Pick<ReturnType<typeof slots>, "writeSlot" | "writeFields"> & Pick<ReturnType<typeof summons<C>>, "newShrine">) {
+const { petOf, switchOf, foundedRecord, writeSlot, writeFields, newShrine, streamOf, streamSaid } = deps;
 /**
  * `lares spirit ah <pet> distill=true` ~ THE DISTILL MARK BY ITSELF: the hand names that the residue's lesson already stands in the
  * record (any slot the card holds), and the mark lands on the shrine's own `distilled` field whatever shape it takes, so otakiage burns what
@@ -149,9 +149,9 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
     throw new DoorUsage(`${text !== null ? "text" : "add"}= takes words, and ${worded.trim()} names a file here, so nothing landed: file=${worded.trim()} lands its words as the slot's whole body; a line naming the path carries words beside it`);
   }
   if (slot === STACK_SLOT) {
-    // THE STACK TAKES ONE CAP PER add=, or a whole write under the stack digest its writer read (base=), so no write ever drops a
+    // THE STACK TAKES ONE CAP PER add=, or a whole write under the base its writer read (base=), so no write ever drops a
     // cap it never read; a whole write without the line is how a hand unstrings one (the fold that did it burned with the ash ledger).
-    if (add === null && wordOf(args.options["base"]) === null) throw new DoorUsage(`the stack takes one cap per line: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='<a.b.c> <value>'\` strings one; to unstring one, \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists the stack and its digest, then \`lares spirit ah ${pet} slot='${STACK_SLOT}' file=- base=<digest>\` writes it whole`);
+    if (add === null && wordOf(args.options["base"]) === null) throw new DoorUsage(`the stack takes one cap per line: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='<a.b.c> <value>'\` strings one; to unstring one, \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists the stack and its base, then \`lares spirit ah ${pet} slot='${STACK_SLOT}' file=- base=<base>\` writes it whole`);
     if (add !== null && capLine(add) === null) throw new SpiritRefusal("spirit-cap-malformed", `spirit-cap-malformed: "${redactedText(add.replace(/\s+/g, " ").trim()).slice(0, 80)}" names no cap; nothing landed. A line reads a three-term address then its value: \`lares spirit ah ${pet} slot='${STACK_SLOT}' add='spirit.lane.holds <the lane>'\``, 2);
   }
   const rec = await foundedRecord(args, ctx, "ah", pet);
@@ -162,13 +162,12 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const line = add?.replace(/\s+/g, " ").trim() ?? null;
   if (line === "") throw new DoorUsage("add= names one non-empty line");
   const base = line !== null ? null : wordOf(args.options["base"]);
-  if (base !== null && !SLOT_DIGEST.test(base)) throw new DoorUsage(`base= names the slot digest this instance read (16 hex; \`lares spirit om ${pet}\` or the last ah hands it back)`);
-  // THE GATE READS THE CHAIN: an AI seat and a branch nothing attests alike name the digest they read; a mark alone decides nothing.
+  if (base !== null && !SLOT_BASE.test(base)) throw new DoorUsage(`base= names the heads this instance read (\`heads:…\`; \`lares spirit om ${pet}\`, \`lares spirit hum ${pet} fold='${slot}'\` or the last ah hands them back)`);
+  // THE GATE READS THE CHAIN: an AI seat and a branch nothing attests alike name the base they read; a mark alone decides nothing.
   if (line === null && base === null && "refusal" in ctx.hand()) {
-    throw new SpiritRefusal("spirit-base-needed", `spirit-base-needed: a whole-slot write from an AI seat names the slot digest it read, so a sibling's write since never drops: base=<slot digest> (om's wake lists each slot's; the last ah hands back its own). Nothing landed. To add one line, add= needs none`, 2);
+    throw new SpiritRefusal("spirit-base-needed", `spirit-base-needed: a whole-slot write from an AI seat names the base it read, so a sibling's write since never drops: base=<heads:…> (om's wake hands it back; so does the last ah). Nothing landed. To add one line, add= needs none`, 2);
   }
-  const who = self !== null ? `${pet}:${self}` : "a hand at the terminal";
-  const receipt = await mergeSlot(args, rec, slot, line !== null ? { add: line } : { words: words!, base, who });
+  const receipt = await writeSlot(args, rec, slot, line !== null ? { add: line } : { words: words!, base });
   if (receipt["decision"] === "put") {
     // A lesson distilled into #/kulana sets the distill mark on the shrine itself (otakiage burns only residue that landed before
     // it); git and the store's CRDT keep who wrote the slot, so no writer field lands.
@@ -177,7 +176,7 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   emit(args, {
     ok: true, data: { pet, uri: rec.uri, slot, ...(spoke === null ? {} : { span: spoke }), ...receipt },
     human: () => {
-      console.log(`${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes)\n  base: ${String(receipt["base"] ?? receipt["canonicalHash"] ?? "")}`);
+      console.log(`${String(receipt["decision"])}: ${rec.uri}${slot} (${String(receipt["bytes"])} bytes)\n  base: ${String(receipt["base"] ?? "")}`);
       const met = (receipt["covered"] as { words?: string } | undefined)?.words;
       if (met) console.log(`  ! ${met}`);
     },
