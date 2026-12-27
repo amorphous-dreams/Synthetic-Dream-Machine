@@ -1457,40 +1457,12 @@ def build_mcp(coordinator: LaresCoordinator):
         args["today"] = {"year": today.year, "month": today.month, "day": today.day}
         return _meme_wire("ddate", args)
 
-    def oracle_cast(recipe: "str | None" = None, bag: "str | None" = None, coins: "list | None" = None,
-                    caster: "str | None" = None, asking: "str | None" = None, uncertain: "str | None" = None,
-                    ground: "list | str | None" = None, by: "str | None" = None) -> dict:
-        # THE SEAT'S OWN ACT FOR lar:///library.oracle.speaks: the vessel binds its args against the carrier and answers handler/seat;
-        # this function keeps behaviour alone, and the carrier holds its words.
+    def oracle_cast(recipe: "str | None" = None, bag: "str | None" = None, **asked) -> dict:
+        # THE SEAT'S OWN ACT FOR lar:///library.oracle.speaks: the carrier names the words, the vessel reads and refuses each one, and
+        # this hand adds the two things a seat knows alone: that an agent casts where no caster stands named, and its own clock's testimony.
         import datetime
-        args: dict = dict(_meme_container("oracle_cast", recipe, bag))
-        if coins is not None:
-            if (not isinstance(coins, list) or len(coins) != 6
-                    or not all(isinstance(v, int) and not isinstance(v, bool) and v in (6, 7, 8, 9) for v in coins)):
-                raise SeatArgumentRefused("oracle_cast: `coins` names six line values of 6, 7, 8 or 9, bottom line first")
-            args["coins"] = list(coins)
-        args["caster"] = caster.strip() if isinstance(caster, str) and caster.strip() else "agent"
-        # THE KIND RIDES AS DATA: `by` names the library shelf (library/oracles/<kind>/, default e-jing); the vessel reads the
-        # method the shelf declares and refuses an unknown kind or an unrun method by name, the shelves that stand in its cure.
-        if by is not None:
-            if not isinstance(by, str) or not by.strip():
-                raise SeatArgumentRefused("oracle_cast: `by` names a library shelf, e.g. e-jing or doa")
-            if by.strip() != "e-jing":
-                args["by"] = by.strip()
-        if isinstance(asking, str) and asking.strip():
-            args["asking"] = asking.strip()
-        if isinstance(uncertain, str) and uncertain.strip():
-            args["uncertain"] = uncertain.strip()
-        if ground is not None:
-            pointers = ground.split() if isinstance(ground, str) else ground
-            if not isinstance(pointers, list) or not all(isinstance(x, str) for x in pointers):
-                raise SeatArgumentRefused("oracle_cast: `ground` names context pointers, a list of strings or one line")
-            pointers = [x.strip() for x in pointers if x.strip()]
-            if pointers:
-                args["ground"] = pointers
-        now = datetime.datetime.now(datetime.timezone.utc)
-        args["at"] = now.isoformat(timespec="milliseconds").replace("+00:00", "Z")
-        return _meme_wire("oracle-cast", args)
+        at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        return _meme_wire("oracle-cast", {**_meme_container("oracle_cast", recipe, bag), "caster": "agent", **asked, "at": at})
 
     # ── THE HEARTH ROSTER — who is home, the vessel's own reading ──
 
