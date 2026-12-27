@@ -274,7 +274,7 @@ async function renderAki() {
         heading: section.querySelector("h1, h2, h3, h4")?.textContent?.trim() ?? "",
       })),
     }));
-    assert.equal(shown.title, AKI, "the view frame carries Aki's title");
+    assert.equal(shown.title, "lady-aki", "the view frame carries the name Aki's address ends on");
     assert.equal(shown.sheet, "Lady Aki — Character Sheet", "her sheet's own heading renders");
     const origin = shown.ahu.find((section) => section.uri === `${AKI}#/origin`);
     assert.ok(origin, "the #/origin ahu renders as its own section");

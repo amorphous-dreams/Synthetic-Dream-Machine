@@ -1,7 +1,7 @@
 /**
- * A WINDOW PIECE DRAWS BARE: a house UI piece that declares `lar-frame: bare` shows its caption as its title, with no carrier
- * marks and no tag pills. The core's own ViewTemplate draws every page here, so its three cascades (title, tags, body) do the
- * choosing. An ordinary meme drawn the same way keeps its address, its pills and all five marks.
+ * A WINDOW PIECE DRAWS BARE: a house UI piece that declares `lar-frame: bare` shows no carrier marks and no tag pills, under the name
+ * its `lar-name` declares. The core's own ViewTemplate draws every page here, so its cascades (title, tags, body) do the choosing.
+ * An ordinary meme drawn the same way keeps its address's name, its pills and all five marks.
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import { frameCarrier } from "@lararium/memetic-frame";
@@ -29,7 +29,7 @@ describe.skipIf(wikiSkip)(`a window piece draws bare${skipNote}`, () => {
   };
   beforeAll(async () => { e = await bootTestWiki(); seat(MEME); });
 
-  test("the herm window shows its caption and its tabs, and none of a document's frame", () => {
+  test("the herm window shows its declared name and its tabs, and none of a document's frame", () => {
     // The piece holds a head sigil, so the meme rule would choose it too.
     expect(e.wiki.filterTiddlers(`[[${HERM}]lar.sigil[head]]`)).toHaveLength(1);
     const html = page(HERM);
@@ -42,18 +42,18 @@ describe.skipIf(wikiSkip)(`a window piece draws bare${skipNote}`, () => {
     expect(html).toContain("tc-tiddler-controls");
   });
 
-  test("CONTROL: an ordinary meme keeps its address, its pills and all five marks, caption or no", () => {
+  test("CONTROL: an ordinary meme keeps its address's name, its pills and all five marks, caption or no", () => {
     const html = page(MEME);
-    expect(heading(html)).toBe(MEME);
+    expect(heading(html)).toBe("an-ordinary-meme");
     expect(marks(html)).toEqual(MARKS);
     expect(pills(html)).toBe(1);
   });
 
-  test("the declared field chooses, on any address; a bare piece with no caption shows its title", () => {
+  test("the declared field chooses, on any address; a bare piece that declares no name shows its title", () => {
     const BARE = "lar:///test/a-bare-meme";
-    seat(BARE, ['lar-frame = "bare"']);
+    seat(BARE, ['lar-frame = "bare"', 'lar-name = "A declared name"']);
     const html = page(BARE);
-    expect([heading(html), marks(html), pills(html)]).toEqual(["A caption", [], 0]);
+    expect([heading(html), marks(html), pills(html)]).toEqual(["A declared name", [], 0]);
     expect(html).toContain("Words on the page.");
     e.setTiddler({ title: "plain piece", "lar-frame": "bare", text: "x" });
     expect(heading(page("plain piece"))).toBe("plain piece");

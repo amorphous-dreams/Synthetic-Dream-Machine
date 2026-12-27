@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateTitleFilters/address
+tags: $:/tags/ViewTemplateTitleFilter
+list-before: $:/config/ViewTemplateTitleFilters/system
+type: text/vnd.tiddlywiki
+
+[lar.uri:name[]] [lar.uri:fragment[]] +[limit[1]then[lar:///ha.ka.ba/lararium/templates/frame/name-address]]
