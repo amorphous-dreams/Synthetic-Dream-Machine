@@ -28,7 +28,7 @@ import {
 import { renderIndexPage, renderShelfCatalogue, shelfMediaType } from "@lararium/mesh/library-tier";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { makeNodeCasResolver } from "../src/node-cas.js";
-import { acquireAllIntoLibrary, folderBodies, libraryBlobReader, moveShelf, tendLibrary, renderLibraryIndexPage, type FolderManifestEntry } from "../src/library-store.js";
+import { acquireAllIntoLibrary, folderBodies, libraryBlobReader, moveShelf, tendLibrary, renderLibraryIndexPage, shelfLeft, type FolderManifestEntry } from "../src/library-store.js";
 import { larDataDir, larHearthHome, larLibraryRoot, larRealmsHome } from "../src/vessel-paths.js";
 
 const saved: Record<string, string | undefined> = {};
@@ -341,7 +341,7 @@ describe("the vessel's cas door reads the shelves through the same reader", () =
   });
 });
 
-describe("the library tends itself: every shelf and every index, scanned, pinned, verified, committed once", () => {
+describe("the library tends itself: every shelf and every index, scanned, verified, its bodies committed; an index behind its shelf reads owed", () => {
   /** A kind no code names: the tend finds it by scanning, or not at all. */
   const kind = `k/k${Math.random().toString(36).slice(2, 8)}`;
   /** A shelf laid by hand the way the old era left it: bodies committed, the index lines carrying no commit. */
@@ -355,18 +355,20 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     catalogueIndex(kind, [{ name: "a.txt", text: "alpha" }, { name: "b.txt", text: "beta" }, { name: "gone.txt", text: "a body nobody holds" }]);
   }
 
-  test("RED: a scan finds a kind no code names, pins each line whose body git carries, names the orphan line and the unindexed body, and commits once", () => {
+  test("RED: a scan finds a kind no code names, pins each line whose body git carries, names the orphan line and the unindexed body, and writes no index", () => {
     unpinnedShelf();
-    const before = realmGit("rev-list", "--count", "HEAD");
+    const head = realmGit("rev-parse", "HEAD"), index = [libraryCataloguePath(kind), libraryIndexPath(kind)], stood = index.map((path) => readFileSync(path, "utf8"));
     const reading = tendLibrary();
+    expect(reading.owed).toEqual([kind]);
+    expect(reading.why).toContain(`library:${kind}`);
+    expect(index.map((path) => readFileSync(path, "utf8"))).toEqual(stood);
     const shelf = reading.kinds.find((k) => k.kind === kind)!;
     expect(shelf.pinned).toEqual(["a.txt", "b.txt"]);
     expect(shelf.bodied).toEqual([]);
     expect(shelf.orphans).toEqual(["gone.txt"]);
     expect(shelf.unindexed).toEqual(["stray.txt"]);
-    expect(reading.committed).toMatch(/^[0-9a-f]{40}$/);
-    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(Number(before) + 1);
-    expect(realmGit("status", "--porcelain", "--", `bags/library`)).toBe("");
+    expect(reading.committed).toBeNull();
+    expect(realmGit("rev-parse", "HEAD")).toBe(head);
     expect(Buffer.from(readLibraryBody(`library:${kind}/a.txt`).bytes).toString("utf8")).toBe("alpha");
   });
 
@@ -382,7 +384,7 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     expect(readFileSync(b.path, "utf8")).toBe("a hand edit");
   });
 
-  test("RED: a body dropped on disk with its line commits under the tend and pins, so no body rests unpinned; a second tend commits nothing", () => {
+  test("RED: a body dropped on disk with its line commits under the tend, and the index written next pins it; a second tend commits nothing", () => {
     unpinnedShelf();
     writeFileSync(join(libraryShelfDir(kind), "c.txt"), "gamma", "utf8");
     catalogueIndex(kind, [{ name: "a.txt", text: "alpha" }, { name: "b.txt", text: "beta" }, { name: "gone.txt", text: "a body nobody holds" }, { name: "c.txt", text: "gamma" }]);
@@ -392,20 +394,29 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     expect(shelf.pinned).toEqual(["a.txt", "b.txt", "c.txt"]);
     // A body no commit carried never pins silently: the tend names each one it committed.
     expect(shelf.bodied).toEqual(["c.txt"]);
+    writeLibraryIndex(kind);
     const rests = listShelf(kind).find((e) => e.name === "c.txt")!.rests!;
-    // A line cannot name the commit that holds itself: the body commits first, and the index pinning it commits right after.
     expect(realmGit("cat-file", "blob", `${rests.commit}:${rests.path}`)).toBe("gamma");
-    expect(realmGit("rev-parse", "HEAD~1")).toBe(rests.commit);
-    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(before + 2);
-    expect(realmGit("status", "--porcelain", "--", `shelves/${kind}/c.txt`, "bags/library")).toBe("");
+    expect(realmGit("rev-parse", "HEAD")).toBe(rests.commit);
+    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(before + 1);
+    expect(realmGit("status", "--porcelain", "--", `shelves/${kind}/c.txt`)).toBe("");
     const head = realmGit("rev-parse", "HEAD");
-    expect(tendLibrary().committed).toBeNull();
+    expect(tendLibrary()).toMatchObject({ committed: null, owed: [] });
     expect(realmGit("rev-parse", "HEAD")).toBe(head);
+  });
+
+  test("★ a page the house drew in its own alignment stays byte for byte, and its shelf owes nothing ★", () => {
+    acquireIntoLibrary(body("a.txt", "alpha"), { kind });
+    const page = libraryIndexPath(kind), drawn = readFileSync(page, "utf8").replace(/^(type) +=/m, "$1         =");
+    writeFileSync(page, drawn, "utf8");
+    expect(tendLibrary().owed).toEqual([]);
+    expect(readFileSync(page, "utf8")).toBe(drawn);
   });
 
   test("RED: a second tend moves nothing and commits nothing", () => {
     unpinnedShelf();
     tendLibrary();
+    writeLibraryIndex(kind);
     const head = realmGit("rev-parse", "HEAD");
     const again = tendLibrary();
     expect(again.committed).toBeNull();
@@ -503,6 +514,17 @@ describe("a shelf moves under its custody", () => {
     expect(realmGit("status", "--porcelain")).toBe("");
     expect(Buffer.from(readLibraryBlob(sha("one"))!).toString("utf8")).toBe("one");
     expect(tendLibrary().committed).toBeNull();
+  });
+
+  test("★ a move that leaves its pages to the door writes catalogues alone, and the emptied shelf reads left ★", () => {
+    oneFolderShelf("doa", { "a.txt": "a" });
+    const page = libraryIndexPath("doa"), before = commits();
+    expect(shelfLeft("doa")).toBe(false);
+    expect(moveShelf("doa", "oracles/doa", undefined, undefined, { writePage: false }).commits).toHaveLength(1);
+    expect(commits()).toBe(before + 1);
+    expect([page, libraryCataloguePath("doa"), libraryCataloguePath("oracles/doa"), libraryIndexPath("oracles/doa")].map((path) => existsSync(path))).toEqual([true, false, true, false]);
+    expect([shelfLeft("doa"), shelfLeft("oracles/doa")]).toEqual([true, false]);
+    expect(tendLibrary().owed).toEqual(["doa", "oracles/doa"]);
   });
 
   test("★ RED: named bodies split off a shelf that keeps its own name as their custody, and the rest stay where they stand ★", () => {
