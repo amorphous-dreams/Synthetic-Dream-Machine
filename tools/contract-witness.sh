@@ -535,7 +535,16 @@ switch (mode) {
   default: console.error(`s6: unknown mode ${mode}`); process.exit(2);
 }
 JSEOF
-s6_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ); }
+# A STANDS THROUGH THE WHOLE RUN, and its store admits one holder. So each reading of A copies A's root as it rests on disk
+# and holds the COPY: the running house keeps its store, and what the copy lacks, A had not yet written down.
+s6_a() {
+  local rest rc=0
+  rest=$(mktemp -d "$XFER/a-at-rest-XXXXXX")
+  cp -a "$A_ROOT/." "$rest/" 2>/dev/null || true   # a file a live house replaces mid-copy leaves its next self
+  ( export LAR_ROOT="$rest" LAR_PORT="$A_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ) || rc=$?
+  rm -rf "$rest"
+  return "$rc"
+}
 s6_b() { ( export LAR_ROOT="$B_ROOT" LAR_PORT="$B_PORT" REPO_ROOT="$REPO_ROOT"; node "$S6" "$@" ); }
 gate_b() {
   local reading
