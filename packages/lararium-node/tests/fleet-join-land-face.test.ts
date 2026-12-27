@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 
 /** A face standing in the bootstrap reads as its plane-entry membership entry; no entry pins one face as worn. */
 const membershipOf = (group: string): string => `lar:///ha.ka.ba/bags/persona/membership/${group}`;
-const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], gateless: false }));
+const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], gateless: false, startedOn: null as string | null }));
 
 const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-a", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
 vi.mock("../src/face-household-admit.js", () => ({ ensureFaceHouseholdLeaf: async () => ({ seed: new Uint8Array(32) }), ensureFaceHouseholdAdmit: async () => HOUSEHOLD }));
@@ -23,9 +23,9 @@ vi.mock("../src/face-key-custody.js", () => ({ nodeFaceKeyCustody: {}, nodeVesse
 vi.mock("../src/node-vessel-identity.js", () => ({ vesselFloorKeyDoor: async () => ({}) }));
 vi.mock("../src/face-provisional.js", () => ({ FaceProvisional: class extends Error {}, refuseWhileProvisional: async () => {} }));
 vi.mock("../src/commands/device-admit.js", () => ({ runDeviceAdmit: async () => ({}) }));
-vi.mock("../src/commands/init.js", () => ({ runInit: async () => { seam.writes.push("init"); } }));
+vi.mock("../src/commands/init.js", () => ({ runInit: async (o: { archiveBytes?: Uint8Array }) => { seam.writes.push("init"); seam.startedOn = o.archiveBytes ? new TextDecoder().decode(o.archiveBytes) : null; } }));
 vi.mock("../src/fleet-join-custody.js", () => ({
-  readPendingFleetJoin: async () => ({ offer: {}, request: {}, sealSecret: "00".repeat(32) }),
+  readPendingFleetJoin: async () => ({ offer: {}, request: {}, sealSecret: "00".repeat(32), archive: "kept-archive" }),
   readFaceJoinRecord: async () => null,
   readFaceAddressSecret: async () => null,
   landFaceAddressSecret: async () => { seam.writes.push("secret"); },
@@ -33,7 +33,8 @@ vi.mock("../src/fleet-join-custody.js", () => ({
   clearPendingFleetJoin: async () => { seam.writes.push("clear"); return true; },
 }));
 vi.mock("@noble/ed25519", () => ({}));
-vi.mock("@lararium/keyhive", () => ({ carriedAdmitOfFleetJoin: () => ({ kind: "device-admit" }) }));
+// The landing opens the archive that waited with the join (`openJoiningHive`) and starts the hive on it.
+vi.mock("@lararium/keyhive", () => ({ carriedAdmitOfFleetJoin: () => ({ kind: "device-admit" }), openJoiningHive: (_seed: Uint8Array, archive: string) => new TextEncoder().encode(`opened:${archive}`) }));
 // The veil-lift link a landing keeps (node-veil-lift), signed over the atom the join minted.
 vi.mock("../src/node-veil-lift.js", () => ({ keepNodeVeilLift: async () => { seam.writes.push("veil-lift"); } }));
 vi.mock("../src/face-atom-store.js", () => ({ standFaceAtom: async () => new Uint8Array(32) }));
@@ -92,6 +93,8 @@ describe("a landing keeps the face a joined vessel wears", () => {
     bootstrapNaming(null);
     await runFleetJoinLand({ repo: {} as never, answer: { personaGroup: "group-two" } });
     expect(seam.writes).toEqual(["charter", "bundle", "floor-pins", "secret", "record", "veil-lift", "init", "clear"]);
+    // The hive starts on the archive that made the request's card: another archive holds other prekeys and opens no seat.
+    expect(seam.startedOn).toBe("opened:kept-archive");
   });
 
   test("CONTROL: the same face lands again", async () => {

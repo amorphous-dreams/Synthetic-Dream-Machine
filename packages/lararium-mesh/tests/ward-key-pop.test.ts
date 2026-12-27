@@ -60,7 +60,7 @@ describe("an admission proves possession of the ward key it names", () => {
     const offer = readFleetJoinOffer({ kind: "fleet-join-offer", personaGroup: group, rootKey: root.key, nonce, scopes: [] }) as FleetJoinOffer;
     if ("refusal" in offer) throw new Error("the offer did not read");
     const requestOf = async (tag: Record<string, unknown>) => {
-      const body = { nonce, atomKey: joinee.key, sealKey: hexOf(seed(9)), ...tag, requests: [] };
+      const body = { nonce, atomKey: joinee.key, sealKey: hexOf(seed(9)), ...tag, card: "am9pbmluZy1oaXZlLWNhcmQ=", requests: [] };
       return { kind: "fleet-join-request", ...body, signature: await joinee.sign(fleetJoinRequestImage(body as never)) };
     };
     const stolen = await requestOf({ ...(await vesselFaceTagFields(seed(7), group, joinee.key, victim.key, thief.sign)) });

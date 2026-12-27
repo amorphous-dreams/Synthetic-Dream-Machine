@@ -249,7 +249,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
 
   test("BC29 every face-secret family refuses without its face tree, then rests under that tree and never under sealed/", async () => {
     const idbName = `custody-secret-families-${crypto.randomUUID()}`;
-    const pending = { offer: { kind: "fleet-join-offer" }, request: { kind: "fleet-join-request" }, sealSecret: "ab".repeat(32) };
+    const pending = { offer: { kind: "fleet-join-offer" }, request: { kind: "fleet-join-request" }, sealSecret: "ab".repeat(32), archive: "a2VwdC1hcmNoaXZl" };
     const faceRecords: Array<[string, unknown]> = [
       ["nexus-key/group/nexus.synthetic", randomBytes(32)],
       ["vessel-face-key/group|nexus.synthetic|" + "ab".repeat(32), randomBytes(32)],

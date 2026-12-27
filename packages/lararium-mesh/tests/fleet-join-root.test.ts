@@ -37,7 +37,7 @@ async function requestOver(rig: Rig, offer: unknown): Promise<{ request: FleetJo
   const seal = fleetJoinSealPair();
   const vessels = new Map<string, Pair>();
   const request = await composeFleetJoinRequest({
-    offer: read, atomKey: rig.joinee.key, sealKey: seal.key,
+    offer: read, atomKey: rig.joinee.key, card: "am9pbmluZy1oaXZlLWNhcmQ=", sealKey: seal.key,
     mintFaceKey: async (scope) => { const p = await pair(`joinee vessel at ${scope.nexus}`); vessels.set(p.key, p); return p.key; },
     custody: { signAsVesselFace: async (_scope, key, image) => ed25519.signAsync(image, vessels.get(key)!.secret) },
     sign: (image) => signHex(image, rig.joinee),

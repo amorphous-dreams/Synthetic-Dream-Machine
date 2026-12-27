@@ -80,6 +80,7 @@ import { type KeyClass } from "@lararium/mesh/key-class";
 import { type SlotSpec, type SlotTree } from "@lararium/mesh/keyslot-door";
 import { type TreeKey } from "@lararium/mesh/tree-key-door";
 import { nativeKdf } from "@lararium/mesh/node";
+import { pieceName } from "@lararium/mesh/piece-trade";
 import { custodyRootPath } from "./custody-root.js";
 import { VEIL_ARCHIVE_ASIDE_FILE, VEIL_ARCHIVE_FILE, VEIL_ARCHIVE_PREV_FILE } from "./identity-anchors.js";
 import { FACE_ATOM_GROUP_FILE, FACE_ATOM_ASK_FILE } from "./face-atom-store.js";
@@ -231,6 +232,36 @@ export interface CarrierEntry {
   readonly face:      CarrierFace;
 }
 
+/**
+ * THE FILES OF ONE HIVE'S FOLDER, each with the law its bytes answer (`hive-files`; custody#/hive):
+ *   archive          the hive's keys, sealed under a key grown from the hive's own seed: never empty.
+ *   lock             the one opener's claim on the folder: empty while free, and the holder's own line while held (`flockOn`).
+ *   pieces/<s>/<n>   one piece of a store, sealed under its document's key or clear for a public board: its bytes hash to its name.
+ *   locks/<s>/<n>    a note that somebody claimed a lock: a name alone, so it holds no byte.
+ *   folds/<s>/<n>    this vessel's note on a fold: its own words carry the name it rests under.
+ */
+export const HIVE_FILE_LAWS: ReadonlyArray<readonly [shape: RegExp, holds: (file: string, bytes: Uint8Array) => boolean]> = [
+  [/^hives\/[0-9a-f]{32}\/archive$/, (_file, bytes) => bytes.length > 0],
+  [/^hives\/[0-9a-f]{32}\/lock$/, (_file, bytes) => bytes.length === 0 || holderNamed(bytes)],
+  [/^hives\/[0-9a-f]{32}\/pieces\/[0-9a-f]+\/[0-9a-f]+$/, (file, bytes) => pieceName(bytes) === basename(file)],
+  [/^hives\/[0-9a-f]{32}\/locks\/[0-9a-f]+\/[0-9a-f]+$/, (_file, bytes) => bytes.length === 0],
+  [/^hives\/[0-9a-f]{32}\/folds\/[0-9a-f]+\/[0-9a-f]+$/, (file, bytes) => foldNamed(bytes) === basename(file)],
+];
+const HIVE_FILE = /^hives\/[0-9a-f]{32}\/(?:archive|lock|(?:pieces|locks|folds)\/[0-9a-f]+\/[0-9a-f]+)$/;
+const hiveFileHolds = (file: string, bytes: Uint8Array): boolean => HIVE_FILE_LAWS.find(([shape]) => shape.test(file))?.[1](file, bytes) ?? false;
+
+/** Whether the bytes read as a kernel lock's holder line: a process, its boot and what it holds the lock as. */
+function holderNamed(bytes: Uint8Array): boolean {
+  try { const h = JSON.parse(new TextDecoder().decode(bytes)) as { pid?: unknown; boot?: unknown; as?: unknown } | null; return typeof h?.pid === "number" && typeof h.boot === "string" && typeof h.as === "string"; }
+  catch { return false; }
+}
+
+/** The name a fold note's own words carry, or null where the bytes read as no fold note. */
+function foldNamed(bytes: Uint8Array): string | null {
+  try { const name = (JSON.parse(new TextDecoder().decode(bytes)) as { name?: unknown } | null)?.name; return typeof name === "string" ? name : null; }
+  catch { return null; }
+}
+
 /** The device-share filename law, read back: the family's spelling in `recovery-share-store` (`deviceShareFile`). */
 export const DEVICE_SHARE_FILE = /^recovery-device-share-h(\d+)\.bin$/;
 
@@ -338,9 +369,10 @@ function buildTable(): readonly CarrierSpec[] {
     carrierLine({ record: "carriage-admit", target: tgt(["F"]), home: "seal", under: "nexus", match: /^nexus\/carriage-admit\/[^/]+\.json$/,
           custody: "floor-plain", keyClass: null, writer: "admit-bundle",
           bare: "the floor's gate reads the admit pin before any key opens; it holds a reach and a gate's public key" }),
-    // Each hive keeps its own archive and pieces under the vessel directory.
-    carrierLine({ record: "hive-files", target: tgt(["D"]), home: "storage", under: "hives", match: /^hives\/.+$/,
-          custody: "hive", keyClass: null, writer: "hive-files" }),
+    // Each hive keeps its own folder under the vessel directory, and this line names each file in it (`HIVE_FILE_LAWS`):
+    // a file there that fits none of the five shapes reads outside the table, and one that fits a shape answers its check.
+    carrierLine({ record: "hive-files", target: tgt(["D"]), home: "storage", under: "hives", match: HIVE_FILE,
+          custody: "hive", keyClass: null, writer: "hive-files", holds: hiveFileHolds }),
 
     // ── hot: sealed under the S key, opened at unlock ─────────────────────────────────────────────
     id({ record: "gate-root", target: tgt(["D"], LEAD), match: exact(custodyRootPath()), custody: "hot", keyClass: "device-minted",

@@ -15,7 +15,7 @@ import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
 import { liftFaceCatalogEntries, catalogEntryHalf } from "@lararium/mesh/catalog-view";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";

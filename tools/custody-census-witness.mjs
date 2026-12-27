@@ -18,7 +18,7 @@
 //
 // Usage: node tools/custody-census-witness.mjs      (exit 0 = every step held; 1 = a step failed, named on stdout)
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -146,6 +146,19 @@ async function main() {
     got = breaches(census(root));
     step("RED: a file under a plain record's spelling that fails its own check reads as a fault", got.length === 1 && got[0].startsWith("fault: identity/relay-gate-seed.hex (floor)"), got.join("; "));
     rmSync(restStray);
+    // ── RED: a hive's folder holds the five files the table names, and each answers its own check ─────────────────
+    const hiveDir = join(storage, "hives", readdirSync(join(storage, "hives")).sort()[0]);
+    const hiveStray = join(hiveDir, "a-key-a-hand-dropped");
+    writeFileSync(hiveStray, "a private key a hand dropped into a hive's folder", { mode: 0o600 });
+    got = breaches(census(root));
+    step("RED: a file in a hive's folder that the table names no shape for reads outside the table", got.length === 1 && got[0].startsWith("outside: storage/hives/") && got[0].endsWith("/a-key-a-hand-dropped (owner-only)"), got.join("; "));
+    rmSync(hiveStray);
+    const badPiece = join(hiveDir, "pieces", "aa", "bb");
+    mkdirSync(join(hiveDir, "pieces", "aa"), { recursive: true, mode: 0o700 });
+    writeFileSync(badPiece, "bytes that hash to another name", { mode: 0o600 });
+    got = breaches(census(root));
+    step("RED: a piece whose bytes fail its name reads as a fault", got.length === 1 && got[0].startsWith("fault: storage/hives/") && got[0].includes("/pieces/aa/bb (hive)"), got.join("; "));
+    rmSync(join(hiveDir, "pieces", "aa"), { recursive: true });
     const sealedPlain = join(root, "hearth/nexus/nexus/carriage-consent/planted.json");
     mkdirSync(join(root, "hearth/nexus/nexus/carriage-consent"), { recursive: true });
     copyFileSync(join(identity, "gate-root.bin"), sealedPlain);
