@@ -101,3 +101,47 @@ test("an acquire lands body, catalogue and page once with no draft", async () =>
   const verify = await command(["library", "verify", kind]);
   expect(verify.code, `${verify.err}\n${verify.out}`).toBe(0);
 });
+
+test("a move, a rename and the all-shelf tend write through the door, and a second run and a raise leave the realm's git clean", async () => {
+  const realm = join(root, "realms", "library"), LIBRARY = "lar:///ha.ka.ba/bags/library";
+  const git = (...args: string[]): string => execFileSync("git", ["-C", realm, ...args], { encoding: "utf8" }).trim();
+  const titleOf = (kind: string): string => `lar:///ha.ka.ba/lares/library/${kind}`;
+  const pageOf = (kind: string): string => join(realm, "bags", "library", "ha.ka.ba", "lares", "library", `${kind}.mem`);
+  const runs = async (...args: string[]): Promise<Record<string, unknown>> => {
+    const out = await command(["library", ...args, "json=true"]);
+    expect(out.code, `${out.err}\n${out.out}`).toBe(0);
+    return JSON.parse(out.out).data as Record<string, unknown>;
+  };
+  const inBag = async (kind: string): Promise<unknown> => (await ask("tiddler-get", { recipe: "library", bag: LIBRARY, title: titleOf(kind) })).output["tiddler"] ?? null;
+  for (const name of ["one.txt", "two.txt"]) {
+    writeFileSync(join(root, name), name);
+    await runs("acquire", join(root, name), "to=moving/from");
+  }
+
+  // One body leaves, the shelf stays; then the rest leaves, and the emptied shelf's record goes with it.
+  expect((await runs("move", "moving/from", "to=moving/to", "body=one.txt"))["pages"]).toEqual({ "moving/to": "moved", "moving/from": "moved" });
+  expect(git("status", "--porcelain")).toBe("");
+  expect((await runs("move", "moving/from", "to=moving/to"))["pages"]).toEqual({ "moving/to": "moved", "moving/from": "removed" });
+  expect((await runs("move", "moving/to", "body=two.txt", "as=three.txt"))["pages"]).toEqual({ "moving/to": "moved" });
+  expect(await inBag("moving/from")).toBeNull();
+  expect(await inBag("moving/to")).not.toBeNull();
+  expect([existsSync(pageOf("moving/from")), existsSync(pageOf("moving/from").replace(/mem$/, "kapae"))]).toEqual([false, false]);
+  const hidden = await ask("wiki-filter", { recipe: "library", filter: "[all[tiddlers]prefix[Draft of ']]" });
+  expect(hidden.output["titles"]).toEqual([]);
+  expect(git("status", "--porcelain")).toBe("");
+
+  // The tend holds every page: no record moves, no commit rises.
+  const pages = Object.values((await runs("index"))["pages"] as Record<string, string>);
+  expect(pages.length).toBeGreaterThan(0);
+  const head = git("rev-parse", "HEAD");
+  expect(new Set(Object.values((await runs("index"))["pages"] as Record<string, string>))).toEqual(new Set(["held"]));
+  expect([git("status", "--porcelain"), git("rev-parse", "HEAD")]).toEqual(["", head]);
+
+  // A raise tends the shelves and draws the pages; neither moves a byte.
+  await down();
+  await stand();
+  await vessel.homeWikiSettled();
+  expect(new Set(Object.values((await runs("index"))["pages"] as Record<string, string>))).toEqual(new Set(["held"]));
+  expect([git("status", "--porcelain"), git("rev-parse", "HEAD")]).toEqual(["", head]);
+  expect(await inBag("moving/from")).toBeNull();
+});
