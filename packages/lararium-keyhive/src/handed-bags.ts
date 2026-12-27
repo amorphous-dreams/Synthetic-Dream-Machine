@@ -12,15 +12,15 @@
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
+import { storedDeleted } from "@lararium/mesh/stored-value";
 import type { HiveDoor } from "./hive-port.js";
 import { handedLocks } from "./share-apply.js";
 
 /** Say every handed-over bag's locks to the face's home. Answers how many bags it named. */
 export async function sayHandedBags(catalog: LarDoc | null | undefined, door: Pick<HiveDoor, "handed">): Promise<number> {
   let said = 0;
-  for (const entry of Object.values(catalog?.tiddlers ?? {}) as unknown as StoredLarRecord[]) {
-    if (storedDeleted(entry as never)) continue;
+  for (const entry of Object.values(catalog?.tiddlers ?? {})) {
+    if (storedDeleted(entry)) continue;
     const locks = handedLocks(entry), id = documentIdOfUrl(tiddlerText(entry as never) ?? "");
     if (locks === null || locks.length === 0 || id === null) continue;
     await door.handed(id, locks);

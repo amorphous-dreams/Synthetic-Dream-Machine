@@ -3,8 +3,10 @@
  * message ports for a browser's worker. A wire keeps frames whole and in order: `{ send(bytes), hear(frame), closed(then), close() }`.
  */
 import { ImmutableString } from "@automerge/automerge";
-import { openRepo } from "@lararium/mesh/automerge-repo";
+import { automergeSave } from "@lararium/mesh/automerge";
+import { openRepo, parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
+import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { ProvenWire, wireKey } from "@lararium/mesh/proven-wire";
 import { Hive } from "../dist/src/hive.js";
 import { HiveBackend } from "../dist/src/hive-backend.js";
@@ -18,7 +20,7 @@ export async function standVessel(seed, rest, weigh = async () => null) {
   const faults = [], key = wireKey(new Uint8Array(32).fill(seed));
   if (key.id !== hive.id) throw new Error("the wire and the hive name this vessel apart");
   let circle = await rest.circle.read();
-  const backend = new HiveBackend({ hive, get circle() { return circle; }, rest: rest.pieces, folds: rest.folds, locks: rest.locks, fault: (where, error) => faults.push(`${where.slice(0, 12)} ${error?.message ?? error}`) });
+  const backend = new HiveBackend({ hive, get circle() { return circle; }, rest: rest.pieces, folds: rest.folds, locks: rest.locks, ...(rest.aside ? { aside: rest.aside } : {}), fault: (where, error) => faults.push(`${where.slice(0, 12)} ${error?.message ?? error}`) });
   const repo = openRepo({ backend }), docs = new Map();
 
   /** The proven wire says who speaks. */
@@ -46,6 +48,8 @@ export async function standVessel(seed, rest, weigh = async () => null) {
     events: async (who) => (await hive.eventsFor(who)).map(hex),
     seat: async (on, who, power) => { await hive.seat(on, who, power); await backend.news(); },
     create: async () => { const made = await repo.create({ words: {} }); docs.set(made.url, made); await repo.flush(); return { url: made.url, store: await rest.first() }; },
+    /** Begin a document at a computed address, the same first change on every vessel. */
+    begin: async (url) => { docs.set(url, await repo.import(automergeSave(pinnedDoc({ words: {} })), { docId: parseAutomergeUrl(url).documentId })); await repo.flush(); },
     carry: async (store) => backend.carry(store),
     write: async (url, from, count, size) => { const at = await doc(url); for (let n = from; n < from + count; n += 1) await at.change((d) => { d.words[`${seed}-${n}`] = "w".repeat(size); }); await repo.flush(); return count; },
     /** Save one text over and over, each time in new random words, the way a tiddler's text rests. */

@@ -1,13 +1,29 @@
-/** boot-planes: the documents a face's planes rest in, as the boot record at `path` names them; none for a face it names no plane for.
+/** boot-planes: the documents a face's home holds before anyone opens them. The boot record at `path` names its planes, and the
+ * face's own sealed record its fleet root, whose edge board says which of the face's devices stand aside. That board crosses to
+ * those devices alone, so it rests in the face's home and never in the place's. A face the record names no plane for holds none.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/boot-planes
  */
+import { fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { bootFacePlanes } from "./boot-face-planes.js";
+import { CustodyLocked } from "./custody-holder.js";
+import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { readBootTiddlers } from "./vessel-private.js";
 
-export const bootPlanes = (path: string) => (group: string): readonly (string | null | undefined)[] => {
+/** A face's edge board, off its own anchors; null while its custody rests locked or before its edge rests. */
+async function fleetBoardOf(group: string): Promise<string | null> {
+  try {
+    for (const index of await listAnchoredPersonas()) {
+      const anchors = await loadIdentityAnchors(index);
+      if (anchors?.personaGroupId === group) return anchors.deviceEdge ? fleetEdgeBoardDocUrl(anchors.deviceEdge.personaRootDid) : null;
+    }
+  } catch (error) { if (!(error instanceof CustodyLocked)) throw error; }
+  return null;
+}
+
+export const bootPlanes = (path: string) => async (group: string): Promise<readonly (string | null | undefined)[]> => {
   const record = readBootTiddlers(path) ?? {};
   if (!bootFacePlanes(record, null).personaPlanes.some((plane) => plane.personaGroupId === group)) return [];
   const { personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl } = bootFacePlanes(record, group);
-  return [personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl];
+  return [personaUrl, intentsUrl, identitiesUrl, circlesUrl, sessionsUrl, await fleetBoardOf(group)];
 };

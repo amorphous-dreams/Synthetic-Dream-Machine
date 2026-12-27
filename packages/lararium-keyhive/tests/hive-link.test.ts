@@ -1,5 +1,6 @@
 /** Two whole hives over one gate's channel pair: the key each proves on the wire is the key its seats read, and no word rests readable. */
 import { expect, test } from "vitest";
+import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { linkOverGate } from "@lararium/mesh/gate-link";
 import type { GateSessionChannel } from "@lararium/mesh/gate-session-channel";
 import { SEALED_MESSAGE_MAX_BYTES } from "@lararium/mesh/sealed-carriage";
@@ -63,6 +64,35 @@ test("two devices linked over a gate read each other's words, and nothing either
     for (const bytes of rest.resting()) expect(new TextDecoder("latin1").decode(bytes)).not.toContain(shown);
   }
   expect([...faults, ...await laptop.acts.faults(), ...await phone.acts.faults()]).toEqual([]);
+});
+
+test("a device set aside draws no later word over a link that stands, and none of its own enters; its seat still stands", async () => {
+  const rests = [memoryRest(), memoryRest()], seeds = [61, 62], gone = new Set<string>();
+  const vessels = await Promise.all(rests.map((rest, i) => standVessel(seeds[i]!, { ...rest, pieces: rest.pieces_, ...(i === 0 ? { aside: (device: string) => gone.has(device) } : {}) })));
+  const [laptop, phone] = vessels as [typeof vessels[0], typeof vessels[0]];
+  const cards = await Promise.all(vessels.map((v) => v.acts.card()));
+  await laptop.acts.meet(cards[1]!); await phone.acts.meet(cards[0]!);
+  const ends = channels(), fault = (where: string, error: unknown): void => { throw new Error(`${where} ${String(error)}`); };
+  linkOverGate(ends[0]!, "caller", { key: wireKey(new Uint8Array(32).fill(seeds[0]!)), backend: laptop.backend, fault });
+  linkOverGate(ends[1]!, "answerer", { homes: () => [{ key: wireKey(new Uint8Array(32).fill(seeds[1]!)), backend: phone.backend }], fault });
+  const { url, store } = await laptop.acts.create();
+  await laptop.acts.seat(store, phone.id, "edit");
+  await laptop.acts.write(url, 0, 3, 64);
+  await phone.acts.until(url, 3);
+
+  // An open board passes to a device set aside as it does to a stranger, so its word marks that every earlier message got heard.
+  const board = personaKelBoardDocUrl("ab".repeat(32));
+  await laptop.acts.begin(board); await phone.acts.begin(board);
+  gone.add(phone.id);
+  await laptop.acts.write(url, 3, 2, 64); await phone.acts.write(url, 5, 1, 64);
+  await laptop.acts.write(board, 0, 1, 8); await phone.acts.until(board, 1);
+  await phone.acts.write(board, 1, 1, 8); await laptop.acts.until(board, 2);
+  expect([await laptop.acts.read(url), await phone.acts.read(url)], "each side reads its own later words alone").toEqual([5, 4]);
+  // CONTROL: the seat never moved, so with the act lifted the next key news brings both sides level.
+  gone.delete(phone.id);
+  const stood = new Set(rests[0]!.pieces.keys()); await laptop.acts.create();
+  await laptop.acts.seat([...rests[0]!.pieces.keys()].find((lock) => !stood.has(lock))!, phone.id, "read");
+  expect([await laptop.acts.until(url, 6), await phone.acts.until(url, 6)]).toEqual([6, 6]);
 });
 
 test("a long history and a text larger than one message both reach a fresh device, and a small document beside them too", async () => {

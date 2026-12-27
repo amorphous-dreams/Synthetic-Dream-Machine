@@ -66,6 +66,8 @@ export interface HiveBackendPorts {
   readonly locks: LockNotes;
   /** The circle a new lock belongs to, and whose devices vouch for a lock by writing under it; without one this hive alone does. */
   readonly circle?: string;
+  /** Whether a device stands set aside from this home's fleet. It draws what a stranger draws: no word, no address, no key news. */
+  readonly aside?: (device: string) => boolean;
   /** A piece or a peer's message failed. Everything else goes on. */
   fault(where: string, error: unknown): void;
 }
@@ -349,7 +351,7 @@ export class HiveBackend implements DocumentBackend {
     if (isZeroSuffixed(store as DocumentAddress) && !isOpenGround(store)) throw new BackendError(operation, "unsupported", `no key guards ${store}, and its 16 bytes answer to no public board`);
   }
   async #shares(peer: string, lock: string): Promise<boolean> {
-    return isOpenGround(lock) || await this.ports.hive.power(lock, peer) !== null;
+    return isOpenGround(lock) || !this.ports.aside?.(peer) && await this.ports.hive.power(lock, peer) !== null;
   }
   /** A piece as this document's word; null where no key opens it, `other` where its writer wrote it for another document. */
   async #read(store: string, lock: string, piece: Uint8Array): Promise<(Omit<Opened, "plain"> & { record: DocumentRecord }) | "other" | null> {
@@ -544,6 +546,7 @@ export class HiveBackend implements DocumentBackend {
   }
 
   async #newsFor(peer: string): Promise<Uint8Array | null> {
+    if (this.ports.aside?.(peer)) return null;
     const told = this.#told.get(peer) ?? new Set<string>(); this.#told.set(peer, told);
     const fresh = (await this.ports.hive.eventsFor(peer)).map((event) => kinded(EVENT, event)).filter((news) => { const mark = sha256HexBytesSync(news); return !told.has(mark) && told.add(mark); });
     // A claim goes to whoever holds a seat on its lock, a relay too: the address says nothing to somebody without the words behind it.

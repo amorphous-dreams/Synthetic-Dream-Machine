@@ -8,11 +8,11 @@
  * its own private working memory, and the kahua stage carries what a person lifts. So its words get read last, once a word of
  * another wiki proved the road open both ways.
  */
-import { describe, test, expect, beforeAll, afterAll } from "vitest";
+import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
-import { openStagedJoinee, type LarInstance, type StagedJoinee } from "../harness/instance.js";
+import { faceDeviceEdge, openStagedJoinee, type LarInstance, type StagedJoinee } from "../harness/instance.js";
 import { CROSSING_REFUSED, crossingOpens } from "../harness/crossing.js";
 import { faceJoinOutcome, requestFaceJoin } from "../harness/face-join-intent.js";
 
@@ -72,5 +72,15 @@ describe.skipIf(live)("one face on two vessels", () => {
   test("B's own later ask answers admitted, and seats it no second time", async () => {
     const answered = await faceJoinOutcome(B, await requestFaceJoin(B));
     expect(answered["admitted"], JSON.stringify(answered).slice(0, 400)).toBe(true);
+  });
+  test("A sets B aside at once: the act stands on the face's own board, and a word A writes afterwards never reads on B", async () => {
+    const key = (await faceDeviceEdge(B)).deviceVerifyingKey!;
+    const said = await A.cli(["edge", "kapae", `device=${key}`]);
+    expect(said.stdout, said.stderr.slice(-600)).toContain("RAISED — the relationship stands aside");
+    await put(A, lararium("after-kapae"), "for my own devices");
+    expect(await reads(A, lararium("after-kapae"), "for my own devices")).toBe("for my own devices");
+    // barrier: A's own log names the close of B's session, so every later word leaves A with B set aside
+    await vi.waitFor(() => expect(A.bootLog()).toContain("same-operator session(s) closed"), { timeout: 60_000, interval: 500 });
+    expect(await reads(B, lararium("after-kapae"), "for my own devices", 20_000)).not.toBe("for my own devices");
   });
 });

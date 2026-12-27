@@ -245,3 +245,15 @@ export async function materializeSharedLarDoc(
   const bytes  = automergeSave(pinnedDoc(emptyLarDoc() as unknown as Record<string, unknown>));
   return repo.import<LarDoc>(bytes, { docId: interpretAsDocumentId(url) as DocumentId });
 }
+
+/** The seven public boards of one Nexus, each at the address its key computes. Every carrier of that Nexus holds the same ones. */
+export function nexusBoardUrls(nexus: string): readonly AutomergeUrl[] {
+  return [
+    crossroadsDocUrl(nexus), whoBoardDocUrl(nexus),
+    kapaeAntigenDocUrl(nexus),      // the quorum's denials, which every carrier must hold
+    carriageDocUrl(nexus),          // the quorum's carriage contracts
+    personaKelBoardDocUrl(nexus),   // each public identifier's key history
+    realmAnnounceDocUrl(nexus),     // where each realm's public books rest
+    publicationDocUrl(nexus),       // signed offerings and floor releases
+  ];
+}

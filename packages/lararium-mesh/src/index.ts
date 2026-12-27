@@ -375,6 +375,8 @@ export type { CarryOutcome } from "./walk-carry.js";
 export { askIslandVerb, IslandVerbRefused, IslandAskAbandoned } from "./island-verb-ask.js";
 export type { IslandAsk, PlaceIslandVerb } from "./island-verb-ask.js";
 export { GateDial, REDIAL_PACE } from "./gate-dial.js";
+export { AsideDevices } from "./aside-devices.js";
+export { faceLinkBoards, withBoards } from "./board-link.js";
 export * from "./link-window.js";
 export { linkOverGate, HIVE_KEY_SESSION_KIND, HIVE_SEEK_SESSION_KIND, HIVE_TOOK_SESSION_KIND, type GateLink, type CallerLinkPorts, type AnswererLinkPorts, type LinkHome, type LinkBackend } from "./gate-link.js";
 export type { GateDialOptions, GateDialState, GateDialAnswer, LarLeafSession, FacePresentation, DialPresentation, RedialPause } from "./gate-dial.js";

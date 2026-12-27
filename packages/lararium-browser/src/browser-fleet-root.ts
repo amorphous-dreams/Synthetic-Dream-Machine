@@ -151,7 +151,7 @@ export async function browserFleetJoinAnswer(opts: {
 }
 
 const ROOT_REFUSAL_DETAIL: Readonly<Record<string, string>> = {
-  "request-malformed": "the request names no nonce.",
+  "request-malformed": "the request reads at no shape a joining vessel writes.",
   "no-address-secret": "this face holds no address secret in this browser.",
   "answer-unsigned": "the answer this browser composed does not read back under the face's root key.",
 };

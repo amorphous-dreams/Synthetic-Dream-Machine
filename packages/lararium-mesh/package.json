@@ -972,6 +972,14 @@
       "import": "./dist/gate-dial.js",
       "types": "./dist/gate-dial.d.ts"
     },
+    "./aside-devices": {
+      "import": "./dist/aside-devices.js",
+      "types": "./dist/aside-devices.d.ts"
+    },
+    "./board-link": {
+      "import": "./dist/board-link.js",
+      "types": "./dist/board-link.d.ts"
+    },
     "./link-window": {
       "import": "./dist/link-window.js",
       "types": "./dist/link-window.d.ts"

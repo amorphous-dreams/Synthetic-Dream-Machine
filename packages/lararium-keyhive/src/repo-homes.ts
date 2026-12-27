@@ -9,6 +9,7 @@
  */
 import { addressOfDocument, openRepo, parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
+import { withBoards } from "@lararium/mesh/board-link";
 import type { LinkHome } from "@lararium/mesh/gate-link";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "./face-home.js";
@@ -18,11 +19,20 @@ import { standVesselHives, type HiveRests, type HomeLit, type LitHome, type Vess
 /** A home by its key, which names where it rests, and its seed, which opens it. */
 export type KeyedHome = Omit<HomeLit, "rests"> & { readonly key: string };
 
+type FacePlanes = readonly (string | null | undefined)[];
+
 export interface RepoHomesPorts {
   readonly place: KeyedHome;
   readonly rests: (key: string) => Promise<HiveRests>;
   /** The documents a face's planes rest in, as this vessel's boot record names them; none where it names none yet. */
-  readonly planes?: (group: string) => readonly (string | null | undefined)[];
+  readonly planes?: (group: string) => FacePlanes | Promise<FacePlanes>;
+  /**
+   * The public boards a face's own link may carry beside its stores (`faceLinkBoards`), read at each act; none where unnamed. A
+   * caller names no board under this vessel's own key; an answerer may, since whoever calls already dialled that key.
+   */
+  readonly boards?: (group: string, end: "caller" | "answerer") => ReadonlySet<string>;
+  /** Whether a device stands set aside from a fleet this vessel serves (`aside-devices`): each face's home asks, and the place's never does. */
+  readonly aside?: (device: string) => boolean;
   /** A face's home stands and knows its documents. */
   readonly lit?: (key: string) => void;
   readonly fault: (where: string, error: unknown) => void;
@@ -37,6 +47,8 @@ export interface RepoHomes {
   readonly found: LightFaceHome;
   /** Each home that answers a gate, under the wire key it proves: the place first, then every lit face. */
   links(): readonly LinkHome[];
+  /** One lit face's home as its link reads it, for the face's own dial; null where the face stands dark. */
+  linkOf(key: string): LinkHome | null;
 }
 
 const STOOD = new WeakMap<Repo, RepoHomes>();
@@ -67,18 +79,22 @@ export async function docAtRest(repo: Repo, url: string): Promise<LarDoc | null>
 /** Name the place's own hive as a document's home before its first word. A Repo this module never stood keeps one home already. */
 export function beginsAtPlace(repo: Repo, documentId: string): void { STOOD.get(repo)?.hives.begins(documentId, null); }
 
-export async function standRepoHomes({ place: { key: placeKey, ...place }, rests, planes = () => [], lit, fault }: RepoHomesPorts): Promise<RepoHomes> {
+const NONE: ReadonlySet<string> = new Set();
+
+export async function standRepoHomes({ place: { key: placeKey, ...place }, rests, planes = () => [], boards = () => NONE, aside, lit, fault }: RepoHomesPorts): Promise<RepoHomes> {
   const wireOf = async (seed: () => Promise<Uint8Array>): Promise<LinkHome["key"]> => { const held = await seed(); try { return wireKey(held); } finally { held.fill(0); } };
   const placeWire = await wireOf(place.seed);
   const hives = await standVesselHives({ ...place, rests: await rests(placeKey) }, fault);
-  const repo = openRepo({ backend: hives.backend }), wires = new Map<string, LinkHome["key"]>(), lighting = new Map<string, Promise<LitHome>>();
+  const repo = openRepo({ backend: hives.backend }), wires = new Map<string, Record<"caller" | "answerer", LinkHome>>(), lighting = new Map<string, Promise<LitHome>>();
   hives.onDark((key) => { wires.delete(key); });
   const stand = async (key: string, atomSeed: Uint8Array, group: string, archive?: Uint8Array): Promise<LitHome> => {
     const held = atomSeed.slice(), seed = async (): Promise<Uint8Array> => held.slice(), rest = await rests(key);
     if (archive) { try { await seatHiveArchive(held, rest.archive, archive); } catch (error) { await rest.close(); throw error; } }
-    const home = await hives.light(key, { seed, circle: group, rests: rest });
-    wires.set(key, await wireOf(seed));
-    nameFaceDocuments(hives, key, group, planes(group));
+    const home = await hives.light(key, { seed, circle: group, rests: rest, ...(aside ? { aside } : {}) });
+    const wire = await wireOf(seed);
+    const linked = (end: "caller" | "answerer"): LinkHome => ({ key: wire, backend: withBoards(wire.id, home.backend, hives.place.backend, () => boards(group, end)) });
+    wires.set(key, { caller: linked("caller"), answerer: linked("answerer") });
+    nameFaceDocuments(hives, key, group, await planes(group));
     lit?.(key);
     return home;
   };
@@ -97,8 +113,8 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       const { backend } = await light(key, atomSeed, group, archive);
       return faceHomeOver(repo, { begins: (id) => hives.begins(id, key), holds: (id) => backend.holds(addressOfDocument(id)) });
     },
-    links: () => [{ key: placeWire, backend: hives.place.backend },
-      ...[...wires].flatMap(([key, wire]) => { const home = hives.face(key); return home ? [{ key: wire, backend: home.backend }] : []; })],
+    links: () => [{ key: placeWire, backend: hives.place.backend }, ...[...wires.values()].map(({ answerer }) => answerer)],
+    linkOf: (key) => wires.get(key)?.caller ?? null,
   };
   STOOD.set(repo, homes);
   return homes;

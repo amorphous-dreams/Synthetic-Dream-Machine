@@ -55,6 +55,8 @@ export interface EdgeShadowRingDeps {
   readonly lineageOfFleet?: (fleetRoot: string) => Promise<HandLineage | null> | HandLineage | null;
   /** The realm of the charter this vessel stands under, when one stands. */
   readonly charterRealm?: () => string | null;
+  /** Told each fleet's board as it reads whole, before any realm's: a set-aside act narrows at once (`aside-devices`). */
+  readonly onFleet?: (fleetRoot: string, readings: ReadonlyMap<string, EdgeReading>) => void;
   /** Fired after each fold a board's own change set off — the standing vessel re-reads its share verdicts there. */
   readonly onRefold?:  () => void;
   /** The proven vessel key behind a sync peer id, or null for a peer the wire has not named. */
@@ -254,6 +256,7 @@ export function makeEdgeShadowRing(deps: EdgeShadowRingDeps): EdgeShadowRing {
           authorityFor: fleetEdgeAuthority(fleetRoot),
         });
         follow(boardUrl, read.handle);
+        if (startedAt === moved) deps.onFleet?.(fleetRoot, read.readings);
         const lineage = (await deps.lineageOfFleet?.(fleetRoot)) ?? null;
         const frontier: WideningRead = lineage ? readFleetFrontier({
           fleetRoot, board: read.handle.doc(), lineage, seenRaises: fleetRaiseCids(read.counted.acts),

@@ -44,7 +44,7 @@ import {
   type DocumentId,
   type PeerId,
 } from "@automerge/automerge-repo";
-import { crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl, carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl } from "./deterministic-doc.js";
+import { nexusBoardUrls } from "./deterministic-doc.js";
 import type { IdentitySlot } from "./identity-slot.js";
 import type { PeerClass } from "./island-protocol.js";
 import { type CapTierRing, resolveTierForDoc, tierPermitsRelayPeer } from "./cap-tier.js";
@@ -90,15 +90,7 @@ export class DeterministicFederationGate implements FederationGate {
   constructor(nexusPubkey: string | readonly string[], extraBoardUrls: readonly AutomergeUrl[] = []) {
     const keys: readonly string[] = typeof nexusPubkey === "string" ? [nexusPubkey] : nexusPubkey;
     const urls: AutomergeUrl[] = [
-      ...keys.flatMap((key) => [
-        crossroadsDocUrl(key),
-        whoBoardDocUrl(key),
-        kapaeAntigenDocUrl(key),   // the immune antigen (DENY-twin) rides the always-carried plane (MANDATORY tier)
-        carriageDocUrl(key),        // the operator carriage-contracts board (ALLOW-twin) — quorum-signed contracts, MANDATORY tier
-        personaKelBoardDocUrl(key), // the persona-KEL board — PUBLIC identifier→head mapping (federates once)
-        realmAnnounceDocUrl(key),   // the realm-announce board — each realm's PUBLIC book addresses, read by carriers
-        publicationDocUrl(key),     // the publication board — the Nexus's signed offerings and floor releases
-      ]),
+      ...keys.flatMap(nexusBoardUrls),
       ...extraBoardUrls,
     ];
     this.#federatable = new Set(urls.map((u) => interpretAsDocumentId(u) as DocumentId));

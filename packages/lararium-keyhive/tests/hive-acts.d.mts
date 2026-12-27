@@ -10,6 +10,7 @@ interface VesselActs {
   seat(on: string, who: string, power: string): Promise<void>;
   create(): Promise<{ readonly url: string; readonly store: string }>;
   carry(store: string): Promise<unknown>;
+  begin(url: string): Promise<void>;
   write(url: string, from: number, count: number, size: number): Promise<unknown>;
   rewrite(url: string, times: number, size: number): Promise<string>;
   text(url: string, heads: string): Promise<string>;

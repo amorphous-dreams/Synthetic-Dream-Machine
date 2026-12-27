@@ -1,4 +1,6 @@
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { AsideDevices } from "@lararium/mesh/aside-devices";
+import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { serveHives } from "@lararium/keyhive/hive-port";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
@@ -778,6 +780,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         });
       }
       if (startedAt !== moves) return;                  // overtaken: the read the move set off lands instead
+      asideDevices.landed(scope, read.readings);
       const lineage = readFace(f.chain())?.lineage ?? null;
       const frontier: WideningRead = lineage ? readFleetFrontier({
         fleetRoot: scope, board: read.handle.doc(), lineage, seenRaises: fleetRaiseCids(read.counted.acts),
@@ -813,9 +816,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const circleOf = (group: string): string => group;
   /** The documents a face's planes rest in; the boot record names them once it reads (`openDaemon`). */
   let planesOf: (group: string) => readonly (string | null | undefined)[] = () => [];
-  const { repo, hives, light: lightHome, found: lightFounded } = await standRepoHomes({
+  /** The boards a face's link may carry; the boot names them once it knows its Nexus. */
+  let boardsOfLink: () => ReadonlySet<string> = () => new Set();
+  // THE DEVICES SET ASIDE from a fleet followed here (`followFleet`): every face's home asks.
+  const asideDevices = new AsideDevices();
+  const { repo, hives, light: lightHome, found: lightFounded, linkOf } = await standRepoHomes({
     place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
-    rests: async (key) => openHiveIdb(browserHiveName(idbName, key)), planes: (group) => planesOf(group),
+    rests: async (key) => openHiveIdb(browserHiveName(idbName, key)), planes: (group) => planesOf(group), boards: () => boardsOfLink(), aside: (device) => asideDevices.holds(device),
     fault: (where, error) => console.error(`[hive] ${where}`, error),
   });
   held.stood.push({ what: "hives", down: () => hives.close() });
@@ -1258,6 +1265,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE SOVEREIGN PIN this hearth's dial knocks with: the full pin filed for the relay's hearth at the Nexus the joined
   // face's fleet join names. Its signing key names the gate a verified crossing proves.
   const sovereignNexus = relayDial?.nexus ?? social.hearthGatePin?.nexus ?? (walk ? hex(new TextEncoder().encode(walk.nexusAid)) : null);
+  // A Nexus this vessel stands alone under reads as its own key. A face that dials never names it (`board-link`).
+  boardsOfLink = () => faceLinkBoards([...new Set([nexusPubkey, sovereignNexus])].filter((nexus): nexus is string => nexus !== null && nexus !== vesselVerifyingKey));
   const relayHeld = relayUrl && sovereignNexus !== null
     ? gatePins.get({ hearth: hearthNameOf(relayUrl), nexus: sovereignNexus, route: "/ws", tier: "sovereign" })
     : null;
@@ -1693,7 +1702,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       /** The documents a face's planes rest in, as this browser's boot record names them under that face alone. */
       planesOf = (group) => {
         const face = overlaysOf(social)[group] ?? (social.personaGroupId === group ? social : null);
-        return face ? [face.personaUrl, face.intentsUrl, face.identitiesUrl, face.circlesUrl, face.sessionsUrl] : [];
+        return face ? [face.personaUrl, face.intentsUrl, face.identitiesUrl, face.circlesUrl, face.sessionsUrl,
+          face.deviceEdge ? fleetEdgeBoardDocUrl(face.deviceEdge.personaRootDid) : null] : [];
       };
       // THE CATALOG PLANE REGISTERS, as the node's boot registers it: a face's five planes ride the bootstrap, and every verb
       // and gate that reads a persona plane (the face bag ledger, the join's crash-replay record, the grant record) resolves
@@ -1736,7 +1746,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         held.stood.push({ what: "face hive seed", down: () => { hiveSeed.fill(0); } });
         if (social.contactCard && facePresentation !== null) {
           const home = hives.face(wornAtom.key)!;
-          const dial = homeDials.stand(wornAtom.key, { seed: hiveSeed, backend: home.backend, presentation: facePresentation, seeks: () => circleSeeks(home.hive, circleOf(wornGroup)) });
+          const dial = homeDials.stand(wornAtom.key, { seed: hiveSeed, backend: linkOf(wornAtom.key)!.backend, presentation: facePresentation, seeks: () => circleSeeks(home.hive, circleOf(wornGroup)) });
           if (dial) { followRelay(dial); dial.connect(); }
         }
         // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore record an earlier custody
@@ -2235,7 +2245,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
                 else if (live()) {
                   const seed = hexToBytes(entry.atom.seed);
                   const home = hives.face(atomKey)!;
-                  homeDials.stand(atomKey, { seed, backend: home.backend, presentation: shown.presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) })?.connect();
+                  homeDials.stand(atomKey, { seed, backend: linkOf(atomKey)!.backend, presentation: shown.presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) })?.connect();
                   seed.fill(0);
                 }
               }

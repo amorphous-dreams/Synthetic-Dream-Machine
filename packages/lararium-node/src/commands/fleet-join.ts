@@ -205,7 +205,7 @@ export interface FleetJoinAnswerOptions {
 
 /** What each of the composer's refusals reads as at this door. */
 const ROOT_REFUSAL_DETAIL: Readonly<Record<string, string>> = {
-  "request-malformed": "the request names no nonce.",
+  "request-malformed": "the request reads at no shape a joining vessel writes.",
   "request-scope-household-absent": "the request asks no certificate at this hearth's Nexus for the face's admitted key; offer again.",
   "no-address-secret": "this face holds no address secret, which its founding mints; found the face again.",
   "answer-unsigned": "the answer this vessel composed does not read back under the face's root key.",

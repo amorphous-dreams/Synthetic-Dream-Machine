@@ -135,6 +135,8 @@ import { faceAtomKeyFromSeed, type FaceAtomKey } from "@lararium/mesh/face-atom"
 import { faceRelationOf } from "@lararium/mesh/face-relation";
 import type { FaceAnchor } from "@lararium/mesh/face-anchor";
 import { hatTurn, type HatTurnAnswer } from "@lararium/mesh/hat-turn";
+import { AsideDevices } from "@lararium/mesh/aside-devices";
+import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { fleetRootOf, hatOfMount, litHats, type HatDocs, type HatDress, type LitHat } from "@lararium/mesh/lit-hat";
 import { siblingPlaneMounts } from "@lararium/mesh/sibling-plane-mount";
 import { carriageFloorDutyOf, type PlaceSigner } from "@lararium/mesh/place-signer";
@@ -1307,9 +1309,14 @@ async function prepareNodeBootOn(
   /** Every home this vessel keeps, under one backend (`vessel-hives`): the place's own, and one for each face lit here. */
   const place = await vesselPlace();
   let homeLit: () => void = () => {};
+  /** The boards a face's link may carry; the boot names them once it knows its Nexus and its faces. */
+  let boardsOfLink: (group: string, end: "caller" | "answerer") => ReadonlySet<string> = () => new Set();
   const { fault, ...placeHome } = place;
-  const { repo, hives, light: lightHome, links: answeringHomes } = await standRepoHomes({
+  // THE DEVICES SET ASIDE from a fleet served here: the edge shadow ring lands each board, and every face's home asks.
+  const asideDevices = new AsideDevices();
+  const { repo, hives, light: lightHome, links: answeringHomes, linkOf } = await standRepoHomes({
     place: placeHome, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: (group) => bootPlanes(larBootstrapPath())(group), lit: () => homeLit(), fault,
+    boards: (group, end) => boardsOfLink(group, end), aside: (device) => asideDevices.holds(device),
   });
   /** A face's documents read only once its home stands, so whoever reads one of its planes lights the home first; null where this vessel holds no atom for it. */
   const lightHomeOf = async (group: string): Promise<FaceAtomKey | null> => {
@@ -1464,6 +1471,9 @@ async function prepareNodeBootOn(
   });
   const nexusStanding = nexusIdentity(nexusStandsAt);
   const nexusPubkey   = nexusScopeOrThrow(nexusStanding);
+  // A Nexus this vessel stands alone under reads as its own key. A face that dials never names it (`board-link`).
+  let dialledNexus: string | null = null;
+  boardsOfLink = (_group, end) => faceLinkBoards([...new Set([...(end === "answerer" || nexusPubkey !== vesselIdentity.verifyingKey ? [nexusPubkey] : []), ...(end === "caller" && dialledNexus ? [dialledNexus] : [])])]);
   console.log(`[nexus] island ${nexusPubkey.slice(0, 18)}… (${nexusStanding.kind}${nexusStanding.shared ? ", shared" : ""}) — ${nexusStanding.reading}`);
 
   const antigenHolder = makeAntigenRingHolder({
@@ -1648,6 +1658,7 @@ async function prepareNodeBootOn(
     // custody is locked and no chain reads: the frontier stands unknown and widens nothing.
     lineageOfFleet: (fleetRoot) => fleetLineageOf(repo, fleetRoot, [nexusPubkey, ...nexusIslandsBelow(nexusStandsAt)]),
     charterRealm:    () => nexusAidOf(readNexusDoc(sealHome)),
+    onFleet:         (fleetRoot, readings) => { asideDevices.landed(fleetRoot, readings); },
     // The DEVICE behind the peer (D4), never the face key its gate proved: a device set aside draws Mu on every lane.
     vesselKeyOfPeer: deviceOfPeer,
     realmNymOfPeer:  () => null,
@@ -3256,6 +3267,7 @@ async function prepareNodeBootOn(
         const filed = fileHearthPins(gatePins, hd.filings);
         const dialPin = hd.pin;
         const dialNexus = dialPin?.nexus ?? null;
+        dialledNexus = dialNexus;
         if (filed > 0) console.log(`[nexus-join] ${filed} gate pin(s) filed (${[...new Set(hd.filings.map((f) => f.hearth))].join(", ")})`);
         // THE PRESENTATION. The face's chain and session, composed from the joined-face proof (or the founder's lazy
         // self-certificate) and the admit this vessel took for the pinned Nexus. Absent a session table, a pin or any piece
@@ -3287,7 +3299,7 @@ async function prepareNodeBootOn(
           nexusDial = maybeStartNexusClientDial({
             repo: { find: (url) => repo.find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
             homes: atom && home && group && seed && dialPresentationNow
-              ? [{ home: atom.key, seed, backend: home.backend, presentation: dialPresentationNow, seeks: () => circleSeeks(home.hive, group) }] : [],
+              ? [{ home: atom.key, seed, backend: linkOf(atom.key)!.backend, presentation: dialPresentationNow, seeks: () => circleSeeks(home.hive, group) }] : [],
             ...(joinDocUrl ? { docUrl: joinDocUrl } : {}),
             onLog: (line) => console.log(`[nexus-join] ${line}`),
             // THE RETURN: a link that stands again re-folds the boards a partition staled.
