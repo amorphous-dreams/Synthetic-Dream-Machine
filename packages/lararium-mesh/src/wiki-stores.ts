@@ -16,7 +16,8 @@ import type { DocHandle } from "@automerge/automerge-repo";
 import { documentIdOfUrl } from "./document-id.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { nameInCatalog } from "./catalog-entry.js";
-import { plainField, storedDeleted } from "./stored-value.js";
+import { landRecords } from "./stored-record.js";
+import { ownEntry, plainField, storedDeleted } from "./stored-value.js";
 import { wikiUri } from "./lar-uris.js";
 
 /** One store of a wiki. `owner` names the circle that shared it; a store of this face's own carries none. */
@@ -29,6 +30,25 @@ export async function nameWikiStore(catalog: Pick<DocHandle<LarDoc>, "change" | 
   const id = documentIdOfUrl(url);
   if (!id) throw new Error(`wiki-store-malformed: "${url}" names no document`);
   return nameInCatalog(catalog, `${under(slug)}${id}`, url, { kind: "registry", owner: share?.owner ?? null, ...(share ? { locks: share.locks.join(" ") } : {}) }, authority);
+}
+
+/** Take one store's name out of a catalog: a share that ended. Answers whether an entry left. */
+export async function unnameWikiStore(catalog: Pick<DocHandle<LarDoc>, "change" | "doc">, slug: string, url: string): Promise<boolean> {
+  const id = documentIdOfUrl(url), title = `${under(slug)}${id}`, held = ownEntry(catalog.doc()?.tiddlers, title);
+  if (!id || held === undefined || storedDeleted(held as never)) return false;
+  await landRecords(catalog, {}, [title]);
+  return true;
+}
+
+/** Every wiki a catalog names a shared store for. */
+export function sharedWikiSlugs(catalog: LarDoc | null | undefined): string[] {
+  const head = wikiUri("x").slice(0, -1), slugs = new Set<string>();
+  for (const [title, entry] of Object.entries(catalog?.tiddlers ?? {})) {
+    const at = title.indexOf("/stores/");
+    if (!title.startsWith(head) || at < 0 || storedDeleted(entry) || typeof plainField(entry, "owner") !== "string") continue;
+    slugs.add(title.slice(head.length, at));
+  }
+  return [...slugs].sort();
 }
 
 /** Every store the catalog names for a wiki, the top one first. An entry whose title and address disagree counts for nothing. */

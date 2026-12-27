@@ -31,13 +31,19 @@ export interface LayerStandingPorts {
   begun(url: string): boolean | Promise<boolean>;
 }
 
-/** Read where a face stands in one wiki. It seats nobody and begins no document. */
-export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
+/** The layers other faces shared under a wiki's name that this face's hive opens. A lock no seat opens counts for nothing. */
+export async function sharedLayers({ hive, catalog }: Pick<LayerStandingPorts, "hive" | "catalog">, slug: string): Promise<HeldLayer[]> {
   const shared: HeldLayer[] = [], named = sharedWikiStores(catalog, slug), seats = named.size > 0 ? await hive() : null;
   if (seats) for (const [owner, stores] of named) for (const { locks, url } of stores) {
     const powers = await Promise.all(locks.map((lock) => seats.power(lock, seats.id)));
     if (powers.some((power) => power !== null && power !== "relay")) shared.push({ url, owner, writes: powers[0] === "edit" || powers[0] === "admin" });
   }
+  return shared;
+}
+
+/** Read where a face stands in one wiki. It seats nobody and begins no document. */
+export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
+  const shared = await sharedLayers({ hive, catalog }, slug);
   const mine: HeldLayer = { url: own(slug), owner: null, writes: true };
   if (shared.length === 0 || await begun(mine.url)) return { stands: mine, aside: shared };
   if (shared.length > 1) {

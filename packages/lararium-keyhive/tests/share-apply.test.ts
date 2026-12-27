@@ -235,8 +235,7 @@ describe("the share config lands", () => {
         ],
         grant: async (g) => { grants.push({ ...g }); return { fresh: true }; },
         revoke: async () => {},
-        // The vessel's ledger binds the wiki's working layer under the face that stood it (h0), lit in every leg.
-        workingLayerOwner: async () => ({ bound: 0, founder: worn, boundElsewhere: true }),
+        lander: worn,
         ...(opts.unshare ? { unshare: opts.unshare } : {}),
         flag: { set: async (t) => { flags.add(t); }, clear: async (t) => { flags.delete(t); }, has: async (t) => flags.has(t) },
       });
@@ -301,9 +300,9 @@ describe("the share config lands", () => {
       ],
       grant: async () => ({ fresh: true }), revoke: async () => {},
       ...(opts.unshare ? { unshare: opts.unshare } : {}),
-      // THE LEDGER BINDS NOTHING: the worn face would found (the daemon's port names the worn face as founder).
-      workingLayerOwner: async () => ({ bound: null, founder: worn, boundElsewhere: false }),
-      workingLayer: async (entry, owner) => { founded.push(owner.handleIndex); return { slug: entry.slug, realmId: `realm-of-h${owner.handleIndex}`, founded: true, members: 0, removed: [] }; },
+      // The worn face lands the share.
+      lander: worn,
+      workingLayer: async (entry, owner) => { founded.push(owner.handleIndex); return { slug: entry.slug, members: 0, removed: [] }; },
       flag: { set: async () => {}, clear: async () => {} },
     });
     return { RECIPE, carried, founded, run };

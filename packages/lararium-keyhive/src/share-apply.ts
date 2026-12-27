@@ -13,13 +13,13 @@
  * (`carry`, a vessel-held entry no face reads); the grantee's own wear LIFTS the carried entry into its own half and the carry
  * leaves. The landing never asks for a half it cannot open.
  *
- * A WIKI'S ENTRY ALSO SEATS ITS WORKING LAYER (cabal-realm#/the-working-layer): beside the canon's grants, the owner face stands the
- * wiki's realm (founded at the wiki's first stand, else now) and seats every lit face the entry names in its Document, revoking
- * each face the entry stopped naming (`working layer`, the composer's port over `landWorkingLayer`). A named face that stands shut seats
- * at its next light. THE WORKING LAYER'S OWNER reads off the vessel's ledger (`workingLayerOwner`: the face whose realm binds the slug),
- * else the face whose catalog half names the wiki's canon; a HOUSE CANON wiki, whose canon no catalog entry names, founds under
- * the face that lands the share where no face stood it yet. A house canon wiki's entry seats its working layer and grants no canon:
- * every face reads house canon from the floor, and the Kahu steward alone writes it live.
+ * A WIKI'S ENTRY ALSO SEATS ITS WORKING LAYER: beside the canon's grants, the owner face's hive seats every lit face the entry
+ * names on the owner's own layer of the wiki, and ends the seat of each face the entry stopped naming (`workingLayer`, the
+ * composer's port over `landLayerSeats`). An unshared entry lands with no member, so every seat it gave ends. A named face that
+ * stands shut seats at its next light. THE LAYER'S OWNER reads off the catalogs: the face whose catalog half names the wiki's
+ * canon; a HOUSE CANON wiki, whose canon no catalog entry names, shares under its named owner, else under the face that lands the
+ * share (`lander`) where the entry names that face neither reader nor writer. A house canon wiki's entry seats its working
+ * layer and grants no canon: every face reads house canon from the floor, and the Kahu steward alone writes it live.
  *
  * A GRANT REACHES ITS FACE, house canon or not: a wiki entry hands each face it names the wiki's RECIPE entry (which the face whose
  * catalog half stood the wiki holds) by the one carry and lift a bag entry rides, so the grantee's catalog names the wiki and its
@@ -98,23 +98,20 @@ export interface ShareApplyDeps {
   /** A vessel-own salt, so the opaque flag reads alike on no other vessel. */
   readonly salt: string;
   /**
-   * Land one wiki entry's working layer under its lit owner, seating the lit member faces (`landWorkingLayer`). Absent: wiki entries land
-   * their canon's grants alone (a composer with no ledger, a test of the grants).
+   * Land one wiki entry's working layer under its lit owner, seating the lit member faces (`landLayerSeats`). Absent: wiki entries
+   * land their canon's grants alone (a test of the grants).
    */
   /** One line per landing phase, with the milliseconds it took: a slow landing names the phase that held it. */
   readonly log?: (line: string) => void;
-  /**
-   * The face that OWNS a wiki's working layer on this vessel: the lit face whose realm the vessel's ledger binds the slug under
-   * (`bound`), else the face that would found it for a wiki no catalog half names (`founder`: the face that lands the share).
-   * Absent: the canon bag's owner alone.
-   */
-  readonly workingLayerOwner?: (slug: string) => Promise<{ readonly bound: number | null; readonly founder: number | null; readonly boundElsewhere: boolean }>;
+  /** The face whose hand lands this share (the worn one): a house canon wiki no face stood yet shares under it. */
+  readonly lander?: number | null;
   readonly workingLayer?: (entry: ShareEntry, owner: { readonly handleIndex: number; readonly group: string }, members: ReadonlyArray<{ readonly handleIndex: number; readonly group: string; readonly access: "read" | "write" }>) => Promise<ShareWorkingLayerLanded>;
 }
 
 /** One wiki entry's working layer as the landing reports it. */
 export interface ShareWorkingLayerLanded {
-  readonly slug: string; readonly realmId: string; readonly founded: boolean; readonly members: number;
+  readonly slug: string; readonly members: number;
+  /** Each circle whose seat this landing ended. */
   readonly removed: readonly string[];
   /** Each member face (its handle index) that held a writer's seat and reads alone from this landing on. */
   readonly demoted?: readonly number[];
@@ -197,6 +194,11 @@ export function copyStandsAsHanded(held: StoredLarRecord | undefined): boolean {
   return typeof stamp === "string" && stamp === entryDigest(held);
 }
 
+/** Whether a catalog entry reached its holder by a hand-over (it bears the stamp), so its holder never minted it. */
+export function wasHanded(held: StoredLarRecord | undefined): boolean {
+  return typeof (held ? (plainRecordOrNull(held)?.meta as { shareHanded?: unknown } | undefined)?.shareHanded : undefined) === "string";
+}
+
 export async function liftCarriedShares(input: {
   readonly group: string; readonly handleIndex?: number;
   readonly half: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown };
@@ -263,7 +265,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     return entry && isHouseCanonBag(bag) ? recipeUri("catalog", entry.slug) : null;
   };
   /**
-   * A NAMED OWNER, while the vessel's ledger binds no working layer for the wiki: the face the entry names as its owner, else the face
+   * A NAMED OWNER of a house canon wiki: the face the entry names as its owner, else the face
    * whose open catalog half minted the canon's entry (a hand-over carries the recipe entry alone, so no grantee ever holds the
    * canon's), else, where neither stands, a face the entry names neither reader nor writer (the lander of a wiki no face stood).
    * A grantee whose own wear lifted the recipe entry never reads as the owner here: it hands the entry nowhere and founds nothing.
@@ -276,21 +278,17 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     const answer = resolveShare({ bag, entries: entries, faces: deps.faces });
     return !answer.read.includes(face) && !answer.write.includes(face);
   };
-  // THE FACE THAT STOOD THE WIKI holds its recipe entry: where the vessel's ledger binds the wiki's working layer under a face, that
-  // face alone hands the entry on; while it binds none, only a named owner does (`namedHouseOwner`), so a grantee whose own wear
-  // lifted the entry never hands it back to the owner or onward.
-  const holderOf = async (slug: string, bag: string, recipe: string): Promise<number | null> => {
+  // THE FACE THAT STOOD THE WIKI holds its recipe entry, and only a named owner hands it on (`namedHouseOwner`), so a grantee
+  // whose own wear lifted the entry never hands it back to the owner or onward.
+  const holderOf = (bag: string, recipe: string): number | null => {
     const holder = ownerOf(bag, recipe);
-    if (holder === null) return null;
-    const seat = deps.workingLayerOwner ? await deps.workingLayerOwner(slug).catch(() => null) : null;
-    if (seat?.boundElsewhere) return seat.bound === holder ? holder : null;
-    return namedHouseOwner(bag, holder) ? holder : null;
+    return holder !== null && namedHouseOwner(bag, holder) ? holder : null;
   };
   const handOvers: OwedGrant[] = [];
   for (const entry of entries) {
     const bag = shareEntryBag(entry), recipe = houseRecipe(bag);
     if (recipe === null || handOvers.some((h) => h.bag === bag)) continue;
-    const holder = await holderOf(entry.slug, bag, recipe);
+    const holder = holderOf(bag, recipe);
     if (holder === null) continue;
     const answer = resolveShare({ bag, entries: entries, faces: deps.faces, owner: holder });
     for (const grantee of answer.read) if (grantee !== holder) handOvers.push({ bag, owner: holder, grantee, access: answer.write.includes(grantee) ? "edit" : "read" });
@@ -339,7 +337,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     if (isHouseCanonBag(bag)) {
       // Nothing delegated to take back: the face's hand-over carry and flags leave, and the narrowed entry lands what it still owes.
       const recipe = houseRecipe(bag);
-      const holder = recipe === null ? null : await holderOf(entry.slug, bag, recipe);
+      const holder = recipe === null ? null : holderOf(bag, recipe);
       await dropCarried(deps.faces.find((f) => f.handleIndex === r.grantee)?.group, bag);
       if (holder !== null) for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: holder, grantee: r.grantee, access }, deps.salt));
       continue;
@@ -405,25 +403,21 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const workingLayers: ShareWorkingLayerLanded[] = [];
   if (deps.workingLayer) {
     for (const entry of entries) {
-      if (entry.kind !== "wiki" || (deps.unshare ?? []).includes(entry.slug)) continue;
-      const bag = shareEntryBag(entry);
-      // THE OWNER: the face whose realm the ledger binds the slug under; a slug bound under a face that stands shut waits for
-      // its light. Where no face stood the wiki yet, the canon's owner founds it, and a house canon wiki's lander does.
-      const seat = await deps.workingLayerOwner?.(entry.slug) ?? null;
-      if (seat?.boundElsewhere && seat.bound === null) continue;
-      // A HOUSE CANON WIKI FOUNDS ONLY UNDER A NAMED OWNER while the ledger binds none: a grantee's wear (its replay of this
-      // landing) never founds the wiki's realm under itself.
-      const founder = seat?.founder ?? null;
-      if (seat?.bound == null && isHouseCanonBag(bag) && founder !== null && !namedHouseOwner(bag, founder)) {
-        deps.log?.(`[share-apply] working layer ${entry.slug} waits: ${faceWho(founder)} names no owner of it, so it founds nothing`);
+      if (entry.kind !== "wiki") continue;
+      const bag = shareEntryBag(entry), ending = (deps.unshare ?? []).includes(entry.slug);
+      // THE OWNER: the face whose catalog names the wiki's canon. A house canon wiki shares under the face that holds its recipe
+      // as a named owner, else under a lander the entry names its owner; a grantee's replay of this landing never takes it over.
+      const lander = deps.lander ?? null, recipe = houseRecipe(bag);
+      const ownerIndex = recipe === null ? ownerOf(bag) : holderOf(bag, recipe) ?? (lander !== null && namedHouseOwner(bag, lander) ? lander : null);
+      const owner = ownerIndex === null ? undefined : deps.faces.find((f) => f.handleIndex === ownerIndex);
+      if (!owner?.group) {
+        if (recipe !== null && lander !== null) deps.log?.(`[share-apply] working layer ${entry.slug} waits: ${faceWho(lander)} names no owner of it, so it shares nothing`);
         continue;
       }
-      const ownerIndex = seat?.bound ?? (isHouseCanonBag(bag) ? founder : ownerOf(bag));
-      const owner = ownerIndex === null ? undefined : deps.faces.find((f) => f.handleIndex === ownerIndex);
-      if (!owner?.group) continue;
       const answer = resolveShare({ bag, entries: entries, faces: deps.faces, owner: owner.handleIndex });
       const members: Array<{ handleIndex: number; group: string; access: "read" | "write" }> = [];
-      for (const index of answer.read) {
+      // AN UNSHARED ENTRY NAMES NOBODY, so every seat it gave ends.
+      for (const index of ending ? [] : answer.read) {
         if (index === owner.handleIndex) continue;
         const face = deps.faces.find((f) => f.handleIndex === index);
         if (!face?.group) continue;   // a shut face seats at its next light: its canon grant already waits behind a flag

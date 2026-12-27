@@ -55,7 +55,7 @@ export function leafPourOf(leaf: string, slug: string | undefined, caught: Catch
  * WHETHER A SHARE ENTRY NARROWS A REALM LEAF AWAY FROM THE WORN FACE (household scope by default, operator ruling 2026-12-09):
  * with no entry for the slug, every face of the one human seats in the realm and the leaf pours (null). An entry stands only as an
  * exception: the leaf reads OUTSIDE where the entry names the worn face nowhere (neither reader nor writer) and the worn face
- * owns no part of the wiki (`owns`: its own realm binds the slug). The leaf then takes no watch and counts apart, never torn.
+ * holds no shell of the wiki (`owns`: its own catalog names the slug). The leaf then takes no watch and counts apart, never torn.
  */
 export function realmLeafOutside(leaf: string, slug: string, entry: ShareEntry | undefined, face: ShareFace, owns: boolean): LeafPour | null {
   if (entry === undefined || owns) return null;

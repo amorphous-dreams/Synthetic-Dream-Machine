@@ -230,7 +230,7 @@ import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors
 import { ensureRealmLabel, healOwnWikis, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { leafPourOf, mintsAtPour, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
-import { ledgerWorkingLayers, ledgerWorkingLayerRealms, privateCabalRealmId, } from "@lararium/mesh/working-layer";
+import { ledgerWorkingLayers, ledgerWorkingLayerRealms } from "@lararium/mesh/working-layer";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -5334,10 +5334,10 @@ async function prepareNodeBootOn(
           })();
           const handleIndex = poolHat.ordinal;
           const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? poolFolder;
-          const ledger = readLedger();
           const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isPlaceWiki(leaf.slug) ? null
             : realmLeafOutside(leafOf(leaf.dir), leaf.slug, exceptions.find((r) => r.slug === leaf.slug), { handleIndex, petname },
-              poolHat.session !== null && ledgerWorkingLayerRealms(ledger, leaf.slug).includes(privateCabalRealmId(poolHat.group, leaf.slug)));
+              // The worn face's own catalog says whether it holds the wiki (`list-wikis`): a face that does pours its own leaf.
+              poolHat.session !== null && listed.has(leaf.slug));
           // EACH REALM BAG LEAF POURS where the vessel grants its realm's `bags/` shelf the slug's canon mirror (the realm label
           // that holds the slug, `placement.bagsBase`); a leaf no grant reaches names itself and takes no watch.
           const canonPoured = new Map<string, Promise<unknown>>();
