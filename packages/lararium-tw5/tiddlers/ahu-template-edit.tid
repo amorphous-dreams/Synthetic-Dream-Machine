@@ -1,0 +1,24 @@
+title: lar:///ha.ka.ba/lararium/templates/ahu/edit
+type: text/vnd.tiddlywiki
+
+<!-- A SECTION'S EDITOR, IN PLACE (templates/ahu/html draws it where a section's draft waits; `_ahu-draft` names the draft).
+     The core's own body editor draws the box and its toolbar. Beneath it one line holds done and cancel and says where the draft
+     began (templates/frame/draft-foot). Done and cancel each ask the navigator to leave the river alone, so the page stays
+     where the reader stood; the core's own save and cancel keys work inside the box.
+
+     THE TYPO LAW: pencil, type, done. No press beyond those two stands on the road. -->
+\whitespace trim
+\procedure lar-ahu-done() <$action-sendmessage $message="tm-save-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
+\procedure lar-ahu-cancel() <$action-sendmessage $message="tm-cancel-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
+<$tiddler tiddler=<<_ahu-draft>>>
+<$keyboard key="((save-tiddler))" actions=<<lar-ahu-done>>>
+<$keyboard key="((cancel-edit-tiddler))" actions=<<lar-ahu-cancel>>>
+<$transclude $tiddler="$:/core/ui/EditTemplate/body" $mode="block"/>
+<div class="lar-ahu-edit-foot">
+<$button class="tc-btn-invisible lar-ahu-done" actions=<<lar-ahu-done>> tooltip={{$:/language/Buttons/Save/Hint}} aria-label={{$:/language/Buttons/Save/Caption}}>{{$:/core/images/done-button}}</$button>
+<$button class="tc-btn-invisible lar-ahu-cancel" actions=<<lar-ahu-cancel>> tooltip={{$:/language/Buttons/Cancel/Hint}} aria-label={{$:/language/Buttons/Cancel/Caption}}>{{$:/core/images/cancel-button}}</$button>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/draft-foot" $mode="inline"/>
+</div>
+</$keyboard>
+</$keyboard>
+</$tiddler>

@@ -131,10 +131,12 @@ describe.skipIf(wikiSkip)(`a meme in the river reads like its file${skipNote}`, 
     press(); expect(e.wiki.getTiddlerText(state)).toBeUndefined();
   });
 
-  test("each section keeps one pencil to its own draft; the page's own marks carry none", () => {
+  test("each section keeps one pencil to its own draft, or its draft's editor; the page's own marks carry none", () => {
     for (const html of [body(ROOT), draw(`${ROOT}#/first`, "lar:///ha.ka.ba/lararium/templates/ahu/preview")]) {
       const sections = html.match(/<header class="lar-marks lar-ahu-slot">/g)!.length;
-      expect(html.match(/<button[^>]*lar-mark-pencil/g)).toHaveLength(sections);
+      // A section whose draft waits draws its editor in place and no pencil (a-section-edits-in-place); an earlier test left one.
+      const editing = html.match(/<section class="[^"]*lar-ahu-editing/g)?.length ?? 0;
+      expect((html.match(/<button[^>]*lar-mark-pencil/g) ?? []).length + editing).toBe(sections);
     }
     const line = body(ROOT).match(/<div class="lar-marks lar-meme-open lar-band lar-band-head">[\s\S]*?<\/div>/)![0];
     expect(line).not.toContain("lar-mark-pencil");
