@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateTagsFilters/bare
+tags: $:/tags/ViewTemplateTagsFilter
+list-before: $:/config/ViewTemplateTagsFilters/default
+type: text/vnd.tiddlywiki
+
+[field:lar-frame[bare]then[$:/core/ui/ViewTemplate/body/blank]]

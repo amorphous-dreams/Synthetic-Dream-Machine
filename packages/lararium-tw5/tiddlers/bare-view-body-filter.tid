@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/bare
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/meme
+type: text/vnd.tiddlywiki
+
+[field:lar-frame[bare]then[$:/core/ui/ViewTemplate/body/default]]
