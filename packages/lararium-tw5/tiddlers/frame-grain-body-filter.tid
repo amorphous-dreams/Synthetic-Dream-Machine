@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/grain
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/meme
+type: text/vnd.tiddlywiki
+
+[<tv-story-list>addprefix[$:/temp/lares/aperture/]get[text]else{$:/config/lares/aperture}] :filter[enlist[pulse beat measure theme]match<currentTiddler>] :filter[<..currentTiddler>lar.kind[]match[document]] +[addprefix[lar:///ha.ka.ba/lararium/templates/grain/]]

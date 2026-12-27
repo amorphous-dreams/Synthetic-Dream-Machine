@@ -1,0 +1,107 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-grain
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE APERTURE DIAL (templates/frame/dial): five bars of rising height in the title row. The bars up to the window's grain
+   draw whole, the rest faint; the stop the window stands at draws in the page's primary colour. */
+.lar-dial {
+	display: inline-flex;
+	align-items: flex-end;
+	gap: 2px;
+	height: 1em;
+	margin: 0 0.6em 0 0;
+	vertical-align: baseline;
+}
+
+.lar-dial button.lar-dial-stop {
+	display: inline-flex;
+	align-items: flex-end;
+	height: 100%;
+	margin: 0;
+	padding: 0 1px;
+	cursor: pointer;
+}
+
+.lar-dial .lar-dial-bar {
+	display: block;
+	width: 3px;
+	border-radius: 1px;
+	background: <<colour muted-foreground>>;
+	opacity: 0.35;
+}
+
+.lar-dial-stop[data-lar-grain="pulse"] .lar-dial-bar { height: 20%; }
+.lar-dial-stop[data-lar-grain="beat"] .lar-dial-bar { height: 40%; }
+.lar-dial-stop[data-lar-grain="measure"] .lar-dial-bar { height: 60%; }
+.lar-dial-stop[data-lar-grain="arc"] .lar-dial-bar { height: 80%; }
+.lar-dial-stop[data-lar-grain="theme"] .lar-dial-bar { height: 100%; }
+
+.lar-dial[data-lar-grain="pulse"] .lar-dial-stop:nth-child(-n+1) .lar-dial-bar,
+.lar-dial[data-lar-grain="beat"] .lar-dial-stop:nth-child(-n+2) .lar-dial-bar,
+.lar-dial[data-lar-grain="measure"] .lar-dial-stop:nth-child(-n+3) .lar-dial-bar,
+.lar-dial[data-lar-grain="arc"] .lar-dial-stop:nth-child(-n+4) .lar-dial-bar,
+.lar-dial[data-lar-grain="theme"] .lar-dial-stop:nth-child(-n+5) .lar-dial-bar {
+	opacity: 1;
+}
+
+.lar-dial .lar-dial-at .lar-dial-bar {
+	background: <<colour primary>>;
+}
+
+.lar-dial button.lar-dial-stop:hover .lar-dial-bar,
+.lar-dial button.lar-dial-stop:focus-visible .lar-dial-bar {
+	background: <<colour foreground>>;
+	opacity: 1;
+}
+
+.lar-dial.lar-dial-off button.lar-dial-stop {
+	cursor: default;
+}
+
+.lar-dial.lar-dial-off .lar-dial-bar,
+.lar-dial.lar-dial-off button.lar-dial-stop:hover .lar-dial-bar {
+	background: <<colour muted-foreground>>;
+	opacity: 0.2;
+}
+
+/* THE GRAINS (templates/grain). */
+.lar-beat-said {
+	font-style: italic;
+}
+
+.lar-beat-plain {
+	font-family: monospace;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.lar-grain-bare {
+	color: <<colour muted-foreground>>;
+}
+
+.lar-measure-line {
+	display: flex;
+	align-items: baseline;
+	gap: 0.8em;
+	line-height: 1.7;
+}
+
+.lar-measure-line a.lar-measure-slot {
+	flex: 0 0 auto;
+	font-size: 0.85em;
+	color: <<colour rubric-foreground>>;
+}
+
+.lar-measure-first {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: <<colour foreground>>;
+}
+
+.lar-grain-country {
+	margin-top: 1.2em;
+	padding-top: 0.6em;
+	border-top: 1px solid <<colour rubric-rule>>;
+}

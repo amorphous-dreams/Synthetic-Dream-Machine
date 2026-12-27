@@ -1,0 +1,20 @@
+title: lar:///ha.ka.ba/lararium/templates/grain/measure
+type: text/vnd.tiddlywiki
+
+<!-- MEASURE: the outline. One line per top-level section, in the page's own order: the section's mark, as the bands spell a
+     mark, then its heading and first line (the words the doors' has-stack quotes for that slot). A press on a mark opens that
+     section. A page with no sections draws its card.
+
+     COST. One scan of the page's text for its slot marks; no section's record gets read. -->
+\whitespace trim
+<div class="lar-grain lar-grain-measure">
+<$list filter="[<currentTiddler>lar.has[measure]]" variable="slot">
+<div class="lar-measure-line">
+<$link to={{{ [<currentTiddler>addsuffix<slot>] }}} class="lar-measure-slot"><$text text=`⟪$(slot)$⟫`/></$link>
+<span class="lar-measure-first"><$text text={{{ [<currentTiddler>lar.has:first<slot>] }}}/></span>
+</div>
+<$list-empty>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/beat" $mode="block"/>
+</$list-empty>
+</$list>
+</div>

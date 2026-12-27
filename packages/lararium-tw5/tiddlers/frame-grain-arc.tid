@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/templates/grain/arc
+type: text/vnd.tiddlywiki
+
+<!-- ARC: the page whole, as the river drew it before the dial stood: whatever the rest of the body cascade answers (a meme with
+     its bands and margin, the core's own body for any other page). The bands draw here and at theme alone. A window at arc
+     never reaches this tiddler: the lens answers nothing there and the cascade runs on. The theme draws through it. -->
+\whitespace trim
+<$transclude $tiddler={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/ViewTemplateBodyFilter]!is[draft]!match[lar:///ha.ka.ba/config/ViewTemplateBodyFilters/grain]get[text]] :and[!is[blank]else[$:/core/ui/ViewTemplate/body/default]] }}} $mode="block"/>

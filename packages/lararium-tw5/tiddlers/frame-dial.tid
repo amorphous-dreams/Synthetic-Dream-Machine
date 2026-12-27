@@ -1,0 +1,39 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/dial
+tags: $:/tags/ViewToolbar
+list-before: $:/core/ui/Buttons/more-tiddler-actions
+caption: the aperture dial
+description: How much of each page this window shows: five stops, from the name alone to the page with its country
+type: text/vnd.tiddlywiki
+
+<!-- THE APERTURE DIAL: five stops in the title row, drawn as five bars of rising height: which of the five grains a window
+     draws its pages at (pulse, beat, measure, arc, theme: the seed's own dial, and the grains the doors answer a read at). A
+     press turns the lens of the window the page stands in, so every page in that river redraws at the pressed grain; the bars
+     fill up to the grain the window stands at.
+
+     A WINDOW HOLDS ITS OWN LENS: `$:/temp/lares/aperture/<the story list the window draws>`, page-local, so each browser window
+     and each river inside one turns alone. A FACE HOLDS THE DEFAULT: `$:/config/lares/aperture`. A page remembers nothing. Where
+     neither names a grain of the dial the lens rests at arc: the page whole, as the river drew it before the dial stood.
+
+     The three cascade filters that follow the lens (config/ViewTemplate{Body,Tags,Subtitle}Filters/grain) spell the same two
+     titles, each inside its own filter, so a wiki that imports no globals still draws its pages; at arc they answer nothing
+     and the cascades run as they ran.
+
+     A record holds a value more than prose and draws the same table at every grain, and a tool draws its own body: on both the
+     dial greys and takes no press. -->
+\whitespace trim
+\procedure lar-dial-stop(rank, says)
+<$button class={{{ [<rank>match<now>then[tc-btn-invisible lar-dial-stop lar-dial-at]] ~[[tc-btn-invisible lar-dial-stop]] }}} set=<<state>> setTo=<<rank>> tooltip=<<says>> aria-label=<<says>> disabled=<<off>> data-lar-grain=<<rank>>><span class="lar-dial-bar"></span></$button>
+\end
+<$let state={{{ [<tv-story-list>addprefix[$:/temp/lares/aperture/]] }}}
+	kind={{{ [<currentTiddler>lar.kind[]] }}}
+	lens={{{ [<state>get[text]else{$:/config/lares/aperture}] :filter[enlist[pulse beat measure theme]match<currentTiddler>] ~[[arc]] }}}
+	now={{{ [<kind>match[document]then<lens>] }}}
+	off={{{ [<kind>match[document]then[no]else[yes]] }}}>
+<span class={{{ [<off>match[yes]then[lar-dial lar-dial-off]] ~[[lar-dial]] }}} role="group" aria-label="how much of this page shows" data-lar-grain=<<now>>>
+<<lar-dial-stop rank="pulse" says="pulse: the name and where it rests">>
+<<lar-dial-stop rank="beat" says="beat: the card">>
+<<lar-dial-stop rank="measure" says="measure: the outline">>
+<<lar-dial-stop rank="arc" says="arc: the page whole">>
+<<lar-dial-stop rank="theme" says="theme: the page with its country">>
+</span>
+</$let>
