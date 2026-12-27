@@ -212,7 +212,7 @@ beforeAll(async () => {
   if ("refusal" in offer) throw new Error(`the hearth's offer refuses: ${offer.refusal}`);
   const faceKeys = new Map<string, Uint8Array>();
   const request = await composeFleetJoinRequest({
-    offer, atomKey: joineeKey, sealKey: fleetJoinSealPair().key,
+    offer, atomKey: joineeKey, card: joineeCard, sealKey: fleetJoinSealPair().key,
     mintFaceKey: async () => { const m = await mintVesselFaceKey(); faceKeys.set(m.publicKey, m.secret); return m.publicKey; },
     custody: { signAsVesselFace: async (_scope, key, image) => signUnder(faceKeys.get(key)!, image) },
     sign: async (image) => Buffer.from(signUnder(seed, image)).toString("hex"),
@@ -237,10 +237,11 @@ describe("e2e/face-join — the join against a live hearth", () => {
 
   test("V1 — a licensed edge seats the joinee in the hearth's PersonaGroup", async () => {
     const g = await summon({ contactCard: joineeCard, deviceEdge: edge });
-    expect(g["admitted"]).toBe(true);
-      const rec = await recordedGrant(g);
-    // The seat moved the group: a Keyhive group carries the seat into every bag it reaches, with no re-grant.
-    expect(rec.reKeyed).toBe(true);
+    expect(g["admitted"], JSON.stringify(g).slice(0, 800)).toBe(true);
+    const rec = await recordedGrant(g);
+    // THE FLEET-JOIN ANSWER SEATS THE HIVE IN THE FACE'S CIRCLE (keyhive/joining-hive), so this summons meets a seat that
+    // stands: it writes the grant record and moves no epoch. V3 holds that a forced summons re-keys it.
+    expect(rec.reKeyed).toBe(false);
     v1Outcome = g; v1Record = rec;
   });
 
@@ -249,7 +250,7 @@ describe("e2e/face-join — the join against a live hearth", () => {
     const g = await summon({ contactCard: joineeCard, deviceEdge: edge });
     expect(g["admitted"]).toBe(true);
     // The operation is keyed by the summons' bytes: an identical summons replays the complete outcome it already
-    // issued, so the record it names IS V1's (and says `reKeyed: true`, V1's own word). Nothing moved: the same
+    // issued, so the record it names IS V1's (its `reKeyed` word being V1's own). Nothing moved: the same
     // record id and plane heads, the same cap events, no further seat and no further seal.
     expect(g, "an identical summons answers the very outcome V1 returned").toEqual(v1Outcome);
     const rec = await recordedGrant(g);
