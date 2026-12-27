@@ -960,9 +960,8 @@ def _call_tool(mcp, name: str, args: dict):
 
 
 def test_act_reaches_the_oracle_cast_wire_the_cast_handler_sends(monkeypatch):
-    # RED on 421e4a4df^ (the landing-8 head): no `act` tool stands; the cast rode its own `oracle_cast` tool.
-    # GREEN on 421e4a4df: the call rides `call` by address, the vessel binds the recipe and answers handler/seat, and the
-    # seat's cast sends `oracle-cast` with its own time stamp and the caster `agent`.
+    # The call rides `call` by address, the vessel binds the recipe and answers handler/seat, and the seat's cast sends
+    # `oracle-cast` with every word bound, its own time stamp and the caster `agent`.
     address = "lar:///library.oracle.speaks"
 
     def answer(verb, args):
@@ -972,16 +971,16 @@ def test_act_reaches_the_oracle_cast_wire_the_cast_handler_sends(monkeypatch):
 
     calls = _wired(monkeypatch, answer)
     mcp = build_mcp(DaemonCoordinator(wing="w"))
-    out = mcp._tool_manager.get_tool("act").fn(address=address, args={"asking": "q"})  # noqa: SLF001 — the registered skin
+    out = mcp._tool_manager.get_tool("act").fn(address=address, args={"asking": "q", "jing": "oracle/die/d6"})  # noqa: SLF001 — the registered skin
     assert out == {"decision": "put", "title": "casts/x"}
-    assert calls[0] == ("call", {"verb": address, "params": {"asking": "q"}, "surface": "mcp"})
+    assert calls[0] == ("call", {"verb": address, "params": {"asking": "q", "jing": "oracle/die/d6"}, "surface": "mcp"})
     assert len(calls) == 2 and calls[1][0] == "oracle-cast"
     sent = calls[1][1]
-    assert sent["recipe"] == "default" and sent["caster"] == "agent" and sent["asking"] == "q"
+    assert sent["recipe"] == "default" and sent["caster"] == "agent" and sent["asking"] == "q" and sent["jing"] == "oracle/die/d6"
     assert isinstance(sent["at"], str) and sent["at"].endswith("Z")
     # CONTROL: the cast handler, called with the same bound args, sends the same wire (its time stamp aside).
     calls.clear()
-    mcp.seat_acts[address](recipe="default", asking="q")
+    mcp.seat_acts[address](recipe="default", asking="q", jing="oracle/die/d6")
     assert {k: v for k, v in calls[0][1].items() if k != "at"} == {k: v for k, v in sent.items() if k != "at"}
 
 
