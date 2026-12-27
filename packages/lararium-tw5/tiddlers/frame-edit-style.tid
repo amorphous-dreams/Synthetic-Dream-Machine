@@ -78,3 +78,47 @@ tags: $:/tags/Stylesheet
 	color: <<colour tiddler-controls-foreground-selected>>;
 	fill: <<colour tiddler-controls-foreground-selected>>;
 }
+
+/* A draft's foot (templates/frame/draft-foot): one quiet line beneath everything the frame edits. */
+.lar-draft-foot {
+	margin: 0.8em 0 0;
+	font-size: 0.85em;
+	font-weight: 300;
+	color: <<colour muted-foreground>>;
+}
+
+/* A SECTION'S EDITOR IN PLACE (templates/ahu/edit): the box takes the section's column, and done, cancel and the foot share
+   one line beneath it. */
+.lar-ahu-edit .tc-tiddler-editor {
+	margin: 0.3em 0 0;
+}
+
+.lar-ahu-edit-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 0.6em;
+	margin: 0.2em 0 0.4em;
+}
+
+.lar-ahu-edit-foot button svg {
+	width: 1.3em;
+	height: 1.3em;
+	vertical-align: middle;
+}
+
+.lar-ahu-edit-foot .lar-ahu-done {
+	fill: <<colour tiddler-controls-foreground-selected>>;
+}
+
+.lar-ahu-edit-foot .lar-ahu-cancel {
+	fill: <<colour tiddler-controls-foreground>>;
+}
+
+.lar-ahu-edit-foot button:hover {
+	fill: <<colour tiddler-controls-foreground-hover>>;
+}
+
+.lar-ahu-edit-foot .lar-draft-foot {
+	margin: 0;
+}
