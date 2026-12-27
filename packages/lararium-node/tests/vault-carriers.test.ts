@@ -95,7 +95,6 @@ const SOWN: Record<string, string> = {
   [`identity/faces/${CUSTODY_ID}/ward-slots.bin`]: "ward tree",
   "identity/face-index.json":                    "{}",
   [`identity/faces/${CUSTODY_ID}/.persona-group-root-h0.json`]: "{}",
-  [`identity/faces/${CUSTODY_ID}/.restore-pending-h0.json`]:      "x",
   [`identity/faces/${CUSTODY_ID}/face-proof-key-h0-${"ab".repeat(16)}.bin`]: "x",
   [`identity/faces/${CUSTODY_ID}/seat-key-h0-${"9e".repeat(16)}.bin`]:       "x",
   [`identity/faces/${CUSTODY_ID}/cadence-key-h0-${"7c".repeat(16)}.bin`]: "x",
