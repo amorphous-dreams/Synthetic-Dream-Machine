@@ -216,9 +216,9 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
       word = `${owner}:${owner}`;
       space = book.spaceOf(word);
       if (space === null) {
-        const labelled = labelledRefusal(said, owner, owner, hostless, ctx);
+        const labelled = labelledRefusal(said, owner, owner, ctx);
         if (labelled !== null) return labelled;
-        return { refusal: { reason: "address-owner-unknown", detail: `title=${said} names the realm ${owner} and no wiki, and this vessel's island book binds no wiki of that pet name and no face wears it (a realm's default wiki bears its pet name; a typing slip mints no realm); read the hostless title=${hostless}, or name the wiki: ${owner}:lar://<wiki>/…`, cure: { title: hostless } } };
+        return { refusal: { reason: "address-owner-unknown", detail: `title=${said} names the realm ${owner} and no wiki, and this vessel's island book binds no wiki of that pet name and no face wears it (a realm's default wiki bears its pet name; a typing slip mints no realm); name the wiki: ${owner}:lar://<wiki>/…` } };
       }
     }
   } else {
@@ -228,10 +228,12 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     space = daemonWord ? (face === null ? null : ctx.faces?.[face]) ?? DOOR_SPACE : book.spaceOf(word);
   }
   if (space === null) {
-    const labelled = owner !== null && slug !== null ? labelledRefusal(said, owner, slug, hostless, ctx) : null;
+    const labelled = owner !== null && slug !== null ? labelledRefusal(said, owner, slug, ctx) : null;
     if (labelled !== null) return labelled;
     const islands = book.petnames();
-    return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…); read the hostless title=${hostless} with the recipe that holds it, or herm:${hostless} at the herm every face shares`, cure: { title: hostless } } };
+    // THE CURE KEEPS THE WIKI: a cure without it would read, and write, the asker's own daemon wiki. The worn face's realm alone falls away.
+    const cure = own && slug !== null && book.spaceOf(slug) !== null ? said.slice(said.indexOf("lar://")) : null;
+    return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…)${cure === null ? "" : `; that wiki stands outside the face ${face}: read title=${cure}`}`, ...(cure === null ? {} : { cure: { title: cure } }) } };
   }
   const named = params["recipe"];
   if (!blank(named) && named !== space) {
@@ -242,9 +244,9 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
 }
 
 /** A wiki a realm label names whose space this vessel's book binds to none: out of reach, saying the label names it and no recipe stands it here. */
-function labelledRefusal(said: string, owner: string, slug: string, hostless: string, ctx: AddressFoldContext): AddressFold | null {
+function labelledRefusal(said: string, owner: string, slug: string, ctx: AddressFoldContext): AddressFold | null {
   if (!(ctx.realms ?? []).some((r) => r.owner === owner && r.slug === slug)) return null;
-  return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the wiki ${slug} of the realm ${owner}: the house's realm label names it (a label names a wiki and seats no one), and this vessel stands no wiki of that name, so no space binds to it; read the hostless title=${hostless} once the wiki stands here`, cure: { title: hostless } } };
+  return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the wiki ${slug} of the realm ${owner}: the house's realm label names it (a label names a wiki and seats no one), and this vessel stands no wiki of that name, so no space binds to it; ask again once the wiki stands here` } };
 }
 
 /** A wiki named whole: a fragment there reads as the plain local title (a colon refuses), a bare one as the whole wiki. */

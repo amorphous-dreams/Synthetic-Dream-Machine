@@ -289,6 +289,8 @@ export interface AcquireOptions {
   readonly licence?: string | undefined;
   /** Leave the source where it stands. Default MOVES, because moving is the point. */
   readonly keep?:    boolean;
+  /** Leave the page projection for the caller's record door. */
+  readonly writePage?: boolean;
 }
 
 /** One body a wave takes in: where it stands, the name it lands under, and what its manifest claims about it. */
@@ -470,7 +472,7 @@ export function acquireAllIntoLibrary(bodies: readonly FolderBody[], opts: Acqui
     return { meta, path: w.path, held: w.held, moved: opts.keep !== true };
   });
   for (const { meta } of out) lines.set(meta.name, meta);
-  writeIndex(kind, [...lines.values()]);
+  writeIndex(kind, [...lines.values()], opts.writePage !== false);
 
   // The MOVE completes after the bodies stand safely on the shelf — never before, so a failure mid-act leaves
   // the operator with the originals rather than with neither.
@@ -648,10 +650,11 @@ export function verifyShelf(kind: string): LibraryVerdict[] {
   return out;
 }
 
-/** The files a kind's index rests as, each with the bytes these entries render: the catalogue first, so no page names one that has yet to stand. */
-function renderIndex(kind: string, entries: readonly LibraryEntryMeta[]): ReadonlyArray<readonly [string, string]> {
+/** Render the page text the catalogue anchor names, ready to travel through a record door. */
+export function renderLibraryIndexPage(kind: string, entries: readonly LibraryEntryMeta[]): string {
+  assertStanding(kind);
   const catalogue = renderShelfCatalogue(kind, entries);
-  const page = [
+  return [
     "```toml meta",
     kv("bytes", String(entries.reduce((n, e) => n + e.size, 0))),
     kv("entries", String(entries.length)),
@@ -660,10 +663,15 @@ function renderIndex(kind: string, entries: readonly LibraryEntryMeta[]): Readon
     "",
     renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(Buffer.from(catalogue, "utf8")))),
   ].join("\n");
+}
+
+/** Render the catalogue before the page that names its anchor. */
+function renderIndex(kind: string, entries: readonly LibraryEntryMeta[]): ReadonlyArray<readonly [string, string]> {
+  const catalogue = renderShelfCatalogue(kind, entries);
   return [
     [libraryCataloguePath(kind), catalogue],
     [`${libraryCataloguePath(kind)}.meta`, renderCatalogueMeta(kind)],
-    [libraryIndexPath(kind), renderCarrier(libraryIndexTitle(kind), page)],
+    [libraryIndexPath(kind), renderCarrier(libraryIndexTitle(kind), renderLibraryIndexPage(kind, entries))],
   ];
 }
 
@@ -676,10 +684,10 @@ const toldOf = (e: ShelfIndexLine): string => JSON.stringify([e.name, e.size, e.
  * index holding an entry that would not read refuses before a byte moves, and so does a catalogue that reads back other than the
  * lines it renders.
  */
-function writeIndex(kind: string, entries: readonly LibraryEntryMeta[]): string[] {
+function writeIndex(kind: string, entries: readonly LibraryEntryMeta[], writePage = true): string[] {
   const unread = readIndex(kind)?.unread ?? [];
   if (unread.length > 0) throw new LibraryRefusal("library-index-unread", `the ${kind} index holds ${unread.length} ${unread.length === 1 ? "entry" : "entries"} that would not read, and a rewrite would lose them: ${unread.slice(0, 3).join(" · ")}`);
-  const files = renderIndex(kind, entries);
+  const files = renderIndex(kind, entries).filter(([path]) => writePage || path !== libraryIndexPath(kind));
   const back = new Set((parseShelfCatalogue(files[0]![1])?.lines ?? []).map(toldOf));
   const lost = entries.filter((e) => !back.has(toldOf(e)));
   if (lost.length > 0 || back.size !== entries.length) throw new LibraryRefusal("library-catalogue-differs", `the ${kind} catalogue reads back other than its lines: ${lost.slice(0, 3).map((e) => e.name).join(", ")}`);
@@ -694,6 +702,8 @@ function writeIndex(kind: string, entries: readonly LibraryEntryMeta[]): string[
 export interface WriteIndexOptions {
   /** Write the catalogue's text at this path instead, and leave the realm as it stands. */
   readonly out?:      string | undefined;
+  /** Hand the page to the caller instead of writing its projection. */
+  readonly writePage?: boolean | undefined;
   /** What a manifest tells of bodies the shelf already holds: its words join each entry, and its claims must answer the entry. */
   readonly manifest?: readonly FolderManifestEntry[] | undefined;
 }
@@ -718,7 +728,7 @@ export function writeLibraryIndex(kind: string, opts: WriteIndexOptions = {}): s
   if (told.size > 0) throw new LibraryRefusal("library-body-absent", `the manifest names ${told.size} ${told.size === 1 ? "body" : "bodies"} the ${kind} index holds none of: ${[...told.keys()].slice(0, 3).join(", ")}`);
   if (lines.length === 0) throw new LibraryRefusal("library-shelf-absent", `no index names a body on ${libraryRef(kind)}`);
   if (opts.out !== undefined) { atomicWriteFileSync(opts.out, renderShelfCatalogue(kind, lines)); return opts.out; }
-  writeIndex(kind, lines);
+  writeIndex(kind, lines, opts.writePage !== false);
   return libraryCataloguePath(kind);
 }
 

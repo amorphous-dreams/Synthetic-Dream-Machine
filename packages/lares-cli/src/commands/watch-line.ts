@@ -25,7 +25,8 @@
 
 import { waitForHouse } from "@lararium/mesh/house-wait";
 import { DOOR_LOOK_PACE_MS, restOnDoor } from "../door-wait.js";
-import { OutcomeUnknown, UdsUnreachable } from "../local-connector.js";
+import { readFault, readRefusal } from "../house-reading.js";
+import { OutcomeUnknown } from "../local-connector.js";
 import { openLocalSession, SessionRefused, type LocalSession } from "../session-connector.js";
 import { readVerbOutcome, type SubmitResult } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
@@ -63,25 +64,19 @@ function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
   console.log(`<<~ watch band=${quote(band)}${typeof out["total"] === "number" ? ` total=${quote(out["total"])}` : ""}>>`);
 }
 
-/** The refusals that say the house is closing or moving under the ask, never a word on the ask itself. */
-export const HOUSE_GOING: ReadonlySet<string> = new Set([
-  "recomposing", "vessel-closing", "face-closing", "anchor-moved", "anchor-unread", "session-closed", "engine-terminated", "watch-withdrawn",
-]);
-/** What a re-opening door may still answer while the house raises; a first opening ends on any of these, as it always did. */
-const HOUSE_RAISING: ReadonlySet<string> = new Set([
-  ...HOUSE_GOING, "no-session-door", "door-failed", "mint-failed", "session-fault", "face-locked", "face-not-open", "face-not-worn", "face-dark", "lit-faces-empty", "face-hand-refused",
+/** A re-opening door also waits while the line's own face has not lit again; a first opening ends on any of these. */
+const FACE_UNLIT: ReadonlySet<string> = new Set([
+  "no-session-door", "door-failed", "mint-failed", "session-fault", "face-locked", "face-not-open", "face-not-worn", "face-dark", "lit-faces-empty", "face-hand-refused",
 ]);
 
-/** True where the ask lost its house: the socket went before the answer, or the session ended on the house's own going. */
+/** True where the ask lost its house: the socket went before the answer, or the house sleeps. */
 export function houseWent(error: unknown): boolean {
-  return error instanceof OutcomeUnknown || error instanceof UdsUnreachable
-    || (error instanceof SessionRefused && HOUSE_GOING.has(error.refusal));
+  return error instanceof OutcomeUnknown || readFault(error) === "asleep";
 }
 
 /** True where a re-opening met a house that does not answer yet. */
 function stillRaising(error: unknown): boolean {
-  if (error instanceof UdsUnreachable) return true;
-  if (error instanceof SessionRefused) return HOUSE_RAISING.has(error.refusal);
+  if (readFault(error) === "asleep" || (error instanceof SessionRefused && FACE_UNLIT.has(error.refusal))) return true;
   return ["ECONNRESET", "EPIPE", "EAGAIN"].includes(String((error as NodeJS.ErrnoException | undefined)?.code));
 }
 
@@ -161,7 +156,7 @@ export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: WatchDo
     }
     const outcome = readVerbOutcome(result);
     const reason = result.refusal?.reason;
-    if (!outcome.ok && asker.retake && !unask && reason !== undefined && HOUSE_GOING.has(reason)) {
+    if (!outcome.ok && asker.retake && !unask && reason !== undefined && readRefusal("", reason) === "asleep") {
       await takeUp(asker.retake, reason);
       continue;
     }

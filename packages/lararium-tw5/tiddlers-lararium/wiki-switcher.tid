@@ -11,7 +11,9 @@ type: text/vnd.tiddlywiki
      Open shows a wiki's river in the story; pin keeps it beside the face, so its settings fall through to the face above every
      wiki that only a link opened; let go closes it and takes its settings away. "Wear its skin" (a switch kept in the face's
      own wiki, on by default) decides whether that wiki's templates, palette and stylesheets restyle this whole page, or only
-     fill what the face and the vendored TW5 core both lack. -->
+     fill what the face and the vendored TW5 core both lack. Each act rests in `lar:///ha.ka.ba/lararium/tw5/ui/glass/wiki-acts`,
+     which the command palette's wiki commands call too. A pin rests beside the skin switch, so the next page stands it again. -->
+\import lar:///ha.ka.ba/lararium/tw5/ui/glass/wiki-acts
 \whitespace trim
 \procedure wiki-entry()
 <div class="lar-wiki-entry" data-lar-wiki=<<word>>>
@@ -21,12 +23,12 @@ type: text/vnd.tiddlywiki
 </$let>
 &#32;
 <$let state={{{ [<word>addprefix[$:/temp/lares/wikis/]] }}}>
-<$list filter="[<state>is[tiddler]]" emptyMessage="""<$button class="tc-btn-invisible lar-wiki-pin" message="tm-lar-wiki-pin" param=<<word>> tooltip="keep this wiki beside the face">pin</$button>""">
+<$list filter="[<state>is[tiddler]]" emptyMessage="""<$button class="tc-btn-invisible lar-wiki-pin" tooltip="keep this wiki beside the face"><<lar-wiki-pin>>pin</$button>""">
 <span class="lar-wiki-status"><$text text={{{ [<state>get[rank]] }}}/>,&#32;<$text text={{{ [<state>get[status]] }}}/></span>
 &#32;
-<$list filter="[<state>get[rank]match[loaded]]" variable="-"><$button class="tc-btn-invisible lar-wiki-pin" message="tm-lar-wiki-pin" param=<<word>> tooltip="keep this wiki beside the face">pin</$button>&#32;</$list>
-<$list filter="[<state>get[rank]!match[beneath]]" variable="-"><$button class="tc-btn-invisible lar-wiki-unpin" message="tm-lar-wiki-unpin" param=<<word>> tooltip="close this wiki and take its settings away">let go</$button></$list>
-&#32;<$checkbox tiddler={{{ [<word>addprefix[$:/config/lares/wikis/]addsuffix[/skin]] }}} field="text" checked="yes" unchecked="no" default="yes" class="lar-wiki-skin">&#32;wear its skin</$checkbox>
+<$list filter="[<state>get[rank]match[loaded]]" variable="-"><$button class="tc-btn-invisible lar-wiki-pin" tooltip="keep this wiki beside the face"><<lar-wiki-pin>>pin</$button>&#32;</$list>
+<$list filter="[<state>get[rank]!match[beneath]]" variable="-"><$button class="tc-btn-invisible lar-wiki-unpin" tooltip="close this wiki and take its settings away"><<lar-wiki-let-go>>let go</$button></$list>
+&#32;<$checkbox filter="[lar.wiki.wears<word>]" checked="yes" unchecked="no" actions=<<lar-wiki-turn-skin>> class="lar-wiki-skin">&#32;wear its skin</$checkbox>
 <$list filter="[<state>get[text]!is[blank]]" variable="why"><div class="lar-wiki-why"><$text text=<<why>>/></div></$list>
 <$list filter="[<state>get[wants-reload]!is[blank]]" variable="-"><div class="lar-wiki-why">holds ~JavaScript plugins that run only after a reload</div></$list>
 </$list>
@@ -38,6 +40,6 @@ type: text/vnd.tiddlywiki
 <p>
 <$edit-text tiddler="$:/temp/lares/wiki-word" tag="input" default="" placeholder="a wiki's word" class="lar-wiki-word"/>
 &#32;
-<$button class="lar-wiki-open-word" message="tm-lar-wiki-pin" param={{$:/temp/lares/wiki-word}}>pin</$button>
+<$let word={{$:/temp/lares/wiki-word}}><$button class="lar-wiki-open-word"><<lar-wiki-pin>>pin</$button></$let>
 </p>
 </div>

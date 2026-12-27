@@ -4,8 +4,12 @@
  * The door reads a pushed branch through the forge mirror: its diff against its base, or a named file at a path. It writes nothing: every git word it runs rides a read-only allow-list, and any write-shaped arg refuses by name
  * before a single read.
  */
-import { describe, expect, test } from "vitest";
-import { askOf, mirrorNameOf, readWork, WORK_ARGS, type WorkPorts } from "../src/work-door.js";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, test, vi } from "vitest";
+import { liveWorkPorts } from "../src/work-door-live.js";
+import { askOf, readWork, WORK_ARGS, type WorkPorts } from "../src/work-door.js";
 
 interface Rig { ports: WorkPorts; gits: string[][] }
 function rig(opts: { mirror?: string | null; answers?: Record<string, string> } = {}): Rig {
@@ -28,16 +32,16 @@ function rig(opts: { mirror?: string | null; answers?: Record<string, string> } 
 }
 
 describe("the ask reads only read-shaped args", () => {
-  test("RED: every write-shaped arg refuses by name, before any read", async () => {
+  test("an arg that shapes a write refuses by name, before any read", async () => {
     for (const key of ["text", "fields", "create", "family", "way", "to", "unset", "tag-add", "file", "base"]) {
       const r = rig();
-      expect(() => askOf({ branch: "bench/ferry/ferry.crosses.east", [key]: "x" })).toThrow(/work-door-write-shaped/);
+      expect(() => askOf({ branch: "bench/ferry/ferry.crosses.east", [key]: "x" })).toThrow(new RegExp(`work-door-arg-unknown.*${key}`));
       expect(r.gits).toEqual([]);
     }
   });
   test("an arg the door does not take refuses unknown, and the takes list names the read args", () => {
     expect(() => askOf({ branch: "bench/ferry/ferry.crosses.east", color: "red" })).toThrow(/work-door-arg-unknown/);
-    expect([...WORK_ARGS].sort()).toEqual(["against", "branch", "max-bytes", "path"]);
+    expect([...WORK_ARGS].sort()).toEqual(["against", "branch", "max-bytes", "path", "repo"]);
   });
   test("a seat names no subject: the branch alone does", () => {
     expect(() => askOf({})).toThrow(/work-door-subject-unnamed/);
@@ -90,12 +94,15 @@ describe("the door writes nothing", () => {
   });
 });
 
-describe("the mirror's name follows the forge's own rule", () => {
-  test("owner and repo, as tools/forge-launch.mjs mirrorNameOf spells it", () => {
-    expect(mirrorNameOf("https://github.com/amorphous-dreams/Synthetic-Dream-Machine.git")).toBe("amorphous-dreams-Synthetic-Dream-Machine.git");
-    // every spelling of one repo names one mirror; another owner of the same repo name keeps its own
-    for (const spelling of ["git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git", "ssh://git@github.com/amorphous-dreams/Synthetic-Dream-Machine", "https://github.com/amorphous-dreams/Synthetic-Dream-Machine/"])
-      expect(mirrorNameOf(spelling)).toBe("amorphous-dreams-Synthetic-Dream-Machine.git");
-    expect(mirrorNameOf("git@github.com:another-owner/Synthetic-Dream-Machine.git")).toBe("another-owner-Synthetic-Dream-Machine.git");
+describe("the live mirror", () => {
+  test("★ a host terminal names its house by LARES_HOUSE alone, and the door finds that house's mirror ★", async () => {
+    const house = mkdtempSync(join(tmpdir(), "lares-work-door-"));
+    try {
+      const mirror = join(house, "realms", "forge", "repos", "an-owner-a-repo.git");
+      mkdirSync(mirror, { recursive: true });
+      vi.stubEnv("LAR_ROOT", undefined);
+      vi.stubEnv("LARES_HOUSE", house);
+      expect(await liveWorkPorts().mirror("develop")).toBe(mirror);
+    } finally { vi.unstubAllEnvs(); rmSync(house, { recursive: true, force: true }); }
   });
 });

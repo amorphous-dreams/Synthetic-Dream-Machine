@@ -6,6 +6,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout
  */
 
+import { readRefusal, type HouseReading } from "../house-reading.js";
 import { vesselDid } from "../env.js";
 import { runVerb, verbFailure } from "../verb-call.js";
 import { readVerbOutcome } from "../verb-result.js";
@@ -70,7 +71,7 @@ export async function tryDoor(_args: ParsedArgs, plan: DoorPlan, opts: { readonl
  */
 /** `carryOwed`: an owed answer hands back its receipt (with `rest`) unprinted, for a caller that names the band itself in its
  *  own testimony (the wake's bookkeeping writes): the band still rides the output, never dropped. */
-export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, opts: { readonly carryOwed?: boolean; readonly requestId?: string; readonly heard?: (answer: DoorAnswer) => void } = {}): Promise<{ ok: true; requestId: string; output: Record<string, unknown> } | { ok: false; exit: number }> {
+export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, opts: { readonly carryOwed?: boolean; readonly requestId?: string; readonly heard?: (answer: DoorAnswer) => void } = {}): Promise<{ ok: true; requestId: string; output: Record<string, unknown> } | { ok: false; exit: number; house: HouseReading }> {
   const answer = await tryDoor(args, plan, opts);
   opts.heard?.(answer);
   if (answer.ok) return answer;
@@ -85,7 +86,7 @@ export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, o
     error: { code, message, ...(named && named !== "cap-denied" && code !== "owed" ? { hint: `refusal: ${named}` } : {}), ...(answer.dark === true ? { dark: true as const } : {}) },
     human: () => console.error(`lares ${label}: ${message}`),
   });
-  return { ok: false, exit: exitFor(code) };
+  return { ok: false, exit: exitFor(code), house: readRefusal(message, named) };
 }
 
 /** A door's shared fault handling: usage and container refusals exit 2, a transport fault names itself. */

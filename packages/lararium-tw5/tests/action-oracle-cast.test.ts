@@ -4,7 +4,7 @@
  * wrote, casts nothing again.
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { ORACLE_THROW_STANDS } from "@lararium/mesh/oracle-cast";
+import { NO_READING_READ, ORACLE_THROW_STANDS, readingTitle } from "@lararium/mesh/oracle-cast";
 import { bootTestWiki, renderWikitext, wikiSkip, skipNote } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 
@@ -53,5 +53,53 @@ describe.skipIf(wikiSkip)(`<$action-oracle-cast> writes a cast as a tiddler${ski
     fire(`<$action-oracle-cast coins="7,7,7"/>`);
     fire(`<$action-oracle-cast coins="heads"/>`);
     expect(casts().length).toBe(before);
+  });
+
+  /** One reading as its shelf carries it: the root with its credit, and the `#/reading` slot with the words. */
+  const reading = (source: "doa" | "e-jing", n: number, words: string): Array<Record<string, string>> => [
+    { title: readingTitle(source, n), caption: `${n}. Turn Me On`, attribution: `${source} hands`, license: "Kopyleft", text: "" },
+    { title: `${readingTitle(source, n)}#/reading`, text: words },
+  ];
+  const castText = (): string => {
+    fire(`<$action-oracle-cast coins="889688" result="$:/temp/oracle/read"/>`);
+    const title = e.wiki.getTiddlerText("$:/temp/oracle/read", "") ?? "";
+    const text = String(e.wiki.getTiddler(title)!.fields["text"]);
+    e.wiki.deleteTiddler(title);
+    return text;
+  };
+  const count = (text: string, part: string): number => text.split(part).length - 1;
+
+  test("RED: with no reading in reach, the cast says so in words and still names each one; it never leaves a blank", () => {
+    const text = castText();
+    expect(text).toContain(NO_READING_READ);
+    expect(text).toContain(readingTitle("doa", 15));
+    expect(text).toContain(readingTitle("e-jing", 16));
+    expect(text).not.toContain("{{");
+    const html = renderWikitext(e, text);
+    expect(html).toContain(NO_READING_READ);
+  });
+
+  test("RED: a cast quotes each reading the shelf holds, a text two sources share once with both credits, and names the absent ones", () => {
+    const shelf = [...reading("doa", 15, "The modest words."), ...reading("e-jing", 15, "The modest words."), ...reading("doa", 16, "The glad words.")];
+    for (const fields of shelf) e.wiki.addTiddler(fields);
+    const text = castText();
+    for (const fields of shelf) e.wiki.deleteTiddler(fields["title"]!);
+    expect(count(text, "The modest words.")).toBe(1);
+    expect(count(text, "//doa hands · Kopyleft//")).toBe(2);
+    expect(count(text, "//e-jing hands · Kopyleft//")).toBe(1);
+    expect(text).toContain("The glad words.");
+    expect(text).toContain(`(this wiki holds none of: ${readingTitle("e-jing", 16)})`);
+    expect(text).not.toContain(NO_READING_READ);
+  });
+
+  test("a library wiki that stands open beside the page answers from its own store; one still opening answers nothing", async () => {
+    const library = await bootTestWiki({ tiddlers: [...reading("doa", 15, "The library's words."), ...reading("e-jing", 15, "The library's words.")] });
+    const lares = ((e.$tw as unknown as { lares?: Record<string, unknown> }).lares ??= {}), before = lares["wikis"];
+    try {
+      lares["wikis"] = { get: (word: string) => (word === "library" ? { status: "open", wiki: library.wiki } : null) };
+      expect(count(castText(), "The library's words.")).toBe(1);
+      lares["wikis"] = { get: () => ({ status: "opening", wiki: library.wiki }) };
+      expect(castText()).toContain(NO_READING_READ);
+    } finally { if (before === undefined) delete lares["wikis"]; else lares["wikis"] = before; }
   });
 });

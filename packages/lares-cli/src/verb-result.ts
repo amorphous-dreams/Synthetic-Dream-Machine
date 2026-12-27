@@ -10,6 +10,7 @@
  */
 
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
+import { VESSEL_RISING } from "./house-reading.js";
 
 export interface SubmitOptions {
   /**
@@ -95,8 +96,7 @@ export interface VerbOutcome {
   readonly dark?:  true;
 }
 
-/** The names a vessel between two compositions, or still waking, gives a line it never ran (`uds-channel` front and seat). */
-export const VESSEL_RISING: ReadonlySet<string> = new Set(["recomposing", "vessel-composing", "vessel-waking"]);
+export { VESSEL_RISING };
 
 /**
  * Read an outcome without losing its verdict.

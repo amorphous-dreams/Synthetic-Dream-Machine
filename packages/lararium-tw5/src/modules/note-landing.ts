@@ -11,6 +11,8 @@ module-type: library
  * landed title stands in the wiki. A refusal, or an answer that landed nothing, leaves both. The margin's rail follows the store
  * it draws, the face's own or one beside it.
  */
+import { readQualifiedLar, titleOfLar } from "@lararium/mesh/realm-prefix";
+
 const ANSWER = "$:/temp/lares/note/answer/";
 
 interface Store {
@@ -25,8 +27,10 @@ function landedOf(fields: Readonly<Record<string, unknown>> | undefined): string
   if (fields?.["band"] !== "answered") return null;
   const answer = JSON.parse(String(fields["answer"])) as { wrote?: unknown; decision?: unknown; title?: unknown };
   const landed = Array.isArray(answer.wrote) ? answer.wrote[0] : answer.decision === "put" ? answer.title : undefined;
-  // The house may name the wiki in the address it answers; the store beneath the card is that wiki, and holds the title hostless.
-  return typeof landed === "string" ? landed.replace(/^lar:\/\/[^/]+\//, "lar:///") : null;
+  // The house may name a wiki or a realm in the address it answers; the store beneath the card holds the title with no place named.
+  if (typeof landed !== "string") return null;
+  const read = readQualifiedLar(landed);
+  return read.ok ? titleOfLar(read.lar) : landed;
 }
 
 const followed = new WeakSet<Store>();

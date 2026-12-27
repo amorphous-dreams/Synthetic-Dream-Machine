@@ -96,7 +96,7 @@ import { readFileSync } from "node:fs";
 import { composeProject, runningVessel } from "../house-door.js";
 import { parseArgs } from "../parse-args.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
-import { DaemonUnreachable } from "../verb-call.js";
+import { readFault } from "../house-reading.js";
 import { BURNED_WORD_PARAMS, cleanCarry, stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { secretCount } from "@lararium/mesh/spirit-shrine";
 import { humEndOf, humReturns } from "../hum-end.js";
@@ -313,7 +313,9 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
       keep = code === exitFor("owed") ? "the house answered owed" : null;
       return code;
     } catch (e) {
-      if (e instanceof Printed || e instanceof SpiritRefusal) keep = e instanceof Printed && e.exit === exitFor("owed") ? "the house answered owed" : null;
+      // A rested hum burns only on a refusal the house judged: one printed over a sleeping or untold house keeps.
+      if (e instanceof SpiritRefusal) keep = null;
+      else if (e instanceof Printed) keep = e.exit === exitFor("owed") ? "the house answered owed" : e.house === "refused" ? null : "the house did not judge the hum";
       else keep = e instanceof Error ? e.message : String(e);
       if (e instanceof Printed) return e.exit;
       if (e instanceof SpiritRefusal) {
@@ -321,7 +323,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         return e.exit;
       }
       // A BREATH THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX: a body's `ah` or closing `hum` never vanishes with the socket.
-      if ((verb === "ah" || verb === "hum") && e instanceof DaemonUnreachable) {
+      if ((verb === "ah" || verb === "hum") && e instanceof Error && readFault(e) === "asleep") {
         const queued = await queueSpiritLine(args, argv, seams.stdin ?? stdinWords, e.message, rested?.fresh);
         if (queued !== null) return queued;
       }

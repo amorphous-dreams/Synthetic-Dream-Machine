@@ -13,17 +13,18 @@ import {
   RealmRefused, releaseRealmId, setAsideRetiredWiki, type RealmEnsured, type RealmLabel,
 } from "@lararium/node";
 import { vesselDid } from "../env.js";
+import { readFault, readRefusal, type HouseReading } from "../house-reading.js";
 import { runVerb } from "../verb-call.js";
 import { summaryOutput } from "../verb-result.js";
 
-/** What the vessel answered a wiki's seat: whether any vessel answered at all, and the realm ids its ledger binds. */
-export interface RealmSeat { readonly answered: boolean; readonly realms: readonly string[] }
+/** What the vessel answered a wiki's seat: `seated` with the realm ids its ledger binds, else how the house read (no ids then). */
+export interface RealmSeat { readonly house: "seated" | HouseReading; readonly realms: readonly string[] }
 
 /** What `lares realm` reads, injectable for a scratch house. */
 export interface RealmDoors {
   /** The house's projections home. */
   projections(): string;
-  /** Ask the vessel a wiki's working layer seat (`working-layer-seat`); `answered: false` where no vessel answers. */
+  /** Ask the vessel a wiki's working layer seat (`working-layer-seat`). */
   seat(slug: string): Promise<RealmSeat>;
   /** The slugs the vessel's catalog holds (`list-wikis`); null where no vessel answers. */
   wikis(): Promise<readonly string[] | null>;
@@ -31,20 +32,17 @@ export interface RealmDoors {
   err(line: string): void;
 }
 
-const UNREACHED = /daemon-unreachable|DaemonUnreachable|ECONNREFUSED|ENOENT|no vessel/i;
-
 /** The doors over the house LAR_ROOT names. */
 export const LIVE_REALM_DOORS: RealmDoors = {
   projections: () => larHouseRoot(),
   seat: async (slug) => {
     try {
       const r = await runVerb("working-layer-seat", { slug }, await vesselDid());
-      if (r.status === "error") return { answered: true, realms: [] };
+      if (r.status === "error") return { house: readRefusal(r.errorMessage ?? "", r.refusal?.reason), realms: [] };
       const out = summaryOutput(r) as { realms?: unknown } | null;
-      return { answered: true, realms: Array.isArray(out?.realms) ? out.realms.filter((x): x is string => typeof x === "string") : [] };
+      return { house: "seated", realms: Array.isArray(out?.realms) ? out.realms.filter((x): x is string => typeof x === "string") : [] };
     } catch (e) {
-      if (UNREACHED.test(e instanceof Error ? `${e.name} ${e.message}` : String(e))) return { answered: false, realms: [] };
-      return { answered: true, realms: [] };
+      return { house: readFault(e), realms: [] };
     }
   },
   wikis: async () => {

@@ -26,7 +26,8 @@
  * GO BACK. A take names the floor it left. While this vessel's take rests, the standing tiddler carries one button
  * (`tm-lares-canon-back`): the vessel undoes the take, and the next boot stands on the floor it left, while that floor still rests.
  *
- * A `$:/temp/` title never crosses the record port, so both stay in this tab.
+ * Neither title crosses the record port, so both stay in this tab. The plugins that ride with a waiting floor arrive over it: the
+ * island's own watch rests that record, and the port lets it out to the page (`islandSays`, tw5 `record-port-projection`).
  */
 import type { VesselBootEvent } from "./vessel-boot.js";
 
@@ -60,6 +61,37 @@ export function offerOf(canon: Canon | null, build: WaitingBuild | null): CanonO
   // A LONE BUILD moves only beside a peer that stands on this vessel's own floor: the same floor names the same engine.
   if (sound !== null && canon.peer !== null && canon.peer === canon.floor) return { key: canon.floor, canon: null, build: sound, heldBuild: null };
   return null;
+}
+
+/**
+ * THE FLOOR THIS BROWSER'S VESSEL MOUNTS AT ITS NEXT BOOT, kept for the page's keeper: the keeper gates each session by the floor
+ * the page mounts, and it stands before the vessel reads its own documents. The vessel's word writes it (`status.canon`, and the
+ * answer of a take or a go-back); a floor that merely waits never does.
+ */
+export const MOUNTED_FLOOR_KEY = "lares:mounted-floor";
+const FLOOR_CID = /^[0-9a-f]{64}$/;
+type FloorStorage = () => Pick<Storage, "getItem" | "setItem"> | undefined;
+
+/** The floor the next boot mounts: a take pressed this boot (it left the floor that stands), else the floor that stands. Pure. */
+export const nextMountOf = (canon: Pick<Canon, "floor" | "left" | "taken">): string | null =>
+  canon.taken !== null && canon.left === canon.floor ? canon.taken : canon.floor;
+
+/** Keep `floor`; a value of another shape, or a browser that withholds storage, keeps nothing. */
+export function keepMountedFloor(storageOf: FloorStorage, floor: unknown): void {
+  if (typeof floor !== "string" || !FLOOR_CID.test(floor)) return;
+  try { storageOf()?.setItem(MOUNTED_FLOOR_KEY, floor); } catch { /* storage withheld: the keeper falls to the served floor */ }
+}
+
+/** Keep the floor a take or a go-back answered for the next boot; a refusal moves nothing. Answers the answer itself. */
+export function keepAnsweredFloor<T>(storageOf: FloorStorage, answer: T): T {
+  const said = answer as { ok?: unknown; floor?: unknown } | null | undefined;
+  if (said?.ok === true) keepMountedFloor(storageOf, said.floor);
+  return answer;
+}
+
+/** The kept floor, or null where none reads. */
+export function readMountedFloor(storageOf: FloorStorage): string | null {
+  try { const floor = storageOf()?.getItem(MOUNTED_FLOOR_KEY); return typeof floor === "string" && FLOOR_CID.test(floor) ? floor : null; } catch { return null; }
 }
 
 const short = (cid: string | null): string => cid ? `${cid.slice(0, 12)}…` : "none named";

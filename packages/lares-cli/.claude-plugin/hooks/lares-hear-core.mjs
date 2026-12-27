@@ -1,15 +1,7 @@
 /*
- * lares-hear-core — IRIS'S EWER, THE BODY HEARS BETWEEN CALLS (lar:///ha.ka.ba/shrine/sprite/iris#/ewer;
- * lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). After each tool call (PostToolUse) and at each turn's start (UserPromptSubmit)
- * a summoned body hears what moved on its pins since it last heard: its own stream and its entries, its siblings and theirs, its
- * shrine's `#/intent` and `#/kulana`, and every msg in the one msg shape whose `msg-to` names this stream, its shrine or its pet.
- * Where something moved it hands ONE compact block; where nothing moved, NOTHING. Each move hands once; a msg pours whole; a
- * body never hears its own breath echoed back.
- *
- * THE EWER HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): the pins, the marks, what moved and the block
- * live in the island, `$:/lares/ewer/pour` (the memetic-wikitext plugin), run by the `ewer-pour` door; the marks rest at
- * `$:/state/lares/ewer/<pet>/<bearing>/<wiki>`, so no process holds them. This module names the stream and the pins a hearing
- * forwards (`hearingsOf`), and what a hook reads off its input.
+ * lares-hear-core — the stream a body serves and the hearings it asks. News arrives as one line a thing (who, its address, its
+ * first line), rendered in the island by `$:/lares/ewer/pour`; the words stay whole where they rest. Msgs sent to the stream itself
+ * reach it between tool calls; everything else (a sibling's ah, its shrine's slots, msgs to the shrine or pet) waits for a turn.
  */
 /** The summoned stream a body serves (`LARES_SUMMONED=<pet>@<address>`): its pet, title, address, shrine, bearing and realm. */
 export function summonedOf(env) {
@@ -46,47 +38,35 @@ export function toNames(at) {
 export const inboxFilter = (at) => toNames(at).map((n) => `[field:msg-to[${n}]]`).join(" ");
 
 /** The names a body's own stream answers to, as a `msg-from` spells it. */
-const selfNames = (at) => [at.title, at.address, ...(at.recipe === null ? [] : [`lar://${at.recipe}/${at.title.slice("lar:///".length)}`])];
+const selfNames = (at) => [...new Set([at.title, at.address, ...(at.recipe === null ? [] : [`lar://${at.recipe}/${at.title.slice("lar:///".length)}`])])];
 
-/** What one pour holds, in characters: Claude keeps a hook's words whole only under 10,000, and the head line and the seat's own line ride beside the pour. */
-export const CUP = 8800;
+/** What one pour holds, in characters: a few lines; the rest pour at the asks after. */
+export const CUP = 2000;
 
 /** The wikis a spirit's streams breathe in: home (null, the worn face's daemon wiki), then the wiki of each place that wakes a mind. */
 export const PLACES = Object.freeze([null, "herm", "forge"]);
 
 /**
- * The hearings one ask forwards, one per wiki the spirit breathes in (an act runs in one wiki's engine): a sibling's mark reaches a
- * stream wherever either of them rests (lar:///ha.ka.ba/memory/rulings/ahs-flow-to-every-stream-msg-goes-direct). Every hearing
- * reads the same pins: the shrine's slots, its streams and their entries, and the inbox. The stream's own wiki comes first.
+ * The hearings of one stream, two per wiki the spirit breathes in (an act runs in one wiki's engine): `direct`, the msgs sent to
+ * the stream itself, and the rest. Each keeps its own marks, so the two never take each other's words. The stream's own wiki first.
  */
 export function hearingsOf(at) {
-  const params = {
-    "ewer-shrine": at.shrine, "ewer-bearing": at.bearing, "ewer-room": String(CUP),
-    "ewer-to": toNames(at).map((n) => `[[${n}]]`).join(" "), "ewer-self": selfNames(at).map((n) => `[[${n}]]`).join(" "),
-    "ewer-pins": `[[${at.title}]] [prefix[${at.shrine}/]] [[${at.shrine}#/intent]] [[${at.shrine}#/kulana]] ${inboxFilter(at)}`,
-  };
-  return [...new Set([at.recipe, ...PLACES])].map((recipe) => ({ recipe, key: `${at.pet}/${at.bearing}/${recipe ?? "home"}`, params: { ...params } }));
+  const own = selfNames(at);
+  const wide = toNames(at).filter((n) => !own.includes(n));
+  const list = (names) => names.map((n) => `[[${n}]]`).join(" ");
+  const msgs = (names) => names.map((n) => `[field:msg-to[${n}]]`).join(" ");
+  const base = { "ewer-shrine": at.shrine, "ewer-bearing": at.bearing, "ewer-room": String(CUP), "ewer-self": list(own) };
+  return [...new Set([at.recipe, ...PLACES])].flatMap((recipe) => {
+    const key = `${at.pet}/${at.bearing}/${recipe ?? "home"}`;
+    // A sibling's ahs, never its stream record or this stream's own words: the watch wakes on what a pour can hand on.
+    const pins = `[[${at.title}]] [prefix[${at.shrine}/]has[bearing]search:title:literal[/ah/]!prefix[${at.title}/]] [[${at.shrine}#/intent]] [[${at.shrine}#/kulana]] ${msgs(wide)}`;
+    return [
+      // ONE WATCH A WIKI, over everything either hearing reads; its move stirs both.
+      { recipe, direct: true, watch: null, key: `${key}/direct`, params: { ...base, "ewer-to": list(own), "ewer-pins": msgs(own) } },
+      { recipe, direct: false, watch: `${msgs(own)} ${pins}`, key, params: { ...base, "ewer-to": list(wide), "ewer-pins": pins } },
+    ];
+  });
 }
 
 /** A line as the asker can follow it: a record another wiki holds names that wiki in its address. */
 export const lineAt = (recipe, line) => (recipe === null ? line : line.replace(/^(· .*? · )lar:\/\/\//, `$1lar://${recipe}/`));
-
-/** The one block a hearing hands: its head, then each moved line the wikis rendered. */
-export const hearBlock = (at, lines, more = 0) =>
-  `Iris hears ${lines.length} moved on ${at.title} since your last call (read any whole: lares get title=<address> aperture=arc):\n${lines.join("\n")}${more > 0 ? `\n· ${more} more wait: they pour at your next calls` : ""}`;
-
-/** Every string a tool call's input carries (Claude and Codex `tool_input`, Copilot `toolArgs`), joined: what the call said. */
-export function saidOf(input) {
-  const out = [];
-  const walk = (v, depth) => {
-    if (depth > 6 || v === null || v === undefined) return;
-    if (typeof v === "string") { out.push(v); if (/^\s*[{[]/.test(v)) { try { walk(JSON.parse(v), depth + 1); } catch { /* words alone */ } } }
-    else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
-    else if (typeof v === "object") for (const x of Object.values(v)) walk(x, depth + 1);
-  };
-  walk(input?.tool_input ?? input?.toolArgs ?? null, 0);
-  return out.join("\n");
-}
-
-/** Stop's notice: a pending count alone, never the block and never a stop held. */
-export const pendingLine = (at, n) => `Iris: ${n} unheard on ${at.title}; the next tool call or turn hands them.`;

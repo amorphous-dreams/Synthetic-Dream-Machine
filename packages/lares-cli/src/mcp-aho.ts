@@ -329,7 +329,7 @@ export async function ahoMain(argv: readonly string[] | null): Promise<number> {
   let surfaces = 0;
   // The shelf speaks for the house alone: a line that names another child reads that child's own greeting and tools.
   const shelf = argv === null ? { held: await takeShelf(env), keep: (next: IrisShelf) => keepShelf(next, env) } : undefined;
-  const host = ahoHost({ argv: child, env, ...(shelf ? { shelf } : {}), stdin: process.stdin, stdout: process.stdout, stderr: process.stderr, pour: (call) => ewer.pour(call), stood: () => { if (surfaces++ > 0) ewer.renew(); } });
+  const host = ahoHost({ argv: child, env, ...(shelf ? { shelf } : {}), stdin: process.stdin, stdout: process.stdout, stderr: process.stderr, pour: () => ewer.pour(), stood: () => { if (surfaces++ > 0) ewer.renew(); } });
   for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.once(signal, () => host.close());
   const code = await host.done;
   ewer.close();

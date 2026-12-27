@@ -28,13 +28,12 @@ import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
 import { DoorUsage, guardDoor, runDoor, type DoorAnswer, type DoorPlan } from "./door-call.js";
+import { readFault } from "../house-reading.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu, wordRuns } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { answerHouseDown } from "../house-down-get.js";
-import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, TERMINAL_PARAMS, parseArgs, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
-import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
 import { callPourAnswer, POURING_ENV, rest, settle, withdraw, type OutboxEntry, type OutboxIntent } from "../outbox.js";
 import type { WorkPorts } from "../work-door.js";
@@ -206,9 +205,9 @@ export function reachesWholeRange(params: Record<string, unknown>): boolean {
 /** A title as a call writes it, quoted where it holds a space. */
 const titleWord = (title: string): string => (/[\s'"]/.test(title) ? `title='${title.replace(/'/g, "'\\''")}'` : `title=${title}`);
 
-/** The faults that name a house with no vessel to answer: no daemon at the socket, no vessel key, no house root named. A door that answers (a mock, a live vessel) never raises them. */
+/** The house sleeps: no vessel answers this line. */
 function houseStandsSilent(error: unknown): boolean {
-  return error instanceof DaemonUnreachable || error instanceof VesselKeyAbsent || (error instanceof Error && error.name === "HouseRootUnnamed");
+  return readFault(error) === "asleep";
 }
 
 /**
@@ -345,8 +344,8 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
       heard: (answer) => {
         told = true;
         if (!answer.ok && answer.owed !== undefined) { keep = answer.message; return; }
-        // A refusal reaches this caller, who holds the words, save a not-yet; an answer is read by its own decision.
-        const read = callPourAnswer(answer.ok ? { ok: true, output: answer.output } : { ok: false, error: answer.message }, head);
+        // A refusal reaches this caller, who holds the words, save where the house judged nothing; an answer is read by its own decision.
+        const read = callPourAnswer(answer.ok ? { ok: true, output: answer.output } : { ok: false, error: answer.message, named: answer.named }, head);
         keep = read.state === "owed" || read.state === "waiting" ? read.message : null;
         landed = read.state === "landed" || read.state === "void";
       },

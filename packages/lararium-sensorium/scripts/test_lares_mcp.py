@@ -5,6 +5,7 @@ to the vessel's `call`, and runs each act whose handler rests in the seat by its
 
     PYTHONPATH=mempalace ./.venv/bin/python -m pytest packages/lararium-sensorium/scripts/test_lares_mcp.py -q
 """
+from pathlib import Path
 import asyncio
 import json
 import os
@@ -960,9 +961,12 @@ def _call_tool(mcp, name: str, args: dict):
 
 
 def test_act_reaches_the_oracle_cast_wire_the_cast_handler_sends(monkeypatch):
-    # RED on 421e4a4df^ (the landing-8 head): no `act` tool stands; the cast rode its own `oracle_cast` tool.
-    # GREEN on 421e4a4df: the call rides `call` by address, the vessel binds the recipe and answers handler/seat, and the
-    # seat's cast sends `oracle-cast` with its own time stamp and the caster `agent`.
+    # The call rides `call` by address, the vessel binds the recipe and answers handler/seat, and the seat's cast sends
+    # `oracle-cast` with every word bound, its own time stamp and the caster `agent`.
+    # The carrier declares no caster of its own: a default bound at the vessel would credit an agent's throw to a person.
+    carrier = (Path(__file__).resolve().parents[3] / "bags/lararium/library.oracle.speaks.mem").read_text(encoding="utf-8")
+    declared = next(line for line in carrier.splitlines() if "name=`caster`" in line)
+    assert "default/" not in declared
     address = "lar:///library.oracle.speaks"
 
     def answer(verb, args):
@@ -972,16 +976,16 @@ def test_act_reaches_the_oracle_cast_wire_the_cast_handler_sends(monkeypatch):
 
     calls = _wired(monkeypatch, answer)
     mcp = build_mcp(DaemonCoordinator(wing="w"))
-    out = mcp._tool_manager.get_tool("act").fn(address=address, args={"asking": "q"})  # noqa: SLF001 — the registered skin
+    out = mcp._tool_manager.get_tool("act").fn(address=address, args={"asking": "q", "jing": "oracle/die/d6"})  # noqa: SLF001 — the registered skin
     assert out == {"decision": "put", "title": "casts/x"}
-    assert calls[0] == ("call", {"verb": address, "params": {"asking": "q"}, "surface": "mcp"})
+    assert calls[0] == ("call", {"verb": address, "params": {"asking": "q", "jing": "oracle/die/d6"}, "surface": "mcp"})
     assert len(calls) == 2 and calls[1][0] == "oracle-cast"
     sent = calls[1][1]
-    assert sent["recipe"] == "default" and sent["caster"] == "agent" and sent["asking"] == "q"
+    assert sent["recipe"] == "default" and sent["caster"] == "agent" and sent["asking"] == "q" and sent["jing"] == "oracle/die/d6"
     assert isinstance(sent["at"], str) and sent["at"].endswith("Z")
     # CONTROL: the cast handler, called with the same bound args, sends the same wire (its time stamp aside).
     calls.clear()
-    mcp.seat_acts[address](recipe="default", asking="q")
+    mcp.seat_acts[address](recipe="default", asking="q", jing="oracle/die/d6")
     assert {k: v for k, v in calls[0][1].items() if k != "at"} == {k: v for k, v in sent.items() if k != "at"}
 
 
@@ -1179,32 +1183,22 @@ def _fake_cli(tmp_path, body):
     return str(script)
 
 
-def test_the_work_door_holds_a_seat_act_that_takes_the_read_args_alone(tmp_path):
-    import inspect
-    act = build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]
-    assert sorted(inspect.signature(act).parameters) == ["against", "branch", "max_bytes", "path", "seat"]
-
-
-def test_the_work_door_runs_the_read_verb_with_named_params_and_returns_its_body(tmp_path, monkeypatch):
+def test_the_work_door_passes_every_word_the_vessel_bound(tmp_path, monkeypatch):
     log = tmp_path / "argv.log"
     monkeypatch.setenv("LARES_BIN", _fake_cli(tmp_path, f'echo "$@" > {log}\necho \'{{"ok":true,"data":{{"kind":"diff","text":"+x"}}}}\'\n'))
-    act = build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]
-    assert act(seat="ferry", path="a/b.ts", max_bytes=100) == {"kind": "diff", "text": "+x"}
-    assert log.read_text().split() == ["get", "work=ferry", "json=true", "path=a/b.ts", "max-bytes=100"]
+    bound = {"branch": "develop", "repo": "an-owner-a-repo", "path": "a/b.ts", "max-bytes": 100, "text": "x"}
+    _wired(monkeypatch, lambda verb, args: {"handler": "seat", "address": "lar:///engine.work.reads", "params": bound})
+    act = build_mcp(DaemonCoordinator(wing="w")).seat_acts["lar:///engine.work.reads"]
+    assert act(**bound) == {"kind": "diff", "text": "+x"}
+    # `text` shapes a write: it reaches the verb, whose own list refuses it by name
+    assert log.read_text().split() == ["get", "work=develop", "json=true", "repo=an-owner-a-repo", "path=a/b.ts", "max-bytes=100", "text=x"]
 
 
 def test_the_work_door_raises_the_cli_refusal_by_name(tmp_path, monkeypatch):
-    monkeypatch.setenv("LARES_BIN", _fake_cli(tmp_path, 'echo \'{"ok":false,"error":{"code":"work-door-seat-unknown","message":"work-door-seat-unknown: no seat"}}\'\nexit 3\n'))
+    monkeypatch.setenv("LARES_BIN", _fake_cli(tmp_path, 'echo \'{"ok":false,"error":{"code":"work-door-branch-absent","message":"work-door-branch-absent: no branch"}}\'\nexit 3\n'))
     act = build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]
-    with pytest.raises(Exception, match="work-door-seat-unknown"):
-        act(seat="nobody")
-
-
-def test_the_work_door_reaches_no_write_param(tmp_path, monkeypatch):
-    # the seat act's signature carries no write-shaped name, so `_run_seat` drops any the vessel might bind
-    import inspect
-    names = set(inspect.signature(build_mcp(_coord(tmp_path)).seat_acts["lar:///engine.work.reads"]).parameters)
-    assert names.isdisjoint({"text", "fields", "create", "family", "way", "to", "base", "file", "unset"})
+    with pytest.raises(Exception, match="work-door-branch-absent"):
+        act(branch="nobody")
 
 
 def test_the_seat_refuses_by_name_an_argument_no_tool_schema_declares(monkeypatch):

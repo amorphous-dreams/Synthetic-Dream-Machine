@@ -35,15 +35,25 @@
 
 import {
   LibraryRefusal, larLibraryRoot, libraryShelfDir, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef,
-  listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary,
+  listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary, libraryCataloguePath, libraryIndexPath,
 } from "@lararium/node";
-import { LIBRARY_REF_PREFIX, libraryRef } from "@lararium/mesh/library-tier";
-import { existsSync, statSync } from "node:fs";
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
+import { LIBRARY_REF_PREFIX, catalogueCidOf, libraryIndexTitle, libraryRef, renderIndexPage } from "@lararium/mesh/library-tier";
+import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { join, relative } from "node:path";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
 import { LIBRARY_VERBS } from "../door-verbs.js";
+import { houseAsk, type HouseAsk } from "../house-door.js";
+import { readFault, readRefusal } from "../house-reading.js";
+import { newChangeId } from "@lararium/mesh/residency-actions";
+import { readVerbOutcome } from "../verb-result.js";
+import { askIsland, askSettle } from "../shore-core.js";
 
 class LibraryUsageError extends Error {}
 
@@ -59,10 +69,18 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
     switch (v) {
       case "list":    return libraryList(args);
       case "show":    return libraryShow(args);
-      case "acquire": return libraryAcquire(args);
-      case "move":    return libraryMove(args);
+      case "acquire": {
+        const ask = await requireLibraryDoor();
+        return await libraryAcquire(args, ask);
+      }
+      case "move":
+        await requireLibraryDoor();
+        return libraryMove(args);
       case "verify":  return libraryVerify(args);
-      case "index":   return libraryIndex(args);
+      case "index": {
+        const ask = await requireLibraryDoor();
+        return await libraryIndex(args, ask);
+      }
       case "path":    return libraryPath(args);
       default:        tableCovers(v); return usage(args, verb);
     }
@@ -72,6 +90,81 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
     emit(args, { ok: false, error: { code, message: msg }, human: () => console.error(`lares library ${verb ?? ""}: ${msg}`) });
     return exitFor(code);
   }
+}
+
+/**
+ * Ask the library wiki before any shelf or source moves; no write takes the outbox road. `library-house-down` says one thing, that the
+ * house sleeps: a house that answered keeps its own code, and a fault nobody can place reads `library-house-unread`.
+ */
+async function requireLibraryDoor(): Promise<HouseAsk> {
+  let read;
+  try {
+    const ask = await houseAsk();
+    if (ask === null) throw new LibraryRefusal("library-house-down", "the house sleeps; nothing moved");
+    read = readVerbOutcome(await ask("tiddler-get", { recipe: "library", title: "lar:///ha.ka.ba/lares/library" }));
+    if (read.ok) return ask;
+  } catch (err) {
+    if (err instanceof LibraryRefusal) throw err;
+    const words = err instanceof Error ? err.message : String(err);
+    throw new LibraryRefusal(readFault(err) === "asleep" ? "library-house-down" : "library-house-unread", `${words}; nothing moved`);
+  }
+  const words = read.error ?? "the house gave no reason";
+  const asleep = readRefusal(words, read.named) === "asleep";
+  throw new LibraryRefusal(asleep ? "library-house-down" : read.named ?? "library-door-refused", `${words}; nothing moved`);
+}
+
+const LIBRARY_BAG = "lar:///ha.ka.ba/bags/library";
+const LIBRARY_WORKING = "lar:///ha.ka.ba/wikis/library/working";
+
+/** Read and compare both layers before the catalogue or page moves. */
+async function checkLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null): Promise<{ title: string; bag: string | null; bagFields: Record<string, unknown>; working: string | null; call: (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>> }> {
+  const title = libraryIndexTitle(kind);
+  const call = async (verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    const out = readVerbOutcome(await ask(verb, args));
+    if (!out.ok) throw new LibraryRefusal(out.named ?? "library-door-refused", `${title}: ${out.error ?? "the library door refused"}`);
+    return out.output;
+  };
+  const words = (out: Record<string, unknown>): string | null => {
+    const t = out["tiddler"] as { fields?: { text?: unknown } } | null | undefined;
+    return t === null || t === undefined ? null : typeof t.fields?.text === "string" ? t.fields.text : "";
+  };
+  const bagAnswer = await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title });
+  const bag = words(bagAnswer);
+  const bagFields = ((bagAnswer["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields ?? {});
+  const working = words(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
+  const lastWritten = bag !== null && bagFields["lar-library-page-digest"] === sha256HexBytesSync(Buffer.from(bag, "utf8"));
+  if (bag !== null && bag !== text && bag !== previous && !lastWritten) {
+    throw new LibraryRefusal("library-page-conflict", `${title}: the library bag holds other words; the page stays untouched`);
+  }
+  if (working !== null && working !== text) {
+    throw new LibraryRefusal("library-page-working", `${title}: the working layer holds other words; the page stays untouched`);
+  }
+  return { title, bag, bagFields, working, call };
+}
+
+/** Put one page through the wiki and carry it into its library bag. */
+export async function landLibraryPage(ask: HouseAsk, kind: string, text: string, previous: string | null, fields: Readonly<Record<string, string>> = {}): Promise<"moved" | "held"> {
+  const { title, bag, bagFields, working, call } = await checkLibraryPage(ask, kind, text, previous);
+  const expectedFields = { ...fields, "lar-library-page-digest": sha256HexBytesSync(Buffer.from(text, "utf8")), type: CARRIER_TYPE };
+  const fieldsMatch = Object.entries(expectedFields).every(([name, value]) => String(bagFields[name] ?? "") === value);
+  if (bag === text && working === null && fieldsMatch) return "held";
+  if (working === null) {
+    const put = await call("tiddler-put", { recipe: "library", title, text, fields: expectedFields });
+    if (put["decision"] !== "put" && put["decision"] !== "noop") {
+      throw new LibraryRefusal("library-page-refused", `${title}: the put answered ${String(put["decision"] ?? "without a decision")}`);
+    }
+  }
+  await call("wiki-act", { wiki: "library", verb: "MOVE", args: { title, "from-bag": LIBRARY_WORKING, "to-bag": LIBRARY_BAG, "change-id": newChangeId() } });
+  const readWords = (out: Record<string, unknown>): string | null => {
+    const t = out["tiddler"] as { fields?: { text?: unknown } } | null | undefined;
+    return t === null || t === undefined ? null : typeof t.fields?.text === "string" ? t.fields.text : "";
+  };
+  const landedAnswer = await call("tiddler-get", { recipe: "library", bag: LIBRARY_BAG, title });
+  const landed = readWords(landedAnswer);
+  const landedFields = ((landedAnswer["tiddler"] as { fields?: Record<string, unknown> } | null | undefined)?.fields ?? {});
+  const left = readWords(await call("tiddler-get", { recipe: "library", bag: LIBRARY_WORKING, title }));
+  if (landed !== text || left !== null || !Object.entries(expectedFields).every(([name, value]) => String(landedFields[name] ?? "") === value)) throw new LibraryRefusal("library-page-unsettled", `${title}: the bag and working layer did not read back the requested move`);
+  return "moved";
 }
 
 function kindArg(args: ParsedArgs, verb: string): string {
@@ -120,7 +213,7 @@ function libraryShow(args: ParsedArgs): number {
   return 0;
 }
 
-function libraryAcquire(args: ParsedArgs): number {
+async function libraryAcquire(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   const file = args.positional[1];
   const to   = (args.options["to"] ?? "").trim().toLowerCase();
   if (!file) throw new LibraryUsageError("acquire wants a file or a folder");
@@ -132,39 +225,51 @@ function libraryAcquire(args: ParsedArgs): number {
     kind: to,
     ...(args.options["origin"] ? { origin: args.options["origin"] } : {}),
     ...(licence ? { licence } : {}),
-    ...(args.flags["keep"] === true ? { keep: true } : {}),
+    keep: true,
+    writePage: false,
   };
+  const keep = args.flags["keep"] === true;
+  const previous = pageFromCatalogue(to);
   const manifest = args.options["manifest"];
-  if (statSync(file).isDirectory()) return acquireFolder(args, file, manifest, opts);
+  if (statSync(file).isDirectory()) return await acquireFolder(args, file, manifest, opts, keep, ask, previous);
   if (manifest) throw new LibraryUsageError("manifest= names the bodies of a folder, and this source names one file");
   const out = acquireIntoLibrary(file, opts);
+  const page = await publishCataloguePage(ask, to, previous);
+  if (!keep) removeSources([{ path: file, target: out.path, cid: out.meta.cid }]);
   emit(args, {
-    ok: true, data: { ...out, ref: libraryRef(to, out.meta.name) },
+    ok: true, data: { ...out, moved: !keep, page, ref: libraryRef(to, out.meta.name) },
     human: () => {
       console.log(`${out.held ? "HELD (the same bytes already rest under this name)" : "ACQUIRED"} → ${libraryRef(to, out.meta.name)}`);
       console.log(`  ${(out.meta.size / 1024).toFixed(0)} KiB · cid ${out.meta.cid}`);
       console.log(`  anchor: ${out.meta.integrity}`);
       console.log(`  path:   ${out.path}`);
-      console.log(out.moved ? `  the source left its old home — which is the point.` : `  keep=true: the source stands where it was.`);
+      console.log(keep ? `  keep=true: the source stands where it was.` : `  the source left its old home — which is the point.`);
+      console.log(`  page ${page}`);
     },
   });
   return 0;
 }
 
 /** `lares library acquire <folder>`: every body in one wave, one commit; what the manifest names none of stays out, and is named. */
-function acquireFolder(args: ParsedArgs, folder: string, manifest: string | undefined, opts: Parameters<typeof acquireAllIntoLibrary>[1]): number {
+async function acquireFolder(args: ParsedArgs, folder: string, manifest: string | undefined, opts: Parameters<typeof acquireAllIntoLibrary>[1], keep: boolean, ask: HouseAsk, previous: string | null): Promise<number> {
   const { bodies, unnamed } = folderBodies(folder, manifest ? readFolderManifest(manifest) : undefined);
   if (bodies.length === 0) throw new LibraryUsageError(`${folder} holds no body to acquire`);
   const out = acquireAllIntoLibrary(bodies, opts);
+  const page = await publishCataloguePage(ask, opts.kind, previous);
+  if (!keep) removeSources(bodies.map((body) => {
+    const entry = out.find((one) => one.meta.name === body.name)!;
+    return { path: body.path, target: entry.path, cid: entry.meta.cid };
+  }));
   const held = out.filter((o) => o.held).length, bytes = out.reduce((n, o) => n + o.meta.size, 0);
   const commits = [...new Set(out.map((o) => o.meta.rests!.commit))];
   emit(args, {
-    ok: true, data: { ref: libraryRef(opts.kind), acquired: out.length - held, held, bytes, commits, unnamed, moved: opts.keep !== true },
+    ok: true, data: { ref: libraryRef(opts.kind), acquired: out.length - held, held, bytes, commits, unnamed, moved: !keep, page },
     human: () => {
       console.log(`ACQUIRED ${out.length - held} bodies → ${libraryRef(opts.kind)}${held > 0 ? ` (${held} already stood)` : ""}`);
       console.log(`  ${(bytes / 1024 / 1024).toFixed(1)} MiB · ${commits.length === 1 ? `commit ${commits[0]}` : `${commits.length} commits`}`);
       if (unnamed.length > 0) console.log(`  the manifest names ${unnamed.length} of the folder's files nowhere, and they stayed: ${unnamed.slice(0, 8).join(", ")}${unnamed.length > 8 ? ", … (json=true lists each)" : ""}`);
-      console.log(opts.keep === true ? "  keep=true: the sources keep their old home." : "  the sources left their old home, as a move means them to.");
+      console.log(keep ? "  keep=true: the sources keep their old home." : "  the sources left their old home, as a move means them to.");
+      console.log(`  page ${page}`);
     },
   });
   return 0;
@@ -203,14 +308,96 @@ function libraryVerify(args: ParsedArgs): number {
   return bad.length === 0 ? 0 : exitFor("error");
 }
 
-function libraryIndex(args: ParsedArgs): number {
+/** Keep changed sources where their hand left them after the door answered. */
+function removeSources(sources: readonly { path: string; target: string; cid: string }[]): void {
+  for (const source of sources) {
+    if (existsSync(source.path) && realpathSync(source.path) === realpathSync(source.target)) {
+      throw new LibraryRefusal("library-source-is-shelf", `${source.path}: the source already names the shelf body; it stays where it stands`);
+    }
+    if (!existsSync(source.path) || sha256HexBytesSync(readFileSync(source.path)) !== source.cid) {
+      throw new LibraryRefusal("library-source-changed", `${source.path}: the source changed while the page moved; it stays where it stands`);
+    }
+  }
+  for (const source of sources) rmSync(source.path);
+}
+
+async function publishCataloguePage(ask: HouseAsk, kind: string, previous: string | null): Promise<"moved" | "held"> {
+  const page = pageFromCatalogue(kind);
+  if (page === null) throw new LibraryRefusal("library-catalogue-absent", `${kind}: the catalogue did not stand after the shelf write`);
+  const entries = listShelf(kind);
+  const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
+  const moved = await landLibraryPage(ask, kind, page, previous, fields);
+  await waitForPageProjection(ask, kind);
+  commitProjectedPage(kind);
+  return moved;
+}
+
+/** Follow the shore's settle word until the landed page projects. */
+async function waitForPageProjection(ask: HouseAsk, kind: string): Promise<void> {
+  const catalogue = libraryCataloguePath(kind), page = libraryIndexPath(kind), title = libraryIndexTitle(kind);
+  const expected = sha256HexBytesSync(readFileSync(catalogue));
+  const projected = (): boolean => existsSync(page) && catalogueCidOf(readFileSync(page, "utf8")) === expected;
+  if (!projected()) {
+    const read = readVerbOutcome(await ask("tiddler-get", { recipe: "library", title, meme: true, aperture: "arc" }));
+    const hash = (read.output["meme"] as { canonicalHash?: unknown } | undefined)?.canonicalHash;
+    if (!read.ok || typeof hash !== "string" || hash === "") throw new LibraryRefusal("library-projection-unread", `${title}: the record's rendered hash did not answer`);
+    const settle = await askSettle((args) => askIsland("wiki:library", args, "", (verb, params) => ask(verb, params)), LIBRARY_BAG, [{ uri: title, records: hash }]);
+    if (!settle.settled || !settle.shore || !settle.mirrored || settle.settledCount !== 1) throw new LibraryRefusal("library-projection-pending", `${title}: the projector did not settle this page: ${settle.why ?? settle.refusal ?? "no settled page"}`);
+  }
+  if (sha256HexBytesSync(readFileSync(catalogue)) !== expected) throw new LibraryRefusal("library-catalogue-moved", `${kind}: the catalogue changed while its page projected; read it again`);
+  if (!projected()) throw new LibraryRefusal("library-projection-differs", `${kind}: the projected page does not name the catalogue`);
+}
+
+/** Commit only the projected page and its catalogue once the projection answers. */
+function commitProjectedPage(kind: string): void {
+  const realm = larLibraryRoot();
+  const catalogue = libraryCataloguePath(kind);
+  const paths = [catalogue, `${catalogue}.meta`, libraryIndexPath(kind)].map((path) => relative(realm, path));
+  const git = (...args: string[]) => spawnSync("git", ["-C", realm, ...args], { encoding: "utf8" });
+  const status = git("status", "--porcelain=v1", "--untracked-files=all", "--", ...paths);
+  if (status.status !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm could not read its index status: ${(status.stderr || status.error?.message || "no answer").trim()}`);
+  if (status.stdout.trim() === "") return;
+  const staged = git("diff", "--cached", "--quiet", "--", ...paths);
+  const unstaged = git("diff", "--quiet", "--", ...paths);
+  if (staged.status === null || unstaged.status === null || staged.status > 1 || unstaged.status > 1) throw new LibraryRefusal("library-commit-refused", "the library realm could not compare the staged index");
+  if (staged.status !== 0 && unstaged.status !== 0) throw new LibraryRefusal("library-index-staged", `${kind}: the index has different staged and unstaged words; both stay as they stood`);
+  const added = git("add", "--", ...paths);
+  if (added.status !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm refused its index: ${(added.stderr || added.error?.message || "no answer").trim()}`);
+  const committed = git("commit", "-q", "-m", `lar:///library.index.settles/${kind} — the projected page names its catalogue`, "--", ...paths);
+  if (committed.status !== 0) throw new LibraryRefusal("library-commit-refused", `the library realm refused its index commit: ${(committed.stderr || committed.stdout || committed.error?.message || "no answer").trim()}`);
+}
+
+function pageFromCatalogue(kind: string): string | null {
+  const path = libraryCataloguePath(kind);
+  if (!existsSync(path)) return null;
+  return renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(readFileSync(path))));
+}
+
+async function libraryIndex(args: ParsedArgs, ask: HouseAsk): Promise<number> {
   if (!(args.positional[1] ?? "").trim()) return libraryTend(args);
   const kind = kindArg(args, "index");
   const manifest = args.options["manifest"];
-  const path = writeLibraryIndex(kind, { out: args.options["out"], ...(manifest ? { manifest: readFolderManifest(manifest) } : {}) });
+  const previous = pageFromCatalogue(kind);
+  const options = { ...(manifest ? { manifest: readFolderManifest(manifest) } : {}) };
+  let expected: string | null = null;
+  if (args.options["out"] === undefined) {
+    const scratch = mkdtempSync(join(tmpdir(), "lares-library-index-"));
+    try {
+      const preview = writeLibraryIndex(kind, { ...options, out: join(scratch, "catalogue.json") });
+      expected = renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(readFileSync(preview))));
+      await checkLibraryPage(ask, kind, expected, previous);
+    } finally { rmSync(scratch, { recursive: true, force: true }); }
+  }
+  const path = writeLibraryIndex(kind, { ...options, out: args.options["out"], writePage: false });
+  const page = args.options["out"] === undefined ? pageFromCatalogue(kind) : null;
+  if (page !== expected) throw new LibraryRefusal("library-catalogue-moved", `${kind}: the catalogue changed after its preview; read it again`);
+  const entries = listShelf(kind);
+  const fields = { kind, entries: String(entries.length), bytes: String(entries.reduce((total, entry) => total + entry.size, 0)) };
+  const moved = page === null ? null : await landLibraryPage(ask, kind, page, previous, fields);
+  if (page !== null) { await waitForPageProjection(ask, kind); commitProjectedPage(kind); }
   emit(args, {
-    ok: true, data: { kind, path, entries: listShelf(kind).length },
-    human: () => console.log(`the ${kind} catalogue rests at ${path}`),
+    ok: true, data: { kind, path, entries: entries.length, ...(moved === null ? {} : { page: moved }) },
+    human: () => console.log(`the ${kind} catalogue rests at ${path}${moved === null ? "" : `; page ${moved}`}`),
   });
   return 0;
 }

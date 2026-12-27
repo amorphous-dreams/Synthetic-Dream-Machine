@@ -1,31 +1,25 @@
 #!/usr/bin/env node
 /*
- * PostToolUse · UserPromptSubmit · Stop, EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity):
- * the house's one hearing hook for Claude, Codex and Copilot alike, the host read off its stdin's shape and answered in its
- * own (`lares-host-core.mjs`), the event off the input (Copilot hands none, so its seat names it as the first argument).
+ * PostToolUse · UserPromptSubmit, EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity): the house's one hearing
+ * hook for Claude, Codex and Copilot alike, the host read off its stdin's shape and answered in its own (`lares-host-core.mjs`),
+ * the event off the input (Copilot hands none, so its seat names it as the first argument).
  *
- *   PostToolUse       the body HEARS: it asks its seat (`lares-ewer-seat.mjs`, the one standing connection the `lares mcp aho` of
- *                     the body above it holds to the house), naming its stream, and hands what moved on its stream, its sibling
- *                     streams, its shrine's #/intent and #/kulana and its inbox as ONE block; nothing moved, nothing handed; the call's own
- *                     words keep its own ah from echoing back. Post, never Pre: Pre reads as a gate on every call.
- *   UserPromptSubmit  the same hearing, for the gap between turns.
- *   Stop              a pending count alone (`systemMessage`), the tideline unmoved; it never blocks the stop.
+ * It asks the seat above it (`lares-ewer-seat.mjs`), which answers at once from what it already holds, and hands those lines on.
+ * PostToolUse carries the msgs sent to this stream; a prompt carries everything else that moved. NO NEWS PRINTS NOTHING, and so
+ * does a house asleep, slow, refusing or unseated: the words stay unheard in the wiki and pour once it answers.
  *
  * A CARD THAT CAME LATE LEADS (`lares-iris-holds.mjs`): where a wake's answer outlived its hook, this call hands it over and the hearing
  * waits for the next.
  *
- * A seat the house refuses answers its reason, and each of the three says so (`unpouredLine`).
- *
- * A familiar's own session (no summons, a title that names its stream) hears the same way. Any other body no summons names hears nothing; an arm (its input names `agent_id`) hears the stream its
- * start recorded (lar:///iris.arm.wakes), and nothing where none stands. The hook spawns nothing and reads no house: no seat standing,
- * it says so in one line and hands nothing, and no clock decides. Any fault leaves the hook silent and exits 0.
+ * A familiar's own session (no summons, a title that names its stream) hears the same way. Any other body no summons names hears
+ * nothing; an arm (its input names `agent_id`) hears the stream its start recorded (lar:///iris.arm.wakes). Any fault exits 0.
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
 import { hostname } from "node:os";
 import { fileURLToPath } from "node:url";
-import { contextAnswer, eventOf, hostOf, noticeAnswer, sessionOf } from "./lares-host-core.mjs";
+import { contextAnswer, eventOf, hostOf, sessionOf } from "./lares-host-core.mjs";
 import { askAbove } from "./lares-ewer-seat.mjs";
-import { familiarMark, pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
+import { familiarMark, summonedOf } from "./lares-hear-core.mjs";
 import { armTranscriptOf, briefOf, lateArmWake } from "./lares-arm-core.mjs";
 import { hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
 import { hand, lateAnswer } from "./lares-iris-holds.mjs";
@@ -36,13 +30,6 @@ function seatAsk(at, ask) {
   const root = hookHouseRoot(process.env, surfaceText(process.env));
   return root === null ? Promise.resolve(null) : askAbove(root, hostname(), process.ppid, { ...ask, hands: true, stream: `${at.pet}@${at.address}` });
 }
-
-/** The one line a body hears where no seat stands above it. */
-export const unseatedLine = (_at) => "Iris hears nothing: no `lares mcp aho` above this body.";
-
-/** The line a body hears where its seat stands and the house gives it no hearing. A person reads it at every stop, so it says the
- *  cause alone, short; the cure a reason carries after its dash stays with the door that names it. */
-export const unpouredLine = (_at, why) => `Iris hears nothing: ${why.split(" — ")[0]}.`;
 
 /** An arm's brief off its own transcript: the first user message, inside the transcript's head. */
 function armBriefOf(input) {
@@ -56,16 +43,10 @@ function armBriefOf(input) {
 export async function hear(input, env, argv, ask = seatAsk, print = async () => {}) {
   const at = summonedOf(env);
   if (at === null) return null;
-  const host = hostOf(input, env);
   const event = eventOf(input, argv[2] ?? null);
-  if (event !== "Stop" && event !== "PostToolUse" && event !== "UserPromptSubmit") return null;
-  // THE CALL'S OWN WORDS: a line this very call landed in the stream reads as this body's own ah, never heard back.
-  const answer = await ask(at, { event, said: event === "PostToolUse" ? saidOf(input) : "" });
-  if (event !== "Stop" && answer === null) return contextAnswer(host, event, unseatedLine(at));
-  const unpoured = answer?.unpoured ? unpouredLine(at, answer.unpoured) : null;
-  const words = event === "Stop" ? (answer !== null && answer.pending > 0 ? pendingLine(at, answer.pending) : null) : answer.block;
-  const said = [words, unpoured].filter((w) => w !== null).join("\n");
-  const line = said === "" ? null : (event === "Stop" ? noticeAnswer(host, said) : contextAnswer(host, event, said));
+  if (event !== "PostToolUse" && event !== "UserPromptSubmit") return null;
+  const answer = await ask(at, { event });
+  const line = answer?.block ? contextAnswer(hostOf(input, env), event, answer.block) : null;
   if (line !== null) await print(line);
   await answer?.handed?.();
   return line;

@@ -21,23 +21,24 @@
  * RANK. `pinned` (the person keeps it beside the face), `loaded` (a link or a passage opened it) and `beneath` (the herm, always
  * there) decide only where a wiki's settings fall through to the face (`shadow-bundle.ts`).
  *
- * DAM: no clock, no timer; state lives in the stores and in the face's `$:/temp` tiddlers.
+ * WHAT OUTLIVES THE PAGE rests in the face's own wiki under `$:/config/lares/wikis/<word>/`: the pin (`pinTitle`) and the skin
+ * switch (`skinTitle`). A page stands its pinned wikis as it opens, and follows a pin another device sets or lets go.
+ *
+ * DAM: no clock, no timer; state lives in the stores and in the face's own tiddlers.
  */
 import { seatLayerAnswers } from "./bag-of.js";
-import { readQualifiedLar, titleOfLar, WIKI_WORD } from "@lararium/mesh/realm-prefix";
-import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
+import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
-import { addressIn, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
+import { addressIn, placeOfAddress, wikiStateTitle, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { FOOT_LINE } from "./refused-words.js";
 import { glassLocalTitle, makeGlassPortAdaptor, SAVING_PREFIX, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
 import { BUNDLE_PRIORITY, BUNDLE_PRIORITY_UNWORN, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 
+export { placeOfAddress, wikiStateTitle };
+
 export type BesideRank = "pinned" | "loaded" | "beneath";
 export type BesidePort = Omit<GlassPortOptions, "wiki" | "Tiddler" | "opened" | "crest">;
 type Adaptor = ReturnType<typeof makeGlassPortAdaptor>;
-
-/** The state tiddler of one wiki beside the face, in the face's store. */
-export const wikiStateTitle = (word: string): string => `${WIKIS_OPEN_TITLE}/${word}`;
 
 /**
  * THE SKIN SWITCH of one wiki beside the face: a tiddler of the face's OWN wiki, so the choice crosses with the face and stands
@@ -47,6 +48,12 @@ export const wikiStateTitle = (word: string): string => `${WIKIS_OPEN_TITLE}/${w
  */
 export const SKIN_PREFIX = "$:/config/lares/wikis/";
 export const skinTitle = (word: string): string => `${SKIN_PREFIX}${word}/skin`;
+/**
+ * THE PIN of one wiki, a tiddler of the face's own wiki beside its skin switch: `yes` stands that wiki beside every page this face
+ * opens, on every device that wears it. A let-go deletes it. A wiki a link merely opened leaves none.
+ */
+const PIN_SUFFIX = "/pin";
+export const pinTitle = (word: string): string => `${SKIN_PREFIX}${word}${PIN_SUFFIX}`;
 
 interface ServiceDoor { ask(kind: string, args: Record<string, string>, settle: (status: string) => void): void }
 interface PageStore extends StockWiki {
@@ -96,30 +103,8 @@ export interface WikiBeside {
   readonly rank: BesideRank;
   /** `opening` until the port's first whole snapshot lands, then `open`; `shut` where the vessel or the port refused. */
   readonly status: "opening" | "open" | "shut";
-}
-
-/**
- * Where an address lands: the wiki's word and the title inside it (blank for the wiki whole); null where it names no wiki this
- * page opens. The house's one parser reads it (`readQualifiedLar`). Three forms name one herm tiddler, since every face holds
- * the herm realm natively: `lar://herm/…` (the form the page draws), `herm:lar://herm/…`, and `herm:lar:///…`, where the blank
- * wiki falls to the realm's own, which bears the realm's name.
- */
-export function placeOfAddress(address: string): { readonly word: string; readonly title: string } | null {
-  const said = address.trim();
-  if (WIKI_WORD.test(said)) return { word: said, title: "" };
-  const read = readQualifiedLar(said);
-  // A speaker's session form names a place this door does not open: it stays with the vessel's own road.
-  if (!read.ok || read.lar.who !== null || read.lar.grant !== null) return null;
-  // Of the realms, the page opens the herm's alone; any other realm's address stays with the vessel's road.
-  if (read.lar.owner !== null && read.lar.owner !== HERM_WIKI_SLUG) return null;
-  const word = read.lar.slug ?? read.lar.owner;
-  if (word === null) return null;
-  const { root, fragment } = read.lar;
-  if (root === "" && fragment === null) return { word, title: "" };
-  if (root === "" && fragment !== null && !fragment.startsWith("/")) {
-    try { return { word, title: decodeURIComponent(fragment) }; } catch { return null; }
-  }
-  return { word, title: titleOfLar(read.lar) };
+  /** Why it stays shut; blank otherwise. */
+  readonly why: string;
 }
 
 /** Stand the wikis-beside door on a page's engine. Returns the door, also seated at `$tw.lares.wikis`. */
@@ -291,6 +276,28 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     return true;
   };
 
+  const pinned = (word: string): boolean => face.tiddlerExists(pinTitle(word)) && (face.getTiddlerText(pinTitle(word), "") ?? "").trim() === "yes";
+  /** Open a wiki as pinned and rest the pin in the face's wiki; the wiki beneath keeps its rank and takes none. */
+  const pin = (word: string): WikiBeside | null => {
+    const entry = open(word, "pinned");
+    if (entry?.rank === "pinned" && !pinned(word)) face.addTiddler(new tw.Tiddler({ title: pinTitle(word), text: "yes" }));
+    return entry;
+  };
+  const unpin = (word: string): boolean => {
+    if (beside.get(word)?.rank === "beneath") return false;
+    if (face.tiddlerExists(pinTitle(word))) face.deleteTiddler(pinTitle(word));
+    return close(word);
+  };
+  // A pin moved by another device of the same face: the wiki opens here, or closes where only that pin kept it.
+  const onPin = (changes: Record<string, unknown>): void => {
+    for (const title of Object.keys(changes)) {
+      if (!title.startsWith(SKIN_PREFIX) || !title.endsWith(PIN_SUFFIX)) continue;
+      const word = title.slice(SKIN_PREFIX.length, -PIN_SUFFIX.length);
+      if (pinned(word)) open(word, "pinned"); else if (beside.get(word)?.rank === "pinned") close(word);
+    }
+  };
+  face.addEventListener("change", onPin as never);
+
   const wikis = {
     here: options.here,
     /** The wiki word an address names (`lar://camp/`, `lar://camp/#Room%204`, or the bare word), or null. */
@@ -298,10 +305,10 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     /** The wiki's word and the title inside it that an address names, or null. */
     placeOf: placeOfAddress,
     open,
-    /** Keep a wiki beside the face: it opens if it has not, and ranks as pinned. */
-    pin: (word: string): WikiBeside | null => open(word, "pinned"),
-    /** Let a pinned or loaded wiki go; the wiki beneath (the herm) stays. */
-    unpin: (word: string): boolean => beside.get(word)?.rank === "beneath" ? false : close(word),
+    /** Keep a wiki beside the face: it opens if it has not, ranks as pinned, and stands again on the next page. */
+    pin,
+    /** Let a pinned or loaded wiki go, its pin with it; the wiki beneath (the herm) stays. */
+    unpin,
     get: (word: string): WikiBeside | null => beside.get(word) ?? null,
     list: (): WikiBeside[] => [...beside.values()],
     /** The wikis the vessel says this page can open, by word: the switcher lists them beside the open ones. Wikis only. */
@@ -312,7 +319,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
      *  before the wiki's port stood, or words an island refused. */
     unkept: (): string[] => [...beside.values()].flatMap((entry) => [...new Set([...entry.early, ...(entry.adaptor?.waitingTitles() ?? []), ...(entry.adaptor?.unkeptDrafts() ?? [])])].map((title) => addressIn(entry.word, title))),
     /** Close every wiki beside the face (the page's own close). */
-    close(): void { closed = true; face.removeEventListener("change", onSkin as never); face.removeEventListener("change", onLeft as never); for (const word of [...beside.keys()]) close(word); showLeft(); },
+    close(): void { closed = true; face.removeEventListener("change", onSkin as never); face.removeEventListener("change", onLeft as never); face.removeEventListener("change", onPin as never); for (const word of [...beside.keys()]) close(word); showLeft(); },
   };
 
   // THE ROUTE DOOR: `lar-navigate` asks it wherever a link names another wiki.
@@ -342,6 +349,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   lares["serviceDoor"] = door;
   lares["wikis"] = wikis;
   showList(); showLeft();
+  for (const title of face.filterTiddlers(`[all[tiddlers]prefix[${SKIN_PREFIX}]suffix[${PIN_SUFFIX}]]`)) onPin({ [title]: true });
   return wikis;
 }
 

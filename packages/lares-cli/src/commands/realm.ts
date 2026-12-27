@@ -37,11 +37,11 @@ import { REALM_VERBS } from "../door-verbs.js";
 export { ensureWikiRealm, houseFaceNames, LIVE_REALM_DOORS, placeWikiInRealm, type RealmDoors, type RealmSeat } from "./realm-doors.js";
 
 /**
- * THE QUIET POINT FOR A MOVE: where no vessel answers, settle now (the folders move in one rename each); where one answers, its
+ * THE QUIET POINT FOR A MOVE: where the house sleeps, settle now (the folders move in one rename each); otherwise a vessel may stand and its
  * watch may hold the folder, so the move waits for its next lock or re-stand. Answers the line the door says.
  */
 async function settleOrDefer(doors: RealmDoors, probe: string): Promise<{ readonly now: boolean; readonly lines: readonly string[] }> {
-  if ((await doors.seat(probe)).answered) return { now: false, lines: ["a vessel answers on this house, and its watch may hold the folder: the folder moves at the vessel's next lock or re-stand (`lares vault lock`, or `lares up`); until then the wiki reads where it stands"] };
+  if ((await doors.seat(probe)).house !== "asleep") return { now: false, lines: ["a vessel may stand on this house, and its watch may hold the folder: the folder moves at the vessel's next lock or re-stand (`lares vault lock`, or `lares up`); until then the wiki reads where it stands"] };
   const r = settleRealmMoves(doors.projections());
   return { now: true, lines: [...r.moved.map((m) => `moved ${m.from} -> ${m.to}`), ...r.held.map((h) => `held: ${h}`)] };
 }
