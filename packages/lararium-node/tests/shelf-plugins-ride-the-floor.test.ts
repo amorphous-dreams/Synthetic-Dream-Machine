@@ -65,7 +65,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
       expect(pin.path).toMatch(/^shelves\/tiddlywiki5\/plugins\/[a-z0-9.-]+\.json$/);
     }
     // The bake's cache of the library realm's git rests under shelves/, never under repos/, which the forge walks for branches.
-    expect(shelfMirrorOf("/r", "house/library")).toBe("/r/forge/shelves/house-library.git");
+    expect(shelfMirrorOf("/r", "house/library")).toBe("/r/forge/pins/house/library.git");
     expect(unnamedFloorPlugins(DAEMON_WIKI_SLUG)).toEqual(SHELF_FLOOR_PLUGINS);
     expect(unnamedFloorPlugins("herm")).toEqual(SHELF_FLOOR_PLUGINS);
   });

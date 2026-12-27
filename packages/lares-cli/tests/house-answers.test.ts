@@ -17,16 +17,16 @@ const okEnvelope = (data: Record<string, unknown> = {}): Ran => ({ code: 0, out:
 /** A house that answers every door, with per-door overrides keyed by the argv's head words. */
 function house(over: Record<string, Ran> = {}) {
   const lines: string[][] = [];
-  const run = async (argv: readonly string[]): Promise<Ran> => {
-    lines.push([...argv]);
+  const run = async (argv: readonly string[], words?: string): Promise<Ran> => {
+    lines.push([...argv, ...(words === undefined ? [] : [`<${words}`])]);
     const key = argv[0] === "spirit" ? `spirit ${argv[1]}` : argv[0] === "oracle" ? "oracle" : argv[0]!;
     if (over[key] !== undefined) return over[key]!;
-    if (argv[0] === "put" && argv.includes("text=three")) return okEnvelope({ decision: "conflict" });
+    if (argv[0] === "put" && argv.includes("text=three")) return okEnvelope({ decision: "put", covered: { named: [{}] } });
     if (argv[0] === "get" && argv[1]?.endsWith("-moved")) return { code: 1, out: `${JSON.stringify({ ok: false, error: { code: "not-found" } })}\n` };
-    if (argv[0] === "get" && argv[1]?.startsWith("title=")) return okEnvelope({ has: "walked-fixed", tiddler: { hash: "sha256-x" } });
-    if (argv[0] === "get") return okEnvelope({ titles: ["lar:///ha.ka.ba/memory/stream/cw-fixed-1"] });
+    if (argv[0] === "get" && argv[1]?.startsWith("title=")) return okEnvelope({ has: "walked-fixed", tiddler: { base: "heads:x" } });
+    if (argv[0] === "get") return okEnvelope({ titles: ["lar:///ha.ka.ba/shrine/spirit/cw-fixed", "Draft of 'lar:///ha.ka.ba/memory/state/contact-walk/fixed-base' by x"] });
     if (argv[0] === "rename") return okEnvelope({ decision: "renamed" });
-    if (argv[0] === "msg") return okEnvelope({ title: "lar:///ha.ka.ba/memory/stream/cw-fixed-1-entry" });
+    if (argv[0] === "msg") return okEnvelope({ title: "lar:///ha.ka.ba/shrine/spirit/cw-fixed/msg/hear/1" });
     if (argv[0] === "wiki") return okEnvelope({ text: `${SPELLED.join("\n")}\n` });
     return okEnvelope();
   };
@@ -43,8 +43,13 @@ describe("the contact walk", () => {
     expect(answer.revision).toBe("a".repeat(40));
     const deleted = h.lines.filter((l) => l[0] === "delete").map((l) => l[1]);
     expect(deleted).toContain("title=lar:///ha.ka.ba/shrine/spirit/cw-fixed");
-    expect(deleted).toContain("title=lar:///ha.ka.ba/memory/stream/cw-fixed-1-entry");
+    expect(h.lines.find((l) => l[1] === "title=lar:///ha.ka.ba/shrine/spirit/cw-fixed")).toContain("family=true");
+    expect(deleted).toContain("title=lar:///ha.ka.ba/shrine/spirit/cw-fixed/msg/hear/1");
+    expect(deleted).toContain("title=Draft of 'lar:///ha.ka.ba/memory/state/contact-walk/fixed-base' by x");
     expect(h.lines.find((l) => l[0] === "rename")).toContain("mu=_0");
+    // A stream wakes on its bearing with an intent, and rests with words.
+    expect(h.lines.find((l) => l[1] === "om")!.join(" ")).toMatch(/bearing=\S+ intent=/);
+    expect(h.lines.find((l) => l[1] === "hum")!.join(" ")).toMatch(/bearing=\S+ .*<the contact walk rests/);
   });
 
   test("a door that refuses reads red with its own code; the walk goes on and the verdict names it", async () => {
@@ -57,11 +62,11 @@ describe("the contact walk", () => {
     expect(answer.red).toEqual(["put:write-refused", "oracle:exit3", "meme:write-refused"]);
   });
 
-  test("the meme door reads red where a stale base moves the record", async () => {
+  test("the meme door reads red where a late save covers newer words and never says so", async () => {
     const h = house();
     const orig = h.run;
     const answer = await walk(async (argv) => (argv.includes("text=three") ? okEnvelope({ decision: "put" }) : orig(argv)), { id: "fixed", doors: ["meme"], revision: () => "unread" });
-    expect(answer.red).toEqual(["meme:stale-base-moved"]);
+    expect(answer.red).toEqual(["meme:covered-words-unsaid"]);
     expect((await walk(h.run, { id: "fixed", doors: ["meme"], revision: () => "unread" })).verdict).toBe("ok");
   });
 

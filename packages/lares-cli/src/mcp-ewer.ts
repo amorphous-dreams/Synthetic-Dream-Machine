@@ -14,13 +14,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { LocalSession } from "./session-connector.js";
 import { readVerbOutcome, type SubmitResult } from "./verb-result.js";
 
-/** A hook module, from `src/` or from `dist/src/`. */
+/** Where a hook module stands, from `src/` or from `dist/src/`; null in a build that carries no plugin (the vessel's own image). */
+const hookPath = (name: string): string | null =>
+  ["../", "../../"].map((up) => fileURLToPath(new URL(`${up}.claude-plugin/hooks/${name}`, import.meta.url))).find((path) => existsSync(path)) ?? null;
+
 async function hook(name: string): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
-  for (const up of ["../", "../../"]) {
-    const path = fileURLToPath(new URL(`${up}.claude-plugin/hooks/${name}`, import.meta.url));
-    if (existsSync(path)) return import(pathToFileURL(path).href);
-  }
-  throw new Error(`${name} stands in no plugin beside this build`);
+  const path = hookPath(name);
+  if (path === null) throw new Error(`${name} stands in no plugin beside this build`);
+  return import(pathToFileURL(path).href);
 }
 
 /** One hearing in one wiki, through the house's `ewer-pour` door: `{ heard, pending, offer }`, or `{ unpoured }`, the reason, where no house answers or it refused. */
@@ -74,9 +75,11 @@ async function holdWatch({ recipe, filter, moved }: { recipe: string | null; fil
 /**
  * THE ONE DOOR WHERE A CUT-OFF HEARING SHOWS. Hooks say nothing without news, so a summoned body's own wake card says where news cannot
  * reach it: the wikis its seat cannot hear, or (`waking` false: a hand's own ask, past the harness's wake, when the seat stands if it ever will) no seat at all.
- * Null where it hears, or the line serves no summoned stream.
+ * Null where it hears, or the line serves no summoned stream. A build with no plugin reads no seat and says nothing: a wake runs in the
+ * vessel's image too, where the body's own processes stand out of sight, and this line never sinks a card.
  */
 export async function hearingLine(address: string, waking: boolean, env: NodeJS.ProcessEnv = process.env): Promise<string | null> {
+  if (!env["LARES_SUMMONED"] || hookPath("lares-hear-core.mjs") === null) return null;
   const [core, { hookHouseRoot, surfaceText }, seats] = await Promise.all(["lares-hear-core.mjs", "lares-house-root.mjs", "lares-ewer-seat.mjs"].map(hook));
   const at = core.summonedOf(env), root = hookHouseRoot(env, surfaceText(env));
   if (at === null || root === null || at.address !== address) return null;
