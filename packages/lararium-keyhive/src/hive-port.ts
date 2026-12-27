@@ -27,11 +27,13 @@ export type HiveDoor = Pick<Hive, "id" | "card" | "meet" | "knows" | "circleBorn
   holds(documentId: string): Promise<boolean>;
   /** A document no home holds yet begins in this one. Whoever begins it says so, and waits, before it opens. */
   begins(documentId: string): Promise<void>;
+  /** A share handed these locks over for a document another face began, as this face's catalog names them. Said again at each start. */
+  handed(documentId: string, locks: readonly string[]): Promise<void>;
 };
 /** One home as the vessel hands it to a port: the hive, and the backend that knows which locks guard a document, says which it can read, and tells the peers. */
-export interface PortHome { readonly hive: Omit<HiveDoor, "locks" | "holds" | "begins">; readonly backend: Pick<HiveBackend, "locks" | "holds" | "news"> }
+export interface PortHome { readonly hive: Omit<HiveDoor, "locks" | "holds" | "begins" | "handed">; readonly backend: Pick<HiveBackend, "locks" | "holds" | "news" | "handed"> }
 type HiveAct = Exclude<keyof HiveDoor, "id">;
-const ACTS: ReadonlySet<string> = new Set<HiveAct>(["card", "meet", "knows", "circleBorn", "seat", "unseat", "power", "seats", "eventsFor", "hear", "locks", "holds", "begins"]);
+const ACTS: ReadonlySet<string> = new Set<HiveAct>(["card", "meet", "knows", "circleBorn", "seat", "unseat", "power", "seats", "eventsFor", "hear", "locks", "holds", "begins", "handed"]);
 
 type Ask = { readonly hive: "ask"; readonly n: number; readonly act: HiveAct; readonly args: readonly unknown[] };
 type Stands = { readonly hive: "stands"; readonly id: string };
@@ -51,6 +53,7 @@ export function serveHive({ hive, backend }: PortHome, port: MessagePort, begins
     if (act === "locks") return backend.locks(addressOfDocument(args[0] as string));
     if (act === "holds") return backend.holds(addressOfDocument(args[0] as string));
     if (act === "begins") { begins(args[0] as string); return undefined; }
+    if (act === "handed") { await backend.handed(addressOfDocument(args[0] as string), args[1] as readonly string[]); return undefined; }
     const value = await (hive[act] as (...given: unknown[]) => Promise<unknown>).apply(hive, [...args]);
     await backend.news();
     return value;
@@ -100,7 +103,7 @@ export async function hiveOverPort(port: MessagePort): Promise<HiveDoor> {
   const id = await naming;
   return {
     id, card: ask("card"), meet: ask("meet"), knows: ask("knows"), circleBorn: ask("circleBorn"), seat: ask("seat"), unseat: ask("unseat"),
-    power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: ask("hear"), locks: ask("locks"), holds: ask("holds"), begins: ask("begins"),
+    power: ask("power"), seats: ask("seats"), eventsFor: ask("eventsFor"), hear: ask("hear"), locks: ask("locks"), holds: ask("holds"), begins: ask("begins"), handed: ask("handed"),
   };
 }
 

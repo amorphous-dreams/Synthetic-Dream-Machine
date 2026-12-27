@@ -235,5 +235,6 @@ export { homedSession, type HomedSession, type HomedSessionPorts } from "./homed
 export { faceHomeOver, nameFaceDocuments, type FaceHome, type LightFaceHome } from "./face-home.js";
 export { beginsAtPlace, homesOf, lightFaceOn, standRepoHomes, type KeyedHome, type RepoHomes, type RepoHomesPorts } from "./repo-homes.js";
 export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
+export { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 export { landSharedLayer, type SharedLayerGuest, type SharedLayerLanded, type SharedLayerLanding } from "./share-layer.js";
 export { landLayerSeats, landsUnderAHand, type LayerLanded, type LayerLanding, type LayerMember } from "./layer-seats.js";

@@ -1,0 +1,70 @@
+/**
+ * share-seat — one bag's grant between two faces: the owner's hive seats the grantee's circle on every lock of the bag's document.
+ *
+ * THE HIVE KEEPS THE ONLY LIST. A grant seats a circle, so every device of the grantee's face reads, and a device that joins
+ * later reads too. A reader takes `read` and a writer `edit`: neither seats anybody else, so the owner alone gives a bag away.
+ *
+ * A REPLAY MOVES NOTHING (`fresh` false). A writer the entry now names a reader loses the pen and keeps its reading.
+ *
+ * TAKING A GRANT BACK ends the circle's seat on each lock and keeps every other seat; the grantee's hive hears of it where it
+ * stands lit here. What the grantee already read stays read: an ended seat closes the words written after it.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/keyhive/layer-seats
+ */
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import type { HiveDoor } from "./hive-port.js";
+
+type OwnerDoor = Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear" | "seat" | "unseat" | "seats" | "locks" | "holds" | "begins">;
+type GranteeDoor = Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear" | "handed">;
+
+export interface SharedSeat {
+  /** The bag's one document, as the owner's catalog names it. */
+  readonly url: string;
+  readonly owner: { readonly circle: string; readonly door: OwnerDoor };
+  readonly grantee: { readonly circle: string; readonly door: GranteeDoor };
+}
+
+const documentOf = (url: string): string => {
+  const id = documentIdOfUrl(url);
+  if (!id) throw new Error(`share-store-malformed: "${url}" names no document`);
+  return id;
+};
+/** Everyone else seated on a lock by a seat the owner gave: ending one seat ends the seats it gave, so each of these gets named to stay. */
+const staying = (held: ReadonlyMap<string, string>, owner: string, leaving: string): string[] =>
+  [...held].filter(([who, power]) => power !== "admin" && who !== owner && who !== leaving).map(([who]) => who);
+
+/** Seat the grantee's circle on the bag. Answers whether any seat moved, and the locks the grant handed over. */
+export async function seatGrantee({ url, owner, grantee, access }: SharedSeat & { readonly access: "read" | "edit" }): Promise<{ readonly fresh: boolean; readonly locks: readonly string[] }> {
+  const documentId = documentOf(url);
+  if (!(await owner.door.holds(documentId))) await owner.door.begins(documentId);
+  const locks = await owner.door.locks(documentId);
+  await grantee.door.meet(await owner.door.card()); await owner.door.meet(await grantee.door.card());
+  await owner.door.hear(await grantee.door.eventsFor(grantee.door.id));
+  let fresh = false;
+  for (const lock of locks) {
+    const held = await owner.door.seats(lock), power = held.get(grantee.circle);
+    if (power === access) continue;
+    if (power !== undefined && access === "read") await owner.door.unseat(lock, grantee.circle, staying(held, owner.door.id, grantee.circle));
+    await owner.door.seat(lock, grantee.circle, access);
+    fresh = true;
+  }
+  await grantee.door.hear(await owner.door.eventsFor(grantee.door.id));
+  await grantee.door.handed(documentId, locks);
+  return { fresh, locks };
+}
+
+/** End the grantee circle's seat on the bag. Answers whether a seat ended. */
+export async function unseatGrantee({ url, owner, grantee }: SharedSeat): Promise<boolean> {
+  const documentId = documentOf(url);
+  if (!(await owner.door.holds(documentId))) return false;
+  let ended = false;
+  for (const lock of await owner.door.locks(documentId)) {
+    const held = await owner.door.seats(lock);
+    if (!held.has(grantee.circle)) continue;
+    await owner.door.unseat(lock, grantee.circle, staying(held, owner.door.id, grantee.circle));
+    ended = true;
+  }
+  await grantee.door.meet(await owner.door.card());
+  await grantee.door.hear(await owner.door.eventsFor(grantee.door.id));
+  return ended;
+}

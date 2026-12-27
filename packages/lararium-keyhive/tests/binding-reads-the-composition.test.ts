@@ -228,7 +228,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   test("a share another face lands moves the wiki's standing island onto the shared layer, once the hive seats this face there", async () => {
     const open = (fill: number) => Hive.open({ seed: async () => new Uint8Array(32).fill(fill), rest: { read: async () => null, swap: async () => {} } });
     const mine = await open(0x71), owner = await open(0x72), { port1, port2 } = new MessageChannel();
-    const home = { hive: mine, backend: { locks: async () => [], holds: async (address: string) => /^[0-9a-f]{64}$/.test(address), news: async () => {} } };
+    const home = { hive: mine, backend: { locks: async () => [], holds: async (address: string) => /^[0-9a-f]{64}$/.test(address), news: async () => {}, handed: async () => {} } };
     const shut = serveHives({ place: home, face: (key) => key === ceremony.founderEdge.deviceVerifyingKey ? home : null, begins: () => {}, onDark: () => () => {} }, port1 as unknown as MessagePort);
     const { bind, stand, hear, ctx } = await island({ catalogs: true, hivePort: port2 as unknown as MessagePort });
     await stand();
@@ -275,7 +275,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   test("retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async () => {
     // The face's hive at the vessel: its home here keeps no layer of the wiki yet, so nobody else can sit on one.
     const mine = await Hive.open({ seed: async () => new Uint8Array(32).fill(0x73), rest: { read: async () => null, swap: async () => {} } }), { port1, port2 } = new MessageChannel();
-    const home = { hive: mine, backend: { locks: async () => [], holds: async () => false, news: async () => {} } };
+    const home = { hive: mine, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } };
     const shut = serveHives({ place: home, face: (key) => key === ceremony.founderEdge.deviceVerifyingKey ? home : null, begins: () => {}, onDark: () => () => {} }, port1 as unknown as MessagePort);
     const { bind, stand, hear, ctx, options_ } = await island({ catalogs: true, hivePort: port2 as unknown as MessagePort });
     await stand();

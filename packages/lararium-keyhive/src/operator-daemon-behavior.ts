@@ -43,7 +43,7 @@ import {
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 import { applyShares, liftCarriedShares, wasHanded } from "./share-apply.js";
-import { grantShare } from "./share-grant.js";
+import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import { DocumentUnavailableRefusal } from "@lararium/mesh/find-or-throw";
 import { landsUnderAHand } from "./layer-seats.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
@@ -2342,14 +2342,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // the operator's CLI door writes them (and the file beside them), and no agent surface reaches them.
       registry.register("share-set", makeShareSetReactor({ state: () => vesselStateOf(ctx) }), { summary: "Write or remove one share entry ($:/config/lares/share/<slug>): who reads and writes a bag, by face pet-name.", surfaces: [VERB_SURFACE.cli] });
       registry.register("share-list", makeShareListReactor({ state: () => vesselStateOf(ctx) }), { summary: "List the share entries the vessel's fixed-title state holds.", surfaces: [VERB_SURFACE.cli] });
-      // SHARING BY DELEGATION, NEVER A COPY: the owner face's hive delegates a bag it holds to a grantee face, both lit in this
-      // island; the grantee's hive ingests the delegation's events. An owner or grantee that stands shut refuses by name, and the
-      // vessel keeps the grant owed behind an opaque flag until both stand lit.
-      const holderOf = (group: string | null) => {
-        if (group === null) return null;
-        if (kh && daemonAuth.personaGroupId === group) return kh;
-        for (const face of providers.values()) if (face.group === group) return face.provider;
-        return null;
+      // SHARING BY A SEAT, NEVER A COPY: the owner face's hive seats the grantee face's circle on the bag's document, both lit in
+      // this island, and the grantee's hive hears of it. An owner or grantee that stands shut refuses by name, and the vessel keeps
+      // the grant owed behind an opaque flag until both stand lit.
+      const seatOf = async (g: { readonly bag: string; readonly owner: number; readonly grantee: number }): Promise<SharedSeat> => {
+        await facesSettled();
+        let own: ReturnType<typeof litFaceOf>, to: ReturnType<typeof litFaceOf>;
+        try { own = litFaceOf(ctx, g.owner); to = litFaceOf(ctx, g.grantee); }
+        catch { throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here"); }
+        const url = tiddlerText(ownEntry((await catalogOfFace(ctx, own))?.doc()?.tiddlers, g.bag));
+        if (!url) throw new VerbRefusal("share-bag-unnamed", `share-bag-unnamed: the catalog of ${faceWho(g.owner)} names no document for ${g.bag}, so no seat could land on it; nothing moved`);
+        return { url, owner: { circle: own.group, door: await doorOf(own.key) }, grantee: { circle: to.group, door: await doorOf(to.key) } };
       };
       // THE CARRIED ENTRIES of a share (`applyShares`): a granted bag's catalog entry rests in the vessel's fixed-title state, under the
       // vessel's key, until its grantee stands worn and its own catalog half opens.
@@ -2457,34 +2460,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             return { slug: entry.slug, members: members.length, seated: landed.seated.length, removed: landed.removed,
               demoted: landed.demoted.flatMap((circle) => members.find((m) => sameCircle(m.group, circle))?.handleIndex ?? []) };
           },
-          // THE UNSHARE TAKES THE READER BACK: the owner's hive revokes the grantee's agent from the bag, by the pair (the delegation id
-          // lived only in the process that made it).
+          // A BAG'S GRANT SEATS THE GRANTEE'S CIRCLE on every lock of the bag's one document, at the owner's own hive (`share-seat`);
+          // an unshare ends that seat. Each face answers through its own door, and a face that stands shut has none.
           ...(unshare.length > 0 ? { unshare } : {}),
           ...(retract.length > 0 ? { retract } : {}),
-          revoke: async (g) => {
-            await facesSettled();
-            const owner = holderOf(g.ownerGroup), grantee = holderOf(g.granteeGroup);
-            if (!owner || !grantee) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
-            const { id } = await owner.receiveContactCard(await grantee.contactCard());
-            await owner.revokeAudience(g.bag, id);
-          },
-          grant: async (g) => {
-            await facesSettled();
-            const owner = holderOf(g.ownerGroup), grantee = holderOf(g.granteeGroup);
-            if (!owner || !grantee) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
-            // EVERY MINT RIDES ITS FACE'S LEDGER, so a Document this grant mints adopts again after a restart: the mounted face's
-            // rests on the plane this island mounts, a lit sibling's on the plane its light opened.
-            const ownerIsMounted = daemonAuth.personaGroupId !== undefined && g.ownerGroup === daemonAuth.personaGroupId;
-            const ownerLit = [...litSiblings.values()].find((face) => face.personaGroupId === g.ownerGroup);
-            const ownerLedger = ownerIsMounted ? faceLedger : ownerLit ? await siblingLedger(ownerLit, ctx, "share-grant") : null;
-            return grantShare({ owner, grantee, bag: g.bag, access: g.access, ...(ownerLedger ? { ownerLedger, ownerGroup: g.ownerGroup } : {}) });
-          },
+          revoke: async (g) => { await unseatGrantee(await seatOf(g)); },
+          grant: async (g) => { const { fresh } = await seatGrantee({ ...(await seatOf(g)), access: g.access }); return { fresh }; },
         }));
         // A SEAT OR SHARE CHANGE CLOSES THE NAMED WIKIS' ENGINES: each composed over the write slot its face's seat named then
         // (`writeSlot`), so the next ask composes afresh over the seat this landing left, never after the cold clock.
         await namedWikiEngines?.dropAll().catch((error: unknown) => console.warn(`[share-apply] a named wiki's engine closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
         return { ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) };
-      }, { summary: "Land the share config: lift each shared bag's entry into each lit grantee's catalog half and delegate it from its owner's hive; a shut face's grant waits behind an opaque flag.", surfaces: [VERB_SURFACE.cli] });
+      }, { summary: "Land the share config: lift each shared bag's entry into each lit grantee's catalog half and seat that face on the bag at its owner's hive; a shut face's grant waits behind an opaque flag.", surfaces: [VERB_SURFACE.cli] });
       // THE SEAT A CARRY ACT ASKS: a seed or an import lays a working layer once, at the wear of a face that writes there. This
       // answers the worn face's write layer for a wiki and whether it stands in one here already; it reads alone and begins nothing.
       registry.register("working-layer-seat", async (args) => {

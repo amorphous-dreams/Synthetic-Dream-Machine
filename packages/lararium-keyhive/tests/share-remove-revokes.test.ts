@@ -6,7 +6,7 @@
  *
  *   SR1 RED  `applyShares` over an entry named in `unshare` revokes each lit owner -> grantee grant the entry owes, delegates none,
  *            and answers the count; a grant whose face stands shut stays standing and is named, never counted revoked
- *   SR2 RED  a real hive: after `revokeAudience`, the grantee's read of the bag answers no access
+ *   (a real hive taking the seat back: `share-seat.test.ts`)
  *   CONTROL  without `unshare`, the same landing delegates and revokes nothing
  */
 import { describe, expect, test } from "vitest";
@@ -15,7 +15,6 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { type ShareEntry } from "@lararium/mesh/share-config";
 import { applyShares, type ShareLitFace } from "../src/share-apply.js";
-import { InMemoryEventStore, KeyhiveProvider } from "../src/index.js";
 
 const NOTES = bagUri("notes");
 const half = (entries: Record<string, string>) => {
@@ -114,25 +113,5 @@ describe("RED (#428 F2) — a name a share line takes out loses its landed grant
     const r = narrowed(false);
     expect(await r.run()).toMatchObject({ retracted: 0, stillGranted: [{ slug: "notes", grantee: 1 }] });
     expect(r.revoked).toEqual([]);
-  });
-});
-
-describe("a real hive takes a bag's reader back", () => {
-  test("SR2 RED — after `revokeAudience` the grantee's read answers no access; CONTROL: before it, the read stood", async () => {
-    const strip = (id: string): string => id.replace(/^0x/, "").toLowerCase();
-    const stand = async (fill: number): Promise<KeyhiveProvider> => {
-      const p = new KeyhiveProvider();
-      await p.init({ seed: new Uint8Array(32).fill(fill), eventStore: new InMemoryEventStore() });
-      return p;
-    };
-    const owner = await stand(0xc1), reader = await stand(0xc2);
-    const readerId = strip(await reader.vesselIdentifierHex());
-    await owner.receiveContactCard(await reader.contactCard());
-    await owner.registerBag(NOTES);
-    await owner.delegate({ audience: readerId, bagUrl: NOTES, access: "read" });
-    expect((await owner.verify({ bagUrl: NOTES, presenter: readerId, access: "read" })).ok).toBe(true);
-    const how = await owner.revokeAudience(NOTES, readerId);
-    expect(how).toBe("revoked");
-    expect((await owner.verify({ bagUrl: NOTES, presenter: readerId, access: "read" })).ok).toBe(false);
   });
 });

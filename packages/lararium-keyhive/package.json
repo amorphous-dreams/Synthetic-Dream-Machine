@@ -49,6 +49,10 @@
       "import": "./dist/src/vessel-hives.js",
       "types": "./dist/src/vessel-hives.d.ts"
     },
+    "./share-seat": {
+      "import": "./dist/src/share-seat.js",
+      "types": "./dist/src/share-seat.d.ts"
+    },
     "./share-layer": {
       "import": "./dist/src/share-layer.js",
       "types": "./dist/src/share-layer.d.ts"
