@@ -4,13 +4,17 @@
  * A booted browser vessel stands as a node of its own: the seed its seeding peer hands it at boot arrives as an OFFER, and only
  * a person's act takes it (browser `browser-seed-follow`). This module shows both halves from the vessel's `status.canon`:
  *
- *   `$:/temp/lares/canon/standing`                 fields `floor`, `engine`, `peer` (whole CIDs) and `waiting` where a floor waits;
+ *   `$:/temp/lares/canon/standing`                 fields `floor`, `engine`, `peer`, `waiting`, `left`, `taken` (whole CIDs, empty
+ *                                                  where none stands) and `back-said`, the last go-back's answer;
  *   `$:/temp/lares/alert/canon-waiting/<floor>`    ONE alert, tagged `$:/tags/Alert`, keyed by a floor's whole CID.
  *
- * ONE OFFER, ONE PRESS. The alert speaks for everything that waits: the newer canon (floor and engine ride one manifest), the
- * plugin differences where a sibling record names them (`$:/temp/lares/canon/plugins-waiting/<floor>`), and a newer build of
+ * ONE OFFER, ONE PRESS. The alert speaks for everything that waits: the waiting canon (floor and engine ride one manifest), the
+ * plugin differences where a sibling record names them (`$:/temp/lares/canon/plugins-waiting/<floor>`), and another build of
  * the page's own code where the kept-code door offers one (`window.lares.build`, `$:/temp/lares/build/waiting`). Its button
  * sends `tm-lares-take-canon`; the press records the canon take at the vessel, takes the build, and boots the page again.
+ *
+ * NO ORDER BETWEEN FLOORS. A content address carries no age and no clock decides here, so the offer says "another canon", and
+ * names the one floor it can tell apart: the floor this vessel's take left (`canon.left`).
  *
  * WHAT MOVES ALONE (`offerOf`):
  *   · canon and a verified build wait: one press takes both;
@@ -23,8 +27,10 @@
  * WHO OFFERS. The alert names the seeding peer by its origin. A hash proves the bytes whole; it never proves whose they are, and
  * the alert says so.
  *
- * GO BACK. A take names the floor it left. While this vessel's take rests, the standing tiddler carries one button
- * (`tm-lares-canon-back`): the vessel undoes the take, and the next boot stands on the floor it left, while that floor still rests.
+ * GO BACK. A take names the floor it left. While this vessel's take rests, the standing tiddler's `left` names that floor, and the
+ * Herm window's Vessel tab draws the press from it (tw5 `glass/herm-vessel`, `tm-lares-canon-back`): the vessel undoes the take, and
+ * the next boot stands on the floor it left, while that floor still rests. The page writes fields and plain words there, never
+ * markup: the core draws every `$:/temp/` page as code.
  *
  * Neither title crosses the record port, so both stay in this tab. The plugins that ride with a waiting floor arrive over it: the
  * island's own watch rests that record, and the port lets it out to the page (`islandSays`, tw5 `record-port-projection`).
@@ -96,19 +102,52 @@ export function readMountedFloor(storageOf: FloorStorage): string | null {
 
 const short = (cid: string | null): string => cid ? `${cid.slice(0, 12)}…` : "none named";
 
+/**
+ * What a stopped act says: `The take stopped (code): detail`. The code comes from the refusal's own field, and its detail drops
+ * each leading copy of that code: a refusal passed from the keeper through the console prefixes it once at each door.
+ */
+function stoppedWords(act: string, code: unknown, detail: string): string {
+  if (typeof code !== "string" || code === "") return `The ${act} stopped: ${detail}`;
+  let rest = detail;
+  while (rest.startsWith(`${code}: `)) rest = rest.slice(code.length + 2);
+  return rest === "" || rest === code ? `The ${act} stopped (${code}).` : `The ${act} stopped (${code}): ${rest}`;
+}
+const thrownWords = (act: string, error: unknown): string =>
+  stoppedWords(act, (error as { refusal?: unknown } | null)?.refusal, error instanceof Error ? error.message : String(error));
+
+/**
+ * AN ASK OVER A STANDING PAGE WEARS THE ALERT'S DRESS: a take or a go-back may ask the passphrase, and `paintCeremonyAsk` lays a
+ * bare notice at the top of the body. Here the notice joins a rail with the theme's own alert classes, one layer above the page's
+ * alerts (`.tc-alerts`, 20000), so the ask covers the offer it answers. The rail stands apart from the engine's, whose nodes the
+ * engine alone draws. A page with no theme shows the notice plain.
+ */
+export function dressAsk(doc: Document, askId: string): void {
+  const notice = [...doc.querySelectorAll<HTMLElement>(".ceremony-ask")].find((n) => n.dataset["askId"] === askId);
+  if (!notice) return;
+  let rail = doc.querySelector<HTMLElement>(".lar-ask-rail");
+  if (rail === null) {
+    rail = doc.createElement("div");
+    rail.className = "tc-alerts lar-ask-rail";
+    rail.style.zIndex = "20001";
+    doc.body.prepend(rail);
+  }
+  notice.className = "ceremony-ask tc-alert";
+  rail.prepend(notice);
+}
+
 /** The alert's words while an offer waits untaken. */
 export function canonWaitingText(canon: Canon, offer: CanonOffer, peer?: string): string {
   const who = peer ? `the seeding peer at <code>${peer}</code>` : "the seeding peer";
   const whose = `The hash proves these bytes whole; it never proves whose they are: take them where you trust ${peer ? `<code>${peer}</code>` : "that peer"}.\n\n`;
   const button = `<$button message="${TAKE_CANON_MESSAGE}" param="${offer.key}">Take it and boot this page again</$button>`;
-  const buildLine = offer.build ? `A newer build of this page's own code (<code>${short(offer.build.build)}</code>) waits beside it, verified whole, and the same press takes it.\n\n`
-    : offer.heldBuild === "unverified" ? `A newer build of this page's own code also waits, unverified: it stays where it rests.\n\n` : "";
+  const buildLine = offer.build ? `Another build of this page's own code (<code>${short(offer.build.build)}</code>) waits beside it, verified whole, and the same press takes it.\n\n`
+    : offer.heldBuild === "unverified" ? `Another build of this page's own code also waits, unverified: it stays where it rests.\n\n` : "";
   if (offer.canon === null) {
-    return `''A newer build of this page's own code waits'' (<code>${short(offer.build!.build)}</code>), verified whole, offered by ${who}, which stands on the canon this page stands on ` +
+    return `''Another build of this page's own code waits'' (<code>${short(offer.build!.build)}</code>), verified whole, offered by ${who}, which stands on the canon this page stands on ` +
       `(floor <code>${short(canon.floor)}</code>), so the build moves alone: canon and engine stay.\n\n${whose}${button}`;
   }
-  return `''A newer canon waits.'' Floor <code>${short(offer.canon)}</code>, offered by ${who}, rests whole in this browser. ` +
-    `This page stands on floor <code>${short(canon.floor)}</code> and keeps it until you take the newer one.\n\n` +
+  return `''${offer.canon === canon.left ? "The canon this page left waits." : "Another canon waits."}'' Floor <code>${short(offer.canon)}</code>, offered by ${who}, rests whole in this browser. ` +
+    `This page stands on floor <code>${short(canon.floor)}</code> and keeps it until you take this one.\n\n` +
     `Taking it moves nothing under this page now: the next boot mounts its engine and its canon together.\n\n` +
     `{{${CANON_PLUGINS_WAITING_PREFIX}${offer.canon}}}\n\n${buildLine}${whose}${button}`;
 }
@@ -125,20 +164,18 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
   /** The alert this module raised, and what the person's press left to say under its key. */
   let raised: string | null = null;
   let outcome: { readonly key: string; readonly text: string } | null = null;
-  /** What the last go-back left to say, under the standing tiddler's own words. */
+  /** What the last go-back answered, in plain words: the standing tiddler's `back-said`. */
   let backSaid = "";
   const alertTitle = (key: string): string => `${CANON_WAITING_ALERT_PREFIX}${key}`;
   const buildNow = (): WaitingBuild | null => { try { return seams.build?.() ?? null; } catch { return null; } };
   const write = (): void => {
     if (!tw || !canon) return;
-    const lines = [`This page stands on floor <code>${short(canon.floor)}</code>, engine <code>${short(canon.engine)}</code>.`,
-      canon.waiting ? `Floor <code>${short(canon.waiting)}</code> waits${seams.peer ? `, offered by <code>${seams.peer}</code>` : ""}.` : "No floor waits.",
-      ...(canon.taken ? [`Floor <code>${short(canon.taken)}</code> stands taken: the next boot mounts it.`] : []),
-      // GO BACK stands while this vessel's take rests: the floor it left still rests beside the taken one.
-      ...(canon.left ? [`<$button message="${CANON_BACK_MESSAGE}">Go back to floor ${short(canon.left)} at the next boot</$button>`] : []),
+    const lines = [`This page stands on floor ${short(canon.floor)}, engine ${short(canon.engine)}.`,
+      canon.waiting ? `Floor ${short(canon.waiting)} waits${seams.peer ? `, offered by ${seams.peer}` : ""}.` : "No floor waits.",
+      ...(canon.taken ? [`Floor ${short(canon.taken)} stands taken: the next boot mounts it.`] : []),
       ...(backSaid ? [backSaid] : [])];
     tw.wiki.addTiddler(new tw.Tiddler({ title: CANON_STANDING_TITLE, floor: canon.floor ?? "", engine: canon.engine ?? "", waiting: canon.waiting ?? "", peer: canon.peer ?? "",
-      left: canon.left ?? "", taken: canon.taken ?? "", offers: seams.peer ?? "", text: lines.join("\n\n") }));
+      left: canon.left ?? "", taken: canon.taken ?? "", offers: seams.peer ?? "", "back-said": backSaid, text: lines.join("\n\n") }));
     const offer = offerOf(canon, buildNow());
     const next = offer ? alertTitle(offer.key) : outcome ? alertTitle(outcome.key) : null;
     if (raised !== null && raised !== next) { tw.wiki.deleteTiddler(raised); raised = null; }
@@ -162,7 +199,7 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
         const answer = await take() as { ok?: unknown; refusal?: unknown; detail?: unknown } | null;
         // The vessel pushes no second status: the page's own reading moves as the take answered, so the standing tiddler says it.
         if (answer?.ok !== false) canon = { ...canon!, waiting: null, taken: offer.canon, left: canon!.floor };
-        if (answer?.ok === false) { say(`The newer canon stays untaken (${String(answer.refusal)}): ${String(answer.detail)}${offer.build ? " The waiting build stays too." : ""}\n\n${again(offer.key)}`); return; }
+        if (answer?.ok === false) { say(`${stoppedWords("take", answer.refusal, String(answer.detail))}${offer.build ? " The waiting build stays too." : ""}\n\n${again(offer.key)}`); return; }
       }
       if (offer.build !== null) await offer.build.take();
       say(`''Taken.'' ${offer.canon !== null ? `Floor <code>${short(offer.canon)}</code> mounts, engine and canon together, when this page boots again.` : "The standing canon and engine stay."}` +
@@ -171,14 +208,14 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
       // its own reload door, and that boot mounts what the take named (the floor, the build, or both).
       seams.reload?.();
     } catch (error) {
-      say(`The take stopped: ${error instanceof Error ? error.message : String(error)}\n\n${again(offer.key)}`);
+      say(`${thrownWords("take", error)}\n\n${again(offer.key)}`);
     }
   };
   const wentBack = async (): Promise<void> => {
     if (canon === null || canon.left === null || !seams.back) return;
     try {
       const answer = await seams.back() as { ok?: unknown; refusal?: unknown; detail?: unknown; floor?: unknown } | null;
-      if (answer?.ok === false) { backSaid = `The go-back stopped (${String(answer.refusal)}): ${String(answer.detail)}`; write(); return; }
+      if (answer?.ok === false) { backSaid = stoppedWords("go-back", answer.refusal, String(answer.detail)); write(); return; }
       // A take pressed this boot and undone: this boot stands where it stood, and the offer waits again. A take an earlier boot
       // mounted: the next boot returns to the floor it left.
       const pending = canon.taken !== null;
@@ -186,9 +223,9 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
       outcome = null;
       canon = pending ? { ...canon, taken: null, left: null, waiting: canon.peer !== null && canon.peer !== canon.floor ? canon.peer : null }
         : { ...canon, taken: left, left: null };
-      backSaid = pending ? "The take stands undone: this page keeps the floor it stands on." : `''Going back.'' The next boot stands on floor <code>${short(left)}</code>.\n\n<$button message="tm-browser-refresh">Boot this page again now</$button>`;
+      backSaid = pending ? "The take stands undone: this page keeps the floor it stands on." : `Going back: floor ${short(left)} stands at the next boot.`;
       write();
-    } catch (error) { backSaid = `The go-back stopped: ${error instanceof Error ? error.message : String(error)}`; write(); }
+    } catch (error) { backSaid = thrownWords("go-back", error); write(); }
   };
   return {
     /** Hear one boot event; seat this as a `boot.on` listener. A `build` event repaints the offer. */

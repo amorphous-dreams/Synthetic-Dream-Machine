@@ -1,6 +1,6 @@
 title: lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel
 caption: Vessel
-role: Herm window tab: this device, this wiki and this vessel, read off the page's own info and temp tiddlers; it names one face (the worn one) and lists none
+role: Herm window tab: this device, this wiki and this vessel, with the way back to a canon floor this page left; read off the page's own info and temp tiddlers; it names one face (the worn one) and lists none
 type: text/memetic-wikitext+tiddlywiki
 
 \whitespace trim
@@ -21,7 +21,12 @@ type: text/memetic-wikitext+tiddlywiki
 <tr><th align="left">Floor</th><td><$text text={{{ [<standing>get[floor]!is[blank]split[]first[12]join[]addsuffix[…]] ~[[unknown: this page has not said]] }}}/></td></tr>
 <tr><th align="left">Engine</th><td><$text text={{{ [<standing>get[engine]!is[blank]split[]first[12]join[]addsuffix[…]] ~[[unknown: this page has not said]] }}}/></td></tr>
 <tr><th align="left">A floor waits</th><td><$text text={{{ [<standing>get[waiting]!is[blank]split[]first[12]join[]addsuffix[…]] ~[<standing>has[floor]then[none]] ~[[unknown]] }}}/></td></tr>
+<$list filter="[<standing>get[taken]!is[blank]]" variable="taken"><tr><th align="left">At the next boot</th><td><$text text={{{ [<taken>split[]first[12]join[]addsuffix[…]] }}}/></td></tr></$list>
 </tbody></table>
+
+<$list filter="[<standing>get[back-said]!is[blank]]" variable="said"><p class="lar-canon-said"><$text text=<<said>>/></p></$list>
+<$list filter="[<standing>get[left]!is[blank]]" variable="left"><p><$button message="tm-lares-canon-back" class="lar-canon-back"><$text text={{{ [<left>split[]first[12]join[]addprefix[Go back to floor ]addsuffix[… at the next boot]] }}}/></$button></p></$list>
+<$list filter="[<standing>get[taken]!is[blank]]" variable="taken"><p><$button message="tm-browser-refresh" class="lar-canon-boot">Boot this page again now</$button></p></$list>
 </$let>
 
 <$list filter="[[lar:///ha.ka.ba/lararium/tw5/ui/page-house-info]is[shadow]] [[lar:///ha.ka.ba/lararium/tw5/ui/page-house-info]is[tiddler]] +[first[]]" variable="info">
