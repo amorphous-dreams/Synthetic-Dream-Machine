@@ -15,7 +15,7 @@ import { pourOutcomeOf, pourOwesSeats, pourVerdict } from "@lararium/node";
 import { ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { sendCustodyFrame } from "./custody-door.js";
 import { LIVE_SHARE_DOORS, landShares } from "./share-doors.js";
-import { labelFaceAtNaming, faceRelationOnStage } from "./face-labels.js";
+import { labelFaceAtNaming, faceRelationAtDoor } from "./face-labels.js";
 import { sealedPetnameStore } from "./sealed-records.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
@@ -120,7 +120,7 @@ export interface LitFaceDoors {
  * pet-name) lands from that name and the relation the face's stage answers, where the founding's own write landed nowhere. A
  * label that already says the same thing takes no write. Never throws: a face with no sealed name or no relation labels nothing.
  */
-export async function labelFromSealedName(handleIndex: number, relationOf: (handleIndex: number) => Promise<string | null> = faceRelationOnStage): Promise<{ readonly petname: string | null; readonly relation: string | null }> {
+export async function labelFromSealedName(handleIndex: number, relationOf: (handleIndex: number) => Promise<string | null> = faceRelationAtDoor): Promise<{ readonly petname: string | null; readonly relation: string | null }> {
   let petname: string | null = null;
   try { petname = (await ownPersonaPetname(sealedPetnameStore(), handleIndex)) ?? null; } catch { petname = null; }
   if (petname === null) return { petname: null, relation: null };

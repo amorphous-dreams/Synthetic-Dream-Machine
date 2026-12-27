@@ -179,13 +179,6 @@ MSG_HEADS = frozenset({"msg", "lar:///engine.msg.lands", "lar:///engine.msg.wake
 # face's working records toward a house-canon bag and reads the Nexus's offer table. An offer GRANTS NOTHING: canon moves
 # only under the Kahu steward's promotion, and the promotion stays the steward's hand, which no seat act carries.
 
-# The KAHUA stage (lar:///face.draft.proposes · reads) — an AI seat's reach onto its face's kahua stage, the fleet's
-# working-memory stage. `kahua_propose` posts ONE batch of proposals on the face's intents plane (titles, daemon
-# revisions, body digests, taint; a proposal grants nothing); an entry reaches the face's local canon `bags/daemon-<F>` through
-# the wiki's own put (`put`, local and unsigned: the entry a lift later names); `kahua_get` reads the stage's VERIFIED items (the fold,
-# never a raw tiddler). Each rides a local SESSION under the `seat` hand (`lares_uds.session_act`), whose profile the vessel
-# refuses every kahua pin, lift, withdraw and carry. THE SEAT PROPOSES AND STAGES; THE OPERATOR'S HAND LIFTS.
-
 # THE HEARTH ROSTER (lar:///face.roster.reads) — who is home, offered beside the law: `vessel_roster` reads the worn face and
 # who holds that slot, the seats in two grains (here by presence on the vessel's socket, far by last signed act on the face
 # intent plane), the lanes a seat claims and the vota still waiting. It mirrors `lares vessel roster json=true`: both ride the one
@@ -1621,39 +1614,6 @@ def build_mcp(coordinator: LaresCoordinator):
             args["nexus"] = nexus
         return _offer_wire("offer-show" if cid is not None else "offer-list", args)
 
-    # ── the KAHUA namespace — an AI seat proposes, stages and reads its face's stage through a `seat` session ──
-
-    def kahua_propose(proposals: list, session: "str | None" = None) -> dict:
-        # THE SEAT'S OWN ACT FOR lar:///face.draft.proposes: the vessel binds its args against the carrier and answers handler/seat;
-        # this function keeps behaviour alone, and the carrier holds its words.
-        if not isinstance(proposals, list) or not proposals:
-            raise SeatArgumentRefused("kahua_propose: name `proposals` as a non-empty list of {title, revision, text|digest, taint}")
-        args: dict = {"proposals": proposals}
-        if session:
-            args["session"] = session
-        return uds.session_act("kahua-propose", args)
-
-    def kahua_get(title: "str | None" = None, history: bool = False,
-                  after: "str | None" = None, limit: "int | None" = None) -> dict:
-        # THE SEAT'S OWN ACT FOR lar:///face.draft.reads: the vessel binds its args against the carrier and answers handler/seat;
-        # this function keeps behaviour alone, and the carrier holds its words.
-        if title is not None and (not isinstance(title, str) or not title):
-            raise SeatArgumentRefused("kahua_get: name a nonempty `title`")
-        if title is None and history:
-            raise SeatArgumentRefused("kahua_get: history needs a title")
-        if title is not None and (after is not None or limit is not None):
-            raise SeatArgumentRefused("kahua_get: a title refuses list pagination")
-        if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
-            raise SeatArgumentRefused("kahua_get: limit takes a positive whole entry count")
-        args: dict = {"action": "get", "title": title} if title is not None else {"action": "list"}
-        if history:
-            args["history"] = True
-        if after:
-            args["after"] = after
-        if limit is not None:
-            args["limit"] = limit
-        return uds.session_act("kahua-read", args)
-
     # ── the DURABLE sensorium-lifecycle sub-verbs a seat runs — each mirrors `lares sense <verb>` and routes
     #    over the @daemon wire to the pure manifest.json reducer in open-node-vessel.ts. The hand verbs
     #    (harden·retire·un-retire·purge) hold no tool: the operator runs `lares sense <verb>` on a terminal. ──
@@ -1760,7 +1720,6 @@ def build_mcp(coordinator: LaresCoordinator):
         "lar:///face.roster.reads": vessel_roster, "lar:///carriage.disk.reads": shore, "lar:///carriage.disk.flushes": shore_flush,
         "lar:///realm.offer.signs": meme_offer, "lar:///realm.offer.shows": meme_offer_show,
         "lar:///engine.work.reads": work_read,
-        "lar:///face.draft.proposes": kahua_propose, "lar:///face.draft.reads": kahua_get,
     }
     mcp.seat_acts = seat_acts
 

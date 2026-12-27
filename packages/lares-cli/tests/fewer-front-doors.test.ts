@@ -45,7 +45,7 @@ describe("fewer front doors", () => {
   test("the front door holds exactly these top-level verbs", () => {
     expect(COMMANDS.map((c) => c.name).sort()).toEqual([
       "bag", "cabal", "circle", "ddate", "delete", "edge", "events", "fleet", "floor", "flow", "found", "get",
-      "handle", "herm", "home", "hooks", "host", "ingest", "intent", "intent-relay", "kahua", "kapae", "lei", "library",
+      "handle", "herm", "home", "hooks", "host", "ingest", "intent", "intent-relay", "kapae", "lei", "library",
       "mcp", "meme", "mempalace", "msg", "nexus", "oracle", "persona", "put", "realm", "rename", "repo", "rite",
       "sense", "sensorium", "shore", "spirit", "surface", "trust", "vault", "vessel", "walk", "watch", "wear", "wiki",
     ]);

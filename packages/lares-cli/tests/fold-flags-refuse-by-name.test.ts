@@ -23,14 +23,6 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("a folded sub-path refuses the flags it does not read", () => {
 
-  test("kahua's retired list spelling answers its door's moved pointer, never an unknown flag", async () => {
-    const k = await run(["kahua", "list", "json=false"]);
-    expect(k.code).not.toBe(0);
-    expect(k.err).toContain("moved to `kahua get");
-    expect(k.err).not.toContain("unknown param");
-  });
-
-
   test("★ an address rides the call door: every dash flag beside it refuses before any dispatch, naming the address's help ★", async () => {
     for (const flag of [["--draft"], ["--dry-run"], ["--bag", "b"], ["--from", "b"], ["--change-id", "c"], ["--debounce", "5"]] as const) {
       const r = await run(["lar:///carriage.record.adds", ...flag, "json=false"]);

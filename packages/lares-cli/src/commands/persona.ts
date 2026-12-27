@@ -45,7 +45,7 @@ import { handExistingFaceRouteToVessel, handFaceRouteToVessel, seatNewFaceRoute 
 import { promptSecret } from "../prompt-secret.js";
 import { dropFaceCard, readFaceCard, seatFaceCardPrompt } from "../face-card-prompt.js";
 import { findFaceOnCard } from "@lararium/mesh/face-card";
-import { labelFaceAtNaming, faceRelationOnStage } from "../face-labels.js";
+import { labelFaceAtNaming, faceRelationAtDoor } from "../face-labels.js";
 import { storeVerb, storeFailure, standingRefusal } from "../store-door.js";
 import { sealedAct } from "../sealed-act-door.js";
 import { houseFaces, vesselStanding, type VesselStanding } from "../custody-door.js";
@@ -490,7 +490,7 @@ async function mintPersona(args: ParsedArgs): Promise<number> {
   // THE FACE NAMES ITSELF AT ITS CREATION: its label (relation -> pet-name) lands now, beside the sealed pet-name, though no
   // face read ran first. A face that already stood answers its relation off its own stage, else off the one label naming it
   // under its former pet-name; a new pet-name moves its root (`faces/<pet name>/`) along with it.
-  await labelFaceAtNaming({ handleIndex: index, petname: name, relation: founded.faceRelation ?? null, formerPetname }, faceRelationOnStage);
+  await labelFaceAtNaming({ handleIndex: index, petname: name, relation: founded.faceRelation ?? null, formerPetname }, faceRelationAtDoor);
 
   // THE FOUNDING POURS (reorg, the founding law): a face born on a standing vessel that holds its key wears once for its pool's
   // catch-up, so every wiki leaf under `faces/<pet name>/` (and each realm wiki its workspaces name) lands through INGEST before

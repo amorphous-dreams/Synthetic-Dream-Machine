@@ -4,8 +4,6 @@
  *
  * The vessel writes both whenever a face stands; the CLI's face reads (`liveFaces`: seed, export, import) write the label
  * too. Every helper here defaults the projections root to the house's own.
- *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import {
   larHouseRoot, faceLabelsDir as nodeLabelsDir, faceLabelPath as nodeLabelPath, faceBasesPath as nodeBasesPath, readFaceLabel as nodeReadLabel,
@@ -44,7 +42,7 @@ export function writeFaceLabels(faces: ReadonlyArray<{ readonly relation: string
 
 /**
  * THE FACE NAMES ITSELF. Write one face's label at the act that names it (`persona new`, a carried rename): the relation the
- * act already holds, else the one the face's own stage answers (`kahua-read`, as `liveFaces` reads it), else the one label
+ * act already holds, else the one the face's own log answers (`face-relation`, as `liveFaces` reads it), else the one label
  * that already names this face (its ordinal under the pet-name it wore before this naming, `formerPetname`: the label it
  * wrote at its creation). Two such labels (a re-founding under the same pet-name) name no face: nothing guesses between them.
  * Never throws, and answers the relation it labelled (null where none answered): a label serves as an aid, so the naming act
@@ -99,8 +97,8 @@ export function relationLabelledAs(handleIndex: number, petname: string, project
   return named.length === 1 ? named[0]! : null;
 }
 
-/** The relation a face's own stage answers (`kahua-read`), or null where it answers none. */
-export async function faceRelationOnStage(handleIndex: number): Promise<string | null> {
-  const { output } = await storeVerb("kahua-read", { face: handleIndex, action: "list" });
+/** The relation a face's own log answers (`face-relation`), or null where it answers none. */
+export async function faceRelationAtDoor(handleIndex: number): Promise<string | null> {
+  const { output } = await storeVerb("face-relation", { face: handleIndex });
   return typeof output["relation"] === "string" ? output["relation"] : null;
 }

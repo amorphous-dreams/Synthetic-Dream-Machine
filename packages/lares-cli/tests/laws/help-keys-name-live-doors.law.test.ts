@@ -12,7 +12,7 @@ import { describe, test, expect, vi } from "vitest";
 import { dispatch, COMMANDS } from "../../src/bin/lares.js";
 import { seatHelpRenderer } from "../../src/command-help.js";
 import { SHIM_VERBS } from "../../src/host-bridge.js";
-import { KAHUA_OPERATOR_VERBS } from "@lararium/node";
+import { HAND_STORE_HAND_CODES } from "@lararium/node";
 
 /** One dispatch's exit and what it printed to each stream. */
 async function said(argv: string[]): Promise<{ code: number; out: string; err: string }> {
@@ -42,15 +42,15 @@ describe("the per-command help, rendered by the wiki", () => {
     expect(r.err).toMatch(/unknown command "upp"/);
   });
 
-  test("the top-level ✍ mark says which of kahua's sub-verbs hold a key: the hand-only entries the store door names, no others", async () => {
-    const kahua = COMMANDS.find((c) => c.name === "kahua")!;
-    expect([...(kahua.signsOnly ?? [])].sort()).toEqual([...KAHUA_OPERATOR_VERBS].map((entry) => entry.replace(/^kahua-/, "")).sort());
+  test("the top-level ✍ mark says which of lei's sub-verbs hold a key: the hand-only entries the store door names, no others", async () => {
+    const lei = COMMANDS.find((c) => c.name === "lei")!;
+    expect([...(lei.signsOnly ?? [])].sort()).toEqual([...HAND_STORE_HAND_CODES.keys()].map((entry) => entry.replace(/^lei-/, "")).sort());
     const r = await said(["help"]);
-    // The door's line lists kahua's verbs (its verb table), so each signing verb wears its mark in place, and no other verb does.
-    const line = r.out.split("\n").find((l) => /^\s+✍ kahua\s/.test(l));
-    expect(line, "the top-level list draws a ✍ kahua line").toBeDefined();
-    const verbs = line!.replace(/^\s+✍ kahua\s+/, "").split(" · ");
-    expect(verbs.filter((v) => v.startsWith("✍ ")).map((v) => v.slice(2)).sort()).toEqual([...(kahua.signsOnly ?? [])].sort());
+    // The door's line lists lei's verbs (its verb table), so each signing verb wears its mark in place, and no other verb does.
+    const line = r.out.split("\n").find((l) => /^\s+✍ lei\s/.test(l));
+    expect(line, "the top-level list draws a ✍ lei line").toBeDefined();
+    const verbs = line!.replace(/^\s+✍ lei\s+/, "").split(" · ");
+    expect(verbs.filter((v) => v.startsWith("✍ ")).map((v) => v.slice(2)).sort()).toEqual([...(lei.signsOnly ?? [])].sort());
     // CONTROL: a command that holds a key whole draws no such line.
     expect(r.out).not.toMatch(/^\s+✍ promote\s.*alone\)$/m);
   });

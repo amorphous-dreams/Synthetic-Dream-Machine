@@ -57,7 +57,6 @@ import { actArgsOf } from "../src/commands/act.js";
 import { surfaceCommitHostDoor } from "../src/host-doors.js";
 import { DoorUsage } from "../src/commands/door-call.js";
 import { cmdWiki, wikiParsePlan, wikiRenderPlan } from "../src/commands/wiki.js";
-import { cmdKahua } from "../src/commands/kahua.js";
 import { cmdMeme } from "../src/commands/meme.js";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
 import { parseArgs, isCallWord, type ParsedArgs } from "../src/parse-args.js";
@@ -93,10 +92,10 @@ async function run(args: ParsedArgs): Promise<{ exit: number; printed: Record<st
   const log = vi.spyOn(console, "log").mockImplementation((...parts: unknown[]) => { chunks.push(parts.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = args.command === "wiki" ? await cmdWiki(args) : args.command === "kahua" ? await cmdKahua(args, null)
+    const exit = args.command === "wiki" ? await cmdWiki(args)
       : args.command === "meme" ? await cmdMeme(args) : await cmdCall(args);
     const printed = JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown>;
-    return { exit, printed: args.command === "kahua" ? { ok: true, data: printed } : printed };
+    return { exit, printed };
   } finally { spy.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
 
@@ -127,7 +126,7 @@ afterEach(() => { h.calls.length = 0; h.refuse = ""; h.replyFor = null; h.reply 
 
 describe("verb-table-parity — the CLI half of the tiddler door's one table", () => {
   test("the table names all its tools, and every door it names stands in the command table", () => {
-    expect(new Set(TABLE.entries.map((r) => r.tool))).toEqual(new Set(["act", "get", "put", "delete", "wiki_render", "wiki_status", "kahua_get", "meme_offer_show"]));
+    expect(new Set(TABLE.entries.map((r) => r.tool))).toEqual(new Set(["act", "get", "put", "delete", "wiki_render", "wiki_status", "meme_offer_show"]));
     const names = new Set(COMMANDS.map((c) => c.name));
     for (const entry of TABLE.entries) expect(names.has(entry.cli.command) || isCallWord(entry.cli.command), entry.cli.command).toBe(true);
   });

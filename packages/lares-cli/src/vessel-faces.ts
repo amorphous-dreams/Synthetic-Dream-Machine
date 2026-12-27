@@ -20,7 +20,7 @@ export interface VesselFace {
    * reading (a direct holder).
    */
   readonly mounted?: boolean;
-  /** Why the face's stage would not read, where it would not. */
+  /** Why the face's log would not read, where it would not. */
   readonly unread?: string;
 }
 
@@ -36,11 +36,11 @@ export function mountFaceOf(faces: readonly VesselFace[]): VesselFace | null {
   return related.length === 1 ? related[0]! : null;
 }
 
-/** One face's stage read (`kahua-read`, list) as the faces door takes it: its relation and whether it stands as the mount. */
-export function faceStageRead(output: Readonly<Record<string, unknown>>): Pick<VesselFace, "relation" | "mounted" | "unread"> {
+/** One face's relation read (`face-relation`) as the faces door takes it: its relation and whether it stands as the mount. */
+export function faceRelationRead(output: Readonly<Record<string, unknown>>): Pick<VesselFace, "relation" | "mounted" | "unread"> {
   const relation = typeof output["relation"] === "string" ? output["relation"] : null;
   const mounted = typeof output["mounted"] === "boolean" ? { mounted: output["mounted"] } : {};
-  return { relation, ...mounted, ...(output["stage"] === "unread" ? { unread: typeof output["unread"] === "string" ? output["unread"] : "the face's stage would not read" } : {}) };
+  return { relation, ...mounted, ...(typeof output["unread"] === "string" ? { unread: output["unread"] } : {}) };
 }
 
 /** Every face the persona roots name, each read through the store door; the face labels follow the read. */
@@ -49,7 +49,7 @@ export async function liveFaces(): Promise<VesselFace[]> {
   const out: VesselFace[] = [];
   for (const { handleIndex } of (await readPersonaRoots()).roots) {
     let read: Pick<VesselFace, "relation" | "mounted" | "unread">;
-    try { read = faceStageRead((await storeVerb("kahua-read", { face: handleIndex, action: "list" })).output); }
+    try { read = faceRelationRead((await storeVerb("face-relation", { face: handleIndex })).output); }
     catch (e) { read = { relation: null, unread: `${storeFailure(e).code}: ${e instanceof Error ? e.message : String(e)}` }; }
     out.push({ handleIndex, petname: (await petnames.get(handleIndex)) ?? null, ...read });
   }

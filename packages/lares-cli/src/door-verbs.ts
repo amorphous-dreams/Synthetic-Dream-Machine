@@ -29,8 +29,6 @@ export const HOST_VERBS = ["roll", "invite"] as const;
 export const INTENT_VERBS = ["issue", "show", "ask", "answer", "claim", "takeover", "release", "cancel", "supersede", "release-root", "delegate", "delegate-revoke", "delegations", "keeper-cosign"] as const;
 /** Every verb the intent-relay door answers. */
 export const INTENT_RELAY_VERBS = ["enable", "disable", "status", "rotate"] as const;
-/** Every verb the kahua door answers (`list` answers only to name its move to `get`). */
-export const KAHUA_VERBS = ["propose", "lift", "withdraw", "carry", "get"] as const;
 /** Every verb the law door answers. */
 export const LEI_VERBS = ["show", "kui", "unstring", "restring", "land", "terms"] as const;
 /** Every verb the library door answers. */
