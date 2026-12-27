@@ -378,9 +378,10 @@ describe("⑪ one face's sessions", () => {
     expect(pool).toMatch(/serveIsland\(this\._mainRepo, mainPort, view \? view\.reach/);
   });
 
-  test.skip("NO ISLAND RIDES A BROAD PORT INTO A SESSION — DEFERRED: the pool's wiki door (`mountWiki`) still attaches its island's port with `attachMessageChannelSync`, and every production wiki mounts through it (`mountPrimaryWiki`, the residency collector's `ensureWiki`). Lands when a session wears a verified face (session-contract debt three) and the node and browser callers hold sessions (debts five and seven): each interactive surface then mounts through `mountSurface`, and the wiki door's broad attach leaves the pool. The vessel's own face-blind daemon keeps its broad port through `daemon-vm-core`, which stays outside this pool.", () => {
+  test("NO ISLAND RIDES A BROAD PORT INTO A SESSION — every island the pool mounts, a wiki's or a surface's, attaches through `serveIsland` under a reach its view or its wiki names; the pool calls no `attachMessageChannelSync`", () => {
     const pool = stripped(["lararium-mesh", "src", "vessel-island-pool-core.ts"]);
     expect(pool).not.toMatch(/attachMessageChannelSync\(/);
+    expect(pool).toMatch(/serveIsland\(this\._mainRepo, mainPort, view \? view\.reach : wikiIslandReach\(mount, this\._docBooks!\)\)/);
   });
 
   test("the browser selects plugins through the one function", () => {
