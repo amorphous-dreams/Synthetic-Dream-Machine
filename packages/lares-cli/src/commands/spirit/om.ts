@@ -181,14 +181,14 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const pet = turn.starter ?? turn.to?.pet ?? given;
   // NO PET WAKES WITHOUT ITS INTENT: a wake naming a pet outright (never a title's offer, never a precompact's read) reads the
   // shrine's #/intent, or seeds it from `intent=`, or refuses naming the act that seeds it; a bearing then makes or reads its stream.
-  const meme = summoned?.shrineRead["meme"] as { text?: unknown; canonicalHash?: unknown; page?: unknown } | undefined;
+  const meme = summoned?.shrineRead["meme"] as { text?: unknown; base?: unknown; page?: unknown } | undefined;
   const whole = typeof meme?.text === "string" && !meme.page && summoned?.shrineRead["next"] == null && summoned?.shrineRead["withheld"] === undefined && summoned?.shrineRead["shape"] === undefined && turn.starter === null && (turn.to === null || turn.to.uri === summoned?.shrine) ? meme.text : null;
   const snapshotSlot = (name: string) => {
     if (whole === null) return undefined;
     const block = findTopLevelAhuBlocks(whole).find((part) => part.slot === name);
     if (block === undefined) return undefined;
     const text = whole.slice(block.openStart, block.closeEnd);
-    return { text, body: slotBody(text), base: String(meme?.canonicalHash ?? "") };
+    return { text, body: slotBody(text), base: String(meme?.base ?? "") };
   };
   let heldIntent: Awaited<ReturnType<typeof readSlot>> | undefined;
   if (source !== "precompact" && turn.starter === null) {

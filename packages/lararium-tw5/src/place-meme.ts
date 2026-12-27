@@ -86,6 +86,8 @@ export interface MemeSink {
   /** The drafts that hold what a meme or tiddler does not read live, where two hands crossed on it. */
   crossed?(title: string): readonly Record<string, unknown>[];
   readAt?(title: string, heads: readonly string[]): Record<string, unknown> | null;
+  /** The title as the layers beneath this one hold it, or null: what a reader saw where this layer held nothing. */
+  below?(title: string): MaybePromise<Record<string, unknown> | null>;
   /** Remove one title. */
   tombstone(title: string, message?: string, base?: readonly string[]): MaybePromise<void>;
   /**

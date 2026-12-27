@@ -135,7 +135,7 @@ function stage(opts: StageOpts = {}) {
       if (typeof args["slot"] === "string") {
         const o = other(args["title"]);
         const text = o !== null ? (args["slot"] === "#/intent" ? opts.others![o]!.entry ?? "! entry" : "x") : texts[String(args["slot"])] ?? "x";
-        return { has: "has", meme: { uri: args["title"], slotText: framed(String(args["slot"]), text), canonicalHash: `partial:${String(args["slot"])}:${o !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
+        return { has: "has", meme: { uri: args["title"], slotText: framed(String(args["slot"]), text), base: `partial:${String(args["slot"])}:${o !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
       }
       return { has: "<<~ has name=`rec`>>\n<<~ has name=`#/kulana`>>", meme: { uri: args["title"], canonicalHash: `card:${other(args["title"]) !== null ? FULL : live()}`, bytes: 1600, slots: slots(opts.slotBytes, extra) } };
     }
@@ -172,7 +172,7 @@ function stage(opts: StageOpts = {}) {
       // A slot's put checks its partial base against the family's live hash: a field put on the record since the read moves it.
       if (opts.patch === undefined && String(args["base"] ?? "").replace(/^(partial:#\/[^:]+|skinny):/, "") !== live()) return { decision: "conflict", canonicalHash: live() };
       if ((opts.patch ?? "put") === "put") rev++;
-      return { decision: opts.patch ?? "put", hash: `sha256-slot-${rev}`, canonicalHash: live() };
+      return { decision: opts.patch ?? "put", hash: `sha256-slot-${rev}`, base: live(), canonicalHash: live() };
     }
     // A whole shrine rides as its root's text put; the family founds there and the answer names its carrier hash.
     if (isShrinePut(verb, args)) founded.add(String(args["title"]));
