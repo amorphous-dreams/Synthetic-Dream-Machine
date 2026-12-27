@@ -102,7 +102,7 @@ type: text/vnd.tiddlywiki
 <span class="lar-note-refused">These words cannot hold a note. Select a longer span, inside one section.</span>
 <%else%>
 <$button class="tc-btn-invisible lar-note-this" actions=<<lar-note-draft>>>Note this</$button>
-<$list filter="[<currentTiddler>split[#/]first[]lar.notes:family[lost]]" variable="note">
+<$list filter="[<currentTiddler>lar.uri:bare[]lar.notes:family[lost]]" variable="note">
 <$button class="tc-btn-invisible lar-note-replace" actions=<<lar-note-replace>>>Place the lost note here: “<$text text={{{ [<note>get[annotate-text]] }}}/>”</$button>
 </$list>
 <%endif%>

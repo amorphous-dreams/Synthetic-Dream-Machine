@@ -18,7 +18,7 @@ type: text/vnd.tiddlywiki
 <$action-sendmessage $message="tm-new-tiddler" title=<<currentTiddler>> type="text/memetic-wikitext+tiddlywiki"/>
 <%endif%>
 \end
-<$let _ahu-word={{{ [<currentTiddler>split[#/]last[]addprefix[#/]] }}}>
+<$let _ahu-word={{{ [<currentTiddler>lar.uri:fragment[]] }}}>
 <%if [<currentTiddler>is[missing]] %>
 <section class="lar-ahu lar-ahu-unresolved" data-uri=<<currentTiddler>> data-slot-state="unresolved"><$button class="tc-btn-invisible tc-tiddlylink lar-ahu-create" actions=<<lar-ahu-create>> tooltip=<<currentTiddler>>>Create&#32;<$text text=<<_ahu-word>>/></$button></section>
 <%else%>
