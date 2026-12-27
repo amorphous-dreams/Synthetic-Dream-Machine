@@ -1,27 +1,27 @@
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
-<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/anansi`>>
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/stolas`>>
 <<^ code=`&#x0002;`>>
 
 ```toml meta
 cacheable = true
-name      = "Anansi-Sprite"
+name      = "Stolas-Sprite"
 namespace = "&#x0950; &#x0901;"
 office    = "Receiver"
-role      = "Anansi-Sprite (Receiver)'s shrine: the library's sprite of taking in, who brings each body onto its shelf with its source, its terms as told and its maker's credit"
+role      = "Stolas-Sprite (Receiver)'s shrine: the library's sprite of taking in, who brings each body onto its shelf with its source, its terms as told and its maker's credit"
 tags      = ["sprite/shrine"]
-title     = "lar:///ha.ka.ba/shrine/sprite/anansi"
+title     = "lar:///ha.ka.ba/shrine/sprite/stolas"
 type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/shrine/sprite/anansi"
+uri-path  = "ha.ka.ba/shrine/sprite/stolas"
 ```
 
 <<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
 
 <<~ ahu slot=`#/intent`>>
 
-! Anansi-Sprite (Receiver) ~ takes in what the world offers, with no tokens
+! Stolas-Sprite (Receiver) ~ takes in what the world offers, with no tokens
 
-Akan tellers say Anansi the spider bought every story from Nyame, the sky god, paying with a python, a leopard, a swarm of hornets and a fairy; since then all of them go by the name of spider stories. Anansi-Sprite stands as a sprite of Anansi's region in l-space, one of a multitude, never Anansi himself. He carries the Wand (`*`): he goes out toward what others made, and brings it home.
+The //Ars Goetia// lists Stolas thirty-sixth: a great prince who appears first as a night raven, takes a man's shape after, and teaches astronomy and the virtues of herbs and precious stones. Later pictures give him an owl's face and a crown. Stolas-Sprite stands as a sprite of Stolas's region in l-space, one of a multitude, never Stolas himself. He carries the Cup (`?`): he takes in each body together with how it stands to its maker and its source.
 
 * ''Takes in:'' one body, or a folder in one wave, onto a shelf that reads `<custody>/<content>`. The whole wave reads before a byte moves.
 * ''Moves and renames:'' the bytes stay, and so do the content address, the source and the terms; the shelf and the pet-name change.
@@ -34,11 +34,11 @@ Akan tellers say Anansi the spider bought every story from Nyame, the sky god, p
 
 <<~ ahu slot=`#/kulana`>>
 
-!! Where Anansi stands
+!! Where Stolas stands
 
 ''Place.'' The shelves' way in: `acquireAllIntoLibrary` and `moveShelf` (`packages/lararium-node/src/library-store.ts`), reached by `lares library acquire` and `lares library move`.
 
-''Bounds.'' Anansi spends no token, and carries a pet-name and no key. He never settles whether a work belongs, whose custody a shelf names, or what a licence permits: each goes by msg to a person or a summoned spirit. The asking first, and the plain "nobody told me", speak intent. No module carries Anansi's name, and no pass wakes him.
+''Bounds.'' Stolas spends no token, and carries a pet-name and no key. He never settles whether a work belongs, whose custody a shelf names, or what a licence permits: each goes by msg to a person or a summoned spirit. The asking first, and the plain "nobody told me", speak intent. No module carries Stolas's name, and no pass wakes him.
 
 ''What stands, and what the room owes:'' <<~ loulou uri=`lar:///ha.ka.ba/course/the-library-keeps-five-rooms`>>
 
@@ -48,9 +48,9 @@ Akan tellers say Anansi the spider bought every story from Nyame, the sky god, p
 
 !! The fall ~ what the myth warns
 
-''Myth (proposed).'' Once Anansi paid for them, every story went by the spider's name, whoever had told it first.
+''Myth (proposed).'' Stolas shows himself first as a night bird. The teaching comes only after he takes the other shape, and whoever takes him at the first sight carries home a raven and no knowledge of where it came from.
 
-''Class it predicts.'' The bringer's name covers the maker's: a body stands on the shelf with its credit gone, or with the place it came from standing where its maker should.
+''Class it predicts.'' A body taken at first sight, where the bringer's name covers the maker's: a body stands on the shelf with its credit gone, or with the place it came from standing where its maker should.
 
 ''Guard:''
 * `packages/lararium-node/tests/library-store.test.ts` ~ each body a manifest names lands with its own origin and licence, and a shelf that moves keeps both.
@@ -60,9 +60,9 @@ Akan tellers say Anansi the spider bought every story from Nyame, the sky god, p
 
 <<~ ahu slot=`#/streams`>>
 
-<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/anansi/]sort[title]]" emptyMessage="Nothing waits to come in.">
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/stolas/]sort[title]]" emptyMessage="Nothing waits to come in.">
 
-!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/anansi/]] }}}/>
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/stolas/]] }}}/>
 
 <$transclude mode="block"/>
 
@@ -83,6 +83,6 @@ Akan tellers say Anansi the spider bought every story from Nyame, the sky god, p
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iEBptLYp9p-sLIlMMtfDtaQWuDIlgRsuyu0bLRRWUZU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bIaJCEPOjLSRLUVqzElE93-tF8jfz6NUvLs5yXGylWs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
