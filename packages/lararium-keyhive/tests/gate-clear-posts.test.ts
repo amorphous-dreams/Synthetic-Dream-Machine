@@ -19,6 +19,7 @@ import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
+import { faceHivePort } from "./face-hive-port.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { testFaceCard } from "./test-face-card.js";
@@ -95,8 +96,10 @@ async function island(options: { floor?: boolean; epoch?: number; dyad?: "clear"
       veilArchiveBytes: ceremony.veilArchive,
     }),
   };
+  // The worn face's own hive stands at the vessel, grown from its atom seed; the island reaches it over the port.
+  const hive = options.floor ? {} : { hivePort: (await faceHivePort({ atom: { seed: Buffer.from(ceremony.atomSeed).toString("hex"), key: ceremony.founderEdge.deviceVerifyingKey } })).port };
   const verifier = operatorDaemonOptions({ daemonAuth } as never, {
-    dyadReading: async () => options.dyad ?? "clear",
+    dyadReading: async () => options.dyad ?? "clear", ...hive,
   }).verifierFactory!;
   return { post, run: () => verifier(ctx as never) };
 }

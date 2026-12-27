@@ -1,8 +1,7 @@
-import { afterEach, expect, test, vi } from "vitest";
-import { KeyhiveProvider } from "@lararium/keyhive";
+import { afterEach, expect, test } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { BAG_IDS } from "@lararium/mesh/lar-uris";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); });
@@ -18,20 +17,12 @@ test("house canon admin takes every lit face's household edit; shape keeps the m
     meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
   const daemonAuth = { ...a.daemonAuth, joinedFaces: [{ atom, personaGroupId, faceAnchor, personaKel, deviceEdge,
     signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags: [BAG_IDS.lararium, B_BAG] }] };
-  const providers: KeyhiveProvider[] = [];
-  const init = KeyhiveProvider.prototype.init;
-  const spy = vi.spyOn(KeyhiveProvider.prototype, "init").mockImplementation(function (this: KeyhiveProvider, ...args) {
-    providers.push(this);
-    return init.apply(this, args);
-  });
   try {
-    const stand = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" });
+    const stand = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() });
     const verifier = await stand.verifierFactory!(a.ctx);
     await stand.facesSettled();
-    const siblingVerify = vi.spyOn(providers[1]!, "verify");
     expect(await verifier.verify({ presenter: `0x${atom.key}`, bagUrl: BAG_IDS.lararium, access: "edit", channel: "local" }))
       .toEqual({ ok: true, reason: "household-edit" });
-    expect(siblingVerify).not.toHaveBeenCalled();
     expect(await verifier.verify({ presenter: `0x${a.daemonAuth.atom.key}`, bagUrl: BAG_IDS.lararium, access: "edit", channel: "local" }))
       .toEqual({ ok: true, reason: "household-edit" });
     expect(await verifier.verify({ presenter: `0x${"ef".repeat(32)}`, bagUrl: BAG_IDS.lararium, access: "edit", channel: "local" }))
@@ -41,8 +32,5 @@ test("house canon admin takes every lit face's household edit; shape keeps the m
     await expect(verifier.kahuReach!(BAG_IDS.lararium, "DROP", `0x${a.daemonAuth.atom.key}`)).rejects.toThrow("house canon takes a hand in the Kahu cabal");
     expect(await verifier.verify({ presenter: `0x${atom.key}`, bagUrl: B_BAG, access: "read", channel: "local" }))
       .toMatchObject({ ok: true });
-  } finally {
-    spy.mockRestore();
-    await Promise.all(providers.map((provider) => provider.dispose()));
-  }
+  } finally { /* each hive stays at the vessel; nothing here holds a key */ }
 });

@@ -16,7 +16,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { mkEa, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { openDaemonVmCore, type DaemonVmHost } from "@lararium/tw5";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
@@ -24,7 +24,7 @@ afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /
 describe("daemon VM host composite working binding", () => {
   test.each([false, true])("the host mounts no working layer, and a verdict entry on its answer store waits there (persona layer on the host: %s)", async (seated) => {
     const st = await standFoundedIsland(teardown);
-    const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear" });
+    const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() });
     const kh = await opts.verifierFactory!(st.ctx);
     teardown.push(() => { void (kh as { dispose?: () => Promise<void> }).dispose?.(); });
     const working = wikiSlotUri("daemon", "working");

@@ -12,7 +12,7 @@ import { afterEach, expect, test } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { islandEventAsk } from "@lararium/mesh/lar-uris";
 import { VerbTable, placedAskIsLocal } from "@lararium/tw5";
-import { standFoundedIsland, veilArchives } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
@@ -20,7 +20,7 @@ afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /
 test("R4 RED: a content-born summon naming the place key reaches no fenced verb; CONTROL: the same summon as a surface act lands", async () => {
   const a = await standFoundedIsland(teardown);
   const opts = operatorDaemonOptions({ daemonAuth: a.daemonAuth } as never,
-    { dyadReading: () => "clear", archives: await veilArchives(a) });
+    { dyadReading: () => "clear", hivePort: await foundedHivePort() });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();

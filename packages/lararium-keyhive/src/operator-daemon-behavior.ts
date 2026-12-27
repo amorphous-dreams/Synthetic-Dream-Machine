@@ -24,7 +24,7 @@ import {
   makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor,
   makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS, coveredMsgOf,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
-  makeWardAlertReactor, fileWardRefusal, makeIngestAlertRail,
+  makeWardAlertReactor, makeIngestAlertRail,
   makeAddBagReactor, makeRemoveBagReactor, makeRotateRecipeReactor, makeRestampBagTierReactor,
   makeBagCensusReactor,
   makeSwitcherStateReactor, makePromoteStateReactor,
@@ -186,10 +186,7 @@ export function requireDyadReader(reader: DyadReader | undefined, gate: "the Bin
   }
   return reader;
 }
-import { bootDaemonKeyhive, FaceHoldsNoPrekeySecret, FaceRecardRefused, landRecard, recardCommand, recardFloorThrew, type BootDaemonKeyhiveRecard } from "./boot-daemon-keyhive.js";
-import { daemonBagDocLedger, planeBagDocLedger, registerBagsDurably, type BagDocLedger, type DurableRegistration } from "./bag-doc-ledger.js";
-import { persistArchiveFloor } from "./archive-floor-write.js";
-import { requireArchiveOf } from "./archive-is-of.js";
+import { standFaceIdentity, FacelessIdentityRefused } from "./face-identity-gate.js";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import { onStoresNamed, sharedWikiSlugs } from "@lararium/mesh/wiki-stores";
@@ -201,7 +198,7 @@ import { nexusOfferSigner } from "@lararium/mesh/canon-offer";
 import { editsCanon, holdsKahuReach, isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/cross-face-reach";
-import { DaemonEventStore, absorbCapEvents } from "./daemon-event-store.js";
+import { IngestOvertaken } from "./daemon-event-store.js";
 import { readLeaseUnderFace, stateLayerOf, type LeaseFrontier } from "./lease-frontier.js";
 import { readFace } from "@lararium/mesh/face-reading";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
@@ -230,14 +227,12 @@ import { type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
 import { base64ToBytes } from "./bytes-base64.js";
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
-import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
 import { placeHeldVerifier, PLACE_HELD_BAGS } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
 /** The verbs a lit sibling reaches on its own lane (`face-lane`). */
 export { FACE_LANE_VERBS } from "./face-lane.js";
-import { HiveRefused, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { nameSlotDoc } from "@lararium/mesh/slot-notice";
 import { faceHomeOver, type FaceHome } from "./face-home.js";
@@ -286,94 +281,12 @@ const lightAFace = (verb: string): VerbReactor => async () => {
 };
 
 export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions & { readonly facesSettled: () => Promise<void> } {
-  const secretEvents = (ctx: IslandContext, face: string): DaemonEventStore => {
-    return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), face });
-  };
   const {
     routesVeilArchive, shore, events, journalAppend, faceRealms, realmLabels,
     bagTier, recipePlugins, dyadReading, archives, slotNotices, kahuCabal, hivePort, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
   const hiveDoor = hivePort ? hivesOverPort(hivePort) : null;
-  // ── THE VEIL REST: each face's Archive in this island's own custody ─────────────────────────────────
-  // The island holds each face's atom seed for its light, and that seed derives the key its Archive seals under at this
-  // island's rest grant. The vessel neither hands the Archive in nor takes it back: a light reads it here, and each card's
-  // Archive writes it here, beside the card it presents (public bytes, which a vessel's gate presentation reads).
-  /** Each face this island holds an atom for, by PersonaGroup: its seed, hex. */
-  const veilSeeds = new Map<string, string>();
-  if (daemonAuth?.atom && daemonAuth.personaGroupId) veilSeeds.set(daemonAuth.personaGroupId, daemonAuth.atom.seed);
-  /** The card each face's stand presents, by PersonaGroup, taken right after the export that minted it. */
-  const veilCards = new Map<string, Uint8Array>();
-  /** Each face's write in flight: the next write of that face waits on it, so two saves never cross. */
-  const veilWrites = new Map<string, Promise<void>>();
-  const sealVeilAtRest = async (bytes: Uint8Array, face: string): Promise<void> => {
-    if (!archives) throw new Error("archive-rest-absent: this island stands no rest for an Archive, so none rests");
-    if (routesVeilArchive && !routesVeilArchive(face)) throw new Error("face-archive-unrouted: this island rests no Archive for this face");
-    const seedHex = veilSeeds.get(face);
-    if (!seedHex) throw new Error(`archive-unproven: face ${face.slice(0, 8)}… holds no atom on this island, so no Archive proves itself its own and none rests`);
-    const seed = meshHexToBytes(seedHex);
-    try {
-      // THE SEAL PROVES THE BYTES ARE THE FACE'S OWN: an Archive restoring another identity refuses before anything moves.
-      await requireArchiveOf(seed, bytes);
-      const key = hiveRestKey(seed);
-      try { await archives.swap(face, sealHiveArchive(key, bytes), veilCards.get(face) ?? null); } finally { key.fill(0); }
-    } finally { seed.fill(0); }
-  };
-  const persistVeilArchive = archives ? (bytes: Uint8Array, face: string): Promise<void> => {
-    const run = (veilWrites.get(face) ?? Promise.resolve()).catch(() => undefined).then(() => sealVeilAtRest(bytes, face));
-    veilWrites.set(face, run);
-    void run.finally(() => { if (veilWrites.get(face) === run) veilWrites.delete(face); }).catch(() => undefined);
-    return run;
-  } : undefined;
-  /** One face's Archive as this island's rest holds it, or undefined: the face then stands from its seed. */
-  const readVeilAtRest = async (seedHex: string, face: string, handle: string): Promise<Uint8Array | undefined> => {
-    if (!archives) return undefined;
-    await veilWrites.get(face)?.catch(() => undefined);
-    const seed = meshHexToBytes(seedHex);
-    try {
-      const sealed = await archives.read(face);
-      if (sealed !== null) {
-        // An Archive of a format this build cannot read stays as it lies: the light stops here, and no later card writes over it.
-        hiveUnframed(sealed, `the archive of face ${handle}`);
-        const key = hiveRestKey(seed);
-        try { return openHiveArchive(key, sealed); } catch (error) { if (!(error instanceof HiveRefused)) throw error; } finally { key.fill(0); }
-      }
-      console.warn(sealed !== null
-        ? `[daemon] face ${handle}: the veil archive at this island's rest does not open under the face's atom; the face stands from its seed and its next card re-mints its veil`
-        : `[daemon] face ${handle}: no veil archive rests at this island's rest; the face stands from its seed, and where its bags name an earlier card it refuses until \`${recardCommand()}\` re-mints its veil`);
-      return undefined;
-    } finally { seed.fill(0); }
-  };
-  /** A stand's Archive after its card, with that card kept for the write that rests it. */
-  const exportVeil = async (keyhive: KeyhiveProvider, face: string | null): Promise<Uint8Array> => {
-    const archive = await keyhive.exportArchiveAfterTheCard();
-    if (face) veilCards.set(face, await keyhive.contactCard());
-    return archive;
-  };
-  /** The archive floor's writers, the mounted face's and each lit sibling's alike: the write and the face it routes. */
-  const archiveWriters = { ...(persistVeilArchive ? { persistVeilArchive } : {}), ...(routesVeilArchive ? { routesVeilArchive } : {}) };
-  /**
-   * THE ONE DOOR EVERY ARCHIVE FLOOR'S REFUSALS SURFACE THROUGH, the mounted face's and each lit sibling's alike: stdout for a
-   * person at a terminal, and the face-wiki alert (Rail A), naming the face where a sibling's floor refused. One
-   * call site, so none of them can go dead unnoticed (the seal-refusal weld counts it).
-   */
-  const surfaceFloorRefusals = async (ctx: IslandContext, floor: Awaited<ReturnType<typeof persistArchiveFloor>>, face: string | null): Promise<void> => {
-    const who = face ? `face ${face.slice(0, 12)}… ` : "";
-    for (const r of floor.refusals) {
-      console.warn(`[daemon] ${who}${r.carrier} archive export REFUSED: ${r.message}`);
-      try {
-        await fileWardRefusal(ctx.composite, ctx.post, {
-          bagId:    DAEMON_BAG_ID,
-          uri:      `lar:///ha.ka.ba/identity/${r.carrier}-archive`,
-          reason:   face ? `${who}${r.message}` : r.message,
-          wardKind: "archive-seal",
-        });
-      } catch (err) {
-        // The surfacing itself must never take the boot down — the refusal is already on stdout.
-        console.warn(`[daemon] archive-seal refusal could not be filed durably: ${(err as Error)?.message ?? err}`);
-      }
-    }
-  };
   let clearGate!: () => void;
   let refuseGate!: (reason: Error) => void;
   const gateClear = new Promise<void>((resolve, reject) => { clearGate = resolve; refuseGate = reject; });
@@ -388,11 +301,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     };
   }
 
-  let kh: KeyhiveProvider | null = null;
-  const providers = new Map<string, { provider: KeyhiveProvider; group: string }>();
-  // What still holds each face's provider (a verify, or a verb past its verify): a drop disposes only once these settle.
-  const inFlight = new Map<KeyhiveProvider, Set<Promise<unknown>>>();
-  const holding = async <T>(provider: KeyhiveProvider, pending: Promise<T>): Promise<T> => {
+  /** Every face lit in this island, the worn one among them, by bare atom key: its group, and the life its asks hold. */
+  const litLives = new Map<string, { readonly life: object; readonly group: string }>();
+  // What still holds each lit face (a verify, or a verb past its verify): a drop ends only once these settle.
+  const inFlight = new Map<object, Set<Promise<unknown>>>();
+  const holding = async <T>(provider: object, pending: Promise<T>): Promise<T> => {
     const active = inFlight.get(provider) ?? new Set<Promise<unknown>>();
     active.add(pending); inFlight.set(provider, active);
     try { return await pending; } finally { active.delete(pending); if (!active.size) inFlight.delete(provider); }
@@ -410,7 +323,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   // What each lit face booted from, by its bare atom key: a later lit message for that key matches it or refuses by name.
   const litInputs = new Map<string, string>();
-  /** THE LIT SET: every sibling face lit beside the mounted one, by bare atom key (each under its own hive, `providers`). */
+  /** THE LIT SET: every sibling face lit beside the mounted one, by bare atom key (each under its own hive, `litLives`). */
   const litSiblings = new Map<string, JoinedFaceAuth>();
   /**
    * THE FACES STILL LIGHTING: each face the composition carried lights after the island's ea, on its own queue, and stands here
@@ -419,18 +332,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const lighting = new Map<string, Promise<void>>();
   /** Why a composed face's light refused, by face key, until its next light. */
   const lightRefused = new Map<string, string>();
-  /**
-   * THE LIGHTING SIBLINGS THE WORN HIVE NEVER MET: it holds no agent for them, so a seat such a sibling granted reads only once
-   * its light hands over its card and its events. The worn face's "no" waits on these lights alone.
-   */
-  const unmet = new Set<string>();
-  /** The lighting siblings whose rested events never crossed (the store refused the read): every worn answer waits on their lights. */
-  const unheard = new Set<string>();
-  /**
-   * THE CROSSING: each sibling's rested cap events land in the worn hive, begun as the island answers and ended before any
-   * light begins. Every worn answer waits on it, so the worn hive answers only once it holds every revocation a sibling rested.
-   */
-  let crossing: Promise<void> = Promise.resolve();
+  /** What ends with this island's stands: each watch a seat or a door opened. */
+  const stops: Array<() => void> = [];
   /** Every composed face's light has ended, lit or refused. */
   const facesSettled = async (): Promise<void> => { while (lighting.size > 0) await Promise.all([...lighting.values()]); };
   /** The light a composed face still runs, named by its handle index; undefined once it ended or where the composition names none. */
@@ -447,112 +350,28 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const litOrRefused = async (presenter: string | undefined): Promise<void> => { if (presenter !== undefined) await lighting.get(bareKey(presenter)); };
   /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
   const litByKeyId = (keyId: string): JoinedFaceAuth | null => [...litSiblings].find(([key]) => hearthName(key) === keyId)?.[1] ?? null;
-  /** A lit face's bag ledger, on the persona plane its own signed log names; null, said aloud, where no plane opens. */
-  const siblingLedger = async (face: JoinedFaceAuth, ctx: IslandContext, part: string): Promise<BagDocLedger | null> => {
-    const read = readSiblingFacePlanes(face.facePlanes);
-    try {
-      if (!read.ok) throw new Error(read.detail);
-      const handle = await bootWait(`${part}-plane`, "the joined face's own plane, which holds its bag ledger", findOrThrow(ctx.repo, read.planes.persona, "the joined face's persona plane"));
-      return planeBagDocLedger(new AutomergeDocStore(handle as never, personaBagIdFor(face.personaGroupId)));
-    } catch (cause) {
-      console.warn(`[daemon] ${litWho(face)}: its bag document plane reads unavailable (${cause instanceof Error ? cause.message : String(cause)}); its own bags take fresh Documents this stand`);
-      return null;
-    }
-  };
   const lightJoinedFace = async (face: JoinedFaceAuth, ctx: IslandContext): Promise<void> => {
     const key = bareKey(face.atom.key);
-    if (providers.has(key)) {
+    if (litLives.has(key)) {
       if (litInputs.get(key) === faceInputsDigest(face)) return;
-      throw new Error(`face-lit-changed: face ${key} stands lit from other inputs (anchor, KEL, edge, bags or veil); drop it before it lights again`);
+      throw new Error(`face-lit-changed: face ${key} stands lit from other inputs (anchor, KEL, edge or bags); drop it before it lights again`);
     }
     const handle = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : `${key.slice(0, 12)}…`;
-    // A RECARD KEEPS NOTHING UNLESS ITS ARCHIVE RESTS: its card mints a prekey whose secret only the Archive after it holds, so
-    // a face this shore rests no Archive for refuses before anything mints.
-    veilSeeds.set(face.personaGroupId, face.atom.seed);
-    if (face.recard && (daemonAuth.archiveOpens !== true || !persistVeilArchive || routesVeilArchive?.(face.personaGroupId) === false)) {
-      throw new FaceRecardRefused("archive-unrouted", `this vessel rests no Archive for face ${handle} here, so its card would burn a prekey no kept Archive holds; nothing minted. Unlock the vessel's custody (\`lares wear\`), then \`${recardCommand(face.handleIndex)}\` again`);
-    }
     const lease = await readLeaseUnderFace(ctx.vesselState, face.personaGroupId, readFace(face.personaKel.chain, face.faceAnchor));
     // Each part of the light names its own span, so a slow start says which one it waited on.
     const part = `island-face-${handle.replace("…", "")}`;
-    const joined = await bootWait(`${part}-keyhive`, "the joined face's keyhive boot: its archive restore, its cap event replay and the Binding Gate", async () => bootDaemonKeyhive({
-      atomSeed: meshHexToBytes(face.atom.seed), faceVerifyingKey: face.atom.key,
-      eventStore: secretEvents(ctx, face.personaGroupId),
-      personaGroupId: face.personaGroupId,
-      faceAnchor: face.faceAnchor, personaKel: face.personaKel, deviceEdge: face.deviceEdge,
-      signerDid: face.signerDid, ...(face.meshCabalDocIdHex ? { meshCabalDocIdHex: face.meshCabalDocIdHex } : {}),
-      registerBags: face.registerBags.filter(isVesselGround), ledger: daemonBagDocLedger(ctx.composite, face.personaGroupId),
+    // THE FACE'S OWN HIVE ANSWERS FOR IT, at the vessel: a face the vessel never lit has no door, and the light refuses by that name.
+    const door = await bootWait(`${part}-hive`, "the joined face's own hive at the vessel", doorOf(key));
+    await bootWait(`${part}-gate`, "the joined face's identity: Gate A, the Binding Gate and the sealed anchor", standFaceIdentity({
+      hiveId: door.id, faceVerifyingKey: face.atom.key, personaGroupId: face.personaGroupId,
+      faceAnchor: face.faceAnchor, personaKel: face.personaKel, deviceEdge: face.deviceEdge, signerDid: face.signerDid,
       ...(lease.kind === "epoch" ? { expectedEpoch: lease.n } : {}),
       dyad: await requireDyadReader(dyadReading, "the Binding Gate")(face.deviceEdge.personaRootDid, face.deviceEdge.deviceVerifyingKey),
-      ...await (async () => { const archive = await readVeilAtRest(face.atom.seed, face.personaGroupId, handle); return archive ? { veilArchiveBytes: archive } : {}; })(),
-      ...(typeof face.handleIndex === "number" ? { handle: face.handleIndex } : {}),
-      ...(face.recard ? { recard: true as const } : {}),
     }));
-    try {
-      providers.set(key, { provider: joined.keyhive, group: face.personaGroupId });
-      litInputs.set(key, faceInputsDigest(face));
-      // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
-      litSiblings.set(key, face);
-      // ONE BAG, ONE DOCUMENT, HOWEVER THE FACE STANDS: a lit face reads the ledger its worn stand writes, on its own plane. A recard holds its entries back until its Archive rests, as the ground's.
-      const ownBags = face.registerBags.filter(facesOwnBag);
-      const ledger = await siblingLedger(face, ctx, part);
-      let own: DurableRegistration | null = null;
-      const registerOwn = async (): Promise<void> => {
-        if (ledger) own = await registerBagsDurably({ provider: joined.keyhive, bags: ownBags, ledger, group: face.personaGroupId, hold: face.recard === true });
-        else for (const bag of ownBags) await joined.keyhive.registerBag(bag);
-      };
-      let recard = joined.recard;
-      try { await bootWait(`${part}-bags`, "the joined face's own bags registering on its keyhive", namingThePrekey(face.atom.key, registerOwn, face.handleIndex)); }
-      catch (error) {
-        if (!face.recard || !(error instanceof FaceHoldsNoPrekeySecret)) throw error;
-        // THE RECARD MEETS THE FAULT AT THE FACE'S OWN BAGS: the ground registered under a prekey this stand still held, and
-        // a later mint met one it did not. The card mints now, before the rest, and they register again. The ground entries
-        // the first pass held wait with the rest: the stale recard commits them through `landRecard`, past its archive check.
-        await joined.keyhive.contactCard();
-        try { await registerOwn(); }
-        catch (again) {
-          if (again instanceof PrekeySecretAbsent) throw new FaceRecardRefused("still-refuses", `face ${handle} held no prekey secret even after its card; read \`lares vault status verbose=true\` and keep the face dark`);
-          throw again;
-        }
-        recard = { stale: true, reminted: recard?.reminted ?? [], ...(recard?.held ? { held: recard.held } : {}), commit: recard?.commit ?? (async () => {}) };
-      }
-      // THE SIBLING'S ARCHIVE FLOOR, as the mounted face's: its one card mints, then its Archive rests in its own entry. Every
-      // later ask of this stand (a grant, a working layer seat, a revoke) presents that same card, so the Archive the next light
-      // restores holds the secret behind every prekey this stand presented. Without it the face's log runs ahead of its
-      // Archive, one card per light, until no prekey it holds stays live and its next light mints no Document.
-      const floor = await bootWait(`${part}-archive`, "the joined face's archive export and its rest", persistArchiveFloor({
-        archiveOpens: daemonAuth.archiveOpens,
-        writers: archiveWriters,
-        face: face.personaGroupId,
-        exportVeilArchive: () => exportVeil(joined.keyhive, face.personaGroupId),
-      })).catch((cause: unknown) => { throw recard ? recardFloorThrew(recard, handle, cause, face.handleIndex) : cause; });
-      await surfaceFloorRefusals(ctx, floor, key);
-      if (recard) {
-        // THE RECARD LANDS ONLY WITH ITS ARCHIVE (landRecard): a stale stand whose Archive rested nothing refuses
-        // `archive-unrested` and commits no ledger entry; past the check, the entries its stale pass held rest.
-        await landRecard(recard, floor, handle, face.handleIndex);
-        console.warn(recardLine(handle, recard));
-      }
-      await (own as DurableRegistration | null)?.commit();
-      // A LIT SIBLING HANDS THE WORN FACE WHAT IT DELEGATED TO IT (sealed-store#/the-share-config): a share the sibling
-      // landed while IT stood worn seated this face on a bag and on a wiki's realm, and those cap events rest in the
-      // sibling's hive. The worn hive ingests them at the sibling's light, so its seat reads on its own replica.
-      const worn = daemonAuth.atom ? providers.get(bareKey(daemonAuth.atom.key))?.provider : undefined;
-      if (worn && worn !== joined.keyhive) {
-        try {
-          await bootWait(`${part}-handover`, "the cap events the joined face hands the worn one", async () => {
-            const { id } = await joined.keyhive.receiveContactCard(await worn.contactCard());
-            await worn.ingestPeerEvents(await joined.keyhive.eventsForPeer(id));
-          });
-        } catch (error) { console.warn(`[daemon] face ${key.slice(0, 12)}… handed the worn face no cap events: ${error instanceof Error ? error.message : String(error)}`); }
-      }
-    } catch (error) {
-      // A LIGHT THAT THROWS LEAVES NO ENTRY: a fault past the provider's seating clears the lit set, so the face reads dark
-      // here as it reads to the vessel, and its next light meets no stale `face-lit-changed`.
-      if (providers.get(key)?.provider === joined.keyhive) { providers.delete(key); litInputs.delete(key); litSiblings.delete(key); }
-      await joined.keyhive.dispose();
-      throw error;
-    }
+    litLives.set(key, { life: {}, group: face.personaGroupId });
+    litInputs.set(key, faceInputsDigest(face));
+    // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
+    litSiblings.set(key, face);
   };
   // THE BAGS A FACE'S CATALOG NAMES LATE: the face's own catalog opens only after this island stands, so the bags it names reach
   // the worn face's own set late. Only the mounted face's own atom asks.
@@ -570,8 +389,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     verify: async ({ bagUrl, channel }) => channel === "local" && (ownBags.has(bagUrl) || isVesselGround(bagUrl) || PLACE_HELD_BAGS.has(bagUrl))
       ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
   };
-  let faceLedger: BagDocLedger | null = null;
-  const faceGroupOf = (): { group?: string } => daemonAuth?.personaGroupId ? { group: daemonAuth.personaGroupId } : {};
   const faceAtom = () => {
     if (!daemonAuth.atom || !daemonAuth.personaGroupId || !daemonAuth.deviceEdge) throw new Error("[daemon] face atom absent");
     const atom = faceAtomKeyFromSeed(meshHexToBytes(daemonAuth.atom.seed), daemonAuth.personaGroupId);
@@ -585,9 +402,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
   const kahuReachOf = (ctx: IslandContext) => kahuReachSourceOf({
     board: kahuCabal?.(ctx), personaGroupId: daemonAuth.personaGroupId, meshCabalDocIdHex: daemonAuth.meshCabalDocIdHex,
-    sentinelProvider: () => kh,
+    // THE SENTINEL'S SEAT, read at the worn face's own hive: what the face's circle holds on the cabal's sentinel store.
+    sentinelMember: async () => {
+      if (!daemonAuth.atom || !daemonAuth.personaGroupId || !daemonAuth.meshCabalDocIdHex || !litLives.has(bareKey(daemonAuth.atom.key))) return false;
+      return (await (await doorOf(daemonAuth.atom.key)).power(bareKey(daemonAuth.meshCabalDocIdHex), bareKey(daemonAuth.personaGroupId))) !== null;
+    },
     // THE HOUSEHOLD EDIT CAP (work/edit-not-publish): the mounted face stands lit from this vessel's own hearth, so it edits canon.
-    householdFace: () => daemonAuth.atom !== undefined && providers.has(bareKey(daemonAuth.atom.key)),
+    householdFace: () => daemonAuth.atom !== undefined && litLives.has(bareKey(daemonAuth.atom.key)),
   });
 
   // A house canon bag's live document, named by the Kahu realm's bag entry in this vessel's catalog. Naming it asks
@@ -774,7 +595,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       standing: standings.standing, acquisition: standings.acquisition,
       verbs: faceIntentVerbs(), effects,
       // The face gate stands while its door does and its hive stands here; its close or the island's stop ends it.
-      admitTurn: () => (intentDoors.open(key) && providers.has(key) ? { done: () => {} } : null),
+      admitTurn: () => (intentDoors.open(key) && litLives.has(key) ? { done: () => {} } : null),
       acting: () => face.acting,
       runDeclaredEffect: async (verb, args, at) => {
         const table = intentRegistry, verifier = intentVerifier;
@@ -864,7 +685,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (self !== null && self !== ownBag) return refuse(`intent-plane-misfiled: the plane names itself ${self}`);
       const atom = faceAtomKeyFromSeed(meshHexToBytes(face.atom.seed), group);
       if (atom.key !== face.atom.key) return refuse("its atom differs from its seed");
-      const provider = providers.get(key)?.provider;
+      const provider = litLives.get(key)?.life;
       if (!provider) return refuse("its hive no longer stands here");
       const ledger = await materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(atom.key), "ledger:edge");
       const door = await faceIntentDoorOver(ctx, { group, atom: { key: atom.key, sign: atom.sign }, ownKey: atom.key, plane, personaPlane, kelBoard,
@@ -1189,7 +1010,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         },
         announceLayer: (slug: string, kind: "draft" | "personal", url: string) => announced(slug, kind, url),
       } : {}),
-      faceSeated: async () => faceSeat ? faceSeat.seated() : !!(kh && daemonAuth.personaGroupId && await kh.knowsAgent(daemonAuth.personaGroupId)),
+      faceSeated: async () => faceSeat ? faceSeat.seated() : !!(daemonAuth.atom && daemonAuth.personaGroupId && hiveDoor && await (await doorOf(daemonAuth.atom.key)).knows(bareKey(daemonAuth.personaGroupId)).catch(() => false)),
       seatSettled: async () => { await faceSeat?.settled(); },
       // THE WORKING SLOT: the layer the worn face stands in, and whether it rests here already.
       ...(daemonAuth.atom ? { workingLayer: layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null }) } : {}),
@@ -1298,7 +1119,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // lays (`onComposed`), before the daemon's TW5 boot. The writable marker then attaches the working layer over the custody that
   // stood, and ea reads both. Each memory keys the island's own context: the kernel fills the composed context in at the marker (one
   // object), so one island asks thrice and reads one stand; a second context is a second island and stands afresh.
-  type WorkingStand = { keyhive: KeyhiveProvider; floor: Awaited<ReturnType<typeof persistArchiveFloor>> };
+  type WorkingStand = void;
   const custodies = new WeakMap<object, Promise<WorkingStand>>();
   const standCustody = (ctx: IslandContext): Promise<WorkingStand> => {
     const standing = custodies.get(ctx);
@@ -1342,19 +1163,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (bindingGateLease.kind === "unavailable" && daemonAuth.personaGroupId) {
         console.log(`[daemon] Binding Gate lease read: current lease frontier unavailable (${bindingGateLease.why})`);
       }
-      let booted: Awaited<ReturnType<typeof bootDaemonKeyhive>>;
       try {
-        // THE HOLDER STANDS AFTER THIS STEP: a sealed document the vessel asks for meanwhile waits `holder-locked` on it.
-        booted = await bootWait("island-keyhive", "the daemon island's keyhive boot (the archive restore, the cap event replay and the Binding Gate); the sealed store's holder stands after it", bootDaemonKeyhive({
-          ...(daemonAuth.atom ? { atomSeed: meshHexToBytes(daemonAuth.atom.seed) } : {}),
-          eventStore:            secretEvents(ctx, daemonAuth.personaGroupId!),
+        // THE WORN FACE'S OWN HIVE ANSWERS FOR IT, at the vessel; this island holds no key of it. A face with no pins
+        // refuses before any door gets asked.
+        if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.signerDid && !daemonAuth.personaKel && !daemonAuth.deviceEdge) throw new FacelessIdentityRefused();
+        const door = daemonAuth.atom ? await bootWait("island-hive", "the worn face's own hive at the vessel", doorOf(daemonAuth.atom.key)) : null;
+        await bootWait("island-gate", "the worn face's identity: Gate A, the Binding Gate and the sealed anchor", (async () => standFaceIdentity({
+          hiveId: door?.id ?? "",
           ...(daemonAuth.atom ? { faceVerifyingKey: daemonAuth.atom.key } : {}),
           // The face pins ride CONDITIONALLY — the gate runs in full or grants no persona caps at all.
-          ...(daemonAuth.personaGroupId   ? { personaGroupId:   daemonAuth.personaGroupId }   : {}),
+          ...(daemonAuth.personaGroupId ? { personaGroupId: daemonAuth.personaGroupId } : {}),
           ...(daemonAuth.faceAnchor ? { faceAnchor: daemonAuth.faceAnchor } : {}),
-          ...(daemonAuth.meshCabalDocIdHex      ? { meshCabalDocIdHex:      daemonAuth.meshCabalDocIdHex }      : {}),
-          registerBags:          daemonAuth.atom ? daemonAuth.registerBags.filter(isVesselGround) : daemonAuth.registerBags,
-          ledger:                daemonBagDocLedger(ctx.composite, daemonAuth.personaGroupId),
           ...(daemonAuth.signerDid  ? { signerDid:  daemonAuth.signerDid }  : {}),
           ...(daemonAuth.personaKel ? { personaKel: daemonAuth.personaKel } : {}),
           ...(daemonAuth.deviceEdge ? { deviceEdge: daemonAuth.deviceEdge } : {}),
@@ -1362,12 +1181,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // THE DYAD'S SHADOW over this vessel's own device edge, asked of the vessel's own fold of its fleet board.
           ...(daemonAuth.deviceEdge
             ? { dyad: await requireDyadReader(dyadReading, "the Binding Gate")(daemonAuth.deviceEdge.personaRootDid, daemonAuth.deviceEdge.deviceVerifyingKey) } : {}),
-          ...(daemonAuth.atom && daemonAuth.personaGroupId ? await (async () => {
-            const archive = await readVeilAtRest(daemonAuth.atom!.seed, daemonAuth.personaGroupId!, typeof daemonAuth.handleIndex === "number" ? `h${daemonAuth.handleIndex}` : "worn");
-            return archive ? { veilArchiveBytes: archive } : {};
-          })() : {}),
-          ...(typeof daemonAuth.handleIndex === "number" ? { handle: daemonAuth.handleIndex } : {}),
-        }));
+        }))());
       } catch (error) {
         const cause = error instanceof Error ? error.message : String(error);
         // A persona-bound boot that does not complete refuses the face, whichever step refused it.
@@ -1377,52 +1191,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         }
         throw error;
       }
-      const { keyhive } = booted;
       if (daemonAuth.deviceEdge && daemonAuth.personaGroupId) {
         ctx.post({ type: "gate:clear", edgeDigest: deviceEdgeDigest(daemonAuth.deviceEdge), personaRoot: daemonAuth.deviceEdge.personaRootDid });
         clearGate();
       }
-      kh = keyhive;
-      keyhive.onMembership(() => seatWatch?.moved());
       if (daemonAuth.atom) mintedByHex = daemonAuth.atom.key;
-      if (daemonAuth.atom) {
-        faceLedger = null;
-        if (daemonAuth.personaGroupId) {
-          try {
-            // The face's plane as this island mounts it, else the catalog's entry for it. The entry rests in the face's own
-            // catalog, sealed, which opens only through this island's holder and its door, both standing above
-            // (sealed-store#/owed, T2), so the vessel's open meets a listening door and the boot never waits on itself.
-            const planeBag = personaBagIdFor(daemonAuth.personaGroupId);
-            const mounted = ctx.composite.hasBag(planeBag) ? ctx.composite.storeForBag(planeBag) : null;
-            if (!mounted && !ctx.catalogUrl) throw new Error("catalog unavailable");
-            const store = mounted ?? await bootWait("island-face-plane", "the face's plane document, found through the face's own sealed catalog", homeStoreOf(makeCatalogAccessor(ctx.repo, ctx.catalogUrl!, ctx.faceCatalogUrl), planeBag));
-            if (!store) throw new Error("face plane absent");
-            await bootWait("island-plane-records", "the face plane's visible records", () => store.listVisible(), (titles) => `${titles.length} record(s)`);
-            faceLedger = planeBagDocLedger(store);
-          } catch (cause) {
-            console.warn(`[daemon] face bag document plane unavailable (${(cause as Error)?.message ?? String(cause)}); registering face bags without durable bindings`);
-          }
-        }
-        const faceBags = daemonAuth.registerBags.filter(facesOwnBag);
-        await bootWait("island-face-bags", "the face bags' registration on the island's keyhive", namingThePrekey(daemonAuth.atom.key, async () => {
-          if (faceLedger) await registerBagsDurably({ provider: keyhive, bags: faceBags, ledger: faceLedger, ...faceGroupOf() });
-          else for (const bag of faceBags) await keyhive.registerBag(bag);
-        }, daemonAuth.handleIndex), () => `${faceBags.length} bag(s)`);
-      }
-      // ── M3 — THE ARCHIVE FLOOR, THROUGH THE ONE DOOR ──────────────────────────────────────────
-      // The face archive carries the atom's prekeys and capability state. The write door reads
-      // custody standing before export; a shut face writes nothing. A failed write surfaces below.
-      const floor = await bootWait("island-archive-floor", "the face archive's export after its card, and its rest through the custody door", persistArchiveFloor({
-        archiveOpens: daemonAuth.archiveOpens,
-        writers: archiveWriters,
-        // EACH ARCHIVE NAMES ITS FACE: the mounted hive's own PersonaGroup names the entry, so the vessel never picks one.
-        face: daemonAuth.personaGroupId ?? null,
-        // EACH STAND'S CARD MINTS BEFORE ITS ARCHIVE LEAVES. Every later ask in this boot (a binding's
-        // a face-join or a crossing) presents that same card, so the Archive that
-        // lands here holds the secret behind every prekey this boot presents.
-        exportVeilArchive: () => exportVeil(keyhive, daemonAuth.personaGroupId ?? null),
-      }));
-      return { keyhive, floor };
   })();
 
   // THE FACE'S SEAT STANDS OVER THE COMPOSITION, right behind custody: its grant take, its fleet watch and its group document read
@@ -1430,7 +1203,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // binding a face composition answers waits on this verdict (`seatReading`); the face's intent door, which reads the engine,
   // stands at ea over the same seat. Null where the composition stands no seat (the floor, or a face without its lineage).
   type SeatStand = {
-    readonly group: string; readonly edge: NonNullable<typeof daemonAuth.deviceEdge>; readonly veil: KeyhiveProvider;
+    readonly group: string; readonly edge: NonNullable<typeof daemonAuth.deviceEdge>;
     readonly catalog: ReturnType<typeof makeCatalogAccessor>;
     /** Hears each daemon-layer change after the seat's own wakes (ea's door retries its attach here). */
     readonly onDaemonChange: (hear: () => void) => void;
@@ -1446,15 +1219,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const standSeatOnce = async (ctx: IslandContext): Promise<SeatStand | null> => {
     await standCustody(ctx);
     // Grant arrivals and founder-proof wakes drive the joinee's single serialized seat act.
-    if (!(daemonAuth.personaGroupId && daemonAuth.deviceEdge && daemonAuth.personaKel && kh && ctx.catalogUrl)) return null;
+    if (!(daemonAuth.personaGroupId && daemonAuth.deviceEdge && daemonAuth.personaKel && daemonAuth.atom && hiveDoor && ctx.catalogUrl)) return null;
     const group = daemonAuth.personaGroupId;
     const edge = daemonAuth.deviceEdge;
-    const veil = kh;
+    // The worn face's own hive: its seat in the circle reads there, and a grant's events land there.
+    const hive = await doorOf(daemonAuth.atom.key);
     const catalog = makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl);
     faceSeat = makeFaceSeat({
       group, selfVerifyingKey: edge.deviceVerifyingKey, personaRootDid: edge.personaRootDid,
       personaKel: daemonAuth.personaKel,
-      knowsAgent: (agent) => veil.knowsAgent(agent),
+      knowsAgent: (agent) => hive.knows(bareKey(agent)),
       // ── leaf-fleet: THE CARRIED GRANT, read before the plane (`seatGrantsReader`, carried-seat). A leaf with no road to the
       // face's hearth never holds the persona plane; a grant a person carried to it by file rests in this vessel's own
       // secret home, and the seat judges it by the same verifier as a synced one. ──
@@ -1462,7 +1236,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // The founder's standing, off this vessel's own fold of the face's fleet board: no reader composed reads nothing as clear.
       founderStanding: async (key) => requireDyadReader(dyadReading, "the grant founder")(edge.personaRootDid, key),
       verify: verifyFaceGrantRecord,
-      ingest: async (record, admit) => { await absorbCapEvents(veil, secretEvents(ctx, daemonAuth.personaGroupId!), record.capEvents.map(base64ToBytes), { admit }); },
+      // The hive rests what it hears before it answers, so a grant's events outlive this island with no second store.
+      ingest: async (record, admit) => { if (!admit()) throw new IngestOvertaken(); await hive.hear(record.capEvents.map(base64ToBytes)); },
       // THE LIFT WAITS ON THE WORKING LAYER'S ATTACH (an event): the seat's verdict stands over the composition, before the
       // engine boots, and the lift moves floor records under the face only once the marker attached the layer they land in.
       lift: async () => {
@@ -1524,11 +1299,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (!groupDoc.attached()) void groupDoc.attempt();
       for (const hear of hearers) hear();
     });
-    veil.whenDisposed(() => { stopped = true; stopLease(); fleetWatch.stop(); groupDoc.stop(); });
+    stops.push(() => { stopped = true; stopLease(); fleetWatch.stop(); groupDoc.stop(); });
     void fleetWatch.attach();
     void groupDoc.attempt();
     await bootWait("island-seat", "the face seat's verdict, and the lift of its floor documents", seat.run());
-    return { group, edge, veil, catalog, onDaemonChange: (hear) => { hearers.push(hear); } };
+    return { group, edge, catalog, onDaemonChange: (hear) => { hearers.push(hear); } };
   };
 
   const options: DaemonBehaviorOptions = {
@@ -1539,7 +1314,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // `requestedBy` claim. With a face lit, a local verb that names this place presents as the mounted face's atom;
     // at the floor the place presents as itself and reaches floor acts only. A claim naming any other DID stays that
     // DID, so the verifier judges it as the stranger it is, and a synced summons never borrows the local channel.
-    presenterOf: (invocation, local) => presenterFor({ invocation, local, auth: { ...daemonAuth, holds: (group) => [...providers.values()].some((face) => face.group === group), atomOf: (group) => [...providers.entries()].find(([, face]) => face.group === group)?.[0] ?? null } }),
+    presenterOf: (invocation, local) => presenterFor({ invocation, local, auth: { ...daemonAuth, holds: (group) => [...litLives.values()].some((face) => face.group === group), atomOf: (group) => [...litLives.entries()].find(([, face]) => face.group === group)?.[0] ?? null } }),
     lineageOf: (presenter, bound) => {
       const key = bareKey(presenter);
       if (daemonAuth.atom && bareKey(daemonAuth.atom.key) === key) return daemonAuth.personaKel?.prefix ?? null;
@@ -1738,7 +1513,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // Beneath a worn face the place answers by its own key; with none the asker's own answers stand alone.
           place: { key, cap: worn ? makeCapVerify(intentVerifier ?? undefined, key, vctx.local === true) : vctx.cap },
           ...(worn ? { face: {
-            group: worn, under: ctx.repo ? repoReach(ctx.repo, asks) : null, locked: !providers.has(asks), presenter: vctx.presenter!, cap: vctx.cap,
+            group: worn, under: ctx.repo ? repoReach(ctx.repo, asks) : null, locked: !litLives.has(asks), presenter: vctx.presenter!, cap: vctx.cap,
             ...(kahuReach ? { kahuReach } : {}), ...(vctx.worn ? { worn: vctx.worn } : {}),
           } } : {}),
           ...(vctx.asker ? { asker: vctx.asker } : {}), ...(own ? { faceRealms: own } : {}), ...(labels ? { realmLabels: labels } : {}),
@@ -2454,8 +2229,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // A sibling's verb past the fence holds that face's provider until it settles, so its drop waits for it.
         span: (context, run) => {
           const key = context.presenter === undefined ? undefined : bareKey(context.presenter);
-          const face = key === undefined || (daemonAuth.atom && key === bareKey(daemonAuth.atom.key)) ? undefined : providers.get(key);
-          return face ? holding(face.provider, run()) : run();
+          const face = key === undefined || (daemonAuth.atom && key === bareKey(daemonAuth.atom.key)) ? undefined : litLives.get(key);
+          return face ? holding(face.life, run()) : run();
         },
         // THE FENCE READS A SETTLED HOUSE: an ask from a face still lighting, or one naming such a face as its target, waits on
         // that face's light; the check then reads it lit, or refuses it by what its light said.
@@ -2533,9 +2308,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // The vessel's close reached CLOSED without waiting on this drop (face-lifecycle), so an outcome landing here may miss its
           // drain; it answers again at the face's next lit pass, and a sibling's door pays idempotent declared verbs alone.
           await intentDoors.drop(key);
-          const face = providers.get(key);
+          const face = litLives.get(key);
           if (face) {
-            providers.delete(key);
+            litLives.delete(key);
             litInputs.delete(key);
             const dropped = litSiblings.get(key);
             litSiblings.delete(key);
@@ -2543,8 +2318,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
             if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
             if (typeof dropped?.handleIndex === "number") await crossFaceViews?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s cross-face view closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
-            await Promise.allSettled([...(inFlight.get(face.provider) ?? [])]);
-            await face.provider.dispose();
+            await Promise.allSettled([...(inFlight.get(face.life) ?? [])]);
           }
         }
       });
@@ -2579,11 +2353,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         await attachDaemonWorking(ctx);
         return floorVerifier;
       }
-      const { keyhive, floor } = await standWorking(ctx);
+      await standWorking(ctx);
       // THE SEAT STOOD OVER THE COMPOSITION (`standSeat`): ea reads its verdict and stands the face's intent door, which reads the engine.
       const seatStand = await standSeat(ctx);
       if (seatStand) {
-        const { group, edge, veil, catalog } = seatStand;
+        const { group, edge, catalog } = seatStand;
         let stopped = false;
         // THE INTENT DOOR: the face's intents plane carries each pinned `face-join` request; this hearth answers only the
         // intents that pin its own atom, through the effect door (`face-join-operation`'s fence). It attaches once the
@@ -2650,8 +2424,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // asks again on every change of the two planes until the seat lands; each answer that is not an issue names itself.
             const summons = makeSeatSummons({
               group, atom: { key: atom.key, sign: atom.sign }, plane, verbs: faceIntentVerbs(),
-              seated: () => veil.knowsAgent(group),
-              contactCard: async () => { try { return await veil.contactCard(); } catch { return null; } },
+              seated: async () => (await doorOf(atom.key)).knows(bareKey(group)),
+              contactCard: async () => { try { return await (await doorOf(atom.key)).card(); } catch { return null; } },
               deviceEdge: edge,
               standing: async (device) => standingOfReading(await requireDyadReader(dyadReading, "the seat summons")(edge.personaRootDid, device)),
               // THE VERIFIED PROJECTION names the founding hearth: the face's lineage reads the log, never a raw plane record.
@@ -2687,46 +2461,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const doorCatalogWake = (): void => { if (!doorStop) void attachDoor(); };
         doorCatalog.on("change", doorCatalogWake);
         seatStand.onDaemonChange(doorCatalogWake);
-        veil.whenDisposed(() => { stopped = true; doorCatalog.off("change", doorCatalogWake); doorStop?.(); });
+        stops.push(() => { stopped = true; doorCatalog.off("change", doorCatalogWake); doorStop?.(); });
         void attachDoor();
       }
       // Archive refusal records use the daemon wiki's default writable layer, so attachment precedes them.
       console.log(`[daemon] unbound documents: ${(await unboundMints(ctx.composite)).length} (list them with \`lares vessel unbound\`; nothing removes one)`);
-      if (floor.barred) {
-        console.log("[daemon] the archive holds shut — the identity archive was NOT re-sealed; every sovereign act waits.");
-      }
-      // Archive refusal records and operator alerts use the attached daemon working layer. `wardKind`
-      // identifies the refusing ward; keyhive stays fs-blind and the record names a `lar:` URI.
-      await surfaceFloorRefusals(ctx, floor, null);
-      providers.set(bareKey(daemonAuth.atom!.key), { provider: keyhive, group: daemonAuth.personaGroupId! });
+      litLives.set(bareKey(daemonAuth.atom!.key), { life: {}, group: daemonAuth.personaGroupId! });
       litInputs.set(bareKey(daemonAuth.atom!.key), faceInputsDigest(daemonAuth));
       // THE COMPOSITION'S OTHER FACES LIGHT AFTER THE ISLAND'S EA, each on its own queue and one after another: the daemon wiki
       // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
       // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of
       // its own stands behind a manifest light.
-      // WHAT EACH SIBLING RESTED CROSSES TO THE WORN HIVE ONCE THE ISLAND SENT ITS EA (`ctx.eaSent`): the sibling's cap events rest in custody under
-      // its own face, and the worn hive keeps every event it ingests, so the store names the ones still owed and only those
-      // cross. The island's ea waits on none of it; the worn face's answers do (`wornHeard`), so a revocation the sibling
-      // landed stands in the worn hive before it answers its first ask. The lights queue behind the crossing.
-      unmet.clear(); unheard.clear();
-      crossing = (async () => {
-        await ctx.eaSent;
-        for (const face of daemonAuth.joinedFaces ?? []) {
-          const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
-          try {
-            await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
-              const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
-              if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
-              console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive`);
-            })());
-          } catch (error) {
-            unheard.add(key);
-            console.warn(`[daemon] face ${who}: its rested cap events stayed unread (${error instanceof Error ? error.message : String(error)}); the worn face's answers wait on its light`);
-          }
-          if (!(await keyhive.knowsAgent(key).catch(() => false))) unmet.add(key);
-        }
-      })().catch(() => {});
-      let prior: Promise<void> = crossing;
+      let prior: Promise<void> = Promise.resolve(ctx.eaSent);
       for (const face of daemonAuth.joinedFaces ?? []) {
         const key = bareKey(face.atom.key), after = prior;
         lightRefused.delete(key);
@@ -2741,7 +2487,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           }
           ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", true));
         }).catch(() => {}).finally(() => {
-          if (lighting.get(key) === lit) { lighting.delete(key); unmet.delete(key); unheard.delete(key); }
+          if (lighting.get(key) === lit) lighting.delete(key);
           // THE WAKING ENDS BY HEEDING THE DOORS: a leave that waited on this face's light waits on a door's next pass, and this
           // call gives it one, whether the face lit or refused.
           void flushOwedLeaves();
@@ -2788,11 +2534,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             } } : {}),
             ...(key === wornKey ? { laid: (slug: string) => !standsIn(slug) || boundTraces.has(slug) } : {}),
           };
-        } }), { lit: (presenter) => providers.has(bareKey(presenter)) }),
+        } }), { lit: (presenter) => litLives.has(bareKey(presenter)) }),
         kahuReachOf(ctx),
         // THE HOUSEHOLD REALM (operator ruling 2026-12-03, work/edit-not-publish): every face this vessel lit from its own hearth,
         // the mounted one and each sibling, edits house canon; shape and the publish cut stay the Kahu's.
-        { householdFace: (presenter) => providers.has(bareKey(presenter)) },
+        { householdFace: (presenter) => litLives.has(bareKey(presenter)) },
       );
       const mounted = (presenter: string): boolean => bareKey(presenter) === bareKey(daemonAuth.atom!.key);
       intentVerifier = {
@@ -2803,12 +2549,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         kahuReach: async (bagUrl, act, presenter) => {
           await litOrRefused(presenter);
           if (presenter === undefined) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} names no presenter, so it takes no face's hand into house canon`);
-          if (!mounted(presenter) && !(editsCanon(act) && providers.has(bareKey(presenter)))) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} shapes house canon, which takes the mounted face's Kahu chair; a sibling face edits and holds none here`);
+          if (!mounted(presenter) && !(editsCanon(act) && litLives.has(bareKey(presenter)))) throw new VerbRefusal("kahu-reach", `kahu-reach: ${act} shapes house canon, which takes the mounted face's Kahu chair; a sibling face edits and holds none here`);
           return mountedKahuVerifier.kahuReach!(bagUrl, act, presenter);
         },
         verify: async (args) => {
           await litOrRefused(args.presenter);
-          if (args.access === "edit" && isHouseCanonBag(args.bagUrl) && !mounted(args.presenter) && !providers.has(bareKey(args.presenter))) {
+          if (args.access === "edit" && isHouseCanonBag(args.bagUrl) && !mounted(args.presenter) && !litLives.has(bareKey(args.presenter))) {
             return { ok: false, reason: "kahu-reach: house canon takes a face this vessel lit; a presenter it never lit holds none here" };
           }
           return mountedKahuVerifier.verify(args);
@@ -2991,23 +2737,3 @@ export function presenterFor(input: {
   return `0x${auth.atom!.key}`;
 }
 
-/** A face's registration that meets `PrekeySecretAbsent` refuses by the face's public atom key (`FaceHoldsNoPrekeySecret`). */
-async function namingThePrekey(face: string, register: () => Promise<void>, handle?: number): Promise<void> {
-  try { await register(); }
-  catch (error) {
-    if (error instanceof PrekeySecretAbsent) throw new FaceHoldsNoPrekeySecret(face, error, handle);
-    throw error;
-  }
-}
-
-/**
- * What a recard says once its Archive rests: the face keeps its identity, and each bag whose Document it could not hold gains a
- * fresh one; content sealed under the earlier Document stays unreadable to this face. Bag URIs and the handle only; never a key.
- */
-export function recardLine(handle: string, recard: BootDaemonKeyhiveRecard): string {
-  if (!recard.stale) return `[daemon] face ${handle} recard: its stand held a live prekey secret, so it lit as it would and nothing was reminted`;
-  const lost = recard.reminted.length === 0
-    ? "every recorded Document it held stays readable"
-    : `${recard.reminted.length} bag Document(s) it held no hand in took fresh Documents, and content sealed under the old ones stays unreadable to this face (share it anew from a stand that holds it): ${recard.reminted.join(", ")}`;
-  return `[daemon] face ${handle} recarded: its identity holds, its card minted before its bags and its Archive rests after that card; ${lost}; content a peer sealed to a card whose secret no kept Archive held reads unreadable (ContentKeyNotHeld: its key may still arrive by sync, or its prekey secret was lost, and then that peer shares it anew)`;
-}

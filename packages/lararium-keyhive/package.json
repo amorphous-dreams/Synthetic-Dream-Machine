@@ -53,6 +53,10 @@
       "import": "./dist/src/handed-bags.js",
       "types": "./dist/src/handed-bags.d.ts"
     },
+    "./face-identity-gate": {
+      "import": "./dist/src/face-identity-gate.js",
+      "types": "./dist/src/face-identity-gate.d.ts"
+    },
     "./hive-verifier": {
       "import": "./dist/src/hive-verifier.js",
       "types": "./dist/src/hive-verifier.d.ts"

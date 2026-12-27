@@ -11,7 +11,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { VerbTable } from "@lararium/tw5";
-import { standFoundedIsland } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
@@ -19,7 +19,7 @@ afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /
 async function stand(shore?: (args: Record<string, unknown>) => Promise<Record<string, unknown>>) {
   const st = await standFoundedIsland(teardown);
   const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, {
-    dyadReading: () => "clear", ...(shore ? { shore } : {}),
+    dyadReading: () => "clear", hivePort: await foundedHivePort(), ...(shore ? { shore } : {}),
   });
   const kh = await opts.verifierFactory!(st.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });

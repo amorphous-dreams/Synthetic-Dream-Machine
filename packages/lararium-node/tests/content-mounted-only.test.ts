@@ -11,7 +11,7 @@ import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { FLOOR_BAG, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
-import { standFoundedIsland, veilArchives } from "./stand-founded-island.js";
+import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
@@ -26,7 +26,7 @@ async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Prom
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)], ...facts } } as never,
-    { dyadReading: () => "clear", archives: await veilArchives(a, b) });
+    { dyadReading: () => "clear", hivePort: await foundedHivePort() });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();
@@ -152,7 +152,7 @@ test("RED: the grant opens what the daemon's own door opens the same asker, bag 
       }
     }
   }
-  expect(opened).toEqual(expect.arrayContaining([`faced face here: admin ${wikiSlotUri("herm", "working")}`, `bare place here: admin ${draft}`, `bare place here: read ${FLOOR_BAG}`]));
+  expect(opened).toEqual(expect.arrayContaining([`faced face here: edit ${wikiSlotUri("herm", "working")}`, `bare place here: edit ${draft}`, `bare place here: read ${FLOOR_BAG}`]));
   expect(opened.filter((told) => told.startsWith("faced persona") || told.startsWith("bare place afar"))).toEqual([]);
 });
 

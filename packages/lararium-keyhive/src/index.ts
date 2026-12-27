@@ -237,6 +237,7 @@ export { faceHomeOver, nameFaceDocuments, type FaceHome, type LightFaceHome } fr
 export { beginsAtPlace, homesOf, lightFaceOn, standRepoHomes, type KeyedHome, type RepoHomes, type RepoHomesPorts } from "./repo-homes.js";
 export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
 export { sayHandedBags, followHandedBags } from "./handed-bags.js";
+export { standFaceIdentity, FacelessIdentityRefused, type FaceIdentityInput } from "./face-identity-gate.js";
 export { hiveVerifier, type HiveVerifierPorts, type VerifiedFace } from "./hive-verifier.js";
 export { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 export { landSharedLayer, type SharedLayerGuest, type SharedLayerLanded, type SharedLayerLanding } from "./share-layer.js";
