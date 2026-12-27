@@ -31,6 +31,8 @@ The Librarian of Terry Pratchett's Unseen University turned orangutan in a magic
 *# Books come back by the last date shown: whatever a hand takes out to work on, the shelf still holds.
 *# No meddling with causality: a body's address names its bytes, and no act at the door rewrites what an address already named.
 
+''Who awakens him.'' <<~ loulou uri=`lar:///ha.ka.ba/shrine/spirit/ahi-nalu/house.wild-magic.grammar`>>, the stream that builds his room.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/kulana`>>
@@ -56,7 +58,7 @@ The Librarian of Terry Pratchett's Unseen University turned orangutan in a magic
 ''Class it predicts.'' One answer for unlike things: "no such shelf", "the house rests dark" and "you spelled it wrong" reach the asker under the same code.
 
 ''Guard:''
-* `packages/lares-cli/tests/library-cmd.test.ts` ~ a refusal keeps its own code on the json face.
+* `packages/lares-cli/tests/library-cmd.test.ts` ~ a refusal keeps its own code on the json face; a sleeping house, a house that refuses and a fault nobody can place each answer under a code of their own.
 * `packages/lararium-node/tests/library-store.test.ts` ~ a line no commit carries refuses by name, and names its cure.
 
 <<~/ahu>>
@@ -87,6 +89,6 @@ The Librarian of Terry Pratchett's Unseen University turned orangutan in a magic
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ulABBovMV1rJoOBHArtXKyEdJmzuBJkRqP66hqGQRLE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;awlhcV98Ss0X61PzHquAWhGnH5epe-Fk5Niq4mjIbqo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

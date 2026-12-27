@@ -49,6 +49,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
 import { LIBRARY_VERBS } from "../door-verbs.js";
 import { houseAsk, type HouseAsk } from "../house-door.js";
+import { readFault, readRefusal } from "../house-reading.js";
 import { newChangeId } from "@lararium/mesh/residency-actions";
 import { readVerbOutcome } from "../verb-result.js";
 import { askIsland, askSettle } from "../shore-core.js";
@@ -90,20 +91,25 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
   }
 }
 
-/** Ask the library wiki before any shelf or source moves; no write takes the outbox road. */
+/**
+ * Ask the library wiki before any shelf or source moves; no write takes the outbox road. `library-house-down` says one thing, that the
+ * house sleeps: a house that answered keeps its own code, and a fault nobody can place reads `library-house-unread`.
+ */
 async function requireLibraryDoor(): Promise<HouseAsk> {
+  let read;
   try {
     const ask = await houseAsk();
-    if (ask !== null) {
-      const read = readVerbOutcome(await ask("tiddler-get", { recipe: "library", title: "lar:///ha.ka.ba/lares/library" }));
-      if (read.ok) return ask;
-      throw new LibraryRefusal("library-house-down", `the library door refused the standing check: ${read.error ?? "no answer"}`);
-    }
+    if (ask === null) throw new LibraryRefusal("library-house-down", "the house sleeps; nothing moved");
+    read = readVerbOutcome(await ask("tiddler-get", { recipe: "library", title: "lar:///ha.ka.ba/lares/library" }));
+    if (read.ok) return ask;
   } catch (err) {
     if (err instanceof LibraryRefusal) throw err;
-    throw new LibraryRefusal("library-house-down", `the library door did not answer: ${err instanceof Error ? err.message : String(err)}`);
+    const words = err instanceof Error ? err.message : String(err);
+    throw new LibraryRefusal(readFault(err) === "asleep" ? "library-house-down" : "library-house-unread", `${words}; nothing moved`);
   }
-  throw new LibraryRefusal("library-house-down", "the library door did not answer; stand the house before moving a shelf");
+  const words = read.error ?? "the house gave no reason";
+  const asleep = readRefusal(words, read.named) === "asleep";
+  throw new LibraryRefusal(asleep ? "library-house-down" : read.named ?? "library-door-refused", `${words}; nothing moved`);
 }
 
 const LIBRARY_BAG = "lar:///ha.ka.ba/bags/library";
