@@ -62,7 +62,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[library.collection.resolves ref/oracles/doa]] ~ no reference named, or one naming no shelf or body`>>
 <<has entity=`refusal` name=`library-shelf-absent` params=`cure/[[library.shelf.lists]] ~ the reference names a shelf the library wiki holds no page for`>>
-<<has entity=`refusal` name=`library-catalogue-unread` params=`cure/[[library.shelf.lists]] ~ the shelf stands and its catalogue laid no entry; `lares library verify <shelf>` reads it at the terminal`>>
+<<has entity=`refusal` name=`library-catalogue-unread` params=`cure/[[library.shelf.lists]] ~ the shelf stands and its catalogue laid no entry; lares library verify <shelf> reads it at the terminal`>>
 <<has entity=`refusal` name=`library-body-absent` params=`cure/[[library.collection.shows]] ~ the shelf stands and holds no body by that name or cid; show the shelf`>>
 ```
 
@@ -203,6 +203,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;P1AdGzTNz-JfUiw_tlhnQrjZCi4Gd5o9lxVPqEayzqA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BMWlpPHwFCwrW9zW4flIDG4MnH4T5lRFLZTZMqnucGg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

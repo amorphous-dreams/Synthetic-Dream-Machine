@@ -49,7 +49,7 @@ The `new=true` mode lands a whole shrine from one source. Words pass the strict 
 <<has entity=`arg` name=`file` params=`takes/host-path ~ the slot's whole body, from a host file or - for stdin`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the slot's whole body, as words`>>
 <<has entity=`arg` name=`add` params=`takes/line ~ one line at the slot's end; a cap line on #/has`>>
-<<has entity=`arg` name=`base` params=`takes/base ~ the heads this instance read (`heads:…`); an AI seat's whole write needs it`>>
+<<has entity=`arg` name=`base` params=`takes/base ~ the heads this instance read (heads:…); an AI seat's whole write needs it`>>
 <<has entity=`arg` name=`instance` params=`takes/session-id ~ the writing instance`>>
 <<has entity=`arg` name=`new` params=`kind/switch ~ land a whole shrine from one source`>>
 <<has entity=`arg` name=`span` params=`takes/rank ~ the scale this write speaks at (pulse · beat · measure · arc · theme, a level 0..20 or N/rank); it rides back in the answer and lands no field, apart from the aperture a call takes in`>>
@@ -123,6 +123,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;c00UIRCEVrTj0JhTQXxyu4p7lL-Z0ZSysDLObW37FR4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L_gkp0aNaBNoT9vyFvCD36re_TpK458Cs0r3NRfTGMc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
