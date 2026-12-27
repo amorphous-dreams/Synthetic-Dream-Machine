@@ -4,7 +4,7 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * lar-kind — the KIND of a raw tiddler, in one word, read the way TiddlyWiki reads it.
+ * lar-kind — one word naming a raw tiddler's view kind, read the way TiddlyWiki reads it.
  *
  * ── ONE WORD, BOTH DOORS ────────────────────────────────────────────────────────────────────────
  * The recipe stack routes a tiddler by its kind (recipe-layer-model#/as-routed). A stock
@@ -13,7 +13,8 @@ module-type: filteroperator
  * `isTemporaryTiddler`, `Tiddler.isDraft`, `isSystemTiddler` — and the one set the core does not name
  * (the per-person view state) stands here ONCE, so the cascade and the operator read a single spelling.
  *
- * `[lar.kind[]]` emits, per input title, exactly one of:
+ * `[lar.kind[]]` emits `document`, `tool` or `record`. `[lar.kind[route]]` keeps the storage-routing
+ * partition that the bag-paths cascade uses:
  *
  *   volatile   `$:/temp/volatile/…`            never leaves the process
  *   temporary  `$:/temp/…`                     lives for the session
@@ -34,6 +35,7 @@ import { FACE_STORY_TITLES } from "@lararium/mesh/face-story";
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 
 export type TiddlerKind = "volatile" | "temporary" | "draft" | "personal" | "system" | "content";
+export type ViewKind = "document" | "tool" | "record";
 
 /**
  * The view-state titles that follow a person rather than a device or a wiki. TiddlyWiki names no
@@ -69,14 +71,24 @@ export function kindOf(wiki: TW5Wiki, title: string, tiddler: { isDraft?(): bool
   return "content";
 }
 
+/** Cheap view classification: fields and tags decide tools; only core system prefixes decide records. */
+export function viewKindOf(wiki: TW5Wiki, title: string, tiddler: { fields?: Record<string, unknown>; getFieldString?(field: string): string; getFieldList?(field: string): string[] } | undefined): ViewKind {
+  const fields = tiddler?.fields ?? {};
+  const tags = tiddler?.getFieldList?.("tags") ?? String(fields.tags ?? "").split(/\s+/);
+  const declared = tiddler?.getFieldString?.("lar-kind") ?? String(fields["lar-kind"] ?? "");
+  if (declared === "tool" || tags.includes("$:/MentatWindow") || tags.includes("$:/Volantis")) return "tool";
+  if (declared === "record" || title.startsWith("$:/config/") || title.startsWith("$:/state/") || wiki.isTemporaryTiddler(title)) return "record";
+  return "document";
+}
+
 export function larKind(
   source:    TW5FilterSource,
-  _operator: TW5FilterOperator,
+  operator:  TW5FilterOperator,
   options:   { wiki: TW5Wiki },
 ): string[] {
   const results: string[] = [];
   source(function (tiddler, title: string) {
-    results.push(kindOf(options.wiki, title, tiddler));
+    results.push(operator.operand === "route" ? kindOf(options.wiki, title, tiddler) : viewKindOf(options.wiki, title, tiddler));
   });
   return results;
 }

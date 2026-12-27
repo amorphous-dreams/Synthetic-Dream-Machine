@@ -1,6 +1,6 @@
-title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/bare
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/tool
 tags: $:/tags/ViewTemplateBodyFilter
 list-before: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/meme
 type: text/vnd.tiddlywiki
 
-[field:lar-frame[bare]then[$:/core/ui/ViewTemplate/body/default]]
+[lar.kind[]match[tool]then[$:/core/ui/ViewTemplate/body/default]]
