@@ -221,9 +221,6 @@ export const CATALOG_DOC_URI   = bagUri("catalog");
 // names a generous grant to an anonymous principal, never an absence of the gate
 // (pull ≠ read). The per-Nexus WHO board sits at a derived address (`whoBoardDocUrl`); its bag id = nexusHandlesUri.
 export const CROSSROADS_DOC_URI = bagUri("crossroads");
-// The face's kahua bag — the fleet stage a signed lift writes and no hand edits in place; a recipe library bag the
-// face's own plane serves, mounted read-only (kahua-memory-stage#/the-recipe).
-export const KAHUA_DOC_URI = bagUri("kahua");
 // The library realm's canon bag — the acquired shelves' index carriers and the oracle readings, poured from the realm's
 // `bags/library/` folder; only the library realm's own `library` wiki stacks it, as its canon (library-rests-as-a-realm).
 export const LIBRARY_DOC_URI = bagUri("library");

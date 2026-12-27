@@ -920,22 +920,6 @@
       "import": "./dist/kahu-canon-reach.js",
       "types": "./dist/kahu-canon-reach.d.ts"
     },
-    "./kahua-adopt": {
-      "import": "./dist/kahua-adopt.js",
-      "types": "./dist/kahua-adopt.d.ts"
-    },
-    "./kahua-stage": {
-      "import": "./dist/kahua-stage.js",
-      "types": "./dist/kahua-stage.d.ts"
-    },
-    "./kahua-stage-store": {
-      "import": "./dist/kahua-stage-store.js",
-      "types": "./dist/kahua-stage-store.d.ts"
-    },
-    "./kahua-staged": {
-      "import": "./dist/kahua-staged.js",
-      "types": "./dist/kahua-staged.d.ts"
-    },
     "./kapae-antigen": {
       "import": "./dist/kapae-antigen.js",
       "types": "./dist/kapae-antigen.d.ts"

@@ -3,7 +3,7 @@
  *
  * The island's dispatcher already holds the hand-only gate (an ask must arrive on the surface path); these handlers run only past it,
  * act as this device's hand, and push the new snapshot to the island's state tiddler after every act. A malformed ask refuses by
- * name. Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * name. Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/promote
  */
 import { describe, expect, test } from "vitest";
 import { PROMOTE_PANEL_HAND_CODES, PROMOTE_PANEL_VERBS, promoteMainVerbs } from "../src/promote-main-verbs.js";

@@ -10,7 +10,6 @@
 import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { ed25519EquationRuns, ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, verifyEd25519 } from "../src/ed25519-door.js";
-import { kahuaActRecords, readKahuaStage, signKahuaLift, writeKahuaAct } from "../src/kahua-stage.js";
 
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const GROUP = "face-group";
@@ -28,19 +27,4 @@ describe("the verify door remembers its verdicts", () => {
     expect(verifyEd25519(sigs[1], msgs[0], root.key), "a signature over another message still refuses").toBe(false);
   });
 
-  test("RED: folding a growing stage after each of N lifts verifies each act once (linear), not N(N+1)/2 times", async () => {
-    const root = await signer(32);
-    const origin = { seat: root.key, device: root.key, session: "s" };
-    const grant = (k: string) => k === root.key;
-    const doc = { tiddlers: {} } as LarDoc;
-    const N = 8;
-    const before = ed25519EquationRuns();
-    for (let i = 0; i < N; i++) {
-      const act = await signKahuaLift({ group: GROUP, epoch: 0, title: `t${i}-${Math.random()}`, text: `x${i}`, fields: {}, parent: null, origin, taint: [], sources: [{ title: `daemon/t${i}`, revision: "r1" }] }, root);
-      writeKahuaAct(doc, act);
-      readKahuaStage(kahuaActRecords(doc, GROUP), { group: GROUP, grant } as never);
-      readKahuaStage(kahuaActRecords(doc, GROUP), { group: GROUP, grant } as never);   // a second read of the same standing stage
-    }
-    expect(ed25519EquationRuns() - before, "one equation per distinct act").toBe(N);
-  });
 });

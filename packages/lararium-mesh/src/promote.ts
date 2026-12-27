@@ -1,6 +1,5 @@
 /**
  * promote — classify what a loader on the island would execute or trust, and carry verified promotion bytes.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { PROMOTE_WARD_DOMAIN } from "./domains.js";

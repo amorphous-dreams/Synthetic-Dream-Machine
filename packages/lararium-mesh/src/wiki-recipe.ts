@@ -48,7 +48,7 @@
 import { BENCH_RECIPE } from "./config-defaults.js";
 import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
+import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
@@ -85,9 +85,6 @@ export const LARARIUM_BAG = LARARIUM_DOC_URI;
 export const FLOOR_BAG   = FLOOR_DOC_URI;
 /** crossroads — the Nexus's public document: the catalog names it here, and the crossroads wiki's working layer reads it (`isPlaceWiki`). No recipe mounts it as a library. */
 export const CROSSROADS_BAG = CROSSROADS_DOC_URI;
-/** kahua — the face's lift-only fleet stage; a library bag a recipe mounts read-only, so a hand write aimed at it
- *  copies UP into the default writable and only a signed lift lands in it. */
-export const KAHUA_BAG = KAHUA_DOC_URI;
 /** library — the library realm's canon bag (its shelves' index carriers and the oracle readings), poured from
  *  `realms/library/bags/library/`. Only the library realm's own `library` wiki stacks it, as that wiki's canon; no face
  *  recipe and no other wiki composes it (the operator's ruling, 2026-12-17). */
@@ -396,8 +393,8 @@ export function recipeFloorStack(r: WikiRecipe): readonly SlotUri[] {
  * WHERE A SLOT MOUNTED LATE SEATS: the composite index (`addLayer`'s `at`, lowest priority = 0) that lays `slot` just above
  * the nearest slot beneath it in the recipe's order that the composite already mounts, else at the foot. A layer that mounts
  * after the boot (the daemon's working and edit slots, the face canon after ea) reads its place off the recipe, never off one
- * neighbour that may not stand yet: an index read off an absent neighbour seats the slot beneath every library (the kahua
- * stage then shadows each working edit of a lifted title).
+ * neighbour that may not stand yet: an index read off an absent neighbour seats the slot beneath every library, where a
+ * library then shadows each working edit of a title it carries.
  */
 export function recipeLayerIndex(composite: { layerIndexOf(bagId: string): number }, recipe: WikiRecipe, slot: SlotUri): number {
   const order = expandRecipe(recipe);
@@ -452,18 +449,6 @@ export function daemonFaceCanonBag(faceRelation: string): SlotUri {
 }
 
 /**
- * The daemon-face stack over a recipe (lamplighter S6 T3: "kahua" names the one fleet-syncing layer, never the stack):
- * the face's kahua bag leads the library bags, so the layers read TOP-DOWN as the
- * wiki's private slots (working on top), its own bag, the kahua bag, any other library, then the oracle floor
- * (the house-canon snapshots, read by CID). A recipe already carrying the kahua bag returns as it stands. A device whose face holds no
- * registered kahua bag mounts the stack without that layer: the slot resolver skips an unregistered library bag.
- */
-export function daemonRecipe(r: WikiRecipe): WikiRecipe {
-  if ((r.libraryBags ?? []).includes(KAHUA_BAG)) return r;
-  return { ...r, libraryBags: [KAHUA_BAG, ...(r.libraryBags ?? [])] };
-}
-
-/**
  * The default writable: the working slot, or the face's own `personal` slot where the face holds no writer's seat in the
  * wiki's working layer (`writeSlot`, cabal-realm#/the-working-layer). An absent handle leaves no default writable.
  */
@@ -472,7 +457,7 @@ export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotU
 }
 
 /**
- * The layer flags a slot registers with. Every slot mounts writable except the oracle floor and the kahua bag (lift-only): the floor stands as
+ * The layer flags a slot registers with. Every slot mounts writable except the oracle floor: the floor stands as
  * the system island every vessel shares, so a wiki mounts it read-only and an edit aimed at it copies
  * UP into the wiki's default writable (Law 4) — the floor's one writer is the node home, by handle.
  * `defaultWritable` marks `defaultWritableSlot` alone; every other layer registers `false` so the
@@ -485,7 +470,7 @@ export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "persona
   // THE HOUSE CANON READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the bottom"): in every
   // wiki but its own, an edit copies up into the working layer. In the herm every face sees it there, and the Kahu steward lifts it.
   const houseFloor = slot === LARARIUM_BAG && slot !== wikiBagUri(slug);
-  return { writable: slot !== FLOOR_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
+  return { writable: slot !== FLOOR_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
 }
 
 /** The four INSTANCE slots — minted per (PersonaGroup × fingerprint) by the resolver, threaded

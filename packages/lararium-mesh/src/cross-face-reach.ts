@@ -19,13 +19,13 @@
  *
  * THE VIEW EXCLUDES BEFORE IT COMPOSES. `crossFaceViewSlots` names the layers a target's view may lay: the wiki's working
  * layer, its canon, its libraries and the floor. The private check runs first on every slot, then the view's own choice
- * (`temp` lives in one engine, the kahua stage folds under the worn face, the daemon document holds the vessel's own state),
+ * (`temp` lives in one engine, the daemon document holds the vessel's own state),
  * so a private layer never reaches a composition and nothing redacts after the fact.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { DAEMON_BAG_ID } from "./lar-uris.js";
-import { KAHUA_BAG, expandRecipe, wikiSlotKindOf, type SlotUri, type WikiRecipe, type WikiSlotKind } from "./wiki-recipe.js";
+import { expandRecipe, wikiSlotKindOf, type SlotUri, type WikiRecipe, type WikiSlotKind } from "./wiki-recipe.js";
 
 /** How a cross-face reach reads a bag: PRIVATE refuses every cross-face reach; visitable admits a designated read. */
 export type BagReach = "private" | "visitable";
@@ -87,13 +87,13 @@ export function crossFacePrivateRefusal(bag: string): string | null {
 /**
  * The layers a target face's cross-face view lays for `recipe`, top first: its working layer, its canon, its libraries and
  * the floor. A private layer never appears (checked first, on every slot the recipe names, libraries included, any wiki's);
- * the temp layer, the kahua stage and the vessel's own daemon document stay out by the view's own choice.
+ * the temp layer and the vessel's own daemon document stay out by the view's own choice.
  */
 export function crossFaceViewSlots(recipe: WikiRecipe): SlotUri[] {
   const slug = recipe.wikiSlug;
   return expandRecipe(recipe).filter((slot) => {
     if (isPrivateBag(slot)) return false;
     if (wikiSlotKindOf(slug, slot) === "temp") return false;
-    return slot !== KAHUA_BAG && slot !== DAEMON_BAG_ID;
+    return slot !== DAEMON_BAG_ID;
   });
 }

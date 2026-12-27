@@ -5,7 +5,7 @@
  * AI prepares, a hand commits: a seat's commit refuses `promote-needs-hand`. A digest mismatch voids a promotion. A later wiki edit never
  * changes what a promoted entry runs. A promoted item the wiki dropped reads orphaned, keeps running and is named until the hand keeps or
  * drops it. A promotion in one wiki never runs in another. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
  */
 import { describe, expect, test } from "vitest";
 import {

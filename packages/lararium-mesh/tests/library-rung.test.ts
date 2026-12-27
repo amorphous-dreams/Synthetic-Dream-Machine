@@ -2,13 +2,12 @@
  * THE LIBRARY BAG READS IN ITS OWN WIKI ALONE (lar:///ha.ka.ba/memory/forge/plans/library-rests-as-a-realm; the operator's
  * ruling, 2026-12-17): the library realm's canon bag `lar:///ha.ka.ba/bags/library` stacks only in the library realm's own
  * `library` wiki, as that wiki's canon (floor · the household canon · bags/library · working · temp). No daemon face and no
- * other wiki composes it. The kahua stage keeps its seat: each daemon face's live fleet-sync stage, leading its libraries,
- * since a daemon face's working layer never fleet-syncs.
+ * other wiki composes it.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { seatHouseCanon } from "../src/kahu-canon-reach.js";
 import {
-  DAEMON_WIKI_SLUG, FLOOR_BAG, KAHUA_BAG, LIBRARY_BAG, daemonFaceCanonBag, daemonRecipe, defaultWritableSlot, expandRecipe,
+  DAEMON_WIKI_SLUG, FLOOR_BAG, LIBRARY_BAG, daemonFaceCanonBag, defaultWritableSlot, expandRecipe,
   recipeFloorStack, slotLayerFlags, wikiBagUri, wikiSlotUri, type WikiRecipe,
 } from "../src/wiki-recipe.js";
 
@@ -22,7 +21,7 @@ describe("the library bag", () => {
       seatHouseCanon([], { household });
       const recipes: WikiRecipe[] = [
         { wikiSlug: "notes" },
-        daemonRecipe({ wikiSlug: DAEMON_WIKI_SLUG, canonBag: daemonFaceCanonBag(FACE) }),
+        { wikiSlug: DAEMON_WIKI_SLUG, canonBag: daemonFaceCanonBag(FACE) },
         { wikiSlug: "sdm", libraryBags: ["lar:///ha.ka.ba/bags/ftls"] },
       ];
       for (const r of recipes) {
@@ -45,10 +44,4 @@ describe("the library bag", () => {
     }
   });
 
-  test("CONTROL: the kahua stage keeps its seat, leading the daemon face's libraries above the floor", () => {
-    const daemon = expandRecipe(daemonRecipe({ wikiSlug: DAEMON_WIKI_SLUG, canonBag: daemonFaceCanonBag(FACE), libraryBags: ["lar:///ha.ka.ba/bags/shared-lib"] }));
-    expect(daemon.indexOf(KAHUA_BAG)).toBe(daemon.indexOf("lar:///ha.ka.ba/bags/shared-lib") - 1);
-    expect(daemon.indexOf(KAHUA_BAG)).toBeGreaterThan(daemon.indexOf(daemonFaceCanonBag(FACE)));
-    expect(slotLayerFlags(KAHUA_BAG, DAEMON_WIKI_SLUG).writable).toBe(false);
-  });
 });

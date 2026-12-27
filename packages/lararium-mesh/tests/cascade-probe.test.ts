@@ -3,9 +3,7 @@
  *
  * `resolveTopmost` answers the winning (bagId, record); `resolveAll` answers every live manifestation,
  * highest layer first, so the entry beneath the winner reads as the shadowed record. A "local draft over
- * shared" shadow renders its diff from the pair, and a lift names its source bag from `bagId`.
- *
- * Canon: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/the-recipe
+ * shared" shadow renders its diff from the pair.
  */
 import { describe, test, expect } from "vitest";
 import { CompositeStore } from "../src/composite-store.js";
@@ -15,7 +13,7 @@ import type { ChangeOrigin } from "../src/tiddler-store.js";
 const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "system" };
 const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 const TOP = "lar:///ha.ka.ba/wikis/daemon/working";
-const SHARED = "lar:///ha.ka.ba/bags/kahua";
+const SHARED = "lar:///ha.ka.ba/bags/shared-lib";
 const CANON = "lar:///ha.ka.ba/bags/lararium";
 
 async function stack() {

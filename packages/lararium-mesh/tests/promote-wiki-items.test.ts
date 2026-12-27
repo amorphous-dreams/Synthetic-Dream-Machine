@@ -3,7 +3,7 @@
  * working and draft slots) through the catalog's pointers, never another wiki's.
  *
  * Platform-blind. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
  */
 import { describe, expect, test } from "vitest";
 import {

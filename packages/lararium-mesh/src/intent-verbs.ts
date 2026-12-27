@@ -35,9 +35,6 @@ export function faceIntentVerbs(): IntentVerbRegistry {
   // Carrier-group MOVE follows the residency action's whole-group law; a replay
   // after its first receipt finds no source group to move and cannot move twice.
   registry.declareIntentVerb("MOVE", "idempotent");
-  // A kahua proposal batch pins the device whose daemon holds the bodies; the door runs no effect for it: the operator's
-  // hand answers it with a lift on the stage (`kahua-stage`).
-  registry.declareIntentVerb("kahua-lift", "per-device");
   // A ward act whose effect leaves the device asks a second device of the face: one effect, the answer a distinct device's.
   for (const verb of WARD_COSIGN_VERBS) registry.declareIntentVerb(verb, { class: "single-effect", cosign: true });
   // THE DETERMINISTIC ENACTORS: each pays its votum through the door's declared effect, never through an AI. The calendar

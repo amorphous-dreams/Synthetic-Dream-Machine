@@ -252,14 +252,12 @@ export const INTENT_ENTRY_DOMAIN = mint("intent-entry");
 export const INTENT_DELEGATION_DOMAIN = mint("intent-delegation");
 /** A relay signs admission provenance under its own domain. */
 export const INTENT_ADMISSION_DOMAIN = mint("intent-admission");
-/** One lift or withdraw on a face's kahua stage, signed under the operator's grant (the face's current persona root). */
-export const KAHUA_ACT_DOMAIN = mint("kahua-act");
 export const PROMOTE_ACT_DOMAIN = mint("promote-act");
 /** A herm promotion's ward signature: the face root over (wiki, digest, seq), made under a fresh ward unlock
- *  (seat-harness#/the-ward). Its own name, so no promote act, kahua act or hand store act verifies as one. */
+ *  (seat-harness#/the-ward). Its own name, so no promote act or hand store act verifies as one. */
 export const PROMOTE_WARD_DOMAIN = mint("promote-ward");
 /** One signed hand store record: a lei, its return or unstringing, a rite's begin, land or abandonment.
- *  Its own name keeps hand store records apart from promote and kahua acts during verification. */
+ *  Its own name keeps hand store records apart from promote acts during verification. */
 export const HAND_STORE_ACT_DOMAIN = mint("hand-store-act");
 /** A kūkulu vouch (apart from the cabal vouch edge below): the standing vessel's signature over the candidate image it walked before a kūkulu (the-worn-house#/the-pulama).
  *  The name serves twice: the custody root's CHILD the vouch key derives from, and the `kind` its signed body carries, so no

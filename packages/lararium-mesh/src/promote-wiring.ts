@@ -2,21 +2,19 @@ import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
 import { promoteBoot, type PromoteBootReport } from "./promote-boot.js";
 import { promoteBoardRecords, readPromoteBoard, writePromoteAct, type PromoteFace } from "./promote-board.js";
 import { landPromoteDrops } from "./promote-board-door.js";
-import { kahuaActRecords, readKahuaStage, type KahuaFoldFace } from "./kahua-stage.js";
 import type { PromoteItem, PromotionPorts } from "./promote-door.js";
 import type { LarDoc } from "./base-doc.js";
-import { DAEMON_WIKI_SLUG } from "./wiki-recipe.js";
 
 /** Connect promotion boot to the pinned board and stage through their record readers. */
 export function promoteWiring(opts: {
-  repo: Repo; group: string; boardUrl: string | null; stageUrl: string | null;
-  /** The face the board reads under, its co-sign witness composed at each read (a vessel loads the face's plane for it). */
-  foldFace: () => KahuaFoldFace; boardFace: () => PromoteFace | Promise<PromoteFace>;
+  repo: Repo; group: string; boardUrl: string | null;
+  /** The face's current grant (`foldFace`), and the face the board reads under, its co-sign witness composed at each read (a vessel loads the face's plane for it). */
+  foldFace: () => { readonly grant: (signer: string) => boolean }; boardFace: () => PromoteFace | Promise<PromoteFace>;
   stores: { ledger: PromotionPorts["ledger"]; local: PromotionPorts["local"] };
   /** This device's atom: the ledger's owner the ward bytes bind, and the signer of the drops boot lands when a verb owed them (road `L23`). */
   atom: { readonly key: string; sign(bytes: Uint8Array): Promise<string> }; epoch: () => number;
   cas: PromotionPorts["cas"]; wikiItems: (wiki: string) => Promise<readonly PromoteItem[]>;
-  restart: (wiki: string, hit?: readonly string[]) => Promise<void | { pending: Promise<void> }>; daemonWiki?: string;
+  restart: (wiki: string, hit?: readonly string[]) => Promise<void | { pending: Promise<void> }>;
   onArrive?: () => Promise<void>;
   onReport?: (wiki: string, report: PromoteBootReport) => void;
   onRestartFailed?: (wiki: string, error: unknown) => void;
@@ -31,13 +29,7 @@ export function promoteWiring(opts: {
     // The current map and every drop the board's history holds: a delete lifts no drop (road `L23`).
     return readPromoteBoard(promoteBoardRecords(handle.doc(), opts.group), await opts.boardFace());
   };
-  const itemsOf = async (wiki: string) => {
-    if (wiki !== (opts.daemonWiki ?? DAEMON_WIKI_SLUG)) return opts.wikiItems(wiki);
-    if (opts.stageUrl === null) return [];
-    const handle = await opts.repo.find<LarDoc>(opts.stageUrl as AutomergeUrl);
-    return readKahuaStage(kahuaActRecords(handle.doc(), opts.group), opts.foldFace()).list()
-      .flatMap(item => item.heads.map(head => ({ title: head.title, text: head.text, fields: head.fields, revision: head.cid, origin: head.origin })));
-  };
+  const itemsOf = (wiki: string) => opts.wikiItems(wiki);
   const core = promoteBoot({
     stores: opts.stores, cas: opts.cas, restart: opts.restart,
     ...(opts.onReport ? { onReport: opts.onReport } : {}), ...(opts.onFault ? { onFault: opts.onFault } : {}),

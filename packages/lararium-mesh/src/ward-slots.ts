@@ -1,7 +1,7 @@
 /**
  * ward-slots — THE WARD: a face's root seed rests under a key that stays sealed while the face's custody stands unlocked.
  *
- * Users keep full caps over their own wikis; the daemon and kahua wikis, and every act that changes who belongs to a face or what it
+ * Users keep full caps over their own wikis; the daemon wiki, and every act that changes who belongs to a face or what it
  * trusts, are bound by the ward (operator, 2026-11-04). A ward act opens the WARD KEY fresh from a human route, through the minted
  * KDF port, signs that one act and zeroes the key. No unlocked custody, no session and no script holding either reaches it.
  *

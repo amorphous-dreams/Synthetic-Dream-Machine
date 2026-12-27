@@ -1,6 +1,6 @@
 /**
- * stage-roots — the one place that names the memory stage's root (era-sever, operator ruling 2026-12-05:
- * `kahua` names a layer, never a title path; "it's all tiddlywiki, no back compat needed").
+ * stage-roots — the one place that names the memory stage's root (operator ruling 2026-12-05:
+ * "it's all tiddlywiki, no back compat needed").
  */
 import { describe, expect, test } from "vitest";
 import { FORGE_BRANCH, STAGE_ROOT, isStageTitle, stagePathOf, stageTitleOf } from "../src/stage-roots.js";
