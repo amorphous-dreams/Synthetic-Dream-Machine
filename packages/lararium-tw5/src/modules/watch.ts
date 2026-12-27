@@ -105,9 +105,20 @@ export interface WatchEntry extends WatchSpec {
   again: boolean;
 }
 
+/** Each tiddler's hash, held while the tiddler lives: TiddlyWiki seats a new object for every edit, so one hash serves every watch. */
+const HASHES = new WeakMap<BookTiddler, string>();
+
 /** A record's hash as a watch reads it: every field but the residency stamp (a watch record's digest and count left out too). */
 export function watchHashOf(title: string, tiddler: BookTiddler | undefined): string | null {
   if (tiddler === undefined) return null;
+  const held = HASHES.get(tiddler);
+  if (held !== undefined) return held;
+  const hash = hashFields(title, tiddler);
+  HASHES.set(tiddler, hash);
+  return hash;
+}
+
+function hashFields(title: string, tiddler: BookTiddler): string {
   const all = tiddler.getFieldStrings ? tiddler.getFieldStrings() : Object.fromEntries(Object.entries(tiddler.fields).map(([k, v]) => [k, String(v)]));
   const own = { ...all };
   if (title.startsWith(WATCH_PREFIX)) for (const moving of WATCH_MOVING_FIELDS) delete own[moving];
