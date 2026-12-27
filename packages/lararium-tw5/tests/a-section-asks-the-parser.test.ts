@@ -7,8 +7,7 @@
  * address the pattern never met. The `lar.uri` filter answers a title's section (`fragment`) and its page (`bare`).
  *
  * ── WHAT THIS HOLDS ──────────────────────────────────────────────────────────
- * The CORPUS block walks the house's tiddler sources and names every line that asks a pattern for a section. The
- * sigil carriers stay outside this walk: their bodies compose an address and read none.
+ * The CORPUS block walks the house's tiddler sources and names every line that asks a pattern for a section.
  */
 import { describe, test, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
@@ -21,7 +20,7 @@ function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
     if (e.isDirectory()) return sources(p);
-    return e.name.endsWith(".tid") && !e.name.startsWith("sigil-") ? [p] : [];
+    return e.name.endsWith(".tid") ? [p] : [];
   });
 }
 

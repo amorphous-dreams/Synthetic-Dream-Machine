@@ -23,16 +23,19 @@ type: text/vnd.tiddlywiki
      lar-sigil.ts routes compound forms: name="kahea~ahu", slot=`#/slot`. The old arrow tail
      now rides as a named ``to=`uri` `` (the delegate address). -->
 
+\function lar.section.under(slot)
+[<currentTiddler>lar.uri:fragment[]then[/]] ~[[#/]] +[addprefix<currentTiddler>] =[<slot>search-replace::regexp[^#/],[]] +[join[]]
+\end
+
+\function lar.section(slot to)
+[<to>!match[]!regexp[^lar:///unknown]] ~[<slot>regexp[^lar:]] ~[lar.section.under<slot>]
+\end
+
 \widget ~ahu(slot:"" to:"")
-<$let _ahu-slot=<<slot>>>
-<$let _ahu-leaf={{{ [<_ahu-slot>removeprefix[#/]] ~[<_ahu-slot>] }}}>
-<$let _ahu-uri={{{ [<to>!match[]!regexp[^lar:///unknown]] ~[<_ahu-slot>regexp[^lar:]] ~[<currentTiddler>regexp[#/]addsuffix[/]addsuffix<_ahu-leaf>] ~[<currentTiddler>addsuffix[#/]addsuffix<_ahu-leaf>] }}}
-      _ahu-template={{{ [<_ahu-uri>lar.template[ahu]] }}}>
+<$let _ahu-uri={{{ [function[lar.section],<slot>,<to>] }}} _ahu-template={{{ [<_ahu-uri>lar.template[ahu]] }}}>
 <$tiddler tiddler=<<_ahu-uri>>>
 <$transclude $tiddler=<<_ahu-template>>/>
 </$tiddler>
-</$let>
-</$let>
 </$let>
 \end
 
@@ -41,14 +44,9 @@ type: text/vnd.tiddlywiki
 \end
 
 \procedure ~aka~ahu(slot:"" to:"")
-<$let _a-slot=<<slot>>>
-<$let _a-leaf={{{ [<_a-slot>removeprefix[#/]] ~[<_a-slot>] }}}>
-<$let _a-uri={{{ [<to>!match[]!regexp[^lar:///unknown]] ~[<_a-slot>regexp[^lar:]] ~[<currentTiddler>regexp[#/]addsuffix[/]addsuffix<_a-leaf>] ~[<currentTiddler>addsuffix[#/]addsuffix<_a-leaf>] }}}
-      _a-template={{{ [<_a-uri>lar.template[aka]] }}}>
+<$let _a-uri={{{ [function[lar.section],<slot>,<to>] }}} _a-template={{{ [<_a-uri>lar.template[aka]] }}}>
 <$tiddler tiddler=<<_a-uri>>>
 <$transclude $tiddler=<<_a-template>>/>
 </$tiddler>
-</$let>
-</$let>
 </$let>
 \end

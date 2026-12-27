@@ -2,6 +2,7 @@
  * affordance-lines — the pure reading of an affordance carrier's lines, and the spellings every skin derives by rule
  * (lar:///ha.ka.ba/memory/plan/cap-memes-loom #/slots). RED-FIRST: written by smith, run by the familiar.
  */
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, test } from "vitest";
 import {
   addressMatcher, addressOfTitle, bodyOf, digestOf, edgesOf, exampleCall, kaheaTitles, neutralCallOf, parseHasLines, parseParams, proseOf, renderCall,
@@ -45,6 +46,15 @@ describe("the line reader", () => {
     expect(kaheaTitles("<<~ kahea ahu slot=`#/takes/container` to=`lar:///ha.ka.ba/lares/api/pono/affordance`>>"))
       .toEqual(["lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container"]);
     expect(edgesOf("!! edges\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle-record`>>")).toEqual(["lar:///ha.ka.ba/lares/api/pono/oracle-record"]);
+  });
+});
+
+describe("canon's cards", () => {
+  test("every line a card writes reads: a value holding a backtick would drop its line in silence", () => {
+    const bags = new URL("../../../bags/", import.meta.url);
+    const lost = readdirSync(bags, { recursive: true, encoding: "utf8" }).filter((path) => path.endsWith(".mem")).flatMap((path) =>
+      readFileSync(new URL(path, bags), "utf8").split("\n").filter((line) => /^<<~?\s*has\s+entity=`.*>>$/.test(line) && parseHasLines(line).length !== 1).map((line) => `${path}: ${line}`));
+    expect(lost).toEqual([]);
   });
 });
 

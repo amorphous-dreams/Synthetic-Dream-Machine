@@ -105,7 +105,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`family-joins-by-text` params=`~ a new slot joins through its parent's text`>>
 <<has entity=`refusal` name=`family-gate-refused` params=`~ the three-way gate reads the text as no one carrier`>>
 <<has entity=`refusal` name=`stage-path-shape` params=`~ a title under the memory stage reads one or more lowercase, hyphen-joined path segments (no depth cap)`>>
-<<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, a control or secret home, cap/**; live UI state (`$:/state/`, `$:/status/`) writes as any record`>>
+<<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, a control or secret home, cap/**; live UI state ($:/state/, $:/status/) writes as any record`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; edit its source records`>>
 <<has entity=`refusal` name=`seat-canon-reach` params=`~ a seat wearing a household face edits an existing canon bag; publishing (the floor or CAS cut, CID signing, the DreamNet relay, an offer's promotion) and shaping (a new or removed bag) stay the Kahu face's, and a shared tier reaches canon through a recipe's copy-up and an offer (lar:///realm.offer.signs)`>>
 <<has entity=`refusal` name=`cross-face-write-refused` params=`~ a put through a target flag writes the face it wears; name another face's own realm, under its pet name, in the address (<realm>:lar:///<path>) and the put leaves its record in that face's working layer`>>
@@ -175,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mGF2NdtOkzuMcEi2kMOWOW6zSZga3r0HysdZmCuOKLM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4ln1DIqBwhF8XN8Pdb0hFdt_vR_LTuvBG06ESD19Q7I`>>
 
 <<^ code=`&#x0004;` to=`?`>>
