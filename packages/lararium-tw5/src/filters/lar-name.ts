@@ -10,16 +10,20 @@ module-type: filteroperator
  *   [[lar:///ha.ka.ba/garden/notes/first-seed#/entry]lar.name[]]  -> first-seed#/entry
  *   [[lar:///ha.ka.ba/garden/ledger/first-frost]lar.name[]]       -> First Frost      (the page declares `lar-name`)
  *   [[Room 4]lar.name[]]                                          -> Room 4
+ *   [[Draft of 'lar:///ha.ka.ba/garden/notes/first-seed']lar.name[]] -> draft of first-seed   (the `draft.of` field decides)
  *
  * The frame's headline falls down a gradient through the core's title cascade (templates/frame): a name the page declares in
  * `lar-name`, then an address's last segment as written with its fragment, then the core's own drawing of the title. This
  * operator walks the same three rungs and answers the words alone, for every place that draws a page by one string: a link
  * with no words of its own (widgets/name-link), a list, a window's title bar, a graph node's label.
  *
+ * A DRAFT GOES BY WHOSE DRAFT IT HOLDS: "draft of" and the name of the page its `draft.of` field names, read one step deep.
+ * The step leads the declared name, since a draft copies its page's fields and would otherwise wear its page's name whole.
+ *
  * Every title answers exactly one name, so a list keeps its length. A title outside the address grammar, a `$:/` title and a
  * title that holds no page each answer themselves; an address that holds no page still answers its last segment.
  *
- * COST. One field read and one pass of the one address reader over the title. No draw scans the store or parses a text.
+ * COST. Two field reads, a third for a draft, and one pass of the one address reader over the title. No draw scans the store or parses a text.
  *
  * DAM: no clock, no state; imports the one address reader through lar-uri.
  */
@@ -30,8 +34,17 @@ import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js"
 /** What a wiki must answer for a name: one tiddler's fields. */
 export interface NamingWiki { getTiddler(title: string): { fields: Record<string, unknown> } | undefined }
 
-/** The name of one title: the declared name, the address's last segment and fragment, or the title itself. */
+/** The words that lead a draft's name. */
+export const DRAFT_LEAD = "draft of ";
+
+/** The name of one title: a draft's lead and its page's name, else the name the page itself goes by. */
 export function nameOfTitle(wiki: NamingWiki, title: string): string {
+  const began = wiki.getTiddler(title)?.fields["draft.of"];
+  return typeof began === "string" && began !== "" ? `${DRAFT_LEAD}${ownName(wiki, began)}` : ownName(wiki, title);
+}
+
+/** A page's own name: the declared name, the address's last segment and fragment, or the title itself. */
+function ownName(wiki: NamingWiki, title: string): string {
   const declared = wiki.getTiddler(title)?.fields["lar-name"];
   if (typeof declared === "string" && declared !== "") return declared;
   const lar = qualifiedLarOf(title);

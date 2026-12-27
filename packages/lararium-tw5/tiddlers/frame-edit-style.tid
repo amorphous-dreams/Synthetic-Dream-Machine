@@ -30,7 +30,7 @@ tags: $:/tags/Stylesheet
 	width: 100%;
 	margin: 0;
 	padding: 0.15em 0.4em;
-	font-family: var(--lar-mono, monospace);
+	font-family: {{$:/themes/tiddlywiki/vanilla/settings/codefontfamily}};
 	font-size: 1em;
 	font-weight: normal;
 	line-height: 1.5;
@@ -45,4 +45,36 @@ tags: $:/tags/Stylesheet
 	color: <<colour foreground>>;
 	background: <<colour tiddler-editor-background>>;
 	border-color: <<colour tiddler-editor-border>>;
+}
+
+/* A draft's head (templates in `$:/core/ui/EditTemplate/controls`): the lead rests quiet and the page's name carries the weight. */
+.lar-draft-of {
+	color: <<colour tiddler-title-foreground>>;
+}
+
+.lar-draft-lead {
+	font-weight: 300;
+	font-style: italic;
+	color: <<colour muted-foreground>>;
+}
+
+/* THE EDITOR'S TOOLBAR, QUIET. The core fills each button with the page toolbar's stroke colour, which draws a band of dark blocks
+   on a light palette and of pale blocks on a dark one. Here a button rests on no ground and takes the page toolbar's own three
+   strokes: at rest, under the hand, selected. */
+.tc-editor-toolbar button {
+	background-color: transparent;
+	color: <<colour tiddler-controls-foreground>>;
+	fill: <<colour tiddler-controls-foreground>>;
+}
+
+.tc-editor-toolbar button:hover {
+	background-color: <<colour tiddler-editor-border>>;
+	color: <<colour tiddler-controls-foreground-hover>>;
+	fill: <<colour tiddler-controls-foreground-hover>>;
+}
+
+.tc-editor-toolbar button.tc-selected {
+	background-color: <<colour tiddler-editor-border>>;
+	color: <<colour tiddler-controls-foreground-selected>>;
+	fill: <<colour tiddler-controls-foreground-selected>>;
 }
