@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/templates/grain/theme
+type: text/vnd.tiddlywiki
+
+<!-- THEME: the page whole, then its country: what links here, what it tags and lists, its fields, as the core's info panel
+     draws them. The panel's tabs ask the store, and they ask only here: by the turn of the dial, never at rest. -->
+\whitespace trim
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/arc" $mode="block"/>
+<div class="lar-grain lar-grain-country">
+<$transclude $tiddler="$:/core/ui/TiddlerInfo" $mode="block"/>
+</div>

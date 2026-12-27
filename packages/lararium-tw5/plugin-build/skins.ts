@@ -110,6 +110,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "filters/lar-name", "widgets/name-link",
   // three link states: the link asks one hook where its target rests (the house answers it, modules/link-rests)
   "widgets/rests-link",
+  // the aperture dial: the slots one grain names for a page, read off the page's own has-stack
+  "filters/lar-has",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The house's modules: what a face-daemon or domain wiki runs. */
