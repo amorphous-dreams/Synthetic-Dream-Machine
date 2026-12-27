@@ -6,7 +6,7 @@
  */
 
 import { isEffectRecordUri } from "@lararium/mesh/effect-record";
-import { isFragmentTitle, looseUnder } from "@lararium/mesh/family";
+import { isFragmentTitle } from "@lararium/mesh/family";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -16,7 +16,7 @@ import type { ProjectorCore } from "./core.js";
 import { mountsBag } from "./bases.js";
 import { rootOf } from "./entries.js";
 import type { OrphanWiki } from "./entries.js";
-import { orphanFolderRoots } from "./orphans.js";
+import { orphanFolderRoots, unfiledUnder } from "./orphans.js";
 import { ownRecordMirrors } from "./reconcile.js";
 import { movedSinceSettled, overFloorRoots } from "./settled.js";
 import { vanished } from "./pending.js";
@@ -163,7 +163,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // A START LOOKS FOR LOOSE TITLES ONCE, and at every folder a mirror still holds, so a section called again while nothing watched
   // gives its file back.
   if (typeof (wiki as { allTitles?: unknown }).allTitles === "function") for (const title of (wiki as unknown as OrphanWiki).allTitles()) placeFragment(title);
-  for (const [rootUri, titles] of core.fragments) if (looseUnder(familyView, rootUri, titles).length > 0) { core.orphanSuspects.add(rootUri); gate.mark(rootUri); }
+  for (const [rootUri, titles] of core.fragments) if (unfiledUnder(familyView, rootUri, titles).length > 0) { core.orphanSuspects.add(rootUri); gate.mark(rootUri); }
   for (const rootUri of orphanFolderRoots(core)) { core.orphanSuspects.add(rootUri); gate.mark(rootUri); }
   return async () => { wiki.removeEventListener?.("change", handler); for (const unsub of ownUnsubs) unsub(); await core.ownScan; await core.stop(); };
 }
