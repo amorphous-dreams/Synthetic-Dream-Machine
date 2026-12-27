@@ -39,8 +39,8 @@ export interface VesselHives {
   darken(key: string): Promise<void>;
   /** Hear each face as it goes dark, before its hive closes. Answers the stop. */
   onDark(hear: (key: string) => void): () => void;
-  /** Say whose document this address is, before the first word goes into it. `null` names the place. */
-  begins(documentId: string, face: string | null): void;
+  /** Say whose document this address is, before the first word goes into it. `null` names the place. One already open moves to the home it names. */
+  begins(documentId: string, face: string | null): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -53,7 +53,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   };
   const end = async ({ hive, backend, rests }: Home): Promise<void> => { await backend.close(); await hive.close(); await rests.close(); };
   const own = await stand(place), faces = new Map<string, Promise<Home>>(), standing = new Map<string, Home>(), begun = new Map<string, string | null>();
-  let moved: () => Promise<void> = async () => {};
+  let moved: (id?: string) => Promise<void> = async () => {};
   const darkeners = new Set<(key: string) => void>();
   return {
     place: own,
@@ -77,7 +77,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
       await end(home); faces.delete(key);
     },
     onDark: (hear) => { darkeners.add(hear); return () => { darkeners.delete(hear); }; },
-    begins: (documentId, key) => { begun.set(addressOfDocument(documentId), key); },
+    begins: async (documentId, key) => { const at = addressOfDocument(documentId); begun.set(at, key); await moved(at).catch((error: unknown) => { fault(at, error); }); },
     close: async () => { await Promise.all([...faces.values()].map(async (home) => { await end(await home); })); faces.clear(); standing.clear(); await end(own); },
   };
 }

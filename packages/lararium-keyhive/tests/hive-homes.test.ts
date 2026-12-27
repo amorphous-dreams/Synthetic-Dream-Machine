@@ -10,7 +10,7 @@ import { standVesselHives, type HiveRests, type HomeLit } from "../src/vessel-hi
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
 import { automergeSave } from "@lararium/mesh/automerge";
-import { parseAutomergeUrl, stringifyAutomergeUrl, type BinaryDocumentId } from "@lararium/mesh/automerge-repo";
+import { addressOfDocument, parseAutomergeUrl, stringifyAutomergeUrl, type BinaryDocumentId } from "@lararium/mesh/automerge-repo";
 import { HivePortRefused, hiveOverPort, hivesOverPort, serveHive, serveHives } from "../src/hive-port.js";
 
 type Note = { word: string };
@@ -197,4 +197,18 @@ test("a document asked for before its home lights reads there once the home stan
   await read.change((d) => { d.word = "edited"; });
   await repo.flush();
   expect([face.pieces.size, place.pieces.size], "the edit rests at the face's home, never the place's").toEqual([1, 0]);
+});
+
+test("RED: a document somebody glanced at before anyone named its home rests at the home named for it, never the place's", async () => {
+  const place = await home(0x53), face = await home(0x54), named = new Map<string, HiveBackend>();
+  let moved: (id?: string) => Promise<void> = async () => {};
+  const repo = openRepo({ backend: homesBackend(() => [place.backend, face.backend], (id) => named.get(id), (hear) => { moved = hear; }) });
+  const url = privateDocUrl("a glanced layer"), docId = parseAutomergeUrl(url).documentId, at = addressOfDocument(docId);
+  await expect(repo.find<Note>(url), "control: nobody holds it yet").rejects.toThrow();
+  named.set(at, face.backend);
+  await moved(at);
+  const layer = await repo.import<Note>(automergeSave(pinnedDoc<Note>({ word: "" })), { docId });
+  await layer.change((d) => { d.word = "the face's own"; });
+  await repo.flush();
+  expect([face.pieces.size, place.pieces.size]).toEqual([1, 0]);
 });

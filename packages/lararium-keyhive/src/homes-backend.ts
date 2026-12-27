@@ -18,7 +18,7 @@ import { RecordSession } from "@lararium/mesh/record-session";
 export type Home = DocumentBackend & { holds(store: string): Promise<boolean> };
 
 /** `homes` answers who stands now, first home first. A home that holds a document answers for it; `named` answers only for one no home holds yet. */
-export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => Home | undefined = () => undefined, onMoved: (hear: () => Promise<void>) => void = () => {}): DocumentBackend {
+export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => Home | undefined = () => undefined, onMoved: (hear: (id?: string) => Promise<void>) => void = () => {}): DocumentBackend {
   const sessions = new Set<RecordSession>();
   const settled = new Map<string, Promise<Home>>(), standing = new Map<string, number>();
   /** Where each document this Repo wrote went, so its flush waits on its own acts alone. */
@@ -26,9 +26,9 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
   /** The home that holds a document, or the one named for it; nothing where nobody answers for it yet. */
   const answers = async (id: string): Promise<Home | undefined> => { for (const home of homes()) if (await home.holds(id)) return home; return named(id); };
   const find = async (id: string): Promise<Home> => await answers(id) ?? homes()[0];
-  /** Each open session's own ask to look again, once the homes move. A document opened before its home lit waits at the place. */
-  const seekers = new Set<() => Promise<void>>();
-  onMoved(async () => { await Promise.all([...seekers].map((seek) => seek())); });
+  /** Each open session's own ask to look again, once the homes move or somebody names its document's home. Until then it waits at the place. */
+  const seekers = new Map<() => Promise<void>, string>();
+  onMoved(async (id) => { await Promise.all([...seekers].map(async ([seek, of]) => { if (id === undefined || of === id) await seek(); })); });
   const homeOf = (id: string): Promise<Home> => {
     let home = settled.get(id);
     if (!home) { settled.set(id, home = find(id)); home.catch(() => { settled.delete(id); }); }
@@ -49,7 +49,7 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
       standing.set(id, (standing.get(id) ?? 0) + 1);
       const homed = homedSession<Home>(id, { first: homeOf(id), answers: () => answers(id), moved: (home) => { settled.set(id, Promise.resolve(home)); },
         closed: () => { seekers.delete(homed.seek); sessions.delete(homed.session); leave(id); } });
-      sessions.add(homed.session); seekers.add(homed.seek);
+      sessions.add(homed.session); seekers.set(homed.seek, id);
       return homed.session;
     },
     store: async (id, records) => { const home = await homeOf(id); wrote.set(id, home); await home.store(id, records); },

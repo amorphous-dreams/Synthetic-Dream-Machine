@@ -1,10 +1,9 @@
-import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "@automerge/automerge-repo";
+import { parseAutomergeUrl, type AutomergeUrl } from "@automerge/automerge-repo";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { ownEntry, plainEntries } from "./stored-value.js";
 import { DAEMON_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
 import { layerDocUrl, wikiAddressKey } from "./layer-address.js";
 import { floorSlotTitle } from "./device-daemon-docs.js";
-import { findOrThrow } from "./find-or-throw.js";
 import { promoteDigest } from "./promote.js";
 import { stringifyList } from "./field-form.js";
 import type { PromoteItem } from "./promote-door.js";
@@ -21,8 +20,11 @@ async function daemonLayers(addressSecret: () => Promise<Uint8Array | null>): Pr
  * Read a wiki's promotion candidates through its catalog pointers. The herm's working layer belongs to the place, so its pointer reads
  * from the place's daemon document (`floor/slot/herm/working`), whichever face asks. The daemon wiki's layers stand at addresses the
  * face's own secret computes (`addressSecret`), in no catalog. The layers read top first, as the wiki stacks them, and a deleted tiddler offers nothing and hides the copy beneath it.
+ *
+ * IT READS WHAT RESTS AND OPENS NOTHING (`read`): a boot asks before the island names its layers' homes, and a document opened
+ * then would wait at the place's home, where the face's own words must never rest.
  */
-export function promoteWikiItems(opts: { repo: Repo; catalog: () => LarDoc | null | undefined; place: () => Promise<LarDoc | null | undefined>; addressSecret: () => Promise<Uint8Array | null> }): (wiki: string) => Promise<PromoteItem[]> {
+export function promoteWikiItems(opts: { read: (url: string) => Promise<LarDoc | null>; catalog: () => LarDoc | null | undefined; place: () => Promise<LarDoc | null | undefined>; addressSecret: () => Promise<Uint8Array | null> }): (wiki: string) => Promise<PromoteItem[]> {
   return async wiki => {
     const catalog = opts.catalog();
     const items = new Map<string, PromoteItem>(), seen = new Set<string>();
@@ -33,8 +35,8 @@ export function promoteWikiItems(opts: { repo: Repo; catalog: () => LarDoc | nul
       if (!url) continue;
       try {
         parseAutomergeUrl(url as AutomergeUrl);
-        const handle = await findOrThrow(opts.repo, url, bag);
-        for (const [title, record] of plainEntries(handle.doc()?.tiddlers)) {
+        const doc = await opts.read(url);
+        for (const [title, record] of plainEntries(doc?.tiddlers)) {
           if (seen.has(title)) continue;
           seen.add(title);
           if (record.meta?.deleted === true) continue;

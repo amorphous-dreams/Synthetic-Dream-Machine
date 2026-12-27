@@ -47,6 +47,7 @@ import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import { followHandedBags } from "./handed-bags.js";
 import { DocumentUnavailableRefusal } from "@lararium/mesh/find-or-throw";
 import { landsUnderAHand } from "./layer-seats.js";
+import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { hiveVerifier } from "./hive-verifier.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
@@ -591,7 +592,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             (vowerKey, bag) => verifier.verify({ presenter: vowerKey, bagUrl: bag, access: "edit", channel: "local" }),
             // THIS PLANE'S FACE MUST HOLD THE BAG: the mounted face's own writable layers, or a lit sibling's own lane by the lit set's owner.
             async (bag) => {
-              if (face.group === daemonAuth.personaGroupId) return ctx.composite.writableStoreForBag(bag) !== null;
+              if (face.group === daemonAuth.personaGroupId) {
+                if (ctx.composite.writableStoreForBag(bag) !== null) return true;
+                // A NAMED WIKI'S WORKING LAYER stands in no layer of the daemon wiki: the seat the worn face holds there answers.
+                const slot = wikiSlotOf(bag);
+                return slot?.kind === "working" && slot.slug !== DAEMON_WIKI_SLUG && daemonAuth.handleIndex !== undefined
+                  && (await visitedSeatOf(ctx)(daemonAuth.handleIndex, slot.slug)).layer.writes;
+              }
               if (face.acting === null) return false;
               // A REFUSAL THE RESOLVER NAMES (a shut face, no seat, a reader's seat, an unreadable roster) passes whole; anything else reads as unheld.
               const lane = await litFaceTargetOf(ctx)(face.acting, bag).catch((cause) => { if (cause instanceof VerbRefusal) throw cause; return null; });
@@ -802,9 +809,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (lit === null) throw new VerbRefusal("face-not-open", `face-not-open: ${faceWho(handleIndex)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
     return lit;
   };
+  /** What a lit face's own catalog and the house's floor name between them: recipes, layers and canon. */
+  const reachesOf = (ctx: IslandContext, catalogUrl: string) => memeVerbOptions({ composite: ctx.composite, tw5: ctx.tw5, repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: catalogUrl, floorUrl: ctx.floorUrl, ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}) }, async () => null, realmCanonUrlOf(ctx));
   /**
    * THE LAYER A LIT FACE STANDS IN FOR A NAMED WIKI (`layerOfFace`), read at each ask since a seat may move: the one read the visit
-   * and the leave share. A shut face refuses `face-not-open`; a layer the place holds refuses `cross-face-wiki-unseated`.
+   * and the leave share. A shut face refuses `face-not-open`; a layer the place holds, and a wiki no recipe this face reads names, refuse `cross-face-wiki-unseated`.
    */
   const visitedSeatOf = (ctx: IslandContext) => async (handleIndex: number, slug: string) => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
@@ -813,8 +822,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const lit = litFaceOf(ctx, handleIndex);
     // A working layer the place holds belongs to no face, so no face holds a seat to leave words in.
     if (isPlaceWiki(slug)) throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: the working layer of ${slug} belongs to the place, never to ${faceWho(handleIndex)}; leave the words in that face's daemon wiki. Nothing ran.`);
-    try { return { lit, layer: await layerOfFace(ctx, lit)(slug) }; }
-    catch (cause) { throw unreached(`its layer could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
+    let layer: HeldLayer, named: boolean;
+    try {
+      layer = await layerOfFace(ctx, lit)(slug);
+      named = layer.owner !== null || lit.catalogUrl === null || await reachesOf(ctx, lit.catalogUrl).recipeOf?.(slug) != null;
+    } catch (cause) { throw unreached(`its layer could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
+    // Every slug computes an address, so the recipe alone says whether a wiki of that name stands for this face.
+    if (!named) throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: ${faceWho(handleIndex)} holds no wiki named ${slug} that this device has heard of. Nothing ran.`);
+    return { lit, layer };
   };
   const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
@@ -829,7 +844,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (lit.catalogUrl === null) throw unreached("this island holds no address secret of that face, so its catalog half cannot be named");
     const catalogUrl = lit.catalogUrl;
     const composing = (async (): Promise<FaceEngine | null> => {
-      const reaches = memeVerbOptions({ composite: ctx.composite, tw5: ctx.tw5, repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: catalogUrl, floorUrl: ctx.floorUrl, ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}) }, async () => null, realmCanonUrlOf(ctx));
+      const reaches = reachesOf(ctx, catalogUrl);
       const source = await composeWikiEngineSource({
         recipeOf: reaches.recipeOf ?? (async () => null),
         // Only the shared working layer lays, the one this face stands in; the personal and draft layers answer none.
@@ -1926,7 +1941,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             },
           },
         };
-        registry.register("init-wiki",   underFace("init-wiki", makeInitWikiReactor(wikiMintOpts), makeInitWikiReactor(veilMintOpts)));
+        registry.register("init-wiki",   underFace("init-wiki", async (args, vctx) => {
+          const made = await makeInitWikiReactor(wikiMintOpts)(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
+          // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
+          if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ctx.post(mkDaemonWikiSeatsMoved([], [], [made.slug]));
+          return made;
+        }, makeInitWikiReactor(veilMintOpts)));
         // THE OWNER'S UNMINT (`lares wiki retire`): a hand act on the worn face's own shell, never the AI seat. It needs a face (the
         // veil floor mints no shell a face could own), and the content fence keeps a sibling's session off it.
         const bindingEntries = () => ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null;
@@ -2464,10 +2484,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             catalog: async () => lit ? (await catalogOfFace(ctx, lit))?.doc() : null,
             owns: (bag) => owned.has(bag),
             ...(lit ? { working: async (slug: string) => {
-              if (!standsIn(slug)) return null;
-              const layer = await layerOfFace(ctx, lit)(slug);
-              // THIS ISLAND LAYS THE WORN FACE'S LAYERS: a sibling reads the layer it stands in and writes it under its own wear.
-              return key === wornKey ? layer : { ...layer, owner: layer.owner ?? lit.group, writes: false };
+              // A SIBLING ANSWERS FOR THE LAYER IT STANDS IN: its writes run on its own lane, so none reaches the worn face's.
+              return standsIn(slug) ? layerOfFace(ctx, lit)(slug) : null;
             } } : {}),
             ...(key === wornKey ? { laid: (slug: string) => !standsIn(slug) || boundTraces.has(slug) } : {}),
           };

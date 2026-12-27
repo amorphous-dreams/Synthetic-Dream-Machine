@@ -8,7 +8,7 @@
  */
 import { describe, expect, test } from "vitest";
 import type { ShareEntry } from "@lararium/mesh/share-config";
-import { mintsAtPour, ownedElsewhere, pourVerdict, realmLeafOutside } from "../src/founding-pour.js";
+import { leafOwner, mintsAtPour, ownedElsewhere, pourVerdict, realmLeafOutside } from "../src/founding-pour.js";
 
 const SLUG = "rehearse-realm", LEAF = `realms/${SLUG}/wikis/${SLUG}`;
 const H1 = { handleIndex: 1, petname: "rehearse-second" };
@@ -49,10 +49,15 @@ describe("the disk declares: which leaves the pour mints, under the worn face's 
     expect(mintsAtPour(leaf({ pet: "forge", label: { petName: "kahu" } }))).toBe(false);
   });
   test("RED: a wiki another face owns waits for that face, whoever is worn first; CONTROL: its owner, and an entry naming no owner, mint", () => {
-    const owned = (owner?: string) => ownedElsewhere({ ...entry("*"), ...(owner ? { owner } : {}) }, "rehearse-hearth");
+    const owned = (owner?: string) => ownedElsewhere(leafOwner({ ...entry("*"), ...(owner ? { owner } : {}) }, undefined), "rehearse-hearth");
     expect(mintsAtPour(leaf({ ownedElsewhere: owned("rehearse-second") }))).toBe(false);
     expect(mintsAtPour(leaf({ ownedElsewhere: owned("rehearse-hearth") }))).toBe(true);
     expect(mintsAtPour(leaf({ ownedElsewhere: owned() }))).toBe(true);
     expect(ownedElsewhere(undefined, "rehearse-hearth")).toBe(false);
+  });
+  test("RED: with no share entry, the founder the realm label carries owns the leaf; a share entry's owner answers before it", () => {
+    expect(mintsAtPour(leaf({ ownedElsewhere: ownedElsewhere(leafOwner(undefined, "rehearse-second"), "rehearse-hearth") }))).toBe(false);
+    expect(mintsAtPour(leaf({ ownedElsewhere: ownedElsewhere(leafOwner(undefined, "rehearse-second"), "rehearse-second") }))).toBe(true);
+    expect(leafOwner({ ...entry("*"), owner: "rehearse-hearth" }, "rehearse-second")).toBe("rehearse-hearth");
   });
 });

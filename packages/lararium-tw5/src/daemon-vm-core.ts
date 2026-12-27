@@ -348,7 +348,7 @@ export interface DaemonVmCore {
   /** Carry a verb that arrives with a grant to its wiki's own island. Without one, such a verb refuses. */
   onGrantedVerb: (fn: GrantedVerbRoad) => void;
   /** Hear the wikis whose bindings moved with the worn face's seat, and those whose shell retired (`daemon:wiki-seats-moved`). */
-  onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => void;
+  onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[]) => void) => void;
   /**
    * Camera surfacing — the daemon inherits the wiki render cap (hasProjection); once a worker entry wires
    * onBoot (mountProjection), the daemon's story camera emits `lar:frame` like any wiki island. This forwards
@@ -417,7 +417,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // A granted verb's road to its wiki's island — set via onGrantedVerb() after the pool exists.
   let _grantedHandler: GrantedVerbRoad | null = null;
   // The kept specs' refresh — set via onWikiSeatsMoved() after the pool exists.
-  let _wikiSeatsHandler: ((slugs: readonly string[], left: readonly string[]) => void) | null = null;
+  let _wikiSeatsHandler: ((slugs: readonly string[], left: readonly string[], founded: readonly string[]) => void) | null = null;
   // Camera forwarding — set via onFrame() / onControlResult() after the boot sink exists.
   let _frameHandler: ((frame: LarMsg_Frame) => void) | null = null;
   let _controlResultHandler: ((result: LarMsg_ControlResult) => void) | null = null;
@@ -745,7 +745,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
     if (raw.type === "daemon:wiki-seats-moved") {
       const msg = raw as DaemonMsg_WikiSeatsMoved;
-      _wikiSeatsHandler?.(msg.slugs, msg.left ?? []);
+      _wikiSeatsHandler?.(msg.slugs, msg.left ?? [], msg.founded ?? []);
       return;
     }
 
@@ -951,7 +951,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       _wikiAlertHandler = fn;
     },
     onGrantedVerb: (fn: GrantedVerbRoad) => { _grantedHandler = fn; },
-    onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => {
+    onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[]) => void) => {
       _wikiSeatsHandler = fn;
     },
     onFrame: (fn: (frame: LarMsg_Frame) => void) => {

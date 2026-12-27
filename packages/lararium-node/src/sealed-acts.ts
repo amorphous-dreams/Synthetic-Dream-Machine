@@ -36,6 +36,7 @@
  *
  * Node-main only: a worker never imports this module.
  */
+import { renameWikiOwner } from "./realm-labels.js";
 import { faceWho } from "@lararium/mesh/face-who";
 import { faceRouteBindDigest, FaceRouteRefused, withFaceRoute } from "./face-route.js";
 import { wardCredentialOfArgs, type WardCredential } from "./ward-credential.js";
@@ -63,7 +64,7 @@ import {
   SealCeremonyRefusal, armGenesis, armRoll, bindCrossing, heldSeatsAmong, openCrossing, readBackStandsIn, readCrossing, retireSeats,
   sealCrossing, signCrossing, signLicensedInception, signLicensedSealRoll, witnessCrossing,
 } from "./seal-ceremony.js";
-import { larSealHome } from "./vessel-paths.js";
+import { larHouseRoot, larSealHome } from "./vessel-paths.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 
 /** What an act reads from the composition it runs beside. */
@@ -542,7 +543,10 @@ export const SEALED_ACTS = Object.freeze({
 
   "petname.entries": act({}, async () => ({ entries: (await (await makeNodePersonaPetnameStore()).entries()).map(([i, n]) => [i, n]) })),
   "petname.set": act({ handleIndex: index, petname: label }, async (a) => {
-    await (await makeNodePersonaPetnameStore()).set(a.handleIndex, a.petname);
+    const names = await makeNodePersonaPetnameStore();
+    const worn = await names.get(a.handleIndex);
+    await names.set(a.handleIndex, a.petname);
+    if (worn !== undefined) renameWikiOwner(larHouseRoot(), worn, a.petname);
     return {};
   }),
   "petname.clear": act({ handleIndex: index }, async (a) => {

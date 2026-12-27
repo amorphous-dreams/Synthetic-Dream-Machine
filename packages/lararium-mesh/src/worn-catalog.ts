@@ -20,7 +20,7 @@ import { ownEntry } from "./stored-value.js";
 export interface WornCatalogPorts {
   readonly repo: Repo;
   /** Says the document begins in the worn face's home, ahead of its first word. */
-  readonly begins: (documentId: string) => void;
+  readonly begins: (documentId: string) => void | Promise<void>;
   /** Wraps the open where a vessel names its boot waits. */
   readonly waits?: (open: Promise<DocHandle<LarDoc>>) => Promise<DocHandle<LarDoc>>;
   readonly log?: (line: string) => void;
@@ -43,7 +43,7 @@ export function expectWornCatalog(catalog: DocHandle<LarDoc>, secretHex: string)
   return {
     url, documentId,
     stand: async ({ repo, begins, waits = (open) => open, log = () => {} }) => {
-      begins(documentId);
+      await begins(documentId);
       const face = await waits(withSecret((secret) => openFaceCatalog(repo, url, secret)));
       await view.bindFace(face);
       // The floor lets go only of what rests: the face's change flushes into its own home first.

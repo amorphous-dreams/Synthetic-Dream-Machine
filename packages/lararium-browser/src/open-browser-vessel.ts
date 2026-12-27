@@ -1,4 +1,4 @@
-import { standRepoHomes } from "@lararium/keyhive/repo-homes";
+import { docAtRest, standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { AsideDevices } from "@lararium/mesh/aside-devices";
 import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
@@ -825,7 +825,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   held.stood.push({ what: "hives", down: () => hives.close() });
 
   // THE SECRET HOME STANDS IN THE PLACE'S HIVE, named there before its first word, and no wiki island reaches it.
-  bindBrowserPlace(repo, (documentId) => { secretHomes.add(documentId); hives.begins(documentId, null); });
+  bindBrowserPlace(repo, (documentId) => { secretHomes.add(documentId); void hives.begins(documentId, null); });
   /** The custody door the island reads the vessel's standing through: a keystore that names no secret home holds no face,
    *  and that refusal rides out by name, so the standing reads `place-faceless`. */
   const vesselDoor = async (): Promise<boolean> => {
@@ -1758,7 +1758,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // THE FACE'S CATALOG STANDS AHEAD OF ITS PROOF: a face other than the founding one finds its intents plane there.
         wornCatalog = wornAddressSecret ? expectWornCatalog(catalogHandle, wornAddressSecret) : null;
         if (wornCatalog) held.stood.push({ what: "the face's catalog", down: await wornCatalog.stand({
-          repo, begins: (documentId) => { hives.begins(documentId, wornAtom.key); }, log: (line) => { console.log(line); } }) });
+          repo, begins: (documentId) => hives.begins(documentId, wornAtom.key), log: (line) => { console.log(line); } }) });
         const placeKel = await loadBrowserPlaceKel(idbName).catch(() => null);
         const faceAnchor = await requireBrowserFaceAnchor(idbName, wornGroup);
         const personaKelPrefix = wornMount?.personaKelPrefix ?? social.personaKelPrefix;
@@ -1889,7 +1889,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             stores: browserPromoteStores(idbName, wornGroup), cas: browserPromoteCas(),
             // THE OWNER (road L23): this device's atom binds its ledger into each ward signature and signs the drops boot lands.
             atom: wornAtom, epoch: () => readFace(personaKelChain)?.lineage.at(-1)?.epoch ?? 0,
-            wikiItems: promoteWikiItems({ repo, catalog: () => assembly.catalogHandle.doc(), place: async () => (await placeDaemonDoc())?.doc(), addressSecret: () => readBrowserFaceAddressSecret(idbName, wornGroup) }), restart: restartWikiIsland,
+            wikiItems: promoteWikiItems({ read: (url) => docAtRest(repo, url), catalog: () => assembly.catalogHandle.doc(), place: async () => (await placeDaemonDoc())?.doc(), addressSecret: () => readBrowserFaceAddressSecret(idbName, wornGroup) }), restart: restartWikiIsland,
             onArrive: async () => { await pushPromoteSnapshot?.(); },
             onFault: (reason) => console.warn(`[promote] ${reason}`),
             onReport: (wiki, r) => { if (r.orphans.length || r.updateWaits.length || r.voided.length) console.warn(`[promote] ${wiki}: orphans=${r.orphans.join(",")} updateWaits=${r.updateWaits.join(",")} voided=${r.voided.map(v => v.digest).join(",")}`); },

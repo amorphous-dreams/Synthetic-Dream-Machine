@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import {
   materializeSharedLarDoc, storedLarRecord, wikiBagUri, wikiSlotUri, type LarDoc,
 } from "../src/index.js";
-import { generateAutomergeUrl } from "@automerge/automerge-repo";
+import { generateAutomergeUrl, type AutomergeUrl } from "@automerge/automerge-repo";
 import { layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
 import { floorSlotTitle } from "../src/device-daemon-docs.js";
 import { promoteWikiItems } from "../src/promote-wiki-items.js";
@@ -37,7 +37,7 @@ async function world(edit?: (working: Record<string, unknown>) => void, secretFi
     [wikiBagUri("other")]: storedLarRecord(wikiBagUri("other"), { text: otherUrl }, "t"),
   } } as unknown as LarDoc;
   const place = { tiddlers: { [floorSlotTitle("herm", "working")]: storedLarRecord(floorSlotTitle("herm", "working"), { text: workingUrl }, "t") } } as unknown as LarDoc;
-  return promoteWikiItems({ repo, catalog: () => catalog, place: async () => place, addressSecret: async () => new Uint8Array(32).fill(secretFill) });
+  return promoteWikiItems({ read: async (url) => (await repo.find<LarDoc>(url as AutomergeUrl).catch(() => null))?.doc() ?? null, catalog: () => catalog, place: async () => place, addressSecret: async () => new Uint8Array(32).fill(secretFill) });
 }
 
 describe("a wiki's own items", () => {

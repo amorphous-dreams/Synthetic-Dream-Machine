@@ -51,10 +51,12 @@ export interface DaemonMsg_WikiSeatsMoved {
   slugs: readonly string[];
   /** The wikis whose shell this vessel retired: their kept specs drop. */
   left?: readonly string[];
+  /** The wikis the worn face founded in this act: the vessel's labels name it as their owner. */
+  founded?: readonly string[];
 }
 
-export const mkDaemonWikiSeatsMoved = (slugs: readonly string[], left: readonly string[] = []): DaemonMsg_WikiSeatsMoved =>
-  ({ type: "daemon:wiki-seats-moved", slugs, ...(left.length > 0 ? { left } : {}) });
+export const mkDaemonWikiSeatsMoved = (slugs: readonly string[], left: readonly string[] = [], founded: readonly string[] = []): DaemonMsg_WikiSeatsMoved =>
+  ({ type: "daemon:wiki-seats-moved", slugs, ...(left.length > 0 ? { left } : {}), ...(founded.length > 0 ? { founded } : {}) });
 
 /**
  * Vessel → island: clear one face record before main runs it as a session's face (K20). The keyholder island meets the

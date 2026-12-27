@@ -7,6 +7,7 @@ import { promoteBoardRecords, promotePlaneUrl, readPromoteBoard, writePromoteAct
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promoteCommand, type PromoteCommandRequest } from "@lararium/mesh/promote-command";
 import { promotions } from "@lararium/mesh/promote-door";
+import { docAtRest } from "@lararium/keyhive/repo-homes";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
 import { PromoteRefused } from "@lararium/mesh/promote";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
@@ -48,7 +49,7 @@ export async function runPromoteVerb(opts: {
   // A local process names its own hand; the session gate refuses declared seat hands before custody reads.
   const who = { kind: "hand" as const, id: signer.key };
   const promotionsFor = (wiki: string) => promotions({ wiki, ...nodePromoteStores(group), who,
-    items: () => promoteWikiItems({ repo: opts.repo, catalog: () => catalog.doc(), place: opts.place ?? (async () => { throw new PromoteRefused("place-unread", `this door holds no place document, and it names ${wiki}'s working layer`); }), addressSecret: () => readFaceAddressSecret(group) })(wiki),
+    items: () => promoteWikiItems({ read: (url) => docAtRest(opts.repo, url), catalog: () => catalog.doc(), place: opts.place ?? (async () => { throw new PromoteRefused("place-unread", `this door holds no place document, and it names ${wiki}'s working layer`); }), addressSecret: () => readFaceAddressSecret(group) })(wiki),
     // The board reads under the co-sign witness: on a face of two devices, a lower stands only beside its spent co-sign.
     board: async () => readPromoteBoard(await board.records(), { ...boardFace, ward: cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)) }), cas: nodePromoteCas(vesselHeldHomes(opts.casDir), signer.key, group),
     // THE WARD: a herm commit signs its record as the face root, opened fresh under this act's route; boot reads the grant.

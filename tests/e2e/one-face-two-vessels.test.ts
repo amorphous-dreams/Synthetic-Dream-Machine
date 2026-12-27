@@ -4,9 +4,8 @@
  * A founds and answers B's join; the answer seats B's hive in the face's circle, and B boots dialing A by the pin the answer carried.
  * No second ask, and no hand on B: the seat crossed with the edge.
  *
- * THE DAEMON WIKI STAYS ON ITS DEVICE (the operator's ruling of 2026-11-01): each device keeps
- * its own private working memory. So its words get read last, once a word of
- * another wiki proved the road open both ways.
+ * THE DAEMON WIKI CROSSES TOO: its private layer stands at an address the face's own name computes, so a memory saved on either
+ * device reads on the other, and on no other person's.
  */
 import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
 import { writeFileSync } from "node:fs";
@@ -61,13 +60,11 @@ describe.skipIf(live)("one face on two vessels", () => {
     expect(await reads(B, lararium("from-a"), "spoken on A")).toBe("spoken on A");
     expect(await reads(A, lararium("from-b"), "spoken on B")).toBe("spoken on B");
   });
-  test("each vessel's daemon wiki keeps its words at home, while another wiki's word crosses after them", async () => {
-    const home = "lar:///t.pair.word/at-home";
-    await put(A, home, "A's own memory");
-    await put(A, lararium("after"), "spoken after it");
-    expect(await reads(B, lararium("after"), "spoken after it")).toBe("spoken after it");
-    const got = await B.cli(["get", `title=${home}`, "mu=!0", "json=true"]);
-    expect((got.json?.["error"] as { code?: string } | undefined)?.code, got.stdout.slice(-400)).toBe("not-found");
+  test("a memory saved in the face's daemon wiki reads on its other device, both ways: one face, one private layer", async () => {
+    await put(A, "lar:///t.pair.word/memory-a", "A's own memory");
+    await put(B, "lar:///t.pair.word/memory-b", "B's own memory");
+    expect(await reads(B, "lar:///t.pair.word/memory-a", "A's own memory")).toBe("A's own memory");
+    expect(await reads(A, "lar:///t.pair.word/memory-b", "B's own memory")).toBe("B's own memory");
   });
   test("B's own later ask answers admitted, and seats it no second time", async () => {
     const answered = await faceJoinOutcome(B, await requestFaceJoin(B));

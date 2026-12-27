@@ -227,9 +227,9 @@ import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } 
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { ensureRealmLabel, healOwnWikis, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
-import { leafPourOf, mintsAtPour, ownedElsewhere, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { leafOwner, leafPourOf, mintsAtPour, ownedElsewhere, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -2453,6 +2453,14 @@ async function prepareNodeBootOn(
         return vesselPrivate.has(String(interpretAsDocumentId(wikiUrl as AutomergeUrl))) ? "vessel-private" : null;
       } },
     {
+      // THE LABEL NAMES THE FOUNDER, so the folder this wiki leaves on disk founds no second one under the next face worn.
+      onWikiFounded: (slug) => {
+        const hat = hats.worn();
+        if (hat === null) return;
+        void makeNodePersonaPetnameStore().then((names) => names.get(hat.ordinal)).catch(() => undefined)
+          .then((name) => { const owner = name ?? hat.folder; if (owner) markWikiFounded(larHouseRoot(), slug, owner); })
+          .catch((err: unknown) => console.warn(`[realms] ${slug}: its label names no founder (${err instanceof Error ? err.message : String(err)})`));
+      },
       onWikiCooled: (id) => console.log(`[residency] cooled wiki ${id} (island unmounted)`),
       onBagCooled:  (id) => console.log(`[residency] cooled bag ${id} (compact-then-drop reserved for repo#358)`),
       alertArgs:    (kind) => ({ kind: kind ?? "" }),
@@ -3070,7 +3078,7 @@ async function prepareNodeBootOn(
             stores: nodePromoteStores(personaGroupId), cas: nodePromoteCas(heldHomes, promoteHolder, personaGroupId),
             // THE OWNER (road L23): this device's atom binds its ledger into each ward signature and signs the drops boot lands.
             atom: promoteAtom, epoch: () => readFace(personaKelChain ?? [], faceAnchor)?.lineage.at(-1)?.epoch ?? 0,
-            wikiItems: promoteWikiItems({ repo, catalog: () => assembly.catalogHandle.doc(), place: async () => (await readDaemonDoc()).doc(), addressSecret: () => readFaceAddressSecret(personaGroupId) }), restart: restartWikiIsland,
+            wikiItems: promoteWikiItems({ read: (url) => docAtRest(repo, url), catalog: () => assembly.catalogHandle.doc(), place: async () => (await readDaemonDoc()).doc(), addressSecret: () => readFaceAddressSecret(personaGroupId) }), restart: restartWikiIsland,
             onArrive: async () => { await pushPromoteSnapshot?.(); },
             onFault: (reason) => console.warn(`[promote] ${reason}`),
             onItemsFault: (wiki, error) => console.warn(`[promote] ${wiki}: stage enumeration rejected: ${error instanceof Error ? error.message : String(error)}`),
@@ -3947,7 +3955,7 @@ async function prepareNodeBootOn(
       const home = hatAtom.key;
       // THE OPEN NAMES ITS WAIT.
       const down = await faceCatalog.stand({
-        repo, begins: (documentId) => { hives.begins(documentId, home); }, log: (line) => { console.log(line); },
+        repo, begins: (documentId) => hives.begins(documentId, home), log: (line) => { console.log(line); },
         waits: (open) => bootWait("face-catalog", "the face's own catalog, which opens through the face's home", open, (opened) => `${Object.keys(opened.doc()?.tiddlers ?? {}).length} entry(s)`),
       });
       standForHat({ what: "the face's catalog", down });
@@ -5241,11 +5249,12 @@ async function prepareNodeBootOn(
           const handleIndex = poolHat.ordinal;
           const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? poolFolder;
           const entryOf = (slug: string): ShareEntry | undefined => exceptions.find((r) => r.slug === slug);
+          const ownerOf = (slug: string): string | undefined => leafOwner(entryOf(slug), wikiOwnerOf(houseRoot, slug));
           for (const leaf of [...leaves, ...bagOnly]) {
             if (downed) return;
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;
             const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
-            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), label, ownedElsewhere: ownedElsewhere(entryOf(leaf.slug), petname) })) continue;
+            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), label, ownedElsewhere: ownedElsewhere(ownerOf(leaf.slug), petname) })) continue;
             try {
               const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
@@ -5260,7 +5269,7 @@ async function prepareNodeBootOn(
           // The worn face's list names only what it reaches; a label that already names its own wiki founds no second one (`healOwnWikis`).
           try {
             const now = new Set<string>(await askDaemon("list-wikis", {}).then((a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; }));
-            for (const e of exceptions) if (ownedElsewhere(e, petname)) now.add(e.slug);
+            for (const slug of [...exceptions.map((e) => e.slug), ...readRealmLabels(houseRoot).flatMap((l) => l.realms.map((r) => r.slug))]) if (ownedElsewhere(ownerOf(slug), petname)) now.add(slug);
             const healed = await healOwnWikis(houseRoot, now, async (slug) => { await askDaemon("init-wiki", { slug }); });
             for (const line of healed.lines) console.log(`[realms] ${line}`);
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
@@ -5268,7 +5277,7 @@ async function prepareNodeBootOn(
           const folders = readWorkspaces();
           const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
           const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isPlaceWiki(leaf.slug) ? null
-            : !listed.has(leaf.slug) && ownedElsewhere(entryOf(leaf.slug), petname) ? { leaf: leafOf(leaf.dir), slug: leaf.slug, outside: `"${leaf.slug}" waits for its owner ${entryOf(leaf.slug)!.owner} to be worn; that wear founds the wiki and pours this folder` }
+            : !listed.has(leaf.slug) && ownedElsewhere(ownerOf(leaf.slug), petname) ? { leaf: leafOf(leaf.dir), slug: leaf.slug, outside: `"${leaf.slug}" waits for its owner ${ownerOf(leaf.slug)} to be worn; that wear founds the wiki and pours this folder` }
             : realmLeafOutside(leafOf(leaf.dir), leaf.slug, entryOf(leaf.slug), { handleIndex, petname },
               // The worn face's own catalog says whether it holds the wiki (`list-wikis`): a face that does pours its own leaf.
               poolHat.session !== null && listed.has(leaf.slug));

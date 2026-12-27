@@ -41,9 +41,9 @@ export function faceHomeOver(repo: Pick<Repo, "import" | "find" | "flush">, door
  * Name every document a face's planes rest in to that face's home. A device that joined holds none of them yet, so without this word
  * they would open at the place, which no other device of the face answers. The word lives in memory: each lighting says it again.
  */
-export function nameFaceDocuments(hives: { begins(documentId: string, key: string): void }, key: string, group: string, planes: readonly (string | null | undefined)[]): void {
+export function nameFaceDocuments(hives: { begins(documentId: string, key: string): void | Promise<void> }, key: string, group: string, planes: readonly (string | null | undefined)[]): void {
   for (const url of [...planes, promoteBoardDocUrl(group), selvesRecordOf(group).url]) {
     const id = url ? documentIdOfUrl(url) : null;
-    if (id) hives.begins(id, key);
+    if (id) void hives.begins(id, key);
   }
 }

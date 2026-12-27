@@ -23,7 +23,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ensureRealmLabel, healOwnWikis, moveWikiToRealm, nameRealm, placeInRealm, readRealmLabels, realmLabelPath, realmPlacement, RealmRefused, REALM_LABEL_SCHEMA, settleRealmMoves,
+  ensureRealmLabel, findRealmLabel, healOwnWikis, markWikiFounded, moveWikiToRealm, nameRealm, renameWikiOwner, wikiOwnerOf, placeInRealm, readRealmLabels, realmLabelPath, realmPlacement, RealmRefused, REALM_LABEL_SCHEMA, settleRealmMoves,
 } from "../src/realm-labels.js";
 import { realmRoot, REALMS_PROJECTION_DIR } from "../src/bag-paths.js";
 
@@ -50,6 +50,18 @@ describe("the realm label", () => {
     // A placement again changes nothing, and a later read of the id fills it.
     placeInRealm(p, "Garden", { slug: "works" });
     expect(readRealmLabels(p)[0]!.realms).toEqual([{ slug: "notes" }, { slug: "works" }]);
+  });
+
+  test("RL1b the label names the face that founded a wiki, and a regroup or a new face name carries it; a place wiki names none", () => {
+    expect(markWikiFounded(p, "notes", "Heron")).toBe(true);
+    expect(markWikiFounded(p, "notes", "Heron")).toBe(false);
+    expect(wikiOwnerOf(p, "notes")).toBe("Heron");
+    nameRealm(p, "Garden"); placeInRealm(p, "Garden", { slug: "notes" });
+    expect(findRealmLabel(p, "Garden")!.realms).toEqual([{ slug: "notes", owner: "Heron" }]);
+    renameWikiOwner(p, "Heron", "Egret");
+    expect(wikiOwnerOf(p, "notes")).toBe("Egret");
+    expect(markWikiFounded(p, "herm", "Heron")).toBe(false);
+    expect(wikiOwnerOf(p, "herm")).toBeUndefined();
   });
 
   test("RL2 the pet-name rule refuses by name", () => {

@@ -54,11 +54,11 @@ const readsAsAsk = (raw: unknown): raw is Ask => {
 };
 
 /** Answer one island's asks from one face's hive. Answers its stop. */
-export function serveHive({ hive, backend }: PortHome, port: MessagePort, begins: (documentId: string) => void): () => void {
+export function serveHive({ hive, backend }: PortHome, port: MessagePort, begins: (documentId: string) => void | Promise<void>): () => void {
   const run = async ({ act, args }: Ask): Promise<unknown> => {
     if (act === "locks") return backend.locks(addressOfDocument(args[0] as string));
     if (act === "holds") return backend.holds(addressOfDocument(args[0] as string));
-    if (act === "begins") { begins(args[0] as string); return undefined; }
+    if (act === "begins") { await begins(args[0] as string); return undefined; }
     if (act === "handed") { await backend.handed(addressOfDocument(args[0] as string), args[1] as readonly string[]); return undefined; }
     const value = await (hive[act] as (...given: unknown[]) => Promise<unknown>).apply(hive, [...args]);
     await backend.news();
@@ -123,7 +123,7 @@ export interface PortHomes {
   readonly place: PortHome;
   face(key: string): PortHome | null;
   /** Name whose a document is before its first word: a lit face's by its key, or the place's own. */
-  begins(documentId: string, key: string | null): void;
+  begins(documentId: string, key: string | null): void | Promise<void>;
   /** Hear each face as it goes dark, before its hive closes. Answers the stop. */
   onDark(hear: (key: string) => void): () => void;
 }
@@ -141,7 +141,7 @@ export function serveHives(homes: PortHomes, port: MessagePort): () => void {
     const home = key === null ? homes.place : homes.face(key);
     if (!home) { port.postMessage({ hives: "door", n, port: null } satisfies DoorAnswer); return; }
     const { port1, port2 } = new MessageChannel();
-    const unserve = serveHive(home, port1, (documentId) => { homes.begins(documentId, key); });
+    const unserve = serveHive(home, port1, (documentId) => homes.begins(documentId, key));
     doors.set(key, (doors.get(key) ?? new Set()).add(() => { unserve(); port1.close(); }));
     port.postMessage({ hives: "door", n, port: port2 } satisfies DoorAnswer, [port2]);
   };

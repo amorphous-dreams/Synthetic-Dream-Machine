@@ -73,19 +73,22 @@ export interface DeclaredLeaf {
   readonly listed: boolean;
   /** The realm label holding the slug, by its pet name. */
   readonly label: { readonly petName: string } | null;
-  /** The share entry names another face as the wiki's owner (`ownedElsewhere`). */
+  /** The wiki belongs to another face (`leafOwner`, `ownedElsewhere`). */
   readonly ownedElsewhere?: boolean;
 }
 
-/** Whether a share entry names a face other than `petname` as the wiki's owner: that face founds the wiki when it is worn. */
-export const ownedElsewhere = (entry: ShareEntry | undefined, petname: string): boolean =>
-  entry?.owner !== undefined && entry.owner !== petname;
+/** The face a wiki belongs to: the one its share entry names, else the founder its realm label carries. */
+export const leafOwner = (entry: ShareEntry | undefined, founder: string | undefined): string | undefined => entry?.owner ?? founder;
+
+/** Whether a wiki belongs to a face other than `petname`: that face founds the wiki when it is worn. */
+export const ownedElsewhere = (owner: string | undefined, petname: string): boolean =>
+  owner !== undefined && owner !== petname;
 
 /**
  * WHETHER THE POUR MINTS A LEAF'S WIKI (the disk declares, operator ruling 2026-12-09), under the worn face's own authority:
  * a leaf whose slug the worn face's catalog already names mints nothing (the wiki stands; a sibling face's seat comes by the
- * household landing). A realm leaf another realm's label holds mints nothing here, and neither does one whose share entry names
- * another face as owner: a mint under the first face worn would hand that face the owner's wiki.
+ * household landing). A realm leaf another realm's label holds mints nothing here, and neither does one that belongs
+ * to another face (`leafOwner`): a mint under the first face worn would hand that face the owner's wiki.
  */
 export function mintsAtPour(leaf: DeclaredLeaf): boolean {
   if (leaf.listed) return false;

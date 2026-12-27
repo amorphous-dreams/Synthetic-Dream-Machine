@@ -11,9 +11,11 @@
  *
  * THE RECORD. `<root>/config/realm-labels/<pet name>.json` (0600):
  *
- *   { "schema": "lar-realm-label", "petName": "<pet>", "realms": [{ "slug": "<wiki>" }], "bags": ["<slug>"] }
+ *   { "schema": "lar-realm-label", "petName": "<pet>", "realms": [{ "slug": "<wiki>", "owner": "<face pet>" }], "bags": ["<slug>"] }
  *
- * Each `realms` entry names a wiki the label holds, by its slug. The label mints no realm identity of its own: one pet-name
+ * Each `realms` entry names a wiki the label holds, by its slug, and `owner` the face that founded it (`markWikiFounded`), by the
+ * pet name that face wears here: the folder a wiki leaves on disk then founds no second wiki of its name under the next face worn.
+ * A wiki no face founded (the place's own, the house's canon) names none. The label mints no realm identity of its own: one pet-name
  * folder may hold several wikis, and placement reads by slug. `bags` names the domain bags the realm's folder holds; a wiki placed in a realm brings its own canon bag.
  *
  * LOCAL ALONE. The label rests beside the face labels in `config/`, outside every mirror, and never rides a share entry or any replicated
@@ -40,7 +42,7 @@ export const REALM_LABELS_DIR = "realm-labels";
 export const REALM_LABEL_SCHEMA = "lar-realm-label";
 
 /** One wiki a label holds, by its slug. */
-export interface RealmLabelRealm { readonly slug: string }
+export interface RealmLabelRealm { readonly slug: string; readonly owner?: string }
 
 /** One realm label. */
 export interface RealmLabel {
@@ -75,6 +77,8 @@ export function realmLabelPath(petName: string, projections: string): string {
   return join(realmLabelsDir(projections), `${petName.normalize("NFC")}.json`);
 }
 
+const realmEntry = (slug: string, owner?: string): RealmLabelRealm => ({ slug, ...(owner !== undefined && owner !== "" ? { owner } : {}) });
+
 /** The label some bytes name, or null where they name none. */
 function parseRealmLabel(bytes: string): RealmLabel | null {
   let raw: unknown;
@@ -84,9 +88,9 @@ function parseRealmLabel(bytes: string): RealmLabel | null {
   if (!Array.isArray(r["realms"]) || !Array.isArray(r["bags"])) return null;
   const realms: RealmLabelRealm[] = [];
   for (const entry of r["realms"] as unknown[]) {
-    const x = entry as { slug?: unknown } | null;
+    const x = entry as { slug?: unknown; owner?: unknown } | null;
     if (x === null || typeof x !== "object" || typeof x.slug !== "string" || !WIKI_WORD.test(x.slug)) return null;
-    realms.push({ slug: x.slug });
+    realms.push(realmEntry(x.slug, typeof x.owner === "string" ? x.owner : undefined));
   }
   const bags = (r["bags"] as unknown[]).filter((b): b is string => typeof b === "string" && BAG_SLUG.test(b));
   return { schema: REALM_LABEL_SCHEMA, petName: r["petName"].normalize("NFC"), realms, bags };
@@ -114,7 +118,7 @@ export function findRealmLabel(projections: string, petName: string): RealmLabel
 
 function writeRealmLabel(projections: string, label: RealmLabel): void {
   mkdirSync(realmLabelsDir(projections), { recursive: true });
-  const bytes = `${JSON.stringify({ schema: label.schema, petName: label.petName, realms: label.realms.map((r) => ({ slug: r.slug })), bags: label.bags }, null, 2)}\n`;
+  const bytes = `${JSON.stringify({ schema: label.schema, petName: label.petName, realms: label.realms.map((r) => realmEntry(r.slug, r.owner)), bags: label.bags }, null, 2)}\n`;
   atomicWriteFileSync(realmLabelPath(label.petName, projections), bytes, undefined, { mode: 0o600 });
 }
 
@@ -178,17 +182,46 @@ export function placeInRealm(projections: string, petName: string, wiki: { reado
   if (!WIKI_WORD.test(wiki.slug)) throw new RealmRefused("realm-slug-malformed", `a wiki slug reads a-z, 0-9, '_', '-' (no dot: a dot blurs the authority into DNS), never ${JSON.stringify(wiki.slug)}`);
   if (isPrivateProjectionSlug(wiki.slug)) throw new RealmRefused("realm-slug-private", `"${wiki.slug}" holds one face's memory, which rests in that face's root (faces/<pet name>/): it joins no realm`);
   const labels = readRealmLabels(projections);
+  const owner = wikiOwnerIn(labels, wiki.slug);
   const label = labels.find((l) => fold(l.petName) === fold(petName));
   if (label === undefined) throw new RealmRefused("realm-unnamed", `no realm on this house wears the pet name ${JSON.stringify(petName)}: gather a wiki into it first (\`lares realm move <slug> to=${petName}\`)`);
   for (const other of labels) {
     if (other === label || !(other.realms.some((r) => r.slug === wiki.slug) || other.bags.includes(wiki.slug))) continue;
     writeRealmLabel(projections, { ...other, realms: other.realms.filter((r) => r.slug !== wiki.slug), bags: other.bags.filter((b) => b !== wiki.slug) });
   }
-  const realms = label.realms.some((r) => r.slug === wiki.slug) ? label.realms : [...label.realms, { slug: wiki.slug }];
+  const realms = label.realms.some((r) => r.slug === wiki.slug) ? label.realms : [...label.realms, realmEntry(wiki.slug, owner)];
   const bags = label.bags.includes(wiki.slug) ? label.bags : [...label.bags, wiki.slug];
   const next: RealmLabel = { ...label, realms, bags };
   if (JSON.stringify(next) !== JSON.stringify(label)) writeRealmLabel(projections, next);
   return next;
+}
+
+const wikiOwnerIn = (labels: readonly RealmLabel[], slug: string): string | undefined =>
+  labels.flatMap((l) => l.realms).find((r) => r.slug === slug)?.owner;
+
+/** The face that founded a wiki, by the pet name its realm label carries; undefined where no label names one. */
+export const wikiOwnerOf = (projections: string, slug: string): string | undefined => wikiOwnerIn(readRealmLabels(projections), slug);
+
+/**
+ * THE FACE THAT FOUNDED A WIKI, written on the realm label that holds it (one minted now where none does). A wiki the place holds
+ * and a face's own daemon wiki name no founder. Answers whether the label moved.
+ */
+export function markWikiFounded(projections: string, slug: string, owner: string): boolean {
+  if (owner === "" || isPlaceWiki(slug) || isPrivateProjectionSlug(slug)) return false;
+  const { label } = ensureRealmLabel(projections, slug);
+  const realms = label.realms.some((r) => r.slug === slug)
+    ? label.realms.map((r) => r.slug === slug ? realmEntry(slug, owner) : r) : [...label.realms, realmEntry(slug, owner)];
+  if (JSON.stringify(realms) === JSON.stringify(label.realms)) return false;
+  writeRealmLabel(projections, { ...label, realms });
+  return true;
+}
+
+/** A face takes a new pet name: every label naming the old one follows. */
+export function renameWikiOwner(projections: string, from: string, to: string): void {
+  if (from === "" || to === "" || from === to) return;
+  for (const label of readRealmLabels(projections)) {
+    if (label.realms.some((r) => r.owner === from)) writeRealmLabel(projections, { ...label, realms: label.realms.map((r) => r.owner === from ? realmEntry(r.slug, to) : r) });
+  }
 }
 
 /** What one move did: the label the wiki now rests in, the realm it left (null where it rested in none, or already here), whether

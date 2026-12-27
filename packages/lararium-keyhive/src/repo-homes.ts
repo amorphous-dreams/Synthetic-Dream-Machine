@@ -77,7 +77,7 @@ export async function docAtRest(repo: Repo, url: string): Promise<LarDoc | null>
 }
 
 /** Name the place's own hive as a document's home before its first word. A Repo this module never stood keeps one home already. */
-export function beginsAtPlace(repo: Repo, documentId: string): void { STOOD.get(repo)?.hives.begins(documentId, null); }
+export function beginsAtPlace(repo: Repo, documentId: string): void { void STOOD.get(repo)?.hives.begins(documentId, null); }
 
 const NONE: ReadonlySet<string> = new Set();
 
