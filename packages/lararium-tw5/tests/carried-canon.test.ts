@@ -72,6 +72,29 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     }
   });
 
+  test("the Vessel tab draws the way back while a left floor stands, says what the last go-back said, and boots again where a floor stands taken", async () => {
+    const VESSEL = "lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel", STANDING = "$:/temp/lares/canon/standing";
+    const LEFT = "a".repeat(64), TAKEN = "b".repeat(64), REFUSED = "The go-back stopped (canon-left-floor-absent): the floor this vessel left <b>rests nowhere</b> here";
+    const e = await bootTestWiki({});
+    const draw = (fields: Record<string, string>): { buttons: string[]; html: string } => {
+      e.setTiddler({ title: STANDING, floor: TAKEN, engine: "c".repeat(64), waiting: "", ...fields });
+      const html = e.wiki.renderText("text/html", "text/vnd.tiddlywiki", `<$tiddler tiddler="${VESSEL}"><$transclude $tiddler="${VESSEL}" $mode="block"/></$tiddler>`);
+      return { html, buttons: [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!.trim()).filter((b) => /floor|Boot/.test(b)) };
+    };
+    const back = `Go back to floor ${"a".repeat(12)}… at the next boot`;
+    // CONTROL: no left floor and nothing taken, so no press draws.
+    expect(draw({ left: "", taken: "", "back-said": "" }).buttons).toEqual([]);
+    expect(draw({ left: LEFT, taken: "", "back-said": "" }).buttons).toEqual([back]);
+    const refused = draw({ left: LEFT, taken: "", "back-said": REFUSED });
+    expect(refused.buttons, "a refusal leaves the press standing").toEqual([back]);
+    // The words draw as words, never as markup.
+    expect(refused.html).toContain(REFUSED.replace(/</g, "&lt;").replace(/>/g, "&gt;"));
+    const gone = draw({ left: "", taken: LEFT, "back-said": "Going back." });
+    expect(gone.buttons).toEqual(["Boot this page again now"]);
+    expect(gone.html).toContain("At the next boot");
+    expect(e.wiki.getTiddlerText(VESSEL)).toContain('message="tm-lares-canon-back"');
+  });
+
   test("a layer's own card answers above the carried one", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: WAKING_CARD_URI, text: "my own card", type: "text/vnd.tiddlywiki" }] });
     expect(e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", wakingCardCall("tern", "beat")!)).toBe("my own card");
