@@ -144,6 +144,8 @@ export interface CallPlan {
   readonly act?: { readonly title: string; readonly text?: string } | undefined;
   /** The page a skin line names (`reads/<title>`), its template as the card's own wiki holds it: the wiki the call names draws it. */
   readonly page?: { readonly title: string; readonly text: string } | undefined;
+  /** The template that refuses before the page draws (`checks/<title>`). */
+  readonly checks?: { readonly title: string; readonly text: string };
 }
 
 /** One seat hint a carrier tables: a `gate` line (who may ask, the ocap the door checks) or a `signs` line. */
@@ -936,6 +938,18 @@ export function carrierPageOf(reader: CallReader, carrier: string): { readonly t
 }
 
 /**
+ * THE REFUSALS A CARRIER'S PAGE BRINGS (`checks/<title>`): a template the call's wiki draws before the page, over the same params.
+ * A blank draw passes; words refuse, the first line the refusal's code and the rest its reason. So a card whose act only reads
+ * answers each fault under its own code with no act, no write grant and no reactor of its own.
+ */
+export function carrierChecksOf(reader: CallReader, carrier: string): { readonly title: string; readonly text: string } | null {
+  const lines = skinLines(reader.textOf, carrier).filter((r) => (r.params["checks"] ?? "").trim() !== "");
+  const title = ((lines.find((r) => r.name === "tw5") ?? lines[0])?.params["checks"] ?? "").trim();
+  const held = title === "" ? undefined : reader.textOf(title);
+  return held === undefined ? null : { title, text: templateOf(held) ?? held };
+}
+
+/**
  * A LINE OF WORDS SEATS ITSELF: the longest run of leading words a carrier spells names the call, and each word past it takes the
  * arg whose line names its place (`seat/1`, `seat/2` …). Words no spelling reaches, or no seat holds, ride back joined, so the
  * plan refuses them by name.
@@ -965,13 +979,15 @@ export function hostHandled(reader: CallReader, carrier: string): boolean {
 }
 
 /**
- * WHO RUNS A CARRIER'S DOOR ON ONE SURFACE: the surface's own skin line names it (`handler/host` or `handler/seat`); a line naming
- * neither, or no line at all, takes `host` where any line of the carrier names `handler/host`, else the registry (null).
+ * WHO RUNS A CARRIER'S DOOR ON ONE SURFACE: the surface's own skin line names it (`handler/host`, `handler/seat`, or
+ * `handler/registry` for the call itself); a line naming none, or no line at all, takes `host` where any line of the carrier names
+ * `handler/host`, else the registry (null).
  */
 export function handlerOf(reader: CallReader, carrier: string, surface: AffordSurface): "host" | "seat" | null {
   const lines = skinLines(reader.textOf, carrier);
   const named = lines.find((r) => r.name === surface)?.params["handler"];
   if (named === "host" || named === "seat") return named;
+  if (named === "registry") return null;
   return lines.some((r) => r.params["handler"] === "host") ? "host" : null;
 }
 
@@ -1018,7 +1034,7 @@ function takesCells(reader: CallReader, carrier: string): HasLine[] {
  */
 export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console", now?: () => string, speak: CallSpeech = asGiven, folded = false): CallPlan {
   const { address, carrier } = resolveCall(reader, word, params, undefined, speak);
-  const act = carrierActOf(reader, carrier), page = carrierPageOf(reader, carrier);
+  const act = carrierActOf(reader, carrier), page = carrierPageOf(reader, carrier), checks = carrierChecksOf(reader, carrier);
   const { recipe: at, ...said } = params;
   const past = folded && at !== undefined && act !== null && !takesLines(reader.textOf, carrier).some((r) => r.name === "recipe");
   const bound = bindCall(reader, address, carrier, word, past ? said : params, surface, now, speak);
@@ -1043,6 +1059,7 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
     ...(aperture !== undefined ? { aperture } : {}),
     ...(act !== null ? { act } : {}),
     ...(page !== null ? { page } : {}),
+    ...(checks !== null ? { checks } : {}),
   };
 }
 

@@ -210,7 +210,7 @@ const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 /** The fields the catalogue writes itself: no manifest names one of these for a body. */
 const OWN_FIELDS: ReadonlySet<string> = new Set([
   "title", "text", "type", "version", "_is_skinny", "_canonical_uri", "_integrity", "textCid", "size", "anchor", "rests", "name", "source", "origin", "licence", "license",
-  "ni", "shelf", "kind", "plugin-type", "module-type", "created", "modified",
+  "ni", "shelf", "kind", "body", "cid", "pin", "plugin-type", "module-type", "created", "modified",
 ]);
 
 /** May a manifest's word ride an entry under this field name? */
@@ -347,7 +347,9 @@ export function parseShelfCatalogue(text: string): ShelfIndexReading | null {
     // An entry spells its digest once. One a hand gave both spellings reads where they agree; two that disagree describe no one body.
     if (line === null || (f["textCid"] !== undefined && f["textCid"] !== line.cid)) { unread.push(title); continue; }
     lines.push(line);
-    tiddlers.push({ ...f, title });
+    // AN ENTRY LAYS WHOLE: beside what the line spells, the body's own name, its cid and its pin with realm and commit, so a filter
+    // finds a body by either handle and reads where it rests without the catalogue's header.
+    tiddlers.push({ ...f, title, body: line.name, cid: line.cid, ...(line.rests ? { pin: renderRests(line.rests) } : {}) });
   }
   return { lines, tiddlers, unread };
 }
