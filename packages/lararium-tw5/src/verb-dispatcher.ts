@@ -592,7 +592,10 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   // THE ADDRESS GOES BACK OUT AS IT CAME IN: a source that holds an island book stands at a shore, so its answers and cures spell
   // another wiki in the address. A source with none (a wiki VM's own port) reads its one wiki, where every title already reads as here.
   const atShore = source.islandBook !== undefined;
-  const speak: CallSpeech | undefined = atShore ? (said) => spokenParams(said, reach) : undefined;
+  // An act whose own address named the wiki says it there again, and the `recipe` it folded to leaves.
+  const speak: CallSpeech | undefined = acted.space !== null
+    ? Object.assign(({ recipe: _folded, ...said }: Readonly<Record<string, unknown>>) => said, { word: (word: string) => (word === acted.word ? acted.spoken : word) })
+    : atShore ? (said) => spokenParams(said, reach) : undefined;
   // THE BIND ALONE (`bind: true`): a terminal line's words, longest spelling first, bind against the carrier the stack routes,
   // and nothing runs. The answer names the address and the bound params; a line no spelling routes answers `bound: false`.
   // A door's own handler then runs on the terminal, so a typo refuses by name before any act, against the live stack.
