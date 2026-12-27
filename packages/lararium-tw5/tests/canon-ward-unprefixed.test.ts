@@ -11,7 +11,8 @@
  * ── WHAT THIS HOLDS ───────────────────────────────────────────────────────────────────────────────────────
  * One law runs as a pure function of a carrier's text and returns its findings. The CONTROLS feed it a
  * planted prefix it MUST name and an unprefixed ward it MUST pass, so a law that reads nothing cannot pass
- * for green. The CORPUS block walks every carrier under bags/ and asserts no finding. The operator's lift
+ * for green. The CORPUS block walks every carrier under bags/ (`.mem`, `.tid`) and asserts no finding;
+ * a book's `.md` chapter holds its author's prose and teaches no form. The operator's lift
  * (a ward of exactly `0`) carries no glyph-led text and stands.
  */
 
@@ -40,7 +41,7 @@ function carriers(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
     if (e.isDirectory()) return carriers(p);
-    return /\.(mem|md|tid)$/.test(e.name) ? [p] : [];
+    return /\.(mem|tid)$/.test(e.name) ? [p] : [];
   });
 }
 

@@ -22,7 +22,7 @@ import { dispatchLarControlEvent } from "../src/tw5-projection.js";
 import { htmlOf, mountSurface, type Surface } from "./projection-surface.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import {
-  afterDispatch, draftBag, draftTitleOf, ManualBoundary, peerWrite, remote, shoreRig, storeAbsent, storeDeleted, storeText, tempBag,
+  afterDispatch, draftBag, draftTitleOf, ManualBoundary, peerWrite, remote, shoreRig, storeAbsent, storeText, tempBag,
   turns, typeInto, workingBag, type Rig,
 } from "./wiki-shore-rig.js";
 
@@ -190,7 +190,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
 
   test("Discard of a typed draft parks, survives the draft's own landing, and applies; decline leaves every tiddler as it stood", async () => {
     const boundary = new ManualBoundary();
-    const r = await shoreRig({ boundary });
+    const r = await shoreRig({ boundary, upperSlots: true });
     const z = "lar:///t/confirm/discard";
     await seedRecords(r, [{ title: z, text: "landed" }]);
     await r.adaptor.armSeedCheckpoint();
@@ -234,13 +234,13 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(CORE_ALERT)).toBeUndefined();
     await afterDispatch();
     await boundary.settle();
-    expect(storeDeleted(r, draftBag, d)).toBe(true);
+    expect(storeAbsent(r, draftBag, d)).toBe(true);
     await r.stop();
   });
 
   test("A draft edit arriving while a save receipt is pending is neither lost nor wrongly confirmed", async () => {
     const boundary = new ManualBoundary();
-    const r = await shoreRig({ boundary });
+    const r = await shoreRig({ boundary, upperSlots: true });
     const z = "lar:///t/confirm/discard-receipt-race";
     await seedRecords(r, [{ title: z, text: "landed" }]);
     await r.adaptor.armSeedCheckpoint();
@@ -270,7 +270,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     await afterDispatch();
     await turns(24);
     expect(ackCount, "control: the save receipt is pending").toBeGreaterThan(0);
-    expect(storeDeleted(r, draftBag, d), "the draft's recovery copy still stands while the save receipt is pending").toBe(false);
+    expect(storeAbsent(r, draftBag, d), "the draft's recovery copy still stands while the save receipt is pending").toBe(false);
     expect(r.wiki.getTiddler(z)?.fields["text"]).toBe("first save value");
 
     nav.dispatchEvent({ type: "tm-edit-tiddler", tiddlerTitle: z });
@@ -286,7 +286,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(d), "a stale confirm must not remove the newer draft").toBeDefined();
     expect(r.wiki.getTiddler(d)!.fields["text"]).toBe("third typed value");
     expect(r.wiki.getTiddler(z)?.fields["text"]).toBe("first save value");
-    expect(storeDeleted(r, draftBag, d), "the recovery copy stays while the first save receipt is still pending").toBe(false);
+    expect(storeAbsent(r, draftBag, d), "the recovery copy stays while the first save receipt is still pending").toBe(false);
 
     releaseAck();
     await boundary.settle();
@@ -300,7 +300,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(z)?.fields["text"]).toBe("first save value");
     await afterDispatch();
     await boundary.settle();
-    expect(storeDeleted(r, draftBag, d)).toBe(true);
+    expect(storeAbsent(r, draftBag, d)).toBe(true);
     expect(storeText(r, workingBag, z)).toBe("first save value");
     await r.stop();
   });
