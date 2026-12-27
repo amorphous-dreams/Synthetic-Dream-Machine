@@ -267,6 +267,8 @@ interface BrowserBootstrap extends VesselBootstrap {
   deviceEdge?:            DeviceDelegationTiddler;
   /** Cached self-certifying ContactCard, base64 (founding) — the leaf identity a sealed crossing presents. */
   contactCard?:          string;
+  /** The face's circle key, closed (`circle-founding`). */
+  circle?:               import("@lararium/mesh/anchor-store").CircleFile;
   /** The HEARTH's daemon url — the door this vessel knocks on for its seat. Null/absent when it founded
    *  its own face; such a vessel IS the hearth. Persisted at admission, re-read on every later boot. */
   hearthDaemonUrl?:      string | null;
@@ -1087,6 +1089,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // between joining a group and declaring one. The gate walks the KEL prefix to the current head.
       signerDid: admit.signerDid, personaKelPrefix: admit.personaKelPrefix, deviceEdge: a.deviceEdge,
       contactCard: a.contactCardB64,
+      ...(admit.circle ? { circle: admit.circle } : {}),
       hearthDaemonUrl: a.hearthDaemonUrl,
       hearthGatePubKey: admit.hearthGatePubKey ?? null,
       hearthGatePin: admit.hearthGatePin ?? null,
@@ -1204,6 +1207,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       personaGroupId: f.personaGroupId, meshCabalDocIdHex: f.meshCabalDocIdHex,
       signerDid: f.signerDid, personaKelPrefix: f.personaKelPrefix, deviceEdge: f.founderEdge,
       contactCard: f.contactCardB64,
+      ...(f.circle ? { circle: f.circle } : {}),
       hearthDaemonUrl: null,   // a vessel that founded its own face IS the hearth
     });
     bootKeyWrites.bootstrap = bootstrap;

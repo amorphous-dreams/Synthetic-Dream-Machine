@@ -358,6 +358,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
         signerDid: payload.signerDid,
         personaKelPrefix: payload.personaKelPrefix,
         deviceEdge,
+        ...(payload.circle ? { circle: payload.circle } : {}),
       }, handleIndex);
       writeFileSync(bootstrap, encodeSocialBootstrap({
         ...readPackedTiddlers(bootstrap),
@@ -382,6 +383,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       signerDid:               payload.signerDid,
       personaKelPrefix:        payload.personaKelPrefix,
       deviceEdge,
+      ...(payload.circle ? { circle: payload.circle } : {}),
     }, handleIndex);
     writeFileSync(bootstrap, encodeSocialBootstrap({
       ...placeTiddlers(daemonUrl),
@@ -739,6 +741,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     personaKelPrefix:       face.personaKelPrefix,
     deviceEdge:             face.founderEdge,
     foundingAskDigest:      foundingAskDigest(foundingAsk),
+    ...(face.circle ? { circle: face.circle } : {}),
   };
   await persistIdentityAnchors(founderAnchors, handleIndex);
   writeFileSync(bootstrap, encodeSocialBootstrap({ ...packed, ...faceEntry }), "utf8");

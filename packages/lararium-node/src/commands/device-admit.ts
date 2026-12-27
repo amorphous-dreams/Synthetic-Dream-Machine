@@ -421,6 +421,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
         // from — a joinee seeds its own plane at admission, so only this url tells it where to knock.
         hearthDaemonUrl: opts.hearthDaemonUrl ?? daemonUrl,
         personaUrl,
+        ...(faceAnchors.circle ? { circle: faceAnchors.circle } : {}),
       });
     },
   }).catch((error: unknown) => {

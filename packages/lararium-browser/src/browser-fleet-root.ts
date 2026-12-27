@@ -26,6 +26,7 @@
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-chain · lar:///ha.ka.ba/lares/docs/pono/device-capabilities-2026#/device-seats
  */
+import type { CircleFile } from "@lararium/mesh/anchor-store";
 import * as ed25519 from "@noble/ed25519";
 import type { AutomergeUrl, DocHandle, Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -166,6 +167,7 @@ export interface BrowserSeatFace {
   readonly personaUrl:        string;
   /** This vessel's daemon document: it names the control document the lease slots rest in. */
   readonly daemonUrl:         string;
+  readonly circle?:           CircleFile;
 }
 
 export interface BrowserSeatInput {
@@ -248,6 +250,7 @@ export async function browserSeatDevice(input: BrowserSeatInput): Promise<FleetJ
         // NO DOOR TO KNOCK: a browser's daemon document never crosses, and no gate here would answer a summons.
         hearthDaemonUrl: null,
         personaUrl: face.personaUrl,
+        ...(face.circle ? { circle: face.circle } : {}),
       }),
     });
     if (seat.appended.length) await landPersonaActs(personaHandle, seat.appended as readonly SignedAct[]);
@@ -266,6 +269,8 @@ export interface KeptOverlay {
   readonly contactCard?: string;
   /** This vessel's own edge in the face, the root's half countersigned by its atom. */
   readonly deviceEdge?: DeviceDelegationTiddler;
+  /** The face's circle key, closed: it rides the invitation this browser hands on. */
+  readonly circle?: CircleFile;
 }
 
 /** Every face overlay this browser's boot record holds, by PersonaGroup: the map, and a record's own top-level face. */
@@ -287,12 +292,12 @@ export async function browserRootFaces(idbName = "lares:vessel"): Promise<readon
   const out: (BrowserRootFace & { readonly seat: BrowserSeatFace })[] = [];
   const roots = await listBrowserPersonaRoots(idbName).catch(() => [] as number[]);
   for (const [personaGroup, overlay] of Object.entries(await keptOverlays(idbName))) {
-    const { meshCabalDocIdHex, signerDid, personaKelPrefix, personaUrl, daemonUrl } = overlay;
+    const { meshCabalDocIdHex, signerDid, personaKelPrefix, personaUrl, daemonUrl, circle } = overlay;
     if (!signerDid || !personaKelPrefix || !personaUrl || !daemonUrl || meshCabalDocIdHex === undefined) continue;
     for (const handleIndex of roots) {
       const key = await readBrowserPersonaRootKey(idbName, handleIndex, personaGroup).then((k) => (k === null ? null : bare(k)), () => null);
       if (key === null || key !== bare(signerDid)) continue;
-      out.push({ personaGroup, handleIndex, seat: { personaGroupId: personaGroup, meshCabalDocIdHex, personaKelPrefix, personaUrl, daemonUrl } });
+      out.push({ personaGroup, handleIndex, seat: { personaGroupId: personaGroup, meshCabalDocIdHex, personaKelPrefix, personaUrl, daemonUrl, ...(circle ? { circle } : {}) } });
       break;
     }
   }

@@ -18,6 +18,10 @@
 
 import type { DeviceDelegationTiddler } from "./device-delegation.js";
 
+/** What every device of a face holds of the face's circle key: its public name, and the archive it closed on (base64), sealed under
+ *  the key's own seed. The person's card grows that seed, so this opens beside the card alone. A backup carries it. */
+export interface CircleFile { readonly key: string; readonly archive: string }
+
 /** The anchors that bind a vessel to ONE veiled Handle: the PersonaGroup's id (a Keyhive group) and the MeshCabal
  *  sentinel's id, both public. */
 export interface IdentityAnchors {
@@ -36,6 +40,8 @@ export interface IdentityAnchors {
   /** The digest of the founding ask that minted this face. A re-seeded founding of the same ask re-enters the
    *  group's atom through it. PUBLIC (a hash, never a seed). OPTIONAL: a joinee holds none. */
   readonly foundingAskDigest?: string;
+  /** The face's circle key, closed. SEALED under a seed no device holds. A device without it cuts no backup. */
+  readonly circle?: CircleFile;
 }
 
 /**
@@ -69,7 +75,8 @@ export function readIdentityAnchors(parsed: Partial<IdentityAnchors> | null | un
     (parsed.signerDid === undefined || typeof parsed.signerDid === "string") &&
     (parsed.personaKelPrefix === undefined || typeof parsed.personaKelPrefix === "string") &&
     (parsed.deviceEdge === undefined || (typeof parsed.deviceEdge === "object" && parsed.deviceEdge !== null)) &&
-    (parsed.foundingAskDigest === undefined || typeof parsed.foundingAskDigest === "string")
+    (parsed.foundingAskDigest === undefined || typeof parsed.foundingAskDigest === "string") &&
+    (parsed.circle === undefined || (typeof parsed.circle?.key === "string" && typeof parsed.circle.archive === "string"))
   ) {
     return parsed as IdentityAnchors;
   }

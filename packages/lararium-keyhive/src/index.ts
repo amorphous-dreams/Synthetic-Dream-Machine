@@ -192,6 +192,8 @@ export interface DeviceAdmitPayload {
    * so explicitly (`hearthDaemonUrl: null`), which is a stated absence, never a missing field.
    */
   readonly hearthDaemonUrl:       string | null;
+  /** The face's circle key, closed (`circle-founding`): the joined device keeps it, so it cuts the face's backup as any other does. */
+  readonly circle?:                import("@lararium/mesh/anchor-store").CircleFile;
 }
 
 /**

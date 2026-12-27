@@ -132,6 +132,7 @@ describe("the Stable founding act", () => {
       expect(founded.seatKey).not.toBe((await loadPersonaGroupRootVerifyingKey(0))?.toLowerCase());
       expect(existsSync(join(larIdentityDir(), "sk-slots.bin"))).toBe(true);
       expect(founded.face.alreadyStood).toBe(false);
+      expect((await loadIdentityAnchors(0))!.circle, "the device keeps the circle key's closed file for the backup").toMatchObject({ key: expect.stringMatching(/^0x[0-9a-f]{64}$/), archive: expect.any(String) });
     });
     expect(seeds).toHaveLength(2);                                                          // the place card, then the chair's
     expect(seeds.every((seed) => seed.every((b) => b === 0))).toBe(true);                   // each card's seed zero-filled

@@ -42,6 +42,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/ceremony-core
  */
 
+import type { CircleFile } from "@lararium/mesh/anchor-store";
 import type { Repo } from "@lararium/mesh/automerge";
 import {
   SECRET_HOME_ID,
@@ -367,8 +368,8 @@ export interface FaceFoundingResult {
   groupSecretSeal:        GroupSecretSeal;
   /** The atom's Keyhive archive; the shore seals it at rest. */
   veilArchive:            Uint8Array;
-  /** The archive the circle key closed on, sealed under its own seed (base64): the face's backup carries it. Null for a contracted face. */
-  circleArchive:          string | null;
+  /** The circle key, closed: this device keeps it for the face's backup. Null for a contracted face. */
+  circle:                 CircleFile | null;
 }
 
 const FACE_FOUNDING_CHECKPOINT_PREFIX = "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/";
@@ -655,7 +656,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const result: FaceFoundingResult = {
     faceRelation: input.faceRelation ?? mintFaceRelation({ planes: {} }),
     veilArchive,
-    circleArchive: circle === null ? null : bytesToBase64(circle.archive),
+    circle: circle === null ? null : { key: circle.closed.key, archive: bytesToBase64(circle.closed.archive) },
     meshCabalDocIdHex: meshCabal.docIdHex,
     identitiesUrl: freshDocUrl(),
     circlesUrl:    freshDocUrl(),
@@ -816,6 +817,8 @@ export interface DeviceAdmitEdgeInput {
   hearthDaemonUrl:       string | null;
   /** The shared PersonaGroup document URL the joinee joins. */
   personaUrl:            string;
+  /** The face's circle key, closed, as the acting device keeps it. */
+  circle?:               CircleFile;
 }
 
 /**
@@ -878,6 +881,7 @@ export async function runDeviceAdmitEdge(
     ...(input.islandDocUrl != null ? { islandDocUrl: input.islandDocUrl } : {}),
     hearthDaemonUrl:        input.hearthDaemonUrl,
     personaUrl:             input.personaUrl,
+    ...(input.circle ? { circle: input.circle } : {}),
   };
   if (input.operation) await writeFaceOperation(input.operation.store, input.operation.atomSeed, input.operation.signedInput, issued);
   return issued;
