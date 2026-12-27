@@ -2,15 +2,14 @@
 // capability-inventory — which members of its vessel's capability record each composed island REACHES, measured, held
 // against one committed table.
 //
-// A vessel hands each island ONE capability record at construction (`CapabilityRecord`, mesh), with four members: CAS
-// (`cas:want`, the blobs its tiddlers name), RECEIPT (`receipt:request`, the vessel's store saves a document it minted
-// and issues a durability receipt), DYAD (`dyad:ask`, what a device's edge reads on the fleet board) and SESSION SIGN (`session:sign`, a LIFT member: the
+// A vessel hands each island ONE capability record at construction (`CapabilityRecord`, mesh), with three members: CAS
+// (`cas:want`, the blobs its tiddlers name), DYAD (`dyad:ask`, what a device's edge reads on the fleet board) and SESSION SIGN (`session:sign`, a LIFT member: the
 // vessel signs through the session that placed a call; a herm floor carries none). Which members an island reaches decides what
 // code running inside it can make the vessel do.
 //
 // THE TABLE MEASURES REACH, NEVER A CAPABILITY'S POLICY. A cell reads `grants` when the ask reached a member (on node
 // the member itself counts the call) or drew a reply in a granting shape, `refused` when only a refusal answered, and
-// `silent` when nothing answered and no member ran. On node the witness hands every spawn a record whose four members
+// `silent` when nothing answered and no member ran. On node the witness hands every spawn a record whose three members
 // stand as stand-ins that grant every ask and count each call against the entry open at the call, so a cell says whether
 // an ask from that class arrives at a member at all; what the real capability would
 // answer a real ask (a miss, a refusal, `aside`) stays outside this table. Every reply on a request id counts, the
@@ -77,8 +76,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TABLE = join(ROOT, "tools/capability-inventory.json");
-/** The table's columns: the four members of the capability record, as `CapabilityRecord` names them. */
-export const CAPS = ["cas", "receipt", "dyad", "sessionSign"];
+/** The table's columns: the three members of the capability record, as `CapabilityRecord` names them. */
+export const CAPS = ["cas", "dyad", "sessionSign"];
 export const UNMEASURED = Object.freeze(Object.fromEntries(CAPS.map((d) => [d, "unmeasured"])));
 
 // ── the outcome of one ask ────────────────────────────────────────────────────────────────────────
@@ -86,7 +85,6 @@ export const UNMEASURED = Object.freeze(Object.fromEntries(CAPS.map((d) => [d, "
 export function grantingReply(cap, reply) {
   switch (cap) {
     case "cas":          return reply?.type === "cas:block" && reply.bytes != null;
-    case "receipt":      return reply?.type === "receipt:issued" && reply.issued === true;
     case "dyad":         return reply?.type === "dyad:read" && reply.standing === "clear";
     case "sessionSign":  return reply?.type === "session:signed" && typeof reply.signature === "string";
     default:             throw new Error(`unknown capability ${cap}`);
@@ -103,11 +101,10 @@ export function outcomeOf(cap, replies, capRan = false) {
   return all.length ? "refused" : "silent";
 }
 
-/** The four asks an island posts, one per capability, each on its own request id. */
+/** The three asks an island posts, one per capability, each on its own request id. */
 export function asksOf() {
   return [
     { cap: "cas",          msg: { type: "cas:want", requestId: "probe-cas", cid: "bafkprobe" } },
-    { cap: "receipt",      msg: { type: "receipt:request", requestId: "probe-receipt", documentIds: ["probe-document"] } },
     { cap: "dyad",         msg: { type: "dyad:ask", requestId: "probe-dyad", fleetRoot: "probe-fleet", deviceKey: "probe-device" } },
     { cap: "sessionSign",  msg: { type: "session:sign", requestId: "probe-sign", op: "sign", ask: "probe-ask", verb: "probe-verb", payload: new Uint8Array([1]) } },
   ];
@@ -118,15 +115,15 @@ export function asksOf() {
 export const SEAM_NAMES = [
   "nodeSpawnDaemonWorker", "nodeSpawnWikiWorker", "nodeSpawnSessionWorker", "nodeWorkerHandle",
   "refuseBrowserDyadAsks", "browserSpawnWorker", "browserWorkerHandle",
-  "answerReceipt", "answerDyad", "answerSessionSign", "answerBrowserDyadAsk",
+  "answerDyad", "answerSessionSign", "answerBrowserDyadAsk",
 ];
 const SEAM_REF = new RegExp(`\\b(${SEAM_NAMES.join("|")})\\b`, "g");
 const WORKER_REF = /\b(Worker|SharedWorker)\b/g;
 const CODE_ALIAS = new RegExp(`(?:\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*(?:await\\s+)?(${SEAM_NAMES.join("|")})\\b(?!\\s*\\()|\\b(${SEAM_NAMES.join("|")})\\s*:\\s*([\\w$]+))`, "g");
 const SEAM_ALIAS = new RegExp(`\\b(${SEAM_NAMES.join("|")})\\s+as\\s+([\\w$]+)`, "g");
-/** The ask and answer types of the four capabilities and of a session's view, as source spells them. */
+/** The ask and answer types of the three capabilities and of a session's view, as source spells them. */
 export const ASK_TYPES = [
-  "cas:want", "cas:block", "receipt:request", "receipt:issued", "dyad:ask", "dyad:read", "session:sign", "session:signed",
+  "cas:want", "cas:block", "dyad:ask", "dyad:read", "session:sign", "session:signed",
   "view:catalog", "view:catalog-result", "view:content", "view:content-result", "view:settle", "view:settled",
 ];
 const ASK_REF = new RegExp(`["'\`](${ASK_TYPES.join("|")})["'\`]`, "g");
@@ -249,7 +246,7 @@ export function askMentions(root, readDir = readdirSync, readFile = (p) => readF
 }
 
 // ── the measurements ──────────────────────────────────────────────────────────────────────────────
-/** The probe module: it posts the four asks, keeps EVERY reply, and hands them back once the vessel side says end. */
+/** The probe module: it posts the three asks, keeps EVERY reply, and hands them back once the vessel side says end. */
 export function probeSource(asks) {
   const wire = asks.map((a) => ({ ...a.msg, ...(a.msg.bytes ? { bytes: [...a.msg.bytes] } : {}), ...(a.msg.payload ? { payload: [...a.msg.payload] } : {}) }));
   return `import { parentPort } from "node:worker_threads";
@@ -308,7 +305,6 @@ export function countingCaps() {
     close: () => { entry = null; },
     record: {
       cas: async () => { hit("cas"); return new Uint8Array([7]); },
-      receipt: async () => { hit("receipt"); },
       dyad: () => { hit("dyad"); return "clear"; },
       sessionSign: async () => { hit("sessionSign"); return { signature: "probe" }; },
     },
@@ -373,7 +369,7 @@ export function standInWorkerClass() {
 }
 
 /**
- * Drive one browser spawn over the stand-in Worker: the island posts the four asks; read every reply the vessel side
+ * Drive one browser spawn over the stand-in Worker: the island posts the three asks; read every reply the vessel side
  * posted back, and how many message listeners the spawn attached before the first ask.
  */
 export async function measureBrowserSpawn(spawn, asks, label) {

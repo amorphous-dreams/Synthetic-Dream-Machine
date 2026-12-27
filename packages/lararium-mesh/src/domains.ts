@@ -325,41 +325,8 @@ export const SEALED_CHUNK_KEY_INFO = mint("sealed-chunk-key");
 export const SEALED_CHUNK_COMMITMENT_INFO = mint("sealed-chunk-commitment");
 /** The HKDF `info` a KEY VERSION ID derives under, with the bag's id: the id commits its content key. */
 export const CONTENT_KEY_ID_INFO = mint("content-key-id");
-/** The HKDF `info` a bag's opaque LOCATOR derives under, from the founding content key and the bag's id. */
-export const SEALED_BAG_LOCATOR_INFO = mint("sealed-bag-locator");
-/** The HKDF `info` a manifest ENTRY LOCATOR derives under, from the content key and the entry's context. */
-export const SEALED_ENTRY_LOCATOR_INFO = mint("sealed-entry-locator");
-/** The HKDF `info` a vessel's HEADS NOTE key derives under, from the version's content key over the founding and the
- *  version: the note's tag keys to it, so a hand that holds no content key forges no note. */
-export const HEADS_NOTE_KEY_INFO = mint("heads-note-key");
-/** The HKDF `info` a JOIN's proof of one parent key derives under, over the joining version's id. */
-export const CONTENT_KEY_JOIN_PROOF_INFO = mint("content-key-join-proof");
-/** A KEY VERSION RECORD: its clear part hashes to the record id under this name. */
-export const CONTENT_KEY_VERSION_DOMAIN = mint("content-key-version");
-/** A MANIFEST: its clear part hashes to the manifest id under this name. */
-export const SEALED_MANIFEST_DOMAIN = mint("sealed-manifest");
-/** A CHECKPOINT RECORD: its clear part hashes to the checkpoint id under this name. */
-export const SEALED_CHECKPOINT_DOMAIN = mint("sealed-checkpoint");
-/** What a record's writer SIGNS: the record's kind, its id and its private fields, under one name, handed
- *  to the session signer as an `act`. Apart from every record id's name. */
-export const SEALED_RECORD_AUTHORSHIP_DOMAIN = mint("sealed-record-authorship");
-/** A LOCKBOX PAYLOAD's image: the bag's id, its locator, the key version id and the content key. */
-export const SEALED_LOCKBOX_DOMAIN = mint("sealed-lockbox");
-/** A CHAINED LOCKBOX PAYLOAD's image (cabal-realm#/the-working-layer, Keyhive's Envelope idea): a lockbox payload, then each
- *  earlier key of the same span the version's history declared shareable, so a late reader needs one box for the span. */
-export const SEALED_LOCKBOX_CHAIN_DOMAIN = mint("sealed-lockbox-chain");
-/** A lockbox's BOX: the wrap document's id and the Keyhive ciphertext, and nothing else. */
-export const SEALED_LOCKBOX_BOX_DOMAIN = mint("sealed-lockbox-box");
-/** The CONTENT REFERENCE a wrap hands Keyhive for one lockbox: it cites no predecessor and names nothing. */
-export const SEALED_LOCKBOX_REF_INFO = mint("sealed-lockbox-ref");
-/** A HAND-OVER RECORD: its clear part hashes to the record id under this name. */
-export const SEALED_HAND_OVER_DOMAIN = mint("sealed-hand-over");
 /** A PER-NEXUS KEY HAND-OVER: a face's key at one Nexus hands its standing on to a fresh key; both keys sign. */
 export const NEXUS_KEY_HAND_OVER_DOMAIN = mint("nexus-key-hand-over");
-/** A KEY PARCEL: one lockbox, its key version record and the wrap's public operations, for one reader. */
-export const SEALED_KEY_PARCEL_DOMAIN = mint("sealed-key-parcel");
-/** A RE-SEAL RECORD: one replacement a roll's successor re-sealed; its clear part hashes to the record id under this name. */
-export const SEALED_RESEAL_DOMAIN = mint("sealed-re-seal");
 
 // ── THE BACKUP BUNDLE ───────────────────────────────────────────────────────────────────────────
 // Canon: lar:///ha.ka.ba/lararium/mesh/custody#/the-bundle.
@@ -376,25 +343,10 @@ export const FACE_LOG_VIEW_DOMAIN = mint("face-log-view");
  *  gate key) derives (`gate-knock`), so a dialer that pinned no gate key reaches no gate. A derivation, never a
  *  signature: its own name keeps the knock apart from every proof made with the same key. */
 export const GATE_KNOCK_DOMAIN = mint("gate-knock");
-/** A LEAF'S PROOF TO A SIBLING LEAF of one PersonaGroup: a device key signs the exchange's whole transcript —
- *  both nonces, both ephemeral keys, its role — under this name, so the proof binds to one exchange and one channel. */
-export const LEAF_PEER_PROOF_DOMAIN = mint("leaf-peer-proof");
-/** Its HKDF `info` — the seal that keeps a leaf's device edge unread by the relay carrying it. */
-export const LEAF_PEER_SEAL_INFO = mint("leaf-peer-seal");
-/** Its SESSION's HKDF `info`: the per-direction keys and chain seeds two proven siblings derive from the
- *  ephemerals their device keys signed, so every frame after the proof rides the channel the proof admitted. */
-export const LEAF_SESSION_INFO = mint("leaf-session");
-/** The hello's HINT: an HMAC under the PersonaGroup secret over this name, the hello's nonce and its ephemeral
- *  key, so a sibling finds which of its secrets the other holds and a non-member forges no hint. */
-export const LEAF_PEER_HINT_INFO = mint("leaf-peer-hint");
 /** A persona-KEL SUCCESSOR DROP's name at one herm: a hash under this name over a KEL event's cid and the herm's
  *  gate key. The drop holds the events whose predecessor is that cid, so a leaf behind its group's head names the
  *  successors of the head it holds, and two herms see two names. */
 export const PERSONA_KEL_DROP_DOMAIN = mint("persona-kel-drop");
-/** The SIBLING CHANNEL's rendezvous tag: an HMAC under the PersonaGroup secret over this name and the herm's
- *  gate key, the opaque label its leaves join on that herm's relay. A non-member computes no tag, and two herms
- *  see two tags. The herm routes by it and reads no PersonaGroup from it. */
-export const SIBLING_CHANNEL_INFO = mint("sibling-channel");
 /** The PERSONAGROUP SECRET's derivation off the persona root's OWN seed, salted by the group's KEL prefix: the
  *  root derives it, never stores it, and a rotation's fresh op-key derives the next one. Never off the KEL, which
  *  rides public boards. */
@@ -410,9 +362,6 @@ export const SEALED_ENROLMENT_DOMAIN = mint("sealed-enrolment");
 /** Its box's HKDF `info`: the re-delegated edge and the next secret, sealed to one device key together. Apart from
  *  `group-secret-seal`: a KEL-borne box must never open as a delivery seal, nor one as the other. */
 export const SEALED_ENROLMENT_INFO = mint("sealed-enrolment-box");
-/** The repo PEER ID a sibling stands under: a hash under this name of the device key it proved over the sibling
- *  session. Derived, never chosen, so a sibling can name no peer another adapter carries. */
-export const SIBLING_PEER_ID_INFO = mint("sibling-peer-id");
 // ── THE FACE PROOF: face key → the vessel's face-scoped key → session key ───────────────────────
 // Canon: lar:///ha.ka.ba/lares/api/pono/face-proof. Each image leads with its own name, so no link of the
 // chain verifies as another link, and no digest of one purpose equals a digest of another.

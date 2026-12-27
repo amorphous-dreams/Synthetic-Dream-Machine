@@ -7,7 +7,7 @@
 //   C4  an unsealed record with no fault mark reads `fault misread`; a faulted file outside the vessel key reads `fault`.
 //   C5  each file outside the table reads `outside`, with its reason.
 //   C6  a root that holds no vessel answers a reading all the same: no tree, no record, nothing outside.
-//   C7  an outbox record names no law and reads its own seal: clean while unfaulted, `fault` when its check fails.
+//   C7  a hive's file names no law and keeps its own format: clean while unfaulted, `fault` when its check fails.
 //   D1  the route door refuses an unmarked root (rc 2) before it reads a tree, for a bind and for an unbind.
 //   D2  the route door refuses a call that names both acts, or neither (rc 2).
 import assert from "node:assert/strict";
@@ -52,17 +52,17 @@ test("C3 — a record outside the vessel key names its law, and a record under i
   assert.deepEqual(custodyBreaches(d), ["no law: identity/gate-root.bin (hot) names a law for resting bare"]);
 });
 
-test("C7 — an outbox parcel rests under a key and reads its own seal: no law, no unsealed line, and a fault only where its check fails", () => {
-  const parcel = (over) => ({ record: "sealed-outbox", home: "storage", file: "sealed/outbox/aa.bb", custody: "outbox", reading: "unopenable", bare: null, fault: false, ...over });
+test("C7 — a hive's file rests under the hive's own key and format: no law, no unsealed line, and a fault only where its check fails", () => {
+  const parcel = (over) => ({ record: "hive-files", home: "storage", file: "hives/aa/archive", custody: "hive", reading: "unopenable", bare: null, fault: false, ...over });
   const c = clean();
   c.entries.push(parcel({}));
   assert.deepEqual(custodyBreaches(c), []);
   const d = clean();
   d.entries.push(parcel({ fault: true, reading: "bare" }));
-  assert.deepEqual(custodyBreaches(d), ["fault: storage/sealed/outbox/aa.bb (outbox) reads bare and breaks its record's law"]);
+  assert.deepEqual(custodyBreaches(d), ["fault: storage/hives/aa/archive (hive) reads bare and breaks its record's law"]);
   const e = clean();
-  e.entries.push(parcel({ bare: "a parcel holds no key" }));
-  assert.deepEqual(custodyBreaches(e), ["no law: storage/sealed/outbox/aa.bb (outbox) names a law for resting bare"]);
+  e.entries.push(parcel({ bare: "a hive file holds no key" }));
+  assert.deepEqual(custodyBreaches(e), ["no law: storage/hives/aa/archive (hive) names a law for resting bare"]);
 });
 
 test("C4 — a fault mark that disagrees with its record reads as misread", () => {

@@ -223,7 +223,7 @@ import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords, CUSTODY_TREE_RECORD } from "./browser-custody.js";
-import { fleetJoinRecords } from "./browser-fleet-join.js";
+import { browserJoiningArchive, fleetJoinRecords } from "./browser-fleet-join.js";
 import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
 import { clearNamesNoFaceTook, FacePetNameRefused, foundFaceNamed, petNameOrRefuse } from "./face-pet-name.js";
 import { keeperSeatOf } from "./keeper-seat.js";
@@ -1048,8 +1048,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const standing = firstOverlay ? await repo.find<LarDoc>(bootstrap.daemonUrl as AutomergeUrl) : null;
       if (standing) await waitHandle(repo, standing.url);
       const place = standing ? { daemonHandle: standing as unknown as Awaited<ReturnType<typeof foundThePlace>>["daemonHandle"] } : await foundThePlace({ repo });
+      const archiveBytes = await browserJoiningArchive(idbName, admit.personaGroupId, atomSeed);
       a = await runApplyAdmitPayload({
-        repo,
+        repo, ...(archiveBytes ? { archiveBytes } : {}),
         daemonHandle:       place.daemonHandle,
         secretHandle:       secret.handle,
         atomSeed,

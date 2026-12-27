@@ -105,15 +105,13 @@ function attachSessionSignDoor(w: Worker, caps: CapabilityRecord): void {
  * THE CLASS OF ISLAND A WORKER STANDS AS, named at its spawn. Each class reaches the capabilities it owns and no other,
  * and each reaches them only through the record its vessel handed it:
  *
- *   daemon   the vessel's own immune core. It reaches all three: `cas`, `receipt` (it mints the binding documents the
- *            vessel's store saves) and `dyad` (its gates ask what one device's edge reads on the fleet
+ *   daemon   the vessel's own immune core. It reaches `cas` and `dyad` (its gates ask what one device's edge reads on the fleet
  *            board the main thread folds; no `dyad` standing, one that faults and a malformed ask each read `aside`).
  *            It also reaches `sessionSign` where its record carries one: a LIFT member (a herm floor signs nothing).
  *   wiki     an island that runs a wiki's content and plugins. It reaches `cas` alone, for the blobs its own tiddlers
- *            name. Its receipt ask refuses BY NAME on the same request id, and the refusal logs once per worker: code a
- *            wiki loads never drives the vessel's store. Its dyad ask draws `aside` and logs the same way: a wiki never learns what a device's
+ *            name. Its dyad ask draws `aside` and logs once per worker: a wiki never learns what a device's
  *            edge reads.
- *   session  a session's island. It reaches none of the three: each ask it posts refuses by name on the same request
+ *   session  a session's island. It reaches none of them: each ask it posts refuses by name on the same request
  *            id, its `cas:want` answering a miss, so an ask it makes never waits on a vessel that will not answer
  *            (the island's asks keep no clock).
  *

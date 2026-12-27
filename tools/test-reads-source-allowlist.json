@@ -95,7 +95,6 @@
   "packages/lararium-tw5/tests/meme-laws-library.test.ts",
   "packages/lararium-tw5/tests/meme-roundtrip.test.ts",
   "packages/lararium-tw5/tests/nested-ahu-slot-address.test.ts",
-  "packages/lararium-tw5/tests/seal-refusal-reaches-the-ledger.test.ts",
   "packages/lararium-tw5/tests/seed-definition-matches-example.test.ts",
   "packages/lararium-tw5/tests/seed-kupono-cut.test.ts",
   "packages/lararium-tw5/tests/sigil-unslashed-shelf.test.ts",

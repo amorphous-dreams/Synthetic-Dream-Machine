@@ -57,7 +57,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { landPersonaActs } from "@lararium/mesh/persona-act-board";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { type SignedAct } from "@lararium/mesh/signed-act";
-import { runDeviceAdmitEdge, type DeviceAdmitPayload } from "@lararium/keyhive";
+import { runDeviceAdmitEdge, seatJoiningOn, type DeviceAdmitPayload } from "@lararium/keyhive";
 import type { WardRoute } from "./ward-core.js";
 import { browserPersonaRootHeld, listBrowserPersonaRoots, readBrowserPersonaRootKey, loadBrowserPersonaRootSeed, FLEET_JOIN_STORE, idbGet, idbPut, openVesselIdb } from "./browser-vessel-identity.js";
 import { loadBrowserFaceAnchor } from "./browser-face-anchor.js";
@@ -240,7 +240,9 @@ export async function browserSeatDevice(input: BrowserSeatInput): Promise<FleetJ
       kelEpoch: personaKelChain[personaKelChain.length - 1]!.seq,
       vesselTag: { vesselTag: request.vesselTag, vesselSig: request.vesselSig, wardKey: request.wardKey, wardPop: request.wardPop },
       rootHalf: buildDeviceDelegationRootHalf,
-      enrol: ({ boundEpoch, personaActs }) => runDeviceAdmitEdge({
+      enrol: async ({ boundEpoch, personaActs }) => runDeviceAdmitEdge({
+        // THE SEAT CROSSES WITH THE EDGE: every plane of the face rests sealed to its circle, the one a later ask would cross included.
+        capEvents: await seatJoiningOn(repo, { key: faceAtomKeyFromSeed(atomSeed, group).key, atomSeed, group }, { card: request.card, deviceKey }),
         edgeFrontier: fleetFrontierCarriage(fleet.handle.doc(), fleetRoot),
         operation: { store: new AutomergeDocStore(personaHandle, personaBagIdFor(group)), atomSeed, signedInput: new TextEncoder().encode(JSON.stringify(request)) },
         signerSeed, joineeVerifyingKey: deviceKey,

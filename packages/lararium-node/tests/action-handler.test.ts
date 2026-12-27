@@ -472,7 +472,7 @@ describe("DROP handler", () => {
     const err = await table.get("CLEAR")!(args, ctx).then(() => null, (e: unknown) => e);
     expect(isVerbRefusal(err)).toBe(true);
     expect((err as { reason: string }).reason).toBe("cap-denied");
-    expect((err as Error).message).toMatch(/^cap-denied: admin on /);
+    expect((err as Error).message).toMatch(/^cap-denied: edit on /);
   });
 
   test("CONTROL: a second DROP still answers retiredCount:0 (DROP writes no content)", async () => {

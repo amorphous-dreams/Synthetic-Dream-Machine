@@ -67,7 +67,7 @@ import { nexusCharterDocPath, parseNexusDoc } from "../nexus-doc.js";
 import { vesselFloorKeyDoor } from "../node-vessel-identity.js";
 import { vesselFaceTagDoor } from "../vessel-face-tag-store.js";
 import type { NexusLeaf } from "../nexus-leaf.js";
-import { carriedAdmitOfFleetJoin } from "@lararium/keyhive";
+import { carriedAdmitOfFleetJoin, mintJoiningHive, openJoiningHive } from "@lararium/keyhive";
 import { standingFaceScopes } from "../face-root-holdings.js";
 import { FaceProvisional, refuseWhileProvisional } from "../face-provisional.js";
 import { nodeFaceKeyCustody, nodeVesselFaceKeyCustody, readVesselFaceKeyPublic, storeVesselFaceKey } from "../face-key-custody.js";
@@ -230,7 +230,7 @@ export async function runFleetJoinAnswer(opts: FleetJoinAnswerOptions): Promise<
       // THE DEVICE EDGE (`runDeviceAdmit`): the root signs the joinee's vessel key into this hearth's fleet, its admission under
       // the joining vessel's blinded tag the request carries.
       const { payload, hearth } = await (async () => {
-        try { return await runDeviceAdmit({ repo: opts.repo, catalogUrl: opts.catalogUrl, face, joineeVerifyingKey: request.atomKey, vesselTag: { vesselTag: request.vesselTag, vesselSig: request.vesselSig, wardKey: request.wardKey, wardPop: request.wardPop }, signedRequest: new TextEncoder().encode(JSON.stringify(request)), ...(opts.syncUrl ? { syncUrl: opts.syncUrl } : {}), ...(opts.docUrl ? { islandDocUrl: opts.docUrl } : {}), ...(opts.ward ? { ward: opts.ward } : {}) }); }
+        try { return await runDeviceAdmit({ repo: opts.repo, catalogUrl: opts.catalogUrl, face, joineeVerifyingKey: request.atomKey, card: request.card, vesselTag: { vesselTag: request.vesselTag, vesselSig: request.vesselSig, wardKey: request.wardKey, wardPop: request.wardPop }, signedRequest: new TextEncoder().encode(JSON.stringify(request)), ...(opts.syncUrl ? { syncUrl: opts.syncUrl } : {}), ...(opts.docUrl ? { islandDocUrl: opts.docUrl } : {}), ...(opts.ward ? { ward: opts.ward } : {}) }); }
         catch (error) { if (error instanceof DeviceAdmitTagRefused) throw new FleetJoinRefused(error.refusal, error.message); throw error; }
       })();
       // THE DIAL THE JOINEE NEEDS: the face's admit at this hearth's Nexus (minted once, through the contract door), the
@@ -312,8 +312,9 @@ export async function runFleetJoinRequest(opts: {
   const seal = fleetJoinSealPair();
   const seed = atomSeed;
   try {
+    const hive = await mintJoiningHive(atomSeed);
     const request = await composeFleetJoinRequest({
-      offer, atomKey, sealKey: seal.key, custody: nodeVesselFaceKeyCustody,
+      offer, atomKey, card: hive.card, sealKey: seal.key, custody: nodeVesselFaceKeyCustody,
       // A key a broken request left at rest answers again, so the same offer retries clean.
       mintFaceKey: async (scope) => {
         const standing = await readVesselFaceKeyPublic(scope);
@@ -326,7 +327,7 @@ export async function runFleetJoinRequest(opts: {
       vesselTag: vesselFaceTagDoor(ward),
     });
     if (isRefusal(request)) throw new FleetJoinRefused(request.refusal, "the request this vessel composed does not read back.");
-    await keepPendingFleetJoin(offer.personaGroup, { request, offer, sealSecret: hex(seal.secret) });
+    await keepPendingFleetJoin(offer.personaGroup, { request, offer, sealSecret: hex(seal.secret), archive: hive.archive });
     return request;
   } finally { seed.fill(0); seal.secret.fill(0); }
 }
@@ -429,9 +430,11 @@ export async function runFleetJoinLand(opts: { readonly repo: Repo; readonly ans
   // rests under this face's custody alone. It names no other face, and no board, plane or boot record carries it.
   {
     const atomSeed = await standFaceAtom(answer.personaGroup);
-    try { await keepNodeVeilLift(answer.personaGroup, atomSeed); } finally { atomSeed.fill(0); }
+    try {
+      await keepNodeVeilLift(answer.personaGroup, atomSeed);
+      await runInit({ repo: opts.repo, force: true, admitPayload: admit, custody: { slots: [] }, archiveBytes: openJoiningHive(atomSeed, pending.archive) });
+    } finally { atomSeed.fill(0); }
   }
-  await runInit({ repo: opts.repo, force: true, admitPayload: admit, custody: { slots: [] } });
   await clearPendingFleetJoin(offer.personaGroup, request.nonce);
   return answer;
 }

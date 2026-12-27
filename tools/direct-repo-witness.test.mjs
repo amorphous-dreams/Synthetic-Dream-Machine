@@ -32,7 +32,7 @@ const OWNED_STORE_BODY = `
 /** The direct holder's Repo (\`ownedStore\`) — one act, no vessel standing. A docblock may NAME the shape
  *  \`openRepo(\` elsewhere to explain why a THIRD site would be wrong; stripped comments never count it here. */
 export async function ownedStore(storageDir, act) {
-  const repo = openRepo({ storage });
+  const { repo } = await standRepoHomes({ place });
   return act(repo);
 }
 `;
@@ -64,7 +64,7 @@ await test("CONTROL: exactly the two lawful sites reads green", async () => {
     assert.equal(run.status, 0, run.stdout + run.stderr);
     assert.match(run.stdout, /ok\s+lararium-node\/src\/open-node-vessel\.ts/);
     assert.match(run.stdout, /ok\s+lararium-node\/src\/owned-store\.ts/);
-    assert.match(run.stdout, /^\[direct-repo\] 2 `openRepo\(` site\(s\)/m);
+    assert.match(run.stdout, /^\[direct-repo\] 2 Repo-opening site\(s\)/m);
   });
 });
 

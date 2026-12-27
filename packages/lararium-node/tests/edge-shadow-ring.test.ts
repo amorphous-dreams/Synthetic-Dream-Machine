@@ -291,9 +291,12 @@ describe("the reading goes dark the moment a board moves", () => {
       expect(ring.deviceAside(phone)).toBe(false);                                 // CONTROL
       // Another hand's act arrives on the fleet board (here: any change to the document).
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
+      // The ring follows the board ahead of this reader, so the reader sees what the ring holds at the move itself: an awaited
+      // change may resolve after the next fold has landed, and a read taken then would say nothing about the gap.
+      const atMove: { fold: unknown; aside: boolean }[] = [];
+      board.on("change", () => { atMove.push({ fold: ring.fold(), aside: ring.deviceAside(phone) }); });
       await board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
-      expect(ring.fold()).toBeNull();
-      expect(ring.deviceAside(phone)).toBe(true);
+      expect(atMove[0]).toEqual({ fold: null, aside: true });
       for (let i = 0; i < 100 && refolds === 0; i++) await new Promise((r) => setTimeout(r, 20));
       expect(refolds).toBeGreaterThan(0);
       expect(ring.deviceAside(phone)).toBe(false);

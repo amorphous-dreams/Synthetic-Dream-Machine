@@ -160,8 +160,8 @@ A home rests three things, on a node as files (`packages/lararium-node/src/hive-
 
 * ''A piece carries one record of a document'', one change or many folded into one, under the SHA-256 of its sealed bytes. The signature sits inside the seal, over the lock, the word's reference, the references it follows and the word itself, so a carrier never learns who wrote.
 * ''A word's reference comes at random.'' It stands in clear beside the ciphertext, and a reference hashed from the word would let a carrier test its guesses.
-* ''A piece whose bytes fail its name never rests.'' One that no longer hashes to its name at rest counts as lost, and a peer's copy takes its place.
-* ''A larger record takes in the smaller ones, and every piece stays.'' An opening reads the fold and skips what it holds. A fold whose writer no longer counts covers nothing, and its small pieces open again.
+* ''A piece whose bytes fail its name never rests.'' One whose bytes at rest fail its name counts as lost, and a peer's copy takes its place.
+* ''A larger record takes in the smaller ones, and every piece stays.'' An opening reads the fold and skips what it holds. A fold from a writer outside the count covers nothing, and its small pieces open again.
 
 !!! One document, many locks
 
@@ -365,6 +365,6 @@ Faces do not know each other until a person shares between them. A share then se
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qglv-oOSPgYlHysIiAooSnBXQM87mgkkX_Iuvp9PMCg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ea8US_Z_94Ehain36ZLYMqO2R_5_hkOgpZItnt_1WPc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

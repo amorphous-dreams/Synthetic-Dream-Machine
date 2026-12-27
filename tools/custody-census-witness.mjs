@@ -18,7 +18,7 @@
 //
 // Usage: node tools/custody-census-witness.mjs      (exit 0 = every step held; 1 = a step failed, named on stdout)
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -114,10 +114,12 @@ async function main() {
     // ── CONTROL: the clean reading, and proof that it reads records of both kinds ────────────────────────────────
     const clean = census(root);
     step("CONTROL: the stopped vessel reads no fault and no private file outside the table", breaches(clean).length === 0, breaches(clean).join("; "));
-    const sealed = clean.entries.filter((r) => r.reading === "sealed");
+    // Three kinds and no fourth: sealed under the vessel key, bare by a named law, or a hive's own file under that hive's key.
+    const hive = clean.entries.filter((r) => r.custody === "hive");
+    const sealed = clean.entries.filter((r) => r.custody !== "hive" && r.reading === "sealed");
     const byLaw = clean.entries.filter((r) => r.bare !== null);
-    step("the reading holds records under the vessel key and records outside it by law", sealed.length >= 8 && byLaw.length >= 4 && sealed.length + byLaw.length === clean.entries.length,
-      `${sealed.length} sealed, ${byLaw.length} by law, ${clean.entries.length} records`);
+    step("the reading holds records under the vessel key, records outside it by law, and each hive's own files", sealed.length >= 8 && byLaw.length >= 4 && hive.length >= 2 && sealed.length + byLaw.length + hive.length === clean.entries.length,
+      `${sealed.length} sealed, ${byLaw.length} by law, ${hive.length} of a hive, ${clean.entries.length} records`);
     step("each bare record names its law: the vessel key, its log, the slot tree, the serving tree",
       ["vessel-key", "vessel-kel", "s-slots", "sk-slots"].every((record) => byLaw.some((r) => r.record === record && r.reading === "bare")),
       byLaw.map((r) => r.record).join(", "));
@@ -137,11 +139,12 @@ async function main() {
     rmSync(sidecar);
 
     // ── RED: a file spelled like a plain record answers to that record's law ────────────────────────────────────────
-    const restStray = join(storage, "sealed", "lockbox", "aa.bb.00000000000000000000000000000000");
-    mkdirSync(join(storage, "sealed", "lockbox"), { recursive: true });
-    writeFileSync(restStray, "a private key a hand dropped under a rest's spelling", { mode: 0o600 });
+    // The relay gate seed rests bare by law as sixty-four hex characters; other bytes under its name break that law.
+    const restStray = join(identity, "relay-gate-seed.hex");
+    if (existsSync(restStray)) throw new Error("the scratch vessel already holds a relay gate seed: plant under another record");
+    writeFileSync(restStray, "a private key a hand dropped under a record's spelling", { mode: 0o600 });
     got = breaches(census(root));
-    step("RED: a file under a rest record's spelling that fails its own name reads as a fault", got.length === 1 && got[0].startsWith("fault: storage/sealed/lockbox/aa.bb."), got.join("; "));
+    step("RED: a file under a plain record's spelling that fails its own check reads as a fault", got.length === 1 && got[0].startsWith("fault: identity/relay-gate-seed.hex (floor)"), got.join("; "));
     rmSync(restStray);
     const sealedPlain = join(root, "hearth/nexus/nexus/carriage-consent/planted.json");
     mkdirSync(join(root, "hearth/nexus/nexus/carriage-consent"), { recursive: true });
