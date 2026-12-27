@@ -86,9 +86,7 @@ export function takeCallSteps(id: string): CallStep[] {
 export const READ_VERBS: ReadonlySet<string> = new Set([
   "tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "meme-list", "list-wikis", "where", "ddate",
   "events", "offer-list", "offer-show", "persona-state", "hand-state", "promote-state", "switcher-state", "share-list", "circle-list",
-  "intent-view", "unbound-docs", "sealed-reading", "canon-layer",
-  // The vessel's door to the island's sealed tier: each reads the island's rest and writes no document.
-  "sealed-value", "sealed-held",
+  "intent-view", "unbound-docs", "canon-layer",
   // A watch writes one record into its engine (`$:/state/lares/watch/<id>`), which never persists: no document moves.
   "filter-watch",
 ]);
