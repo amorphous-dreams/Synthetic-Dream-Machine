@@ -17,12 +17,12 @@
  *                                   `source=`: a resume reads one line, a fork wakes framed as a fork, a compaction names
  *                                   the carry it inherits by hash and first words, a precompact reads the card's #/kulana
  *                                   to the outgoing instance. `instance=<id>` names the waking instance: its own carry
- *                                   chain answers, and om hands back each slot's digest.
+ *                                   chain answers, and om hands back the base a whole write names.
  *   ah        (true, Discord ⏿)     replace one slot (`file=<path|->` · `text=<words>`) or add one line (`add=<line>`),
  *                                   base-checked; only the waking slots (#/intent, #/kulana) hold a cap; `span=` names the scale the write speaks at and rides back in the answer
  *   hum       (what remains after the fold, Confusion ◇)   measure each slot; `fold=<slot>` lists one slot's lines and its
- *                                   digest (the fold that moved a line to an ash ledger burned: a hand trims a slot by writing it
- *                                   whole under that digest, and the face's git keeps the ashes); a bare `hum <pet>` does the whole rest:
+ *                                   base (the fold that moved a line to an ash ledger burned: a hand trims a slot by writing it
+ *                                   whole under that base, and the face's git keeps the ashes); a bare `hum <pet>` does the whole rest:
  *                                   it folds the pet's own talk by class (settled plain entries, one line per stream in `slot=`,
  *                                   default `#/kulana`; answered findings to the lane's `finding/<lane>#/findings`; protected entries to the
  *                                   day's ask) and, where hum's own lane-head gate reads the lane landed, the lane's other traces
@@ -48,10 +48,9 @@
  * instances: the presence record (`memory/presence/<pet>`: who woke, a wake epoch, a crossing, each slot's last writer, a weave
  * cursor) burned whole (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle). The stream tiddlers carry each breath,
  * the shrine carries the distill mark (its own `distilled` field), and git with the store's CRDT keeps who wrote what. Concurrent
- * writes merge: `ah add=` appends and re-reads past a conflict, so a sibling's line survives; a whole-slot replace names the slot
- * digest it read (`base=`, required of an AI seat; om hands each slot's back) and, where the slot moved since, lands both versions
- * in a marked conflict stanza naming this writer and the words that stood, for hum to settle; hum's fold finds its line by content
- * and burns it only once the patch lands. Each instance's hoʻoili chain runs its own lineage.
+ * writes merge in the store: `ah add=` lays its line under the slot as it stands; a whole-slot write names the base it read
+ * (`base=`, required of an AI seat; om hands it back); where a sibling wrote the slot since, both hands' words stand, one as a
+ * draft the answer names. Each instance's hoʻoili chain runs its own lineage.
  *
  * THE WAKING CAPS REFUSE GROWTH, THE INSTANCE CHOOSES WHAT FOLDS; THE REST ADVISES. Budgets and the true-up cadence read from the record's own fields
  * (`slot-budget`, `record-budget`, `true-up-every`), the constants below their defaults. Residue and carries pass the strict
@@ -107,13 +106,13 @@ import { tableCovers } from "../verb-table.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 // THE PURE CORE STANDS IN `@lararium/mesh/spirit-shrine`: the addresses and defaults, the slot parse and digest, the card's text,
-// the caps, the guard, the conflict stanza. This door keeps the door calls, the file and
+// the caps, the guard. This door keeps the door calls, the file and
 // stdin reads, the clock and the hand gate, and carries the core's names on for its suites.
 export {
   ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, PRECOMPACT_CARD_CHARS,
   RECORD_BUDGET_BYTES, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY,
-  advisoryLine, compactionTitle, conflictStanza, measure,
-  residueOf, residueTitle, secretCount, shq, slotBody, slotDigest, stanzaVersions, starterText,
+  advisoryLine, compactionTitle, measure,
+  residueOf, residueTitle, secretCount, shq, slotBody, starterText,
   testimonyLines,
 } from "@lararium/mesh/spirit-shrine";
 import { SPIRIT_VERBS } from "../door-verbs.js";
@@ -197,7 +196,7 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
   return (await resolveRecord(args, label, pet))!;
 }
 
-const { writeFields, keyOf, readSlot, mergeSlot } = slots(door, recordOf);
+const { writeFields, keyOf, readSlot, writeSlot } = slots(door, recordOf);
 const { handHolds, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord });
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock and the edge door. */
@@ -226,19 +225,19 @@ export type EdgeClose = (ask: EdgeAsk) => Promise<EdgeClosed | null>;
 
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, pet: string, own: string | null): Promise<Hearing | null> => weaveHears(args, pet, own), readSlot, keyOf, mergeSlot });
+const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, pet: string, own: string | null): Promise<Hearing | null> => weaveHears(args, pet, own), readSlot, keyOf, writeSlot });
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The stream a line names, or its summons, read with no ask. */
 const saidBy = (args: ParsedArgs, pet: string) => streamSaid({ pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]) });
 
-const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
+const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, writeSlot, writeFields, newShrine,
   streamSaid: saidBy,
   streamOf: (args, ctx, pet) => returnStreamOf(summonCtx(args, ctx), { pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]), words: "" }),
 });
 
-const { humDoor } = humOf<Ctx>({ petOf, streamSaid: saidBy, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
+const { humDoor } = humOf<Ctx>({ petOf, streamSaid: saidBy, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, writeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 

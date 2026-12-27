@@ -376,15 +376,12 @@ const SESSION = /^[A-Za-z0-9_-]{1,128}$/;
 /** One session's counter file, or null where the session id reads unsafe as a file name. */
 export const statePathOf = (dir, sessionId) => (dir !== null && typeof sessionId === "string" && SESSION.test(sessionId) ? join(dir, `stop-${sessionId}.json`) : null);
 
-/** The slot digests a wake handed back (`#/slot` -> 16 hex), each checked; anything else drops. */
-export function digestsOf(raw) {
-  if (!raw || typeof raw !== "object") return {};
-  return Object.fromEntries(Object.entries(raw).filter(([k, v]) => /^#\/[^\s]+$/.test(k) && typeof v === "string" && /^[0-9a-f]{16}$/.test(v)));
-}
+/** The base a wake handed back for a whole-slot write (`heads:…`), or null for anything else. */
+export const slotBaseOf = (raw) => (typeof raw === "string" && /^heads:[0-9a-f]+(?:,[0-9a-f]+)*$/.test(raw) ? raw : null);
 
 /** A session's counter: the stops seen, the title the session carried. */
 export function readState(path) {
-  const none = { turns: 0, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, yielded: null, digests: {} };
+  const none = { turns: 0, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, yielded: null, slotBase: null };
   if (path === null) return none;
   try {
     const s = JSON.parse(readFileSync(path, "utf8"));
@@ -394,7 +391,7 @@ export function readState(path) {
       offer: typeof s?.offer === "string" && PET.test(s.offer) ? s.offer : null,
       every: Number.isSafeInteger(s?.every) && s.every > 0 ? s.every : TRUE_UP_EVERY,
       yielded: yieldOf(s?.yielded),
-      digests: digestsOf(s?.digests),
+      slotBase: slotBaseOf(s?.slotBase),
     };
   } catch { return none; }
 }
@@ -488,13 +485,13 @@ export function stopStep(state, every = state.every ?? TRUE_UP_EVERY) {
 export function trueUpText(pet, step, instance = null) {
   const why = `${step.state.turns} turns passed since the session began`;
   const self = typeof instance === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(instance) ? ` instance=${instance}` : "";
-  const open = digestsOf(step?.state?.digests)["#/kulana"];
+  const base = slotBaseOf(step?.state?.slotBase);
   return [
     `Lares spirit true-up · ${pet}: ${why}.`,
     `True the record before the next move: add a line with lares spirit ah ${pet} slot='<slot>' add='<line>' on #/kulana${self}; ` +
-      `rewrite a slot whole with lares spirit ah ${pet} slot='#/kulana' file=<path> base=${open ?? "<the slot digest your last om or ah handed back>"}${self}` +
-      `${open ? " (the digest as of this session's wake; a later ah hands back the newer one)" : ""}; ` +
-      `measure: lares spirit hum ${pet}; to trim a slot, fold='<slot>' lists it with its digest, then write it whole under that digest (git keeps what leaves). The budget refuses growth; you choose what stays.`,
+      `rewrite a slot whole with lares spirit ah ${pet} slot='#/kulana' file=<path> base=${base ?? "<the base your last om or ah handed back>"}${self}` +
+      `${base ? " (as of this session's wake; a later ah hands back the newer one)" : ""}; ` +
+      `measure: lares spirit hum ${pet}; to trim a slot, fold='<slot>' lists it with its base, then write it whole under that base (git keeps what leaves). The budget refuses growth; you choose what stays.`,
   ].join("\n");
 }
 

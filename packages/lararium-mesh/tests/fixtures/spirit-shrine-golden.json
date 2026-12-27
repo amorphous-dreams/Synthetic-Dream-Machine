@@ -2,11 +2,6 @@
  "compactionTitle": "lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab",
  "residueTitle": "lar:///ha.ka.ba/memory/spirit/om-wright-return-fedcba987654",
  "shq": "'it'\\''s a '\\''quote'\\'''",
- "slotDigest": [
-  "ee0c1781fd2256f7",
-  "e3b0c44298fc1c14",
-  "568bb28a281620fe"
- ],
  "slotBody": [
   "!! X\n\n* a",
   "no frame",
@@ -76,20 +71,6 @@
   "budget": 7000,
   "over": true
  },
- "stanzaVersions": [
-  null,
-  [
-   {
-    "who": "a",
-    "words": "one"
-   },
-   {
-    "who": "b",
-    "words": "two"
-   }
-  ]
- ],
- "conflictStanza": "!! conflict · #/kulana: two instances wrote this slot whole at once; settle it by writing the slot whole under its digest\n\n''c wrote:''\n\nthree\n\n''a wrote:''\n\none\n\n''b wrote:''\n\ntwo\n\n!! end conflict",
  "starterText": {
   "sha256": "23f5235d9c0be9ad652090e7f437cc71cdd067058704273696bf1f621411f2ba",
   "length": 1637
