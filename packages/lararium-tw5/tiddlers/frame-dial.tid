@@ -14,19 +14,24 @@ type: text/vnd.tiddlywiki
      and each river inside one turns alone. A FACE HOLDS THE DEFAULT: `$:/config/lares/aperture`. A page remembers nothing. Where
      neither names a grain of the dial the lens rests at arc: the page whole, as the river drew it before the dial stood.
 
-     The three cascade filters that follow the lens (config/ViewTemplate{Body,Tags,Subtitle}Filters/grain) spell the same two
-     titles, each inside its own filter, so a wiki that imports no globals still draws its pages; at arc they answer nothing
-     and the cascades run as they ran.
+     ONE OPERATOR READS THE LENS: `lar.lens` (filters/lar-lens). The dial, the frame's class and the three cascade filters that
+     follow the lens (config/ViewTemplate{Body,Tags,Subtitle}Filters/grain) all ask it, and a wiki that imports no globals
+     still draws its pages; at arc the filters answer nothing and the cascades run as they ran. In a resting river the bars show
+     the grain the river folds this page to, and a press on a stop turns the window's lens and brings this page under reading.
 
      A record holds a value more than prose and draws the same table at every grain, and a tool draws its own body: on both the
      dial greys and takes no press. -->
 \whitespace trim
+\procedure lar-dial-turn()
+<$action-setfield $tiddler=<<state>> text=<<rank>>/>
+<%if [<currentTiddler>lar.lens[folded]] %><$action-navigate $to=<<currentTiddler>>/><%endif%>
+\end
 \procedure lar-dial-stop(rank, says)
-<$button class={{{ [<rank>match<now>then[tc-btn-invisible lar-dial-stop lar-dial-at]] ~[[tc-btn-invisible lar-dial-stop]] }}} set=<<state>> setTo=<<rank>> tooltip=<<says>> aria-label=<<says>> disabled=<<off>> data-lar-grain=<<rank>>><span class="lar-dial-bar"></span></$button>
+<$button class={{{ [<rank>match<now>then[tc-btn-invisible lar-dial-stop lar-dial-at]] ~[[tc-btn-invisible lar-dial-stop]] }}} actions=<<lar-dial-turn>> tooltip=<<says>> aria-label=<<says>> disabled=<<off>> data-lar-grain=<<rank>>><span class="lar-dial-bar"></span></$button>
 \end
 <$let state={{{ [<tv-story-list>addprefix[$:/temp/lares/aperture/]] }}}
 	kind={{{ [<currentTiddler>lar.kind[]] }}}
-	lens={{{ [<state>get[text]else{$:/config/lares/aperture}] :filter[enlist[pulse beat measure theme]match<currentTiddler>] ~[[arc]] }}}
+	lens={{{ [<currentTiddler>lar.lens[]] }}}
 	now={{{ [<kind>match[document]then<lens>] }}}
 	off={{{ [<kind>match[document]then[no]else[yes]] }}}>
 <span class={{{ [<off>match[yes]then[lar-dial lar-dial-off]] ~[[lar-dial]] }}} role="group" aria-label="how much of this page shows" data-lar-grain=<<now>>>

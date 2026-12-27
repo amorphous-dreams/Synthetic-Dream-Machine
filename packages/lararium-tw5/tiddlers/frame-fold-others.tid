@@ -1,0 +1,37 @@
+title: $:/core/ui/Buttons/fold-others
+tags: $:/tags/ViewToolbar
+caption: {{$:/core/images/fold-others-button}} fold others
+description: Rest this window's river: every other page folds to a card, and the page under reading stands whole
+type: text/vnd.tiddlywiki
+
+<!-- FOLD OTHERS, the sibling of "close others". This stands over the core's own button of that name. The core's press hides
+     every other page's body behind a per-title state that follows a person across windows; this press RESTS THE RIVER of the
+     window the page stands in: `$:/temp/lares/river/<the story list>` reads `rests`, and the press navigates to its own page,
+     so the window's history list names it as the page under reading. From then on the page under reading stands at the
+     window's lens and every other page draws as a card (`lar.lens`, filters/lar-lens); each followed link and each press on
+     a card moves the fold. The same button then reads "unfold others" and lets the river run.
+
+     No page closes and no page remembers: the state belongs to the window, and a reload starts the river running. -->
+\whitespace trim
+\procedure lar-river-rest()
+<$action-setfield $tiddler=<<river>> text="rests"/>
+<$action-navigate $to=<<currentTiddler>>/>
+\end
+\procedure lar-river-run()
+<$action-deletetiddler $tiddler=<<river>>/>
+\end
+<$let river={{{ [<tv-story-list>addprefix[$:/temp/lares/river/]] }}}
+	rests={{{ [<river>get[text]match[rests]] }}}
+	says={{{ [<rests>match[rests]then[unfold others]else[fold others]] }}}
+	hint={{{ [<rests>match[rests]then[Let this window's river run: every page draws at the window's grain]else[Rest this window's river: every other page folds to a card]] }}}>
+<$button actions={{{ [<rests>match[rests]then[<<lar-river-run>>]else[<<lar-river-rest>>]] }}} tooltip=<<hint>> aria-label=<<says>> aria-pressed={{{ [<rests>match[rests]then[true]else[false]] }}} class=<<tv-config-toolbar-class>>>
+<%if [<tv-config-toolbar-icons>match[yes]] %>
+<%if [<rests>match[rests]] %>{{$:/core/images/unfold-all-button}}<%else%>{{$:/core/images/fold-others-button}}<%endif%>
+<%endif%>
+<%if [<tv-config-toolbar-text>match[yes]] %>
+<span class="tc-btn-text">
+<$text text=<<says>>/>
+</span>
+<%endif%>
+</$button>
+</$let>
