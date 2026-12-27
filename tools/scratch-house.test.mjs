@@ -183,7 +183,7 @@ test('the staged founding seals faces beside persona zero, and the witness reads
   assert.match(founding, /name="\$pet" faces="\$faces"/, 'the founding names its faces');
   assert.match(body, /faces=rehearsal-heron,rehearsal-egret;/, 'two scratch faces by default');
   const scene = body.slice(body.indexOf('witness_scene() {'), body.indexOf('\ndown() {'));
-  for (const read of ['/lar/config/face-labels', 'poured whole', 'pour: the vessel rests on h0', '"$up_log"']) assert.ok(scene.includes(read), `the scene reads ${read}`);
+  for (const read of ['/lar/config/face-labels', 'poured whole', 'pour: the vessel rests on $pet@daemon', '"$up_log"']) assert.ok(scene.includes(read), `the scene reads ${read}`);
   assert.match(body, /up\(\) \{ .*tools\/lares-container\.sh up <\/dev\/null\) 2>&1 \| tee "\$up_log"; \}/, 'the stand keeps its own lines for the witness');
   const prove = body.slice(body.indexOf('  prove)'), body.indexOf('  *) die "no verb'));
   assert.doesNotMatch(prove.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n'), /lares-container\.sh wear\b/, 'up alone settles the house: no wear walked by hand');
