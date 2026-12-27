@@ -23,7 +23,8 @@ module-type: filteroperator
 import { islandWordOf, qualifiedLarOf, qualifiedLarText, type QualifiedLar } from "@lararium/mesh/realm-prefix";
 import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js";
 
-const nameOf = (lar: QualifiedLar): string =>
+/** An address's last segment as written, or its wiki's word where it carries no path. `lar.name` reads this too. */
+export const nameOf = (lar: QualifiedLar): string =>
   lar.path !== "" ? lar.path.slice(lar.path.lastIndexOf("/") + 1) : `${lar.owner === null ? "" : `${lar.owner}:`}${islandWordOf(lar) ?? ""}`;
 
 /** Each address on the way to this one: its wiki, then one per segment, then the address itself where a fragment names a section. */
