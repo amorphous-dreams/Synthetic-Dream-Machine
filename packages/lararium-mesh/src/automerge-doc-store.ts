@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { clone, decodeChange, diff, free, getBackend, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads, load, save } from "@automerge/automerge";
+import { decodeChange, diff, getBackend, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -504,32 +504,33 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return { record, heads: this._headsOf(this.handle.doc()!) };
   }
 
-  /**
-   * Read one record, synchronously, as the document stood at the supplied heads. A VIEW READS ITS CONFLICTS AT THE STANDING HEADS
-   * (Automerge's `getConflicts` takes no heads, and a clone's nested objects still answer from the source), so a mark raised after
-   * those heads would read as raised there. Where a past view's record reads gone only through its conflicts, a document loaded from
-   * those heads alone reads them again: a whole copy, paid only on that road.
-   */
+  /** Read one record, synchronously, as the document stood at the supplied heads. */
   getAt(title: string, heads: readonly string[]): LarTiddlerRecord | null {
-    const at = this._docWhere(heads, [title]);
-    const raw = ownEntry(at?.tiddlers, title);
-    if (!raw) return null;
-    if (at === this.handle.doc() || storedDeleted(raw) || !_gone(raw)) return _freezeRecord(raw);
-    const fork = clone(at!);
-    const past = load<LarDoc>(save(fork));
-    free(fork);
-    try { const own = ownEntry(past.tiddlers, title); return own ? _freezeRecord(own) : null; } finally { free(past); }
+    const raw = ownEntry(this._recordsAt(heads, [title]), title);
+    return raw ? _freezeRecord(raw) : null;
   }
 
   /**
-   * A document that reads `titles` as they stood at `heads`. TITLES THAT HELD STILL READ OFF THE STANDING DOCUMENT: a view rebuilds every
-   * record to answer for one, and its cost grows with the whole document, while the scan reads only the ops since. A title
-   * that moved, or heads this document never held, takes the view.
+   * THE NAMED RECORDS AS THEY STOOD AT `heads`, each asked by its own title, so an old base costs what its records weigh and never
+   * what the document holds. A record two hands left a mark on reads deleted where either mark stood by then. Heads this document
+   * never held refuse; a document still waiting answers undefined.
    */
-  private _docWhere(heads: readonly string[], titles: readonly string[]): LarDoc | undefined {
+  private _recordsAt(heads: readonly string[], titles: Iterable<string>): LarDoc["tiddlers"] | undefined {
     const standing = this.handle.doc();
-    if (standing && !headsEqual(heads, this._headsOf(standing)) && hasHeads(standing, heads as string[]) && !this._titlesMovedSince(heads, titles)) return standing;
-    return this._docAt(heads);
+    if (!standing || headsEqual(heads, this._headsOf(standing))) return standing?.tiddlers;
+    if (!hasHeads(standing, heads as string[])) throw new Error(`AutomergeDocStore: heads outside this document's history (${heads.join(", ")})`);
+    const backend = getBackend(standing), at = heads as string[];
+    const mapAt = (of: string, key: string): string | null => { const held = backend.getWithType(of, key, at); return held?.[0] === "map" ? held[1] as string : null; };
+    const tiddlers = mapAt("_root", "tiddlers");
+    const records = Object.create(null) as Record<string, StoredLarRecord>;
+    for (const title of tiddlers === null ? [] : new Set(titles)) {
+      const id = mapAt(tiddlers!, title);
+      if (id === null) continue;
+      const record = backend.materialize(id, at) as LarTiddlerRecord;
+      const marked = backend.getAll(id, "meta", at).some(([kind, meta]) => kind === "map" && backend.getAll(meta as string, "deleted", at).some(([, value]) => value === true));
+      records[title] = marked ? { ...record, meta: { ...(record.meta ?? {}), deleted: true } } : record;
+    }
+    return records as LarDoc["tiddlers"];
   }
 
   /**
@@ -741,16 +742,15 @@ export class AutomergeDocStore implements LarTiddlerStore {
         throw new Error(`AutomergeDocStore.writeFamily: requested base contains heads outside this document history (${requestedBase.join(", ")})`);
       }
     }
-    let atBase: LarDoc | undefined = docNow;
+    let current: LarDoc["tiddlers"] | undefined = docNow?.tiddlers;
     try {
-      if (docNow && requestedBase) atBase = this._docWhere(requestedBase, [...puts.map((record) => record.tiddler.title), ...tombstones, ...(options?.retracts ?? [])]);
+      if (docNow && requestedBase) current = this._recordsAt(requestedBase, [...puts.map((record) => record.tiddler.title), ...tombstones, ...(options?.retracts ?? [])]);
     } catch (error) {
       throw new Error("AutomergeDocStore.writeFamily: requested base has no readable document view", { cause: error });
     }
-    if (requestedBase !== undefined && !atBase) {
+    if (requestedBase !== undefined && !current) {
       throw new Error("AutomergeDocStore.writeFamily: requested base has no readable document view");
     }
-    const current = atBase?.tiddlers;
     const moved = puts.filter((r) => {
       const existing = ownEntry(current, r.tiddler.title);
       return !(existing && contentEquals(existing, r));
