@@ -284,6 +284,9 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     openCluesLine(args, pet),
   ]);
   if (clues !== null) testimony.push(clues);
+  // A harness's own wake names its `instance=` and may run ahead of its seat.
+  const cut = summoned === null ? null : await (await import("../../mcp-ewer.js")).hearingLine(summoned.stream.at, named !== null);
+  if (cut !== null) testimony.push(cut);
   const span = spanOf(args, cardRank)!;
   const wakeText = [drawn.text ?? unread(pet, summoned?.stream ?? null, drawn.absent!), lead, testimony.join("\n")].filter((l): l is string => l !== null && l !== "").join("\n\n");
   // THE WEAVE SHOWS THE SIBLING AHS: the msgs pending and the newest ahs under the shrine (the waking stream's own left out) ride beside the wake.

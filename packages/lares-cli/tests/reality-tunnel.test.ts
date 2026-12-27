@@ -545,8 +545,8 @@ describe("the home radius", () => {
     // wake a forge body reaches through $CLAUDE_PROJECT_DIR (its bound home names the host's clone, absent in the forge).
     expect(scriptsOf("claude", "lares-om-hook.mjs").sort()).toEqual(["claude.om-hook", "claude.om-summoned"]);
     expect(String(all.find((s) => s.id === "claude.om-summoned")!["command"])).toMatch(/\$CLAUDE_PROJECT_DIR\/packages\/lares-cli\/\.claude-plugin\/hooks\/lares-om-hook\.mjs" --summoned$/);
-    expect(scriptsOf("claude", "lares-hear-hook.mjs").sort()).toEqual(["claude.hear-prompt", "claude.hear-stop", "claude.hear-tool"]);
-    expect(scriptsOf("codex", "lares-hear-hook.mjs").sort()).toEqual(["codex.hear-prompt", "codex.hear-stop", "codex.hear-tool"]);
+    expect(scriptsOf("claude", "lares-hear-hook.mjs").sort()).toEqual(["claude.hear-prompt", "claude.hear-tool"]);
+    expect(scriptsOf("codex", "lares-hear-hook.mjs").sort()).toEqual(["codex.hear-prompt", "codex.hear-tool"]);
     expect(scriptsOf("copilot", "lares-hear-hook.mjs").sort()).toEqual(["copilot.hear-prompt", "copilot.hear-tool"]);
     // The one hum script every host speaks: exit and compaction alike (msg.names.another-island).
     for (const host of ["claude", "codex", "copilot"]) {
@@ -557,15 +557,15 @@ describe("the home radius", () => {
     expect(all.filter((s) => String(s["script"] ?? "").endsWith("lares-hear-hook.mjs") && /pre/i.test(String(s["event"])))).toEqual([]);
   });
 
-  it("codex.hear-*: the tend seats the hearing hook under PostToolUse, UserPromptSubmit and Stop, each trusted at both paths; a second tend writes nothing", async () => {
+  it("codex.hear-*: the tend seats the hearing hook under PostToolUse and UserPromptSubmit, each trusted at both paths; a second tend writes nothing", async () => {
     const root = clone();
     const h = homes();
     const l = ledger();
     const items = () => homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }).filter((i) => /^codex\.hear-/.test(i.id));
-    expect(items()).toHaveLength(3);
+    expect(items()).toHaveLength(2);
     await tend(items(), l);
     const parsed = (await import("smol-toml")).parse(readFileSync(join(h.native, ".codex/config.toml"), "utf8")) as { hooks: Record<string, unknown> & { state: Record<string, { trusted_hash: string }> } };
-    for (const [event, key] of [["PostToolUse", "post_tool_use"], ["UserPromptSubmit", "user_prompt_submit"], ["Stop", "stop"]] as const) {
+    for (const [event, key] of [["PostToolUse", "post_tool_use"], ["UserPromptSubmit", "user_prompt_submit"]] as const) {
       const hook = (parsed.hooks[event] as Array<{ hooks: Array<{ command: string; timeout: number }> }>)[0]!.hooks[0]!;
       expect(hook.command).toContain("/packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs");
       expect(hook.timeout).toBe(20);
@@ -979,6 +979,31 @@ describe("the home radius", () => {
     const second = await tend(items(), l);
     expect(second.wrote).toEqual([]);
     expect(liftedLines(after, second.entries)).toEqual([]);
+  });
+
+  it("a tend lifts a retired seat: a declared script under an event no entry names, keeping each other hand's command, and a second tend writes nothing", async () => {
+    const root = clone();
+    const h = homes();
+    const hear = `${root}/${HOOKS}/lares-hear-hook.mjs`;
+    mkdirSync(join(h.native, ".codex"), { recursive: true });
+    writeFileSync(join(h.native, ".codex/config.toml"),
+      `[[hooks.Stop]]\n\n[[hooks.Stop.hooks]]\ntype = "command"\ncommand = ${JSON.stringify(`node "${hear}"`)}\ntimeout = 20\n\n[[hooks.Stop]]\n\n[[hooks.Stop.hooks]]\ntype = "command"\ncommand = "my-own-stop"\n`);
+    mkdirSync(join(h.native, ".claude"), { recursive: true });
+    writeFileSync(join(h.native, ".claude/settings.json"), JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: `node "${hear}"` }] }] } }));
+    const l = ledger();
+    const items = () => homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false });
+    const owned = () => read(items(), l).filter((r) => r.id === "codex.hooks-owned" || r.id === "claude.hooks-owned");
+    expect(owned().map((r) => r.state)).toEqual(["drift", "drift"]);
+    await tend(items(), l);
+    const toml = readFileSync(join(h.native, ".codex/config.toml"), "utf8");
+    const stops = [...toml.matchAll(/^\[\[hooks\.Stop\.hooks\]\]\n(?:[^\[\n].*\n)*/gm)].map((m) => m[0]).join("");
+    expect(stops).not.toContain("lares-hear-hook.mjs");
+    expect(toml).toContain('command = "my-own-stop"');
+    // The hearing still stands under the events an entry names.
+    expect(toml).toContain("lares-hear-hook.mjs");
+    expect(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).not.toContain("lares-hear-hook.mjs");
+    expect(owned().map((r) => r.state)).toEqual(["aligned", "aligned"]);
+    expect((await tend(items(), l)).wrote).toEqual([]);
   });
 
   it("a fresh home takes nothing from the rule: its entries read aligned, and no hook file it lacked appears", async () => {

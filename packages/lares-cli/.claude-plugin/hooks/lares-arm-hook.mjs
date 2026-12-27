@@ -6,12 +6,12 @@
  * `agent_id -> <pet>@<stream address>` beside the session counters and wakes the arm through the summoned fold
  * (`lares-spirit-core.mjs` `summonedFold`), handing the card back as its context. From there its tool calls hear that stream
  * (`lares-hear-hook.mjs`) and its SubagentStop hums it (`claude.hum-arm`: `lares-hum-hook.mjs --summoned`), as a summoned
- * body's do. An arm whose brief names neither stays unbreathed, the hook saying so in one line. Any fault exits 0.
+ * body's do. An arm whose brief names neither stays unbreathed, in silence. Any fault exits 0.
  */
 import { closeSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
 import { armPlan, armTranscriptOf, briefFromParent, briefOf } from "./lares-arm-core.mjs";
 import { contextAnswer, eventOf } from "./lares-host-core.mjs";
-import { askPast, hand, lay } from "./lares-iris-holds.mjs";
+import { askPast, lay } from "./lares-iris-holds.mjs";
 import { armWakePath, landingStarts, omLateLine, summonedFold, writeArmWake } from "./lares-spirit-core.mjs";
 import { spawnRead } from "./lares-wake-core.mjs";
 
@@ -51,8 +51,8 @@ try {
   const plan = event === "SubagentStart" ? armPlan(event, input, { brief: briefFor(input, armTranscriptOf(input)), env: process.env }) : null;
   if (plan !== null && !landing) {
     const say = (card) => contextAnswer("claude", event, card);
-    if (plan.act === "none") await hand(say(plan.line));
-    else await askPast(import.meta.url, "arm", { input, raw, leaveMs: LEAVE_MS, late: (said) => said ?? omLateLine(plan.wake.pet), say });
+    // An arm whose brief names no stream breathes nothing and hears nothing.
+    if (plan.act === "om") await askPast(import.meta.url, "arm", { input, raw, leaveMs: LEAVE_MS, late: (said) => said ?? omLateLine(plan.wake.pet), say });
   } else if (plan?.act === "om") {
     // The record leads: from here the arm's tool calls hear its stream. THE STREAM OPENS AS A SUMMONS OPENS IT, softly: a put the
     // door refuses still wakes the arm on its bearing.
