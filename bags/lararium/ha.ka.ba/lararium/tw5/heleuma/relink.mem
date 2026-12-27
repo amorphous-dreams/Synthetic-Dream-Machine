@@ -9,7 +9,7 @@ heleuma       = "ka"
 module-ref    = "lar:///ha.ka.ba/lararium/tw5/relink/relink-sigil"
 role          = "the house's handlers under Relink's own API: a rename's relink reaches meme slots and the sigils' lar: values"
 source-file   = "packages/lararium-tw5/src/relink/relink-sigil.ts"
-source-sha256 = "sha256:a8bb99a7636159ac22e10392192a271350979546c9681e2ea572de2c28d3b82e"
+source-sha256 = "sha256:3a3ef3521ad194650bf3eb63c37d4895c8eadef9a5e75f3c86b9332cf0a5d9b7"
 title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/relink"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/heleuma/relink"
@@ -68,6 +68,6 @@ All three stand inert where Relink stands absent: only Relink reads their module
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9G7e0XqY2-vx4uQREzl6-yJ5-5X6HheuxEmvaD9LcBI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c4ADIkJcCFdip-DW4-7PPN2pgJfd8_1ewa_MMUXULkg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
