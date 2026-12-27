@@ -63,6 +63,24 @@ afterEach(() => {
 });
 
 describe("lares library reads the realm", () => {
+  test("★ the door names a sleeping house, a refusal and an unread fault apart, and the source stays ★", async () => {
+    mkdirSync(join(root, "in"));
+    const source = join(root, "in", "b.txt");
+    writeFileSync(source, "body");
+    const refuses = (reason: string) => async () => ({ status: "error", errorMessage: `${reason}: words`, refusal: { reason } }) as never;
+    const throws = (name: string) => async () => { throw Object.assign(new Error("words"), { name }); };
+    for (const [ask, code] of [
+      [refuses("vessel-waking"), "library-house-down"], [throws("DaemonUnreachable"), "library-house-down"],
+      [refuses("vessel-locked"), "vessel-locked"], [refuses("cap-denied"), "cap-denied"], [throws("Odd"), "library-house-unread"],
+    ] as const) {
+      vi.mocked(houseDoor.houseAsk).mockResolvedValue(ask);
+      const out = await run(["library", "acquire", source, "to=x/c", "json=true"]);
+      expect(out.code).not.toBe(0);
+      expect(JSON.parse(out.out).error.code).toBe(code);
+      expect(existsSync(source)).toBe(true);
+    }
+  });
+
   test("a dark library refuses before the source or shelf moves", async () => {
     vi.mocked(houseDoor.houseAsk).mockResolvedValue(null);
     mkdirSync(join(root, "in"));
