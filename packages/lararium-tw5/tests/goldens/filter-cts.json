@@ -9441,7 +9441,7 @@
           }
         ],
         "results": [
-          "content"
+          "document"
         ]
       },
       {
@@ -9593,7 +9593,7 @@
           }
         ],
         "results": [
-          "system"
+          "record"
         ]
       },
       {
@@ -9745,7 +9745,7 @@
           }
         ],
         "results": [
-          "content"
+          "document"
         ]
       },
       {
@@ -16176,7 +16176,7 @@
           }
         ],
         "results": [
-          "content"
+          "document"
         ]
       },
       {
