@@ -1,0 +1,48 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-edit
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* A draft's address line (templates/frame/rests-at): the label and the editor share one row, and a warning takes a row of its own. */
+.lar-rests-at {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: baseline;
+	gap: 0 0.6em;
+	margin: 0.4em 0 0.8em;
+	font-size: 0.85em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-rests-at > * {
+	grid-column: 1 / -1;
+}
+
+.lar-rests-at > .lar-rests-at-label {
+	grid-column: 1;
+	font-style: italic;
+	white-space: nowrap;
+}
+
+.lar-rests-at > input.tc-titlebar {
+	grid-column: 2;
+	min-width: 0;
+	width: 100%;
+	margin: 0;
+	padding: 0.15em 0.4em;
+	font-family: var(--lar-mono, monospace);
+	font-size: 1em;
+	font-weight: normal;
+	line-height: 1.5;
+	color: <<colour tiddler-subtitle-foreground>>;
+	background: transparent;
+	border: 1px solid transparent;
+	border-bottom-color: <<colour tiddler-editor-border>>;
+}
+
+.lar-rests-at > input.tc-titlebar:hover,
+.lar-rests-at > input.tc-titlebar:focus {
+	color: <<colour foreground>>;
+	background: <<colour tiddler-editor-background>>;
+	border-color: <<colour tiddler-editor-border>>;
+}
