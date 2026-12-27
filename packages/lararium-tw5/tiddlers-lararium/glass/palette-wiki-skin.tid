@@ -1,0 +1,17 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-wiki-skin
+command-palette-name: Wiki: wear its skin, or take it off
+command-palette-hint: Type the wiki's word, then press Enter
+command-palette-type: actionString
+command-palette-user-input: true
+role: Command palette command: the switcher's skin switch, on the wiki whose word the person types
+tags: $:/tags/CommandPaletteCommand
+type: text/memetic-wikitext+tiddlywiki
+
+\import lar:///ha.ka.ba/lararium/tw5/ui/glass/wiki-acts
+<$let word={{{ [lar.wiki.said<commandpaletteinput>] }}} rank={{{ [lar.wiki.said<commandpaletteinput>addprefix[$:/temp/lares/wikis/]get[rank]] }}}>
+<%if [<rank>is[blank]] %>
+<<lar-wiki-say "No wiki named <$text text={{!!said}}/> stands beside this page.">>
+<%else%>
+<<lar-wiki-turn-skin>>
+<%endif%>
+</$let>

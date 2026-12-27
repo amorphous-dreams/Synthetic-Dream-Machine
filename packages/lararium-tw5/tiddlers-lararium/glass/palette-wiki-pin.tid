@@ -1,0 +1,17 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-wiki-pin
+command-palette-name: Wiki: pin one beside this page
+command-palette-hint: Type the wiki's word, then press Enter
+command-palette-type: actionString
+command-palette-user-input: true
+role: Command palette command: the switcher's pin, on the wiki whose word the person types; the switcher opens and shows how it stands
+tags: $:/tags/CommandPaletteCommand
+type: text/memetic-wikitext+tiddlywiki
+
+\import lar:///ha.ka.ba/lararium/tw5/ui/glass/wiki-acts
+<$let word={{{ [lar.wiki.said<commandpaletteinput>] }}}>
+<%if [<word>is[blank]] %>
+<<lar-wiki-say "No wiki beside this page answers to <$text text={{!!said}}/>. The Wikis tab lists the ones it can open.">>
+<%else%>
+<<lar-wiki-pin>><$action-navigate $to="lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher"/>
+<%endif%>
+</$let>

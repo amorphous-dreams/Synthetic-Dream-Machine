@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor, SAVING_PREFIX } from "../src/glass-port-adaptor.js";
-import { placeOfAddress, standWikisBeside, wikiStateTitle } from "../src/wikis-beside.js";
+import { pinTitle, placeOfAddress, standWikisBeside, wikiStateTitle } from "../src/wikis-beside.js";
 import { addressIn, WIKIS_OPEN_TITLE } from "../src/beside-scope.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -43,8 +43,8 @@ const CAMP = [
 ];
 
 type Left = { wiki: string; title: string; refused?: string };
-async function page(left: Left[] = [], wake?: (word: string) => Promise<string | null>) {
-  const engine = await bootTestWiki({ tiddlers: [{ title: "Room 5", text: "FACE room five" }, { title: "Home", text: "the face's home" }] });
+async function page(left: Left[] = [], wake?: (word: string) => Promise<string | null>, rested: Array<Record<string, string>> = []) {
+  const engine = await bootTestWiki({ tiddlers: [...rested, { title: "Room 5", text: "FACE room five" }, { title: "Home", text: "the face's home" }] });
   const tw = engine.$tw as any;
   (tw.lares ??= {}).here = "daemon";
   const roads = new Map<string, Road>();
@@ -336,14 +336,22 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     const shown = paint(`{{lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher}}`);
     expect(shown.html()).toContain(`data-lar-wiki="camp"`);
     expect(shown.html()).toContain(`data-lar-wiki="yard"`);
-    const pin = find(shown.root, (widget: any) => widget.parseTreeNode?.type === "button" && widget.getAttribute?.("param") === "yard");
-    expect(pin.getAttribute("message")).toBe("tm-lar-wiki-pin");
+    const asked: Array<string | undefined> = [];
+    shown.root.addEventListener("tm-lar-wiki-pin", (event: { param?: string }) => { asked.push(event.param); return false; });
+    const yard = find(shown.root, (widget: any) => widget.parseTreeNode?.type === "element" && widget.getAttribute?.("data-lar-wiki") === "yard");
+    find(yard, (widget: any) => widget.parseTreeNode?.type === "button" && String(widget.getAttribute("class")).includes("lar-wiki-pin")).invokeActions({}, {});
+    expect(asked).toEqual(["yard"]);
     // A wiki the page holds open shows the skin switch, bound to a tiddler of the face's own wiki.
     await openCamp();
     const open = paint(`{{lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher}}`);
     const skin = find(open.root, (widget: any) => widget.parseTreeNode?.type === "checkbox");
-    expect(skin.checkboxTitle).toBe("$:/config/lares/wikis/camp/skin");
+    expect(skin.getValue()).toBe(true);
+    skin.invokeActionString(skin.getAttribute("actions"), skin, {});
+    expect(tw.wiki.getTiddlerText("$:/config/lares/wikis/camp/skin")).toBe("no");
+    expect(skin.getValue()).toBe(false);
     expect(open.html()).toContain("wear its skin");
+    // Two doors never stand on one page: the first one closes before the second takes the pin.
+    wikis.close();
     sent.get("tm-lar-wiki-pin")!({ param: "yard" });
     await turn();
     expect(again.get("yard")).toMatchObject({ rank: "pinned", status: "shut" });
@@ -352,7 +360,6 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(again.get("yard")).toBeNull();
     // The list holds wiki words and no other field of anyone.
     expect(Object.keys(tw.wiki.getTiddler("$:/temp/lares/wikis-offered").fields).sort()).toEqual(["list", "text", "title"]);
-    void wikis;
   });
 
   test("the list of the house's acts names this wiki's own, then the ones the herm alone holds, and a link opens the herm's", async () => {
@@ -433,5 +440,94 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(wikis.list()).toEqual([]);
     expect(tw.wiki.tiddlerExists(wikiStateTitle("camp"))).toBe(false);
     expect(tw.wiki.getTiddlerList(WIKIS_OPEN_TITLE)).toEqual([]);
+  });
+
+  test("RED: a pin rests in the face's own wiki, as the skin does, so the next page stands that wiki beside again; a let-go takes it away", async () => {
+    const first = await page();
+    await first.openCamp();
+    first.wikis.open("yard");
+    await turn();
+    // The pin crosses on the face's port as a plain tiddler; a wiki a link merely opened leaves none.
+    expect(first.face.writes().filter(({ title }) => title.startsWith("$:/config/lares/wikis/"))).toEqual([{ title: pinTitle("camp"), fields: { text: "yes" } }]);
+    const rested = [{ title: pinTitle("camp"), text: "yes" }, { title: pinTitle("daemon"), text: "yes" }, { title: pinTitle("moor"), text: "no" }];
+    const second = await page([], undefined, rested);
+    await turn();
+    expect(second.wikis.list().map(({ word, rank }) => [word, rank])).toEqual([["camp", "pinned"]]);
+    expect(second.roads.get("camp")!.sent[0]).toMatchObject({ type: "port:open", wikiUri: "camp" });
+    // Standing it again writes nothing, and the page's own close leaves the pin for the next page.
+    expect(second.face.writes().filter(({ title }) => title === pinTitle("camp"))).toHaveLength(1);   // the rig's own seeding of the record
+    second.wikis.close();
+    await turn();
+    expect(second.tw.wiki.tiddlerExists(pinTitle("camp"))).toBe(true);
+    // CONTROL: a let-go takes the pin with it, and the page after opens nothing.
+    expect(first.wikis.unpin("camp")).toBe(true);
+    await turn();
+    expect(first.tw.wiki.tiddlerExists(pinTitle("camp"))).toBe(false);
+    expect(first.face.writes().at(-1)).toMatchObject({ title: pinTitle("camp"), tombstone: true });
+    expect((await page()).wikis.list()).toEqual([]);
+  });
+
+  test("a pin set or let go on another device of the same face moves this page too; a wiki a link opened stays where it stands", async () => {
+    const { wikis, face } = await page();
+    wikis.open("yard");
+    face.hear({ type: "port:changes", entries: [{ title: pinTitle("camp"), fields: { text: "yes" } }, { title: pinTitle("yard"), fields: { text: "no" } }] });
+    await turn();
+    expect(wikis.list().map(({ word, rank }) => [word, rank])).toEqual([["yard", "loaded"], ["camp", "pinned"]]);
+    face.hear({ type: "port:changes", entries: [{ title: pinTitle("camp"), fields: {}, deleted: true }] });
+    await turn();
+    expect(wikis.list().map(({ word }) => word)).toEqual(["yard"]);
+  });
+
+  test("the wiki beneath takes no pin: a pin asked of it rests nothing", async () => {
+    const { tw, wikis } = await page();
+    wikis.open("herm", "beneath");
+    wikis.pin("herm");
+    expect(wikis.pin("Not A Word")).toBeNull();
+    await turn();
+    expect(tw.wiki.filterTiddlers("[prefix[$:/config/lares/wikis/]]")).toEqual([]);
+  });
+
+  test("RED: the command palette pins a wiki by the word a person types, turns its skin and lets it go, through the switcher's own acts", async () => {
+    const { tw, wikis, roads, story } = await page();
+    const COMMANDS = "[all[shadows]tag[$:/tags/CommandPaletteCommand]]";
+    /** Choose the command as the shelf plugin does: it asks for a word, then runs the text with `commandpaletteinput` in scope. */
+    const command = (name: string, typed: string): void => {
+      const [title] = tw.wiki.filterTiddlers(`${COMMANDS} :filter[get[command-palette-name]prefix[${name}]]`);
+      expect(title, name).toBeDefined();
+      expect(tw.wiki.getTiddler(title).fields).toMatchObject({ "command-palette-type": "actionString", "command-palette-user-input": "true" });
+      const nav = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", `<$navigator story="$:/StoryList" history="$:/HistoryList"><$list filter="x" variable="-"/></$navigator>`), { document: tw.fakeDocument, parentWidget: tw.rootWidget });
+      nav.render(tw.fakeDocument.createElement("div"), null);
+      let at = nav; while (at.children?.length) at = at.children[0];
+      at.invokeActionString(tw.wiki.getTiddlerText(title), at, {}, { commandpaletteinput: typed });
+    };
+    const SKIN = "$:/config/lares/wikis/camp/skin", SAID = "$:/temp/lares/alert/palette/wiki";
+    const said = (): string => tw.wiki.tiddlerExists(SAID) ? tw.wiki.renderTiddler("text/plain", "$:/core/ui/AlertTemplate", { variables: { currentTiddler: SAID } }) : "";
+    command("Wiki: pin", " Camp ");
+    await turn();
+    expect(wikis.get("camp")).toMatchObject({ rank: "pinned" });
+    expect(tw.wiki.getTiddlerText(pinTitle("camp"))).toBe("yes");
+    expect(story(tw.wiki)).toEqual(["lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher"]);
+    roads.get("camp")!.snapshot(CAMP);
+    await turn();
+    command("Wiki: wear its skin", "lar://camp/");
+    expect(tw.wiki.getTiddlerText(SKIN)).toBe("no");
+    command("Wiki: wear its skin", "camp");
+    expect(tw.wiki.getTiddlerText(SKIN)).toBe("yes");
+    command("Wiki: let one go", "camp");
+    await turn();
+    expect(wikis.get("camp")).toBeNull();
+    expect(tw.wiki.tiddlerExists(pinTitle("camp"))).toBe(false);
+    expect(said()).toBe("");
+    // A word that reaches no wiki moves nothing and says so.
+    wikis.open("herm", "beneath");
+    for (const [name, typed, words] of [["Wiki: pin", "Not A Word", "Not A Word"], ["Wiki: pin", "daemon", "daemon"], ["Wiki: let one go", "camp", "No wiki named camp"],
+      ["Wiki: let one go", "herm", "stands beneath this page"], ["Wiki: wear its skin", "moor", "No wiki named moor"]] as const) {
+      command(name, typed);
+      await turn();
+      expect(said(), `${name} ${typed}`).toContain(words);
+      expect(tw.wiki.getTiddler(SAID).fields.tags).toEqual(["$:/tags/Alert"]);
+    }
+    expect(wikis.list().map(({ word }) => word)).toEqual(["herm"]);
+    expect(tw.wiki.filterTiddlers("[prefix[$:/config/lares/wikis/]]")).toEqual([SKIN]);
   });
 });

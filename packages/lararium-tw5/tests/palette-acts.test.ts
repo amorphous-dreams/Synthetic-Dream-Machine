@@ -208,7 +208,7 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
   test("the page's own acts stand as commands: the Notes tab, the palette switch and Note this", () => {
     const names = e.wiki.filterTiddlers("[all[shadows]tag[$:/tags/CommandPaletteCommand]get[command-palette-name]]");
     const command = (name: string): string => text(e.wiki.filterTiddlers(`[all[shadows]tag[$:/tags/CommandPaletteCommand]] :filter[get[command-palette-name]prefix[${name}]]`)[0]!);
-    for (const name of ["Note this", "Notes tab", "Palette: "]) expect(names.some((n) => n.startsWith(name)), name).toBe(true);
+    for (const name of ["Note this", "Notes tab", "Palette: ", "Wiki: pin", "Wiki: let one go", "Wiki: wear its skin"]) expect(names.some((n) => n.startsWith(name)), name).toBe(true);
     tw().rootWidget.invokeActionString(command("Notes tab"));
     expect(text("$:/state/tab/sidebar--595412856")).toBe("$:/core/ui/SideBar/More");
     expect(text("$:/state/tab/moresidebar-1850697562")).toBe("lar:///ha.ka.ba/lararium/templates/note/shelf");
