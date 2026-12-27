@@ -3,4 +3,4 @@ tags: $:/tags/ViewTemplateTagsFilter
 list-before: lar:///ha.ka.ba/config/ViewTemplateTagsFilters/pulses
 type: text/vnd.tiddlywiki
 
-[<tv-story-list>addprefix[$:/temp/lares/aperture/]get[text]else{$:/config/lares/aperture}] :filter[enlist[pulse beat]match<currentTiddler>] :filter[<..currentTiddler>lar.kind[]match[document]] :then[[$:/core/ui/ViewTemplate/body/blank]]
+[<currentTiddler>lar.lens[]] :filter[enlist[pulse beat]match<currentTiddler>] :filter[<..currentTiddler>lar.kind[]match[document]] :then[[$:/core/ui/ViewTemplate/body/blank]]

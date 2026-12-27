@@ -11,7 +11,7 @@ tags: $:/tags/Stylesheet
 	gap: 2px;
 	height: 1em;
 	margin: 0 0.6em 0 0;
-	vertical-align: baseline;
+	vertical-align: -0.12em;
 }
 
 .lar-dial button.lar-dial-stop {
@@ -63,6 +63,104 @@ tags: $:/tags/Stylesheet
 .lar-dial.lar-dial-off button.lar-dial-stop:hover .lar-dial-bar {
 	background: <<colour muted-foreground>>;
 	opacity: 0.2;
+}
+
+/* A CARD'S DRESS. A page drawn at pulse or beat wears its grain as a class on its frame (config/ClassFilters/TiddlerTemplate/grain)
+   and the frame shrinks to fit a card: an edge all round, a third of the padding, a smaller name, and a toolbar that waits
+   for a hand: the edge turns to the rubric's stroke under a pointer or a key's focus. A screen that knows no hover keeps the
+   toolbar in sight, faint. */
+.tc-tiddler-frame.lar-at-pulse,
+.tc-tiddler-frame.lar-at-beat {
+	position: relative;
+	padding: 0.7em 1.2em 0.3em 1.2em;
+	margin-bottom: 0.6em;
+	border: 1px solid <<colour tiddler-border>>;
+	border-left-width: 3px;
+	border-radius: 3px;
+	box-shadow: none;
+}
+
+.tc-tiddler-frame.lar-at-pulse {
+	padding-top: 0.45em;
+	padding-bottom: 0.45em;
+	margin-bottom: 0.3em;
+}
+
+.tc-tiddler-frame.lar-at-pulse:hover,
+.tc-tiddler-frame.lar-at-pulse:focus-within,
+.tc-tiddler-frame.lar-at-beat:hover,
+.tc-tiddler-frame.lar-at-beat:focus-within {
+	border-left-color: <<colour rubric-rule>>;
+}
+
+.tc-tiddler-frame.lar-at-pulse .tc-titlebar,
+.tc-tiddler-frame.lar-at-beat .tc-titlebar {
+	font-size: 1.25em;
+	line-height: 1.3;
+}
+
+.tc-tiddler-frame.lar-at-pulse .tc-titlebar h2,
+.tc-tiddler-frame.lar-at-beat .tc-titlebar h2 {
+	font-weight: 500;
+}
+
+.tc-tiddler-frame.lar-at-pulse .tc-tiddler-controls,
+.tc-tiddler-frame.lar-at-beat .tc-tiddler-controls {
+	opacity: 0;
+	transition: opacity 120ms;
+}
+
+.tc-tiddler-frame.lar-at-pulse:hover .tc-tiddler-controls,
+.tc-tiddler-frame.lar-at-pulse:focus-within .tc-tiddler-controls,
+.tc-tiddler-frame.lar-at-beat:hover .tc-tiddler-controls,
+.tc-tiddler-frame.lar-at-beat:focus-within .tc-tiddler-controls {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.tc-tiddler-frame.lar-at-pulse .tc-tiddler-controls,
+	.tc-tiddler-frame.lar-at-beat .tc-tiddler-controls {
+		opacity: 0.55;
+	}
+}
+
+.tc-tiddler-frame.lar-at-beat .lar-grain-beat > p:first-child {
+	margin-top: 0.35em;
+}
+
+.tc-tiddler-frame.lar-at-beat .lar-grain-beat > p:last-of-type {
+	margin-bottom: 0;
+}
+
+/* A FOLDED CARD (a resting river, filters/lar-lens) draws a little quieter than the page under reading, and its one press, ›,
+   reaches over the whole card. Each link, crumb and button of the card stands above that reach and keeps its own press. */
+.tc-tiddler-frame.lar-folded {
+	cursor: pointer;
+}
+
+.lar-grain-beat button.lar-beat-open {
+	float: right;
+	margin: -1.4em 0 0 0.6em;
+	padding: 0 0.3em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-grain-beat button.lar-beat-open::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.tc-tiddler-frame.lar-folded:hover button.lar-beat-open,
+.lar-grain-beat button.lar-beat-open:focus-visible {
+	color: <<colour foreground>>;
+}
+
+.tc-tiddler-frame.lar-folded a,
+.tc-tiddler-frame.lar-folded .tc-tiddler-controls,
+.tc-tiddler-frame.lar-folded .lar-trail button {
+	position: relative;
+	z-index: 1;
 }
 
 /* THE GRAINS (templates/grain). */

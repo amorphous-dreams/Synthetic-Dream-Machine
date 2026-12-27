@@ -3,4 +3,4 @@ tags: $:/tags/ViewTemplateSubtitleFilter
 list-before: $:/config/ViewTemplateSubtitleFilters/default
 type: text/vnd.tiddlywiki
 
-[<tv-story-list>addprefix[$:/temp/lares/aperture/]get[text]else{$:/config/lares/aperture}] :filter[match[pulse]] :filter[<..currentTiddler>lar.kind[]match[document]] :then[[$:/core/ui/ViewTemplate/body/blank]]
+[<currentTiddler>lar.lens[]] :filter[match[pulse]] :filter[<..currentTiddler>lar.kind[]match[document]] :then[[$:/core/ui/ViewTemplate/body/blank]]
