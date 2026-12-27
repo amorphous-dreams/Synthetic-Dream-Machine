@@ -45,7 +45,8 @@ tags: $:/tags/Stylesheet
 	opacity: 0.6;
 }
 
-.lar-trail-popup {
+.tc-drop-down.lar-trail-popup {
+	min-width: min(18em, 86vw);
 	max-width: min(32em, 86vw);
 	max-height: 60vh;
 	overflow-y: auto;
@@ -67,6 +68,7 @@ tags: $:/tags/Stylesheet
 @media (max-width: 600px) {
 	.lar-trail .lar-trail-more {
 		display: inline;
+		margin-right: 0.35em;
 	}
 
 	.lar-trail:not(.lar-trail-open) > .lar-trail-crumb:nth-last-child(n+4) {
