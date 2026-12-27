@@ -1,6 +1,8 @@
 title: lar:///ha.ka.ba/lararium/tw5/styles/note
 tags: $:/tags/Stylesheet
 
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
 /* lar-margin — a body with its notes beside it (templates/note/margin). The overlay takes a faint amber tint in place of the
    plugin's multiplied yellow, which a dark palette swallows, and lets the pointer through to the words beneath. */
 .lar-margin {

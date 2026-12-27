@@ -24,9 +24,9 @@ function navigator(s: Shore): (type: string, tiddlerTitle: string) => void {
 
 describe.skipIf(wikiSkip)(`a draft, through TiddlyWiki's own buttons${skipNote}`, () => {
   test.each([
-    ["saved", "tm-save-tiddler", {}, { x: "typed", y: null, draft: "(kapae)" }],
-    ["saved under a new title", "tm-save-tiddler", { "draft.title": Y }, { x: "(kapae)", y: "typed", draft: "(kapae)" }],
-    ["cancelled, its words typed back", "tm-cancel-tiddler", {}, { x: "old", y: null, draft: "(kapae)" }],
+    ["saved", "tm-save-tiddler", {}, { x: "typed", y: null, draft: null }],
+    ["saved under a new title", "tm-save-tiddler", { "draft.title": Y }, { x: null, y: "typed", draft: null }],
+    ["cancelled, its words typed back", "tm-cancel-tiddler", {}, { x: "old", y: null, draft: null }],
   ] as const)("%s", async (_name, message, fields, stands) => {
     const s = await shore({ working: [{ title: X, text: "old" }] });
     const press = navigator(s);
@@ -37,7 +37,7 @@ describe.skipIf(wikiSkip)(`a draft, through TiddlyWiki's own buttons${skipNote}`
     expect(places(s), "the words rest in the draft and the page stands").toEqual({ x: "old", y: null, draft: last });
     press(message, D); await s.rest();
     expect(places(s)).toEqual(stands);
-    expect([s.says(X), s.says(Y), s.says(D)]).toEqual([stands.x === "(kapae)" ? null : stands.x, stands.y, null]);
+    expect([s.says(X), s.says(Y), s.says(D)]).toEqual([stands.x, stands.y, null]);
     expect([s.alerts(), s.kept(X), s.kept(Y)]).toEqual([[], [], []]);
   });
 
@@ -51,7 +51,7 @@ describe.skipIf(wikiSkip)(`a draft, through TiddlyWiki's own buttons${skipNote}`
   test("of a page that never stood, saved under another title, makes that page alone", async () => {
     const s = await shore();
     s.save(await s.draftOf(X, "typed", Y)); await s.rest();
-    expect(places(s)).toEqual({ x: null, y: "typed", draft: "(kapae)" });
+    expect(places(s)).toEqual({ x: null, y: "typed", draft: null });
   });
 
   test("two of one page saved together write it once and both go", async () => {
@@ -61,7 +61,7 @@ describe.skipIf(wikiSkip)(`a draft, through TiddlyWiki's own buttons${skipNote}`
     const mark = s.calls.length;
     s.wiki.deleteTiddler(first); saveSequence(s, "Draft 2"); await s.rest();
     expect(s.sent(mark).filter((write) => write.startsWith("working"))).toEqual([`working: ${X}`]);
-    expect([places(s), s.held("draft", "Draft 2")]).toEqual([{ x: "two", y: null, draft: "(kapae)" }, "(kapae)"]);
+    expect([places(s), s.held("draft", "Draft 2")]).toEqual([{ x: "two", y: null, draft: null }, null]);
   });
 
   test("whose title a second device changed saves under the new title", async () => {
@@ -69,7 +69,7 @@ describe.skipIf(wikiSkip)(`a draft, through TiddlyWiki's own buttons${skipNote}`
     await s.draftOf(X, "typed", Y);
     const other = await shore({}, { instanceId: "device-b", docs: { working: s.export("working"), draft: s.export("draft") } });
     other.save(D); await other.rest();
-    expect(places(other)).toEqual({ x: "(kapae)", y: "typed", draft: "(kapae)" });
+    expect(places(other)).toEqual({ x: null, y: "typed", draft: null });
   });
 
   test("whose page overrides a plugin's shadow, renamed, uncovers the shadow and copies it into no store", async () => {
@@ -95,7 +95,7 @@ describe.skipIf(wikiSkip)(`a meme's draft${skipNote}`, () => {
 
   test("saved under a new title takes every slot along", async () => {
     const s = await shore({ working: familyOf(X) });
-    s.save(await s.draftOf(X, `renamed\n\n${slotMark("a", "b")}`, Y)); await s.rest(); await s.rest();
+    const press = navigator(s); press("tm-save-tiddler", await s.draftOf(X, `renamed\n\n${slotMark("a", "b")}`, Y)); await s.rest(); await s.rest();
     expect(["#/a/deep", "#/b"].map((slot) => [s.says(X + slot), s.held("working", Y + slot)])).toEqual([[null, "deep body"], [null, "b body"]]);
   });
 });
@@ -112,26 +112,26 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
       const draft = await s.draftOf(X, "typed", target);
       const let_go = hold(s);
       const at = [name, target === X ? "save" : "rename", end];
-      s.save(draft); await s.rest();
-      expect([...at, s.held("draft", draft), s.alerts()]).toEqual([...at, "typed", [`unsaved/${target}`]]);
-      if (target === Y) expect([...at, s.says(X), s.says(`${X}#/c`), s.held("working", X)]).toEqual([...at, "old", "slot", "old"]);
+      navigator(s)("tm-save-tiddler", draft); await s.rest();
+      expect([...at, s.held("draft", draft), s.alerts().includes(`unsaved/${target}`)]).toEqual([...at, "typed", true]);
+      if (target === Y) expect([...at, s.held("working", X), s.held("working", `${X}#/c`)], "the store lets nothing go before the words rest").toEqual([...at, "old", "slot"]);
       let_go();
       if (end === "the wiki closes") { s.unbridge(); await s.adaptor.stop(); } else { s.adaptor.requestDrain(); await s.rest(); }
-      expect([...at, places(s)]).toEqual([...at, target === X ? { x: "typed", y: null, draft: "(kapae)" } : { x: "(kapae)", y: "typed", draft: "(kapae)" }]);
+      expect([...at, places(s)]).toEqual([...at, target === X ? { x: "typed", y: null, draft: null } : { x: null, y: "typed", draft: null }]);
       if (end === "the store answers") expect([...at, s.alerts(), s.says(X)]).toEqual([...at, [], target === X ? "typed" : null]);
       await s.stop();
     }
   });
 
-  test("an old page the store will not let go stays with its slots, says so, and goes at the next answer", async () => {
+  test("an old page the store will not let go rests there beside the section no page calls, the wiki says so, and it goes at the next answer", async () => {
     const s = await shore({ working: [{ title: X, text: "old" }, { title: `${X}#/c`, text: "slot" }] });
     const draft = await s.draftOf(X, "typed", Y);
     s.failures.deleteTitle = X;
-    s.save(draft); await s.rest();
-    expect([places(s), s.says(X), s.says(`${X}#/c`), s.alerts()]).toEqual([{ x: "old", y: "typed", draft: "(kapae)" }, "old", "slot", [`unsaved/${X}`, `unsaved/${Y}`]]);
+    navigator(s)("tm-save-tiddler", draft); await s.rest();
+    expect([places(s), s.held("working", `${X}#/c`), s.held("working", `${Y}#/c`), s.alerts()]).toEqual([{ x: "old", y: "typed", draft: null }, "slot", null, [`unsaved/${X}`]]);
     s.failures.deleteTitle = null;
     s.adaptor.requestDrain(); await s.rest();
-    expect([places(s).x, s.says(X), s.alerts()]).toEqual(["(kapae)", null, []]);
+    expect([places(s).x, s.says(X), s.alerts()]).toEqual([null, null, []]);
   });
 
   test("an old page typed on while the rename waits, or while its removal flies, keeps the newer words and its slots", async () => {
@@ -141,7 +141,7 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
       const draft = await s.draftOf(X, "typed", Y);
       let land = (): void => {};
       if (when === "waiting") vessel.ok = false; else s.failures.holdDelete = { title: X, until: new Promise<void>((done) => { land = done; }) };
-      s.save(draft); await afterDispatch(); s.boundary.fire(); await turns(24);
+      navigator(s)("tm-save-tiddler", draft); await afterDispatch(); s.boundary.fire(); await turns(24);
       s.lay({ title: X, text: "newer" }); await afterDispatch();
       vessel.ok = true; s.failures.holdDelete = null; land();
       await s.rest(); await s.rest();
@@ -162,7 +162,7 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
     s.save(second); await afterDispatch(); await turns(12);
     expect(s.held("working", Y), "no second write runs beside the one in flight").toBe("one");
     s.failures.holdDelete = null; land(); await s.rest(); await s.rest();
-    expect([places(s), s.held("working", `${X}/2`), s.held("draft", second)]).toEqual([{ x: "(kapae)", y: "two", draft: "(kapae)" }, "(kapae)", "(kapae)"]);
+    expect([places(s), s.held("working", `${X}/2`), s.held("draft", second)]).toEqual([{ x: null, y: "two", draft: null }, null, null]);
   });
 
   test("a cancelled draft the store never took leaves no alert behind", async () => {
