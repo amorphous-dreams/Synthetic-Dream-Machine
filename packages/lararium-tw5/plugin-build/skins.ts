@@ -108,6 +108,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "widgets/edit-lar-text",
   // one name everywhere: the name a page goes by as one string, and the link that draws it where an author gave no words
   "filters/lar-name", "widgets/name-link",
+  // three link states: the link asks one hook where its target rests (the house answers it, modules/link-rests)
+  "widgets/rests-link",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The house's modules: what a face-daemon or domain wiki runs. */
@@ -122,7 +124,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/kahua-shadow", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
   "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
   "macros/ddate", "macros/spirit-unfold",
-  "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki", "widgets/far-transclude",
+  "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki", "widgets/far-transclude", "modules/link-rests",
   // The house handlers load with the Relink offering.
   "relink/relink-sigil", "relink/relink-address", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));

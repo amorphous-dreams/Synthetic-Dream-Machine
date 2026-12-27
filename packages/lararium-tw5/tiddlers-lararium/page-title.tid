@@ -1,0 +1,14 @@
+title: $:/core/wiki/title
+type: text/vnd.tiddlywiki
+
+<!-- THE BROWSER TAB'S TITLE: the name of the page a person last opened, down the frame's gradient (`lar.name`), then the wiki's
+     word, so several tabs side by side read as pages and never as one site's name repeated. Where the page knows no wiki word the site's
+     title stands there, and with no page opened it stands alone. The history read follows the layout: the face layout keeps a
+     history of its own. COST: two field reads and one pass of the address reader, at each change of the history. -->
+\whitespace trim
+<$let history={{{ [{$:/layout}match[lar:///ha.ka.ba/lararium/tw5/layout/face]then[$:/lares/history/face]] ~[[$:/HistoryList]] }}}
+	page={{{ [<history>get[current-tiddler]] }}}
+	here={{{ [[$:/temp/lares/wikis]get[here]] }}}>
+<%if [<page>!is[blank]] %><$text text={{{ [<page>lar.name[]] }}}/>&#32;·&#32;<%endif%>
+<%if [<here>!is[blank]] %><$text text=<<here>>/><%else%>{{$:/SiteTitle}}<%endif%>
+</$let>
