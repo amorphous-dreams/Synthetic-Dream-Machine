@@ -1,0 +1,140 @@
+/*\
+title: lar:///ha.ka.ba/lararium/tw5/widgets/far-transclude
+type: application/javascript
+module-type: widget-subclass
+\*/
+/**
+ * far-transclude — a transclusion whose title names another wiki draws that wiki's tiddler.
+ *
+ *   {{lar://herm/ha.ka.ba/lares/api/pono/local-first}}      the herm's page, drawn from the herm's records
+ *   <$transclude $tiddler="lar://camp/#Room%204"/>          the same road, spelled as the widget
+ *
+ * The vendored TW5 core takes a house's own reading of a widget as a `widget-subclass` module: this one names the core's
+ * `transclude` as its base and carries no name of its own, so it stands wherever the core's stood, and every transclusion
+ * that names no place runs the core's code unchanged.
+ *
+ * Where the author's title names a place (`namesPlace`, over the house's one parser), the widget draws `<$lar-wiki>` over that
+ * wiki, and inside it the same transclusion under the title that wiki holds. So the page reads, repaints and links as every
+ * passage under `<$lar-wiki>` does, and a title that wiki lacks keeps the core's own missing behaviour. An address that names the
+ * wiki the widget already stands in reads as the plain local title.
+ *
+ * A wiki whose records do not stand here yet says so in one line, and the page takes that line's place once they land. A record
+ * already in that wiki's store draws whatever its port says.
+ *
+ * Only a title the author gives reads so. A transclusion with no title (`{{!!caption}}`) reads the current tiddler the core's way,
+ * so a list of addresses opens no wiki by being drawn.
+ *
+ * DAM: no clock, no listener; `<$lar-wiki>` hears the wiki's store, and the page's refresh cycle carries where each wiki stands.
+ */
+import { namesPlace, placeOfAddress, scopeOf, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
+
+// TW5's evalGlobal injects require as a direct function parameter.
+declare const require: (id: string) => Record<string, { prototype: Transclude }>;
+declare const $tw: { lares?: { here?: string; wikis?: Door } };
+
+interface Beside { readonly status: string; readonly why: string; readonly wiki: { tiddlerExists(title: string): boolean } }
+interface Door { open(word: string): Beside | null; get(word: string): Beside | null }
+type Attribute = { name: string; type: "string"; value: string };
+type ParseNode = Record<string, unknown>;
+type Target = { parser?: { tree: ParseNode[] }; parseTreeNodes: ParseNode[]; parseAsInline: boolean; text?: string; type?: string };
+interface Far { readonly word: string; readonly title: string; readonly store: unknown; readonly line: string | null }
+interface Transclude {
+  wiki: { tiddlerExists(title: string): boolean };
+  parentWidget?: unknown;
+  parseTreeNode: { children?: ParseNode[]; isBlock?: boolean };
+  attributes: Record<string, string>;
+  legacyMode: boolean;
+  transcludeTitle: string;
+  transcludeOutput?: string;
+  far?: Far | undefined;
+  initialise(parseTreeNode: unknown, options: unknown): void;
+  hasAttribute(name: string): boolean;
+  getVariable(name: string): string | undefined;
+  setVariable(name: string, value: string): void;
+  computeAttributes(): Record<string, unknown>;
+  refreshSelf(): boolean;
+  refreshChildren(changedTiddlers: Record<string, unknown>): boolean;
+  collectAttributes(): void;
+  parseTransclusionTarget(parseAsInline: boolean): Target;
+  hasVisibleSlots(): boolean;
+  refresh(changedTiddlers: Record<string, unknown>): boolean;
+}
+
+const hostRequire = (globalThis as { require?: typeof require }).require ?? require;
+const core = hostRequire("$:/core/modules/widgets/transclude.js")["transclude"]!.prototype;
+const NO_DOOR = "No wikis stand beside this page yet.";
+const text = (name: string, value: string): Attribute => ({ name, type: "string", value });
+
+/** Why a wiki's page cannot draw yet, or null where its own store answers for it. */
+function waits(word: string, title: string, beside: Beside): string | null {
+  if (beside.status === "open" || beside.wiki.tiddlerExists(title)) return null;
+  return beside.status === "shut" ? `The wiki ${word} stays shut: ${beside.why.replace(/\.$/, "")}.` : `The wiki ${word} opens now; this page draws once its records land.`;
+}
+
+/** Where an address leads: another wiki's page, or the plain title under `local` where it names the wiki the widget stands in. */
+function farOf(widget: Transclude, address: string): Far | { readonly local: string } {
+  const say = (line: string): Far => ({ word: "", title: "", store: null, line });
+  const place = placeOfAddress(address), here = $tw.lares?.here;
+  if (place === null) return say(`No wiki answers to ${address}.`);
+  if (place.title === "") return say(`${address} names a whole wiki; a transclusion draws one page of it.`);
+  if (place.word === (scopeOf(widget.parentWidget)?.word ?? here)) return { local: place.title };
+  const door = $tw.lares?.wikis;
+  if (!door) return say(NO_DOOR);
+  if (place.word === here) return { ...place, store: null, line: null };
+  const beside = door.open(place.word);
+  return beside ? { ...place, store: beside.wiki, line: waits(place.word, place.title, beside) } : say(`The wiki ${place.word} did not open.`);
+}
+
+/** What the widget draws for a far page: the one line, or the same transclusion inside that wiki's scope. */
+function drawn(widget: Transclude, far: Far): ParseNode[] {
+  if (far.line !== null) return [{ type: "element", tag: "span", attributes: { class: text("class", "lar-wiki-shut") }, children: [{ type: "text", text: far.line }] }];
+  const titled = widget.legacyMode ? "tiddler" : "$tiddler";
+  // The attributes ride as the values they hold here: an indirect one spelled again would read the other wiki.
+  const attributes = Object.fromEntries(Object.entries(widget.attributes).map(([name, value]) => [name, text(name, name === titled ? far.title : value)]));
+  const page: ParseNode = { type: "transclude", attributes, children: widget.parseTreeNode.children ?? [], ...(widget.parseTreeNode.isBlock ? { isBlock: true } : {}) };
+  // `{{address}}` seats the address as the current tiddler; inside that wiki the page's own title takes its place.
+  const seated = widget.getVariable("currentTiddler") === widget.transcludeTitle;
+  return [{ type: "lar-wiki", attributes: { address: text("address", `lar://${far.word}/`) }, children: [seated ? { type: "tiddler", attributes: { tiddler: text("tiddler", far.title) }, children: [page] } : page] }];
+}
+
+const FarTransclude = function (this: Transclude, parseTreeNode: unknown, options: unknown): void { this.initialise(parseTreeNode, options); };
+
+const methods: Partial<Transclude> & ThisType<Transclude> = {
+  collectAttributes() {
+    core.collectAttributes.call(this);
+    this.far = undefined;
+    const said = this.transcludeTitle;
+    if (this.hasAttribute("$variable") || !this.hasAttribute(this.legacyMode ? "tiddler" : "$tiddler") || !namesPlace(said)) return;
+    // An engine with no page around it may hold a record under the whole address: that record answers.
+    if (!$tw.lares?.wikis && this.wiki.tiddlerExists(said)) return;
+    const far = farOf(this, said);
+    if ("local" in far) {
+      if (this.getVariable("currentTiddler") === said) this.setVariable("currentTiddler", far.local);
+      this.transcludeTitle = far.local;
+      return;
+    }
+    this.far = far;
+    // The transclusion inside carries `$output`; this one passes its drawing through.
+    this.transcludeOutput = "text/html";
+  },
+  parseTransclusionTarget(parseAsInline) {
+    return this.far ? { parseTreeNodes: drawn(this, this.far), parseAsInline } : core.parseTransclusionTarget.call(this, parseAsInline);
+  },
+  // A slot counts the transclusion inside, never this one around it.
+  hasVisibleSlots() { return !this.far && core.hasVisibleSlots.call(this); },
+  refresh(changedTiddlers) {
+    const far = this.far;
+    if (!far) return core.refresh.call(this, changedTiddlers);
+    if (Object.keys(this.computeAttributes()).length > 0) return this.refreshSelf();
+    if (far.line === NO_DOOR && WIKIS_OPEN_TITLE in changedTiddlers) return this.refreshSelf();
+    if (far.word !== "" && wikiStateTitle(far.word) in changedTiddlers) {
+      // A wiki the person let go answers null here, and a repaint would open it again.
+      const beside = $tw.lares?.wikis?.get(far.word) ?? null;
+      if (beside && (beside.wiki !== far.store || waits(far.word, far.title, beside) !== far.line)) return this.refreshSelf();
+    }
+    return this.refreshChildren(changedTiddlers);
+  },
+};
+
+export const baseClass = "transclude";
+export { FarTransclude as constructor, methods as prototype };
