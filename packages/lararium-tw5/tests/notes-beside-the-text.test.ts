@@ -269,6 +269,14 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     expect(foot).toContain("lar-note-answer");
   });
 
+  test("a landed address that names a realm clears the draft as one that names a wiki does", async () => {
+    followLandings(e.wiki as never);
+    drafted();
+    await press({ draft: DRAFT, "lar-wiki": "camp" }, "card", "lar-note-save", () => ({ wrote: [`forge:${N1}`] }));
+    note(SECTION, { text: "holds a stone" });
+    await expect.poll(() => e.wiki.tiddlerExists(DRAFT)).toBe(false);
+  });
+
   test("on the face's own wiki, which seats no carrier, a press knocks on the herm's door and spells its own wiki", async () => {
     drafted();
     e.setTiddler({ title: "$:/temp/lares/wikis", here: "daemon" });
