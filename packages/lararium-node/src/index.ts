@@ -178,23 +178,20 @@ export { faceGateServer, gateSessionRegistry, gatePath, wsGateSocket, GATE_SOCKE
 export type { FaceGateServer, GateSessionRegistry, SeatedGateSession, StoodGate, GateWire } from "./face-gate-server.js";
 export { openNodeVessel, openNodeHerm, standNodeFloor, seatedSovereignReaders } from "./open-node-vessel.js";
 export { openDaemonVm } from "./open-daemon-vm.js";
-export { runDoctor, formatDoctorReport, enumerateStoreDocs } from "./doctor.js";
 export { FLOOR_SHADOW_FILE, floorShadowFileStore, readFloorShadowFile, readFloorShadowFileTold, type FloorShadowRead } from "./floor-shadow-file.js";
 export { seedFloorOf, followImageSeed, seedFollower, seedFollowLine, type SeedFollowArgs, type SeedFollowState } from "./seed-follow.js";
-export { probeDocLoad, makeChildProcessDocLoadProbe, quarantineDoc, quarantineHolds, quarantineHoldOf, readQuarantineManifests, releaseQuarantinedDoc, askQuarantineRelease, actReleaseAsks, readReleaseAsks, releaseAsksPath, releaseAskLine, QUARANTINE_RELEASE_ACT, type ReleaseAsk } from "./doc-load-probe.js";
-export type { QuarantineHold, QuarantineRelease, QuarantineReleaseAct } from "./doc-load-probe.js";
 export { precheckDocStore, docStorePath } from "./store-integrity.js";
 export { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, listFaceOrdinals, veilArchivePath, veilArchiveFile, type IdentityAnchors } from "./identity-anchors.js";
 
 export type { DaemonVmOptions } from "./open-daemon-vm.js";
 export type { NodeVesselOptions, NodeVesselResult, NodeHermResult, NodeFloor, SovereignReaders, NodeOpenPhase } from "./open-node-vessel.js";
-export { createReadinessState, mountReadinessFace, markReadyOnceStanding } from "./readiness-face.js";
+export { createReadinessState, mountReadinessFace, markReadyOnceStanding, heldPlaneLines } from "./readiness-face.js";
 export { BREATH_DIR, BREATH_WORK_USEC, breathDirFromEnv, breathFault, breathMoved, islandBreathTap, readIslandBreath } from "./island-breath.js";
 export type { BreathVerdict, IslandBreathRecord } from "./island-breath.js";
 export type { NodeReadiness, ReadinessState, ReadinessFace } from "./readiness-face.js";
-export { createEngineWatch, engineFatalCauseOf, engineTerminatedRefusal, engineFallBody, tapRepoLogs, tapInboundDocs, islandAskRefusal, ISOLATE_ENGINE, ENGINE_TERMINATED, ENGINE_HAND_ACT } from "./engine-watch.js";
-export { answerEngineFall, armFallKeeper, fallAwareProbeDoors, heldBackReason, heldInFlight, guardPieceRest, guardHiveRest, keepFallDown, HELD_BACK, HELD_IN_FLIGHT, HELD_HAND_ACT, readEngineFalls, restEngineFall, clearEngineFalls, fallenHolder, engineFallsPath, ENGINE_FALL_EXIT, ENGINE_RESTART_CAP, ENGINE_DOWN_HAND_ACT } from "./engine-fall.js";
-export type { RestingFall, FallAnswer, FallPorts, FallKeeper, FallKeeperPorts, ProbeDoors } from "./engine-fall.js";
+export { createEngineWatch, engineFatalCauseOf, engineTerminatedRefusal, engineFallBody, tapRepoLogs, islandAskRefusal, ISOLATE_ENGINE, ENGINE_TERMINATED, ENGINE_HAND_ACT } from "./engine-watch.js";
+export { answerEngineFall, armFallKeeper, keepFallDown, readEngineFalls, restEngineFall, clearEngineFalls, fallenHolder, engineFallsPath, ENGINE_FALL_EXIT, ENGINE_RESTART_CAP, ENGINE_DOWN_HAND_ACT } from "./engine-fall.js";
+export type { RestingFall, FallAnswer, FallPorts, FallKeeper, FallKeeperPorts } from "./engine-fall.js";
 export type { EngineWatch, EngineFall, EngineFatalCause, EnginePath, EngineSettled } from "./engine-watch.js";
 export { createEngineMeter, findEngineMemories, processWasmOf, readProcessWasm, ENGINE_WASM_CEILING_BYTES, WASM_PAGE_BYTES, ENGINE_METER_MARKS, ENGINE_METER_TICK_MS } from "./engine-meter.js";
 export type { EngineMeter, EngineMeterOptions, EngineMeterReading, EngineWasmReading, ProcessWasmReading } from "./engine-meter.js";

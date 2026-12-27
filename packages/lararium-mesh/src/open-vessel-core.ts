@@ -29,7 +29,6 @@ import { BAG_IDS, DAEMON_BAG_ID, FLOOR_DOC_URI } from "./lar-uris.js";
 import type { PersonaPlaneRef } from "./persona-planes.js";
 import { isPlaceWiki, slotLayerFlags, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
 import { resolveBootDoc, isStillJoining } from "./boot-resolver.js";
-import { isCondemned, isUnresolved, type DocLoadProbe, type ProbeResult } from "./doc-load-probe-contract.js";
 import { storedLarRecord } from "./stored-record.js";
 import { resolveCatalogEntry } from "./catalog-entry.js";
 import { floorCanonAddress } from "./house-canon-doc.js";
@@ -94,21 +93,6 @@ export interface VesselKeel {
 
   // ── capability pieces (absent = not-yet-held; the shore stays open) ──
   loadCorpora?:  (composite: CompositeStore) => Promise<void>;
-  /** L1/L2: probe a social-plane doc's load in a disposable boundary AHEAD of the live
-   *  repo materializing it. Absent = skip the probe (the doc resolves straight through —
-   *  the pre-hardening path). The node injects a child_process probe; a browser a Worker. */
-  docLoadProbe?: DocLoadProbe;
-  /** L2: quarantine a condemned doc — the platform MOVES its bytes aside (nodefs rename /
-   *  IndexedDB key-drop). Fires only when the probe condemns; names the plane it mounted as, so the record can tell a
-   *  plane a sibling device carries. */
-  quarantineDoc?: (result: ProbeResult, bagId: string) => void;
-  /** L3: attempt a clean-tail recovery of a condemned doc AHEAD of quarantine — the platform
-   *  verifies the doc's clean record-prefix loads in isolation, MOVES only the torn tail aside
-   *  (keeping the verified prefix), and returns the re-verified `status:"ok"` verdict. Returns
-   *  null when the base itself is torn (unrecoverable — the whole-doc quarantine still fires).
-   *  Absent = no recovery; every condemn falls straight to quarantine, as before. */
-  recoverCleanTail?: (result: ProbeResult) => Promise<ProbeResult | null>;
-
   /**
    * THE SYSTEM CANON THE SHORE NAMES: the live `lararium` document url this vessel holds, from the Kahu
    * realm's standing registrations (road `W26`). A shore that names none mounts no layer, so a vessel outside the
@@ -122,26 +106,19 @@ export interface VesselKeel {
   onPhase?:      (p: LarOpenPhase) => void;
 }
 
-/** One social-plane doc's boot outcome — mounted live, promoted from a clean-tail recovery,
- *  or mounted degraded (read-only blank). */
+/** One social-plane doc's boot outcome. */
 export interface MountEntry {
   readonly bagId: string;
   readonly documentId: string;
-  /** `pending` (H2) — the probe (or its clean-tail recovery) answered with NO verdict (its own
-   *  patience spent, or a signal-less boundary death): the plane mounts read-only blank, no
-   *  bytes move, and a later re-probe (doctor, or an operator receipt) decides. Distinct from
-   *  `degraded`, which only ever follows real integrity evidence. */
-  readonly status: "mounted" | "promoted" | "degraded" | "pending";
-  /** names the condemnation when status=degraded, the clean-tail cut when status=promoted, or
-   *  the unresolved reason when status=pending. */
+  /** `pending`: no source holds the plane yet, so it mounts read-only until a peer's sync lands it (`mountUnsynced`). */
+  readonly status: "mounted" | "pending";
+  /** why the plane stands pending. */
   readonly reason?: string;
 }
 
-/** The degraded-boot manifest — what mounted live, what came up read-only after a condemn. */
+/** The boot's manifest of social planes: which mounted live and which wait on their bytes. */
 export interface MountManifest {
   readonly entries: readonly MountEntry[];
-  /** true once any plane mounts degraded — a live-but-not-write-ready vessel. */
-  readonly degraded: boolean;
 }
 
 /** What the keel assembles before the wiki recipe mounts daemon + wiki. */
@@ -157,8 +134,8 @@ export interface VesselCoreAssembly {
    *  through `@floor`. The keel never mints; the Kahu realm's registrations name the document (`keel.systemCanon`). */
   larariumHandle: DocHandle<LarDoc> | null;
   coreHash:      string;
-  /** L2: which social planes mounted live vs degraded (read-only after a condemn). A `pending` unsynced entry moves later, in
-   *  place, to `mounted` as its bytes land. */
+  /** Which social planes mounted live and which wait on their bytes. A `pending` entry moves later, in place, to `mounted` as
+   *  its bytes land. */
   mountManifest: MountManifest;
   /** THE PLANES STANDING UNSYNCED (`mountUnsynced`), each a wait the person may end: the wait board's `plane/<bag>` road. */
   planeWaits: () => readonly EndableWait[];
@@ -175,8 +152,6 @@ function documentIdFromUrl(url: string): string {
 }
 
 const blankDoc = (repo: Repo): Promise<DocHandle<LarDoc>> => repo.create<LarDoc>(emptyLarDoc());
-/** A degraded or pending doc's read-only blank: it reads empty and stands in, unread, so a delete above it raises a kāpae. */
-const standIn = async (repo: Repo): Promise<DocHandle<LarDoc>> => { const handle = await blankDoc(repo); markStandIn(handle); return handle; };
 
 /** Canon layer (the lararium bag): writable, defaultWritable:false. */
 function addSubstrateLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>): void {
@@ -231,15 +206,9 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   emit("island-ready");
 
   // ── social plane (resolveHandle encodes the seed policy) + daemon doc ──
-  // Route symmetry: the base-canon docs above resolve through the graceful tideline
-  // resolver; the social plane earns the same discipline here. A `docLoadProbe` (when the
-  // keel holds one) materializes each doc in a disposable boundary FIRST — a condemned
-  // doc gets quarantined and mounts as a read-only blank (writable:false, so no write forks
-  // into the placeholder), and the manifest marks the vessel degraded. Absent a probe, the
-  // doc resolves straight through, as before.
   const resolve = (url: AutomergeUrl) => waitHandle<LarDoc>(url);
   const entries: MountEntry[] = [];
-  const manifest: { entries: MountEntry[]; degraded: boolean } = { entries, degraded: false };
+  const manifest: MountManifest = { entries };
   /** One plane's line in the manifest: `set` moves it in place, and a plane that left the composite (`turnFace`) moves nothing more. */
   interface PlaneSeat { readonly set: (entry: MountEntry) => void }
   const seatEntry = (entry: MountEntry): PlaneSeat => {
@@ -253,51 +222,6 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   const planeWaitsMoved = (): void => { for (const listener of [...planeWaitListeners]) listener(); };
   const mountSocial = async (bagId: string, url: string): Promise<void> => {
     const documentId = documentIdFromUrl(url);
-    if (keel.docLoadProbe) {
-      const verdict = await keel.docLoadProbe.probe(documentId);
-      if (verdict.held) {
-        // AN ID ALREADY IN QUARANTINE STAYS HELD. Its bytes rest aside from an earlier condemn, so the store holds none
-        // under this id, and a load would read a fresh blank and mount writable over an orphan no pointer names. No
-        // recovery, no second move: the degraded stand-in, read-only, until a hand act restores or releases the id.
-        manifest.degraded = true;
-        entries.push({ bagId, documentId, status: "degraded", reason: `${verdict.status}: ${verdict.reason ?? ""}`.trim() });
-        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId), writable: false });
-        return;
-      }
-      if (isCondemned(verdict)) {
-        // L3 — before condemning the whole doc, try a clean-tail recovery: verify the doc's
-        // clean record-prefix loads in isolation, then drop only the torn tail. A promoted
-        // doc mounts WRITABLE from its verified prefix (a suffix of edits lost, never a tear
-        // kept), and the vessel stays whole. Only a VERIFIED `status:"ok"` promotion counts —
-        // the recovery attempt itself answering `unresolved` (H2: its own patience spent, or
-        // a signal-less death) is NOT a promotion, and falls straight through to the ORIGINAL
-        // condemn's quarantine (real integrity evidence already stands on the base verdict).
-        const promoted = keel.recoverCleanTail ? await keel.recoverCleanTail(verdict) : null;
-        if (promoted && promoted.status === "ok") {
-          composite.addLayer({ bagId, store: new AutomergeDocStore(await resolve(url as AutomergeUrl), bagId), writable: true, defaultWritable: false });
-          const cut = promoted.cleanTail;
-          entries.push({ bagId, documentId, status: "promoted", reason: cut ? `clean-tail: kept ${cut.kept}, moved ${cut.movedAside.length} aside` : "clean-tail recovery" });
-          return;
-        }
-        keel.quarantineDoc?.(verdict, bagId);
-        manifest.degraded = true;
-        entries.push({ bagId, documentId, status: "degraded", reason: `${verdict.status}: ${verdict.reason ?? ""}`.trim() });
-        // Read-only blank stands in — the plane reads empty until L4 rematerializes it,
-        // and no write forks a placeholder the real doc will later reconcile against.
-        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId), writable: false });
-        return;
-      }
-      if (isUnresolved(verdict)) {
-        // H2 — a probe TIMEOUT (or a signal-less boundary death) is LIVENESS, never a safety
-        // verdict: this door never learned whether the doc is sound. Neither quarantine (no
-        // bytes move) nor the writable floor (no write forks a stand-in the real doc will
-        // later reconcile against) — a read-only blank, named `pending`, until a later
-        // re-probe (doctor, or an operator receipt) actually decides.
-        entries.push({ bagId, documentId, status: "pending", reason: `${verdict.status}: ${verdict.reason ?? ""}`.trim() });
-        composite.addLayer({ bagId, store: new AutomergeDocStore(await standIn(repo), bagId), writable: false });
-        return;
-      }
-    }
     const resolving = resolve(url as AutomergeUrl);
     let off: () => void = () => {};
     const unsynced = new Promise<typeof UNSYNCED>((heard) => {

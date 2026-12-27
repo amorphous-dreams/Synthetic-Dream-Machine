@@ -4,12 +4,10 @@
  * `wss` (no listener binds). The oracle carries a daemon entry in the genesis seed it materializes; the bootstrap
  * file carries the vessel's own entry or none.
  *
- * Two seams stand beneath the opener. The store claim is wrapped so the file reads every claim a boot takes; a
- * boot that refuses frees its own claim, and the file's closing release of each finds nothing left to free. The
- * doc-load probe is a
- * fake that answers `ok` at once, so the daemon mount skips the probe child and its patience.
+ * One seam stands beneath the opener. The store claim is wrapped so the file reads every claim a boot takes; a
+ * boot that refuses frees its own claim, and the file's closing release of each finds nothing left to free.
  *
- * Each address is an invalid Automerge url on purpose: with the probe answered, the mount reaches
+ * Each address is an invalid Automerge url on purpose: the mount reaches
  * `waitHandle`, whose `repo.findWithProgress` throws `Invalid AutomergeUrl: '<url>'` naming the url it
  * receives. The refusal text reads WHICH record the boot took its address from, and no daemon island stands.
  *
@@ -52,10 +50,6 @@ vi.mock("../src/owned-store.js", async (orig) => {
     },
   };
 });
-vi.mock("../src/doc-load-probe.js", async (orig) => ({
-  ...(await orig<typeof import("../src/doc-load-probe.js")>()),
-  makeChildProcessDocLoadProbe: () => ({ probe: async (documentId: string) => ({ documentId, status: "ok" as const }) }),
-}));
 
 import { FsCustodyIo } from "../src/custody-io.js";
 import { makeCustodyHolder, type CustodyHolder } from "../src/custody-holder.js";
