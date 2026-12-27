@@ -38,6 +38,13 @@ describe("house palettes", () => {
     expect([...VANILLA.keys()].filter((name) => !palette.has(name))).toEqual([]);
   });
 
+  test.each(["dark", "light"])("gruvbox-%s names the rubric's three colours", (shade) => {
+    const palette = house(shade);
+    for (const name of ["rubric-foreground", "rubric-background", "rubric-rule"]) expect(() => literal(palette, name), name).not.toThrow();
+    // The ground stands one step off the tiddler's own.
+    expect(literal(palette, "rubric-background")).not.toBe(literal(palette, "tiddler-background"));
+  });
+
   test.each(["dark", "light"])("gruvbox-%s: every colour chain ends at a literal", (shade) => {
     const palette = house(shade);
     for (const name of palette.keys()) expect(() => literal(palette, name), name).not.toThrow();
