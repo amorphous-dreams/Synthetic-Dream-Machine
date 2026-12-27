@@ -3,9 +3,9 @@
  *
  * `lares spirit <om | ah | hum | hooili | residue | otakiage>` (lares-cli `commands/spirit.ts`) carries the host's half: the
  * door calls, the file and stdin reads, the clock, the hand gate and the render. Everything that needs no I/O stands here,
- * so a reactor inside the island answers the same as the host loop: the addresses and defaults, the slot parse and its
- * digest, the record shaped from what the doors answer, the card's text under the wake cap, the carry read as testimony,
- * the waking caps and the advisory weight, the strict secret-shape guard, the conflict stanza and the fold by content,
+ * so a reactor inside the island answers the same as the host loop: the addresses and defaults, the slot parse,
+ * the record shaped from what the doors answer, the card's text under the wake cap, the carry read as testimony,
+ * the waking caps and the advisory weight, the strict secret-shape guard,
  * and the shapes a carry, a handback and an ash line land in. Many instances wear one pet and none locks another out (bunrei):
  * the shrine carries every field it keeps, and no sibling record orders instances beside it.
  *
@@ -27,6 +27,5 @@ export * from "./spirit-shrine/om-card.js";
 export * from "./spirit-shrine/record.js";
 export * from "./spirit-shrine/refusal.js";
 export * from "./spirit-shrine/shrine-source.js";
-export * from "./spirit-shrine/stanzas-slot-write.js";
 export * from "./spirit-shrine/title-slug.js";
 export * from "./spirit-shrine/words.js";

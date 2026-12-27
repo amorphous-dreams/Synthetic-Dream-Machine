@@ -1,5 +1,5 @@
 /** DAM: imports the spirit shrine and stack laws and injected door reads; holds no state. */
-import { CAS_ROUNDS, SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWords, shq, slotBody, slotDigest, slotMissing, slotWriteBody, spiritIdOf, type FieldWrite, type SlotWrite, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { SPIRIT_RECIPE, SpiritRefusal, bytesOf, cardField, guardWords, shq, slotBody, slotMissing, spiritIdOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { STACK_SLOT, ahBirthLine, ahTitleOf, bearingOfStream, spiritOf, stackBody, stackOf, stackWrite, type EntryBreath } from "@lararium/mesh/spirit-stack";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { stringifyDate } from "@lararium/mesh/field-form";
@@ -68,31 +68,22 @@ export function ahPutOf(at: { readonly title: string; readonly recipe: string },
   };
 }
 
-export function slots(door: Door, recordOf: RecordRead) {
-/**
- * A COMPARE-AND-SWAP ON THE RECORD'S FIELDS. Each round reads the fields and their live hash, asks `change` what to write over
- * them (null writes nothing), and puts under that hash as its base; a record that moved meanwhile answers `conflict`, and the
- * round reads again, bounded. Answers the fields the write landed over.
- */
-async function casFields(args: ParsedArgs, label: string, uri: string, change: (fields: Record<string, string>) => FieldWrite, initial?: { fields: Record<string, string>; hash: string | null }): Promise<Record<string, string>> {
-  for (let round = 0; round < CAS_ROUNDS; round++) {
-    const { fields, hash } = round === 0 && initial !== undefined ? initial : await recordOf(args, label, uri);
-    const wants = change(fields);
-    if (wants === null) return fields;
-    const receipt = await door(args, label, "tiddler-put", {
-      recipe: RECIPE, title: uri, ...(hash !== null ? { base: hash } : {}),
-      ...(wants.patch && Object.keys(wants.patch).length > 0 ? { fields: wants.patch } : {}), ...(wants.unset && wants.unset.length > 0 ? { unset: [...wants.unset] } : {}),
-    });
-    const decision = String(receipt["decision"] ?? "");
-    if (decision === "put" || decision === "noop") return fields;
-    if (decision !== "conflict") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} for ${uri}'s fields; read it: \`lares get title=${shq(uri)} aperture=measure\``, 4);
-  }
-  throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${uri} kept moving under ${CAS_ROUNDS} reads, so its fields took nothing; run the act again once the record settles`, 4);
+/** The decisions a write on the record answers when its words stand. */
+const SLOT_LANDED: readonly string[] = ["put", "noop"];
+function refused(uri: string, what: string, receipt: Record<string, unknown>): SpiritRefusal {
+  const why = Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[])[0] : undefined;
+  return new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${String(receipt["decision"] ?? "nothing")} for ${uri}${what}${why ? ` (${why})` : ""}; read the record (\`lares get title=${shq(uri)} aperture=arc\`) before you true it again`, 4);
 }
 
-/** Patch the record's own fields (and unset some), under its live hash. */
-async function writeFields(args: ParsedArgs, label: string, rec: Record_, patch: Record<string, string>, unset: readonly string[] = []): Promise<void> {
-  await casFields(args, label, rec.uri, () => ({ patch, unset }));
+/** A slot write: one line at the slot's end, or the slot's whole words under the base their writer read. */
+export type SlotWrite = { add: string } | { words: string; base: string | null };
+
+export function slots(door: Door, recordOf: RecordRead) {
+/** Patch the record's own fields (and unset some) under the heads they were read at; the store merges a sibling's from there. */
+async function writeFields(args: ParsedArgs, label: string, rec: Pick<Record_, "uri">, patch: Record<string, string>, read?: { hash: string | null }): Promise<void> {
+  const { hash } = read ?? await recordOf(args, label, rec.uri);
+  const receipt = await door(args, label, "tiddler-put", { recipe: RECIPE, title: rec.uri, ...(hash !== null ? { base: hash } : {}), fields: patch });
+  if (!SLOT_LANDED.includes(String(receipt["decision"] ?? ""))) throw refused(rec.uri, "'s fields", receipt);
 }
 
 /** The record's stable key: its `spirit-id`, minted once from its address and the base it first answered. */
@@ -101,7 +92,7 @@ async function keyOf(args: ParsedArgs, label: string, rec: Record_): Promise<str
   const id = spiritIdOf(rec.uri, rec.base);
   if (rec.uri === spiritOf(rec.pet) || rec.kind === "card") {
     const snapshot = (rec as Record_ & { rootSnapshot?: { fields: Record<string, string>; hash: string | null } }).rootSnapshot;
-    await casFields(args, label, rec.uri, () => ({ patch: { "spirit-id": id } }), snapshot);
+    await writeFields(args, label, rec, { "spirit-id": id }, snapshot);
   }
   return id;
 }
@@ -132,8 +123,8 @@ async function readSlot(args: ParsedArgs, label: string, rec: Record_, slot: str
 /**
  * One slot write under the base its read named, every kind through the tiddler door's `tiddler-put`: a shrine's as the text of the
  * slot's own title (`<uri>#/x`) under the partial base its slot read handed back, a card's as its field under the card's hash, the
- * stack as its tags and fields. Each answers in the put's own words: `put`, `noop` or `conflict`, and `canonicalHash` names the
- * base the next write hands back.
+ * stack as its tags and fields. Each answers in the put's own words: `put` or `noop`, and `base` names
+ * what the next write hands back.
  */
 async function patchSlot(args: ParsedArgs, label: string, rec: Record_, slot: string, body: string, base: string): Promise<Record<string, unknown>> {
   if (slot === STACK_SLOT) {
@@ -141,7 +132,7 @@ async function patchSlot(args: ParsedArgs, label: string, rec: Record_, slot: st
     // a cap dropped loses both, so a filter over the tag and a read of the field never disagree.
     const { fields, hash } = await recordOf(args, label, rec.uri);
     const write = stackWrite(fields, body);
-    if (write === null) return { decision: "noop", canonicalHash: hash ?? "" };
+    if (write === null) return { decision: "noop", base: hash ?? "" };
     if ("code" in write) throw new SpiritRefusal(write.code, `${write.code}: ${write.why}; nothing landed. The stack as it stands: \`lares spirit hum ${rec.pet} fold='${STACK_SLOT}'\``, 4);
     const receipt = await door(args, label, "tiddler-put", {
       recipe: RECIPE, title: rec.uri, ...(base !== "" ? { base } : {}),
@@ -156,40 +147,22 @@ async function patchSlot(args: ParsedArgs, label: string, rec: Record_, slot: st
 
 /** A put's answer with the base its next write names: the heads it landed at, else the record's hash. */
 const baseNamed = (receipt: Record<string, unknown>): Record<string, unknown> =>
-  ({ ...receipt, canonicalHash: String(receipt["base"] ?? receipt["hash"] ?? "") });
+  ({ ...receipt, base: String(receipt["base"] ?? receipt["hash"] ?? "") });
 
 /**
- * A SIBLING'S WORDS SURVIVE. `add=` appends one line over the slot as it stands, re-reading past a conflict, so additions from
- * many instances commute. A whole-slot replace compares at SLOT grain: it names the digest of the slot it read (`base=`, as om or
- * the last ah handed it back); where the slot still reads that digest it writes, re-reading past a conflict elsewhere on the
- * card; where the slot moved since, both versions land in a conflict stanza naming this writer and the words that stood. A
- * stanza holds at most twice the slot's budget and the record's own. Only a record that keeps moving past the rounds refuses.
+ * ONE SLOT WRITE, MERGED BY THE STORE. `add=` lays one line under the slot as it stands; a whole write lands its words under the
+ * base their writer read (`base=`, as om, a listing or the last ah handed it back), else under this read's. Where a sibling wrote
+ * the slot since, both hands' words stand, one as a draft, and the put's `covered` names it. Nothing here compares them.
  */
-async function mergeSlot(args: ParsedArgs, rec: Record_, slot: string, write: SlotWrite): Promise<Record<string, unknown>> {
-  const first = await readSlot(args, "ah", rec, slot);
-  if (first === null) throw slotMissing(rec, slot);
-  let read = first;
-  const seen = "words" in write ? (write.base ?? slotDigest(first.body)) : null;
-  for (let round = 0; round < CAS_ROUNDS; round++) {
-    const clash = seen !== null && slotDigest(read.body) !== seen;
-    // The other side of a clash: the words that stood (git and the store's CRDT keep who wrote them; no writer field stands).
-    const last = clash ? `the words standing at ${slotDigest(read.body)}` : "";
-    const body = slotWriteBody(slot, read.body, write, clash, last);
-    guardWords(rec, slot, read.body, body);
-    const receipt = await patchSlot(args, "ah", rec, slot, body, read.base);
-    const decision = String(receipt["decision"] ?? "");
-    if (decision === "put" || decision === "noop") return { ...receipt, bytes: bytesOf(body), was: bytesOf(first.body), digest: slotDigest(body), ...(clash ? { conflict: true } : {}) };
-    if (decision !== "conflict") {
-      const warnings = Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : [];
-      throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} for ${rec.uri}${slot}${warnings[0] ? ` (${warnings[0]})` : ""}; read the record (\`lares get title=${rec.uri} aperture=arc\`) before you true it again`, 4);
-    }
-    const again = await readSlot(args, "ah", rec, slot);
-    if (again === null) throw slotMissing(rec, slot);
-    read = again;
-  }
-  throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${rec.uri}${slot} kept moving under ${CAS_ROUNDS} reads, so nothing landed; run the act again once the record settles`, 4);
+async function writeSlot(args: ParsedArgs, rec: Record_, slot: string, write: SlotWrite): Promise<Record<string, unknown>> {
+  const read = await readSlot(args, "ah", rec, slot);
+  if (read === null) throw slotMissing(rec, slot);
+  const body = ("add" in write ? `${read.body}\n${write.add}` : write.words).replace(/^\n+/, "").replace(/\s+$/, "");
+  guardWords(rec, slot, read.body, body);
+  const receipt = await patchSlot(args, "ah", rec, slot, body, ("words" in write ? write.base : null) ?? read.base);
+  if (!SLOT_LANDED.includes(String(receipt["decision"] ?? ""))) throw refused(rec.uri, slot, receipt);
+  return { ...receipt, bytes: bytesOf(body), was: bytesOf(read.body) };
 }
 
-
-return { casFields, writeFields, keyOf, readSlot, patchSlot, mergeSlot };
+return { writeFields, keyOf, readSlot, writeSlot };
 }
