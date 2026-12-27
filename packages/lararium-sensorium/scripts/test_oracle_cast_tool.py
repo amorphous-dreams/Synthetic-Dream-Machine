@@ -12,7 +12,7 @@ name the throw a blind throw to collide uncertainty with: the throw stands, the 
 import pytest
 
 import lares_uds as uds
-from lares_mcp import DaemonCoordinator, SeatArgumentRefused, build_mcp, carrier_words
+from lares_mcp import DaemonCoordinator, build_mcp, carrier_words
 from test_tiddler_tools import call_line, daemon, seated  # noqa: F401 — the fixture that stands the fake daemon's socket
 
 ADDRESS = "lar:///library.oracle.speaks"
@@ -58,10 +58,11 @@ def test_the_asking_rides_as_its_words_so_a_retry_answers_the_standing_throw(dae
     assert "fresh" not in args and "seed" not in args and "nonce" not in args
 
 
-def test_a_blank_asking_rides_as_none(daemon):
+def test_a_blank_asking_rides_as_typed_for_the_vessel_to_read(daemon):
+    # THE SEAT READS NO WORD: the vessel binds each one against the carrier and refuses by name, so a blank crosses as typed.
     daemon.output = {"band": "answered"}
     _act()(recipe="default", asking="   ")
-    assert "asking" not in daemon.wire()["args"]
+    assert daemon.wire()["args"]["asking"] == "   "
 
 
 def test_the_operators_coins_ride_as_six_values(daemon):
@@ -72,11 +73,11 @@ def test_the_operators_coins_ride_as_six_values(daemon):
     assert args["caster"] == "operator"
 
 
-def test_coins_that_read_wrong_refuse_at_the_seat(daemon):
-    with pytest.raises(SeatArgumentRefused):
+def test_coins_that_read_wrong_cross_unread_and_the_vessel_refuses_in_its_own_words(daemon):
+    daemon.error = {"status": "error", "error": "oracle-cast-coins: six values, each 6 to 9"}
+    with pytest.raises(uds.LaresVerbError):
         _act()(recipe="default", coins=[7, 8, 9])
-    with pytest.raises(SeatArgumentRefused):
-        _act()(recipe="default", coins=[7, 8, 9, 6, 7, 5])
+    assert daemon.wire()["args"]["coins"] == [7, 8, 9]
 
 
 def test_a_house_refusal_crosses_the_seat_in_its_own_words(daemon):
@@ -85,30 +86,30 @@ def test_a_house_refusal_crosses_the_seat_in_its_own_words(daemon):
         _act()(recipe="default")
 
 
-def test_the_uncertainty_and_the_pointers_ride_the_wire_to_fill_the_first_slots(daemon):
+def test_the_uncertainty_and_the_pointers_ride_the_wire_as_the_vessel_bound_them(daemon):
     # The cast lands as a record of the ask and the throw: `ground` fills #/ground and `uncertain` fills #/orient beside the asking.
+    # The vessel's bind splits and trims the pointers before the seat's act runs, so this hand passes each word on as it arrived.
     daemon.output = {"band": "answered", "slots": []}
     _act()(recipe="default", asking="which lane first?", uncertain="two leans, neither grounded",
-           ground="lar:///ha.ka.ba/memory/plan/x  spirit/lane")
+           ground=["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"])
     args = daemon.wire()["args"]
     assert args["uncertain"] == "two leans, neither grounded"
     assert args["ground"] == ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"]
-    _act()(recipe="default", asking="which lane first?", ground=["a", " ", "b"])
-    assert daemon.wire()["args"]["ground"] == ["a", "b"]
+    _act()(recipe="default", asking="which lane first?", ground="one  two")
+    assert daemon.wire()["args"]["ground"] == "one  two"
 
 
-def test_pointers_that_read_wrong_refuse_at_the_seat_and_blank_words_ride_as_none(daemon):
-    with pytest.raises(SeatArgumentRefused):
-        _act()(recipe="default", asking="q", ground=[1, 2])
+def test_pointers_and_blank_words_cross_unread(daemon):
     daemon.output = {"band": "answered"}
-    _act()(recipe="default", asking="q", uncertain="  ", ground=[])
+    _act()(recipe="default", asking="q", uncertain="  ", ground=[1, 2])
     args = daemon.wire()["args"]
-    assert "uncertain" not in args and "ground" not in args
+    assert args["uncertain"] == "  " and args["ground"] == [1, 2]
 
 
-def test_one_act_takes_the_uncertainty_and_no_unfold_axis():
-    # ONE act: the cast takes the uncertainty itself; no unfold axis rides it.
+def test_one_act_takes_every_word_the_carrier_names_and_no_unfold_axis():
+    # ONE act: the cast takes the uncertainty itself, through the words the carrier names; no unfold axis rides it.
     import inspect
-    takes = set(inspect.signature(_act()).parameters)
-    assert {"uncertain", "ground"} <= takes
+    takes = inspect.signature(_act()).parameters
+    assert any(p.kind is inspect.Parameter.VAR_KEYWORD for p in takes.values())
+    assert set(takes) - {"recipe", "bag"} == {name for name, p in takes.items() if p.kind is inspect.Parameter.VAR_KEYWORD}
     assert "unfold" not in takes
