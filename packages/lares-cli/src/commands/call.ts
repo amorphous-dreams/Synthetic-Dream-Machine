@@ -739,7 +739,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
   const changed = Array.isArray(receipt["changed"]) ? (receipt["changed"] as string[]) : [];
   const ok = decision === "put" || decision === "noop";
   const code = ok ? "ok" : decision === "conflict" || decision === "exists" ? "conflict" : "verb-error";
-  const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now. Read again and hand back the live hash`
+  const message = decision === "conflict" ? `conflict: ${title} kept moving while this put composed over it, so nothing landed; put it again`
                 : decision === "exists" ? `exists: a tiddler already stands at ${title} (create=true lands only where none does); drop create and pass base=<hash> from \`lares get ${recallOf(receipt, params, title)} aperture=measure\` to replace it`
                 : `${decision}: ${title}`;
   emit(args, {
@@ -774,11 +774,9 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       const crossed = wordsOf(receipt["covered"]);
       if (crossed !== null) console.log(`  ! ${crossed}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);
-      // TWO BASES, EACH FOR ITS OWN WRITE: the record's heads (its hash where the layer named none) land the next write at this
-      // moment; the carrier hash guards a put of the family's whole carrier on its root.
-      const record = receipt["base"] ?? receipt["hash"];
-      if (record) console.log(`  base: ${String(record)} (record: hand it back on a put to ${title})`);
-      if (receipt["canonicalHash"]) console.log(`  base: ${receipt["canonicalHash"]} (carrier: hand it back on a whole-carrier put to the root)`);
+      // THE BASE NAMES THIS MOMENT: a later put of the page, or of any section of it, starts from here.
+      const base = receipt["base"] ?? receipt["hash"];
+      if (base) console.log(`  base: ${String(base)}`);
     },
   });
   return exitFor(code);

@@ -34,7 +34,7 @@ never a subsystem bolted beside it.
 !! Provenance
 
 ```toml
-myth-source      = "elyncia/Elyncia_02_The_Lares_DreamNet.md — KAIROS, The Proactive Monitor"
+myth-source      = "lar:///ha.ka.ba/elyncia/books/the-lares-dreamnet — KAIROS, The Proactive Monitor"
 spec-source      = "bags/lararium/ha.ka.ba/lararium/docs/preferences/proactive-surfacing.mem#/pressure"
 principle-source = "bags/lararium/ha.ka.ba/lararium/docs/preferences/proactive-surfacing.mem"
 seat-source      = "packages/lares-cli/.claude-plugin/hooks/lares-wake-hook.mjs"
@@ -316,6 +316,6 @@ free coarse breakpoint; a scheduled sweep needs its own justification.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;70W4l89iOmBG27WhY7UXKpyBSHZiOK2OkmoaPcaSe7o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DJWiCAS-K4IwlOWon3baXr84TaEWTyS9jCQZEaQB69w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

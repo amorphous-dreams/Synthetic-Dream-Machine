@@ -1,0 +1,20 @@
+title: $:/plugins/flibbles/graph/macros/node.default
+tags: $:/tags/Global
+code-body: yes
+type: text/vnd.tiddlywiki
+
+<!-- A GRAPH NODE'S LABEL, LED BY THE HOUSE. This tiddler stands over TW5-Graph's own global (Flibbles, BSD-3-Clause;
+     lar:///ha.ka.ba/lares/api/vendor/flibbles-graph), which labels a node by its caption, else its title. Here a node with no
+     caption reads by its page's name (`lar.name`), so a graph of `lar:` pages draws words where it drew whole addresses. A test
+     holds this body to the shelved one through that one edit and pins the shelf's digest (a-window-wears-the-frame). -->
+\widget $node.default()
+<$let named={{{ [{!!title}lar.name[]] }}}>
+<$wikify name=label
+	mode=inline
+	text={{{ [{!!title}get[caption]else[<$text text=<<named>> />]] }}} >
+
+  <$node $pos=<<pos>> label=<<label>> color={{!!color}} image={{!!icon}} />
+
+</$wikify>
+</$let>
+\end
