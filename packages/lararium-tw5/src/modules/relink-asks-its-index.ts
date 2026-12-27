@@ -4,9 +4,9 @@ type: application/javascript
 module-type: startup
 \*/
 /**
- * relink-asks-its-index: A NEW NAME READS ONLY THE PAGES THAT HOLD THE OLD ONE. Relink holds an index of who names each title, and reads every
- * tiddler anyway the first time a title moves; after that it reads a short list drawn from its last answer. Here the index draws the first list too, so
- * the first changed letter costs what the next one costs.
+ * relink-asks-its-index: A RENAME READS THE PAGES THE INDEX NAMES. Relink's index lists who names each title, and its walk takes a short list drawn
+ * from its last answer, or every tiddler where no answer stands. Here the index draws the list for a title's first change too, so the first changed
+ * letter costs what the next one costs.
  *
  * DAM: no clock, no state of its own. Where Relink does not stand, nothing happens.
  */
