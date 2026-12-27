@@ -56,8 +56,8 @@ def test_a_family_put_rides_the_one_call_with_its_container_and_answers_the_rece
     assert daemon.wire() == call_line("put", {"title": _URI, "text": "the body"})
     assert daemon.lines[-1]["requestedBy"] == "0xwitness"
     assert out == _PUT_OUTPUT
-    _tools()["put"](title=_URI, text="the body", bag="lararium", base="sha256-get")
-    assert daemon.wire() == call_line("put", {"title": _URI, "text": "the body", "bag": "lararium", "base": "sha256-get"})
+    _tools()["put"](title=_URI, text="the body", bag="lararium", base="heads:1111111111111111111111111111111111111111111111111111111111111111")
+    assert daemon.wire() == call_line("put", {"title": _URI, "text": "the body", "bag": "lararium", "base": "heads:1111111111111111111111111111111111111111111111111111111111111111"})
 
 
 def test_a_family_put_the_gate_refuses_raises_its_refusal_by_name(daemon):
@@ -80,7 +80,7 @@ def test_a_family_put_on_a_locked_vessel_names_the_unlock(daemon):
 def test_a_meme_reads_whole_through_the_one_get(daemon):
     # ONE DOOR: the meme rides `get` with `aperture="arc"`; the daemon's answer (has line, aperture, next) crosses the seat
     # untouched, the floor word with it.
-    answer = {"has": "<<~ has name=`lar:///ha.ka.ba/lares/api/pono/meme` params=`bag/lar:///ha.ka.ba/bags/lararium floor/true base/sha256-get`>>",
+    answer = {"has": "<<~ has name=`lar:///ha.ka.ba/lares/api/pono/meme` params=`bag/lar:///ha.ka.ba/bags/lararium floor/true base/heads:1111111111111111111111111111111111111111111111111111111111111111`>>",
               "bag": "lar:///ha.ka.ba/bags/lararium", "floor": True, "title": _URI, "lens": "meme",
               "meme": {"uri": _URI, "text": "the body", "canonicalHash": "sha256-get", "bytes": 8, "slots": []},
               "aperture": {"asked": "arc", "applied": "arc", "why": "the whole carrier, byte for byte"}, "next": None}
@@ -133,8 +133,8 @@ def test_a_family_delete_rides_the_family_flag_on_the_one_call(daemon):
     out = _tools()["delete"](title=_URI, family=True)
     assert daemon.wire() == call_line("delete", {"title": _URI, "family": True})
     assert out == _DELETE_OUTPUT
-    _tools()["delete"](title=_URI, family=True, bag="lararium", base="sha256-get")
-    assert daemon.wire() == call_line("delete", {"title": _URI, "family": True, "bag": "lararium", "base": "sha256-get"})
+    _tools()["delete"](title=_URI, family=True, bag="lararium", base="heads:1111111111111111111111111111111111111111111111111111111111111111")
+    assert daemon.wire() == call_line("delete", {"title": _URI, "family": True, "bag": "lararium", "base": "heads:1111111111111111111111111111111111111111111111111111111111111111"})
 
 
 # ─── THE SEAT'S OWN ANSWER ───────────────────────────────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ def _said(result) -> str:
 def test_a_refused_write_reaches_the_caller_naming_its_reason(daemon):
     # The vessel answers a stale base as a receipt naming its decision; the seat raises it by name with the live hash.
     daemon.output = {"has": "<<~ has name=`" + _URI + "` params=`decision/conflict`>>", "title": _URI, "decision": "conflict", "hash": "sha256-record-live"}
-    result = _seat_call("put", {"title": _IN_SDM, "text": "the body", "base": "sha256-stale"})
+    result = _seat_call("put", {"title": _IN_SDM, "text": "the body", "base": "heads:0000000000000000000000000000000000000000000000000000000000000000"})
     assert result.is_error
     assert "put-conflict" in _said(result) and "sha256-record-live" in _said(result)
     daemon.output = None

@@ -341,8 +341,8 @@ def test_every_write_shape_rides_as_named_params_on_the_one_put(daemon):
     daemon.output = {"recipe": "default", "title": "Ledger", "decision": "put", "hash": "sha256:2"}
     t["put"](title="Ledger", text="a dated note", create=True)
     assert daemon.wire() == call_line("put", {"title": "Ledger", "text": "a dated note", "create": True})
-    t["put"](title="lar:///t/x", base="sha256:1", text=" a dog", params={"slot": "#/a"})
-    assert daemon.wire() == call_line("put", {"title": "lar:///t/x", "base": "sha256:1",
+    t["put"](title="lar:///t/x", base="heads:1111111111111111111111111111111111111111111111111111111111111111", text=" a dog", params={"slot": "#/a"})
+    assert daemon.wire() == call_line("put", {"title": "lar:///t/x", "base": "heads:1111111111111111111111111111111111111111111111111111111111111111",
                                               "text": " a dog", "slot": "#/a"})
     t["put"](title="Note", fields={"status": "trued"}, params={"tag_add": "reviewed", "unset": ["priority"]})
     assert daemon.wire() == call_line("put", {"title": "Note", "fields": {"status": "trued"},
@@ -353,8 +353,8 @@ def test_every_write_shape_rides_as_named_params_on_the_one_put(daemon):
 
 def test_a_rename_rides_its_title_its_target_and_its_base(daemon):
     daemon.output = {"recipe": "default", "title": "Old", "to": "New", "decision": "renamed"}
-    assert _tools()["rename"](title="Old", to="New", base="sha256:1")["decision"] == "renamed"
-    assert daemon.wire() == call_line("rename", {"title": "Old", "to": "New", "base": "sha256:1"})
+    assert _tools()["rename"](title="Old", to="New", base="heads:1111111111111111111111111111111111111111111111111111111111111111")["decision"] == "renamed"
+    assert daemon.wire() == call_line("rename", {"title": "Old", "to": "New", "base": "heads:1111111111111111111111111111111111111111111111111111111111111111"})
 
 
 def test_put_and_delete_take_no_meme_argument():
@@ -382,14 +382,14 @@ def test_a_record_write_the_vessel_answers_unlanded_raises_by_name(daemon):
     error; the seat raises each by name with what the receipt says, and a landed receipt returns whole."""
     mcp = _mcp()
     for name, args, receipt in (
-        ("put", {"title": "T", "text": "x", "base": "sha256-old"},
+        ("put", {"title": "T", "text": "x", "base": "heads:0000000000000000000000000000000000000000000000000000000000000000"},
          {"has": "<<~ has name=`T` params=`decision/conflict`>>", "title": "T", "decision": "conflict", "hash": "sha256-live"}),
         ("put", {"title": "T", "text": "x", "create": True},
          {"has": "<<~ has name=`T` params=`decision/exists`>>", "title": "T", "decision": "exists", "hash": "sha256-live"}),
         ("delete", {"title": "lar:///t/x#/a"},
          {"has": "<<~ has name=`lar:///t/x#/a` params=`decision/refused`>>", "decision": "refused", "refusal": "tiddler-delete-in-a-family",
           "consequence": {"family": "lar:///t/x", "members": 3}}),
-        ("rename", {"title": "Old", "to": "New", "base": "sha256-old"},
+        ("rename", {"title": "Old", "to": "New", "base": "heads:0000000000000000000000000000000000000000000000000000000000000000"},
          {"has": "<<~ has name=`Old` params=`decision/conflict`>>", "decision": "conflict", "hash": "sha256-live"}),
     ):
         daemon.output = receipt
@@ -468,7 +468,7 @@ def test_an_unlanded_write_raises_by_the_class_that_answered_through_act_too(dae
     the answer's carrier names, whichever tool asked."""
     daemon.output = {"has": "<<~ has name=`T` params=`decision/conflict`>>", "title": "T", "decision": "conflict", "hash": "sha256-live",
                      "carrier": {"carrier": "lar:///engine.record.puts", "bag": "b", "base": "x"}}
-    is_error, said = _call(_mcp(), "act", {"address": "lar:///engine.record.puts", "args": {"title": "T", "text": "x", "base": "sha256-old", "recipe": "default"}})
+    is_error, said = _call(_mcp(), "act", {"address": "lar:///engine.record.puts", "args": {"title": "T", "text": "x", "base": "heads:0000000000000000000000000000000000000000000000000000000000000000", "recipe": "default"}})
     assert is_error and "put-conflict: nothing landed" in said and "sha256-live" in said
     # CONTROL: a landed receipt through `act` returns whole.
     daemon.output = {**daemon.output, "decision": "put", "hash": "sha256-new"}
