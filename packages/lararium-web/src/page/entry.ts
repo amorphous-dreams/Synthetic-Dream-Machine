@@ -32,7 +32,7 @@ import { standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
 import { ISLAND_FAULT_PHASE } from "@lararium/mesh/lararium-vessel";
-import { makeCanonStanding } from "./canon-standing.js";
+import { keepAnsweredFloor, makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
 import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
@@ -147,13 +147,13 @@ house["endWait"] = async (wait: string): Promise<string> => {
  */
 const takeCanon = async (): Promise<unknown> => {
   if (!vessel) throw new Error("no vessel stands under this page");
-  return vessel.vessel.verb(["canon", "take"], location.origin);
+  return keepAnsweredFloor(() => localStorage, await vessel.vessel.verb(["canon", "take"], location.origin));
 };
 house["takeCanon"] = takeCanon;
 /** Go back from the canon this vessel took (the standing tiddler's button sends `tm-lares-canon-back`): the `canon back` verb. */
 const canonBack = async (): Promise<unknown> => {
   if (!vessel) throw new Error("no vessel stands under this page");
-  return vessel.vessel.verb(["canon", "back"], location.origin);
+  return keepAnsweredFloor(() => localStorage, await vessel.vessel.verb(["canon", "back"], location.origin));
 };
 house["canonBack"] = canonBack;
 /** The canon this page stands on and the floor that waits, as page-local tiddlers (`canon-standing.ts`). */

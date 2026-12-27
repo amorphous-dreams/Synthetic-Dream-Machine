@@ -3,10 +3,12 @@
  * (`src/page/canon-standing.ts`). The vessel's `status.canon` lands as `$:/temp/lares/canon/standing`; ONE alert stands only
  * while an offer does, keyed by a floor's whole CID; `tm-lares-take-canon` takes the canon at the vessel and the waiting build
  * together, and a build moves alone only beside a peer on this vessel's own floor.
- * UNRUN AT WRITING (the box held load): written red-first by reading.
+ *
+ * THE KEEPER'S FLOOR (KF): the page keeps the floor its vessel mounts next and names it to its keeper with each door. These run the
+ * real keeper worker module and the real gate (`gateRoots`) over an in-memory custody record; the session itself stays a stand-in.
  */
-import { expect, test } from "vitest";
-import { CANON_BACK_MESSAGE, CANON_PLUGINS_WAITING_PREFIX, CANON_STANDING_TITLE, CANON_WAITING_ALERT_PREFIX, TAKE_CANON_MESSAGE, makeCanonStanding, offerOf, type WaitingBuild } from "../src/page/canon-standing.js";
+import { afterEach, expect, test, vi } from "vitest";
+import { CANON_BACK_MESSAGE, CANON_PLUGINS_WAITING_PREFIX, CANON_STANDING_TITLE, CANON_WAITING_ALERT_PREFIX, TAKE_CANON_MESSAGE, keepAnsweredFloor, keepMountedFloor, makeCanonStanding, nextMountOf, offerOf, readMountedFloor, type WaitingBuild } from "../src/page/canon-standing.js";
 
 type Fields = Record<string, unknown>;
 const OLD = "a".repeat(64), NEW = "b".repeat(64), ENGINE = "c".repeat(64), BUILD = "d".repeat(64);
@@ -196,4 +198,86 @@ test("CONTROL: a take the vessel refuses, or one that throws, boots nothing agai
   await thrown.canon.press(NEW);
   expect(thrown.did).not.toContain("reload");
   expect(thrown.alert(NEW)).toContain("The take stopped");
+});
+
+// ── the floor the keeper gates by ───────────────────────────────────────────────────────────────────
+
+const custody = vi.hoisted(() => new Map<string, Uint8Array>());
+vi.mock("../../lararium-browser/src/browser-custody.js", () => ({
+  readKeystoreRecord: async (idb: string, name: string) => custody.get(`${idb}/${name}`),
+  writeKeystoreRecord: async (idb: string, name: string, bytes: Uint8Array) => { custody.set(`${idb}/${name}`, bytes); },
+}));
+afterEach(() => { vi.unstubAllGlobals(); vi.doUnmock("@lararium/browser/keeper"); vi.resetModules(); custody.clear(); });
+
+const storage = () => {
+  const kept = new Map<string, string>();
+  return () => ({ getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } });
+};
+
+/** One page load: the keeper worker's own module over an origin whose seed names `served`, and one vessel door naming `mounted`.
+ *  Answers the gate's reading for that door: its act where a session opens, its refusal's code where none does. */
+async function pageLoad(at: { readonly served: string | null; readonly mounted: string | null; readonly closure?: boolean; readonly late?: boolean }): Promise<string> {
+  vi.resetModules();
+  const { gateRoots } = await import("../../lararium-browser/src/browser-keeper-admit.js");
+  let answer!: (reading: string) => void;
+  const read = new Promise<string>((resolve) => { answer = resolve; });
+  vi.doMock("@lararium/browser/keeper", () => ({
+    standBrowserKeeper: () => ({ serve: (_port: unknown, roots: Parameters<typeof gateRoots>[1]) => { void gateRoots("place", roots).then((g) => answer(g.ok ? `opened:${g.act}` : g.reading)); } }),
+  }));
+  let hear!: (event: unknown) => void;
+  let bundleSaid!: () => void;
+  const bundle = new Promise<void>((resolve) => { bundleSaid = resolve; });
+  vi.stubGlobal("self", { location: { origin: PEER }, postMessage: () => { bundleSaid(); }, addEventListener: (type: string, listener: (event: unknown) => void) => { if (type === "message") hear = listener; } });
+  const file = new TextEncoder().encode("code");
+  const sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", file))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const seed = { tiddlers: at.served === null ? {} : { "lar:///ha.ka.ba/bags/floor/genesis-cid-floor": { tiddler: { cid: at.served } } } };
+  vi.stubGlobal("fetch", async (url: string) => url.endsWith("/bundle-closure.json")
+    ? (at.closure === false ? new Response("gone", { status: 404 }) : new Response(JSON.stringify({ schema: "lararium-bundle-closure", files: [{ path: "/a.js", sha256 }] })))
+    : url.endsWith("/a.js") ? new Response(file) : new Response(JSON.stringify(seed)));
+  await import("../src/workers/keeper.worker.js");
+  if (at.late) { await bundle; await vi.dynamicImportSettled(); }
+  hear({ data: { t: "vessel", mounted: at.mounted }, ports: [{ close: () => { answer("closed"); } }] });
+  return read;
+}
+
+test("KF1 RED: a faced page on its mounted floor opens its keeper session while the origin serves a newer floor", async () => {
+  expect(await pageLoad({ served: OLD, mounted: null }), "the first arrival founds on the seed's floor").toBe("opened:founding");
+  expect(await pageLoad({ served: NEW, mounted: OLD }), "a door that waited on the keeper's chain").toBe("opened:founding");
+  expect(await pageLoad({ served: NEW, mounted: OLD, late: true }), "a door that arrives after it").toBe("opened:founding");
+  expect(await pageLoad({ served: null, mounted: OLD }), "a peer that serves no floor").toBe("opened:founding");
+});
+
+test("KF2 CONTROL: a mounted floor nobody admitted refuses by code, whatever floor the origin serves", async () => {
+  expect(await pageLoad({ served: OLD, mounted: OLD })).toBe("opened:founding");
+  expect(await pageLoad({ served: NEW, mounted: NEW })).toBe("pulama-floor-unadmitted");
+  expect(await pageLoad({ served: OLD, mounted: NEW }), "an admitted offer lends the mounted floor nothing").toBe("pulama-floor-unadmitted");
+  expect(await pageLoad({ served: NEW, mounted: null }), "a page that kept no floor stands by the served one").toBe("pulama-floor-unadmitted");
+});
+
+test("KF3 CONTROL: the founding admits the mounted floor and never the offer; the image gates first; no floor at all refuses", async () => {
+  expect(await pageLoad({ served: OLD, mounted: OLD, closure: false })).toBe("pulama-image-unverified");
+  expect(await pageLoad({ served: null, mounted: null })).toBe("pulama-floor-unverified");
+  expect(await pageLoad({ served: NEW, mounted: OLD })).toBe("opened:founding");
+  expect(JSON.parse(new TextDecoder().decode(custody.get("place/admitted-roots"))).floors).toEqual([{ nexus: null, manifest: OLD, act: "founding" }]);
+});
+
+test("KF4 RED: the page keeps the floor its vessel mounts next: the standing floor, a take's or a go-back's answer, never an offer", () => {
+  const at = storage();
+  expect(readMountedFloor(at), "a first arrival names none").toBeNull();
+  keepMountedFloor(at, nextMountOf(waits));
+  expect(readMountedFloor(at), "a waiting floor moves nothing").toBe(OLD);
+  expect(keepAnsweredFloor(at, { ok: false, refusal: "canon-none-waiting", floor: NEW })).toMatchObject({ ok: false });
+  expect(readMountedFloor(at), "a refused take moves nothing").toBe(OLD);
+  keepAnsweredFloor(at, { ok: true, floor: NEW });
+  expect(readMountedFloor(at), "a take names the next boot's floor").toBe(NEW);
+  keepMountedFloor(at, nextMountOf({ floor: OLD, left: OLD, taken: NEW }));
+  expect(readMountedFloor(at), "another tab's status keeps the pending take").toBe(NEW);
+  expect(nextMountOf({ floor: BUILD, left: OLD, taken: NEW }), "a Nexus accept that outranks the take stands").toBe(BUILD);
+  keepAnsweredFloor(at, { ok: true, floor: OLD });
+  expect(readMountedFloor(at), "a go-back names the floor it returns to").toBe(OLD);
+  for (const torn of [null, undefined, "", "not-a-cid", 7]) keepMountedFloor(at, torn);
+  expect(readMountedFloor(at)).toBe(OLD);
+  const withheld = (): never => { throw new DOMException("denied", "SecurityError"); };
+  keepMountedFloor(withheld, NEW);
+  expect(readMountedFloor(withheld)).toBeNull();
 });
