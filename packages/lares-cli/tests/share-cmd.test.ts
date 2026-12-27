@@ -90,8 +90,8 @@ describe("the share door", () => {
 
   test("RED: household scope by default: the landing names every realm wiki the house's labels hold (`household`)", async () => {
     const f = fake();
-    nameRealm(f.projections, "kahu"); placeInRealm(f.projections, "kahu", { slug: "kahu", id: null });
-    nameRealm(f.projections, "forge"); placeInRealm(f.projections, "forge", { slug: "benches", id: null });
+    nameRealm(f.projections, "kahu"); placeInRealm(f.projections, "kahu", { slug: "kahu" });
+    nameRealm(f.projections, "forge"); placeInRealm(f.projections, "forge", { slug: "benches" });
     expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "h1" }))).toBe(0);
     expect(f.verbs[1]!.args["household"]).toEqual(["benches", "kahu"]);
   });

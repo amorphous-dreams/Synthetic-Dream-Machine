@@ -102,7 +102,7 @@ describe("the keep's trees", () => {
       const leaves = wikiLeavesOf(fresh, "steward");
       expect(leaves.map((l) => `${l.owner}/${l.pet}/${l.slug}`)).toEqual(before);
       // A fresh house lists no wiki and binds none: the pour mints every leaf the clone holds.
-      expect(leaves.every((l) => mintsAtPour({ owner: l.owner, pet: l.pet, slug: l.slug, listed: false, bound: [], label: null }))).toBe(true);
+      expect(leaves.every((l) => mintsAtPour({ owner: l.owner, pet: l.pet, slug: l.slug, listed: false, label: null }))).toBe(true);
       // The clone keeps its origin, so the restored house's keep pushes where the first one did.
       expect(keepTreesOf(fresh).map((t) => t.origin)).toEqual([steward.url, herm.url]);
     } finally { rmSync(fresh, { recursive: true, force: true }); }

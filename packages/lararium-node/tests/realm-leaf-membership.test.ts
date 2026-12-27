@@ -31,21 +31,17 @@ describe("realm leaf membership: household scope by default, a share entry the e
 });
 
 describe("the disk declares: which leaves the pour mints, under the worn face's authority", () => {
-  const leaf = (over: Partial<Parameters<typeof mintsAtPour>[0]>) => ({ owner: "realm" as const, pet: "kahu", slug: "kahu", listed: false, bound: [], label: null, ...over });
+  const leaf = (over: Partial<Parameters<typeof mintsAtPour>[0]>) => ({ owner: "realm" as const, pet: "kahu", slug: "kahu", listed: false, label: null, ...over });
   test("RED: a fresh realm leaf (no label, no catalog entry, no ledger binding) and a fresh face leaf mint", () => {
     expect(mintsAtPour(leaf({}))).toBe(true);
-    expect(mintsAtPour(leaf({ label: { petName: "kahu", id: null } }))).toBe(true);
+    expect(mintsAtPour(leaf({ label: { petName: "kahu" } }))).toBe(true);
     expect(mintsAtPour(leaf({ owner: "face", pet: "heron", slug: "notes" }))).toBe(true);
   });
-  test("a wiki that stands (a catalog entry, a ledger binding: a sibling's mint) mints nothing again", () => {
+  test("a wiki the worn face's catalog names mints nothing again", () => {
     expect(mintsAtPour(leaf({ listed: true }))).toBe(false);
-    expect(mintsAtPour(leaf({ bound: ["realm-h0"] }))).toBe(false);
     expect(mintsAtPour(leaf({ owner: "face", listed: true }))).toBe(false);
   });
-  test("RED: a restored realm (its label records a realm id a prior hearth's ledger bound, this one never) mints", () => {
-    expect(mintsAtPour(leaf({ label: { petName: "kahu", id: "a".repeat(64) } }))).toBe(true);
-  });
   test("a leaf whose slug another realm's label holds mints nothing in this one", () => {
-    expect(mintsAtPour(leaf({ pet: "forge", label: { petName: "kahu", id: null } }))).toBe(false);
+    expect(mintsAtPour(leaf({ pet: "forge", label: { petName: "kahu" } }))).toBe(false);
   });
 });

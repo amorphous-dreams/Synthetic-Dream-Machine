@@ -232,7 +232,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         // has an address and no realm id, so the label records none.
         if (typeof w["slug"] === "string") {
           try {
-            const e = ensureRealmLabel(doors.projections(), w["slug"], null);
+            const e = ensureRealmLabel(doors.projections(), w["slug"]);
             if (e.line !== undefined) doors.out(`  ${e.line}`);
           } catch (err) {
             // THE GRANTS LANDED ALREADY: a label that cannot be written (a refusal, a filesystem fault) names itself and never

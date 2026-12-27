@@ -110,7 +110,7 @@ describe("lares surface open, on the host", () => {
     const codeDoors = () => ({ ...hostDoors(), onPath: (n: string) => n === "code" });
     const root = faceRoot(house, "Heron Lantern");
     mkdirSync(join(root, "personal", "lore"), { recursive: true });
-    ensureRealmLabel(house, "lore", null);
+    ensureRealmLabel(house, "lore");
     mkdirSync(join(house, "realms", "lore", "wikis", "lore"), { recursive: true });
     expect(await cmdSurface(surfaceArgs(["open"]), codeDoors())).toBe(0);
     expect(rig.said()).toContain(`code -n '${root}' ${join(house, "realms", "lore")}`);

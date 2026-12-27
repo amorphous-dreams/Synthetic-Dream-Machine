@@ -36,20 +36,20 @@ const code = (f: () => unknown): string => { try { f(); } catch (e) { return e i
 describe("the realm label", () => {
   test("RL1 round-trips local, in config/ beside the face labels, at 0600", () => {
     expect(nameRealm(p, "Garden").did).toBe("named");
-    placeInRealm(p, "Garden", { slug: "notes", id: "ab".repeat(32) });
-    placeInRealm(p, "Garden", { slug: "works", id: null });
+    placeInRealm(p, "Garden", { slug: "notes" });
+    placeInRealm(p, "Garden", { slug: "works" });
     const path = realmLabelPath("Garden", p);
     expect(path).toBe(join(p, "config", "realm-labels", "Garden.json"));
     expect(statSync(path).mode & 0o777).toBe(0o600);
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({
       schema: REALM_LABEL_SCHEMA, petName: "Garden",
-      realms: [{ slug: "notes", id: "ab".repeat(32) }, { slug: "works", id: null }], bags: ["notes", "works"],
+      realms: [{ slug: "notes" }, { slug: "works" }], bags: ["notes", "works"],
     });
     expect(readRealmLabels(p).map((l) => l.petName)).toEqual(["Garden"]);
     expect(nameRealm(p, "Garden").did).toBe("already");
     // A placement again changes nothing, and a later read of the id fills it.
-    placeInRealm(p, "Garden", { slug: "works", id: "cd".repeat(32) });
-    expect(readRealmLabels(p)[0]!.realms).toEqual([{ slug: "notes", id: "ab".repeat(32) }, { slug: "works", id: "cd".repeat(32) }]);
+    placeInRealm(p, "Garden", { slug: "works" });
+    expect(readRealmLabels(p)[0]!.realms).toEqual([{ slug: "notes" }, { slug: "works" }]);
   });
 
   test("RL2 the pet-name rule refuses by name", () => {
@@ -68,11 +68,11 @@ describe("the realm label", () => {
 
   test("RL3 one slug rests in one realm: placing it elsewhere regroups it, and its folder follows at the quiet point", () => {
     nameRealm(p, "Garden"); nameRealm(p, "Forge");
-    placeInRealm(p, "Garden", { slug: "notes", id: "ab".repeat(32) });
+    placeInRealm(p, "Garden", { slug: "notes" });
     mkdirSync(join(realmRoot(p, "Garden"), "wikis", "notes", ".git"), { recursive: true });
-    placeInRealm(p, "Forge", { slug: "notes", id: null });
+    placeInRealm(p, "Forge", { slug: "notes" });
     expect(readRealmLabels(p).map((l) => [l.petName, l.realms, l.bags])).toEqual([
-      ["Forge", [{ slug: "notes", id: "ab".repeat(32) }], ["notes"]],
+      ["Forge", [{ slug: "notes" }], ["notes"]],
       ["Garden", [], []],
     ]);
     // Until the quiet point, the wiki reads where it stands: no mount lays a second folder.
@@ -81,8 +81,8 @@ describe("the realm label", () => {
     expect(existsSync(join(p, "realms", "Forge", "wikis", "notes", ".git")), "the history moves with the folder").toBe(true);
     expect(existsSync(join(p, "realms", "Garden")), "an emptied realm folder leaves").toBe(false);
     expect(realmPlacement(p).wikisBase("notes")).toBe(join(p, "realms", "Forge", "wikis"));
-    expect(code(() => placeInRealm(p, "Nowhere", { slug: "works", id: null }))).toBe("realm-unnamed");
-    expect(code(() => placeInRealm(p, "Forge", { slug: "daemon", id: null }))).toBe("realm-slug-private");
+    expect(code(() => placeInRealm(p, "Nowhere", { slug: "works" }))).toBe("realm-unnamed");
+    expect(code(() => placeInRealm(p, "Forge", { slug: "daemon" }))).toBe("realm-slug-private");
   });
 
   test("★ RL3c a wiki moving between two realm trees: the files leave one tree and land in the other, each side commits, each commit names both ends ★", () => {
@@ -97,9 +97,9 @@ describe("the realm label", () => {
       g(dir, "init", "-q", "-b", "main"); g(dir, "config", "user.name", who); g(dir, "config", "user.email", `${who.toLowerCase()}@realm.invalid`); g(dir, "config", "commit.gpgsign", "false");
     };
     nameRealm(p, "Garden"); nameRealm(p, "Forge");
-    placeInRealm(p, "Garden", { slug: "notes", id: null });
-    placeInRealm(p, "Garden", { slug: "lore", id: null });
-    placeInRealm(p, "Forge", { slug: "works", id: null });
+    placeInRealm(p, "Garden", { slug: "notes" });
+    placeInRealm(p, "Garden", { slug: "lore" });
+    placeInRealm(p, "Forge", { slug: "works" });
     const garden = realmRoot(p, "Garden"), forge = realmRoot(p, "Forge");
     tree(garden, "Garden"); tree(forge, "Forge");
     for (const [root, slug] of [[garden, "notes"], [garden, "lore"], [forge, "works"]] as const) {
@@ -107,7 +107,7 @@ describe("the realm label", () => {
       writeFileSync(join(root, "wikis", slug, "a.tid"), `title: a\n\n${slug}\n`);
       g(root, "add", "-A"); g(root, "commit", "-q", "--no-verify", "-m", `lays ${slug}`);
     }
-    placeInRealm(p, "Forge", { slug: "notes", id: null });
+    placeInRealm(p, "Forge", { slug: "notes" });
     const r = settleRealmMoves(p);
     expect(r.moved).toEqual([{ from: join(garden, "wikis", "notes"), to: join(forge, "wikis", "notes") }]);
     expect(g(garden, "ls-tree", "-r", "--name-only", "HEAD").split("\n")).toEqual(["wikis/lore/a.tid"]);
@@ -124,20 +124,19 @@ describe("the realm label", () => {
   });
 
   test("RL3b a move mints the target realm where none wears it, keeps the canon realm id, and drops the label it empties", () => {
-    ensureRealmLabel(p, "notes", "ab".repeat(32));
+    ensureRealmLabel(p, "notes");
     const r = moveWikiToRealm(p, "notes", "Garden");
-    expect(r).toEqual({ label: { schema: REALM_LABEL_SCHEMA, petName: "Garden", realms: [{ slug: "notes", id: "ab".repeat(32) }], bags: ["notes"] }, from: "notes", minted: true, dropped: ["notes"] });
+    expect(r).toEqual({ label: { schema: REALM_LABEL_SCHEMA, petName: "Garden", realms: [{ slug: "notes" }], bags: ["notes"] }, from: "notes", minted: true, dropped: ["notes"] });
     expect(readRealmLabels(p).map((l) => l.petName)).toEqual(["Garden"]);
     expect(code(() => moveWikiToRealm(p, "notes", "a/b"))).toBe("realm-name-separator");
   });
 
   test("RL4 a rename relabels at once; the folder moves at the quiet point, and never half-moved", () => {
     nameRealm(p, "Garden");
-    placeInRealm(p, "Garden", { slug: "notes", id: "ab".repeat(32) });
+    placeInRealm(p, "Garden", { slug: "notes" });
     mkdirSync(join(realmRoot(p, "Garden"), "wikis", "notes"), { recursive: true });
     writeFileSync(join(realmRoot(p, "Garden"), "wikis", "notes", "a.tid"), "title: a\n\nx\n");
-    // By the canon realm id it holds, as by its current pet name.
-    const r = nameRealm(p, "Orchard", { from: "ab".repeat(32) });
+    const r = nameRealm(p, "Orchard", { from: "Garden" });
     expect(r.did).toBe("renamed");
     expect(existsSync(realmLabelPath("Garden", p))).toBe(false);
     expect(readRealmLabels(p).map((l) => [l.petName, l.realms.map((x) => x.slug)])).toEqual([["Orchard", ["notes"]]]);
@@ -156,56 +155,55 @@ describe("the realm label", () => {
     expect(code(() => nameRealm(p, "Elsewhere", { from: "Nobody" }))).toBe("realm-unnamed");
   });
 
-  test("RL5 every realm carries a pet name: the default is the slug, written once; a collision takes the shortest id prefix", () => {
+  test("RL5 every realm carries a pet name: the default is the slug, written once; a collision takes the shortest counter", () => {
     expect(realmPlacement(p).wikisBase("notes")).toBeNull();
-    const first = ensureRealmLabel(p, "notes", "ab".repeat(32));
+    const first = ensureRealmLabel(p, "notes");
     expect(first.minted).toBe(true);
     expect(first.line).toMatch(/default pet name "notes"/);
-    expect(readRealmLabels(p)).toEqual([{ schema: REALM_LABEL_SCHEMA, petName: "notes", realms: [{ slug: "notes", id: "ab".repeat(32) }], bags: ["notes"] }]);
-    expect(ensureRealmLabel(p, "notes", null).minted, "written once").toBe(false);
+    expect(readRealmLabels(p)).toEqual([{ schema: REALM_LABEL_SCHEMA, petName: "notes", realms: [{ slug: "notes" }], bags: ["notes"] }]);
+    expect(ensureRealmLabel(p, "notes").minted, "written once").toBe(false);
     const at = realmPlacement(p);
     expect(at.wikisBase("notes")).toBe(join(p, "realms", "notes", "wikis"));
     expect(at.bagsBase("notes")).toBe(join(p, "realms", "notes", "bags"));
     expect(at.petNameOf("notes")).toBe("notes");
-    // THE COLLISION: an operator-named realm "Works" holds another wiki; the wiki `works` takes `works-` plus the shortest prefix.
+    // THE COLLISION: an operator-named realm "Works" holds another wiki; the wiki `works` takes `works-` plus the shortest counter free.
     nameRealm(p, "Works");
-    placeInRealm(p, "Works", { slug: "garden", id: null });
-    nameRealm(p, "works-c");
-    const collided = ensureRealmLabel(p, "works", "cd".repeat(32));
-    expect(collided.label.petName).toBe("works-cd");
-    expect(collided.line).toMatch(/names another realm already, so this realm takes "works-cd"/);
-    // No id read yet: the shortest counter names it apart.
+    placeInRealm(p, "Works", { slug: "garden" });
+    nameRealm(p, "works-2");
+    const collided = ensureRealmLabel(p, "works");
+    expect(collided.label.petName).toBe("works-3");
+    expect(collided.line).toMatch(/names another realm already, so this realm takes "works-3"/);
     nameRealm(p, "Pond");
-    expect(ensureRealmLabel(p, "pond", null).label.petName).toBe("pond-2");
+    expect(ensureRealmLabel(p, "pond").label.petName).toBe("pond-2");
   });
 
   test("the crossroads joins the herm's realm, whatever name that realm wears, and a wiki already placed stays put", () => {
-    expect(ensureRealmLabel(p, "crossroads", null).label.petName).toBe("herm");
+    expect(ensureRealmLabel(p, "crossroads").label.petName).toBe("herm");
     const at = realmPlacement(p);
     expect(at.wikisBase("crossroads")).toBe(join(p, "realms", "herm", "wikis"));
     expect(at.petNameOf("herm")).toBe("herm");
-    expect(ensureRealmLabel(p, "crossroads", null).minted, "written once").toBe(false);
+    expect(ensureRealmLabel(p, "crossroads").minted, "written once").toBe(false);
     moveWikiToRealm(p, "crossroads", "Plaza");
-    expect(ensureRealmLabel(p, "crossroads", null).label.petName).toBe("Plaza");
+    expect(ensureRealmLabel(p, "crossroads").label.petName).toBe("Plaza");
   });
 });
 
 describe("one name law: a wiki slug reads the wiki word", () => {
   test("RED: a dotted wiki slug refuses by name where a wiki gets placed or minted; a digit slug stands; CONTROL: a bag keeps its dots", () => {
     nameRealm(p, "Garden");
-    expect(code(() => placeInRealm(p, "Garden", { slug: "my.wiki", id: null }))).toBe("realm-slug-malformed");
-    expect(code(() => ensureRealmLabel(p, "my.wiki", null))).toBe("realm-slug-malformed");
-    expect(code(() => placeInRealm(p, "Garden", { slug: "4821", id: null }))).toBe("none");
-    expect(ensureRealmLabel(p, "9lives", null).label.petName).toBe("9lives");
+    expect(code(() => placeInRealm(p, "Garden", { slug: "my.wiki" }))).toBe("realm-slug-malformed");
+    expect(code(() => ensureRealmLabel(p, "my.wiki"))).toBe("realm-slug-malformed");
+    expect(code(() => placeInRealm(p, "Garden", { slug: "4821" }))).toBe("none");
+    expect(ensureRealmLabel(p, "9lives").label.petName).toBe("9lives");
   });
 });
 
 describe("a realm holds a wiki of its own name", () => {
-  const minter = (made: string[]) => async (slug: string) => { made.push(slug); return { id: null }; };
+  const minter = (made: string[]) => async (slug: string) => { made.push(slug); };
 
   test("RL6 a label without its own-named wiki gains it at the settle, joined to that label", async () => {
     nameRealm(p, "garden");
-    placeInRealm(p, "garden", { slug: "works", id: null });
+    placeInRealm(p, "garden", { slug: "works" });
     const made: string[] = [];
     const r = await healOwnWikis(p, new Set(["works"]), minter(made));
     expect(made).toEqual(["garden"]);
@@ -226,9 +224,9 @@ describe("a realm holds a wiki of its own name", () => {
 
   test("RL10 RED: a wiki another face founded reads standing by its label, so a wear that cannot reach it mints nothing, and one with no id recorded says so; CONTROL: a label naming no such wiki mints", async () => {
     nameRealm(p, "garden");
-    placeInRealm(p, "garden", { slug: "garden", id: "a".repeat(64) });
+    placeInRealm(p, "garden", { slug: "garden" });
     nameRealm(p, "marsh");
-    placeInRealm(p, "marsh", { slug: "marsh", id: null });
+    placeInRealm(p, "marsh", { slug: "marsh" });
     nameRealm(p, "pond");
     const made: string[] = [];
     const r = await healOwnWikis(p, new Set(), minter(made));
@@ -248,7 +246,7 @@ describe("a realm holds a wiki of its own name", () => {
 
   test("RL9 a renamed realm gains the wiki of its new name and keeps the old one", async () => {
     nameRealm(p, "works");
-    placeInRealm(p, "works", { slug: "works", id: null });
+    placeInRealm(p, "works", { slug: "works" });
     nameRealm(p, "garden", { from: "works" });
     const made: string[] = [];
     await healOwnWikis(p, new Set(["works"]), minter(made));

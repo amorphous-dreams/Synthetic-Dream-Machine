@@ -178,7 +178,6 @@ import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/
 import { breathDirFromEnv } from "./island-breath.js";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
-import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { realmMaintenanceFromBoard } from "@lararium/mesh/cabal-realm-clock";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { hermLandings } from "./herm-landings.js";
@@ -229,7 +228,6 @@ import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors
 import { ensureRealmLabel, healOwnWikis, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { leafPourOf, mintsAtPour, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
-import { ledgerWorkingLayers, ledgerWorkingLayerRealms } from "@lararium/mesh/working-layer";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -242,7 +240,7 @@ import { writebackWing, TelemetryUnavailable } from "@lararium/sensorium";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
 import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
-import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -1380,8 +1378,6 @@ async function prepareNodeBootOn(
   const provenPlanes = new Map<string, string>();
   // The live system documents THIS vessel holds, named by the Kahu realm at boot (`standKahuCanon`): empty outside the cabal.
   let kahuCanon: KahuCanonDocs = {};
-  // THE WORKING LAYERS (cabal-realm#/the-working-layer): the vessel ledger names the realm each wiki's working layer rests in.
-  let workingLayerLedger: DocHandle<LarDoc> | null = null;
   // A HAT'S KAHUA STAGE (`docs.stage`) stands adopted off its verified projection at the face proof below (`adoptKahuaPlane`): the
   // face's `kahua` facet and the daemon island's `bags/kahua` grant read it there, never a catalog entry.
   let promoteWiringRef: ReturnType<typeof promoteWiring> | null = null;
@@ -1462,9 +1458,6 @@ async function prepareNodeBootOn(
   // ── Operator identity (node-held) ──────────────────────────────────────────
   // Load-only: a boot mints no key. A vessel with no key file refuses here by name and points at the founding.
   const vesselIdentity = await loadVesselIdentity();
-  // The vessel ledger the daemon island notes each wiki's realm in (`edgeLedgerDocUrl` under the place key the island reads as
-  // `placeVerifyingKey`): its working layer ids class at the guard, and every change re-asks the cached share verdicts.
-  workingLayerLedger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(vesselIdentity.verifyingKey), "ledger:working-layer");
   const placeSigner    = await vesselPlaceSignerDoor();
 
   // The antigen holder folds quorum-signed bans on the resolved island's board. Seal material belongs to
@@ -2625,14 +2618,11 @@ async function prepareNodeBootOn(
     console.log(`[engine] the floor ${floorCid?.slice(0, 12)}… names the image seed's engine ${computeEngineCid(served.core).slice(0, 12)}…: this boot serves its core ${served.core.slice(0, 12)}… (its bytes hash to it), past the founding record's ${recordCore.slice(0, 12)}…`);
     engineServedMoved?.();
   });
-  // THE PLACE'S FLOOR, PER RECIPE (`floor-pin`): each mount reads its recipe's slug -> realm -> Nexus off the vessel's ledger
-  // (the home charter where no realm names one) and that Nexus's accept off the daemon document. A herm accepts nothing, so its
-  // mounts show the carried head its leyline carries, stamped carried-unaccepted (canon over the genesis engine and plugins).
-  const floorPickOf = (slug: string): FloorNexusPick => {
-    let ledger: LarDoc | undefined;
-    try { ledger = workingLayerLedger?.doc(); } catch { ledger = undefined; }
-    return recipeFloorNexusOf(ledger, slug, ownNexusAid());
-  };
+  // THE PLACE'S FLOOR (`floor-pin`): every mount reads the home charter's Nexus and that Nexus's accept off the daemon
+  // document. A herm accepts nothing, so its mounts show the carried head its leyline carries, stamped carried-unaccepted
+  // (canon over the genesis engine and plugins). No book pins one wiki to another Nexus: a face's layers stand at addresses
+  // its own name computes, and a realm names no Nexus of its own.
+  const floorPickOf = (_slug: string): FloorNexusPick => ({ nexus: ownNexusAid() });
   const carriedFloorFor = (slug: string, islandDoc: () => LarDoc | null | undefined) => async (): Promise<CarriedFloor | null> => {
     const pick = floorPickOf(slug);
     const genesis = genesisFloorCidOf(islandDoc());
@@ -4911,11 +4901,10 @@ async function prepareNodeBootOn(
     })();
     // EVERY REALM CARRIES A PET NAME (operator ruling 2026-11-19): a wiki's working layer and its canon bag lay under the realm that
     // holds the slug (`realms/<realm pet name>/`, `realm-labels.ts`), and a realm standing with no label takes one on first read,
-    // under its default pet name (the slug; a collision takes the shortest prefix of its canon realm id), written once and named
+    // under its default pet name (the slug; a collision takes the shortest counter), written once and named
     // in the log. Nothing waits and no plaintext mirror goes dark.
-    const realmIdOf = (slug: string): string | null => { const ids = ledgerWorkingLayerRealms(workingLayerLedger?.doc(), slug); return ids.length === 1 ? ids[0]! : null; };
     const ensureRealm = (slug: string): boolean => {
-      try { const e = ensureRealmLabel(projectionRoot, slug, realmIdOf(slug)); if (e.line !== undefined) console.log(`[realms] ${e.line}`); return true; }
+      try { const e = ensureRealmLabel(projectionRoot, slug); if (e.line !== undefined) console.log(`[realms] ${e.line}`); return true; }
       catch (err) { console.warn(`[realms] ${slug}: ${err instanceof Error ? err.message : String(err)}`); return false; }
     };
     // THE QUIET POINT AT THE RE-STAND: a rename or regroup the operator made while a watch held the folders moves them now, before
@@ -4926,10 +4915,10 @@ async function prepareNodeBootOn(
       for (const h of r.held) console.warn(`[realms] held: ${h}`);
     };
     settleRealmFolders();
-    // FIRST READ AT BOOT: each realm standing on this house (a working layer the ledger binds, a wiki a share entry names) takes its
+    // FIRST READ AT BOOT: each realm standing on this house (the crossroads, a wiki a share entry names) takes its
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedWikis();
-    const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
+    const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
     for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
@@ -5272,7 +5261,7 @@ async function prepareNodeBootOn(
         if (leaf.owner !== "realm" || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug) || placement.petNameOf(leaf.slug) !== null) continue;
         try {
           if (nameRealm(houseRoot, leaf.pet).did === "named") console.log(`[realms] ${leaf.pet}: the realm takes the pet name its folder carries (realms/${leaf.pet}/)`);
-          placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug, id: null });
+          placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug });
           console.log(`[realms] ${leaf.slug}: placed in the realm ${leaf.pet}, whose folder holds it`);
         } catch (e) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its realm took no placement (${e instanceof Error ? e.message : String(e)})` }); }
       }
@@ -5281,7 +5270,6 @@ async function prepareNodeBootOn(
       // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm, so a
       // realm leaf pours under each face; a share entry stands only as an exception that narrows it (`realmLeafOutside`). The PLACE holds
       // the herm's and the crossroads' working layers under every face (`isPlaceWiki`), so each leaf pours under each, entry or none.
-      const readLedger = (): LarDoc | undefined => { try { return workingLayerLedger?.doc(); } catch { return undefined; } };
       const askDaemon = (verb: string, args: Record<string, unknown>): Promise<unknown> =>
         islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy, requestId: newRequestId() })).answer;
       let downed = false;
@@ -5301,13 +5289,11 @@ async function prepareNodeBootOn(
           for (const leaf of [...leaves, ...bagOnly]) {
             if (downed) return;
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;
-            const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map((r) => ({ petName: l.petName, id: r.id })))[0] ?? null;
-            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), bound: ledgerWorkingLayerRealms(readLedger(), leaf.slug), label })) continue;
+            const label = readRealmLabels(houseRoot).flatMap((l) => l.realms.filter((r) => r.slug === leaf.slug).map(() => ({ petName: l.petName })))[0] ?? null;
+            if (!mintsAtPour({ owner: leaf.owner, pet: leaf.pet, slug: leaf.slug, listed: listed.has(leaf.slug), label })) continue;
             try {
               const minted = await askDaemon("init-wiki", { slug: leaf.slug }) as { status?: unknown } | null;
               console.log(`[faces] ${leafOf(leaf.dir)}: the disk declares "${leaf.slug}", and the pour minted it (${String(minted?.status ?? "minted")})`);
-              const bound = ledgerWorkingLayerRealms(readLedger(), leaf.slug);
-              if (leaf.owner === "realm" && bound.length === 1) placeInRealm(houseRoot, leaf.pet, { slug: leaf.slug, id: bound[0]! });
             } catch (e) {
               const why = e instanceof Error ? e.message : String(e);
               named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `the disk declares "${leaf.slug}" and its mint refused (${why})` });
@@ -5316,11 +5302,10 @@ async function prepareNodeBootOn(
           }
           if (downed) return;
           // A REALM ALWAYS HOLDS A WIKI OF ITS OWN NAME: each label whose own-named wiki stands missing mints it by the same `init-wiki`, under the worn face.
-          // The worn face's list names only what it reaches; the vessel's ledger names each wiki any face founded, so the two together decide.
+          // The worn face's list names only what it reaches; a label that already names its own wiki founds no second one (`healOwnWikis`).
           try {
             const now = new Set<string>(await askDaemon("list-wikis", {}).then((a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; }));
-            for (const held of ledgerWorkingLayers(readLedger())) now.add(held.slug);
-            const healed = await healOwnWikis(houseRoot, now, async (slug) => { await askDaemon("init-wiki", { slug }); const bound = ledgerWorkingLayerRealms(readLedger(), slug); return { id: bound.length === 1 ? bound[0]! : null }; });
+            const healed = await healOwnWikis(houseRoot, now, async (slug) => { await askDaemon("init-wiki", { slug }); });
             for (const line of healed.lines) console.log(`[realms] ${line}`);
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
           if (downed) return;
