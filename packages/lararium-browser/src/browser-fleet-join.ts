@@ -39,13 +39,13 @@ import {
 } from "@lararium/mesh/fleet-join";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { type VesselFaceKeyCustody } from "@lararium/mesh/face-authority-door";
-import { carriedAdmitOfFleetJoin, type CarriedAdmitPayload } from "@lararium/keyhive";
+import { carriedAdmitOfFleetJoin, mintJoiningHive, openJoiningHive, type CarriedAdmitPayload } from "@lararium/keyhive";
 import {
   FLEET_JOIN_STORE, idbCommit, idbGet, idbKeys, idbPut, openVesselIdb,
 } from "./browser-vessel-identity.js";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 import { dropUnstoodFace, faceRecordPath, faceTreeStands } from "./browser-face-custody.js";
-import { browserFaceAtom, browserVesselFaceTagDoor, faceAddressSecretRecord, type BrowserTagDoorWard } from "./browser-face-atom.js";
+import { browserFaceAtom, browserVesselFaceTagDoor, faceAddressSecretRecord, standBrowserFaceAtomSeed, type BrowserTagDoorWard } from "./browser-face-atom.js";
 
 /** A fleet join this browser refused, by name: a mesh reader's refusal, or this door's own. */
 export class BrowserFleetJoinRefused extends Error {
@@ -68,7 +68,7 @@ export type KeptFleetJoinDial = Pick<FleetJoinHearthDial, "charter" | "admit" | 
 export const dialRecord = (personaGroup: string): string => `dial:${personaGroup}`;
 
 /** What this browser keeps while its join stands pending; `landed` holds the answer that landed, awaiting the face's boot. */
-interface PendingJoin { readonly offer: FleetJoinOffer; readonly request: FleetJoinRequest; readonly sealSecret: string; readonly landed?: FleetJoinAnswer }
+interface PendingJoin { readonly offer: FleetJoinOffer; readonly request: FleetJoinRequest; readonly sealSecret: string; readonly archive: string; readonly landed?: FleetJoinAnswer }
 
 /** A join that waits here, as a page may read it with every face locked: the face it joins, and what it waits on (the root
  *  holder's `answer` still to come, or the face's own `boot` over an answer already kept). */
@@ -159,8 +159,10 @@ export async function browserFleetJoinRequest(opts: {
   const atom = await browserFaceAtom(idbName, offer.personaGroup);
   const seal = fleetJoinSealPair();
   try {
+    const atomSeed = await standBrowserFaceAtomSeed(idbName, offer.personaGroup);
+    const hive = await mintJoiningHive(atomSeed).finally(() => { atomSeed.fill(0); });
     const request = await composeFleetJoinRequest({
-      offer, atomKey: atom.key, sealKey: seal.key,
+      offer, card: hive.card, atomKey: atom.key, sealKey: seal.key,
       custody: browserVesselFaceKeyCustody(idbName, offer.personaGroup),
       mintFaceKey: async (scope) => {
         const fresh = crypto.getRandomValues(new Uint8Array(32));
@@ -174,7 +176,7 @@ export async function browserFleetJoinRequest(opts: {
       vesselTag: browserVesselFaceTagDoor(idbName, opts.ward),
     });
     if (isRefusal(request)) throw new BrowserFleetJoinRefused(request.refusal, "the request this browser composed does not read back.");
-    const kept: PendingJoin = { offer, request, sealSecret: hex(seal.secret) };
+    const kept: PendingJoin = { offer, request, sealSecret: hex(seal.secret), archive: hive.archive };
     await withCustodyRecords(idbName, async (records) => {
       if (await records.read(pendingRecord(offer.personaGroup)) !== undefined) throw new BrowserFleetJoinRefused("join-pending", "another fleet join for this face came to stand pending in this browser meanwhile.");
       await records.write(pendingRecord(offer.personaGroup), kept);
@@ -259,6 +261,12 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
     });
   } finally { addressSecret.fill(0); }
   return { answer, admit };
+}
+
+/** The archive the joining hive waits on, opened for the boot that lands the answer; undefined where no join waits here. */
+export async function browserJoiningArchive(idbName: string, personaGroup: string, atomSeed: Uint8Array): Promise<Uint8Array | undefined> {
+  const pending = await readPending(idbName, personaGroup);
+  return pending === null ? undefined : openJoiningHive(atomSeed, pending.archive);
 }
 
 /** The admit of the answer this browser kept for `personaGroup`, or null where none landed (or its join ended). The answer read

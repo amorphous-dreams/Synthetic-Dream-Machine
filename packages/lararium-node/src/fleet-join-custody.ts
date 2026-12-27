@@ -91,6 +91,8 @@ export interface PendingFleetJoin {
   readonly offer:      unknown;
   /** The X25519 secret the answer seals the address secret to, 64 hex. */
   readonly sealSecret: string;
+  /** The joining hive's archive, sealed under the atom it stands for (`mintJoiningHive`). */
+  readonly archive:    string;
 }
 
 /** Keep a face's pending join. A different join already pending for THAT face refuses: one join at a time per face. */
@@ -110,8 +112,8 @@ function readPendingBytes(bytes: Uint8Array, file: string): PendingFleetJoin {
     const v = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
     if (typeof v !== "object" || v === null) throw new Error("malformed");
     const r = v as Record<string, unknown>;
-    if (typeof r["sealSecret"] !== "string" || !/^[0-9a-f]{64}$/.test(r["sealSecret"])) throw new Error("malformed");
-    return { request: r["request"], offer: r["offer"], sealSecret: r["sealSecret"] };
+    if (typeof r["sealSecret"] !== "string" || !/^[0-9a-f]{64}$/.test(r["sealSecret"]) || typeof r["archive"] !== "string") throw new Error("malformed");
+    return { request: r["request"], offer: r["offer"], sealSecret: r["sealSecret"], archive: r["archive"] };
   } catch { throw new CustodyRecordUnavailable("identity", file, "malformed"); }
 }
 

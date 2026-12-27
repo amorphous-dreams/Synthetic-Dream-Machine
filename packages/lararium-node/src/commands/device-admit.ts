@@ -40,7 +40,7 @@ import { findOrThrow } from "@lararium/mesh/find-or-throw";
 import { makeCatalogAccessor } from "@lararium/tw5";
 import { larBootstrapPath, larSealHome } from "../vessel-paths.js";
 import { openVesselSecretHome, openVesselSecretHomeIfNamed } from "../secret-home-store.js";
-import { runDeviceAdmitEdge, type DeviceAdmitPayload } from "@lararium/keyhive";
+import { runDeviceAdmitEdge, seatJoiningOn, type DeviceAdmitPayload } from "@lararium/keyhive";
 import { loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey, loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { readVesselEdgeBoard } from "../edge-board.js";
 import { fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -201,6 +201,8 @@ export interface DeviceAdmitOptions {
   readonly syncUrl?:       string;
   /** The joining vessel's PUBLIC Ed25519 verifying-key hex — the delegate the founder's root signs. */
   readonly joineeVerifyingKey: string;
+  /** The joining hive's card, as its request carried it. A renewal with none moves no seat. */
+  readonly card?: string;
   /** The joining vessel's blinded tag for this face, the joinee device's per-face ward key, the tag's signature over (group,
    *  joinee atom, ward key) and the ward key's pop over the same, as its request carried them: the admission act carries all four,
    *  and the hearth refuses a tag that does not hold or already stands seated, and a ward key the joinee proves it holds nothing of. */
@@ -403,6 +405,9 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
       const fleetRoot = (await ed25519VerifyingKeyFromSeed(signerSeed)).toLowerCase();
       const fleetBoard = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
       const edgeFrontier = fleetFrontierCarriage(fleetBoard.doc(), fleetRoot);
+      // THE SEAT CROSSES WITH THE EDGE: every plane of the face rests sealed to its circle, the one a later ask would cross included.
+      const capEvents = opts.card === undefined ? undefined
+        : await seatJoiningOn(repo, { key: faceAtomKeyFromSeed(atomSeed, personaGroupId).key, atomSeed, group: personaGroupId }, { card: opts.card, deviceKey });
       return runDeviceAdmitEdge({
         edgeFrontier,
         operation,
@@ -422,6 +427,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
         hearthDaemonUrl: opts.hearthDaemonUrl ?? daemonUrl,
         personaUrl,
         ...(faceAnchors.circle ? { circle: faceAnchors.circle } : {}),
+        ...(capEvents ? { capEvents } : {}),
       });
     },
   }).catch((error: unknown) => {

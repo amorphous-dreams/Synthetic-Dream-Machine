@@ -813,6 +813,8 @@ export interface DeviceAdmitEdgeInput {
   personaUrl:            string;
   /** The face's circle key, closed, as the acting device keeps it. */
   circle?:               CircleFile;
+  /** What the joinee's hive hears of its new seat (`seatJoiningHive`). */
+  capEvents?:            readonly string[];
 }
 
 /**
@@ -876,6 +878,7 @@ export async function runDeviceAdmitEdge(
     hearthDaemonUrl:        input.hearthDaemonUrl,
     personaUrl:             input.personaUrl,
     ...(input.circle ? { circle: input.circle } : {}),
+    ...(input.capEvents ? { capEvents: input.capEvents } : {}),
   };
   if (input.operation) await writeFaceOperation(input.operation.store, input.operation.atomSeed, input.operation.signedInput, issued);
   return issued;

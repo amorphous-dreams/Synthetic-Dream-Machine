@@ -149,10 +149,8 @@ export interface DeviceAdmitPayload {
    */
   readonly personaUrl:            string;
   /**
-   * OPTIONAL keyhive membership cap-events (base64 StaticEvent bytes) — the founder's PersonaGroup ops that
-   * admit this vessel into the KEYHIVE group so it can DECRYPT content shared through the catalog registry (packPersonaCrossing).
-   * runApplyAdmitPayload writes them to the daemon doc; boot's hydrateFromEventStore ingests them into the vessel's
-   * live keyhive. Absent → the vessel joins by the Ed25519 edge alone (plaintext-sync membership, no E2E).
+   * What the joinee's hive hears of its seat in the face's circle (base64 events, `seatJoiningHive`). Without them the joinee
+   * opens none of the face's documents until a peer that holds its seat sends them. Absent where the request named no card.
    */
   readonly capEvents?:             readonly string[];
   /**
@@ -227,6 +225,7 @@ export { homesBackend, type Home } from "./homes-backend.js";
 export { EarlyLocks } from "./early-locks.js";
 export { homedSession, type HomedSession, type HomedSessionPorts } from "./homed-session.js";
 export { faceHomeOver, nameFaceDocuments, type FaceHome, type LightFaceHome } from "./face-home.js";
+export { JoiningCardRefused, mintJoiningHive, openJoiningHive, seatJoiningHive, seatJoiningOn, type JoiningHive } from "./joining-hive.js";
 export { beginsAtPlace, homesOf, lightFaceOn, standRepoHomes, type KeyedHome, type RepoHomes, type RepoHomesPorts } from "./repo-homes.js";
 export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
 export { sayHandedBags, followHandedBags } from "./handed-bags.js";

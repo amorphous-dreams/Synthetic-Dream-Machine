@@ -94,7 +94,17 @@ export function startNexusClientDial(cfg: NexusClientDialConfig): NexusClientDia
 
   const stand = ({ home, ...dialled }: NexusHome): GateDial => {
     const dial = dials.stand(home, dialled)!;
-    if (!arms.has(dial)) arms.set(dial, armDialReconnect({ adapter: dial, onLog: log, ...(cfg.onReconnect ? { onReconnect: cfg.onReconnect } : {}) }));
+    if (!arms.has(dial)) {
+      // EACH HOME'S DIAL SAYS WHERE IT STANDS: a crossing that opened, one the gate turned away, and one that fell.
+      const unhear = dial.onState((state) => {
+        const who = `home ${home.slice(0, 8)}…`;
+        if (state.state === "connected") log(`crossing open → ${cfg.syncUrl} (${who})`);
+        else if (state.state === "refused") log(`crossing refused → ${cfg.syncUrl} (${who}): ${state.reason}`);
+        else if (state.state === "disconnected") log(`crossing down → ${cfg.syncUrl} (${who})`);
+      });
+      const rearm = armDialReconnect({ adapter: dial, onLog: log, ...(cfg.onReconnect ? { onReconnect: cfg.onReconnect } : {}) });
+      arms.set(dial, { stop() { rearm.stop(); unhear(); } });
+    }
     dial.connect();
     return dial;
   };
