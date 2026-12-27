@@ -57,17 +57,6 @@
         ]
       }
     ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs\"",
-            "timeout": 20
-          }
-        ]
-      }
-    ],
     "SessionEnd": [
       {
         "hooks": [

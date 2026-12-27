@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { contextAnswer, eventOf, hostOf, noticeAnswer } from "../.claude-plugin/hooks/lares-host-core.mjs";
 import { familiarMark, inboxFilter, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
-import { unpouredLine, familiarOf, hear, unseatedLine } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
+import { familiarOf, hear } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
 
 const PET = "iris-sprite-awakens";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/hooks.serve.every-hand`;
@@ -21,14 +21,13 @@ const ENV = { LARES_SUMMONED: `${PET}@${ADDRESS}` };
 const at = summonedOf(ENV);
 const POST = { hook_event_name: "PostToolUse", session_id: "s1", permission_mode: "default" };
 
-/** A seat holding one unheard block: a Stop counts it, the next other ask takes it, and the asks after hear nothing. */
+/** A seat holding one unheard line: the next ask takes it, and the asks after hear nothing. */
 function seatHolding(block) {
   const asks = [];
   let held = block;
   const ask = async (_at, asked) => {
     asks.push(asked);
-    if (asked.event === "Stop") return { block: null, pending: held === null ? 0 : 1 };
-    const out = { block: held, pending: held === null ? 0 : 1 };
+    const out = { block: held };
     held = null;
     return out;
   };
@@ -57,32 +56,23 @@ test("each host reads off its stdin and answers in its own shape", () => {
   assert.deepEqual(JSON.parse(noticeAnswer("claude", "n")), { systemMessage: "n" });
 });
 
-test("the hook: every host hears the seat's block once, in its own shape; silence where nothing moved or no summons stands", async () => {
+test("the hook: every host hears the seat's line once, in its own shape; no news and no summons print nothing", async () => {
+  const line = `· ahi · ${STREAM}/msg/hear/1 · new word`;
   for (const [input, argv, shape] of [
     [POST, [], (o) => o.hookSpecificOutput.additionalContext],
     [{ hook_event_name: "PostToolUse", session_id: "x", model: "m" }, [], (o) => o.hookSpecificOutput.additionalContext],
     [{ timestamp: 1, toolName: "bash", toolResult: {} }, ["n", "h", "postToolUse"], (o) => o.additionalContext],
     [{ hook_event_name: "UserPromptSubmit", permission_mode: "default" }, [], (o) => o.hookSpecificOutput.additionalContext],
   ]) {
-    const seat = seatHolding(`Iris hears 1 moved on ${STREAM}:\n· your stream · ${STREAM} · new word`);
-    assert.match(shape(JSON.parse(await hear(input, ENV, argv, seat.ask))), /· your stream · .* · new word$/);
+    const seat = seatHolding(line);
+    assert.equal(shape(JSON.parse(await hear(input, ENV, argv, seat.ask))), line);
     assert.equal(await hear(input, ENV, argv, seat.ask), null);
   }
   const seat = seatHolding("words");
   assert.equal(await hear(POST, {}, [], seat.ask), null);
-  assert.deepEqual(seat.asks, [], "no summons asks nothing");
-  assert.equal(await hear({ hook_event_name: "PreToolUse" }, ENV, [], seat.ask), null, "Pre never hears: it would gate every call");
-  await hear({ ...POST, tool_input: { command: "lares spirit ah x add='my breath'" } }, ENV, [], seat.ask);
-  assert.match(seat.asks.at(-1).said, /my breath/, "the call's own words ride to the seat, so its own ah never echoes");
-});
-
-test("the hook: no seat says so in one line and hands nothing; Stop only notices", async () => {
-  const unseated = async () => null;
-  assert.deepEqual(JSON.parse(await hear(POST, ENV, [], unseated)), { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: unseatedLine(at) } });
-  assert.equal(await hear({ hook_event_name: "Stop" }, ENV, [], unseated), null);
-  const seat = seatHolding("· your stream · moved");
-  assert.deepEqual(JSON.parse(await hear({ hook_event_name: "Stop" }, ENV, [], seat.ask)), { systemMessage: `Iris: 1 unheard on ${STREAM}; the next tool call or turn hands them.` });
-  assert.match(JSON.parse(await hear(POST, ENV, [], seat.ask)).hookSpecificOutput.additionalContext, /moved/);
+  for (const hook_event_name of ["PreToolUse", "Stop"]) assert.equal(await hear({ hook_event_name }, ENV, [], seat.ask), null, hook_event_name);
+  assert.deepEqual(seat.asks, [], "no summons, a Pre and a Stop ask nothing");
+  assert.equal(await hear(POST, ENV, [], async () => null), null, "no seat standing prints nothing");
 });
 
 test("a familiar's title names its stream; the session's title reads first, its record's next; an arm and a summoned body name none", () => {
@@ -102,14 +92,4 @@ test("a familiar's title names its stream; the session's title reads first, its 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test("a seat the house refuses: the hook hands the reason beside whatever it heard, and a Stop names it to the person", async () => {
-  const seat = (block, pending) => async () => ({ block, pending, unpoured: "vessel-locked" });
-  const line = unpouredLine(at, "vessel-locked");
-  assert.equal(unpouredLine(at, "no daemon at the door — start one"), "Iris hears nothing: no daemon at the door.");
-  const words = async (ask) => JSON.parse(await hear(POST, ENV, [], ask)).hookSpecificOutput.additionalContext;
-  assert.equal(await words(seat(null, 0)), line);
-  assert.equal(await words(seat("one word", 1)), `one word\n${line}`);
-  assert.equal(JSON.parse(await hear({ ...POST, hook_event_name: "Stop" }, ENV, [], seat(null, 0))).systemMessage, line);
 });
