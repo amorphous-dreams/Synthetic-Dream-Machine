@@ -17,7 +17,7 @@ import { sealTestCustody } from "./found-route.js";
 
 const root = mkdtempSync(join(tmpdir(), "lar-pending-per-face-"));
 const A = "aa".repeat(16), B = "bb".repeat(16);
-const join_ = (group: string, nonce: string) => ({ request: { nonce }, offer: { personaGroup: group }, sealSecret: "11".repeat(32) });
+const join_ = (group: string, nonce: string) => ({ request: { nonce }, offer: { personaGroup: group }, sealSecret: "11".repeat(32), archive: "a2VwdC1hcmNoaXZl" });
 
 afterAll(async () => {
   await withLarRoot(root, async () => { const h = seatedCustody(); if (h) { await h.lock(); unseatCustody(h); } });

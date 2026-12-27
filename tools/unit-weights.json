@@ -103,7 +103,6 @@
   "tests/lockbox-substrate.probe.test.ts": 0.2,
   "tests/one-card-per-stand.test.ts": 0.2,
   "tests/operator-daemon-behavior-circle-replica.test.ts": 0.1,
-  "tests/persona-group-founder-removal.test.ts": 0.1,
   "tests/persona-group-substrate.test.ts": 0.8,
   "tests/place-does-not-mint-keyhive.test.ts": 0.3,
   "tests/pre-seat-reach.test.ts": 0.4,

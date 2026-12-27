@@ -20,6 +20,6 @@ export async function faceHivePort(...faces: FaceOfPort[]): Promise<{ port: Mess
   const homeOf = (hive: Hive, key: string) => ({ hive, backend: { locks: async () => [], holds: async (address: string) => holds.get(key)!(address), news: async () => {}, handed: async () => {} } });
   const { port1, port2 } = new MessageChannel();
   const place = homeOf([...hives.values()][0]!, faces[0]!.atom.key);
-  const stop = serveHives({ place, face: (key) => { const hive = hives.get(key); return hive ? homeOf(hive, key) : null; }, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
+  const stop = serveHives({ place, face: (key: string) => { const hive = hives.get(key); return hive ? homeOf(hive, key) : null; }, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
   return { port: port2 as unknown as MessagePort, hives, shut: () => { stop(); port1.close(); (port2 as unknown as { close(): void }).close(); } };
 }
