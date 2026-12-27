@@ -122,3 +122,19 @@ tags: $:/tags/Stylesheet
 	font-size: 0.9em;
 	color: <<colour muted-foreground>>;
 }
+
+/* THREE LINK STATES (widgets/rests-link). A link whose target rests in another wiki leads with the mark a far pill and a far
+   trail wear. A link nobody could read (its wiki stands shut, or unopened) draws dotted and a little faint: it claims neither
+   "there" nor "missing". */
+a.tc-tiddlylink.lar-link-far::before {
+	content: "⇄\00a0";
+	font-size: 0.85em;
+	font-style: normal;
+	opacity: 0.75;
+}
+
+a.tc-tiddlylink.lar-link-unread {
+	text-decoration: underline dotted;
+	text-underline-offset: 0.2em;
+	opacity: 0.8;
+}
