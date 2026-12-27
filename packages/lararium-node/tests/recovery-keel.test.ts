@@ -1,27 +1,16 @@
 /**
- * recovery-keel.test — the founding → device-loss → recovery lifecycle, composing all three keel layers.
+ * recovery-keel.test — the split → device-loss → recovery lifecycle, composing all three keel layers.
  * A citizen founds (split 2-of-3), its device drowns, and it recovers the SAME root from the surviving
  * two custodians {recorded-code, escrow} to re-admit a fresh device — whose edge verifies against the
  * original pinned root. The device-share (dead with the device) is never the recovery path.
  */
-import { seatSuiteWard } from "./support/scratch-custody-setup.js";
-// This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
-seatSuiteWard();
-import { afterEach, beforeAll, beforeEach, describe, test, expect } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { beforeAll, describe, test, expect } from "vitest";
 import * as ed25519 from "@noble/ed25519";
 import { countersignDeviceDelegation, type DeviceDelegationRootHalf, verifyDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { faceAtomKeyFromSeed, mintFaceAtomSeed } from "@lararium/mesh/face-atom";
-import { assembleQuorum, reconstructFromQuorum, decodeShareBytes, type RecoveryShare } from "@lararium/mesh/recovery-share";
-import { custodianShareFromCard } from "@lararium/mesh/custodian-card";
+import { assembleQuorum, decodeShareBytes } from "@lararium/mesh/recovery-share";
 import { personaPrefixOf } from "@lararium/mesh/persona-kel";
-import { splitRootAtFounding, reconstructAndReadmit, provisionRecoveryAtFounding, provisionRecoveryCardsAtFounding } from "../src/recovery-keel.js";
-import { loadPersonaGroupRootSeed } from "../src/node-vessel-identity.js";
-import { landTestRoot } from "./support/test-face-root.js";
-import { loadRecoveryDeviceShare } from "../src/recovery-share-store.js";
-import { fixtureWard } from "./custody-seat-fixture.js";
+import { splitRootAtFounding, reconstructAndReadmit } from "../src/recovery-keel.js";
 
 import { enrolmentDigestOf } from "@lararium/mesh/persona-kel";
 
@@ -154,82 +143,5 @@ describe("recovery-keel — the readmitted edge binds the PRESENT lease epoch, n
     const payload = await reconstructAndReadmit(surviving, readmitFields(freshDeviceKey(), 2));
     const verdict = await verifyDeviceDelegation(await complete(payload.deviceEdge), await rootDid(), { expectedEpoch: 2 });
     expect(verdict.ok).toBe(true);
-  });
-});
-
-describe("recovery-keel — founding provision against the real identity store", () => {
-  const saved: Record<string, string | undefined> = {};
-  const setEnv = (k: string, v: string | undefined): void => { saved[k] = process.env[k]; if (v === undefined) delete process.env[k]; else process.env[k] = v; };
-  let root: string;
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "lares-recprov-"));
-    setEnv("LAR_ROOT", root);   // the scratch house root every resolver lays its classes beneath
-  });
-  afterEach(() => {
-    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
-    rmSync(root, { recursive: true, force: true });
-  });
-
-  test("provision at founding: split the minted root, seal the device-share, recover from {code, escrow}", async () => {
-    const dataDir = root;   // identityDir ignores it — the store resolves under the house root
-    await landTestRoot();                    // the founding mint
-    const { recordedCode, escrowCarrier } = await provisionRecoveryAtFounding(dataDir, seededRng(11), 1, 0, undefined, fixtureWard());
-
-    // The device-share landed sealed in the identity home; the two off-device carriers came back.
-    expect((await loadRecoveryDeviceShare())?.custodian).toBe("device");
-    expect(recordedCode.length).toBeGreaterThan(0);
-    expect(escrowCarrier.length).toBeGreaterThan(0);
-
-    // A drowned device recovers the REAL minted root from {recorded-code, escrow}.
-    const codeShare:   RecoveryShare = { bytes: decodeShareBytes(recordedCode),  custodian: "recorded-code", recoveryEpoch: 1 };
-    const escrowShare: RecoveryShare = { bytes: decodeShareBytes(escrowCarrier), custodian: "escrow-peer",   recoveryEpoch: 1 };
-    const recovered = reconstructFromQuorum(assembleQuorum([codeShare, escrowShare], 2));
-    expect([...recovered]).toEqual([...await loadPersonaGroupRootSeed()]);
-  });
-});
-
-describe("recovery-keel — identity recovery issues the SHARED custodian cards (reserve-aligned)", () => {
-  const saved: Record<string, string | undefined> = {};
-  const setEnv = (k: string, v: string | undefined): void => { saved[k] = process.env[k]; if (v === undefined) delete process.env[k]; else process.env[k] = v; };
-  let dir: string;
-  beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "lares-reccard-"));
-    setEnv("LAR_ROOT", dir);   // the scratch house root every resolver lays its classes beneath
-  });
-  afterEach(() => {
-    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  test("founding: split the minted root into mine + custodian-A/B cards, seal 'mine', recover from the two custodians", async () => {
-    await landTestRoot();                       // the founding mint
-    const { cards, mineSealed } = await provisionRecoveryCardsAtFounding(dir, "Ola", "Kai", seededRng(11), 1, 0, fixtureWard());
-
-    // The SAME card shape the charter reserve issues: three slots, three distinct custodians, human labels.
-    expect(mineSealed).toBe(true);
-    expect(cards.map((c) => c.slot)).toEqual(["mine", "custodian-a", "custodian-b"]);
-    expect(cards.map((c) => c.custodian)).toEqual(["device", "custodian", "escrow-peer"]);
-    expect(cards.find((c) => c.slot === "custodian-a")!.label).toContain("custodian-A (Ola)");
-    expect(new Set(cards.map((c) => c.confirmPhrase)).size).toBe(3);
-
-    // The "mine" (device) share sealed on THIS device; a lost device recovers from the two CUSTODIAN cards.
-    expect((await loadRecoveryDeviceShare())?.custodian).toBe("device");
-    const custodianCards = cards.filter((c) => c.slot !== "mine");
-    const quorum = custodianCards.map((c) => custodianShareFromCard(c, 1));
-    const freshTreeKey = freshDeviceKey();
-    const payload = await reconstructAndReadmit(quorum, readmitFields(freshTreeKey));
-
-    // The re-admit edge verifies against the ORIGINAL minted root — reconstruct-to-readmit, unchanged.
-    const rootDid = `0x${Buffer.from(await ed25519.getPublicKeyAsync(await loadPersonaGroupRootSeed())).toString("hex")}`;
-    expect(payload.signerDid).toBe(rootDid);
-    expect(payload.deviceEdge.deviceVerifyingKey).toBe(freshTreeKey);
-    expect((await verifyDeviceDelegation(await complete(payload.deviceEdge), rootDid)).ok).toBe(true);
-  });
-
-  test("ONE custodian card alone cannot recover — below threshold (fail closed)", async () => {
-    await landTestRoot();
-    const { cards } = await provisionRecoveryCardsAtFounding(dir, "Ola", "Kai", seededRng(11), 1, 0, fixtureWard());
-    const one = [custodianShareFromCard(cards.find((c) => c.slot === "custodian-a")!, 1)];
-    await expect(reconstructAndReadmit(one, readmitFields(freshDeviceKey()))).rejects.toThrow(/below threshold/);
   });
 });

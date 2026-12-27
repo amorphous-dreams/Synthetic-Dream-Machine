@@ -24,7 +24,7 @@ const SPEC: ReadonlyArray<readonly [record: string, classes: readonly CustodyPar
   ["cofound", ["D"], false],
   ["persona-root", ["D"], false], ["face-proof-key", ["D"], false], ["seat-key", ["D"], false],
   ["intent-relay-key", ["S"], false], ["intent-relay-faces", ["S"], false], ["secret-home", ["S"], false],
-  ["cadence-key", ["D"], false], ["restore-pending", ["D"], false], ["device-share", ["D"], false],
+  ["cadence-key", ["D"], false], ["restore-pending", ["D"], false],
 ];
 
 /** The spec's node S candidates: the only records that may carry an S part. */
@@ -107,8 +107,8 @@ describe("the node custody census (K15 step zero)", () => {
       expect(refusals(retarget("anchors", { classes: ["F"], lead: false, joint: null }))).toContain("anchors: face-hot record without a D part");
     });
     it("refuses a table missing a spec record and one adding a record", () => {
-      expect(refusals(table.filter((r) => r.record !== "device-share"))).toContain("device-share: spec record missing from the table");
-      expect(refusals(table, SPEC.filter(([record]) => record !== "device-share"))).toContain("device-share: table record the spec does not name");
+      expect(refusals(table.filter((r) => r.record !== "cadence-key"))).toContain("cadence-key: spec record missing from the table");
+      expect(refusals(table, SPEC.filter(([record]) => record !== "cadence-key"))).toContain("cadence-key: table record the spec does not name");
     });
   });
 });

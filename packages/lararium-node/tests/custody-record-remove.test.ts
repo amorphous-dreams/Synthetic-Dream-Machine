@@ -79,7 +79,7 @@ describe("the custody seat's removal door", () => {
     const c = await custody("remove-x3");
     await writeCustodyRecord("identity", RECORD, text("n one two"));
     expect(await refusal(removeCustodyRecord("identity", "hosting-h0/not-a-record"))).toBeInstanceOf(CustodyRecordUnknown);
-    expect(await refusal(removeCustodyRecord("identity", "recovery-device-share-h0.bin"))).toBeInstanceOf(CustodyRecordUnknown);
+    expect(await refusal(removeCustodyRecord("identity", ".restore-pending-h0.json"))).toBeInstanceOf(CustodyRecordUnknown);
     await c.holder.lock();
     expect(await refusal(removeCustodyRecord("identity", RECORD))).toBeInstanceOf(CustodyLocked);
     expect(existsSync(at(c, RECORD))).toBe(true);
@@ -87,7 +87,7 @@ describe("the custody seat's removal door", () => {
 
   test("X4 — a cold record's removal reads the record first: a record it declines stays, and the one it accepts leaves", async () => {
     const c = await custody("remove-x4");
-    const COLD = "recovery-device-share-h0.bin";
+    const COLD = ".restore-pending-h0.json";
     await c.holder.writeRecord("identity", COLD, text("a cold share"));
     const cold = handleRecordPathIn(c.homes.identity, COLD);
     const standing = readFileSync(cold);

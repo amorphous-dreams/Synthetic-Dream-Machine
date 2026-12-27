@@ -393,7 +393,6 @@
     "tests/recovery-contact-enrolment.test.ts": 21,
     "tests/recovery-keel.test.ts": 7,
     "tests/recovery-readmit.test.ts": 1,
-    "tests/recovery-share-store.test.ts": 22,
     "tests/register-mounted-face-bags.test.ts": 17,
     "tests/repo-in-island.test.ts": 1,
     "tests/repo-without-a-peer-rejects.test.ts": 1,

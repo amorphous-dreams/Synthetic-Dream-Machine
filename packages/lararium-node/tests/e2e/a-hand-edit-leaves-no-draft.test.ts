@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, seatWardGatherer, seatFaceRoute,
-  FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, loadVesselVerifyingKey,
+  FsCustodyIo, makeCustodyHolder, seatCustody, seatFaceCard, larDataDir, larIdentityDir, loadVesselVerifyingKey,
 } from "../../dist/src/index.js";
 import { mountHttpFaceDispatcher } from "../../dist/src/http-face-dispatcher.js";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
@@ -25,10 +25,12 @@ import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { holdLarRoot } from "../../../../tests/harness/with-lar-root.js";
-import { direct } from "../direct-store.js";
+import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
+import { houseFaceCard } from "../support/test-face-card.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
+seatFaceCard(houseFaceCard);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
 
 const ROOT = mkdtempSync(join(tmpdir(), "a-hand-edit-"));

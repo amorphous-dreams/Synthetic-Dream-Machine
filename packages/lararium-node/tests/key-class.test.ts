@@ -35,7 +35,7 @@ async function recordsOf(homes: CustodyHomes, files: Record<string, string | Uin
 describe("custody ⊥ secret-kind — one reading names both axes", () => {
   const SOWN = {
     ".vessel-key.json": "{}", [`faces/${"ab".repeat(16)}/veil-archive-g${"a".repeat(64)}.bin`]: "x",
-    [`faces/${"ab".repeat(16)}/.persona-group-root-h0.json`]: "{}", [`faces/${"ab".repeat(16)}/recovery-device-share-h0.bin`]: "x",
+    [`faces/${"ab".repeat(16)}/.persona-group-root-h0.json`]: "{}", [`faces/${"ab".repeat(16)}/.restore-pending-h0.json`]: "x",
     [`faces/${"ab".repeat(16)}/ward-slots.bin`]: "x",
   };
 
@@ -45,7 +45,7 @@ describe("custody ⊥ secret-kind — one reading names both axes", () => {
       const records = await recordsOf(v.homes, SOWN);
       expect(Object.fromEntries([...records].map(([name, r]) => [name, `${r.keyClass ?? "-"} ${r.custody}`]))).toEqual({
         "vessel-key": "device-minted floor", [`veil-archive-g${"a".repeat(64)}`]: "device-minted face-hot",
-        "persona-root-h0": "seed ward-cold", "recovery-device-share-h0": "seed face-cold", "ward-slots": "- floor",
+        "persona-root-h0": "seed ward-cold", "restore-pending-h0": "seed face-cold", "ward-slots": "- floor",
       });
       for (const r of records.values()) expect(r.keyClass === null || isKeyClass(r.keyClass), r.name).toBe(true);
       expect([...records.values()].some((r) => r.keyClass === "cloud-synced")).toBe(false);
@@ -57,10 +57,10 @@ describe("custody ⊥ secret-kind — one reading names both axes", () => {
     try {
       const io = new FsCustodyIo(v.homes);
       await foundCustody({ io, homes: v.homes, slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: "census-test-route" }] }] });
-      const records = await recordsOf(v.homes, { [`faces/${"ab".repeat(16)}/.persona-group-root-h0.json`]: "{}", [`faces/${"ab".repeat(16)}/recovery-device-share-h0.bin`]: "x" });
+      const records = await recordsOf(v.homes, { [`faces/${"ab".repeat(16)}/.persona-group-root-h0.json`]: "{}", [`faces/${"ab".repeat(16)}/.restore-pending-h0.json`]: "x" });
       expect(records.get("gate-root")).toMatchObject({ keyClass: "device-minted", custody: "hot", reading: "sealed", fault: false });
       expect(records.get("persona-root-h0")).toMatchObject({ keyClass: "seed", custody: "ward-cold", reading: "bare", fault: true });
-      expect(records.get("recovery-device-share-h0")).toMatchObject({ keyClass: "seed", custody: "face-cold", reading: "bare", fault: true });
+      expect(records.get("restore-pending-h0")).toMatchObject({ keyClass: "seed", custody: "face-cold", reading: "bare", fault: true });
       // CONTROL: the floor's own key reads bare by law, and no fault.
       const floor = await recordsOf(v.homes, { ".vessel-key.json": "{}" });
       expect(floor.get("vessel-key")).toMatchObject({ custody: "floor", reading: "bare", fault: false });
@@ -71,19 +71,19 @@ describe("custody ⊥ secret-kind — one reading names both axes", () => {
     const v = scratch();
     try {
       const records = await recordsOf(v.homes, {
-        [`faces/${"ab".repeat(16)}/recovery-device-share-h0.bin`]: Buffer.concat([Buffer.from("lares-fck-seal"), Buffer.from([1, 2, 3])]),
-        [`faces/${"ab".repeat(16)}/recovery-device-share-h1.bin`]: "x",
+        [`faces/${"ab".repeat(16)}/.restore-pending-h0.json`]: Buffer.concat([Buffer.from("lares-fck-seal"), Buffer.from([1, 2, 3])]),
+        [`faces/${"ab".repeat(16)}/.restore-pending-h1.json`]: "x",
       });
-      expect(records.get("recovery-device-share-h0")).toMatchObject({ reading: "torn", fault: true, bare: null });
-      expect(records.get("recovery-device-share-h1")).toMatchObject({ reading: "bare", fault: true, bare: null });
+      expect(records.get("restore-pending-h0")).toMatchObject({ reading: "torn", fault: true, bare: null });
+      expect(records.get("restore-pending-h1")).toMatchObject({ reading: "bare", fault: true, bare: null });
     } finally { v.drop(); }
   });
 
   test("CONTROL: a GAP in the handle numbering throws nothing and drops nobody", async () => {
     const v = scratch();
     try {
-      const records = await recordsOf(v.homes, { [`faces/${"ab".repeat(16)}/recovery-device-share-h0.bin`]: "x", [`faces/${"ab".repeat(16)}/recovery-device-share-h3.bin`]: "x", [`faces/${"ab".repeat(16)}/.persona-group-root-h3.json`]: "{}" });
-      expect([...records.keys()].sort()).toEqual(["persona-root-h3", "recovery-device-share-h0", "recovery-device-share-h3"]);
+      const records = await recordsOf(v.homes, { [`faces/${"ab".repeat(16)}/.restore-pending-h0.json`]: "x", [`faces/${"ab".repeat(16)}/.restore-pending-h3.json`]: "x", [`faces/${"ab".repeat(16)}/.persona-group-root-h3.json`]: "{}" });
+      expect([...records.keys()].sort()).toEqual(["persona-root-h3", "restore-pending-h0", "restore-pending-h3"]);
     } finally { v.drop(); }
   });
 });

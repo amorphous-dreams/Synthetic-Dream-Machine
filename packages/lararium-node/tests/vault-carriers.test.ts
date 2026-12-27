@@ -95,7 +95,6 @@ const SOWN: Record<string, string> = {
   [`identity/faces/${CUSTODY_ID}/ward-slots.bin`]: "ward tree",
   "identity/face-index.json":                    "{}",
   [`identity/faces/${CUSTODY_ID}/.persona-group-root-h0.json`]: "{}",
-  [`identity/faces/${CUSTODY_ID}/recovery-device-share-h0.bin`]:      "x",
   [`identity/faces/${CUSTODY_ID}/face-proof-key-h0-${"ab".repeat(16)}.bin`]: "x",
   [`identity/faces/${CUSTODY_ID}/seat-key-h0-${"9e".repeat(16)}.bin`]:       "x",
   [`identity/faces/${CUSTODY_ID}/cadence-key-h0-${"7c".repeat(16)}.bin`]: "x",
@@ -153,7 +152,7 @@ const RULED: Record<string, CustodyClass> = {
   "hosting-state": "face-hot", "hosting-spent": "face-hot", "hosting-carry": "face-hot", "walk": "face-hot", "gate-memory": "face-hot",
   "transition-pending": "floor-plain", "transitions": "floor-plain",
   // The face root seed rests under the face's WARD key, which stays sealed while custody stands unlocked (seat-harness#/the-ward).
-  "persona-root": "ward-cold", "ward-slots": "floor", "device-share": "face-cold",
+  "persona-root": "ward-cold", "ward-slots": "floor",
   // The face proof's two records, as its library rules them (`FACE_PROOF_CUSTODY_RECORDS`, mesh `face-authority`).
   "vessel-face-key": "face-hot", "face-proof-key": "face-cold", "face-provisional": "face-hot",
   // The fleet-join door's three records: a face's address secret, a join half done, and the joined face's record.
@@ -454,7 +453,7 @@ describe("the ward's records (record 7, S2)", () => {
     expect(ward!.match.test(`faces/${W_CUSTODY_ID}/ward-slots.bin`)).toBe(true);
     expect(carrierTable().find((r) => r.record === "persona-root")!.custody).toBe("ward-cold");
     expect((CUSTODY_CLASSES as readonly string[]).includes("ward-cold")).toBe(true);
-    for (const record of ["face-proof-key", "seat-key", "cadence-key", "restore-pending", "device-share"]) expect(carrierTable().find((r) => r.record === record)!.custody, record).toBe("face-cold");
+    for (const record of ["face-proof-key", "seat-key", "cadence-key", "restore-pending"]) expect(carrierTable().find((r) => r.record === record)!.custody, record).toBe("face-cold");
   });
 
   test("RED: the census faults an FCK-framed root where a warded one belongs; CONTROL: a ward-framed root reads sealed and faults nothing", async () => {

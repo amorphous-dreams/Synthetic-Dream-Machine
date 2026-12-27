@@ -18,7 +18,6 @@ import { mkdtempSync, rmSync, readdirSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed25519 from "@noble/ed25519";
-import { assembleQuorum, reconstructFromQuorum, decodeShareBytes, type RecoveryShare } from "@lararium/mesh/recovery-share";
 import {
   loadPersonaGroupRootSeed,
   personaRootExists, listPersonaRoots,
@@ -30,10 +29,8 @@ import { persistIdentityAnchors, loadIdentityAnchors, listAnchoredPersonas, type
 import { readFaceMount } from "../src/worn-mount.js";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import type { LarDid } from "@lararium/mesh/lar-did";
-import { provisionRecoveryAtFounding } from "../src/recovery-keel.js";
-import { loadRecoveryDeviceShare } from "../src/recovery-share-store.js";
 import { larIdentityDir } from "../src/vessel-paths.js";
-import { seatScratchCustody, fixtureWard } from "./custody-seat-fixture.js";
+import { seatScratchCustody } from "./custody-seat-fixture.js";
 import { seedFaceAtom } from "./atom-fixture.js";
 import { unlockedFaceOrdinals } from "../src/custody-seat.js";
 
@@ -42,17 +39,6 @@ const setEnv = (k: string, v: string | undefined): void => {
   saved[k] = process.env[k];
   if (v === undefined) delete process.env[k]; else process.env[k] = v;
 };
-
-function seededRng(seed: number) {
-  let s = seed >>> 0;
-  return {
-    getRandomValues<T extends Uint8Array<ArrayBuffer>>(arr: T): T {
-      for (let i = 0; i < arr.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; arr[i] = (s >>> 24) & 0xff; }
-      return arr;
-    },
-    randomUUID(): string { return "00000000-0000-0000-0000-000000000000"; },
-  };
-}
 
 const pubHexOf = async (seed: Uint8Array): Promise<string> =>
   Buffer.from(await ed25519.getPublicKeyAsync(seed)).toString("hex");
@@ -184,24 +170,6 @@ describe("multi-persona-per-vessel (#63)", () => {
   test("handle-index guard rejects out-of-range indices (SLIP-0010 hardened ceiling)", async () => {
     await expect(landTestRoot(-1)).rejects.toThrow(/out of range/);
     await expect(landTestRoot(0x80000000)).rejects.toThrow(/out of range/);
-  });
-
-  test("recovery splits PER persona — persona-1's quorum reconstructs persona-1's root, not persona-0's", async () => {
-    await landTestRoot(0);
-    await landTestRoot(1);
-
-    const { recordedCode, escrowCarrier } = await provisionRecoveryAtFounding(dataDir(), seededRng(11), 1, 1, undefined, fixtureWard());
-
-    // The device-share for persona 1 landed at ITS OWN keyed carrier; persona 0's carrier stays untouched.
-    expect((await loadRecoveryDeviceShare(1))?.custodian).toBe("device");
-    expect(await loadRecoveryDeviceShare(0)).toBeNull();
-
-    // The two off-device carriers reconstruct persona-1's REAL root — and NOT persona-0's.
-    const codeShare:   RecoveryShare = { bytes: decodeShareBytes(recordedCode),  custodian: "recorded-code", recoveryEpoch: 1 };
-    const escrowShare: RecoveryShare = { bytes: decodeShareBytes(escrowCarrier), custodian: "escrow-peer",   recoveryEpoch: 1 };
-    const recovered = reconstructFromQuorum(assembleQuorum([codeShare, escrowShare], 2));
-    expect([...recovered]).toEqual([...await loadPersonaGroupRootSeed(1)]);
-    expect([...recovered]).not.toEqual([...await loadPersonaGroupRootSeed(0)]);
   });
 
   test("veiled-Handle anchors extend to a SET — each persona anchors to its OWN PersonaGroup", async () => {

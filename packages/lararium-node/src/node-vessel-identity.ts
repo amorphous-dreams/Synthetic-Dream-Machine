@@ -84,7 +84,6 @@ import { floorKeyDoor, type FloorKeyDoor } from "@lararium/mesh/gate-bundle-door
 import { placeSignerFromSeed, type PlaceSigner } from "@lararium/mesh/place-signer";
 import { readBackStandsIn } from "./seal-ceremony.js";
 import { nodeAnchorStore } from "./identity-anchors.js";
-import { nodeRecoveryShareStore } from "./recovery-share-store.js";
 import { CustodyRecordUnavailable } from "./custody-holder.js";
 import { readFaceIndexSync } from "./face-index.js";
 import {
@@ -864,7 +863,6 @@ export async function makeNodeFsPersonaVault(ward?: WardCredential): Promise<Per
     async hasRoot(handleIndex) { return (await readRosterLine(handleIndex)) !== null; },
     selector: nodeMountedFaceStore(),
     anchors:  nodeAnchorStore,
-    recovery: nodeRecoveryShareStore,
   };
 }
 
