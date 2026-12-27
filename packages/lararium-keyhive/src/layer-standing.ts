@@ -15,6 +15,7 @@
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import type { HiveDoor } from "./hive-port.js";
 
 /** One layer as a face holds it. `owner` names the circle that shared it; the face's own layer carries none. */
@@ -23,7 +24,7 @@ export interface LayerStanding { readonly stands: HeldLayer; readonly aside: rea
 
 export interface LayerStandingPorts {
   /** This face's hive, asked for only where a share stands to be judged. */
-  hive(): Promise<Pick<HiveDoor, "id" | "power">>;
+  hive(): Promise<Pick<HiveDoor, "id" | "power" | "handed">>;
   readonly catalog: LarDoc | null | undefined;
   /** The computed address of this face's own layer of a wiki. */
   own(slug: string): string;
@@ -31,13 +32,21 @@ export interface LayerStandingPorts {
   begun(url: string): boolean | Promise<boolean>;
 }
 
-/** Read where a face stands in one wiki. It seats nobody and begins no document. */
-export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
+/** The layers other faces shared under a wiki's name that this face's hive opens. A lock no seat opens counts for nothing. */
+export async function sharedLayers({ hive, catalog }: Pick<LayerStandingPorts, "hive" | "catalog">, slug: string): Promise<HeldLayer[]> {
   const shared: HeldLayer[] = [], named = sharedWikiStores(catalog, slug), seats = named.size > 0 ? await hive() : null;
   if (seats) for (const [owner, stores] of named) for (const { locks, url } of stores) {
+    // The home trusts each lock the catalog names, seated yet or not, so a seat that lands later opens the words under it.
+    await seats.handed(documentIdOfUrl(url)!, locks);
     const powers = await Promise.all(locks.map((lock) => seats.power(lock, seats.id)));
     if (powers.some((power) => power !== null && power !== "relay")) shared.push({ url, owner, writes: powers[0] === "edit" || powers[0] === "admin" });
   }
+  return shared;
+}
+
+/** Read where a face stands in one wiki. It seats nobody and begins no document; its home learns which handed-over locks to trust. */
+export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
+  const shared = await sharedLayers({ hive, catalog }, slug);
   const mine: HeldLayer = { url: own(slug), owner: null, writes: true };
   if (shared.length === 0 || await begun(mine.url)) return { stands: mine, aside: shared };
   if (shared.length > 1) {

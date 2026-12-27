@@ -227,17 +227,17 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         + (carried > 0 ? `; ${carried} of them reach the grantee's catalog at that face's next wear (\`lares wear N\`, or \`lares wear N\`), which lifts them` : "")
         + (pending > 0 ? `; ${pending} wait for a shut face (\`lares pulama light N\`, then share again)` : ""));
       for (const w of Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []) {
-        doors.out(`  working layer: wiki ${String(w["slug"])} rides realm ${String(w["realmId"]).slice(0, 12)}… (${Number(w["members"] ?? 0)} member face(s)${w["founded"] === true ? ", founded now" : ""})`);
-        // THE LABEL RECORDS THE REALM the landing stood (the ledger rules; the label caches its id): a label minted while no
-        // working layer stood fills its id now, and a wiki no label holds yet takes its own, so `lares realm list` reads the realm.
-        if (typeof w["slug"] === "string" && typeof w["realmId"] === "string") {
+        doors.out(`  working layer: wiki ${String(w["slug"])} shares its owner's layer with ${Number(w["members"] ?? 0)} member face(s)`);
+        // EVERY SHARED WIKI CARRIES A REALM LABEL: a wiki no label holds yet takes its own, so `lares realm list` reads it. A layer
+        // has an address and no realm id, so the label records none.
+        if (typeof w["slug"] === "string") {
           try {
-            const e = ensureRealmLabel(doors.projections(), w["slug"], w["realmId"]);
+            const e = ensureRealmLabel(doors.projections(), w["slug"], null);
             if (e.line !== undefined) doors.out(`  ${e.line}`);
           } catch (err) {
             // THE GRANTS LANDED ALREADY: a label that cannot be written (a refusal, a filesystem fault) names itself and never
             // aborts the share, so the owner write-back below still runs.
-            doors.err(`lares ${kind} share: the realm label of ${w["slug"]} records no id: ${err instanceof Error ? err.message : String(err)}`);
+            doors.err(`lares ${kind} share: ${w["slug"]} took no realm label: ${err instanceof Error ? err.message : String(err)}`);
           }
         }
         // A SEAT THAT TOOK NO LOCKBOX names itself and its cure: its saves into the working layer wait until a landing hands one.

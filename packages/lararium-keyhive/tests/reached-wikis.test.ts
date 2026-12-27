@@ -1,36 +1,22 @@
 /**
  * reached-wikis — the census one ask takes (lar:///ha.ka.ba/memory/forge/design/one-ask-visits-every-wiki): every wiki the lit faces
- * reach, once each, with the faces seated there and the road each opens by. The seats here come from real keyhives and a real ledger.
+ * reach, once each, with the faces seated there and the road each opens by. The census reads its seats through two ports; `layer-standing` and
+ * `layer-seats` prove what answers them.
  */
 import { describe, expect, it } from "vitest";
-import type { LarDoc } from "@lararium/mesh/base-doc";
-import { ledgerWorkingLayers, workingLayerKeyDocs } from "@lararium/mesh/working-layer";
-import { KeyhiveProvider } from "../src/keyhive-provider.js";
-import { InMemoryEventStore } from "../src/index.js";
-import { adoptWorkingLayer, landWorkingLayer, seatedWorkingLayers, standWorkingLayer, type LedgerDoc } from "../src/working-layer-realm.js";
 import { reachedWikis, type ReachedWikisPorts } from "../src/reached-wikis.js";
 
-const hive = async (fill: number): Promise<KeyhiveProvider> => { const p = new KeyhiveProvider(); await p.init({ seed: new Uint8Array(32).fill(fill), eventStore: new InMemoryEventStore() }); return p; };
-const memDoc = (): LedgerDoc => { const d = { tiddlers: {} } as LarDoc; return { doc: () => d, change: (fn) => fn(d) }; };
-
 async function house() {
-  const a = await hive(0xa1), b = await hive(0xb2);
-  const ledger = memDoc();
-  const bId = (await a.receiveContactCard(await b.contactCard())).id;
-  // mara founds notes and seats the engineer there; the engineer founds a yard of his own.
-  await standWorkingLayer(a, ledger, "notes", "mara");
-  const landed = await landWorkingLayer({ slug: "notes" }, [{ face: "engineer", agentHex: bId, access: "write" }], { provider: a, ledger, ownerFace: "mara" });
-  await b.ingestPeerEvents(await a.eventsForPeer(bId));
-  adoptWorkingLayer(b, "notes", workingLayerKeyDocs(ledger.doc(), landed.realmId, "notes")[0]!);
-  await standWorkingLayer(b, ledger, "yard", "engineer");
+  // mara minted notes and shared it with the engineer; the engineer minted a yard of his own.
+  const seats: Record<string, readonly number[]> = { notes: [0, 1], yard: [1] };
   const opened: unknown[] = [];
   const lit = new Set<number | null>([0, 1]);
   const ports = (caller: number | null, more: Partial<ReachedWikisPorts<string>> = {}): ReachedWikisPorts<string> => ({
     caller, worn: 0, siblings: [1],
     names: caller === 0 ? { faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["quiet"] } } : { faces: { engineer: "default" }, visits: { self: 1, lit: { mara: 0 }, dark: ["quiet"] } },
     recipes: async () => new Map([["daemon", {}], ["notes", { label: "notes" }], ["lararium", { label: "lararium" }]]),
-    bound: async () => ledgerWorkingLayers(ledger.doc()).map((l) => l.slug),
-    seated: async (face, slug) => (await seatedWorkingLayers(face === 0 ? a : b, ledger.doc(), slug)).length > 0,
+    bound: async () => Object.keys(seats),
+    seated: async (face, slug) => face !== null && (seats[slug] ?? []).includes(face),
     realmOf: (slug) => (slug === "notes" ? "garden" : null),
     open: async (...at) => { opened.push(at); return "engine"; },
     stands: (face) => lit.has(face),

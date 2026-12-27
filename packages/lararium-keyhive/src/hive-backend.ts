@@ -9,7 +9,7 @@
  * document, met or unmet. Its lock, a key document, comes at random, so two devices that began it apart make two locks. Pieces rest
  * and travel by lock; this module lays every lock's words over the one document. `locks` notes which locks somebody claims for an
  * address. A claim opens nothing by itself: each word carries the address under its writer's signature, and a lock counts where this face's own circle wrote
- * under it, where the address equals the lock's id, or where a share handed it over (`trusts`). New words seal under the trusted lock
+ * under it, where the address equals the lock's id, or where a share handed it over (`handed`). New words seal under the trusted lock
  * that sorts first, so devices that met agree without asking.
  *
  * KEY NEWS LEADS THE PIECE IT OPENS. A seal may move the key, so after each seal every linked peer hears what it may hold of the
@@ -61,8 +61,6 @@ export interface HiveBackendPorts {
   readonly locks: LockNotes;
   /** The circle a new lock belongs to, and whose devices vouch for a lock by writing under it; without one this hive alone does. */
   readonly circle?: string;
-  /** The locks a share handed over for a document another face began. */
-  trusts?(store: string): readonly string[];
   /** A piece or a peer's message failed. Everything else goes on. */
   fault(where: string, error: unknown): void;
 }
@@ -211,6 +209,17 @@ export class HiveBackend implements DocumentBackend {
     for (const lock of await this.#locksOf(store)) { const power = await this.ports.hive.power(lock, this.ports.hive.id); if (power !== null && power !== "relay") return true; }
     return false;
   }
+  /**
+   * A share handed these locks over for a document another face began, as this face's own catalog names them: this hive trusts
+   * them there from now on, and an open shelf reads them at once. The saying lasts while this backend stands; whoever reads the
+   * catalog says it again at each start.
+   */
+  async handed(store: DocumentAddress, locks: readonly string[]): Promise<void> {
+    const held = this.#handed.get(store) ?? this.#handed.set(store, new Set()).get(store)!, fresh = locks.filter((lock) => !held.has(lock));
+    for (const lock of fresh) held.add(lock);
+    if (fresh.length > 0 && this.#shelves.has(store)) await this.#turn(store, () => this.#tryAgain(store));
+  }
+  readonly #handed = new Map<string, Set<string>>();
   /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody. */
   async news(): Promise<void> {
     await this.#gather();
@@ -441,7 +450,7 @@ export class HiveBackend implements DocumentBackend {
     if (!standing) {
       standing = (async () => {
         const shelf = new Shelf(), locks = await this.#locksOf(store);
-        for (const lock of [store, ...this.ports.trusts?.(store) ?? []]) shelf.trusted.add(lock);
+        for (const lock of [store, ...this.#handed.get(store) ?? []]) shelf.trusted.add(lock);
         if (!locks.includes(store)) shelf.trusted.delete(store);
         for (const lock of locks) { shelf.locks.add(lock); await this.trade.hold(lock); for (const name of await this.trade.names(lock)) shelf.under.set(name, lock); }
         const folds = (await this.ports.folds.read(store)).filter((fold) => shelf.under.has(fold.name));
@@ -554,7 +563,7 @@ export class HiveBackend implements DocumentBackend {
   /** News came: a new lock may stand, closed pieces may open, and a waiting writer may hold a seat. */
   async #tryAgain(store: string): Promise<void> {
     const shelf = await this.#shelf(store), counts: Counted[] = [];
-    for (const lock of this.ports.trusts?.(store) ?? []) shelf.trusted.add(lock);
+    for (const lock of this.#handed.get(store) ?? []) shelf.trusted.add(lock);
     for (const lock of await this.#locksOf(store)) { if (lock === store) shelf.trusted.add(lock); counts.push(...await this.#readLock(shelf, store, lock)); }
     for (const name of [...shelf.closed]) { const lock = shelf.under.get(name)!, piece = await this.ports.rest.read(lock, name); if (piece) counts.push(...await this.#open(shelf, store, lock, name, piece)); }
     counts.push(...await this.#recount(shelf));

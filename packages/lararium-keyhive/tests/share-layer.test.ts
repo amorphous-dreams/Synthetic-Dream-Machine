@@ -1,0 +1,110 @@
+/** A wiki's share lands on real hives and real documents: the owner's own layer takes its guests, and each guest's catalog learns its name. */
+import { afterEach, expect, test } from "vitest";
+import { automergeSave } from "@lararium/mesh/automerge";
+import { addressOfDocument, openRepo, parseAutomergeUrl, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { privateDocUrl } from "@lararium/mesh/layer-address";
+import type { PieceRest } from "@lararium/mesh/piece-trade";
+import { pinnedDoc } from "@lararium/mesh/pinned-doc";
+import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
+import { Hive } from "../src/hive.js";
+import { HiveBackend } from "../src/hive-backend.js";
+import { layerStanding } from "../src/layer-standing.js";
+import { landSharedLayer, type SharedLayerGuest, type SharedLayerLanding } from "../src/share-layer.js";
+
+const hives: Hive[] = [], repos: Repo[] = [];
+afterEach(async () => { for (const repo of repos.splice(0)) await repo.shutdown(); for (const hive of hives.splice(0)) await hive.close(); });
+
+const open = async (seed: number): Promise<Hive> => {
+  let archive: Uint8Array | null = null;
+  const hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(seed), rest: { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); } } });
+  hives.push(hive);
+  return hive;
+};
+/** One face on one device: a cold key's circle, the device seated in it, its home and its own catalog. */
+async function face(seed: number) {
+  const [cold, hive] = [await open(seed), await open(seed + 1)];
+  await cold.meet(await hive.card()); await hive.meet(await cold.card());
+  const circle = await cold.circleBorn(hive.id);
+  await hive.hear(await cold.eventsFor(hive.id));
+  const pieces = new Map<string, Map<string, Uint8Array>>(), at = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
+  const rest: PieceRest = { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); } };
+  const backend = new HiveBackend({ hive, circle, rest, folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [], add: async () => {} }, fault: (_where, error) => { throw error; } });
+  const repo = openRepo({ backend }); repos.push(repo);
+  const begun = new Set<string>();
+  const door: SharedLayerLanding["owner"]["door"] = {
+    id: hive.id, card: () => hive.card(), meet: (card) => hive.meet(card), eventsFor: (who) => hive.eventsFor(who), hear: (events) => hive.hear(events),
+    seat: (on, who, power) => hive.seat(on, who, power), unseat: (on, who, keeping) => hive.unseat(on, who, keeping), seats: (on) => hive.seats(on),
+    locks: (id) => backend.locks(addressOfDocument(id)), holds: (id) => backend.holds(addressOfDocument(id)), begins: async (id) => { begun.add(id); },
+  };
+  const catalog = await repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
+  const own = (slug: string): string => privateDocUrl(`${circle}/${slug}`);
+  /** The first word in this face's own layer of a wiki. */
+  const write = async (slug: string, title: string): Promise<DocHandle<LarDoc>> => {
+    const id = parseAutomergeUrl(own(slug) as never).documentId;
+    const layer = await repo.find<LarDoc>(id).catch(() => repo.import<LarDoc>(automergeSave(pinnedDoc(emptyLarDoc() as never)), { docId: id }));
+    await layer.change((d) => { d.tiddlers[title] = { tiddler: { title, text: "x" } } as never; });
+    await repo.flush();
+    return layer;
+  };
+  const stands = async (slug: string) => layerStanding({ catalog: catalog.doc(), own, hive: async () => ({ id: hive.id, power: (on, who) => hive.power(on, who), handed: (id, locks) => backend.handed(addressOfDocument(id), locks) }), begun: async (url) => backend.holds(addressOfDocument(parseAutomergeUrl(url as never).documentId)) }, slug);
+  return { hive, circle, door, catalog, own, write, stands, begun, pieces };
+}
+type Face = Awaited<ReturnType<typeof face>>;
+const guest = (who: Face, access: "read" | "write"): SharedLayerGuest => ({ circle: who.circle, access, door: who.door, catalog: who.catalog });
+const share = (owner: Face, guests: readonly SharedLayerGuest[], more: Partial<SharedLayerLanding> = {}) =>
+  landSharedLayer({ slug: "recipes", url: owner.own("recipes"), owner: { circle: owner.circle, door: owner.door }, guests, ...more });
+
+test("a share before the first word seats the guest on the lock that word then rests under; the guest stands in the layer and opens it", async () => {
+  const owner = await face(0x21), reader = await face(0x31);
+  expect((await reader.stands("recipes")).stands.owner).toBeNull();
+  const landed = await share(owner, [guest(reader, "write")]);
+  expect(landed).toMatchObject({ seated: [reader.circle], removed: [], demoted: [] });
+  expect(landed.locks).toHaveLength(1);
+  expect([...owner.begun], "the layer began in the owner's own home").toEqual([parseAutomergeUrl(owner.own("recipes") as never).documentId]);
+  expect(await reader.stands("recipes")).toEqual({ stands: { url: owner.own("recipes"), owner: owner.circle, writes: true }, aside: [] });
+  await owner.write("recipes", "Bread");
+  // A seal may move the key, so its news travels ahead of the piece (the backend tells every linked peer).
+  await reader.hive.hear(await owner.hive.eventsFor(reader.hive.id));
+  const [piece] = [...owner.pieces.get(landed.locks[0]!)!.values()];
+  expect(await reader.hive.open(landed.locks[0]!, piece!), "the guest's own device opens the owner's word").not.toBeNull();
+  // A replay moves no seat and writes no second name.
+  const names = JSON.stringify(reader.catalog.doc());
+  expect(await share(owner, [guest(reader, "write")])).toMatchObject({ seated: [], removed: [], demoted: [] });
+  expect(JSON.stringify(reader.catalog.doc())).toBe(names);
+});
+
+test("a writer turned reader keeps reading and loses the pen; an ended share ends the seat and takes the name out of the guest's catalog", async () => {
+  const owner = await face(0x41), reader = await face(0x51);
+  await share(owner, [guest(reader, "write")]);
+  expect(await share(owner, [guest(reader, "read")])).toMatchObject({ seated: [], removed: [], demoted: [reader.circle] });
+  expect((await reader.stands("recipes")).stands).toMatchObject({ owner: owner.circle, writes: false });
+  const ended = await share(owner, [], { catalogOf: async (circle) => (circle === reader.circle ? reader.catalog : null) });
+  expect(ended).toMatchObject({ seated: [], removed: [reader.circle], demoted: [] });
+  await reader.hive.hear(await owner.hive.eventsFor(reader.hive.id));
+  expect(sharedWikiStores(reader.catalog.doc(), "recipes").size).toBe(0);
+  expect((await reader.stands("recipes")).stands.owner, "the guest stands in its own layer again").toBeNull();
+  expect(await owner.hive.power(ended.locks[0]!, owner.hive.id), "the owner keeps its own seat").toBe("edit");
+});
+
+test("with no hand behind it, a new seat on a layer that holds words refuses and moves nothing; a layer nobody wrote yet takes the seat", async () => {
+  const owner = await face(0x61), reader = await face(0x71);
+  await owner.write("recipes", "Bread");
+  const names = JSON.stringify(reader.catalog.doc());
+  await expect(share(owner, [guest(reader, "read")], { handless: "`lares wiki share recipes`" })).rejects.toThrow(/^seat-needs-a-hand: .*lares wiki share recipes/);
+  expect(JSON.stringify(reader.catalog.doc()), "a refused landing names nothing").toBe(names);
+  expect((await reader.stands("recipes")).stands.owner).toBeNull();
+  const fresh = await landSharedLayer({ slug: "garden", url: owner.own("garden"), owner: { circle: owner.circle, door: owner.door }, guests: [guest(reader, "read")], handless: "`lares wiki share garden`" });
+  expect(fresh.seated).toEqual([reader.circle]);
+  // A person's hand gives the seat on the standing layer.
+  expect((await share(owner, [guest(reader, "read")])).seated).toEqual([reader.circle]);
+});
+
+test("two faces share one name with each other and neither answers for the other: each stands in its own words", async () => {
+  const one = await face(0x81), two = await face(0x91);
+  await one.write("recipes", "Bread"); await two.write("recipes", "Soup");
+  await share(one, [guest(two, "write")]); await share(two, [guest(one, "write")]);
+  const [a, b] = [await one.stands("recipes"), await two.stands("recipes")];
+  expect([a.stands.owner, b.stands.owner], "a face's own words never hide behind a share").toEqual([null, null]);
+  expect([a.aside.map((l) => l.owner), b.aside.map((l) => l.owner)], "and the share shows beside them").toEqual([[two.circle], [one.circle]]);
+});

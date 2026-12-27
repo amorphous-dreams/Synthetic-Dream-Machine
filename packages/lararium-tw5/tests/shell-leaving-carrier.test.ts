@@ -23,7 +23,7 @@ const REC: CarriedEffectRecord = {
   title: "lar:///ha.ka.ba/wikis/elyncia-referee/working/ledger/residency/e1",
   fields: { title: "lar:///ha.ka.ba/wikis/elyncia-referee/working/ledger/residency/e1", bag: "lar:///ha.ka.ba/wikis/elyncia-referee/working", "archival-verb": "accession" },
 };
-const record = buildRetiredShellRecord(unionRetiredShell(SLUG, null, [REC], { face: "0xface", realmId: null, forced: false, authored: 0, carried: [REC.title] }));
+const record = buildRetiredShellRecord(unionRetiredShell(SLUG, null, [REC], { face: "0xface", forced: false, authored: 0, carried: [REC.title] }));
 
 describe.skipIf(wikiSkip)(`the record of leaving round-trips its carrier${skipNote}`, () => {
   let engine: TW5Engine;

@@ -20,7 +20,7 @@ import { homesBackend } from "./homes-backend.js";
 
 /** Where one hive rests: its archive, its sealed pieces and its notes. */
 export interface HiveRests { readonly archive: HiveRest; readonly pieces: PieceRest; readonly folds: FoldNotes; readonly locks: LockNotes; close(): void | Promise<void> }
-export interface HomeLit extends Pick<HiveBackendPorts, "circle" | "trusts"> { readonly seed: () => Promise<Uint8Array>; readonly rests: HiveRests }
+export interface HomeLit extends Pick<HiveBackendPorts, "circle"> { readonly seed: () => Promise<Uint8Array>; readonly rests: HiveRests }
 export interface LitHome { readonly hive: Hive; readonly backend: HiveBackend }
 
 export interface VesselHives {

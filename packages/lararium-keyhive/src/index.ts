@@ -100,12 +100,6 @@ export {
   openDwelling, dwellersHolding, cabalRealmLiveness,
 } from "./cabal-realm-ceremony.js";
 export type { FoundCabalRealmOpts, FoundedCabalRealm } from "./cabal-realm-ceremony.js";
-// EVERY WIKI'S WORKING LAYER RESTS IN A REALM, kept by a private cabal of one human's faces (cabal-realm#/the-working-layer).
-export {
-  foundWorkingLayer, standWorkingLayer, adoptWorkingLayer, admitWorkingLayerFace, removeWorkingLayerFace, workingLayerFaceHolds, requireWorkingLayerWriter, workingLayerWriterSeat, workingLayerFoundsOnWrite,
-  landWorkingLayer, projectWorkingLayerRoster, retireWorkingLayer, workingLayerOwnership,
-} from "./working-layer-realm.js";
-export type { FoundedWorkingLayer, LedgerDoc, WorkingLayerMember, LandWorkingLayerPorts, LandedWorkingLayer, WorkingLayerOwnership } from "./working-layer-realm.js";
 export { wikiShellPorts, liveRecordCount, faceOwnSlot } from "./wiki-shell-ports.js";
 export type { WikiShellPortsArgs } from "./wiki-shell-ports.js";
 export { forkCabalRealm } from "./fork-realm-ceremony.js";
@@ -242,4 +236,6 @@ export { homedSession, type HomedSession, type HomedSessionPorts } from "./homed
 export { faceHomeOver, nameFaceDocuments, type FaceHome, type LightFaceHome } from "./face-home.js";
 export { beginsAtPlace, homesOf, lightFaceOn, standRepoHomes, type KeyedHome, type RepoHomes, type RepoHomesPorts } from "./repo-homes.js";
 export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
-export { landLayerSeats, type LayerLanded, type LayerLanding, type LayerMember } from "./layer-seats.js";
+export { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
+export { landSharedLayer, type SharedLayerGuest, type SharedLayerLanded, type SharedLayerLanding } from "./share-layer.js";
+export { landLayerSeats, landsUnderAHand, type LayerLanded, type LayerLanding, type LayerMember } from "./layer-seats.js";

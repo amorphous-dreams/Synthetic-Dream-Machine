@@ -22,7 +22,7 @@ class Vessel {
   readonly locks: [string, string][] = [];
   readsSince = 0;
   #archive: Uint8Array | null = null;
-  constructor(private readonly seed: number, private readonly circle?: () => string, private readonly trusts?: () => readonly string[]) {}
+  constructor(private readonly seed: number, private readonly circle?: () => string) {}
   get circleNow(): string | undefined { return this.circle?.(); }
   async stand(): Promise<this> {
     const rest: HiveRest = { read: async () => this.#archive, swap: async (next) => { this.#archive = Uint8Array.from(next); } };
@@ -32,7 +32,7 @@ class Vessel {
     this.readsSince = 0;
     this.hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(this.seed), rest });
     const circle = this.circle?.();
-    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, folds, locks: { all: async () => [...this.locks], add: async (store, lock) => { this.locks.push([store, lock]); } }, ...(circle ? { circle } : {}), ...(this.trusts ? { trusts: this.trusts } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
+    this.backend = new HiveBackend({ hive: this.hive, rest: pieces, folds, locks: { all: async () => [...this.locks], add: async (store, lock) => { this.locks.push([store, lock]); } }, ...(circle ? { circle } : {}), fault: (where, error) => { this.faults.push(`${where.slice(0, 8)}: ${String(error)}`); } });
     this.repo = openRepo({ backend: this.backend });
     return this;
   }
@@ -297,20 +297,21 @@ test("two devices begin one layer apart, and a relay that opens nothing joins th
 });
 
 test("a guest's own lock over our layer opens and enters nothing, and a guest reads each lock the share hands over", async () => {
-  const { laptop, phone } = await household(), wiki = layer("recipes/shared"), handed: string[] = [], guest = new Vessel(97, undefined, () => handed);
+  const { laptop, phone } = await household(), wiki = layer("recipes/shared"), guest = new Vessel(97);
   await guest.stand();
   await laptop.hive.meet(await guest.hive.card()); await guest.hive.meet(await laptop.hive.card());
   const mine = await begins(laptop, wiki), theirs = await begins(phone, wiki);
   await write(laptop, mine, "a", "ours"); await write(phone, theirs, "b", "ours too");
   const home = wire(laptop, phone); await home.open(); await home.settle(); await reads(mine, { a: "ours", b: "ours too" });
   const locks = [...laptop.pieces.keys()];
-  for (const lock of locks) { await laptop.hive.seat(lock, guest.hive.id, "edit"); handed.push(lock); }
+  for (const lock of locks) await laptop.hive.seat(lock, guest.hive.id, "edit");
+  await guest.backend.handed(wiki.store as never, locks);
   const shared = wire(laptop, guest); await shared.open(); await shared.settle();
   await reads(await guest.repo.find<Note>(wiki.url), { a: "ours", b: "ours too" });
   shared.cut();
 
   // The guest begins the same address under a lock of its own and seats our circle on it.
-  handed.length = 0; guest.locks.length = 0; guest.pieces.clear();
+  guest.locks.length = 0; guest.pieces.clear();
   const circle = laptop.circleNow!; await guest.hive.hear(await laptop.hive.eventsFor(guest.hive.id)); await guest.stand();
   const own = await begins(guest, wiki); await write(guest, own, "c", "poison");
   const lock = guest.locks.map(([, one]) => one).find((one) => !locks.includes(one))!;

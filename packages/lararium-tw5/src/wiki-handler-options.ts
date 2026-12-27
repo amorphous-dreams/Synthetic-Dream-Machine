@@ -46,12 +46,6 @@ export interface WikiMintHandlerOptions {
    */
   readonly bagRegistered?: (bagUrl: string) => Promise<boolean | null>;
   /**
-   * STAND THE WIKI'S WORKING LAYER for the asking face (`faceWorkingLayerRealm` with mint): the realm that seats its hive, else its own
-   * private cabal of one, founded once (`founded` says whether this call founded it). A refusal (another face's realm holds the
-   * slug's working layer) throws, and the init names it in its answer. Absent (the veil floor, a test), the first mount stands it.
-   */
-  readonly workingLayer?: (slug: string) => Promise<{ readonly realmId: string | null; readonly founded: boolean }>;
-  /**
    * THE VEIL FLOOR'S MINT (the-veil-ladder#/the-base-model): present where the vessel wears no face and holds its own key
    * open. The new wiki's catalog entry then carries `face-reach = vessel-only` and `minted-by`, and `nameCanon` files the canon
    * document as the vessel's own BEFORE its first byte rests (the mark and the seal travel together). Absent: a face mints.
@@ -96,9 +90,7 @@ export interface DraftHandlerOptions {
  * keyhive-free). Every port acts for the WORN face alone. A read port that cannot read THROWS: no fault ever reads as empty.
  */
 export interface WikiShellPorts {
-  /** Every realm the vessel's ledger binds the slug's working layer under, and the worn face's own derived cabal of one. */
-  owner(slug: string): Promise<{ readonly bound: readonly string[]; readonly own: string }>;
-  /** Who else reaches the shell: the faces (other than the worn one) the ledger seats in its working layer, and the share entries naming the slug. */
+  /** Who else reaches the shell: the circles the face's hive seats on its own working layer beside the face's own, and the share entries naming the slug. */
   shared(slug: string): Promise<{ readonly seats: readonly string[]; readonly shares: readonly string[] }>;
   /** How many live records the face's working (working layer), draft and personal layers of the slug hold, the house's effect records
    *  counted apart from the authored ones; a layer no document stands for reads 0. */
@@ -122,10 +114,8 @@ export interface WikiShellPorts {
   clear(slug: string, what: { readonly authored: boolean; readonly effects: readonly string[] }): Promise<void>;
   /** Drop the face's draft and personal slot binding entries for the slug: the titles dropped. */
   unbindSlots(slug: string): Promise<readonly string[]>;
-  /** Drop the ledger's entries binding the slug to the face's own cabal: the realm and the titles dropped. */
-  unbind(slug: string): Promise<{ readonly realmId: string | null; readonly ledgerEntries: readonly string[] }>;
-  /** Forget the face's Keyhive bindings of these shell bags (never a canon bag): the bags whose binding stood. */
-  forget(bags: readonly string[]): Promise<readonly string[]>;
+  /** The shell's layers left: whoever composed over these bags closes what it composed. */
+  released(bags: readonly string[]): Promise<void>;
 }
 
 /**

@@ -20,7 +20,7 @@ const SLUG = "elyncia-referee";
 const TITLE = retiredShellUri(SLUG);
 const HOME = wikiSlotUri("daemon", "working");
 const REC: CarriedEffectRecord = { layer: "working", title: "lar:///ha.ka.ba/wikis/elyncia-referee/working/ledger/residency/e1", fields: { title: "lar:///ha.ka.ba/wikis/elyncia-referee/working/ledger/residency/e1", bag: "lar:///ha.ka.ba/wikis/elyncia-referee/working" } };
-const OUT: RetireOutcome = { face: "0xface", realmId: null, forced: false, authored: 0, carried: [REC.title] };
+const OUT: RetireOutcome = { face: "0xface", forced: false, authored: 0, carried: [REC.title] };
 const body = () => unionRetiredShell(SLUG, null, [REC], OUT);
 
 describe("L1 (red) — the record of leaving takes the house's hand alone", () => {

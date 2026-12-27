@@ -42,12 +42,12 @@ const retireDoors: RetireDoors = {
       : { status: "done", requestId: "r", results: { summary: { ok: true, output: answer.output ?? {} } } } as never;
   },
 };
-const retired = (realmId: string | null): typeof answer => ({ status: "done", output: { slug: SLUG, status: "retired", catalogEntries: ["a", "b"], ledgerEntries: ["x"], realmId, keyhiveBindings: ["w"], slotBindings: [], records: { working: 0, draft: 0, personal: 0 }, forced: false, kept: { canonBag: "lar:///ha.ka.ba/bags/s" } } });
+const retired = (): typeof answer => ({ status: "done", output: { slug: SLUG, status: "retired", catalogEntries: ["a", "b"], slotBindings: [], records: { working: 0, draft: 0, personal: 0 }, forced: false, kept: { canonBag: "lar:///ha.ka.ba/bags/s" } } });
 const folder = (): string => join(projections, "realms", SLUG, "wikis", SLUG);
 const run = (...extra: string[]) => cmdWikiRetire(parseArgs(["wiki", SLUG, "json=false", ...extra]), realmDoors(), retireDoors);
 
 beforeEach(() => {
-  sent.length = 0; calls.length = 0; text = ""; bound = []; answer = retired(ID);
+  sent.length = 0; calls.length = 0; text = ""; bound = []; answer = retired();
   projections = mkdtempSync(join(tmpdir(), "retire-cmd-"));
   ensureRealmLabel(projections, SLUG, ID);
   mkdirSync(folder(), { recursive: true });
@@ -71,12 +71,6 @@ test("a landed retire rides the worn face's session, drops the hold, sets the fo
   expect(ensureRealmLabel(projections, SLUG, "d".repeat(64)).label.realms).toEqual([{ slug: SLUG, id: "d".repeat(64) }]);
 });
 
-test("RED (L2) a retire that retired no realm (a never-stood shell) leaves the label's id alone", async () => {
-  answer = retired(null);
-  expect(await run()).toBe(0);
-  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG, id: ID }]);
-});
-
 test("a refusal names its code and exits 1; nothing local runs", async () => {
   answer = { status: "error", errorMessage: "wiki-shared: \"elyncia-referee\" is reached by 1 other face seat" };
   expect(await run()).toBe(1);
@@ -86,34 +80,16 @@ test("a refusal names its code and exits 1; nothing local runs", async () => {
   expect(text).toContain("wiki-shared");
 });
 
-test("RED (L2) a run that died after this face's retire finishes: `no-such-wiki` naming the label's own realm, with the ledger binding nothing, runs the local half", async () => {
-  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}": no catalog entry and no working layer (own realm ${ID})` };
-  expect(await run()).toBe(0);
-  expect(sent.map((s) => s.name)).toEqual(["wiki-release"]);
-  expect(existsSync(folder())).toBe(false);
-  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG, id: null }]);
-  expect(text).toContain("already-retired");
-});
-
-test("RED (F4) `no-such-wiki` for a slug this face never held (its label names another realm, or none) refuses, drops no hold and moves nothing", async () => {
-  for (const own of ["f".repeat(64), null]) {
-    sent.length = 0;
-    answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}"${own ? ` (own realm ${own})` : ""}` };
-    expect(await run()).toBe(1);
-    expect(sent).toEqual([]);
-    expect(existsSync(folder())).toBe(true);
-    expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG, id: ID }]);
-  }
-  // CONTROL: the label names this face's realm, but the ledger still binds the slug (a shell another face stood): it refuses.
-  bound = ["e".repeat(64)];
-  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}" (own realm ${ID})` };
+test("`no-such-wiki` refuses, drops no hold and moves nothing: the catalog names whose shell left, and it names none", async () => {
+  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}": its catalog names no canon bag and no recipe of it` };
   expect(await run()).toBe(1);
   expect(sent).toEqual([]);
   expect(existsSync(folder())).toBe(true);
+  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG, id: ID }]);
 });
 
 test("F3: a landed retire names the canon document it kept", async () => {
-  answer = retired(ID);
+  answer = retired();
   (answer.output!["kept"] as Record<string, unknown>)["canonDoc"] = "automerge:kept-canon";
   expect(await run()).toBe(0);
   expect(text).toContain("canon doc kept:        automerge:kept-canon");
@@ -127,7 +103,7 @@ test("--force --count rides as the typed confirmation; --count without --force a
   expect(await run("dry-run=true", "force=true")).toBe(2);
   expect(calls).toEqual([]);
   mkdirSync(folder(), { recursive: true }); writeFileSync(join(folder(), "y.tid"), "y");
-  answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogEntries: [], realmId: ID, records: { working: 1, draft: 0, personal: 0 }, total: 1 } };
+  answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogEntries: [], records: { working: 1, draft: 0, personal: 0 }, total: 1 } };
   sent.length = 0;
   expect(await run("dry-run=true")).toBe(0);
   expect(calls.at(-1)!.args).toEqual({ slug: SLUG, "dry-run": true });
@@ -137,12 +113,12 @@ test("--force --count rides as the typed confirmation; --count without --force a
 
 test("RED (referee walk #5, the record of leaving stays) --dry-run and the landed retire name the house's effect records apart from the authored ones, and where they go", async () => {
   const where = { title: "lar:///ha.ka.ba/lararium/shell-leavings/elyncia-referee", bag: "lar:///ha.ka.ba/wikis/daemon/working" };
-  answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogEntries: ["a"], realmId: ID, records: { working: 0, draft: 0, personal: 0, effects: 1 }, total: 0, carryTo: where } };
+  answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogEntries: ["a"], records: { working: 0, draft: 0, personal: 0, effects: 1 }, total: 0, carryTo: where } };
   expect(await run("dry-run=true")).toBe(0);
   expect(text).toMatch(/authored records: 0 \(working 0, draft 0, personal 0\)/);
   expect(text).toMatch(/effect records:\s+1 \(the house's own residency records; carried to lar:\/\/\/ha\.ka\.ba\/lararium\/shell-leavings\/elyncia-referee in lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/working before the shell goes\)/);
   text = "";
-  answer = retired(ID);
+  answer = retired();
   (answer.output!["records"] as Record<string, number>)["effects"] = 1;
   answer.output!["carried"] = { ...where, records: 1, added: 1 };
   answer.output!["leftBehind"] = ["lar:///ha.ka.ba/wikis/elyncia-referee/working/ledger/residency/late"];

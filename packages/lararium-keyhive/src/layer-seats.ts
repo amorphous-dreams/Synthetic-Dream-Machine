@@ -14,6 +14,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/layer-seats
  */
+import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import type { HiveDoor } from "./hive-port.js";
 
@@ -55,4 +56,9 @@ export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unsea
   }
   const all = (of: (plan: (typeof plans)[number]) => readonly string[]): string[] => [...new Set(plans.flatMap(of))].sort();
   return { seated: all((plan) => plan.entering.map(([who]) => who)), removed: all((plan) => plan.removed), demoted: all((plan) => plan.demoted) };
+}
+
+/** Whether a landing asks under a person's hand: at their terminal (`cli`), or at their glass once the keeper spent a password pass for it (`tab`). A seat, a watcher and an ask no door read all answer no. */
+export function landsUnderAHand(context: { readonly asker?: string }): boolean {
+  return askerRefusal(context.asker, { terminal: true }) === null;
 }

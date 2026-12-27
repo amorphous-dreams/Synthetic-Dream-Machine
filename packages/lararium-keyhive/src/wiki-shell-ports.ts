@@ -1,23 +1,22 @@
 /**
- * wiki-shell-ports — THE SHELL `retire-wiki` REACHES, for the worn face (`lares wiki retire`, cabal-realm#/the-working-layer).
+ * wiki-shell-ports — the shell `retire-wiki` reaches, for the worn face (`lares wiki retire`).
  *
- * The tw5 reactor (`makeRetireWikiReactor`) stays keyhive-free: it runs every check, removes the face's catalog-half entries last,
- * and asks these ports for the rest. Each port acts for ONE face over the vessel's ledger and that face's own hive:
+ * The tw5 reactor (`makeRetireWikiReactor`) runs every check, reads the owner off the face's own catalog, removes the face's
+ * catalog entries last, and asks these ports for the rest. Each port acts for ONE face, over that face's own layers and its
+ * own hive at the vessel:
  *
- *   · `owner`  — every realm the ledger binds the slug under, and the face's own derived cabal of one (`workingLayerOwnership`);
- *   · `shared` — the faces other than this one the ledger seats in the face's working layer, and the share entries naming the slug;
- *   · `contents` / `clear` — the face's working, draft and personal layers (the daemon reads and clears its slot documents),
- *                the house's effect records counted apart from authored ones; a read that faults THROWS, never a zero;
+ *   · `shared` — the circles the face's hive seats on its own working layer beside the face's own, and the share entries naming
+ *                the slug. A relay carries and reads nothing, so it reaches no shell.
+ *   · `contents` / `clear` — the face's own working, draft and personal layers, the house's effect records counted apart from
+ *                authored ones; a read that faults THROWS, never a zero. A layer another face shared never counts or clears.
  *   · `effects` / `carry` / `carryHome` — the record of leaving: the shell's effect records, verbatim, carried into one
  *                retirement record per slug (`retiredShellUri`) in the face's daemon wiki working layer and read back, before
- *                `clear` erases them; a home that holds no durable document, or a carry that does not read back whole, THROWS;
- *   · `unbindSlots` — the face's draft and personal slot binding entries for the slug leave the daemon document;
- *   · `unbind` — the ledger entries binding the slug to the face's cabal leave (`retireWorkingLayer`);
- *   · `forget` — the hive forgets each shell bag's Document and the face plane's bag ledger drops its record, so the face's next
- *                mint of that bag registers afresh. A canon bag never reaches it.
+ *                `clear` erases them; a home that holds no durable document, or a carry that does not read back whole, THROWS.
+ *   · `unbindSlots` — the face's draft and personal slot binding entries for the slug leave the daemon document.
+ *   · `released` — whoever composed over the shell's layers closes what it composed.
  *
- * DAM: a layer takes its drops only through mesh's `landRecords` door, the ledger its own through `retireWorkingLayer`.
- * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
+ * DAM: a layer takes its drops only through mesh's `landRecords` door.
+ * Meme: lar:///ha.ka.ba/lararium/keyhive/layer-standing
  */
 import {
   buildRetiredShellRecord,
@@ -33,13 +32,11 @@ import { isHouseEffectRecordOf } from "@lararium/mesh/effect-record";
 import { plainRecord, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { landRecords } from "@lararium/mesh/stored-record";
 import { wikiBagUri, wikiSlotUri, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { workingLayerSeats } from "@lararium/mesh/working-layer";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { type ChangeOrigin, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import type { WikiShellPorts } from "@lararium/tw5";
-import type { BagDocLedger } from "./bag-doc-ledger.js";
-import type { KeyhiveProvider } from "./keyhive-provider.js";
-import { retireWorkingLayer, workingLayerOwnership, type LedgerDoc } from "./working-layer-realm.js";
+import type { HiveDoor } from "./hive-port.js";
 
 /** The live records a layer's document holds: every entry but a tombstone. */
 export function liveRecordCount(doc: LarDoc | undefined | null): number {
@@ -147,14 +144,12 @@ export async function daemonRetiredHome(io: DaemonRetiredHomeIo): Promise<Retire
 }
 
 export interface WikiShellPortsArgs {
-  /** The worn face's hive; null where none stands (nothing to forget). */
-  readonly provider: () => KeyhiveProvider | null;
-  /** The worn face's PersonaGroup. */
+  /** The worn face's circle, which names it in the record of leaving and sits on each of its own layers. */
   readonly face: string;
-  /** The vessel's working layer ledger. */
-  readonly ledger: () => Promise<LedgerDoc>;
-  /** The face plane's bag-to-Document ledger, where one stands. */
-  readonly faceLedger?: () => BagDocLedger | null;
+  /** The worn face's own hive at the vessel, asked only where its own working layer rests here. */
+  readonly hive: () => Promise<Pick<HiveDoor, "id" | "locks" | "seats">>;
+  /** The address of the face's own working layer of a wiki, or null where its home on this device keeps none. */
+  readonly ownLayer: (slug: string) => Promise<string | null>;
   /** The share entries naming the slug (any kind), by their slug: the vessel state's `config/share` entries. */
   readonly shares: (slug: string) => Promise<readonly string[]>;
   /** The face's documents for each layer of the slug, null where none stands. A fault throws. */
@@ -163,17 +158,22 @@ export interface WikiShellPortsArgs {
   /** The face's durable home for retirement records (its daemon wiki working layer, `daemonRetiredHome`), or null where none
    *  rests: a retire that would carry effect records then refuses, erasing nothing. */
   readonly retiredHome: () => Promise<RetiredShellHome | null>;
-  /** Runs once the shell's bindings left, with the bags that left: a holder closes what it composed over them. */
-  readonly afterForget?: (bags: readonly string[]) => Promise<void>;
+  /** Runs once the shell's layers emptied, with their bags: a holder closes what it composed over them. */
+  readonly released?: (bags: readonly string[]) => Promise<void>;
 }
+
+const bare = (id: string): string => id.replace(/^0x/i, "").toLowerCase();
 
 export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
   return {
-    owner: async (slug) => workingLayerOwnership((await args.ledger()).doc(), slug, args.face),
     shared: async (slug) => {
-      const { own } = workingLayerOwnership((await args.ledger()).doc(), slug, args.face);
-      const seats = [...workingLayerSeats((await args.ledger()).doc(), own, slug).keys()].filter((face) => face !== args.face).sort();
-      return { seats, shares: [...(await args.shares(slug))] };
+      const url = await args.ownLayer(slug), id = url === null ? null : documentIdOfUrl(url);
+      const seats = new Set<string>();
+      if (id !== null) {
+        const hive = await args.hive(), own = new Set([hive.id, args.face].map(bare));
+        for (const lock of await hive.locks(id)) for (const [who, power] of await hive.seats(lock)) if (power !== "relay" && !own.has(bare(who))) seats.add(who);
+      }
+      return { seats: [...seats].sort(), shares: [...(await args.shares(slug))] };
     },
     contents: async (slug) => {
       const l = await args.layers(slug);
@@ -225,21 +225,6 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
       }
     },
     unbindSlots: args.unbindSlots,
-    unbind: async (slug) => {
-      const r = await retireWorkingLayer(await args.ledger(), slug, args.face);
-      return { realmId: r.realmId, ledgerEntries: r.dropped };
-    },
-    forget: async (bags) => {
-      const provider = args.provider();
-      const ledger = args.faceLedger?.() ?? null;
-      const forgot: string[] = [];
-      for (const bag of bags) {
-        const mapped = provider ? await provider.forgetBag(bag) : null;
-        const recorded = ledger?.drop ? await ledger.drop(bag) : false;
-        if (mapped !== null || recorded) forgot.push(bag);
-      }
-      await args.afterForget?.(bags);
-      return forgot;
-    },
+    released: async (bags) => { await args.released?.(bags); },
   };
 }
