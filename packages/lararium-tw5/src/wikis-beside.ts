@@ -27,20 +27,18 @@
  * DAM: no clock, no timer; state lives in the stores and in the face's own tiddlers.
  */
 import { seatLayerAnswers } from "./bag-of.js";
-import { readQualifiedLar, titleOfLar, WIKI_WORD } from "@lararium/mesh/realm-prefix";
-import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
+import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
-import { addressIn, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
+import { addressIn, placeOfAddress, wikiStateTitle, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { FOOT_LINE } from "./refused-words.js";
 import { glassLocalTitle, makeGlassPortAdaptor, SAVING_PREFIX, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
 import { BUNDLE_PRIORITY, BUNDLE_PRIORITY_UNWORN, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 
+export { placeOfAddress, wikiStateTitle };
+
 export type BesideRank = "pinned" | "loaded" | "beneath";
 export type BesidePort = Omit<GlassPortOptions, "wiki" | "Tiddler" | "opened" | "crest">;
 type Adaptor = ReturnType<typeof makeGlassPortAdaptor>;
-
-/** The state tiddler of one wiki beside the face, in the face's store. */
-export const wikiStateTitle = (word: string): string => `${WIKIS_OPEN_TITLE}/${word}`;
 
 /**
  * THE SKIN SWITCH of one wiki beside the face: a tiddler of the face's OWN wiki, so the choice crosses with the face and stands
@@ -105,30 +103,8 @@ export interface WikiBeside {
   readonly rank: BesideRank;
   /** `opening` until the port's first whole snapshot lands, then `open`; `shut` where the vessel or the port refused. */
   readonly status: "opening" | "open" | "shut";
-}
-
-/**
- * Where an address lands: the wiki's word and the title inside it (blank for the wiki whole); null where it names no wiki this
- * page opens. The house's one parser reads it (`readQualifiedLar`). Three forms name one herm tiddler, since every face holds
- * the herm realm natively: `lar://herm/…` (the form the page draws), `herm:lar://herm/…`, and `herm:lar:///…`, where the blank
- * wiki falls to the realm's own, which bears the realm's name.
- */
-export function placeOfAddress(address: string): { readonly word: string; readonly title: string } | null {
-  const said = address.trim();
-  if (WIKI_WORD.test(said)) return { word: said, title: "" };
-  const read = readQualifiedLar(said);
-  // A speaker's session form names a place this door does not open: it stays with the vessel's own road.
-  if (!read.ok || read.lar.who !== null || read.lar.grant !== null) return null;
-  // Of the realms, the page opens the herm's alone; any other realm's address stays with the vessel's road.
-  if (read.lar.owner !== null && read.lar.owner !== HERM_WIKI_SLUG) return null;
-  const word = read.lar.slug ?? read.lar.owner;
-  if (word === null) return null;
-  const { root, fragment } = read.lar;
-  if (root === "" && fragment === null) return { word, title: "" };
-  if (root === "" && fragment !== null && !fragment.startsWith("/")) {
-    try { return { word, title: decodeURIComponent(fragment) }; } catch { return null; }
-  }
-  return { word, title: titleOfLar(read.lar) };
+  /** Why it stays shut; blank otherwise. */
+  readonly why: string;
 }
 
 /** Stand the wikis-beside door on a page's engine. Returns the door, also seated at `$tw.lares.wikis`. */

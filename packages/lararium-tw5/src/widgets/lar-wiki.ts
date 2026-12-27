@@ -32,14 +32,15 @@ module-type: widget
  * store's `change` event and refreshes its children from that. A change of the face's shadows reaches the store by itself
  * (`beside-store.ts`).
  *
- * An address that names the face's own wiki paints its children in the face's store, unwrapped. An address no wiki answers
+ * An address that names the face's own wiki paints its children in the face's store: unwrapped where that store already stands
+ * under the widget, and as a scope over it where the widget sits inside another wiki's scope. An address no wiki answers
  * to, or a page with no wikis beside it, paints one line saying so.
  */
-import { addressIn, WIKIS_OPEN_TITLE, WIKI_RIVER_TITLE, type BesideScope } from "../beside-scope.js";
+import { addressIn, scopeOf, WIKIS_OPEN_TITLE, WIKI_RIVER_TITLE, type BesideScope } from "../beside-scope.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, WidgetConstructor>;
-declare const $tw: { lares?: { here?: string; wikis?: WikisBeside } };
+declare const $tw: { wiki: ScopeWiki; lares?: { here?: string; wikis?: WikisBeside } };
 
 /** The base widget class: a `require` installed on the global wins (a test's stub), else TW5's own parameter. */
 const hostRequire = (globalThis as { require?: (id: string) => Record<string, WidgetConstructor> }).require ?? require;
@@ -113,9 +114,10 @@ LarWikiWidget.prototype["execute"] = function (this: LarWiki): void {
   const word = wikis?.wordOf(address) ?? null;
   if (!wikis) { this.makeChildWidgets(says("No wikis stand beside this page yet.")); return; }
   if (word === null) { this.makeChildWidgets(says(`No wiki answers to ${address === "" ? "a blank address" : address}.`)); return; }
-  // The face's own wiki needs no scope: its store already stands under this widget.
-  if (word === $tw.lares?.here) { this.makeChildWidgets(authored); return; }
-  const beside = wikis.open(word);
+  // The face's own wiki needs no scope where its store already stands under this widget.
+  const face = word === $tw.lares?.here;
+  if (face && (scopeOf(this.parentWidget)?.word ?? word) === word) { this.makeChildWidgets(authored); return; }
+  const beside = face ? { wiki: $tw.wiki } : wikis.open(word);
   if (!beside) { this.makeChildWidgets(says(`The wiki ${word} did not open.`)); return; }
   this.setVariable("lar-wiki", word);
   this.larScope = { word, wiki: beside.wiki, river: authored.length === 0 };
@@ -186,8 +188,11 @@ LarWikiWidget.prototype["refresh"] = function (this: LarWiki, changedTiddlers: R
   const changed = this.computeAttributes();
   this.wiki = inner;
   if (Object.keys(changed).length > 0 || (!this.larScope && WIKIS_OPEN_TITLE in changedTiddlers)) { this.refreshSelf(); return true; }
-  // Under a scope the store's own change event refreshes the children; the face's titles mean nothing there.
-  return this.larScope ? false : this.refreshChildren(changedTiddlers);
+  if (!this.larScope) return this.refreshChildren(changedTiddlers);
+  // Under a scope the store's own change event refreshes the children; the face's titles mean nothing there, save where each wiki
+  // stands (`$:/temp/lares/wikis/<word>`), which a transclusion quoting a third wiki waits on.
+  const stands = Object.entries(changedTiddlers).filter(([title]) => title.startsWith(`${WIKIS_OPEN_TITLE}/`));
+  return stands.length > 0 && this.refreshChildren(Object.fromEntries(stands));
 };
 
 export { LarWikiWidget as "lar-wiki" };
