@@ -1,6 +1,8 @@
 /**
- * THE FRAME FITS A PHONE. At a phone's width the page's toolbar takes a line of its own above the name, so the name runs the
- * whole width and breaks between words. The sheet changes nothing on a wide screen: every rule rests inside one width query.
+ * THE FRAME FITS A PHONE, AND A NARROW PANE. Where a page's title bar runs narrow, its toolbar takes a line of its own above the
+ * name, so the name runs the whole width and breaks between words. The rule asks the title bar's own width (a container query),
+ * never the screen's: a phone, a floating window and a split pane each get the same calm head. The sheet changes nothing where
+ * the title bar runs wide.
  */
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, test } from "vitest";
@@ -12,14 +14,22 @@ const whole = readFileSync(new URL("../tiddlers/frame-narrow-style.tid", import.
 const css = whole.slice(whole.indexOf("\n\n", whole.indexOf("\\rules")) + 2).replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("the narrow frame's sheet", () => {
-  test("every rule rests inside one query for a phone's width", () => {
-    const outside = css.replace(/@media \(max-width: 600px\) \{[\s\S]*\n\}/, "");
-    expect(css).toMatch(/@media \(max-width: 600px\) \{/);
+  test("the title bar stands as the container and takes no position, so its dropdowns still hang from the frame unclipped", () => {
+    const bar = css.match(/\.tc-tiddler-view-frame \.tc-tiddler-title > \.tc-titlebar \{([^}]*)\}/)![1]!;
+    expect(bar).toMatch(/container-type:\s*inline-size/);
+    expect(bar).toMatch(/container-name:\s*lar-titlebar/);
+    expect(bar).not.toMatch(/position|z-index|overflow/);
+  });
+
+  test("every other rule rests inside one query on that container's width, and none asks the screen", () => {
+    const outside = css.replace(/@container lar-titlebar \(max-width: 560px\) \{[\s\S]*\n\}/, "").replace(/\.tc-tiddler-view-frame \.tc-tiddler-title > \.tc-titlebar \{[^}]*\}/, "");
+    expect(css).toMatch(/@container lar-titlebar \(max-width: 560px\) \{/);
     expect(outside.trim()).toBe("");
+    expect(css).not.toMatch(/@media/);
   });
 
   test("the toolbar leaves the float and takes its own line at the right", () => {
-    const controls = css.match(/\.tc-tiddler-frame \.tc-titlebar > \.tc-tiddler-controls \{([^}]*)\}/)![1]!;
+    const controls = css.match(/\n\t\.tc-tiddler-controls \{([^}]*)\}/)![1]!;
     expect(controls).toMatch(/float:\s*none/);
     expect(controls).toMatch(/display:\s*flex/);
     expect(controls).toMatch(/justify-content:\s*flex-end/);
