@@ -19,6 +19,7 @@ module-type: wikirule
  */
 
 import { getGrammar } from "../grammar-cache.js";
+import type { GrammarRules } from "../meme-ast/types.js";
 import { SLOT_PATH_SRC, SLOT_SEGMENT_SRC } from "../meme-ast/ahu-scan.js";
 import { readSigilAttrs } from "../sigil-attrs.js";
 import { grammarHeadsOf } from "../grammar-heads.js";
@@ -120,21 +121,37 @@ function attrNodeOf(a: SigilAttr): ParseTreeAttribute {
   }
 }
 
+/** The words the rule looks for, read off one grammar. */
+function readWords(grammar: GrammarRules | null) {
+  const named = (holds: (rule: { readonly kind?: string; readonly flow?: string }) => boolean): Set<string> => new Set((grammar?.sigils ?? []).filter(holds).map((s) => s.name));
+  return {
+    closers:         buildClosers(grammar),
+    inlineSigils:    grammarInlineSigils(grammar),
+    childSlotNames:  grammarChildSlotNames(grammar),
+    // THE ONE DOOR — which heads the shelf registers, off the grammar the cache already holds.
+    registeredHeads: grammarHeadsOf(grammar),
+    // Pragma-kind heads alone answer to the `<<~!` spelling (waiho/const's own carrier-scoped form
+    // rides a separate `lar-pragma-pattern` at the scan+build layer, never this compound dispatch).
+    pragmaKindNames: named((s) => s.kind === "pragma" || s.kind === "pragma-alias"),
+    // BLOCK-ONLY heads (`lar-flow: block` on the sigil tiddler) hold the line law in the inline phase too,
+    // so the render pairs exactly what the decomposer cuts (scanAhu) and tree-sitter pairs.
+    blockFlow:       named((s) => s.flow === "block"),
+    names:           named(() => true),
+  };
+}
+/** One reading per grammar: `getGrammar` hands back the same object until a grammar tiddler moves, and the parser asks here at every search. */
+const wordsRead = new WeakMap<object, ReturnType<typeof readWords>>();
+const NO_GRAMMAR = {};
+function wordsOf(grammar: GrammarRules | null): ReturnType<typeof readWords> {
+  const key = grammar ?? NO_GRAMMAR;
+  let words = wordsRead.get(key);
+  if (words === undefined) wordsRead.set(key, words = readWords(grammar));
+  return words;
+}
+
 export function findNextMatch(this: RuleInstance, startPos: number): number | undefined {
   const source         = this.parser!.source;
-  const grammar        = getGrammar();
-  const closers        = buildClosers(grammar);
-  const inlineSigils   = grammarInlineSigils(grammar);
-  const childSlotNames = grammarChildSlotNames(grammar);
-  // THE ONE DOOR — which heads the shelf registers, off the grammar the cache already holds.
-  const registeredHeads = grammarHeadsOf(grammar);
-  // Pragma-kind heads alone answer to the `<<~!` spelling (waiho/const's own carrier-scoped form
-  // rides a separate `lar-pragma-pattern` at the scan+build layer, never this compound dispatch).
-  const pragmaKindNames = new Set(
-    (grammar?.sigils ?? [])
-      .filter((s) => (s as { kind?: string }).kind === "pragma" || (s as { kind?: string }).kind === "pragma-alias")
-      .map((s) => s.name),
-  );
+  const { closers, inlineSigils, childSlotNames, registeredHeads, pragmaKindNames, blockFlow, names } = wordsOf(getGrammar());
   const blockPhase = !!this.is?.block;
   /**
    * The verdict on one claim, in the block phase: `decline` when the opener leaves text on its line (and
@@ -144,9 +161,6 @@ export function findNextMatch(this: RuleInstance, startPos: number): number | un
    * block, which reads `<<~` as a macro named `~`. The inline phase pairs as before, save a block-only
    * head (`lar-flow: block`), which holds the line law there too.
    */
-  // BLOCK-ONLY heads (`lar-flow: block` on the sigil tiddler) hold the line law in the inline phase too,
-  // so the render pairs exactly what the decomposer cuts (scanAhu) and tree-sitter pairs.
-  const blockFlow = new Set((grammar?.sigils ?? []).filter((s) => (s as { flow?: string }).flow === "block").map((s) => s.name));
   const verdict = (openEnd: number, closeStart: number, closeEnd: number | null, head?: string): "decline" | "pair" | "lone" => {
     if (!blockPhase) {
       if (closeEnd === null) return "lone";
@@ -320,7 +334,7 @@ export function findNextMatch(this: RuleInstance, startPos: number): number | un
       // form degrades to a graded marker (partial = recognized word/novel shape · water = no word).
       this.matchPos = pos;
       this.matchEnd = generic.end;
-      const known = !!generic.sigil && !!grammar?.sigils.some((s) => s.name === generic.sigil);
+      const known = !!generic.sigil && names.has(generic.sigil);
       this.attrs = known
         ? { __literal__: source.slice(pos, generic.end) }
         : { __literal__: source.slice(pos, generic.end), __degraded__: generic.sigil ? "partial" : "water" };
