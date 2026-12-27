@@ -99,6 +99,8 @@ function act(verb: string, ...params: string[]): ParsedArgs {
     if (value === "true" || value === "false") flags[key] = value === "true";
     else options[key] = value;
   }
+  // A CLEAR or a DROP names its wiki: the bags here name none, so each rides the daemon wiki's address, bound as the runner's `wiki`.
+  if ((verb === "CLEAR" || verb === "DROP") && options["wiki"] === undefined) options["wiki"] = "default";
   return { command: "act", positional: [verb], options, flags };
 }
 

@@ -2,13 +2,13 @@
  * e2e/working-loop — the herm's shared working layer and the canon shore above it.
  *
  * Residency verbs run IN the active wiki island over ITS composite (where the
- * per-wiki working layer + canon both live), commanded via `lares lar:///carriage.* in-wiki=herm`
+ * per-wiki working layer + canon both live), commanded via `lares lar://herm/carriage.*`
  * (→ the `wiki-act` forwarder → placeWikiVerb); the admin never reaches the
  * per-fingerprint working binding.
  *
- *   W1 — LOAD --to wikis/herm/working --in-wiki → the carrier projects to the
+ *   W1 — LOAD --to wikis/herm/working, by lar://herm/ → the carrier projects to the
  *        herm's shared working layer, realms/herm/wikis/herm/ (the working write-layer disk surface).
- *   W2 — MOVE wikis/herm/working → bags/lararium --in-wiki refuses: canon moves by the checkout alone, so the refusal names
+ *   W2 — MOVE wikis/herm/working → bags/lararium, by lar://herm/, refuses: canon moves by the checkout alone, so the refusal names
  *        the offer, and the carrier stays where it rested. `book-put-then-promote` walks a promotion into a wiki's own canon.
  *
  * THE FED CARRIER IS ONE THE FLOOR NEVER HELD (floor-overlay: a write whose record equals its floor record clears the
@@ -54,17 +54,17 @@ async function awaitCarrier(dir: string, want: boolean, timeoutMs = 45_000): Pro
 beforeAll(async () => { lar = await targetInstance(); });
 afterAll(async () => { await lar.stop(); });
 
-describe.skipIf(!stagedTarget)("the working layer and the canon shore (island-local, --in-wiki)", () => {
-  test("W1 — LOAD --to working --in-wiki projects to wikis/ (the live write layer)", async () => {
-    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${freshCarrierOf(BOOT_MEME, "noosphere-boot", "working-loop-probe")}`, `to=${WORKING}`, "in-wiki=herm", "yes=true", "json=true"]);
-    expect(r.json?.["ok"], `LOAD --to working --in-wiki failed: ${JSON.stringify(r.json)}`).toBe(true);
+describe.skipIf(!stagedTarget)("the working layer and the canon shore (island-local, by the act's address)", () => {
+  test("W1 — LOAD --to working by lar://herm/ projects to wikis/ (the live write layer)", async () => {
+    const r = await lar.cli(["lar://herm/carriage.bag.loads", `source-uri=${freshCarrierOf(BOOT_MEME, "noosphere-boot", "working-loop-probe")}`, `to=${WORKING}`, "yes=true", "json=true"]);
+    expect(r.json?.["ok"], `LOAD --to working by lar://herm/ failed: ${JSON.stringify(r.json)}`).toBe(true);
     expect(await awaitCarrier(wikiWorkspaceDir(lar.root, "herm"), true), "carrier did not project into the herm's working layer").toBe(true);
     // and NOT into canon yet — promotion is a separate, deliberate act.
     expect(existsSync(join(lar.root, "bags/lararium", REL)), "carrier reached canon without promotion").toBe(false);
   });
 
   test("W2 — a MOVE into house canon refuses, names the offer, and leaves the carrier in the working layer", async () => {
-    const r = await lar.cli(["lar:///carriage.bag.moves", `title=${BOOT_URI}`, `from=${WORKING}`, `to=${CANON}`, "in-wiki=herm", "yes=true", "json=true"]);
+    const r = await lar.cli(["lar://herm/carriage.bag.moves", `title=${BOOT_URI}`, `from=${WORKING}`, `to=${CANON}`, "yes=true", "json=true"]);
     expect((r.json?.["error"] as { message?: string } | undefined)?.message, JSON.stringify(r.json)).toContain("lares meme offer <uri> bag=lararium");
     expect(existsSync(join(lar.root, "bags/lararium", REL)), "the carrier reached canon").toBe(false);
     expect(await awaitCarrier(wikiWorkspaceDir(lar.root, "herm"), true), "the carrier left the working layer").toBe(true);

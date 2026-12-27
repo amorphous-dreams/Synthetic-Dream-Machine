@@ -2,7 +2,7 @@
  * wikis-ingest-back.test.ts — thread 2: the working write-layer's disk
  * surface ingests BACK. working projects per-wiki to wikis/{slug}/…;
  * editing a projected wikis/ file and running
- * `lares ingest source=<wikis> to=working in-wiki=herm` derives the carrier
+ * `lares ingest source=<wikis> to=working` (a slot of herm, so it runs in herm) derives the carrier
  * URI off the working plane (wikisFileToUri) and lands the edit back in
  * working — closing the loop the projection opened (wikis/ projected OUT
  * only until this thread).
@@ -15,7 +15,7 @@
  *   WB5 — a canon page with one edited section reaches disk as one whole file: the layer holds the edit alone, canon the rest
  *
  * A canon edit rests in the herm's working layer until residency carries it to the canon bag, so this layer guards the disk loop.
- * Staged-only (mutating). Rides the live CLI + the wiki island (--in-wiki).
+ * Staged-only (mutating). Rides the live CLI + the wiki island (the slot names its wiki).
  */
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
@@ -64,7 +64,7 @@ async function awaitWikisCarrier(timeoutMs = 60_000): Promise<string> {
 }
 
 function ingest(extra: string[]): ReturnType<LarInstance["cli"]> {
-  return lar.cli(["ingest", `source=${wikisDir}`, `to=${WORKING}`, "in-wiki=herm", ...extra, "json=true"]);
+  return lar.cli(["ingest", `source=${wikisDir}`, `to=${WORKING}`, ...extra, "json=true"]);
 }
 
 beforeAll(async () => {
@@ -76,7 +76,7 @@ beforeAll(async () => {
   fedFrom = mkdtempSync(join(tmpdir(), "ingest-back-"));
   const file = join(fedFrom, "ingest-back.mem");
   writeFileSync(file, PAGE_TEXT);
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${file}`, `to=${WORKING}`, "in-wiki=herm", "yes=true", "json=true"]);
+  const r = await lar.cli(["lar://herm/carriage.bag.loads", `source-uri=${file}`, `to=${WORKING}`, "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD --to working failed: ${JSON.stringify(r.json)}`);
   projected = await awaitWikisCarrier();
   // The file stands; the island looks at the disk and drains its queue before any scan reads it.

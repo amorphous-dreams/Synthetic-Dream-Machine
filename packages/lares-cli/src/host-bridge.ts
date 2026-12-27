@@ -37,7 +37,7 @@ export { locateShim, SHIM_ABSENT_EXIT };
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, posix, resolve } from "node:path";
-import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.js";
+import { parseArgs, ArgsError, isAddressWord, isCallWord, type ParsedArgs } from "./parse-args.js";
 import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node/door";
 import { openDoor, seatHouseDoor } from "./house-door.js";
@@ -172,7 +172,7 @@ export function decideRoute(input: RouteInput): Route {
   if ((env[VESSEL_IMAGE_ENV] ?? "").trim() !== "") return "local";
   const head = argv[0];
   // A CALL BY ADDRESS OR BY SIGIL answers in the vessel (comms-ux-enacts landing 8): `lares lar:///…` and `lares -` forward.
-  const called = head === "-" || (head ?? "").startsWith("lar:///");
+  const called = head === "-" || isAddressWord(head);
   if (head === undefined || (head.startsWith("-") && !called)) return "local";
   // A SHIM VERB CARRIES THE SHIM'S OWN ARGV (`rebuild at=<rev>`, `up workspace=<name>=<dir>`, compose's args): the CLI's
   // token rule never reads it, so compose's dashes forward whole instead of refusing here.
@@ -430,7 +430,7 @@ export const RECORD_HEADS: ReadonlySet<string> = new Set(["get", "put", "delete"
 /** True where this argv names a record call: it rides the house door, or refuses by name. */
 export function recordCall(argv: readonly string[]): boolean {
   const head = argv[0] ?? "";
-  return RECORD_HEADS.has(head) || head.startsWith("lar:///");
+  return RECORD_HEADS.has(head) || isAddressWord(head);
 }
 
 /** The bridge's answer where the call runs in this process over the vessel's socket: the argv to dispatch. */

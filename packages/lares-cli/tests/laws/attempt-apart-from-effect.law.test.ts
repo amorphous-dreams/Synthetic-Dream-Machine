@@ -58,9 +58,12 @@ const fieldsFor = (verb: string): fc.Arbitrary<Fields> =>
 const verbs = Object.keys(EFFECT_FIELDS);
 const verbAndFields = fc.constantFrom(...verbs).chain((verb) => fieldsFor(verb).map((f) => [verb, f] as const));
 
+/** A CLEAR or a DROP names its wiki: these bags name none, so each rides the daemon wiki's address (`lar://daemon/…`), which the door binds as the runner's `wiki`. */
+const DAEMON_BY_ADDRESS = { wiki: "default" } as const;
+
 /** The runner's own parsed shape, as the call door hands it once it binds the act's params (`act` heads a call line). */
 const argvOf = (verb: string, f: Fields): ParsedArgs =>
-  ({ command: "act", positional: [verb], options: { ...f }, flags: { yes: true, json: true } });
+  ({ command: "act", positional: [verb], options: { ...f, ...(verb === "CLEAR" || verb === "DROP" ? DAEMON_BY_ADDRESS : {}) }, flags: { yes: true, json: true } });
 
 async function attempt(verb: string, f: Fields): Promise<{ requestId: string; effectKey: string }> {
   const before = h.calls.length;

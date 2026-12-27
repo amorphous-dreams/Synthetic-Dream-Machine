@@ -18,7 +18,7 @@ uri-path  = "carriage.bag.drops"
 
 `DROP` retires one bag entirely and writes a disposition record (`bag-retired` on each deaccession). It takes the bag and a change-id (the same nonce rule as CLEAR: two separate DROPs of one bag take two ids).
 
-A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=<slug>` runs the act in that wiki's island.
+A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, the act's own address names the wiki it runs in (`lares lar://<wiki>/carriage.bag.drops …`), and a blank wiki reads the wiki a slot bag names. A bag that names no wiki asks for the wiki in the address.
 
 <<~/ahu>>
 
@@ -35,12 +35,12 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ bag · change-id · in-wiki · yes · mu
+!! takes ~ bag · change-id · recipe · yes · mu
 
 ```memetic-wikitext
 <<has entity=`arg` name=`bag` params=`takes/bag-uri needs/required ~ the bag the act targets`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the change's own identity, named once so a re-send reads as the same change; absent, the verb mints one`>>
-<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the act in this wiki's island`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the wiki the act runs in, as the act's own address hands it over; a caller speaks the address, never this word`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the island walks the act through a capturing access and names the effect it would land, committing nothing`>>
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vk2aNPTvgJONoGtWLgqM-kasZnSiWDH46zaXHbnVx38`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;83wjh5PtyvqHzDwsUaKboGG9mVtj8gdZc3DZoJ56goM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
