@@ -1,0 +1,62 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-bracket
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* lar-ahu — A SECTION'S BRACKET IN THE LEFT GUTTER (templates/ahu/html). One square bracket runs beside a section's words, from
+   the line of its opening mark down to the line of its closing mark: the band's hairline, turned to stand. The section's own
+   element paints it as three background strokes (top arm, stem, bottom arm) into a gutter it borrows by a negative margin and
+   an equal padding, so its words keep their column and the template gains no element.
+
+   One stroke, one colour name (`rubric-rule`), three strengths: faint at rest, a middle strength on a screen with no hover,
+   whole under a hand on its own section or with focus inside it.
+
+   The stem says what stands there. A section with no closing mark draws an open bracket: no bottom arm. A section whose record
+   does not stand draws a broken stem. */
+.lar-ahu {
+	--lar-bracket-reach: 12px;
+	--lar-bracket-arm: 7px;
+	--lar-bracket-stroke: 1px;
+	--lar-bracket-rest: 30%;
+	--lar-bracket-touch: 55%;
+	--lar-bracket-awake: 90%;
+	--lar-bracket-strength: var(--lar-bracket-rest);
+	--lar-bracket-ink: <<colour rubric-rule>>;
+	--lar-bracket-line: color-mix(in srgb, var(--lar-bracket-ink) var(--lar-bracket-strength), transparent);
+	--lar-bracket-paint: linear-gradient(var(--lar-bracket-line), var(--lar-bracket-line));
+	--lar-bracket-stem: var(--lar-bracket-paint);
+	--lar-bracket-foot: var(--lar-bracket-paint);
+	/* The arms meet the marks' own lines: half a mark's line down from the top, half a line up from the bottom. */
+	--lar-bracket-inset: 0.65em;
+	margin-left: calc(-1 * var(--lar-bracket-reach));
+	padding-left: var(--lar-bracket-reach);
+	background:
+		var(--lar-bracket-paint) left var(--lar-bracket-inset) / var(--lar-bracket-arm) var(--lar-bracket-stroke) no-repeat,
+		var(--lar-bracket-foot) left calc(100% - var(--lar-bracket-inset)) / var(--lar-bracket-arm) var(--lar-bracket-stroke) no-repeat,
+		var(--lar-bracket-stem) left var(--lar-bracket-inset) / var(--lar-bracket-stroke) calc(100% - 2 * var(--lar-bracket-inset)) no-repeat;
+}
+
+.lar-ahu:not(:has(> .lar-ahu-close)) {
+	--lar-bracket-foot: none;
+}
+
+.lar-ahu[data-slot-state="unresolved"] {
+	--lar-bracket-stem: repeating-linear-gradient(to bottom, var(--lar-bracket-line) 0 3px, transparent 3px 7px);
+}
+
+@media (hover: none) {
+	.lar-ahu {
+		--lar-bracket-strength: var(--lar-bracket-touch);
+	}
+}
+
+.lar-ahu:hover,
+.lar-ahu:focus-within {
+	--lar-bracket-strength: var(--lar-bracket-awake);
+}
+
+/* A section inside a section steps its bracket half a reach inward, so two stems never share a line. */
+.lar-ahu .lar-ahu {
+	--lar-bracket-reach: 6px;
+	--lar-bracket-arm: 4px;
+}
