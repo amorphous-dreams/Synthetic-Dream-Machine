@@ -306,6 +306,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   // What each lit face booted from, by its bare atom key: a later lit message for that key matches it or refuses by name.
   const litInputs = new Map<string, string>();
+  // The mounted face lights from the inputs the vessel handed: this island adds bags of its own to that face's set afterwards.
+  const mountedInputs = daemonAuth?.atom ? faceInputsDigest(daemonAuth) : null;
   /** THE LIT SET: every sibling face lit beside the mounted one, by bare atom key (each under its own hive, `litLives`). */
   const litSiblings = new Map<string, JoinedFaceAuth>();
   /**
@@ -2424,7 +2426,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // Archive refusal records use the daemon wiki's default writable layer, so attachment precedes them.
       console.log(`[daemon] unbound documents: ${(await unboundMints(ctx.composite)).length} (list them with \`lares vessel unbound\`; nothing removes one)`);
       litLives.set(bareKey(daemonAuth.atom!.key), { life: {}, group: daemonAuth.personaGroupId! });
-      litInputs.set(bareKey(daemonAuth.atom!.key), faceInputsDigest(daemonAuth));
+      litInputs.set(bareKey(daemonAuth.atom!.key), mountedInputs!);
       // THE COMPOSITION'S OTHER FACES LIGHT AFTER THE ISLAND'S EA, each on its own queue and one after another: the daemon wiki
       // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
       // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of

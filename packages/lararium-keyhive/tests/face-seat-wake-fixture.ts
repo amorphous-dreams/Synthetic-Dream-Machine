@@ -19,7 +19,7 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { layIslandComposition, standLayersOf } from "@lararium/tw5";
 import { fleetFixture } from "./fleet-fixture.js";
 import { FACE_GRANT_PREFIX } from "../src/face-grant-record.js";
 import { serveHives } from "../src/hive-port.js";
@@ -100,12 +100,12 @@ export async function standJoineeSeat(input: {
   const daemonStore = new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true });
   daemonStore.markSyncComplete();
-  const working = wikiSlotUri("daemon", "working");
-  composite.addLayer({ bagId: working, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), working), writable: true, defaultWritable: true });
-  const ctx = { composite, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: () => {}, catalogUrl: String(catalog.url), faceCatalogUrl: null };
+  const handles = new Map<string, DocHandle<LarDoc>>();
+  const recipe = { wikiSlug: "daemon" };
+  const ctx = { composite, repo, recipe, handles, standLayers: standLayersOf(layIslandComposition({ composite, recipe, ready: [] }), handles), post: () => {}, catalogUrl: String(catalog.url), faceCatalogUrl: null };
   const daemonAuth = {
     placeVerifyingKey: "ab".repeat(32), registerBags: [DAEMON_BAG_ID], archiveOpens: false,
-    personaGroupId: group, atom: { seed: "00".repeat(32), key: joinee },
+    personaGroupId: group, faceAddressSecret: "49".repeat(32), atom: { seed: "00".repeat(32), key: joinee },
     deviceEdge: { personaRootDid: root, deviceVerifyingKey: joinee },
     personaKel: { prefix: fx.prefix, chain: fx.chain },
   };
