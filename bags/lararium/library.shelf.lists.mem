@@ -68,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 
 !! draws ~ what the library wiki holds
 
-```text/vnd.tiddlywiki template
+````text/vnd.tiddlywiki template
 \whitespace trim
 <$list filter="[all[tiddlers]prefix[lar:///ha.ka.ba/lares/library/]has[kind]has[entries]!has[draft.of]sort[kind]]" variable="page" emptyMessage="no shelf stands in the library wiki">
 <$let kind={{{ [<page>get[kind]] }}} bare={{{ [all[shadows+tiddlers]tag<page>count[]match[0]] }}}>
@@ -77,7 +77,7 @@ Testimony: the door checks; this slot grants nothing.
 </$let>
 </$let>
 </$list>
-```
+````
 
 <<~/ahu>>
 
@@ -136,6 +136,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BK9SCAhQM1TbzWov2s6YJZx0ODEgNh8eN4ggLJY1mAY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9c8l5iEpSUX8_7TvMHVPvbJUH6lx4o-EQrYxig7bDmM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -9,7 +9,8 @@ import { mkdirSync, unlinkSync, existsSync, readFileSync, readdirSync, rmdirSync
 import { dirname, relative as relativePath, resolve as resolvePath } from "path";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { isFragmentTitle, looseUnder, ORPHAN_FOLDER_SUFFIX } from "@lararium/mesh/family";
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
+import { isFragmentTitle, looseUnder, ORPHAN_FOLDER_SUFFIX, type FamilyView } from "@lararium/mesh/family";
 import { surfaceOrphanAlert, wikiFamilyView } from "@lararium/tw5";
 import { confineMirrorWrite, carrierBaseRelPath } from "../bag-paths.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
@@ -22,6 +23,16 @@ import { ownBaseAt, pin, forgetAt, mountsBag } from "./bases.js";
 import { bytesAt, stillHolds } from "./write.js";
 import { neverOnDisk } from "./reconcile.js";
 import { uniquifyBase } from "./siting.js";
+
+/**
+ * Every section under one root that no page's file carries. A `.mem` carrier writes the sections it calls inside itself, so only its
+ * loose ones remain. Any other page's file holds its own text alone, so each section under it owes a file, called or not.
+ */
+export function unfiledUnder(view: FamilyView, root: string, among: Iterable<string>): string[] {
+  const at = view.read(root);
+  const carries = at === undefined || at["type"] === CARRIER_TYPE;
+  return looseUnder(carries ? view : { ...view, read: (title) => (title === root ? undefined : view.read(title)) }, root, among);
+}
 
 /** Every mirror an orphan folder may rest in: each over a bag this composition mounts. */
 export function orphanMirrors(core: ProjectorCore): readonly BagMirrorConfig[] {
@@ -70,8 +81,8 @@ export function pruneEmptyDirs(dir: string, top: string): void {
 
 /**
  * A LOOSE TITLE KEEPS ITS OWN FILE. A `<root>#/…` title no text calls (a bench fact, a section whose root left) stands as a plain tiddler,
- * and rests as a plain record file under `<root-stem>#/`, in the mirror of the bag that holds it. Once a text calls it the
- * carrier renders it, and its file here leaves.
+ * and rests as a plain record file under `<root-stem>#/`, in the mirror of the bag that holds it. Once a `.mem` carrier calls it the
+ * carrier renders it, and its file here leaves. A page of any other kind renders no section, so a called one keeps its file.
  *
  * The pass runs where a title under the root moved (`orphanSuspects`), where the root reads absent, or where a mirror holds the folder.
  *
@@ -94,7 +105,7 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string, sig
   const held = [...folders.values()].some((path) => existsSync(path));
   if (wiki.getTiddler(rootUri) !== undefined && !suspect && !held) return;
 
-  const orphans = looseUnder(wikiFamilyView(wiki as never), rootUri, core.fragments.get(rootUri) ?? []);
+  const orphans = unfiledUnder(wikiFamilyView(wiki as never), rootUri, core.fragments.get(rootUri) ?? []);
   // Under a standing root a loose title stands by choice; with no root above, its page left, and a person gets told.
   surfaceOrphanAlert(wiki as never, rootUri, wiki.getTiddler(rootUri) === undefined ? orphans : []);
 

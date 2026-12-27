@@ -82,7 +82,7 @@ Testimony: the door checks; this slot grants nothing.
 
 !! checks ~ the code a fault answers under, its reason beneath; blank where the ask stands
 
-```text/vnd.tiddlywiki template
+````text/vnd.tiddlywiki template
 \whitespace trim
 <$let words={{{ [<ref>trim[]removeprefix[library:]] :else[<ref>trim[]] }}}>
 <$let first={{{ [<words>splitregexp[/]first[]lowercase[]] }}} second={{{ [<words>splitregexp[/]nth[2]lowercase[]] }}}>
@@ -107,7 +107,7 @@ Testimony: the door checks; this slot grants nothing.
 </$let>
 </$let>
 </$let>
-```
+````
 
 <<~/ahu>>
 
@@ -115,7 +115,7 @@ Testimony: the door checks; this slot grants nothing.
 
 !! draws ~ what the library wiki holds
 
-```text/vnd.tiddlywiki template
+````text/vnd.tiddlywiki template
 \whitespace trim
 \procedure said(label field)
 <$text text=```  $(label)$: ${ [<entry>get<field>!is[blank]] :else[[not recorded]] }$```/><$text text={{{ [charcode[10]] }}}/>
@@ -144,7 +144,7 @@ Testimony: the door checks; this slot grants nothing.
 </$let>
 </$let>
 </$let>
-```
+````
 
 <<~/ahu>>
 
@@ -203,6 +203,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;D9UkBCais6_j1A1JfMl8mak--gT-6ldEyO_dWGaeFUs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;P1AdGzTNz-JfUiw_tlhnQrjZCi4Gd5o9lxVPqEayzqA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
