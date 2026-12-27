@@ -208,7 +208,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const known = draftsOpen.get(title);
     if (known?.of === of) return known.base;
     const held = await ctx.composite.get(title);
-    let base = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
+    // A draft that followed its page to another name began on that page, so the base it carries names the wrong one.
+    let base = held && !held.meta?.deleted && held.tiddler["draft.of"] === of ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
     if (!base) {
       const page = await ctx.composite.resolveLayered(of);
       if (!page?.heads?.length) return undefined;
@@ -217,8 +218,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     draftsOpen.set(title, { of, base });
     return base;
   };
-  /** The heads a save of `title` into `bag` builds on: its open draft's, where that bag still holds them. None read as no base. */
-  const baseOf = (ctx: IslandContext, title: string, bag: string): readonly string[] | undefined => {
+  /**
+   * The heads a save of `title` into `bag` builds on: its open draft's, where that bag still holds them. None read as no base. Where the
+   * page has left that bag meanwhile, the save builds on now: at the draft's own heads the delete would win, and take the words with it.
+   */
+  const baseOf = async (ctx: IslandContext, title: string, bag: string): Promise<readonly string[] | undefined> => {
+    if (![...draftsOpen.values()].some((draft) => draft.of === title)) return undefined;
+    if (!(await ctx.composite.resolveAll(title)).some((layer) => layer.bagId === bag)) return undefined;
     for (const { of, base } of draftsOpen.values()) if (of === title && base.baseBag === bag && !base.absent)
       return ctx.composite.layerHolding(base.baseHeads)?.bagId === bag ? base.baseHeads : undefined;
     return undefined;
@@ -472,7 +478,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
             const of = put["draft.of"], opened = of ? await noteDraft(ctx, put.title, of) : undefined;
             if (opened) Object.assign(put, draftBaseFields(opened));
           }
-          const base = puts.length === 1 ? baseOf(ctx, puts[0]!.title, bag ?? working!) : undefined;
+          const base = puts.length === 1 ? await baseOf(ctx, puts[0]!.title, bag ?? working!) : undefined;
           landing = true;
           // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
           // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.

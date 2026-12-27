@@ -56,6 +56,30 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
     expect([text(`${NEW}#/one`), text(`${OLD}#/one`) !== undefined]).toEqual(["Their one.", true]);
   });
 
+  test("a draft waiting on a section, or on the page, follows it; its own title stays, and a draft titled elsewhere keeps that title", async () => {
+    const half = { type, text: "Half typed." };
+    const { wiki, save } = await page(NEW, [
+      { title: "Draft of one", ...half, "draft.of": `${OLD}#/one`, "draft.title": `${OLD}#/one` },
+      { title: "Draft of deep", ...half, "draft.of": `${OLD}#/one/deep`, "draft.title": "Elsewhere" },
+      { title: "Draft of the page, by disk", ...half, "draft.of": OLD, "draft.title": OLD },
+      { title: "Draft of another", ...half, "draft.of": `${OLD}er#/one`, "draft.title": `${OLD}er#/one` },
+    ]);
+    save("no");
+    const at = (title: string): unknown[] => { const f = wiki.getTiddler(title).fields; return [f["draft.of"], f["draft.title"], f.text]; };
+    expect(at("Draft of one")).toEqual([`${NEW}#/one`, `${NEW}#/one`, "Half typed."]);
+    expect(at("Draft of deep")).toEqual([`${NEW}#/one/deep`, "Elsewhere", "Half typed."]);
+    expect(at("Draft of the page, by disk")).toEqual([NEW, NEW, "Half typed."]);
+    expect(at("Draft of another")).toEqual([`${OLD}er#/one`, `${OLD}er#/one`, "Half typed."]);
+  });
+
+  test("the relinker asks for the sections somebody names, and no others", async () => {
+    const { wiki, save } = await page();
+    const asked: string[] = [], relink = wiki.relinkTiddler;
+    wiki.relinkTiddler = function (this: unknown, from: string, ...rest: unknown[]) { asked.push(from); return relink.call(this, from, ...rest); };
+    save("yes");
+    expect(asked).toEqual([OLD, `${OLD}#/one`]);
+  });
+
   test("a draft in a wiki beside the page moves sections there", async () => {
     const { tw, wiki, save, text } = await page();
     const beside = new tw.Wiki();
