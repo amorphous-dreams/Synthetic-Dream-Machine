@@ -30,9 +30,10 @@
  * vessel that lost its store restores from its archive; the pair test holds that boundary.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { Repo, type AutomergeUrl, type UrlHeads } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { targetInstance, type LarInstance, awaitRendezvous, vesselStorageDir, awaitOwnGateKey, faceDeviceEdge } from "../harness/instance.js";
+import type { AutomergeUrl, UrlHeads } from "@automerge/automerge-repo";
+import { hasHeads } from "../../packages/lararium-mesh/src/automerge.js";
+import { decodeHeads } from "../../packages/lararium-mesh/src/automerge-repo.js";
+import { targetInstance, type LarInstance, awaitRendezvous, vesselStorageDir, awaitOwnGateKey, faceDeviceEdge, readStagedAtRest } from "../harness/instance.js";
 import { KeyhiveProvider } from "../../packages/lararium-keyhive/src/keyhive-provider.js";
 import {
   verifyFaceGrantRecord, faceGrantRecordCid, faceGrantTitle, FACE_GRANT_PREFIX, type FaceGrantRecord,
@@ -47,7 +48,6 @@ import type { EdgeStanding } from "../../packages/lararium-mesh/src/edge-kapae.j
 import type { PersonaKelEvent } from "../../packages/lararium-mesh/src/persona-kel.js";
 import type { LarDoc } from "../../packages/lararium-mesh/src/base-doc.js";
 import { readBootTiddlers } from "../../packages/lararium-node/src/vessel-private.js";
-import { docHomePath, vesselHomeDirs } from "../../packages/lararium-node/src/vessel-homes.js";
 import { bootFacePlanes } from "../../packages/lararium-node/src/boot-face-planes.js";
 import { plainField } from "../../packages/lararium-mesh/src/stored-value.js";
 import { faceJoinOutcome, requestFaceJoin } from "../harness/face-join-intent.js";
@@ -86,23 +86,12 @@ async function summon(body: Record<string, unknown>): Promise<Record<string, unk
 type PlaneDoc = { tiddlers?: Record<string, { tiddler?: { text?: string }; meta?: { deleted?: boolean } }> };
 
 /**
- * THE HOME A DOCUMENT RESTS IN, read through the house's own path helpers: the vessel's store splits by fate (custody holds a
- * face's persona planes and selves record, replica the clear rest), `docHomePath` names the document's shard and
- * `vesselHomeDirs` the two durable homes, so a throwaway repo opens the home the law places the document in.
- */
-function homeOf(url: string): string {
-  const store = vesselStorageDir(lar);
-  const homes = vesselHomeDirs(store);
-  return docHomePath(store, url.replace(/^automerge:/, "")).startsWith(homes.custody + "/") ? homes.custody : homes.replica;
-}
-
-/**
- * Read the record at `title` off the vessel's OWN storage, as of `heads`, through a throwaway repo.
+ * Read the record at `title` off the vessel's OWN storage, as of `heads`, through a copy of its store.
  *
- * The catalog names the PersonaGroup plane's doc; the stored plane is read only once its history holds every one
- * of `heads` (each a change the stored doc can decode), so the wait is causal: it ends when the write the join
- * reported has reached disk, never on a guessed delay. Each attempt opens a fresh repo, because one repo loads a
- * doc's storage once. The bound guards a hang; the answer is the heads.
+ * The bootstrap names the PersonaGroup plane's doc; the stored plane is read only once its history holds every one
+ * of `heads`, so the wait is causal: it ends when the write the join reported has reached disk, never on a guessed
+ * delay. Each attempt copies and opens the store anew, with the face's hive lit, since the plane rests there. The
+ * bound guards a hang; the answer is the heads.
  */
 async function recordOffPlane(title: string, group: string, heads: UrlHeads): Promise<{ rec: FaceGrantRecord | null; why: string }> {
   // THE PLANE'S ADDRESS RIDES THE BOOTSTRAP the founding wrote (boot-face-planes), the one source a boot reads a face's
@@ -111,23 +100,19 @@ async function recordOffPlane(title: string, group: string, heads: UrlHeads): Pr
   if (!bootTiddlers) return { rec: null, why: "the vessel holds no readable social bootstrap" };
   const planeUrl = bootFacePlanes(bootTiddlers, group).personaUrl;
   if (!planeUrl) return { rec: null, why: `the bootstrap names no plane for ${personaBagIdFor(group)}` };
-  // THE PLANE RESTS CLEAR IN THE CUSTODY HOME (persona-selves-plane: "the plane stays clear"; the vessel's store splits by fate,
-  // each face's persona planes in `vessel/custody/`): the read opens the home the law places it in, through the house's own
-  // path helpers (`docHomePath` names the document's shard, `vesselHomeDirs` the two durable homes), never the store's flat root.
   let why = "never attempted";
   for (let attempt = 0; attempt < 60; attempt++) {
-    const repo = new Repo({ storage: new NodeFSStorageAdapter(homeOf(planeUrl)) });
     try {
-      const plane = await repo.find<PlaneDoc>(planeUrl as AutomergeUrl);
-      const missing = heads.filter((h) => plane.metadata(h) === undefined);
-      if (missing.length > 0) throw new Error(`${missing.length} of ${heads.length} head(s) not yet in the stored history`);
-      const entry = plane.view(heads).doc()?.tiddlers?.[title];
-      const text = entry && !entry.meta?.deleted ? plainField(entry as never, "text") : undefined;
-      return { rec: typeof text === "string" ? JSON.parse(text) as FaceGrantRecord : null, why: "read at the reported heads" };
+      const rec = await readStagedAtRest(lar, async (repo) => {
+        const plane = await repo.find<PlaneDoc>(planeUrl as AutomergeUrl);
+        if (!hasHeads(plane.doc() as never, decodeHeads(heads))) throw new Error("the reported head(s) not yet in the stored history");
+        const entry = plane.view(heads).doc()?.tiddlers?.[title];
+        const text = entry && !entry.meta?.deleted ? plainField(entry as never, "text") : undefined;
+        return typeof text === "string" ? JSON.parse(text) as FaceGrantRecord : null;
+      }, 0);
+      return { rec, why: "read at the reported heads" };
     } catch (err) {
       why = `the stored plane does not yet hold the reported heads (${err instanceof Error ? err.message : String(err)})`;
-    } finally {
-      await repo.shutdown().catch(() => {});
     }
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -184,16 +169,15 @@ async function recordedGrant(g: Record<string, unknown>): Promise<FaceGrantRecor
 async function founderProof(personaRootDid: string, founderKey: string): Promise<{ personaKel: { prefix: string; chain: PersonaKelEvent[] }; dyad: (key: string) => EdgeStanding }> {
   const vessel = vesselStorageDir(lar);
   const island = nodeNexusIsland({ ownVesselKey: await awaitOwnGateKey(lar), sealHome: join(dirname(vessel), "nexus"), bootstrapPath: join(vessel, "social-bootstrap.json") });
-  const repo = new Repo({ storage: new NodeFSStorageAdapter(homeOf(personaKelBoardDocUrl(island))) });
-  try {
+  return readStagedAtRest(lar, async (repo) => {
     const board = await repo.find<LarDoc>(personaKelBoardDocUrl(island));
     const root = personaRootDid.toLowerCase();
     const found = [...personaKelChainsFromBoard(board.doc()).entries()].find(([, chain]) => chain[0]?.opKeyDid.toLowerCase() === root);
     if (!found) throw new Error(`the hearth's persona-KEL board (island ${island.slice(0, 16)}…) carries no chain incepting at ${root.slice(0, 18)}…`);
     const [prefix, chain] = found;
     const standing = await boardDyadReader(repo, undefined, undefined, undefined, undefined, undefined, readFace(chain)?.lineage ?? null)(personaRootDid, founderKey);
-    return { personaKel: { prefix, chain }, dyad: (key) => key.toLowerCase() === founderKey.toLowerCase() ? standing : "unknown" };
-  } finally { await repo.shutdown().catch(() => {}); }
+    return { personaKel: { prefix, chain }, dyad: (key: string) => key.toLowerCase() === founderKey.toLowerCase() ? standing : "unknown" as const };
+  }, 0);
 }
 
 /** The key this hearth's own face signs under: the delegate of its own device edge (its atom), off its face's anchors. */
