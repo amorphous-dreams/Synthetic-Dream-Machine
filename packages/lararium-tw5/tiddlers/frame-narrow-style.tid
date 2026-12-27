@@ -1,0 +1,23 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-narrow
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE FRAME AT A PHONE'S WIDTH. The core floats a page's toolbar to the right of its name, and at a phone's width the buttons
+   leave the name a third of the line, so a name breaks inside a word. Here the toolbar takes a line of its own above the name,
+   at the right, drawn smaller: the frame's chrome first, then the name across the whole width. The trail's own fold, the
+   record table's stack and the brackets' reach each rest in their own sheets (styles/frame, frame-record, frame-bracket). */
+@media (max-width: 600px) {
+	.tc-tiddler-frame .tc-titlebar > .tc-tiddler-controls {
+		float: none;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		padding: 0;
+		font-size: 0.7em;
+	}
+
+	.tc-tiddler-frame .tc-titlebar h2 {
+		overflow-wrap: anywhere;
+	}
+}
