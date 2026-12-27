@@ -1,11 +1,10 @@
 /**
- * A read at the document's own heads answers from the standing document.
+ * A read at any heads costs what its own records weigh, and builds no view.
  *
- * `DocHandle.view(heads)` materialises the whole document at those heads, a cost that grows with the
- * document, and the Repo keeps a view only while something references it. The wiki shore reads one record
- * per landed wave at the layer's current heads, and a hand's write names the base it builds on, most often
- * the current heads. Both therefore read the standing document and build no view; a view is built for heads
- * that lie in the document's past, and only there.
+ * `DocHandle.view(heads)` materialises the whole document at those heads, a cost that grows with the document, and every reader of
+ * the house waits while it runs. The wiki shore reads one record per landed wave at the layer's current heads, and a hand's write
+ * names the base it builds on, at times a past one. The standing document answers the first; the named records alone, read at the
+ * past heads, answer the second.
  */
 import { describe, expect, test, vi } from "vitest";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
@@ -50,27 +49,27 @@ describe("AutomergeDocStore reads the standing document at its own heads", () =>
     await r.repo.shutdown();
   });
 
-  test("control: heads in the document's past answer the record as it stood there, through one view", async () => {
+  test("RED: heads in the document's past answer the record as it stood there, and build no view", async () => {
     const r = await rig();
     const title = "lar:///t/reads-standing/past";
     await r.store.put({ tiddler: { title, text: "then" } }, origin);
     const past = r.store.headsNow()!;
     await r.store.put({ tiddler: { title, text: "now" } }, origin);
     expect(r.store.getAt(title, past)?.tiddler.text).toBe("then");
-    expect(r.views).toHaveBeenCalledTimes(1);
+    expect(r.views).not.toHaveBeenCalled();
     expect(r.store.getAt(title, r.store.headsNow()!)?.tiddler.text).toBe("now");
-    expect(r.views).toHaveBeenCalledTimes(1);
+    expect(r.views).not.toHaveBeenCalled();
     await r.repo.shutdown();
   });
 
-  test("control: a write based on past heads reads its base through a view and keeps both values as a conflict", async () => {
+  test("RED: a write based on past heads builds no view and keeps both values as a conflict", async () => {
     const r = await rig();
     const title = "lar:///t/reads-standing/stale-base";
     await r.store.put({ tiddler: { title, text: "base" } }, origin);
     const past = r.store.headsNow()!;
     await r.store.put({ tiddler: { title, text: "theirs" } }, origin);
     await r.store.put({ tiddler: { title, text: "mine" } }, origin, { base: past });
-    expect(r.views.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(r.views).not.toHaveBeenCalled();
     const heads = r.store.headsNow()!;
     expect(heads.length).toBe(2);
     await r.repo.shutdown();
@@ -88,6 +87,10 @@ describe("AutomergeDocStore reads the standing document at its own heads", () =>
     const then = r.store.getAt(title, newer);
     expect(then?.meta?.deleted, "the mark rose after those heads").not.toBe(true);
     expect(then?.tiddler.text).toBe("newer words");
+    const marked = r.store.headsNow()!;
+    await r.store.put({ tiddler: { title: `${title}/beside`, text: "later" } }, origin);
+    expect(r.store.getAt(title, marked)?.meta?.deleted, "the mark stood at these").toBe(true);
+    expect(() => r.store.getAt(title, ["0".repeat(64)]), "heads this document never held").toThrow(/history/);
     await r.repo.shutdown();
   });
 });

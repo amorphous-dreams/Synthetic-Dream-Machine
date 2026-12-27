@@ -300,3 +300,23 @@ tags: $:/tags/Stylesheet
 	padding-top: 0.6em;
 	border-top: 1px solid <<colour rubric-rule>>;
 }
+
+/* A CARD KEEPS ITS DATE QUIET. Seven dates in a column outweigh seven names, so a card draws none: the trail line's date and
+   the core's own subtitle line wait for a pointer or a key's focus. A page that stands whole draws its date as before. */
+.tc-tiddler-frame.lar-at-pulse .lar-trail-when,
+.tc-tiddler-frame.lar-at-pulse .tc-subtitle,
+.tc-tiddler-frame.lar-at-beat .lar-trail-when,
+.tc-tiddler-frame.lar-at-beat .tc-subtitle {
+	display: none;
+}
+
+.tc-tiddler-frame.lar-at-pulse:hover .lar-trail-when,
+.tc-tiddler-frame.lar-at-pulse:hover .tc-subtitle,
+.tc-tiddler-frame.lar-at-pulse:focus-within .lar-trail-when,
+.tc-tiddler-frame.lar-at-pulse:focus-within .tc-subtitle,
+.tc-tiddler-frame.lar-at-beat:hover .lar-trail-when,
+.tc-tiddler-frame.lar-at-beat:hover .tc-subtitle,
+.tc-tiddler-frame.lar-at-beat:focus-within .lar-trail-when,
+.tc-tiddler-frame.lar-at-beat:focus-within .tc-subtitle {
+	display: revert;
+}
