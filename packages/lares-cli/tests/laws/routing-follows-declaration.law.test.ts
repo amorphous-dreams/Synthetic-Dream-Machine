@@ -52,10 +52,10 @@ const DRIVEN = ACTION_VERBS.filter((v) => v !== "INGEST");
 
 /**
  * The declared matrix: where a verb lands when its DESTINATION bag names a slot of a witness wiki.
- * Transfer and load verbs carry a destination; the bag verbs name their bag and stay on the daemon.
+ * A slot's own address names its wiki for every verb; the act's address (`lar://<wiki>/…`, the runner's `wiki` option) names it otherwise.
  */
 const SLOT_DESTINATION: Record<string, Dest> = {
-  ADD: "wiki", COPY: "wiki", MOVE: "wiki", LOAD: "wiki", CLEAR: "daemon", DROP: "daemon", CREATE: "daemon",
+  ADD: "wiki", COPY: "wiki", MOVE: "wiki", LOAD: "wiki", CLEAR: "wiki", DROP: "wiki", CREATE: "wiki",
 };
 
 /** The argv a verb takes with `bag` as its destination (its `--to`, or its `--bag`). */
@@ -66,7 +66,7 @@ function actOn(verb: string, bag: string, extra: { from?: string; inWiki?: strin
   } else if (verb === "LOAD") {
     options["source-uri"] = "https://example.invalid/book"; options["to"] = bag;
   } else options["bag"] = bag;
-  if (extra.inWiki) options["in-wiki"] = extra.inWiki;
+  if (extra.inWiki) options["wiki"] = extra.inWiki;
   return { command: "act", positional: [verb], options, flags: { json: true, yes: true } } as unknown as ParsedArgs;
 }
 
@@ -122,12 +122,26 @@ describe("L8 · act: the destination bag decides the reach, for every ACTION ver
         expect(r.verb).toBe(verb);
       });
     }
-    test(`${verb} -> a canon bag reaches the daemon`, async () => {
-      expect((await route(actOn(verb, CANON))).verb).toBe(verb);
-    });
-    test(`${verb} in-wiki= wraps for the wiki it names`, async () => {
+    if (verb === "CLEAR" || verb === "DROP") {
+      test(`${verb} -> a canon bag under a blank address refuses and names the line to type`, async () => {
+        calls.length = 0;
+        expect(await cmdAct(actOn(verb, CANON))).not.toBe(0);
+        expect(calls, "nothing submits").toHaveLength(0);
+        expect(vi.mocked(process.stdout.write).mock.calls.map((c) => String(c[0])).join("")).toMatch(/wiki-unnamed[\s\S]*lar:\/\/<wiki>\/carriage\.bag\./);
+      });
+    } else {
+      test(`${verb} -> a canon bag reaches the daemon`, async () => {
+        expect((await route(actOn(verb, CANON))).verb).toBe(verb);
+      });
+    }
+    test(`${verb} by an address that names a wiki wraps for that wiki`, async () => {
       const r = await route(actOn(verb, CANON, { inWiki: "garden" }));
       expect(r).toEqual({ verb: WIKI, wiki: "garden", inner: verb });
+    });
+    test(`${verb} by an address that names the daemon wiki keeps the daemon's reach`, async () => {
+      const r = await route(actOn(verb, CANON, { inWiki: "default" }));
+      expect(r.verb).toBe(verb);
+      expect(r.wiki).toBeUndefined();
     });
   }
 
@@ -144,10 +158,15 @@ describe("L8 · act: the destination bag decides the reach, for every ACTION ver
     expect((await route(actOn("MOVE", OTHER_CANON, { from: CANON }))).verb).toBe("MOVE");
   });
 
-  test("in-wiki= over every slot destination names its own wiki, never the slot's", async () => {
+  test("an address and a slot that name two wikis refuse naming both, and nothing submits", async () => {
     for (const verb of DRIVEN) {
       for (const slot of SLOT_NAMES) {
-        expect(await route(actOn(verb, witnessSlot(slot), { inWiki: "garden" }))).toEqual({ verb: WIKI, wiki: "garden", inner: verb });
+        calls.length = 0;
+        vi.mocked(process.stdout.write).mockClear();
+        expect(await cmdAct(actOn(verb, witnessSlot(slot), { inWiki: "garden" }))).not.toBe(0);
+        expect(calls).toHaveLength(0);
+        expect(vi.mocked(process.stdout.write).mock.calls.map((c) => String(c[0])).join("")).toMatch(/address-wikis-crossed[\s\S]*garden[\s\S]*witness/);
+        expect(await route(actOn(verb, witnessSlot(slot), { inWiki: "witness" }))).toEqual({ verb: WIKI, wiki: "witness", inner: verb });
       }
     }
   });

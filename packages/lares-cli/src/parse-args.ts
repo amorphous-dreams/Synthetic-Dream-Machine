@@ -42,9 +42,18 @@ export const dashBurned = (command: string | null): string =>
 /** The verb words the call door answers as commands of their own; an address (`lar:///…`) and `-` answer beside them. */
 export const CALL_VERBS = ["get", "put", "delete", "rename", "msg", "watch"] as const;
 
+/**
+ * AN ADDRESS AS A LINE'S HEAD: `lar:///<t1.t2.t3>` reads here, `lar://<wiki>/<t1.t2.t3>` names the wiki the act runs in, and a realm
+ * may lead (`<realm>:lar://<wiki>/…`). The vessel's one fold reads what the address means; this shape only tells a call from a command.
+ */
+const ADDRESS_HEAD = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?lar:\/\/[^/\s]*\//;
+
+/** True where a word reads as an address that heads a call. */
+export const isAddressWord = (word: string | null | undefined): boolean => typeof word === "string" && ADDRESS_HEAD.test(word);
+
 /** True where a command word heads a call line, whose params the call door splits itself. */
 export const isCallWord = (command: string | null): boolean =>
-  command !== null && ((CALL_VERBS as readonly string[]).includes(command) || command === "-" || command.startsWith("lar:///"));
+  command !== null && ((CALL_VERBS as readonly string[]).includes(command) || command === "-" || isAddressWord(command));
 
 /** A bare bearing: three dot-joined terms (`engine.record.reads`), each a word or a hyphen-joined compound. */
 const BEARING = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;

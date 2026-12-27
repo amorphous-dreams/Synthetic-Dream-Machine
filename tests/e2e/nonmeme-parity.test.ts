@@ -127,7 +127,7 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
     islandDir = join(wikiWorkspaceDir(lar.root, "herm"), REL_DIR);
     islandIn = join(lar.root, "parity-in", REL_DIR);
     laySource(islandIn);
-    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${islandIn}`, `to=${BAG_URI}`, "in-wiki=herm", "yes=true", "json=true"]);
+    const r = await lar.cli(["lar://herm/carriage.bag.loads", `source-uri=${islandIn}`, `to=${BAG_URI}`, "yes=true", "json=true"]);
     if (r.json?.["ok"] !== true) throw new Error(`load failed: ${said(r)}`);
     // Settle: the projector lays the sidecar under the mirror in TW5's sorted field order once the record lands.
     const deadline = Date.now() + 90_000;

@@ -20,7 +20,7 @@ uri-path  = "carriage.bag.moves"
 
 A MOVE of a tombstone carries a delete down: `title=` and `from=` with `to=` name the bag where the delete takes place; with no `to=` the bags holding the title print as candidates (and the line asks for to=). `shadow=true` hides a title from a bag that holds none, a delete that shadows the lower layers, and rides a title-grain MOVE alone: a layer move, or any other verb, refuses it.
 
-A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=<slug>` runs the act in that wiki's island.
+A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, the act's own address names the wiki it runs in (`lares lar://<wiki>/carriage.bag.moves …`), and a blank wiki reads the wiki a slot bag names.
 
 <<~/ahu>>
 
@@ -39,7 +39,7 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · from · to · shadow · change-id · in-wiki · yes · mu
+!! takes ~ title · from · to · shadow · change-id · recipe · yes · mu
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/title ~ the tiddler's title; absent beside from= and to=, the whole layer moves`>>
@@ -47,7 +47,7 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 <<has entity=`arg` name=`to` params=`takes/bag-uri ~ the destination bag; a title-grain MOVE of a tombstone may leave it out and read the candidate holders`>>
 <<has entity=`arg` name=`shadow` params=`kind/switch ~ hide the title from a bag that holds none; names one tombstoned title, so a layer move refuses it`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the change's own identity, named once so a re-send reads as the same change; absent, the verb mints one`>>
-<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the act in this wiki's island`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the wiki the act runs in, as the act's own address hands it over; a caller speaks the address, never this word`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the island walks the act through a capturing access and names the effect it would land, committing nothing`>>
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Yuf-nvnll-FOD7r-sAoxm2w3D8CJhlPCanFfs7XLNzo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b8B2ypnvxpdmgC8BFNO2uGz7pxbzyU_gVuyC2Te0RI8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

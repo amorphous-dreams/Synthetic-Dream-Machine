@@ -200,6 +200,23 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
     expect(textOf(await makeTiddlerGetReactor(r.opts)({ title: `lar://shelf/${PATH}` }, ctx()) as Answer), "the door alone reads it too").toBe("there");
   });
 
+  test("an act's own address names the wiki it runs in: a card that takes its wiki there hears it, and any other refuses by name", async () => {
+    const wick = "lar:///lantern.wick.trims", lamp = "lar:///lantern.lamp.lights";
+    shelf = await rig({ as: "shelf" });
+    const herm = await rig({ as: "herm" });
+    r = await callRig({ wikis: { shelf, herm } });
+    const card = (title: string, takes: string) => [{ title, text: `! ${title.slice(7)} ~ a probe`, tags: `[[${AFFORDANCE_TAG}]]` }, { title: `${title}#/takes`, text: takes }, { title: `${title}#/skins/console`, text: "<<has entity=`skin` name=`console` params=`handler/host ~ the host runs it`>>" }];
+    for (const tiddler of [
+      ...card(wick, "<<has entity=`arg` name=`wick` params=`takes/words ~ the wick`>>\n<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the wiki the act's address hands over`>>"),
+      ...card(lamp, "<<has entity=`arg` name=`wick` params=`takes/words ~ the wick`>>"),
+    ]) await restIn(herm, CANON, tiddler);
+    expect(await r.call("lar://shelf/lantern.wick.trims", { wick: "long" })).toMatchObject({ handler: "host", address: wick, params: { wick: "long", recipe: "shelf" } });
+    expect((await r.call(wick, { wick: "long" }))["params"], "a blank wiki binds none").toEqual({ wick: "long" });
+    await expect(r.call("lar://nowhere/lantern.wick.trims", { wick: "long" })).rejects.toMatchObject({ reason: "address-out-of-reach", detail: expect.stringContaining("shelf") });
+    await expect(r.call("lar://shelf/lantern.lamp.lights", { wick: "long" })).rejects.toMatchObject({ reason: "act-wiki-unread" });
+    await expect(r.call("lar://shelf/lantern.wick.trims", { wick: "long", recipe: "default" })).rejects.toMatchObject({ reason: expect.stringMatching(/^(recipe-unspoken|address-wikis-crossed)$/) });
+  });
+
   test("a rename and a delete work there; one across two wikis refuses, and an address that reaches none lands nothing", async () => {
     await shelf.seat(DAEMON, { title: "Old", text: "kept" });
     for (const [verb, params, reason] of [

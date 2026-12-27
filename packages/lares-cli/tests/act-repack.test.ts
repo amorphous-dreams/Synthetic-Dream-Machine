@@ -4,7 +4,7 @@
  * REPACK asks the island to collect a pack's members from the aside map (`$:/config/OriginalTiddlerPaths`)
  * and re-render the bundle through TW5's own serializer: a residency ACTION, seated with the rail. Proven
  * here: the verb the daemon receives (`REPACK` with `bag` + `pack-path`, the pack path derived from the
- * source's loci uri plus its extension), `--in-wiki` wrapping it as `wiki-act`, the bytes landing at
+ * source's loci uri plus its extension), the act's address (the runner's `wiki`) wrapping it as `wiki-act`, the bytes landing at
  * `--out` (default: the source), and a source outside the mirror tree refusing as usage.
  */
 import { afterEach, describe, test, expect, vi } from "vitest";
@@ -76,12 +76,12 @@ describe("lares lar:///carriage.bundle.repacks", () => {
     expect(readFileSync(bundle, "utf8")).toBe("[{\"title\":\"x\"}]");
   });
 
-  test("--out lands the bundle elsewhere; in-wiki= wraps the verb as wiki-act", async () => {
+  test("--out lands the bundle elsewhere; a wiki in the act's address wraps the verb as wiki-act", async () => {
     const { root, bundle } = bundleUnderBags();
     const out = join(root, "elsewhere.json");
     h.reply = { text: "[]", count: 0 };
     vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(await cmdAct(actArgs(["REPACK"], { source: bundle, from: "lar:///sdm", out, "in-wiki": "garden" }))).toBe(0);
+    expect(await cmdAct(actArgs(["REPACK"], { source: bundle, from: "lar:///sdm", out, wiki: "garden" }))).toBe(0);
     expect(h.calls).toEqual([{ verb: "wiki-act", args: { verb: "REPACK", args: { bag: "lar:///sdm", "pack-path": "ha.ka.ba/packs/bundle.json" }, wiki: "garden" } }]);
     expect(readFileSync(out, "utf8")).toBe("[]");
     expect(readFileSync(bundle, "utf8")).toBe("[]");

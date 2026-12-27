@@ -35,13 +35,13 @@ The pack path derives from the file's mirror-relative address plus its extension
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ source · from · out · in-wiki · yes
+!! takes ~ source · from · out · recipe · yes
 
 ```memetic-wikitext
 <<has entity=`arg` name=`source` params=`takes/file needs/required ~ the disk bundle (.json or .multids) whose pack the island collects`>>
 <<has entity=`arg` name=`from` params=`takes/bag-uri needs/required ~ the bag holding the pack's members, whose aside provenance names them`>>
 <<has entity=`arg` name=`out` params=`takes/file ~ where the re-rendered bundle lands; defaults to the source`>>
-<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the act in this wiki's island`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the wiki the act runs in, as the act's own address hands it over; a caller speaks the address, never this word`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 ```
 
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;w4vDuzEzTJjxtmLfWjEGuSwng5c-BA8GTUrsMXN-LqY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HCUgaEV8Z3FvYIhbJ2-HSC_-wSL553F23tMSeOkwts0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

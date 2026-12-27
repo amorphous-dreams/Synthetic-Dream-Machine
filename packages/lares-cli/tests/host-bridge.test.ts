@@ -248,6 +248,7 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
 
   it("an argument that only looks like a path stays untouched", () => {
     expect(ok(["lar:///carriage.bundle.repacks", `source=${W}/b.tid`, "from=some/bag/like"])).toEqual(["lar:///carriage.bundle.repacks", "source=/workspace/b.tid", "from=some/bag/like"]);
+    expect(ok(["lar://garden/carriage.bundle.repacks", `source=${W}/b.tid`, "from=some/bag/like"]), "an act address that names a wiki moves the same paths").toEqual(["lar://garden/carriage.bundle.repacks", "source=/workspace/b.tid", "from=some/bag/like"]);
     // A LOAD by URL names no host file: the URL rides as written.
     expect(ok(["lar:///carriage.bag.loads", "source-uri=https://example.org/notes", "to=lar:///b"])).toEqual(["lar:///carriage.bag.loads", "source-uri=https://example.org/notes", "to=lar:///b"]);
     expect(ok(["get", "title=lar:///a/b", "bag=./not/a/path"])).toEqual(["get", "title=lar:///a/b", "bag=./not/a/path"]);
