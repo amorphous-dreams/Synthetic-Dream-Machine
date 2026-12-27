@@ -53,7 +53,7 @@ describe.skipIf(wikiSkip)(`a book the realm keeps${skipNote}`, () => {
   ])("%s %#", async (_who, pins, reach) => {
     const h = await house(pins);
     const put = await h.put({ because: "realm-book", bag: "book", title: TITLE, text: "ours" }, stranger).then((a) => a["decision"], (e: Error) => e.message);
-    expect(put).toMatch(reach === writes ? /^put$/ : reach === reads ? /holds no writable layer/ : /cap-denied: admin/);
+    expect(put).toMatch(reach === writes ? /^put$/ : reach === reads ? /holds no writable layer/ : /cap-denied: edit/);
     if (pins.length > 0) expect(await h.inBook(TITLE)).toBe(reach === writes ? "ours" : null);
     const got = await h.get({ bag: "book", title: TITLE }, stranger).then(() => "read", (e: Error) => e.message);
     expect(got).toMatch(reach === nothing ? /cap-denied: read/ : /^read$/);
@@ -79,7 +79,7 @@ describe.skipIf(wikiSkip)(`a named wiki's own layer${skipNote}`, () => {
     expect(await h.layer(DAEMON, MEME)).toBeNull();
     await h.lay(wikiSlotUri("garden", "temp"), ["a"]);
     await expect(h.get({ recipe: "garden", bag: wikiSlotUri("garden", "temp"), title: MEME })).rejects.toThrow(/neither mounts nor reaches/);
-    await expect(h.put({ ...LAYER, title: MEME, text: "no" }, writer)).rejects.toThrow(/cap-denied: admin/);
+    await expect(h.put({ ...LAYER, title: MEME, text: "no" }, writer)).rejects.toThrow(/cap-denied: edit/);
   });
 
   test("a copy over canon remembers the canon it forked from, through every later write; a page canon lacks remembers none", async () => {
