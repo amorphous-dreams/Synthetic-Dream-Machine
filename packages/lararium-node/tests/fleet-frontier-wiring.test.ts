@@ -4,7 +4,8 @@ import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { landFleetGenesis, nextFleetFrontier, landFleetFrontier, fleetRaiseCids } from "@lararium/mesh/fleet-frontier";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
-import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { writeEdgeFrontier, writeFrontierSnapshot } from "@lararium/mesh/edge-frontier-board";
 import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
@@ -15,7 +16,8 @@ const seed = new Uint8Array(32).fill(111);
 async function fixture() {
   const fleetRoot = await ed25519VerifyingKeyFromSeed(seed);
   const vesselKey = await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(112));
-  const repo = makeIslandRepo({ docsPort: new MessageChannel().port1 });
+  // A Repo over a backend that answers. A Repo over a port no vessel serves waits on its first document for good.
+  const repo = openRepo({ backend: new MemoryBackend() });
   const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
   const lineage = makeHandLineage([{ epoch: 0, signers: [fleetRoot], threshold: 1 }])!;
   const ring = makeEdgeShadowRing({ repo, vesselKey: () => vesselKey, sealHome: "",
@@ -25,7 +27,7 @@ async function fixture() {
     const staged = emptyLarDoc();
     const signed = await landFleetGenesis(staged, fleetRoot, lineage,
       { key: fleetRoot, sign: ed25519SignerFromSeed(seed) });
-    board.change((draft) => { writeFrontierSnapshot(draft, []); writeEdgeFrontier(draft, signed); });
+    await board.change((draft) => { writeFrontierSnapshot(draft, []); writeEdgeFrontier(draft, signed); });
   };
   return { repo, fleetRoot, vesselKey, board, ring, genesis };
 }
@@ -76,7 +78,7 @@ describe("the node fleet ring widens through a signed frontier", () => {
       await f.genesis();
       const raise = await signEdgeKapae({ edgeId: deviceEdgeId(f.fleetRoot, f.vesselKey), raised: true, hand: "holder", parents: [] },
         [{ signer: f.fleetRoot, sign: ed25519SignerFromSeed(seed) }]);
-      f.board.change((draft) => writeEdgeKapae(draft, raise));
+      await f.board.change((draft) => writeEdgeKapae(draft, raise));
       await f.ring.refold();
       expect(f.ring.widenBlocked(f.fleetRoot)).toBe(true);
       const counted = await import("../src/edge-board.js").then(({ readVesselEdgeBoard }) => readVesselEdgeBoard({
@@ -88,7 +90,7 @@ describe("the node fleet ring widens through a signed frontier", () => {
       const next = await nextFleetFrontier({ fleetRoot: f.fleetRoot, board: f.board.doc(), lineage,
         counted: fleetRaiseCids(counted.counted.acts), signer: { key: f.fleetRoot, sign: ed25519SignerFromSeed(seed) } });
       expect(next).not.toBeNull();
-      f.board.change((draft) => landFleetFrontier(draft, next!));
+      await f.board.change((draft) => landFleetFrontier(draft, next!));
       await f.ring.refold();
       expect(f.ring.frontierOf(f.fleetRoot)).toMatchObject({ status: "known", asOf: { fleet: { seq: 1 } } });
     } finally { f.ring.dispose(); await f.repo.shutdown(); }
@@ -100,7 +102,7 @@ describe("the node fleet ring widens through a signed frontier", () => {
       await f.genesis();
       const raise = await signEdgeKapae({ edgeId: deviceEdgeId(f.fleetRoot, f.vesselKey), raised: true, hand: "holder", parents: [] },
         [{ signer: f.fleetRoot, sign: ed25519SignerFromSeed(seed) }]);
-      f.board.change((draft) => writeEdgeKapae(draft, raise));
+      await f.board.change((draft) => writeEdgeKapae(draft, raise));
       await f.ring.refold();
       expect(f.ring.frontierOf(f.fleetRoot)?.status).toBe("unknown");
       expect(f.ring.widenBlocked(f.fleetRoot)).toBe(true);
