@@ -55,12 +55,12 @@ export async function cutBundleToFile(args: {
   try {
     const tree = await bindBundleRoutes(bundleKey, args.bundleRoutes, nativeKdf);
     const a = await args.send({ op: "backup", credentials: args.vesselCredentials, face: args.face, key: hex(bundleKey) });
-    if (a === null) return { ok: false, reason: "daemon-unreachable", message: "the vessel stopped answering before the cut landed; no file was written" };
+    if (a === null) return { ok: false, reason: "daemon-unreachable", message: "the vessel stopped answering before the cut landed; no file landed" };
     if (typeof a["sealedBody"] !== "string") {
       const refusal = a["refusal"] as { reason?: string; attemptsLeft?: number } | undefined;
       return {
         ok: false, reason: refusal?.reason ?? "refused",
-        message: typeof a["errorMessage"] === "string" ? a["errorMessage"] : "the vessel refused the cut; no file was written",
+        message: typeof a["errorMessage"] === "string" ? a["errorMessage"] : "the vessel refused the cut; no file landed",
         ...(typeof refusal?.attemptsLeft === "number" ? { attemptsLeft: refusal.attemptsLeft } : {}),
       };
     }
@@ -86,14 +86,14 @@ export async function cutBundleAtPulama(args: {
 }): Promise<BackupLanded | BackupRefusal> {
   if (existsSync(args.out)) return { ok: false, reason: "out-exists", message: `a file already stands at ${args.out}; a cut never writes over one. Name a fresh path.` };
   const a = await args.send({ op: "backup", credentials: [], face: args.face });
-  if (a === null) return { ok: false, reason: "daemon-unreachable", message: "the vessel stopped answering before the cut landed; no file was written" };
+  if (a === null) return { ok: false, reason: "daemon-unreachable", message: "the vessel stopped answering before the cut landed; no file landed" };
   if (typeof a["bundle"] !== "string") {
     const refusal = a["refusal"] as { reason?: string } | undefined;
-    return { ok: false, reason: refusal?.reason ?? "refused", message: typeof a["errorMessage"] === "string" ? a["errorMessage"] : "the vessel refused the cut; no file was written" };
+    return { ok: false, reason: refusal?.reason ?? "refused", message: typeof a["errorMessage"] === "string" ? a["errorMessage"] : "the vessel refused the cut; no file landed" };
   }
   const bytes = Uint8Array.from(Buffer.from(a["bundle"], "base64"));
   const read = readFaceBundle(bytes);
-  if (!("tree" in read)) return { ok: false, reason: "bundle-unread", message: "the bundle the pūlama sealed does not read as one; no file was written" };
+  if (!("tree" in read)) return { ok: false, reason: "bundle-unread", message: "the bundle the pūlama sealed does not read as one; no file landed" };
   writeFileSync(args.out, bytes, { mode: 0o600, flag: "wx" });
   return {
     ok: true, out: args.out, bytes: bytes.length, slots: read.tree.slots.length,

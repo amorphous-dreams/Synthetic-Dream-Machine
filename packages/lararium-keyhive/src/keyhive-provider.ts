@@ -218,7 +218,7 @@ export class KeyhiveProvider implements CapabilityProvider {
 
   async init(opts: CapabilityProviderInitOpts): Promise<void> {
     if (this.kh) throw new Error("KeyhiveProvider: already initialized");
-    if (opts.seed.length !== 32) throw new Error(`seed must be 32 bytes (got ${opts.seed.length})`);
+    if (opts.seed.length !== 32) throw new Error(`the seed takes 32 bytes (got ${opts.seed.length})`);
     ensureKeyhiveWasm();
     ensurePanicHook();
     this.eventStore = opts.eventStore;

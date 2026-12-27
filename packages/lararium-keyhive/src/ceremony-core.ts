@@ -608,7 +608,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     ? seatedEvents[0]!.prefix
     : input.binding.personaKelPrefix;
   if (seatedEvents.length === 0 || seatedEvents.some((e) => e.prefix !== personaKelPrefix)) {
-    throw new Error("[founding] the carried KEL is empty or names a prefix other than the pinned one — refusing to found on a chain the Binding Gate could not walk.");
+    throw new Error("[founding] the carried KEL holds no event or names a prefix other than the pinned one — refusing to found on a chain the Binding Gate could not walk.");
   }
   // Seat the inception onto the per-Nexus KEL board (deterministic id) so the very first boot walks the
   // identifier→head mapping from its OWN local replica — no advertisement, no mint-race (materialize converges
@@ -827,7 +827,7 @@ export async function runDeviceAdmitEdge(
     if (prior) return prior;
   }
   if (!/^[0-9a-f]{64}$/.test(input.joineeVerifyingKey)) {
-    throw new Error("[ceremony] runDeviceAdmitEdge: joineeVerifyingKey must be 64-char lowercase hex");
+    throw new Error("[ceremony] runDeviceAdmitEdge: joineeVerifyingKey takes 64 lowercase hex characters");
   }
   // Fail-closed: the joinee's Binding Gate PINS this prefix — a payload with no pin would admit a vessel that
   // then boots with nothing to walk. A founding always seats an inception, so a prefix is always available.
@@ -845,7 +845,7 @@ export async function runDeviceAdmitEdge(
     throw new Error("[ceremony] runDeviceAdmitEdge: personaUrl required — the joinee syncs the founder's shared persona doc from it");
   }
   if (input.hearthDaemonUrl === undefined) {
-    throw new Error("[ceremony] runDeviceAdmitEdge: hearthDaemonUrl required (may be null) — state the hearth's door explicitly or name null, never omit it");
+    throw new Error("[ceremony] runDeviceAdmitEdge: hearthDaemonUrl reads absent — state the hearth's door explicitly or name null, never omit it");
   }
   // ONE ENROLMENT: the founder's PersonaGroup root signs the joinee's edge and seals the PersonaGroup secret to the
   // same device key, in one act (persona-group-secret).

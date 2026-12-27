@@ -26,7 +26,7 @@
  * A PIECE HAS NO SIZE LIMIT; A MESSAGE HAS ONE. A piece past {@link PART_BYTES} crosses in parts, end to end, and rests only once
  * its last part came and the whole hashes to its name. A cut link drops the parts it had; the next link's sum asks again.
  *
- * A PIECE THAT NO LONGER HASHES TO ITS NAME COUNTS AS LOST. Its reader says so ({@link PieceTrade.lost}); the name leaves this
+ * A PIECE WHOSE BYTES MISS ITS NAME COUNTS AS LOST. Its reader says so ({@link PieceTrade.lost}); the name leaves this
  * store's sum, so the next peer who holds the piece gives it again, and the true bytes rest over the spoiled ones.
  *
  * What a watcher of the link still reads: store names, how many pieces, their sizes and when they pass.
@@ -39,7 +39,7 @@ export interface PieceRest {
   /** The names a store holds. */
   names(store: string): Promise<readonly string[]>;
   read(store: string, name: string): Promise<Uint8Array | null>;
-  /** Answers once the piece rests durably. Writing a held piece again changes nothing, unless the bytes there no longer hash to its name. */
+  /** Answers once the piece rests durably. Writing a held piece again changes nothing, unless the bytes there miss its name. */
   write(store: string, name: string, piece: Uint8Array): Promise<void>;
   /** Let every piece of one store go. */
   drop(store: string): Promise<void>;

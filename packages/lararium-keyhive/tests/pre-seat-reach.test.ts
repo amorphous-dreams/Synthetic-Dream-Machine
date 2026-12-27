@@ -86,7 +86,7 @@ describe("a binding minted vessel-only, before the seat", () => {
     // CONTROL: the same events in a hand the group never seated open nothing.
     await absorb(stranger, out.grant, { bagUrl: BAG, docIdHex: docId });
     await expect(stranger.decryptContent(BAG, before)).rejects.toThrow(/key not found/i);
-  }, 60_000);
+  });
 
   test("content sealed after the seat opens as well", async () => {
     const { phone, pg, docId } = await vesselWithABag(83);
@@ -98,7 +98,7 @@ describe("a binding minted vessel-only, before the seat", () => {
     await absorb(laptop, out.grant, { bagUrl: BAG, docIdHex: docId });
     await laptop.ingestPeerEvents(await phone.eventsForPeer(out.grant.joineeAgentIdHex));
     expect(await reads(laptop, after)).toBe("sealed after the seat");
-  }, 60_000);
+  });
 
   test("a device set aside reads nothing sealed while it stood out, and its fresh seat hands that span over", async () => {
     const { phone, pg, docId, before } = await vesselWithABag(87);
@@ -118,5 +118,5 @@ describe("a binding minted vessel-only, before the seat", () => {
     await absorb(laptop, again.grant, { bagUrl: BAG, docIdHex: docId });
     // CANARY (measured on 0.11.0): an upstream that shuts this span again lets a bag's own Document hold the house law.
     expect(await reads(laptop, missed)).toBe("sealed while it stood out");
-  }, 60_000);
+  });
 });

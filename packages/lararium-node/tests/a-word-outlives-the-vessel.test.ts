@@ -63,4 +63,4 @@ test("a word written in the worn face's wiki stands after a restart, and no file
   const again = await workingOf(await stand());
   expect(again.url).toBe(written.url);
   expect(again.doc()?.probe).toBe(PROBE);
-}, 100_000);
+});
