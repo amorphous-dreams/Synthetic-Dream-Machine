@@ -102,7 +102,7 @@ describe("carrier-edges — every address a carrier points at", () => {
     const unheld = texts.flatMap(readCarrierEdges).filter((e) => !held.has(e.address));
     const dangling = unheld.filter((e) => !homedInTheKahuWorkingLayer(e.address) && !homedInTheMemoryStage(e.address) && !homedInTheLibraryRealm(e.address));
     expect(files.length).toBeGreaterThan(500);
-    // An edge homed in the founding road or the memory stage names a record that stands outside `bags/`:
+    // An edge homed in the founding road or among the live records names a record that stands outside `bags/`:
     // a live address, never a break, so neither class counts against the corpus.
     // A CEILING ONLY EVER LOWERS, and it lowers by the same measurement either side of a change:
     // `lares meme check edges=true` before and after. A broken edge gets repaired, never absorbed.
@@ -112,7 +112,7 @@ describe("carrier-edges — every address a carrier points at", () => {
     // `live-equivocation.mem` names `elyncia/characters/primary-characters/telarus`,
     // `lararium/mesh/ahi-ka` and `lares/api/pono/recovery-registration`, carriers nobody has written
     // yet. A FORWARD REFERENCE IS INTENT RECORDED AHEAD OF ITS CARRIER.
-    expect(dangling.length, "an edge broke — run `lares meme check edges=true` to name it").toBeLessThanOrEqual(120);
+    expect(dangling.length, "an edge broke — run `lares meme check edges=true` to name it").toBeLessThanOrEqual(115);
   });
 
   test("the memory-stage class reads one stage record alone, never a neighbour that shares its letters", () => {
@@ -120,6 +120,10 @@ describe("carrier-edges — every address a carrier points at", () => {
       "ha.ka.ba/memory/work/memory-stage",
       "ha.ka.ba/memory/reference/discordian-catmas",
       "ha.ka.ba/memory/research/keeper-tessera",
+      "ha.ka.ba/course/a-card",
+      "ha.ka.ba/course/a-card/a-page",
+      "ha.ka.ba/kina/a-card",
+      "ha.ka.ba/shrine/spirit/ferry/ferry.crosses.east",
     ]) expect(homedInTheMemoryStage(a), a).toBe(true);
     for (const a of [
       "ha.ka.ba/memory",
@@ -127,6 +131,8 @@ describe("carrier-edges — every address a carrier points at", () => {
       // THE STAGE READS <branch>/<slug> (the operator, 2026-12-16): a deeper title names drift, never a stage record.
       "ha.ka.ba/memory/forge/a/b",
       "ha.ka.ba/memoryx/forge/a",
+      "ha.ka.ba/course",
+      "ha.ka.ba/shrine/sprite/nobody",
       "ha.ka.ba/lares/memory/build-leverage-ledger",
     ]) expect(homedInTheMemoryStage(a), a).toBe(false);
   });

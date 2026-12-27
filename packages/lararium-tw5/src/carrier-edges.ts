@@ -92,13 +92,13 @@ export function homedInTheKahuWorkingLayer(address: string): boolean {
 
 /**
  * HOMED IN THE MEMORY STAGE, OUTSIDE THE CORPUS — the second class of unheld edge that names a carrier
- * standing where this reader cannot see. Each face's daemon wiki holds a memory stage
- * (`lar:///ha.ka.ba/memory/...`: work, research, reference, state); an authored record there never
- * lands in `bags/`. A canon loulou to it names a live carrier that answers through `lares get`, never in
- * the corpus. The class names that prefix exactly, and the corpus test holds its own ceiling for it.
+ * standing where this reader cannot see. Each face's daemon wiki holds its live records: the memory stage
+ * (`memory/<branch>/<slug>`), the board (`course/<slug>`, a page beneath a card, `kina/<slug>`) and the spirits' shrines
+ * (`shrine/spirit/<pet>`, a stream beneath it). None lands in `bags/`, so a canon loulou to one names a live record that
+ * answers through `lares get`. The class names those shapes exactly.
  */
 export function homedInTheMemoryStage(address: string): boolean {
-  return /^ha\.ka\.ba\/memory\/[^/]+\/[^/]+$/.test(address);
+  return /^ha\.ka\.ba\/(?:memory\/[^/]+\/[^/]+|course\/[^/]+(?:\/[^/]+)?|kina\/[^/]+|shrine\/spirit\/[^/]+(?:\/[^/]+)?)$/.test(address);
 }
 
 /**
