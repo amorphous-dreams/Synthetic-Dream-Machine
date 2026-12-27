@@ -413,7 +413,7 @@ describe("port listener timing", () => {
 describe("real store commit boundary", () => {
   test.each([["its page left after the draft opened", true, undefined], ["its page stands (CONTROL)", false, undefined], ["the draft follows its page to a new name", true, "Moved"]] as const)("a draft taken where %s keeps its words", async (_what, leaves, moved) => {
     const r = await realPort(), page = moved ?? "Page", draft = "Draft of 'Page'", bag = "second", gone = { fields: {}, tombstone: true, mode: "reveal", from: bag };
-    const second = new AutomergeDocStore(new Repo({ network: [] }).create<LarDoc>(emptyLarDoc()), bag);
+    const second = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create<LarDoc>(emptyLarDoc()), bag);
     r.composite.addLayer({ bagId: bag, store: second, writable: true, defaultWritable: false });
     const write = async (...records: Array<Record<string, unknown>>): Promise<void> => {
       await r.send({ type: "port:write", portId: "p", records: records.map((record) => ({ ...record, bag })) } as never); await pump();
