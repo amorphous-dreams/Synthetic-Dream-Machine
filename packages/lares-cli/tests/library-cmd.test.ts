@@ -33,28 +33,43 @@ function realmHistory(house: string): void {
 
 let root: string;
 const savedRoot = process.env["LAR_ROOT"];
+type Fields = Record<string, string>;
+const bag = new Map<string, Fields>(), working = new Map<string, Fields>();
+/** Every write the act sent through the door. */
+const writes: string[] = [];
+const pageAt = (title: string): string => join(root, "realms", "library", "bags", "library", `${title.slice("lar:///".length)}.mem`);
+const titleOf = (kind: string): string => `lar:///ha.ka.ba/lares/library/${kind}`;
+const git = (...args: string[]): string => execFileSync("git", ["-C", join(root, "realms", "library"), ...args], { encoding: "utf8" }).trim();
+/** A house in miniature: two layers, and a projector that draws a page under its own head, or drops the file of a record that left. */
+const house: houseDoor.HouseAsk = async (verb, args) => {
+  let output: Record<string, unknown> = {};
+  const title = String(args["title"] ?? ""), inner = (args["args"] ?? {}) as Record<string, unknown>;
+  if (verb !== "tiddler-get" && args["verb"] !== "shore") writes.push(verb);
+  if (verb === "tiddler-get" && args["meme"] === true) output = { meme: { canonicalHash: "sha256:fixture" } };
+  else if (verb === "tiddler-get" && args["bag"] !== undefined) {
+    const value = (String(args["bag"]).endsWith("/working") ? working : bag).get(title);
+    output = { tiddler: value === undefined ? null : { fields: value } };
+  } else if (verb === "tiddler-put") { working.set(title, { ...(args["fields"] as Fields), text: String(args["text"]) }); output = { decision: "put" }; }
+  else if (verb === "tiddler-delete") {
+    expect(args).toMatchObject({ recipe: "library", bag: "lar:///ha.ka.ba/bags/library", because: "custody" });
+    output = { decision: bag.delete(title) ? "removed" : "absent", tombstoned: [] };
+  } else if (verb === "wiki-act" && args["verb"] === "shore") {
+    if (inner["op"] === "sense") for (const uri of inner["uris"] as string[]) if (!bag.has(uri)) rmSync(pageAt(uri), { force: true });
+    output = { ok: true, mirrored: true, settledCount: 1 };
+  } else if (verb === "wiki-act") {
+    const t = String(inner["title"]), value = working.get(t);
+    if (value !== undefined) {
+      bag.set(t, value); working.delete(t);
+      mkdirSync(join(pageAt(t), ".."), { recursive: true });
+      writeFileSync(pageAt(t), `the house's own head\n${value["text"] ?? ""}`);
+    }
+  }
+  return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
+};
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "lares-library-cmd-")); process.env["LAR_ROOT"] = root; realmHistory(root);
-  const bag = new Map<string, Record<string, string>>(), working = new Map<string, Record<string, string>>();
-  vi.spyOn(houseDoor, "houseAsk").mockResolvedValue(async (verb, args) => {
-    let output: Record<string, unknown> = {};
-    const title = String(args["title"] ?? "");
-    if (verb === "tiddler-get" && args["bag"] !== undefined) {
-      const value = (String(args["bag"]).endsWith("/working") ? working : bag).get(title);
-      output = { tiddler: value === undefined ? null : { fields: value } };
-    } else if (verb === "tiddler-put") { working.set(title, { ...(args["fields"] as Record<string, string>), text: String(args["text"]) }); output = { decision: "put" }; }
-    else if (verb === "wiki-act") {
-      const t = String((args["args"] as Record<string, unknown>)["title"]);
-      const value = working.get(t);
-      if (value !== undefined) {
-        bag.set(t, value); working.delete(t);
-        const projected = join(root, "realms", "library", "bags", "library", `${t.slice("lar:///".length)}.mem`);
-        mkdirSync(join(projected, ".."), { recursive: true });
-        writeFileSync(projected, value["text"] ?? "");
-      }
-    }
-    return { status: "done", requestId: "scratch", results: { summary: { ok: true, output } } };
-  });
+  bag.clear(); working.clear(); writes.length = 0;
+  vi.spyOn(houseDoor, "houseAsk").mockResolvedValue(house);
 });
 afterEach(() => {
   if (savedRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = savedRoot;
@@ -89,6 +104,8 @@ describe("lares library reads the realm", () => {
     const out = await run(["library", "acquire", source, "to=x/c", "json=true"]);
     expect(out.code).not.toBe(0);
     expect(JSON.parse(out.out).error.code).toBe("library-house-down");
+    // The words name the house the act asked: a shell that exports a root never reached the container's.
+    expect(JSON.parse(out.out).error.message).toContain(`LAR_ROOT=${root}`);
     expect(readFileSync(source, "utf8")).toBe("body");
     expect(existsSync(join(root, "realms", "library", "shelves"))).toBe(false);
   });
@@ -251,7 +268,67 @@ describe("lares library reads the realm", () => {
     expect(tend.out).toContain("library:j/k2: pinned two.txt");
     for (const kind of ["k/k1", "j/k2"]) {
       expect(readFileSync(catalogue(kind), "utf8")).toMatch(/"commit": "[0-9a-f]{40}"/);
+      expect(readFileSync(pageAt(titleOf(kind)), "utf8")).toContain("the house's own head");
     }
+    // A second tend sends no write and moves no commit.
+    const head = git("rev-parse", "HEAD");
+    writes.length = 0;
+    const again = await run(["library", "index", "json=true"]);
+    expect(JSON.parse(again.out).data.pages).toEqual({ "j/k2": "held", "k/k1": "held" });
+    expect(writes).toEqual([]);
+    expect([git("status", "--porcelain"), git("rev-parse", "HEAD")]).toEqual(["", head]);
+  });
+
+  /** One body on a shelf, acquired through the door. */
+  const shelved = async (kind: string, name: string): Promise<void> => {
+    mkdirSync(join(root, "in"), { recursive: true });
+    writeFileSync(join(root, "in", name), name, "utf8");
+    expect((await run(["library", "acquire", join(root, "in", name), `to=${kind}`])).code).toBe(0);
+  };
+
+  test("★ a move and a tend read the door before a byte moves: a dark house, another hand's page and a working draft each refuse by code ★", async () => {
+    await shelved("x/c", "a.txt");
+    const head = git("rev-parse", "HEAD"), title = titleOf("x/c"), stood = bag.get(title)!;
+    const refused = async (argv: string[]): Promise<string> => JSON.parse((await run([...argv, "json=true"])).out).error.code as string;
+    writes.length = 0;
+    bag.set(title, { ...stood, text: "the hand's words" });
+    expect(await refused(["library", "move", "x/c", "to=y/d"])).toBe("library-page-conflict");
+    bag.set(title, stood); working.set(title, stood);
+    expect(await refused(["library", "move", "x/c", "to=y/d"])).toBe("library-page-working");
+    working.clear();
+    vi.mocked(houseDoor.houseAsk).mockResolvedValue(null);
+    expect(await refused(["library", "move", "x/c", "to=y/d"])).toBe("library-house-down");
+    expect(await refused(["library", "index"])).toBe("library-house-down");
+    expect(writes).toEqual([]);
+    expect([git("status", "--porcelain"), git("rev-parse", "HEAD")]).toEqual(["", head]);
+  });
+
+  test("★ a door that closes mid-move keeps its code, and the all-shelf tend finishes both pages ★", async () => {
+    await shelved("x/c", "a.txt");
+    vi.mocked(houseDoor.houseAsk).mockResolvedValue(async (verb, args) => verb === "tiddler-put"
+      ? { status: "error", requestId: "scratch", errorMessage: "door-refused: no page landed" } : await house(verb, args));
+    const cut = await run(["library", "move", "x/c", "to=y/d", "json=true"]);
+    expect(cut.code).not.toBe(0);
+    expect(JSON.parse(cut.out).error.message).toContain("lares library index");
+    vi.mocked(houseDoor.houseAsk).mockResolvedValue(house);
+    const tend = await run(["library", "index", "json=true"]);
+    expect(tend.code, tend.out).toBe(0);
+    expect(JSON.parse(tend.out).data.pages).toEqual({ "x/c": "removed", "y/d": "moved" });
+    expect([...bag.keys()]).toEqual([titleOf("y/d")]);
+    expect(git("status", "--porcelain")).toBe("");
+    expect((await run(["library", "verify"])).code).toBe(0);
+  });
+
+  test("one shelf the door refuses keeps its code and stops no other's index", async () => {
+    await shelved("x/c", "a.txt"); await shelved("y/d", "b.txt");
+    bag.set(titleOf("x/c"), { text: "the hand's words" });
+    bag.delete(titleOf("y/d"));
+    const tend = await run(["library", "index", "json=true"]);
+    expect(tend.code).not.toBe(0);
+    const answer = JSON.parse(tend.out);
+    expect(answer.error.code).toBe("library-page-conflict");
+    expect(answer.data.refused).toMatchObject([{ kind: "x/c", code: "library-page-conflict" }]);
+    expect(answer.data.pages).toEqual({ "y/d": "moved" });
   });
 
   test("★ `acquire <folder>` lands a manifest's bodies in one wave; `move` carries one named body, then the shelf, to another custody ★", async () => {
@@ -273,6 +350,10 @@ describe("lares library reads the realm", () => {
     expect(one.code, one.err).toBe(0);
     const rest = await run(["library", "move", "glyphs/game-icons", "to=art/icons"]);
     expect(rest.code, rest.err).toBe(0);
+    // The emptied shelf's record left the bag through the door, and its file with it; git holds every index as the house drew it.
+    expect([...bag.keys()].sort()).toEqual(["art/icons", "lorc/bows"].map(titleOf));
+    expect(existsSync(pageAt(titleOf("glyphs/game-icons")))).toBe(false);
+    expect(git("status", "--porcelain")).toBe("");
     const list = (await run(["library", "list"])).out;
     for (const ref of ["library:art/icons", "library:lorc/bows"]) expect(list).toContain(ref);
     expect(list).not.toContain("game-icons");
