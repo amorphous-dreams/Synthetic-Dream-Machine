@@ -2,7 +2,7 @@
  * nexus-cabal-cmd — `lares nexus cabal` reaches the seat quorum's admission door through the store door, and
  * refuses by name before any act where its words fall short.
  *
- * Proven on a bare tree (no charter, no vessel): each sub-verb reaches `runCabalAct` / `runCabalCosign` /
+ * Proven on a place that holds its key and no charter: each sub-verb reaches `runCabalAct` / `runCabalCosign` /
  * `runCabalStanding` and answers that door's own refusal; a cosign naming no act CID, a group that reads as no
  * PersonaGroup id and an unwritable `--out` each refuse before the store door; an unknown sub-verb refuses with
  * the door's usage. Behaviour over a seated charter belongs to `lararium-node/tests/nexus-cabal.test.ts`.
@@ -12,6 +12,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
 import { join } from "node:path";
 import { cmdNexus } from "../src/commands/nexus.js";
+import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const GROUP = "cd".repeat(32);
@@ -22,16 +23,19 @@ describe("lares nexus cabal", () => {
   let house: Scratch;
   let root: string;
   let said: string[];
-  beforeEach(() => {
+  let custody: ScratchCustody;
+  beforeEach(async () => {
     house = openScratch();
     root = house.root;
+    custody = await seatScratchCustody();
     said = [];
     vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { said.push(a.join(" ")); });
     vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { said.push(a.join(" ")); });
     vi.spyOn(process.stdout, "write").mockImplementation((c: unknown) => { said.push(String(c)); return true; });
   });
-  afterEach(() => {
+  afterEach(async () => {
     vi.restoreAllMocks();
+    await custody.drop();
     closeScratch(house);
   });
   const answer = async (a: ParsedArgs): Promise<{ code: number; out: string }> => {
