@@ -12,6 +12,7 @@
  *   · `runInit` itself: no route refuses before the first byte, a route leaves `s-slots.bin` and a sealed root.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { pieceName } from "@lararium/mesh/piece-trade";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -303,6 +304,24 @@ describe("custodyStatus", () => {
     const s = await custodyStatus({ io, homes });
     expect(s.entries.find((r) => r.file === `hives/${"ab".repeat(16)}/archive`)).toMatchObject({ record: "hive-files", custody: "hive", fault: false });
     expect(s.outside).toEqual([]);
+  });
+  test("RED: a hive's folder holds the files the table names: a stray reads outside, and a file that fails its own check reads a fault", async () => {
+    await foundCustody({ io, homes, slots: [TEST_SLOT] });
+    const id = "cd".repeat(16), hive = join(homes.storage, "hives", id);
+    mkdirSync(join(hive, "pieces", "aa"), { recursive: true });
+    mkdirSync(join(hive, "locks", "aa"), { recursive: true });
+    const piece = new Uint8Array([7, 7, 7]);
+    writeFileSync(join(hive, "lock"), JSON.stringify({ pid: 1, boot: "b", as: "hive" }) + "\n", { mode: 0o600 });
+    writeFileSync(join(hive, "pieces", "aa", pieceName(piece)), piece, { mode: 0o600 });
+    writeFileSync(join(hive, "pieces", "aa", "bb"), piece, { mode: 0o600 });
+    writeFileSync(join(hive, "locks", "aa", "cc"), new Uint8Array([1]), { mode: 0o600 });
+    writeFileSync(join(hive, "a-key-a-hand-dropped"), new Uint8Array([9]), { mode: 0o600 });
+    const s = await custodyStatus({ io, homes });
+    const fault = (file: string) => s.entries.find((r) => r.file === `hives/${id}/${file}`)?.fault;
+    // CONTROL: a held claim file (its holder's line) and a piece that hashes to its name read clean.
+    expect([fault("lock"), fault(`pieces/aa/${pieceName(piece)}`)]).toEqual([false, false]);
+    expect([fault("pieces/aa/bb"), fault("locks/aa/cc")], "a piece under another name, and a lock note that holds bytes").toEqual([true, true]);
+    expect(s.outside.map((o) => o.file)).toEqual([`hives/${id}/a-key-a-hand-dropped`]);
   });
   test("RED: a floor record whose file stops inside the seal's magic reads torn and a fault, never bare — CONTROL: its cleartext reads bare", async () => {
     await foundCustody({ io, homes, slots: [TEST_SLOT] });
