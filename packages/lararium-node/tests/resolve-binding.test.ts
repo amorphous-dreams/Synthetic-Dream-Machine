@@ -17,7 +17,7 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { type LarDoc, emptyLarDoc, mutableLarRecord, tiddlerText } from "@lararium/mesh/base-doc";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -25,6 +25,8 @@ import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, DRAFT_BINDINGS_PREFIX, slotBin
 import type { DocHandle } from "@automerge/automerge-repo";
 import { resolveOrMintBinding, makeFaceBagDoor, type CapabilityProvider, type DelegateArgs } from "@lararium/keyhive";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const AGENT_HEX  = "0xfeedface";
 const MINTED_BY  = "0xdeadbeef";
@@ -52,8 +54,8 @@ function makeFakeKeyhive() {
 
 /** Build an daemon-bag composite (the shape both host + island pass), plus the
  *  underlying handle for direct assertions/seeding. */
-function makeDaemonStore(repo: Repo): { daemonStore: CompositeStore; daemonHandle: DocHandle<LarDoc> } {
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+async function makeDaemonStore(repo: Repo): Promise<{ daemonStore: CompositeStore; daemonHandle: DocHandle<LarDoc> }> {
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const daemonStore = new CompositeStore();
   const layer = new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID);
   daemonStore.addLayer({ bagId: DAEMON_BAG_ID, store: layer, writable: true });
@@ -75,8 +77,8 @@ function commonArgs(repo: Repo, daemonStore: CompositeStore, keyhive: Capability
 
 describe("resolveOrMintBinding", () => {
   test("mint-on-absent: the face creates and grants its document, then records the binding", async () => {
-    const repo = new Repo();
-    const { daemonStore, daemonHandle } = makeDaemonStore(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const { daemonStore, daemonHandle } = await makeDaemonStore(repo);
     const { provider, registered } = makeFakeKeyhive();
     const face = makeFakeKeyhive();
 
@@ -109,8 +111,8 @@ describe("resolveOrMintBinding", () => {
   });
 
   test("★ a binding and its mint tiddler name no moment: every field reads the same from any clock ★", async () => {
-    const repo = new Repo();
-    const { daemonStore, daemonHandle } = makeDaemonStore(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const { daemonStore, daemonHandle } = await makeDaemonStore(repo);
     const { provider } = makeFakeKeyhive();
     const result = await resolveOrMintBinding({
       ...commonArgs(repo, daemonStore, provider),
@@ -135,14 +137,14 @@ describe("resolveOrMintBinding", () => {
   });
 
   test("reuse-on-present: returns the stored url, mints/delegates nothing", async () => {
-    const repo = new Repo();
-    const { daemonStore, daemonHandle } = makeDaemonStore(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const { daemonStore, daemonHandle } = await makeDaemonStore(repo);
     const { provider, registered, delegations } = makeFakeKeyhive();
 
     // Pre-seed an existing binding tiddler.
     const key = slotBindingKey(DRAFT_BINDINGS_PREFIX, FINGERPRINT, AGENT_HEX);
     const existingUrl = "automerge:already-bound";
-    daemonHandle.change((doc) => {
+    await daemonHandle.change((doc) => {
       doc.tiddlers[key] = mutableLarRecord(key, { text: existingUrl }, "test-seed");
     });
 
@@ -157,8 +159,8 @@ describe("resolveOrMintBinding", () => {
   });
 
   test("personal and draft bind under parallel prefixes for the same fingerprint", async () => {
-    const repo = new Repo();
-    const { daemonStore, daemonHandle } = makeDaemonStore(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const { daemonStore, daemonHandle } = await makeDaemonStore(repo);
     const { provider } = makeFakeKeyhive();
 
     const personal = await resolveOrMintBinding({
@@ -196,8 +198,8 @@ describe("resolveOrMintBinding", () => {
  */
 describe("resolveOrMintBinding — the faceless floor", () => {
   test("★ a vessel with NO face still mints and records its binding ★", async () => {
-    const repo = new Repo();
-    const { daemonStore, daemonHandle } = makeDaemonStore(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const { daemonStore, daemonHandle } = await makeDaemonStore(repo);
     const { provider, registered, delegations } = makeFakeKeyhive();
 
     const result = await resolveOrMintBinding({
@@ -216,8 +218,8 @@ describe("resolveOrMintBinding — the faceless floor", () => {
 
   /** Reuse-on-present must not depend on a face either — a Herm reboots and finds its own doc. */
   test("a faceless vessel reuses the binding it minted, rather than minting a second", async () => {
-    const repo = new Repo();
-    const { daemonStore } = makeDaemonStore(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const { daemonStore } = await makeDaemonStore(repo);
     const { provider } = makeFakeKeyhive();
     const args = { ...commonArgs(repo, daemonStore, provider), personaGroupId: undefined,
                    kind: "personal-binding" as const, prefix: PERSONAL_BINDINGS_PREFIX };
@@ -230,8 +232,8 @@ describe("resolveOrMintBinding — the faceless floor", () => {
 
   /** A seated face creates the binding document and grants its group. */
   test("a seated face owns its binding document", async () => {
-    const repo = new Repo();
-    const { daemonStore } = makeDaemonStore(repo);
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const { daemonStore } = await makeDaemonStore(repo);
     const vessel = makeFakeKeyhive();
     const face = makeFakeKeyhive();
     const result = await resolveOrMintBinding({

@@ -12,7 +12,7 @@
  */
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { afterEach, beforeAll, describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type PersonaKelEvent, enrolmentDigestOf, personaEventCidOf, verifyEdgeAgainstPersonaKel } from "@lararium/mesh/persona-kel";
@@ -31,6 +31,8 @@ import { SEEDS, pubOf, didOf, signerOf, founded, enrol, rotatedKeeping } from ".
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
@@ -77,10 +79,10 @@ afterEach(async () => {
 
 /** A ring over a board written in exactly `events`' order. */
 async function ringOver(events: readonly PersonaKelEvent[]): Promise<PersonaKelRingHolder> {
-  const repo = new Repo({ network: [] });
+  const repo = openRepo({ backend: new MemoryBackend() });
   repos.push(repo);
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(NEXUS), "board:persona-kel");
-  board.change((d) => { for (const e of events) writePersonaKelEvent(d, e); });
+  await board.change((d) => { for (const e of events) writePersonaKelEvent(d, e); });
   const holder = makePersonaKelRingHolder({ repo, nexusPubkey: NEXUS });
   holders.push(holder);
   await holder.ready;
@@ -93,13 +95,13 @@ describe("persona-kel ring — the doors meet every event the board holds", () =
   let boot: { repo: Repo; verifyingKey: string; prefix: string; args: Parameters<typeof bootDaemonKeyhive>[0] };
 
   beforeAll(async () => {
-    const repo = new Repo();
+    const repo = openRepo({ backend: new MemoryBackend() });
     const probe = new KeyhiveProvider();
     await probe.init({ seed: SEED, eventStore: { put: async () => {}, list: async () => [] } });
     const did = await probe.whoami();
     const verifyingKey = did.startsWith("0x") ? did.slice(2) : did;
     await probe.dispose();
-    const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, atomSeed: ATOM_SEED, placeVerifyingKey: verifyingKey, vesselDisplayName: "Ring Operator",
+    const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: ATOM_SEED, placeVerifyingKey: verifyingKey, vesselDisplayName: "Ring Operator",
       binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
     });
     const daemonHandle = await repo.find<LarDoc>(cer.daemonUrl as AutomergeUrl);
@@ -135,7 +137,7 @@ describe("persona-kel ring — the doors meet every event the board holds", () =
       const head = clean[clean.length - 1]!;
       const junk = junkRotationOf(head, 1);
       const board = await materializeSharedLarDoc(boot.repo, personaKelBoardDocUrl(boot.verifyingKey), "board:persona-kel");
-      board.change((d) => writePersonaKelEvent(d, junk));
+      await board.change((d) => writePersonaKelEvent(d, junk));
       const planted = holder.chainForPrefix(boot.prefix)!;
       expect(planted.map((e) => e.eventCid), "the ring hands the junk on, and the door judges it").toContain(junk.eventCid);
       const said = await bootDaemonKeyhive({ ...boot.args, personaKel: { prefix: boot.prefix, chain: planted } });

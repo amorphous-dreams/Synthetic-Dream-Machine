@@ -13,7 +13,6 @@ import { createServer, type Server } from "node:http";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
 import { getHeads } from "@automerge/automerge";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { dialEntryToRecord, routingSlotToRecord, radialCoordinate, type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
@@ -21,6 +20,8 @@ import { mountFlowMapReadFace } from "../src/flow-read-face.js";
 import { carriageCap, CAP, discoverPeers, dampedRadius, type MeshPalaceComponent } from "../src/node-caps.js";
 import { ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { floorGates, flowPuller, presenter } from "./flow-floor-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const SEED_A = new Uint8Array(32).fill(7);
 
@@ -46,17 +47,17 @@ const meshpalaceProviding = (handle: MeshPalaceComponent["handle"]): CapModule =
 
 describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull → merge)", () => {
   test("pullOnce merges a source's records into the meshpalace doc the cap was wired to", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
 
     // SOURCE — a vessel serving one public dial over a real read-face.
     const srcDial = dialEntryToRecord(
       { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
-    const srcHandle = repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
+    const srcHandle = await repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
     const src = await standSource(srcHandle, "src-");
     const srcServer = src.server, srcPort = src.port, srcFace = src.face;
 
     // HERM cap-stack — a meshpalace-providing cap + the carriage cap wired over it by composeVessel.
-    const hermHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+    const hermHandle = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const vessel = await composeVessel([
       meshpalaceProviding(hermHandle),
       carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, }), // no auto-repeat in-test
@@ -77,16 +78,16 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
   });
 
   test("write-amplification cure: an IDENTICAL peer pull produces ZERO new automerge ops (a genuinely-changed record still writes)", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
 
     // SOURCE — a vessel serving one public dial over a real read-face.
     const srcDial = dialEntryToRecord(
       { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
-    const srcHandle = repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
+    const srcHandle = await repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
     const src = await standSource(srcHandle, "src-amp-");
     const srcServer = src.server, srcPort = src.port, srcFace = src.face;
 
-    const hermHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+    const hermHandle = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const vessel = await composeVessel([
       meshpalaceProviding(hermHandle),
       carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, }), // no auto-repeat in-test
@@ -111,7 +112,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     // CONTROL — a genuinely CHANGED record must still write (the guard must not suppress real changes).
     const changedDial = dialEntryToRecord(
       { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p-moved", scale: "dreamnet" }, "src");
-    srcHandle.change((d) => { d.tiddlers[changedDial.tiddler.title] = changedDial; });
+    await srcHandle.change((d) => { d.tiddlers[changedDial.tiddler.title] = changedDial; });
     // The read-face re-exports on its own "change" subscription (fire-and-forget async reissue) — poll
     // until the peer's public snapshot actually carries the new title before pulling, so this control
     // isn't racing that re-export.
@@ -194,8 +195,8 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
   });
 
   test("a peer down is no error — feed-or-fade (pullOnce returns 0, never throws)", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const hermHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const hermHandle = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const vessel = await composeVessel([
       meshpalaceProviding(hermHandle),
       carriageCap({ peers: [{ endpoint: "http://127.0.0.1:1/unreachable", gatePubKey: "ab".repeat(32) }], pullFlow: async () => { throw new Error("unreachable"); }, }),
@@ -206,15 +207,15 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
   });
 
   test("the route ships SHUT: a carriage handed no gate-native pull carries in nothing from a live source, and says so", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const srcDial = dialEntryToRecord(
       { bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://src/p", scale: "dreamnet" }, "src");
-    const srcHandle = repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
+    const srcHandle = await repo.create<MeshPalaceDoc>({ tiddlers: { [srcDial.tiddler.title]: srcDial } });
     const src = await standSource(srcHandle, "src-anon-");
     const srcServer = src.server, srcPort = src.port, srcFace = src.face;
 
     const said: string[] = [];
-    const anonHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+    const anonHandle = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const anon = await composeVessel([
       meshpalaceProviding(anonHandle),
       carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], onLog: (l) => said.push(l) }),
@@ -224,7 +225,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     expect(said.some((l) => l.includes("carriage-peering-shut"))).toBe(true);
 
     // CONTROL: the same source, a carriage handed a gate-native pull — the record crosses.
-    const provenHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+    const provenHandle = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const proven = await composeVessel([
       meshpalaceProviding(provenHandle),
       carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, }),

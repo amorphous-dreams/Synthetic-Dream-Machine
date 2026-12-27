@@ -27,7 +27,6 @@ seatSuiteWard();
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Repo } from "@automerge/automerge-repo";
 import * as ed from "@noble/ed25519";
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -45,6 +44,8 @@ import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
 import { landTestRoot } from "./support/test-face-root.js";
 import { seatScratchCustody } from "./custody-seat-fixture.js";
 import { seedFaceAtom } from "./atom-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const VESSEL_SEED = new Uint8Array(32).fill(41);
 const OTHER_SEED = new Uint8Array(32).fill(42);
@@ -53,12 +54,12 @@ const FACTS = { fleetRoot: "ab".repeat(32), acts: [{ kind: "a-synthetic-act", n:
 const pub = async (seed: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(seed));
 
 /** The answer store (where the island hands its outcomes) and a main-thread channel that records what got placed. */
-function island() {
-  const repo = new Repo({});
+async function island() {
+  const repo = openRepo({ backend: new MemoryBackend() });
   const working = ANSWER_HOME_ID;
   const composite = new CompositeStore();
-  composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()) as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: working, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), working), writable: true });
+  composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()) as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
+  composite.addLayer({ bagId: working, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), working), writable: true });
   const placed: Array<{ verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string }> = [];
   let onPlace: () => void = () => {};
   const placedOnce = new Promise<void>((r) => { onPlace = r; });
@@ -72,7 +73,7 @@ function island() {
 describe("who may ask the island's seat-duties verb", () => {
   test("Q1/Q2 — the vessel's own ask reads licensed; every other ask refuses", async () => {
     const vesselKey = await pub(VESSEL_SEED);
-    const s = island();
+    const s = await island();
     const ask = askSeatDuties({ answers: s.composite, placeVerb: s.place, facts: FACTS, vesselKey, sign: ed25519SignerFromSeed(VESSEL_SEED) });
     await s.placedOnce;
     expect(s.placed).toHaveLength(1);
@@ -136,7 +137,7 @@ describe("who may ask the island's seat-duties verb", () => {
       const root = (await landTestRoot(0)).verifyingKey;
       await seedFaceAtom(0);
       const asked: unknown[] = [];
-      const repo = new Repo({});
+      const repo = openRepo({ backend: new MemoryBackend() });
       const withVessel = storeDoorReactors({ storageDir: "/a-synthetic/storage", sealHome: "/a-synthetic/seal", repo, seatDuties: async (facts) => { asked.push(facts); return { ran: true, outcomes: [], rolls: [] }; } });
       // The vessel's own reading of this fleet, as the facts tiddler answers it.
       const own = (await runEdgeSeatFacts({ repo, fleetRoot: root })).fleets[0]!;
@@ -153,7 +154,7 @@ describe("who may ask the island's seat-duties verb", () => {
   });
 
   test("Q5 — an ask abandoned while its proof signs places nothing", async () => {
-    const s = island();
+    const s = await island();
     let signed!: (sig: string) => void;
     const ask = askSeatDuties({ answers: s.composite, placeVerb: s.place, facts: FACTS, vesselKey: await pub(VESSEL_SEED), sign: () => new Promise((resolve) => { signed = resolve; }) });
     ask.abandon();

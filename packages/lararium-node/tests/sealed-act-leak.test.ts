@@ -41,7 +41,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection, type Socket } from "node:net";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb, verbInputDigest, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
@@ -61,6 +60,8 @@ import { landTestRoot } from "./support/test-face-root.js";
 import { makeUdsSeat, serveUdsFront, type UdsFront } from "../src/uds-channel.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** Where receipt facts rested before they burned: no title stands under it. */
 const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
@@ -84,9 +85,9 @@ function sendLine(socketPath: string, line: unknown): Promise<Record<string, unk
 
 /** A verb socket composed as the vessel's main thread composes it: the custody door ahead of the verb seat. */
 async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: PlaneRest) {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const dir = mkdtempSync(join(tmpdir(), "sealed-act-leak-"));
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
@@ -113,8 +114,8 @@ async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: Pla
   }));
   for (let i = 0; i < 200 && !existsSync(claim.socketPath); i++) await new Promise((r) => setTimeout(r, 10));
   // Two faces' persona planes beside them, in the same Repo, as the vessel's main thread holds them: h0's and h1's.
-  const personaHandle = repo.create<LarDoc>(emptyLarDoc());
-  const otherFaceHandle = repo.create<LarDoc>(emptyLarDoc());
+  const personaHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const otherFaceHandle = await repo.create<LarDoc>(emptyLarDoc());
   const plane = personaSelvesPlaneOver(async () => [
     { handleIndex: 0, store: async () => new AutomergeDocStore(personaHandle as never, "bags/persona-leak-test-h0"), rest: () => rest },
     { handleIndex: 1, store: async () => new AutomergeDocStore(otherFaceHandle as never, "bags/persona-leak-test-h1"), rest: () => rest },

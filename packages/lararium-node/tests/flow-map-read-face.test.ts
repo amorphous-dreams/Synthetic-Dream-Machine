@@ -12,19 +12,20 @@ import { createServer } from "node:http";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
 import { exportFlowSnapshot } from "@lararium/mesh/flow-substrate";
 import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { mountFlowReadFace } from "../src/flow-read-face.js";
 import { floorGates, presenter, pullFloor } from "./flow-floor-rig.js";
 import { arrival, type Arrival } from "../../lararium-mesh/tests/handshake.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const SEED = new Uint8Array(32).fill(7); // a fixed, valid ed25519 seed (deterministic)
 
 describe("the FLOW-map read-face — a Herm serves the public projection, shore at the wire", () => {
   test("restart re-serves the exact durable pointer, then makes a causal child on change", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const handle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const server = createServer();
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     const port = (server.address() as { port: number }).port;
@@ -55,7 +56,7 @@ describe("the FLOW-map read-face — a Herm serves the public projection, shore 
     expect(p1Restart).toEqual(p1);
 
     reissued = arrival<void>("the read face saying a new act stands (its \"flow read-face: act=\" line)");
-    handle.change((d) => { d.tiddlers["new"] = { public: true } as never; });
+    await handle.change((d) => { d.tiddlers["new"] = { public: true } as never; });
     await reissued.arrived;
     const p2 = await pointerAt();
     expect(p2.actCid).not.toBe(p1.actCid);

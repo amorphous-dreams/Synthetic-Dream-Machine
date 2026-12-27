@@ -3,7 +3,6 @@ import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
 import { carriageCap, CARRIAGE_CAP, type CarriageComponent } from "@lararium/mesh/carriage-caps";
 import { gateNativeCarriagePull } from "@lararium/mesh/carriage-pull";
 import { composeVessel } from "@lararium/mesh/cap-compose";
@@ -12,10 +11,12 @@ import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
 import type { MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { mountFlowReadFace } from "../src/flow-read-face.js";
 import { floorGates, presenter, AUDIENCE, dialer } from "./flow-floor-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 test("a remote-only public head reaches a connected leaf without any local write or pull timer", async () => {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const source = repo.create<MeshPalaceDoc>({ tiddlers: {} });
-  const leaf = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const source = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
+  const leaf = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
   const server = createServer();
   const dir = mkdtempSync(join(tmpdir(), "carriage-heads-"));
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
@@ -39,7 +40,7 @@ test("a remote-only public head reaches a connected leaf without any local write
       const see = () => { if (leaf.doc()?.tiddlers.remote) { leaf.off("change", see); resolve(); } };
       leaf.on("change", see); see();
     });
-    source.change(d => { d.tiddlers.remote = { tiddler: { title: "remote", text: "arrived" } } as never; });
+    await source.change(d => { d.tiddlers.remote = { tiddler: { title: "remote", text: "arrived" } } as never; });
     await arrived;
     expect(leaf.doc()!.tiddlers.remote).toBeDefined();
   } finally {
@@ -49,9 +50,9 @@ test("a remote-only public head reaches a connected leaf without any local write
 });
 
 test("a pin filed after boot wakes the carriage on the membership event, with no pull timer", async () => {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const source = repo.create<MeshPalaceDoc>({ tiddlers: { alpha: { tiddler: { title: "alpha", text: "dial" } } } as never });
-  const leaf = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const source = await repo.create<MeshPalaceDoc>({ tiddlers: { alpha: { tiddler: { title: "alpha", text: "dial" } } } as never });
+  const leaf = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
   const server = createServer();
   const dir = mkdtempSync(join(tmpdir(), "carriage-moved-"));
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));

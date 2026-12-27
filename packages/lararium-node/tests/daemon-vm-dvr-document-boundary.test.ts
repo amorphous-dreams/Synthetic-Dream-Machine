@@ -11,10 +11,12 @@ import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { openDaemonVm } from "../src/open-daemon-vm.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const PROBE = new URL("./fixtures/daemon-dvr-document-boundary.mjs", import.meta.url);
 const ORDINARY_MARKER = "lar:///ha.ka.ba/dvr-boundary/ordinary";
@@ -68,11 +70,11 @@ describe("D-VR-C: the island owns no document", () => {
   test("the manifest grants a rest and no document; P reaches the vessel, and the grant holds no file of P or O", async () => {
     const storageRoot = mkdtempSync(join(tmpdir(), "daemon-dvr-document-boundary-"));
     roots.push(storageRoot);
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     repos.push(repo);
-    const ordinary = repo.create<LarDoc>(emptyLarDoc());
-    ordinary.change((doc) => { doc.tiddlers[ORDINARY_MARKER] = { tiddler: { title: ORDINARY_MARKER, text: "parent-attached" } }; });
-    const daemon = repo.create<LarDoc>(emptyLarDoc());
+    const ordinary = await repo.create<LarDoc>(emptyLarDoc());
+    await ordinary.change((doc) => { doc.tiddlers[ORDINARY_MARKER] = { tiddler: { title: ORDINARY_MARKER, text: "parent-attached" } }; });
+    const daemon = await repo.create<LarDoc>(emptyLarDoc());
     const events: IslandMsg_Event[] = [];
     const core = await openDaemonVm({ caps: {},
       repo,

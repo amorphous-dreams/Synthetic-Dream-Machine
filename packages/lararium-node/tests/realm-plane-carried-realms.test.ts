@@ -1,21 +1,22 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, tiddlerText } from "@lararium/mesh/base-doc";
 import { realmDocPointer } from "@lararium/mesh/realm-bag";
 import { type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { makeRealmPlane } from "../src/realm-plane.js";
 import { runRealmBags } from "../src/realm-steward.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const aid = (name: string): string => `nexus-${createHash("sha256").update(name).digest("hex")}`;
 const charter = (name: string): NexusDoc => namedCharter(aid(name));
 
 describe("carried realm planes without a primary charter", () => {
   test("boot and refresh list every carried plane and leave the primary default empty", async () => {
-    const repo = new Repo({});
-    const registry = repo.create(emptyLarDoc());
-    const announceHandle = repo.create(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const registry = await repo.create(emptyLarDoc());
+    const announceHandle = await repo.create(emptyLarDoc());
     let carried = [charter("carried-a"), charter("carried-b")];
     const holder = makeRealmPlane({
       repo, registry, announceHandle,

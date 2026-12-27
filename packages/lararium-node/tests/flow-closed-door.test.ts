@@ -13,7 +13,6 @@ import { createServer, request, type Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
 import { exportFlowSnapshot } from "@lararium/mesh/flow-substrate";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { CLOSED_DOOR } from "../src/bulb-routes.js";
@@ -22,6 +21,8 @@ import { mountFlowReadFace } from "../src/flow-read-face.js";
 import { gatePath } from "../src/face-gate-server.js";
 import { createReadinessState, mountReadinessFace } from "../src/readiness-face.js";
 import { floorGates, presenter, pullFloor } from "./flow-floor-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const SEED   = new Uint8Array(32).fill(7);
 
@@ -78,8 +79,8 @@ describe("the flow face keeps silence", () => {
     const server = createServer();
     const dispatcher = mountHttpFaceDispatcher(server);
     const storageDir = mkdtempSync(join(tmpdir(), "flow-door-")); dirs.push(storageDir);
-    const repo = new Repo({ sharePolicy: async () => true });
-    const handle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { held: { text: "the map" } } });
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { held: { text: "the map" } } });
     const rig = floorGates(["nexus-a.synthetic"], { posture: "open" });
     const face = await mountFlowReadFace({
       httpServer: server, floorHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, dispatcher, exportSnapshot: (doc) => exportFlowSnapshot(doc as never),
@@ -128,8 +129,8 @@ describe("the flow face keeps silence", () => {
     const server = createServer();
     const dispatcher = mountHttpFaceDispatcher(server);
     const storageDir = mkdtempSync(join(tmpdir(), "flow-private-")); dirs.push(storageDir);
-    const repo = new Repo({ sharePolicy: async () => true });
-    const handle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { held: { text: "the map" } } });
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { held: { text: "the map" } } });
     const rig = floorGates(["nexus-a.synthetic"]);            // a PRIVATE Nexus: the world's default posture
     const face = await mountFlowReadFace({ httpServer: server, floorHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, dispatcher, exportSnapshot: (doc) => exportFlowSnapshot(doc as never) });
     const origin = await listen(server);

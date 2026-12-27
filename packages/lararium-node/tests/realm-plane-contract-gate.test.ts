@@ -3,7 +3,6 @@ import { describe, expect } from "vitest";
 import { join } from "node:path";
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 import { scratchRoot, test } from "./support/scratch-fixture.js";
-import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { realmDocPointer, realmStewardPointer, realmStandingPointer } from "@lararium/mesh/realm-bag";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -14,6 +13,8 @@ import { renderNexusDoc } from "../src/nexus-doc.js";
 import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
 import { landTestRoot } from "./support/test-face-root.js";
 import { runNexusAcceptCarriage } from "../src/commands/nexus-contract.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 seatSuiteWard();
 
@@ -26,10 +27,10 @@ describe("carried realm contract gate", () => {
     await landTestRoot(0);
     const charter = await seatedCharter({ seats: 1, threshold: 1 });
     const { aid } = importCarriedCharter(sealHome, renderNexusDoc(charter.doc()));
-    const repo = new Repo({});
-    const registry = repo.create(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const registry = await repo.create(emptyLarDoc());
     const holder = makeRealmPlane({
-      repo, registry, announceHandle: repo.create(emptyLarDoc()),
+      repo, registry, announceHandle: await repo.create(emptyLarDoc()),
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [...readCarriedCharters(sealHome).values()],
@@ -59,11 +60,11 @@ describe("carried realm contract gate", () => {
   });
 
   test("revoking the contracted option removes the plane and its pins", async () => {
-    const repo = new Repo({});
-    const registry = repo.create(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const registry = await repo.create(emptyLarDoc());
     let contracted = true;
     const holder = makeRealmPlane({
-      repo, registry, announceHandle: repo.create(emptyLarDoc()),
+      repo, registry, announceHandle: await repo.create(emptyLarDoc()),
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [namedCharter(aid)],
@@ -72,7 +73,7 @@ describe("carried realm contract gate", () => {
     try {
       await holder.refresh(null);
       const keys = [realmDocPointer(aid), realmStewardPointer(aid), realmStandingPointer(aid)];
-      registry.change((doc) => {
+      await registry.change((doc) => {
         for (const key of keys.slice(1)) doc.tiddlers[key] = storedLarRecord(key, { text: "held" }, "realm-bag");
       });
       for (const key of keys) expect(registry.doc()!.tiddlers[key]).toBeDefined();
@@ -87,11 +88,11 @@ describe("carried realm contract gate", () => {
   });
 
   test("stands only on a contract and clears every pin when it lapses", async () => {
-    const repo = new Repo({});
-    const registry = repo.create(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const registry = await repo.create(emptyLarDoc());
     let consent = false, admit = false;
     const holder = makeRealmPlane({
-      repo, registry, announceHandle: repo.create(emptyLarDoc()),
+      repo, registry, announceHandle: await repo.create(emptyLarDoc()),
       membership: { holdsCarriagePeer: () => false },
       base: { mayFederate: async () => false },
       carried: () => [namedCharter(aid)],

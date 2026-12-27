@@ -20,7 +20,6 @@ import { createServer, type Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
 import WsSocket from "ws";
 import { pullAndVerifyFlow, FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { dialEntryToRecord, type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
@@ -31,6 +30,8 @@ import { gatePath } from "../src/face-gate-server.js";
 import { answerClosedDoor } from "../src/bulb-routes.js";
 import { world, presenter, AUDIENCE, type World, type Presenter } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { withdrawOnSilence } from "./flow-floor-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const SEED = new Uint8Array(32).fill(7);
 const OTHER = new Uint8Array(32).fill(8);
@@ -44,11 +45,11 @@ afterEach(async () => {
   }
 });
 
-function palace() {
-  const repo = new Repo({ sharePolicy: async () => true });
+async function palace() {
+  const repo = openRepo({ backend: new MemoryBackend() });
   const pub = dialEntryToRecord({ bearing: "lar:///ha.ka.ba/bags/floor", verifyingKeyHex: "a".repeat(64), endpoint: "ws://relay/p", scale: "dreamnet" }, "test");
   const loc = dialEntryToRecord({ bearing: "lar:///ha.ka.ba/bags/daemon", verifyingKeyHex: "b".repeat(64), endpoint: "ws://local/q" }, "test");
-  const handle = repo.create<MeshPalaceDoc>({ tiddlers: { [pub.tiddler.title]: pub, [loc.tiddler.title]: loc } });
+  const handle = await repo.create<MeshPalaceDoc>({ tiddlers: { [pub.tiddler.title]: pub, [loc.tiddler.title]: loc } });
   return { handle, pub: pub.tiddler.title, loc: loc.tiddler.title };
 }
 
@@ -60,7 +61,7 @@ async function stand(nexuses: readonly string[]) {
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as { port: number }).port;
   const dir = mkdtempSync(join(tmpdir(), "flow-floor-"));
-  const { handle, pub, loc } = palace();
+  const { handle, pub, loc } = await palace();
   const worlds: World[] = [];
   const entry: { server: Server; face: FlowFloorFace | null; dir: string } = { server, face: null, dir };
   opened.push(entry);

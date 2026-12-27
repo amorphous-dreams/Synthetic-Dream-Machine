@@ -40,7 +40,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test, vi } from "vitest";
 import * as ed from "@noble/ed25519";
-import { Repo, interpretAsDocumentId, type DocHandle } from "@automerge/automerge-repo";
+import { type Repo, interpretAsDocumentId, type DocHandle } from "@automerge/automerge-repo";
 import { deterministicDocUrl, realmEdgeBoardDocUrl, realmVouchBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { hex } from "@lararium/mesh/crypto";
@@ -66,6 +66,8 @@ import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import type { PeerId } from "@automerge/automerge-repo";
 
 import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const peer = (id: string) => id as PeerId;
 
@@ -95,15 +97,15 @@ function registryDoc(bags: ReadonlyArray<[string, string]>): LarDoc {
   return doc;
 }
 const catalogs = new WeakMap<object, DocHandle<LarDoc>>();
-function makeHolder(repo: Repo, options: {
+async function makeHolder(repo: Repo, options: {
   realms?: () => readonly (string | NotedRealm)[] | Promise<readonly (string | NotedRealm)[]>; noteRealm?: (realm: string, nexusAid: string) => Promise<void>;
   standsInRealm?: (peer: string, realm: string) => boolean;
   membership?: NexusMembership; base?: FederationGate;
   carried?: () => readonly NexusDoc[];
   leafAidOf?: (peerId: string) => string | null; dialedHearth?: () => { readonly pinned: boolean; readonly aid: string | null }; charter?: RealmCharterConsult;
 } = {}) {
-  const registry = repo.create<LarDoc>(emptyLarDoc());
-  const announceHandle = repo.create<LarDoc>(emptyLarDoc());
+  const registry = await repo.create<LarDoc>(emptyLarDoc());
+  const announceHandle = await repo.create<LarDoc>(emptyLarDoc());
   const holder = makeRealmPlane({ repo, registry, announceHandle, membership: options.membership ?? noMembers,
     base: options.base ?? denyAll,
     // A bare name reads as a realm the ledger notes under no Nexus yet.
@@ -132,9 +134,9 @@ async function realmDoc(repo: Repo, id: string): Promise<LarDoc> { return (await
 // R24
 describe("a carried charter's realm", () => {
   test("R24 stands under its own Nexus beside the hearth's own realm; an act naming it registers there — control: uncarried, it leaves", async () => {
-    const repo = new Repo({});
+    const repo = openRepo({ backend: new MemoryBackend() });
     let carried: NexusDoc[] = [charter("r24-theirs")];
-    const { holder, registry } = makeHolder(repo, { carried: () => carried });
+    const { holder, registry } = await makeHolder(repo, { carried: () => carried });
     await holder.refresh(charter("r24-own"));
     const own = aidOf("r24-own"), theirs = aidOf("r24-theirs");
     expect(holder.realmId()).toBe(own);
@@ -174,7 +176,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
     let pinned: string | null = null;
     let carried: NexusDoc[] = [charter("r25-theirs")];
-    const { holder } = makeHolder(new Repo({}), { membership, carried: () => carried, charter: charterConsult,
+    const { holder } = await makeHolder(openRepo({ backend: new MemoryBackend() }), { membership, carried: () => carried, charter: charterConsult,
       leafAidOf: (peer) => leaves[peer] ?? null, dialedHearth: () => ({ pinned: pinned !== null, aid: pinned === "" ? null : pinned }) });
     await holder.refresh(charter("r25-own"));
     expect(holder.realms()).toEqual([own, theirs]);
@@ -208,7 +210,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 // R1
  describe("many realm planes", () => {
   test("R1 cabal registrations stay in their named plane; control: an unnamed act lands in C", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo); await holder.refresh(charter("charter-c"));
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo); await holder.refresh(charter("charter-c"));
     const actorA = await actor(1), actorC = await actor(3), docA = deterministicDocUrl("r1-a");
     const registered = await bag(holder, { bag: BAG_A, realm: A }, actorA, [[BAG_A, docA]]);
     expect((await holder.plane(A)!.standing()).has(BAG_A)).toBe(true);
@@ -231,7 +233,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R2
   test("R2 default aliases and id pointer resolve to C; control: an unknown realm has no plane", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo); await holder.refresh(charter("charter-r2"));
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo); await holder.refresh(charter("charter-r2"));
     const who = await actor(4); await bag(holder, { bag: BAG_A }, who, [[BAG_A, DOC_A]]);
     const c = holder.realmId()!;
     expect(holder.realms()).toEqual([c]);
@@ -245,7 +247,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R3
   test("R3 acts enter once; controls: unreadable names refuse, inert entry refuses, and reads do not enter", async () => {
-    const repo = new Repo({}), noted: string[] = [], { holder } = makeHolder(repo, { noteRealm: async (r) => { noted.push(r); } });
+    const repo = openRepo({ backend: new MemoryBackend() }), noted: string[] = [], { holder } = await makeHolder(repo, { noteRealm: async (r) => { noted.push(r); } });
     await holder.refresh(charter("charter-r3")); const who = await actor(5);
     const one = await bag(holder, { bag: BAG_A, realm: A }, who, [[BAG_A, DOC_A]]);
     expect(one.realm).toBe(A); expect(noted).toEqual([A]); expect((await holder.plane(A)!.standing()).has(BAG_A)).toBe(true);
@@ -255,7 +257,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
     await expect(bag(holder, { bag: BAG_A, realm: "bad-name" }, who, [[BAG_A, DOC_A]])).rejects.toMatchObject({ refusal: "realm-unreadable" });
     expect((await holder.standing()).has(BAG_A)).toBe(false);          // and the act landed in no default realm
     expect(holder.realms()).toEqual(before);
-    const inert = makeHolder(new Repo({})).holder;
+    const inert = (await makeHolder(openRepo({ backend: new MemoryBackend() }))).holder;
     await expect(inert.enter(A)).rejects.toMatchObject({ refusal: "no-realm" });
     const absent = B; const listed = await runRealmBags({ plane: holder as RealmDoorPlanes, args: { realm: absent } });
     expect(listed).toMatchObject({ realm: B, realmDoc: null, bags: [] });
@@ -265,7 +267,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R4
   test("R4 refresh reads the live realm ledger; control: invalid ledger entries stand nowhere", async () => {
-    const repo = new Repo({}), ledger = [A], { holder } = makeHolder(repo, { realms: () => ledger });
+    const repo = openRepo({ backend: new MemoryBackend() }), ledger = [A], { holder } = await makeHolder(repo, { realms: () => ledger });
     await holder.refresh(charter("charter-r4")); expect(holder.realms()).toEqual([holder.realmId(), A]);
     const who = await actor(6); await bag(holder, { bag: BAG_A, realm: A }, who, [[BAG_A, DOC_A]]);
     ledger.push(B, "not-a-realm"); await holder.refresh(charter("charter-r4"));
@@ -275,8 +277,8 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R5
   test("cabal wire lanes require realm standing; control: C keeps its Nexus lane and unknown docs use base", async () => {
-    const repo = new Repo({}), membership: NexusMembership = { holdsCarriagePeer: (peer) => peer === "peer-m" };
-    const { holder } = makeHolder(repo, { membership, standsInRealm: (peer, realm) => peer === "peer-a" && realm === A });
+    const repo = openRepo({ backend: new MemoryBackend() }), membership: NexusMembership = { holdsCarriagePeer: (peer) => peer === "peer-m" };
+    const { holder } = await makeHolder(repo, { membership, standsInRealm: (peer, realm) => peer === "peer-a" && realm === A });
     await holder.refresh(charter("charter-r5")); const a = await actor(7), b = await actor(8);
     await bag(holder, { bag: BAG_A, realm: A }, a, [[BAG_A, DOC_A]]);
     await bag(holder, { bag: BAG_B, realm: B }, b, [[BAG_B, DOC_B]]);
@@ -290,14 +292,14 @@ describe("a plane's lanes scope to its own Nexus", () => {
     expect(await holder.gate.mayFederate(doc(realmDocUrl(B)), peer("peer-m"))).toBe(false);
     expect(await holder.gate.mayFederate(doc(realmDocUrl(holder.realmId()!)), peer("peer-m"))).toBe(true);
     const baseId = doc(deterministicDocUrl("r5-base"));
-    const fallback = makeHolder(new Repo({}), { base: { mayFederate: async (id) => id === baseId } });
+    const fallback = await makeHolder(openRepo({ backend: new MemoryBackend() }), { base: { mayFederate: async (id) => id === baseId } });
     expect(await fallback.holder.gate.mayFederate(baseId, peer("peer-x"))).toBe(true);
     holder.dispose(); fallback.holder.dispose();
   });
 
   // R6
   test("R6 boards follow realm standing; control: standing in B opens B's boards", async () => {
-    const repo = new Repo({}), boards = new Map();
+    const repo = openRepo({ backend: new MemoryBackend() }), boards = new Map();
     for (const id of [A, B]) {
       boards.set(interpretAsDocumentId(realmVouchBoardDocUrl(id)), id);
       boards.set(interpretAsDocumentId(realmEdgeBoardDocUrl(id)), id);
@@ -305,7 +307,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
     let peerB = false;
     const stands = (peer: string, realm: string) => peer === "peer-a" && (realm === A || (peerB && realm === B));
     const base = new RealmBoardGate(denyAll, () => boards, stands);
-    const { holder } = makeHolder(repo, { base, standsInRealm: stands }); await holder.refresh(charter("charter-r6"));
+    const { holder } = await makeHolder(repo, { base, standsInRealm: stands }); await holder.refresh(charter("charter-r6"));
     const aid = await actor(9), bid = await actor(10);
     await bag(holder, { bag: BAG_A, realm: A }, aid, [[BAG_A, DOC_A]]);
     await bag(holder, { bag: BAG_B, realm: B }, bid, [[BAG_B, DOC_B]]);
@@ -320,7 +322,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R7
   test("R7 cabal holder exposes no key or roster; control: catalog carries exactly three cabal pointers", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo); await holder.refresh(charter("charter-r7")); await holder.enter(A);
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo); await holder.refresh(charter("charter-r7")); await holder.enter(A);
     const who = await actor(13); await bag(holder, { bag: BAG_A, realm: A }, who, [[BAG_A, DOC_A]]);
     const surface = ["gate", "realmId", "nexusAid", "realmUrl", "refresh", "reading", "sealedHere", "standing", "register", "join", "coSign", "dispose"];
     expect(Object.keys(holder.plane(A)!).sort()).toEqual(surface.sort());
@@ -333,7 +335,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R8
   test("R8 each realm pins its own steward; control: distinct face keys stay distinct", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo); await holder.refresh(charter("charter-r8"));
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo); await holder.refresh(charter("charter-r8"));
     const c = await actor(11), a = await actor(12);
     await bag(holder, { bag: BAG_A }, c, [[BAG_A, DOC_A]]);
     await bag(holder, { bag: BAG_B, realm: A }, a, [[BAG_B, DOC_B]]);
@@ -344,7 +346,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R9
   test("R9 a different genesis re-stands A, which the ledger notes under none, and not B, entered under the Nexus it left; control: A keeps its id", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo, { realms: () => [A] }); await holder.refresh(charter("charter-old")); await holder.enter(B);
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo, { realms: () => [A] }); await holder.refresh(charter("charter-old")); await holder.enter(B);
     expect(holder.plane(A)!.nexusAid()).toBe(holder.realmId());
     await holder.refresh(charter("charter-new"));
     expect(holder.realmId()).not.toBe(aidOf("charter-old")); expect(holder.realms()).toContain(A); expect(holder.realms()).not.toContain(B);
@@ -352,9 +354,9 @@ describe("a plane's lanes scope to its own Nexus", () => {
   });
   // R10
   test("R10 a book two realms both register crosses to a peer EVERY holding realm admits; control: a peer standing in both reads it", async () => {
-    const repo = new Repo({});
+    const repo = openRepo({ backend: new MemoryBackend() });
     const stands = (peer: string, realm: string) => (peer === "peer-a" && realm === A) || (peer === "peer-ab" && (realm === A || realm === B));
-    const { holder } = makeHolder(repo, { standsInRealm: stands }); await holder.refresh(charter("charter-r10"));
+    const { holder } = await makeHolder(repo, { standsInRealm: stands }); await holder.refresh(charter("charter-r10"));
     const a = await actor(14), b = await actor(15), shared = deterministicDocUrl("r10-shared"), id = interpretAsDocumentId(shared);
     await bag(holder, { bag: BAG_A, realm: A }, a, [[BAG_A, shared]]);
     expect(await holder.gate.mayFederate(id, peer("peer-a"))).toBe(true);          // one holder: A's lane alone answers
@@ -366,8 +368,8 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R11
   test("R11 a named plane's gate answers for its own realm alone; control: the holder's gate answers for both", async () => {
-    const repo = new Repo({}), stands = (peer: string, realm: string) => peer === "peer-b" && realm === B;
-    const { holder } = makeHolder(repo, { standsInRealm: stands }); await holder.refresh(charter("charter-r11"));
+    const repo = openRepo({ backend: new MemoryBackend() }), stands = (peer: string, realm: string) => peer === "peer-b" && realm === B;
+    const { holder } = await makeHolder(repo, { standsInRealm: stands }); await holder.refresh(charter("charter-r11"));
     const a = await actor(16), b = await actor(17);
     await bag(holder, { bag: BAG_A, realm: A }, a, [[BAG_A, DOC_A]]);
     await bag(holder, { bag: BAG_B, realm: B }, b, [[BAG_B, DOC_B]]);
@@ -380,7 +382,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R12
   test("R12 a Nexus this vessel left takes every pin with it; control: the cabal realm stands again with its doc pin and its verdict", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo, { realms: () => [A] }); await holder.refresh(charter("charter-r12-old"));
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo, { realms: () => [A] }); await holder.refresh(charter("charter-r12-old"));
     const c = await actor(18), a = await actor(19);
     await bag(holder, { bag: BAG_A }, c, [[BAG_A, DOC_A]]);
     await bag(holder, { bag: BAG_B, realm: A }, a, [[BAG_B, DOC_B]]);
@@ -402,7 +404,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R13
   test("R13 two acts that name one unentered realm stand one plane and note it once; control: a second realm notes apart", async () => {
-    const repo = new Repo({}), noted: string[] = [], { holder } = makeHolder(repo, { noteRealm: async (r) => { noted.push(r); } });
+    const repo = openRepo({ backend: new MemoryBackend() }), noted: string[] = [], { holder } = await makeHolder(repo, { noteRealm: async (r) => { noted.push(r); } });
     await holder.refresh(charter("charter-r13"));
     const [one, two] = await Promise.all([holder.enter(A), holder.enter(A)]);
     expect(one).toBe(two); expect(noted).toEqual([A]);
@@ -411,7 +413,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R14
   test("R14 one plane folds one doc at a time; control: every act lands and the pinned verdict matches the realm doc", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo); await holder.refresh(charter("charter-r14"));
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo); await holder.refresh(charter("charter-r14"));
     // Count the folds of realm A that run at once: each act writes the realm doc (a change that folds) and folds again itself.
     let active = 0, most = 0;
     const real = RealmBagGate.prototype.refold;
@@ -433,8 +435,8 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R15
   test("R15 a realm the ledger failed to note stands nowhere; control: the next entry notes and stands", async () => {
-    const repo = new Repo({}); let torn = true; const noted: string[] = [];
-    const { holder } = makeHolder(repo, { noteRealm: async (r) => { if (torn) throw new Error("ledger torn"); noted.push(r); } });
+    const repo = openRepo({ backend: new MemoryBackend() }); let torn = true; const noted: string[] = [];
+    const { holder } = await makeHolder(repo, { noteRealm: async (r) => { if (torn) throw new Error("ledger torn"); noted.push(r); } });
     await holder.refresh(charter("charter-r15"));
     await expect(holder.enter(A)).rejects.toThrow("ledger torn");
     expect(holder.plane(A)).toBeNull(); expect(holder.realms()).toEqual([holder.realmId()]);
@@ -444,21 +446,21 @@ describe("a plane's lanes scope to its own Nexus", () => {
   });
   // R16
   test("R16 the vessel's own ledger reads back the realms it noted; control: another vessel's ledger reads none of them", async () => {
-    const repo = new Repo({}), mine = "1".repeat(64), other = "2".repeat(64);
+    const repo = openRepo({ backend: new MemoryBackend() }), mine = "1".repeat(64), other = "2".repeat(64);
     expect(await readVesselRealms(repo, mine)).toEqual([]);
     await noteVesselRealm(repo, mine, A); await noteVesselRealm(repo, mine, B); await noteVesselRealm(repo, mine, A);
     expect([...(await readVesselRealms(repo, mine))].map((n) => n.realm).sort()).toEqual([A, B]);
     expect(await readVesselRealms(repo, other)).toEqual([]);
     // The ledger feeds the holder: a boot stands what the ledger notes.
-    const { holder } = makeHolder(repo, { realms: () => readVesselRealms(repo, mine), noteRealm: (r, n) => noteVesselRealm(repo, mine, r, n) });
+    const { holder } = await makeHolder(repo, { realms: () => readVesselRealms(repo, mine), noteRealm: (r, n) => noteVesselRealm(repo, mine, r, n) });
     await holder.refresh(charter("charter-r16"));
     expect(holder.realms()).toEqual([holder.realmId(), A, B]); holder.dispose();
   });
   // R17
   test("R17 where this vessel's own steward keeps a book, another hand's record in another realm neither opens nor shuts it; control: a book no own hand keeps crosses where every holding realm admits", async () => {
-    const repo = new Repo({});
+    const repo = openRepo({ backend: new MemoryBackend() });
     const stands = (peer: string, realm: string) => (peer === "peer-a" && realm === A) || (peer === "peer-b" && realm === B) || (peer === "peer-ab" && (realm === A || realm === B));
-    const { holder } = makeHolder(repo, { standsInRealm: stands }); await holder.refresh(charter("charter-r17"));
+    const { holder } = await makeHolder(repo, { standsInRealm: stands }); await holder.refresh(charter("charter-r17"));
     const mine = await actor(21), own = deterministicDocUrl("r17-own"), ownId = interpretAsDocumentId(own);
     await bag(holder, { bag: BAG_A, realm: A }, mine, [[BAG_A, own]]);
     await holder.enter(B);
@@ -466,7 +468,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
     const foreignSeed = seed(22), foreign = await keyOf(foreignSeed);
     const plant = async (realm: string, bagUri: string, docUrl: string): Promise<void> => {
       const rec = await signRealmBagRegistration({ realmId: realm, bagUri, docUrl, readTier: "contract" }, [{ signer: foreign, sign: signOf(foreignSeed) }]);
-      (await repo.find<LarDoc>(realmDocUrl(realm))).change((d) => { writeRealmBagRegistration(d, rec, foreign, true); });
+      await (await repo.find<LarDoc>(realmDocUrl(realm))).change((d) => { writeRealmBagRegistration(d, rec, foreign, true); });
     };
     await plant(B, BAG_B, own); await holder.refresh(charter("charter-r17"));
     expect((await holder.plane(B)!.standing()).get(BAG_B)?.docUrl).toBe(own);       // the record does stand in B
@@ -484,7 +486,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R18
   test("R18 a stand that fails leaves the holder inert with no pin; control: the next refresh stands the Nexus and the cabal realm", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo, { realms: () => [A] });
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo, { realms: () => [A] });
     const real = RealmBagGate.prototype.refold; let torn = 1;
     const spy = vi.spyOn(RealmBagGate.prototype, "refold").mockImplementation(async function (this: RealmBagGate, doc, realm) {
       if (torn > 0) { torn -= 1; throw new Error("fold torn"); }
@@ -512,9 +514,9 @@ describe("a plane's lanes scope to its own Nexus", () => {
   });
   // R19
   test("R19 an entry and a Nexus change each run whole; control: an entry with no Nexus change beside it stands and pins", async () => {
-    const repo = new Repo({}); let release: () => void = () => {}; let held = false;
+    const repo = openRepo({ backend: new MemoryBackend() }); let release: () => void = () => {}; let held = false;
     const gate = new Promise<void>((res) => { release = res; });
-    const { holder } = makeHolder(repo, { noteRealm: async () => { if (held) await gate; } });
+    const { holder } = await makeHolder(repo, { noteRealm: async () => { if (held) await gate; } });
     await holder.refresh(charter("charter-r19"));
     await holder.enter(B);                                                    // CONTROL: stands and pins
     expect(tiddlerText((await catalogDoc(repo, holder)).tiddlers[realmDocPointer(B)])).toBe(realmDocUrl(B));
@@ -540,7 +542,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
   });
   // R20
   test("R20 a refresh under the same Nexus folds every plane again and re-pins nothing; control: the realms stay", async () => {
-    const repo = new Repo({}), { holder } = makeHolder(repo); await holder.refresh(charter("charter-r20")); await holder.enter(A);
+    const repo = openRepo({ backend: new MemoryBackend() }), { holder } = await makeHolder(repo); await holder.refresh(charter("charter-r20")); await holder.enter(A);
     const folded: string[] = [], real = RealmBagGate.prototype.refold;
     const spy = vi.spyOn(RealmBagGate.prototype, "refold").mockImplementation(async function (this: RealmBagGate, doc, realm) { folded.push(realm); return real.call(this, doc, realm); });
     try {
@@ -553,9 +555,9 @@ describe("a plane's lanes scope to its own Nexus", () => {
 
   // R21
   test("R21 A REALM STANDS UNDER ONE NEXUS: a realm the ledger notes under another Nexus stands no plane here and refuses entry; control: one noted under the standing Nexus stands, and an entry notes it there", async () => {
-    const repo = new Repo({}), noted: [string, string][] = [];
+    const repo = openRepo({ backend: new MemoryBackend() }), noted: [string, string][] = [];
     const standing = aidOf("charter-r21"), elsewhere = aidOf("charter-r21-elsewhere");
-    const { holder } = makeHolder(repo, {
+    const { holder } = await makeHolder(repo, {
       realms: () => [{ realm: A, nexus: elsewhere }, { realm: B, nexus: standing }],
       noteRealm: async (r, n) => { noted.push([r, n]); },
     });
@@ -571,10 +573,10 @@ describe("a plane's lanes scope to its own Nexus", () => {
   });
   // R22
   test("R22 a Nexus switch re-stands no realm pinned to the Nexus it left; a conflict stands nowhere; a charter that leaves takes every plane", async () => {
-    const repo = new Repo({});
+    const repo = openRepo({ backend: new MemoryBackend() });
     const first = aidOf("charter-r22-first"), C = "c".repeat(64), D = "d".repeat(64);
     const noted: NotedRealm[] = [{ realm: D, nexus: null, conflict: true }];
-    const { holder } = makeHolder(repo, {
+    const { holder } = await makeHolder(repo, {
       realms: () => noted,
       noteRealm: async (r, n) => { noted.push({ realm: r, nexus: n }); },
     });
@@ -596,8 +598,8 @@ describe("a plane's lanes scope to its own Nexus", () => {
   });
   // R23
   test("R23 a standing realm the ledger comes to read conflicted leaves with its pins, and an entry refuses it; control: an untouched realm keeps standing", async () => {
-    const repo = new Repo({}), noted: NotedRealm[] = [];
-    const { holder } = makeHolder(repo, { realms: () => noted, noteRealm: async (r, n) => { noted.push({ realm: r, nexus: n }); } });
+    const repo = openRepo({ backend: new MemoryBackend() }), noted: NotedRealm[] = [];
+    const { holder } = await makeHolder(repo, { realms: () => noted, noteRealm: async (r, n) => { noted.push({ realm: r, nexus: n }); } });
     await holder.refresh(charter("charter-r23"));
     await holder.enter(A); await holder.enter(B);
     expect(holder.realms()).toEqual([aidOf("charter-r23"), A, B]);
