@@ -7,7 +7,7 @@
 import { readdirSync } from "fs";
 import { basename, dirname, join } from "path";
 import type { CarrierFile } from "@lararium/tw5";
-import { confineMirrorWrite, carrierBaseRelPath, titleRelPath } from "../bag-paths.js";
+import { confineMirrorWrite, carrierBaseRelPath } from "../bag-paths.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import type { ProjectorCore } from "./core.js";
 import { sitedKey } from "./entries.js";
@@ -97,20 +97,7 @@ export function siteBase(core: ProjectorCore, mirror: BagMirrorConfig, file: Car
   const ruledBase = file.relPath !== undefined && file.relPath.endsWith(file.ext)
     ? file.relPath.slice(0, file.relPath.length - file.ext.length)
     : null;
-  // A title-path mirror (the kahua stage) sites a foreign title at its own `/` path before TW5's flatten reaches it.
-  const lociBase = ruledBase ?? carrierBaseRelPath(tiddlerUri);
-  const titleBase = lociBase === null && mirror.titlePaths ? titleRelPath(tiddlerUri) : null;
-  // A plain title that wants a path a loci title already holds (`notes/x` beside `lar:///notes/x`) walks the one uniquifier, never a clobber.
-  if (titleBase !== null) {
-    const sited = uniquifyBase(mirror, titleBase, file.ext, file.metaBody !== undefined, tiddlerUri);
-    if ("reason" in sited) {
-      console.error(`[disk-ward] siting refused (${mirror.bagId} <- ${tiddlerUri}): ${sited.reason}`);
-      core.onRefusal?.({ bagId: mirror.bagId, uri: tiddlerUri, reason: sited.reason });
-      return null;
-    }
-    return sited.base;
-  }
-  const base = lociBase;
+  const base = ruledBase ?? carrierBaseRelPath(tiddlerUri);
   // The flatten reaches ONLY a name the address siting rule does not govern. Inside the `lar:` family a null
   // base is a DELIBERATE refusal (a fragment owns no file — its carrier root does; a bag manifest
   // belongs to the declare verb), never a name left un-sited for want of a path, so flattening one

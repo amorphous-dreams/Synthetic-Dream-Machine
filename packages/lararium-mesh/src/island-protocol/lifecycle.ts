@@ -155,7 +155,7 @@ export function mkManifest(
   coreHash: string | null = null,
   opts?: {
     rest?:           IslandRestGrant;
-    diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
+    diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; tempLayer?: boolean }[];
     daemonAuth?:      IslandMsg_Manifest["daemonAuth"];
     pluginCids?:     readonly string[];
     floorCid?:       string | null;

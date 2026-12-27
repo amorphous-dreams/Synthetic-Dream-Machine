@@ -139,7 +139,7 @@ export interface IslandContext {
    */
   viewCatalog?: (name: string) => Promise<string | null>;
   /** The vessel's concrete disk mirror grants intersected with this recipe; absent for older/test contexts. */
-  diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly titlePaths?: boolean; readonly tempLayer?: boolean }[];
+  diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly tempLayer?: boolean }[];
   /**
    * The daemon island's ANSWER store (`answerStore`, granted by `grants.answers`): its verbs' verdict records and effect
    * index, in memory alone. Never a recipe layer and never mirrored; absent on every wiki island.

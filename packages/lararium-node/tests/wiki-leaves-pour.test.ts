@@ -162,7 +162,7 @@ describe("each leaf's pour reads one of four ways, and the verdict reads whole o
 describe("a realm's bag leaves pour into their wiki's canon (lay folds into the pour)", () => {
   const tid = (title: string, body: string): string => `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${body}\n`;
   test("RED: each realms/<pet>/bags/<slug>/ reads as a bag leaf; a face's own bags/ shelf and a retired folder read as none", () => {
-    for (const rel of ["realms/forge/bags/forge", "realms/forge/bags/benches", "realms/herm/bags/herm", "realms/herm/bags/herm.retired-0a1b", "faces/ahi/bags/daemon", "faces/ahi/bags/kahua"]) dir(rel);
+    for (const rel of ["realms/forge/bags/forge", "realms/forge/bags/benches", "realms/herm/bags/herm", "realms/herm/bags/herm.retired-0a1b", "faces/ahi/bags/daemon"]) dir(rel);
     expect(bagLeavesOf(house).map((l) => [l.owner, l.pet, l.slug, l.dir])).toEqual([
       ["realm", "forge", "benches", resolve(house, "realms/forge/bags/benches")],
       ["realm", "forge", "forge", resolve(house, "realms/forge/bags/forge")],

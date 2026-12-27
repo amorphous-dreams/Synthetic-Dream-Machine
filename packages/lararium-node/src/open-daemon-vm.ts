@@ -172,9 +172,9 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   }
 
   const stance = faceRelationStance({ personaBagId, faceGroup, faceRelation });
-  if (projectionRoot && stance === "no-face") console.log("[kahua] no face worn; no private kahua mirrors");
-  if (projectionRoot && stance === "worn" && !faceSegment) console.log("[kahua] the worn face makes no folder under faces/ (no pet name, or one the segment rule refuses); no private mirrors until it names one");
-  if (projectionRoot && stance === "unproven") console.log("[kahua] the face's founding record stands unproven in this composition (the key rests locked or the face is still joining); no private kahua mirrors until the unlocked composition proves it");
+  if (projectionRoot && stance === "no-face") console.log("[faces] no face worn; no private mirrors");
+  if (projectionRoot && stance === "worn" && !faceSegment) console.log("[faces] the worn face makes no folder under faces/ (no pet name, or one the segment rule refuses); no private mirrors until it names one");
+  if (projectionRoot && stance === "unproven") console.log("[faces] the face's founding record stands unproven in this composition (the key rests locked or the face is still joining); no private mirrors until the unlocked composition proves it");
 
   // The daemon holds NO standing system-bag mount: it reaches a deep target bag
   // by ACCESS per residency action (ephemeral mount, released after — the
@@ -218,7 +218,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     ...(daemonAuth ? { daemonAuth } : {}),
     ...(rest ? { rest } : {}),
     // The daemon VM's mirrors, one list (`daemonDiskMirrors`): the worn face's root `<root>/faces/<pet name>/` (its daemon
-    // working top under `wikis/daemon/`, its daemon canon under `bags/daemon/`, its kahua stage under `bags/kahua/`); the
+    // working top under `wikis/daemon/`, its daemon canon under `bags/daemon/`); the
     // daemon document holds none. The pet name names the folder (it carries
     // across a re-found), the verified founding relation the bags; no daemon mount projects no private layer.
     ...(projectionRoot ? { diskMirrors: daemonDiskMirrors({ projectionRoot, face: faceRelation && faceSegment ? { relation: faceRelation, segment: faceSegment } : null, canon: canonBag !== undefined, temp: tempMirror }) } : {}),

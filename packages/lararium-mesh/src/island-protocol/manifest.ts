@@ -117,7 +117,7 @@ export interface IslandMsg_Manifest {
    * via `namedBagMirror(scope, mirrorRoot)` from `bag-paths`.
    * Absent = no disk projection for this island.
    */
-  diskMirrors?: readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
+  diskMirrors?: readonly { bagId: string; mirrorRoot: string; scope: string; tempLayer?: boolean }[];
   /** THIS HEARTH'S SHORT NAME under the worn face (`hearthName`): the drafts this island stands carry it. Absent where no face stands lit. */
   hearth?: string;
   /**

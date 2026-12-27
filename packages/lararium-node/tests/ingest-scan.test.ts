@@ -178,22 +178,6 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
   });
 });
 
-describe("I12 — the kahua stage pours with no hand gate", () => {
-  test("the catch-up (the pour) and a live wave each land `bags/kahua/` in the stage bag the pool grants", async () => {
-    const STAGE = "lar:///ha.ka.ba/bags/kahua";
-    const item = put("bags/kahua/memory/heron.tid", tid("memory/heron", "a staged memory"));
-    const { waves, submit } = island();
-    const { sense } = shore();
-    const ports = is.poolIngestPorts({ pool, bags: { wiki: WORKING, stage: STAGE }, submit, sense, did: "did:vessel", tree: () => tree, log: () => {} });
-    await ports.catchUp();
-    expect(waves.map((w) => [w.toBag, w.candidates.length])).toEqual([[STAGE, 1]]);
-    writeFileSync(item, tid("memory/heron", "the memory moved"));
-    await ports.wave([item]);
-    expect(waves.map((w) => w.toBag)).toEqual([STAGE, STAGE]);
-    expect(waves[1]!.candidates.map((c) => c.status)).toEqual(["changed"]);
-  });
-});
-
 /** A watcher the test drives: `fire(rel)` raises one change event as `fs.watch` would. */
 function fakeWatch() {
   const watchers: Array<EventEmitter & { close(): void; closed: boolean }> = [];

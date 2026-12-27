@@ -1,6 +1,5 @@
 /**
- * pulama-sign-hand — ONE SIGNING DOOR FOR EVERY WARD ACT UNDER A PŪLAMA (gate-unifier: `lares kahua lift … face=1` refused
- * `kahua-act-refused: operator-grant-absent … needs-the-human` after asking the passphrase).
+ * pulama-sign-hand — ONE SIGNING DOOR FOR EVERY WARD ACT UNDER A PŪLAMA.
  *
  * Under a pūlama the vessel holds no face root, so a ward act that signs as the face found no door. The hand door's `sign` act
  * carries them all in the lei pattern: the vessel reads the terms (the face, the record's KIND, the one unsigned record), the face
@@ -14,10 +13,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { KAHUA_ACT_DOMAIN } from "@lararium/mesh/domains";
+import { PLUGIN_OFFERING_DOMAIN } from "@lararium/mesh/domains";
 import { computePluginsCid } from "@lararium/mesh/genesis-doc";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { kahuaActBody, kahuaActBytes, readKahuaAct, type KahuaActBody } from "@lararium/mesh/kahua-stage";
 import { pluginOfferingBytes, verifyPluginOffering, type OfferedBlob } from "@lararium/mesh/plugin-offering";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { type Credential } from "@lararium/mesh/keyslot-door";
@@ -34,22 +32,13 @@ import { SESSION_DERIVES, fixtureSlots, litSet, openGate, standPulama, type Pula
 
 const route = [{ kind: "passphrase" as const, passphrase: FIXTURE_PASSPHRASE }];
 const SEED = new Uint8Array(32).fill(7);
-const GROUP = "kahua-sign-hand-face";
+const GROUP = "sign-hand-face";
 const PROVENANCE = { source: "https://example.test/relink", commit: "a".repeat(40), path: "plugins/relink", licence: "BSD-3-Clause" };
 const BLOBS: readonly OfferedBlob[] = [{ id: "$:/plugins/flibbles/relink", version: "2.5.0", sha256: "b".repeat(64), provenance: PROVENANCE }];
 
 let fx: PulamaFixture | null = null;
 const dirs: string[] = [];
 afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-
-async function liftBody(over: Partial<Record<string, unknown>> = {}): Promise<KahuaActBody> {
-  const key = (await ed25519VerifyingKeyFromSeed(SEED)).toLowerCase();
-  return kahuaActBody({
-    group: GROUP, act: "lift", epoch: 0, title: "lar:///ha.ka.ba/memory/note", text: "a note", fields: {}, parent: null,
-    origin: { seat: key, device: "d".repeat(64), session: "cli:sign-hand" }, taint: [], sources: [{ title: "lar:///ha.ka.ba/memory/note", revision: "r" }],
-    ...over,
-  } as Parameters<typeof kahuaActBody>[0]);
-}
 
 async function stand(opts: { readonly sign?: boolean } = {}) {
   fx = await standPulama("pulama-sign-hand", () => openGate({ faces: litSet(0), coldReads: [] }));
@@ -72,44 +61,28 @@ async function stand(opts: { readonly sign?: boolean } = {}) {
   const records = pulamaRecords(dir);
   const door = pulamaHandDoor({ holder, server, image: pulamaImage(dir), records, onLog: (l) => lines.push(l), ...(opts.sign === false ? {} : { sign }) } as Parameters<typeof pulamaHandDoor>[0]);
   const light = () => door({ op: "light", credentials: route });
-  return { door, light, opened, signed, lines, records, key: key.toLowerCase() };
+  const lower = key.toLowerCase();
+  const terms = { offeror: lower, pluginsCid: computePluginsCid(BLOBS), blobs: BLOBS };
+  return { door, light, opened, signed, lines, records, key: lower, terms };
 }
 
 describe("the hand signs ONE record of the closed set at the pūlama's hand door", () => {
-  test("RED: a lit pūlama signs a kahua lift under the face's route: the root signs exactly the act's own bytes, the stage's reader seats it, nothing rests, and no answer carries the route", async () => {
+  test("RED: a lit pūlama signs a plugin offering under the face's route: the root signs exactly the offering's own bytes, its reader seats it, nothing rests, and no answer carries the route", async () => {
     const s = await stand();
     await s.light();
-    const body = await liftBody();
-    const answer = await s.door({ op: "sign", face: 0, kind: "kahua-act", record: body, credentials: route });
-    expect(answer).toMatchObject({ op: "sign", reading: "signed", face: 0, kind: "kahua-act" });
-    const record = answer["record"];
-    expect(readKahuaAct(record, { group: GROUP, grant: (k) => k === s.key })).toMatchObject({ ok: true, cid: answer["cid"] });
+    const answer = await s.door({ op: "sign", face: 0, kind: "plugin-offering", record: s.terms, credentials: route });
+    expect(answer).toMatchObject({ op: "sign", reading: "signed", face: 0, kind: "plugin-offering" });
+    expect(await verifyPluginOffering(answer["record"] as Parameters<typeof verifyPluginOffering>[0])).toEqual({ ok: true });
     expect(s.signed).toHaveLength(1);
-    expect(Buffer.from(s.signed[0]!).equals(Buffer.from(kahuaActBytes(body)))).toBe(true);
+    expect(Buffer.from(s.signed[0]!).equals(Buffer.from(pluginOfferingBytes(s.terms)))).toBe(true);
     expect(s.opened).toEqual([0]);
     expect(await s.records.list("$:/")).toEqual([]);
     expect(JSON.stringify([answer, s.lines])).not.toContain(FIXTURE_PASSPHRASE);
   });
 
-  test("RED: a withdraw and a carry sign by the same kind, and a plugin offering by its own; CONTROL: each record reads back under its own reader", async () => {
+  test("RED: unlit, an unopened face, a kind outside the closed set, arbitrary bytes, a record outside its kind's shape and an offering naming another root each refuse BEFORE the route reads; CONTROL: the whole record signs", async () => {
     const s = await stand();
-    await s.light();
-    for (const body of [kahuaActBody({ group: GROUP, act: "withdraw", epoch: 0, target: "c".repeat(64) }), kahuaActBody({ group: GROUP, act: "carry", epoch: 1, carries: ["c".repeat(64)] })]) {
-      const answer = await s.door({ op: "sign", face: 0, kind: "kahua-act", record: body, credentials: route });
-      expect(answer).toMatchObject({ reading: "signed" });
-      expect(readKahuaAct(answer["record"], { group: GROUP, grant: (k) => k === s.key }).ok).toBe(true);
-    }
-    const terms = { offeror: s.key, pluginsCid: computePluginsCid(BLOBS), blobs: BLOBS };
-    const offered = await s.door({ op: "sign", face: 0, kind: "plugin-offering", record: terms, credentials: route });
-    expect(offered).toMatchObject({ reading: "signed", kind: "plugin-offering" });
-    expect(await verifyPluginOffering(offered["record"] as Parameters<typeof verifyPluginOffering>[0])).toEqual({ ok: true });
-    expect(Buffer.from(s.signed.at(-1)!).equals(Buffer.from(pluginOfferingBytes(terms)))).toBe(true);
-  });
-
-  test("RED: unlit, an unopened face, a kind outside the closed set, arbitrary bytes, a record outside its kind's shape, another group, a lift seated by another key and an offering naming another root each refuse BEFORE the route reads; CONTROL: the whole record signs", async () => {
-    const s = await stand();
-    const body = await liftBody();
-    const frame = { op: "sign", face: 0, kind: "kahua-act", record: body, credentials: route };
+    const frame = { op: "sign", face: 0, kind: "plugin-offering", record: s.terms, credentials: route };
     expect(await s.door(frame)).toMatchObject({ op: "sign", reading: "pulama-locked" });
     await s.light();
     const other = (await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(9))).toLowerCase();
@@ -119,16 +92,8 @@ describe("the hand signs ONE record of the closed set at the pūlama's hand door
       [{ ...frame, kind: "raw-bytes" }, "sign-kind-unknown"],
       [{ ...frame, kind: "__proto__" }, "sign-kind-unknown"],
       [{ ...frame, record: "arbitrary bytes the root must never sign" }, "sign-malformed"],
-      [{ ...frame, record: { ...body, kind: "lar:something-else" } }, "sign-malformed"],
-      [{ ...frame, record: { ...body, act: "mint" } }, "sign-malformed"],
-      [{ ...frame, record: { ...body, fields: { "kahua-stamp": "x" } } }, "sign-malformed"],
-      [{ ...frame, record: { ...body, rider: "an unsigned rider" } }, "sign-malformed"],
-      [{ ...frame, record: { ...body, origin: { ...(body as { origin: object }).origin, rider: "x" } } }, "sign-malformed"],
-      [{ ...frame, record: { ...body, sources: [{ title: "s", revision: "r", rider: "x" }] } }, "sign-malformed"],
-      [{ ...frame, record: { ...body, group: "another-face" } }, "sign-key-mismatch"],
-      [{ ...frame, record: await liftBody({ origin: { seat: other, device: "d".repeat(64), session: "s" } }) }, "sign-key-mismatch"],
-      [{ ...frame, kind: "plugin-offering", record: { offeror: other, pluginsCid: computePluginsCid(BLOBS), blobs: BLOBS } }, "sign-key-mismatch"],
-      [{ ...frame, kind: "plugin-offering", record: body }, "sign-malformed"],
+      [{ ...frame, record: { ...s.terms, pluginsCid: "c".repeat(64) } }, "sign-malformed"],
+      [{ ...frame, record: { ...s.terms, offeror: other } }, "sign-key-mismatch"],
       [{ ...frame, credentials: undefined }, "malformed"],
     ] as const) expect(await s.door(f), JSON.stringify(f).slice(0, 160)).toMatchObject({ op: "sign", reading });
     expect(s.opened).toEqual([]);
@@ -139,48 +104,31 @@ describe("the hand signs ONE record of the closed set at the pūlama's hand door
   test("RED: `check` answers `ready` naming what the root would sign, opens no root and asks for no route; CONTROL: a refusal reads the same with or without `check`", async () => {
     const s = await stand();
     await s.light();
-    const body = await liftBody();
-    expect(await s.door({ op: "sign", face: 0, kind: "kahua-act", record: body, check: true })).toMatchObject({ op: "sign", reading: "ready", face: 0, describe: expect.stringContaining("kahua lift") });
-    expect(await s.door({ op: "sign", face: 3, kind: "kahua-act", record: body, check: true })).toMatchObject({ reading: "face-locked" });
+    expect(await s.door({ op: "sign", face: 0, kind: "plugin-offering", record: s.terms, check: true })).toMatchObject({ op: "sign", reading: "ready", face: 0, describe: expect.stringContaining("plugin offering") });
+    expect(await s.door({ op: "sign", face: 3, kind: "plugin-offering", record: s.terms, check: true })).toMatchObject({ reading: "face-locked" });
     expect(s.opened).toEqual([]);
     expect(s.signed).toEqual([]);
   });
 
-  test("RED: a wrong route signs nothing and answers the ward's reading, and a pūlama seated with no sign hand answers `sign-unavailable`; CONTROL: the closed set names its kinds", async () => {
+  test("RED: a wrong route signs nothing and answers the ward's reading, and a pūlama seated with no sign hand answers `sign-unavailable`; CONTROL: the closed set names its one kind", async () => {
     const s = await stand();
     await s.light();
-    const wrong = await s.door({ op: "sign", face: 0, kind: "kahua-act", record: await liftBody(), credentials: [{ kind: "passphrase", passphrase: "a-wrong-route" }] });
+    const wrong = await s.door({ op: "sign", face: 0, kind: "plugin-offering", record: s.terms, credentials: [{ kind: "passphrase", passphrase: "a-wrong-route" }] });
     expect(wrong).toMatchObject({ op: "sign", reading: "ward-no-slot-opens", face: 0 });
     expect(wrong["record"]).toBeUndefined();
     expect(JSON.stringify(wrong)).not.toContain("a-wrong-route");
     expect(s.signed).toEqual([]);
-    expect(Object.keys(PULAMA_SIGN_KINDS).sort()).toEqual(["kahua-act", "plugin-offering"]);
-    expect(PULAMA_SIGN_KINDS["kahua-act"]!.domain).toBe(KAHUA_ACT_DOMAIN);
+    expect(Object.keys(PULAMA_SIGN_KINDS)).toEqual(["plugin-offering"]);
+    expect(PULAMA_SIGN_KINDS["plugin-offering"]!.domain).toBe(PLUGIN_OFFERING_DOMAIN);
     await fx!.drop(); fx = null;
     const bare = await stand({ sign: false });
     await bare.light();
-    expect(await bare.door({ op: "sign", face: 0, kind: "kahua-act", record: await liftBody(), credentials: route })).toEqual({ op: "sign", reading: "sign-unavailable" });
-  });
-});
-
-describe("the route's prompt names what the root signs (cold read F4)", () => {
-  test("RED: a lift's words name its title scrubbed of control characters, its text length, fields, sources, taint and parent; CONTROL: a withdraw names its target", async () => {
-    const body = await liftBody({ title: "note\u001b[2Jfake\u202e", text: "x".repeat(42), fields: { type: "text/plain" }, taint: ["web:example"] });
-    const words = PULAMA_SIGN_KINDS["kahua-act"]!.describe(body);
-    expect(words).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/);
-    for (const part of ["42", "type", "1 source", "web:example", "parent none"]) expect(words, part).toContain(part);
-    expect(PULAMA_SIGN_KINDS["kahua-act"]!.describe(kahuaActBody({ group: GROUP, act: "withdraw", epoch: 0, target: "c".repeat(64) }))).toContain("c".repeat(64));
-  });
-
-  test("RED (cold re-read R1): a lift's words name the session and device its origin carries, so the root never signs a session label the person never saw; the Arabic letter mark and the soft hyphen print as `?`", async () => {
-    const words = PULAMA_SIGN_KINDS["kahua-act"]!.describe(await liftBody({ origin: { seat: (await ed25519VerifyingKeyFromSeed(SEED)).toLowerCase(), device: "d".repeat(64), session: "cli:the\u061csess\u00adion" } }));
-    expect(words).toContain("session cli:the?sess?ion");
-    expect(words).toContain(`device ${"d".repeat(64)}`);
-    expect(words).not.toMatch(/[\u061c\u00ad]/);
+    expect(await bare.door({ op: "sign", face: 0, kind: "plugin-offering", record: bare.terms, credentials: route })).toEqual({ op: "sign", reading: "sign-unavailable" });
   });
 });
 
 describe("the hand's sign verb at the pūlama checks before it asks", () => {
+  const offer = async () => ({ offeror: (await ed25519VerifyingKeyFromSeed(SEED)).toLowerCase(), pluginsCid: computePluginsCid(BLOBS), blobs: BLOBS });
   function ports(ready: Record<string, unknown>) {
     const frames: Array<Record<string, unknown>> = [], asked: string[] = [];
     return {
@@ -191,28 +139,28 @@ describe("the hand's sign verb at the pūlama checks before it asks", () => {
   }
 
   test("RED: `sign '<terms>'` asks the door's check first, then the route naming what the root signs, then hands ONE sign frame with the record and the route", async () => {
-    const p = ports({ reading: "ready", describe: "a kahua lift of \"note\" (epoch 0)" });
-    const body = await liftBody();
-    expect(await runHandVerb("sign", JSON.stringify({ face: 1, kind: "kahua-act", record: body }), p)).toEqual({ op: "sign", reading: "signed" });
+    const p = ports({ reading: "ready", describe: "the plugin offering abc (1 blob(s))" });
+    const body = await offer();
+    expect(await runHandVerb("sign", JSON.stringify({ face: 1, kind: "plugin-offering", record: body }), p)).toEqual({ op: "sign", reading: "signed" });
     expect(p.frames).toEqual([
-      { op: "sign", face: 1, kind: "kahua-act", record: body, check: true },
-      { op: "sign", face: 1, kind: "kahua-act", record: body, credentials: [{ kind: "passphrase", passphrase: "the-route" }] },
+      { op: "sign", face: 1, kind: "plugin-offering", record: body, check: true },
+      { op: "sign", face: 1, kind: "plugin-offering", record: body, credentials: [{ kind: "passphrase", passphrase: "the-route" }] },
     ]);
     expect(p.asked).toHaveLength(1);
-    expect(p.asked[0]).toContain("kahua lift");
+    expect(p.asked[0]).toContain("the plugin offering abc");
     expect(p.asked[0]).toContain("h1");
   });
 
   test("RED: any refusal the check reads (unlit, an unopened face, a mismatched root) returns before any route is asked; a line carrying a route or another field refuses by usage", async () => {
-    const body = await liftBody();
+    const body = await offer();
     for (const reading of ["pulama-locked", "face-locked", "sign-key-mismatch", "sign-kind-unknown"]) {
       const p = ports({ reading });
-      expect(await runHandVerb("sign", JSON.stringify({ face: 1, kind: "kahua-act", record: body }), p)).toMatchObject({ reading });
+      expect(await runHandVerb("sign", JSON.stringify({ face: 1, kind: "plugin-offering", record: body }), p)).toMatchObject({ reading });
       expect(p.asked).toEqual([]);
       expect(p.frames).toHaveLength(1);
     }
     const p = ports({ reading: "ready" });
-    for (const line of [JSON.stringify({ face: 1, kind: "kahua-act", record: body, credentials: route }), JSON.stringify({ face: -1, kind: "kahua-act", record: body }), JSON.stringify({ face: 1, record: body }), "not json"]) {
+    for (const line of [JSON.stringify({ face: 1, kind: "plugin-offering", record: body, credentials: route }), JSON.stringify({ face: -1, kind: "plugin-offering", record: body }), JSON.stringify({ face: 1, record: body }), "not json"]) {
       await expect(runHandVerb("sign", line, p), line).rejects.toThrow(/usage/);
     }
     expect(p.asked).toEqual([]);

@@ -198,8 +198,8 @@ export interface MirrorDirs { readonly bags: string; readonly wikis: string; rea
  *
  * A REALM ROOT (`<root>/realms/<realm pet name>/`) reads as its `wikis` and `bags` planes, one folder per slug each.
  *
- * A FACE ROOT (`<root>/faces/<pet name>/`) reads as its own planes: the root holds the `wiki`, `canon` and `stage`
- * folders (the stage sited by title), and its `personal` plane holds one folder per wiki slug. A face's `recovery`
+ * A FACE ROOT (`<root>/faces/<pet name>/`) reads as its own planes: the root holds the `wiki` and `canon`
+ * folders, and its `personal` plane holds one folder per wiki slug. A face's `recovery`
  * and `temp` hold drafts and temp files that place back as files, never through a layer, so they read as no plane. Every plane
  * reads through the projector's siting run backward (`siteMirrorFile`), so a plain-title file derives its title as a loci
  * carrier derives its address; `tree` lends rule 0, the base at the path.
@@ -240,7 +240,7 @@ export function fileToUriForSource(
 
 /**
  * THE TITLE A FACE ROOT'S FILE READS BACK UNDER, by the plane its path rests under (`facePlaneOf`): the personal plane (one
- * folder per wiki slug), the kahua stage (`bags/kahua/`) sited by title, the daemon wiki (`wikis/daemon/`) and its canon
+ * folder per wiki slug), the daemon wiki (`wikis/daemon/`) and its canon
  * (`bags/daemon/`) by the projector's siting run backward over their shelf (`facePlaneSiteDir`); `recovery` and `temp` place
  * back as files, never through a layer, and a path under no plane reads none. `tree` lends rule 0, the base at the path.
  */
@@ -249,7 +249,6 @@ export function siteFaceFile(root: string, file: string, tree?: SyncedTree): Fil
   if (plane === null) return { why: `stands under no plane of the face root ${root}` };
   if (plane === "personal") return siteMirrorFile(facePlaneSiteDir(root, plane), file, tree, true);
   if (plane === "recovery" || plane === "temp") return { why: `a face's ${FACE_PLANES[plane]} folder places back as files, never through a layer` };
-  if (plane === "stage") return siteFileToTitle({ planeDir: facePlaneSiteDir(root, plane), titlePaths: true, ...(tree !== undefined ? { uriAt: (path: string) => tree.uriAt(path) } : {}) }, file);
   return siteMirrorFile(facePlaneSiteDir(root, plane), file, tree, false);
 }
 
@@ -1608,13 +1607,13 @@ export async function liveLay(wave: MirrorWave, apply: boolean, ports: LayPorts)
 // ── the vessel's ports over the worn face's pool ───────────────────────────────────────────────────────────────
 
 /** The face planes whose waves land through a daemon layer, each in the bag the daemon island grants its mirror. */
-export type PoolPlaneBags = { readonly wiki?: string; readonly canon?: string; readonly stage?: string };
+export type PoolPlaneBags = { readonly wiki?: string; readonly canon?: string };
 
 export interface PoolIngestOptions {
   /** The worn face's root: `faces/<pet name>/`. */
   readonly pool: string;
   /** The bag each plane's wave lands in, as the daemon island's mirrors grant it (`daemonDiskMirrors`): the working layer
-   *  under `wikis/daemon/`, the face's daemon canon under `bags/daemon/`, the kahua stage under `bags/kahua/` (`FACE_PLANES`). A
+   *  under `wikis/daemon/`, the face's daemon canon under `bags/daemon/` (`FACE_PLANES`). A
    *  plane this map leaves out rides no wave. */
   readonly bags: PoolPlaneBags;
   /** The submit port (`islandIngestSubmit` in the vessel). */
@@ -1645,7 +1644,7 @@ export interface PersonalPorts {
   readonly base?: (tree: SyncedTree) => BaseDoor;
 }
 
-const POOL_WAVE_PLANES = ["wiki", "canon", "stage"] as const satisfies readonly FacePlane[];
+const POOL_WAVE_PLANES = ["wiki", "canon"] as const satisfies readonly FacePlane[];
 type PoolWavePlane = typeof POOL_WAVE_PLANES[number];
 
 /**
@@ -1828,7 +1827,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       if (!existsSync(file)) { look = true; continue; }
       // A draft or temp file reads with its slug as part of its name, as it always read (the face root its plane dir).
       const sited: FileSiting = plane === null ? { why: "it rests under no plane of the face root" }
-        : siteFileToTitle({ planeDir: plane === "recovery" || plane === "temp" ? o.pool : facePlaneSiteDir(o.pool, plane), ...(plane === "stage" ? { titlePaths: true } : {}) }, file);
+        : siteFileToTitle({ planeDir: plane === "recovery" || plane === "temp" ? o.pool : facePlaneSiteDir(o.pool, plane) }, file);
       if ("title" in sited) shoreTitles.add(sited.title);
       else log(`a wave reads no carrier from ${rel.join("/")}: ${sited.why}`);
     }

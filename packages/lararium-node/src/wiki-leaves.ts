@@ -84,7 +84,7 @@ export function wikiLeavesOf(root: string, face: string | null): WikiLeaf[] {
 /**
  * THE BAG LEAVES A POUR READS under the house root `root`: each `realms/<pet>/bags/<slug>/`, a realm wiki's canon as the realm
  * holds it on disk, realm by realm. Each pours into its wiki's canon bag where the vessel grants that realm's `bags/` shelf the
- * slug's mirror (the placement the realm labels name). A face's own `bags/` shelf (its daemon canon, its kahua stage) rides the
+ * slug's mirror (the placement the realm labels name). A face's own `bags/` shelf (its daemon canon) rides the
  * face pool's watch, so it reads here as no leaf. This reads the disk alone.
  */
 export function bagLeavesOf(root: string): WikiLeaf[] {

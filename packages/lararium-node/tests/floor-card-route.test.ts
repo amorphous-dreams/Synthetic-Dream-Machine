@@ -1,7 +1,7 @@
 /**
  * floor-card-route — the floor card rides the real tiddler door: `tiddler-put` into a daemon wiki lands it once (`put`), a
  * second put of the same bytes answers `noop`, a new cause lands again, and the title and fields survive the round trip.
- * The title stands in the kahua state namespace, never canon's, so no offer or promote reaches it.
+ * The title stands in the memory stage's state namespace, never canon's, so no offer or promote reaches it.
  *
  */
 import { describe, expect, test } from "vitest";

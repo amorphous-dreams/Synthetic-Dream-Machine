@@ -1,6 +1,6 @@
 /**
  * chore-face — NO SILENT STEWARD (keeper-and-hands#/the-direction). The daemon island mounts one face, the daemon mount, so
- * every chore it runs (a meme write, a projection, a promote, a sweep, a reconcile, a kahua stage: anything it writes or signs)
+ * every chore it runs (a meme write, a projection, a promote, a sweep, a reconcile: anything it writes or signs)
  * spends the mount's authority, whichever lit face asked. This process carries the mount alone, so each chore door builds a
  * `ChoreAsk` and reads `actingFaceOf` (`@lararium/mesh/chore-ask`) with the mount as the one face carried: asked under the
  * mount the chore runs and its answer carries the `ChoreReceiptMark` naming that face (`chore`); asked under another lit face

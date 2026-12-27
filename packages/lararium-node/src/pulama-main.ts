@@ -49,8 +49,8 @@
  *                                                   prints the terms: the face and the closed descriptor): reads the route on a
  *                                                   real terminal, the face root signs that one descriptor here, and the answer
  *                                                   prints the signed offering for the vessel to land (`land=`)
- *   node dist/src/pulama-main.js sign '<terms>'     the operator signs ONE record of the closed set (`lares kahua lift|withdraw|carry
- *                                                   terms=true` prints the terms: the face, the kind, the record): the door checks it
+ *   node dist/src/pulama-main.js sign '<terms>'     the operator signs ONE record of the closed set (a ward act's
+ *                                                   `terms=true` prints the terms: the face, the kind, the record): the door checks it
  *                                                   first, then reads the route on a real terminal, the face root signs that one
  *                                                   record here, and the answer prints it for the vessel to land (`land=`)
  *

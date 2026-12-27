@@ -22,7 +22,7 @@
  *            door's own check), then the door (an unlit pūlama asks no route), then the route on a real terminal, naming the face,
  *            the region and the blob count; the face root signs that one offering at the door, and the answer carries it for the
  *            vessel to land (`lares nexus publish plugins source=<dir> land='<answer>'`)
- *   sign     `sign '<terms>'`: the terms a ward act's `terms=true` prints under a pūlama (`lares kahua lift|withdraw|carry terms=true`):
+ *   sign     `sign '<terms>'`: the terms a ward act's `terms=true` prints under a pūlama:
  *            the face, the record's kind (`pulama-sign`'s closed table) and the one record. The door checks every rule it holds
  *            first (`check`: the kind, the record's shape, the face's root and group), then the route reads on a real terminal,
  *            naming what the root signs; the root signs that one record, and the answer carries it for the vessel to land
@@ -101,7 +101,7 @@ export function readRoute(label: string, what: string, terminal: RouteTerminal =
   });
 }
 
-export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [<face>…] [admit=true] | admit | unadmit <image digest> | recard <face> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [keeper=<returns> [yes=true]] | hoala-string <returns> [yes=true] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | lock [<face>…] | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [devices=<n>] [cosign=<json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
+export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [<face>…] [admit=true] | admit | unadmit <image digest> | recard <face> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [keeper=<returns> [yes=true]] | hoala-string <returns> [yes=true] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"plugin-offering","record":{…}}' | lock [<face>…] | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [devices=<n>] [cosign=<json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
 
 /**
  * THE STATUS LINES a person reads (`status`, on stderr beside the JSON): the image line (`image <digest> admitted` or

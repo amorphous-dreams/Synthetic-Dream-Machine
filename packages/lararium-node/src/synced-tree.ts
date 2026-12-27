@@ -15,7 +15,7 @@
  * scan + re-diff against this tree; no journal replay.
  *
  * ONE FILE PER ENTRY, MANY WRITERS. Every projector in the vessel shares this tree: the
- * daemon island mirrors faces/<pet name>/{wikis/daemon,bags/daemon,bags/kahua} + bags/crossroads, each wiki island mirrors
+ * daemon island mirrors faces/<pet name>/{wikis/daemon,bags/daemon} + bags/crossroads, each wiki island mirrors
  * its recipe's bags, and the CLI's ingest gesture records what it landed. They live in
  * separate workers and separate processes. The tree rests as a DIRECTORY, one file per
  * entry, each named by its carrier and its path and written whole (a temp file in the same

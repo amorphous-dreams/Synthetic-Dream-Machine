@@ -135,7 +135,7 @@ export function dropWardTickets(): void { tickets.clear(); }
  */
 const WARD_VERBS: ReadonlySet<string> = new Set([
   "kapae-lower", "lei-kui", "lei-unstring", "lei-restring",
-  "kahua-lift", "kahua-withdraw", "kahua-carry", "intent-root",
+  "intent-root",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest",
   "persona-lease", "nexus-publish", "fleet-join-answer",
   // A take stands a late dial, where the founder's certificate at a new Nexus is a ward act (it issues inside the record's route).
@@ -151,8 +151,6 @@ export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, u
   if ((verb === "lei-kui" || verb === "lei-unstring") && args["signed"] !== undefined) return false;
   // A PUBLISH'S TERMS read the descriptor and sign nothing, and its land carries the root signature the hand made at the pūlama.
   if (verb === "nexus-publish" && (args["terms"] === true || args["signed"] !== undefined)) return false;
-  // A KAHUA HAND ACT: its terms read the one body the pūlama's root signs, and its land carries the root signature made there.
-  if ((verb === "kahua-lift" || verb === "kahua-withdraw" || verb === "kahua-carry") && (args["terms"] === true || args["signed"] !== undefined)) return false;
   return WARD_VERBS.has(verb);
 }
 

@@ -3,14 +3,13 @@ import { wardRootSigner } from "../ward-signer.js";
 import type { WardCredential } from "../ward-credential.js";
 import type { Repo } from "@automerge/automerge-repo";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
-import { kahuaActRecords, kahuaPlaneUrl, readKahuaStage } from "@lararium/mesh/kahua-stage";
 import { promoteBoardRecords, promotePlaneUrl, readPromoteBoard, writePromoteAct, landPromoteAct } from "@lararium/mesh/promote-board";
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promoteCommand, type PromoteCommandRequest } from "@lararium/mesh/promote-command";
 import { promotions } from "@lararium/mesh/promote-door";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
 import { PromoteRefused } from "@lararium/mesh/promote";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { cosignPortWitness } from "@lararium/mesh/ward-cosign-gate";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from "./intent.js";
@@ -39,7 +38,6 @@ export async function runPromoteVerb(opts: {
   const handle = await opts.repo.find<LarDoc>(url as never);
   const catalog = await makeCatalogAccessor(opts.repo, opts.catalogUrl!).handle();
   const boardFace = { group, grant: (key: string) => face.currentSigner(key), device: (key: string) => projection.devices.includes(key) };
-  const foldFace = { group, grant: (key: string) => face.currentSigner(key), signedAt: (epoch: number, key: string) => face.signsAt(epoch, key) };
   const board = { records: async () => promoteBoardRecords(handle.doc(), group), land: async (act: Parameters<typeof writePromoteAct>[1]) => {
     await landPromoteAct(handle, act); await opts.repo.flush();
   } };
@@ -49,14 +47,7 @@ export async function runPromoteVerb(opts: {
   // A local process names its own hand; the session gate refuses declared seat hands before custody reads.
   const who = { kind: "hand" as const, id: signer.key };
   const promotionsFor = (wiki: string) => promotions({ wiki, ...nodePromoteStores(group), who,
-    items: async () => {
-      if (wiki !== DAEMON_WIKI_SLUG) return promoteWikiItems({ repo: opts.repo, catalog: () => catalog.doc(), place: opts.place ?? (async () => { throw new PromoteRefused("place-unread", `this door holds no place document, and it names ${wiki}'s working layer`); }) })(wiki);
-      const stageUrl = kahuaPlaneUrl(projection, group);
-      if (!stageUrl) return [];
-      const stage = await opts.repo.find<LarDoc>(stageUrl as never);
-      return readKahuaStage(kahuaActRecords(stage.doc(), group), foldFace).list()
-        .flatMap(item => item.heads.map(head => ({ title: head.title, text: head.text, fields: head.fields, revision: head.cid, origin: head.origin })));
-    },
+    items: () => promoteWikiItems({ repo: opts.repo, catalog: () => catalog.doc(), place: opts.place ?? (async () => { throw new PromoteRefused("place-unread", `this door holds no place document, and it names ${wiki}'s working layer`); }) })(wiki),
     // The board reads under the co-sign witness: on a face of two devices, a lower stands only beside its spent co-sign.
     board: async () => readPromoteBoard(await board.records(), { ...boardFace, ward: cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)) }), cas: nodePromoteCas(vesselHeldHomes(opts.casDir), signer.key, group),
     // THE WARD: a herm commit signs its record as the face root, opened fresh under this act's route; boot reads the grant.

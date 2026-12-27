@@ -12,8 +12,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
-import { KAHUA_ACT_DOMAIN, PLUGIN_OFFERING_DOMAIN } from "@lararium/mesh/domains";
-import { kahuaActBodyFault, readKahuaAct, signKahuaActBody, kahuaActCid, type KahuaActBody } from "@lararium/mesh/kahua-stage";
+import { PLUGIN_OFFERING_DOMAIN } from "@lararium/mesh/domains";
 import { pluginOfferingCid, signPluginOffering, verifyPluginOffering, type PluginOffering } from "@lararium/mesh/plugin-offering";
 import { offeringTermsOf, type PulamaOfferingTerms } from "./pulama-offering.js";
 
@@ -40,39 +39,6 @@ export function printable(s: string, max = 120): string {
   return clean.length > max ? `${clean.slice(0, max)}…` : clean;
 }
 
-const kahuaAct: PulamaSignKind<KahuaActBody> = {
-  domain: KAHUA_ACT_DOMAIN,
-  async termsOf(raw, face) {
-    const fault = kahuaActBodyFault(raw);
-    if (fault) return { detail: `a kahua act reads ${fault}: the root signs a lift, a withdraw or a carry whose shape the stage's reader takes` };
-    // THE CLOSED SHAPE refused every rider above (body, origin, sources); the root signs a fresh copy of the parts that read.
-    const body = JSON.parse(JSON.stringify(raw)) as KahuaActBody;
-    if (face.group === null) return { detail: "the face's anchors name no group, so no kahua act signs for it" };
-    if (body.group !== face.group) return { detail: `the act names group ${body.group}, and the face reads ${face.group}`, mismatch: true };
-    // A LIFT BY HAND names the root as its seat; a lift that answers a proposal names the proposer, as the stage reader checks.
-    if (body.act === "lift" && body.proposal === undefined && body.origin.seat.toLowerCase() !== face.key) return { detail: "a lift by hand names the face root as its seat", mismatch: true };
-    return { terms: body };
-  },
-  describe(b) {
-    if (b.act === "withdraw") return `a kahua withdraw of ${b.target} (epoch ${b.epoch})`;
-    if (b.act === "carry") return `a kahua carry of ${b.carries.length} revision(s) (epoch ${b.epoch})`;
-    // THE PROMPT NAMES WHAT THE ROOT SIGNS, every string scrubbed of control and direction marks so none repaints the terminal.
-    const fields = Object.keys(b.fields).sort().map((k) => printable(k));
-    return `a kahua lift of "${printable(b.title)}" (epoch ${b.epoch}): ${b.text.length} char(s) of text; fields ${fields.length ? fields.join(", ") : "none"}; `
-      + `${b.sources.length} source(s); taint ${b.taint.length ? b.taint.map((t) => printable(t)).join(", ") : "none"}; parent ${b.parent ?? "none"}${b.proposal ? `; answers proposal ${b.proposal}` : ""}; `
-      // THE ORIGIN the root signs over: a land with no session of its own carries this one, so the person reads it here.
-      + `session ${printable(b.origin.session)}; device ${printable(b.origin.device)}`;
-  },
-  async sign(body, root) {
-    const record = await signKahuaActBody(body, root);
-    return { record, cid: kahuaActCid(record) };
-  },
-  async verify(record, face) {
-    const read = readKahuaAct(record, { group: face.group ?? "", grant: (k) => k.toLowerCase() === face.key });
-    return read.ok ? null : `kahua-act: ${read.refusal}`;
-  },
-};
-
 const pluginOffering: PulamaSignKind<PulamaOfferingTerms> = {
   domain: PLUGIN_OFFERING_DOMAIN,
   async termsOf(raw, face) {
@@ -94,7 +60,6 @@ const pluginOffering: PulamaSignKind<PulamaOfferingTerms> = {
 
 /** THE CLOSED SET. A ward act that signs as the face under a pūlama registers its record kind here, never a new hand act. */
 export const PULAMA_SIGN_KINDS: Readonly<Record<string, PulamaSignKind<unknown>>> = Object.freeze({
-  "kahua-act": kahuaAct as PulamaSignKind<unknown>,
   "plugin-offering": pluginOffering as PulamaSignKind<unknown>,
 });
 

@@ -1,6 +1,6 @@
 /**
  * face-relation-stance — F reads from the face's VERIFIED founding record, so a composition that holds the persona plane
- * but has not proven the face yet (a locked key, a joinee still syncing) mirrors no private kahua layer; a PROVEN face that
+ * but has not proven the face yet (a locked key, a joinee still syncing) mirrors no private layer; a PROVEN face that
  * carries no F refuses by name. CI 41579915399 died on the first reading: a locked staged boot named a persona plane and no
  * proof, and `openDaemonVm` refused with "worn face requires faceRelation" before the daemon went live.
  *

@@ -41,10 +41,8 @@
  *   nexus-offering-inspect                       one carried offering, read off the publication board
  *                                                (`commands/nexus-offering-inspect`)
  *   raise-sign                                   a raise grant off the carriage board (`commands/raise-sign`)
- *   kahua-propose · kahua-lift · kahua-withdraw · kahua-carry · kahua-read
- *                                                a face's kahua stage: a proposal, the operator's lift of an entry put
- *                                                into the face's local canon (unsigned), a withdraw
- *                                                (cap read off the island, grant out of custody), reads (`commands/kahua`)
+ *   face-relation                                the relation a face's verified log pins, beside the daemon mount
+ *                                                (`commands/face-relation`)
  *
  * A REFUSAL is an answer, never a fault: it comes back as `{ refused, refusal }` (the door's words, and the name
  * the entry refuses under), so the CLI names it exactly as the direct path does. An entry hands back what its command prints; the command's own process prints it, so an entry that ran
@@ -67,7 +65,6 @@
 
 import { faceWho } from "@lararium/mesh/face-who";
 import { leiBoardVerb, type LeiGiver, type LeiShowLine } from "@lararium/mesh/pulama-board";
-import { routingString } from "@lararium/mesh/routing-arg";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { CanonOfferRefused } from "@lararium/mesh/canon-offer";
@@ -90,7 +87,6 @@ function withWard(verb: string, entry: Entry): Entry {
     return entry(ward ? Object.assign({ ...args }, { [WARD_ARG]: ward }) : args, context);
   };
 }
-import { unlockedFaceOrdinals } from "./custody-seat.js";
 import { runPromoteVerb } from "./commands/promote.js";
 import { runHandStoreVerb } from "./commands/hand-store.js";
 import { runRiteVerb, type RiteAction } from "./commands/rite.js";
@@ -103,10 +99,9 @@ import { SENSE_HAND_CODES } from "@lararium/mesh/sensorium-lifecycle";
 import { type PromoteCommandRequest } from "@lararium/mesh/promote-command";
 import { handCodesOf } from "@lararium/mesh/hand-refusal";
 import { faceRouteBindDigest, FaceRouteAbsent, FaceRouteRefused, withFaceRoute } from "./face-route.js";
-import type { DocHandle, Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { randomBytes } from "node:crypto";
-import { hasLine, pagePlaneEntries, param, type VerbReactor } from "@lararium/tw5";
+import { type VerbReactor } from "@lararium/tw5";
 import type { HandleClaim } from "@lararium/mesh/handle-kel";
 import { federationPostureFromDoc } from "@lararium/mesh/nexus-seal-seed";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -127,7 +122,7 @@ import { runEdgeKapae, EdgeKapaeError } from "./commands/edge-kapae-cmd.js";
 import { runPersonaLease, PersonaLeaseError } from "./commands/persona-lease.js";
 import { runIntentCommand, runKeeperCosign, IntentRefused, type IntentCommandOptions } from "./commands/intent.js";
 import { runIntentRelayCommand } from "./commands/intent-relay.js";
-import { runKahuaCommand, KahuaRefused, type KahuaAction } from "./commands/kahua.js";
+import { readFaceRelation } from "./commands/face-relation.js";
 import { FaceNotNamed, faceVerbArgs } from "./face-selector.js";
 import { runEdgeRollAnchors, rollAnchorFace, EdgeRollAnchorError } from "./commands/edge-roll-anchor.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, EdgeSeatError, type WornFleet } from "./commands/edge-seats.js";
@@ -198,14 +193,14 @@ export interface StoreDoorDeps {
   readonly handStoreWiki?: HandStoreWikiPort;
   /**
    * The face the standing composition MOUNTS in its daemon island (lit and proved), by handle index; null where none stands
-   * lit. A face's stage read (`kahua-read`) answers `mount` and `mounted` off it, so the seed and the import lay a face's private mirrors only into the one face whose
+   * lit. A face's relation read (`face-relation`) answers `mount` and `mounted` off it, so the seed and the import lay a face's private mirrors only into the one face whose
    * daemon working document the composition holds. Absent on a direct act, whose answers carry no `worn`.
    */
   readonly mountFace?: () => number | null;
   /**
    * The relation this composition PROVED a lit face under, by handle index (the worn face's and every lit sibling's), else null.
-   * A face's stage read names it beside the stage, so a lit face the stage cannot read (a non-worn face whose fold will not load)
-   * still names the relation its root carries, and its stage reads `unread` with the cause. Absent on a direct act.
+   * A lit face whose fold will not load here (a non-worn face) still names the relation its root carries, and the read names the
+   * cause as `unread`. Absent on a direct act.
    */
   readonly composedRelation?: (face: number) => string | null;
   /**
@@ -223,12 +218,6 @@ export interface StoreDoorDeps {
   /** The standing composition's floor key answer (null where it stands), which gates every floor accept write; absent on a
    *  direct act, whose Repo's rest answers. */
   readonly floorKey?: () => FloorKeyRefusal | null;
-  /**
-   * A face's local canon `bags/daemon-<F>` by relation, as the standing vessel opens it (`faceCanonThroughState`): a kahua
-   * lift reads its staged entry there, where the wiki's put writes one. Absent on a direct act, whose lift refuses
-   * `kahua-lift-unstaged`.
-   */
-  readonly faceCanon?: (relation: string) => Promise<DocHandle<LarDoc> | null>;
   /**
    * Light a face beside the worn one in the standing composition (the lit set): its provider stands, so its stage reads and
    * a wave may name it. A face `persona-new` founds on a standing vessel lights at its birth, its custody already open.
@@ -260,7 +249,7 @@ export const STORE_DOOR_VERBS = [
   "nexus-publish", "nexus-offering-inspect", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status", "intent-relay-rotate",
-  "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+  "face-relation",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "lei-show", "lei-kui", "lei-unstring", "lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
@@ -282,17 +271,11 @@ export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDo
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-lease", "nexus-publish", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
   "intent-relay-enable", "intent-relay-disable", "intent-relay-status",
-  "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+  "face-relation",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "lei-show", "lei-kui", "lei-unstring", "lei-restring",
   "rite-begin", "rite-land", "rite-abandon", "rite-receipts", "rite-offer",
 ]);
-
-/**
- * The kahua entries a person's hand alone runs: a lift, a withdraw and a carry. A session the `seat` hand opened (a
- * spirit) refuses each one at the socket (`handOnlyActs`), so an AI seat proposes and reads and never lifts.
- */
-export const KAHUA_OPERATOR_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>(["kahua-lift", "kahua-withdraw", "kahua-carry"]);
 
 /**
  * THE WINGS' VIEWS OF THE ONE HAND TABLE (`HAND_ADMITS`, `custody.hand.admits`, `@lararium/mesh/hand-refusal`): each names the
@@ -339,8 +322,8 @@ export const DISK_WRITE_HAND_CODES: ReadonlyMap<string, string> = handCodesOf("r
  * (`rite-abandon` refuses in the vessel only where no lei stands, rulings/the-lei-sets-down-a-begun-half).
  */
 export const STORE_DOOR_HAND_CODES: ReadonlyMap<string, string> = new Map([...PROMOTE_HAND_CODES, ...HAND_STORE_HAND_CODES, ...FLOOR_HAND_CODES, ...WIKI_HAND_CODES, ...SENSE_HAND_DOOR_CODES, ...DISK_WRITE_HAND_CODES]);
-/** The acts a seat session refuses at the socket: the kahua operator entries (`beyond-profile`) and every entry of the code table. */
-export const STORE_DOOR_HAND_ONLY_ACTS: ReadonlySet<string> = new Set([...KAHUA_OPERATOR_VERBS, ...STORE_DOOR_HAND_CODES.keys()]);
+/** The acts a seat session refuses at the socket: every entry of the code table. */
+export const STORE_DOOR_HAND_ONLY_ACTS: ReadonlySet<string> = new Set(STORE_DOOR_HAND_CODES.keys());
 
 /**
  * The face a face entry names: `face`, else `handleIndex`; undefined where it names none. The two naming different faces
@@ -367,7 +350,7 @@ const REFUSALS = [
   NexusPublishError, NexusOfferingInspectError, RaiseSignError, AdmitBundleError, FleetJoinRefused, NexusCabalError,
   CarryBundleError, PromoteError,
   IntentRefused,
-  KahuaRefused, PromoteRefused, KapaeRefused, HandStoreRefused,
+  PromoteRefused, KapaeRefused, HandStoreRefused,
   FaceVerbRefused, FloorRefused, CanonOfferRefused,
 ] as const;
 
@@ -446,32 +429,6 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
       ...opt("agent", str(args["agent"])), ...opt("prefix", str(args["prefix"])), ...opt("policy", args["policy"]),
       ...opt("asOf", str(args["asOf"])), ...opt("until", str(args["until"])),
     });
-  /** The lōkahi cap as the standing vessel's island reads it; a direct act stands no island and passes none. */
-  const kahuaCap = deps.askIsland
-    ? async (presenter: string) => {
-      const out = await deps.askIsland!("kahua-cap", {}, presenter, `kahua-cap:${randomBytes(12).toString("hex")}`);
-      return { held: out["held"] === true, ...(typeof out["reason"] === "string" ? { reason: out["reason"] } : {}) };
-    }
-    : undefined;
-  const kahua = (action: KahuaAction, args: Readonly<Record<string, unknown>>) => {
-    const list = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every((x) => typeof x === "string") ? v as string[] : undefined);
-    const parent = args["parent"] === null || args["parent"] === "none" ? null : str(args["parent"]);
-    return runKahuaCommand({ repo, ...opt("catalogUrl", deps.catalogUrl), action, ...opt("ward", wardOf(args)),
-      // THE HAND AT THE PŪLAMA: `terms` reads the one body the pūlama's root signs; `signed` lands the record it signed.
-      ...opt("terms", args["terms"] === true ? true : undefined), ...(args["signed"] !== undefined ? { signed: args["signed"] } : {}),
-      ...opt("face", int(args["face"])), ...opt("title", str(args["title"])),
-      ...opt("digest", str(args["digest"])),
-      ...opt("taint", list(args["taint"])),
-      ...opt("sources", Array.isArray(args["sources"]) ? args["sources"] as { title: string; revision: string }[] : undefined),
-      ...(parent !== undefined ? { parent } : {}),
-      ...opt("proposal", str(args["proposal"])), ...opt("target", str(args["target"])),
-      ...opt("proposals", args["proposals"]), ...opt("session", str(args["session"])),
-      ...opt("history", args["history"] === true ? true : undefined),
-      ...opt("cids", list(args["cids"])), ...opt("all", args["all"] === true ? true : undefined),
-      ...opt("cap", kahuaCap), ...opt("faceCanon", deps.faceCanon), ...opt("mount", deps.mountFace),
-      ...opt("lit", deps.mountFace ? async () => unlockedFaceOrdinals().catch(() => null) : undefined),
-    });
-  };
   const promoteVerb = (action: PromoteCommandRequest["action"], args: Readonly<Record<string, unknown>>) =>
     runPromoteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, casDir: deps.casDir ?? casDirForStorage(storageDir), ...opt("restartWiki", deps.restartWiki), ...opt("place", deps.placeDoc), ...opt("ward", wardOf(args)) });
   const handStoreVerb = (action: "show" | "lei-kui" | "lei-unstring" | "lei-restring", args: Readonly<Record<string, unknown>>) =>
@@ -501,40 +458,23 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     "intent-relay-disable": (args) => answer("intent-relay-disable", async () => { const result = await runIntentRelayCommand({ action: "disable", ...relayFace(args) }); if (deps.onRolled) await awaitOnRolled(deps.onRolled()); return result; }),
     "intent-relay-status": (args) => answer("intent-relay-status", () => runIntentRelayCommand({ action: "status", ...relayFace(args) })),
     "intent-relay-rotate": () => answer("intent-relay-rotate", async () => { const result = await runIntentRelayCommand({ action: "rotate" }); if (deps.onRolled) await awaitOnRolled(deps.onRolled()); return result; }),
-    "kahua-propose": (args) => answer("kahua-propose", () => kahua("propose", args)),
-    "kahua-lift": (args) => answer("kahua-lift", () => kahua("lift", args)),
-    "kahua-withdraw": (args) => answer("kahua-withdraw", () => kahua("withdraw", args)),
-    "kahua-carry": (args) => answer("kahua-carry", () => kahua("carry", args)),
-    "kahua-read": (args) => answer("kahua-read", async () => {
-      const action = args["action"] === "get" ? "get" : args["action"] === "staged" ? "staged" : "list";
+    "face-relation": (args) => answer("face-relation", async () => {
       const face = int(args["face"]);
-      // A LIT FACE NAMES ITS RELATION: the composition proved it lit under that relation, so a list the stage cannot answer (a
-      // non-worn face whose fold will not load here) still names it, and marks the stage `unread` with the cause; a reader
-      // that maps faces to roots (the keep's bundle) claims the root and leaves the stage behind by name, never the root.
-      const proved = action === "list" && face !== undefined ? deps.composedRelation?.(face) ?? null : null;
-      let read: Record<string, unknown>;
+      // A LIT FACE NAMES ITS RELATION: the composition proved it lit under that relation, so a face whose fold will not load here
+      // (a non-worn face) still names it, with the cause as `unread`; a reader that maps faces to roots claims the root by it.
+      const proved = face !== undefined ? deps.composedRelation?.(face) ?? null : null;
+      let read: { relation: string | null; unread?: string };
       try {
-        read = await kahua(action, args);
-        if (proved !== null && read["relation"] == null) read = { ...read, relation: proved };
+        read = await readFaceRelation({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", face) });
+        if (proved !== null && read.relation === null) read = { relation: proved };
       } catch (e) {
         if (proved === null || !REFUSALS.some((R) => e instanceof R)) throw e;
-        read = { items: [], relation: proved, stage: "unread", unread: (e as Error).message };
+        read = { relation: proved, unread: (e as Error).message };
       }
       // THE DAEMON MOUNT, named as such: the read answers the face it names, and beside it the one face the daemon island
       // mounts (`mount`) and whether this face stands as it (`mounted`); the daemon's working layer holds the mount's document.
       const mount = deps.mountFace?.() ?? null;
-      const sight = deps.mountFace && face !== undefined ? { ...read, mount, mounted: mount === face } : read;
-      if (args["action"] === "staged") return sight;
-      if (args["action"] === "get") {
-        const title = routingString(args, "title", "kahua-read");
-        return { has: hasLine(title, [param("source", "kahua-stage"), param("grain", "item"), param("verified", true)]), ...sight,
-          source: "kahua-stage", grain: "item",
-          ...(sight["item"] !== null && sight["item"] !== undefined ? { nextOperation: `lares kahua get ${JSON.stringify(title)} history=true` } : {}) };
-      }
-      const items = Array.isArray(read["items"]) ? read["items"] : [];
-      const page = pagePlaneEntries(items, str(args["after"]), int(args["limit"]));
-      return { has: hasLine("kahua", [param("source", "kahua-stage"), param("grain", "list"), param("count", page.count)]), ...sight,
-        items: page.entries, source: "kahua-stage", grain: "list", count: page.count, next: page.next };
+      return deps.mountFace && face !== undefined ? { ...read, mount, mounted: mount === face } : read;
     }),
     "intent-issue": (args) => answer("intent-issue", () => intent("issue", args)),
     "intent-show": (args) => answer("intent-show", () => intent(args["action"] === "delegations" ? "delegations" : "show", args)),

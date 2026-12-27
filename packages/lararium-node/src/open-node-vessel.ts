@@ -178,7 +178,6 @@ import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offer
 import { offeringHand } from "./offering-hand.js";
 import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
 import { breathDirFromEnv } from "./island-breath.js";
-import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
 import { realmMaintenanceFromBoard } from "@lararium/mesh/cabal-realm-clock";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
@@ -207,7 +206,7 @@ import {
   composeVerbPlane,
   mempalaceProviderCap, formPalaceProviderCap, daemonVerbProviderCap, telemetryProviderCap,
   recallVerbCap, telemetryVerbCap, captureVerbCap, worldlineVerbCap,
-  liveKahuaFace, KAPAE_EMERGENCY_REASON, PROMOTE_RESTART_REASON,
+  liveFace, KAPAE_EMERGENCY_REASON, PROMOTE_RESTART_REASON,
 } from "@lararium/tw5";
 import type {
   VesselWikiSlot, DaemonVmCore, DaemonVmHolder, VesselDaemonVm, VesselOrchestration, PlaceInHerm,
@@ -235,7 +234,6 @@ import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
 import { poolHeads } from "./pool-head.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
-import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { mempalaceWaitRoad, orderHandleTurnsToStubs, type HandleTurn } from "@lararium/mempalace";
 import { waitBoard } from "@lararium/mesh/nalu";
 import { writebackWing, TelemetryUnavailable } from "@lararium/sensorium";
@@ -247,7 +245,6 @@ import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
-import { adoptKahuaStage } from "@lararium/mesh/kahua-stage";
 import { joinFaceDocumentsOnArrival } from "@lararium/mesh/join-face-documents";
 import { raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { heldDocOf } from "@lararium/mesh/persona-act-board";
@@ -361,7 +358,6 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
 import { CANON_EDITS, canonDrawnOver, type SettledMark } from "./settled-mark.js";
 import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
-import { faceCanonThroughState } from "./commands/kahua.js";
 import type { BackupDoor }                from "./face-bundle-cut.js";
 import { readLocalPersonaKelChain }       from "./local-persona-kel.js";
 import { runEdgeSeatFacts, runEdgeSeatMarks, fleetRaisesOf, EdgeSeatError, type WornFleet } from "./commands/edge-seats.js";
@@ -1374,8 +1370,6 @@ async function prepareNodeBootOn(
   const provenPlanes = new Map<string, string>();
   // The live system documents THIS vessel holds, named by the Kahu realm at boot (`standKahuCanon`): empty outside the cabal.
   let kahuCanon: KahuCanonDocs = {};
-  // A HAT'S KAHUA STAGE (`docs.stage`) stands adopted off its verified projection at the face proof below (`adoptKahuaPlane`): the
-  // face's `kahua` facet and the daemon island's `bags/kahua` grant read it there, never a catalog entry.
   let promoteWiringRef: ReturnType<typeof promoteWiring> | null = null;
   /** Wikis that booted before the face's approvals could read (the herm wakes ahead of every face); the watch reads them again. */
   const bootedEarly = new Set<string>();
@@ -3048,7 +3042,7 @@ async function prepareNodeBootOn(
           // stay per vessel (motion, never a decision that crosses devices), so no act names them.
           planes: { persona: bootstrap.personaUrl, identities: bootstrap.identitiesUrl, circles: bootstrap.circlesUrl, intents: bootstrap.intentsUrl } });
         if (!proof.ok) throw new Error(`[lararium] Face proof: ${proof.refusal.why}${"plane" in proof.refusal ? ` ${proof.refusal.plane}` : ""}; re-found or re-admit the face`);
-        // THE BOOT ADOPTS, NEVER PINS: the face's founding act signed the kahua stage's pin, by whichever device founded the
+        // THE BOOT ADOPTS, NEVER PINS: the face's founding act signed the promote board's pin, by whichever device founded the
         // face; every boot, the founding device's among them, reads that pin off the verified projection.
         wornFaceProved = true;
         wornFaceProjection = proof.projection;
@@ -3060,17 +3054,14 @@ async function prepareNodeBootOn(
           const pinned = raiseFaceFrontier(faceAnchor, { actSeq: head.seq, actCid: head.cid });
           if (pinned !== faceAnchor) { await keepFaceAnchorOfGroup(pinned); dress({ anchor: pinned }); }
         }
-        const kahua = adoptKahuaPlane(proof.projection, personaGroupId, kahuaCatalogEntry(assembly.catalogHandle.doc()));
-        if (kahua.staleEntry) console.warn(`[lararium] kahua stage: the catalog entry names ${kahua.staleEntry}, a stale hint (the face pins ${"mount" in kahua ? kahua.mount : "none"}); the pin decides`);
-        const kahuaUrl = adoptedKahuaUrl(kahua);
-        dressDocs({ stage: kahuaUrl, board: adoptedPromoteUrl(adoptPromotePlane(proof.projection, personaGroupId)) });
-        const promoteFace = liveKahuaFace({ group: personaGroupId, prefix: personaKelPrefix, bootChain: personaKelChain, anchor: faceAnchor, board: repo.find(personaKelBoardDocUrl(nexusPubkey)) });
+        dressDocs({ board: adoptedPromoteUrl(adoptPromotePlane(proof.projection, personaGroupId)) });
+        const promoteFace = liveFace({ group: personaGroupId, prefix: personaKelPrefix, bootChain: personaKelChain, anchor: faceAnchor, board: repo.find(personaKelBoardDocUrl(nexusPubkey)) });
         const devices = new Set(proof.projection.devices);
         const promoteHolder = hatAtom.key, promoteAtom = hatAtom;
         rebuildPromoteWiring = () => {
           const docs = hats.of(personaGroupId)?.docs;
           promoteWiringRef = docs?.board ? promoteWiring({
-            repo, group: personaGroupId, boardUrl: docs.board, stageUrl: docs.stage,
+            repo, group: personaGroupId, boardUrl: docs.board,
             foldFace: () => { const f = promoteFace.read(); return { group: personaGroupId, grant: f ? f.grant : () => false }; },
             // THE BOARD READS UNDER THE CO-SIGN WITNESS: on a face of two devices, a lower stands only beside its spent co-sign; a fold
             // that cannot be read stands no lower, so the brake holds (seat-harness#/the-hand-store-slices).
@@ -3463,15 +3454,11 @@ async function prepareNodeBootOn(
       if (bootstrap.personaUrl) dressDocs({ plane: { url: bootstrap.personaUrl, proved: named } });
       registerProvenPlanes(registerInCatalog, personaGroupId!, named);
     }
-    // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION: where the face's signed log pins its derived stage, the doc stands here
-    // and the catalog entry names it for the daemon wiki's recipe (a mount hint; the layer trusts the fold alone).
+    // THE PROMOTE BOARD ADOPTS FROM THE PROVEN PROJECTION: where the face's signed log pins its derived board, the doc stands here.
     if (wornFaceProved && wornFaceProjection && personaGroupId) {
-      const url = await adoptKahuaStage({ repo, group: personaGroupId, projection: wornFaceProjection, register: registerInCatalog });
-      dressDocs({ stage: url });
       dressDocs({ board: await adoptPromoteBoard({ repo, group: personaGroupId, projection: wornFaceProjection }) });
       rebuildPromoteWiring();
       await setupPromotePanel?.();
-      console.log(url ? `[kahua] the face's stage stands adopted: ${url}` : "[kahua] the face pins no stage yet; the layer stands absent until its pin syncs");
     }
     // The selected face's custody standing decides whether the island may rest its veil archive at all. The archive itself
     // never rides the manifest: the island reads it from its own rest grant, under the key the face's atom derives there.
@@ -3787,7 +3774,6 @@ async function prepareNodeBootOn(
     } });
     // The register set the island's last open carried: the lift re-asks only the bags beyond it.
     let sentRegisterBags: readonly string[] = [];
-    const standingStage = (): string | null => (personaGroupId ? hats.of(personaGroupId)?.docs.stage ?? null : null);
     const daemonAuthNow = (joinedFaces: readonly JoinedFaceAuth[]) => ({
       ...(joinedFaces.length ? { joinedFaces } : {}),
       placeVerifyingKey: vesselIdentity.verifyingKey,
@@ -3857,7 +3843,8 @@ async function prepareNodeBootOn(
           // The worn face's folder under `faces/`: the pet name carries across a re-found, so the folder does too.
           return { faceRelation: relation, faceSegment: relation === null ? null : (personaGroupId ? hats.of(personaGroupId)?.folder : null) ?? await faceSegmentOf(relation, mountedFace) };
         })(),
-        ...(standingStage() !== null ? { faceGroup: personaGroupId! } : {}),
+        // THE DAEMON MOUNT NAMES ITS FACE only after the proof, and only where the proved log pins the relation its folders key on.
+        ...(wornFaceProved && wornFaceProjection && personaGroupId && faceRelationOf(wornFaceProjection) !== null ? { faceGroup: personaGroupId } : {}),
         // A joinee at the floor holds no key to present its dial, so its persona plane (served by the hearth it dials) may
         // stand on the hearth alone; the unlocked composition dials and receives it. A founder's plane stays hearth-private.
         // An admitted device whose replica does not yet hold the plane (it syncs from the fleet) resolves it as a mesh-shared
@@ -3876,8 +3863,6 @@ async function prepareNodeBootOn(
           catalogUrl: catalogHandle.url,
           // The lit face's own catalog, laid over the floor's (U1); none at the floor.
           ...((faceCatalogUrlOf(catalogHandle) ?? wornCatalog?.url) ? { faceCatalogUrl: (faceCatalogUrlOf(catalogHandle) ?? wornCatalog?.url)! } : {}),
-          // The face's kahua stage, from the verified pin alone: the daemon recipe stacks this device's own top over it.
-          ...(standingStage() !== null ? { kahuaUrl: standingStage()! } : {}),
           // The daemon mount's daemon canon (`bags/daemon-<F>`), the document its catalog names; none at the floor.
           ...(daemonCanon ? { canonUrl: daemonCanon.url } : {}),
         },
@@ -4573,8 +4558,6 @@ async function prepareNodeBootOn(
         mount: mountFace, wornRelation: wornLit()?.proof?.relation ?? null, composed: (o) => faceLife.state(o).kind === "lit",
         siblings: [...siblingFaces].map(([group, f]) => ({ ordinal: f.ordinal, relation: f.relation, session: siblingSessions.get(group)?.cell.session() != null })),
       }),
-      // A face's local canon `bags/daemon-<F>`, named by the vessel's fixed-title state: a kahua lift reads its staged entry there.
-      faceCanon: faceCanonThroughState(repo, readStateDoc),
       // A face founded on this standing composition lights beside the worn one at its birth.
       ...(sovereign ? { lightFace: async (handleIndex: number) => { await lightFace(handleIndex); } } : {}),
       // The floor cut and the offer's retire read canon as the daemon island mounts it.
@@ -4887,7 +4870,7 @@ async function prepareNodeBootOn(
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedWikis();
     const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
-    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
+    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
@@ -5090,9 +5073,9 @@ async function prepareNodeBootOn(
     const stopPromoteWatch = promoteWiringRef?.watch(bootedEarly);
     if (stopPromoteWatch) standForHat({ what: "the promote watcher", phase: "producers", down: stopPromoteWatch });
     // THE WATCH OVER THE WORN FACE'S POOL (face-pools W1, W2): armed here, off the boot path (the arm hands back at once), over
-    // `faces/<pet name>/`. It names the wake's stage edits, catches up once, and lands each settled wave by itself
+    // `faces/<pet name>/`. It catches up once, and lands each settled wave by itself
     // (`poolIngestPorts`): an UNATTENDED INGEST wave per plane on the daemon island (`islandIngestSubmit`), the working layer
-    // under `wikis/daemon/`, the face's daemon canon under `bags/daemon/`, the kahua stage under `bags/kahua/`, each where the island grants
+    // under `wikis/daemon/`, the face's daemon canon under `bags/daemon/`, each where the island grants
     // its mirror. A conflict (both moved, or no base over records that say something else), a vanish and a personal-layer file go to the
     // island's disk shore (`shore` op `sense`). A teardown (a lock, or a wear that moves the mount) sets the face down: the
     // final wave, then the pool's commit seam; the stand-down runs the same as a down (`facePoolStandDown`).
@@ -5111,7 +5094,7 @@ async function prepareNodeBootOn(
       })).answer;
       const submit = islandIngestSubmit((verb, args, requestId) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy, requestId })).answer);
       const log = (line: string): void => console.log(`[faces] ${line}`);
-      const bags = { wiki: DAEMON_WORKING_SLOT, stage: KAHUA_BAG, ...(poolHat.docs.canonBag !== null ? { canon: poolHat.docs.canonBag } : {}) };
+      const bags = { wiki: DAEMON_WORKING_SLOT, ...(poolHat.docs.canonBag !== null ? { canon: poolHat.docs.canonBag } : {}) };
       // ONE OWNER OF PENDING STATE: each island's own Synced tree holds its projector's pending pins, so a wave's bases land
       // through the shore (`base`) of the island that PROJECTS their bag, and this thread lands none itself. The roads for a
       // bag: each resident wiki island whose recipe grants that bag a mirror, and the daemon island, the wave's own island
