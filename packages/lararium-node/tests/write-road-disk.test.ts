@@ -32,7 +32,7 @@ describe("the write road, from the disk", () => {
     if (order === "the disk first") { p.road.holdsPosts = true; await disk(false); expect(h.held(X, "text"), "the disk landed first").toBe("from the disk"); p.type(X, { caption: "from the page" }); await turns(20); p.hear(); }
     else { p.type(X, { caption: "from the page" }); await h.idle(); await disk(true); }
     await h.idle();
-    expect({ text: h.held(X, "text"), caption: h.held(X, "caption"), drafts: Object.values(p.drafts()) }).toEqual({ text: order === "the disk first" ? "base" : "from the disk", caption: "from the page", drafts: [] });
+    expect({ text: h.held(X, "text"), caption: h.held(X, "caption"), drafts: Object.values(p.drafts()) }).toEqual({ text: "from the disk", caption: "from the page", drafts: [] });
     await h.close();
   });
 

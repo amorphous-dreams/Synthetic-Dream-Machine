@@ -100,6 +100,7 @@ uri-path  = "ha.ka.ba/lares/api/pono/dreamdom-port-contract"
 * A holder widens an open port in place with `port:widen{portId, width}`. The door carries it on the holder's road like `port:ack`: another binding meets `port-owned`, an unleased port `port-unleased`, an unknown width `port-malformed`. The island answers a wider width with a fresh snapshot (a new `snapshotId`) on the same port, lease and actor ledger, and later changes arrive at the wider shape; a width that is not wider, or a port not open, changes nothing.
 * ''A record crosses whole, or stays out named''. `full`, the page's width, carries every field of every record as it rests; a record heavier than one batch rides a chunk of its own. A record no message can carry stays out, and one tiddler a bag names it: `$:/temp/lares/arriving/<bag address>`, with `bag`, `list` (the pages that lack), `offers` and `version`. The island speaks that tiddler over the port, the page lands it and never sends it, and it leaves once its roll empties. A narrower width (`story`, `none`) serves a host that runs no TiddlyWiki and knows the fields it named. A `load` answer carries `seq`; the larger `seq` wins, so a stale load never overwrites a newer record.
 * ''A draft's save builds where the draft began'', so words another hand saved meanwhile stay. Where its page has left the layer since, the save writes the whole record and the page stands again.
+* ''Every write says where it began.'' The snapshot names the heads of each layer this wiki writes, and each later record names its own (`at`). A page sends back the reading it last showed, a direct edit (a ticked box, a changed field, an import) and a draft's save alike, and the write lands there, so fields another tab or device moved merge, and one field moved twice shows one value and stands the other as a draft. A page's next write of the same reading builds on its own last one, so typing ahead of the answers makes no draft. An unanswered write keeps its reading in the page's journal. A delete made over words its page never heard takes the page and stands those words as a draft.
 * ''Every write speaks whole.'' A page holds every field of every record it shows, so a write carries each tiddler whole and the CRDT merges its fields. One tiddler's text answers to the house's one wall (1 MiB, <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/blob-carriage#/rulings`>>); past it the page answers its own write as refused, and the words stay as a draft.
 * Reds: `port-tombstone-then-compaction-resets`, `port-whole-or-named`, `port-narrow-then-load`, `port-load-stale-never-overwrites`. Control: a tombstone inside retention reaches a lagging-but-in-range subscriber as a delete.
 
@@ -201,6 +202,6 @@ The proven-face verifier of #/invoke gates the port's invoke. Kahu reach admissi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HUi_KmIf5o1zJNq2NMEoWwDVf3_L76kwL14wL8HvgfM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lwx8Uhu6qzlH7zqUXjV6nxpHt4ddG6G0ScNeQ5kjHOg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

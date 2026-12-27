@@ -1,4 +1,4 @@
-import type { PortHolderMsg, PortWireRecord } from "@lararium/mesh/record-port";
+import type { PortHeads, PortHolderMsg, PortWireRecord } from "@lararium/mesh/record-port";
 import { preloadsFromCasBlob } from "./cas-preloads.js";
 
 /** What a mirror boots from: the engine blob and the boot set's tiddlers, each verified against the name the vessel gave. */
@@ -6,6 +6,8 @@ export interface GlassBootInputs {
   coreBytes: Uint8Array;
   coreCid: string;
   preloadedTiddlers: Record<string, unknown>[];
+  /** Where each layer stood at the first snapshot (`PortMsg_Snapshot.at`). */
+  at?: readonly PortHeads[];
 }
 /**
  * The names the vessel gives for a wiki's boot set: the CIDs its island booted from. The bytes come from the island, over the port,
@@ -39,6 +41,7 @@ export function makeBootHandoff(names: GlassBootNames | null, portId: string, ha
   let chunks: PortWireRecord[] = [];
   const later: PortHolderMsg[] = [];
   let records: PortWireRecord[] | null = null;
+  let at: readonly PortHeads[] | undefined;
   return {
     take(msg: PortHolderMsg): boolean {
       if (msg.portId !== portId) return records !== null;
@@ -51,7 +54,7 @@ export function makeBootHandoff(names: GlassBootNames | null, portId: string, ha
       } else if (msg.type === "port:snapshot") {
         if (msg.i === 1) chunks = [];
         chunks.push(...msg.records);
-        if (msg.i === msg.n) records = chunks;
+        if (msg.i === msg.n) { records = chunks; at = msg.at; }
       }
       return records !== null;
     },
@@ -71,8 +74,8 @@ export function makeBootHandoff(names: GlassBootNames | null, portId: string, ha
         if (!member || member.parts.size !== member.n) throw new Error(`mirror-boot-member-missing:${cid}`);
         const parts = Array.from({ length: member.n }, (_, i) => member.parts.get(i + 1)!);
         const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-        let at = 0;
-        for (const part of parts) { bytes.set(part, at); at += part.length; }
+        let from = 0;
+        for (const part of parts) { bytes.set(part, from); from += part.length; }
         if (hash(bytes) !== cid) throw new Error(`mirror-boot-member-mismatch:${cid}`);
         return bytes;
       };
@@ -84,7 +87,7 @@ export function makeBootHandoff(names: GlassBootNames | null, portId: string, ha
         }
         catch (error) { if (error instanceof Error && error.message.startsWith("mirror-boot-member-")) throw error; throw new Error(`mirror-boot-member-unreadable:${cid}`); }
       }
-      return { coreBytes, coreCid: wanted[0]!, preloadedTiddlers };
+      return { coreBytes, coreCid: wanted[0]!, preloadedTiddlers, ...(at ? { at } : {}) };
     },
   };
 }
