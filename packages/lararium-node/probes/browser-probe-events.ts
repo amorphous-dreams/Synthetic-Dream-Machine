@@ -2,8 +2,8 @@
  * browser-probe-events — the browser vessel probe's wait for an island that publishes the meme face, ended by the
  * page's own events alone.
  *
- * The page paints its verdict: its vessel entry reads live once the daemon island answered its `ea`, or its status entry
- * names a boot failure. That painted word ends the wait, and so does the page crashing or closing. No deadline stands:
+ * The page says its verdict: `window.lares.painted` answers once its wiki paints, or names the wiki and the error where an
+ * island faulted. That word ends the wait, and so does the page crashing or closing. No deadline stands:
  * an island that boots slowly in a cold container still arrives, and a page that never says leaves the wait pending
  * until the harness owner cancels the run.
  */
@@ -21,11 +21,15 @@ export type FaceIsland<W> =
   /** The page read live and no worker published the face, or the page named a boot failure or ended: `why` says which. */
   | { readonly island: null; readonly why: string };
 
-/** In the page: the vessel's painted verdict once it stands, else false. */
-export const pageVerdict = (): { live: true } | { failed: string } | false => {
-  const status = document.getElementById("status")?.textContent ?? "";
-  if (status.includes("boot failed:")) return { failed: status.trim() };
-  return document.getElementById("vessel")?.textContent?.includes("live — sovereign local island") ? { live: true } : false;
+/**
+ * In the page: its own word on how it stands (`window.lares.painted`, the promise its entry module lays), once that word
+ * lands: `live` where its wiki painted, or the wiki and the error a fault names. Before the entry module runs, false.
+ */
+export const pageVerdict = async (): Promise<{ live: true } | { failed: string } | false> => {
+  const word = (globalThis as { lares?: { painted?: Promise<{ painted?: true; fault?: { wiki: string; error: string } }> } }).lares?.painted;
+  if (word === undefined) return false;
+  const said = await word;
+  return said.fault ? { failed: `${said.fault.wiki}: ${said.fault.error}` } : { live: true };
 };
 
 /**
