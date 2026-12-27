@@ -40,6 +40,8 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 ''Bounds.'' Vulcan spends no token; no clock decides a reap. An unreadable bench, unsaved work, a living body, an open wake, a held claim or an unlanded head keeps a bench.
 
+''His border.'' Vulcan makes and clears; he holds nothing the forge keeps. What the forge realm's tree tracks rests with that realm's Ops-Sprite (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/ops`>>): the record of each project and the head chosen for it. A mirror and a bench stay his, since each derives again.
+
 ''Placed by fate, each record with its yin.'' Everything Vulcan writes derives again from the host and the streams, so it rests in the forge wiki's temp/state plane (`$:/state/lares/vulcan/…`), which no mirror projects and no fleet shares: one record per live relation, overwritten in place, never one per event.
 
 * ''Bench facts'' `$:/state/lares/vulcan/fact/<key>` (the key hashing the bench path): the reap hand lays `bench`, `repo`, `head`, `branch`, `readable`/`why`, `dirty`, `held`, `body`, `landed`, `place`, writing only where they moved. ''Yin:'' the hand removes a fact once its bench reaps, or once the bench stands in no worktree list the hand read whole.
@@ -122,6 +124,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7b_3TpvIrTtbItsPpaz0bxXXdMQ7g-5N2eFS4Nx_JG4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WPJy7gbLyNEgWtaoczYxwjHM-5_qWtQznDDMv_G0YxE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
