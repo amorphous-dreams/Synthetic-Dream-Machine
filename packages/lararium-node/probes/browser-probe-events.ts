@@ -54,6 +54,9 @@ export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker:
     if ("ended" in said) return { island: null, why: said.ended };
     if (said.verdict.failed !== undefined) return { island: null, why: `the page named a boot failure: ${said.verdict.failed}` };
     for (const worker of page.workers()) if (await holdsFace(worker)) return { island: worker };
+    // A PAGE THAT LEFT AFTER ITS WORD TAKES ITS WORKERS ALONG: a crash or a close between the two names itself.
+    const left = await Promise.race([ended, Promise.resolve(null)]);
+    if (left !== null) return { island: null, why: `${left.replace("before", "right after")}, so its workers left with it` };
     return { island: null, why: "the page read live and no worker published $tw.lares.meme" };
   } finally {
     page.off("crash", onCrash);

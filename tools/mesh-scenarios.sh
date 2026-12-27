@@ -1709,21 +1709,21 @@ run_seal() {
      && up_and_answering lararium-a; then ok
   else bad "no lararium answering"; dump_boot_failure lararium-a; clear_all; return; fi
 
-  # ★ THE READING. Anchors and roster carry the face-custody seal. The veil archive rests in the island's
-  # own sealed shelf under its atom-derived seal, beside its public card, never in identity/faces.
-  step "★ the anchors, the roster line and the veil archive lead with their face's seal ★"
-  local RECORD HEAD BARE="" VEIL_RECORDS
-  VEIL_RECORDS=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/vessel/sealed/own/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^veil\.[0-9a-f]{32}$' || true)
-  [ -n "$VEIL_RECORDS" ] || BARE=" veil.<32 lowercase hex> (missing)"
+  # ★ THE READING. Anchors and roster carry the face-custody seal. Every key a face or the place holds rests in its hive's one
+  # archive, sealed, which opens on the hive's format byte (`hive-rest.ts`): the place's own, and one for the face.
+  step "★ the anchors, the roster line and every hive's archive lead with their seal ★"
+  local RECORD HEAD BARE="" HIVES
+  HIVES=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/vessel/hives/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^[0-9a-f]{32}$' || true)
+  [ "$(printf '%s\n' "$HIVES" | grep -c .)" -ge 2 ] || BARE=" hives (fewer than the place's and one face's)"
   ROSTER_RECORD=$($COMPOSE exec -T lararium-a sh -c 'ls -1A /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^\.persona-roster-h0\.json$' | head -1 || true)
   [ -n "$ROSTER_RECORD" ] || BARE="$BARE persona-roster-h0 (missing)"
   for RECORD in anchors-h0.json $ROSTER_RECORD; do
     HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 14 /state/hearth/identity/faces/*/$RECORD 2>/dev/null" 2>/dev/null | tr -d '\r')
     [ "$HEAD" = "lares-fck-seal" ] || BARE="$BARE $RECORD"
   done
-  for RECORD in $VEIL_RECORDS; do
-    HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 15 /state/hearth/vessel/sealed/own/$RECORD 2>/dev/null" 2>/dev/null | tr -d '\r')
-    [ "$HEAD" = "lares-veil-rest" ] || BARE="$BARE $RECORD"
+  for RECORD in $HIVES; do
+    HEAD=$($COMPOSE exec -T lararium-a sh -c "od -An -tx1 -N1 /state/hearth/vessel/hives/$RECORD/archive 2>/dev/null" 2>/dev/null | tr -d ' \r\n')
+    [ "$HEAD" = "01" ] || BARE="$BARE hives/$RECORD/archive"
   done
   if [ -z "$BARE" ]; then ok
   else bad "records that do not lead with their key's seal:$BARE"; fi
