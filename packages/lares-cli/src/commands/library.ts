@@ -116,7 +116,7 @@ async function requireLibraryDoor(): Promise<HouseAsk> {
 /** The house this process asked, in words: a root a shell exports names a house on this disk, and the container house then goes unasked. */
 function askedHouse(): string {
   const root = (process.env["LAR_ROOT"] ?? "").trim();
-  if (root !== "") return `the house at LAR_ROOT=${root} (this shell names that root, so no container house was asked; unset LAR_ROOT to ask the container's)`;
+  if (root !== "") return `the house at LAR_ROOT=${root} (this shell names that root, so the act asked no container house; unset LAR_ROOT to ask the container's)`;
   const input = doorRoad.input();
   return input === null ? "no house: LAR_ROOT names none and no container house stands configured, so the ask" : `the container house at ${input.house}`;
 }
@@ -447,7 +447,7 @@ function pageFromCatalogue(kind: string): string | null {
   return renderIndexPage(kind, niUriSha256FromHex(sha256HexBytesSync(readFileSync(path))));
 }
 
-/** The words the page standing on disk was drawn from: its own anchor names them, with no catalogue beside it. */
+/** The words behind the page on disk: its own anchor names them, with no catalogue beside it. */
 function pageFromFile(kind: string): string | null {
   const path = libraryIndexPath(kind), cid = existsSync(path) ? catalogueCidOf(readFileSync(path, "utf8")) : null;
   return cid === null ? null : renderIndexPage(kind, niUriSha256FromHex(cid));

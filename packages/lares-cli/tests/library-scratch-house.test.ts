@@ -35,12 +35,13 @@ async function stand(): Promise<void> {
 }
 async function down(): Promise<void> { seatHouseAsk(null); await front.close(); await vessel.teardown(); }
 async function ask(verb: string, args: Record<string, unknown>) { return readVerbOutcome(await runVerb(verb, args, await vesselDid())); }
-async function command(args: string[]): Promise<{ code: number; out: string; err: string }> {
+/** Run one line; `json` holds the act's own answer, apart from what the standing house logs beside it. */
+async function command(args: string[]): Promise<{ code: number; out: string; err: string; json: string }> {
   const out: string[] = [], err: string[] = [];
   const log = vi.spyOn(console, "log").mockImplementation((...v) => { out.push(v.map(String).join(" ")); });
   const error = vi.spyOn(console, "error").mockImplementation((...v) => { err.push(v.map(String).join(" ")); });
   const stdout = vi.spyOn(process.stdout, "write").mockImplementation(((chunk: unknown) => { out.push(String(chunk)); return true; }) as typeof process.stdout.write);
-  try { return { code: await dispatch(args), out: out.join("\n"), err: err.join("\n") }; }
+  try { return { code: await dispatch(args), out: out.join("\n"), err: err.join("\n"), json: out.find((said) => said.startsWith("{")) ?? "" }; }
   finally { log.mockRestore(); error.mockRestore(); stdout.mockRestore(); }
 }
 
@@ -96,7 +97,7 @@ test("an acquire lands body, catalogue and page once with no draft", async () =>
   const head = execFileSync("git", ["-C", realm, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const second = await command(args);
   expect(second.code, `${second.err}\n${second.out}`).toBe(0);
-  expect(JSON.parse(second.out).data.page).toBe("held");
+  expect(JSON.parse(second.json).data.page).toBe("held");
   expect(execFileSync("git", ["-C", realm, "rev-parse", "HEAD"], { encoding: "utf8" }).trim()).toBe(head);
   const verify = await command(["library", "verify", kind]);
   expect(verify.code, `${verify.err}\n${verify.out}`).toBe(0);
@@ -110,7 +111,7 @@ test("a move, a rename and the all-shelf tend write through the door, and a seco
   const runs = async (...args: string[]): Promise<Record<string, unknown>> => {
     const out = await command(["library", ...args, "json=true"]);
     expect(out.code, `${out.err}\n${out.out}`).toBe(0);
-    return JSON.parse(out.out).data as Record<string, unknown>;
+    return JSON.parse(out.json).data as Record<string, unknown>;
   };
   const inBag = async (kind: string): Promise<unknown> => (await ask("tiddler-get", { recipe: "library", bag: LIBRARY, title: titleOf(kind) })).output["tiddler"] ?? null;
   for (const name of ["one.txt", "two.txt"]) {
@@ -137,11 +138,13 @@ test("a move, a rename and the all-shelf tend write through the door, and a seco
   expect(new Set(Object.values((await runs("index"))["pages"] as Record<string, string>))).toEqual(new Set(["held"]));
   expect([git("status", "--porcelain"), git("rev-parse", "HEAD")]).toEqual(["", head]);
 
-  // A raise tends the shelves and draws the pages; neither moves a byte.
+  // A raise tends the shelves and draws the pages; neither moves a byte. The house's own closing commit records its settle and changes no file.
   await down();
   await stand();
   await vessel.homeWikiSettled();
+  expect(git("status", "--porcelain")).toBe("");
   expect(new Set(Object.values((await runs("index"))["pages"] as Record<string, string>))).toEqual(new Set(["held"]));
-  expect([git("status", "--porcelain"), git("rev-parse", "HEAD")]).toEqual(["", head]);
+  expect([git("status", "--porcelain"), git("diff", "--name-only", head, "HEAD")]).toEqual(["", ""]);
+  expect(git("log", "--format=%s", `${head}..HEAD`)).not.toMatch(/library\.(tends|index|moves)/);
   expect(await inBag("moving/from")).toBeNull();
 });
