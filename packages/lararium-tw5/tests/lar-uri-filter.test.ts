@@ -16,6 +16,15 @@ describe.skipIf(wikiSkip)(`lar-uri — the address read through the wiki's filte
     expect(bare("Hello #There")).toEqual(["Hello #There"]);
   });
 
+  test("name, fragment and trail read an address apart, and say nothing of a title outside the grammar", () => {
+    const part = (title: string, word: string): string[] => engine.$tw.wiki.filterTiddlers(`[[${title}]] +[lar.uri:${word}[]]`) as string[];
+    const at = "forge:lar://iris@camp/ha.ka.ba/a/b#/x/y";
+    expect([part(at, "name"), part(at, "fragment")]).toEqual([["b"], ["#/x/y"]]);
+    expect(part(at, "trail")).toEqual(["forge:lar://iris@camp/", "forge:lar://iris@camp/ha.ka.ba", "forge:lar://iris@camp/ha.ka.ba/a", "forge:lar://iris@camp/ha.ka.ba/a/b", at]);
+    expect([part("forge:lar://iris@camp/", "name"), part("elyncia:lar:///", "name"), part("lar:///", "name"), part("lar:///", "trail")]).toEqual([["forge:iris@camp"], ["elyncia:"], [], ["lar:///"]]);
+    for (const word of ["name", "fragment", "trail"]) for (const title of ["Room 4", "$:/a/b", "lar:///a//b"]) expect(part(title, word)).toEqual([]);
+  });
+
   test("an unknown part refuses rather than returning nothing", () => {
     expect(() => engine.$tw.wiki.filterTiddlers("[[lar:///ha.ka.ba/x]lar.uri:nosuchpart[]]")).toThrow(/no such part/);
   });

@@ -1,8 +1,0 @@
-title: lar:///ha.ka.ba/lararium/templates/bare/title
-type: text/vnd.tiddlywiki
-
-<!-- THE TITLE OF A PIECE THAT DECLARES `lar-frame: bare`: its caption stands where the core draws the address, and a piece that
-     carries no caption shows its title. Three cascade rules (`bare-view-*-filter.tid`) read the same field: this title, no tag
-     pills, and the core's own body with no carrier marks. -->
-\whitespace trim
-<h2 class="tc-title"><$transclude $field="caption" $mode="inline"><$view field="title"/></$transclude></h2>

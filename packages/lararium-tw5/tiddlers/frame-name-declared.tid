@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/name-declared
+type: text/vnd.tiddlywiki
+
+<!-- THE NAME A PAGE DECLARES, in its `lar-name` field, as plain words. The headline falls down a gradient through the core's title
+     cascade: this name, then an address's last segment (`frame/name-address`), then the core's own drawing of a `$:/` title, then
+     the core's own drawing of any title whole. -->
+\whitespace trim
+<h2 class="tc-title" title=<<currentTiddler>>><$view field="lar-name"/></h2>
