@@ -1,0 +1,62 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/frame-record
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* lar-record — a record's fields as a table (templates/frame/record-body). Names stand quiet at the left, values in the
+   fixed-width face as written, each line parted by a hairline. A narrow screen stacks each name over its value. */
+.lar-record {
+	border-collapse: collapse;
+	border: 0;
+	margin: 0.6em 0;
+}
+
+.lar-record .tc-view-field-name,
+.lar-record .tc-view-field-value {
+	padding: 0.3em 0.6em;
+	border: 0;
+	border-top: 1px solid <<colour table-border>>;
+}
+
+.lar-record tr:first-child > td {
+	border-top: 0;
+}
+
+.lar-record .tc-view-field-name {
+	padding-left: 0;
+	white-space: nowrap;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-record .tc-view-field-value {
+	font-family: monospace;
+	font-size: 0.9em;
+	white-space: pre-wrap;
+	word-break: normal;
+	overflow-wrap: anywhere;
+}
+
+.lar-record-bare {
+	font-style: italic;
+	color: <<colour muted-foreground>>;
+}
+
+@media (max-width: 600px) {
+	.lar-record,
+	.lar-record tbody,
+	.lar-record tr,
+	.lar-record td {
+		display: block;
+		width: auto;
+	}
+
+	.lar-record .tc-view-field-name {
+		padding-bottom: 0;
+		text-align: left;
+	}
+
+	.lar-record .tc-view-field-value {
+		padding-left: 0;
+		border-top: 0;
+	}
+}

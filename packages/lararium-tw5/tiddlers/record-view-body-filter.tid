@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/record
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/meme
+type: text/vnd.tiddlywiki
+
+[!is[missing]lar.kind[]match[record]then[lar:///ha.ka.ba/lararium/templates/frame/record-body]]
