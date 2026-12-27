@@ -23,6 +23,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/keys
  */
+import { bareId as bare } from "./bare-id.js";
 import { countEdgeActs, foldEdgeReadings, edgeKapaeActsFromJson } from "@lararium/mesh/edge-kapae";
 import { fleetEdgeAuthority, deviceEdgeId } from "@lararium/mesh/dyad";
 import {
@@ -57,7 +58,6 @@ export interface FleetSeatAnswer {
 }
 
 const HEX64 = /^[0-9a-f]{64}$/;
-const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
 /** A seat's identifier reads as a device key only at the exact shape of one: 32 bytes, nothing before them. */
 const deviceKeyOf = (identifier: string): string | null => { const key = bare(identifier); return HEX64.test(key) ? key : null; };
 

@@ -16,6 +16,7 @@
  */
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
+import { bareId } from "./bare-id.js";
 import type { HiveDoor } from "./hive-port.js";
 
 /** One face a share names, by its circle's id. */
@@ -37,8 +38,9 @@ export interface LayerLanding {
 export interface LayerLanded { readonly seated: readonly string[]; readonly removed: readonly string[]; readonly demoted: readonly string[] }
 
 export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unseat" | "seats">, landing: LayerLanding): Promise<LayerLanded> {
-  const wanted = new Map(landing.members.filter((m) => !landing.keeps.includes(m.circle)).map((m) => [m.circle, m.access === "write" ? "edit" : "read"] as const));
-  const kept = new Set([hive.id, ...landing.keeps]);
+  // The hive names each seat bare, so every name a record hands over reads bare before the two meet.
+  const kept = new Set([hive.id, ...landing.keeps].map(bareId));
+  const wanted = new Map(landing.members.map((m) => [bareId(m.circle), m.access === "write" ? "edit" : "read"] as const).filter(([circle]) => !kept.has(circle)));
   const plans = await Promise.all(landing.stores.map(async (store) => {
     const held = await hive.seats(store);
     const removed = [...held.keys()].filter((who) => !kept.has(who) && !wanted.has(who));

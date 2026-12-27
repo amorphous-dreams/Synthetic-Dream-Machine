@@ -12,6 +12,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/layer-seats
  */
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { bareId } from "./bare-id.js";
 import type { HiveDoor } from "./hive-port.js";
 
 type OwnerDoor = Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear" | "seat" | "unseat" | "seats" | "locks" | "holds" | "begins">;
@@ -35,17 +36,17 @@ const staying = (held: ReadonlyMap<string, string>, owner: string, leaving: stri
 
 /** Seat the grantee's circle on the bag. Answers whether any seat moved, and the locks the grant handed over. */
 export async function seatGrantee({ url, owner, grantee, access }: SharedSeat & { readonly access: "read" | "edit" }): Promise<{ readonly fresh: boolean; readonly locks: readonly string[] }> {
-  const documentId = documentOf(url);
+  const documentId = documentOf(url), circle = bareId(grantee.circle);
   if (!(await owner.door.holds(documentId))) await owner.door.begins(documentId);
   const locks = await owner.door.locks(documentId);
   await grantee.door.meet(await owner.door.card()); await owner.door.meet(await grantee.door.card());
   await owner.door.hear(await grantee.door.eventsFor(grantee.door.id));
   let fresh = false;
   for (const lock of locks) {
-    const held = await owner.door.seats(lock), power = held.get(grantee.circle);
+    const held = await owner.door.seats(lock), power = held.get(circle);
     if (power === access) continue;
-    if (power !== undefined && access === "read") await owner.door.unseat(lock, grantee.circle, staying(held, owner.door.id, grantee.circle));
-    await owner.door.seat(lock, grantee.circle, access);
+    if (power !== undefined && access === "read") await owner.door.unseat(lock, circle, staying(held, owner.door.id, circle));
+    await owner.door.seat(lock, circle, access);
     fresh = true;
   }
   await grantee.door.hear(await owner.door.eventsFor(grantee.door.id));
@@ -55,13 +56,13 @@ export async function seatGrantee({ url, owner, grantee, access }: SharedSeat & 
 
 /** End the grantee circle's seat on the bag. Answers whether a seat ended. */
 export async function unseatGrantee({ url, owner, grantee }: SharedSeat): Promise<boolean> {
-  const documentId = documentOf(url);
+  const documentId = documentOf(url), circle = bareId(grantee.circle);
   if (!(await owner.door.holds(documentId))) return false;
   let ended = false;
   for (const lock of await owner.door.locks(documentId)) {
     const held = await owner.door.seats(lock);
-    if (!held.has(grantee.circle)) continue;
-    await owner.door.unseat(lock, grantee.circle, staying(held, owner.door.id, grantee.circle));
+    if (!held.has(circle)) continue;
+    await owner.door.unseat(lock, circle, staying(held, owner.door.id, circle));
     ended = true;
   }
   await grantee.door.meet(await owner.door.card());

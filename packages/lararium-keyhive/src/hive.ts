@@ -37,6 +37,7 @@
  * PEERS TRADE WHAT THEY SHARE. `eventsFor` answers what one peer may hold; `hear` takes such a bundle in any order, twice or
  * late, and answers how many events still wait on another.
  */
+import { bareId as bare } from "./bare-id.js";
 import * as KH from "@keyhive/keyhive/slim";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { HiveRefused, hiveFramed, hiveRestKey, hiveUnframed, openHiveArchive, sealHiveArchive } from "@lararium/mesh/hive-rest";
@@ -112,7 +113,6 @@ const read = (store: string, payload: Uint8Array): Omit<Opened, "by" | "seated">
   };
 };
 
-const bare = (id: string): string => id.replace(/^0x/i, "").toLowerCase();
 const idOf = (id: { toString(): string }): string => bare(id.toString());
 
 export class Hive {

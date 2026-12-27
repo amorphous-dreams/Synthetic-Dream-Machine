@@ -20,6 +20,7 @@
  * DAM: the secret home takes a kept grant only through mesh's `landSecret` door.
  * Meme: lar:///ha.ka.ba/lararium/keyhive/carried-seat
  */
+import { bareId as bare } from "./bare-id.js";
 import { buildIntent, type IntentSigner } from "@lararium/mesh/intent-issue";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import {
@@ -56,7 +57,6 @@ export class CarriedSeatRefused extends Error {
   constructor(readonly refusal: CarriedSeatRefusalName | string, detail: string) { super(`${refusal}: ${detail}`); }
 }
 
-const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
 const record = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** The joined leaf's seat request: its own `face-join` intent, pinned to the founding hearth's atom, as a file. */

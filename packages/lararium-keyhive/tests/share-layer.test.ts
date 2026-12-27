@@ -108,3 +108,10 @@ test("two faces share one name with each other and neither answers for the other
   expect([a.stands.owner, b.stands.owner], "a face's own words never hide behind a share").toEqual([null, null]);
   expect([a.aside.map((l) => l.owner), b.aside.map((l) => l.owner)], "and the share shows beside them").toEqual([[two.circle], [one.circle]]);
 });
+
+test("a circle named with its 0x prefix reads as the same circle: the share seats the guest and leaves the owner's own seat alone", async () => {
+  const owner = await face(0x61), reader = await face(0x71);
+  const landed = await landSharedLayer({ slug: "recipes", url: owner.own("recipes"), owner: { circle: `0x${owner.circle}`, door: owner.door }, guests: [{ ...guest(reader, "read"), circle: `0x${reader.circle}` }] });
+  expect(landed).toMatchObject({ seated: [reader.circle], removed: [], demoted: [] });
+  expect((await share(owner, [guest(reader, "read")])).seated).toEqual([]);
+});

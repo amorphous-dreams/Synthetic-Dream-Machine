@@ -42,6 +42,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { bareId as bare } from "./bare-id.js";
 import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { faceWho } from "@lararium/mesh/face-who";
 import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE, VISIT_UNSEARCHED } from "@lararium/mesh/cross-face-reach";
@@ -81,7 +82,6 @@ export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mou
   view(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
 }
 
-const bare = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
 const withFace = (out: unknown, face: number | null): Record<string, unknown> => {
   const answer = out !== null && typeof out === "object" && !Array.isArray(out) ? out as Record<string, unknown> : { value: out };
   return face === null ? answer : { ...answer, face };
