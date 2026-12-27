@@ -568,7 +568,7 @@ export async function readBagStore(
 /**
  * THE ONE-LAYER WRITE, for the doors that land or remove a record in one layer of a wiki's stack: the layer's own store by the
  * one sink (`resolveSink`: a lit sibling's lane, a realm steward's write, a wiki's instance slot, a layer the wiki's composite
- * mounts writable, an unmounted library bag by its registry entry), then THE WRITE GATE in its one order: the Kahu predicate, then the admin cap on the bag (the realm's
+ * mounts writable, an unmounted library bag by its registry entry), then THE WRITE GATE in its one order: the Kahu predicate, then the edit cap on the bag (the realm's
  * grant where the realm reached it). A layer the island cannot write refuses by name, and nothing shadows up. `layer` names the slot where the bag addresses a wiki's instance slot.
  */
 export async function writeBagStore(
@@ -577,8 +577,8 @@ export async function writeBagStore(
 ): Promise<{ readonly bag: string; readonly sink: MemeSink; readonly layer?: WikiSlotKind }> {
   const { bag, sink, realmGrant } = await resolveSink(opts, target, origin, "put");
   await requireKahuReach(bag, opts.kahuReach, verb, asker);
-  const proof = await capOf(realmGrant, cap)("admin", bag);
-  if (!proof.ok) throw new Error(`cap-denied: admin on ${bag} required (${proof.reason ?? "no reason"})`);
+  const proof = await capOf(realmGrant, cap)("edit", bag);
+  if (!proof.ok) throw new Error(`cap-denied: edit on ${bag} required (${proof.reason ?? "no reason"})`);
   const slot = WIKI_SLOT_BAG_RE.exec(bag);
   return { bag, sink, ...(slot ? { layer: slot[2] as WikiSlotKind } : {}) };
 }

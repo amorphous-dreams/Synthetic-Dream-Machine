@@ -26,7 +26,7 @@ import { summaryOutput, type SubmitResult, type SubmitOptions } from "../verb-re
 import { runVerb, runVerbAsFace, verbFailure } from "../verb-call.js";
 import { cmdShare } from "./share-cmd.js";
 import { cmdResidency } from "./residency.js";
-import { ensureWikiRealm, LIVE_REALM_DOORS, placeWikiInRealm, releaseWikiRealm, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
+import { ensureWikiRealm, LIVE_REALM_DOORS, placeWikiInRealm, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
 import { sealedAct } from "../sealed-act-door.js";
 import { RealmRefused, loadLaresConfig, tempConsentedSlugs } from "@lararium/node";
 import { wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
@@ -131,7 +131,7 @@ async function holdTheMint(slug: string, did: string): Promise<{ held: boolean; 
 
 /**
  * WHAT AN INIT OVER A PARTIAL STOOD, in plain words (`status: completed`): the canon entry it reused (the floor's, or the face's
- * own), the recipe entry it wrote, the bags it registered. Null where it stood nothing of these.
+ * own), the recipe entry it wrote. Null where it stood nothing of these.
  */
 export function initCompletedLine(result: Record<string, unknown>): string | null {
   if (result["status"] !== "completed") return null;
@@ -139,8 +139,6 @@ export function initCompletedLine(result: Record<string, unknown>): string | nul
   if (result["canonReused"] === "floor") parts.push("canon reused from the floor");
   else if (result["canonReused"] === "own") parts.push("canon reused from this face's catalog");
   if (result["recipeWritten"] === true) parts.push("recipe entry written");
-  const bags = Array.isArray(result["bagsRegistered"]) ? result["bagsRegistered"].map(String) : [];
-  if (bags.length > 0) parts.push(`bags registered: ${bags.join(", ")}`);
   return parts.length > 0 ? parts.join("; ") : null;
 }
 
@@ -246,7 +244,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   // THE LOCAL HALF, idempotent: each step changes only what still stands.
   const localHalf = async () => {
     const released = await call("wiki-release", { slug }, await vesselDid());
-    return { holdReleased: released.status !== "error", folder: setAsideWikiFolder(realmDoors, slug), label: releaseWikiRealm(realmDoors, slug) };
+    return { holdReleased: released.status !== "error", folder: setAsideWikiFolder(realmDoors, slug) };
   };
 
   if (r.status === "error") {
@@ -274,7 +272,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   const done = await localHalf();
   emit(args, {
     ok: true, requestId: r.requestId,
-    data: { ...result, ...(done.label ? { realm: done.label.petName } : {}), holdReleased: done.holdReleased, ...(done.folder ? { folderSetAside: done.folder.to } : {}) },
+    data: { ...result, holdReleased: done.holdReleased, ...(done.folder ? { folderSetAside: done.folder.to } : {}) },
     human: () => {
       const kept = (result["kept"] ?? {}) as { canonBag?: string; canonDoc?: string | null };
       console.log("");
@@ -289,7 +287,6 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
       console.log(`  kept:                  ${kept.canonBag ?? `bags/${slug}`} (its document and files untouched)`);
       if (kept.canonDoc) console.log(`  canon doc kept:        ${kept.canonDoc} (a re-mint that finds a floor canon entry reuses it; one that finds none mints a fresh one and leaves this one orphaned)`);
       if (done.folder) console.log(`  folder set aside:      ${done.folder.to} (renamed, never deleted)`);
-      if (done.label) console.log(`  realm label:           ${done.label.petName} keeps its pet name; its realm id reads unset until the next mint`);
       console.log(`  next: wear the face that should hold it, then \`lares wiki init ${slug}\``);
       console.log("");
     },

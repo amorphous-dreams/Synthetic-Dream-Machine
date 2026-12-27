@@ -145,7 +145,7 @@ export function makeGrantAsker(post: (msg: WikiMsg_GrantAsk) => void): GrantAske
 
 /** One bag's answer through the grant's layers, the face's first: a yes on any layer opens it. An ask that broke hides nothing, so where no
  *  layer says yes the verb refuses in the fault's own words, as the door does; else the topmost layer's own no answers. */
-function reachThrough(layers: readonly (WikiGrantBags | undefined)[], access: "read" | "admin", bag: string): WikiGrantVerdict {
+function reachThrough(layers: readonly (WikiGrantBags | undefined)[], access: "read" | "edit", bag: string): WikiGrantVerdict {
   const said = layers.flatMap((bags) => (bags && Object.hasOwn(bags, bag) ? [bags[bag]![access]] : []));
   const yes = said.find((verdict) => verdict.ok);
   if (yes) return yes;
@@ -257,7 +257,7 @@ export async function serveGranted(
     // The door folds an address once, so a title that itself spells one stays the title.
     ...(asked ? { addressFolded: true, linksAt: asked.linksAt } : {}),
     cap: async (access, bag) => {
-      if (access === "admin") await vouched();
+      if (access === "edit") await vouched();
       // A read after the act landed only words its answer, and `DEEDS` keeps what it read home.
       else if (nothing()) heard();
       return reachThrough([face?.bags, place.bags], access, bag);

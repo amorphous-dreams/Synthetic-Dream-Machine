@@ -66,7 +66,7 @@ export function withKahuReach(
   opts: { readonly householdFace?: (presenter: string) => boolean } = {},
 ): CapabilityVerifier {
   // THE HOUSEHOLD EDIT CAP (operator ruling 2026-12-03, work/edit-not-publish): a presenter this vessel lit from its own hearth
-  // stands in the household realm by founding, and that realm edits every house canon bag. The admin ask clears for it here; an
+  // stands in the household realm by founding, and that realm edits every house canon bag. The edit ask clears for it here; an
   // act-named ask clears an edit act for it and sends a shape act (a new bag, a removed bag) on to the Kahu predicate.
   const household = (presenter: string | undefined): boolean => presenter !== undefined && opts.householdFace?.(presenter) === true;
   return {
@@ -78,8 +78,8 @@ export function withKahuReach(
       // THE ONE HUMAN'S HATS (the operator, 2026-12-12: "Local-faces belong to one human"): the household realm that edits house canon
       // reads it too, a contract-tier canon included, which carries no floor snapshot. Another human reads a contract-tier canon only
       // through a contract's read grant, which the inner verifier answers.
-      if (isHouseCanonBag(args.bagUrl) && household(args.presenter)) return { ok: true, reason: args.access === "admin" ? "household-edit" : "household-read" };
-      if (args.access === "admin" && isHouseCanonBag(args.bagUrl)) {
+      if (isHouseCanonBag(args.bagUrl) && household(args.presenter)) return { ok: true, reason: args.access === "edit" ? "household-edit" : "household-read" };
+      if (args.access === "edit" && isHouseCanonBag(args.bagUrl)) {
         const access = await kahuReachAccess(source);
         if (!access.held) return { ok: false, reason: `${KAHU_REACH_REASON}: house canon takes a hand in the Kahu cabal (${access.reason})` };
       }

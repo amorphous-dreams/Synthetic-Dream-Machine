@@ -48,20 +48,20 @@ export interface WikiGrantInput extends Pick<VerbContext, "asker"> {
 
 const wordsOf = (fault: unknown): string => (fault instanceof Error ? fault.message : String(fault));
 
-/** One bag's answer. A bag whose cap has not minted yet answers a second ask, as the door's own reach asks; a fault crosses as a fault.
+/** One bag's answer; a fault crosses as a fault.
  *  A dispatcher that holds no verifier answers every ask yes (`no-verifier`), and no such yes crosses: it names nobody's reach. */
-async function verdictOf(cap: Cap, access: "read" | "admin", bag: string): Promise<WikiGrantVerdict> {
+async function verdictOf(cap: Cap, access: "read" | "edit", bag: string): Promise<WikiGrantVerdict> {
   try {
     const proof = await cap(access, bag);
     if (proof.ok && proof.reason === "no-verifier") return { ok: false, reason: "no verifier stands to answer for this bag" };
-    return !proof.ok && proof.kind === "bag-not-registered" ? await cap(access, bag) : proof;
+    return proof;
   } catch (fault) { return { ok: false, fault: true, reason: wordsOf(fault) }; }
 }
 
 async function bagsOf(cap: Cap, stack: readonly string[]): Promise<WikiGrantBags> {
   return Object.fromEntries(await Promise.all(stack.map(async (bag) => {
-    const [read, admin] = await Promise.all([verdictOf(cap, "read", bag), verdictOf(cap, "admin", bag)]);
-    return [bag, { read, admin }] as const;
+    const [read, edit] = await Promise.all([verdictOf(cap, "read", bag), verdictOf(cap, "edit", bag)]);
+    return [bag, { read, edit }] as const;
   })));
 }
 

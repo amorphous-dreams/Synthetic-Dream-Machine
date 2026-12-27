@@ -40,7 +40,9 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/nexus-identity
  */
 import { describe, test, expect } from "vitest";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
+import type { Repo, AutomergeUrl } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import * as ed from "@noble/ed25519";
 import { climbNexusBoards } from "@lararium/mesh/nexus-board-climb";
 import { carryPersonaKelUpTheGradient } from "@lararium/mesh/persona-kel-climb";
@@ -59,7 +61,7 @@ import bootSrc from "../src/open-browser-vessel.ts?raw";
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const signer = (s: Uint8Array) => (b: Uint8Array) => ed.signAsync(b, s).then(hex);
 const pubOf  = (s: Uint8Array) => ed.getPublicKeyAsync(s).then(hex);
-const repo = () => new Repo({ sharePolicy: async () => true });
+const repo = () => openRepo({ backend: new MemoryBackend() });
 const board = (r: Repo, url: AutomergeUrl) => materializeSharedLarDoc(r, url, "test:board");
 async function keysOn(r: Repo, url: AutomergeUrl): Promise<string[]> {
   return Object.keys((await board(r, url)).doc()?.tiddlers ?? {}).sort();

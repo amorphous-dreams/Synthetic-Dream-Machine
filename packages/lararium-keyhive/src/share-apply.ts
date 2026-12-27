@@ -78,8 +78,9 @@ export interface ShareApplyDeps {
   /**
    * Delegate `bag` from the owner face's hive to the grantee's (both lit). It MAY answer `fresh`: false where the owner's roster
    * already held that delegation (the roster's own read), so a replay counts as no move; a port that answers nothing reads fresh.
+   * It answers the `locks` the seat stands on, which the hand-over rests in the grantee's entry.
    */
-  readonly grant: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string }) => Promise<void | { readonly fresh?: boolean }>;
+  readonly grant: (g: OwedGrant & { readonly ownerGroup: string; readonly granteeGroup: string }) => Promise<void | { readonly fresh?: boolean; readonly locks?: readonly string[] }>;
   /**
    * Take `bag` back from the grantee's hive at the owner's (both lit): the undoing of `grant`. Only a landing that names `unshare`
    * calls it. Absent, an unshared entry's grants stay standing and the landing names them (`standing`).
@@ -146,6 +147,11 @@ export interface ShareApplied {
    * stood on this vessel): the entry owes nothing this landing can read, and the door says so by slug.
    */
   readonly unowned: readonly string[];
+  /**
+   * Each entry whose bag the faces open here hold only by a hand-over (`not-the-owner`): a reader or a writer of a shared bag
+   * gives nobody a seat on it, so the entry moved nothing; its owner's wear lands it.
+   */
+  readonly notTheOwner?: readonly string[];
   /** Grants an unshare took back (`revoke`); absent where no slug rode `unshare`. */
   readonly revoked?: number;
   /** Each unshared slug whose landed grants this landing could not take back (an owner or grantee stands shut, no door to revoke, or the revoke refused): they still read. */
@@ -178,10 +184,35 @@ export function entryDigest(entry: StoredLarRecord | LarTiddlerRecord | undefine
   return sha256HexBytesSync(new TextEncoder().encode(canon));
 }
 
-/** The owner's entry as a hand-over hands it (rest it through `storedRecord`): its fields unchanged, its meta stamped with the digest of what it handed. */
-export function handedEntry(entry: LarTiddlerRecord): LarTiddlerRecord {
-  return { tiddler: entry.tiddler, meta: { ...(entry.meta ?? {}), shareHanded: entryDigest(entry) } } as LarTiddlerRecord;
+/**
+ * The owner's entry as a hand-over hands it (rest it through `storedRecord`): its fields unchanged, its meta stamped with the
+ * digest of what it handed. A bag's entry also rests the locks that guard the bag's document (`shareLocks`), so the grantee's
+ * hive on any device, after any restart, knows which locks to trust and to ask about.
+ */
+export function handedEntry(entry: LarTiddlerRecord, locks?: readonly string[]): LarTiddlerRecord {
+  return { tiddler: entry.tiddler, meta: { ...(entry.meta ?? {}), shareHanded: entryDigest(entry), ...(locks ? { shareLocks: locks.join(" ") } : {}) } } as LarTiddlerRecord;
 }
+
+const metaOf = (held: StoredLarRecord | undefined): { shareHanded?: unknown; shareLocks?: unknown } | undefined =>
+  held ? plainRecordOrNull(held)?.meta as { shareHanded?: unknown; shareLocks?: unknown } | undefined : undefined;
+
+/** The locks a hand-over rested beside a bag's entry; null where the entry came by no hand-over. */
+export function handedLocks(held: StoredLarRecord | undefined): readonly string[] | null {
+  const meta = metaOf(held);
+  if (typeof meta?.shareHanded !== "string") return null;
+  return typeof meta.shareLocks === "string" ? meta.shareLocks.split(" ").filter(Boolean) : [];
+}
+
+/** Whether a held copy names the same fields and the same locks as the entry a hand-over would hand now. */
+const sameHandOver = (held: StoredLarRecord | undefined, handing: StoredLarRecord): boolean =>
+  sameEntry(held, handing) && (metaOf(held)?.shareLocks ?? null) === (metaOf(handing)?.shareLocks ?? null);
+
+/** A grantee's edited copy keeps its words and takes the locks the hand-over names now. */
+const relocked = (held: StoredLarRecord, handing: StoredLarRecord): LarTiddlerRecord => {
+  const plain = plainRecordOrNull(held)!, locks = metaOf(handing)?.shareLocks;
+  const { shareLocks: _old, ...meta } = (plain.meta ?? {}) as Record<string, unknown>;
+  return { tiddler: plain.tiddler, meta: { ...meta, ...(typeof locks === "string" ? { shareLocks: locks } : {}) } } as LarTiddlerRecord;
+};
 
 /**
  * May a hand-over write over the copy a grantee holds? Where none stands, yes; where the copy still digests to the stamp its
@@ -211,9 +242,13 @@ export async function liftCarriedShares(input: {
   for (const waitingEntry of await input.carry.list(input.group)) {
     // AN ENTRY THE HALF HOLDS TAKES THE CARRIED ONE where they differ and the copy still reads as handed; a grantee's edit stands.
     const held = ownEntry(input.half.doc()?.tiddlers, waitingEntry.bag) as StoredLarRecord | undefined;
-    if (!sameEntry(held, waitingEntry.entry)) {
+    if (!sameHandOver(held, waitingEntry.entry)) {
       if (copyStandsAsHanded(held)) await landRecords(input.half, { [waitingEntry.bag]: storedRecord(waitingEntry.entry as never) });
-      else { input.kept?.(waitingEntry.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : faceWho(input.handleIndex)} edited its copy of ${waitingEntry.bag}; its edit stands over the carried entry`); }
+      else {
+        // The edit stands; the locks the hand-over names now still reach the copy, or the grantee's hive would ask about old ones.
+        await landRecords(input.half, { [waitingEntry.bag]: storedRecord(relocked(held!, waitingEntry.entry) as never) });
+        if (!sameEntry(held, waitingEntry.entry)) { input.kept?.(waitingEntry.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : faceWho(input.handleIndex)} edited its copy of ${waitingEntry.bag}; its edit stands over the carried entry`); }
+      }
     }
     await input.carry.clear(input.group, waitingEntry.bag);
     lifted++;
@@ -251,7 +286,9 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const ownerOf = (bag: string, title: string = bag): number | null => {
     const named = namedOwner(bag);
     for (const face of deps.faces) {
-      if (entryIn(halves.get(face.handleIndex)?.doc(), title) === undefined) continue;
+      const held = entryIn(halves.get(face.handleIndex)?.doc(), title);
+      // A FACE THAT HOLDS THE ENTRY BY A HAND-OVER never owns the bag, a writer included: only its owner gives a seat on it.
+      if (held === undefined || wasHanded(held)) continue;
       if (named !== undefined && named !== face.handleIndex) continue;
       return face.handleIndex;
     }
@@ -376,21 +413,29 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     const titles = titlesOf(g.bag);
     const owned = titles.map((title) => ({ title, entry: plainRecordOrNull(entryIn(ownerHalf.doc(), title) as never) })).filter((t) => t.entry !== null);
     let wrote = false;
-    if (granteeHalf) {
-      // An entry the grantee lacks, or holds stale and untouched since its hand-over, takes the owner's entry now; an edited copy stands.
-      const differs = owned.filter((t) => !sameEntry(entryIn(granteeHalf.doc(), t.title), storedRecord(t.entry!) as never));
-      const owed = differs.filter((t) => copyStandsAsHanded(entryIn(granteeHalf.doc(), t.title)));
-      for (const t of differs) if (!owed.includes(t)) kept.add(t.title);
-      if (owed.length > 0) { await landRecords(granteeHalf, Object.fromEntries(owed.map((t) => [t.title, storedRecord(handedEntry(t.entry!))]))); wrote = true; }
-    }
     try {
+      // THE SEAT LANDS FIRST, and names the locks it stands on; the entry then rests those locks, so no catalog names a bag before a seat opens it.
       const delegated = house ? { fresh: false } : await deps.grant({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group });
       const fresh = !(delegated && delegated.fresh === false);
+      const locks = delegated && "locks" in delegated && delegated.locks ? delegated.locks : undefined;
+      const handing = owned.map((t) => ({ title: t.title, entry: storedRecord(handedEntry(t.entry!, t.title === g.bag ? locks : undefined)) as unknown as StoredLarRecord }));
+      if (granteeHalf) {
+        // An entry the grantee lacks, or holds stale and untouched since its hand-over, takes the owner's entry now; an edited copy keeps its words.
+        const differs = handing.filter((t) => !sameHandOver(entryIn(granteeHalf.doc(), t.title), t.entry));
+        const landing: Record<string, unknown> = {};
+        for (const t of differs) {
+          const held = entryIn(granteeHalf.doc(), t.title);
+          if (copyStandsAsHanded(held)) { landing[t.title] = t.entry; continue; }
+          if (!sameEntry(held, t.entry)) kept.add(t.title);
+          if (wasHanded(held)) landing[t.title] = storedRecord(relocked(held!, t.entry) as never);
+        }
+        if (Object.keys(landing).length > 0) { await landRecords(granteeHalf, landing as never); wrote = true; }
+      }
       // THE ENTRIES CARRY where the grantee's half stays shut to this island: its own wear lifts them (above).
-      if (!granteeHalf && owned.length > 0) {
+      if (!granteeHalf && handing.length > 0) {
         const held = new Map((await deps.carry!.list(grantee.group)).map((c) => [c.bag, c.entry] as const));
-        if (owned.some((t) => !sameEntry(held.get(t.title), storedRecord(t.entry!) as never))) wrote = true;
-        for (const t of owned) await deps.carry!.put(grantee.group, t.title, storedRecord(handedEntry(t.entry!)) as never);
+        if (handing.some((t) => !sameHandOver(held.get(t.title), t.entry))) wrote = true;
+        for (const t of handing) await deps.carry!.put(grantee.group, t.title, t.entry as never);
         carried++;
       }
       await deps.flag.clear(flag);
@@ -432,7 +477,10 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const waiting = new Set<string>();
   for (const entry of entries) for (const name of resolveShare({ bag: shareEntryBag(entry), entries: entries, faces: deps.faces }).waiting) waiting.add(name);
   deps.log?.(`[share-apply] done in ${Math.round(performance.now() - t0)}ms: ${granted} granted (${carried} carried to a face's next wear), ${lifted} lifted, ${pending} pending, ${workingLayers.length} working layer(es)`);
-  const unowned = entries.filter((entry) => !isHouseCanonBag(shareEntryBag(entry)) && ownerOf(shareEntryBag(entry)) === null).map((entry) => entry.slug).sort();
+  const ownerless = entries.filter((entry) => !isHouseCanonBag(shareEntryBag(entry)) && ownerOf(shareEntryBag(entry)) === null);
+  const handedHere = (bag: string): boolean => deps.faces.some((face) => { const held = entryIn(halves.get(face.handleIndex)?.doc(), bag); return held !== undefined && wasHanded(held); });
+  const notTheOwner = ownerless.filter((entry) => handedHere(shareEntryBag(entry))).map((entry) => entry.slug).sort();
+  const unowned = ownerless.filter((entry) => !handedHere(shareEntryBag(entry))).map((entry) => entry.slug).sort();
   const standing = entries.filter((r) => standingBags.has(shareEntryBag(r)) && (deps.unshare ?? []).includes(r.slug)).map((r) => r.slug).sort();
-  return { granted, moved, pending, carried, lifted, ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
+  return { granted, moved, pending, carried, lifted, ...(kept.size > 0 ? { kept: [...kept].sort() } : {}), waiting: [...waiting].sort(), workingLayers, unowned, ...(notTheOwner.length > 0 ? { notTheOwner } : {}), ...(deps.unshare ? { revoked, standing } : {}), ...(deps.retract ? { retracted, stillGranted } : {}) };
 }

@@ -232,7 +232,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         // has an address and no realm id, so the label records none.
         if (typeof w["slug"] === "string") {
           try {
-            const e = ensureRealmLabel(doors.projections(), w["slug"], null);
+            const e = ensureRealmLabel(doors.projections(), w["slug"]);
             if (e.line !== undefined) doors.out(`  ${e.line}`);
           } catch (err) {
             // THE GRANTS LANDED ALREADY: a label that cannot be written (a refusal, a filesystem fault) names itself and never
@@ -270,6 +270,8 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
           doors.out(`  waits: ${shareWho(faces, at)} owns ${unownedSlug}; run \`lares wear ${at}\`, then this share`);
         } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
       }
+      for (const lent of Array.isArray(applied["notTheOwner"]) ? applied["notTheOwner"] as string[] : [])
+        doors.err(`  not-the-owner: the faces open here hold "${lent}" by a share, and only its owner gives or ends a seat on it; wear its owner (\`lares wear N\`) and share again`);
     }
     for (const w of resolveShare({ bag: shareEntryBag(entry), entries: next, faces }).waiting) doors.err(`  "${w}" names no face here; the entry keeps it, and it lands when a face carries that pet-name`);
     return unhandedSeats > 0 ? 1 : 0;

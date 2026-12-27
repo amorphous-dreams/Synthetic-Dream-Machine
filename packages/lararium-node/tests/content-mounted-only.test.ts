@@ -144,7 +144,7 @@ test("RED: the grant opens what the daemon's own door opens the same asker, bag 
     const [at, door] = vessels[vessel], cap = makeCapVerify(door as never, who, local);
     for (const slug of ["notes", "herm"]) {
       const grant = await at.grantOf!(ctx, slug, { cap, presenter: who, local, invocation: { requestId: "r1", action: "tiddler-get", args: {} } } as never);
-      for (const bag of Object.keys(grant.place.bags)) for (const access of ["read", "admin"] as const) {
+      for (const bag of Object.keys(grant.place.bags)) for (const access of ["read", "edit"] as const) {
         const told = `${vessel} ${who === mounted ? "face" : who === place ? "place" : who} ${local ? "here" : "afar"}: ${access} ${bag}`;
         const granted = [grant.face?.bags, grant.place.bags].some((bags) => bags?.[bag]?.[access].ok);
         expect(granted, told).toBe((await cap(access, bag)).ok);

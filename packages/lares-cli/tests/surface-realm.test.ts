@@ -33,8 +33,8 @@ beforeEach(() => {
   stub = stubLaresOnPath(0);
   // THE REALM "Garden" holds two wikis; `notes` stands on disk, `works` lays at its first mount.
   nameRealm(rig.projections, "Garden");
-  placeInRealm(rig.projections, "Garden", { slug: "notes", id: null });
-  placeInRealm(rig.projections, "Garden", { slug: "works", id: null });
+  placeInRealm(rig.projections, "Garden", { slug: "notes" });
+  placeInRealm(rig.projections, "Garden", { slug: "works" });
   notes = join(realmRoot(rig.projections, "Garden"), "wikis", "notes");
   works = join(realmRoot(rig.projections, "Garden"), "wikis", "works");
   mkdirSync(notes, { recursive: true });
@@ -98,7 +98,7 @@ describe("lares surface init realm=true", () => {
     expect(await run(["init"], { realm: "Elsewhere" })).toBe(1);
     expect(rig.said()).toMatch(/surface-realm-unnamed/);
     nameRealm(rig.projections, "Forge");
-    placeInRealm(rig.projections, "Forge", { slug: "lore", id: null });
+    placeInRealm(rig.projections, "Forge", { slug: "lore" });
     expect(await run(["init"], { realm: "Forge" })).toBe(1);
     expect(rig.said()).toMatch(/surface-realm-unlaid/);
     expect(existsSync(realmRoot(rig.projections, "Forge"))).toBe(false);
@@ -189,7 +189,7 @@ describe("lares surface commit realm=true", () => {
 
   test("a realm whose root holds no tree refuses by name", async () => {
     nameRealm(rig.projections, "Forge");
-    placeInRealm(rig.projections, "Forge", { slug: "lore", id: null });
+    placeInRealm(rig.projections, "Forge", { slug: "lore" });
     mkdirSync(join(realmRoot(rig.projections, "Forge"), "wikis", "lore"), { recursive: true });
     expect(await run(["commit"], { realm: "Forge" })).toBe(1);
     expect(rig.said()).toMatch(/surface-no-pool/);

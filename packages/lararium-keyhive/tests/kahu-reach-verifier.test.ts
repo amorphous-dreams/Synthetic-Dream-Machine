@@ -14,20 +14,20 @@ import { withKahuReach } from "../src/kahu-reach-source.js";
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 
 const inner: CapabilityVerifier = { verify: async () => ({ ok: true, reason: "inner" }) };
-const ask = (gate: CapabilityVerifier, bagUrl: string, access: "read" | "admin") => gate.verify({ presenter: "did:key:z", bagUrl, access });
+const ask = (gate: CapabilityVerifier, bagUrl: string, access: "read" | "edit") => gate.verify({ presenter: "did:key:z", bagUrl, access });
 
 describe("the cap verifier carries the Kahu predicate", () => {
   test.each([BAG_IDS.lararium])("admin on %s: a stranger and a missing source refuse; a Kahu hand reaches the inner verifier", async (bag) => {
     const stranger = withKahuReach(inner, await strangerHand("admitted-not-joined"));
-    expect(await ask(stranger, bag, "admin")).toMatchObject({ ok: false, reason: expect.stringContaining("kahu-reach") });
-    expect(await ask(withKahuReach(inner, undefined), bag, "admin")).toMatchObject({ ok: false });
-    expect(await ask(withKahuReach(inner, await kahuHand()), bag, "admin")).toEqual({ ok: true, reason: "inner" });
+    expect(await ask(stranger, bag, "edit")).toMatchObject({ ok: false, reason: expect.stringContaining("kahu-reach") });
+    expect(await ask(withKahuReach(inner, undefined), bag, "edit")).toMatchObject({ ok: false });
+    expect(await ask(withKahuReach(inner, await kahuHand()), bag, "edit")).toEqual({ ok: true, reason: "inner" });
   });
 
   test("CONTROLS: a read on canon and an admin on a user bag never consult the source", async () => {
     const closed = withKahuReach(inner, undefined);
     expect(await ask(closed, BAG_IDS.lararium, "read")).toEqual({ ok: true, reason: "inner" });
-    expect(await ask(closed, bagUri("garden"), "admin")).toEqual({ ok: true, reason: "inner" });
+    expect(await ask(closed, bagUri("garden"), "edit")).toEqual({ ok: true, reason: "inner" });
   });
 });
 

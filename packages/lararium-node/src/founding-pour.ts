@@ -70,22 +70,17 @@ export interface DeclaredLeaf {
   readonly slug: string;
   /** The worn face's catalog names the slug (`list-wikis`). */
   readonly listed: boolean;
-  /** The canon realm ids this vessel's ledger binds the slug's working layer to. */
-  readonly bound: readonly string[];
-  /** The realm label holding the slug: its pet name and the realm id it records (null: none recorded yet). */
-  readonly label: { readonly petName: string; readonly id: string | null } | null;
+  /** The realm label holding the slug, by its pet name. */
+  readonly label: { readonly petName: string } | null;
 }
 
 /**
  * WHETHER THE POUR MINTS A LEAF'S WIKI (the disk declares, operator ruling 2026-12-09), under the worn face's own authority:
- * a leaf whose slug the worn face's catalog already names, or whose working layer the ledger binds anywhere, mints nothing (the
- * wiki stands; a sibling face's seat comes by the household landing). A realm leaf another realm's label holds mints nothing
- * here. The realm id a label records reads as a cache of a ledger binding, never as a claim: where this vessel's ledger binds
- * none for the slug, the id names a binding a prior hearth made (the restore copies `config/` across a re-founding, and the new
- * hearth's ledger starts empty), so the leaf mints and the mint records the realm id this ledger binds.
+ * a leaf whose slug the worn face's catalog already names mints nothing (the wiki stands; a sibling face's seat comes by the
+ * household landing). A realm leaf another realm's label holds mints nothing here.
  */
 export function mintsAtPour(leaf: DeclaredLeaf): boolean {
-  if (leaf.listed || leaf.bound.length > 0) return false;
+  if (leaf.listed) return false;
   if (leaf.owner === "face") return true;
   return leaf.label === null || leaf.label.petName === leaf.pet;
 }

@@ -45,7 +45,7 @@
  * A BAG TAKES ONE RECORD THROUGH ITS OWN STORE. `bag: <slug>` names one bag and no wiki, so no engine runs: a get reads the
  * record from that bag (`bagGet`), a put lands it there and a delete removes it there (`bagSeat`), under the reach and the
  * gates every bag placement walks (a lit sibling's own lane, a realm steward's write, a wiki's instance slot addressed as a
- * bag, a layer the island mounts writable; the Kahu predicate, then the admin cap). The one put law reads the same over a
+ * bag, a layer the island mounts writable; the Kahu predicate, then the edit cap). The one put law reads the same over a
  * bag as over a wiki, and the answer names the `bag` in place of a `recipe`. The verbs that compute in an engine (a filter,
  * a render, a status, a rename, an action) refuse a bag by name (`wiki-not-anchored`).
  *
@@ -606,13 +606,9 @@ async function reachOf(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
     if (bag === null) return Promise.resolve(true);
     let known = memo.get(bag);
     if (!known) {
-      // A PASSING FAILURE IS NO "NO" (lar:///blank.names-its.cause): `bag not registered` says the bag's cap has not minted yet
-      // (a rested house, a first mount), so the reach asks once more before it hides the bag; a real denial answers as it stood.
       known = (async () => {
         if (wikiSlotKindOf(anchor.slug, bag) === "temp" || openToAll(opts, bag)) return true;
-        let proof = await cap("read", bag);
-        if (!proof.ok && proof.kind === "bag-not-registered") proof = await cap("read", bag);
-        return proof.ok;
+        return (await cap("read", bag)).ok;
       })();
       memo.set(bag, known);
     }
@@ -720,7 +716,7 @@ async function layerReach(
     const proof = writeProofBagOf(anchor.slug, bag, anchor.bag);
     try {
       await requireKahuReach(proof, opts.kahuReach, "tiddler delete", asker);
-      if ((await cap("admin", proof)).ok) writable.add(bag);
+      if ((await cap("edit", proof)).ok) writable.add(bag);
     } catch { /* a layer the Kahu predicate keeps from this hand takes no delete of its */ }
   }
   return { readable, writable };
@@ -765,8 +761,8 @@ const placeFields = (place: { position: TiddlerPosition; family: string | null }
 /** The write gate, in the one order every write door keeps: the Kahu predicate, then the face's write cap on the landing bag. */
 async function requireWrite(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], verb: string, asker?: VerbContext["asker"]): Promise<void> {
   await requireKahuReach(anchor.bag, opts.kahuReach, verb, asker);
-  const proof = await cap("admin", anchor.bag);
-  if (!proof.ok) throw new Error(`cap-denied: admin on ${anchor.bag} required (${proof.reason ?? "no reason"})`);
+  const proof = await cap("edit", anchor.bag);
+  if (!proof.ok) throw new Error(`cap-denied: edit on ${anchor.bag} required (${proof.reason ?? "no reason"})`);
 }
 
 // ── wiki-filter ───────────────────────────────────────────────────────────────────────────────────────
@@ -1810,7 +1806,7 @@ const RENDER_FORMS: Readonly<Record<string, string>> = { text: "text/plain", htm
 export const makeWikiRenderOutReactor = everyWiki("wiki-render-out-prepare", true, (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) => {
   const anchor = anchorOf(opts, args, "wiki-render-out-prepare", true);
   if (anchor.recipe === "default" || wikiSlotKindOf(anchor.slug, anchor.bag) !== "working") throw new VerbRefusal("render-output-grant-denied", "render-output-grant-denied: this face holds no writer's seat in the selected wiki's working layer");
-  const allowed = await ctx.cap("admin", anchor.bag);
+  const allowed = await ctx.cap("edit", anchor.bag);
   if (!allowed.ok) throw new VerbRefusal("render-output-grant-denied", `render-output-grant-denied: write on ${anchor.bag} required`);
   if (args["output"] !== "workspace") throw new VerbRefusal("render-output-substrate-refused", "render-output-substrate-refused: only a node workspace grants output");
   const filter = stringArg(args, "filter");
@@ -2206,7 +2202,7 @@ function shownLayerSink(opts: TiddlerVerbOptions, bag: string, layered: MemeSink
 /**
  * A BAG'S SEAT: that one bag's own store, by the reach and the write gate every bag placement walks (`writeBagStore`: a lit
  * sibling's own lane, a realm steward's write, a wiki's instance slot addressed as a bag, a layer the island mounts
- * writable, an unmounted library bag by its registry entry; the Kahu predicate, then the admin cap). No engine composes the bag, so position reads by the family law over
+ * writable, an unmounted library bag by its registry entry; the Kahu predicate, then the edit cap). No engine composes the bag, so position reads by the family law over
  * the bag's own titles, and a record lands as TiddlyWiki writes its fields.
  */
 async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, verb: string, ctx: VerbContext, because: string | null = null): Promise<PutSeat> {
@@ -3965,7 +3961,7 @@ export const makeWikiStatusReactor = everyWiki("wiki-status", false, (opts: Tidd
         const proofBag = writeProofBagOf(slug, bag, working);
         try {
           await requireKahuReach(proofBag, opts.kahuReach, "wiki status", ctx.asker);
-          const proof = await ctx.cap("admin", proofBag);
+          const proof = await ctx.cap("edit", proofBag);
           write = proof.ok;
           if (!proof.ok) why = proof.reason ?? "cap-denied";
         } catch (fault) { why = fault instanceof Error ? fault.message : String(fault); }

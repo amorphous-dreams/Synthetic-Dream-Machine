@@ -26,11 +26,11 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import { join } from "node:path";
-import { moveWikiToRealm, nameRealm, placeInRealm, readRealmLabels, realmPlacement, RealmRefused, settleRealmMoves } from "@lararium/node";
+import { moveWikiToRealm, nameRealm, readRealmLabels, realmPlacement, RealmRefused, settleRealmMoves } from "@lararium/node";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { houseFaceNames, LIVE_REALM_DOORS, oneId, type RealmDoors } from "./realm-doors.js";
+import { houseFaceNames, LIVE_REALM_DOORS, type RealmDoors } from "./realm-doors.js";
 import { tableCovers } from "../verb-table.js";
 import { REALM_VERBS } from "../door-verbs.js";
 
@@ -75,7 +75,7 @@ async function cmdRename(args: ParsedArgs, doors: RealmDoors): Promise<number> {
 }
 
 /** `lares realm move <wiki slug> to=<realm pet>`: the wiki and its canon bag move to that realm (minted where none wears the pet
- *  name), keeping its canon realm id; a label the move empties leaves, named; the folder follows at a quiet point. */
+ *  name); a label the move empties leaves, named; the folder follows at a quiet point. */
 async function cmdMove(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   const [slug, ...rest] = args.positional.slice(1);
   const to = toOption(args);
@@ -84,16 +84,14 @@ async function cmdMove(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   }
   const projections = doors.projections();
   const r = moveWikiToRealm(projections, slug, to, { faceNames: houseFaceNames(projections) });
-  const id = oneId(await doors.seat(slug));
-  const label = id === null ? r.label : placeInRealm(projections, r.label.petName, { slug, id });
-  const held = label.realms.find((x) => x.slug === slug)?.id ?? null;
+  const label = r.label;
   const move = await settleOrDefer(doors, slug);
   const dir = realmPlacement(projections).wikisBase(slug);
   emit(args, {
     ok: true,
-    data: { slug, petName: label.petName, from: r.from, minted: r.minted, dropped: r.dropped, id: held, folder: dir === null ? null : join(dir, slug), movedNow: move.now, moves: move.lines },
+    data: { slug, petName: label.petName, from: r.from, minted: r.minted, dropped: r.dropped, folder: dir === null ? null : join(dir, slug), movedNow: move.now, moves: move.lines },
     human: () => {
-      doors.out(`lares realm move: "${slug}" rests in the realm "${label.petName}"${r.minted ? " (named now)" : ""}${r.from !== null ? `, from "${r.from}"` : ""}${held === null ? "" : `; realm ${held.slice(0, 12)}…`}`);
+      doors.out(`lares realm move: "${slug}" rests in the realm "${label.petName}"${r.minted ? " (named now)" : ""}${r.from !== null ? `, from "${r.from}"` : ""}`);
       for (const d of r.dropped) doors.out(`  the realm "${d}" holds no wiki now, so its label leaves`);
       for (const l of move.lines) doors.out(`  ${l}`);
     },
@@ -106,11 +104,10 @@ async function cmdList(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   const projections = doors.projections();
   const labels = readRealmLabels(projections);
   const placement = realmPlacement(projections);
-  // A LABEL WHOSE SLUG THE CATALOG HOLDS NO ENTRY FOR stands no working layer and no realm: its null id reads true, never unread.
-  // With no vessel answering, nothing reads as absent.
-  const catalog = labels.some((l) => l.realms.some((r) => r.id === null)) ? await doors.wikis() : null;
-  const idLine = (r: { readonly slug: string; readonly id: string | null }): string =>
-    r.id !== null ? `realm ${r.id.slice(0, 12)}…` : catalog !== null && !catalog.includes(r.slug) ? "(no working layer)" : "(realm id unread)";
+  // A LABEL WHOSE SLUG THE CATALOG HOLDS NO ENTRY FOR names a wiki no face lit here stands: the line says so. With no vessel
+  // answering, nothing reads as absent.
+  const catalog = labels.some((l) => l.realms.length > 0) ? await doors.wikis() : null;
+  const standsLine = (r: { readonly slug: string }): string => (catalog !== null && !catalog.includes(r.slug) ? "  (no wiki stands here)" : "");
   emit(args, {
     ok: true,
     data: { realms: labels.map((l) => ({ petName: l.petName, realms: l.realms, bags: l.bags })) },
@@ -118,7 +115,7 @@ async function cmdList(args: ParsedArgs, doors: RealmDoors): Promise<number> {
       if (labels.length === 0) { doors.out("lares realm list: no realm labelled on this house yet (each wiki takes its own at its first mount)"); return; }
       for (const l of labels) {
         doors.out(`${l.petName}`);
-        for (const r of l.realms) doors.out(`  wiki ${r.slug.padEnd(16)} ${join(placement.wikisBase(r.slug) ?? "", r.slug)}  ${idLine(r)}`);
+        for (const r of l.realms) doors.out(`  wiki ${r.slug.padEnd(16)} ${join(placement.wikisBase(r.slug) ?? "", r.slug)}${standsLine(r)}`);
         const loose = l.bags.filter((b) => !l.realms.some((r) => r.slug === b));
         for (const b of loose) doors.out(`  bag  ${b.padEnd(16)} ${join(placement.bagsBase(b) ?? "", b)}`);
       }

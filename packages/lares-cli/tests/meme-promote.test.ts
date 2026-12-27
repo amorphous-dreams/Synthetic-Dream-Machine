@@ -28,7 +28,7 @@
  *     substitution existed to fake,
  *   · the door asks for a residency MOVE of the record at its own title, from the live bag to the canon bag,
  *   · the receipt records HOSTFUL → HOSTLESS over ONE path, and `verifyPromotionReceipt` reads it,
- *   · CONTROL: no `cap("admin")` on the canon bag → refused, naming the CAP, and nothing moves,
+ *   · CONTROL: no `cap("edit")` on the canon bag → refused, naming the CAP, and nothing moves,
  *   · CONTROL: an ungoverned carrier, and one off `lifecycle/standing`, are each refused,
  *   · CONTROL: a record already resident in the canon bag, and one no live bag holds, are each refused —
  *     each read off RESIDENCY, never off a path segment.
@@ -123,7 +123,7 @@ function ledger(entries: readonly (readonly [string, readonly string[]])[] = [[L
 
 interface Seated { seat: PromotionSeat; moves: { title: string; fromBag: string; toBag: string }[]; residency: Ledger }
 
-async function seated(opts?: { admin?: boolean; residency?: Ledger }): Promise<Seated> {
+async function seated(opts?: { edit?: boolean; residency?: Ledger }): Promise<Seated> {
   const key       = await ed25519VerifyingKeyFromSeed(SEED);
   const residency = opts?.residency ?? ledger();
   const moves: { title: string; fromBag: string; toBag: string }[] = [];
@@ -131,7 +131,7 @@ async function seated(opts?: { admin?: boolean; residency?: Ledger }): Promise<S
     proposerNym:    key,
     approverNym:    key,
     approverKeyDid: key,
-    holdsAdmin:     async () => opts?.admin !== false,
+    holdsEdit:     async () => opts?.edit !== false,
     verifyApproval: () => { throw new Error("unexpected approval verification"); },
     residencyOf:    async (title) => [...residency].filter(([, ts]) => ts.has(title)).map(([bag]) => bag),
     move:           async (m) => {
@@ -314,16 +314,16 @@ describe("lares meme promote — the crossing moves residency, and the address h
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
-  test("CONTROL: no cap(\"admin\") on the canon bag — refused by the CAP, and nothing moves", async () => {
+  test("CONTROL: no cap(\"edit\") on the canon bag — refused by the CAP, and nothing moves", async () => {
     const root = tree();
     try {
       const subject = readFileSync(join(root, SUBJECT_REL), "utf8");
-      const { seat, moves, residency } = await seated({ admin: false });
+      const { seat, moves, residency } = await seated({ edit: false });
       const r = await promoteCarrier(plan(root), seat);
       expect(r.ok).toBe(false);
       if (r.ok) return;
       // The refusal NAMES THE CAP, never a path segment.
-      expect(r.reason).toContain("admin");
+      expect(r.reason).toContain('cap("edit"');
       expect(r.reason).not.toMatch(PATH_COMPLAINT);
       expect(moves, "a MOVE was asked for under a cap refusal").toEqual([]);
       expect(residency.get(LIVE_BAG)?.has(SUBJECT_TITLE)).toBe(true);

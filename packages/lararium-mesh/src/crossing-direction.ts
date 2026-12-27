@@ -31,8 +31,8 @@ export type CrossingDirection = "inward" | "lateral" | "outward";
 
 export interface CrossingCost {
   readonly direction:   CrossingDirection;
-  /** What the SOURCE bag's cap must answer. Outward wants owner authority; inward wants a reader. */
-  readonly sourceGrade: "read" | "admin";
+  /** What the SOURCE bag must answer. Outward wants a writer's seat there; inward wants a reader. */
+  readonly sourceGrade: "read" | "edit";
   /** Whether the crossing additionally wants the kahu quorum, which only an outward one does. */
   readonly needsQuorum: boolean;
   /** The direction, and why it costs what it costs. */
@@ -51,10 +51,10 @@ export function crossingDirection(at: { from: CapTier; to: CapTier }): CrossingC
   const to   = capTierRank(at.to);
 
   if (to > from) {
-    return { direction: "outward", sourceGrade: "admin", needsQuorum: true,
+    return { direction: "outward", sourceGrade: "edit", needsQuorum: true,
              reading: `this crossing carries ${at.from} material into ${at.to}, so it RELAXES confinement — `
                     + "material held for few becomes material held for many, and no return crossing exists. "
-                    + "Declassifying wants the source owner's authority, and the decision to relax wants the "
+                    + "Declassifying wants a writer's hand on the source, and the decision to relax wants the "
                     + "kahu quorum behind it: one hand cannot answer for an act nobody can walk back." };
   }
   if (to < from) {

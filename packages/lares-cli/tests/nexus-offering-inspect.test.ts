@@ -10,7 +10,7 @@ import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
-import { runNexusPublishPlugins, ownedStore } from "@lararium/node";
+import { runNexusPublishPlugins, ownedStore, vesselPlace } from "@lararium/node";
 import { larDataDir } from "@lararium/node";
 
 
@@ -70,7 +70,7 @@ describe("lares nexus offering inspect — CLI boundary", () => {
   it("reports completed local transport separately from verified observation and adoption", async () => {
     const { dir, bytes } = seedOfferingSource();
     await stand();
-    const offered = await ownedStore(larDataDir(), (repo) => runNexusPublishPlugins({ source: dir, storageDir: larDataDir(), repo }));
+    const offered = await ownedStore(larDataDir(), await vesselPlace(), (repo) => runNexusPublishPlugins({ source: dir, storageDir: larDataDir(), repo }));
     expect(offered.offering.blobs[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
     mkdirSync(join(larDataDir(), "cas"), { recursive: true });
     writeFileSync(join(larDataDir(), "cas", offered.offering.blobs[0]!.sha256), bytes);

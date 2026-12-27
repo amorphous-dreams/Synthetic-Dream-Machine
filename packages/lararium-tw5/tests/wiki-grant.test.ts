@@ -40,7 +40,7 @@ describe("the grant for one asker in one wiki", () => {
     expect(Object.keys(grant.face!.bags).sort()).toEqual([...stack].sort());
     expect(asked).toHaveLength(stack.length * 2);
     expect(grant).toMatchObject({ wiki: "notes", place: { key: "place-key" }, face: { group: "group-a", under: "reach-1" }, presenter: "asker", gate: wikiBagUri("notes"), asker: "seat" });
-    expect(grant.face!.bags[wikiSlotUri("notes", "working")]).toEqual({ read: { ok: true }, admin: { ok: false, reason: "no seat" } });
+    expect(grant.face!.bags[wikiSlotUri("notes", "working")]).toEqual({ read: { ok: true }, edit: { ok: false, reason: "no seat" } });
     expect(structuredClone(grant)).toEqual(grant);
   });
 
@@ -64,7 +64,7 @@ describe("the grant for one asker in one wiki", () => {
     const alone = await wikiGrantOf({ ground, place });
     expect(alone.face).toBeUndefined();
     expect(alone.presenter).toBe("place-key");
-    expect(alone.place.bags[working]).toEqual({ read: { ok: true }, admin: { ok: true } });
+    expect(alone.place.bags[working]).toEqual({ read: { ok: true }, edit: { ok: true } });
     expect(alone.place.bags[personal]!.read).toEqual({ ok: false, reason: "waking-floor: lightAFace" });
     // A worn face adds a layer and leaves the place's own as it lay.
     const { face, ...beneath } = await wikiGrantOf(input({}, { ground, place }));
@@ -72,16 +72,14 @@ describe("the grant for one asker in one wiki", () => {
     expect({ ...beneath, presenter: "place-key" }).toEqual(alone);
     // The dispatcher's own stand-in for an absent verifier says yes to all; the grant carries none of it.
     const unverified = await wikiGrantOf({ ground, place: { key: "place-key", cap: makeCapVerify(undefined, "place-key") } });
-    expect(Object.values(unverified.place.bags).filter((b) => b.read.ok || b.admin.ok)).toEqual([]);
+    expect(Object.values(unverified.place.bags).filter((b) => b.read.ok || b.edit.ok)).toEqual([]);
   });
 
-  test("C4 RED: a broken read crosses as a fault, and a bag that seats late answers its second ask", async () => {
-    let first = true;
+  test("C4 RED: a broken read crosses as a fault and the other bags still answer", async () => {
     const working = wikiSlotUri("herm", "working"), canon = LARARIUM_DOC_URI;
     const grant = await wikiGrantOf(input({
       cap: async (access, bag) => {
         if (bag === canon) throw new Error("hive-unread");
-        if (bag === working && access === "read" && first) { first = false; return { ok: false, kind: "bag-not-registered", bagUrl: bag }; }
         return { ok: true };
       },
       kahuReach: () => { throw new Error("board-unread"); },

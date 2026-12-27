@@ -189,7 +189,6 @@ describe("the substrate under a seat's roll", () => {
     await c.receiveContactCard(await f.contactCard());
     await d.receiveContactCard(await f.contactCard());
     const gid = await f.generateGroup([]);
-    const group = (await f.getGroup(gid))!;
     const admin = KH.Power.tryFromString("admin")!, read = KH.Power.tryFromString("read")!;
     const cId = cInd.toIdentifier(), dId = dInd.toIdentifier();
     await f.addMember(cId, KH.MemberedId.group(gid), admin);

@@ -1,12 +1,6 @@
 /**
- * born-with-cap — CREATE registers a new bag's Keyhive Document under the lar:
- * BAG URL, the key the cap-gate's verify() (and boot-registration) share.
- *
- * The friction this pins: the cap-gate keys bag→doc on the lar: bag URL, but the
- * mint hands back an automerge CONTENT-doc url — a different object. Register the
- * new bag under the doc url and every follow-up write cap-denies ("bag not
- * registered") until a restart re-registers it by lar: URL. So `registerBag`
- * MUST receive `action.bag`, never `handle.url`.
+ * CREATE mints a bag by naming it in its plane's catalog. The catalog entry names the bag as its face's own, and the
+ * face's hive guards the document; no cap mints beside the entry.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/residency-model
  */
@@ -76,34 +70,12 @@ function makeContext(): VerbContext {
   };
 }
 
-describe("CREATE — born with its cap", () => {
-  test("registers the new bag under the lar: BAG URL, never the minted doc url", async () => {
-    const { repo, mintedUrls } = makeFakeRepo();
-    const registered: string[] = [];
-    const reactor = makeActionReactorFor("CREATE", { tw5,
-      composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
-      registerBag: async (bagUrl) => { registered.push(bagUrl); },
-    });
-
-    const bag = "lar:///ha.ka.ba/bags/newbag";
-    const result = await reactor({ bag }, makeContext());
-
-    expect(result.plane).toBe("catalog");
-    // registerBag keyed on the lar: bag URL — the cap-gate's verify() key.
-    expect(registered).toEqual([bag]);
-    // NEVER the automerge content-doc url (the shipped regression).
-    expect(mintedUrls.length).toBe(1);
-    expect(registered[0]).not.toBe(mintedUrls[0]);
-    expect(registered[0]!.startsWith("automerge:")).toBe(false);
-  });
-
-  test("a mint with no registerBag hook still writes the catalog entry (no-reach/test)", async () => {
+describe("CREATE — the catalog names the new bag", () => {
+  test("a mint writes the catalog entry and answers the new document", async () => {
     const { repo } = makeFakeRepo();
     const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
-      // registerBag absent — the mint proceeds, cap registration simply no-ops.
     });
     const result = await reactor({ bag: "lar:///ha.ka.ba/bags/nocap" }, makeContext());
     expect(result.plane).toBe("catalog");
@@ -111,48 +83,10 @@ describe("CREATE — born with its cap", () => {
   });
 });
 
-describe("CREATE — designates only after the cap stands", () => {
+describe("CREATE — what a mint answers", () => {
   const bag = "lar:///ha.ka.ba/bags/cap-first";
   const registryEntry = async (repo: Repo): Promise<unknown> =>
     (await docOf(repo, CATALOG_URL)).tiddlers[bag];
-
-  test("a registerBag that throws leaves no registry entry, and the caller reads the cap's own error", async () => {
-    const { repo } = makeFakeRepo();
-    const reactor = makeActionReactorFor("CREATE", { tw5,
-      composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
-      registerBag: async () => { throw new Error("cap-register-refused"); },
-    });
-    await expect(reactor({ bag }, makeContext())).rejects.toThrow(/cap-register-refused/);
-    expect(await registryEntry(repo)).toBeUndefined();
-  });
-
-  test("a re-run after the refusal mints again and stands one entry, not alreadyStood", async () => {
-    const { repo } = makeFakeRepo();
-    let calls = 0;
-    const reactor = makeActionReactorFor("CREATE", { tw5,
-      composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
-      registerBag: async () => { if (++calls === 1) throw new Error("cap-register-refused"); },
-    });
-    await expect(reactor({ bag }, makeContext())).rejects.toThrow(/cap-register-refused/);
-    const ok = await reactor({ bag }, makeContext());
-    expect(ok.alreadyStood).toBeUndefined();
-    expect(await registryEntry(repo)).toBeDefined();
-  });
-
-  test("registerBag runs before the registry entry stands", async () => {
-    const { repo } = makeFakeRepo();
-    const seen: unknown[] = [];
-    const reactor = makeActionReactorFor("CREATE", { tw5,
-      composite: new CompositeStore(),
-      reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
-      registerBag: async () => { seen.push(await registryEntry(repo)); },
-    });
-    await reactor({ bag }, makeContext());
-    expect(seen).toEqual([undefined]);
-    expect(await registryEntry(repo)).toBeDefined();
-  });
 
   test("a fresh bag counts zero, live and dry-run", async () => {
     const { repo } = makeFakeRepo();
@@ -184,11 +118,9 @@ describe("CREATE — designates only after the cap stands", () => {
 describe("CREATE — declarative idempotency (bag state, never a request key)", () => {
   test("re-CREATE the same bag answers success with the SAME doc — never a double-mint", async () => {
     const { repo, mintedUrls } = makeFakeRepo();
-    const registered: string[] = [];
     const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
-      registerBag: async (bagUrl) => { registered.push(bagUrl); },
     });
 
     const bag = "lar:///ha.ka.ba/bags/re-create-me";
@@ -197,13 +129,12 @@ describe("CREATE — declarative idempotency (bag state, never a request key)", 
     expect(mintedUrls.length).toBe(1);
 
     const second = await reactor({ bag }, makeContext());
-    // Same doc, flagged alreadyStood — never a second mint, never a second register.
+    // Same doc, flagged alreadyStood — never a second mint.
     expect(second.docUrl).toBe(first.docUrl);
     expect(second.alreadyStood).toBe(true);
     expect(second.bag).toBe(bag);
     expect(second.plane).toBe(first.plane);
     expect(mintedUrls.length).toBe(1);
-    expect(registered).toEqual([bag]);
 
     // A third re-CREATE lands the identical answer — idempotency follows the
     // bag's STATE (registered or not), never a per-request change-id.
@@ -328,18 +259,15 @@ describe("CREATE — a bag that resolves elsewhere stands already", () => {
     const { repo, mintedUrls } = makeFakeRepo();
     const realmDoc = await repo.create({ tiddlers: { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x", text: "x" } } } } as unknown as LarDoc);
     mintedUrls.length = 0;
-    const registered: string[] = [];
     const reactor = makeActionReactorFor("CREATE", { tw5,
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null, systemCanonUrl: async () => String(realmDoc.url) },
       // The Kahu steward's own hand: a CREATE over house canon reads the source itself (a top-level CREATE names no inner
       // bag the routed gate would clear), and only a hand that holds the reach reads the realm's document.
       kahuReach: await kahuHand(),
-      registerBag: async (bagUrl) => { registered.push(bagUrl); },
     });
     const result = await reactor({ bag: "lar:///ha.ka.ba/bags/lararium" }, makeContext()) as Record<string, unknown>;
     expect(result).toMatchObject({ alreadyStood: true, resolvedElsewhere: true, count: 1 });
     expect(mintedUrls).toEqual([]);
-    expect(registered).toEqual([]);
   });
 });

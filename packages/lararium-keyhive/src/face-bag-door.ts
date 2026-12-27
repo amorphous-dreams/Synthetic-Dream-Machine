@@ -1,7 +1,6 @@
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import { CROSSROADS_BAG, CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { CapabilityProvider, KeyhiveAccess } from "./capability-provider.js";
-import type { KeyhiveProvider } from "./keyhive-provider.js";
 import { registerBagsDurably, type BagDocLedger } from "./bag-doc-ledger.js";
 
 export interface FaceBagDoor {
@@ -29,23 +28,6 @@ export function makeFaceBagDoor({ face, groupId, ledger }: { face: CapabilityPro
       await face.delegate({ bagUrl, audience: groupId, access: "admin" });
       if (ledger) await ledger.put(bagUrl, docId);
       return { docId };
-    },
-  };
-}
-
-/**
- * A face bag answers through the selected atom provider. The public place key grants no
- * Keyhive hand; an equal atom and place key marks a torn mount and refuses.
- */
-export function faceOwnerVerifier({ face, mount }: {
-  face: KeyhiveProvider;
-  mount: { readonly atomKey: string; readonly placeKey: string };
-}): CapabilityVerifier {
-  const bare = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
-  return {
-    async verify(args) {
-      if (bare(mount.atomKey) === bare(mount.placeKey)) throw new Error("[face-owner] face atom equals the public place key");
-      return face.verify(args);
     },
   };
 }

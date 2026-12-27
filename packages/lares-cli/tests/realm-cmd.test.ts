@@ -4,7 +4,7 @@
  * thing acted on, then `--to` its destination. Local alone: the label rests at `config/realm-labels/<pet>.json`.
  *
  *   RC1 `realm move <slug> --to <pet>` names the realm where none wears the pet name and gathers the wiki, recording the canon
- *       realm id the vessel's ledger binds; `realm list` reads it back; a move that empties a label drops it and says so
+ *       `realm list` reads it back; a move that empties a label drops it and says so
  *   RC2 refusals by name: a bad pet name, a face's pet name, an unknown realm to rename; a missing `--to` or a stray word
  *       refuses as usage naming the corrected form; the retired `name` refuses (no alias)
  *   RC3 THE RENAME MOVE: `realm rename <cur> --to <new>` moves `realms/<cur>/` to `realms/<new>/` in one rename (its one tree with
@@ -13,7 +13,7 @@
  *   RC4 `wiki init <slug> --realm <pet>` places the wiki into an existing realm before the mint (an unknown realm refuses before
  *       anything mints); with no `--realm` the wiki takes its own realm under its slug
  *   RC5 the help: `realm` stands in the table with its accepts entry, and the top-level list keeps its 66-line ceiling
- *   RC6 `realm list` reads a label whose slug the catalog holds no entry for as `(no working layer)`, never `(realm id unread)`
+ *   RC6 `realm list` reads a label whose slug the catalog holds no entry for as `(no wiki stands here)`; a catalogued one draws no note
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -24,7 +24,6 @@ import { cmdRealm, ensureWikiRealm, placeWikiInRealm, type RealmDoors } from "..
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
-const ID = "ab".repeat(32);
 let p: string;
 let said: string[];
 let live: boolean;
@@ -34,7 +33,7 @@ beforeEach(() => {
   said = []; live = false;
   doors = {
     projections: () => p,
-    seat: async (slug) => (live ? { house: "seated", realms: slug === "notes" ? [ID] : [] } : { house: "asleep", realms: [] }),
+    seat: async () => ({ house: live ? "seated" : "asleep" }),
     wikis: async () => (live ? ["notes", "elyncia"] : null),
     out: (l) => { said.push(l); },
     err: (l) => { said.push(l); },
@@ -46,30 +45,29 @@ const args = (positional: string[], options: Record<string, string> = {}): Parse
 const run = (positional: string[], options: Record<string, string> = {}): Promise<number> => cmdRealm(args(positional, options), doors);
 
 describe("lares realm", () => {
-  test("RC6 list names a label whose slug the catalog holds no entry for as `(no working layer)`; a catalogued slug with no id read yet stays `(realm id unread)`", async () => {
-    ensureRealmLabel(p, "works", null);     // an orphan label: no wiki in the catalog, no working layer, no realm
-    ensureRealmLabel(p, "elyncia", null);   // a real wiki whose id the label has not read yet
+  test("RC6 list names a label whose slug the catalog holds no entry for as `(no wiki stands here)`; a catalogued slug draws no note", async () => {
+    ensureRealmLabel(p, "works");     // an orphan label: no wiki in the catalog
+    ensureRealmLabel(p, "elyncia");   // a real wiki the catalog names
     live = true;
     expect(await run(["list"])).toBe(0);
     const lines = said.join("\n").split("\n");
-    expect(lines.find((l) => l.includes("wiki works")), "the orphan reads no working layer").toContain("(no working layer)");
-    expect(lines.find((l) => l.includes("wiki elyncia")), "a catalogued wiki reads its id unread").toContain("(realm id unread)");
+    expect(lines.find((l) => l.includes("wiki works")), "the orphan says no wiki stands").toContain("(no wiki stands here)");
+    expect(lines.find((l) => l.includes("wiki elyncia")), "a catalogued wiki draws no note").not.toContain("(");
     said = []; live = false;
     expect(await run(["list"])).toBe(0);
-    expect(said.join("\n"), "no vessel answers the catalog: nothing reads as no working layer").not.toContain("(no working layer)");
+    expect(said.join("\n"), "no vessel answers the catalog: nothing reads as absent").not.toContain("(no wiki stands here)");
   });
 
   test("RC1 move names the realm, gathers the wiki, drops the label it empties; list reads it back", async () => {
-    ensureRealmLabel(p, "notes", null);   // the default every realm carries: its slug
+    ensureRealmLabel(p, "notes");   // the default every realm carries: its slug
     live = true;
     expect(await run(["move", "notes"], { to: "Garden" })).toBe(0);
-    expect(readRealmLabels(p)).toEqual([{ schema: "lar-realm-label", petName: "Garden", realms: [{ slug: "notes", id: ID }], bags: ["notes"] }]);
+    expect(readRealmLabels(p)).toEqual([{ schema: "lar-realm-label", petName: "Garden", realms: [{ slug: "notes" }], bags: ["notes"] }]);
     expect(said.join("\n")).toMatch(/the realm "notes" holds no wiki now, so its label leaves/);
     said = [];
     expect(await run(["list"])).toBe(0);
     expect(said.join("\n")).toContain("Garden");
     expect(said.join("\n")).toContain(join(p, "realms", "Garden", "wikis", "notes"));
-    expect(said.join("\n")).toContain(ID.slice(0, 12));
     expect(await run(["move", "notes"], { to: "Garden" })).toBe(0);
     expect(readRealmLabels(p)).toHaveLength(1);
   });
@@ -112,12 +110,12 @@ describe("lares realm", () => {
   test("RC4 a wiki placed at init lays under an existing realm; an unknown realm refuses before the mint; no --realm takes the slug", async () => {
     await run(["move", "lore"], { to: "Garden" });
     expect((await placeWikiInRealm(doors, "works", "Garden")).petName).toBe("Garden");
-    expect(readRealmLabels(p)[0]!.realms).toEqual([{ slug: "lore", id: null }, { slug: "works", id: null }]);
+    expect(readRealmLabels(p)[0]!.realms).toEqual([{ slug: "lore" }, { slug: "works" }]);
     await expect(placeWikiInRealm(doors, "works", "Elsewhere")).rejects.toThrow(/realm-unnamed/);
     expect(readFileSync(join(p, "config", "realm-labels", "Garden.json"), "utf8")).toContain("works");
     live = true;
     const own = await ensureWikiRealm(doors, "notes");
-    expect(own.label).toEqual({ schema: "lar-realm-label", petName: "notes", realms: [{ slug: "notes", id: ID }], bags: ["notes"] });
+    expect(own.label).toEqual({ schema: "lar-realm-label", petName: "notes", realms: [{ slug: "notes" }], bags: ["notes"] });
   });
 
   test("RC5 the help keeps its entry: one line for the door on the list, depth on the unfold", async () => {

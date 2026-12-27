@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { pageLifeOf, paintRest } from "../src/page-life.js";
+import { pageLifeOf } from "../src/page-life.js";
 
 test("the page's life feed: hidden, visible and pagehide reach the vessel's listener; an unsubscribed feed does not", () => {
   const page = new EventTarget();

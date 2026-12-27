@@ -25,7 +25,6 @@
  * A real engine boots here (`bootTestWiki`), with the real recipe, adaptor and bridge.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createRequire } from "node:module";
 import { daemonFaceCanonBag, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";

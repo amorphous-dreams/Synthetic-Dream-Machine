@@ -66,7 +66,8 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { SessionFace } from "@lararium/mesh/session-contract";
-import { Repo } from "../../lararium-node/node_modules/@automerge/automerge-repo/dist/index.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { dispatch } from "../src/bin/lares.js";
 import { sealedActVia } from "../src/sealed-act-door.js";
 import { fixtureSigner } from "./support/session-signer.js";
@@ -120,9 +121,9 @@ async function standVessel(opts: { unlocked: boolean; table?: (act: string, args
   // THE SESSION SEAT: an act that acts as a face (`SESSION_ACTS`) rides a session of face `h<N>`, and the seat runs it
   // on the same custody door's chain. `frames` keeps each `session:act` frame; `sessions` the faces sessions opened on.
   const sessions: string[] = [];
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });

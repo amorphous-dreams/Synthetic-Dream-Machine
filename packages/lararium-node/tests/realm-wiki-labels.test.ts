@@ -18,7 +18,7 @@ afterEach(() => { rmSync(p, { recursive: true, force: true }); });
 
 describe("the labels name the wikis the fold reaches", () => {
   test("RW1 four realms, one wiki each: every wiki answers its realm", () => {
-    for (const slug of ["forge", "herm", "kahu", "library"]) ensureRealmLabel(p, slug, null);
+    for (const slug of ["forge", "herm", "kahu", "library"]) ensureRealmLabel(p, slug);
     expect(realmWikiLabels(p)).toEqual([
       { owner: "forge", slug: "forge" }, { owner: "herm", slug: "herm" }, { owner: "kahu", slug: "kahu" }, { owner: "library", slug: "library" },
     ]);
@@ -27,7 +27,7 @@ describe("the labels name the wikis the fold reaches", () => {
   });
 
   test("RW2 a rename reads at the next call", () => {
-    ensureRealmLabel(p, "herm", null);
+    ensureRealmLabel(p, "herm");
     expect(realmWikiOwner(p, "herm")).toBe("herm");
     nameRealm(p, "hermes", { from: "herm" });
     expect(realmWikiLabels(p)).toEqual([{ owner: "hermes", slug: "herm" }]);

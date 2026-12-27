@@ -256,7 +256,7 @@ describe("a lit face receives visits: a read names another lit face as its targe
       (view) => async (args, ctx) => {
         ran.push(`view:${(view.tw5 as unknown as { name: string }).name}:${JSON.stringify(args)}`);
         for (const act of during.splice(0)) act();
-        caps.push(JSON.stringify(await ctx.cap("read", "lar:///ha.ka.ba/wikis/daemon/working")), JSON.stringify(await ctx.cap("admin", "lar:///ha.ka.ba/wikis/daemon/working")));
+        caps.push(JSON.stringify(await ctx.cap("read", "lar:///ha.ka.ba/wikis/daemon/working")), JSON.stringify(await ctx.cap("edit", "lar:///ha.ka.ba/wikis/daemon/working")));
         return { decision: "read" };
       },
       {

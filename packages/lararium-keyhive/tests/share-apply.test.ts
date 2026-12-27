@@ -21,7 +21,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
-import { applyShares, type ShareLitFace } from "../src/share-apply.js";
+import { applyShares, handedLocks, type ShareLitFace } from "../src/share-apply.js";
 
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
 const half = (entries: Record<string, string> = {}) => {
@@ -413,5 +413,55 @@ describe("the share config lands", () => {
     ownerHalf.change((d) => { d.tiddlers[NOTES] = storedLarRecord(NOTES, { text: "automerge:notesDocTwo", kind: "registry" }, "test") as never; });
     await run("both");
     expect(JSON.stringify(granteeHalf.doc().tiddlers[NOTES])).toContain("automerge:notesDocTwo");
+  });
+});
+
+describe("a bag's grant rests its locks in the grantee's entry, and only the owner gives a seat", () => {
+  const twoFaces = (ownerHalf: ReturnType<typeof half> | null, granteeHalf: ReturnType<typeof half> | null): ShareLitFace[] => [
+    { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf },
+    { handleIndex: 1, petname: "writer", group: "g1", catalog: async () => granteeHalf },
+  ];
+  const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "writer", write: "writer" }];
+  const flag = { set: async () => {}, clear: async () => {} };
+
+  test("the entry a grant hands over names the locks its seat stands on; a later landing that seats on other locks hands those, and a grantee's edited copy keeps its words and takes the new locks", async () => {
+    const ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), granteeHalf = half();
+    let locks = ["lock-a"];
+    const run = () => applyShares({ entries: async () => entries, faces: twoFaces(ownerHalf, granteeHalf), salt: "salt", flag, grant: async () => ({ fresh: false, locks }) });
+    expect(await run()).toMatchObject({ granted: 1, moved: 1 });
+    expect(handedLocks(granteeHalf.doc().tiddlers[NOTES] as never)).toEqual(["lock-a"]);
+    expect(await run(), "a replay over the same locks moves nothing").toMatchObject({ granted: 1, moved: 0 });
+    locks = ["lock-a", "lock-b"];
+    expect(await run()).toMatchObject({ moved: 1 });
+    expect(handedLocks(granteeHalf.doc().tiddlers[NOTES] as never)).toEqual(["lock-a", "lock-b"]);
+    // The grantee edits its copy; the owner's seat then moves to another lock.
+    (granteeHalf.doc().tiddlers[NOTES] as unknown as { tiddler: { caption: string } }).tiddler.caption = "my notes";
+    locks = ["lock-c"];
+    const out = await run();
+    expect(out.kept, "the edit stands and the landing names it").toEqual([NOTES]);
+    expect(String((granteeHalf.doc().tiddlers[NOTES] as unknown as { tiddler: { caption: unknown } }).tiddler.caption)).toBe("my notes");
+    expect(handedLocks(granteeHalf.doc().tiddlers[NOTES] as never)).toEqual(["lock-c"]);
+    expect(handedLocks(ownerHalf.doc().tiddlers[NOTES] as never), "the owner's own entry came by no hand-over").toBeNull();
+  });
+
+  test("a grant that refuses names no bag in the grantee's catalog", async () => {
+    const ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), granteeHalf = half();
+    const out = await applyShares({ entries: async () => entries, faces: twoFaces(ownerHalf, granteeHalf), salt: "salt", flag, grant: async () => { throw new Error("share-face-shut"); } });
+    expect(out).toMatchObject({ granted: 0, pending: 1 });
+    expect(granteeHalf.doc().tiddlers[NOTES]).toBeUndefined();
+  });
+
+  test("a writer who holds the bag by a share gives nobody a seat: under its own wear the landing answers not-the-owner and asks no hive", async () => {
+    const ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), granteeHalf = half();
+    await applyShares({ entries: async () => entries, faces: twoFaces(ownerHalf, granteeHalf), salt: "salt", flag, grant: async () => ({ locks: ["lock-a"] }) });
+    const asked: number[] = [];
+    const onward: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "writer third", write: "writer" }];
+    const out = await applyShares({
+      entries: async () => onward, salt: "salt", flag,
+      faces: [...twoFaces(null, granteeHalf), { handleIndex: 2, petname: "third", group: "g2", catalog: async () => half() }],
+      grant: async (g) => { asked.push(g.owner); },
+    });
+    expect(out).toMatchObject({ granted: 0, notTheOwner: ["notes"], unowned: [] });
+    expect(asked).toEqual([]);
   });
 });

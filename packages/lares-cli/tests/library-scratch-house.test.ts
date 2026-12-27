@@ -1,6 +1,5 @@
 /** Exercise an acquire against a founded scratch vessel and its real library wiki. */
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { EventEmitter } from "node:events";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -29,7 +28,7 @@ let vessel: Awaited<ReturnType<typeof openNodeVessel>>;
 let front: ReturnType<typeof serveUdsFront>;
 
 async function stand(): Promise<void> {
-  vessel = await openNodeVessel({ hostId: "library-door-scratch", wikiId: "lararium", storageDir, genesisDir, wss: new EventEmitter() as never });
+  vessel = await openNodeVessel({ hostId: "library-door-scratch", wikiId: "lararium", storageDir, genesisDir });
   front = serveUdsFront({ claim: vessel.storeClaim });
   front.attach(makeUdsSeat({ standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo, floorVerbs: floorVerbsFor(vessel.floorKey === "stands") }));
 }

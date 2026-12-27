@@ -12,7 +12,7 @@
  * — rides ATTACHED and UNSIGNED, so refreshing evidence never wakes a cold key. Signing evidence causes
  * freshness coupling and pins staleness.
  *
- * ★ THE FOUR REFUSALS: no admin cap on the destination · an UNGOVERNED carrier (neither lifecycle nor
+ * ★ THE FOUR REFUSALS: no writer's seat on the destination · an UNGOVERNED carrier (neither lifecycle nor
  * standing) · an UNADDRESSED subject · a move that moves NOTHING (same bag either side, or a bag missing)
  * — plus the SESSION wall: a subject with no content hash cannot be receipted even in principle, so the
  * mint refuses it rather than inventing one.
@@ -57,14 +57,14 @@ async function mint(over: Record<string, unknown> = {}): Promise<
     subjectUri: SUBJECT, carrierHash: HASH, fromBag: FROM, toBag: DEST,
     proposerNym: "proposer-nym", approverNym: approverDid, approverKeyDid: approverDid,
     subject: GOVERNED,
-    holdsAdmin: (nym: string, bag: string) => nym === approverDid && bag === DEST,
+    holdsEdit: (nym: string, bag: string) => nym === approverDid && bag === DEST,
     sign: signWith(SEED_APPROVER),
     ...over,
   } as Parameters<typeof mintPromotionReceipt>[0]);
 }
 
 describe("promotion-receipt — the record a promotion leaves behind", () => {
-  test("★ a promotion by an admin holder on a governed carrier mints a receipt that verifies ★", async () => {
+  test("★ a promotion by a seated writer on a governed carrier mints a receipt that verifies ★", async () => {
     const r = await mint();
     expect(r.ok, r.ok ? "" : r.reason).toBe(true);
     if (!r.ok) return;
@@ -76,11 +76,11 @@ describe("promotion-receipt — the record a promotion leaves behind", () => {
     expect(await verifyPromotionReceipt(r.receipt)).toBe(true);
   });
 
-  test("★ RED: a promotion with NO admin cap on the destination REFUSES ★", async () => {
-    const r = await mint({ holdsAdmin: () => false });
+  test("★ RED: a promotion with NO writer's seat on the destination REFUSES ★", async () => {
+    const r = await mint({ holdsEdit: () => false });
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.reason).toContain("admin");
+    expect(r.reason).toContain('cap("edit"');
   });
 
   test("★ CONTROL: a promotion of an UNGOVERNED carrier REFUSES — not lifecycle/standing ★", async () => {

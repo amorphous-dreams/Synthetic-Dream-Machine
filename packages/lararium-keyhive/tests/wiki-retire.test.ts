@@ -83,7 +83,6 @@ async function vessel() {
     const layer = await repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
     let lock: string | null = null;
     const working = async (): Promise<DocHandle<LarDoc> | null> => (lock === null ? null : layer);
-    const registered = new Set<string>();
     const faults = { layers: false, unbindSlots: false, clear: false, moveAfterReads: 0, home: "stands" as "stands" | "absent" | "throws" | "drops", onCarry: null as null | (() => void) };
     let reads = 0;
     // THE FACE'S DAEMON WORKING LAYER, where the record of a retired shell's leaving rests (its own document per face).
@@ -115,17 +114,9 @@ async function vessel() {
       clear: async (slug, what) => { if (faults.clear) throw new Error("layer write faulted"); return ports.clear(slug, what); },
     };
     return {
-      group, circle, device, half, catalog, registered, draft, personal, working, faults, daemonWorking, lock: () => lock!,
+      group, circle, device, half, catalog, draft, personal, working, faults, daemonWorking, lock: () => lock!,
       init: () => makeInitWikiReactor({
         repo, catalog, rootDir: "", vesselDid: () => "did:key:vessel",
-        registerBag: async (bag) => { registered.add(bag); },
-        resolveDraftDoc: async () => ({ url: draft.url, reach: "face" as never }),
-      })({ slug: SLUG }, HAND),
-      /** The init the daemon runs: it reads which bags the face already registered. */
-      initWhole: () => makeInitWikiReactor({
-        repo, catalog, rootDir: "", vesselDid: () => "did:key:vessel",
-        registerBag: async (bag) => { registered.add(bag); },
-        bagRegistered: async (bag) => registered.has(bag),
         resolveDraftDoc: async () => ({ url: draft.url, reach: "face" as never }),
       })({ slug: SLUG }, HAND),
       retire: (args: Record<string, unknown> = {}, ctx: VerbContext = HAND) => makeRetireWikiReactor({ catalog, shell })({ slug: SLUG, ...args }, ctx),
@@ -392,43 +383,26 @@ describe("R9 (F1/F2) — the CLI hand alone, and the face's own slots alone", ()
   });
 });
 
-describe("R10 (referee walk #1/#6) — init completes what a partial left, and says so plainly", () => {
+describe("R10 (referee walk #1/#6) — an init over what the floor laid reuses it", () => {
   /** The veil floor's mint: the vessel, wearing no face, laid the canon and recipe entries on the floor's half. */
   const floorMint = (v: Awaited<ReturnType<typeof vessel>>) => makeInitWikiReactor({
     repo: v.repo, catalog: makeCatalogAccessorOver(v.repo, makeCatalogView(v.floor as DocHandle<LarDoc>, null)), rootDir: "", vesselDid: () => "did:key:vessel",
-    registerBag: async () => {}, veilFloor: { mintedBy: "ab".repeat(32), nameCanon: async () => {} },
+    veilFloor: { mintedBy: "ab".repeat(32), nameCanon: async () => {} },
     resolveDraftDoc: async () => ({ url: "automerge:floor-draft", reach: "floor" as never }),
   })({ slug: SLUG }, HAND);
 
-  test("a face's init over the floor's entries registers its bags; the same init again changes nothing", async () => {
+  test("a face's init over the floor's entries reuses the floor's canon and mints nothing; the same init again changes nothing", async () => {
     const v = await vessel();
     const steward = await v.face(REFEREE, 0xe1);
     const floor = await floorMint(v);
     expect(floor["status"]).toBe("minted");
 
-    const done = await steward.initWhole();
-    expect(done).toMatchObject({ status: "completed", canonReused: "floor", wikiDocUrl: floor["wikiDocUrl"] });
+    const done = await steward.init();
+    expect(done).toMatchObject({ status: "already-exists", canonReused: "floor", wikiDocUrl: floor["wikiDocUrl"] });
     expect(done).not.toHaveProperty("workingLayer");
-    expect(done["bagsRegistered"]).toEqual([wikiBagUri(SLUG), wikiSlotUri(SLUG, "working"), wikiSlotUri(SLUG, "draft")]);
+    expect(done).not.toHaveProperty("bagsRegistered");
 
-    expect(await steward.initWhole()).toMatchObject({ status: "already-exists", bagsRegistered: [] });
-  });
-
-  test("RED (#428 F3) a re-init where no hive reads, or where a registration refuses, answers what stands and never throws", async () => {
-    const v = await vessel();
-    await floorMint(v);
-    const steward = await v.face(REFEREE, 0xe5);
-    const reinit = (bagRegistered: () => Promise<boolean | null>) => makeInitWikiReactor({
-      repo: v.repo, catalog: steward.catalog, rootDir: "", vesselDid: () => "did:key:vessel",
-      registerBag: async () => { throw new Error("waking-floor: lightAFace before minting a bag"); },
-      bagRegistered,
-      resolveDraftDoc: async () => ({ url: steward.draft.url, reach: "face" as never }),
-    })({ slug: SLUG }, HAND);
-    expect(await reinit(async () => null)).toMatchObject({ status: "already-exists", bagsRegistered: [] });
-    const refused = await reinit(async () => false);
-    expect(refused).toMatchObject({ status: "already-exists", bagsRegistered: [] });
-    expect((refused["bagsRefused"] as Array<{ bag: string; why: string }>).map((r) => r.bag)).toEqual([wikiBagUri(SLUG), wikiSlotUri(SLUG, "working"), wikiSlotUri(SLUG, "draft")]);
-    expect((refused["bagsRefused"] as Array<{ why: string }>)[0]!.why).toMatch(/^waking-floor:/);
+    expect(await steward.init()).toMatchObject({ status: "already-exists" });
   });
 
 });

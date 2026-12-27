@@ -32,20 +32,6 @@ export interface WikiMintHandlerOptions {
   readonly vesselDid: () => Promise<string> | string;
   readonly rootDir:     string;
   /**
-   * Register a freshly-minted wiki bag's Keyhive Document + delegate admin —
-   * called for each new canon/draft bag in the same act as the mint, so a new
-   * wiki's bags are born WITH their cap (no cap-denied window). Opaque: the
-   * keyhive-holding daemon supplies it; tw5 stays keyhive-free. The arg is the
-   * lar: BAG URL (the cap-gate's verify key), never the automerge doc url.
-   */
-  readonly registerBag?: (bagUrl: string) => Promise<void>;
-  /**
-   * Whether the asking face's hive already holds a bag (`registerBag` ran for it before). Present, an init over a shell a
-   * partial init left registers exactly the bags still missing, and a re-init registers none; absent, or answering null (no
-   * hive stands to read), only a fresh mint registers.
-   */
-  readonly bagRegistered?: (bagUrl: string) => Promise<boolean | null>;
-  /**
    * THE VEIL FLOOR'S MINT (the-veil-ladder#/the-base-model): present where the vessel wears no face and holds its own key
    * open. The new wiki's catalog entry then carries `face-reach = vessel-only` and `minted-by`, and `nameCanon` files the canon
    * document as the vessel's own BEFORE its first byte rests (the mark and the seal travel together). Absent: a face mints.

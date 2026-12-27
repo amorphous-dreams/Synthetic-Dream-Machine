@@ -26,7 +26,7 @@ describe("the household edit cap stands in the verifier (work/edit-not-publish)"
   test("RED: a lit face's admin on house canon clears as the household edit cap, past an inner verifier that grants none", async () => {
     const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
     for (const bag of [BAG_IDS.lararium]) {
-      expect(await gate.verify({ presenter: LIT, bagUrl: bag, access: "admin" })).toEqual({ ok: true, reason: "household-edit" });
+      expect(await gate.verify({ presenter: LIT, bagUrl: bag, access: "edit" })).toEqual({ ok: true, reason: "household-edit" });
     }
   });
 
@@ -70,8 +70,8 @@ describe("the household edit cap stands in the verifier (work/edit-not-publish)"
 
   test("CONTROL: a presenter never lit meets the Kahu predicate; a user bag reaches the inner verifier", async () => {
     const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
-    expect(await gate.verify({ presenter: "did:key:far", bagUrl: BAG_IDS.lararium, access: "admin" })).toMatchObject({ ok: false, reason: expect.stringContaining("kahu-reach") });
+    expect(await gate.verify({ presenter: "did:key:far", bagUrl: BAG_IDS.lararium, access: "edit" })).toMatchObject({ ok: false, reason: expect.stringContaining("kahu-reach") });
     await expect(gate.kahuReach!(BAG_IDS.lararium, "INGEST", "did:key:far")).rejects.toMatchObject({ reason: "kahu-reach" });
-    expect(await gate.verify({ presenter: LIT, bagUrl: bagUri("garden"), access: "admin" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
+    expect(await gate.verify({ presenter: LIT, bagUrl: bagUri("garden"), access: "edit" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
   });
 });

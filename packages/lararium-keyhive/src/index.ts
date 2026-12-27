@@ -15,7 +15,7 @@ export type {
 
 export { foundCircle, seatFromCard, endSeat, type CircleOnFile, type ClosedCircle, type FoundedCircle } from "./circle-founding.js";
 export { KeyhiveProvider, ArchiveIdentityMismatch, RevocationStrandsMembers, PrekeySecretAbsent, SealedUnderLostDocument, ContentKeyNotHeld, ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-provider.js";
-export { makeFaceBagDoor, faceOwnerVerifier } from "./face-bag-door.js";
+export { makeFaceBagDoor } from "./face-bag-door.js";
 export type { FaceBagDoor } from "./face-bag-door.js";
 export { answerKahuaCap } from "./kahua-cap.js";
 export { proposeDraftsToKahua, pageTitleList, KahuaProposeRefused, type PageProposeInput } from "./kahua-page-propose.js";
@@ -236,6 +236,8 @@ export { homedSession, type HomedSession, type HomedSessionPorts } from "./homed
 export { faceHomeOver, nameFaceDocuments, type FaceHome, type LightFaceHome } from "./face-home.js";
 export { beginsAtPlace, homesOf, lightFaceOn, standRepoHomes, type KeyedHome, type RepoHomes, type RepoHomesPorts } from "./repo-homes.js";
 export { layerStanding, type HeldLayer, type LayerStanding, type LayerStandingPorts } from "./layer-standing.js";
+export { sayHandedBags, followHandedBags } from "./handed-bags.js";
+export { hiveVerifier, type HiveVerifierPorts, type VerifiedFace } from "./hive-verifier.js";
 export { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 export { landSharedLayer, type SharedLayerGuest, type SharedLayerLanded, type SharedLayerLanding } from "./share-layer.js";
 export { landLayerSeats, landsUnderAHand, type LayerLanded, type LayerLanding, type LayerMember } from "./layer-seats.js";

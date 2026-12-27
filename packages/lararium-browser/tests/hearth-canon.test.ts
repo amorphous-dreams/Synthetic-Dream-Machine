@@ -7,11 +7,11 @@
  * in its own catalog and leaves the hearth's catalog untouched.
  */
 import { describe, expect, test } from "vitest";
-import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
-import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
+import { generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
+import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
 import { LARARIUM_DOC_URI, CATALOG_DOC_URI, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
-import { crossroadsDocUrl, whoBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { mutableLarRecord, emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { crossroadsDocUrl, whoBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { HearthCanonGate, admittedCanonDocs, hearthCanonDocIds, hearthCrossingOf, isOwnHearthCrossing, provenCrossingPlanes, seatHearthCanon } from "../src/hearth-canon.js";
 
@@ -99,7 +99,7 @@ describe("seatHearthCanon — the leaf's own catalog names the admitted canon", 
   test("writes each named pointer once, and a second seating writes nothing", async () => {
     const doc = emptyLarDoc();
     let changes = 0;
-    const catalog = { doc: () => doc, change: (fn: (d: LarDoc) => void) => { changes++; fn(doc); } };
+    const catalog = { doc: () => doc, change: async (fn: (d: LarDoc) => void) => { changes++; fn(doc); } } as unknown as Parameters<typeof seatHearthCanon>[0];
     await seatHearthCanon(catalog, { [LARARIUM_DOC_URI]: LARARIUM_URL });
     expect(tiddlerText(doc.tiddlers[LARARIUM_DOC_URI])).toBe(LARARIUM_URL);
     expect(changes).toBe(1);

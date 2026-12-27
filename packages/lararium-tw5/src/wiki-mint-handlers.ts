@@ -108,39 +108,14 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     // the device floor when not — the same doc the mounts and `lares put bag=<a wiki slot>` reach.
     const draft = await opts.resolveDraftDoc(slug);
 
-    // Born-with-its-cap: register each freshly-minted wiki bag's Keyhive Document
-    // + delegate admin in the same act as the mint, so the new wiki's canon, working and
-    // draft bags hold their cap immediately — no cap-denied window (the elyncia-bag
-    // friction's sibling for wiki init). Key on the lar: bag URLs — the strings the
-    // cap-gate verifies against; an automerge handle.url names a CONTENT doc, a different object.
-    //
-    // IDEMPOTENT BY INTENT: an init over entries a partial init left (another face's, or the floor's) registers each bag this
-    // face's hive does not hold yet, and only those, so the same init run twice registers nothing the second time. Where no
-    // reader of the hive stands, only a fresh mint registers (each bag is new then).
-    // A RE-INIT FAILS SOFT: a registration that refuses over a wiki that already stood (a face not yet lit, a hive not yet
-    // booted) lands in the answer (`bagsRefused`) and the init still answers; a fresh mint's registration still throws, since
-    // a new wiki is born with its cap or not at all.
-    const bags = [canonBag, workingBagId, draftBagId];
-    const bagsRegistered: string[] = [];
-    const bagsRefused: Array<{ bag: string; why: string }> = [];
-    for (const bag of bags) {
-      const held = opts.bagRegistered ? await opts.bagRegistered(bag) : null;
-      const missing = held === null ? !existingWikiUrl : !held;
-      if (!missing || !opts.registerBag) continue;
-      if (!existingWikiUrl) { await opts.registerBag(bag); bagsRegistered.push(bag); continue; }
-      try { await opts.registerBag(bag); bagsRegistered.push(bag); }
-      catch (err) { bagsRefused.push({ bag, why: err instanceof Error ? err.message : String(err) }); }
-    }
-
     // The face's own working layer has an address from its first word (`layer-address`), so an init founds none.
-    const completed = !existingWikiUrl ? false : !existingRecipeRec || bagsRegistered.length > 0;
+    // A layer needs no cap minted: the face's own layers stand at addresses its private name computes, and its hive guards them.
+    const completed = !!existingWikiUrl && !existingRecipeRec;
     return {
       slug,
       status: !existingWikiUrl ? "minted" : completed ? "completed" : "already-exists",
       ...(canonReused ? { canonReused } : {}),
       ...(existingWikiUrl && !existingRecipeRec ? { recipeWritten: true } : {}),
-      bagsRegistered,
-      ...(bagsRefused.length > 0 ? { bagsRefused } : {}),
       wikiUri: stackUri,
       canonBag,
       wikiDocUrl: wikiHandle.url,
@@ -166,23 +141,10 @@ async function initHouseCanonWiki(
     await landRecords(catalogHandle, { [recipeTitle]: storedLarRecord(recipeTitle, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init") });
   }
   const draft = await opts.resolveDraftDoc(slug);
-  // The canon's cap rests with the realm; the face's hive registers its own layers alone, each one it does not hold yet.
-  const bagsRegistered: string[] = [];
-  const bagsRefused: Array<{ bag: string; why: string }> = [];
-  for (const bag of [workingBagId, draftBagId]) {
-    const held = opts.bagRegistered ? await opts.bagRegistered(bag) : null;
-    const missing = held === null ? !existingRecipeRec : !held;
-    if (!missing || !opts.registerBag) continue;
-    try { await opts.registerBag(bag); bagsRegistered.push(bag); }
-    catch (err) { bagsRefused.push({ bag, why: err instanceof Error ? err.message : String(err) }); }
-  }
-  const completed = bagsRegistered.length > 0;
   return {
     slug,
-    status: !existingRecipeRec ? "minted" : completed ? "completed" : "already-exists",
+    status: !existingRecipeRec ? "minted" : "already-exists",
     houseCanon: true,
-    bagsRegistered,
-    ...(bagsRefused.length > 0 ? { bagsRefused } : {}),
     wikiUri: stackUri,
     canonBag,
     wikiDocUrl,

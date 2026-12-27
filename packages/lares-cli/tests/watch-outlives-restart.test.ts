@@ -5,7 +5,8 @@
  */
 import { describe, expect, test, vi } from "vitest";
 import { mkdirSync } from "node:fs";
-import { Repo } from "../../lararium-node/node_modules/@automerge/automerge-repo/dist/index.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -26,11 +27,11 @@ const face: SessionFace = { personaGroup: "group-a", proofSubject: "proof-a", ad
 
 /** One standing house on the rendezvous. `answer` null holds every call; `asked` hears each call's args. */
 async function raise(answer: Record<string, unknown> | null, asked: (args: unknown) => void, refuse?: string) {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
+  composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
   const claim = await claimStore(larDataDir(), { holder: "vessel" });
   const front = serveUdsFront({ claim });
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, switchActs: { write: async () => {} }, mountOrdinal: () => 0,

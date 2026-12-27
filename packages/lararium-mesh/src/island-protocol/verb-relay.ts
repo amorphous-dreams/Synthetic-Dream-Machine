@@ -43,7 +43,7 @@ export interface DaemonMsg_VerbResult {
 export type WikiGrantVerdict = CapabilityVerifyResult & { readonly fault?: true };
 
 /** What one layer of a grant answers for each bag of the wiki's stack, for a read and for a write. */
-export type WikiGrantBags = Readonly<Record<string, { readonly read: WikiGrantVerdict; readonly admin: WikiGrantVerdict }>>;
+export type WikiGrantBags = Readonly<Record<string, { readonly read: WikiGrantVerdict; readonly edit: WikiGrantVerdict }>>;
 
 /** THE REACH A WORN FACE LAYS OVER THE PLACE'S OWN. */
 export interface WikiGrantFace {

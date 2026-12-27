@@ -1,7 +1,7 @@
 /**
  * `lares wiki retire <slug>`: the door rides `retire-wiki` on a session of the worn face (the `cli` hand), names each refusal by
  * its code (exit 1), and once the retire lands runs the local half: the hold drops, the workspace folder steps aside BY RENAME,
- * and the slug's realm label releases its realm id (only where a realm retired). A run that died midway finishes on a second run
+ * and the slug's realm label keeps its pet name. A run that died midway finishes on a second run
  * (`no-such-wiki` while the ledger binds the slug nowhere). `--count` needs `--force`; `--dry-run` writes nothing locally.
  */
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -27,13 +27,11 @@ import type { RealmDoors } from "../src/commands/realm-doors.js";
 import { parseArgs } from "../src/parse-args.js";
 
 const SLUG = "elyncia-referee";
-const ID = "c".repeat(64);
 let text = "";
 let projections = "";
-let bound: string[] = [];
 let answer: { status: string; errorMessage?: string; output?: Record<string, unknown> } = { status: "done" };
 const calls: Array<{ verb: string; args: Record<string, unknown>; face: number }> = [];
-const realmDoors = (): RealmDoors => ({ projections: () => projections, seat: async () => ({ house: "seated", realms: bound }), wikis: async () => null, out: () => {}, err: () => {} });
+const realmDoors = (): RealmDoors => ({ projections: () => projections, seat: async () => ({ house: "seated" }), wikis: async () => null, out: () => {}, err: () => {} });
 const retireDoors: RetireDoors = {
   wornFace: async () => 2,
   call: async (verb, args, face) => {
@@ -47,9 +45,9 @@ const folder = (): string => join(projections, "realms", SLUG, "wikis", SLUG);
 const run = (...extra: string[]) => cmdWikiRetire(parseArgs(["wiki", SLUG, "json=false", ...extra]), realmDoors(), retireDoors);
 
 beforeEach(() => {
-  sent.length = 0; calls.length = 0; text = ""; bound = []; answer = retired();
+  sent.length = 0; calls.length = 0; text = ""; answer = retired();
   projections = mkdtempSync(join(tmpdir(), "retire-cmd-"));
-  ensureRealmLabel(projections, SLUG, ID);
+  ensureRealmLabel(projections, SLUG);
   mkdirSync(folder(), { recursive: true });
   writeFileSync(join(folder(), "Old Note.tid"), "title: Old Note\n\nthe retired shell's words\n");
   vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { text += a.join(" ") + "\n"; });
@@ -57,7 +55,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); rmSync(projections, { recursive: true, force: true }); });
 
-test("a landed retire rides the worn face's session, drops the hold, sets the folder aside by rename, and releases the realm id", async () => {
+test("a landed retire rides the worn face's session, drops the hold, sets the folder aside by rename, and keeps the realm label", async () => {
   expect(await run()).toBe(0);
   expect(calls).toEqual([{ verb: "retire-wiki", args: { slug: SLUG }, face: 2 }]);
   expect(sent.map((s) => s.name)).toEqual(["wiki-release"]);
@@ -65,10 +63,8 @@ test("a landed retire rides the worn face's session, drops the hold, sets the fo
   const aside = readdirSync(join(projections, "realms", SLUG, "wikis")).filter((n) => n.startsWith(`${SLUG}.retired-`));
   expect(aside).toHaveLength(1);
   expect(readdirSync(join(projections, "realms", SLUG, "wikis", aside[0]!))).toEqual(["Old Note.tid"]);   // renamed, never deleted
-  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG, id: null }]);
+  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG }]);
   expect(text).toContain("folder set aside");
-  // The next mint's door records the realm that stands then.
-  expect(ensureRealmLabel(projections, SLUG, "d".repeat(64)).label.realms).toEqual([{ slug: SLUG, id: "d".repeat(64) }]);
 });
 
 test("a refusal names its code and exits 1; nothing local runs", async () => {
@@ -76,7 +72,7 @@ test("a refusal names its code and exits 1; nothing local runs", async () => {
   expect(await run()).toBe(1);
   expect(sent).toEqual([]);
   expect(existsSync(folder())).toBe(true);
-  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG, id: ID }]);
+  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG }]);
   expect(text).toContain("wiki-shared");
 });
 
@@ -85,7 +81,7 @@ test("`no-such-wiki` refuses, drops no hold and moves nothing: the catalog names
   expect(await run()).toBe(1);
   expect(sent).toEqual([]);
   expect(existsSync(folder())).toBe(true);
-  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG, id: ID }]);
+  expect(readRealmLabels(projections)[0]!.realms).toEqual([{ slug: SLUG }]);
 });
 
 test("F3: a landed retire names the canon document it kept", async () => {

@@ -27,8 +27,8 @@
  *   CREATE  mint a bag's doc, register its cap, then designate it in the plane registry.
  *
  * Cap-verify discipline:
- *   - destination-bag admin required for every verb
- *   - MOVE additionally requires source-bag admin (deaccession authority)
+ *   - a writer's seat on the destination bag for every verb
+ *   - MOVE also asks a writer's seat on the source bag (it removes records there)
  *
  * Meme:    lar:///ha.ka.ba/lararium/api/residency-model
  */
@@ -328,15 +328,6 @@ export interface ActionHandlerOptions {
      *  nothing; every write already cleared `requireKahuReach` before access resolves. */
     systemCanonUrl?: (bag: string) => Promise<string | null>;
   };
-  /**
-   * Register a freshly-minted bag's Keyhive Document + delegate admin to the
-   * operator — called by CREATE in the SAME act as the mint, so a new bag is
-   * born WITH its cap (designation + authority together, never split). Opaque:
-   * the keyhive-holding daemon supplies it; tw5 stays keyhive-free. Absent (a
-   * no-reach wiki island, tests) → the mint writes the catalog entry alone.
-   * The arg is the lar: BAG URL (the cap-gate's verify key), never the doc url.
-   */
-  readonly registerBag?: (bagUrl: string) => Promise<void>;
   /**
    * Resolve a bag URL to its cap-tier — the declared manifest tier already met against the
    * structural floor (`bagManifestFromMeta` parses `cap-tier`; `resolveTier` does the meet) — or
@@ -672,12 +663,9 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
 
     // CREATE — mint a NEW bag; the destination doesn't exist yet, so it bypasses
     // the generic destBag cap + writable-store check. The cap is PLANE-AWARE
-    // the catalog plane (household) -> read; the oracle plane (temple) -> admin.
-    // This is the existing-primitive expression of the user<admin ladder. The Keyhive-native surface
-    // it defers to now STANDS — `KeyhiveProvider.verifySentinelMembership` answers per-candidate and
-    // `sentinelCgkaMembers` enumerates — so switching is a design choice rather than a wait.
+    // the catalog plane (household) -> read; the floor plane (temple) -> edit.
     if (action.verb === "CREATE") {
-      const grade: "read" | "admin" = action.plane === "floor" ? "admin" : "read";
+      const grade: "read" | "edit" = action.plane === "floor" ? "edit" : "read";
       const root  = action.plane === "floor" ? FLOOR_DOC_URI : CATALOG_DOC_URI;
       const proof = await ctx.cap(grade, root);
       if (!proof.ok) {
@@ -693,10 +681,10 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
 
     // Cap-verify destination bag (every verb)
     const destBag = destinationBag(action);
-    // The admin ask on house canon reads the household edit cap (`withKahuReach`): a face this vessel lit edits an existing canon
+    // The edit ask on house canon reads the household edit cap (`withKahuReach`): a face this vessel lit edits an existing canon
     // bag from whichever face it wears.
-    const destProof = await ctx.cap("admin", destBag);
-    if (!destProof.ok) throw new VerbRefusal("cap-denied", `cap-denied: admin on ${destBag} required (${destProof.reason ?? "no reason"})`);
+    const destProof = await ctx.cap("edit", destBag);
+    if (!destProof.ok) throw new VerbRefusal("cap-denied", `cap-denied: edit on ${destBag} required (${destProof.reason ?? "no reason"})`);
 
     // THE SOURCE CARRIES A CAP TOO, and every transfer verb reaches across it. The caller names the
     // source, and this handler reads it with its own reach across both planes — so an unchecked source
@@ -733,7 +721,7 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
           `an outward crossing wants the kahu quorum, and no quorum signature rides this invocation`,
         );
       }
-      const grade: "read" | "admin" = action.verb === "MOVE" ? "admin" : cost.sourceGrade;
+      const grade: "read" | "edit" = action.verb === "MOVE" ? "edit" : cost.sourceGrade;
       const srcProof = await ctx.cap(grade, action.fromBag);
       if (!srcProof.ok) throw new VerbRefusal("cap-denied", `cap-denied: ${grade} on ${action.fromBag} required (${srcProof.reason ?? "no reason"})`);
     }
@@ -1001,15 +989,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     }
     const handle = await reach.repo.create(emptyLarDoc());
     const docUrl = String(handle.url);
-    // Born-with-its-cap: register the new bag's Keyhive Document + delegate admin
-    // in the SAME act as the mint, BEFORE the registry entry designates it. A cap that
-    // refuses leaves the fresh doc unnamed and unreachable and the registry as it
-    // stood, so a re-run mints again. Without the cap a bag would hold a catalog
-    // entry (designation) but no authority — a follow-up write cap-denies. Key on the
-    // lar: bag URL (`action.bag`) — the same string the cap-gate's verify() and
-    // boot-registration key on; the automerge docUrl names the CONTENT doc, a
-    // different object.
-    await opts.registerBag?.(action.bag);
+    // The catalog entry names the new bag as its face's own, and the face's hive guards the document from its first word.
     const regHandle = await registry.handle();
     await nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
     return { bag: action.bag, plane: action.plane, docUrl, count: 0 };

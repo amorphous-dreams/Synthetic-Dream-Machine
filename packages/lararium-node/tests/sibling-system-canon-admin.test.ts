@@ -29,12 +29,12 @@ test("house canon admin takes every lit face's household edit; shape keeps the m
     const verifier = await stand.verifierFactory!(a.ctx);
     await stand.facesSettled();
     const siblingVerify = vi.spyOn(providers[1]!, "verify");
-    expect(await verifier.verify({ presenter: `0x${atom.key}`, bagUrl: BAG_IDS.lararium, access: "admin", channel: "local" }))
+    expect(await verifier.verify({ presenter: `0x${atom.key}`, bagUrl: BAG_IDS.lararium, access: "edit", channel: "local" }))
       .toEqual({ ok: true, reason: "household-edit" });
     expect(siblingVerify).not.toHaveBeenCalled();
-    expect(await verifier.verify({ presenter: `0x${a.daemonAuth.atom.key}`, bagUrl: BAG_IDS.lararium, access: "admin", channel: "local" }))
+    expect(await verifier.verify({ presenter: `0x${a.daemonAuth.atom.key}`, bagUrl: BAG_IDS.lararium, access: "edit", channel: "local" }))
       .toEqual({ ok: true, reason: "household-edit" });
-    expect(await verifier.verify({ presenter: `0x${"ef".repeat(32)}`, bagUrl: BAG_IDS.lararium, access: "admin", channel: "local" }))
+    expect(await verifier.verify({ presenter: `0x${"ef".repeat(32)}`, bagUrl: BAG_IDS.lararium, access: "edit", channel: "local" }))
       .toMatchObject({ ok: false, reason: expect.stringContaining("never lit") });
     await expect(verifier.kahuReach!(BAG_IDS.lararium, "MOVE", `0x${atom.key}`)).rejects.toMatchObject({ reason: "canon-rests-in-git" });
     await expect(verifier.kahuReach!(BAG_IDS.lararium, "DROP", `0x${atom.key}`)).rejects.toThrow("a sibling face edits and holds none here");

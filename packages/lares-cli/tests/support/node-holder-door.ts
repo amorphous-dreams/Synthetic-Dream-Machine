@@ -5,7 +5,7 @@
  * no act outside a standing vessel.
  */
 import { vi } from "vitest";
-import { CustodyLocked, runSealedAct, readHearthDialPin, larBootstrapPath, ownedStore, larDataDir, type SealedActContext, type SealedActName } from "@lararium/node";
+import { CustodyLocked, runSealedAct, readHearthDialPin, larBootstrapPath, ownedStore, vesselPlace, larDataDir, type SealedActContext, type SealedActName } from "@lararium/node";
 
 // Both load at the first act: a module that imports the mocked door while this one is still loading would deadlock.
 const product = () => vi.importActual<typeof import("../../src/sealed-act-door.js")>("../../src/sealed-act-door.js");
@@ -15,7 +15,7 @@ const context: SealedActContext = {
   island: null,
   backup: null,
   walk: { dialGate: () => readHearthDialPin(larBootstrapPath())?.gatePubKey ?? null, represent: null },
-  hosting: { withRepo: (act) => ownedStore(larDataDir(), act), rolled: async () => {} },
+  hosting: { withRepo: async (act) => ownedStore(larDataDir(), await vesselPlace(), act), rolled: async () => {} },
   kelHead: async (prefix) => {
     const { storeVerb } = await import("../../src/store-door.js");
     const out = (await storeVerb("persona-kel-head", { prefix })).output;

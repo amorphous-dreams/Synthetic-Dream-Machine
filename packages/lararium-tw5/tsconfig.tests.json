@@ -5,6 +5,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "types": ["vite/client","tw5-typed","node"],
+    "lib": ["ES2022", "ES2024.Promise", "DOM", "DOM.Iterable"],
     "rootDir": "../..",
     "noEmit": true
   },

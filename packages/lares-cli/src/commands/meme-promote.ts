@@ -2,7 +2,7 @@
  * meme-promote — THE PRIESTHOOD ACT, PERFORMED AS A RESIDENCY MOVE AND RECORDED.
  *
  * `lar:///ha.ka.ba/lares/docs/pono/canon-boundary#/the-promotion-boundary` names the blocker plainly: a
- * promotion into a canon bag needs destination admin capability and a durable receipt. A crossing into
+ * promotion into a canon bag needs a writer's seat on the destination and a durable receipt. A crossing into
  * `lar:///ha.ka.ba/bags/crossroads` also needs the seats' approval; other canon bags ask no charter.
  * This module performs the crossing the record describes and refuses one it cannot record.
  *
@@ -82,7 +82,7 @@ export interface PromotionSeat {
   readonly approverNym:    string;
   readonly approverKeyDid: string;
   /** The cap reading, injected — this module opens no keyring and resolves no delegation. */
-  holdsAdmin(nym: string, bag: string): Promise<boolean>;
+  holdsEdit(nym: string, bag: string): Promise<boolean>;
   /** THE RESIDENCY READING, injected — which bags hold the record at this title. A residency question:
    *  residency rides the envelope, so no byte of the record and no segment of its path can answer it. */
   residencyOf(title: string): Promise<readonly string[]>;
@@ -245,7 +245,7 @@ export async function promoteCarrier(plan: PromotionPlan, seat: PromotionSeat): 
     approverNym:    seat.approverNym,
     approverKeyDid: seat.approverKeyDid,
     subject:        { tags },
-    holdsAdmin:     (nym, bag) => seat.holdsAdmin(nym, bag),
+    holdsEdit:     (nym, bag) => seat.holdsEdit(nym, bag),
     sign:           (bytes) => seat.sign(bytes),
     attached:       { carrierFile: plan.file, fromBag },
   });

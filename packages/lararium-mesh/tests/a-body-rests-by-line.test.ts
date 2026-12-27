@@ -52,7 +52,7 @@ describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", 
     expect(A.stats(handle.doc()!).numOps).toBeLessThan(40);
   });
 
-  test.each(APART)("W2 — two saves made apart lose no word: %s", async (_case, birth, first, second, merged) => {
+  test.each(APART.map(([name, birth, first, second, merged]) => ({ name, birth, first, second, merged })))("W2 — two saves made apart lose no word: $name", async ({ birth, first, second, merged }) => {
     const { store, put, read, held } = await rig(of);
     await put(birth);
     const base = store.headsNow()!;

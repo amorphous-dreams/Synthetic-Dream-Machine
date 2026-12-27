@@ -50,21 +50,21 @@ export function makeCapVerify(verifier: CapabilityVerifier | undefined, requeste
  * see project_verification_placement).
  *
  * Conservative by construction so the gate NEVER under-protects: access defaults
- * to "admin" (admin ⊇ read, so a read-only verb merely over-gates in alpha, which
+ * to "edit" (a writer also reads, so a read-only verb merely over-gates in alpha, which
  * a per-verb table refines later); the target bag derives from the common arg
- * shapes; absent one it falls back to the daemon bag (must-hold-admin-here).
+ * shapes; absent one it falls back to the daemon bag (this vessel's own ground).
  */
 export function deriveRoutedCap(invocation: Verb): { access: CapabilityAccess; bagUrl: string } {
   const a = invocation.args as Record<string, unknown>;
   const pick = (k: string): string | null => (typeof a[k] === "string" ? (a[k] as string) : null);
   // A hand asking to keep a realm-carried book seals its ask under its own daemon mount; the book is the realm's, and
   // the stewards' consent on the realm doc decides. The ask therefore answers to the asking vessel's own ground.
-  if (invocation.action === "realm-bag" && a["join"] === true) return { access: "admin", bagUrl: DAEMON_BAG_ID };
+  if (invocation.action === "realm-bag" && a["join"] === true) return { access: "edit", bagUrl: DAEMON_BAG_ID };
   const bagUrl = pick("bagUrl") ?? pick("toBag") ?? pick("dest") ?? pick("bag") ?? pick("targetBag") ?? DAEMON_BAG_ID;
   // A CREATE over house canon writes nothing (the realm holds its one document; another face reads the floor), so it answers
   // to the asking vessel's own ground, never to the canon bag's cap: the seed reads clean on every face.
-  if (invocation.action === "CREATE" && isHouseCanonBag(bagUrl)) return { access: "admin", bagUrl: DAEMON_BAG_ID };
-  return { access: "admin", bagUrl };
+  if (invocation.action === "CREATE" && isHouseCanonBag(bagUrl)) return { access: "edit", bagUrl: DAEMON_BAG_ID };
+  return { access: "edit", bagUrl };
 }
 
 /**
@@ -136,7 +136,7 @@ export function routedWikiSlug(invocation: Verb): string | null {
  */
 /** A routed verb's capability denial; the typed kinds a verifier answers ride along, so a reader never parses the message. */
 export class RoutedCapDenied extends Error {
-  constructor(message: string, readonly kind?: "bag-not-registered", readonly bagUrl?: string) {
+  constructor(message: string, readonly kind?: "layers-unlaid", readonly bagUrl?: string) {
     super(message);
     this.name = "RoutedCapDenied";
   }

@@ -237,7 +237,7 @@ describe("lares surface commit", () => {
 describe("lares surface open", () => {
   test("★ prints `code -n` over the worn face's root and the realm roots it belongs to, and writes no workspace file ★", async () => {
     plant(join(heron, "personal", "garden", "Mine.tid"), "title: Mine\n\nm\n");
-    ensureRealmLabel(rig.projections, "garden", null);   // the realm's default pet name: its slug
+    ensureRealmLabel(rig.projections, "garden");   // the realm's default pet name: its slug
     plant(join(rig.projections, "realms", "garden", "wikis", "garden", "Shared.tid"), "title: Shared\n\ns\n");
     plant(join(heron, "personal", "unwoven", "x.tid"), "x\n");    // a personal layer whose realm pool stands nowhere names no root
     const before = readdirSync(heron).sort();
@@ -284,9 +284,9 @@ describe("lares surface open", () => {
   });
 
   test("★ RED: every realm root the face reaches opens once: a labelled realm whose face folder stands empty, and a realm root holding its own .git ★", async () => {
-    ensureRealmLabel(rig.projections, "notes", null);
+    ensureRealmLabel(rig.projections, "notes");
     plant(join(rig.projections, "realms", "notes", "wikis", "notes", "A.tid"), "title: A\n\na\n");
-    ensureRealmLabel(rig.projections, "garden", null);
+    ensureRealmLabel(rig.projections, "garden");
     plant(join(rig.projections, "realms", "garden", "wikis", "garden", "B.tid"), "title: B\n\nb\n");
     plant(join(heron, "personal", "garden", ".keep"), "");
     plant(join(rig.projections, "realms", "bare", ".git", "HEAD"), "ref: refs/heads/main\n");

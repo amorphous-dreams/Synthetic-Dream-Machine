@@ -239,7 +239,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
     adaptor.caps.receipt = {
       ack: async () => { if (++acknowledgements === 1) { asked(); await held; } },
       begin: () => ({ done: async () => true }), held: () => null, idle: async () => {},
-      answer: () => false, stalledAsks: () => 0, close: () => {},
+      stalledAsks: () => 0, close: () => {},
       unrested: () => [], asked: async () => {}, holds: () => true,
     };
     await type(0);

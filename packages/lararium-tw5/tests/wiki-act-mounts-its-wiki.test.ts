@@ -2,7 +2,7 @@
  * wiki-act-mounts-its-wiki — W27: "An act aimed at a wiki no island mounts asks the vessel to mount it, and refuses
  * gracefully, naming the cause, when the mount cannot stand." A working slot's cap mints at the wiki's FIRST MOUNT, and
  * the keyholder gate clears the cap BEFORE the wiki-act handler mounts anything, so an unmounted wiki's act refused
- * `bag not registered` and the mount that would register it never ran (the seed read 2/6 on a fresh root).
+ * `layers-unlaid` and the mount that would lay it never ran (the seed read 2/6 on a fresh root).
  *
  * Proven: an act on an unmounted wiki asks main to mount it (wiki-switch) and then lands; a presenter the fence
  * refuses triggers no mount (control: no wiki-switch recorded); a mount that cannot stand refuses by the name
@@ -38,10 +38,10 @@ function stand(opts: { textOnly?: boolean; switchAnswer?: Record<string, unknown
   const control = memoryAnswerStore();
   const routed: string[] = [];
   let mounted = false;
-  // The working slot's cap mints at the first mount, as resolveBinding does.
+  // The wiki's layers lay at its first mount, as resolveBinding does.
   const verifier: CapabilityVerifier = {
     verify: async ({ bagUrl }) => opts.deny ? { ok: false, reason: opts.deny }
-      : bagUrl === WORKING && !mounted ? (opts.textOnly ? { ok: false, reason: `bag not registered: ${bagUrl}` } : { ok: false, kind: "bag-not-registered", bagUrl, reason: `bag not registered: ${bagUrl}` })
+      : bagUrl === WORKING && !mounted ? (opts.textOnly ? { ok: false, reason: `layers-unlaid: ${bagUrl}` } : { ok: false, kind: "layers-unlaid", bagUrl, reason: `layers-unlaid: ${bagUrl}` })
       : { ok: true },
   };
   const registry = new VerbTable();
@@ -90,7 +90,7 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
     s.dispatcher.stop();
   });
 
-  test("RED: a mount that cannot stand refuses by name, never `bag not registered`", async () => {
+  test("RED: a mount that cannot stand refuses by name, never `layers-unlaid`", async () => {
     const s = stand({ switchAnswer: { active: false, cause: "no-such-wiki", detail: "orchard holds no spec" } });
     s.act("did:key:mounted");
     await settle();
@@ -98,7 +98,7 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
     expect(out?.["status"]).toBe("error");
     const text = String(out?.["results"]);
     expect(text).toContain("wiki-mount-refused: no-such-wiki");
-    expect(text).not.toContain("bag not registered");
+    expect(text).not.toContain("layers-unlaid");
     expect(s.routed).toEqual(["wiki-switch"]);
     s.dispatcher.stop();
   });
@@ -112,9 +112,9 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
   });
 
   test.each([["its wiki starts whole", true], ["a wiki that does not wake refuses as unreached", false]] as const)(
-    "RED: a granted verb that meets a layer nothing registered yet asks again once its wiki opened: %s", async (_name, wakes) => {
+    "RED: a granted verb that meets a layer no island laid yet asks again once its wiki opened: %s", async (_name, wakes) => {
       const opens: unknown[] = [], rode: unknown[] = [];
-      const bag = () => { const verdict = opens.length > 0 ? { ok: true } : { ok: false, kind: "bag-not-registered", bagUrl: WORKING, reason: "bag not registered" }; return { read: verdict, admin: verdict }; };
+      const bag = () => { const verdict = opens.length > 0 ? { ok: true } : { ok: false, kind: "layers-unlaid", bagUrl: WORKING, reason: "layers-unlaid" }; return { read: verdict, edit: verdict }; };
       const registry = new VerbTable();
       registry.register("wiki-filter", async () => ({}));
       const dispatcher = new VerbDispatcher({
@@ -134,7 +134,7 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
     s.dispatcher.stop();
   });
 
-  test("RED (Sol's read): a presenter the verifier denies for any reason but `bag not registered` triggers no mount, even with an explicit wiki", async () => {
+  test("RED (Sol's read): a presenter the verifier denies for any reason but `layers-unlaid` triggers no mount, even with an explicit wiki", async () => {
     const s = stand({ deny: "no face provider for this label" });
     s.dispatcher.placeVerb({ verb: "wiki-act", args: { wiki: "orchard", verb: "LOAD", args: { "to-bag": WORKING } }, requestedBy: "did:key:label", requestId: "r3" });
     await settle();
@@ -143,12 +143,12 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
     s.dispatcher.stop();
   });
 
-  test("RED: the mount trigger reads the refusal's TYPE; a denial that only spells `bag not registered` mounts nothing", async () => {
+  test("RED: the mount trigger reads the refusal's TYPE; a denial that only spells `layers-unlaid` mounts nothing", async () => {
     const s = stand({ textOnly: true });
     s.act("did:key:mounted");
     await settle();
     expect(s.routed).toEqual([]);
-    expect(String((await outcomeOf(s.control, "r1"))?.["results"])).toContain("bag not registered");
+    expect(String((await outcomeOf(s.control, "r1"))?.["results"])).toContain("layers-unlaid");
     s.dispatcher.stop();
   });
 
