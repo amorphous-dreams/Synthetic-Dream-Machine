@@ -79,7 +79,7 @@ describe("the book wires what stands, in the wiki VM", () => {
     let joins!: () => Promise<void>;
     const ctx = {
       tw5: engine, repo, catalogUrl: catalog.url, faceCatalogUrl: null, floorUrl: floor.url,
-      kahuaFace: () => ({ group: FLEET.id, grant: () => true }), kahuaFaceWatch: () => () => {},
+      wornFace: () => ({ group: FLEET.id, grant: () => true }), wornFaceWatch: () => () => {},
       faceCatalogWatch: (fn: () => Promise<void>) => { joins = fn; return () => {}; },
     } as unknown as IslandContext;
     const down = await hasIslandBook().onEa!(ctx);

@@ -20,17 +20,11 @@
  * re-lands a title the wiki already holds, so a startup action's write over a preload stands in the VM, unsaved, as native TW5
  * keeps it.
  *
- * THE KAHUA SHADOW STAMPS BOOT BESIDE THE RECORDS. Where the composition lays the kahua stage, a title whose topmost record
- * covers a kahua twin casts a "local draft over shared" stamp (`kahua-shadow.ts`). The stamp lives as a wiki tiddler on the
- * temp plane, so it rides the preloads in the form the shore writes it (`kahuaShadowTitle`), and joins `titles` beside the
- * record it marks.
- *
  * THE WARD HOLDS THE HERM'S OWN CODE BACK (`isWardBoundWiki`: the herm wiki alone, the house's entry point; operator, 2026-12-11).
  * There a composition record a boot would define or run as code (a `module-type`, a plugin bundle, a `$:/tags/StartupAction`;
  * `promoteClass`) never preloads: it lands after boot as a wave, data the engine never defines and a startup it never runs, so
  * code written into the herm runs only once a hand trusts its digest and the boot set carries it
- * (lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/promote). Every other wiki (each daemon-face wiki, its fleet-sync layer
- * included; the forge; each cabal wiki) keeps raw native caps: its modules define and its StartupActions run at boot.
+ * (lar:///ha.ka.ba/lares/docs/pono/promote#/promote). Every other wiki (each daemon-face wiki, the forge, each cabal wiki) keeps raw native caps: its modules define and its StartupActions run at boot.
  *
  * PER TITLE, ONE ANSWER: the composition's topmost record (`resolveLayered`, kāpae honoured). A title whose topmost record
  * stands as a tombstone preloads nothing, so a lower live copy never shows.
@@ -45,10 +39,7 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { promoteClass } from "@lararium/mesh/promote";
 import { stringifyList } from "@lararium/mesh/field-form";
-import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { bootCensusOf, islandSeedPreloadable } from "./boot-census.js";
-import { kahuaShadowOf, kahuaShadowTitle, type KahuaShadow } from "./kahua-shadow.js";
-import { neverPersists } from "./island-adaptor.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 
 /** What the seed read resolved for one title the wiki boots holding (or, for a tombstone, boots without). */
@@ -60,7 +51,7 @@ export interface SeedStand {
 
 /** Wave zero: the records the engine boots with, what the shore learns from them, and the changes the composition told during the boot. */
 export interface IslandSeed {
-  /** The nalu-form fields of each preloaded record (each kahua shadow stamp after the record it marks), in the composite's title order: hand these to `bootTw5` as `seedTiddlers`. */
+  /** The nalu-form fields of each preloaded record, in the composite's title order: hand these to `bootTw5` as `seedTiddlers`. */
   readonly preloads: readonly Record<string, unknown>[];
   readonly titles: ReadonlySet<string>;
   /** Per title the boot store took (or a tombstone kept out of it): the composition's answer, for the shore's books. */
@@ -80,11 +71,6 @@ export interface IslandSeed {
   release(): LarTiddlerChange[];
 }
 
-/** The stamp a shadowed title casts, in the fields the shore writes it with (`IslandAdaptor._applyKahuaShadow`). */
-function stampFieldsOf(title: string, shadow: KahuaShadow): { title: string } & Record<string, unknown> {
-  return { title: kahuaShadowTitle(title), text: shadow.shared, "draft-bag": shadow.draftBag, "shadow-of": title };
-}
-
 /**
  * A record a boot defines or runs as code: its own module, a plugin bundle whose modules TW5 unpacks and defines, or a StartupAction
  * TW5 runs at boot. A list field rides as a title list (`stringifyList`), so `promoteClass` reads a spaced tag whole.
@@ -97,7 +83,7 @@ export function bootDefinesCode(record: LarTiddlerRecord): boolean {
 /**
  * Read wave zero off a laid composition. `bootPreloads` names the boot set the engine boots with (the census keeps every record
  * off ground it owns). The read
- * awaits per title where a layer reads only through `get` (the kahua stage); a pre-boot await costs the engine no tick.
+ * awaits per title; a pre-boot await costs the engine no tick.
  */
 export async function readIslandSeed(composite: CompositeStore, bootPreloads: readonly Record<string, unknown>[], wiki: { readonly warded?: boolean } = {}): Promise<IslandSeed> {
   const heard = new Map<string, LarTiddlerChange>();
@@ -116,7 +102,6 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
       const heads = (composite.storeForBag(bag) as { headsNow?: () => readonly string[] | null } | null)?.headsNow?.();
       if (heads && heads.length > 0) layerHeads.set(bag, heads);
     }
-    const kahua = composite.layerIndexOf(KAHUA_BAG) !== -1;
     for (const title of await composite.listVisible()) {
       const top = await composite.resolveLayered(title);
       if (!top) continue;
@@ -129,12 +114,6 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
       if (naluLands(change)) {
         preloads.push(naluFieldsOf(change));
         titles.add(title);
-      }
-      const shadow = kahua && !neverPersists(title) ? await kahuaShadowOf(composite, title, top) : null;
-      if (shadow) {
-        const stamp = stampFieldsOf(title, shadow);
-        preloads.push(stamp);
-        titles.add(stamp.title);
       }
     }
   } catch (error) {

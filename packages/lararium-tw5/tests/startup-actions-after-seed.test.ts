@@ -1,7 +1,7 @@
 /**
  * startup-actions-after-seed — the island runs startup actions as TiddlyWiki runs them. TW5's own startup pass ran every
  * `$:/tags/StartupAction` the boot store held; a startup record that reached the wiki after boot (landed by the seed's waves, or a
- * floor plugin's shadow laid after boot) runs once the seed stands, on every island, the daemon's and a kahua stage's included.
+ * floor plugin's shadow laid after boot) runs once the seed stands, on every island, the daemon's included.
  * One the boot pass already ran never runs twice.
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -51,12 +51,12 @@ describe.skipIf(wikiSkip)(`startup actions after the seed drains${skipNote}`, ()
     expect(wiki.getTiddler(PROBE)?.fields["text"], "the seeded action ran once").toBe("1");
   });
 
-  for (const slug of ["daemon", "kahua-q7k2m9x4", "user-wiki"]) {
-    test(`the ${slug} island runs a landed StartupAction (one carrying \`kahua-cid\` too) and a floor shadow laid after boot, each once; an untagged record runs nothing`, async () => {
+  for (const slug of ["daemon", "user-wiki"]) {
+    test(`the ${slug} island runs a landed StartupAction (one carrying a foreign field too) and a floor shadow laid after boot, each once; an untagged record runs nothing`, async () => {
       const WORKING = "$:/temp/lararium/gate-working", FIELDED = "$:/temp/lararium/gate-fielded", LATE = "$:/temp/lararium/gate-late";
       const records: LarTiddlerRecord[] = [
         { tiddler: { title: "lar:///t/gate/working", tags: ["$:/tags/StartupAction"], text: act(WORKING) } },
-        { tiddler: { title: "lar:///t/gate/fielded", tags: ["$:/tags/StartupAction"], "kahua-cid": "d".repeat(64), text: act(FIELDED) } },
+        { tiddler: { title: "lar:///t/gate/fielded", tags: ["$:/tags/StartupAction"], "origin-cid": "d".repeat(64), text: act(FIELDED) } },
         { tiddler: { title: "lar:///t/gate/untagged", text: act(CONTROL) } },
       ];
       ({ tw5: engine } = await standIslandOverSeed({ composite: new CompositeStore(), recipe: { wikiSlug: slug }, ready: [{ slot: wikiSlotUri(slug, "working"), handle: handleOver(records) }] }));

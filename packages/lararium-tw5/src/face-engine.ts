@@ -128,7 +128,7 @@ export type CrossFaceViewSource = Pick<FaceEngineSource, "boot" | "recipe" | "re
 
 /**
  * The target face's cross-face view source for `recipe`: each layer `crossFaceViewSlots` names, as `bind` resolves it for that
- * face (null where the face holds none). `bind` never hears a private slot, a draft, the temp layer, the kahua stage or the
+ * face (null where the face holds none). `bind` never hears a private slot, a draft, the temp layer or the
  * vessel's own daemon document.
  */
 export async function crossFaceViewSource(deps: {

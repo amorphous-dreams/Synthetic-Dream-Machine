@@ -31,7 +31,7 @@ import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
 import { DAEMON_BAG_ID, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { daemonRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { serveIsland } from "@lararium/mesh/island-repo-door";
 import { answerStore, answerRingOf, type VesselUnavailable } from "@lararium/mesh/answer-home";
 import { awaitIslandMsg, type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
@@ -815,8 +815,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // DROPPED, and the kernel then waits forever (no breath, no fault). Browser hosts therefore
   // wait for ready; Node omits the handshake and posts immediately. Deferred (not awaited)
   // so the synchronous return holds — workerEa resolves once the worker boots off this manifest.
-  // The daemon wiki stacks over the face's kahua bag (its one fleet-syncing layer), which rides above the other library bags, read-only.
-  const daemonWikiRecipe: WikiRecipe = daemonRecipe(recipe);
   let crossingRetired = false;
   const retireCrossing = (): void => {
     _unseatReach();
@@ -825,7 +823,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     endService();
   };
   const makeManifestPost = (): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[] } => {
-    const msg = mkManifest(DAEMON_BAG_ID, docsPort, daemonWikiRecipe, grants, coreHash, {
+    const msg = mkManifest(DAEMON_BAG_ID, docsPort, recipe, grants, coreHash, {
       ...(rest ? { rest } : {}),
       ...(daemonAuth ? { daemonAuth } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),

@@ -5,7 +5,7 @@
  * A seat's session call (origin channel), a put of a verb tiddler (content) and a synced verb tiddler (content) all refuse
  * by the verb's own code and dispatch nothing; a verb outside the set routes for any origin (the control). The local ask book
  * binds the surface mark to the exact act, so a reused id lends nothing. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/promote
  */
 
 import { answerRingOf } from "@lararium/mesh/answer-home";

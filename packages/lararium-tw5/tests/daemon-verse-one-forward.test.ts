@@ -3,8 +3,7 @@
  *
  * Every island boots on the sovereign kernel, and `IslandKernel.bootTw5` already forwards each `tm-verse-event` the
  * reaction router fires as one `event` on the island wire. A behavior that subscribes its own forwarder on top posts
- * the same summon a second time, and the vessel places the verb twice: one click on a `kahua-propose` button signs two
- * proposals (lararium-web e2e/stage-walk, S4: "the outcome names no proposal id: expected 2 to be 1"). Driven over the
+ * the same summon a second time, and the vessel places the verb twice: one click on a button runs its act twice. Driven over the
  * kernel's real engine, the real daemon behavior and the real router.
  */
 import { memoryAnswerStore } from "./answer-store-fixture.js";
@@ -18,7 +17,7 @@ import { makeWikiBehavior } from "../src/wiki-behavior.js";
 import type { IslandBehavior, IslandContext } from "../src/island-context.js";
 import { houseSkins, vendoredCore, wikiSkip, skipNote } from "./test-wiki.js";
 
-const VERB = "lar:///lararium.local.vm/verb/kahua-propose";
+const VERB = "lar:///lararium.local.vm/verb/meme-project";
 const turns = async (n = 32): Promise<void> => { for (let i = 0; i < n; i++) await new Promise<void>((resolve) => setImmediate(resolve)); };
 
 /** The kernel's engine under `behavior`, kernel and behavior posting onto one wire; answers every verb event posted. */
@@ -36,15 +35,15 @@ async function standIsland(slug: string, behavior: IslandBehavior) {
   await behavior.onEa(ctx);
   await turns();
   const summon = async (): Promise<void> => {
-    tw5.setTiddler({ title: VERB, verb: "kahua-propose", [LARES_DISPATCH_FIELD]: "1", [`${LARES_VERB_ARG_PREFIX}titles`]: "L4/page-new" });
+    tw5.setTiddler({ title: VERB, verb: "meme-project", [LARES_DISPATCH_FIELD]: "1", [`${LARES_VERB_ARG_PREFIX}titles`]: "L4/page-new" });
     await turns();
   };
-  const verbEvents = () => wire.filter((m) => m.type === "event" && m.payload?.["verb"] === "kahua-propose");
+  const verbEvents = () => wire.filter((m) => m.type === "event" && m.payload?.["verb"] === "meme-project");
   return { summon, verbEvents };
 }
 
 describe.skipIf(wikiSkip)(`one summon in an island crosses as one verb event${skipNote}`, () => {
-  test("RED: the daemon island under the kernel posts ONE kahua-propose event for one marked summon", async () => {
+  test("RED: the daemon island under the kernel posts ONE meme-project event for one marked summon", async () => {
     const island = await standIsland("daemon", makeDaemonBehavior({ runnableHulls: HULLS_TS_ONLY, verifierFactory: async () => undefined as never }));
     await island.summon();
     expect(island.verbEvents().length, "the daemon island forwarded one summon more than once").toBe(1);

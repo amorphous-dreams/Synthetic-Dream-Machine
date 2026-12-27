@@ -102,7 +102,7 @@ MOVES residency-hold-cap m bag-residency* residency-actions* capability capabili
 MOVES residency-hold-cap t residency-handlers* residency-surface* hold-list* verb-caps* core-caps* island-caps* share-verbs*
 MOVES residency-hold-cap n node-caps* vessel-bag-tier* vessel-only-share*
 MOVES residency-hold-cap c commands/residency* share-doors*
-MOVES residency-hold-cap k share-apply* share-grant* kahua-cap*
+MOVES residency-hold-cap k share-apply* share-grant*
 GUARDS residency-hold-cap e2e residency-create share-grant-reaches-face
 
 SEAM canon-carriers
@@ -148,7 +148,7 @@ MOVES recipe-wiki-bag m recipe recipe-* wiki-recipe* wiki-activation* surface-re
 MOVES recipe-wiki-bag t bag-cascade* island-recipe* recipe-watch* wiki-compose-handlers* wiki-mint-handlers* home-wiki*
 MOVES recipe-wiki-bag n bag-declare* bag-tracker* wiki-switch-verb*
 MOVES recipe-wiki-bag c commands/wiki* commands/bag*
-GUARDS recipe-wiki-bag e2e recipe-parity face-catalog-split kahua-founding-stage smoke one-face-two-vessels
+GUARDS recipe-wiki-bag e2e recipe-parity face-catalog-split smoke one-face-two-vessels
 GUARDS recipe-wiki-bag node-e2e composer-mounts-working-first lit-face-home-wiki
 
 SEAM face-lifecycle
@@ -181,12 +181,12 @@ MOVES gate-sync-wire n gate-* wire-legs* carriage-* node-dial-socket* lan-* inte
 GUARDS gate-sync-wire e2e fleet-join leaf-sibling-sync blob-follows-pointer hosted-walk vessel-sealed
 GUARDS gate-sync-wire node-e2e two-vessel-mesh fleet-join-dial
 
-SEAM promote-kahua-offering
-MOVES promote-kahua-offering m promote* promotion-approval* kahua-* canon-offer* offering-* plugin-offering* nucleation-gate* linearity-gate*
-MOVES promote-kahua-offering n promoted-store* kahua-* kukulu-* commands/promote* commands/kahua*
-MOVES promote-kahua-offering t kahua-* canon-offer-verbs*
-MOVES promote-kahua-offering c commands/promote* commands/meme-promote* commands/kahua* cas-stage*
-GUARDS promote-kahua-offering e2e kahua-founding-stage promote-probe book-put-then-promote nexus-offering-replication joinee-offering-inspect working-loop minted-canon-projection
+SEAM promote-offering
+MOVES promote-offering m promote* promotion-approval* canon-offer* offering-* plugin-offering* nucleation-gate* linearity-gate*
+MOVES promote-offering n promoted-store* kukulu-* commands/promote*
+MOVES promote-offering t canon-offer-verbs*
+MOVES promote-offering c commands/promote* commands/meme-promote* cas-stage*
+GUARDS promote-offering e2e promote-probe book-put-then-promote nexus-offering-replication joinee-offering-inspect working-loop minted-canon-projection
 
 SEAM floor-fleet-hearth
 MOVES floor-fleet-hearth m floor-* fleet-* hearth-floor-pins* place-floor-pin* genesis-*
@@ -314,9 +314,9 @@ MOVES nexus-cabal-realm c commands/walk-cmd* nexus-phase*
 MOVES gate-sync-wire m crossroads-cry* crossing-direction* rendezvous-path* peer-arrivals* cert-expiry-gauge*
 MOVES gate-sync-wire n relay-gate-seed* file-membership-channel* qr-transport*
 
-MOVES promote-kahua-offering m kukulu-vouch*
-MOVES promote-kahua-offering t promote-ui-tiddlers*
-MOVES promote-kahua-offering c promotion-receipt* seed-offered*
+MOVES promote-offering m kukulu-vouch*
+MOVES promote-offering t promote-ui-tiddlers*
+MOVES promote-offering c promotion-receipt* seed-offered*
 
 MOVES floor-fleet-hearth m ahi-ka* hearth-roster*
 MOVES floor-fleet-hearth c commands/census* commands/hearth-roster* roster-standing*

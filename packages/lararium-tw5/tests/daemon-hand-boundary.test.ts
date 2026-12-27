@@ -4,8 +4,7 @@
  * The shore's one drain (`drain.ts`) holds a title's hands until it writes them, one at a time. A pool wiki island
  * fires that boundary on every control event, resend, placed verb and port signal (`wiki-hand-boundary`); the daemon
  * island must fire it on the same cues, or a tiddler the person saves in the daemon surface (one save, one mark) stays
- * in the wiki alone: the composite never holds it, and a `kahua-propose` over it answers `kahua-proposal-no-draft`
- * (lararium-web e2e/stage-walk, S4). Driven over a real wiki, the real recipe and the real bridge.
+ * in the wiki alone: the composite never holds it, and a verb that reads it finds no record. Driven over a real wiki, the real recipe and the real bridge.
  */
 import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { describe, expect, test } from "vitest";

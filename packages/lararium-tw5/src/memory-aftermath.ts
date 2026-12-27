@@ -77,7 +77,7 @@ export function parseCandidates(raw: string): AftermathCandidate[] {
   if (!Array.isArray(value) || value.length === 0) throw new Error("aftermath: text must carry a nonempty JSON candidate array");
   const seen = new Set<string>();
   for (const c of value) {
-    if (!c || typeof c.title !== "string" || seen.has(c.title) || !["keep", "distill", "ash"].includes(c.action) || typeof c.reason !== "string" || !c.reason.trim() || !Array.isArray(c.sources) || c.sources.length === 0 || c.sources.some((s: unknown) => typeof s !== "string" || !s) || (c.duplicateOf !== undefined && typeof c.duplicateOf !== "string") || (c.lift !== undefined && (typeof c.lift !== "string" || !c.lift.trim())) || (c.holding !== undefined && (typeof c.holding !== "string" || !/^lar:\/\/\/ha\.ka\.ba\/kahua\/memory\/reference\/[a-z0-9][a-z0-9.-]*$/.test(c.holding)))) throw new Error("aftermath: each unique candidate needs title, action, reason and nonempty source titles");
+    if (!c || typeof c.title !== "string" || seen.has(c.title) || !["keep", "distill", "ash"].includes(c.action) || typeof c.reason !== "string" || !c.reason.trim() || !Array.isArray(c.sources) || c.sources.length === 0 || c.sources.some((s: unknown) => typeof s !== "string" || !s) || (c.duplicateOf !== undefined && typeof c.duplicateOf !== "string") || (c.lift !== undefined && (typeof c.lift !== "string" || !c.lift.trim())) || (c.holding !== undefined && (typeof c.holding !== "string" || !/^lar:\/\/\/ha\.ka\.ba\/memory\/reference\/[a-z0-9][a-z0-9.-]*$/.test(c.holding)))) throw new Error("aftermath: each unique candidate needs title, action, reason and nonempty source titles");
     seen.add(c.title);
   }
   return value as AftermathCandidate[];
