@@ -1,0 +1,80 @@
+title: lar:///ha.ka.ba/lararium/templates/frame/nav-line
+tags: $:/tags/ViewTemplate
+list-after: $:/core/ui/ViewTemplate/title
+type: text/vnd.tiddlywiki
+
+<!-- WHERE A PAGE RESTS, ONE QUIET LINE UNDER ITS NAME: a residency glyph, then the address as a trail of segments. A `lar:` address
+     reads through the one address reader (`lar.uri`), a `$:/` title splits on its slashes as the core reads it, and a plain title
+     draws nothing. The literal address stands on the hover.
+
+     The glyph says where the copy rests: ⌂ in this wiki, ▤ in a bag the wiki reads, ◇ in a plugin, ⇄ in the wiki the address names.
+     Its hover names the bag or the plugin. The wiki's crumb reads the word the address carries, else the wiki drawn here
+     (`lar-wiki`), else the page's own.
+
+     COST. A draw splits one title and asks the layers for one bag. A press asks the store: it lists the pages under the pressed
+     segment, and for a page's own segment the page and its sections.
+
+     On a narrow screen the leading crumbs fold behind an … (styles/frame); a press unfolds them, one state per page. -->
+\whitespace trim
+\function lar.trail.nth() [<index>add[1]]
+\function lar.trail.system() =[<page>prefix[$:/]split[/]] :map[<page>split[/]first<lar.trail.nth>join[/]] :filter[split[/]last[]!is[blank]]
+\function lar.trail() [<page>lar.uri:trail[]] ~[function[lar.trail.system]]
+\function lar.trail.wiki() [<lar-wiki>!is[blank]] ~[[$:/temp/lares/wikis]get[here]]
+\function lar.trail.word(at) [<at>lar.uri:fragment[]] ~[<at>lar.uri:name[]] ~[<at>prefix[$:]split[/]last[]] ~[function[lar.trail.wiki]]
+\function lar.trail.steps() [function[lar.trail]] :filter[lar.trail.word<currentTiddler>!is[blank]]
+
+<!-- A wiki with no layers beneath seats no `lar.bag` operator, and the core then answers the title itself. -->
+\function lar.trail.bag() [<page>lar.bag[]!match<page>]
+\function lar.trail.elsewhere() [<page>lar.uri:trail[]first[]lar.uri:name[]]
+\function lar.trail.layer() [function[lar.trail.bag]lar.uri:trail[]nth[3]lar.uri:name[]match[wikis]]
+\function lar.trail.plugin() [<page>is[shadow]!is[tiddler]shadowsource[]]
+\function lar.trail.glyph() [function[lar.trail.elsewhere]then[⇄]] ~[function[lar.trail.plugin]then[◇]] ~[function[lar.trail.layer]then[⌂]] ~[function[lar.trail.bag]then[▤]] ~[[⌂]]
+\function lar.trail.rests() [function[lar.trail.elsewhere]] ~[function[lar.trail.plugin]] ~[function[lar.trail.bag]] ~[[here]]
+
+\function lar.trail.page() [<slot>!is[blank]] ~[lar.uri:bare[]match<currentTiddler>]
+\function lar.trail.pages() [all[shadows+tiddlers]prefix<under>] :filter[lar.trail.page[]]
+\function lar.trail.listed(at) [<at>is[tiddler]] [<at>is[shadow]] [all[shadows+tiddlers]prefix<sections>sort[]] [function[lar.trail.pages]sort[]]
+\function lar.trail.label(at) [<item>match<at>] :map[lar.trail.word<at>] ~[<item>removeprefix<at>removeprefix[/]] ~[<item>removeprefix<at>]
+
+\procedure lar-trail-list(at)
+\whitespace trim
+<$let slot={{{ [<at>lar.uri:fragment[]] }}} under={{{ [<at>suffix[/]] ~[<at>addsuffix[/]] }}} sections={{{ [<at>addsuffix[#]] }}} total={{{ [lar.trail.listed<at>count[]] }}}>
+<div class="lar-trail-count"><$text text={{{ [<total>compare:number:gt[40]addprefix[40 of ]] ~[<total>] }}}/></div>
+<$list filter="[lar.trail.listed<at>limit[40]]" variable="item">
+<div class="lar-trail-item"><$link to=<<item>>><$text text={{{ [lar.trail.label<at>] }}}/></$link></div>
+</$list>
+</$let>
+\end
+
+\procedure lar-trail-crumb(at)
+\whitespace trim
+<$let state={{{ [<trail-popup>addsuffix[/]addsuffix<at>] }}} class={{{ lar-trail-step [<at>lar.uri:fragment[]then[lar-trail-fragment]] +[join[ ]] }}} word={{{ [lar.trail.word<at>] }}}>
+<span class="lar-trail-crumb">
+<%if [<first>!match[yes]] %><span class="lar-trail-joint" aria-hidden="true">›</span><%endif%>
+<%if [<tv-config-static>match[yes]] %>
+<span class=<<class>>><$text text=<<word>>/></span>
+<%else%>
+<$button popup=<<state>> class={{{ [[tc-btn-invisible ]addsuffix<class>] }}}><$text text=<<word>>/></$button>
+<$reveal tag="div" type="popup" state=<<state>> position="below" class="tc-drop-down lar-trail-popup"><$transclude $variable="lar-trail-list" at=<<at>>/></$reveal>
+<%endif%>
+</span>
+</$let>
+\end
+
+<$let page=<<currentTiddler>>>
+<%if [function[lar.trail.steps]] %>
+<$let trail-popup=<<qualify "$:/state/popup/lar-trail">> fold={{{ [<page>addprefix[$:/temp/lares/trail/]] }}}>
+<$reveal type="nomatch" stateTitle=<<folded-state>> text="hide" tag="div" retain="yes" animate="yes">
+<div class={{{ lar-trail [<fold>get[text]match[open]then[lar-trail-open]] +[join[ ]] }}} title=<<page>>>
+<span class="lar-trail-rests" title=<<lar.trail.rests>>><$text text=<<lar.trail.glyph>>/></span>
+<%if [function[lar.trail.steps]count[]compare:number:gt[3]] :filter[<tv-config-static>!match[yes]] %>
+<$button class="tc-btn-invisible lar-trail-more" set=<<fold>> setTo={{{ [<fold>get[text]match[open]then[shut]else[open]] }}} aria-label="the whole address">…</$button>
+<%endif%>
+<$list filter="[function[lar.trail.steps]]" variable="step" counter="n">
+<$let first=<<n-first>>><$transclude $variable="lar-trail-crumb" at=<<step>>/></$let>
+</$list>
+</div>
+</$reveal>
+</$let>
+<%endif%>
+</$let>
