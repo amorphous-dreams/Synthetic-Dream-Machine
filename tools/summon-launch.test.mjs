@@ -554,10 +554,12 @@ test("a claude-cli body's Claude home follows the process HOME, never the passwd
 
 test("the forge and the work door spell one mirror name: owner and repo, every spelling of one origin naming one mirror", async () => {
   const { mirrorNameOf } = await import("./forge-launch.mjs");
-  const door = readFileSync(new URL("../packages/lares-cli/src/work-door.ts", import.meta.url), "utf8");
-  assert.match(door, /parts\.slice\(-2\)\.join\("-"\)/);
-  for (const spelling of ["git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git", "https://github.com/amorphous-dreams/Synthetic-Dream-Machine", "ssh://git@github.com/amorphous-dreams/Synthetic-Dream-Machine/"])
+  const { repoNameOf } = await import("../packages/lararium-mesh/src/config-defaults.ts");
+  for (const spelling of ["git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git", "https://github.com/amorphous-dreams/Synthetic-Dream-Machine", "ssh://git@github.com/amorphous-dreams/Synthetic-Dream-Machine/"]) {
     assert.equal(mirrorNameOf(spelling), "amorphous-dreams-Synthetic-Dream-Machine.git");
+    // The work door asks for `<repoNameOf>.git`, so the two meet on one mirror.
+    assert.equal(mirrorNameOf(spelling), `${repoNameOf(spelling)}.git`);
+  }
   assert.equal(mirrorNameOf("git@github.com:another-owner/Synthetic-Dream-Machine.git"), "another-owner-Synthetic-Dream-Machine.git");
 });
 

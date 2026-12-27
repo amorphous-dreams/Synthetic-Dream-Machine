@@ -43,8 +43,8 @@ export function benchPrefix(branch, root = "/forge/benches") {
 // The checkout supplies only the remote's address; neither objects nor refs ever come from the checkout itself. The mirror
 // takes its name from what the address MEANS, its repo's name (`<owner>-<repo>.git`, @lararium/mesh config-defaults
 // `repoNameOf`), so ownership and origin read clear and every spelling of one repo (ssh, https, with or without `.git`) names one
-// mirror; two owners of one repo name keep two. The work door (packages/lares-cli/src/work-door.ts `mirrorNameOf`) spells it the
-// same way, and the same name keys the repo's entry in the forge wiki (`$:/config/lares/forge/node/repo/<repo>`).
+// mirror; two owners of one repo name keep two. The work door (packages/lares-cli/src/work-door-live.ts) asks the
+// same speller, and the same name keys the repo's entry in the forge wiki (`$:/config/lares/forge/node/repo/<repo>`).
 export function mirrorNameOf(origin) {
   return `${repoNameOf(origin)}.git`;
 }
