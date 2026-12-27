@@ -72,7 +72,7 @@ test("two restarted hives open the same shared document", async () => {
   const a = await fresh(), b = await fresh();
   const make = async (files: HiveFiles, seed: number) => {
     const hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(seed), rest: files.archive });
-    const backend = new HiveBackend({ hive, rest: files.pieces, folds: files.folds, fault: (_where, error) => { throw error; } });
+    const backend = new HiveBackend({ hive, rest: files.pieces, folds: files.folds, locks: files.locks, fault: (_where, error) => { throw error; } });
     return { hive, backend, repo: openRepo({ backend }) };
   };
   let left = await make(a.files, 11), right = await make(b.files, 12);

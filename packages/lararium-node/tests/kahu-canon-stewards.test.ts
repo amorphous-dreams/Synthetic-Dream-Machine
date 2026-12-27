@@ -53,7 +53,7 @@ const publicDocUrl = (nexus: string, bag: string): string => deterministicDocUrl
 import { readNexusDoc } from "../src/nexus-doc.js";
 import { mintNexusLeaf } from "../src/nexus-leaf.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
@@ -111,7 +111,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
       });
     });
   }
-  const freshDoc = async (repo: Scene["repo"]) => { const d = repo.create<LarDoc>(emptyLarDoc()); await d.whenReady(); return d.url; };
+  const freshDoc = async (repo: Scene["repo"]) => { const d = await repo.create<LarDoc>(emptyLarDoc()); return d.url; };
 
   test("S3 — CONTROL: the founding stands the registered documents; a bag the steward never sealed stands none", async () => {
     await scene(async ({ repo, aid, realm, genuine, stand }) => {
@@ -119,7 +119,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
       expect(await stand()).toEqual({ lararium: genuine.docUrl, bags: { [LARARIUM_DOC_URI]: genuine.docUrl } });
       const hand = await sibling(78);
       const stray = await signRealmBagRegistration({ realmId: aid, bagUri: "lar:///ha.ka.ba/bags/stray", docUrl: await freshDoc(repo), readTier: "contract" }, [hand]);
-      realm.change((d) => writeRealmBagRegistration(d, stray, hand.signer, true));
+      await realm.change((d) => writeRealmBagRegistration(d, stray, hand.signer, true));
       expect(await stand()).toEqual({ lararium: genuine.docUrl, bags: { [LARARIUM_DOC_URI]: genuine.docUrl } });
     });
   });
@@ -128,7 +128,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
     await scene(async ({ repo, aid, realm, genuine, stand }) => {
       const hand = await sibling(77);
       const rec = await signRealmBagRegistration({ realmId: aid, bagUri: LARARIUM_DOC_URI, docUrl: await freshDoc(repo), readTier: "contract" }, [hand]);
-      realm.change((d) => writeRealmBagRegistration(d, rec, hand.signer, true));
+      await realm.change((d) => writeRealmBagRegistration(d, rec, hand.signer, true));
       expect((await foldRealmBags(realm.doc(), aid)).get(LARARIUM_DOC_URI), "the plain fold reads two docs under one name as none").toBeUndefined();
       expect(await stand()).toEqual({ lararium: genuine.docUrl, bags: { [LARARIUM_DOC_URI]: genuine.docUrl } });
     });
@@ -138,7 +138,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
     await scene(async ({ repo, aid, realm, genuine, stand, recordOf }) => {
       const hand = await sibling(79);
       const rec = await signRealmBagRegistration({ realmId: aid, bagUri: LARARIUM_DOC_URI, docUrl: await freshDoc(repo), readTier: "contract" }, [hand]);
-      realm.change((d) => { writeRealmBagRegistration(d, rec, hand.signer, true); delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, genuine.keptBy[0]!)]; });
+      await realm.change((d) => { writeRealmBagRegistration(d, rec, hand.signer, true); delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, genuine.keptBy[0]!)]; });
       expect((await stand()).lararium, "the canon still reads the charter's own").toBe(genuine.docUrl);
       expect(recordOf(LARARIUM_DOC_URI, genuine.keptBy[0]!), "the steward restored its own record").toMatchObject({ docUrl: genuine.docUrl });
     });
@@ -150,7 +150,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
       const steward: StewardSigner = { signer: leaf.verifyingKey.toLowerCase(), sign: ed25519SignerFromSeed(leaf.seed) };
       expect(steward.signer).toBe(genuine.keptBy[0]!.toLowerCase());
       const older = await signRealmBagRegistration({ realmId: aid, bagUri: LARARIUM_DOC_URI, docUrl: await freshDoc(repo), readTier: "contract" }, [steward]);
-      realm.change((d) => writeRealmBagRegistration(d, older, steward.signer, true));
+      await realm.change((d) => writeRealmBagRegistration(d, older, steward.signer, true));
       expect((await stand()).lararium, "the kept registration pins the canon").toBe(genuine.docUrl);
       expect(recordOf(LARARIUM_DOC_URI, steward.signer), "the registry record reads the kept registration again").toMatchObject({ docUrl: genuine.docUrl });
     });
@@ -161,7 +161,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
       rmSync(keptPath(LARARIUM_DOC_URI));
       expect((await stand()).lararium).toBe(genuine.docUrl);
       expect(existsSync(keptPath(LARARIUM_DOC_URI)), "the standing read keeps the steward's registration").toBe(true);
-      realm.change((d) => { delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, genuine.keptBy[0]!)]; });
+      await realm.change((d) => { delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, genuine.keptBy[0]!)]; });
       expect((await stand()).lararium, "the deleted record restores from the kept registration").toBe(genuine.docUrl);
       expect(recordOf(LARARIUM_DOC_URI, genuine.keptBy[0]!)).toMatchObject({ docUrl: genuine.docUrl });
     });
@@ -173,7 +173,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
       const forged = await freshDoc(repo);
       try {
         writeFileSync(keptPath(LARARIUM_DOC_URI), JSON.stringify({ ...genuine, docUrl: forged }));
-        realm.change((d) => { delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, genuine.keptBy[0]!)]; });
+        await realm.change((d) => { delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, genuine.keptBy[0]!)]; });
         expect((await stand()).lararium, "no forged document stands").toBeUndefined();
         expect(recordOf(LARARIUM_DOC_URI, genuine.keptBy[0]!)?.docUrl, "the forged registration never reaches the registry").not.toBe(forged);
         writeFileSync(keptPath(LARARIUM_DOC_URI), "{ torn");
@@ -196,11 +196,11 @@ describe("the Kahu canon reads only its charter's steward", () => {
       const sealed = await signRealmBagRegistration({ realmId: aid, bagUri: LARARIUM_DOC_URI, docUrl: await freshDoc(repo), readTier: "contract" }, [steward]);
       try {
         writeFileSync(keptPath(LARARIUM_DOC_URI), JSON.stringify(sealed));
-        realm.change((d) => writeRealmBagRegistration(d, sealed, steward.signer, true));
+        await realm.change((d) => writeRealmBagRegistration(d, sealed, steward.signer, true));
         expect((await stand()).lararium, "the sealed registration stands as sealed").toBe(sealed.docUrl);
       } finally {
         writeFileSync(keptPath(LARARIUM_DOC_URI), kept);
-        realm.change((d) => writeRealmBagRegistration(d, genuine, steward.signer, true));
+        await realm.change((d) => writeRealmBagRegistration(d, genuine, steward.signer, true));
       }
       expect((await stand()).lararium).toBe(genuine.docUrl);
       expect(recordOf(LARARIUM_DOC_URI, steward.signer)).toMatchObject({ docUrl: genuine.docUrl });
@@ -217,7 +217,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
       try {
         rmSync(keptPath(LARARIUM_DOC_URI));
         // The genuine seal stands beside the steward's other one (under the proposal key; no record key binds a payload).
-        realm.change((d) => {
+        await realm.change((d) => {
           writeRealmBagRegistration(d, other, steward.signer, true);
           d.tiddlers[realmBagProposalKey(LARARIUM_DOC_URI, steward.signer)] = { tiddler: { title: realmBagProposalKey(LARARIUM_DOC_URI, steward.signer), text: JSON.stringify(genuine) } } as never;
         });
@@ -225,7 +225,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
         expect(Object.keys(realm.doc()?.tiddlers ?? {}).length, "the refusal registers nothing").toBe(before + 1);
       } finally {
         writeFileSync(keptPath(LARARIUM_DOC_URI), kept);
-        realm.change((d) => { delete d.tiddlers[realmBagProposalKey(LARARIUM_DOC_URI, steward.signer)]; writeRealmBagRegistration(d, genuine, steward.signer, true); });
+        await realm.change((d) => { delete d.tiddlers[realmBagProposalKey(LARARIUM_DOC_URI, steward.signer)]; writeRealmBagRegistration(d, genuine, steward.signer, true); });
       }
     });
   });
@@ -234,9 +234,9 @@ describe("the Kahu canon reads only its charter's steward", () => {
     await scene(async ({ repo, aid, sealHome, realm, genuine, stand, keptPath }) => {
       const HOSTILE = "lar:///ha.ka.ba/lares/hostile";
       const squat = await materializeSharedLarDoc(repo, publicDocUrl(aid, LARARIUM_DOC_URI) as never, "squat");
-      squat.change((d) => { d.tiddlers[HOSTILE] = { tiddler: { title: HOSTILE, text: "placed by a peer" } } as never; });
+      await squat.change((d) => { d.tiddlers[HOSTILE] = { tiddler: { title: HOSTILE, text: "placed by a peer" } } as never; });
       rmSync(keptPath(LARARIUM_DOC_URI));
-      realm.change((d) => { delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, genuine.keptBy[0]!)]; });
+      await realm.change((d) => { delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, genuine.keptBy[0]!)]; });
       const landed = await landKahuRealm({ repo, sealHome });
       expect(landed.docs.lararium, "the canon is not the peer-computable document").not.toBe(publicDocUrl(aid, LARARIUM_DOC_URI));
       expect((await repo.find<LarDoc>(landed.docs.lararium)).doc()?.tiddlers?.[HOSTILE], "no peer-placed record mounts as canon").toBeUndefined();

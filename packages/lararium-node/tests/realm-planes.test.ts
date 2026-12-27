@@ -120,10 +120,10 @@ async function makeHolder(repo: Repo, options: {
   catalogs.set(holder, registry);
   return { holder, registry, announceHandle };
 }
-async function bag(holder: ReturnType<typeof makeHolder>["holder"], args: Record<string, unknown>, who: Actor, docs: ReadonlyArray<[string, string]>) {
+async function bag(holder: Awaited<ReturnType<typeof makeHolder>>["holder"], args: Record<string, unknown>, who: Actor, docs: ReadonlyArray<[string, string]>) {
   return runRealmBag({ plane: holder as RealmDoorPlanes, args, vault: who.vault, registryDocs: () => [registryDoc(docs)] });
 }
-async function catalogDoc(repo: Repo, holder: ReturnType<typeof makeHolder>["holder"]): Promise<LarDoc> {
+async function catalogDoc(repo: Repo, holder: Awaited<ReturnType<typeof makeHolder>>["holder"]): Promise<LarDoc> {
   void repo;
   const handle = catalogs.get(holder);
   if (!handle) throw new Error("no catalog plane for this holder");
@@ -171,7 +171,7 @@ describe("a plane's lanes scope to its own Nexus", () => {
       contractNymOfPeer: () => null, holdsCharter: () => false, holdsCharterPeer: (peer) => peer === "peer-hearth",
     };
     const doc = (id: string) => interpretAsDocumentId(id as AutomergeUrl);
-    const reads = async (holder: ReturnType<typeof makeHolder>["holder"], realm: string, peer: string) =>
+    const reads = async (holder: Awaited<ReturnType<typeof makeHolder>>["holder"], realm: string, peer: string) =>
       holder.gate.mayFederate(doc(realmDocUrl(realm)), peer as PeerId);
 
     let pinned: string | null = null;

@@ -19,7 +19,7 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb } from "@lararium/mesh/verb-tiddler";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -30,6 +30,8 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 interface Placed { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; }
 
@@ -70,12 +72,12 @@ function writeThenHangUp(socketPath: string, inv: unknown): Promise<void> {
 }
 
 async function withChannel(
-  placeVerbImpl: (o: Placed, daemonHandle: ReturnType<Repo["create"]>) => void,
+  placeVerbImpl: (o: Placed, daemonHandle: Awaited<ReturnType<Repo["create"]>>) => void,
   run: (ctx: { socketPath: string; placed: Placed[] }) => Promise<void>,
 ): Promise<void> {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID), writable: true, defaultWritable: false });
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
@@ -99,7 +101,7 @@ async function withChannel(
   }
 }
 
-const doneWorker = (p: Placed, daemonHandle: ReturnType<Repo["create"]>) => {
+const doneWorker = (p: Placed, daemonHandle: Awaited<ReturnType<Repo["create"]>>) => {
   const outcome = concludeVerb({
     requestId: p.requestId, verb: p.verb, status: "done",
     cause: "test-worker", batchMode: "best-effort",

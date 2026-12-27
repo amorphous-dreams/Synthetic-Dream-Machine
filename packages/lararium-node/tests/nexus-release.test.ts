@@ -38,7 +38,7 @@ import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { runFloorRelease, runFloorReleaseStanding } from "../src/commands/nexus-release.js";
 import { runPromoteOpen } from "../src/commands/nexus-promote.js";
 import { NexusCabalError } from "../src/commands/nexus-cabal.js";

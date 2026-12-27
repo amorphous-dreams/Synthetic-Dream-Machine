@@ -34,7 +34,7 @@ import {
   RecoveryContactEnrolmentRefused, recoveryContactOffer, recoveryContactSetFile, recoveryContactStanding, readRecoveryContactSet, readRecoveryContactOffer, runRecoveryContactEnrolment, signRecoveryContactEnrolment,
 } from "../src/recovery-contact-enrolment.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { readLocalPersonaKelEvents } from "../src/local-persona-kel.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";

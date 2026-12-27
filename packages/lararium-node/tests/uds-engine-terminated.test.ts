@@ -22,12 +22,13 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb } from "@lararium/mesh/verb-tiddler";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 import { createEngineWatch, ENGINE_HAND_ACT, type EngineWatch } from "../src/engine-watch.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 interface Placed { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; }
 
@@ -57,8 +58,8 @@ async function waitForSocket(path: string): Promise<void> {
 interface Rig { socketPath: string; placed: Placed[]; engine: EngineWatch; kill: (dead: boolean) => void; reads: () => number }
 
 async function withChannel(run: (rig: Rig) => Promise<void>): Promise<void> {
-  const repo = new Repo({ sharePolicy: async () => true });
-  repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  await repo.create<LarDoc>(emptyLarDoc());
   const dir = mkdtempSync(join(tmpdir(), "uds-engine-"));
   const claim = await claimStore(dir, { holder: "vessel" });
   const placed: Placed[] = [];

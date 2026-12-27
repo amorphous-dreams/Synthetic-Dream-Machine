@@ -15,12 +15,13 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { claimStore, StoreHeld } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 interface Placed { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; }
 
@@ -50,9 +51,9 @@ async function waitForSocket(path: string): Promise<void> {
 
 describe("uds-channel — carriers bypass the daemon doc (co-located routing)", () => {
   test("content rides placeVerb to the target bag; daemon holds only the outcome", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-    const targetHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+    const targetHandle = await repo.create<LarDoc>(emptyLarDoc());
 
     const dir = mkdtempSync(join(tmpdir(), "uds-routing-"));
     const claim = await claimStore(dir, { holder: "vessel" });
@@ -68,10 +69,10 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
       // Stand in for the daemon worker: land the carriers in the TARGET bag (as the
       // dispatcher's executeIngest does via access.write(destBag)), then write the
       // durable outcome into daemon — the ONLY thing daemon's doc ever sees.
-      placeVerb: (o) => {
+      placeVerb: async (o) => {
         placed.push(o as Placed);
         const carriers = (o.args["carriers"] as Array<{ uri: string; text: string }> | undefined) ?? [];
-        targetHandle.change((doc) => {
+        await targetHandle.change((doc) => {
           for (const c of carriers) {
             doc.tiddlers[c.uri] = mutableLarRecord(c.uri, { text: c.text }, "lares-verb");
           }
@@ -129,8 +130,8 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
     // reading the line long after the caller gave up and destroyed its own end — `probe-h1.sh
     // livefreeze`, live). This models the cooperative half of that shape: a caller that writes its
     // line and ends in the SAME breath, before this vessel's deferred dispatch ever gets its turn.
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const dir = mkdtempSync(join(tmpdir(), "uds-routing-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     const placed: Placed[] = [];
@@ -159,8 +160,8 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
     // field means the only thing that may still decide run-or-drop here is the CAUSAL EOF check above
     // (H1′), never a stamped instant. A stray `deadlineAt` on the wire (an older caller, a replay) must
     // now read as unknown JSON noise and change nothing.
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const dir = mkdtempSync(join(tmpdir(), "uds-routing-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     const placed: Placed[] = [];
@@ -200,8 +201,8 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
     // the law's own adversarial-clock premise, not merely a once-ignored field.
     for (const skewMs of [-10 * 365 * 24 * 3600 * 1000, 10 * 365 * 24 * 3600 * 1000]) {
       const realNow = Date.now;
-      const repo = new Repo({ sharePolicy: async () => true });
-      const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+      const repo = openRepo({ backend: new MemoryBackend() });
+      const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
       const dir = mkdtempSync(join(tmpdir(), "uds-routing-"));
       const claim = await claimStore(dir, { holder: "vessel" });
       const placed: Placed[] = [];
@@ -225,11 +226,11 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
   });
 
   test("a closed channel keeps its vessel's claim: callers hear the stop by name, and no direct holder binds beside it", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     const dir = mkdtempSync(join(tmpdir(), "uds-routing-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     try {
-      const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+      const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
       const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), placeVerb: () => { /* none */ }, claim, repo });
       channel.close();
       const answer = await sendInvocation(claim.socketPath, { verb: "act", args: {}, requestedBy: "did:key:test-operator" });

@@ -13,7 +13,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { repoRoot } from "@lararium/mesh/node";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { runInit } from "../src/commands/init.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { seatCustody } from "../src/custody-seat.js";
 import { checkGenesisPin } from "../src/genesis-resolve.js";
 import { resolveGenesis } from "../src/genesis-site.js";
