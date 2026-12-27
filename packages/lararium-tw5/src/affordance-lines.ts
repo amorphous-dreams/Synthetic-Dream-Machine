@@ -22,6 +22,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 import { byteLength } from "./has-line.js";
+import { readSigilAttrs } from "./sigil-attrs.js";
 
 /** The tag every affordance carrier wears (`lar-uris`): the floor's mount reads it too, so the mesh holds it. */
 export { AFFORDANCE_TAG } from "@lararium/mesh/lar-uris";
@@ -54,7 +55,8 @@ export interface NeutralCall {
   readonly args: ReadonlyArray<readonly [string, string | true]>;
 }
 
-const HAS_LINE = /<<~?\s*has\s+entity=`([^`]*)`\s+name=`([^`]*)`(?:\s+params=(?:```([\s\S]*?)```|`([^`]*)`))?\s*>>/g;
+/** One `has` call whose body holds named values alone; `sigil-attrs` reads each one. A value holding its own delimiter matches nothing. */
+const HAS_LINE = /<<~?\s*has((?:\s+[\w-]+=(?:```[\s\S]*?```|`[^`]*`))+)\s*>>/g;
 const KAHEA_REF = /<<~\s*kahea\s+ahu\s+slot=`([^`]+)`\s+to=`([^`]+)`\s*>>/g;
 const KAHEA_URI = /<<~\s*kahea\s+uri=`([^`]+)`\s*>>/g;
 
@@ -110,9 +112,10 @@ export function parseParams(text: string): { params: Record<string, string>; bar
 export function parseHasLines(text: string, entity?: string): HasLine[] {
   const lines: HasLine[] = [];
   for (const m of text.matchAll(HAS_LINE)) {
-    if (entity !== undefined && m[1] !== entity) continue;
-    const { params, bare, role } = parseParams(m[3] ?? m[4] ?? "");
-    lines.push({ entity: m[1]!, name: m[2]!, params, bare, role });
+    const said = new Map(readSigilAttrs(m[1]!).map((attr) => [attr.name, attr.value]));
+    const kind = said.get("entity"), name = said.get("name");
+    if (kind === undefined || name === undefined || (entity !== undefined && kind !== entity)) continue;
+    lines.push({ entity: kind, name, ...parseParams(said.get("params") ?? "") });
   }
   return lines;
 }
