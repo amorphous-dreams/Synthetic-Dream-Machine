@@ -5,7 +5,7 @@
   · pure noise fabricates ZERO aliran — the anti-fabrication null (a flow must EARN detection).
   · the cepat⊥lambat coupling pairs a fast flow nested in a slower one.
 
-    PYTHONPATH=mempalace ./.venv/bin/python -m pytest packages/lararium-sensorium/scripts/test_aliran.py -q
+    PYTHONPATH=mempalace ~/.venv/bin/python -m pytest packages/lararium-sensorium/scripts/test_aliran.py -q
 """
 import numpy as np
 

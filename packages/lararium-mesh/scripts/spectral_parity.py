@@ -12,8 +12,8 @@ against the trusted lineage: scipy.linalg.subspace_angles → Knyazev & Argentat
 1973 — the SAME math the TS hand-roll ports, an independent implementation, so agreement certifies the
 port. DETERMINISTIC (a seeded numpy Generator), never a wall clock — reproducible, re-runnable.
 
-Run (from the repo root, the .venv python):
-    ./.venv/bin/python packages/lararium-mesh/scripts/spectral_parity.py
+Run (from the repo root, the one venv's python):
+    ~/.venv/bin/python packages/lararium-mesh/scripts/spectral_parity.py
 """
 import json
 import os
