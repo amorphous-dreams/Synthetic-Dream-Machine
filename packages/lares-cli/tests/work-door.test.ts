@@ -4,7 +4,11 @@
  * The door reads a pushed branch through the forge mirror: its diff against its base, or a named file at a path. It writes nothing: every git word it runs rides a read-only allow-list, and any write-shaped arg refuses by name
  * before a single read.
  */
-import { describe, expect, test } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, test, vi } from "vitest";
+import { liveWorkPorts } from "../src/work-door-live.js";
 import { askOf, readWork, WORK_ARGS, type WorkPorts } from "../src/work-door.js";
 
 interface Rig { ports: WorkPorts; gits: string[][] }
@@ -87,5 +91,18 @@ describe("the door writes nothing", () => {
     expect(a.truncated).toBe(true);
     expect(a.text.length).toBe(100);
     expect(a.bytes).toBe(500);
+  });
+});
+
+describe("the live mirror", () => {
+  test("★ a host terminal names its house by LARES_HOUSE alone, and the door finds that house's mirror ★", async () => {
+    const house = mkdtempSync(join(tmpdir(), "lares-work-door-"));
+    try {
+      const mirror = join(house, "realms", "forge", "repos", "an-owner-a-repo.git");
+      mkdirSync(mirror, { recursive: true });
+      vi.stubEnv("LAR_ROOT", undefined);
+      vi.stubEnv("LARES_HOUSE", house);
+      expect(await liveWorkPorts().mirror("develop")).toBe(mirror);
+    } finally { vi.unstubAllEnvs(); rmSync(house, { recursive: true, force: true }); }
   });
 });
