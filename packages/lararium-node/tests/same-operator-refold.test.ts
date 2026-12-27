@@ -14,7 +14,6 @@
  *     / CONTROL: the same refold before the revoke keeps it;
  *   · the device the refold reads is the device edge the face-scoped key was certified to, never the face key.
  */
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { carriageEntryActCid } from "@lararium/mesh/carriage-registry";
@@ -120,16 +119,5 @@ describe("a same-operator session answers to the refold", () => {
     // The device calls again by itself; the gate holds its silence open, so that call waits and seats nothing.
     await expect.poll(() => h.dial.state.state).toBe("connecting");
     expect(h.live()).toEqual([]);
-  });
-});
-
-describe("the persona ring's face-grant seat reads the shadow through the device book", () => {
-  const CODE = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-  test("RED: a face-grant seat whose face key is certified to an aside device reads aside; the grant proof stays the face key", () => {
-    // A face-join grant names the joinee's FACE key (persona-ring-cross-operator-admit), so the proof stays the face key.
-    expect(CODE).toMatch(/provenKeyOf:\s*\(peerId\)\s*=>\s*peerIdentifierMap\.get\(peerId\)\s*\?\?\s*null,/);
-    // The shadow resolves that face key to every device a gate-seated session under it was certified to (D4).
-    expect(CODE).toMatch(/deviceAside:\s*\(key\)\s*=>\s*edgeShadows\s*\?\s*edgeShadows\.widenBlocked\(deviceEdge\.personaRootDid\)\s*\|\|\s*edgeShadows\.deviceAside\(key\)\s*\|\|\s*seatedDevicesOfFace\(key\)\.some\(/); // RED
-    expect(CODE).toMatch(/const seatedDevicesOfFace = \(key: string\): string\[\] =>/);
   });
 });

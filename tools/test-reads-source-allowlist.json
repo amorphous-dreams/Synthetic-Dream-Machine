@@ -68,7 +68,6 @@
   "packages/lararium-node/tests/nexus-board-climb-at-boot.test.ts",
   "packages/lararium-node/tests/node-plugin-resolution.test.ts",
   "packages/lararium-node/tests/node-walk-store.test.ts",
-  "packages/lararium-node/tests/open-node-vessel-composes-persona-ring.test.ts",
   "packages/lararium-node/tests/promote-restart-reason.test.ts",
   "packages/lararium-node/tests/pulama-standby-lit-set.test.ts",
   "packages/lararium-node/tests/pulama-standby-names-refusal.test.ts",

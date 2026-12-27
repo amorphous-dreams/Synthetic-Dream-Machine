@@ -1296,7 +1296,6 @@
   "tests/node-walks.test.ts": 2.7,
   "tests/node-who-face-parity.test.ts": 0.1,
   "tests/one-seed-one-cid.test.ts": 0.1,
-  "tests/open-node-vessel-composes-persona-ring.test.ts": 0,
   "tests/origin-standing.test.ts": 0,
   "tests/orphan-projects-and-flags.test.ts": 1.9,
   "tests/own-fleet-sync.test.ts": 9.7,

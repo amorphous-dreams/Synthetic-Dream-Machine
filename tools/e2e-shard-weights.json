@@ -341,7 +341,6 @@
     "tests/node-walks.test.ts": 3,
     "tests/node-who-face-parity.test.ts": 1,
     "tests/one-seed-one-cid.test.ts": 1,
-    "tests/open-node-vessel-composes-persona-ring.test.ts": 1,
     "tests/origin-standing.test.ts": 1,
     "tests/own-fleet-sync.test.ts": 8,
     "tests/owned-store-park-limit.test.ts": 1,

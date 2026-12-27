@@ -41,7 +41,7 @@ const ALLOWED = new Set([
   "lararium-mesh/src/edge-frontier-board.ts", "lararium-mesh/src/fleet-frontier.ts", "lararium-mesh/src/realm-frontier.ts",
   "lararium-mesh/src/charter-hand-lineage.ts", "lararium-mesh/src/frontier-carry.ts", "lararium-mesh/src/quorum-lease.ts", "lararium-mesh/src/face-anchor.ts",
   "lararium-node/src/persona-act-store.ts", "lararium-keyhive/src/lease-frontier.ts", "lararium-node/src/lease-rekey.ts",
-  "lararium-keyhive/src/boot-daemon-keyhive.ts", "lararium-mesh/src/sibling-proof.ts",
+  "lararium-keyhive/src/face-identity-gate.ts", "lararium-mesh/src/sibling-proof.ts",
 ]);
 
 const stripComments = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");

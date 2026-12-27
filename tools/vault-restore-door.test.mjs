@@ -8,8 +8,7 @@
 //                                                              control: the opened body does carry the seed
 //   R3  a second restore over the face refuses `face-already-held`; a locked vessel refuses `custody-locked`; a
 //       route that opens no slot of the bundle refuses `no-slot-opens` before any act leaves.
-//   R4  `--memory` on a production vessel refuses `signer-unavailable`: no session signer stands yet, so a
-//       production import stands SPECIFIED.   `--memory` with another face's bundle refuses `another-face`.
+//   R4  a vessel whose founding index holds another face refuses the restore there, `roster-names-another-key`.
 //   R5  the harness door refuses an unmarked root (rc 2) before any socket opens.
 import "./test-ward-env.mjs";   // the CLI processes this test spawns take the harness's explicit routes
 import assert from "node:assert/strict";
@@ -124,16 +123,16 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     roots.push(rootB);
     vessel = await stand(rootB);
     // R3: a locked vessel refuses the act.
-    const locked = await restoreTestCustody(rootB, { file: bundle, as: 1 });
+    const locked = await restoreTestCustody(rootB, { file: bundle, cardOf: rootA, as: 1 });
     assert.deepEqual({ ok: locked.answer.ok, reason: locked.answer.reason }, { ok: false, reason: "custody-locked" });
     const unlocked = await unlockTestCustody(rootB);
     assert.equal(unlocked?.reading, "opens", JSON.stringify(unlocked));
     // R3: a route that opens no slot of the bundle refuses before any act leaves.
-    const missed = await restoreTestCustody(rootB, { file: bundle, as: 1, passphrase: "a-wrong-route-for-the-bundle" });
+    const missed = await restoreTestCustody(rootB, { file: bundle, cardOf: rootA, as: 1, passphrase: "a-wrong-route-for-the-bundle" });
     assert.equal(missed.answer.reason, "no-slot-opens");
 
     // ── R1: the restore, through the door's own CLI ────────────────────────────────────────────────────────────
-    const ran = spawnSync(process.execPath, [door, rootB, bundle, "--as", "1"], { encoding: "utf8", env: vessel.env });
+    const ran = spawnSync(process.execPath, [door, rootB, bundle, "--card-of", rootA, "--as", "1"], { encoding: "utf8", env: vessel.env });
     assert.equal(ran.status, 0, `the door restores: ${ran.stdout}${ran.stderr}`);
     const restored = JSON.parse(ran.stdout.trim().split("\n").pop());
     assert.equal(restored.ok, true);
@@ -142,7 +141,7 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     assert.equal(restored.prefix, a.body.anchors.personaKelPrefix);
     assert.deepEqual(restored.checked, { seq: 0, from: "bundle" });
     // R3: a second restore over it refuses.
-    const second = await restoreTestCustody(rootB, { file: bundle });
+    const second = await restoreTestCustody(rootB, { file: bundle, cardOf: rootA });
     assert.equal(second.answer.reason, "face-already-held", JSON.stringify(second.answer));
 
     // ── THE VESSEL STANDS AGAIN and opens the restored face at its own seat ────────────────────────────────────
@@ -157,10 +156,6 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     assert.equal(b.body.anchors.personaKelPrefix, a.body.anchors.personaKelPrefix, "the same fixed prefix");
     assert.equal(b.body.names.petname, "the gardener", "the face's own pet-name came with it");
     assert.notEqual(b.bundleKey, a.bundleKey, "a fresh bundle key per cut");
-
-    // ── R4: an import on a production vessel stands SPECIFIED: no session signer stands ────────────────────────
-    const imported = await restoreTestCustody(rootB, { file: bundle, memory: true });
-    assert.deepEqual({ ok: imported.answer.ok, reason: imported.answer.reason }, { ok: false, reason: "signer-unavailable" }, JSON.stringify(imported.answer));
 
     // ── R2: a NEW seat, and no clear secret under the restored root ────────────────────────────────────────────
     await vessel.stop();
@@ -180,10 +175,8 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     const rootC = stageFounded("c", "the potter");
     roots.push(rootC);
     vessel = await standUnlocked(rootC);
-    const stranger = await restoreTestCustody(rootC, { file: bundle, memory: true });
-    assert.equal(stranger.answer.reason, "another-face", JSON.stringify(stranger.answer));
-    // Its lineage, too: the founding index holds the potter, so the gardener's restore names the roster line there.
-    const over = await restoreTestCustody(rootC, { file: bundle });
+    // The founding index holds the potter, so the gardener's restore names the roster line there.
+    const over = await restoreTestCustody(rootC, { file: bundle, cardOf: rootA });
     assert.equal(over.answer.reason, "roster-names-another-key", JSON.stringify(over.answer));
   } finally {
     await vessel?.stop();
@@ -195,7 +188,7 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
 test("R5 — the restore's harness door refuses an unmarked root before any socket opens", () => {
   const bare = mkdtempSync(join(tmpdir(), "lares-restore-door-bare-"));
   try {
-    const r = spawnSync(process.execPath, [door, bare, join(bare, "x.bundle")], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, [door, bare, join(bare, "x.bundle"), "--card-of", bare], { encoding: "utf8" });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /TestDoorRefusal/);
     assert.equal(spawnSync(process.execPath, [door, bare], { encoding: "utf8" }).status, 2);

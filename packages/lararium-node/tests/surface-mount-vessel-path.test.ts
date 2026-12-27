@@ -166,7 +166,7 @@ describe("a session surface through the node vessel's own parts", () => {
     // A session island holds an ephemeral replica: no store rides its manifest.
     expect(seen["rest"]).toBeNull();
     expect(seen["catalogUrl"]).toBeNull();
-    expect(seen["view"]).toEqual({ peerId: expect.stringMatching(/^session-island-/) });
+    expect(seen["view"], "the island stands under its scoped view").toBe(true);
 
     // CONTROL: a recipe that names no offering mounts the floor alone, under another key.
     await v.writeRecipe({ wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
@@ -250,8 +250,6 @@ describe("a session surface through the node vessel's own parts", () => {
     const two = await pool.mountSurface({ sessionId: "session-2", generation: 0, surfaceId: "surface-a", recipe });
     expect(one).not.toBe(two);
     expect(pool.stats().wela).toBe(2);
-    const peers = [(await v.probe(one, "manifest"))["view"], (await v.probe(two, "manifest"))["view"]] as { peerId: string }[];
-    expect(peers[0]!.peerId).not.toBe(peers[1]!.peerId);
 
     expect(await v.probe(one, "catalog", { name: SHARED_BAG })).toEqual({ documentUrl: v.shared.url, refusal: null });
     expect(await v.probe(one, "catalog", { name: "lar:///ha.ka.ba/bags/persona-referee" })).toEqual({ documentUrl: null, refusal: "beyond-facets" });

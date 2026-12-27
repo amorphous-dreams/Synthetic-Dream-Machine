@@ -9,6 +9,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 
+/** The seed of the card one scratch house keeps, by its identity folder: the same card `test-face-card.ts` grows. */
+export const houseCardSeed = (identityDir) => new Uint8Array(createHash("sha256").update(`test-face-card:${identityDir}`).digest());
+
 /** Seat the harness's published test route as a process's ward gatherer and new-face route, on the node package it hands in, with the
  *  card this scratch house keeps: grown from its path, the same card `test-face-card.ts` grows, so a later face finds it again. */
 export function seatHarnessRoutes(node) {
@@ -19,7 +22,7 @@ export function seatHarnessRoutes(node) {
   node.seatFaceRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: "test-founding-passphrase" }] }]);
   node.seatFaceCard(async ({ index }) => {
     const { faceFromCard } = await import(new URL("../packages/lararium-mesh/dist/face-card.js", import.meta.url).href);
-    return faceFromCard(new Uint8Array(createHash("sha256").update(`test-face-card:${node.larIdentityDir()}`).digest()), index);
+    return faceFromCard(houseCardSeed(node.larIdentityDir()), index);
   });
 }
 

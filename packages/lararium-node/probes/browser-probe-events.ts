@@ -11,8 +11,8 @@
 /** The slice of a Playwright page this wait reads. */
 export interface ProbePage<W> {
   workers(): W[];
-  on(event: "crash" | "close", listener: () => void): unknown;
-  off(event: "crash" | "close", listener: () => void): unknown;
+  on(event: "crash" | "close" | "worker", listener: () => void): unknown;
+  off(event: "crash" | "close" | "worker", listener: () => void): unknown;
   waitForFunction(fn: () => unknown, arg: undefined, options: { timeout: 0 }): Promise<{ jsonValue(): Promise<unknown> }>;
 }
 
@@ -37,7 +37,9 @@ export const pageVerdict = async (): Promise<{ live: true } | { failed: string }
  * global scope publishes it (a worker still booting answers false).
  */
 export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker: W) => Promise<boolean>): Promise<FaceIsland<W>> {
-  let onCrash: () => void = () => {}, onClose: () => void = () => {};
+  let onCrash: () => void = () => {}, onClose: () => void = () => {}, onWorker: () => void = () => {};
+  // THE PAGE SPEAKS ON ONE CHANNEL AND ITS WORKERS ARRIVE ON ANOTHER, so its word may reach here before its first worker does.
+  const arrived = new Promise<void>((resolve) => { onWorker = () => resolve(); page.on("worker", onWorker); });
   const ended = new Promise<string>((resolve) => {
     onCrash = () => resolve("the page crashed before it read live");
     onClose = () => resolve("the page closed before it read live");
@@ -53,6 +55,7 @@ export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker:
     ]);
     if ("ended" in said) return { island: null, why: said.ended };
     if (said.verdict.failed !== undefined) return { island: null, why: `the page named a boot failure: ${said.verdict.failed}` };
+    if (page.workers().length === 0) await Promise.race([arrived, ended]);
     for (const worker of page.workers()) if (await holdsFace(worker)) return { island: worker };
     // A PAGE THAT LEFT AFTER ITS WORD TAKES ITS WORKERS ALONG: a crash or a close between the two names itself.
     const left = await Promise.race([ended, Promise.resolve(null)]);
@@ -61,5 +64,6 @@ export async function awaitFaceIsland<W>(page: ProbePage<W>, holdsFace: (worker:
   } finally {
     page.off("crash", onCrash);
     page.off("close", onClose);
+    page.off("worker", onWorker);
   }
 }

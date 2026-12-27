@@ -464,9 +464,10 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
         cRepo.find(`automerge:${"1".repeat(27)}` as AutomergeUrl).then(() => "found", () => "unavailable"),
         new Promise<string>((r) => setTimeout(() => r("pending"), 8_000)),
       ]);
-      expect(gotDoc, "C's dial reached a doc of A's").not.toBe("found");
       for (const until = Date.now() + 30_000; silencesIn(A!.bootLog()) <= silentBefore && Date.now() < until; ) await new Promise((r) => setTimeout(r, 1_000));
       expect(silencesIn(A!.bootLog()), `A's gate never fell silent on C's dial: C never reached it. A's gate lines:\n${A!.bootLog().split("\n").filter((l) => l.includes("[lar-gate]")).join("\n")}`).toBeGreaterThan(silentBefore);
+      // barrier: A's own log names the silence it gave this dial, so C's asks had reached A's gate before these reads.
+      expect(gotDoc, "C's dial reached a doc of A's").not.toBe("found");
     } finally {
       await dial.stop();
       await cRepo.shutdown();

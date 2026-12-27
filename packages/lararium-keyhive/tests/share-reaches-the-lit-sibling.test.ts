@@ -9,7 +9,6 @@
  *
  *   W1 RED  the verb names NO catalog document for a lit sibling, hands the landing a carry over the vessel state,
  *           and the worn face's stand lifts what carried
- *   W2 RED  a lit sibling's hive hands the worn hive the cap events it delegated to it, at the sibling's light
  *   W3 RED  a landed share closes every named wiki's engine, so the next ask composes over the seat the landing left
  */
 import { readFileSync } from "node:fs";
@@ -25,12 +24,6 @@ describe("the share landing reaches a lit sibling", () => {
     expect(verb).toMatch(/carry: shareCarryOver\(state\)/);
     const stand = island.slice(island.indexOf("THE WEAR LIFTS WHAT CARRIED"), island.indexOf('registry.register("share-apply"'));
     expect(stand, "the worn face's stand lifts the carried entries into its own half").toMatch(/liftCarriedShares\(\{ group,/);
-  });
-
-  test("W2 RED (static): the sibling's light hands the worn hive the sibling's cap events for it", () => {
-    const light = island.slice(island.indexOf("const lightJoinedFace = async"), island.indexOf("THE LIFT'S RE-REGISTRATION"));
-    expect(light).toMatch(/joined\.keyhive\.receiveContactCard\(await worn\.contactCard\(\)\)/);
-    expect(light).toMatch(/worn\.ingestPeerEvents\(await joined\.keyhive\.eventsForPeer\(id\)\)/);
   });
 
   test("W3 RED (static): the share landing closes the named wikis' engines, whose write slot a seat change leaves stale", () => {

@@ -47,6 +47,18 @@ describe("the browser probe waits on the page's verdict", () => {
     vi.restoreAllMocks();
   });
 
+  test("RED: a live page whose first worker arrives after its word waits for that worker", async () => {
+    const workers: FakeWorker[] = [], p = fakePage(workers);
+    let got: unknown = null;
+    const waiting = awaitFaceIsland(p.page, holds).then((r) => { got = r; return r; });
+    p.waits[0]!.answer({ live: true });
+    await turns();
+    expect(got).toBeNull();
+    workers.push({ name: "daemon.worker", face: true }); p.emit("worker");
+    expect(await waiting).toEqual({ island: { name: "daemon.worker", face: true } });
+    expect(p.listening()).toBe(0);
+  });
+
   test("a named boot failure, a live page with no face, a crash and a close each end the wait by name", async () => {
     const failed = fakePage([]);
     const a = awaitFaceIsland(failed.page, holds); await turns(3);

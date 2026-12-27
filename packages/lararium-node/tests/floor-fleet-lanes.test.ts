@@ -73,11 +73,8 @@ describe("at the floor every fleet lane stays shut", () => {
     const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     expect(code, "the comment strip ate the file").toMatch(/const builtRing = makeEdgeShadowRing\(/);
     expect((code.match(/floorShadowRing\s*\(/g) ?? []).length).toBe(1);
-    expect(code).toMatch(/const shadowRing: EdgeShadowRing = sovereign\s*\?\s*builtRing\s*:\s*floorShadowRing\(builtRing,\s*\(peerId\)\s*=>\s*Boolean\(siblings\?\.provenKeyOf\(peerId as PeerId\)\)\);/);
+    expect(code).toMatch(/const shadowRing: EdgeShadowRing = sovereign\s*\?\s*builtRing\s*:\s*floorShadowRing\(builtRing,\s*\(\)\s*=>\s*false\);/);
     expect(code).toMatch(/edgeShadows = shadowRing;/);
-    // The share verdict's line sits where the block-comment strip does not reach whole, so it reads off the raw
-    // source, anchored at its own line start: a line comment never satisfies it.
-    expect(src).toMatch(/^\s*shadow:\s+edgeShadows,\s*$/m);
     // The sorter: since the D4 rewrite the gate's sorter consults the ring through `gateShadowRing`, over the ring the
     // sovereign choice stood (never `builtRing` past the floor arm).
     expect(code).toMatch(/shadows:\s*gateShadowRing\(\{\s*ring:\s*shadowRing,\s*deviceOf:/);

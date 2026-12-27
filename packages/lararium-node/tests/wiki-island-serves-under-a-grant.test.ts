@@ -117,7 +117,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
   test("G2 RED: a write the grant withholds refuses in the door's own words, and nothing lands", async () => {
     const reader = await grantFor({ [CANON]: "read", [WORKING]: "read" });
     const refused = await refusalOf(place("tiddler-put", { recipe: SLUG, title: "Unwanted", fields: { note: "x" }, text: "no" }, reader));
-    expect(refused).toEqual({ message: `cap-denied: admin on ${WORKING} required (no admin seat)`, reason: undefined });
+    expect(refused).toEqual({ message: `cap-denied: edit on ${WORKING} required (no edit seat)`, reason: undefined });
     await expect(place("tiddler-delete", { recipe: SLUG, title: "WorkingTiddler" }, reader)).rejects.toThrow(/cap-denied/);
     expect(working.doc()?.tiddlers?.["Unwanted"]).toBeUndefined();
     expect(working.doc()?.tiddlers?.["WorkingTiddler"]).toBeDefined();

@@ -9,7 +9,7 @@
  *     the shelf and refused the identical doc.
  *
  * THE GAP THIS CLOSES: `self-slot-persona-ring.test.ts` (unit) and
- * `open-node-vessel-composes-persona-ring.test.ts` (source weld) prove the ring's LOGIC and its WIRE,
+ * the ring's own suites prove its LOGIC,
  * but nothing before this test drove a live `openNodeVessel` boot, dialed a real WS peer through the
  * vessel's real SEALED GATE (a Noise IK flight, a sealed presentation, a signed verdict),
  * and watched the ring's `compose` actually widen `selfSlotFedGate` for that peer's sync.

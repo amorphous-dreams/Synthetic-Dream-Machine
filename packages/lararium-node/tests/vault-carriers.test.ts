@@ -126,7 +126,7 @@ const SOWN: Record<string, string> = {
   [`identity/faces/${CUSTODY_ID}/hosting-h0/${HOST}/carry/guest/blobs/abc`]:   "sealed",
   [`identity/faces/${CUSTODY_ID}/walk-h0-${HOST}.json`]: "{}",
   [`identity/faces/${CUSTODY_ID}/gate-memory-h0-${"ef".repeat(32)}.bin`]: "x",
-  "vessel/hives/abcd/pieces/aa.bb":             "x",
+  "vessel/hives/abababababababababababababababab/pieces/aa/bb": "x",
   "nexus/founding-roster.mem":                  "charter",
   "nexus/carried/AID1/founding-roster.mem":     "charter",
   "nexus/nexus/carriage-consent/AID1.json":     "{}",
@@ -225,7 +225,7 @@ describe("the carrier table", () => {
       expect(at("identity", `faces/${CUSTODY_ID}/veil-lift-g${"a".repeat(64)}.json`)).toMatchObject({ record: "veil-lift", face: `group:${"a".repeat(64)}`, custody: "face-hot", bare: null });
       expect(at("identity", `faces/${CUSTODY_ID}/face-atom-g${"a".repeat(64)}.bin`)).toMatchObject({ record: "face-atom", face: `group:${"a".repeat(64)}`, bare: null });
       expect(at("identity", `faces/${CUSTODY_ID}/face-atom-ask-${"b".repeat(64)}.bin`)).toMatchObject({ record: "face-atom-ask", face: `custodyId:${CUSTODY_ID}`, bare: null });
-      expect(at("storage", "hives/abcd/pieces/aa.bb")?.record).toBe("hive-files");
+      expect(at("storage", "hives/abababababababababababababababab/pieces/aa/bb")?.record).toBe("hive-files");
       expect(at("identity", `faces/${CUSTODY_ID}/anchors-h0.json`)).toMatchObject({ record: "anchors", face: 0 });
       expect(census.every((entry) => entry.face === "vessel" || typeof entry.face === "number" || entry.face.startsWith("group:") || entry.face.startsWith("custodyId:"))).toBe(true);
       // Every sown file lands on exactly one record, and every record stands in the sowing.

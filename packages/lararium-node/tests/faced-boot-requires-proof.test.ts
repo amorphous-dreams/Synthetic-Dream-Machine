@@ -35,9 +35,9 @@ describe("a faced boot proves its face", () => {
     test(`RED: ${name} registers a persona plane only where a face proof vouched for its url`, () => {
       const src = read(rel);
       expect(src, "no registration reads every bootstrap plane ungated").not.toMatch(/for \(const plane of (bootstrap|social)\.personaPlanes\)\s*\{?\s*registerInCatalog\(/);
-      expect(src).toMatch(/provenPlanes\.get\(plane\.personaGroupId\) === plane\.url\) registerInCatalog\(/);
+      expect(src).toMatch(/registerPersonaPlanes\((bootstrap|social)\.personaPlanes, provenPlanes, /);
       const proofAt = src.indexOf("proveFaceFromLog({");
-      const registerAt = src.indexOf("provenPlanes.get(plane.personaGroupId) === plane.url");
+      const registerAt = src.indexOf(".personaPlanes, provenPlanes, ");
       expect(proofAt, "CONTROL: the mounted face's proof stands").toBeGreaterThan(0);
       expect(registerAt, "the registration follows the mounted face's proof").toBeGreaterThan(proofAt);
     });
@@ -46,7 +46,7 @@ describe("a faced boot proves its face", () => {
   test("RED: the node boot's two anchor writes chain through the standing anchor, so a lease raise never erases the act pin", () => {
     const src = read("lararium-node/src/open-node-vessel.ts");
     expect(src).toContain("const standing = anchorNow() ?? faceAnchor;");
-    expect(src).toContain("const raised = raiseAnchorFromSlots(standing, slots, personaKelChain);");
+    expect(src).toContain("const raised = raiseAnchorFromSlots(standing, leaseSlotTexts(");
     expect(src).toContain("{ await keepFaceAnchorOfGroup(raised); dress({ anchor: raised }); }");
     expect(src).not.toMatch(/raiseAnchorFromSlots\(faceAnchor,/);
     expect(src).toContain("{ await keepFaceAnchorOfGroup(pinned); dress({ anchor: pinned }); }");
@@ -58,7 +58,7 @@ describe("a faced boot proves its face", () => {
       // Both bootstraps rest unsealed (the node's a cleartext file, the browser's plain IndexedDB), so both register the mounted
       // siblings only as the signed log names them (provenPlaneUrls): one rule, read by capability and never by host.
       expect(src).toMatch(/provenPlaneUrls\(wornFaceProjection,/);
-      expect(src).toMatch(/registerInCatalog\(wornFace\[key\],/);
+      expect(src).toMatch(/registerProvenPlanes\(registerInCatalog, (personaGroupId!|wornGroup), named\)/);
       expect(src).not.toMatch(/registerInCatalog\(wornFace\.\w+\s*,\s*(?:bootstrap|social)\.\w+Url\s*\)/);
     }
   });
@@ -66,7 +66,6 @@ describe("a faced boot proves its face", () => {
   test("RED: the mounted face's gates, same-operator views and Kahu mount read sealed custody's group, never the bootstrap's group text, and the views and gates wait for the proof", () => {
     const src = read("lararium-node/src/open-node-vessel.ts");
     expect(src).toContain("if (openedMount) { hats.stand(hatOfMount(openedMount)); hats.wear(openedMount.personaGroupId); }");
-    expect(src).toContain("faceFleetViews(() => (hats.worn()?.proof ? faceBootTiddlers : null), wornGroup,");
     expect(src).toContain("return hat?.proof ? { face: hat.ordinal, personaGroup: hat.group } : null;");
     expect(src).toContain("personaGroupId: wornGroup(),");
     expect(src).not.toMatch(/faceBootTiddlers\??\.\[PERSONA_GROUP_ID_TIDDLER\]/);
@@ -94,7 +93,7 @@ describe("a faced boot proves its face", () => {
 
   test("RED: the verified lease raises the anchor BEFORE the daemon snapshots it, so its live join and grant reads floor under the raised epoch (read 6, entry 2) (`e2e/hat-stands-in-its-island` reads that the snapshot carries it: a daemon with no anchor refuses to open)", () => {
     const node = read("lararium-node/src/open-node-vessel.ts");
-    const raise = node.indexOf("raiseAnchorFromSlots(standing, slots, personaKelChain)");
+    const raise = node.indexOf("raiseAnchorFromSlots(standing, leaseSlotTexts(");
     const snapshot = node.indexOf("const daemonAuthNow = (joinedFaces: readonly JoinedFaceAuth[]) => ({");
     const daemon = node.indexOf("standDaemonIsland({");
     expect(raise).toBeGreaterThan(0);
