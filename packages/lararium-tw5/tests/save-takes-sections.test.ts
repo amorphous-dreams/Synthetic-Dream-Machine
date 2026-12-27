@@ -1,0 +1,68 @@
+/**
+ * A RENAME BY THE CHECK MARK TAKES THE SECTIONS ALONG. TiddlyWiki's navigator writes the new page, relinks while the old one still
+ * stands (or never, where the box stays unticked), then deletes the old one. Every section goes with its root on both roads.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+
+const OLD = "lar:///a.b.c/old", NEW = "lar:///a.b.c/new", DRAFT = `Draft of '${OLD}'`;
+const type = "text/memetic-wikitext+tiddlywiki";
+const RELINK = JSON.parse(readFileSync(new URL("../offerings/relink/relink-plugin.json", import.meta.url), "utf8")) as Record<string, unknown>;
+const call = (page: string, slot: string): string => `<<~ kahea ahu slot=\`${page}${slot}\`>>`;
+
+async function page(draftTitle = NEW, more: Array<Record<string, string>> = []) {
+  const { $tw } = await bootTestWiki({ extraPlugins: [RELINK], tiddlers: [
+    { title: OLD, type, text: `Root. ${call(OLD, "#/one")}` },
+    { title: `${OLD}#/one`, type, text: `One. ${call(OLD, "#/one/deep")}` },
+    { title: `${OLD}#/one/deep`, type, text: "Deep." },
+    { title: `${OLD}er#/one`, type, text: "Another page's." },
+    { title: DRAFT, type, text: `Root, edited. ${call(OLD, "#/one")}`, "draft.of": OLD, "draft.title": draftTitle },
+    { title: "Reader", text: `[[root|${OLD}]] [[one|${OLD}#/one]]` },
+    ...more,
+  ] });
+  const tw = $tw as any;
+  tw.utils.confirm = () => true;
+  const save = (relink: "yes" | "no", wiki = tw.wiki): void => {
+    const root = wiki.makeWidget(wiki.parseText("text/vnd.tiddlywiki", `<$navigator story="$:/StoryList" history="$:/HistoryList" relinkOnRename="${relink}"/>`));
+    root.render(tw.fakeDocument.createElement("div"), null);
+    const find = (widget: any): any => widget.handleSaveTiddlerEvent ? widget : (widget.children ?? []).map(find).find(Boolean);
+    find(root).handleSaveTiddlerEvent({ param: DRAFT, paramObject: { suppressNavigation: "yes" } });
+  };
+  return { tw, wiki: tw.wiki, save, text: (title: string, wiki = tw.wiki): string | undefined => wiki.getTiddler(title)?.fields.text };
+}
+
+describe.skipIf(wikiSkip)(`the check mark renames a page and its sections together${skipNote}`, () => {
+  test.each(["yes", "no"] as const)("the relink box reads %s", async (relink) => {
+    const { wiki, save, text } = await page();
+    save(relink);
+    expect(wiki.filterTiddlers(`[prefix[${OLD}#]] [[${OLD}]is[tiddler]]`)).toEqual([]);
+    expect([text(NEW), text(`${NEW}#/one`), text(`${NEW}#/one/deep`)]).toEqual([`Root, edited. ${call(NEW, "#/one")}`, `One. ${call(NEW, "#/one/deep")}`, "Deep."]);
+    expect(text(`${OLD}er#/one`)).toBe("Another page's.");
+    // The box decides for the readers, and for a section's readers as for the root's.
+    const at = relink === "yes" ? NEW : OLD;
+    expect(text("Reader")).toBe(`[[root|${at}]] [[one|${at}#/one]]`);
+  });
+
+  test("a save under the same name moves nothing", async () => {
+    const { save, text } = await page(OLD);
+    save("yes");
+    expect([text(OLD), text(`${OLD}#/one`), text("Reader")]).toEqual([`Root, edited. ${call(OLD, "#/one")}`, `One. ${call(OLD, "#/one/deep")}`, `[[root|${OLD}]] [[one|${OLD}#/one]]`]);
+  });
+
+  test("a section the other page already holds keeps its words, and ours stays where it stood", async () => {
+    const { save, text } = await page(NEW, [{ title: NEW, type, text: "Theirs." }, { title: `${NEW}#/one`, type, text: "Their one." }]);
+    save("yes");
+    expect([text(`${NEW}#/one`), text(`${OLD}#/one`) !== undefined]).toEqual(["Their one.", true]);
+  });
+
+  test("a draft in a wiki beside the page moves sections there", async () => {
+    const { tw, wiki, save, text } = await page();
+    const beside = new tw.Wiki();
+    for (const title of [OLD, `${OLD}#/one`, `${OLD}#/one/deep`, DRAFT]) beside.addTiddler(wiki.getTiddler(title).fields);
+    wiki.deleteTiddler(DRAFT);
+    ((tw.lares ??= {}).wikis = { list: () => [{ wiki: beside }] });
+    save("no", beside);
+    expect([text(`${NEW}#/one`, beside) !== undefined, text(`${OLD}#/one`, beside), text(`${OLD}#/one`) !== undefined]).toEqual([true, undefined, true]);
+  });
+});
