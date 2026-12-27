@@ -20,7 +20,7 @@ A put patches one record: it sets and unsets fields, adds and removes tags, and 
 
 `base` carries the heads the last read handed back (a slot read's partial base `partial:#/x:…` patches within its span and refuses `base-outside-span` beyond it). A page that stands in a layer beneath, canon among them, hands the heads of the layer a save lands in, so a first edit starts where its reader stood. A base lands the write there and merges it beside what landed since (a field two hands moved stands as a draft; where the page left since, the page stays empty, `created` reads false and `draft` names the draft that keeps the words); a whole read of a family (or of one slot) hands the same heads as `meme.base`, and a put that names them lands section by section: a section nobody else moved merges, and one both hands moved stands as a draft; two first edits of one section from beneath share no copy to merge by field, so each stands whole, one of them as a draft. A hash of the words names no beginning: the put lands and says so. The answer's own `base` names the heads after its write lands, so a later write or delete that hands it back reads this put's words as read; where the write has not landed in its layer, the answer hands no base. A base guards honest reuse, never a lock. `create` lands only where no record stands, a family's root included; one standing answers `exists`.
 
-A meme family moves by the same put. A whole carrier as a root's text lands the family through the three-way gate (the family re-splits and reseals; the answer adds `canonicalHash`, `landed`, `kept`, `tombstoned`); `slot` folds into the title (`<root>#/x`), so a slot's text lands with no base. Absence never deletes: a slot the new text omits stays standing by reference, named under `kept`, and `cut-slot` names each slot that leaves (a cut naming no standing omitted slot refuses `cut-not-omitted`). A family under `lar:///ha.ka.ba/memory/<branch>/<slug>` follows `stage-path-shape`.
+A meme family moves by the same put. A whole carrier as a root's text lands the family through the three-way gate (the family re-splits and reseals; the answer adds `base`, `canonicalHash`, `landed`, `kept`, `tombstoned`); `slot` folds into the title (`<root>#/x`), so a slot's text lands with no base. A `toml meta` fence heading a slot's text reads as that slot's fields, as its file reads, so a slot read and put back keeps its words clean. Absence never deletes: a slot the new text omits stays standing by reference, named under `kept`, and `cut-slot` names each slot that leaves (a cut naming no standing omitted slot refuses `cut-not-omitted`). A family under `lar:///ha.ka.ba/memory/<branch>/<slug>` follows `stage-path-shape`.
 
 A put leaves a date, as TiddlyWiki's own save does: `modified` on each record whose words moved, `created` too where none stood. A date the call names wins. A put into a bag adds none, since words laid there keep the dates they brought.
 
@@ -121,7 +121,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`band` name=`put` params=`exit/0 fields/[[title decision bag layer created changed hash textHash position rested restWhy]] ~ the record landed; decision reads put`>>
 <<has entity=`field` name=`rested` params=`seat/wiki ~ the put answers only once each title it moved sits on disk (its drain settled on a durable receipt, no hold resting in memory): true; a vessel that refuses the rest, a title no layer routes, or a shore with no receipt capability answers false and restWhy names why; the wait rides the drain's settle event, never a timer`>>
 <<has entity=`band` name=`noop` params=`exit/0 ~ the record already says it; nothing moved`>>
-<<has entity=`band` name=`family` params=`exit/0 fields/[[canonicalHash landed kept tombstoned]] ~ a family text landed through the three-way gate and resealed`>>
+<<has entity=`band` name=`family` params=`exit/0 fields/[[base canonicalHash landed kept tombstoned]] ~ a family text landed through the three-way gate and resealed`>>
 <<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash unsettled]] ~ the page kept moving under this many readings; nothing landed`>>
 <<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff hints]] ~ a dry put: the answer the real put would give, the base it needs and the carrier's seat hints; nothing landed`>>
 <<has entity=`band` name=`exists` params=`exit/4 ~ create met a standing record; nothing landed`>>
@@ -175,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ltzMLHS2QO6UYne7pFlzNfEhE283RyMREBvWPM2HItc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mGF2NdtOkzuMcEi2kMOWOW6zSZga3r0HysdZmCuOKLM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -632,6 +632,22 @@ interface SlotStructure {
   readonly postamble: string;
 }
 
+/** The fields a write's own moment stamps; a fence holding nothing else says nothing a hand wrote. */
+const STAMPS: readonly string[] = ["created", "creator", "modified", "modifier"];
+
+/**
+ * A SECTION'S WORDS AS ITS FILE READS THEM: a `toml meta` fence heading them holds the section's own fields, never its text, so a
+ * section read and put back carries no fence into its words. Stamps stay out, since the write dates itself. A fence of stamps alone
+ * under the first leaves with it.
+ */
+export function sectionWords(bodyText: string): { readonly text: string; readonly fields: TiddlerFields } {
+  const first = extractSlotStructure(bodyText);
+  const said = (fields: TiddlerFields): [string, unknown][] => Object.entries(fields).filter(([name]) => name !== "title" && !STAMPS.includes(name));
+  let text = first.text + first.postamble;
+  for (let next = extractSlotStructure(text); Object.keys(next.fields).length > 0 && said(next.fields).length === 0; next = extractSlotStructure(text)) text = next.text + next.postamble;
+  return { text, fields: Object.fromEntries(said(first.fields)) as TiddlerFields };
+}
+
 function extractSlotStructure(bodyText: string): SlotStructure {
   // Only a LABELED ```toml meta fence carries slot identity. A plain ```toml
   // fence is operator CONTENT (teaching matter, config examples) — swallowing
