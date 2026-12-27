@@ -262,9 +262,6 @@ function foldNamed(bytes: Uint8Array): string | null {
   catch { return null; }
 }
 
-/** The device-share filename law, read back: the family's spelling in `recovery-share-store` (`deviceShareFile`). */
-export const DEVICE_SHARE_FILE = /^recovery-device-share-h(\d+)\.bin$/;
-
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** A filename the writer's own path function spells. */
 const exact = (path: string): RegExp => new RegExp(`^${escape(basename(path))}$`);
@@ -533,8 +530,6 @@ function buildTable(): readonly CarrierSpec[] {
     // holds a root for the length of that restore and leaves once the face stands lit; no bundle carries it.
     faceRecordOf({ record: "restore-pending", target: tgt(["D"]), inner: RESTORE_PENDING_FILE, select: (m) => ({ ordinal: Number(m[1]) }), custody: "face-cold", keyClass: "seed", name: (m) => `restore-pending-h${m[1]}`,
          writer: "face-bundle-restore" }),
-    faceRecordOf({ record: "device-share", target: tgt(["D"]), inner: DEVICE_SHARE_FILE, select: (m) => ({ ordinal: Number(m[1]) }), custody: "face-cold", keyClass: "seed",
-         writer: "recovery-share-store", name: (m) => `recovery-device-share-h${m[1]}`, face: faceOf }),
   ]);
 }
 

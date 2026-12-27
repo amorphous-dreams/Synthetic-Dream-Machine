@@ -1384,7 +1384,6 @@
   "tests/recovery-contact-enrolment.test.ts": 47.2,
   "tests/recovery-keel.test.ts": 10.5,
   "tests/recovery-readmit.test.ts": 0.2,
-  "tests/recovery-share-store.test.ts": 19.3,
   "tests/register-mounted-face-bags.test.ts": 23,
   "tests/repo-in-island.test.ts": 0.8,
   "tests/repo-without-a-peer-rejects.test.ts": 0.1,

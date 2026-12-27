@@ -12,7 +12,6 @@
  *   · rootSlot(handleIndex) — the KeypairStore for ONE persona-root (the operator-root that signs edges),
  *   · selector              — which persona the vessel currently wears,
  *   · anchors               — the veiled-Handle sentinel anchors (public),
- *   · recovery              — the sealed device recovery-share store (null when a vessel provisions none).
  * plus roster reads (listRoots / hasRoot) over the store's OWN explicit record — never a dir-scan pattern.
  *
  * CUSTODY BY TYPE, not by index-count: EACH root is the VESSEL'S OWN sovereign secret (crypto.generate,
@@ -33,7 +32,6 @@ import {
 } from "./vessel-identity-core.js";
 import type { AnchorStore } from "./anchor-store.js";
 import type { DeviceDelegationTiddler } from "./device-delegation.js";
-import type { RecoveryShareStore } from "./recovery-keel-core.js";
 
 /**
  * WHICH persona a vessel's composition mounts (one pointer, never a root). A browser tab keeps the pointer it wore; a
@@ -48,8 +46,8 @@ export interface ActivePersonaStore {
 }
 
 /**
- * The aggregate persona identity store. A platform supplies the four shores + the roster reads; the core
- * runs the lifecycle over them. `recovery` reads null when the vessel provisions no device recovery-share.
+ * The aggregate persona identity store. A platform supplies the three shores + the roster reads; the core
+ * runs the lifecycle over them.
  */
 export interface PersonaVault {
   /** The KeypairStore for ONE persona-root — the vault vends the existing per-index slot, never a new one. */
@@ -63,8 +61,6 @@ export interface PersonaVault {
   readonly selector: ActivePersonaStore;
   /** The veiled-Handle sentinel anchors, keyed by handle-index. */
   readonly anchors: AnchorStore;
-  /** The sealed device recovery-share store, or null when the vessel provisions no recovery. */
-  readonly recovery: RecoveryShareStore | null;
 }
 
 /** The SLIP-0010 hardened-index ceiling — the persona-HD scheme derives handles below it. */

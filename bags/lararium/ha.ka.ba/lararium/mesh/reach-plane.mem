@@ -161,7 +161,7 @@ That asymmetry reads as honest rather than broken — it names precisely what ho
 
 !! The vault reads as a bag, never as a third carrier
 
-The vessel already holds two at-rest secret carriers under a two-file ratify discipline, and both stay ''per-device by design'' — the archive and the device-share never replicate. A reach credential declared PERSONAGROUP must reach the ''fleet'', so it cannot ride that discipline at all.
+The vessel already holds at-rest secret carriers that stay ''per-device by design'' — the hive archive never replicates. A reach credential declared PERSONAGROUP must reach the ''fleet'', so it cannot ride that discipline at all.
 
 Read as a ''cap-tiered bag'' instead and almost nothing new gets built: sealing-on-the-wire already runs universal, the declared∧floor gate already stands, a bag's key reaches its recipient set by one ruled mechanism, its store owed (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/cap-tier#/key-delivery`>>), fleet-sync already syncs.
 
@@ -305,6 +305,6 @@ A chainless face establishes `no store` through that door: no path can stand one
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yJbRGnLPOdaK9nm2PebKoUel1M4tP_O-12k8uac8veQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cRQ-yWKvpHy46lVXwKlW0CZ287MUUUxwkRQjrRoSne0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -81,7 +81,7 @@ A private file of the vessel's that the floor never reads rides `hot`: the seal 
 | `face-provisional` | `stays` | one restored face's provisional mark: the head its restore read on this vessel. A fresh restore elsewhere reads its own head and marks its own face (#/the-restore, the provisional standing) |
 | `restore-pending` | `stays` | a restore's own commit record: it holds what one restore still owes this vessel, and leaves once that restore lands (#/the-restore) |
 | `sk-slots`, `sk-rotation-owed`, every `serving` record | `stays` | the serving tier belongs to its hearth: a restored vessel mints its own SK and binds fresh embers (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/ember#/meets`>>) |
-| `vessel-face-key`, `gate-memory`, `device-share`, `public-handles`, every other record | `stays` | each belongs to its vessel, or names another face, or rebuilds from a board |
+| `vessel-face-key`, `gate-memory`, `public-handles`, every other record | `stays` | each belongs to its vessel, or names another face, or rebuilds from a board |
 
 !!! The records that rest bare, each by law
 
@@ -337,6 +337,6 @@ Every refusal of a restore lands before the commit record, so before any record 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HkGY0I-NxZIR4LOSp9Pp5FV32MgobL4jsplL5dtm7AM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mos3mL19XRks3dgCYnsxDP-iOgU_SrK2NytQ_t77eUE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

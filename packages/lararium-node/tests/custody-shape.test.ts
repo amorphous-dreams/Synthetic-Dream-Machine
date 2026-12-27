@@ -104,7 +104,7 @@ describe("readCustodyShape — the custody shape refusal reads before any write"
   test("RED — a damaged house magic reads UNKNOWN-ENVELOPE (the frame decides, never the recognizer)", () => {
     const { homes, root } = freshHomes();
     try {
-      sow(homes, { "identity/s-slots.bin": "slots", [`identity/faces/abababababababababababababababab/recovery-device-share-h0.bin`]: damagedMagicBytes() });
+      sow(homes, { "identity/s-slots.bin": "slots", [`identity/faces/abababababababababababababababab/.restore-pending-h0.json`]: damagedMagicBytes() });
       for (const r of [reading, { sealed: () => true }]) {
         const shape = readCustodyShape(homes, r);
         expect(shape.kind === "occupied" && shape.offenders.map((o) => o.reason)).toEqual(["unknown-envelope"]);

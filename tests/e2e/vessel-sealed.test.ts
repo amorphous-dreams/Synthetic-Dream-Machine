@@ -14,11 +14,10 @@
  *                                      bytes; the recipe read answers nothing again
  *   ④ stop · stand                     a restart rests at the floor with every sealed record byte-identical: a floor
  *                                      stand writes no identity
- *   ⑤ unlock                           the same hearth answers: the carrier put in ② reads back by its hash, and
- *                                      the device share never moved
+ *   ⑤ unlock                           the same hearth answers: the carrier put in ② reads back by its hash
  *   ⑥ one reading of each file         `vault status` reads every hot and cold record sealed, each floor record beside the
  *                                      law it rests bare under, and no private file outside the carrier table
- *   ⑦ a word outside the seven         the vault door answers it as no door, and no byte of the share moves
+ *   ⑦ a word outside the seven         the vault door answers it as no door, and no byte of a record moves
  *
  * The custody door reads its credential from a terminal alone; this witness opens the staged root through the
  * harness door (`tools/unlock-test-custody.mjs`), which acts only on a root that carries the scratch marker.
@@ -83,9 +82,6 @@ const recordsAtRest = (): Record<string, Buffer> => Object.fromEntries([
 ]);
 /** Every watched private record rests sealed under the face custody key. */
 const sealOf = (bytes: Buffer): string => readFckCarrier(bytes);
-/** The device share's bytes, or null where no face holds one (⑥b holds the claim that one rests). */
-const shareBytes = (): Buffer | null => { try { return readFileSync(faceRecordFile("recovery-device-share-h0.bin")); } catch { return null; } };
-
 /** The custody door's own reading of what stands. Looks are COUNTED while no daemon answers; no clock decides. */
 async function custodyReading(): Promise<Record<string, unknown>> {
   for (let look = 0; look < 240; look++) {
@@ -99,23 +95,13 @@ async function custodyReading(): Promise<Record<string, unknown>> {
 /** A recipe read of the witness carrier, as the vessel answers it right now: `meme=true` seats the carrier lens (meme.canonicalHash), `mu=!0` the machine answer. */
 const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${wikiTitle("lararium", URI)}`, "meme=true", "mu=!0", "json=true"]);
 
-/**
- * This suite's rite: the Stable founding act, whose root split (every founding splits each face's root, operator ruling 2026-12-11)
- * rests a device share beside the sealed records, so the passphrase lifecycle has a carrier of its own to seal.
- */
-async function foundWithRootSplit(found: (args: readonly string[]) => Promise<CliResult>, root: string): Promise<void> {
-  await foundStagedHearth(found, root, "staged");
-}
-
 describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stands end to end ★", () => {
   let afterUnlock: Record<string, Buffer> = {};
-  let shareAtFounding: Buffer | null = null;
 
   beforeAll(async () => {
-    lar = await openStaged({ tag: "sealed", found: foundWithRootSplit, locked: true });
+    lar = await openStaged({ tag: "sealed", found: async (found, root) => { await foundStagedHearth(found, root, "staged"); }, locked: true });
     const base = { LAR_ROOT: lar.root, LAR_PORT: String(lar.port) };
     cli = (env, args) => cliFor({ ...base, ...env })(args);
-    shareAtFounding = shareBytes();
   });
 
   afterAll(async () => {
@@ -164,7 +150,6 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
 
     // The hearth's own archive export lands through the sealed writer: still the vessel key's seal, never bare.
     for (const [file, bytes] of Object.entries(recordsAtRest())) expect(sealOf(bytes), file).toBe("sealed");
-    expect(shareBytes(), "an unlock re-minted the device share").toEqual(shareAtFounding);
   });
 
   test("③ lock: the vessel drops the key and stands at the floor; the sealed records keep their bytes", async () => {
@@ -208,7 +193,6 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     expect(got.json?.["ok"], said(got)).toBe(true);
     expect(String((dataOf(got)["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"]), said(got)).toBe(carrierHash);
     for (const [file, bytes] of Object.entries(recordsAtRest())) expect(sealOf(bytes), file).toBe("sealed");
-    expect(shareBytes(), "a stand re-minted the device share").toEqual(shareAtFounding);
   });
 
   test("⑥ `vault status` gives one reading of each file: no record at fault, nothing outside the carrier table", async () => {
@@ -235,23 +219,14 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     expect(custody.entries.some((r) => r.record === "ward-slots" && r.reading === "bare")).toBe(true);
   });
 
-  test("⑥b the founding's root split rests a device share, sealed beside the other records", async () => {
-    const share = shareBytes();
-    expect(share, "no face holds recovery-device-share-h0.bin").not.toBeNull();
-    expect(readFckCarrier(share!)).toBe("sealed");
-    const status = await cli(PLAIN, ["vault", "status", "json=true"]);
-    const custody = dataOf(status)["custody"] as { entries: { record: string; reading: string }[] };
-    expect(custody.entries.some((r) => r.record === "device-share" && r.reading === "sealed")).toBe(true);
-  });
-
-  test("⑦ a word outside the vault door's seven verbs answers as no door, and the share keeps its bytes", async () => {
-    const share = shareBytes();
+  test("⑦ a word outside the vault door's seven verbs answers as no door, and the records keep their bytes", async () => {
+    const before = recordsAtRest();
     for (const word of ["seal", "rotate", "repair", "passphrase", "export"]) {
       const r = await cli(PLAIN, ["vault", word, "json=true"]);
       expect(r.code, word).not.toBe(0);
       expect(said(r), word).toContain(`unknown sub-verb "${word}"`);
     }
-    expect(shareBytes()).toEqual(share);
+    expect(recordsAtRest()).toEqual(before);
     expect(existsSync(join(lar!.root, "backup"))).toBe(false);
   });
 });

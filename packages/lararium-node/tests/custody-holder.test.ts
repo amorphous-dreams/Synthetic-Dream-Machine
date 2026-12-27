@@ -133,7 +133,7 @@ describe("CustodyHolder", () => {
 
   test("H7 cold plaintext is scoped to the act and zeroed afterward", async () => {
     const h = await found(); await h.unlock([pass(RIGHT)]);
-    const file = "recovery-device-share-h0.bin";
+    const file = ".restore-pending-h0.json";
     const plain = new TextEncoder().encode('{"secret":"synthetic"}');
     await h.writeRecord("identity", file, plain);
     let handed!: Uint8Array;
@@ -230,7 +230,7 @@ describe("CustodyHolder.proves — a person stands at an unlocked vessel", () =>
 });
 
 describe("CustodyHolder.removeColdRecord — an act removes the cold record it committed", () => {
-  const COLD = "recovery-device-share-h0.bin";
+  const COLD = ".restore-pending-h0.json";
   const HOT = ".persona-admissions.json";
   test("C1 a cold record leaves, and a second removal answers that none stood", async () => {
     const h = await found(); await h.unlock([pass(RIGHT)]);
@@ -266,7 +266,7 @@ describe("CustodyHolder.removeColdRecord — an act removes the cold record it c
     const ownPath = handleRecordPathIn(homes.identity, COLD);
     writeFileSync(ownPath, readFileSync(handleRecordPathIn(other.homes.identity, COLD)));
     const before = readFileSync(ownPath);
-    await expect(h.removeColdRecord("identity", COLD)).rejects.toThrow(/custody record identity\/recovery-device-share-h0\.bin reads/);
+    await expect(h.removeColdRecord("identity", COLD)).rejects.toThrow(/custody record identity\/\.restore-pending-h0\.json reads/);
     expect(readFileSync(ownPath).equals(before)).toBe(true);
   });
 });

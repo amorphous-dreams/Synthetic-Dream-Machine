@@ -545,14 +545,6 @@ export async function makeBrowserIdbPersonaVault(idbName = "lares:vessel", ward?
     async hasRoot(handleIndex) { return (await readPersonaRoster(idbName)).includes(handleIndex); },
     selector: tabActivePersonaStore(idbName),
     anchors,
-    // SURFACED (identity/security fork, resolved toward null): a device
-    // recovery-share is share material of the root; sealing it needs the WebCrypto seal leg (the browser
-    // twin of node's archive-seal) FIRST, else it would land a self-only secret cleartext with LESS
-    // protection than node's sealed store. Recovery provisioning is a separate operator ceremony (even on
-    // node it never runs at boot), so a null store blocks nothing the boot needs. `provisionRecoveryAtFounding`
-    // fails LOUD on a null recovery store — the honest failure, never a fake seal. Wire this once the
-    // browser seal lands (a stage-4+ follow-on).
-    recovery: null,
   };
 }
 

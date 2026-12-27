@@ -207,7 +207,7 @@ describe("the table picks the records a bundle carries", () => {
     const by = (t: string): string[] => carriers.bundleCarriers().filter((r) => r.bundle === t).map((r) => r.record).sort();
     expect(by("whole")).toEqual(["face-address-secret", "face-proof-key", "handle-book", "persona-root", "recovery-contact-set"]);
     expect(by("lines")).toEqual(["anchors", "persona-declarations", "persona-petnames", "persona-roster"]);
-    for (const stays of ["face-atom", "veil-archive", "vessel-face-key", "gate-memory", "device-share", "public-handles", "restore-pending", "gate-root", "seat-key", "fleet-join-pending", "face-join-record"]) {
+    for (const stays of ["face-atom", "veil-archive", "vessel-face-key", "gate-memory", "public-handles", "restore-pending", "gate-root", "seat-key", "fleet-join-pending", "face-join-record"]) {
       expect(carriers.carrierTable().find((r) => r.record === stays)?.bundle, stays).toBe("stays");
     }
   });

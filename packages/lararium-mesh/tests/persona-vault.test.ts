@@ -1,7 +1,7 @@
 /**
  * persona-vault.test — the isomorphic persona core over an IN-MEMORY PersonaVault.
  *
- * The control flow (hold/list/wear/custody-refuse/recovery-split-per-persona) lives in @lararium/mesh,
+ * The control flow (hold/list/wear/custody-refuse) lives in @lararium/mesh,
  * platform-blind. This exercises it against a Map-backed vault — the browser/node adapters supply the same
  * shape over their own storage. No back-compat spelling constraint: the vault keys uniformly by index, the
  * roster is the store's OWN explicit record, and an unworn selector reads undefined (no inference).
@@ -10,10 +10,9 @@ import { describe, test, expect } from "vitest";
 import {
   loadPersonaRootSeed, loadPersonaRootVerifyingKey, listPersonaRoots, personaRootExists,
   wearPersona, loadActivePersona,
-  splitRootAtFounding, provisionRecoveryAtFounding, reconstructAndReadmit,
-  assembleQuorum, reconstructFromQuorum, decodeShareBytes,
-  type PersonaVault, type ActivePersonaStore, type AnchorStore, type RecoveryShareStore,
-  type KeypairStore, type PersistedKeypair, type IdentityAnchors, type RecoveryShare,
+  splitRootAtFounding, reconstructAndReadmit,
+  type PersonaVault, type ActivePersonaStore, type AnchorStore,
+  type KeypairStore, type PersistedKeypair, type IdentityAnchors,
   type ReadmissionSecret,
   readFaceMount,
 } from "../src/index.js";
@@ -32,11 +31,10 @@ function seededRng(seed: number) {
   };
 }
 
-/** A wholly in-memory PersonaVault — Maps for roots/anchors/recovery, a cell for the selector. */
+/** A wholly in-memory PersonaVault — Maps for roots and anchors, a cell for the selector. */
 function makeInMemoryVault(): PersonaVault {
   const roots = new Map<number, PersistedKeypair>();
   const anchorsMap = new Map<number, IdentityAnchors>();
-  const shares = new Map<number, RecoveryShare>();
   let worn: number | undefined;
 
   const selector: ActivePersonaStore = {
@@ -48,10 +46,6 @@ function makeInMemoryVault(): PersonaVault {
     save: (i, a) => { anchorsMap.set(i, a); },
     list: () => [...anchorsMap.keys()].sort((a, b) => a - b),
   };
-  const recovery: RecoveryShareStore = {
-    load: async (i) => shares.get(i) ?? null,
-    save: async (i, s) => { shares.set(i, s); },
-  };
   return {
     rootSlot(i): KeypairStore {
       return {
@@ -61,7 +55,7 @@ function makeInMemoryVault(): PersonaVault {
     },
     async listRoots() { return [...roots.keys()].sort((a, b) => a - b); },
     async hasRoot(i) { return roots.has(i); },
-    selector, anchors, recovery,
+    selector, anchors,
   };
 }
 
@@ -118,23 +112,6 @@ describe("persona-vault core", () => {
     await holdTestRoot(v, 0);
     const pointerless = { ...v, selector: { load: v.selector.load.bind(v.selector) } };
     await expect(wearPersona(pointerless, 0)).rejects.toThrow(/--face N/);
-  });
-
-  test("recovery splits PER persona — persona-1's quorum reconstructs persona-1's root, not persona-0's", async () => {
-    const v = makeInMemoryVault();
-    await holdTestRoot(v, 0);
-    await holdTestRoot(v, 1);
-
-    const { recordedCode, escrowCarrier } = await provisionRecoveryAtFounding(v, seededRng(11), 1, 1);
-    // The device-share for persona 1 landed at ITS OWN key; persona 0's stays untouched.
-    expect((await v.recovery!.load(1))?.custodian).toBe("device");
-    expect(await v.recovery!.load(0)).toBeNull();
-
-    const codeShare:   RecoveryShare = { bytes: decodeShareBytes(recordedCode),  custodian: "recorded-code", recoveryEpoch: 1 };
-    const escrowShare: RecoveryShare = { bytes: decodeShareBytes(escrowCarrier), custodian: "escrow-peer",   recoveryEpoch: 1 };
-    const recovered = reconstructFromQuorum(assembleQuorum([codeShare, escrowShare], 2));
-    expect([...recovered]).toEqual([...await loadPersonaRootSeed(v, 1)]);
-    expect([...recovered]).not.toEqual([...await loadPersonaRootSeed(v, 0)]);
   });
 
   test("reconstructAndReadmit hands the branded root to the injected runner, then zeroizes it", async () => {

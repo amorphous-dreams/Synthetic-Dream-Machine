@@ -301,7 +301,7 @@ describe("the tree key in hand proves against the STANDING tree before any byte 
     await rotateTreeKey({ kdf: nativeKdf, io, treePath: TREE, carriers: CARRIERS, oldTreeKey: treeKey, newTreeKey: mintTreeKey(), slots: [{ t: 1, pins: [right] }] });
     const before = io.snapshot();
     io.log.length = 0;
-    const fresh: SealedCarrier = { name: "recovery-device-share-h1", path: "/id/recovery-device-share-h1.sealed" };
+    const fresh: SealedCarrier = { name: "restore-pending-h1", path: "/id/restore-pending-h1.sealed" };
     for (const carrier of [fresh, CARRIERS[0]!]) {
       await expect(writeSealedCarrier({ io, treeKey, treePath: TREE, carrier, plaintext: text("stale") }))
         .rejects.toMatchObject({ name: "TreeKeyRefusal", reading: "tree-key-mismatch" });
@@ -347,7 +347,7 @@ describe("the tree key in hand proves against the STANDING tree before any byte 
 
   test("CONTROL: the tree key the tree commits to writes, rotates and founds a fresh carrier", async () => {
     const { io, treeKey } = await found();
-    const fresh: SealedCarrier = { name: "recovery-device-share-h1", path: "/id/recovery-device-share-h1.sealed" };
+    const fresh: SealedCarrier = { name: "restore-pending-h1", path: "/id/restore-pending-h1.sealed" };
     await writeSealedCarrier({ io, treeKey, treePath: TREE, carrier: fresh, plaintext: text("share") });
     const newTreeKey = mintTreeKey();
     await rotateTreeKey({ kdf: nativeKdf, io, treePath: TREE, carriers: [...CARRIERS, fresh], oldTreeKey: treeKey, newTreeKey, slots: [{ t: 1, pins: [right] }] });

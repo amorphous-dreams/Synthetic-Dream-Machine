@@ -37,7 +37,7 @@ function makeInMemoryVault(): PersonaVault {
     },
     async listRoots() { return [...roots.keys()].sort((a, b) => a - b); },
     async hasRoot(i) { return roots.has(i); },
-    selector, anchors, recovery: null,
+    selector, anchors,
   };
 }
 
