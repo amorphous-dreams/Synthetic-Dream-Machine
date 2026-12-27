@@ -52,9 +52,13 @@ import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { openRepo } from "../../packages/lararium-mesh/src/automerge-repo.js";
+import { standVesselHives } from "../../packages/lararium-keyhive/src/vessel-hives.js";
+import { openHiveFiles } from "../../packages/lararium-node/src/hive-files.js";
+import { startNexusClientDial } from "../../packages/lararium-node/src/nexus-client-dial.js";
 import { edgeLedgerDocUrl, storedLarRecord, type GateBundlePin, type LarDoc } from "../../packages/lararium-mesh/src/index.js";
-import { LarWSClientAdapter, hearthPinIndex, DAEMON_BAG_ID, strangerFace } from "../../packages/lararium-node/probes/crossing-synthetic-world.js";
+import { hearthPinIndex, DAEMON_BAG_ID, strangerFace } from "../../packages/lararium-node/probes/crossing-synthetic-world.js";
 import {
   openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, vesselStoreRepo, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, faceDeviceEdge,
   type LarInstance, type CliResult,
@@ -444,11 +448,16 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const face = await strangerFace(aidA, "court-spy face");
     const pins = hearthPinIndex();
     pins.put("hearth-a", gatePinA!);
-    const dial = new LarWSClientAdapter({
-      url: `ws://127.0.0.1:${portAOuter}${gatePinA!.route}`, pins, hearth: "hearth-a", nexus: gatePinA!.nexus, audience: DAEMON_BAG_ID,
-      presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
+    // C's court spy holds one hive of its own and dials from it, as a vessel dials from its place.
+    const spyDir = mkdtempSync(join(stageDir(), "lares-court-spy-"));
+    const spySeed = new Uint8Array(32).fill(0x5b);
+    const hives = await standVesselHives({ seed: async () => spySeed.slice(), rests: await openHiveFiles(join(spyDir, "place")) }, (where, error) => console.error(`[spy hive] ${where}`, error));
+    const cRepo = openRepo({ backend: hives.backend });
+    const dial = startNexusClientDial({
+      syncUrl: `ws://127.0.0.1:${portAOuter}${gatePinA!.route}`, pins, hearth: "hearth-a", nexus: gatePinA!.nexus, aud: DAEMON_BAG_ID, hives,
+      homes: [{ home: "place", seed: spySeed.slice(), backend: hives.place.backend,
+        presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history } }],
     });
-    const cRepo = new Repo({ network: [dial] });
     try {
       const gotDoc = await Promise.race([
         cRepo.find(`automerge:${"1".repeat(27)}` as AutomergeUrl).then(() => "found", () => "unavailable"),
@@ -458,8 +467,10 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       for (const until = Date.now() + 30_000; silencesIn(A!.bootLog()) <= silentBefore && Date.now() < until; ) await new Promise((r) => setTimeout(r, 1_000));
       expect(silencesIn(A!.bootLog()), `A's gate never fell silent on C's dial: C never reached it. A's gate lines:\n${A!.bootLog().split("\n").filter((l) => l.includes("[lar-gate]")).join("\n")}`).toBeGreaterThan(silentBefore);
     } finally {
-      dial.disconnect();
+      await dial.stop();
       await cRepo.shutdown();
+      await hives.close();
+      rmSync(spyDir, { recursive: true, force: true });
     }
     const r = await C!.cli(["get", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "meme=true", "mu=!0", "json=true"]);
     console.error(`meme-realm-bag MEASURE C: ${said(r).trim().slice(0, 200)}`);
