@@ -377,7 +377,12 @@ async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContex
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
-  const drawn = await reactor({ recipe: wikiOf(recipe), text: plan.page!.text, variables: { ...variables, ...more, ...speakerOf(ctx) } }, ctx);
+  const draw = (text: string) => reactor({ recipe: wikiOf(recipe), text, variables: { ...variables, ...more, ...speakerOf(ctx) } }, ctx);
+  if (plan.checks !== undefined) {
+    const [code = "", ...why] = String((await draw(plan.checks.text))["text"] ?? "").trim().split("\n");
+    if (code !== "") throw new CallRefusal(code.trim(), why.join(" ").trim() || code.trim(), cureCall("get", { title: `${plan.address}#/refuses` }));
+  }
+  const drawn = await draw(plan.page!.text);
   return { page: plan.page!.title, human: String(drawn["text"] ?? "").trim(), ...(drawn["truncated"] === true ? { truncated: true } : {}) };
 }
 
