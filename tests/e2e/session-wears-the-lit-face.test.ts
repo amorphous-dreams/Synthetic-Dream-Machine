@@ -296,7 +296,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(errCode(own), out(own)).toBe("not-found");
   });
 
-  test("RA2 RED: a title only in face 1's personal layer never answers a visit, and its personal bag refuses cross-face-private", async () => {
+  test("RA2 RED: one person's faces read each other's private daemon layer, named or not; its drafts refuse cross-face-private", async () => {
     const PRIVATE = "lar:///ha.ka.ba/memory/walk/sibling-private";
     const PERSONAL = "lar:///ha.ka.ba/wikis/daemon/personal";
     const file = join(scratch, "sibling-private.mem");
@@ -308,17 +308,19 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(own.code, `face 1 reads its own personal layer: ${out(own)}`).toBe(0);
     expect(out(own)).toContain("Private stands in its own layer");
     const visit = await walk.cli(["get", `title=${PRIVATE}`, "target=1", "meme=true", "mu=!0", "json=true"]);
-    expect(out(visit), "a visit never reads the sibling's personal layer").not.toContain("Private stands in its own layer");
-    expect(visit.code, out(visit)).not.toBe(0);
+    expect(out(visit), "a visit reads the sibling's private daemon layer").toContain("Private stands in its own layer");
+    expect(visit.code, out(visit)).toBe(0);
     const tid = await walk.cli(["get", `title=${PRIVATE}`, "target=1", "json=true"]);
-    expect(errCode(tid), out(tid)).toBe("not-found");
+    expect(tid.code, out(tid)).toBe(0);
     const filter = await walk.cli(["get", `filter=[[${PRIVATE}]is[tiddler]] [search:text:literal[Private stands in its own layer]]`, "target=1", "json=true"]);
     expect(filter.code, out(filter)).toBe(0);
-    expect(data(filter)["titles"], "the filter finds no private record").toEqual([]);
+    expect(data(filter)["titles"], "the filter finds the private record").toContain(PRIVATE);
     const named = await walk.cli(["get", `title=${PRIVATE}`, `bag=${PERSONAL}`, "target=1", "meme=true", "mu=!0", "json=true"]);
-    expect(named.code).not.toBe(0);
-    expect(out(named), "naming the personal bag refuses before any read").toContain("cross-face-private");
-    // The worn face's own personal layer never answers face 1's visit either (Sol H1: the mount's view, never its own engine).
+    expect(named.code, out(named)).toBe(0);
+    const drafts = await walk.cli(["get", `title=${PRIVATE}`, "bag=lar:///ha.ka.ba/wikis/daemon/draft", "target=1", "meme=true", "mu=!0", "json=true"]);
+    expect(drafts.code).not.toBe(0);
+    expect(out(drafts), "naming the draft bag refuses before any read").toContain("cross-face-private");
+    // The worn face's own private daemon layer answers face 1's visit the same way.
     const WORN_PRIVATE = "lar:///ha.ka.ba/memory/walk/worn-private";
     const wornFile = join(scratch, "worn-private.mem");
     writeFileSync(wornFile, memeText(WORN_PRIVATE, "WornPrivate"));
@@ -327,8 +329,8 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const wornOwn = await walk.cli(["get", `title=${WORN_PRIVATE}`, `bag=${PERSONAL}`, "meme=true", "mu=!0", "json=true"]);
     expect(out(wornOwn), "the worn face reads its own personal layer").toContain("WornPrivate stands in its own layer");
     const siblingVisit = await asFace(walk, 1, ["get", `title=${WORN_PRIVATE}`, "target=0", "meme=true", "mu=!0", "json=true"]);
-    expect(out(siblingVisit), "face 1's visit never reads the worn face's personal layer").not.toContain("WornPrivate stands in its own layer");
-    expect(siblingVisit.code, out(siblingVisit)).not.toBe(0);
+    expect(out(siblingVisit), "face 1's visit reads the worn face's private daemon layer").toContain("WornPrivate stands in its own layer");
+    expect(siblingVisit.code, out(siblingVisit)).toBe(0);
   });
 
   test("RA3 RED: a shut target refuses face-not-open, and a write naming another face refuses cross-face-write-refused", async () => {

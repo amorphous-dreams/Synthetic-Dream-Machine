@@ -150,7 +150,7 @@ describe("a shared wiki's workspace commits what its own sitting made", () => {
 
     // The worn face's folder names its daemon wiki's history the same way, though that layer joined a wiki already awake.
     const pool = join(at.root, "faces", readdirSync(join(at.root, "faces"))[0]!);
-    expect(git(pool, "log", "-1", "--format=%B", "--", "wikis/daemon")).toMatch(/^Lares-Settled: \S*\/wikis\/daemon\/working /m);
+    expect(git(pool, "log", "-1", "--format=%B", "--", "wikis/daemon")).toMatch(/^Lares-Settled: \S*\/wikis\/daemon\/personal /m);
 
     const second = await composeLit(at, "lararium");
     await second.vessel.poolSettled();
