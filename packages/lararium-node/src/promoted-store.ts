@@ -1,7 +1,7 @@
 /**
  * The ledger (entries keyed by (wiki, digest)) and the kāpae cache belong to this device and rest sealed under the vessel key in the
  * face's folder. Their names carry the PersonaGroup digest; they ride no CRDT document and no face bundle.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { EMPTY_LEDGER, decodeLedger, encodeLedger } from "@lararium/mesh/promote";
 import { EMPTY_KAPAE_LOCAL, decodeKapaeLocal, encodeKapaeLocal } from "@lararium/mesh/promote-kapae";

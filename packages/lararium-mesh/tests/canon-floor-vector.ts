@@ -4,7 +4,7 @@
  * The mesh suite runs it in Node; the browser-node suite runs the same tiddlers through the browser package's own import of
  * the mesh, so a fork between the two derivations reads red on one side.
  */
-import { CROSSROADS_DOC_URI, KAHUA_DOC_URI, LARARIUM_DOC_URI, bagUri } from "../src/lar-uris.js";
+import { CROSSROADS_DOC_URI, LARARIUM_DOC_URI, bagUri } from "../src/lar-uris.js";
 import type { WikiRecipe } from "../src/wiki-recipe.js";
 
 export const LARARIUM = LARARIUM_DOC_URI;
@@ -30,9 +30,9 @@ export const CANON_FLOOR_VECTOR: readonly CanonFloorTiddler[] = [
   { name: "the lararium wiki, over its own canon", recipe: { wikiSlug: "lararium" }, floorTail: [LARARIUM, FLOOR], never: [TW5_DOCS, TW5_DEV] },
   { name: "the daemon wiki, bare (the browser vessel's daemon recipe)", recipe: { wikiSlug: "daemon" }, floorTail: [FLOOR], never: HERMS },
   {
-    name: "the daemon wiki, composed (kahua stage and crossroads, as daemon-vm-core lays it on both vessels)",
-    recipe: { wikiSlug: "daemon", libraryBags: [KAHUA_DOC_URI, CROSSROADS_DOC_URI] },
-    floorTail: [KAHUA_DOC_URI, CROSSROADS_DOC_URI, FLOOR],
+    name: "the daemon wiki, composed (crossroads, as daemon-vm-core lays it on both vessels)",
+    recipe: { wikiSlug: "daemon", libraryBags: [CROSSROADS_DOC_URI] },
+    floorTail: [CROSSROADS_DOC_URI, FLOOR],
     never: HERMS,
   },
 ];

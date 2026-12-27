@@ -15,7 +15,6 @@ import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeFaceLabel, readFaceLabel, keepFaceBases, readFaceBases, writeFaceBases, faceBasesPath, faceLabelPath, type KeptDoc, type KeptDocState } from "../src/face-labels.js";
-import { listStage, KahuaRefused } from "../src/commands/kahua.js";
 const F1 = "11111111-1111-4111-8111-111111111111";
 const F3 = "33333333-3333-4333-8333-333333333333";
 const B1 = `sha256:${"1".repeat(64)}`, B2 = `sha256:${"2".repeat(64)}`, B3 = `sha256:${"3".repeat(64)}`;
@@ -70,12 +69,6 @@ describe("the vessel keeps each face's label and bases", () => {
     expect(readFaceBases(F1, root)).toEqual({ pond: B1 });
     expect(readFaceBases(F3, root)).toEqual({ pond: B3 });
     one.stop(); three.stop();
-  });
-
-  test("K4 — a fresh face lists an empty stage named none; every other refusal stands", async () => {
-    await expect(listStage({ list: async () => { throw new KahuaRefused("kahua-unpinned: the face pins no stage"); } }, null)).resolves.toEqual({ items: [], relation: null, stage: "none" });
-    await expect(listStage({ list: async () => [{ title: "t" }] }, F1)).resolves.toEqual({ items: [{ title: "t" }], relation: F1 });
-    await expect(listStage({ list: async () => { throw new KahuaRefused("face-log-unreadable: the face's signed log does not fold"); } }, null)).rejects.toThrow(/face-log-unreadable/);
   });
 
   test("K5 — the label and the sidecar name what they hold; a sidecar standing with the same bases takes no write", () => {

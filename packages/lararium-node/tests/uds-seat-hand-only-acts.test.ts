@@ -1,10 +1,8 @@
 /**
- * THE AI SEAT PROPOSES; THE OPERATOR'S HAND LIFTS. A session opened by the `seat` hand (a spirit: the MCP surface, an
- * agent) carries the `seat` profile, and the vessel refuses it every kahua entry that pins, lifts or withdraws, before the
- * entry runs and before any grant out of custody loads. A seat proposes and reads. The cryptographic split (a hand-only key
+ * THE AI SEAT PREPARES; THE OPERATOR'S HAND COMMITS. A session opened by the `seat` hand (a spirit: the MCP surface, an
+ * agent) carries the `seat` profile, and the vessel refuses it every hand-only entry, before the
+ * entry runs and before any grant out of custody loads. A seat prepares, flags and reads. The cryptographic split (a hand-only key
  * the AI cannot reach) stays owed to the operator; this gate refuses the declared hand.
- *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/caps
  */
 import { afterEach, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -19,7 +17,7 @@ import { concludeVerb } from "@lararium/mesh/verb-tiddler";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type SessionFace } from "@lararium/mesh/session-contract";
 import { HAND_PROFILES } from "@lararium/mesh/session-contract";
-import { KAHUA_OPERATOR_VERBS, PROMOTE_HAND_CODES, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS } from "../src/store-door-verbs.js";
+import { PROMOTE_HAND_CODES, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS } from "../src/store-door-verbs.js";
 import { makeUdsSeat, serveUdsFront, type UdsSessionDoor } from "../src/uds-channel.js";
 import { shoreHandCode, stampUnattendedIngest } from "../src/shore-verb.js";
 import { claimStore } from "../src/owned-store.js";
@@ -29,8 +27,7 @@ import { fakeSigner } from "./fake-session-signer.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-const KAHUA_ENTRIES = ["kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
-  "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
+const ENTRIES = ["promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "lei-show", "lei-kui", "lei-unstring", "lei-restring",
   "rite-land", "rite-abandon"] as const;
 
@@ -79,15 +76,15 @@ async function stand() {
   const placed: Array<{ verb: string; requestId: string; args?: unknown }> = [];
   const ran: Array<{ act: string; args: Record<string, unknown>; worn: unknown }> = [];
   const settled: Array<{ act: string; args: Record<string, unknown> }> = [];
-  const sessionActs = { names: new Set([...KAHUA_ENTRIES]), settled: (act: string, args: Record<string, unknown>) => { settled.push({ act, args }); }, run: async (act: string, args: Record<string, unknown>, worn?: unknown) => {
+  const sessionActs = { names: new Set([...ENTRIES]), settled: (act: string, args: Record<string, unknown>) => { settled.push({ act, args }); }, run: async (act: string, args: Record<string, unknown>, worn?: unknown) => {
     ran.push({ act, args, worn });
     return { verb: act, ran: true };
   } };
   const front = serveUdsFront({ claim });
   // The client runs in this process, so its peer reads `hand`; the suite says so, and needs no `ss` on the host.
   front.attach(makeUdsSeat({ peerKind: async () => "hand", standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
-    switchActs: { write: async () => {} }, sessionVerbs: new Set([...KAHUA_ENTRIES]), handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, handOnlyOp: shoreHandCode, unattendedIngest: stampUnattendedIngest,
-    socketVerbs: new Set([...KAHUA_ENTRIES]), sessionActs: sessionActs as never,
+    switchActs: { write: async () => {} }, sessionVerbs: new Set([...ENTRIES]), handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, handOnlyOp: shoreHandCode, unattendedIngest: stampUnattendedIngest,
+    socketVerbs: new Set([...ENTRIES]), sessionActs: sessionActs as never,
     placeVerb: (o) => {
       // The old route: the island runs the entry and its outcome body rests in the daemon document beside its requester.
       placed.push(o);
@@ -117,30 +114,7 @@ async function stand() {
 }
 
 
-test("RED: a seat session's kahua lift, withdraw and carry refuse beyond-profile and run nothing; CONTROL: the seat proposes and reads", async () => {
-  const v = await stand();
-  const env = await v.open("hint-a", "seat");
-  for (const act of ["kahua-lift", "kahua-withdraw", "kahua-carry"]) {
-    const reply = await v.peer.ask({ op: "session:act", ...env, requestId: `seat-${act}`, act, args: { title: "t", text: "x", taint: [] } });
-    expect(reply).toMatchObject({ kind: "session:refused", refusal: "beyond-profile" });
-  }
-  expect(v.ran).toEqual([]);
-  expect(await v.peer.ask({ op: "session:act", ...env, requestId: "seat-propose", act: "kahua-propose", args: { proposals: [] } }))
-    .toMatchObject({ kind: "session:act-result", answer: { verb: "kahua-propose", ran: true } });
-  expect(await v.peer.ask({ op: "session:act", ...env, requestId: "seat-read", act: "kahua-read", args: { action: "list" } }))
-    .toMatchObject({ kind: "session:act-result", answer: { verb: "kahua-read", ran: true } });
-  expect(v.ran.map((r) => r.act)).toEqual(["kahua-propose", "kahua-read"]);
-});
-
-test("CONTROL: the operator's hand (a cli session) runs the kahua lift entry", async () => {
-  const v = await stand();
-  const env = await v.open("hint-a", "cli");
-  expect(await v.peer.ask({ op: "session:act", ...env, requestId: "cli-lift", act: "kahua-lift", args: { title: "t", text: "x", taint: [] } }))
-    .toMatchObject({ kind: "session:act-result", answer: { verb: "kahua-lift", ran: true } });
-  expect(KAHUA_OPERATOR_VERBS).toEqual(new Set(["kahua-lift", "kahua-withdraw", "kahua-carry"]));
-});
-
-test("RED: a seat session's promote commit, drop and orphan refuse `promote-needs-hand`, its kapae raise and lower refuse `kapae-needs-hand`, and nothing runs; CONTROL: the seat prepares, flags and reads, and the kahua entries keep `beyond-profile`", async () => {
+test("RED: a seat session's promote commit, drop and orphan refuse `promote-needs-hand`, its kapae raise and lower refuse `kapae-needs-hand`, and nothing runs; CONTROL: the seat prepares, flags and reads", async () => {
   const v = await stand();
   const env = await v.open("hint-a", "seat");
   for (const act of ["promote-commit", "promote-drop", "promote-orphan"]) {
@@ -151,8 +125,6 @@ test("RED: a seat session's promote commit, drop and orphan refuse `promote-need
     expect(await v.peer.ask({ op: "session:act", ...env, requestId: `seat-${act}`, act, args: { digest: "d".repeat(64) } }), act)
       .toMatchObject({ kind: "session:refused", refusal: "kapae-needs-hand" });
   }
-  expect(await v.peer.ask({ op: "session:act", ...env, requestId: "seat-lift", act: "kahua-lift", args: { title: "t", text: "x", taint: [] } }))
-    .toMatchObject({ kind: "session:refused", refusal: "beyond-profile" });
   expect(v.ran).toEqual([]);
   for (const act of ["promote-prepare", "kapae-flag", "promote-list"]) {
     expect(await v.peer.ask({ op: "session:act", ...env, requestId: `seat-${act}`, act, args: { digest: "d".repeat(64), why: "x" } }), act)

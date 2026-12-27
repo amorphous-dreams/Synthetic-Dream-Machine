@@ -1,25 +1,35 @@
 import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "@automerge/automerge-repo";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { ownEntry, plainEntries } from "./stored-value.js";
-import { isHermWiki, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
+import { DAEMON_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
+import { layerDocUrl, wikiAddressKey } from "./layer-address.js";
 import { floorSlotTitle } from "./device-daemon-docs.js";
 import { findOrThrow } from "./find-or-throw.js";
 import { promoteDigest } from "./promote.js";
 import { stringifyList } from "./field-form.js";
 import type { PromoteItem } from "./promote-door.js";
 
+/** The daemon wiki's layers by bag, each at the address the face's secret computes; none where no secret stands here. */
+async function daemonLayers(addressSecret: () => Promise<Uint8Array | null>): Promise<ReadonlyMap<string, string>> {
+  const secret = await addressSecret();
+  if (secret === null) return new Map();
+  try { return new Map((["draft", "personal", "working"] as const).map((kind) => [wikiSlotUri(DAEMON_WIKI_SLUG, kind), layerDocUrl(wikiAddressKey(secret, DAEMON_WIKI_SLUG), kind)])); }
+  finally { secret.fill(0); }
+}
+
 /**
  * Read a wiki's promotion candidates through its catalog pointers. The herm's working layer belongs to the place, so its pointer reads
- * from the place's daemon document (`floor/slot/herm/working`), whichever face asks. The layers read top first, as the wiki stacks them,
- * and a deleted tiddler offers nothing and hides the copy beneath it.
+ * from the place's daemon document (`floor/slot/herm/working`), whichever face asks. The daemon wiki's layers stand at addresses the
+ * face's own secret computes (`addressSecret`), in no catalog. The layers read top first, as the wiki stacks them, and a deleted tiddler offers nothing and hides the copy beneath it.
  */
-export function promoteWikiItems(opts: { repo: Repo; catalog: () => LarDoc | null | undefined; place: () => Promise<LarDoc | null | undefined> }): (wiki: string) => Promise<PromoteItem[]> {
+export function promoteWikiItems(opts: { repo: Repo; catalog: () => LarDoc | null | undefined; place: () => Promise<LarDoc | null | undefined>; addressSecret: () => Promise<Uint8Array | null> }): (wiki: string) => Promise<PromoteItem[]> {
   return async wiki => {
     const catalog = opts.catalog();
     const items = new Map<string, PromoteItem>(), seen = new Set<string>();
     const working = wikiSlotUri(wiki, "working"), place = isHermWiki(wiki) ? await opts.place() : null;
-    for (const bag of [wikiSlotUri(wiki, "draft"), working, wikiBagUri(wiki)]) {
-      const url = tiddlerText(place && bag === working ? ownEntry(place.tiddlers, floorSlotTitle(wiki, "working")) : ownEntry(catalog?.tiddlers, bag));
+    const own = wiki === DAEMON_WIKI_SLUG ? await daemonLayers(opts.addressSecret) : null;
+    for (const bag of [wikiSlotUri(wiki, "draft"), wikiSlotUri(wiki, "personal"), working, wikiBagUri(wiki)]) {
+      const url = own?.get(bag) ?? tiddlerText(place && bag === working ? ownEntry(place.tiddlers, floorSlotTitle(wiki, "working")) : ownEntry(catalog?.tiddlers, bag));
       if (!url) continue;
       try {
         parseAutomergeUrl(url as AutomergeUrl);

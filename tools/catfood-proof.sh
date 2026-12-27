@@ -11,7 +11,6 @@ export LAR_STAGE_DIR="$scratch/stages"
 
 cd "$repo_root"
 pnpm --filter @lares/harness exec vitest run --config vitest.config.ts \
-  e2e/kahua-founding-stage.test.ts \
   e2e/catfood-memory-restand.test.ts \
   e2e/mcp-seat-binds-the-hearth.test.ts \
   e2e/outbound-bridge.e2e.test.ts

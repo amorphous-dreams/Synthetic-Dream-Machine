@@ -351,7 +351,7 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(spokenParams({ meme: true, tree: true, recipe: "forge" }, reach)).toEqual({ title: "forge:lar:///", meme: true, tree: true });
     expect(spokenParams({ title: "<title>", recipe: "forge" }, reach)).toEqual({ title: "forge:lar:///#<title>" });
     expect(spokenParams({ title: "<title>", recipe: "default" }, reach)).toEqual({ title: "<title>" });
-    expect(spokenParams({ title: HOSTLESS, recipe: "default", bag: "daemon-kahua" }, reach), "a layer alone reads beneath the daemon wiki").toEqual({ title: HOSTLESS, bag: "daemon-kahua" });
+    expect(spokenParams({ title: HOSTLESS, recipe: "default", bag: "daemon-canon" }, reach), "a layer alone reads beneath the daemon wiki").toEqual({ title: HOSTLESS, bag: "daemon-canon" });
     expect(spokenParams({ title: HOSTLESS, recipe: "unlabelled" }, reach)).toEqual({ title: HOSTLESS, recipe: "unlabelled" });
   });
 });

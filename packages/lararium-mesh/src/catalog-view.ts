@@ -56,7 +56,7 @@ export function isPublicBagEntry(title: string, entry: StoredLarRecord | null | 
  * Which half a catalog entry rests on. F names public, signed infrastructure: the registry's own pointers (catalog,
  * oracle, crossroads), the joined corpora, the live house canon, the realm plane's pointers and standing, the daemon
  * wiki's floor half, and the floor's own vessel-only slot documents (a draft floor, a working floor), which the anon
- * lift reads and burns. Every other entry (a user bag, a wiki and its recipe, a face plane, the kahua stage, a slot
+ * lift reads and burns. Every other entry (a user bag, a wiki and its recipe, a face plane, a slot
  * binding, a title nothing classes) rests on the face: an entry that names no class never lands on the floor. A bag entry that
  * carries `cap-tier = public` (the entry `bag declare --tier public` stamps) names a public book and rests on F too, and so
  * does a bag entry the vessel itself minted at its floor (`isVeilBagEntry`); given no entry, the title alone decides. A house canon bag (`isHouseCanonBag`) takes no catalog entry at all (it rests in the Kahu

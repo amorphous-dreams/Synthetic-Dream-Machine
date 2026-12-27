@@ -83,7 +83,6 @@ import { FACE_PLANE, faceRelationOf, mintFaceRelation } from "@lararium/mesh/fac
 import { faceRootCommitment, edgeBodyDigest } from "@lararium/mesh/face-anchor";
 import { landFleetGenesis } from "@lararium/mesh/fleet-frontier";
 import { makeHandLineage } from "@lararium/mesh/hand-lineage";
-import { KAHUA_PLANE, kahuaStageDocUrl } from "@lararium/mesh/kahua-stage";
 import { PROMOTE_PLANE, promoteBoardDocUrl, promotePlaneUrl } from "@lararium/mesh/promote-board";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import type { DocHandle } from "@lararium/mesh/automerge";
@@ -98,7 +97,6 @@ import { webDigest, hex as hexEncode } from "@lararium/mesh/crypto";
 import { plainEntries, type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText } from "@lararium/mesh/base-doc";
-import { kahuaPlaneUrl } from "@lararium/mesh/kahua-stage";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { freshDocUrl } from "@lararium/mesh/layer-address";
 import { foundCircle } from "./circle-founding.js";
@@ -447,9 +445,8 @@ async function landFaceDocuments(input: Pick<FaceFoundingInput, "repo" | "bindin
  * checkpoint lands the same bytes and nothing doubles. A contracted founding holds no root seed and signs none: the
  * contracting operator's records arrive with its edge.
  *
- * THE KAHUA STAGE AND PROMOTE BOARD PIN HERE inside the face's founding act, on every founding vessel class, under the
- * same hand as the intents plane. Their derived documents stand in the founder's repo; later adoption reads these pins.
- * (meme lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage).
+ * THE PROMOTE BOARD PINS HERE inside the face's founding act, on every founding vessel class, under the
+ * same hand as the intents plane. Its derived document stands in the founder's repo; later adoption reads this pin.
  */
 async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: FoundingBinding; atomSeed: Uint8Array; vesselTag: VesselFaceTagDoor; face: Pick<FaceFoundingResult, "personaGroupId" | "personaKelPrefix" | "personaUrl" | "identitiesUrl" | "circlesUrl" | "sessionsUrl" | "intentsUrl" | "founderEdge" | "signerDid" | "faceRelation"> }): Promise<void> {
   if (input.binding.mode !== "self-stood") return;
@@ -464,7 +461,6 @@ async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: Fou
     rootCommitment: faceRootCommitment(face.founderEdge.personaRootDid), epoch: 0,
     planes: {
       persona: face.personaUrl, identities: face.identitiesUrl, circles: face.circlesUrl, sessions: face.sessionsUrl, intents: face.intentsUrl,
-      [KAHUA_PLANE]: kahuaStageDocUrl(face.personaGroupId),
       [PROMOTE_PLANE]: promoteBoardDocUrl(face.personaGroupId),
       [FACE_PLANE]: face.faceRelation,
     },
@@ -472,8 +468,7 @@ async function landFaceGenesis(input: { repo: Repo; home: FaceHome; binding: Fou
     edgeDigest: edgeBodyDigest(face.founderEdge),
     vesselTag: await input.vesselTag(face.personaGroupId, deviceKey),
   }, signer);
-  for (const url of [kahuaStageDocUrl(face.personaGroupId), promoteBoardDocUrl(face.personaGroupId)]) await input.home.begins(documentIdOfUrl(url)!);
-  await materializeSharedLarDoc(input.repo, kahuaStageDocUrl(face.personaGroupId), "kahua:stage");
+  await input.home.begins(documentIdOfUrl(promoteBoardDocUrl(face.personaGroupId))!);
   await materializeSharedLarDoc(input.repo, promoteBoardDocUrl(face.personaGroupId), "promote:board");
   const plane = await input.repo.find<LarDoc>(face.personaUrl as never);
   await landPersonaActs(plane, acts);
@@ -916,8 +911,6 @@ export interface ApplyAdmitResult {
   circlesUrl:    string;
   sessionsUrl:   string;
   intentsUrl:    string;
-  /** The face's kahua stage as the bundle's VERIFIED log pins it, or null where the carried log pins none. */
-  kahuaUrl:      string | null;
   /** The board pinned by the verified carried log, or null when unpinned. */
   promoteUrl:    string | null;
   faceRelation: string | null;
@@ -1048,7 +1041,7 @@ export async function runApplyAdmitPayload(
   const capStore = new InMemoryEventStore();
   if (checkpoint) {
     for (const e of checkpoint.events) await capStore.put({ hash: e.hash, variant: e.variant, bytes: base64ToBytes(e.bytes), ...(e.island ? { island: e.island } : {}) });
-    result = { ...checkpoint.result, kahuaUrl: kahuaPlaneUrl(carriedLog, payload.personaGroupId), promoteUrl: promotePlaneUrl(carriedLog, payload.personaGroupId), faceRelation: faceRelationOf(carriedLog), archive: base64ToBytes(checkpoint.result.archive) };
+    result = { ...checkpoint.result, promoteUrl: promotePlaneUrl(carriedLog, payload.personaGroupId), faceRelation: faceRelationOf(carriedLog), archive: base64ToBytes(checkpoint.result.archive) };
   } else {
     const keyhive = new KeyhiveProvider();
     await keyhive.init({ seed: atomSeed, eventStore: capStore, ...(input.archiveBytes ? { archiveBytes: input.archiveBytes } : {}) });
@@ -1062,7 +1055,7 @@ export async function runApplyAdmitPayload(
       circlesUrl: sharedCirclesUrl ?? freshDocUrl(),
       sessionsUrl: freshDocUrl(),
       intentsUrl: sharedIntentsUrl,
-      kahuaUrl: kahuaPlaneUrl(carriedLog, payload.personaGroupId), promoteUrl: promotePlaneUrl(carriedLog, payload.personaGroupId), faceRelation: faceRelationOf(carriedLog),
+      promoteUrl: promotePlaneUrl(carriedLog, payload.personaGroupId), faceRelation: faceRelationOf(carriedLog),
       daemonUrl: daemonHandle.url as string, secretUrl: secretHandle.url as string,
       personaUrl, personaBagId,
       hearthDaemonUrl: payload.hearthDaemonUrl,
@@ -1086,7 +1079,7 @@ export async function runApplyAdmitPayload(
   // device's own entry joins it on a boot that holds it.
   await repo.flush([secretHandle.documentId]);
   const home = await input.lightHome({ key: atom.key, group: payload.personaGroupId, atomSeed, archive: result.archive });
-  for (const url of [personaUrl, sharedIntentsUrl, sharedIdentitiesUrl, sharedCirclesUrl, result.kahuaUrl, result.promoteUrl]) if (url) await home.begins(documentIdOfUrl(url)!);
+  for (const url of [personaUrl, sharedIntentsUrl, sharedIdentitiesUrl, sharedCirclesUrl, result.promoteUrl]) if (url) await home.begins(documentIdOfUrl(url)!);
   const identities = sharedIdentitiesUrl ? null : await seedIdentitiesDoc(planeAt(home, result.identitiesUrl), planes.identities);
   const circles = sharedCirclesUrl ? null : await seedCirclesDoc(planeAt(home, result.circlesUrl), planes.circles);
   await seedSessionsDoc(planeAt(home, result.sessionsUrl), planes.sessions);

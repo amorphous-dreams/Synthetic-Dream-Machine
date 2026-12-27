@@ -18,7 +18,7 @@ test("RED: each folder answers one face; a shared name, a root beneath it and a 
   expect(book.take(0, [at("zero", "daemon")])).toBeNull();
   expect(book.take(1, [at("one", "daemon")]), "CONTROL").toBeNull();
   expect(book.take(0, [at("zero", "daemon")]), "a face meets itself").toBeNull();
-  expect(book.take(2, [at("two", "daemon"), at("one", "kahua")])).toMatchObject({ holder: 1 });
+  expect(book.take(2, [at("two", "daemon"), at("one", "canon")])).toMatchObject({ holder: 1 });
   expect(book.take(2, [at("alias", "daemon")])).toMatchObject({ holder: 0 });
   book.leave(1);
   expect(book.take(2, [at("one", "daemon")])).toBeNull();

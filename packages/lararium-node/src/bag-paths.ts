@@ -10,7 +10,7 @@
 import { resolve as resolvePath, join as joinPath, dirname, basename, extname, isAbsolute, relative as relativePath, sep } from "path";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "fs";
 import { stripMemeExt } from "@lararium/mesh/mirror-paths";
-import { wikiSlotUri, defaultWritableSlot, daemonFaceCanonBag, isPlaceWiki, KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
+import { wikiSlotUri, defaultWritableSlot, daemonFaceCanonBag, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { projectionWithheld, type ProjectionClass } from "@lararium/mesh/projection-filter";
 import { namesTw5Docs } from "@lararium/mesh/tw5-docs-name";
 
@@ -28,12 +28,6 @@ export interface BagMirrorConfig {
    * (dirname(candidate) === bagsDir exactly). Default: own subdir only.
    */
   readonly allowBagsRootFiles?: boolean;
-  /**
-   * The title-path siting: a title that owns no uri-path sites at its own `/`-separated path inside the mirror (a project
-   * rides as the leading segment), where TW5's flattened default would fold every `/` into `_`. A `lar:` title keeps the
-   * loci law; a `$:/` system title and a `$FileSystemPaths` rule keep their own sitings.
-   */
-  readonly titlePaths?: boolean;
   /**
    * The wiki's USER temp layer (`wikis/{slug}/temp`), granted under the operator's consent entry: a recovery-class mirror
    * whose bag also carries the house's own volatile state, so the projector bars that state by namespace
@@ -170,10 +164,10 @@ export function carrierBaseRelPath(uri: string): string | null {
  * stable name whole; the mirrorRoot = the bag's residency dir.
  */
 export function namedBagMirror(
-  bagId: string, scope: string, mirrorRoot: string, titlePaths?: boolean, tempLayer?: boolean,
+  bagId: string, scope: string, mirrorRoot: string, tempLayer?: boolean,
 ): BagMirrorConfig {
   void scope;
-  return { bagId, mirrorRoot, ...(titlePaths ? { titlePaths } : {}), ...(tempLayer ? { tempLayer } : {}) };
+  return { bagId, mirrorRoot, ...(tempLayer ? { tempLayer } : {}) };
 }
 
 /**
@@ -184,7 +178,6 @@ export function namedBagMirror(
  *   <root>/faces/<pet name>/
  *     wikis/daemon/      the face's daemon working layer (`daemon` the house's reserved slug), its temp layer at `temp/` inside
  *     bags/daemon/       the face's daemon canon (`bags/daemon-<F>`: the BAG keeps its relation, the folder never does)
- *     bags/kahua/        the kahua memory stage (`bags/kahua`)
  *     personal/<slug>/    the face's personal layer over a shared wiki (its overlay layer, never a copy of the working layer)
  *     recovery/<slug>/   the face's unsaved drafts in a shared wiki
  *     temp/<slug>/       a shared wiki's consented temp layer, beside recovery
@@ -195,7 +188,7 @@ export function namedBagMirror(
  * A face root holds ONLY the face's private planes: a shared wiki's workspace and every domain bag rest in their realm pool
  * (`realms/<realm pet name>/wikis/<slug>/` and `/bags/<slug>/`, or the workspace a share entry names), one disk copy whichever
  * face wears. No index file that maps one face to another
- * (`face-labels/`, `kahua-index.toml`, `share.tid`) ever rests under `faces/`, so a face pool that syncs
+ * (`face-labels/`, `share.tid`) ever rests under `faces/`, so a face pool that syncs
  * or pushes carries its own planes alone.
  */
 export const FACES_PROJECTION_DIR = "faces";
@@ -213,15 +206,12 @@ export const LABEL_SHELF_CLASS = "config";
 export const ENTITY_SHELVES = { bags: "bags", wikis: "wikis", personal: "personal", renders: "renders" } as const;
 /** The slug the house reserves on a face's shelves: its daemon wiki's workspace (`wikis/daemon/`) and its daemon canon (`bags/daemon/`). */
 export const DAEMON_SHELF_SLUG = "daemon";
-/** The slug a face's kahua stage takes on its `bags/` shelf (`bags/kahua`, the bag the stage mirrors). */
-export const KAHUA_SHELF_SLUG = "kahua";
 
-/** The planes inside a face root, each a posix path under the root: the daemon wiki, its canon and the kahua stage rest on the
+/** The planes inside a face root, each a posix path under the root: the daemon wiki and its canon rest on the
  *  `wikis/` and `bags/` shelves under their slugs. */
 export const FACE_PLANES = {
   wiki: `${ENTITY_SHELVES.wikis}/${DAEMON_SHELF_SLUG}`,
   canon: `${ENTITY_SHELVES.bags}/${DAEMON_SHELF_SLUG}`,
-  stage: `${ENTITY_SHELVES.bags}/${KAHUA_SHELF_SLUG}`,
   personal: ENTITY_SHELVES.personal,
   recovery: "recovery",
   temp: TEMP_LAYER_DIR,
@@ -238,7 +228,7 @@ export function facePlaneOf(rel: string): FacePlane | null {
 /**
  * The siting plane a face plane's files read back against (`SiteMirror.planeDir`): the SHELF holding the plane's slug folder,
  * so that slug never enters a title, as a realm's `wikis/` and `bags/` read (`<root>/wikis` for the daemon wiki, `<root>/bags` for
- * the daemon canon and the kahua stage, `<root>/personal` for the personal layers).
+ * the daemon canon, `<root>/personal` for the personal layers).
  */
 export function facePlaneSiteDir(root: string, plane: FacePlane): string {
   const at = FACE_PLANES[plane];
@@ -329,14 +319,6 @@ export function daemonWikiMirror(projectionRoot: string, face: FaceSite): BagMir
 }
 
 /**
- * The kahua stage's disk mirror: the face's `bags/kahua` projects to `<root>/faces/<pet name>/bags/kahua/`, its items sited by
- * title with a project as the leading path segment. The stage never projects beside a canon source.
- */
-export function kahuaStageMirror(projectionRoot: string, face: FaceSite): BagMirrorConfig {
-  return { bagId: KAHUA_BAG, mirrorRoot: joinPath(faceRoot(projectionRoot, face.segment), FACE_PLANES.stage), titlePaths: true };
-}
-
-/**
  * The daemon wiki's USER temp layer mirror: `wikis/daemon/temp` projects beside its working top, under
  * `<root>/faces/<pet name>/wikis/daemon/temp`, a mirror like any other: its own bag, its own root.
  */
@@ -362,8 +344,7 @@ export type DaemonDiskMirror = BagMirrorConfig & { readonly scope: string };
 
 /**
  * THE DAEMON VM'S DISK MIRRORS, the one list its island receives: the layer the daemon wiki saves in (`faces/<pet name>/wikis/daemon`), its
- * daemon canon (`faces/<pet name>/bags/daemon`, where the face's catalog names one), its kahua stage (`faces/<pet name>/bags/kahua`, items
- * sited by title). The daemon document and the control document have no mirror.
+ * daemon canon (`faces/<pet name>/bags/daemon`, where the face's catalog names one). The daemon document and the control document have no mirror.
  *
  * `face` names the face the composition wears: its relation from the verified founding record, its segment from its pet name.
  * With no face worn (`null`) the list holds no private mirror at all; a later composition wearing a face mirrors under its root.
@@ -382,14 +363,13 @@ export function daemonDiskMirrors(opts: {
   return [
     { ...daemonWikiMirror(projectionRoot, face), scope: "daemon" },
     ...(canon ? [{ ...daemonCanonMirror(projectionRoot, face), scope: "daemon-canon" }] : []),
-    { ...kahuaStageMirror(projectionRoot, face), scope: "kahua" },
     ...(temp ? [{ ...daemonTempMirror(projectionRoot, face), scope: "daemon-temp" }] : []),
   ];
 }
 
 /**
- * A LIT FACE'S OWN MIRRORS, the grants a face that stands lit but unworn projects through: the layer its daemon wiki saves in, its daemon
- * canon and its kahua stage, each under ITS OWN face root, never another face's. The temp layer stays with the
+ * A LIT FACE'S OWN MIRRORS, the grants a face that stands lit but unworn projects through: the layer its daemon wiki saves in and its daemon
+ * canon, each under ITS OWN face root, never another face's. The temp layer stays with the
  * worn composition's list (`daemonDiskMirrors`), so no file answers two projectors. With no face site (no pet name, or one the
  * segment rule refuses) the face projects nothing.
  */
@@ -398,24 +378,15 @@ export function litFaceDiskMirrors(projectionRoot: string, face: FaceSite | null
   return [
     { ...daemonWikiMirror(projectionRoot, face), scope: "daemon" },
     { ...daemonCanonMirror(projectionRoot, face), scope: "daemon-canon" },
-    { ...kahuaStageMirror(projectionRoot, face), scope: "kahua" },
   ];
-}
-
-/** The mirror-relative base a title sites at by its own path, or null for a title that owns none by this rule. */
-export function titleRelPath(title: string): string | null {
-  if (title.startsWith("lar:") || title.startsWith("$:/") || title.length === 0) return null;
-  const segments = title.split("/");
-  if (segments.some((seg) => seg.length === 0 || seg === "." || seg === ".." || /[\\\0]/.test(seg))) return null;
-  return segments.join("/");
 }
 
 /**
  * THE PRIVATE PLANES: the layers a house mints for itself and never writes beside a canon source, whatever dirs that
- * source holds: the daemon wiki (each device's own private working wiki) and the kahua plane, each face's resting under
+ * source holds: the daemon wiki, each face's resting under
  * its face root (`faces/<pet name>/`). A wiki's workspace names no face: one folder answers it.
  */
-export const PRIVATE_PROJECTION_SLUGS: ReadonlySet<string> = new Set(["daemon", "kahua"]);
+export const PRIVATE_PROJECTION_SLUGS: ReadonlySet<string> = new Set(["daemon"]);
 
 /** Whether a slug names a private plane. */
 export function isPrivateProjectionSlug(slug: string): boolean {
@@ -624,8 +595,6 @@ export interface SiteMirror {
   /** The plane dir whose first segment names the holding slot (`<root>/realms/<realm pet name>/wikis`, a face root's shelf
    *  `<root>/faces/<pet name>/wikis` or `/bags` (`facePlaneSiteDir`), or its `personal`): that segment never enters a title. */
   readonly planeDir: string;
-  /** The holding mirror sites a foreign title at its own `/` path (`BagMirrorConfig.titlePaths`, the kahua stage). */
-  readonly titlePaths?: boolean;
   /** Rule 0: the carrier a synced base names at this exact path (`SyncedTree.uriAt`), where the caller holds a tree. */
   readonly uriAt?: (path: string) => string | null;
   /** The projection classes the mirror reads under (a temp mirror: `["temp"]`); the base filter always reads. */
@@ -634,7 +603,7 @@ export interface SiteMirror {
 
 /** A file's title, with the rule that read it, or why no rule reads it. */
 export type FileSiting =
-  | { readonly title: string; readonly by: "base" | "loci" | "title-path" | "in-band" | "filename" }
+  | { readonly title: string; readonly by: "base" | "loci" | "in-band" | "filename" }
   | { readonly why: string };
 
 /** The `title` a TiddlyWiki field block (a `.tid` header, a `.meta` sidecar) states, read up to its first blank line. */
@@ -683,13 +652,12 @@ function filenameTitle(namePath: string): string {
 
 /**
  * THE PROJECTOR'S SITING RUN BACKWARD: the title a mirror file reads back under, or why it reads none. The precedence inverts
- * the projector's (`disk-projector.ts` flush: a FileSystemPaths rule, the loci law, the title-path siting, TW5's flatten):
+ * the projector's (`disk-projector.ts` flush: a FileSystemPaths rule, the loci law, TW5's flatten):
  *
  *   (0) a synced base standing at this exact path names its carrier (`uriAt`): whatever rule or uniquifier sited it
  *   (1) the loci rule (`mirrorDirFileToUri`)
- *   (2) on a title-path mirror, the path inside the holding folder minus its extension
- *   (3) the title the file states of itself (`.meta` sidecar, `.tid` header, `.json` record, `.mem` toml `title`)
- *   (4) TiddlyWiki's filename decode, last: the flatten loses `/` and `:` alike (both become `_`)
+ *   (2) the title the file states of itself (`.meta` sidecar, `.tid` header, `.json` record, `.mem` toml `title`)
+ *   (3) TiddlyWiki's filename decode, last: the flatten loses `/` and `:` alike (both become `_`)
  *
  * A `lar:` title the file states off its own loci path refuses by name (the loci law sites it elsewhere, and a stray copy never
  * re-addresses itself), and so does a title the projection filter keeps off disk, the bag's own declaration (`meta.mem` at a
@@ -727,10 +695,6 @@ export function siteFileToTitle(mirror: SiteMirror, file: string): FileSiting {
     return { why: `states the title ${stated}, which the loci law sites ${home === null ? "at no file" : `at ${home}${ext}`}, not here` };
   }
   const namePath = interior.slice(0, interior.length - ext.length);
-  if (mirror.titlePaths) {
-    const path = titleRelPath(namePath);
-    if (path !== null) return sited(path, "title-path");
-  }
   if (stated !== undefined && stated !== "") return sited(stated, "in-band");
   return sited(filenameTitle(namePath), "filename");
 }

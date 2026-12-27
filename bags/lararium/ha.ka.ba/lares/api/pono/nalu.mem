@@ -52,7 +52,7 @@ Lararium wiki shore (the landing queue) + nalu engine (the in-wiki applier):
   CRDT merge patches arrive           ← scattered writes (from peers, from CRDT ops)
   AutomergeDocStore → MemeProvider → IslandAdaptor.onChangeset → the landing queue, one family per grain
   host-task yield                     ← pacing boundary: one queue across ALL bags, whole families up to 200 landings between yields
-  prepare the slice                   ← every await (the composition, heads, the kahua shadow) runs before the crest
+  prepare the slice                   ← every await (the composition, heads) runs before the crest
   $tw.lares.applyNaluCrest(run)       ← ONE CREST: the slice's applies run in one synchronous stretch
     $tw.lares.applyNalu(change) × N   ← each change lands in the wiki through the nalu form
   refresh(changedTiddlers)            ← WAVE ARRIVES: TW5's own nextTick dispatch carries the whole crest
@@ -379,6 +379,6 @@ The wave's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] noti
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZpxUh_RpQJN6ItuK4jMsXgY7SfYWavMsET4g54ak-B8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wWmnSwXTjmZ0KOUD5TgQ9iYArUARRoC1B65dPGdDo8M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

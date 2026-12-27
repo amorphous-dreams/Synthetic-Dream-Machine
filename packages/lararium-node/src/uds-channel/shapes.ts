@@ -77,7 +77,7 @@ export interface UdsChannelOptions {
   /** Verbs that act as a face (`STORE_DOOR_FACE_VERBS`): the maintenance frame refuses one `face-record-rides-a-session`. */
   readonly sessionVerbs?: ReadonlySet<string>;
   /**
-   * Acts a person's hand alone runs (`KAHUA_OPERATOR_VERBS`: the kahua pin, lift and withdraw). A session whose door
+   * Acts a person's hand alone runs (`STORE_DOOR_HAND_ONLY_ACTS`). A session whose door
    * seated the `seat` profile (a spirit's hand: an agent, the MCP surface) refuses one `beyond-profile` before it runs.
    */
   readonly handOnlyActs?: ReadonlySet<string>;

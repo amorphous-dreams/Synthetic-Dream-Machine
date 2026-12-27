@@ -156,7 +156,7 @@ got=$(compose exec -T lares node packages/lares-cli/bin/lares.mjs get title=herm
 node "$HERE/await-event.mjs" file="$projected" under="$SCRATCH_HOUSE"
 result 'the crossroads page rests in the herm realm'            test -f "$projected"
 result 'the checkout takes no crossroads page'                  test ! -e "$SCRATCH_WORKSPACE/bags/crossroads/ha.ka.ba"
-result 'the house writes no private plane under /workspace'     test -z "$(find "$SCRATCH_WORKSPACE" -mindepth 1 \( -path "$SCRATCH_WORKSPACE/bags" -o -path "$SCRATCH_WORKSPACE/wikis" -o -path "$SCRATCH_WORKSPACE/.git" \) -prune -o -print -quit)$(find "$SCRATCH_WORKSPACE/bags" "$SCRATCH_WORKSPACE/wikis" -maxdepth 1 \( -name daemon -o -name kahua \) -print -quit)"
+result 'the house writes no private plane under /workspace'     test -z "$(find "$SCRATCH_WORKSPACE" -mindepth 1 \( -path "$SCRATCH_WORKSPACE/bags" -o -path "$SCRATCH_WORKSPACE/wikis" -o -path "$SCRATCH_WORKSPACE/.git" \) -prune -o -print -quit)$(find "$SCRATCH_WORKSPACE/bags" "$SCRATCH_WORKSPACE/wikis" -maxdepth 1 -name daemon -print -quit)"
 result "the crossroads wiki answers the carrier"               contains "$got" '"ok":true'
 before=$(started_at)
 lares persona list json=true >/dev/null

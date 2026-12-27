@@ -7,7 +7,7 @@
  *     composes to `<canon parent>/wikis/<slug>`;
  *   · every other bag and wiki (house-minted, a user's own) projects under the house's projections root
  *     (`<root>/projections`), never the state root it sits in and never the hearth;
- *   · the kahua stage projects under the projections root; daemon control writers await their unmirrored home.
+ *   · daemon control writers await their unmirrored home.
  *
  * Membership reads the source tree; no bag name is listed, save the private planes.
  */
@@ -16,9 +16,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { CROSSROADS_DOC_URI, DAEMON_BAG_ID, ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
-import { KAHUA_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import {
-  projectionRoots, daemonWikiMirror, kahuaStageMirror, daemonDiskMirrors, isPrivateProjectionSlug,
+  projectionRoots, daemonWikiMirror, daemonDiskMirrors, isPrivateProjectionSlug,
 } from "../src/bag-paths.js";
 import { atomicWriteFileSync, durableSyncIo } from "../src/fs-atomic.js";
 import { PROJECTION_FILE_MODE } from "../src/disk-projector.js";
@@ -58,13 +58,13 @@ describe("projectionRoots — the mirror root splits by origin", () => {
     expect(roots.bagRoot("tw5-docs")).toBe(join(projections, "bags", "tw5-docs"));
   });
   test("a private plane stays under the projections root even where a source dir of its name stands", () => {
-    const { projections, canon } = tree("daemon", "kahua");
+    const { projections, canon } = tree("daemon");
     const roots = projectionRoots({ projectionRoot: projections, canonBags: canon });
     expect(roots.sourcedSlugs()).toEqual([]);
     expect(isPrivateProjectionSlug("daemon")).toBe(true);
   });
   test("a workspace folder names no face: a face's private planes rest in its own root under faces/, never under bags/ or wikis/", () => {
-    expect(isPrivateProjectionSlug("kahua")).toBe(true);
+    expect(isPrivateProjectionSlug("daemon")).toBe(true);
     expect(isPrivateProjectionSlug(`daemon-${TAG}`)).toBe(false);
     // A wiki's one workspace folder (`wikis/<slug>`) holds every seated face's shared document: no `<slug>-<F>` folder stands.
     expect(isPrivateProjectionSlug(`lares-${TAG}`)).toBe(false);
@@ -79,21 +79,19 @@ describe("projectionRoots — the mirror root splits by origin", () => {
 });
 
 describe("the daemon VM's mirrors under distinct state, canon and projection roots", () => {
-  test("the daemon working top and kahua receive mirrors; the crossroads, the daemon and control documents remain unmirrored", () => {
+  test("the daemon working top receives a mirror; the crossroads, the daemon and control documents remain unmirrored", () => {
     const { state, projections, canon } = tree("crossroads");
     const mirrors = daemonDiskMirrors({ projectionRoot: projections, face: { relation: TAG, segment: "Heron" } });
     const byBag = new Map(mirrors.map((m) => [m.bagId, m.mirrorRoot]));
     expect(byBag.get(wikiSlotUri("daemon", "personal"))).toBe(join(projections, "faces", "Heron", "wikis", "daemon"));
     expect(byBag.has(ANSWER_HOME_ID)).toBe(false);
-    expect(byBag.get(KAHUA_BAG)).toBe(join(projections, "faces", "Heron", "bags", "kahua"));
     expect(byBag.has(CROSSROADS_DOC_URI)).toBe(false);
     expect(mirrors.some((m) => m.bagId === DAEMON_BAG_ID)).toBe(false);
     for (const root of byBag.values()) expect(root.startsWith(join(state, "bags")) || root.startsWith(join(state, "wikis"))).toBe(false);
     expect(mirrors.some((m) => m.mirrorRoot.startsWith(join(canon, "daemon")))).toBe(false);
   });
-  test("the daemon wiki's folder and the kahua stage rest in the face's root, named by its pet name", () => {
+  test("the daemon wiki's folder rests in the face's root, named by its pet name", () => {
     expect(daemonWikiMirror("/p", { relation: TAG, segment: "Heron" }).mirrorRoot).toBe(join("/p", "faces", "Heron", "wikis", "daemon"));
-    expect(kahuaStageMirror("/p", { relation: TAG, segment: "Heron" }).mirrorRoot).toBe(join("/p", "faces", "Heron", "bags", "kahua"));
     expect(() => daemonWikiMirror("/p", { relation: TAG, segment: "../escape" })).toThrow(/face-segment-separator/);
   });
 });

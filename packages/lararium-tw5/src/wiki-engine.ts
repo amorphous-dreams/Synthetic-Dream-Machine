@@ -27,7 +27,6 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import {
   DAEMON_WIKI_SLUG,
   HERM_WIKI_SLUG,
-  KAHUA_BAG,
   FLOOR_BAG,
   placedFloorOf,
   expandRecipe,
@@ -122,7 +121,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   // unfolded above the oracle, so `lararium` lays under a wiki whose recipe composes no live `lararium` document.
   for (const slot of recipeFloorStack(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
-    if (kind === "temp" || slot === KAHUA_BAG || slot === DAEMON_BAG_ID) continue;
+    if (kind === "temp" || slot === DAEMON_BAG_ID) continue;
     if (kind !== null && INSTANCE.has(kind)) {
       const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && kind === write });
       if (store) { ready.push({ slot, store }); reached++; }

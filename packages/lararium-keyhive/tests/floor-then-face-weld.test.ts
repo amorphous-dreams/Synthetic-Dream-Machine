@@ -104,7 +104,7 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     const key = "cd".repeat(32);
     const refiled: string[] = [];
     const faced = makeSlotDocResolver({
-      repo, daemonStore: daemon, state: control, deviceScoped: (slug: string) => slug === "daemon", catalog: makeCatalogAccessor(repo, catalogHandle.url),
+      repo, daemonStore: daemon, state: control, catalog: makeCatalogAccessor(repo, catalogHandle.url),
       vesselDid: () => didFromVerifyingKey(key), mintedByHex: () => key, personaGroupId: group.groupId, faceSeated: async () => true,
       faceLayer: async () => { throw new Error("an unwritten floor asks no face layer"); },
       announceLifted: (slug: string, documentId: string) => { refiled.push(`${slug}:${documentId}`); },

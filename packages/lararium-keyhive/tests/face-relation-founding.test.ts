@@ -6,8 +6,6 @@
  * exactly once; two fresh foundings mint two ids; a founding that carries an id (a recovery onto a new group) pins that id;
  * a joinee's admit names the founder's F. Controls: a re-entered founding pins nothing twice and keeps the id; a stranger's
  * face-plane act names nothing; a bundle with no face act names none.
- *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { homeOnRepo } from "./face-home-fixture.js";
 import { memoryRepo } from "./memory-repo.js";

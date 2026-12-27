@@ -4,7 +4,7 @@
  *
  * The door takes ports (wiki, ledger, local cache, the wiki's items, the face board, CAS, loaded edges, restart); these reds stand it on
  * memory ports. A promotion in one wiki never runs in another. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import { createHash } from "node:crypto";

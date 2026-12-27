@@ -34,7 +34,7 @@ import { KeywordUsage, isKeywordLine, readKeywords, type KeywordLine } from "../
 import {
   FLOOR_VERBS, MEMPALACE_OWN_VERBS, SPIRIT_VERBS, BAG_VERBS, CABAL_VERBS, CIRCLE_VERBS,
   EDGE_VERBS, FLEET_VERBS, HANDLE_VERBS, HERM_VERBS, HOOKS_VERBS, HOST_VERBS,
-  INTENT_VERBS, INTENT_RELAY_VERBS, KAHUA_VERBS, LEI_VERBS, LIBRARY_VERBS,
+  INTENT_VERBS, INTENT_RELAY_VERBS, LEI_VERBS, LIBRARY_VERBS,
   MCP_VERBS, MEME_VERBS, NEXUS_VERBS, CAST_DOOR_VERBS, PERSONA_VERBS, KAPAE_VERBS,
   TRUST_VERBS, REALM_VERBS, RITE_VERBS, SENSE_VERBS, SENSORIUM_VERBS, SHORE_ACTS,
   SURFACE_VERBS, TUNNEL_VERBS, VAULT_VERBS, VESSEL_SUBS, WALK_VERBS, WIKI_VERBS,
@@ -98,7 +98,7 @@ export interface Command {
   /**
    * Where only SOME of a signing command's sub-verbs hold a key: those sub-verbs, by name. The command still carries
    * `signs` (an agent surface drops it whole); the top-level list names these beside the entry's brief so the mark never
-   * vows more than the doors do. `kahua` names its hand-only entries; a law test welds them to the store door's own set.
+   * vows more than the doors do.
    */
   readonly signsOnly?:  readonly string[];
 }
@@ -157,7 +157,6 @@ export const COMMANDS: readonly Command[] = [
   { name: "kapae", summary: "", handler: async (a) => (await import("../commands/kapae.js")).cmdKapae(a), verbs: KAPAE_VERBS, signs: true },
   { name: "lei", summary: "", handler: async (a) => (await import("../commands/lei.js")).cmdLei(a), verbs: LEI_VERBS, signs: true, signsOnly: ["kui", "unstring", "restring"] },
   { name: "rite", summary: "", handler: async (a) => (await import("../commands/rite.js")).cmdRite(a), verbs: RITE_VERBS },
-  { name: "kahua", summary: "", handler: async (a) => (await import("../commands/kahua.js")).cmdKahua(a), verbs: KAHUA_VERBS, signs: true, signsOnly: ["lift", "withdraw", "carry"] },
   { name: "intent-relay", summary: "", handler: async (a) => (await import("../commands/intent-relay.js")).cmdIntentRelay(a), verbs: INTENT_RELAY_VERBS, signs: true },
   // THE FOUNDING STANDS AT THE ROOT: one spelling at the shim (`lares found`) and at the keeper's exec inside it.
   { name: "found",         summary: "", handler: async (a) => (await import("../commands/found.js")).cmdFound(a), verbs: null, signs: true /* mints the vessel key, every face and persona root under the one human route */ },

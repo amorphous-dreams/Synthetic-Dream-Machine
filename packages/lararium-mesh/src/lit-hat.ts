@@ -57,15 +57,13 @@ export interface HatPlane {
 export interface HatDocs {
   /** Its daemon canon bag (`bags/daemon-<F>`). */
   readonly canonBag: string | null;
-  /** Its kahua stage's document url. */
-  readonly stage:    string | null;
   /** Its promote board's document url. */
   readonly board:    string | null;
   readonly plane:    HatPlane | null;
 }
 
 /** No document stands yet. */
-const NO_DOCS: HatDocs = Object.freeze({ canonBag: null, stage: null, board: null, plane: null });
+const NO_DOCS: HatDocs = Object.freeze({ canonBag: null, board: null, plane: null });
 
 /** The hat lit and proved. */
 export interface HatSession {

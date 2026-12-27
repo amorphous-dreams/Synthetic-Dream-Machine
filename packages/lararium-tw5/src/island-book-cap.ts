@@ -19,7 +19,7 @@ import { CATALOG_SLUG } from "./catalog-wiki.js";
  * THE BOOK'S DERIVED LABELS AND ITS RING (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery): each island derives, from the recipe
  * planes it already reads (the floor's and the catalog's, `recipeUri(<plane>, <slug>)`), one label record per wiki slug no standing
  * label claims (`derivedIslandLabels`: `worn/<slug>`), and, where the worn face's PersonaGroup reads verified through its KEL (the
- * group the vessel's identity ring holds, `kahuaFace`), the ring record (`ISLAND_RING_TITLE`). It lays both into TiddlyWiki's
+ * group the vessel's identity ring holds, `wornFace`), the ring record (`ISLAND_RING_TITLE`). It lays both into TiddlyWiki's
  * shadow layer as one volatile plugin (`ISLAND_BOOK_PLUGIN`): the wiki VM's book and a Node seat's book through the door read the
  * same records, no store holds them, and a record a hand authors under the same title overrides its shadow. A moved recipe plane or
  * a moved face lays the book again.
@@ -73,7 +73,7 @@ export function hasIslandBook(): IslandCap {
           ...recipeSlugsOf(sysHandle?.doc()?.tiddlers, "floor"),
           ...recipeSlugsOf(catHandle?.doc()?.tiddlers, "catalog"),
         ];
-        const face = ctx.kahuaFace?.() ?? null;
+        const face = ctx.wornFace?.() ?? null;
         const group: IslandGroup | null = face && /^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$/.test(face.group) ? { kind: "persona-group", id: face.group } : null;
         const records = islandBookShadows(wiki, slugs, group);
         const said = JSON.stringify(records);
@@ -85,7 +85,7 @@ export function hasIslandBook(): IslandCap {
       const onChange = (): void => lay();
       catHandle?.on("change", onChange);
       sysHandle?.on("change", onChange);
-      const offFace = ctx.kahuaFaceWatch?.(onChange) ?? (() => {});
+      const offFace = ctx.wornFaceWatch?.(onChange) ?? (() => {});
       // A face's catalog that joins a standing island serves the book once it opens, so the book never stands empty between.
       const offCatalog = ctx.faceCatalogWatch?.(async () => {
         const joined = await openCatalog();

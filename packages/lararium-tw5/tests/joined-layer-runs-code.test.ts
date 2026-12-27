@@ -1,5 +1,5 @@
 /**
- * joined-layer-runs-code — a layer that joins after boot runs its code as it joins (kahua-memory-stage#/promote: every wiki but
+ * joined-layer-runs-code — a layer that joins after boot runs its code as it joins (promote#/promote: every wiki but
  * the herm runs code natively). A daemon-face wiki adds its face canon and working layer after its engine boots; their modules
  * define, their StartupActions run, and their startup modules run through TW5's own task walk, the actions first, as boot orders
  * them. On the herm, the one warded wiki, a joined layer's code stands as data. CONTROL: a later write of a StartupAction into a

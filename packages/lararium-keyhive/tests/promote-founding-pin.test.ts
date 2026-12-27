@@ -7,7 +7,7 @@
  * in the founder's repo. Controls: the log still folds whole (founded, no fork, the five planes, the founder atom as the
  * first admission), and a founding re-entered from its checkpoint lands the same bytes (one pin, never two).
  *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { homeOnRepo } from "./face-home-fixture.js";
 import { memoryRepo } from "./memory-repo.js";

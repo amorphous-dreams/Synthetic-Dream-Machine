@@ -203,10 +203,10 @@ export { bagsFileToUri, wikisFileToUri, mirrorDirFileToUri, siteFileToTitle, typ
   POOL_EXCLUDE_OPEN, POOL_EXCLUDE_CLOSE, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, isTempLayerInternalTitle, TEMP_LAYER_DIR,
   isPrivateProjectionSlug, projectionRoots, type ProjectionRoots } from "./bag-paths.js";
 // The drain, one seat (face-pools W1, W2): the vessel's host over the worn face's pool.
-export { drainSeat, isWatchNoise, cookieSelfTest, armFacePoolWatch, poolCommitSeam, tendPoolExclude, tendLitFacePool, type ExcludeTending, stageEditsSinceSitting, wakeStageLine, runGit,
+export { drainSeat, isWatchNoise, cookieSelfTest, armFacePoolWatch, poolCommitSeam, tendPoolExclude, tendLitFacePool, type ExcludeTending, runGit,
   armWorkspaceWatch, workspaceCommitSeam, WORKSPACE_SKIP, WORKSPACE_CLOSE_PREFIX, type WorkspaceWatchOptions,
   WATCHED_PLANES, SITTING_CLOSE_PREFIX, type DrainSeat, type FacePoolWatch, type FacePoolPorts, type FacePoolWatchOptions, type SeamReading,
-  type SittingClose, type StageEdit, type WatchState, type GitRun } from "./watch-core.js";
+  type SittingClose, type WatchState, type GitRun } from "./watch-core.js";
 export { ASH_SUBJECT_PREFIX, ASH_DIR, ASH_TAG_PREFIX, ashManifest, ashPath, canonicalFields, recordHash, pinAsh, VOLATILE_FIELDS,
   readAsh, captureFamily, restoreAsh, restoreDrill, restoreCommand,
   type AshRecord, type AshManifest, type AshFault, type PinReading, type AshRead, type AshWiki, type Capture, type Restore, type Drill } from "./memory-ash.js";
@@ -268,8 +268,6 @@ export type { DeviceAdmitOptions, DeviceAdmitPayload, DeviceAdmitResult } from "
 // and abandons in its own process, with no vessel standing.
 export { runFleetJoinOffer, runFleetJoinAnswer, runFleetJoinRequest, runFleetJoinLand, runFleetJoinAbandon, FleetJoinRefused } from "./commands/fleet-join.js";
 export { runIntentCommand, resolveIntentFaceIndex, intentAudience, IntentRefused } from "./commands/intent.js";
-export { runKahuaCommand, KahuaRefused, type KahuaAction, type KahuaCommandOptions } from "./commands/kahua.js";
-export { kahuaDoor, type KahuaDoorPorts, type KahuaLiftInput, type KahuaProposeInput } from "./kahua-door.js";
 export type { FleetJoinAnswerOptions } from "./commands/fleet-join.js";
 export { readJoinedFaceProof } from "./joined-face-proof.js";
 export type { JoinedFaceProof, JoinedFaceAbsence } from "./joined-face-proof.js";
@@ -283,7 +281,7 @@ export type { HostedNexusReading, HostRollResult } from "./commands/host.js";
 export { runWalkState, runWalkTake, runWalkInvite, WalkRefusal } from "./commands/walk.js";
 export type { WalkReading } from "./commands/walk.js";
 // ONE STORE, ONE HOLDER — the door table every store command routes through, and the one direct opener.
-export { storeDoorReactors, storeDoorDirect, storeVerbFace, KAHUA_OPERATOR_VERBS, STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS, type StoreDoorVerb, type StoreDoorDeps } from "./store-door-verbs.js";
+export { storeDoorReactors, storeDoorDirect, storeVerbFace, STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS, HAND_STORE_HAND_CODES, type StoreDoorVerb, type StoreDoorDeps } from "./store-door-verbs.js";
 export { ownedStore, vesselPlace, type OwnedPlace, claimStore, StoreHeld, StoreHeldElsewhere, type StoreClaim, readVesselLife, vesselLifePath, isVesselLife } from "./owned-store.js";
 export { claimName, anchoredName, NameTooLong, NameHeld, NameReaping, type ClaimedName, type ClaimNameOptions } from "./socket-claim.js";
 export { readHearthDialPin } from "./hearth-dial-pin.js";

@@ -51,7 +51,7 @@ The floor law reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w26-floor
 |keeper admits |the pūlama's admitted pins |the keeper |a browser vessel's accept mount |load (browser only) |
 |seed offer / floor pin ratchet words |`genesis-compare` |nobody (pure) |status, the card, the kūkulu, the boot line |report |
 |shadow tally |the vessel's shadow file |each boot |status, the card |report |
-|floor card |kahua state `floor-<vessel>-<Nexus>` |`lares vessel floor status` |the operator |report |
+|floor card |memory state `floor-<vessel>-<Nexus>` |`lares vessel floor status` |the operator |report |
 |reboot alert, restand proposal |the alert pool; `herm/floor/restand-waits` |adopt, accept |the operator |report |
 
 <<~/ahu>>
@@ -90,6 +90,6 @@ A release house and a herm mount a manifest whole: the pin's, or the carried one
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8SHiQFLGSRk7ka79Y2eknKXcFjQYSar2TXFPE0sjiL8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-rJgj6eCMSMus9crVPFJLmbfJzZLYnICUBwsVcpJ9s0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

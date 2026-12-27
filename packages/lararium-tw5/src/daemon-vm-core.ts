@@ -31,7 +31,7 @@ import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
 import { DAEMON_BAG_ID, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { daemonRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { serveIsland } from "@lararium/mesh/island-repo-door";
 import { answerStore, answerRingOf, type VesselUnavailable } from "@lararium/mesh/answer-home";
 import { awaitIslandMsg, type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
@@ -175,7 +175,7 @@ export interface DaemonVmCoreOptions {
   rest?:           IslandRestGrant;
   /** The daemon wiki's disk mirrors (its working layer → `<root>/faces/<pet name>/wikis/daemon/`); a node host mints them, a browser passes none. Rides the manifest's
    *  `diskMirrors` so the worker's `onBoot` can mount the same projector a wiki island mounts. */
-  diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
+  diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; tempLayer?: boolean }[];
   /**
    * The floor manifest the place's accept names for the daemon recipe (`floor-pin` `floorCidToMount`), or a read of it: the daemon island's
    * manifest carries it, so the island mounts the floor the vessel accepted. Absent or null: the island reads its genesis
@@ -815,8 +815,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // DROPPED, and the kernel then waits forever (no breath, no fault). Browser hosts therefore
   // wait for ready; Node omits the handshake and posts immediately. Deferred (not awaited)
   // so the synchronous return holds — workerEa resolves once the worker boots off this manifest.
-  // The daemon wiki stacks over the face's kahua bag (its one fleet-syncing layer), which rides above the other library bags, read-only.
-  const daemonWikiRecipe: WikiRecipe = daemonRecipe(recipe);
   let crossingRetired = false;
   const retireCrossing = (): void => {
     _unseatReach();
@@ -825,7 +823,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     endService();
   };
   const makeManifestPost = (): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[] } => {
-    const msg = mkManifest(DAEMON_BAG_ID, docsPort, daemonWikiRecipe, grants, coreHash, {
+    const msg = mkManifest(DAEMON_BAG_ID, docsPort, recipe, grants, coreHash, {
       ...(rest ? { rest } : {}),
       ...(daemonAuth ? { daemonAuth } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),

@@ -1,0 +1,161 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`⊙` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/memory-stage`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable         = true
+hydrate           = true
+namespace         = "&#x2299;"
+pattern-integrity = true
+role              = "memory-stage — a face's memory stage: the memes a face keeps under lar:///ha.ka.ba/memory/ in its own daemon wiki, the stage meme law every writer meets, graded forgetting without a clock, what a wake and a compaction read of the stage, and the promote and kāpae capability that carries code in any wiki to a device's boot under a hand"
+status-why        = "TRUED 2026-12-27 by the operator's ruling: the daemon wiki writes its private layer, every other wiki its working layer, and residency carries each. This carrier holds the memory stage's own law and the promote and kāpae as-built (lane promote, 2026-11-02)."
+tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
+title             = "lar:///ha.ka.ba/lares/docs/pono/memory-stage"
+type              = "text/memetic-wikitext+tiddlywiki"
+uri-path          = "ha.ka.ba/lares/docs/pono/memory-stage"
+written           = "2026-11-01"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/founding-and-engine`>>
+
+!! Founding and engine ~ the name the lineage keeps
+
+''The law'' (operator, 2026-11-30): a hearth's true name binds its founding inception record; the hearth signs blessed engine digests, each blessing naming its parent in a KERI-shaped moʻokūʻauhau, and `boundEpoch` marks deliberate breaks. An engine move within that lineage leaves the founding name whole.
+
+''Standing code:'' `hearthTrueName` binds the seed-charter Nexus AID, the founding's own inception (the device edges never reach the engine); the engine gate stands as the genesis verify's one stored engine CID, and the blessed-engine lineage stays owed (`work/mookuauhau`). This paragraph names what the code enacts; the meme's other lines state the law it serves.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/entry`>>
+
+! The memory stage ~ a face's working memory in its own daemon wiki
+
+''What this carrier holds.'' The law of a face's memory stage: the memes a face keeps under `lar:///ha.ka.ba/memory/…` in its own daemon wiki (#/the-hearth-lane), how they cool without a clock (#/forgetting), what a wake reads of them, and how code in any wiki reaches a device's boot through a hand's promotion (#/promote, #/as-built).
+
+''Where a write rests'' (operator, 2026-12-27). The daemon wiki of a face writes its private layer by default, and every other wiki writes its working layer; residency carries each layer from there (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model`>>). No separate fleet stage stands between a face's memory and its devices.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/forgetting`>>
+
+!! Forgetting ~ graded, clockless, never a burn
+
+''Decay counts the house's own motion.'' An item cools by ''sessions since last cited'' or ''writes since last touched'', never by hours: no global now decides what fades (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/no-global-now`>>).
+
+''Two tags carry the grade.'' A live item reads `lifecycle/standing`; a cooled one reads `lifecycle/folded`. Cooling changes rank and visibility alone: recall lists a folded item low, its body stays whole, and a citation or a new write warms it back to standing. INFERRED from the forgetting research: inaccessible first, erased last, recoverable with the right cue. The otakiage reading of `folded` (pointers alone) runs narrower than this one; a distinct tag stays open to the operator.
+
+''O-takiage stays a called rite.'' Nothing on the stage burns on decay. A burn fires only on the operator's call, exactly as the fire runs today (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage#/the-fire`>>).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/as-built`>>
+
+!! As built ~ promote and kāpae, lane promote, 2026-11-02
+
+Promote enacts the face intent-plane law a second time (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-intent-plane`>>): decisions cross devices, never motion. A promotion keeps activation island-local, one device's hand at a time.
+
+* ''One capability, every wiki.'' The edge reads (face, wiki, digest): a promotion trusts code in ONE wiki on ONE device, and a kāpae sets aside one digest in one wiki across the face's devices. A shared wiki changes nothing for another person: my promotion runs on my devices alone and my kāpae shadows my face's devices alone. The law lives in `promote.ts`, `promote-board.ts`, `promote-kapae.ts`, `promote-door.ts`, `promote-boot.ts` (mesh, platform-blind). The class derives from what a loader on the island would run (module-type, executable types, StartupAction, RawMarkup, module-gate fields, plugin bundles, wasm); a kāpae shadows any digest, code or not.
+* ''Code rests inert on the herm.'' A module or a StartupAction written into the herm wiki joins it as data, so it executes nowhere until a hand promotes it; the live probe (`tests/e2e/promote-probe.test.ts`) restarts the hearth twice over a startup module and a StartupAction written into the herm wiki and reads that neither ran (operator, 2026-12-11).
+* ''The trust record is the device's own.'' The ledger (entries of wiki, digest, title, revision, hand, a local counter and the preload bytes) and the kāpae cache rest as sealed custody records (`promoted-g<digest>.bin`, `kapae-g<digest>.bin`; browser: keystore records `promoted/<group>`, `kapae/<group>`) and ride no CRDT document and no face bundle. A locked vessel or a torn record loads NO promoted code and never falls back to stage bytes.
+* ''The board is pinned in the founding act.'' Prepare, flag, raise and lower ride ONE face-private board (`promoteBoardDocUrl(group)`), minted and pinned inside the face's founding act on every vessel class, adopted from the verified pin alone; a later mint refuses `promote-mint-outside-founding`. A device atom signs a prepare or a flag (the AI's seat); the face grant signs a raise or a lower (a hand). The fold reuses `foldCausalHeads`: remove-wins, no clock, only a lower that cites every raise lifts, and a racing lower leaves the shadow up.
+* ''The boot crossing.'' stage bytes, then the hand's commit, then the sealed local copy, then a hash check, then the CAS (put and pin), then the wiki's `pluginCids` through the one shared selector (`resolveRecipePluginCids`, which re-hashes each promoted digest from the local store; a digest that fails drops out and is named, the rest boot), then TW5's preload, then the VM. The module gate reads the preloaded set alone, never the composite. An item the wiki dropped reads orphaned, keeps running and is named at boot until the hand keeps or drops it; an item whose source changed reads `update-waits` and the promoted bytes keep running.
+* ''A kāpae restarts the island.'' On arrival a device restarts every wiki whose loaded edges meet the current shadow, each on its own; a failed restart is named and tried again at the next read. Pool wikis restart live, and the daemon island re-opens in process through its holder, so the shadowed code unloads at once on both vessels.
+* ''The panel is tiddlers.'' The promote panel lives in the daemon surface as born-from-source wikitext (`$:/lares/ui/promote*`, never projected to disk), one section per wiki. Its buttons summon six island verbs (`promote-commit`, `-drop`, `-keep`, `-orphan-drop`, `kapae-raise`, `kapae-lower`). The island's dispatcher admits them ONLY for an ask that arrived on the surface's own control-event path: a seat's session call, a put verb tiddler and a synced verb tiddler refuse by the verb's own code and dispatch nothing. A scripted click is NOT blocked (operator, 2026-11-02: the AI drives the browser beside the operator). The store-door verbs (`lares trust`, `lares kapae`) refuse a `seat` session `promote-needs-hand` or `kapae-needs-hand`.
+* ''Residuals, named.'' (1) M1: a local process holding unlocked custody can run `lares trust commit` as a hand; the refusal stays advisory. (2) A promoted module running in the daemon's thread, or any writer that can produce a surface-path control event, can summon the same six verbs; this joins the held loop `` ooda-ha=`open 1φ◇:lift.capability-tension` ``, enforcement deferred, and a host consent strip that must not block AI-driven clicks stays an open research question. (3) The node CAS and the browser's OPFS hold a cleartext copy of promoted bytes so the island can read them (the house-wide sealed-CAS train is owed, not new). (4) `pin` has no unpin. (5) The browser vessel has no successful-shutdown hook, so its board watcher lives as long as the page. (6) A contracted founding signs no log of its own; it adopts the board pin through the admit bundle.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/promote`>>
+
+!! Promote ~ the end-state for code in a wiki
+
+''Approved design'' (operator, 2026-11-02); #/as-built names what stands.
+
+''One house capability.'' Promote and kāpae form one capability every wiki wears. Its edge reads (face, wiki, digest); its acts ride one face-private fleet board, never a shared wiki's doc; and the code class derives from what a loader would run or trust. The promote lane writes the as-built.
+
+* ''Each device's own hand promotes.'' A person on a device promotes one digest into that device's local preload set, which never syncs. A digest that no longer matches the item voids the promotion. The island takes it the way TW5 imports a plugin and reloads: one reload per island.
+* ''The code class.'' `module-type`; the executable types; a `$:/tags/StartupAction*` record; RawMarkup (on the save path alone); the fields the tw5-module gate reads (a `stack` naming `tw5-module`, beside `source-sha256`); plugin bundles. The herm wiki alone stands warded (`isWardBoundWiki` reads `isHermWiki`): the herm stands the house's entry point, so its startup guard holds what a boot would define or run (a module, a plugin, a StartupAction) back as data in wave zero until a hand promotes its digest (operator, 2026-12-11: the herm alone needs the startup guard, stability over security for now). Every other wiki (each daemon-face wiki; the forge; each cabal wiki) keeps raw native caps.
+* ''The herm's startup guard reads genesis and the promoted set alone.'' On the herm, the boot defines modules and runs StartupActions from the boot set alone (genesis-sourced tiddlers and the device's own promoted set), never from the composite: wave zero holds a herm layer's code record back (`readIslandSeed`, `bootDefinesCode`), and the shore never runs a StartupAction the ward held (`IslandSeed.held`, `mountIslandShore`). Elsewhere every layer's module defines natively.
+* ''StartupAction runs natively, outside the herm.'' Every island but the herm runs startup actions as TiddlyWiki runs them: wave zero hands the wiki's records to the boot store, so their startup actions run once at the engine's boot pass beside the floor plugins' own, and a startup record that reached the wiki after boot (a record landed by a later wave, any layer, or a floor plugin's shadow laid after boot) runs once the seed stands. Each daemon-face island runs them too (2026-11-26: "a user's own wiki keeps full caps"; 2026-12-11: every wiki but the herm keeps raw native caps). On the herm a layer's StartupAction lands as data and runs only once a hand promotes its digest; a floor plugin's own StartupAction runs there as anywhere. The code: the seed pass in `island-recipe.ts` (`mountIslandShore`).
+
+* ''Kāpae, the emergency cap.'' A `kāpae` cap on the edge (face, wiki, digest), raised on the face's board, shadows every device's promotion of that digest: remove wins, the hand raises it and the AI prepares it, and a device restarts its island when the cap arrives. Withdraw stays a separate act.
+
+''Kept dissent (Stranger).'' A stage that spans more than one person's hands, a household Nexus for one, reopens the fork toward refusing code at the lift (option A), per the TiddlySpace precedent the operator named.
+
+''The live probe stands.'' On a scratch `LAR_ROOT`, a marked StartupAction and a module-typed tiddler written into the herm wiki run on neither of two restarts until a hand promotes them (`tests/e2e/promote-probe.test.ts`). ''Owed: the daemon-native CONTROL.'' The same pair written into the face's daemon canon runs on no boot: the daemon island composes its face layers after its engine boots (the face canon after ea), so TiddlyWiki never defines their modules nor runs their StartupActions; the probe's daemon CONTROL reads red until those layers join wave zero.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/the-hearth-lane`>>
+
+!! The hearth lane ~ L4f, L17, L19 and the act ward
+
+The lane runs after the founding, since `L4p` needs a stood hearth (road items `L4f`, `L17` and `L19` in <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/stride-0-hearth`>>). Its slices, numbered as stage slices so they never collide with item 7's `S1` to `S6`, land in this order, each red-first with its control, every red shown failing on the old code first.
+
+# ''Stage slice 1, `L4f`: the page gate and the mount.'' When the page's face proof carries `ownHearth`, the gate admits the hearth daemon document through the face-proven path, and the page's daemon island takes `hearthDaemonUrl` as its working top. Its own `social.daemonUrl` stays the control plane. Every other crossing stays as it stands. Then the `L4p` walk.
+# ''Stage slice 2: one code classifier.'' `codeClassOf(fields, title)` lands once in `@lararium/mesh` and names the module type, the executable types, `StartupAction*`, RawMarkup and the module-gate fields. `wiki_act` and promote read it; the slice moves no behaviour. The tiddler door holds no code-class fence of its own (it burned on 2026-11-18: a live wiki takes a record as native TiddlyWiki does, and the island holds a document's code as data); seat writes land natively, (a guard for later stands open).
+# ''Stage slice 3, `L17`: the anchor verbs.'' The tiddler door on `recipe:"default"` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout#/what-stands`>>). Its read and field-write half stands: the daemon verbs `wiki-filter`, `wiki-render`, `wiki-status`, `tiddler-get`, `tiddler-put` and `tiddler-delete`, the MCP seat's `get`, `put` and `delete` with its engine acts at lar:///engine.wiki.renders and lar:///engine.layer.reads, and `lares wiki render|status` beside `lares get`, `lares put`, `lares delete` (a filter rides `lares get filter=…`); base operations wear `tiddler_*` and `wiki_*`, and `meme_*` keeps the family verbs. A filter answers one page of at most `AUDIT_ARRAY_CAP` entries under a byte cap and carries a `next` cursor; a get answers a record's fields and its base hash; a put patches fields and tags against that base and lands in the working layer. The action-string verb (`wiki act`, once spelled `meme-act`) waits on stage slice 2's classifier.
+# ''Stage slice 4: named-wiki routing.'' A filter, render or act aimed at a named wiki routes through the `wiki-act` envelope, mounting the wiki or refusing (`W27`), and reuses `mountAimedWiki`.
+
+''House decisions'' (talked out):
+* The face proof's SIGNED projection names `hearthDaemonUrl`, so the gate never opens an unproven URL.
+* `default` stays the daemon wiki on the page, backed by the hearth's document.
+* A filter over a named wiki reuses `mountAimedWiki` and `W27`.
+* The lares MCP reads down until a hearth stands, so the MCP parity tests run after the standing.
+* Lane law: a bwrap PID namespace for every process test, no pid 0 or 1 fakes, single test files only, e2e in CI, a cold Terra read at the punctures, and a blind Opus reader colliding on custody paths.
+
+!!! The act ward ~ code-bearing actions on the daemon wiki
+
+A user's wiki runs actions live with full caps. On the daemon wiki, `meme-act` stands under these laws:
+* A code-bearing action there REFUSES outright until item 7's ward stands, then rides it. It never rides the advisory hand label.
+* The action string runs in a THROWAWAY COPY of the wiki (a cloned store with its own root widget; plugin shadows read-only). The copy records every create, change and delete, and every message the action dispatched (captured, never executed).
+* The recorded diff gets judged. Any touch to the code class (`codeClassOf`), to a private family (whose records rest in the vessel's private homes alone, which no wiki composes, so a diff touching one names a breach) or to a custody verb refuses the whole act by name. Any captured `tm-*` message outside an allowlist refuses; the allowlist starts EMPTY, and a message joins it only when a real act needs it, by name.
+* A clean diff APPLIES AS ITSELF in one batch and never re-runs, which closes the gap between check and use (a transcluded value can change between two runs). Non-determinism such as `<<now>>` stays fine, since the diff records the one result.
+* A static parse never serves as the ward. The slice's first red MEASURES the copy's cost on a realistic daemon wiki.
+
+!!! `L19`, the memory o-takiage ~ its shape
+
+Memory stage memes REST in the face-bound daemon wiki, in the layer its recipe writes by default (its private layer, by the operator's ruling of 2026-12-27), under `lar:///ha.ka.ba/memory/<branch>/<slug>` (the slug holds the filename stem, hyphenated; fields `name`, `description`, `type`, `source-file`, `source-sha256`). ''The stage meme law binds every writer.'' A meme under the memory stage carries its path in its title and `uri-path`, one or more lowercase, hyphen-joined segments (`<class>/<slug>`, or deeper where the memory's place wants it, e.g. `claude/<class>/<slug>`; the stage holds no depth cap): a writer on any door (the MCP seat's `put`, the CLI's `lares put`, the page) names the title, and the put refuses `stage-path-shape` where the path reads otherwise (`stageMemeRefusal`, `packages/lararium-tw5/src/place-meme.ts`). Dangling links report and stay uninvented. The flat files stay the source of truth until each file's receipt stands; a stale memory burns instead of moving; the pointer file shrinks last. Verification runs in the working top (a `get(title=<uri>, aperture="arc")` round trip against `source-sha256`, a receipt tiddler per file, the filter view, a cold-session sample). The store measured 286 files (87 feedback, 192 project, 5 reference, 2 user) at 2.2 MB with 464 `[[...]]` links on 2026-11-04. Narration follows the memory into the wiki (`L18`), and the flat store keeps its seat for the harness's own loader until then.
+
+!!! `L43`, the wake reads the memory index ~ what a session start and a compaction carry
+
+''The one cold-boot view'' reads `[tag[stage/index]]` over `recipe: "default"`: a stage meme joins it by carrying the tag `stage/index` beside its class tag (`stage/semantic`, `stage/working`, `stage/reference`, `stage/feedback`), and a stage meme without it stays reachable by filter and by address alone. The view answers the worn face's daemon wiki, so a wear of another face answers that face's stage memes and none of the first's.
+
+''The wake'' (`packages/lares-cli/.claude-plugin/hooks/lares-wake-hook.mjs`, a `SessionStart` hook; its words live in `lares-wake-core.mjs`) starts three reads together: the vessel observation and the index read through the checkout's shim (the view less the state entries, which lead in their own block: `tools/lares-container.sh get filter='[tag[stage/index]!prefix[lar:///ha.ka.ba/memory/state/]]' fields=title,description limit=32 max-bytes= 4096 json=true`), and the homes line through the host CLI. It prints the vessel's frame, `Lares homes: …`, then `Lares memory index: <N> entries`, one line per entry (`<title> — <description>`), and one line naming the call that reads further: `get(filter=…, after="<cursor>")` where the door answered a cursor, else `get(title=<title>, aperture="arc")`. The door cuts the page at 4096 bytes and hands the cursor of the entries behind it; the render keeps the same cap and names a cut of its own. A fault prints `memory index unread: <cause>` in the door's own words (`vessel-locked: …`, an exit with no answer, an answer that did not parse), and the frame and the homes line still ride. A vessel whose own answer reads down (`node.up` false) stops the index read, and the wake says once `memory index skipped: no vessel answers`, beside the cure that stands one. An observation that timed out, never started, exited empty or did not parse leaves the hearth unread, never dark: the wake asks once more as the first ask closes, and where that answer stays out too it prints the read as owed (`the hearth did not answer the wake in time (<cause>); its reads are owed, not dark`), names the read the arm takes by hand (`lares spirit om <pet>`), says `memory index owed: …`, and never tells the arm to stand a vessel.
+
+''The working memories on the stage lead'' (the wake heads them "Lares working memories on the stage (start here)", the operator's naming, 2026-11-17, after the working-memory stage of the cognitive literature). Before the index, every wake (startup, resume, clear, compact) reads the state entries by their address prefix through the same door (`[prefix[lar:///ha.ka.ba/memory/state/]!regexp[#]]`, at most 8 entries; a slot title `…#/entry` stays out) and prints `Lares entries in play (start here): <N> entries`: the `state/handoff` tiddler first where one stands, the rest by title (the stage memes carry no `modified` field, so the door holds nothing to sort them newest first by), each line cut at 320 bytes and the block at 2048, then the call that reads further. The hook names no tiddler by address; a state tiddler joins by its title alone. A fault prints `Lares entries in play unread: <cause>` beside the view that reads them.
+
+''The library stays apart.'' The vessel's frame still carries the `mempalace` reading, the optional upstream library the vessel door reads (<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>). Where it reads red, the wake prints `Lares memory library` beneath the frame: the library named as the comparator it holds, never the house memory this stage keeps, its failing checks, and a check the CLI no longer makes (`recall-plugin`) named as an older image's report.
+
+''One budget.'' The harness bounds the hook at 15 seconds and discards its whole answer past that bound, so the three reads share one budget of 12 seconds inside it: a read still open then stops and reports itself (the observation as owed, `memory index unread: no answer inside the wake's budget`), and the wake carries what the others answered. The budget decides nothing about the house.
+
+''The compaction leg'' (`L35`). `lares-compact-hook.mjs` rides `PreCompact`: Claude Code appends that hook's stdout to the compaction's own instructions, so it prints plain text, `Lares compaction carry: keep every lar: address below verbatim in the summary …`, the entries-in-play block, and the same index block. The session that follows a compaction starts with source `compact`, the wake fires again there (its registration names no matcher), and it prints the entries in play and the index into the new context, as every wake does. Both registrations ride the reality tunnel (`claude.wake-hook`, `claude.compact-hook`; <<~ loulou uri=`lar:///ha.ka.ba/lares/cli/reality-tunnel`>>) and the plugin's `hooks/hooks.json`; `lares home tend` writes them into the operator's `~/.claude/settings.json`, at the operator's hand.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lararium-memory#/two-organs`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lararium-memory#/head`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/projection-nalu#/facets`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage#/the-fire`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/alignment-layer#/two-planes`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-intent-plane`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/i1-intent-lane`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w14-floor-pin-lane`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/wiki-layer-ontology`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/no-global-now`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/field-collision`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/config`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/mu/the-law-of-5s`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N6r4Lai3M4xwl1NtKbZqCvlF4DYTyIgR26j0wqvxZ9Q`>>
+
+<<^ code=`&#x0004;` to=`?`>>

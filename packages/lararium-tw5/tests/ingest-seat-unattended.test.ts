@@ -3,7 +3,7 @@
  * caller, so a seat's `lares ingest apply=true` (or a spirit's) would adopt a file that holds no base over records that say
  * something else, settling a conflict with no person. Inside the vessel a wave whose asker reads `seat` rides unattended
  * whatever it claims: the gate answers `conflict` and lands nothing. (The socket stamps an unread peer's wave unattended before
- * it places, `uds-seat-proposes-never-lifts`; a wave with no asker here is the vessel's own.)
+ * it places, `uds-seat-hand-only-acts`; a wave with no asker here is the vessel's own.)
  *
  *   U1  RED: a seat's no-base wave over differing records stands off (`conflict`) and the records stay
  *   U2  a wave claims no attended reading (`unattended: false` reads malformed): only the asker decides

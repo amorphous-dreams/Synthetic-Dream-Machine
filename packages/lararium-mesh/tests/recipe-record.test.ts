@@ -12,7 +12,7 @@ import {
 } from "../src/index.js";
 import { buildGenesisSeed } from "../src/genesis-doc.js";
 import { houseCanonBagsSeated } from "../src/kahu-canon-reach.js";
-import { daemonRecipe, recipeFloorStack, KAHUA_BAG, SHELF_FLOOR_PLUGINS } from "../src/wiki-recipe.js";
+import { recipeFloorStack, SHELF_FLOOR_PLUGINS } from "../src/wiki-recipe.js";
 import { recipeUri } from "../src/lar-uris.js";
 import { deriveWikiRecipe } from "../src/surface-recipe.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
@@ -97,7 +97,7 @@ describe("★ the lararium wiki mounts its own live canon above the floor; the d
   });
 
   test("the daemon wiki, as the daemon VM composes it, lays no house canon bag: the herm answers for canon", () => {
-    const slots = expandRecipe(daemonRecipe({ wikiSlug: "daemon", libraryBags: [KAHUA_BAG] }));
+    const slots = expandRecipe({ wikiSlug: "daemon" });
     // The floor closes the stack, the engine and grammar alone.
     expect(slots.at(-1)).toBe(FLOOR_BAG);
     for (const bag of houseCanonBagsSeated()) expect(slots, `the daemon wiki mounts live ${bag}`).not.toContain(bag);

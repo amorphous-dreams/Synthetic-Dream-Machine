@@ -61,9 +61,6 @@ export interface IslandGrants {
   /** The layer this face's saves of the wiki land in where it holds no writer's seat in the wiki's working layer: its own
    *  `personal` slot (cabal-realm#/the-working-layer). Absent: the working slot, where one stands. */
   writeSlot?:   "personal";
-  /** The face's kahua stage, the url its VERIFIED `plane` act pins (`adoptKahuaPlane`); `bags/kahua` mounts from this
-   *  grant alone and never from a catalog entry. Absent/null: the layer stands absent. */
-  kahuaUrl?:    string | null;
   /** THE PLACE'S OWN DAEMON DOCUMENT, granted to the daemon island where the worn face brings another one: the floor's registry
    *  rests here (`floor-registry`), so one place names one floor whatever face sits. Absent: the island's daemon document serves. */
   placeDaemonUrl?: string | null;

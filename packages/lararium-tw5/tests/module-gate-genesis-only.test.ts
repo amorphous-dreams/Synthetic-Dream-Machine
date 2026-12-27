@@ -36,7 +36,7 @@ function fakeTw(initial: Record<string, Fields>) {
 
 describe("bootTrustedModules reads the preloaded set alone", () => {
   test("RED: a module-gate tiddler outside the preloaded titles never defines; CONTROL: the same tiddler inside the preloaded titles defines", async () => {
-    const composite = "lar:///ha.ka.ba/bags/kahua/lifted-module";
+    const composite = "lar:///ha.ka.ba/bags/shared-lib/lifted-module";
     const genesis = "lar:///ha.ka.ba/bags/test/genesis-module";
     const { tw, defined } = fakeTw({ [composite]: meme(composite), [genesis]: meme(genesis) });
     await bootTrustedModules(tw, new Set([genesis]), new Map([[genesis, meme(genesis)]]));

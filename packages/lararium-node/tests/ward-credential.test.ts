@@ -86,7 +86,7 @@ describe("a ticket names its act (S2 cold read, P2-1)", () => {
     expect(tryTake(b, "promote-commit", ARGS)).toBeUndefined();
     // A racer who read the ref off the daemon document and spends it on its own act.
     const c = park();
-    expect(String(tryTake(c, "promote-commit", { ...ARGS, wiki: "kahua" }))).toMatch(/ward-ticket-mismatch/);
+    expect(String(tryTake(c, "promote-commit", { ...ARGS, wiki: "elsewhere" }))).toMatch(/ward-ticket-mismatch/);
     expect(tryTake(c, "promote-commit", ARGS)).toBeUndefined();
     // CONTROL: the act it names spends it, once, at the face it was parked for (the CLI parks with the face it sends).
     const d = park({ ...ARGS, face: 0 } as typeof ARGS);

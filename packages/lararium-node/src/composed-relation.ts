@@ -2,8 +2,6 @@
  * composed-relation — the relation a composition PROVED a composed face under, read through the same test the composed set reads
  * (`composedOrdinals`): the face's actor reads `lit` (composed), and a sibling's own place session stands. A sibling not yet up, a face closing
  * while its saves drain, or a worn face that closed while the composition still serves verbs answers no relation.
- *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 export interface ComposedRelationReading {
   /** The face the composition mounts, or null. */

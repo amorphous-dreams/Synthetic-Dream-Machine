@@ -1,7 +1,7 @@
 // rite-walk/steps — the step table of the three-face rite, and the join that binds each step to its runbook line.
 //
 // THE BINDING. The founding runbook's slot `#/the-three-face-rite` instructs in two inks: `lares …` lines inside `sh`
-// fences, and prose that names an act (a memory put, a lift, a browser crossing). A step binds one of them:
+// fences, and prose that names an act (a memory put, a face's own word, a browser crossing). A step binds one of them:
 //   fence   one command of one fence line (a line holding `a && b` carries two commands), named by its text and its
 //           occurrence in the slot (`lares up` stands three times; `nth` counts from zero);
 //   prose   a phrase the slot's prose carries, quoted here whole.
@@ -272,7 +272,8 @@ export const FACES = Object.freeze({ steward: "joshua-fontany", engineer: "joshu
 const NOTE = (face) => `lar:///ha.ka.ba/rite-walk/notes/${face}`;
 const MEMORY = stageTitleOf("project/rite-walk");
 const OFFERED = "lar:///ha.ka.ba/lares/docs/rite-walk-offered";
-const STAGED = "lar:///ha.ka.ba/rite-walk/staged";
+const ENGINEER_WORD = stageTitleOf("project/rite-walk-engineer");
+const ENGINEER_LINE = "the rite walk wrote this at the engineer's wear";
 
 /** A meme carrier body for `uri`, with optional extra toml meta lines. */
 export function memeText(uri, body, meta = []) {
@@ -297,17 +298,17 @@ const wear = (face, all = false) => async (ctx) => {
   const lit = (a?.faceReadings ?? []).filter((f) => f.reading === "opened").length;
   return { ok: a?.held !== false && a?.switchRefused === undefined && a?.wears === face && (!all || lit === 3), answer: JSON.stringify(a) };
 };
-/** Whether the engineer's kahua stage reads the walk's pre-export item; every caller wears the engineer first, since kahua reaches the worn face. */
+/** Whether the engineer's daemon wiki reads the word the walk wrote before the export; every caller wears the engineer first, since a daemon wiki reads at its own face's wear. */
 const engineerReads = async (ctx) => {
-  const list = await ctx.cli(["kahua", "get", "json=true"]);
-  return list.code === 0 && `${list.stdout}`.includes(STAGED);
+  const got = await ctx.cli(["get", `title=${ENGINEER_WORD}`, "aperture=arc", "json=true"]);
+  return got.code === 0 && `${got.stdout}`.includes(ENGINEER_LINE);
 };
-/** The engineer's wear pours its kahua stage with no count to type: the settled wear's stage reads the item the walk staged before the export, or fails by name. */
+/** The engineer's wear pours its daemon memory with no count to type: the settled wear reads the word the walk wrote before the export, or fails by name. */
 const pourEngineer = async (ctx) => {
   const worn = await wear(1)(ctx);
   if (!worn.ok) return worn;
-  return (await engineerReads(ctx)) ? { ok: true, answer: `the engineer's wear poured its stage, which reads ${STAGED}` }
-    : { ok: false, answer: `the engineer's kahua item ${STAGED}, staged before the re-found, never reached its stage at the engineer's wear` };
+  return (await engineerReads(ctx)) ? { ok: true, answer: `the engineer's wear poured its daemon memory, which reads ${ENGINEER_WORD}` }
+    : { ok: false, answer: `the engineer's word ${ENGINEER_WORD}, written before the re-found, never reached its daemon wiki at the engineer's wear` };
 };
 const found = cli((ctx) => ["found", "hearth=true", `name=${FACES.steward}`, "chair=dreamnet-kahu-0", `faces=${FACES.engineer},${FACES.referee}`, `root=${ctx.root}`, "skip-build=true", "json=false"], "the hearth stands");
 /** THE STAND, as the shim's `up` walks it: the vessel stands, then `lares wear pour=true` pours every lit face once, names each off
@@ -342,7 +343,7 @@ export const STEPS = Object.freeze([
     expect: "working layer: wiki lararium rides realm … (2 member face(s))", quoted: ["working layer: wiki lararium rides realm … (2 member face(s))"],
     run: cli(["wiki", "share", "lararium", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["working layer: wiki lararium rides realm", "(2 member face(s))"]) },
 
-  // Memory, the lift, another face.
+  // Memory, the engineer's word, another face.
   { id: "memory", prose: "''Memory.''", via: "seat-stdio", needs: ["wear-steward"], expect: "put lands a stage meme; get(aperture=arc) reads it back",
     run: async (ctx) => {
       const text = memeText(MEMORY, MEMORY_LINE);
@@ -356,15 +357,14 @@ export const STEPS = Object.freeze([
       const back = typeof answered?.meme?.text === "string" ? answered.meme.text : "";
       return { ok: back.includes(MEMORY_LINE), answer: `put → ${JSON.stringify(seat.results[0])}` };
     } },
-  { id: "lift", prose: "''The lift.''", via: SC, needs: ["unlock-all"], expect: "the stage answers the entry digest; the lift signs under the face's root",
+  { id: "engineer-word", prose: "''The engineer's word.''", via: SC, needs: ["unlock-all"], expect: "the put lands in the engineer's own daemon wiki and reads back",
     run: async (ctx) => {
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };
-      const staged = await ctx.cli(["kahua", "stage", STAGED, "text=the rite walk staged this entry", "json=true"]);
-      const digest = /"digest"\s*:\s*"(?:sha256:)?([0-9a-f]{8,})"/.exec(staged.stdout)?.[1];
-      if (staged.code !== 0 || !digest) return { ok: false, answer: `kahua stage: ${staged.code === 0 ? "answered no digest" : refusalOf(staged)}` };
-      const lifted = await ctx.cli(["kahua", "lift", STAGED, "taint=none", `digest=${digest}`, "json=false"]);
-      return lifted.code === 0 ? { ok: true, answer: `staged ${digest.slice(0, 8)} · ${lineOf(lifted.stdout, "lift")}` } : { ok: false, answer: refusalOf(lifted) };
+      const file = ctx.file("engineer-word.mem", memeText(ENGINEER_WORD, ENGINEER_LINE));
+      const put = await ctx.cli(["put", `title=${ENGINEER_WORD}`, `file=${file}`, "json=true"]);
+      if (put.code !== 0) return { ok: false, answer: refusalOf(put) };
+      return (await engineerReads(ctx)) ? { ok: true, answer: landing(put) } : { ok: false, answer: `the engineer's word never read back from ${ENGINEER_WORD}` };
     } },
   { id: "wear-referee", prose: "''Wearing another face.''", via: SC, needs: ["unlock-all"], expect: "wears 2", run: wear(2) },
 
@@ -465,14 +465,14 @@ export const STEPS = Object.freeze([
       }
       return { ok: true, answer: said.join(" · ") };
     } },
-  { id: "pour-again", prose: "A final wear pours nothing.", needs: ["pour-wear-referee"], expect: "the engineer's stage still reads its item, and the referee wears again",
+  { id: "pour-again", prose: "A final wear pours nothing.", needs: ["pour-wear-referee"], expect: "the engineer's daemon wiki still reads its word, and the referee wears again",
     run: async (ctx) => {
-      // The engineer's kahua head rode its tree across the re-founding: worn again, its stage must still read the item.
+      // The engineer's word rode its tree across the re-founding: worn again, its daemon wiki must still read it.
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };
-      if (!(await engineerReads(ctx))) return { ok: false, answer: `at the engineer's wear again its kahua stage never reads ${STAGED}` };
+      if (!(await engineerReads(ctx))) return { ok: false, answer: `at the engineer's wear again its daemon wiki never reads ${ENGINEER_WORD}` };
       const back = await ctx.wear(2);
-      return back?.wears === 2 ? { ok: true, answer: `the engineer's stage reads ${STAGED}; the referee wears again` } : { ok: false, answer: `the referee never stood worn: ${JSON.stringify(back)}` };
+      return back?.wears === 2 ? { ok: true, answer: `the engineer's daemon wiki reads ${ENGINEER_WORD}; the referee wears again` } : { ok: false, answer: `the referee never stood worn: ${JSON.stringify(back)}` };
     } },
   { id: "pin-at-genesis", prose: "''The floor pin starts again at genesis.''", needs: ["up-refounded"], expect: "pinSource: genesis · board: absent",
     quoted: ["`pinSource: genesis`, `board: absent`"],

@@ -3,19 +3,20 @@
  * working and draft slots) through the catalog's pointers, never another wiki's.
  *
  * Platform-blind. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import {
   materializeSharedLarDoc, storedLarRecord, wikiBagUri, wikiSlotUri, type LarDoc,
 } from "../src/index.js";
 import { generateAutomergeUrl } from "@automerge/automerge-repo";
+import { layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
 import { floorSlotTitle } from "../src/device-daemon-docs.js";
 import { promoteWikiItems } from "../src/promote-wiki-items.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-async function world(edit?: (working: Record<string, unknown>) => void) {
+async function world(edit?: (working: Record<string, unknown>) => void, secretFill = 7) {
   const repo = openRepo({ backend: new MemoryBackend() });
   const urlOf = () => generateAutomergeUrl();
   const [canonUrl, workingUrl, otherUrl] = [urlOf(), urlOf(), urlOf()];
@@ -28,13 +29,15 @@ async function world(edit?: (working: Record<string, unknown>) => void) {
   working.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/act"] = storedLarRecord("rites/act", { text: "<$action-setfield $tiddler=\"x\" text=\"y\"/>", tags: ["$:/tags/StartupAction", "a spaced tag"] } as unknown as Record<string, string>, "t"); });
   if (edit) working.change((d: LarDoc) => { edit(d.tiddlers as Record<string, unknown>); });
   other.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/foreign"] = storedLarRecord("rites/foreign", { text: "x", "module-type": "startup" }, "t"); });
+  const kept = await materializeSharedLarDoc(repo, layerDocUrl(wikiAddressKey(new Uint8Array(32).fill(7), "daemon"), "personal"), "t:kept");
+  await kept.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/kept"] = storedLarRecord("rites/kept", { text: "x", "module-type": "startup" }, "t"); });
   const catalog = { tiddlers: {
     [wikiBagUri("garden")]: storedLarRecord(wikiBagUri("garden"), { text: canonUrl }, "t"),
     [wikiSlotUri("garden", "working")]: storedLarRecord(wikiSlotUri("garden", "working"), { text: workingUrl }, "t"),
     [wikiBagUri("other")]: storedLarRecord(wikiBagUri("other"), { text: otherUrl }, "t"),
   } } as unknown as LarDoc;
   const place = { tiddlers: { [floorSlotTitle("herm", "working")]: storedLarRecord(floorSlotTitle("herm", "working"), { text: workingUrl }, "t") } } as unknown as LarDoc;
-  return promoteWikiItems({ repo, catalog: () => catalog, place: async () => place });
+  return promoteWikiItems({ repo, catalog: () => catalog, place: async () => place, addressSecret: async () => new Uint8Array(32).fill(secretFill) });
 }
 
 describe("a wiki's own items", () => {
@@ -45,6 +48,11 @@ describe("a wiki's own items", () => {
 
   test("the herm's items answer from the working layer its place names, though the face's catalog names none", async () => {
     expect((await (await world())("herm")).map((i) => i.title).sort()).toEqual(["notes/b", "rites/act"]);
+  });
+
+  test("RED: a daemon wiki answers from the private layer its saves land in, at the address the face's own secret computes; CONTROL: another secret reaches nothing", async () => {
+    expect((await (await world())("daemon")).map((i) => i.title)).toEqual(["rites/kept"]);
+    expect(await (await world(undefined, 9))("daemon")).toEqual([]);
   });
 
   test("RED: the garden's canon and working bags answer their tiddlers with title, text and the remaining fields; CONTROL: another wiki's bag never answers here", async () => {

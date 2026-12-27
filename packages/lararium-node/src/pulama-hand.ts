@@ -69,7 +69,7 @@
  *            names another key than the face's root each refuse before the route reads.
  *
  *   sign     THE HAND SIGNS ONE RECORD OF A CLOSED SET under a face root, SIGN-ONLY, in the lei pattern: every ward act that signs
- *            as the face under a pūlama rides here (`lares kahua lift|withdraw|carry`, and `publish` beneath it), each by its
+ *            as the face under a pūlama rides here (`publish` rides it beneath), each by its
  *            record KIND (`pulama-sign`: a closed table, each kind its own shape check and domain-tagged preimage). The vessel
  *            reads the terms (`terms=true`: the face, the kind, the one unsigned record), the route opens the face root for ONE
  *            signature and zeroes, and the vessel lands the record (`land=`) over the record it builds afresh. An unlit

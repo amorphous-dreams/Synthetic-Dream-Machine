@@ -503,7 +503,7 @@ export interface FoundFaceResult {
   /**
    * The face's relation (F), the uuid its founding log pins on the `face` plane — what its label, its mirror folders and its
    * bases sidecar key on. A fresh founding names it, so the face names itself the moment it stands; an already-standing face
-   * reads null here, and its caller reads the relation off the face's own stage (`kahua-read`).
+   * reads null here, and its caller reads the relation off the face's own log (`face-relation`).
    */
   readonly faceRelation:         string | null;
 }

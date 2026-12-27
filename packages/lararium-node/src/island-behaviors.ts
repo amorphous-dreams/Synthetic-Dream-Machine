@@ -147,8 +147,8 @@ export function mountDiskProjection(
   // HOUSEHOLD CANON AT ITS SOURCE: a mirror rooted under the canon source (`LAR_BAGS`, the checkout's `bags/` where a household
   // boots from it) holds one more replica of its bag, and the records follow it live (`BagMirrorConfig.canonSource`).
   const canonBags = (() => { try { return daemonBagsDir(); } catch { return null; } })();
-  const mirrors = allDefs.filter((def) => !def.tempLayer || tempMirrors.includes(def)).map(({ bagId, mirrorRoot, scope, titlePaths, tempLayer }) => {
-    const mirror = namedBagMirror(bagId, scope, mirrorRoot, titlePaths, tempLayer);
+  const mirrors = allDefs.filter((def) => !def.tempLayer || tempMirrors.includes(def)).map(({ bagId, mirrorRoot, scope, tempLayer }) => {
+    const mirror = namedBagMirror(bagId, scope, mirrorRoot, tempLayer);
     return !tempLayer && underCanonSource(mirrorRoot, canonBags) ? { ...mirror, canonSource: true } : mirror;
   });
   // READ-BACK AHEAD OF THE FIRST PASS: the temp layer comes up empty at every restart, so each carrier its mirror holds

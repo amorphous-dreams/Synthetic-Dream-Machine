@@ -1557,7 +1557,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(error(r).code).toBe("spirit-intent-unseeded");
     expect(JSON.stringify(r.printed)).not.toContain("<<a lone card as a carrier>>");
-    expect(h.calls.filter((c) => /\/kahua\/memory\/(?:spirit|mask)-card\//.test(String(c.args["title"] ?? "")))).toEqual([]);
+    expect(h.calls.filter((c) => /\/(?:spirit|mask)-card\//.test(String(c.args["title"] ?? "")))).toEqual([]);
   });
 
   test("a pet no record and no card answers founds no shrine without its intent", async () => {
@@ -1586,7 +1586,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     stage({ kind: "none", carrier: "<<a lone card as a carrier>>" });
     expect(error(await run(argv(["hum", "lares-alpha"]))).code).toBe("spirit-unknown");
     expect(error(await run(argv(["hum", "lares-alpha"], { fold: "#/instances" }))).code).toBe("spirit-unknown");
-    expect(h.calls.filter((c) => /\/kahua\/memory\/(?:spirit|mask)-card\//.test(String(c.args["title"] ?? "")))).toEqual([]);
+    expect(h.calls.filter((c) => /\/(?:spirit|mask)-card\//.test(String(c.args["title"] ?? "")))).toEqual([]);
   });
 });
 

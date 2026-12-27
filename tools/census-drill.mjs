@@ -4,12 +4,12 @@
 // kept house holds it, the new one does not), changed (both hold it, the bytes differ) or extra (the new house holds it,
 // and neither the kept house nor the new house's own founding does).
 //
-// WHERE IT READS FROM: THE HOUSE'S OWN READ DOORS. Every meme, index entry, plain record and kahua head comes back through the
-// `lares` CLI (`persona list`, `kahua get`, `wiki status`, `meme list`, `get filter=…`, and `get title=…` for a record too large
+// WHERE IT READS FROM: THE HOUSE'S OWN READ DOORS. Every meme, index entry and plain record comes back through the
+// `lares` CLI (`persona list`, `vessel roster`, `wiki status`, `meme list`, `get filter=…`, and `get title=…` for a record too large
 // for one filter page), the doors a person reads
 // with. So it reads the store through the gate every face reads through, and never parses a store format (the house
-// promises its doors, never its layout). Two classes stand behind no read door, and those it reads from the house's own files, through the house's
-// own parser: the share entries (`config/share.tid`, the person's hand door, which wins at boot; parsed by `@lararium/mesh`),
+// promises its doors, never its layout). Two classes and each face's relation stand behind no read door, and those it reads from the house's own files, through the house's
+// own parser: each face's relation (`config/face-labels/<F>.json`, the label the vessel writes where a face stands), the share entries (`config/share.tid`, the person's hand door, which wins at boot; parsed by `@lararium/mesh`),
 // and the kāpae shadows (`<root>/{faces,realms}/**/*.kapae`, the marker the mirror writes where a raised kāpae stands; no verb lists
 // them).
 //
@@ -19,7 +19,6 @@
 //   index   the `stage/index` entries of the daemon wiki: title -> description;
 //   plain   each non-system record of the daemon wiki carrying no `uri-path`, outside the house plumbing (`PLAIN_FILTER`):
 //           `default <title>` -> sha256(text) (`get filter=…` answers the daemon recipe alone in this phase);
-//   kahua   the face's kahua heads: title -> sha256(text) (the cid is recorded, never compared);
 //   kapae   each kāpae shadow under the projections: `<layer> <title>`, the face relation in the layer named by pet-name;
 // and house-wide:
 //   shares  each share entry: `<kind> <slug>` -> owner, readers and writers by pet-name;
@@ -27,7 +26,7 @@
 //           leaves one behind reads red by name.
 //
 // WHAT MAY DIFFER, BY NAME (`MAY_DIFFER`): what a founding re-mints and a restore never carries. The census records the face
-// relations and kahua cids under `allowed` so a person sees them; nothing there decides the verdict.
+// relations under `allowed` so a person sees them; nothing there decides the verdict.
 //
 // USAGE
 //   node tools/census-drill.mjs --old <root|census.json> --new <root|census.json> [--old-port N] [--new-port N]
@@ -69,7 +68,7 @@ const RELATION = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
 /** A layer name with each face relation F spelled by the pet-name of the face that carries it (`<F>` where none reads). */
 const byPetname = (s, relationToPetname) => s.replace(RELATION, (rel) => relationToPetname[rel] ?? "<F>");
 
-export const FACE_CLASSES = ["memes", "unread", "index", "plain", "kahua", "kapae"];
+export const FACE_CLASSES = ["memes", "unread", "index", "plain", "kapae"];
 export const HOUSE_CLASSES = ["shares", "wikis"];
 
 /** What a founding re-mints and a restore never carries: named, recorded where a door reads it, never compared. */
@@ -77,7 +76,6 @@ export const MAY_DIFFER = [
   { name: "face relations", why: "a new founding mints each face's relation F; the founding maps faces by pet-name, and a face's layers rest under its pet name (`faces/<pet name>/`), so any relation a path still names reads by pet-name here" },
   { name: "actors", why: "every landed entry is a new act under the new face's authority, so change actors and signers differ" },
   { name: "CRDT heads", why: "no CRDT history rides a tree; the pour writes new changes, so every document's heads differ" },
-  { name: "kahua cids", why: "each head re-lifts under the new face's grant, so its signature and cid are new; heads compare by title and body digest" },
   { name: "Nexus AID", why: "the new house founds a new Nexus; the AID, the charter, the KELs and the seed card are re-minted" },
   { name: "floor pin", why: "signed control records never travel; the floor pin starts again at genesis" },
   { name: "house plumbing records", why: "bag descriptors, persona bindings, floor blobs and genesis cids (`lar:///ha.ka.ba/bags/…`), keyhive bag-docs, the current-wiki config, the working layer's residency ledger (`…/wikis/daemon/personal/ledger/…`, which a pour's landing writes) and the verb trail (`lar:///lararium.local.vm/verbs/…`) each house mints for itself; the plain class reads around them (`PLAIN_FILTER`)" },
@@ -89,7 +87,7 @@ const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 
 /** Merge several census readings of one side: faces by pet-name (a later reading of one face wins), house entries unioned. */
 export function mergeReadings(readings) {
-  const out = { faces: [], face: {}, house: Object.fromEntries(HOUSE_CLASSES.map((c) => [c, {}])), allowed: { relations: {}, kahuaCids: {} }, labels: [] };
+  const out = { faces: [], face: {}, house: Object.fromEntries(HOUSE_CLASSES.map((c) => [c, {}])), allowed: { relations: {} }, labels: [] };
   for (const r of readings) {
     if (r?.schema !== CENSUS_SCHEMA) throw new Error(`a reading names schema ${JSON.stringify(r?.schema)}, not ${CENSUS_SCHEMA}`);
     out.labels.push(r.label ?? "");
@@ -164,7 +162,7 @@ export function compareCensus(oldReadings, newReadings, baseReadings = []) {
 export function receiptLines(receipt) {
   const c = receipt.counts;
   if (receipt.verdict === "par") {
-    return [`census-drill: par — ${c.faces} face(s): ${c.memes} memes, ${c.index} index entries, ${c.plain} plain records, ${c.kahua} kahua heads, ${c.kapae} kāpae, ${c.shares} share entries, ${c.wikis} wikis read equal`];
+    return [`census-drill: par — ${c.faces} face(s): ${c.memes} memes, ${c.index} index entries, ${c.plain} plain records, ${c.kapae} kāpae, ${c.shares} share entries, ${c.wikis} wikis read equal`];
   }
   const lines = [`census-drill: red — ${receipt.differences.length} difference(s)`];
   for (const d of receipt.differences) {
@@ -275,6 +273,21 @@ function readFilter(lares, args) {
   }
 }
 
+/** Every face label the house wrote (`config/face-labels/<F>.json`): the relation, the pet-name and the ordinal each names. */
+function faceLabels(root) {
+  const dir = join(root, "config", "face-labels");
+  if (!existsSync(dir)) return [];
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith(".json") || name.endsWith(".bases.json")) continue;
+    try {
+      const l = JSON.parse(readFileSync(join(dir, name), "utf8"));
+      if (typeof l.relation === "string" && typeof l.petname === "string" && Number.isSafeInteger(l.handleIndex)) out.push(l);
+    } catch { /* a label that will not parse names no face */ }
+  }
+  return out;
+}
+
 function kapaeShadows(root, relationToPetname) {
   const out = {};
   const walk = (dir) => {
@@ -318,27 +331,29 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
   const lares = laresFor({ root, port, lares: laresCmd });
   const personas = read(lares, ["persona", "list", "json=true"]).personas ?? [];
   const faces = [];
-  const relations = {}, kahuaCids = {};
+  const relations = {};
   let mounted = null;
-  // THE WORN FACE'S STAGE ALONE (rulings/the-worn-face-is-the-default-reach): `kahua get` reaches the face the house wears and
-  // names it (`mount`); a sibling face reads its stage at its own wear, so its relation reads null here and its entry marks it unworn.
-  const r = lares(["kahua", "get"]);
-  let answer = null;
-  try { answer = JSON.parse(r.stdout.trim().split("\n").pop() ?? ""); } catch { /* the worn face's stage answered no reading */ }
-  const unread = answer ? null : (r.stderr || r.stdout).trim().slice(0, 300);
+  // THE WORN FACE ALONE (rulings/the-worn-face-is-the-default-reach): the roster names the one slot the house wears
+  // (`rotation.worn`); a sibling face reads at its own wear, so its entry marks it unworn. A roster that will not read leaves
+  // every face unworn and names why.
+  let worn = null, unread = null;
+  try { worn = read(lares, ["vessel", "roster", "json=true"]).rotation?.worn ?? null; }
+  catch (e) { if (!(e instanceof DoorRefused)) throw e; unread = e.message.slice(0, 300); }
+  const labelled = root ? faceLabels(root) : [];
   for (const p of personas) {
-    const worn = answer !== null && answer.mounted === true && answer.mount === p.handleIndex;
-    const face = { petname: p.petname, handleIndex: p.handleIndex, mounted: worn, relation: worn ? answer.relation ?? null : null, ...(unread !== null ? { unread } : {}) };
+    const isWorn = worn !== null && worn === p.handleIndex;
+    const relation = labelled.find((l) => l.handleIndex === p.handleIndex && l.petname === p.petname)?.relation ?? null;
+    const face = { petname: p.petname, handleIndex: p.handleIndex, mounted: isWorn, relation, ...(unread !== null ? { unread } : {}) };
     faces.push(face);
     if (face.relation && face.petname) relations[face.petname] = face.relation;
-    if (face.mounted) mounted = { face, items: Array.isArray(answer.items) ? answer.items : [] };
+    if (face.mounted) mounted = { face };
   }
   const relationToPetname = Object.fromEntries(Object.entries(relations).map(([pet, rel]) => [rel, pet]));
-  const reading = { schema: CENSUS_SCHEMA, label, faces, face: {}, house: {}, allowed: { relations, kahuaCids } };
+  const reading = { schema: CENSUS_SCHEMA, label, faces, face: {}, house: {}, allowed: { relations } };
   const wikis = read(lares, ["wiki", "status", "json=true"]).catalog?.wikis ?? [];
   if (mounted) {
     const pet = mounted.face.petname ?? `h${mounted.face.handleIndex}`;
-    const classes = { memes: {}, unread: {}, index: {}, plain: {}, kahua: {}, kapae: {} };
+    const classes = { memes: {}, unread: {}, index: {}, plain: {}, kapae: {} };
     const unreadDetail = {};
     const slugs = wikis.map((w) => String(w.slug)).filter((s) => s !== "daemon").sort();
     for (const recipe of ["default", ...slugs]) {
@@ -383,12 +398,6 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
     }
     for (const entry of readFilter(lares, ["get", "filter=[tag[stage/index]sort[]]", "all=true", "fields=description", "json=true"]).entries ?? []) {
       classes.index[entry.title] = String(entry.fields?.description ?? "");
-    }
-    for (const item of mounted.items) {
-      for (const head of Array.isArray(item.heads) ? item.heads : []) {
-        classes.kahua[head.title] = `sha256:${sha256(String(head.text ?? ""))}`;
-        kahuaCids[head.title] = head.cid;
-      }
     }
     if (root) classes.kapae = kapaeShadows(root, relationToPetname);
     reading.face[pet] = classes;

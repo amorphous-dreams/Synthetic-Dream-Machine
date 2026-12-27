@@ -1,14 +1,13 @@
 /**
  * promote-board — the ONE face-private board that carries promote-prepare and kāpae acts, keyed by (wiki, digest).
  *
- * The address derives from the face and equals no wiki's doc and not the kahua stage. A device atom signs a prepare; the face's grant
+ * The address derives from the face and equals no wiki's doc. A device atom signs a prepare; the face's grant
  * signs a raise or a lower. The fold reuses the edge causal-heads rule: remove-wins, no clock. A kāpae over W1 leaves W2 alone.
  * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/api/pono/kapae
  */
 import { describe, expect, test } from "vitest";
 import type { LarDoc } from "../src/base-doc.js";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
-import { kahuaActRecords, kahuaStageDocUrl, readKahuaAct, signKahuaLift } from "../src/kahua-stage.js";
 import {
   promoteActCid, promoteActRecords, promoteBoardDocUrl, promoteEdgeKey, readPromoteAct, readPromoteBoard, signPromoteKapae, signPromotePrepare, writePromoteAct,
 } from "../src/promote-board.js";
@@ -28,23 +27,9 @@ async function fixture() {
 }
 
 describe("the board address", () => {
-  test("RED: the board url derives from the group alone, differs per group and from the kahua stage; CONTROL: the same group derives the same url", () => {
+  test("RED: the board url derives from the group alone, differs per group; CONTROL: the same group derives the same url", () => {
     expect(promoteBoardDocUrl(GROUP)).toBe(promoteBoardDocUrl(GROUP));
     expect(promoteBoardDocUrl(GROUP)).not.toBe(promoteBoardDocUrl("other-group"));
-    expect(promoteBoardDocUrl(GROUP)).not.toBe(kahuaStageDocUrl(GROUP));
-  });
-
-  test("RED: a kāpae act written to the board never appears in the kahua stage's act records, and a kāpae body on the stage refuses `shape`; CONTROL: a lift on the stage still reads", async () => {
-    const { kapae, root, face } = await fixture();
-    const board = { tiddlers: {} } as LarDoc, stage = { tiddlers: {} } as LarDoc;
-    writePromoteAct(board, await kapae(W1, D, true, []));
-    expect(promoteActRecords(board, GROUP)).toHaveLength(1);
-    expect(kahuaActRecords(stage, GROUP)).toEqual([]);
-    expect(promoteActRecords(stage, GROUP)).toEqual([]);
-    const lift = await signKahuaLift({ group: GROUP, epoch: 0, title: "t", text: "x", fields: {}, parent: null, origin: { seat: root.key, device: root.key, session: "s" }, taint: [], sources: [{ title: "d", revision: "r" }] }, root);
-    expect(readKahuaAct(lift, { group: GROUP, grant: face.grant }).ok).toBe(true);
-    const forged = { ...lift, body: { ...lift.body, act: "kapae", digest: D, raised: true, parents: [] } };
-    expect(readKahuaAct(forged, { group: GROUP, grant: face.grant })).toMatchObject({ ok: false });
   });
 
   test("RED: a plain tiddler written into the board doc reads as nothing; CONTROL: a signed act reads", async () => {

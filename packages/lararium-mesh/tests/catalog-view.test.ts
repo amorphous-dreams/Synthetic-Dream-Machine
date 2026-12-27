@@ -128,21 +128,20 @@ describe("the catalog splits by face (U1)", () => {
     const { floor, faceA } = await stand();
     const priv = bagUri("diary");
     const plane = personaScopedBagIds("ab".repeat(32)).persona;
-    const kahua = bagUri("kahua");
     const slot = wikiSlotUri("notes", "working");
     // The draft floor's entry, keyed by the vessel's DID: it rests on the floor half (a wiki's working layer rests in its realm
     // working layer and takes no catalog entry).
     const workingFloor = wikiDraftDocKey("notes", `0x${"cd".repeat(32)}` as never);
     // The floor stood alone first: every entry it wrote rests there.
     floor.change((doc) => {
-      for (const t of [FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, priv, plane, kahua, slot, workingFloor]) doc.tiddlers[t] = entry(t, `automerge:${t.length}`);
+      for (const t of [FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, priv, plane, slot, workingFloor]) doc.tiddlers[t] = entry(t, `automerge:${t.length}`);
     });
     const face = await faceA;
     const moved = await liftFaceCatalogEntries(floor, face);
-    expect(moved.sort()).toEqual([priv, plane, kahua, slot].sort());
+    expect(moved.sort()).toEqual([priv, plane, slot].sort());
     expect(titlesOf(floor.doc())).toEqual([FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, workingFloor].sort());
     expect(catalogNamedBags(floor.doc()).every((b) => catalogEntryHalf(b) === "floor")).toBe(true);
-    expect(titlesOf(face.doc())).toEqual([priv, plane, kahua, slot].sort());
+    expect(titlesOf(face.doc())).toEqual([priv, plane, slot].sort());
     // Twice, one effect.
     expect(await liftFaceCatalogEntries(floor, face)).toEqual([]);
     // An entry the face already holds keeps the face's value; the floor's copy leaves.
@@ -181,7 +180,7 @@ describe("the catalog splits by face (U1)", () => {
       bagUri("daemon"), recipeUri("catalog", "daemon"), `${bagUri("realm")}/realm-id`, wikiDraftDocKey("w", `0x${"cd".repeat(32)}` as never)]) {
       expect([t, catalogEntryHalf(t)]).toEqual([t, "floor"]);
     }
-    for (const t of [bagUri("anything"), bagUri("kahua"), recipeUri("catalog", "notes"), wikiSlotUri("daemon", "working"), "lar:///nowhere/at/all", ""]) {
+    for (const t of [bagUri("anything"), recipeUri("catalog", "notes"), wikiSlotUri("daemon", "working"), "lar:///nowhere/at/all", ""]) {
       expect([t, catalogEntryHalf(t)]).toEqual([t, "face"]);
     }
   });

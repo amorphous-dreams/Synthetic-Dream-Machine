@@ -1,19 +1,18 @@
 /**
  * promote-verbs — the store door names the promote and kapae entries: each rides a face (it acts as the worn face), the hand-only set
  * carries its own refusal codes, and the prepare, flag and list entries stay open to a seat.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { expect, test } from "vitest";
-import { PROMOTE_HAND_CODES, STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS, KAHUA_OPERATOR_VERBS } from "../src/store-door-verbs.js";
+import { PROMOTE_HAND_CODES, STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS } from "../src/store-door-verbs.js";
 
 const ENTRIES = ["promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag"] as const;
 
-test("RED: every promote and kapae entry is a store-door verb that acts as a face; CONTROL: the kahua entries stay as they stood", () => {
+test("RED: every promote and kapae entry is a store-door verb that acts as a face", () => {
   for (const entry of ENTRIES) {
     expect(STORE_DOOR_VERBS as readonly string[], entry).toContain(entry);
     expect(STORE_DOOR_FACE_VERBS.has(entry as never), entry).toBe(true);
   }
-  expect(KAHUA_OPERATOR_VERBS).toEqual(new Set(["kahua-lift", "kahua-withdraw", "kahua-carry"]));
 });
 
 test("RED: the hand-only entries carry `promote-needs-hand` or `kapae-needs-hand`; CONTROL: prepare, flag and list are not hand-only", () => {

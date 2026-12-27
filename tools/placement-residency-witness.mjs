@@ -13,8 +13,6 @@ for (const [name, text] of Object.entries(PROJECTION_FILTER_TEXT)) {
 const decisionFiles = [
   ["packages/lararium-node/src/disk-projector.ts", /isControlPlaneUri|isDaemonCanonWithheld|isVolatileVmUri|isBagManifestUri|isRealmBagAnnounceUri|isNexusHandlesUri|neverProjects|NeverProjectedPathRefusal|declaresNoProjection/],
   ["packages/lararium-node/src/bag-paths.ts", /isBagManifestUri|isRealmBagAnnounceUri|isNexusHandlesUri|isControlPlaneUri|isDaemonCanonWithheld|isVolatileVmUri/],
-  ["packages/lararium-mesh/src/kahua-stage.ts", /isControlPlaneUri|isDaemonCanonWithheld|isBagManifestUri|isRealmBagAnnounceUri|isNexusHandlesUri/],
-  ["packages/lararium-node/src/kahua-door.ts", /isControlPlaneUri|isDaemonCanonWithheld|isBagManifestUri|isRealmBagAnnounceUri|isNexusHandlesUri/],
   ["packages/lararium-tw5/src/action-handler.ts", /projectionWithheld|isControlPlaneUri|isDaemonCanonWithheld|isBagManifestUri|isRealmBagAnnounceUri|isNexusHandlesUri|neverProjects|NeverProjectedPathRefusal/],
   ["packages/lares-cli/src/ingest-core.ts", /projectionWithheld|isControlPlaneUri|isDaemonCanonWithheld|neverProjects|NeverProjectedPathRefusal/],
 ];
@@ -52,7 +50,7 @@ console.log("placement-residency-witness: the secret home takes every secret wri
 
 // ── THE ANSWER HOME: a verb's answers rest in no document, so none can reach a mirror by placement ────────────────────
 // Outcomes and their effect index title under the answer home (`answer-home`: memory alone), which no recipe composes and
-// no mirror names; the daemon wiki's mirrors (working top, face canon, kahua stage) name neither it nor the daemon document.
+// no mirror names; the daemon wiki's mirrors (working top, face canon) name neither it nor the daemon document.
 // The vessel's control document burned whole: no source names its id (spelled from its parts, so the census reads none here).
 const burnedId = ["CONTROL", "_HOME_ID"].join("");
 for (const path of ["packages/lararium-mesh/src/lar-uris.ts", "packages/lararium-mesh/src/index.ts", "packages/lararium-mesh/src/secret-home.ts", "packages/lararium-mesh/src/register-bags.ts", "packages/lararium-tw5/src/daemon-vm-core.ts", "packages/lararium-tw5/src/sovereign-kernel.ts", "packages/lararium-node/src/open-node-vessel.ts", "packages/lararium-node/src/uds-channel/seat.ts"]) {
@@ -76,7 +74,7 @@ for (const [family, prefix] of Object.entries(stateFamilies)) {
 }
 const PRIVATE_HOMES = new Set([mesh.ANSWER_HOME_ID, mesh.SECRET_HOME_ID, mesh.DAEMON_BAG_ID]);
 const F = "123e4567-e89b-42d3-a456-426614174000";
-const daemonRecipe = mesh.daemonRecipe({ wikiSlug: "daemon", canonBag: mesh.daemonFaceCanonBag(F) });
+const daemonRecipe = { wikiSlug: "daemon", canonBag: mesh.daemonFaceCanonBag(F) };
 for (const slot of mesh.expandRecipe(daemonRecipe)) {
   if (slot === mesh.ANSWER_HOME_ID || slot === mesh.SECRET_HOME_ID) throw new Error(`the daemon recipe composes a private home: ${slot}`);
 }

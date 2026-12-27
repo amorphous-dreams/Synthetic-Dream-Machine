@@ -4,9 +4,8 @@
  *
  *   (0) a synced base standing at this exact path names its carrier (`SyncedTree.uriAt`)
  *   (1) the loci rule (`mirrorDirFileToUri`)
- *   (2) on a title-path mirror, the relative path minus its extension
- *   (3) the file's in-band title (a `.tid` header, a `.meta` sidecar, a `.json` record, a `.mem` toml `title`)
- *   (4) TiddlyWiki's filename decode, last: it loses `/` and `:` alike (both flatten to `_`)
+ *   (2) the file's in-band title (a `.tid` header, a `.meta` sidecar, a `.json` record, a `.mem` toml `title`)
+ *   (3) TiddlyWiki's filename decode, last: it loses `/` and `:` alike (both flatten to `_`)
  *
  * Refusals by name: a `lar:` title off its own loci path, a title the projection filter keeps off disk, the bag's own
  * declaration, a file outside any holding folder, a file with no filetype extension.
@@ -65,11 +64,6 @@ describe("siteFileToTitle — every mirror file reads back under the title it wa
   test("(4) the filename decode answers last, for a file that states no title", () => {
     expect(siteFileToTitle({ planeDir: plane }, put("Plain Thing.txt", "just words\n"))).toEqual({ title: "Plain Thing", by: "filename" });
     expect(titleOf(siteFileToTitle({ planeDir: plane }, put("$__config_Bar.txt", "x\n")))).toBe("$:/config/Bar");
-  });
-
-  test("(2) a title-path mirror reads the relative path minus its extension", () => {
-    const r = siteFileToTitle({ planeDir: plane, titlePaths: true }, put("notes/heron.tid", tid("notes/heron")));
-    expect(r).toEqual({ title: "notes/heron", by: "title-path" });
   });
 
   test("(0) a synced base standing at this exact path names its carrier before any other rule", () => {

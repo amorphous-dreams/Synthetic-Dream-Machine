@@ -1,12 +1,12 @@
 /**
  * face-relation — a face's folder name derives from ONE opaque relation id F, minted once in the founding act.
  *
- * Operator law (2026-11-02): no pet-names and no key-derived names that move, in dir structure. The tag a face's kahua
+ * Operator law (2026-11-02): no pet-names and no key-derived names that move, in dir structure. The tag a face's
  * folder wore (`personaScopeTag(group)`) moved with the group, so a recovery onto a new group moved the folder. F is a random
- * UUID the root signs into the founding log as a `plane` act (`FACE_PLANE`), beside the stage and board pins. Every reader
+ * UUID the root signs into the founding log as a `plane` act (`FACE_PLANE`), beside the board pin. Every reader
  * takes F from the VERIFIED projection; nothing derives it. A rotation or a recovery updates the binding and never F.
  *
- * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Every red pairs with a CONTROL.
  */
 import { describe, expect, test } from "vitest";
 import { FACE_PLANE, faceRelationOf, mintFaceRelation } from "../src/face-relation.js";

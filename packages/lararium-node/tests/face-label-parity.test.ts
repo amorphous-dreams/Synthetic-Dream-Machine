@@ -2,8 +2,6 @@
  * face-label-parity — a face founded on a node and one founded in a browser leave the SAME label record (operator ruling
  * 2026-11-11, "faces name themselves at creation"): one shape and one decision (`@lararium/mesh` `face-label.ts`), bound to
  * the node's projections root and to the browser's origin-private file system under the same relative path.
- *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

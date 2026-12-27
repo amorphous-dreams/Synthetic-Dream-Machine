@@ -12,7 +12,7 @@ import { promoteActGate, isPromoteAct } from "../src/promote-act-gate.js";
 
 test("the names the gate counts: promote and kapae records, nothing else", () => {
   for (const act of ["promote-commit", "promote-drop", "promote-orphan", "promote-prepare", "kapae-raise", "kapae-lower", "kapae-flag"]) expect(isPromoteAct(act), act).toBe(true);
-  for (const act of ["kahua-lift", "face.resolve", "island.restart", "promote", ""]) expect(isPromoteAct(act), act).toBe(false);
+  for (const act of ["face-relation", "face.resolve", "island.restart", "promote", ""]) expect(isPromoteAct(act), act).toBe(false);
 });
 
 test("RED: a local raise in flight defers the restart to its own completion; CONTROL: with none standing the caller restarts at once", () => {

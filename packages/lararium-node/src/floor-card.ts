@@ -164,7 +164,7 @@ export interface FloorCard {
 
 const shortOf = (value: string): string => createHash("sha256").update(value).digest("hex").slice(0, 12);
 
-/** The card's title: a kahua state title (never canon's lares namespace), one per vessel and one more per Nexus a charter names. */
+/** The card's title: a memory stage state title (never canon's lares namespace), one per vessel and one more per Nexus a charter names. */
 export const floorCardTitle = (vessel: string, nexus?: string): string =>
   stageTitleOf(`state/floor-${shortOf(vessel)}${nexus ? `-${shortOf(nexus)}` : ""}`);
 

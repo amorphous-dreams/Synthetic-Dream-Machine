@@ -76,7 +76,6 @@ const browserNode = {
       "tests/hearth-canon.test.ts",
       "tests/hearth-daemon-crossing.test.ts",
       "tests/intent-agent-verify.test.ts",
-      "tests/kahua-joined-mount.test.ts",
       "tests/nexus-board-climb-at-leaf.test.ts",
       "tests/page-port-grant.test.ts",
       "tests/place-claim-storm.test.ts",

@@ -1,7 +1,6 @@
 /**
- * stage-roots: the ONE place that names the memory stage's root (operator ruling 2026-12-05,
- * lar:///ha.ka.ba/memory/rulings/kahua-names-a-layer: `kahua` names a layer, never a title path; and "it's all tiddlywiki,
- * no back compat needed").
+ * stage-roots: the ONE place that names the memory stage's root: a title path under the home bearing, in whichever layer
+ * the wiki writes (operator ruling 2026-12-05: "it's all tiddlywiki, no back compat needed").
  *
  * Every stage write and every stage read derives from `STAGE_ROOT`.
  *
@@ -9,8 +8,6 @@
  * operator's branches stand beside them: `forge/` (forge work's memories, `memory/forge/<slug>`; a Spirit's work itself rests in
  * its shrine's streams, `<shrine>/<stream>`, which `#/streams` views),
  * `rulings/` and `standing/`. The predicate reads the prefix alone and names no branch.
- *
- * Meme: lar:///ha.ka.ba/memory/rulings/kahua-names-a-layer
  */
 
 /** Where every stage record stands: the memory stage's root. */

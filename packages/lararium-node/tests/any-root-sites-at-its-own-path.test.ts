@@ -44,15 +44,6 @@ describe("a root with rooms beneath it", () => {
     expect(existsSync(join(dir, "notes/x.mem"))).toBe(true);
   });
 
-  test("a plain title `notes` on a title-path mirror walks the uniquifier beside lar:///notes", async () => {
-    root = mkdtempSync(join(tmpdir(), "lar-any-root-rooms-plain-"));
-    const dir = join(root, "bags", "kahua");
-    const projector = new LarDiskProjector({ mirrors: [{ bagId: "kahua", mirrorRoot: dir, titlePaths: true }], carrierFileFn: async (uri: string) => ({ ext: ".tid", body: `title: ${uri}\n\nwords\n` }) });
-    const flush = flushOf(projector);
-    await flush("kahua", "lar:///notes");
-    await flush("kahua", "notes");
-    expect(readdirSync(dir).filter((f) => f.endsWith(".tid")).sort()).toEqual(["notes.tid", "notes_1.tid"]);
-  });
 });
 
 describe("a loose root rests through the real projector", () => {
@@ -115,17 +106,3 @@ describe("the way back keeps a stated title and never guesses a loose root", () 
   });
 });
 
-describe("a plain title wanting the same path walks the uniquifier", () => {
-  test("notes/x on a title-path mirror beside lar:///notes/x rests at notes/x_1", async () => {
-    root = mkdtempSync(join(tmpdir(), "lar-any-root-uniq-"));
-    const dir = join(root, "bags", "kahua");
-    const projector = new LarDiskProjector({ mirrors: [{ bagId: "kahua", mirrorRoot: dir, titlePaths: true }], carrierFileFn: async (uri: string) => ({ ext: ".tid", body: `title: ${uri}\n\nwords\n` }) });
-    const flush = flushOf(projector);
-    await flush("kahua", "lar:///notes/x");
-    await flush("kahua", "notes/x");
-    expect(existsSync(join(dir, "notes/x.tid"))).toBe(true);
-    expect(existsSync(join(dir, "notes/x_1.tid"))).toBe(true);
-    await flush("kahua", "notes/x");
-    expect(readdirSync(join(dir, "notes")).sort()).toEqual(["x.tid", "x_1.tid"]);
-  });
-});

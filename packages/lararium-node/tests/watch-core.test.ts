@@ -77,7 +77,7 @@ const settle = (ms = 30): Promise<void> => new Promise((r) => setTimeout(r, ms))
 describe("C — control: the house's ignore list keeps a pool's .git out of every scan", () => {
   test("houseIgnored names .git/ inside a pool", () => {
     expect(houseIgnored(".git/HEAD")).not.toBeNull();
-    expect(houseIgnored("bags/kahua/memory/heron.tid")).toBeNull();
+    expect(houseIgnored("bags/daemon/memory/heron.tid")).toBeNull();
   });
 });
 
@@ -139,20 +139,20 @@ describe("W1c — the host watches the pool's planes alone", () => {
       ports: { catchUp: async () => {}, wave: async (files) => { waves.push(...files); }, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     await host.armed;
-    for (const rel of ["wikis/daemon/My Notes.tid", "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/kahua/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid"]) fire(rel);
-    for (const rel of [".git/index", "temp/elyncia/x.tid", "loose.tid", "bags/kahua/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "wikis/daemon/x.tid.lar-tmp-7.48213", "wikis/daemon/x.png.meta.lar-tmp-7", "personal/elyncia/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
+    for (const rel of ["wikis/daemon/My Notes.tid", "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid"]) fire(rel);
+    for (const rel of [".git/index", "temp/elyncia/x.tid", "loose.tid", "bags/daemon/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "wikis/daemon/x.tid.lar-tmp-7.48213", "wikis/daemon/x.png.meta.lar-tmp-7", "personal/elyncia/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
     await settle(40);
     expect(waves.map((f) => f.slice(pool.length + 1)).sort()).toEqual([
-      "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/kahua/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid", "wikis/daemon/My Notes.tid",
+      "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid", "wikis/daemon/My Notes.tid",
     ]);
     await host.down("down");
   });
 
-  test("WATCHED_PLANES holds the kahua stage beside the daemon wiki, the daemon canon, personal and recovery, and never temp", () => {
-    expect([...wc.WATCHED_PLANES].sort()).toEqual(["bags/daemon", "bags/kahua", "personal", "recovery", "wikis/daemon"]);
+  test("WATCHED_PLANES holds the daemon wiki, the daemon canon, personal and recovery, and never temp", () => {
+    expect([...wc.WATCHED_PLANES].sort()).toEqual(["bags/daemon", "personal", "recovery", "wikis/daemon"]);
   });
 
-  test("a real backend: a hand edit under bags/kahua/ reaches the wave", async () => {
+  test("a real backend: a hand edit under bags/daemon/ reaches the wave", async () => {
     const waves: string[] = [];
     const host = wc.armFacePoolWatch({
       pool, log: () => {},
@@ -160,9 +160,9 @@ describe("W1c — the host watches the pool's planes alone", () => {
     });
     const state = await host.armed;
     if (state === "inotify-dead") return;     // a backend with no inotify names itself; W2c covers that road
-    put("bags/kahua/memory/heron.tid", tid("memory/heron"));
+    put("bags/daemon/memory/heron.tid", tid("memory/heron"));
     for (let i = 0; i < 50 && waves.length === 0; i++) await settle(20);
-    expect(waves).toContain(join(pool, "bags", "kahua", "memory", "heron.tid"));
+    expect(waves).toContain(join(pool, "bags", "daemon", "memory", "heron.tid"));
     await host.down("down");
   });
 });
@@ -180,9 +180,9 @@ describe("W2b — lock and down: the final wave, then the commit seam", () => {
       },
     });
     await host.armed;
-    fire("bags/kahua/memory/heron.tid");
+    fire("bags/daemon/memory/heron.tid");
     const reading = await host.down("lock");
-    expect(order).toEqual(["wave bags/kahua/memory/heron.tid", "seam lock"]);
+    expect(order).toEqual(["wave bags/daemon/memory/heron.tid", "seam lock"]);
     expect(reading).toEqual({ committed: true, sha: "abc" });
     expect(host.state()).toBe("down");
     // A second down reads the same close, and runs nothing again.
@@ -247,7 +247,7 @@ describe("W2g — the cookie leaves a checkout's tree as it stood", () => {
 describe("W2d — the commit seam over the pool's git history", () => {
   test("commits the watched planes under a lar: subject naming no face; nothing moved commits nothing", async () => {
     initPool();
-    put("bags/kahua/memory/heron.tid", tid("memory/heron"));
+    put("bags/daemon/memory/heron.tid", tid("memory/heron"));
     put("wikis/daemon/My Notes.tid", tid("My Notes"));
     put("loose.txt", "not a plane\n");
     const first = await wc.poolCommitSeam(pool, "lock");
@@ -255,21 +255,21 @@ describe("W2d — the commit seam over the pool's git history", () => {
     const subject = git("log", "-1", "--format=%s");
     expect(subject.startsWith("lar:///pool.closes.the-sitting/lock")).toBe(true);
     expect(subject).not.toMatch(/Heron/);
-    expect(git("show", "--name-only", "--format=", "HEAD").split("\n").sort()).toEqual(["bags/kahua/memory/heron.tid", "wikis/daemon/My Notes.tid"]);
+    expect(git("show", "--name-only", "--format=", "HEAD").split("\n").sort()).toEqual(["bags/daemon/memory/heron.tid", "wikis/daemon/My Notes.tid"]);
     expect(await wc.poolCommitSeam(pool, "down")).toEqual({ committed: false, why: "nothing-moved" });
   });
 
   test("a plane holding no file stands out of the commit: an empty personal plane never refuses the pathspec", async () => {
     initPool();
-    put("bags/kahua/memory/heron.tid", tid("memory/heron"));
+    put("bags/daemon/memory/heron.tid", tid("memory/heron"));
     mkdirSync(join(pool, "personal"), { recursive: true });
     const read = await wc.poolCommitSeam(pool, "lock");
     expect(read.committed).toBe(true);
-    expect(git("show", "--name-only", "--format=", "HEAD")).toBe("bags/kahua/memory/heron.tid");
+    expect(git("show", "--name-only", "--format=", "HEAD")).toBe("bags/daemon/memory/heron.tid");
   });
 
   test("a pool with no history commits nothing, by name", async () => {
-    put("bags/kahua/memory/heron.tid", tid("memory/heron"));
+    put("bags/daemon/memory/heron.tid", tid("memory/heron"));
     expect(await wc.poolCommitSeam(pool, "down")).toEqual({ committed: false, why: "no-pool-history" });
   });
 });
@@ -335,53 +335,6 @@ describe("W2e — the arm tends the pool's ignore block", () => {
     rmSync(join(pool, ".git"), { recursive: true });
     expect(wc.tendPoolExclude(pool)).toEqual({ reading: "unmade", tracked: [] });
     expect(existsSync(join(pool, ".git"))).toBe(false);
-  });
-});
-
-describe("S1 — the wake names every stage edit made on disk since the last sitting", () => {
-  test("each title with its pool commit or uncommitted; a wiki edit stays out", async () => {
-    initPool();
-    put("bags/kahua/memory/old.tid", tid("memory/old"));
-    await wc.poolCommitSeam(pool, "lock");                                  // the last sitting closes here
-    put("bags/kahua/memory/heron.tid", tid("memory/heron", "a hand edited this"));
-    git("add", "bags/kahua/memory/heron.tid"); git("commit", "-q", "-m", "a hand commit");
-    const hand = git("rev-parse", "HEAD");
-    put("bags/kahua/memory/pond.tid", tid("memory/pond"));                       // left uncommitted
-    put("wikis/daemon/Other.tid", tid("Other"));
-    const edits = wc.stageEditsSinceSitting(pool);
-    expect(edits).toEqual([
-      { title: "memory/heron", file: "bags/kahua/memory/heron.tid", commit: hand },
-      { title: "memory/pond", file: "bags/kahua/memory/pond.tid", commit: "uncommitted" },
-    ]);
-    const line = wc.wakeStageLine(edits);
-    expect(line).toContain("memory/heron");
-    expect(line).toContain(hand.slice(0, 12));
-    expect(line).toContain("memory/pond (uncommitted)");
-  });
-
-  test("no edit since the last sitting reads as such", async () => {
-    initPool();
-    put("bags/kahua/memory/old.tid", tid("memory/old"));
-    await wc.poolCommitSeam(pool, "lock");
-    expect(wc.stageEditsSinceSitting(pool)).toEqual([]);
-    expect(wc.wakeStageLine([])).toMatch(/no stage edit/);
-  });
-
-  test("the arm names the wake before its catch-up", async () => {
-    initPool();
-    await wc.poolCommitSeam(pool, "lock");
-    put("bags/kahua/memory/pond.tid", tid("memory/pond"));
-    const lines: string[] = [];
-    const { watch } = fakeWatch();
-    const host = wc.armFacePoolWatch({
-      pool, watch, cookie: async () => true, log: (l) => lines.push(l),
-      ports: { catchUp: async () => { lines.push("catch-up"); }, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
-    });
-    await host.armed;
-    const wake = lines.findIndex((l) => l.includes("memory/pond (uncommitted)"));
-    expect(wake).toBeGreaterThanOrEqual(0);
-    expect(wake).toBeLessThan(lines.indexOf("catch-up"));
-    await host.down("down");
   });
 });
 

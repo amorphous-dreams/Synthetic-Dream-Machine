@@ -61,7 +61,7 @@ export function leaveAct(face: string, ctx: { readonly invocation?: { readonly r
  * record by naming its id. A run that meets its own id in the layer lands nothing twice. A RENAME, AND A DELETE THAT NAMES ITS `mode`,
  * RUN IN THE HOLDER'S ENGINE: the bag the vower signed names the wiki, so the wiki rides in the bag's place. The engine's relink reads the
  * whole of it, and its `reveal` takes a record, or a bare kāpae, to absent. A delete naming no mode stays on the layer's own road and
- * raises a kāpae: a sibling's engine leaves the kahua stage and the daemon document unread, and either may hold the title.
+ * raises a kāpae: a sibling's engine leaves the daemon document unread, and it may hold the title.
  */
 export function doorArgsOfVotum(verb: string, paid: Readonly<Record<string, unknown>>, votum: string): Record<string, unknown> {
   const { leftId: _callerLeftId, ...said } = paid;

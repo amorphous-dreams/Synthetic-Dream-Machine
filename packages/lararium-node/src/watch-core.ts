@@ -4,11 +4,10 @@
  * vessel fills the wave over the WORN face's pool.
  *
  * THE VESSEL'S HOST (`armFacePoolWatch`) watches one face root, `faces/<pet name>/`, and its planes alone:
- * `wikis/daemon/`, `bags/daemon/`, `bags/kahua/` (the kahua stage flows back from disk too: RULED floor 4 (b)), `personal/`, `recovery/`. It
+ * `wikis/daemon/`, `bags/daemon/`, `personal/`, `recovery/`. It
  * lives the life of the composition that wears the face:
  *
- *   arm    OFF THE BOOT PATH: the arm hands back at once, and its work runs beside the boot. It names the wake first (every
- *          stage edit made on disk since the last sitting, each title with its pool commit or "uncommitted"), stands the
+ *   arm    OFF THE BOOT PATH: the arm hands back at once, and its work runs beside the boot. It stands the
  *          watch, proves the backend with a cookie, then runs the catch-up (the `liveLay` read of the whole pool) once,
  *          so an edit made while no vessel watched reads before the watch reads live
  *   wave   each settle hands the touched files to the wave port
@@ -36,7 +35,7 @@ import { spawnSync } from "node:child_process";
 import { watchFolders, type TreeWatch } from "./folder-watch.js";
 import { randomBytes } from "node:crypto";
 import { isAbsolute, join, resolve, sep } from "node:path";
-import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
+import { FACE_PLANES, facePlaneOf, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, withExcludeBlock } from "./bag-paths.js";
 import { ensurePoolTree, poolTreeLine } from "./pool-tree.js";
 import type { PourReading } from "./ingest-scan.js";
 import { settledAt, settledTrailers, type SettledMark } from "./settled-mark.js";
@@ -190,10 +189,10 @@ export function clearStaleCookies(dir: string, nonce: string = COOKIE_BOOT_NONCE
 
 // ── the pool's git history ─────────────────────────────────────────────────────────────────────────────────────
 
-/** The planes of a face root the host watches, commits and reads the wake from, each a posix path under the root (`FACE_PLANES`):
- *  the daemon wiki `wikis/daemon`, its canon `bags/daemon`, the kahua stage `bags/kahua`, `personal` and `recovery`. `temp/`
+/** The planes of a face root the host watches, and commits, each a posix path under the root (`FACE_PLANES`):
+ *  the daemon wiki `wikis/daemon`, its canon `bags/daemon`, `personal` and `recovery`. `temp/`
  *  places back as files, never here. */
-export const WATCHED_PLANES: readonly string[] = [FACE_PLANES.wiki, FACE_PLANES.canon, FACE_PLANES.stage, FACE_PLANES.personal, FACE_PLANES.recovery];
+export const WATCHED_PLANES: readonly string[] = [FACE_PLANES.wiki, FACE_PLANES.canon, FACE_PLANES.personal, FACE_PLANES.recovery];
 
 /** The subject every sitting's close commits under: a `lar:` subject that names the close and never a face. */
 export const SITTING_CLOSE_PREFIX = "lar:///pool.closes.the-sitting/";
@@ -304,65 +303,6 @@ export function tendLitFacePool(pool: string, name: string, log: (line: string) 
 
 const firstLine = (s: string): string => s.split("\n").find((l) => l.trim() !== "")?.trim() ?? "git answered nothing";
 
-/** One stage edit made on disk since the last sitting: its title, its path in the pool, and the commit that holds it. */
-export interface StageEdit {
-  readonly title: string;
-  /** Posix, relative to the pool. */
-  readonly file: string;
-  /** The newest pool commit holding the edit, or "uncommitted". */
-  readonly commit: string | "uncommitted";
-}
-
-/**
- * EVERY STAGE EDIT MADE ON DISK SINCE THE LAST SITTING. The last sitting closed at the newest commit whose subject carries
- * `SITTING_CLOSE_PREFIX`; each stage file a later commit touched names that commit (the newest), and each one the working tree
- * holds unstaged or staged names "uncommitted". With no sitting closed yet, the uncommitted edits alone read. A pool with no
- * history names none. Each title reads by the stage's own siting run backward (title paths).
- */
-export function stageEditsSinceSitting(pool: string, git: GitRun = runGit): StageEdit[] {
-  if (!poolHistoryStands(pool)) return [];
-  const stage = FACE_PLANES.stage;
-  const byFile = new Map<string, string>();
-  const last = git(["log", "-n", "1", "--format=%H", "--fixed-strings", `--grep=${SITTING_CLOSE_PREFIX}`], pool);
-  const since = last.code === 0 ? last.stdout.trim() : "";
-  if (since !== "") {
-    const log = git(["log", "--format=%x00%H", "--name-only", `${since}..HEAD`, "--", stage], pool);
-    if (log.code === 0) {
-      for (const block of log.stdout.split("\0").filter((b) => b.trim() !== "")) {
-        const [sha = "", ...files] = block.split("\n").map((l) => l.trim()).filter((l) => l !== "");
-        for (const f of files) if (!byFile.has(f)) byFile.set(f, sha);
-      }
-    }
-  }
-  const status = git(["status", "--porcelain", "-z", "-uall", "--", stage], pool);
-  if (status.code === 0) {
-    const entries = status.stdout.split("\0");
-    for (let i = 0; i < entries.length; i++) {
-      const e = entries[i]!;
-      if (e.length < 4) continue;
-      byFile.set(e.slice(3), "uncommitted");
-      if (e[0] === "R" || e[0] === "C") i++;      // a rename names its source in the next entry
-    }
-  }
-  return [...byFile].filter(([f]) => f.startsWith(`${stage}/`) && !isWatchNoise(f)).sort(([a], [b]) => a.localeCompare(b))
-    .map(([file, commit]) => ({ title: stageTitle(pool, file), file, commit }));
-}
-
-function stageTitle(pool: string, file: string): string {
-  const abs = join(pool, ...file.split("/"));
-  try {
-    const sited = siteFileToTitle({ planeDir: facePlaneSiteDir(pool, "stage"), titlePaths: true }, abs);
-    if ("title" in sited) return sited.title;
-  } catch { /* a removed file reads by its path */ }
-  return file.slice(FACE_PLANES.stage.length + 1).replace(/\.[^./]+$/, "");
-}
-
-/** The wake's line for the stage: each edit since the last sitting, titled, with its commit (12 hex) or "uncommitted". */
-export function wakeStageLine(edits: readonly StageEdit[]): string {
-  if (edits.length === 0) return "wake: no stage edit made on disk since the last sitting";
-  return `wake: ${edits.length} stage edit(s) made on disk since the last sitting: ${edits.map((e) => `${e.title} (${e.commit === "uncommitted" ? "uncommitted" : e.commit.slice(0, 12)})`).join(" · ")}`;
-}
-
 // ── the vessel's host over the worn face's pool ────────────────────────────────────────────────────────────────
 
 /** `unechoed`: the watcher stands and its catch-up ran, and no event has yet echoed the cookie; an echo moves it to `live`. */
@@ -398,8 +338,6 @@ export interface FacePoolWatch {
   state(): WatchState;
   /** Settles once the arm's work ran: `live`, `unechoed`, `inotify-dead`, or `down` where a down came first. */
   readonly armed: Promise<WatchState>;
-  /** The wake's reading at the arm: every stage edit made on disk since the last sitting. */
-  readonly wake: Promise<readonly StageEdit[]>;
   /** The arm's catch-up, as it ran: what it poured (`PourReading`, null where the ports count nothing), or why it poured
    *  nothing (a fault, or a down that came first). Settles with `armed`. */
   readonly caughtUp: Promise<CatchUpOutcome>;
@@ -439,7 +377,6 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
       if (o.owner !== undefined) { const founded = poolTreeLine(ensurePoolTree(o.pool, { face: o.owner })); if (founded !== null) log(founded); }
       const line = tendingLine("the face pool", tendPoolExclude(o.pool, [], git)); if (line !== null) log(line);
     },
-    wake: () => stageEditsSinceSitting(o.pool, git),
     commit: o.ports.commit ?? ((c: SittingClose) => poolCommitSeam(o.pool, c, git, o.settled?.())),
     covers: WATCHED_PLANES.join(", "),
   });
@@ -511,7 +448,7 @@ export interface WorkspaceWatchOptions {
  * ARM THE WATCH over a shared wiki's workspace folder, the same seat a face pool takes. Hands back at once; off the boot path it
  * reads whether the folder's tree stands (naming a plain mirror where none does) and tends its ignore block, then the watch, the cookie and the catch-up.
  * Every file of the folder wakes a wave but the house's ignore list, its skipped tops and editor litter. The down runs the final
- * wave, then the workspace's commit seam. The wake names nothing: a workspace holds no stage.
+ * wave, then the workspace's commit seam.
  */
 export function armWorkspaceWatch(o: WorkspaceWatchOptions): FacePoolWatch {
   const git = o.git ?? runGit;
@@ -586,10 +523,8 @@ interface SeatOptions {
   readonly cookie?: FacePoolWatchOptions["cookie"];
   /** Whether a path (posix, relative to the root, already past the house's noise) opens a wave. */
   readonly accepts: (rel: string) => boolean;
-  /** The first step off the boot path, before the wake and every wave: the pool's exclude block re-reads the house's list here. */
+  /** The first step off the boot path, before every wave: the pool's exclude block re-reads the house's list here. */
   readonly prepare?: (log: (line: string) => void) => void;
-  /** The wake's read: every stage edit made on disk since the last sitting. Absent: the wake names nothing and logs nothing. */
-  readonly wake?: () => readonly StageEdit[];
   readonly commit: (close: SittingClose) => Promise<SeamReading>;
   /** What the live line names the watch stands over. */
   readonly covers: string;
@@ -615,19 +550,11 @@ function armSeat(o: SeatOptions): FacePoolWatch {
   };
 
   let caught: CatchUpOutcome = { ran: false, why: `the watch over ${o.root} stood down before its catch-up ran` };
-  let wakeDone: (edits: readonly StageEdit[]) => void = () => {};
-  const wake = new Promise<readonly StageEdit[]>((r) => { wakeDone = r; });
 
   const armed = (async (): Promise<WatchState> => {
     // Off the boot path: the arm's caller already holds its handle when this first step runs.
     await Promise.resolve();
     if (o.prepare) { try { o.prepare(log); } catch (e) { fault("the tend of the pool's ignore block")(e); } }
-    let edits: readonly StageEdit[] = [];
-    if (o.wake) {
-      try { edits = o.wake(); } catch (e) { fault("the wake's stage read")(e); }
-      log(wakeStageLine(edits));
-    }
-    wakeDone(edits);
     // `state` moves under a down that lands mid-arm: each step reads it afresh.
     const now = (): WatchState => state;
     if (now() === "down") return now();
@@ -700,7 +627,6 @@ function armSeat(o: SeatOptions): FacePoolWatch {
         catch (e) { fault("the pour run again")(e); return { ran: false, why: e instanceof Error ? e.message : String(e) }; }
       }));
     },
-    wake,
     hush,
     down(close) {
       return (downing ??= (async (): Promise<SeamReading> => {

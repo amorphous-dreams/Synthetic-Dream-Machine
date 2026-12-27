@@ -22,7 +22,7 @@ vi.mock("../src/custody-door.js", async (actual) => ({
 }));
 vi.mock("../src/face-labels.js", async (actual) => ({
   ...(await actual<typeof import("../src/face-labels.js")>()),
-  faceRelationOnStage: async (n: number) => door.relations[n] ?? null,
+  faceRelationAtDoor: async (n: number) => door.relations[n] ?? null,
 }));
 
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

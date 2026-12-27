@@ -172,7 +172,7 @@ export function nameRealm(projections: string, petName: string, opts: { readonly
  * PLACE A WIKI IN A NAMED REALM: its slug joins the label's realms and its canon bag joins the label's bags. A placement
  * again changes nothing. A slug another realm holds REGROUPS:
  * it leaves that label and joins this one, and its folders follow at the next quiet point (`settleRealmMoves`). The daemon wiki
- * and the kahua plane hold one face's memory and join none.
+ * holds one face's memory and joins none.
  */
 export function placeInRealm(projections: string, petName: string, wiki: { readonly slug: string }): RealmLabel {
   if (!WIKI_WORD.test(wiki.slug)) throw new RealmRefused("realm-slug-malformed", `a wiki slug reads a-z, 0-9, '_', '-' (no dot: a dot blurs the authority into DNS), never ${JSON.stringify(wiki.slug)}`);

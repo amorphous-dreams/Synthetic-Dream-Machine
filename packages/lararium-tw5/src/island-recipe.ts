@@ -4,8 +4,7 @@
  * Canonical assembly:
  *   1) `expandRecipe(recipe)` → ordered slot URIs (top of array = highest priority)
  *   2) addLayer for each slot in cascade order (bottom-up): oracle floor first, temp last
- *   3) temp uses memory, oracle wraps its seed store with the floor read-face, the kahua slot reads the stage's fold under
- *      the face (`kahuaStageStore`), and other slots use AutomergeDocStore
+ *   3) temp uses memory, oracle wraps its seed store with the floor read-face, and other slots use AutomergeDocStore
  *   4) IslandAdaptor projection registers, names each seed title's bag (`standFromSeed`) and stands one entry per synced title (`start`)
  *   5) the records that wait for boot (boot-set ground, the boot's gap) enter the shore landing queue; its checkpoint resolves
  *      when that queue empties
@@ -30,7 +29,6 @@ import {
   wikiSlotKindOf,
   wikiSlotUri,
   FLOOR_BAG,
-  KAHUA_BAG,
   type WikiRecipe,
   type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
@@ -40,12 +38,10 @@ import { armFloorAdoption, floorOverlayStore, FLOOR_DRAFT_ORIGIN } from "@larari
 import { bagUri, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { watchEditsUnderCanon } from "@lararium/mesh/canon-under-edit";
 import { workingLayerOfCanon } from "@lararium/mesh/override-base";
-import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerChange, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { IslandAdaptor, enterWhole, type ShoreCustody, type ShoreReceipt, type TitlesRested, type FileReader, type WholeAct } from "./island-adaptor.js";
-import { kahuaLayerStore } from "./kahua-layer.js";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { bootDefinesCode, type IslandSeed } from "./island-seed.js";
@@ -72,10 +68,6 @@ export interface LayIslandCompositionInput {
   floorBags?: readonly FloorBag[] | FloorHold;
   /** The face holds no writer's seat in the wiki's working layer: its `personal` slot takes the default write (cabal-realm#/the-working-layer). */
   writeSlot?: "personal";
-  /** The face the kahua stage reads under; absent or null, the kahua layer stands empty. */
-  kahuaFace?: () => KahuaStageFace | null;
-  /** Wakes the kahua layer's re-fold when the face's lineage moves (`liveKahuaFace`). */
-  kahuaFaceWatch?: (fn: () => void) => () => void;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   hearth?: string;
   /**
@@ -169,16 +161,11 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   // An island laid with no floor overlays nothing; one laid over a floor keeps its overlays through every swap.
   const floored = hold.bags().length > 0;
   const overlaysFloor = (slot: SlotUri): boolean =>
-    floored && slot.startsWith(bagUri("")) && slot !== FLOOR_BAG && slot !== KAHUA_BAG;
+    floored && slot.startsWith(bagUri("")) && slot !== FLOOR_BAG;
 
   /** Lay one slot's store with everything it carries: its overlay, its adoption, its meeting with canon, at its place `at`. */
   function lay(slot: SlotUri, bound: RecipeReadyBinding, at: number): { readonly store: LarTiddlerStore; readonly landed: Promise<void> } {
-    // THE KAHUA SLOT READS THE FOLD: any member of the face writes any tiddler into the stage doc, so the layer serves the
-    // verified standing items alone, through the one seam (`kahuaLayerStore`), and never the doc's titles.
-    const base: LarTiddlerStore = "store" in bound ? bound.store
-      : slot === KAHUA_BAG
-        ? kahuaLayerStore(bound.handle, input.kahuaFace ?? (() => null), input.kahuaFaceWatch)
-        : new AutomergeDocStore(bound.handle, slot);
+    const base: LarTiddlerStore = "store" in bound ? bound.store : new AutomergeDocStore(bound.handle, slot);
     // A CANON BAG'S LIVE DOCUMENT WRITES AS AN OVERLAY OVER THE FLOOR (`floorOverlayStore`): each entry names its floor base, and
     // a write equal to its floor record clears the entry, so the floor answers beneath.
     const store = slot === FLOOR_BAG ? floorReadFace({ bags: hold, base })
@@ -251,7 +238,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
       fresh.push(layer.store);
     }
     // THE SLOTS THE COMPOSER SKIPPED STAND UNREAD. A slot of the recipe the composer handed no binding for (a bag this face does
-    // not reach, a library the island does not hold, the kahua stage and daemon document a sibling's engine leaves out) may hold
+    // not reach, a library the island does not hold, the daemon document a sibling's engine leaves out) may hold
     // any title, and another face's composition of the same recipe reads it: a delete above it raises a kāpae, never a plain
     // retract (recipe-layer-model#/the-delete). An instance slot with no binding holds no record yet, and temp lives here alone.
     composite.markUnreached(slots, slots.filter((slot) => slot !== tempSlot && !composite.hasBag(slot) && wikiSlotKindOf(slug, slot) === null));

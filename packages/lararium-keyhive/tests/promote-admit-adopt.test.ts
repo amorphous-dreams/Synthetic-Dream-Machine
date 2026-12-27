@@ -6,7 +6,7 @@
  * joinee's admit names that url. Controls: a stranger's promote plane act names nothing; a bundle with no promote act
  * names none (the layer stands absent).
  *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { homeOnRepo } from "./face-home-fixture.js";
 import { memoryRepo } from "./memory-repo.js";

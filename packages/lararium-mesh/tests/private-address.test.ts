@@ -7,7 +7,6 @@ import {
   crossroadsDocUrl, whoBoardDocUrl, kapaeAntigenDocUrl, personaKelBoardDocUrl, carriageDocUrl, realmAnnounceDocUrl, publicationDocUrl,
   canonOfferDocUrl, hostingDocUrl,
 } from "../src/deterministic-doc.js";
-import { kahuaStageDocUrl } from "../src/kahua-stage.js";
 import { selvesRecordOf } from "../src/persona-selves.js";
 import { promoteBoardDocUrl } from "../src/promote-board.js";
 import { realmDocUrl } from "../src/realm-bag.js";
@@ -19,7 +18,6 @@ const A = "a1".repeat(32), B = "b2".repeat(32);
 const secretOf = (hex: string): Uint8Array => Uint8Array.from(Buffer.from(hex, "hex"));
 
 const PRIVATE: Record<string, (face: string) => AutomergeUrl> = {
-  kahuaStage: kahuaStageDocUrl,
   selvesRecord: (face) => selvesRecordOf(face).url as AutomergeUrl,
   promoteBoard: promoteBoardDocUrl,
   realm: realmDocUrl,

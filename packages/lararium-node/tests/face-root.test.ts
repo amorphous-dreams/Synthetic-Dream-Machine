@@ -4,7 +4,6 @@
  *   faces/<pet name>/
  *     wiki/              the face's daemon working layer
  *     canon/             the face's daemon canon
- *     stage/             the kahua memory stage
  *     personal/<slug>/    personal layers over shared wikis (the face's overlay, never a copy of the working layer)
  *     recovery/<slug>/   unsaved drafts in shared wikis
  *     temp/<slug>/       a shared wiki's consented temp layer, beside recovery
@@ -27,9 +26,9 @@ import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { resolveDiskMirrors, type DiskMirrorGrant } from "../../lararium-mesh/src/vessel-island-pool-core.js";
 import { wikiSlotUri } from "../../lararium-mesh/src/wiki-recipe.js";
-import { daemonFaceCanonBag, KAHUA_BAG } from "../../lararium-mesh/src/index.js";
+import { daemonFaceCanonBag } from "../../lararium-mesh/src/index.js";
 import {
-  daemonWikiMirror, daemonCanonMirror, kahuaStageMirror, daemonTempMirror, daemonDiskMirrors, faceRoot, faceSegment,
+  daemonWikiMirror, daemonCanonMirror, daemonTempMirror, daemonDiskMirrors, faceRoot, faceSegment,
   faceSegmentRefusal, FaceSegmentRefused, FACES_PROJECTION_DIR, siteFileToTitle, type FaceSite,
 } from "../src/bag-paths.js";
 import { faceLabelsDir, writeFaceLabel, faceSiteOf } from "../src/face-labels.js";
@@ -40,19 +39,18 @@ const P = "/lar/projections";
 const heron: FaceSite = { relation: F1, segment: "Heron" };
 
 describe("R1 — every per-face mirror sites under faces/<pet name>/", () => {
-  test("daemon working, canon, stage and temp", () => {
+  test("daemon working, canon and temp", () => {
     expect(FACES_PROJECTION_DIR).toBe("faces");
     expect(daemonWikiMirror(P, heron).mirrorRoot).toBe(`${P}/faces/Heron/wikis/daemon`);
     expect(daemonCanonMirror(P, heron)).toEqual({ bagId: daemonFaceCanonBag(F1), mirrorRoot: `${P}/faces/Heron/bags/daemon` });
-    expect(kahuaStageMirror(P, heron)).toEqual({ bagId: KAHUA_BAG, mirrorRoot: `${P}/faces/Heron/bags/kahua`, titlePaths: true });
     expect(daemonTempMirror(P, heron).mirrorRoot).toBe(`${P}/faces/Heron/wikis/daemon/temp`);
     expect(faceRoot(P, "Heron")).toBe(`${P}/faces/Heron`);
   });
 
   test("the daemon VM's one list: each private mirror under the face root; no face worn, none", () => {
     const list = daemonDiskMirrors({ projectionRoot: P, face: heron, canon: true, temp: true });
-    expect(list.map((m) => m.mirrorRoot).sort()).toEqual([`${P}/faces/Heron/bags/daemon`, `${P}/faces/Heron/bags/kahua`, `${P}/faces/Heron/wikis/daemon`, `${P}/faces/Heron/wikis/daemon/temp`]);
-    for (const m of list) expect(m.mirrorRoot).not.toMatch(/daemon-|kahua-|\/personal\//);
+    expect(list.map((m) => m.mirrorRoot).sort()).toEqual([`${P}/faces/Heron/bags/daemon`, `${P}/faces/Heron/wikis/daemon`, `${P}/faces/Heron/wikis/daemon/temp`]);
+    for (const m of list) expect(m.mirrorRoot).not.toMatch(/daemon-|\/personal\//);
     expect(daemonDiskMirrors({ projectionRoot: P, face: null })).toEqual([]);
   });
 });
@@ -177,11 +175,9 @@ describe("R7 — the reverse siting reads each face plane back", () => {
     const put = (rel: string, body: string): string => { const p = join(root, ...rel.split("/")); mkdirSync(join(p, ".."), { recursive: true }); writeFileSync(p, body); return p; };
     const working = put("wiki/My Notes.tid", "title: My Notes\n\nbody");
     const canon = put("canon/ha.ka.ba/notes/pond.tid", "title: lar:///ha.ka.ba/notes/pond\n\nbody");
-    const stage = put("stage/memory/heron.tid", "title: memory/heron\n\nbody");
     const personalLayer = put("personal/notes/Aside.tid", "title: Aside\n\nbody");
     expect(siteFileToTitle({ planeDir: root }, working)).toEqual({ title: "My Notes", by: "in-band" });
     expect(siteFileToTitle({ planeDir: root }, canon)).toEqual({ title: "lar:///ha.ka.ba/notes/pond", by: "loci" });
-    expect(siteFileToTitle({ planeDir: root, titlePaths: true }, stage)).toEqual({ title: "memory/heron", by: "title-path" });
     expect(siteFileToTitle({ planeDir: join(root, "personal") }, personalLayer)).toEqual({ title: "Aside", by: "in-band" });
   });
 });

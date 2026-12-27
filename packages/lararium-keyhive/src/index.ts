@@ -16,8 +16,6 @@ export type {
 export { foundCircle, seatFromCard, endSeat, type CircleOnFile, type ClosedCircle, type FoundedCircle } from "./circle-founding.js";
 export { KeyhiveProvider, ArchiveIdentityMismatch, RevocationStrandsMembers, PrekeySecretAbsent, SealedUnderLostDocument, ContentKeyNotHeld, ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-provider.js";
 export { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
-export { answerKahuaCap } from "./kahua-cap.js";
-export { proposeDraftsToKahua, pageTitleList, KahuaProposeRefused, type PageProposeInput } from "./kahua-page-propose.js";
 export { registerBagsDurably, daemonBagDocLedger, planeBagDocLedger } from "./bag-doc-ledger.js";
 export type { DurableRegistration } from "./bag-doc-ledger.js";
 export type { BagDocLedger } from "./bag-doc-ledger.js";

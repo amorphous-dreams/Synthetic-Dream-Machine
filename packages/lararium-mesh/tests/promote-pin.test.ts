@@ -3,7 +3,7 @@
  *
  * The board url derives from the group, and a derived url nobody pinned mounts nothing: only the root-signed pin answers. A catalog entry
  * is no input. A pinned face adopts the board doc into the repo; an unpinned face adopts nothing. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import { heldDocOf } from "../src/persona-act-board.js";

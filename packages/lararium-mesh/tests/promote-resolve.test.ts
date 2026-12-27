@@ -1,7 +1,7 @@
 /**
  * promote-resolve — the plugin selection every platform runs unions a wiki's own promoted digests after the offering selection, verifies
  * their bytes in the local store, and asks for no other wiki's tiddlers. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import { createHash } from "node:crypto";

@@ -79,14 +79,12 @@ export interface IslandContext {
    * Absent where no kernel drives the behavior: such work then starts at once.
    */
   eaSent?: Promise<void>;
-  /** The face's kahua stage the manifest granted (`IslandGrants.kahuaUrl`); `bags/kahua` mounts from this alone. */
-  kahuaUrl?: string | null;
   /** The place's own daemon document where the worn face brings another one (`IslandGrants.placeDaemonUrl`); the floor's registry rests there. */
   placeDaemonUrl?: string | null;
-  /** The face the kahua stage folds under (its group and its grant); null or absent, the stage reads empty. */
-  kahuaFace?: () => import("@lararium/mesh/kahua-stage-store").KahuaStageFace | null;
-  /** Wakes the kahua layer's re-fold when the face's lineage moves under the running island (`liveKahuaFace`). */
-  kahuaFaceWatch?: (fn: () => void) => () => void;
+  /** The face this island wears (its group and its grant), read live; null or absent, the island wears none. */
+  wornFace?: () => import("./live-face.js").WornFace | null;
+  /** Wakes each reader of the worn face when its lineage moves under the running island (`liveFace`). */
+  wornFaceWatch?: (fn: () => void) => () => void;
   /**
    * The oracle runtime system-island doc URL (= `grants.islandUrl`). The
    * **system** oracle plane: system bags (the oracle,
@@ -138,7 +136,7 @@ export interface IslandContext {
    */
   viewCatalog?: (name: string) => Promise<string | null>;
   /** The vessel's concrete disk mirror grants intersected with this recipe; absent for older/test contexts. */
-  diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly titlePaths?: boolean; readonly tempLayer?: boolean }[];
+  diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly tempLayer?: boolean }[];
   /**
    * The daemon island's ANSWER store (`answerStore`, granted by `grants.answers`): its verbs' verdict records and effect
    * index, in memory alone. Never a recipe layer and never mirrored; absent on every wiki island.

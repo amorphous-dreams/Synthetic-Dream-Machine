@@ -17,7 +17,7 @@ describe.skipIf(wikiSkip)(`a bag the vessel registers${skipNote}`, () => {
     expect(await h.put({ ...CUSTODY, bag: "shelf", title: LAW, text: houseCarrier(LAW) }, everywhere)).toMatchObject({ decision: "put", bag: SHELF });
     expect((await h.get({ bag: "shelf", title: LAW, meme: true, aperture: "arc" }))["meme"].text).toBe(houseCarrier(LAW));
     const rested = new Map((await Promise.all((await (await h.store(SHELF)).listVisible()).map(async (title) => [title, (await (await h.store(SHELF)).get(title))!.tiddler] as const))));
-    expect(recomposeMeme({ getTiddler: (title: string) => (rested.has(title) ? { fields: rested.get(title) } : undefined) } as never, LAW), "the same bytes the kahua lift reads off the layer").toBe(houseCarrier(LAW));
+    expect(recomposeMeme({ getTiddler: (title: string) => (rested.has(title) ? { fields: rested.get(title) } : undefined) } as never, LAW), "the same bytes the layer carries").toBe(houseCarrier(LAW));
     expect(h.stands(LAW), "the wiki holds none of it").toBe(false);
     await expect(h.get({ bag: "shelf", title: LAW }, stranger)).rejects.toThrow(/cap-denied: read on/);
   });

@@ -21,8 +21,7 @@
 //      SKIPPED; a vector that can assert in every mode asserts.
 //
 //   5. A BURNED ROAD. A suite that walks a road the house burned reads red for the burn, never for its own claim: the
-//      `<root>/projections/` tree (d33650f86: its classes stand at the house root), the `kahua stage` verb (fe0f5bd62: the
-//      wiki's own put stages), and custody seeded before a founding (eb185f0db: a host founding over a sealed tree refuses
+//      `<root>/projections/` tree (d33650f86: its classes stand at the house root), and custody seeded before a founding (eb185f0db: a host founding over a sealed tree refuses
 //      FoundingResumeRefused; the founding seals its own custody at birth through the harness route).
 //
 // Each scanner runs first over a planted positive, so a scanner that matches nothing reads red rather than
@@ -393,7 +392,6 @@ test("no e2e vector opens on an early-return guard — a mode a vector cannot ru
 /** The roads the house burned, each with the cure its refusal names. `test-door.ts` defines the seed for in-process reads. */
 const BURNED_ROADS = [
   { name: "projections/", form: /["'`]projections["'`/]/, cure: "the plaintext classes stand at the house root: <root>/bags, wikis, faces, realms" },
-  { name: "kahua stage", form: /["'`]kahua["'`]\s*,\s*["'`]stage["'`]/, cure: "stage through `put title=<T> bag=daemon-<F> because=canon-copy-up`" },
   { name: "custody seeded", form: /(?<![\w.])seedTestCustody\(/, cure: "markTestScratch: the founding seals its own custody at birth" },
 ];
 
@@ -410,14 +408,12 @@ test("CONTROL: the burned-road scanner reads each planted road, and lets the hou
   const planted = [
     'const dir = join(lar.root, "projections/bags/lararium");',
     'walk(join(root, "projections", "wikis"));',
-    'await hearth.cli(["kahua", "stage", title, `text=${body}`]);',
     '    seedTestCustody(root, "ignore");',
   ];
   for (const src of planted) assert.equal(burnedRoads(src).length, 1, `the scanner missed:\n${src}`);
   const honest = [
     'const dir = join(lar.root, "bags/lararium");',
     'const projections = walk.root;',
-    'await hearth.cli(["kahua", "lift", title, "taint=none"]);',
     'markTestScratch(root, "ignore");',
     '// the face\'s private projections carry its name',
   ];

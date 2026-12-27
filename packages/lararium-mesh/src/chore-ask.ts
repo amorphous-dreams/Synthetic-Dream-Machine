@@ -1,7 +1,7 @@
 /**
  * chore-ask — the face a chore acts for, and the mark its receipt carries (place-and-face-islands#/the-isomorphic-core).
  *
- * A chore (a projection, a sweep, a promote, a kahua stage, a session's write through the daemon: anything a vessel writes or
+ * A chore (a projection, a sweep, a promote, a session's write through the daemon: anything a vessel writes or
  * signs under a face's authority) DESIGNATES its face. The lit set decides which faces a chore may name (`wearInside`); what this
  * process CARRIES decides which it may act as. Before the islands split, a vessel carries its daemon mount alone, so a chore
  * named under another lit face refuses `chore-face-not-mounted` rather than run as the mount (no silent steward); after the

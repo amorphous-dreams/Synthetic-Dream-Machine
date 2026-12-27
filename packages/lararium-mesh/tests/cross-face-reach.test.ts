@@ -4,7 +4,7 @@
  *
  *   X1  RED: the draft layer of every wiki, and the personal layer of every wiki but the daemon's, read PRIVATE by law; one
  *       person's lit faces read each other's daemon pages (operator ruling 2026-12-27); canon, working and the libraries read visitable
- *   X2  RED: the cross-face view's slots: canon, working, the daemon's personal, the libraries and the floor; never another personal, draft, temp, the kahua
+ *   X2  RED: the cross-face view's slots: canon, working, the daemon's personal, the libraries and the floor; never another personal, draft, temp, the
  *       stage or the vessel's own daemon document; the private classification runs before every other choice
  *   X3  RED: the designated read verbs, and nothing that writes; the verbs whose `target` names a face
  *   X4  RED: the refusal names the private bag by class
@@ -17,7 +17,7 @@ import { describe, expect, test } from "vitest";
 import {
   CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS, bagReachOf, crossFacePrivateRefusal, crossFaceViewSlots, isPrivateBag,
 } from "../src/cross-face-reach.js";
-import { DAEMON_BAG_ID, KAHUA_BAG, FLOOR_BAG, daemonFaceCanonBag, wikiBagUri, wikiSlotUri } from "../src/index.js";
+import { DAEMON_BAG_ID, FLOOR_BAG, daemonFaceCanonBag, wikiBagUri, wikiSlotUri } from "../src/index.js";
 
 const REL = "11111111-1111-4111-8111-111111111111";
 
@@ -36,9 +36,9 @@ describe("a lit face receives visits: the PRIVATE classification", () => {
   });
 
   test("X2 RED: the cross-face view composes the daemon's personal layer, canon, working, the libraries and the floor alone", () => {
-    const daemon = crossFaceViewSlots({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(REL), libraryBags: [KAHUA_BAG, "lar:///ha.ka.ba/bags/shared-lib"] });
+    const daemon = crossFaceViewSlots({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(REL), libraryBags: ["lar:///ha.ka.ba/bags/shared-lib"] });
     expect(daemon).toEqual([wikiSlotUri("daemon", "personal"), wikiSlotUri("daemon", "working"), daemonFaceCanonBag(REL), "lar:///ha.ka.ba/bags/shared-lib", FLOOR_BAG]);
-    for (const out of [wikiSlotUri("daemon", "draft"), wikiSlotUri("daemon", "temp"), KAHUA_BAG, DAEMON_BAG_ID]) {
+    for (const out of [wikiSlotUri("daemon", "draft"), wikiSlotUri("daemon", "temp"), DAEMON_BAG_ID]) {
       expect(daemon, out).not.toContain(out);
     }
     const garden = crossFaceViewSlots({ wikiSlug: "garden" });
@@ -53,7 +53,7 @@ describe("a lit face receives visits: the PRIVATE classification", () => {
     // The verbs whose `target` names a face: every read above, and the writes a target refuses on.
     for (const verb of CROSS_FACE_READ_VERBS) expect(CROSS_FACE_TARGET_VERBS.has(verb), verb).toBe(true);
     for (const write of ["tiddler-put", "tiddler-delete", "meme-project"]) expect(CROSS_FACE_TARGET_VERBS.has(write), write).toBe(true);
-    for (const other of ["intent-propose", "kahua-lift", "floor-pin", "INGEST"]) expect(CROSS_FACE_TARGET_VERBS.has(other), other).toBe(false);
+    for (const other of ["intent-propose", "floor-pin", "INGEST"]) expect(CROSS_FACE_TARGET_VERBS.has(other), other).toBe(false);
   });
 
   test("X4 RED: a private bag's refusal names its class and the bag; a visitable bag refuses nothing", () => {

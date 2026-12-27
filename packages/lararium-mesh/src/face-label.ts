@@ -10,8 +10,6 @@
  * write-or-not decision live here alone, so a face founded on either device leaves the same label.
  *
  * Platform-blind: no node: imports, no DOM.
- *
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 
 /** The folder the labels rest in: the node's `<root>/config/face-labels`, the browser's origin-private root. */

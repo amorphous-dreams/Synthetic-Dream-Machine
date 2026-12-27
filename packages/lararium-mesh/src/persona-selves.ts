@@ -28,8 +28,8 @@ const SELVES_RECORD_URI = "lar:///ha.ka.ba/lararium/persona-selves-record" as co
 
 /**
  * A face's selves record, derived off its group. The document derives off the plane's tag, so every vessel of the face
- * finds the same record with no url carried and no mint race (a blank under the derived id merges with every replica,
- * as the kahua stage's does), and its address names the group's MAC alone: no pet-name, no group id.
+ * finds the same record with no url carried and no mint race (a blank under the derived id merges with every replica),
+ * and its address names the group's MAC alone: no pet-name, no group id.
  */
 export function selvesRecordOf(personaGroupId: string): SelvesRecordRef {
   return {

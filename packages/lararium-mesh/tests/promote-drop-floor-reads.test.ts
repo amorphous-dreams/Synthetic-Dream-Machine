@@ -93,7 +93,7 @@ describe("F2: a far-seq drop wedges nothing", () => {
     const root = await signer(1), a = await signer(2), board = memoryBoard();
     const A1 = await device(board, a, root, new Set([a.key]));
     await A1.door(USER).promote({ digest: D });
-    board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "kahua", digest: "f".repeat(64), seq: Number.MAX_SAFE_INTEGER }, a));
+    board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "elsewhere", digest: "f".repeat(64), seq: Number.MAX_SAFE_INTEGER }, a));
     board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: Number.MAX_SAFE_INTEGER }, a));
     const entry = await A1.door("herm").promote({ digest: D });
     expect(entry.seq).toBe(2);

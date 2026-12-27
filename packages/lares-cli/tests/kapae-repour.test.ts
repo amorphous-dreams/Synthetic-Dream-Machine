@@ -35,7 +35,7 @@ afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, 
 async function exportFromFirstRoot(): Promise<{ root: string; mirrorRoot: string }> {
   const root = mkdtempSync(join(tmpdir(), "kapae-repour-a-"));
   roots.push(root);
-  const mirrorRoot = join(root, "wikis", "kahua-repour");
+  const mirrorRoot = join(root, "wikis", "kapae-repour");
   const store = new MemoryTiddlerStore(bag);
   for (const uri of [burned, live]) await store.put({ tiddler: { title: uri, text: framed(uri, `the ${uri} prose`) } }, origin);
   const projector = new LarDiskProjector({

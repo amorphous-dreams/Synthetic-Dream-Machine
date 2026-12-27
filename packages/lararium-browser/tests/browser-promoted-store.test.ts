@@ -3,7 +3,7 @@
  * sealed keystore records named by the PersonaGroup, never in a CRDT document, and the CAS door verifies a digest before OPFS sees a byte.
  *
  * A vessel with no custody slot refuses the read and the write and never reads empty. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { describe, expect, test } from "vitest";
 import { EMPTY_KAPAE_LOCAL } from "@lararium/mesh/promote-kapae";

@@ -132,7 +132,7 @@ describe("a pinned plane takes its first pin only, and only inside the founding 
     expect(ok.planes).toEqual({ persona: "automerge:p" });
     expect(ok.planeRewrites).toEqual([]);
   });
-  for (const plane of ["face", "kahua", "promote"]) {
+  for (const plane of ["face", "promote"]) {
     test(`RED: a rewrite of the founding-pinned ${plane} plane reads as no act; a LATE first pin of it (after the first admission) is refused by name; CONTROL: the pin made inside the founding span stands`, async () => {
       const { root, log } = await foundedWith(plane);
       const lineage = lineageFor(root);

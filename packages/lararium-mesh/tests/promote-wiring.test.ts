@@ -1,16 +1,16 @@
 /**
- * promote-wiring — the glue a vessel hands `promoteBoot`: the board and the stage read off the repo's documents, a watcher that calls
+ * promote-wiring — the glue a vessel hands `promoteBoot`: the board read off the repo's document, each wiki's own items, a watcher that calls
  * `arrive` when the board changes, and the fail-closed rule for a face that pins no board.
  *
  * Platform-blind: node and browser run this one module over their own stores. Every red pairs with a CONTROL.
- * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/memory-stage
  */
 import { openRepo } from "../src/automerge-repo.js";
 import { MemoryBackend } from "../src/document-backend.js";
 import { describe, expect, test } from "vitest";
 import {
-  EMPTY_KAPAE_LOCAL, EMPTY_LEDGER, ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, kahuaStageDocUrl, ledgerCommit, signPromotionWard,
-  materializeSharedLarDoc, promoteBoardDocUrl, promoteDigest, signKahuaLift, signPromoteKapae, writeKahuaAct, writePromoteAct,
+  EMPTY_KAPAE_LOCAL, EMPTY_LEDGER, ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, ledgerCommit, signPromotionWard,
+  materializeSharedLarDoc, promoteBoardDocUrl, promoteDigest, signPromoteKapae, writePromoteAct,
   type KapaeLocal, type LarDoc, type PromotionLedger,
 } from "../src/index.js";
 import { promoteWiring } from "../src/promote-wiring.js";
@@ -26,9 +26,6 @@ async function world(opts: { boardPinned?: boolean } = {}) {
   const atom = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(2)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(2)) };
   const repo = openRepo({ backend: new MemoryBackend() });
   const board = await materializeSharedLarDoc(repo, promoteBoardDocUrl(GROUP), "promote:board");
-  const stage = await materializeSharedLarDoc(repo, kahuaStageDocUrl(GROUP), "kahua:stage");
-  const lift = await signKahuaLift({ group: GROUP, epoch: 0, title: RITE.title, text: RITE.text, fields: { ...RITE.fields }, parent: null, origin: { seat: root.key, device: root.key, session: "s" }, taint: [], sources: [{ title: "d", revision: "r" }] }, root);
-  await stage.change((d: LarDoc) => writeKahuaAct(d, lift));
   const st = {
     // The daemon record carries the face root's ward signature (seat-harness#/the-ward): a bound record without one voids at boot.
     ledger: await [["daemon", RITE], [GARDEN, RITE]].reduce(async (prior, [wiki, item]) => {
@@ -37,28 +34,28 @@ async function world(opts: { boardPinned?: boolean } = {}) {
       return ledgerCommit(l, { wiki: wiki as string, digest, item: item as typeof RITE, revision: "r1", ...(wardSig ? { wardSig } : {}) }, HAND);
     }, Promise.resolve(EMPTY_LEDGER as PromotionLedger)) as PromotionLedger,
     local: EMPTY_KAPAE_LOCAL as KapaeLocal, cas: new Map<string, Uint8Array>(), restarts: [] as string[],
+    // What each wiki holds of its own: the daemon wiki carries the rite, the garden nothing.
+    items: new Map([["daemon", [{ ...RITE, revision: "r1", origin: { seat: root.key, device: root.key, session: "s" } }]]]),
   };
   const wiring = promoteWiring({
-    repo, group: GROUP, boardUrl: opts.boardPinned === false ? null : promoteBoardDocUrl(GROUP), stageUrl: kahuaStageDocUrl(GROUP),
+    repo, group: GROUP, boardUrl: opts.boardPinned === false ? null : promoteBoardDocUrl(GROUP),
     foldFace: () => ({ group: GROUP, grant: (k: string) => k === root.key }),
     boardFace: () => ({ group: GROUP, grant: (k: string) => k === root.key, device: () => false, ward: { accepts: () => true } }),
     stores: { ledger: { read: async () => st.ledger, write: async (l) => { st.ledger = l; } }, local: { read: async () => st.local, write: async (l) => { st.local = l; } } },
     cas: { put: (d, b) => { st.cas.set(d, b); }, pin: () => {} },
-    wikiItems: async () => [],
+    wikiItems: async (wiki) => st.items.get(wiki) ?? [],
     restart: async (wiki) => { st.restarts.push(wiki); },
     atom, epoch: () => 0,
   });
   const raise = (wiki: string) => signPromoteKapae({ group: GROUP, epoch: 0, wiki, digest: D, raised: true, parents: [] }, root);
-  return { wiring, st, board, raise, stage };
+  return { wiring, st, board, raise };
 }
 
-describe("the daemon wiki reads the kahua stage, other wikis their own items", () => {
-  test("RED: promotedFor(daemon) finds the rite on the stage and loads it; a wiki with no items of its own loads nothing though its record exists; CONTROL: the stage read stays the fold's (a plain tiddler written to the stage doc counts for nothing)", async () => {
+describe("each wiki reads its own items", () => {
+  test("RED: promotedFor(daemon) finds the rite among the daemon wiki's own items and loads it; CONTROL: a wiki that holds no item of its own still loads the item its record carries", async () => {
     const w = await world();
     expect(await w.wiring.boot.promotedFor("daemon")).toEqual([D]);
     expect([...w.st.cas.keys()]).toEqual([D]);
-    await w.stage.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/forged"] = { fields: { title: "rites/forged", text: "evil" } }; });
-    expect(await w.wiring.boot.promotedFor("daemon")).toEqual([D]);
     expect((await w.wiring.boot.promotedFor(GARDEN)).length).toBe(1);
   });
 
