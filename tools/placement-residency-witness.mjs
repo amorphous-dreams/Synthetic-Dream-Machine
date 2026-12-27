@@ -24,8 +24,8 @@ for (const [path, pattern] of decisionFiles) {
   if (match) throw new Error(`${path} still decides residency from title logic: ${match[0]}`);
 }
 
-// THE SECRET HOME (placement over patterns, item A): every secret-family write lands through the secret handle, the store's
-// one holder binds the sealed rest before any write, the vessel shares the home with no peer, and no recipe or mirror names it.
+// THE SECRET HOME (placement over patterns, item A): every secret-family write lands through the secret handle, the place's
+// own hive takes the home before any write and rests it sealed, each shore keeps the home on its vessel, and no recipe or mirror names it.
 const ceremony = read("packages/lararium-keyhive/src/ceremony-core.ts");
 for (const writer of ["writeDyad(doc", "writeGroupSecretSeal(doc"]) {
   let at = ceremony.indexOf(writer);
@@ -38,11 +38,12 @@ for (const writer of ["writeDyad(doc", "writeGroupSecretSeal(doc"]) {
 }
 if (/flushCapEvents\([^,]+,\s*daemonHandle/.test(ceremony)) throw new Error("ceremony-core: cap events flush into the daemon document");
 for (const [path, needle] of [
-  ["packages/lararium-node/src/owned-store.ts", "bindSecretHomeRest("],
-  ["packages/lararium-node/src/open-node-vessel.ts", "bindSecretHomeRest("],
-  // The node's vessel-only class reads the held homes by name and every device-private document by bag (`vesselOnlyClass`).
-  ["packages/lararium-node/src/open-node-vessel.ts", "vesselOnlyShareVerdict(vesselOnlyClass({ named: vesselOnly, held: secretHomes, device: deviceDocs"],
-  ["packages/lararium-browser/src/open-browser-vessel.ts", "{ has: (id) => vesselOnly.has(id) || secretHomes.has(id) }"],
+  // The place's own hive takes the secret home as its home before the first word, on each shore; that hive rests it sealed.
+  ["packages/lararium-node/src/secret-home-store.ts", "beginsAtPlace(repo, address.documentId);\n  return standSecretHome(repo, address);"],
+  ["packages/lararium-browser/src/open-browser-vessel.ts", "bindBrowserPlace(repo, (documentId) => { secretHomes.add(documentId); hives.begins(documentId, null); });"],
+  // Each shore tells its wiki islands the secret home stays on this vessel.
+  ["packages/lararium-node/src/open-node-vessel.ts", "(deviceDocs.has(documentId) || documentIdOfUrl(secretHome?.url) === documentId)"],
+  ["packages/lararium-browser/src/open-browser-vessel.ts", "(vesselOnly.has(documentId) || secretHomes.has(documentId))"],
 ]) if (!read(path).includes(needle)) throw new Error(`${path} lost its secret-home seat: ${needle}`);
 for (const path of ["packages/lararium-mesh/src/wiki-recipe.ts", "packages/lararium-node/src/bag-paths.ts", "packages/lararium-tw5/src/daemon-vm-core.ts", "packages/lararium-node/src/disk-projector.ts"]) {
   if (/SECRET_HOME_ID|bags\/secret/.test(read(path))) throw new Error(`${path} names the secret home: no recipe or mirror may`);
