@@ -4,11 +4,12 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { direct } from "../../lararium-node/tests/direct-store.js";
+import { direct } from "../../lararium-node/tests/direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../../lararium-node/tests/found-route.js";
+import { houseFaceCard } from "../../lararium-node/tests/support/test-face-card.js";
 import { holdLarRoot } from "../../../tests/harness/with-lar-root.js";
 import {
-  runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceRoute, seatWardGatherer,
+  runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome,
 } from "../../lararium-node/dist/src/index.js";
 import { makeUdsSeat, serveUdsFront } from "../../lararium-node/dist/src/uds-channel.js";
@@ -20,6 +21,7 @@ import { vesselDid } from "../src/env.js";
 import { seatHouseAsk } from "../src/house-door.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
+seatFaceCard(houseFaceCard);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : []));
 const root = mkdtempSync(join(tmpdir(), "library-door-house-"));
 const storageDir = join(root, "hearth", "vessel"), genesisDir = join(root, "genesis");
