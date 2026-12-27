@@ -16,6 +16,11 @@ module-type: widget
  * readings), from the one core the CLI and the daemon verb share (`@lararium/mesh/oracle-cast`). A title already
  * standing stays as it stands: a cast never writes over another.
  *
+ * ── THE CAST QUOTES ITS READINGS ────────────────────────────────────────────────────────────────
+ * The record keeps every reading in reach as words, each distinct text once with every source's credit beneath it, as the
+ * terminal's record does (`readingsText`, lar:///ha.ka.ba/lares/api/pono/oracle-record#/record). In reach: this wiki's own
+ * store and the library wiki where it stands open beside the page. With none in reach the cast says so and names each address.
+ *
  * ── ONE DOOR FOR CHANCE, ONE CLOCK READ ─────────────────────────────────────────────────────────
  * With no `coins` the eighteen coins draw through the platform's entropy door (`crypto.getRandomValues`), named in the
  * `entropy` field. Six `coins` (6, 7, 8 or 9, bottom line first: "7,8,9,6,7,7") stand as the operator's own throw,
@@ -26,12 +31,15 @@ module-type: widget
  * can open what it cast. The throw stands and the reading stays open.
  */
 
-import { castFields, castFromCoins, castThreeCoins, parseCoins, type OracleCast } from "@lararium/mesh/oracle-cast";
+import { ORACLE_LIBRARY_RECIPE, castFields, castFromCoins, castReadingTitles, castThreeCoins, parseCoins, type OracleCast } from "@lararium/mesh/oracle-cast";
+import { quotedReadings, readingsText, type CastReading } from "@lararium/mesh/oracle-record";
 import { PLATFORM_ENTROPY } from "@lararium/mesh/entropy-door";
 import type { TW5Wiki } from "../types/tiddlywiki.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, WidgetConstructor>;
+interface BesideDoor { get(word: string): { readonly status: string; readonly wiki: ReadingWiki } | null }
+declare const $tw: { lares?: { wikis?: BesideDoor } } | undefined;
 
 /** The base widget class: a `require` installed on the global wins (a test's stub), else TW5's own parameter. */
 const hostRequire =
@@ -64,6 +72,20 @@ export function oracleCastFor(coins: string, caster: string, at: string): Oracle
   if (coins.trim() === "") return castThreeCoins(PLATFORM_ENTROPY, { caster: who, at });
   const lines = parseCoins(coins);
   return lines === null ? null : castFromCoins(lines, { caster: who, at });
+}
+
+type ReadingWiki = Pick<TW5Wiki, "getTiddler">;
+
+/** The readings a cast names, each from the first store that holds its root; a title no store holds answers absent. */
+function readingsInReach(cast: OracleCast, wikis: readonly ReadingWiki[]): CastReading[] {
+  return castReadingTitles(cast).map((title) => {
+    const wiki = wikis.find((each) => each.getTiddler(title) !== undefined);
+    if (wiki === undefined) return { title, absent: true };
+    const root = wiki.getTiddler(title)!.fields as Record<string, unknown>;
+    const named = Object.fromEntries(["caption", "attribution", "license"].filter((key) => root[key] !== undefined).map((key) => [key, String(root[key])]));
+    const words = wiki.getTiddler(`${title}#/reading`)?.fields["text"];
+    return { title, ...named, ...(words === undefined ? {} : { text: String(words) }) };
+  });
 }
 
 const Widget = hostRequire("$:/core/modules/widgets/widget.js")["widget"]!;
@@ -101,7 +123,9 @@ ActionOracleCastWidget.prototype.refresh = function (this: ActionOracleCast, cha
 ActionOracleCastWidget.prototype.invokeAction = function (this: ActionOracleCast): boolean {
   const cast = oracleCastFor(this.castCoins, this.castCaster, new Date().toISOString());
   if (cast === null) return true;
-  const fields = castFields(cast);
+  const library = typeof $tw === "undefined" ? null : $tw.lares?.wikis?.get(ORACLE_LIBRARY_RECIPE);
+  const readings = readingsInReach(cast, library?.status === "open" ? [this.wiki, library.wiki] : [this.wiki]);
+  const fields = castFields(cast, undefined, quotedReadings(readings).length > 0 ? readingsText(readings) : "");
   const title = fields["title"]!;
   if (!this.wiki.tiddlerExists(title)) this.wiki.addTiddler(fields);
   if (this.castResult) this.wiki.addTiddler({ title: this.castResult, text: title });

@@ -15,8 +15,8 @@
  * bytes and the same ask answer the same cast.
  *
  * A CAST STANDS AS AN ACT. `castFields` shapes the tiddler a cast writes, under the `casts/` prefix, naming the
- * readings the library wiki holds (`oracles/doa`, `oracles/e-jing`); a surface writes it once, and re-rendering it never
- * casts again. The throw stands and the reading stays open.
+ * readings the library wiki holds (`oracles/doa`, `oracles/e-jing`) and quoting the ones its caller read; a surface writes it
+ * once, and re-rendering it never casts again. The throw stands and the reading stays open.
  *
  * Platform-blind and pure.
  */
@@ -387,16 +387,24 @@ export function castText(cast: Cast): string {
   return out.join("\n");
 }
 
-/** The tiddler a cast writes: its facts as flat fields, its body naming and transcluding the readings. */
-export function castFields(cast: Cast, asked?: { readonly title: string; readonly intent: string; readonly asking?: string }): Record<string, string> {
+/** What a cast's body says where its caller read no reading: the throw stands, and the body names each reading by its address. */
+export const NO_READING_READ = "No reading could be read here: no library shelf in reach holds one. The throw stands, and its readings rest under these addresses:";
+
+/**
+ * The tiddler a cast writes: its facts as flat fields, its body QUOTING the readings. The shelf rests in the library realm and a
+ * transclusion draws from its own wiki alone, so the body carries the words themselves: `quoted` as `readingsText` lays them
+ * (`oracle-record`). Where the caller read none, the body says so.
+ */
+export function castFields(cast: Cast, asked?: { readonly title: string; readonly intent: string; readonly asking?: string }, quoted = ""): Record<string, string> {
   const readings = castReadingTitles(cast);
+  const words = quoted.trim() !== "" ? quoted.trim() : `${NO_READING_READ}\n\n${readings.map((t) => `* \`${t}\``).join("\n")}`;
   if (cast.method === DIE_METHOD) {
     const fields: Record<string, string> = {
       title: castTitle(cast), type: "text/vnd.tiddlywiki", tags: "oracle/cast", method: cast.method, entropy: cast.entropy,
       sides: String(cast.sides), face: String(cast.face), caster: cast.caster, "cast-at": cast.at,
       readings: readings.map((t) => `[[${t}]]`).join(" "),
       text: [`!! ${dieFace(cast)} face ${cast.face} of ${cast.sides}`, "", `Thrown by ${cast.caster} at ${cast.at}, ${cast.method}, entropy from \`${cast.entropy}\`.`, "",
-        ...readings.flatMap((t) => [`{{${t}#/reading}}`, ""]), `//(${ORACLE_THROW_STANDS})//`].join("\n"),
+        "!!! Readings", "", words, "", `//(${ORACLE_THROW_STANDS})//`].join("\n"),
     };
     if (asked) {
       fields["title"] = asked.title;
@@ -412,13 +420,7 @@ export function castFields(cast: Cast, asked?: { readonly title: string; readonl
     "",
     `Cast by ${cast.caster} at ${cast.at}, ${cast.method}, entropy from \`${cast.entropy}\`.`,
   ];
-  const sections: Array<[string, Hexagram]> = [["Primary", cast.primary]];
-  if (cast.relating) sections.push(["Relating", cast.relating]);
-  for (const [label, h] of sections) {
-    body.push("", `!!! ${label}: ${h.glyph} ${h.number}`);
-    for (const source of READING_SOURCES) body.push("", `{{${readingTitle(source, h.number)}#/reading}}`);
-  }
-  body.push("", `//(${ORACLE_THROW_STANDS})//`);
+  body.push("", "!!! Readings", "", words, "", `//(${ORACLE_THROW_STANDS})//`);
   const fields: Record<string, string> = {
     title: castTitle(cast),
     type: "text/vnd.tiddlywiki",
