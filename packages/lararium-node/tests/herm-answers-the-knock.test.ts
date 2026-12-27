@@ -20,7 +20,7 @@ import { createServer, type Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { emptyFoundingCharterDoc, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { exportFlowSnapshot } from "@lararium/mesh/flow-substrate";
@@ -28,6 +28,8 @@ import { mountHttpFaceDispatcher } from "../src/http-face-dispatcher.js";
 import { mountFlowReadFace, type FlowFloorFace } from "../src/flow-read-face.js";
 import { makeGateSorter, ownPlacePosture, type PlaceClass } from "../src/socket-sorter.js";
 import { floorGates, place, presenter, pullFloor, pullFloorAsPlace, type World } from "./flow-floor-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const SEED = new Uint8Array(32).fill(17);
 const PRIVATE_CHARTER: NexusDoc = { ...emptyFoundingCharterDoc(), threshold: 1, sealEpochCid: `nexus-${"a".repeat(64)}`, federationPosture: "private" };
@@ -49,8 +51,8 @@ async function stand(placeClass: PlaceClass, charter: NexusDoc | null, nexus = "
   servers.push(server);
   const dispatcher = mountHttpFaceDispatcher(server);
   const storageDir = mkdtempSync(join(tmpdir(), "herm-knock-")); dirs.push(storageDir);
-  const repo = new Repo({ sharePolicy: async () => true }); repos.push(repo);
-  const handle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { dial: { text: "node/alpha" } } });
+  const repo = openRepo({ backend: new MemoryBackend() }); repos.push(repo);
+  const handle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { dial: { text: "node/alpha" } } });
   const rig = floorGates([nexus]);
   const face = await mountFlowReadFace({ httpServer: server, floorHandle: handle, signer: placeSignerFromSeed(SEED), storageDir, gates: rig.gates, dispatcher, exportSnapshot: (doc) => exportFlowSnapshot(doc as never) });
   faces.push(face);

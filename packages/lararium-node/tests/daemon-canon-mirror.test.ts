@@ -5,13 +5,14 @@
  */
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { ANSWER_HOME_ID, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { KAHUA_BAG, daemonFaceCanonBag, expandRecipe, daemonRecipe, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { daemonDiskMirrors } from "../src/bag-paths.js";
 import { standFaceDaemonCanon } from "@lararium/mesh/face-daemon-canon";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const F = "123e4567-e89b-42d3-a456-426614174000";
 
@@ -50,8 +51,8 @@ describe("the daemon wiki's canon per face", () => {
   });
 
   test("RED: the face's first stand mints its daemon canon and names it in the vessel control document; CONTROL: a second stand returns that same document", async () => {
-    const repo = new Repo({});
-    const catalog = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const catalog = await repo.create<LarDoc>(emptyLarDoc());
     const first = await standFaceDaemonCanon({ repo, state: catalog, faceRelation: F });
     expect(first.bagId).toBe(daemonFaceCanonBag(F));
     expect(tiddlerText(ownEntry(catalog.doc()?.tiddlers, `${VESSEL_STATE_HOME}/daemon-canon/${encodeURIComponent(F)}`))).toBe(first.url);
@@ -63,11 +64,11 @@ describe("the daemon wiki's canon per face", () => {
     expect(() => daemonFaceCanonBag("not-a-relation")).toThrow(/invalid relation/);
   });
   test("control names a vessel's canon separately from another device and the face catalog", async () => {
-    const deviceRepo = new Repo();
-    const otherRepo = new Repo();
-    const catalog = deviceRepo.create<LarDoc>(emptyLarDoc());
-    const control = deviceRepo.create<LarDoc>(emptyLarDoc());
-    const otherControl = otherRepo.create<LarDoc>(emptyLarDoc());
+    const deviceRepo = openRepo({ backend: new MemoryBackend() });
+    const otherRepo = openRepo({ backend: new MemoryBackend() });
+    const catalog = await deviceRepo.create<LarDoc>(emptyLarDoc());
+    const control = await deviceRepo.create<LarDoc>(emptyLarDoc());
+    const otherControl = await otherRepo.create<LarDoc>(emptyLarDoc());
     const faceRelation = "123e4567-e89b-42d3-a456-426614174000";
     const first = await standFaceDaemonCanon({ repo: deviceRepo, state: control, faceRelation });
     const again = await standFaceDaemonCanon({ repo: deviceRepo, state: control, faceRelation });

@@ -23,7 +23,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as ed from "@noble/ed25519";
-import { Repo } from "@automerge/automerge-repo";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { dialEntryToRecord, type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { deriveGateBundle, floorGateRoot, floorKeyDoor, floorRoute } from "@lararium/mesh/gate-bundle-door";
@@ -44,6 +43,8 @@ import { ownPlacePosture } from "../src/socket-sorter.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
 import { dialer, withdrawOnSilence, AUDIENCE } from "./flow-floor-rig.js";
 import { rootOf, world, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const BEARING = "lar:///ha.ka.ba/@flow/node/alpha";
 const servers: Server[] = [];
@@ -84,9 +85,9 @@ function boardOf(): { doc: LarDoc; handle: { doc(): LarDoc; change(fn: (d: LarDo
 
 /** Stand a herm: its floor gate at `w` (the vessel's own assembly), its FLOW-map read-face, and its gate-native carriage. */
 async function stand(h: Herm, _w: World, readings: () => Promise<readonly CarriedNexusReading[]>, board: ReturnType<typeof boardOf>, opts: { tiddlers?: MeshPalaceDoc["tiddlers"]; peers?: Array<{ endpoint: string; gatePubKey: string }> } = {}) {
-  const repo = new Repo({ sharePolicy: async () => true });
+  const repo = openRepo({ backend: new MemoryBackend() });
   disposers.push(() => repo.shutdown().catch(() => {}));
-  const handle = repo.create<MeshPalaceDoc>({ tiddlers: opts.tiddlers ?? {} });
+  const handle = await repo.create<MeshPalaceDoc>({ tiddlers: opts.tiddlers ?? {} });
   const door = floorKeyDoor(rootOf(`herm ${h.label}`));
   const server = createServer();
   servers.push(server);

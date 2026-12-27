@@ -11,7 +11,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection, type Socket } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -25,6 +24,8 @@ import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
 import { fakeSigner } from "./fake-session-signer.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** Where receipt facts rested before they burned: no title stands under it. */
 const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
@@ -63,9 +64,9 @@ const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
 async function stand() {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });

@@ -3,7 +3,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection, type Socket } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -14,6 +13,8 @@ import { type SessionFace } from "@lararium/mesh/session-contract";
 import { startUdsChannel, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
 const fixtureMint = async () => ({ ok: true as const, signer: {
@@ -63,8 +64,8 @@ class Peer {
 
 describe("UDS session socket", () => {
   test("worn opens the current face and refuses when none stands worn", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const dir = mkdtempSync(join(tmpdir(), "uds-worn-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     let worn: number | null = 1;
@@ -90,9 +91,9 @@ describe("UDS session socket", () => {
     }
   });
   test("binding and face refusals leave both sessions acting; the worker sees the supplier's presenter", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-    const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+    const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
     composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
@@ -146,9 +147,9 @@ describe("UDS session socket", () => {
     }
   });
   test("a session open with no supplier refuses by name", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-    const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+    const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
     composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });

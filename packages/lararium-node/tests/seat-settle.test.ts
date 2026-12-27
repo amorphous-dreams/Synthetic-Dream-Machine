@@ -32,7 +32,7 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
@@ -58,6 +58,8 @@ import { keepHouse } from "./support/kept-house.js";
 import { scratchRoot as root, scratchHome, test as vesselTest } from "./support/scratch-fixture.js";
 import { atomKeyOf, atomSeedOf, seedFaceAtom } from "./atom-fixture.js";
 import { seedFleet } from "./fleet-seed-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
 
@@ -78,7 +80,7 @@ describe("a fold of the fleet's board settles the key side", () => {
   });
   beforeEach(async () => {
     house.into(root, scratchHome);
-    repo = new Repo({});
+    repo = openRepo({ backend: new MemoryBackend() });
     await seedFleet(0, { repo });
     fleetRoot = bare((await loadPersonaGroupRootVerifyingKey(0))!);
     vesselKey = bare((await atomKeyOf()));
@@ -352,14 +354,14 @@ describe("the settler's own rules", () => {
 });
 
 describe("the main thread asks its island a verb", () => {
-  const stand = () => {
-    const repo = new Repo({});
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+  const stand = async () => {
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const working = ANSWER_HOME_ID;
     // The answer store as the island hands it across (the daemon document stays beside it).
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-    composite.addLayer({ bagId: working, store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), working), writable: true });
+    composite.addLayer({ bagId: working, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), working), writable: true });
     let listening = 0;
     const subscribe = composite.subscribe.bind(composite);
     composite.subscribe = (fn) => { listening += 1; const off = subscribe(fn); return () => { listening -= 1; off(); }; };
@@ -377,7 +379,7 @@ describe("the main thread asks its island a verb", () => {
   };
 
   test("A1 — the outcome in the answer store answers the ask", async () => {
-    const s = stand();
+    const s = await stand();
     const ask = askIslandVerb({ answers: s.composite, placeVerb: s.place, verb: "seat-duties", args: { facts: {} }, requestedBy: "vessel", requestId: "ask-1" });
     await s.placedOnce;                                                    // the ask read the composite first, then placed
     expect(s.placed).toEqual([{ verb: "seat-duties", requestId: "ask-1" }]);
@@ -387,7 +389,7 @@ describe("the main thread asks its island a verb", () => {
   });
 
   test("A2 — an error outcome rejects by the island's own words", async () => {
-    const s = stand();
+    const s = await stand();
     const ask = askIslandVerb({ answers: s.composite, placeVerb: s.place, verb: "seat-duties", args: {}, requestedBy: "vessel", requestId: "ask-2" });
     await s.placedOnce;
     await s.conclude("ask-2", "error", {}, "this vessel carries no device edge of its own");
@@ -397,7 +399,7 @@ describe("the main thread asks its island a verb", () => {
   });
 
   test("A3 — an outcome that already stands answers with no placement", async () => {
-    const s = stand();
+    const s = await stand();
     await s.conclude("ask-3", "done", { ran: true });
     const ask = askIslandVerb({ answers: s.composite, placeVerb: s.place, verb: "seat-duties", args: {}, requestedBy: "vessel", requestId: "ask-3" });
     expect(await ask.answer).toEqual({ ran: true });
@@ -405,7 +407,7 @@ describe("the main thread asks its island a verb", () => {
   });
 
   test("A4 — an abandoned ask rejects by name and stops listening", async () => {
-    const s = stand();
+    const s = await stand();
     const first = askIslandVerb({ answers: s.composite, placeVerb: s.place, verb: "seat-duties", args: {}, requestedBy: "vessel", requestId: "ask-4a" });
     first.abandon();
     await expect(first.answer).rejects.toBeInstanceOf(IslandAskAbandoned);

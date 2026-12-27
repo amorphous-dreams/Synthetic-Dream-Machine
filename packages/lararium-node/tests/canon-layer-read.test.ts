@@ -4,13 +4,14 @@
  * and a bag the island mounts no layer for reads absent.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { CANON_LAYER_PAGE, makeCanonLayerReactor } from "@lararium/tw5/canon-offer-verbs";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const CANON = bagUri("lararium");
 const WORKING = "lar:///ha.ka.ba/wikis/lararium/working";
@@ -18,9 +19,9 @@ const T = "lar:///ha.ka.ba/lares/docs/pono/overridden";
 const origin = { kind: "lares-verb", requestId: "seed" } as const;
 
 async function rig(extra = 0) {
-  const repo = new Repo({ network: [] });
-  const canon = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), CANON);
-  const working = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), WORKING);
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const canon = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), CANON);
+  const working = new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), WORKING);
   await canon.put({ tiddler: { title: T, text: "canon says" } }, origin);
   for (let i = 0; i < extra; i++) await canon.put({ tiddler: { title: `${T}-${String(i).padStart(4, "0")}`, text: "x" } }, origin);
   await working.put({ tiddler: { title: T, text: "the working layer says" } }, origin);

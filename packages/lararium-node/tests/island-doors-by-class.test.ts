@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test, vi, afterEach } from "vitest";
 import { next as A } from "@automerge/automerge";
-import { Repo, type DocHandle } from "@automerge/automerge-repo";
+import { type Repo, type DocHandle } from "@automerge/automerge-repo";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -31,6 +31,8 @@ import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 import { type VesselIslandHost } from "@lararium/mesh/vessel-host";
 import { nodeWorkerHandle } from "../src/worker-handle.js";
 import { layReplicaEntriesFs } from "../src/node-cas.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The worker type the handle wraps, read off the handle itself: this suite stands no thread, only an emitter. */
 type Worker = Parameters<typeof nodeWorkerHandle>[0];
@@ -103,9 +105,9 @@ describe("the vessel's doors answer by island class", () => {
 
   test("D9 — through the real pool exactly ONE party answers each receipt requestId, granted or not, and a vessel whose lift grants none gets none from its neighbour's repo", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const repoOf = (): { repo: Repo; doc: DocHandle<LarDoc>; read: () => number } => {
-      const repo = new Repo({ network: [] });
-      const doc = repo.create<LarDoc>(emptyLarDoc());
+    const repoOf = async (): Promise<{ repo: Repo; doc: DocHandle<LarDoc>; read: () => number }> => {
+      const repo = openRepo({ backend: new MemoryBackend() });
+      const doc = await repo.create<LarDoc>(emptyLarDoc());
       let reads = 0;
       const table = repo.handles;
       Object.defineProperty(repo, "handles", { get() { reads++; return table; } });
@@ -129,13 +131,13 @@ describe("the vessel's doors answer by island class", () => {
         },
         newDocsChannel() { const c = new MessageChannel(); return { mainPort: c.port1, docsPort: c.port2 }; },
       };
-      const pool = new VesselIslandPoolCore({ host, mainRepo: repo, resolvePluginCids: async () => ({ ok: true, pluginCids: [] }) });
+      const pool = new VesselIslandPoolCore({ host, mainRepo: repo, docBooks: { bagOf: () => null, vesselOnly: () => false }, resolvePluginCids: async () => ({ ok: true, pluginCids: [] }) });
       return { pool, async mount(id: string) { next = id; await pool.mountWiki(id, { coreHash: null, recipe: { wikiSlug: id }, grants: { islandUrl: "automerge:fixture", wikiUrl: null } }); return emitters.get(id)!; } };
     };
     const receipts = (stand: ReturnType<typeof island>, requestId: string) => stand.said.filter((m) => m["type"] === "receipt:issued" && m["requestId"] === requestId);
 
     // vessel A: a lift that grants receipt, with the document in its repo
-    const a = repoOf();
+    const a = await repoOf();
     const vesselA = rig({ receipt: async () => {} }, a.repo);
     const islandA = await vesselA.mount("a");
     const heads = { [a.doc.documentId]: A.getHeads(a.doc.doc()!) };
@@ -145,7 +147,7 @@ describe("the vessel's doors answer by island class", () => {
     expect(a.read()).toBeGreaterThan(0);
 
     // vessel B: a floor lift that grants none, in the same process, holding NO copy; the neighbour's repo holds the document
-    const b = repoOf();
+    const b = await repoOf();
     const vesselB = rig({}, b.repo);
     const islandB = await vesselB.mount("b");
     await islandB.ask({ type: "receipt:request", requestId: "r2", documentIds: [a.doc.documentId], heads });

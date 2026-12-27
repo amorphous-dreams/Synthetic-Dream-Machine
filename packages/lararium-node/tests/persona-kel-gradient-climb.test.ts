@@ -29,7 +29,7 @@
  */
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import { hex } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -40,6 +40,8 @@ import { carryPersonaKelUpTheGradient, makePersonaKelRingHolder } from "../src/p
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
@@ -61,11 +63,11 @@ async function eventCountOn(repo: Repo, island: string): Promise<number> {
 
 /** Stand a vessel the way a founding does: the island resolved at THAT moment, which holds no charter. */
 async function foundAtOwnIsland(vesselSeed: Uint8Array) {
-  const repo    = new Repo({ sharePolicy: async () => true });
+  const repo    = openRepo({ backend: new MemoryBackend() });
   const ownKey  = await pubOf(vesselSeed);
   const founding = nexusIdentity({ ownVesselKey: ownKey });
   expect(founding.kind, "a fresh founding stands a PRIVATE NEXUS OF ONE").toBe("own");
-  const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
+  const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
     binding: { mode: "self-stood", signerSeed: vesselSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "",
     nexusPubkey: nexusScopeOrThrow(founding),
   });

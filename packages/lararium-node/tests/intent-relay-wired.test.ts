@@ -228,7 +228,7 @@ test("RED: a valid rotation merged after the face loads reaches the admission's 
           const sig = await ed25519SignerFromSeed(recovery.seed)(personaRotationSigningBytes(head, fresh));
           const rotated = await mintPersonaRotation({ head, freshOpKeyDid: fresh, recoveryRoster: [recovery.verifyingKey], recoveryThreshold: 1, rotationSigs: [{ signer: recovery.verifyingKey, sig }] });
           if (!rotated.ok) throw Error(rotated.reason);
-          board.change((d: unknown) => writePersonaKelEvent(d as LarDoc, rotated.event));
+          await board.change((d: unknown) => writePersonaKelEvent(d as LarDoc, rotated.event));
           expect(personaKelChainForPrefix(board.doc() as LarDoc, prefix)).toHaveLength(2);
         }
         return await admitAgentEntry(relayPortsOf(loaded), entry, relay);

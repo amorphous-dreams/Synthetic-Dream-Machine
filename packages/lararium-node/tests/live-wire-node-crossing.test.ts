@@ -61,8 +61,8 @@ describe("LIVE-WIRE S1 — two NODE vessels, one dialing the other over a real s
     nodes.push(nodeA);
 
     // B authors a doc — its AutomergeUrl is the capability token A resolves across the crossed socket.
-    const docB = nodeB.repo.create<GreetDoc>({ tiddlers: {} });
-    docB.change((d) => { d.tiddlers[GREETING_KEY] = { text: "the DreamNet breathes" }; });
+    const docB = await nodeB.repo.create<GreetDoc>({ tiddlers: {} });
+    await docB.change((d) => { d.tiddlers[GREETING_KEY] = { text: "the DreamNet breathes" }; });
 
     // B → A: the dialing node finds + syncs B's doc.
     const foundOnA = await nodeA.repo.find<GreetDoc>(docB.url);
@@ -70,7 +70,7 @@ describe("LIVE-WIRE S1 — two NODE vessels, one dialing the other over a real s
     expect(foundOnA.doc()?.tiddlers?.[GREETING_KEY]?.text).toBe("the DreamNet breathes");
 
     // A → B: A writes to the same handle; B observes it over the same crossed socket (the breath both ways).
-    foundOnA.change((d) => { d.tiddlers[REPLY_KEY] = { text: "node A answers" }; });
+    await foundOnA.change((d) => { d.tiddlers[REPLY_KEY] = { text: "node A answers" }; });
     await awaitKey(docB, REPLY_KEY, 5_000, "node B never saw node A's change");
     expect(docB.doc()?.tiddlers?.[REPLY_KEY]?.text).toBe("node A answers");
 
@@ -86,8 +86,8 @@ describe("LIVE-WIRE S1 — two NODE vessels, one dialing the other over a real s
     const nodeB = await standGatedNode({ storageDir: mkStorageDir() });             // PRIVATE: the world's default posture
     nodes.push(nodeB);
 
-    const docB = nodeB.repo.create<GreetDoc>({ tiddlers: {} });
-    docB.change((d) => { d.tiddlers[GREETING_KEY] = { text: "the DreamNet breathes" }; });
+    const docB = await nodeB.repo.create<GreetDoc>({ tiddlers: {} });
+    await docB.change((d) => { d.tiddlers[GREETING_KEY] = { text: "the DreamNet breathes" }; });
 
     const nodeC = await standGatedNode({ storageDir: mkStorageDir(), nexus: "nexus-a.synthetic", dialOut: { node: nodeB, arm: null, label: "node c" } });
     nodes.push(nodeC);
@@ -107,8 +107,8 @@ describe("LIVE-WIRE S1 — two NODE vessels, one dialing the other over a real s
     const nodeB = await standGatedNode({ storageDir: mkStorageDir() });
     nodes.push(nodeB);
 
-    const docB = nodeB.repo.create<GreetDoc>({ tiddlers: {} });
-    docB.change((d) => { d.tiddlers[GREETING_KEY] = { text: "the DreamNet breathes" }; });
+    const docB = await nodeB.repo.create<GreetDoc>({ tiddlers: {} });
+    await docB.change((d) => { d.tiddlers[GREETING_KEY] = { text: "the DreamNet breathes" }; });
 
     // The ONLY change from the deny test: C presents its admit → the crossing must now breathe.
     const nodeC = await standGatedNode({ storageDir: mkStorageDir(), nexus: "nexus-a.synthetic", dialOut: { node: nodeB, label: "node c" } });

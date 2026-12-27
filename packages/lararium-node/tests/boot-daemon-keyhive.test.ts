@@ -18,7 +18,6 @@
 
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect, beforeAll } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type PersonaKelEvent, enrolmentDigestOf, personaEventCidOf } from "@lararium/mesh/persona-kel";
@@ -36,6 +35,8 @@ import {
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
@@ -52,7 +53,7 @@ interface Founded {
 let founded: Founded;
 
 beforeAll(async () => {
-  const repo = new Repo();
+  const repo = openRepo({ backend: new MemoryBackend() });
 
   // Derive the operator verifying key the seed resolves to (the host keypair
   // adapter produces this; here we read it straight from a throwaway keyhive).
@@ -63,7 +64,7 @@ beforeAll(async () => {
   await probe.dispose();
 
   // Found a real operator into the in-memory repo (host pre-spawn step).
-  const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, atomSeed: ATOM_SEED,
+  const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: ATOM_SEED,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "Test Operator",
     binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },          // self-signed (signerDid == deviceDid) for the test founder

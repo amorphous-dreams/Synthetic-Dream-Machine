@@ -11,7 +11,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection, type Socket } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
@@ -24,6 +23,8 @@ import { claimStore } from "../src/owned-store.js";
 import { SessionSignBook, type BookedSession } from "@lararium/mesh/session-sign-book";
 import { faceLives, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import { answersFor, landAnswer } from "./answer-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const face = (name: string): SessionFace => ({
   personaGroup: `group-${name}`, proofSubject: `proof-${name}`, admitRef: `admit-${name}`, causalRevision: `revision-${name}`,
@@ -63,9 +64,9 @@ afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c();
 /** A seat whose daemon mounts h0 and whose holder lends {h0, h1}; a session's `faceRef` (`h<N>`) names the face it wears. */
 async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly pourReturns?: number; readonly acts?: string[]; readonly composed?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly visitVerbs?: ReadonlySet<string>; readonly hold?: ReadonlySet<string>; 
   readonly output?: (o: { verb: string; args: Record<string, unknown> }) => Record<string, unknown>; readonly petnames?: ReadonlyArray<readonly [number, string]> } = {}) {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });

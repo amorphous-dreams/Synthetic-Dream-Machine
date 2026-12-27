@@ -15,7 +15,6 @@
  */
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   runFoundingCeremony, replayCapEvents, KeyhiveProvider, InMemoryEventStore, packPersonaCrossing, applyPersonaCrossing,
@@ -26,6 +25,8 @@ import { hex } from "@lararium/mesh/crypto";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
@@ -38,9 +39,9 @@ const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 
 /** The production founding, then the face's veil (the group's founder) and the vessel stood as a boot stands them. */
 async function foundAndSeat() {
-  const repo = new Repo({ sharePolicy: async () => true });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const verifyingKey = hex(await ed25519.getPublicKeyAsync(FOUNDER_SEED));
-  const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
+  const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)),
     repo, placeVerifyingKey: verifyingKey, vesselDisplayName: "The Roll Test Hearth",
     binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });

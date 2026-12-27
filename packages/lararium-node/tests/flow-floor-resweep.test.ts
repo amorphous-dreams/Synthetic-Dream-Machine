@@ -19,7 +19,6 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Duplex } from "node:stream";
-import { Repo } from "@automerge/automerge-repo";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { type GateSessionTable } from "@lararium/mesh/face-gate-door";
 import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
@@ -27,6 +26,8 @@ import { mountFlowMapReadFace, type FlowFloorFace, type FlowReadGate } from "../
 import { gatePath } from "../src/face-gate-server.js";
 import type { HttpFaceDispatcher } from "../src/http-face-dispatcher.js";
 import { world, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const SEED = new Uint8Array(32).fill(7);
 const SRC = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
@@ -57,8 +58,8 @@ async function stand(initial: readonly string[]) {
   const server = createServer();
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const dir = mkdtempSync(join(tmpdir(), "flow-resweep-"));
-  const repo = new Repo({ sharePolicy: async () => true });
-  const handle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const handle = await repo.create<MeshPalaceDoc>({ tiddlers: {} });
   const entry: { server: Server; face: FlowFloorFace | null; dir: string } = { server, face: null, dir };
   opened.push(entry);
   let nexuses = [...initial];

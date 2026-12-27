@@ -6,7 +6,7 @@
  */
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { expect, test } from "vitest";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
+import { type AutomergeUrl } from "@automerge/automerge-repo";
 import { runFoundingCeremony } from "@lararium/keyhive";
 import * as ed25519 from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
@@ -18,11 +18,13 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 test("the card's recovery key rotates the face under its own name, and the root rotates nothing", async () => {
   const { root, recovery } = await testFaceCard(7);
-  const repo = new Repo({ sharePolicy: async () => true });
-  const face = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const face = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo,
     placeVerifyingKey: root.verifyingKey, vesselDisplayName: "The Strandbeest Shrine", hearthTrueName: "", nexusPubkey: root.verifyingKey,
     binding: { mode: "self-stood", signerSeed: Uint8Array.from(root.seed), recoveryVerifyingKey: recovery.verifyingKey } });
   expect(face.personaKelPrefix).toBe(personaPrefixOf(face.signerDid, sealKeySetHash([recovery.verifyingKey], 1)));

@@ -14,7 +14,6 @@
  */
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { foundThePlace, foundTheFace, replayCapEvents } from "@lararium/keyhive";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { hex } from "@lararium/mesh/crypto";
@@ -22,6 +21,8 @@ import * as ed from "@noble/ed25519";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
@@ -29,9 +30,9 @@ const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
 const SEED = new Uint8Array(32).fill(9);
 
 async function foundedFace() {
-  const repo = new Repo({ sharePolicy: async () => true });
+  const repo = openRepo({ backend: new MemoryBackend() });
   const treeKey = hex(await ed.getPublicKeyAsync(SEED));
-  const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
+  const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: treeKey,
     vesselDisplayName: "Island Witness",
     binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(1), recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },

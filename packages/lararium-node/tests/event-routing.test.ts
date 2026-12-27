@@ -13,9 +13,11 @@
  */
 
 import { describe, test, expect, afterEach, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import type { IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { VesselIslandPool } from "../src/vessel-island-pool.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 // ---------------------------------------------------------------------------
 // Fixture
@@ -69,12 +71,13 @@ describe("M.2 event-routing — island→vessel verb payload transport", () => {
   test("IslandMsg_Event carries verb, listenable, fromUri in payload", async () => {
     const events: IslandMsg_Event[] = [];
 
-    repo = new Repo({ sharePolicy: async () => true });
-    const docHandle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    repo = openRepo({ backend: new MemoryBackend() });
+    const docHandle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
 
     manager = new VesselIslandPool({ caps: {},
       workerScriptUrl: FIXTURE_URL,
       mainRepo:        repo,
+      docBooks:        { bagOf: () => null, vesselOnly: () => false },
       onWorkerEvent:   (_id, msg) => { if (msg.type === "event") events.push(msg); },
       resolvePluginCids: NO_OFFERINGS,
     });

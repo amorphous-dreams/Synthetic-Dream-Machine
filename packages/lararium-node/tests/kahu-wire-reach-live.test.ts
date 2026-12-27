@@ -24,7 +24,7 @@ import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import * as kahuRealm from "../src/kahu-realm.js";
 import { runCabalAct } from "../src/commands/nexus-cabal.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";

@@ -18,7 +18,7 @@
  * gets read only when the ring truly reaches for it, never short-circuited into a hollow green.
  */
 import { describe, test, expect } from "vitest";
-import { Repo, interpretAsDocumentId, type DocumentId, type PeerId } from "@automerge/automerge-repo";
+import { interpretAsDocumentId, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { buildDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
@@ -32,6 +32,8 @@ import { provenVesselKeyOf } from "@lararium/mesh/persona-group-ring";
 
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { testFaceCard } from "./support/test-face-card.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 // ── The face + its founder, mirroring the keyhive grant recipe ──────────────────────────────────────────
 const ROOT_SEED     = new Uint8Array(32).fill(7);
@@ -96,14 +98,14 @@ function fakeCatalog(planeUrls: Map<string, string>, grantText: Map<string, stri
 }
 
 /** Stand the four plane docs in a real repo → valid urls the factory resolves to doc-ids, plus a foreign doc. */
-function standPlanes() {
-  const repo = new Repo();
+async function standPlanes() {
+  const repo = openRepo({ backend: new MemoryBackend() });
   const planes = personaScopedBagIds(GROUP);
   const urls = new Map<string, string>();
   const docIdOf = (url: string) => interpretAsDocumentId(url as AutomergeUrl) as DocumentId;
-  for (const bag of [planes.persona, planes.circles, planes.identities, planes.sessions]) urls.set(bag, repo.create().url);
+  for (const bag of [planes.persona, planes.circles, planes.identities, planes.sessions]) urls.set(bag, (await repo.create()).url);
   const governedDoc = docIdOf(urls.get(planes.persona)!);
-  const foreignDoc  = docIdOf(repo.create().url);
+  const foreignDoc  = docIdOf((await repo.create()).url);
   return { urls, governedDoc, foreignDoc };
 }
 
@@ -122,7 +124,7 @@ async function ringOver(
   grantText: Map<string, string>, reads: Reads, identifiers: Map<PeerId, string>,
   kelOverride?: { prefix: string; chain: PersonaKelEvent[] } | null,
 ) {
-  const { urls, governedDoc, foreignDoc } = standPlanes();
+  const { urls, governedDoc, foreignDoc } = await standPlanes();
   const edge = await founderEdge();
   const kel = kelOverride === null ? undefined : (kelOverride ?? (await personaKel()));
   const ring = await assemblePersonaGroupRing({

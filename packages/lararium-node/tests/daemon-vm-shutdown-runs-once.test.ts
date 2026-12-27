@@ -13,10 +13,11 @@
  */
 
 import { describe, test, expect, afterEach, vi } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { mkTeardownAck, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { openDaemonVmCore, type DaemonVmHost } from "@lararium/tw5";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** A scripted island: it records what crosses its boundary, in order, and answers when told. */
 function scriptedIsland() {
@@ -47,8 +48,8 @@ describe("the daemon VM's shutdown handshake runs once", () => {
 
   /** A core whose manifest crossed: only then does an island hold anything to tear down. */
   async function open() {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const island = scriptedIsland();
     // The global channel: this vector stands no worker of any kind, only a scripted handle.
     const ports: MessagePort[] = [];

@@ -13,10 +13,12 @@ import { afterEach, describe, expect, test } from "vitest";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { openDaemonVm } from "../src/open-daemon-vm.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const PROBE = new URL("./fixtures/daemon-replay-probe.mjs", import.meta.url);
 const NO_SYNC_PROBE = new URL("./fixtures/daemon-replay-probe-nosync.mjs", import.meta.url);
@@ -89,9 +91,9 @@ describe("daemon VM Repo persistence fork", () => {
   });
 
   test("refuses an explicit empty storage path rather than read it as no rest", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     repos.push(repo);
-    const daemon = repo.create<LarDoc>(emptyLarDoc());
+    const daemon = await repo.create<LarDoc>(emptyLarDoc());
 
     await expect(openDaemonVm({ caps: {},
       repo,
@@ -106,14 +108,14 @@ describe("daemon VM Repo persistence fork", () => {
   test("the island relays through the vessel, replays nothing from its rest grant, and refuses without the peer", async () => {
     const storageRoot = mkdtempSync(join(tmpdir(), "daemon-replay-"));
     roots.push(storageRoot);
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     repos.push(repo);
-    const daemon = repo.create<LarDoc>(emptyLarDoc());
+    const daemon = await repo.create<LarDoc>(emptyLarDoc());
 
     // Seed and observe a marker through the live sync peer.
     const first = await openProbe(repo, daemon.url, storageRoot);
     cores.push(first.core);
-    daemon.change((doc) => { doc.tiddlers[MARKER] = { tiddler: { title: MARKER, text: "relayed" } }; });
+    await daemon.change((doc) => { doc.tiddlers[MARKER] = { tiddler: { title: MARKER, text: "relayed" } }; });
     await waitFor(first.events, true);
     await first.core.shutdown();
     cores.splice(cores.indexOf(first.core), 1);
@@ -124,7 +126,7 @@ describe("daemon VM Repo persistence fork", () => {
 
     // A main-Repo tombstone converges through the available peer, so the harness reads a document outcome rather than an
     // ea alone.
-    daemon.change((doc) => { delete doc.tiddlers[MARKER]; });
+    await daemon.change((doc) => { delete doc.tiddlers[MARKER]; });
     const converged = await openProbe(repo, daemon.url, storageRoot);
     cores.push(converged.core);
     await waitFor(converged.events, false);

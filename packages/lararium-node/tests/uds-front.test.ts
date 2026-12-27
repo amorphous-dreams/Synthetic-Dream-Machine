@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { createConnection, type Socket } from "node:net";
 import { claimStore } from "../src/owned-store.js";
 import { makeUdsSeat, serveUdsFront, startUdsChannel, type UdsSeat } from "../src/uds-channel.js";
-import { Repo } from "@automerge/automerge-repo";
 import { arrival, type Arrival } from "../../lararium-mesh/tests/handshake.js";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -15,6 +14,8 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const dirs: string[] = [];
 const sockets: Socket[] = [];
@@ -111,11 +112,11 @@ describe("uds front", () => {
     front.close();
     await claim.release();
 
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-    composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
+    composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
     const ctlClaim = await setup();
     const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), placeVerb: (o) => {
       landAnswer(daemonHandle, { tiddler: { title: `${OUTCOME_URI_PREFIX}${o.requestId}`, status: "done", requestId: o.requestId, results: "{}" }, meta: {} } as never);
@@ -194,11 +195,11 @@ describe("uds front", () => {
   // A SEAT DRAINS BEFORE IT LEAVES. A frame already handed to a seat finishes against that seat's own ask book and
   // worker: `detach` resolves only once its answer leaves, so the composition beneath never tears down under it.
   test("R5: detach waits for a frame the seat already holds; an idle seat detaches at once", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-    composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
+    composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
     const claim = await setup();
     const front = serveUdsFront({ claim });
     let land: (() => void) | null = null;
@@ -230,11 +231,11 @@ describe("uds front", () => {
 
   test("★ a seat waits out a cancel whose caller hung up: detach resolves only once the cancel's read ended ★", async () => {
     for (const hold of [true, false]) {
-      const repo = new Repo({ sharePolicy: async () => true });
-      const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+      const repo = openRepo({ backend: new MemoryBackend() });
+      const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
       const composite = new CompositeStore();
       composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID), writable: true, defaultWritable: false });
-      composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
+      composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), wikiSlotUri("daemon", "working")), writable: true });
       const claim = await setup();
       const front = serveUdsFront({ claim });
       // The handshake: the cancel's own read of the answer store tells the test it began, and ends when the test says so.

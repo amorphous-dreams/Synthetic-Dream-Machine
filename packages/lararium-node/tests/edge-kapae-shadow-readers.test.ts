@@ -87,7 +87,7 @@ async function writeForeignAct(edgeId: string, raised: boolean, parents: string[
   const act = await signEdgeKapae({ edgeId, raised, hand: "holder", parents }, [{ signer, sign: (b) => ed.signAsync(b, seed).then(hex) }]);
   await ownedStore(larDataDir(), async (repo) => {
     const handle = await materializeSharedLarDoc(repo, realmEdgeBoardDocUrl(REALM), "board:edge-kapae");
-    handle.change((d) => writeEdgeKapae(d, act));
+    await handle.change((d) => writeEdgeKapae(d, act));
     await repo.flush();
   });
 }

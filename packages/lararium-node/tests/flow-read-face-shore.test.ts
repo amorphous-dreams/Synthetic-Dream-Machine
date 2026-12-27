@@ -12,7 +12,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as A from "@automerge/automerge";
-import { Repo, type DocHandle } from "@automerge/automerge-repo";
+import { type Repo, type DocHandle } from "@automerge/automerge-repo";
 import { materializeGenesisDoc, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { exportFlowSnapshot } from "@lararium/mesh/flow-substrate";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
@@ -20,6 +20,8 @@ import { plainRecord } from "@lararium/mesh/stored-value";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { mountFlowReadFace } from "../src/flow-read-face.js";
 import { floorGates, presenter, pullFloor as pullFromFloor } from "./flow-floor-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const SEED   = new Uint8Array(32).fill(7);
 
@@ -40,24 +42,24 @@ afterEach(async () => {
 });
 
 /** The vessel's oracle doc: the materialized seed, then the vessel's own private writes over it. */
-function liveIslandDoc(repo: Repo): DocHandle<LarDoc> {
-  const handle = repo.import<LarDoc>(materializeGenesisDoc(GENESIS));
-  handle.change((d) => {
+async function liveIslandDoc(repo: Repo): Promise<DocHandle<LarDoc>> {
+  const handle = await repo.import<LarDoc>(materializeGenesisDoc(GENESIS));
+  await handle.change((d) => {
     const t = (d as unknown as { tiddlers: Record<string, unknown> }).tiddlers;
     t["bags/catalog"] = { tiddler: { text: "private-catalog-url" } };
     t["bags/daemon"] = { tiddler: { text: "private-daemon-url" } };
     t["lar:///ha.ka.ba/lares/bags/identities-abc123"] = { tiddler: { text: "private-face-plane" } };
     t["bags/realm/steward-nym"] = { tiddler: { text: "private-steward" } };
   });
-  handle.change((d) => {
+  await handle.change((d) => {
     (d as unknown as { tiddlers: Record<string, { tiddler: { text: string } }> }).tiddlers["bags/catalog"]!.tiddler.text = "SUPERSEDED-PRIVATE-BYTES";
   });
   return handle;
 }
 
 async function pullFloor(mount: (args: Parameters<typeof mountFlowReadFace>[0]) => Promise<{ dispose: () => void }>) {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const handle = liveIslandDoc(repo);
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const handle = await liveIslandDoc(repo);
   const server = createServer();
   servers.push(server);
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));

@@ -1,3 +1,5 @@
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 /** Storm witnesses pair each refusal or zero count with a known positive control, guarding silent-zero. */
 import { createServer } from 'node:http';
 import { rmSync } from 'node:fs';
@@ -18,7 +20,6 @@ async function standAndSweep(ports: Parameters<typeof intentRelayService>[0]): P
 }
 
 import { INTENT_RELAY_FACES_FILE } from '../src/intent-relay-ring.js';
-import { Repo } from '@automerge/automerge-repo';
 import { afterEach, expect, test, vi } from 'vitest';
 import { actCid } from '@lararium/mesh/signed-act';
 import { buildAgentIntent, buildDelegation, buildDelegationRevoke } from '@lararium/mesh/intent-issue';
@@ -49,13 +50,13 @@ async function fixture() {
     const head = log.at(-1);
     log.push(await signPersonaAct(head ? { seq: head.body.seq, cid: actCid(head.body) } : null, { group, act, epoch: 0, fields: { ...fields } }, root));
   }
-  const repo = new Repo({ network: [] });
-  const plane = repo.create<LarDoc>({ tiddlers: {} } as LarDoc);
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const plane = await repo.create<LarDoc>({ tiddlers: {} } as LarDoc);
   const verbs = fixtureIntentVerbs({ MOVE: 'idempotent', LOOK: 'idempotent' });
   const ports = { group, plane, personaRecords: () => log, kelChain: () => [inception], standing: () => 'stands' as const, verbs };
   const grant = await buildDelegation({ group, signer: root, epoch: 0, agent: agent.key, prefix: 'MOVE', policy: { kind: 'closed-args', args: { x: { type: 'integer' } } }, bound: { until: { roster: 'a'.repeat(64) } }, nonce: 'grant' });
   const entry = await buildAgentIntent({ group, signer: agent, delegation: intentEntryCid(grant), verb: 'MOVE', args: { x: 1 }, nonce: '', audience: { mode: 'every' }, verbs });
-  plane.change(d => writeIntentEntry(d, grant));
+  await plane.change(d => writeIntentEntry(d, grant));
   const effect = vi.fn(async () => ({ result: 'done' }));
   const door = makeFaceIntentDoor({ ...ports, atom: device, effects: new Map([['MOVE', effect]]), log: () => {} });
   return { seat, repo, plane, ports, relay, relay2, entry, effect, door, group, root, grant, agent, device, verbs, log };
@@ -127,7 +128,7 @@ test('RED: revoke refuses a fresh submission and pending sibling; CONTROL: a pri
     await f.door.heed(); expect(f.effect).toHaveBeenCalledTimes(1);
     expect((await l.submit(pin, sibling)).status).toBe('admitted');
     const revoke = await buildDelegationRevoke({ group: f.group, signer: f.root, epoch: 0, delegation: intentEntryCid(f.grant) });
-    f.plane.change(d => writeIntentEntry(d, revoke));
+    await f.plane.change(d => writeIntentEntry(d, revoke));
     expect(await l.submit(pin, fresh)).toEqual({ status: 'refused', refusal: 'delegation-revoked' });
     await f.door.heed(); expect(f.effect).toHaveBeenCalledTimes(1);
     const view = (await makeFaceIntentReader(f.ports).read()).view;
@@ -143,7 +144,7 @@ test('RED: a revoke on the plane before any submission refuses it over a live re
   clockless();
   try {
     const revoke = await buildDelegationRevoke({ group: f.group, signer: f.root, epoch: 0, delegation: intentEntryCid(f.grant) });
-    f.plane.change(d => writeIntentEntry(d, revoke));
+    await f.plane.change(d => writeIntentEntry(d, revoke));
     expect(await l.submit(pin, f.entry)).toEqual({ status: 'refused', refusal: 'delegation-revoked' });
     expect(intentEntryRecordsOfGroup(f.plane.doc(), f.group).some(r => (r as { body: { entry?: string } }).body.entry === 'intent')).toBe(false);
     await f.door.heed(); expect(f.effect).not.toHaveBeenCalled();
@@ -173,10 +174,10 @@ test('RED: a sleeper that receives a revoke declines; CONTROL: an isolated stale
   clockless();
   try {
     expect((await admitAgentEntry(f.ports, f.entry, f.relay)).status).toBe('admitted');
-    const stale = f.repo.clone(f.plane);
-    const sleeper = f.repo.clone(f.plane);
+    const stale = await f.repo.clone(f.plane);
+    const sleeper = await f.repo.clone(f.plane);
     const revoke = await buildDelegationRevoke({ group: f.group, signer: f.root, epoch: 0, delegation: intentEntryCid(f.grant) });
-    f.plane.change(d => writeIntentEntry(d, revoke));
+    await f.plane.change(d => writeIntentEntry(d, revoke));
     sleeper.merge(f.plane);
     const staleEffect = vi.fn(async () => ({})), sleepingEffect = vi.fn(async () => ({}));
     const door = (plane: typeof f.plane, effect: typeof staleEffect) => makeFaceIntentDoor({ ...f.ports, plane, atom: f.device, effects: new Map([['MOVE', effect]]), log: () => {} });
@@ -190,22 +191,22 @@ test('RED: a valid relay receipt cannot authorize an absent or revoked entry; CO
   clockless();
   try {
     const receipt = await signIntentAdmission({ group: f.group, entry: intentEntryCid(f.entry), delegation: intentEntryCid(f.grant), heads: [] }, f.relay);
-    f.plane.change(d => writeIntentAdmission(d, receipt));
+    await f.plane.change(d => writeIntentAdmission(d, receipt));
     await f.door.heed(); expect(f.effect).not.toHaveBeenCalled();
     expect((await makeFaceIntentReader(f.ports).read()).view.intents).toHaveLength(0);
     const outside = await buildAgentIntent({ group: f.group, signer: f.agent, delegation: intentEntryCid(f.grant), verb: 'LOOK', args: { x: 1 }, nonce: '', audience: { mode: 'every' }, verbs: f.ports.verbs });
     const outsideReceipt = await signIntentAdmission({ group: f.group, entry: intentEntryCid(outside), delegation: intentEntryCid(f.grant), heads: [] }, f.relay);
     const lookEffect = vi.fn(async () => ({}));
     const lookDoor = makeFaceIntentDoor({ ...f.ports, atom: f.device, effects: new Map([['LOOK', lookEffect]]), log: () => {} });
-    f.plane.change(d => { writeIntentEntry(d, outside); writeIntentAdmission(d, outsideReceipt); });
+    await f.plane.change(d => { writeIntentEntry(d, outside); writeIntentAdmission(d, outsideReceipt); });
     await lookDoor.heed(); expect(lookEffect).not.toHaveBeenCalled();
     const outsideView = (await makeFaceIntentReader(f.ports).read()).view;
     expect(outsideView.refused.map(r => r.refusal)).toContain('verb-outside-prefix');
     expect(outsideView.intents).toHaveLength(0);
-    f.plane.change(d => writeIntentEntry(d, f.entry));
+    await f.plane.change(d => writeIntentEntry(d, f.entry));
     await f.door.heed(); expect(f.effect).toHaveBeenCalledTimes(1);
     const revoke = await buildDelegationRevoke({ group: f.group, signer: f.root, epoch: 0, delegation: intentEntryCid(f.grant) });
-    f.plane.change(d => writeIntentEntry(d, revoke));
+    await f.plane.change(d => writeIntentEntry(d, revoke));
     const state = (await makeFaceIntentReader(f.ports).read()).view.intents[0]!;
     expect(state.admissions).toHaveLength(1); expect(state.voidCause).toBe('delegation-revoked');
     await f.door.heed(); expect(f.effect).toHaveBeenCalledTimes(1);
@@ -217,14 +218,14 @@ test('RED: a valid relay receipt cannot authorize a pending entry under a revoke
   clockless();
   try {
     const revoke = await buildDelegationRevoke({ group: f.group, signer: f.root, epoch: 0, delegation: intentEntryCid(f.grant) });
-    f.plane.change(d => writeIntentEntry(d, revoke));
+    await f.plane.change(d => writeIntentEntry(d, revoke));
     const hostile = await signIntentAdmission({ group: f.group, entry: intentEntryCid(f.entry), delegation: intentEntryCid(f.grant), heads: [] }, f.relay);
-    f.plane.change(d => { writeIntentEntry(d, f.entry); writeIntentAdmission(d, hostile); });
+    await f.plane.change(d => { writeIntentEntry(d, f.entry); writeIntentAdmission(d, hostile); });
     await f.door.heed(); expect(f.effect).not.toHaveBeenCalled();
     const state = (await makeFaceIntentReader(f.ports).read()).view.intents[0]!;
     expect(state.voidCause).toBe('delegation-revoked');
     const receipt = await signIntentAdmission({ group: twin.group, entry: intentEntryCid(twin.entry), delegation: intentEntryCid(twin.grant), heads: [] }, twin.relay);
-    twin.plane.change(d => { writeIntentEntry(d, twin.entry); writeIntentAdmission(d, receipt); });
+    await twin.plane.change(d => { writeIntentEntry(d, twin.entry); writeIntentAdmission(d, receipt); });
     await twin.door.heed(); expect(twin.effect).toHaveBeenCalledTimes(1);
   } finally { vi.restoreAllMocks(); await f.seat.drop(); await twin.seat.drop(); }
 });
@@ -237,7 +238,7 @@ test('RED: unknown roster frontier waits; CONTROL: its arriving roster act permi
     const next = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: 'admission', epoch: 0, fields: { ...await taggedAdmission(2, f.group, (await who(2)).key) } }, f.root);
     const grant = await buildDelegation({ group: f.group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: 'MOVE', policy: { kind: 'closed-args', args: { x: { type: 'integer' } } }, bound: { asOf: { roster: actCid(next.body) } }, nonce: 'future' });
     const entry = await buildAgentIntent({ group: f.group, signer: f.agent, delegation: intentEntryCid(grant), verb: 'MOVE', args: { x: 1 }, nonce: '', audience: { mode: 'every' }, verbs: f.verbs });
-    f.plane.change(d => { writeIntentEntry(d, grant); writeIntentEntry(d, entry); });
+    await f.plane.change(d => { writeIntentEntry(d, grant); writeIntentEntry(d, entry); });
     expect((await makeFaceIntentReader(f.ports).read()).view.intents[0]!.status).toBe('unknown-frontier');
     await f.door.heed(); expect(f.effect).not.toHaveBeenCalled();
     f.log.push(next);
@@ -251,10 +252,10 @@ test('RED: an entry for another face refuses group; CONTROL: each face admits it
   try {
     const group = 'face-b', log: typeof f.log = [];
     for (const act of f.log) log.push(await signPersonaAct(log.length ? { seq: log.at(-1)!.body.seq, cid: actCid(log.at(-1)!.body) } : null, { group, act: act.body.act, epoch: act.body.epoch, fields: act.body.fields as Record<string, unknown> }, f.root));
-    const plane = f.repo.create<LarDoc>({ tiddlers: {} } as LarDoc), ports = { ...f.ports, group, plane, personaRecords: () => log };
+    const plane = await f.repo.create<LarDoc>({ tiddlers: {} } as LarDoc), ports = { ...f.ports, group, plane, personaRecords: () => log };
     const grant = await buildDelegation({ group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: 'MOVE', policy: { kind: 'closed-args', args: { x: { type: 'integer' } } }, bound: { until: { roster: 'a'.repeat(64) } }, nonce: 'other' });
     const entry = await buildAgentIntent({ group, signer: f.agent, delegation: intentEntryCid(grant), verb: 'MOVE', args: { x: 1 }, nonce: '', audience: { mode: 'every' }, verbs: f.verbs });
-    plane.change(d => writeIntentEntry(d, grant));
+    await plane.change(d => writeIntentEntry(d, grant));
     expect(await admitAgentEntry(ports, f.entry, f.relay)).toEqual({ status: 'refused', refusal: 'group' });
     expect((await admitAgentEntry(f.ports, f.entry, f.relay)).status).toBe('admitted');
     expect((await admitAgentEntry(ports, entry, f.relay)).status).toBe('admitted');
@@ -267,7 +268,7 @@ test('RED: Unicode substitutions break the signature; CONTROL: reordered escaped
   try {
     const grant = await buildDelegation({ group: f.group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: 'MOVE', policy: { kind: 'closed-args', args: { text: { type: 'string' }, x: { type: 'integer' } } }, bound: { until: { roster: 'a'.repeat(64) } }, nonce: 'unicode' });
     const entry = await buildAgentIntent({ group: f.group, signer: f.agent, delegation: intentEntryCid(grant), verb: 'MOVE', args: { text: 'é', x: 1 }, nonce: '', audience: { mode: 'every' }, verbs: f.verbs });
-    f.plane.change(d => writeIntentEntry(d, grant));
+    await f.plane.change(d => writeIntentEntry(d, grant));
     const first = await admitAgentEntry(f.ports, entry, f.relay); expect(first.status).toBe('admitted');
     for (const number of ['1.0', '1e0']) {
       const raw = JSON.stringify({ sig: entry.sig, signer: entry.signer, body: entry.body }, null, 2).replace('é', '\\u00e9').replace('"x": 1', `"x": ${number}`);

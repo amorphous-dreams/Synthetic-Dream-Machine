@@ -19,7 +19,8 @@ import { kahuRealmBags, standKahuCanon } from "../src/kahu-realm.js";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { runCabalAct } from "../src/commands/nexus-cabal.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
-import { ownedStore } from "../src/owned-store.js";
+import { holdStore as ownedStore } from "./direct-store.js";
+import { ownedStore as openOwned, type OwnedPlace } from "../src/owned-store.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
@@ -27,6 +28,8 @@ import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const roots: string[] = [];
+/** A place for a root no founding stood: it holds no vessel key to read. */
+const BARE_PLACE: OwnedPlace = { key: "ab".repeat(32), seed: async () => new Uint8Array(32).fill(7), fault: (where, error) => { throw new Error(`${where}: ${String(error)}`); } };
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
 function freshRoot(tag: string): string {
@@ -72,7 +75,7 @@ describe("a vessel stands its system canon from the Kahu realm", () => {
     });
     const bare = freshRoot("bare");
     await withLarRoot(bare, async () => {
-      await ownedStore(larDataDir(), async (repo) => {
+      await openOwned(larDataDir(), BARE_PLACE, async (repo) => {
         expect(await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey: "ab".repeat(32), personaGroupId: `0x${"cd".repeat(32)}` })).toEqual({});
       });
     });

@@ -16,7 +16,7 @@
  */
 import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
-import { Repo, interpretAsDocumentId, type DocumentId, type PeerId } from "@automerge/automerge-repo";
+import { interpretAsDocumentId, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { hex } from "@lararium/mesh/crypto";
 import {
   signRealmBagRegistration,
@@ -33,6 +33,8 @@ import { type FederationGate, type NexusMembership } from "@lararium/mesh/federa
 import { makeRealmPlane } from "../src/realm-plane.js";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { arrival, type Arrival } from "../../lararium-mesh/tests/handshake.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const REALM = `nexus-${"e1".repeat(32)}`;
 const BAG   = "lar:///ha.ka.ba/bags/ford";
@@ -95,9 +97,9 @@ describe("the realm fold moves the wire verdict, and the caller must hear it", (
   });
 
   test("a realm-doc change refolds the plane and the caller hears it", async () => {
-    const repo = new Repo({});
-    const registry = repo.create<LarDoc>(emptyLarDoc());
-    const announceHandle = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const registry = await repo.create<LarDoc>(emptyLarDoc());
+    const announceHandle = await repo.create<LarDoc>(emptyLarDoc());
     let refolds = 0;
     let heard: Arrival<void> | null = null;
     const plane = makeRealmPlane({
@@ -123,7 +125,7 @@ describe("the realm fold moves the wire verdict, and the caller must hear it", (
     let realmChanges = 0;
     realmHandle.on("change", () => { realmChanges += 1; });
     heard = arrival<void>("the fold a realm-doc change owes its caller (`onRefold` after the change)");
-    realmHandle.change((d) => { d.tiddlers["probe"] = mutableLarRecord("probe", { text: "co-sign" }, REALM); });
+    await realmHandle.change((d) => { d.tiddlers["probe"] = mutableLarRecord("probe", { text: "co-sign" }, REALM); });
     await heard.arrived;
 
     expect(standUp, "standing the realm folds once").toBeGreaterThan(0);

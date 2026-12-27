@@ -7,13 +7,15 @@
  *       rejection as no word about the document.  control: the Repo that holds the document finds it
  */
 import { describe, expect, test } from "vitest";
-import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
+import { type AutomergeUrl } from "@automerge/automerge-repo";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 describe("a Repo with no peer", () => {
   test("R1 — rejects a find for a document it does not hold; the holder finds it", async () => {
-    const holder = new Repo({ network: [] });
-    const url = holder.create({ held: "elsewhere" }).url as AutomergeUrl;
-    const island = new Repo({ network: [] });
+    const holder = openRepo({ backend: new MemoryBackend() });
+    const url = (await holder.create({ held: "elsewhere" })).url as AutomergeUrl;
+    const island = openRepo({ backend: new MemoryBackend() });
     expect(island.peers).toEqual([]);
     // The kernel classifies a rejection as absence by this wording; a reworded library reds here first.
     await expect(island.find(url)).rejects.toThrow(/is unavailable/);

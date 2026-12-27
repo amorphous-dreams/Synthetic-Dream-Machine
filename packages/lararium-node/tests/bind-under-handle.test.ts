@@ -15,7 +15,7 @@
  */
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { describe, test, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
+import type { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   KeyhiveProvider, DaemonEventStore, bootDaemonKeyhive, runFoundingCeremony,
@@ -36,6 +36,8 @@ import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js"
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
 const RECOVERY_KEY = (await testFaceCard(200)).recovery.verifyingKey;
@@ -76,9 +78,9 @@ async function bootOver(repo: Repo, daemonUrl: string, secretUrl: string, s: Uin
 
 describe("two vessels bind under one Handle", () => {
   test("the joinee joins the founder's PersonaGroup and reads its shared content — real ceremony + boot", async () => {
-    const founderRepo = new Repo({ sharePolicy: async () => true });
+    const founderRepo = openRepo({ backend: new MemoryBackend() });
     const founderKey = await pubOf(FOUNDER_SEED);
-    const cer = await runFoundingCeremony({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(founderRepo), repo: founderRepo, atomSeed: seed(61), placeVerifyingKey: founderKey,
+    const cer = await runFoundingCeremony({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(founderRepo)), repo: founderRepo, atomSeed: seed(61), placeVerifyingKey: founderKey,
       vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: founderKey,
     });
     const pg = { groupId: cer.personaGroupId };
@@ -116,8 +118,8 @@ describe("two vessels bind under one Handle", () => {
     const payload = { ...base, capEvents: bundle.capEvents };
 
     // Joinee applies the payload (writes the membership to its own daemon doc), then BOOTS restoring its Archive.
-    const joineeRepo = new Repo({ sharePolicy: async () => true });
-    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle: seedDaemonDoc(joineeRepo), ...memorySecretHome(joineeRepo), atomSeed: JOINEE_SEED,
+    const joineeRepo = openRepo({ backend: new MemoryBackend() });
+    const applied = await runApplyAdmitPayload({ lightHome: homeOnRepo(joineeRepo), repo: joineeRepo, daemonHandle: await seedDaemonDoc(joineeRepo), ...(await memorySecretHome(joineeRepo)), atomSeed: JOINEE_SEED,
       vesselDisplayName: "Joinee", payload, nexusPubkey: joineePlaceKey,
     });
     const { keyhive: joineePlace } = await bootOver(joineeRepo, applied.daemonUrl, applied.secretUrl, JOINEE_SEED, joineePlaceKey,

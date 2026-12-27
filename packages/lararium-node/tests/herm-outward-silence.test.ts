@@ -12,7 +12,6 @@ import { createServer, request, type Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
 import { exportFlowSnapshot } from "@lararium/mesh/flow-substrate";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
@@ -20,6 +19,8 @@ import { RESTAND_PROPOSAL_LINE, RESTAND_PROPOSAL_TITLE, restandProposalVerb } fr
 import { mountHttpFaceDispatcher, type HttpFace } from "../src/http-face-dispatcher.js";
 import { mountFlowReadFace } from "../src/flow-read-face.js";
 import { floorGates } from "./flow-floor-rig.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const SEED = new Uint8Array(32).fill(7);
 const servers: Server[] = [];
@@ -57,15 +58,15 @@ async function transcript(opts: { lit: boolean; leak?: boolean }): Promise<{ lin
   const census: string[] = [];
   const counted = { ...dispatcher, register: (face: HttpFace) => { census.push(...face.routeKeys); return dispatcher.register(face); } };
   const storageDir = mkdtempSync(join(tmpdir(), "herm-silence-")); dirs.push(storageDir);
-  const repo = new Repo({ sharePolicy: async () => true });
-  const oracle = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { held: { text: "the map" } } });
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const oracle = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: { held: { text: "the map" } } });
   const face = await mountFlowReadFace({ httpServer: server, floorHandle: oracle, signer: placeSignerFromSeed(SEED), storageDir,
     gates: floorGates(["nexus-a.synthetic"], { posture: "open" }).gates, dispatcher: counted, exportSnapshot: (doc) => exportFlowSnapshot(doc as never) });
   if (opts.lit) {
     // THE HERM'S INWARD WORK: its clear wiki top takes the proposal and a sprite's record.
     const proposal = restandProposalVerb({ act: "alert", kind: "floor-reboot-pending" as never, why: "the accepted floor mounts at the next boot" });
-    const herm = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
-    herm.change((d) => { d.tiddlers[RESTAND_PROPOSAL_TITLE] = { ...proposal.args }; d.tiddlers["lar:///ha.ka.ba/herm/sprite/note"] = { text: "the floor reads clean", giver: "sprite" }; });
+    const herm = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    await herm.change((d) => { d.tiddlers[RESTAND_PROPOSAL_TITLE] = { ...proposal.args }; d.tiddlers["lar:///ha.ka.ba/herm/sprite/note"] = { text: "the floor reads clean", giver: "sprite" }; });
     if (opts.leak) {
       counted.register({ name: "leak", routeKeys: ["GET /herm/restand-waits"], owns: (req) => req.method === "GET" && req.url === "/herm/restand-waits",
         handle: (_req, res) => { res.writeHead(200, { "content-type": "text/plain" }); res.end(String((herm.doc()!.tiddlers[RESTAND_PROPOSAL_TITLE] as { text: string }).text)); } });

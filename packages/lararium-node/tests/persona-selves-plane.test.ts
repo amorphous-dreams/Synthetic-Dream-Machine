@@ -14,20 +14,21 @@
  *   R1-R6 run over a rest that seals.
  */
 import { describe, expect, test } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { personaSelfTiddlerUri } from "@lararium/mesh/lar-uris";
 import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { writePersonaSelfName } from "@lararium/tw5";
 import { personaSelvesPlaneOver, repoPersonaSelvesPlane } from "../src/persona-selves-plane.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const G0 = "a0".repeat(16), G1 = "b1".repeat(16);
 const sealed = () => "sealed" as const;
 
-function twoFaces() {
-  const repo = new Repo({});
-  const p0 = repo.create<LarDoc>(emptyLarDoc()), p1 = repo.create<LarDoc>(emptyLarDoc()), bystander = repo.create<LarDoc>(emptyLarDoc());
+async function twoFaces() {
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const p0 = await repo.create<LarDoc>(emptyLarDoc()), p1 = await repo.create<LarDoc>(emptyLarDoc()), bystander = await repo.create<LarDoc>(emptyLarDoc());
   // Each face's record, a document of its own, over a rest that seals.
   const plane = personaSelvesPlaneOver(async () => [
     { handleIndex: 0, store: async () => new AutomergeDocStore(p0 as never, selvesRecordOf(G0).bagId), rest: sealed },
@@ -38,7 +39,7 @@ function twoFaces() {
 
 describe("each face's persona plane off the main thread's Repo", () => {
   test("R1 — a write lands on the face's own plane document alone, and a second reader folds it back", async () => {
-    const { p0, p1, bystander, plane } = twoFaces();
+    const { p0, p1, bystander, plane } = await twoFaces();
     const before = JSON.stringify(bystander.doc());
     expect(await plane.write(0, "petname", "veil-one")).toEqual({ written: true, plane: true });
     const second = new AutomergeDocStore(p0 as never, selvesRecordOf(G0).bagId);
@@ -49,7 +50,7 @@ describe("each face's persona plane off the main thread's Repo", () => {
   });
 
   test("R2 — one face, one plane: no plane holds, and no read answers, another face's name", async () => {
-    const { p0, p1, plane } = twoFaces();
+    const { p0, p1, plane } = await twoFaces();
     await plane.write(0, "petname", "the-work-face");
     await plane.write(1, "petname", "the-quiet-face");
     await plane.write(1, "handle", "The Lindwyrm");
@@ -62,14 +63,14 @@ describe("each face's persona plane off the main thread's Repo", () => {
   });
 
   test("R3 — a face this vessel carries no plane for writes nothing and says so", async () => {
-    const { p0, p1, plane } = twoFaces();
+    const { p0, p1, plane } = await twoFaces();
     expect(await plane.write(7, "petname", "nobody")).toEqual({ written: false, plane: false });
     expect([...Object.keys(p0.doc()!.tiddlers), ...Object.keys(p1.doc()!.tiddlers)]).toEqual([]);
   });
 
   test("R4 — every rename lands whatever its stamp", async () => {
-    const repo = new Repo({});
-    const persona = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const persona = await repo.create<LarDoc>(emptyLarDoc());
     const stamps = ["t2", "t3", "t1"];
     const plane = personaSelvesPlaneOver(async () => [{ handleIndex: 0, store: async () => new AutomergeDocStore(persona as never, selvesRecordOf(G0).bagId), rest: sealed }], { stamp: () => stamps.shift()! });
     await plane.write(0, "petname", "first");
@@ -79,7 +80,7 @@ describe("each face's persona plane off the main thread's Repo", () => {
   });
 
   test("R5 — fill lands over nothing and never over a name the plane holds", async () => {
-    const { plane } = twoFaces();
+    const { plane } = await twoFaces();
     expect(await plane.write(0, "petname", "carried-up", { fill: true })).toEqual({ written: true, plane: true });
     expect(await plane.write(0, "petname", "an-old-local-name", { fill: true })).toEqual({ written: false, plane: true });
     expect(await plane.read()).toEqual([{ handleIndex: 0, petname: "carried-up" }]);
@@ -93,8 +94,8 @@ describe("each face's persona plane off the main thread's Repo", () => {
   });
 
   test("R7 — the Repo's own records derive off each face's group, stand on first ask, and need a proven plane", async () => {
-    const repo = new Repo({});
-    const p0 = repo.create<LarDoc>(emptyLarDoc());
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const p0 = await repo.create<LarDoc>(emptyLarDoc());
     const opened: string[] = [];
     // h1's group has no proven plane on this vessel: it carries no record.
     const plane = repoPersonaSelvesPlane(repo, [{ personaGroupId: G0, url: p0.url }],

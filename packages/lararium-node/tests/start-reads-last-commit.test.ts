@@ -8,7 +8,6 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
@@ -19,6 +18,8 @@ import { shoreFlush } from "../src/shore-verb.js";
 import { workspaceCommitSeam, runGit } from "../src/watch-core.js";
 import { codeDigest } from "../src/code-digest.js";
 import { canonDrawnOver, settledAt } from "../src/settled-mark.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 const BAG = "wikis/home";
 const page = (n: number): string => `lar:///ha.ka.ba/probe/page-${n}`;
@@ -26,14 +27,14 @@ const PAGES = [1, 2, 3, 4, 5, 6].map(page);
 const made: string[] = [];
 afterEach(() => { for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
-function house() {
+async function house() {
   const dir = mkdtempSync(join(tmpdir(), "lar-last-commit-"));
   const synced = mkdtempSync(join(tmpdir(), "lar-last-commit-bases-"));
   made.push(dir, synced);
   for (const args of [["init", "-q"], ["config", "user.name", "probe"], ["config", "user.email", "probe@probe.invalid"]]) runGit(args, dir);
-  const repo = new Repo({ network: [] });
-  const newStore = () => new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
-  const state = { store: newStore(), render: "drawn-one-way", lag: null as readonly string[] | null, queued: 0, floor: {} as Record<string, Record<string, unknown>> };
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const newStore = async () => new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), BAG);
+  const state = { store: await newStore(), render: "drawn-one-way", lag: null as readonly string[] | null, queued: 0, floor: {} as Record<string, Record<string, unknown>> };
   const put = (title: string, text: string, more: Record<string, string> = {}) => state.store.put({ tiddler: { title, text, ...more } }, { kind: "crdt-remote", edgeIsland: "last-commit" });
 
   type Write = (title: string, text: string) => Promise<void>;
@@ -93,7 +94,7 @@ function house() {
 
 describe("a start reads its folder's last closing commit", () => {
   test("a phone writes one page while the house sleeps: the next start looks at that page alone", async () => {
-    const h = house();
+    const h = await house();
     for (const title of PAGES) await h.put(title, "first words");
     expect(await h.sit()).toEqual(PAGES);
     expect(await h.sit()).toEqual([]);
@@ -106,7 +107,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 
   test("a stop that left looks unmade, or a page that would not draw, names nothing: the older commit still serves", async () => {
-    const h = house();
+    const h = await house();
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit({ leave: true });
     expect(await h.sit()).toEqual(PAGES);
@@ -118,7 +119,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 
   test("new drawing code, another document, or git gone: every page gets a look", async () => {
-    const h = house();
+    const h = await house();
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
     h.state.render = "drawn-another-way";
@@ -132,7 +133,7 @@ describe("a start reads its folder's last closing commit", () => {
     expect(await h.sit()).toEqual(PAGES);
     expect(await h.sit()).toEqual([]);
     expect(Number(commits())).toBe(before + 1);
-    h.state.store = h.newStore();
+    h.state.store = await h.newStore();
     for (const title of PAGES) await h.put(title, "a refounded house");
     expect((await h.sit()).length).toBe(PAGES.length);
     expect(await h.sit()).toEqual([]);
@@ -141,7 +142,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 
   test("a file removed while the house slept, and a page the floor half answers, still get their look", async () => {
-    const h = house();
+    const h = await house();
     const partly = "lar:///ha.ka.ba/probe/partly-mine";
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
@@ -156,7 +157,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 
   test("a wiki behind its document names what it landed, and the next start looks at the rest", async () => {
-    const h = house();
+    const h = await house();
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
     h.state.lag = h.state.store.headsNow();
@@ -167,7 +168,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 
   test("a setting that moves midway, or a change not yet told: the close names nothing", async () => {
-    const h = house();
+    const h = await house();
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit({ midway: () => { h.state.render = "a-rule-moved-midway"; } });
     expect(await h.sit({ midway: () => { h.state.queued = 1; } })).toEqual(PAGES);
@@ -177,7 +178,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 
   test("a hand's edit, a checkout or a revert while the house slept: each file that left the marked commit gets its look", async () => {
-    const h = house();
+    const h = await house();
     const git = (...args: string[]) => { const r = runGit(["-c", "user.name=probe", "-c", "user.email=probe@probe.invalid", ...args], h.dir); expect(r.code, r.stderr).toBe(0); return r.stdout.trim(); };
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
@@ -193,7 +194,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 
   test("a write made as the start stands reaches disk, and so does one made later; their neighbours get no look", async () => {
-    const h = house();
+    const h = await house();
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
     expect(await h.sit({ atOnce: (write) => write(page(3), "written while the house loads") })).toEqual([page(3)]);
@@ -204,7 +205,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 
   test("a bag no commit vouches for looks at its own bases too: a page another bag answers now gives its file back", async () => {
-    const h = house();
+    const h = await house();
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
     await h.state.store.tombstone(page(1), { kind: "crdt-remote", edgeIsland: "last-commit" });
@@ -241,7 +242,7 @@ describe("a start reads its folder's last closing commit", () => {
 });
 
 test("a closing line names the canon its files lay over, and a house whose documents all stand anew still reads that name", async () => {
-  const { dir } = house(), canon = "c".repeat(64), mark = { root: dir, doc: "sha256:one", heads: ["ab".repeat(32)], render: "drawn-one-way" };
+  const { dir } = await house(), canon = "c".repeat(64), mark = { root: dir, doc: "sha256:one", heads: ["ab".repeat(32)], render: "drawn-one-way" };
   writeFileSync(join(dir, "page.tid"), "title: page\n\nwords");
   await workspaceCommitSeam(dir, "lock", runGit, dir, [{ ...mark, bagId: BAG, canon }, { ...mark, bagId: `${BAG}-beside` }]);
   expect([canonDrawnOver(dir, BAG), canonDrawnOver(dir, `${BAG}-beside`), canonDrawnOver(dir, "wikis/unheard")]).toEqual([canon, null, null]);

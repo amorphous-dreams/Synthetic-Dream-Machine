@@ -27,7 +27,6 @@
 
 import { vendoredCore } from "../../lararium-tw5/tests/test-wiki.js";
 import { describe, test, expect, afterEach } from "vitest";
-import { createRequire } from "node:module";
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,6 +36,8 @@ import type { CarrierFile } from "@lararium/tw5";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { afterDispatch, draftBag, openDraft, shoreRig, turns, typeInto } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { makeReceiptCapability } from "../../lararium-tw5/src/receipt.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
@@ -457,12 +458,11 @@ test("a wiki that slept through a delete its hand never saw wakes to the words a
   const { emptyLarDoc } = await import("@lararium/mesh/base-doc");
   const { TW5Engine } = await import("../../lararium-tw5/src/tw5-vm.js");
   const { mountDiskProjection, mountedDiskProjector } = await import("../src/island-behaviors.js");
-  const { Repo } = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo") as { Repo: new (o: { network: unknown[] }) => any };
   root = mkdtempSync(join(tmpdir(), "lar-slept-"));
   const origin = { kind: "operator-import", sessionId: "test" } as const;
-  const laptop = new Repo({ network: [] }).create(emptyLarDoc());
+  const laptop = await openRepo({ backend: new MemoryBackend() }).create(emptyLarDoc());
   await new AutomergeDocStore(laptop, "working").writeFamily(["Note", "Heard", "Other"].map((title) => ({ tiddler: { title, text: `old ${title}` } })), [], origin);
-  const phone = new Repo({ network: [] }).clone(laptop);
+  const phone = await openRepo({ backend: new MemoryBackend() }).clone(laptop);
   const raised: string[] = [];
   /** One waking of the wiki, from its mount to its close. */
   const awake = async (act: (store: InstanceType<typeof AutomergeDocStore>) => Promise<void> = async () => {}): Promise<void> => {

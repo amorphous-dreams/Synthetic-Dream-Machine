@@ -121,12 +121,12 @@ async function rootFaceInRealm(face: string): Promise<void> {
     (await seatChairs([0])).hands[0]!.sign);
   await ownedStore(larDataDir(), async (repo) => {
     const board = await materializeSharedLarDoc(repo, realmVouchBoardDocUrl(REALM), "board:vouch-registry");
-    board.change((d) => writeVouch(d, invite));
+    await board.change((d) => writeVouch(d, invite));
     const edge = await materializeSharedLarDoc(repo, realmEdgeBoardDocUrl(REALM), "board:edge-kapae");
     const chair = (await seatChairs([0])).hands[0]!;
     const head = await prepareHolderFrontier({ realm: REALM, board: edge.doc(), voucher: seatKey,
       counted: [], signer: { key: chair.signer, sign: chair.sign } });
-    if (head.kind !== "none") edge.change((d) => registerHandFrontierInto(d, head));
+    if (head.kind !== "none") await edge.change((d) => registerHandFrontierInto(d, head));
     await repo.flush();
   });
 }
@@ -291,7 +291,7 @@ describe("the reading goes dark the moment a board moves", () => {
       expect(ring.deviceAside(phone)).toBe(false);                                 // CONTROL
       // Another hand's act arrives on the fleet board (here: any change to the document).
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
-      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
+      await board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
       expect(ring.fold()).toBeNull();
       expect(ring.deviceAside(phone)).toBe(true);
       for (let i = 0; i < 100 && refolds === 0; i++) await new Promise((r) => setTimeout(r, 20));
@@ -321,7 +321,7 @@ describe("a fold a board's change overtook publishes nothing", () => {
       await ring.refold();
       const early = ring.refold();                                                 // the fold a caller started early
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
-      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
+      await board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
       for (let i = 0; i < 100 && refolds === 0; i++) await new Promise((r) => setTimeout(r, 20));
       expect(refolds).toBeGreaterThan(0);
       const fresh = ring.fold();
@@ -556,7 +556,7 @@ describe("a realm's members — the realm gate and the lane its boards cross by"
     const vouchUrl = realmVouchBoardDocUrl(REALM);
     await ownedStore(larDataDir(), async (repo) => {
       const board = await materializeSharedLarDoc(repo, vouchUrl, "board:vouch-registry");
-      board.change((d) => { for (const key of Object.keys(d.tiddlers)) delete (d.tiddlers as Record<string, unknown>)[key]; });
+      await board.change((d) => { for (const key of Object.keys(d.tiddlers)) delete (d.tiddlers as Record<string, unknown>)[key]; });
       await repo.flush();
       expect(Object.keys(board.doc()!.tiddlers)).toEqual([]);
     });

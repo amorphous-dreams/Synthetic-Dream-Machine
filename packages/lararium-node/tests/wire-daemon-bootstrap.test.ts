@@ -64,6 +64,7 @@ import { vesselCustodyHomes } from "../src/vault-carriers.js";
 import { openNodeVessel } from "../src/open-node-vessel.js";
 import { larBootstrapPath } from "../src/vessel-paths.js";
 import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
 
 const repoRoot = new URL("../../..", import.meta.url).pathname;
 const BOOTSTRAP_ADDRESS = "automerge:wire-bootstrap-daemon";
@@ -165,7 +166,7 @@ describe("the node daemon address wire", () => {
 
   test("the doctored genesis seed materializes an oracle that carries the daemon entry", async () => {
     const seed = JSON.parse(readFileSync(join(genesisCarrying(FLOOR_ADDRESS), "seed.json"), "utf8")) as GenesisSeed;
-    const oracle = await materializeGenesisIsland(new Repo({ backend: new MemoryBackend() }), seed, "wire-daemon-bootstrap");
+    const oracle = await materializeGenesisIsland(openRepo({ backend: new MemoryBackend() }), seed, "wire-daemon-bootstrap");
     expect(tiddlerText(oracle.doc()?.tiddlers?.[DAEMON_BAG_ID])).toBe(FLOOR_ADDRESS);
   });
 

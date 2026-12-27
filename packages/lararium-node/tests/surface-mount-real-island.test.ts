@@ -50,12 +50,12 @@ describe.skipIf(skipReason)(`a session surface on the real island kernel${skipRe
     const oracle = await repo.import<LarDoc>(genesisBytes);
     const make = async (title: string) => {
       const handle = await repo.create<LarDoc>(emptyLarDoc());
-      handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
+      await handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); });
       return handle;
     };
     const catalog = await make("catalog"), canon = await make("CanonTiddler"), working = await make("WorkingTiddler"), plane = await make("PlaneTiddler");
-    canon.change((d) => { d.tiddlers["LastTiddler"] = storedLarRecord("LastTiddler", { text: "copied in the island's last breath" }, "test"); });
-    catalog.change((d) => { d.tiddlers[wikiBagUri(SLUG)] = storedLarRecord(wikiBagUri(SLUG), { text: canon.url }, "test"); });
+    await canon.change((d) => { d.tiddlers["LastTiddler"] = storedLarRecord("LastTiddler", { text: "copied in the island's last breath" }, "test"); });
+    await catalog.change((d) => { d.tiddlers[wikiBagUri(SLUG)] = storedLarRecord(wikiBagUri(SLUG), { text: canon.url }, "test"); });
 
     const verdict = await resolveSurfaceRecipe({
       wikiSlug: SLUG,

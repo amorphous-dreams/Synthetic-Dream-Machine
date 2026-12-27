@@ -8,21 +8,22 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { Repo } from "@automerge/automerge-repo";
 import { resolveBootDoc } from "../src/repo-helpers.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 describe("resolveBootDoc — tideline-class boot resolution", () => {
   it("returns the real handle for a doc present in the local store", async () => {
-    const repo = new Repo();
-    const h = repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const h = await repo.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} });
     const got = await resolveBootDoc(repo, h.url, { tideline: "hearth-private", label: "test" });
     expect(got.url).toBe(h.url);   // the SAME id — never a fresh ghost
   });
 
   it("hearth-private: fails LOUD when unavailable — no peer carries it, so never invent", async () => {
-    const origin = new Repo();
-    const url = origin.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} }).url; // lives in `origin`
-    const node = new Repo();                                                                 // separate, no network
+    const origin = openRepo({ backend: new MemoryBackend() });
+    const url = (await origin.create<{ tiddlers: Record<string, unknown> }>({ tiddlers: {} })).url; // lives in `origin`
+    const node = openRepo({ backend: new MemoryBackend() });                                                                 // separate, no network
     // THE CLAIM IS THE REFUSAL, KEYED ON ITS REASON. Grepping the prose made this test an editor of
     // wording rather than a guard on behaviour — and the wording had to change, because one message was
     // covering two conditions and offering a store-wiping cure for the harmless one. `reason` is the

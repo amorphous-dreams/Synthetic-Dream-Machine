@@ -13,7 +13,6 @@ import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createConnection } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb, OUTCOME_URI_PREFIX, type Verb } from "@lararium/mesh/verb-tiddler";
 import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
@@ -26,11 +25,13 @@ import { writeOutcome } from "@lararium/tw5";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { askIslandVerb } from "../src/island-verb-ask.js";
 import { claimStore } from "../src/owned-store.js";
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 
-function stand() {
-  const repo = new Repo({ sharePolicy: async () => true });
-  const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
-  const workingHandle = repo.create<LarDoc>(emptyLarDoc());
+async function stand() {
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
   const control = answerStore();
   /** The island's write: the outcome lands in the answer store. */
   const conclude = (requestId: string, verb: string, output: Record<string, unknown>): Promise<void> =>
@@ -64,7 +65,7 @@ const outcomeTitles = (handle: { doc(): LarDoc | undefined }): string[] =>
 
 describe("a verb's answer reads off the outcome ledger in the answer store", () => {
   test("O1/O2 — the channel answers an outcome the island lands in the answer store late, and re-answers it with no second placement", async () => {
-    const s = stand();
+    const s = await stand();
     const dir = mkdtempSync(join(tmpdir(), "uds-outcome-slot-"));
     const claim = await claimStore(dir, { holder: "vessel" });
     let placed = 0;
@@ -93,7 +94,7 @@ describe("a verb's answer reads off the outcome ledger in the answer store", () 
   });
 
   test("O3 — the main thread's own ask answers off the answer store", async () => {
-    const s = stand();
+    const s = await stand();
     const ask = askIslandVerb({
       answers: s.control, verb: "seat-duties", args: {}, requestedBy: "0xvessel", requestId: "req-slot-ask",
       placeVerb: (o) => { setTimeout(() => { void s.conclude(o.requestId, o.verb, { ran: true }); }, 50); },
@@ -121,7 +122,7 @@ const islandConcludes = (control: CompositeStore, o: Placed, result: Record<stri
 const titlesUnder = async (answers: CompositeStore, prefix: string): Promise<string[]> =>
   (await answers.listVisible()).filter((t) => t.startsWith(prefix));
 
-async function doorOver(s: ReturnType<typeof stand>, control: CompositeStore, island: (o: Placed) => void, dir = mkdtempSync(join(tmpdir(), "uds-ledger-diet-"))) {
+async function doorOver(s: Awaited<ReturnType<typeof stand>>, control: CompositeStore, island: (o: Placed) => void, dir = mkdtempSync(join(tmpdir(), "uds-ledger-diet-"))) {
   const claim = await claimStore(dir, { holder: "vessel" });
   const lines: string[] = [];
   const channel = startUdsChannel({
@@ -134,7 +135,7 @@ async function doorOver(s: ReturnType<typeof stand>, control: CompositeStore, is
 
 describe("step 1 — reads leave the ledger alone", () => {
   test("RED: a read leaves no receipt and no outcome entry; the same id with the same input answers the held answer and places nothing; a changed input refuses by name", async () => {
-    const s = stand();
+    const s = await stand();
     let placed = 0;
     const door = await doorOver(s, s.control, (o) => { placed += 1; setTimeout(() => { void islandConcludes(s.control, o, { now: "heron-day" }); }, 20); });
     try {
@@ -169,7 +170,7 @@ describe("step 1 — reads leave the ledger alone", () => {
   });
 
   test("RED: a same-id read asked while the first runs joins its wait: one placement, two answers", async () => {
-    const s = stand();
+    const s = await stand();
     let placed = 0;
     const door = await doorOver(s, s.control, (o) => { placed += 1; setTimeout(() => { void islandConcludes(s.control, o, { now: "slow-heron" }); }, 150); });
     try {
@@ -183,7 +184,7 @@ describe("step 1 — reads leave the ledger alone", () => {
   });
 
   test("RED: a visit's body answers its caller once; a same-id re-ask reads it withheld from the ring", async () => {
-    const s = stand();
+    const s = await stand();
     let placed = 0;
     const door = await doorOver(s, s.control, (o) => { placed += 1; setTimeout(() => { void islandConcludes(s.control, o, { visit: true, face: 1, tiddler: { text: "sibling-secret" } }); }, 20); });
     try {
@@ -199,7 +200,7 @@ describe("step 1 — reads leave the ledger alone", () => {
   });
 
   test("RED: a read whose change report comes back non-empty lands a verdict entry after the fact, and the seat says read-verb-wrote; CONTROL: a write keeps its entry, and neither rests a receipt", async () => {
-    const s = stand();
+    const s = await stand();
     const door = await doorOver(s, s.control, (o) => { setTimeout(() => { void islandConcludes(s.control, o, { now: "x" }, o.verb === "ddate" ? { "doc-it-wrote": ["head-1"] } : {}); }, 20); });
     try {
       const wrote = await send(door.socketPath, { verb: "ddate", args: {}, requestedBy: "did:key:test-operator", requestId: "read-wrote" });
@@ -216,11 +217,11 @@ describe("step 1 — reads leave the ledger alone", () => {
 });
 
 describe("step 2 — the verdict entry stays, the answer rides the ring", () => {
-  const entryOf = async (s: ReturnType<typeof stand>, requestId: string): Promise<Record<string, unknown>> =>
+  const entryOf = async (s: Awaited<ReturnType<typeof stand>>, requestId: string): Promise<Record<string, unknown>> =>
     JSON.parse(JSON.stringify((await s.control.get(`${OUTCOME_URI_PREFIX}${requestId}`))?.tiddler ?? null)) as Record<string, unknown>;
 
   test("RED: the verdict entry holds no results and the live answer rides whole; once the ring lets the body go, a re-ask answers done + result-sha256 + a released body and places nothing", async () => {
-    const s = stand();
+    const s = await stand();
     let placed = 0;
     const write = { verb: "get", args: { n: 1 }, requestedBy: "did:key:test-operator", requestId: "diet-1" };
     const door = await doorOver(s, s.control, (o) => { placed += 1; setTimeout(() => { void islandConcludes(s.control, o, { body: "private-heron" }, { "doc-a": ["h1"] }); }, 20); });
@@ -254,7 +255,7 @@ describe("step 2 — the verdict entry stays, the answer rides the ring", () => 
   });
 
   test("RED: a visit's verdict entry carries the flag and no body: once the ring lets go the re-ask reads withheld, never a released hash", async () => {
-    const s = stand();
+    const s = await stand();
     const visit = { verb: "get", args: { target: 1 }, requestedBy: "did:key:test-operator", requestId: "diet-visit" };
     const door = await doorOver(s, s.control, (o) => { setTimeout(() => { void islandConcludes(s.control, o, { visit: true, face: 1, tiddler: { text: "sibling-secret" } }); }, 20); });
     try {
@@ -270,7 +271,7 @@ describe("step 2 — the verdict entry stays, the answer rides the ring", () => 
   });
 
   test("RED: a restart begins with an empty answer home: a fresh store holds no entry and no body for an id the last life answered", async () => {
-    const s = stand();
+    const s = await stand();
     await islandConcludes(s.control, { requestId: "diet-life", verb: "get", args: {}, requestedBy: "did:key:test-operator" }, { body: "private-heron" });
     expect(await s.control.get(`${OUTCOME_URI_PREFIX}diet-life`)).not.toBeNull();
     const nextLife = answerStore();
@@ -279,7 +280,7 @@ describe("step 2 — the verdict entry stays, the answer rides the ring", () => 
   });
 
   test("RED: the main thread's own ask (`askIslandVerb`) settles on the answer in the ring: a ledgered verb past its bare verdict entry, and a read that lands no entry at all", async () => {
-    const s = stand();
+    const s = await stand();
     const within = <T,>(p: Promise<T>): Promise<T> => Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("the ask never settled on the answer")), 3_000))]);
     const ledgered = askIslandVerb({
       answers: s.control, verb: "seat-duties", args: {}, requestedBy: "0xvessel", requestId: "ask-ledgered",
