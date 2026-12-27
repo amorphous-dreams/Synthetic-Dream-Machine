@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "island message envelope schema: all vessel ↔ causal-island message types, the nine-clause Island Sovereignty Law, IslandGrants (typed ocap manifest capabilities), and envelope factories"
 source-file   = "packages/lararium-mesh/src/island-protocol.ts"
-source-sha256 = "sha256:e748a3074fc08e64755a6288adf9ce8fa9ebd503b560b5f0cd4f513be37fdaf3"
+source-sha256 = "sha256:dcc700435a60d678d80cc8e6a780b0160e200d9cb6304f37134b78a6a1dd91d8"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol"
@@ -139,6 +139,6 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nAVrWY-RGcq78gudwHMsRDDtL9qzZXaYmDYfjAdk6r8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NgzjBke6uievFyIS2Cgo8W4CxtHEC251jz-usuyNTgU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
