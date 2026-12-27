@@ -89,6 +89,14 @@ describe.skipIf(wikiSkip)(`one name everywhere${skipNote}`, () => {
     });
   });
 
+  describe("beside the house's other reading of the link", () => {
+    test("the name link climbs the prototype chain to its base, and names the core's module nowhere", () => {
+      const source = e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/tw5/widgets/name-link")!;
+      expect(source).not.toContain("$:/core/modules/widgets/link.js");
+      expect(source).toMatch(/getPrototypeOf/);
+    });
+  });
+
   describe("the core's own lists", () => {
     test("the sidebar's Open list reads by name", () => {
       e.setTiddler({ title: "$:/StoryList", list: [NOTE, FROST, "Room 4"].map((title) => (title.includes(" ") ? `[[${title}]]` : title)).join(" "), text: "" });

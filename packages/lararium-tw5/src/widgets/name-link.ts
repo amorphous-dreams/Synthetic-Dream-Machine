@@ -18,14 +18,14 @@ module-type: widget-subclass
  * Words an author wrote stand as written: `<$link to=…>words</$link>`, `[[words|title]]`, and an address written out in
  * double brackets, whose parse carries the address as its words.
  *
+ * Each method reaches its base through the prototype chain, never the core's module by name, so another reading of the link
+ * that changes `execute` or `render` still runs beneath this one.
+ *
  * The core's link repaints whenever its target changes, so a name declared after the link drew arrives with that repaint.
  *
  * DAM: no clock, no listener, no state beyond the one draw.
  */
 import { nameOfTitle, type NamingWiki } from "../filters/lar-name.js";
-
-// TW5's evalGlobal injects require as a direct function parameter.
-declare const require: (id: string) => Record<string, { prototype: Link }>;
 
 interface Link {
   wiki: NamingWiki;
@@ -42,14 +42,16 @@ interface Link {
   getVariable(name: string): string | undefined;
 }
 
-const hostRequire = (globalThis as { require?: typeof require }).require ?? require;
-const core = hostRequire("$:/core/modules/widgets/link.js")["link"]!.prototype;
-
 const NameLink = function (this: Link, parseTreeNode: unknown, options: unknown): void { this.initialise(parseTreeNode, options); };
+/**
+ * The reading this one stands on: the core's link, or another house reading of it (widgets/rests-link). TW5 seats it as this
+ * prototype's own prototype, so each call below climbs the chain and the house's readings compose in either load order.
+ */
+const base = (): Link => Object.getPrototypeOf((NameLink as unknown as { prototype: object }).prototype) as Link;
 
 const methods: Partial<Link> & ThisType<Link> = {
   execute() {
-    core.execute.call(this);
+    base().execute.call(this);
     this.larNamed = undefined;
     if ((this.parseTreeNode.children?.length ?? 0) > 0) return;
     const name = nameOfTitle(this.wiki, this.to);
@@ -58,7 +60,7 @@ const methods: Partial<Link> & ThisType<Link> = {
     this.makeChildWidgets([{ type: "text", text: name }]);
   },
   render(parent, nextSibling) {
-    core.render.call(this, parent, nextSibling);
+    base().render.call(this, parent, nextSibling);
     if (this.larNamed === undefined || this.tooltip || this.getVariable("tv-wikilink-tooltip")) return;
     const drawn = this.domNodes[0];
     if (drawn?.setAttribute && !drawn.hasAttribute?.("title")) drawn.setAttribute("title", this.to);

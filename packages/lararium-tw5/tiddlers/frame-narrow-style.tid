@@ -3,12 +3,22 @@ tags: $:/tags/Stylesheet
 
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
 
-/* THE FRAME AT A PHONE'S WIDTH. The core floats a page's toolbar to the right of its name, and at a phone's width the buttons
-   leave the name a third of the line, so a name breaks inside a word. Here the toolbar takes a line of its own above the name,
-   at the right, drawn smaller: the frame's chrome first, then the name across the whole width. The trail's own fold, the
-   record table's stack and the brackets' reach each rest in their own sheets (styles/frame, frame-record, frame-bracket). */
-@media (max-width: 600px) {
-	.tc-tiddler-frame .tc-titlebar > .tc-tiddler-controls {
+/* THE FRAME WHERE ITS TITLE BAR RUNS NARROW. The core floats a page's toolbar to the right of its name, and in a narrow bar the
+   buttons leave the name a third of the line, so a name breaks inside a word. Here the toolbar takes a line of its own above
+   the name, at the right, drawn smaller: the frame's chrome first, then the name across the whole width.
+
+   The rule asks the title bar's own width, never the screen's: a phone, a floating window and a split pane each get the same
+   head. The title bar stands as the container and takes no position of its own: the core hides the bar's overflow, so a
+   positioned bar would clip its own dropdowns, which hang from the frame as before.
+   The trail's fold, the record table's stack and the brackets' reach each rest in their own sheets (styles/frame,
+   frame-record, frame-bracket). */
+.tc-tiddler-view-frame .tc-tiddler-title > .tc-titlebar {
+	container-type: inline-size;
+	container-name: lar-titlebar;
+}
+
+@container lar-titlebar (max-width: 560px) {
+	.tc-tiddler-controls {
 		float: none;
 		display: flex;
 		flex-wrap: wrap;
@@ -17,7 +27,7 @@ tags: $:/tags/Stylesheet
 		font-size: 0.7em;
 	}
 
-	.tc-tiddler-frame .tc-titlebar h2 {
+	h2 {
 		overflow-wrap: anywhere;
 	}
 }
