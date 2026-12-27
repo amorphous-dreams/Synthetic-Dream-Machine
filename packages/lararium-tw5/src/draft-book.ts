@@ -1,9 +1,7 @@
 /**
- * The draft book: what the shore knows of each draft between the draft's first keystroke and the
- * acknowledgment of its deletion.
+ * Where a draft began: the base its save builds on, from the draft's first keystroke until its deletion rests.
  *
- * A draft is an ordinary tiddler carrying `draft.of`; the book reads from it only the two facts a save
- * needs, the target the draft stands for and the base a save builds on. The base is the target's bag and
+ * A draft is an ordinary tiddler carrying `draft.of`. The base is the target's bag and
  * heads at the moment the draft opened. It persists on the draft's own record as two ordinary fields, so
  * it follows the draft across devices and survives the draft's absence from the wiki inside the dispatch
  * that deletes it.
@@ -24,15 +22,6 @@ export interface DraftBase {
   readonly baseBag?: string;
   readonly baseHeads: readonly string[];
   readonly absent: boolean;
-}
-
-export interface DraftEntry extends DraftBase {
-  /** The target the draft stands for. */
-  readonly of: string;
-  /** The title the person wants the target saved under (empty = none yet). */
-  readonly title: string;
-  /** The bag the draft's own record lives in. */
-  readonly bag?: string;
 }
 
 /** The base carried by a draft's persisted fields, or undefined when it carries none. */

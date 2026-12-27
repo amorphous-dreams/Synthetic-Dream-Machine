@@ -87,15 +87,12 @@ describe.skipIf(wikiSkip)(`outbound bridge — a live wiki change reaches the ad
     expect(put!.bag).toBe(SLOTS.draft);
   });
 
-  test("(3) a saved draft deletion uses the draft bag after the wiki title is gone", async () => {
+  test("(3) a saved draft let go leaves the store too, and no mark stays", async () => {
     wiki.addTiddler(new Tiddler({ title: "Draft of 'Gone'", "draft.of": "Gone", "draft.title": "Gone", text: "" }));
     await settle();
     wiki.deleteTiddler("Draft of 'Gone'");
     await settle();
-    const gone = store.tombstones.find((t) => t.title === "Draft of 'Gone'");
-    expect(gone, "the delete never reached the store — the record resurrects on the next boot").toBeDefined();
-    // The acknowledged draft save owns its delete bag until a wave lands over the title.
-    expect(gone!.bag).toBe(SLOTS.draft);
+    expect(await store.get("Draft of 'Gone'"), "the delete never reached the store, and the record comes back at the next boot").toBeNull();
   });
 
   test("(4) SEAM `change`→saveTiddler: `$:/temp/*` → the temp store, never a CRDT put", async () => {

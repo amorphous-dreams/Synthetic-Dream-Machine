@@ -15,8 +15,8 @@
  * a terminal `failed` outcome and keeps the title owed; it never re-arms itself, not even for a generation marked during its flight. The
  * next request (any later mark, or a causal `kick`) lets it try again with the title's latest state.
  *
- * An act's removal rides a dependency edge (`markAfter`): it stays parked until the target's receipts cover the act's own generation,
- * then rides as an ordinary owed title. A removal behind a refused target reads that refusal as its own terminal outcome.
+ * A removal waits behind the saves of its own tick (`markAfter`): it stays parked until each one's receipts cover what it owed then, and
+ * leaves as an ordinary owed title. A removal behind a refused save reads that refusal as its own terminal outcome.
  *
  * `whenSubmitted()` answers once a closed drain will ask nothing more: no write submits, no owed title can fly, and no removal waits on
  * a target whose receipt has yet to answer. Every receipt still out at that moment has asked; the teardown then tells the vessel so.
@@ -72,9 +72,11 @@ interface Slot {
   refused: boolean;
   /** A lifecycle request arrived while this title's write flew: should that write fail, the request still stands for it. */
   demanded: boolean;
-  /** The dependency edge: this title waits until `target`'s receipts cover `generation`. */
-  after: { readonly target: string; readonly generation: number } | null;
+  /** The dependency edges: this title waits until each `target`'s receipts cover its `generation`. */
+  after: Edge[];
 }
+
+type Edge = { readonly target: string; readonly generation: number };
 
 interface Waiter {
   readonly title: string | null;
@@ -134,10 +136,12 @@ export class Drain {
     this.#unblock();
     let slot = this.#slots.get(title);
     if (!slot) {
-      slot = { title, dirty: 0, acked: 0, owedFrom: 0, flying: 0, nextFrom: 0, blocked: null, retry: false, refused: false, demanded: false, after: null };
+      slot = { title, dirty: 0, acked: 0, owedFrom: 0, flying: 0, nextFrom: 0, blocked: null, retry: false, refused: false, demanded: false, after: [] };
       this.#slots.set(title, slot);
     }
     slot.dirty = gen;
+    // A NEWER HAND WAITS ON NOTHING an older one waited on, so no two titles ever wait on each other.
+    slot.after = [];
     if (slot.owedFrom === 0) slot.owedFrom = gen;
     if (slot.flying !== 0 && slot.nextFrom === 0) slot.nextFrom = gen;
     // The newer mark displaces this title's waiters no flight carries: they settle `superseded` at once (a non-ack, handed forward).
@@ -148,13 +152,20 @@ export class Drain {
     return gen;
   }
 
-  /** Mark `title`, parked until `targetTitle`'s receipts cover `targetGeneration` (an act's removal behind its target). */
-  markAfter(title: string, targetTitle: string, targetGeneration: number): number {
-    const gen = this.mark(title);
-    const slot = this.#slots.get(title);
-    if (slot && this.#closeGeneration === null) slot.after = { target: targetTitle, generation: targetGeneration };
+  /**
+   * Mark `title`, parked until the receipts of every one of `targets` cover what it owes now (a removal behind the saves of its own tick, never
+   * itself among them). Every removal handed the same list waits on one shared account, so a tick that moves a thousand titles stays cheap.
+   */
+  markAfter(title: string, targets: readonly string[]): number {
+    const gen = this.mark(title), slot = this.#slots.get(title);
+    if (slot && this.#closeGeneration === null) {
+      let edges = this.#behind.get(targets);
+      if (!edges) this.#behind.set(targets, edges = targets.flatMap((target) => { const owed = this.#slots.get(target); return owed ? [{ target, generation: owed.dirty }] : []; }));
+      slot.after = edges;
+    }
     return gen;
   }
+  readonly #behind = new WeakMap<readonly string[], Edge[]>();
 
   /**
    * A causal boundary (an act, a lifecycle request): failed titles may try again (`retry`), and an idle pump starts now. A dispatch's
@@ -200,9 +211,11 @@ export class Drain {
   submittedNow(): boolean {
     if (this.#closeGeneration === null || this.#flight !== null || this.#pick() !== null) return false;
     for (const slot of this.#slots.values()) {
-      if (slot.after === null || this.#edgeMet(slot.after)) continue;
-      const target = this.#slots.get(slot.after.target);
-      if (target && target.blocked === null && target.flying !== 0) return false;
+      for (const edge of slot.after) {
+        if (this.#edgeMet(edge)) continue;
+        const target = this.#slots.get(edge.target)!;
+        if (target.blocked === null && target.flying !== 0) return false;
+      }
     }
     return true;
   }
@@ -216,7 +229,7 @@ export class Drain {
     if (!slot || slot.flying !== 0) return;
     this.#drop(slot, SUPERSEDED);
     for (const dependent of [...this.#slots.values()]) {
-      if (dependent.after?.target === title && dependent.flying === 0) this.#drop(dependent, ABANDONED);
+      if (dependent.after.some((edge) => edge.target === title) && dependent.flying === 0) this.#drop(dependent, ABANDONED);
     }
     this.#settle();
   }
@@ -228,7 +241,7 @@ export class Drain {
       if ((waiter.title === null || waiter.title === slot.title) && slot.owedFrom !== 0 && waiter.generation >= slot.owedFrom) waiter.verdict ??= outcome;
     }
     for (const dependent of [...this.#slots.values()]) {
-      if (dependent.after?.target === slot.title && dependent.flying === 0) this.#drop(dependent, ABANDONED);
+      if (dependent.after.some((edge) => edge.target === slot.title) && dependent.flying === 0) this.#drop(dependent, ABANDONED);
     }
   }
 
@@ -246,7 +259,7 @@ export class Drain {
   /** True while the title waits on a dependency edge its target has not met. */
   parked(title: string): boolean {
     const slot = this.#slots.get(title);
-    return slot !== undefined && slot.after !== null && !this.#edgeMet(slot.after);
+    return slot !== undefined && this.#waits(slot) !== undefined;
   }
   /** Every title holding a slot, in mark order. */
   titles(): string[] { return [...this.#slots.keys()]; }
@@ -258,7 +271,7 @@ export class Drain {
     const out: string[] = [];
     for (const slot of this.#slots.values()) {
       if (slot.owedFrom === 0 || (!slot.refused && slot.flying !== 0 && slot.flying === slot.dirty)) continue;
-      if (slot.after && !this.#edgeMet(slot.after)) continue;
+      if (this.#waits(slot)) continue;
       out.push(slot.title);
     }
     return out;
@@ -279,8 +292,14 @@ export class Drain {
     return target === undefined || target.acked >= edge.generation || target.owedFrom === 0 || target.owedFrom > edge.generation;
   }
 
+  /** The last edge still unmet, or nothing. An edge once met stays met, so it leaves the account for every title that shares it. */
+  #waits(slot: Slot): Edge | undefined {
+    while (slot.after.length > 0 && this.#edgeMet(slot.after.at(-1)!)) slot.after.pop();
+    return slot.after.at(-1);
+  }
+
   #pumpable(slot: Slot): boolean {
-    return slot.owedFrom !== 0 && slot.blocked === null && slot.flying === 0 && (slot.after === null || this.#edgeMet(slot.after));
+    return slot.owedFrom !== 0 && slot.blocked === null && slot.flying === 0 && this.#waits(slot) === undefined;
   }
 
   /**
@@ -310,7 +329,7 @@ export class Drain {
     if (this.#flight !== null) return;
     const slot = this.#pick();
     if (!slot) return;
-    slot.after = null;
+    slot.after = [];
     slot.retry = false;
     slot.demanded = false;
     slot.flying = slot.dirty;
@@ -365,10 +384,8 @@ export class Drain {
   #status(slot: Slot, generation: number): Status {
     if (slot.owedFrom === 0 || slot.owedFrom > generation) return null;
     if (slot.blocked) return slot.blocked;
-    if (slot.after && !this.#edgeMet(slot.after)) {
-      const target = this.#slots.get(slot.after.target);
-      if (target?.blocked) return target.blocked;
-    }
+    const waits = this.#waits(slot), refused = waits && this.#slots.get(waits.target)?.blocked;
+    if (refused) return refused;
     // A generation no flight carries and a newer mark displaced is DISPLACED: coalescing never writes it on its own, so it settles as a
     // non-ack `superseded`, handed forward to the newer generation. Per title only the generation in flight and the latest stay live.
     if (generation > slot.flying && slot.dirty > generation) return DISPLACED;
