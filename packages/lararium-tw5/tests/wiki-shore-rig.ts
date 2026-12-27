@@ -152,6 +152,8 @@ export async function shoreRig(opts: RigOptions = {}) {
 
   const adaptor = new IslandAdaptor(engine, composite, instanceId, opts.hearth);
   opts.boundary?.bind(adaptor);
+  // A mount tells the shore where each layer stood when the wiki read it.
+  adaptor.standFromSeed({ stands: new Map(), layerHeads: new Map([canon, working, draft, personal].map((store) => [store.bagId!, store.headsNow()!])) });
   adaptor.installLandingQueue(opts.yieldHost);
   // A changeset closes a store change after its URI changes, so a title is heard when its changeset arrives.
   const arrivals: string[] = [];
