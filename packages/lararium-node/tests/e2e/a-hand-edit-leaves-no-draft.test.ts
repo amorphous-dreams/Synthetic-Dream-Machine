@@ -138,6 +138,11 @@ describe("a hand saves a file in a face's folder", () => {
     const file = fileUnder(join(ROOT, "faces"), "copied-by-hand.mem")!;
     writeFileSync(file, readFileSync(file, "utf8").replaceAll("copied-by-hand", "moved-by-hand").replace("second by hand", "a stranger's words"));
     await until(async () => JSON.stringify(await drafts(copy)), `the title inside names ${from}`);
+    // The words stand as a draft of the one section they changed, never as a whole raw file: a hand takes it like any other draft.
+    const waiting = await drafts(copy) as Array<{ title: string }>;
+    expect(waiting.map((d) => d.title)).toEqual([expect.stringContaining(`Draft of '${copy}#/two'`)]);
+    expect(await said(waiting[0]!.title)).toContain("a stranger's words");
+    expect(await said(waiting[0]!.title)).not.toContain("<<^ code");
     expect(await said(`${copy}#/two`)).toContain("second by hand");
     expect(await said(`${from}#/two`)).toContain("second by hand");
   });

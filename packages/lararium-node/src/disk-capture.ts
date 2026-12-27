@@ -58,10 +58,10 @@ export interface CaptureWiki {
 
 export interface DiskCaptureDeps {
   readonly wiki: CaptureWiki;
-  /** The tiddlers a memetic carrier's words say, through the ingest gate's own grade, or why the gate refuses them (`carrierLanding`); `founds` where no base stands. */
-  readonly land: (uri: string, text: string, founds: boolean) => { readonly records: readonly Fields[] } | { readonly why: string };
+  /** The tiddlers a memetic carrier's words say, through the ingest gate's own grade, or why the gate refuses them (`carrierLanding`), with the tiddlers beside it where they read well; `founds` where no base stands. */
+  readonly land: (uri: string, text: string, founds: boolean) => { readonly records: readonly Fields[] } | { readonly why: string; readonly records?: readonly Fields[] };
   /** The one record a native carrier's bytes say (TW5's deserializer, the sidecar merged over), or why it lands nothing. */
-  readonly landNative: (uri: string, ext: string, body: string, meta: string | undefined) => { readonly records: readonly Fields[] } | { readonly why: string };
+  readonly landNative: (uri: string, ext: string, body: string, meta: string | undefined) => { readonly records: readonly Fields[] } | { readonly why: string; readonly records?: undefined };
   /** Where a save of `title` would land (the cascade's save bag, asked as a probe), or null where no layer takes it. */
   readonly saveBag: (title: string) => string | null;
   /** Whether the vessel's grant lets `bagId`'s mirror carry the file at `path`. */
@@ -139,9 +139,19 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   // A BINARY OR POINTER BODY, and words the grade cannot parse, come inside raw: one draft of the carrier holds the text.
   const raw = carrier.binary || pointerBodyAt(path, carrier);
   const landed = raw ? null : ext === ".mem" ? deps.land(uri, carrier.body, moved.base === null) : deps.landNative(uri, ext, carrier.body, carrier.meta);
+  const heldOf = (title: string): Fields | undefined => deps.wiki.get(title);
+  // WORDS THE HOUSE READS AND STILL TURNS DOWN (their title names another page) stand as drafts of this page's tiddlers, each saying why: a
+  // hand takes them like any other draft. Raw text stands only for a file nobody can read as tiddlers.
+  if (landed !== null && "why" in landed && landed.records !== undefined) {
+    const why = landed.why.replace(`${uri}: `, "");
+    const drafts = await standDrafts(deps, from, heldOf, landed.records, [], "", why);
+    if (drafts.length === 0) return refused(why);
+    deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${why}; its words stand as ${drafts.join(", ")}`);
+    return { kind: "drafted", drafts };
+  }
   if (landed === null || "why" in landed) {
     const fields: Record<string, unknown> = { title: uri, text: carrier.body, "lar-conflict-why": landed === null ? "the file holds bytes the house reads no words in" : landed.why.replace(`${uri}: `, ""), type: carrier.binary || ext === ".mem" ? mediaTypeFromExt(ext, carrier.binary) : declaredType(carrier.meta) ?? mediaTypeFromExt(ext, false) };
-    const drafts = await standDrafts(deps, from, (title) => deps.wiki.get(title), [fields], [], "*");
+    const drafts = await standDrafts(deps, from, heldOf, [fields], [], "*");
     deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${landed === null ? "a binary body" : `words the ingest grade refuses (${landed.why})`} stand raw as ${drafts.join(", ")}`);
     return { kind: "drafted", drafts };
   }
@@ -149,7 +159,6 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   const said = new Set(records.map((r) => r.title));
   // A file whose every record equals what the house holds reads floor-equal: no field moved, no draft stands, nothing writes
   // (kīnā capture-unlinks-floor-twins).
-  const heldOf = (title: string): Fields | undefined => deps.wiki.get(title);
   // A FAMILY RECORD THE FILE OMITS never deletes through a capture: it stands as a removal draft beside its record.
   const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
 
@@ -189,7 +198,7 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
  * save over the version `from` names edits the draft that began there, and its earlier words stand in the document's history.
  * Nothing here weighs two texts against each other. Answers every draft title standing for these.
  */
-async function standDrafts(deps: DiskCaptureDeps, from: string, heldOf: (title: string) => Fields | undefined, records: readonly Fields[], omitted: readonly string[], whole: "" | "*"): Promise<string[]> {
+async function standDrafts(deps: DiskCaptureDeps, from: string, heldOf: (title: string) => Fields | undefined, records: readonly Fields[], omitted: readonly string[], whole: "" | "*", why?: string): Promise<string[]> {
   const drafts: string[] = [];
   const writes: Array<Record<string, unknown>> = [];
   const stand = (title: string, draft: Record<string, unknown>): void => {
@@ -207,7 +216,7 @@ async function standDrafts(deps: DiskCaptureDeps, from: string, heldOf: (title: 
     if (moves.length === 0) continue;
     const draft: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(r)) if (!BOOKKEEPING.has(k)) draft[k] = v;
-    stand(title, { ...draft, "lar-conflict-fields": moves.join(" ") });
+    stand(title, { ...draft, "lar-conflict-fields": moves.join(" "), ...(why === undefined ? {} : { "lar-conflict-why": why }) });
   }
   for (const title of omitted) stand(title, { text: "", "lar-conflict-fields": "*", "lar-conflict-removed": "*" });
   if (writes.length > 0) await deps.wiki.act((put) => { for (const d of writes) put(d); return writes.length; });
