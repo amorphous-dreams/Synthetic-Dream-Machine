@@ -3,7 +3,7 @@ tags: $:/tags/Stylesheet
 
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
 
-/* A draft's address line (templates/frame/rests-at): the label and the editor share one row, and a warning takes a row of its own. */
+/* A draft's address line (templates/frame/rests-at): the label and the editor share one line, and a warning takes a line of its own. */
 .lar-rests-at {
 	display: grid;
 	grid-template-columns: auto 1fr;
