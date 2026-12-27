@@ -1,0 +1,7 @@
+title: $:/core/ui/ListItemTemplate
+type: text/vnd.tiddlywiki
+
+<!-- This stands over the core's list item template, which the search results, the info panel's references and tagging lists
+     and a pill's marked pages all draw: each entry draws as a beat (templates/grain/list-beat) in the core's own list item. -->
+\whitespace trim
+<div class="tc-menu-list-item"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/grain/list-beat" $mode="inline"/></div>

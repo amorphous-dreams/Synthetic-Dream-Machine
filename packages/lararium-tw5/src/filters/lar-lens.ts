@@ -22,7 +22,8 @@ module-type: filteroperator
  * A RIVER RESTS AT BEAT. Where `$:/temp/lares/river/<story list>` reads `rests`, the page under reading stands at the window's
  * lens and every other page folds to a card: beat, or pulse where the window's lens itself stands at pulse. The page under
  * reading reads as the `current-tiddler` field of the window's history list (`tv-history-list`), which the core writes at every
- * navigation: so a press or a followed link moves the fold, and nothing else does.
+ * navigation: so a press or a followed link moves the fold, and nothing else does. A draft folds or stands as the page it
+ * drafts does (its `draft.of` field), since the pencil swaps a page for its draft without a navigation.
  *
  * COST. Three field reads for each page asked; `drawn` also reads the page's kind (`lar.kind`: its fields and tags).
  *
@@ -49,7 +50,8 @@ export function larLens(source: TW5FilterSource, operator: TW5FilterOperator, op
   const results: string[] = [];
   source((tiddler, title: string) => {
     if (part === "window") { results.push(lens); return; }
-    const folded = rests && title !== reading;
+    const drafted = (tiddler?.fields as Record<string, unknown> | undefined)?.["draft.of"];
+    const folded = rests && (typeof drafted === "string" && drafted !== "" ? drafted : title) !== reading;
     if (part === "folded") { if (folded) results.push(title); return; }
     const grain = folded && lens !== "pulse" ? "beat" : lens;
     if (part === "drawn" && grain !== "pulse" && grain !== "beat" && viewKindOf(options.wiki, title, tiddler ?? undefined) !== "document") { results.push("arc"); return; }
