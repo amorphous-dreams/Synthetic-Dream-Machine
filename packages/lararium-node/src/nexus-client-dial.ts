@@ -100,7 +100,7 @@ export function startNexusClientDial(cfg: NexusClientDialConfig): NexusClientDia
         const who = `home ${home.slice(0, 8)}…`;
         if (state.state === "connected") log(`crossing open → ${cfg.syncUrl} (${who})`);
         else if (state.state === "refused") log(`crossing refused → ${cfg.syncUrl} (${who}): ${state.reason}`);
-        else if (state.state === "disconnected") log(`crossing down → ${cfg.syncUrl} (${who})`);
+        else if (state.state === "disconnected") log(`crossing down → ${cfg.syncUrl} (${who})${state.why ? `: ${state.why}` : ""}`);
       });
       const rearm = armDialReconnect({ adapter: dial, onLog: log, ...(cfg.onReconnect ? { onReconnect: cfg.onReconnect } : {}) });
       arms.set(dial, { stop() { rearm.stop(); unhear(); } });

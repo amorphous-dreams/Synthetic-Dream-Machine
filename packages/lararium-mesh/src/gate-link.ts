@@ -13,14 +13,16 @@
  * SESSION MESSAGES pass beside the wire on the same channel. `onSession` hears each one except the seek and the key this module
  * says and reads.
  *
- * PACE. One message finishes before the next comes off the channel, so a peer that outruns this vessel waits on the socket.
+ * PACE. Each end lets out one window of frames and waits until the far end says it took some (`link-window`, `hive/took`). The
+ * channel gets read without waiting on the work, so that word always comes through while both ends give at once.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/gate-link
  */
 import { hex, hexToBytes, sha256HexBytesSync, utf8Bytes } from "./crypto.js";
 import { HIVE_SEEK_DOMAIN } from "./domains.js";
-import type { GateSessionChannel } from "./gate-session-channel.js";
+import type { ChannelCloseReason, GateSessionChannel } from "./gate-session-channel.js";
 import { isLarSessionMsg, mkLarSessionMsg, type LarSessionMsg } from "./leaf-presentation.js";
+import { LinkFlooded, LinkWindow } from "./link-window.js";
 import type { PieceLink } from "./piece-trade.js";
 import { ProvenWire, type WireKey } from "./proven-wire.js";
 
@@ -29,6 +31,9 @@ export const HIVE_KEY_SESSION_KIND = "hive/key";
 
 /** The kind of the session message in which the caller says whom it seeks. */
 export const HIVE_SEEK_SESSION_KIND = "hive/seek";
+
+/** The kind of the session message in which either end says how much weight it took. */
+export const HIVE_TOOK_SESSION_KIND = "hive/took";
 
 /** The part of a vessel's one backend a link feeds. */
 export interface LinkBackend {
@@ -67,8 +72,8 @@ export interface GateLink {
   /** Say one session message. False where the channel stands closed. */
   say(kind: string, body: unknown): boolean;
   close(): void;
-  /** Settles once the channel has ended and the backend has let the link go. */
-  readonly ended: Promise<void>;
+  /** Settles once the channel has ended and the backend has let the link go, and answers why the channel closed. */
+  readonly ended: Promise<ChannelCloseReason>;
 }
 
 const isHex32 = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
@@ -108,13 +113,17 @@ export function linkOverGate(channel: GateSessionChannel, end: "caller" | "answe
   const say = (kind: string, body: unknown): boolean => {
     try { channel.send("session", utf8Bytes(JSON.stringify(mkLarSessionMsg(kind, body)))); return true; } catch { return false; }
   };
-  const wirePorts = {
-    frame: (bytes: Uint8Array): void => { try { channel.send("sync", bytes); } catch (error) {
+  const window = new LinkWindow({
+    put: (bytes) => { try { channel.send("sync", bytes); } catch (error) {
       // A channel that ended takes nothing, and its reader ends the link. A message past the link's bound gets named.
       if (error instanceof RangeError) ports.fault("gate-link", error);
     } },
+    took: (weight) => { say(HIVE_TOOK_SESSION_KIND, { weight }); },
+  });
+  const wirePorts = {
+    frame: (bytes: Uint8Array): void => { window.send(bytes); },
     stood: (peer: string): void => {
-      const made: PieceLink = { peer, send: (message) => { wire?.send(message); } };
+      const made: PieceLink = { peer, send: (message) => { wire?.send(message); }, room: () => window.room() };
       link = made;
       turn = home!.backend.link(made).then(() => { ports.stood?.(peer); });
     },
@@ -147,19 +156,26 @@ export function linkOverGate(channel: GateSessionChannel, end: "caller" | "answe
     if (!isLarSessionMsg(said)) return;
     if (said.kind === HIVE_SEEK_SESSION_KIND) answer(said.body);
     else if (said.kind === HIVE_KEY_SESSION_KIND) dial(said.body);
+    else if (said.kind === HIVE_TOOK_SESSION_KIND) window.taken((said.body as { weight?: unknown } | null)?.weight);
     else ports.onSession?.(said);
   };
-  const ended = (async (): Promise<void> => {
+  const ended = (async (): Promise<ChannelCloseReason> => {
     for (;;) {
       const message = await channel.recv();
       if (message === null) break;
       try {
         if (message.kind === "session") session(message.bytes);
-        else if (message.kind === "sync") { wire?.hear(message.bytes); await turn; }
-      } catch (error) { ports.fault("gate-link", error); }
+        else if (message.kind === "sync") {
+          const done = window.came(message.bytes);
+          wire?.hear(message.bytes);
+          void turn.catch((error: unknown) => { ports.fault("gate-link", error); }).then(done);
+        }
+      } catch (error) { ports.fault("gate-link", error); if (error instanceof LinkFlooded) channel.close(); }
     }
-    wire?.shut();
+    wire?.shut(); window.shut();
+    await turn.catch(() => { /* named where its frame came */ });
     if (link !== null) await home!.backend.unlink(link);
+    return channel.closedBy ?? "peer-gone";
   })();
   return { get peer() { return link?.peer ?? null; }, say, close: () => { channel.close(); }, ended };
 }

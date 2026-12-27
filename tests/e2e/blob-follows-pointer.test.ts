@@ -3,15 +3,13 @@
  *
  * THE LAW (tiddler-carriage #/law): a tiddler IS a CRDT record and syncs by the share policy; the
  * bytes a CID names are FETCHED on request by a peer holding the pointer and the read cap, never
- * synced with the record. This witness stands the pair `meme-two-vessel-bag` proves — a founder A
+ * synced with the record. This witness stands the pair `one-face-two-vessels` proves — a founder A
  * and a same-operator joiner B — and carries a `.png` POINTER (bytes offered in A's git and cached in its `replica/cas`, the handle in
  * the CRDT) into the working layer of A’s own wiki, then measures what B holds:
  *
  *   ⑤ A LOADs `photo.png` (+ `.meta`) once B stands → A's git rests the bytes (`refs/offered/<cid>`) and its cache holds them; the CRDT the handle
- *   ⑦ B, after sync, measures the absence of A’s pointer (W24/W27 owns its BOOK crossing)
+ *   ⑦ B, after sync, reads A’s pointer in the one working layer both devices hold
  *   ★ B's cache and git — do the BYTES stand there? By which door?
- *
- * The rite (①–⑥) copies `meme-two-vessel-bag` step for step; that file stays untouched.
  *
  * THE FETCH DOOR (basket-one #/the-fetch-door): B's resolver composes
  * `makeCidResolver(localRead, casTransit, cacheWriteThrough)`, and its transit is the Herm's public shore alone
@@ -26,6 +24,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { openStagedJoinee, vesselCasDir, wikiWorkspaceDir, offeredOn, type StagedJoinee, type LarInstance, type CliResult } from "../harness/instance.js";
+import { crossingOpens } from "../harness/crossing.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
@@ -172,18 +171,19 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     }
   });
 
-  test("⑥ B stands, dialing A — the crossing opens", () => {
+  test("⑥ B stands, dialing A — the crossing opens", async () => {
     expect(B, joinGate).not.toBeNull();
-    expect(B!.bootLog()).toContain("[lar-leaf] verdict OK — crossing open, syncing");
+    await crossingOpens(B!);
   });
 
-  test("★ ⑦ A's pointer stays outside B's own working layer ★", async () => {
-    // W24/W27 owns the same-face BOOK crossing. B holds its own working layer and no record from A's.
-    const which = await B!.cli(["wiki", "which", TITLE, "json=false"]);
-    const pointer = projectedPointer(B!.root);
-    console.error(`blob-follows-pointer MEASURE B: wiki which ${TITLE}\n${which.stdout.trim()}\n  pointer file: ${pointer?.file ?? "(none projected)"}`);
-    expect(which.stdout).not.toContain(`  ${WORKING_LARES}`);
-    expect(pointer).toBeNull();
+  test("★ ⑦ A's pointer reads on B: one face's two devices hold one working layer ★", async () => {
+    const deadline = performance.now() + 90_000;
+    let which = await B!.cli(["wiki", "which", TITLE, "json=false"]);
+    while (!which.stdout.includes(WORKING_LARES) && performance.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1000));
+      which = await B!.cli(["wiki", "which", TITLE, "json=false"]);
+    }
+    expect(which.stdout, which.stdout).toContain(WORKING_LARES);
   });
 
   // THE VECTOR THE LAW OWES — a fleet peer holding the pointer fetches the bytes on a READ. MEASURED
@@ -202,8 +202,7 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     console.error(`blob-follows-pointer MEASURE A carriage:\n    ${carriageLines(A!)}\nblob-follows-pointer MEASURE B carriage:\n    ${carriageLines(B!)}`);
     expect(r.json?.["ok"], said(r)).toBe(true);
     // THE CARRIAGE SHIPS SHUT BY NAME (the shut-routes house ruling, stable-founding-road #/rulings: carriage peering ships
-    // SHUT; a closed route grants no silent authority). W24/W27 owns the BOOK crossing; B holds no live pointer
-    // from A. The carriage's fetch door has no gate-native caller, so the read answers "not held" and writes nothing. The witness
+    // SHUT; a closed route grants no silent authority). B holds the pointer and not the bytes. The carriage's fetch door has no gate-native caller, so the read answers "not held" and writes nothing. The witness
     // is the door the read names.
     const data = r.json?.["data"] as Record<string, unknown> | undefined;
     expect(data?.["held"]).toBe(false);

@@ -16,6 +16,7 @@
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { openStaged, openStagedJoinee, vesselStorageDir, type LarInstance, type StagedJoinee } from "../harness/instance.js";
+import { crossingOpens } from "../harness/crossing.js";
 import { mintStagedNexusKey } from "../harness/vessel-key.js";
 import { openLocalSession } from "../../packages/lares-cli/src/session-connector.js";
 
@@ -25,13 +26,6 @@ const staged = process.env["LAR_TARGET"] !== "live";
 
 let pair: StagedJoinee | null = null;
 let B2: LarInstance | null = null;
-
-async function crossed(v: LarInstance): Promise<void> {
-  const line = "[lar-leaf] verdict OK — crossing open";
-  const deadline = performance.now() + 90_000;
-  while (!v.bootLog().includes(line) && performance.now() < deadline) await new Promise((r) => setTimeout(r, 250));
-  if (!v.bootLog().includes(line)) throw new Error(`B never crossed A's gate:\n${v.bootLog().slice(-2000)}`);
-}
 
 /** One call over a fresh `h0` session on `v`'s socket; a refusal answers as data. */
 async function call(v: LarInstance, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -49,7 +43,7 @@ beforeAll(async () => {
   if (!staged) return;
   pair = await openStagedJoinee({ tag: "sealed-session", riteA: async (_cli, rootA) => { await mintStagedNexusKey(rootA); } });
   if (!pair.B) throw new Error(`B never stood: ${pair.joinGate ?? ""}`);
-  await crossed(pair.B);
+  await crossingOpens(pair.B);
 });
 
 afterAll(async () => { await B2?.stopDaemonOnly(); await pair?.stop(); });
@@ -71,7 +65,7 @@ describe.runIf(staged)("a face's session reaches the sealed store on a real vess
     expect(sealed["ref"]).toBeTruthy();
     await pair!.B!.stopDaemonOnly();
     B2 = await openStaged({ tag: "sealed-session-B2", root: pair!.rootB, port: pair!.portB, found: async () => {} });
-    await crossed(B2);
+    await crossingOpens(B2);
     const answer = await call(B2, "sealed-open", { bag: BAG, ref: sealed["ref"] });
     expect(answer["status"], JSON.stringify(answer).slice(0, 800)).not.toBe("error");
     const opened = resultOf(answer);

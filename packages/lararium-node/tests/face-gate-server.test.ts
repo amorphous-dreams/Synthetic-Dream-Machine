@@ -323,17 +323,16 @@ const stillOpen = async (closed: Promise<number>, ms = 150): Promise<boolean> =>
   Promise.race([closed.then(() => false), new Promise<boolean>((r) => setTimeout(() => r(true), ms))]);
 
 describe("the server's own bounds over a live socket", () => {
-  test("RED: a flood of tiny frames past the hard bound is cut, though the gate never reads; CONTROL: frames within it stand", async () => {
-    const s = await stand(4);
-    const { w } = await seatedWorld();
-    const path = s.server.stand({ gate: deafGate(), pin: w.pin }).path;
-    const calm = await rawKnock(s.base(path));
-    for (let i = 0; i < 3; i++) calm.ws!.send(Uint8Array.of(i));
-    expect(await stillOpen(calm.closed)).toBe(true);                   // CONTROL: within the soft bound, the socket stands
-    const flood = await rawKnock(s.base(path));
-    // Many tiny frames in one burst: the pause cannot hold back what the current chunk already parsed.
-    for (let i = 0; i < 4000; i++) flood.ws!.send(Uint8Array.of(i & 0xff));
-    expect(await flood.closed).toBeGreaterThan(0);                      // the server cut it
+  test("RED: a burst past the hard weight is cut, though the gate never reads; CONTROL: as many tiny frames within the weight stand", async () => {
+    const { w } = await seatedWorld(), burst = async (s: Awaited<ReturnType<typeof stand>>) => {
+      const knocked = await rawKnock(s.base(s.server.stand({ gate: deafGate(), pin: w.pin }).path));
+      // Many tiny frames in one burst: the pause cannot hold back what the current chunk already parsed.
+      for (let i = 0; i < 4000; i++) knocked.ws!.send(Uint8Array.of(i & 0xff));
+      return knocked;
+    };
+    const calm = await burst(await stand());
+    expect(await stillOpen(calm.closed)).toBe(true);                   // CONTROL: a greeting of thousands of stores looks like this
+    expect(await (await burst(await stand(undefined, { byteBound: 1024 }))).closed).toBeGreaterThan(0);
     calm.ws!.terminate();
   });
 

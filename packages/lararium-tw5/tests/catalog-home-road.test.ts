@@ -4,7 +4,7 @@
  * The persona plane rests as a private-synced home (its catalog entry carries `kind = private-synced`), so the catalog's
  * `find`/`storeOf` pass it by and no verb lookup or library mount reaches it. Its own readers and writers, the face-join
  * grant and the PersonaGroup ring, lost their road with it: the grant threw "the face's PersonaGroup plane is unresolved"
- * and the ring read no records (e2e meme-two-vessel-bag ⑨, persona-ring-cross-operator-admit). `homeOf`/`homeStoreOf`
+ * and the ring read no records (e2e persona-ring-cross-operator-admit). `homeOf`/`homeStoreOf`
  * resolve the home by the url its entry names.
  */
 import { describe, expect, test } from "vitest";

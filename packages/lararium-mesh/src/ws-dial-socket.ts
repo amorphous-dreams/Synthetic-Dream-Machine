@@ -21,6 +21,7 @@
  */
 import type { DialSocket } from "./face-dial.js";
 import { gateFlightProtocols, gateProtocolSelected } from "./gate-exchange.js";
+import { frameWeight, LINK_WINDOW } from "./link-window.js";
 import { NOISE_MAX_MESSAGE_BYTES } from "./noise-ik.js";
 
 /** The slice of a WebSocket this door speaks; a vector hands a double. */
@@ -35,10 +36,11 @@ export interface WsLike {
 export interface WsFactoryOptions { readonly maxPayload: number }
 export type WsFactory = (url: string, protocols: string[], options: WsFactoryOptions) => WsLike;
 
-/** How many whole frames may stand unread before the socket is cut — the gate server's own queue bound. */
-export const DIAL_QUEUE_BOUND = 32;
-/** How many unread bytes may stand before the socket is cut. */
-export const DIAL_BYTE_BOUND = DIAL_QUEUE_BOUND * NOISE_MAX_MESSAGE_BYTES;
+/**
+ * How much may stand unread before the socket is cut, each frame weighed with its cost (`link-window`). A count of frames would cut
+ * an honest peer: one read of the wire hands over hundreds of small frames before anyone can take the first.
+ */
+export const DIAL_HELD_BOUND = 4 * LINK_WINDOW;
 
 /** `url` (the gate's route, `ws(s)://host/ws`) with the knock appended as the last path segment. */
 export function knockedRouteUrl(url: string, knock: string): string {
@@ -51,9 +53,8 @@ export function knockedRouteUrl(url: string, knock: string): string {
 const defaultFactory: WsFactory = (url, protocols) => new WebSocket(url, protocols) as unknown as WsLike;
 
 /** A fresh DialSocket over one WebSocket to `url`. One socket per dial; a second `open` throws. */
-export function wsDialSocket(url: string, factory: WsFactory = defaultFactory, bounds: { readonly queueBound?: number; readonly byteBound?: number } = {}): DialSocket {
-  const queueBound = bounds.queueBound ?? DIAL_QUEUE_BOUND;
-  const byteBound = bounds.byteBound ?? DIAL_BYTE_BOUND;
+export function wsDialSocket(url: string, factory: WsFactory = defaultFactory, bounds: { readonly held?: number } = {}): DialSocket {
+  const heldBound = bounds.held ?? DIAL_HELD_BOUND;
   let ws: WsLike | null = null;
   let heldBytes = 0;
   const held: Array<Uint8Array | null> = [];
@@ -68,7 +69,7 @@ export function wsDialSocket(url: string, factory: WsFactory = defaultFactory, b
     if (waiter) waiter(frame);
     else {
       held.push(frame);
-      heldBytes += frame?.length ?? 0;
+      heldBytes += frame === null ? 0 : frameWeight(frame);
     }
     if (frame === null) for (const rest of waiting.splice(0)) rest(null);
   };
@@ -77,7 +78,7 @@ export function wsDialSocket(url: string, factory: WsFactory = defaultFactory, b
   const take = (frame: Uint8Array): void => {
     if (ended) return;
     if (frame.length > NOISE_MAX_MESSAGE_BYTES) { cut(); return; }
-    if (waiting.length === 0 && (held.length >= queueBound || heldBytes + frame.length > byteBound)) { cut(); return; }
+    if (waiting.length === 0 && heldBytes + frameWeight(frame) > heldBound) { cut(); return; }
     push(frame);
   };
   return {
@@ -107,7 +108,7 @@ export function wsDialSocket(url: string, factory: WsFactory = defaultFactory, b
     },
     send(frame) { if (ended) return; try { ws?.send(frame); } catch { /* the peer is gone; recv() reports the end */ } },
     recv() {
-      if (held.length > 0) { const next = held.shift()!; heldBytes -= next?.length ?? 0; return Promise.resolve(next); }
+      if (held.length > 0) { const next = held.shift()!; heldBytes -= next === null ? 0 : frameWeight(next); return Promise.resolve(next); }
       if (ended) return Promise.resolve(null);
       return new Promise((resolve) => waiting.push(resolve));
     },

@@ -28,7 +28,7 @@ async function join(a: Vessel, b: Vessel, cutAfter = Infinity): Promise<{ settle
     { peer: a.id, send: (m) => { if (open && ++passed <= cutAfter) { b.sent += 1; line.push(() => a.trade.hear(toB, m)); } } },
   ];
   await Promise.all([a.trade.open(toB), b.trade.open(toA)]);
-  return { settle: async () => { while (line.length > 0) await line.shift()!(); }, cut: () => { open = false; a.trade.shut(toB); b.trade.shut(toA); } };
+  return { settle: async () => { do { while (line.length > 0) await line.shift()!(); await new Promise((r) => setImmediate(r)); } while (line.length > 0); }, cut: () => { open = false; a.trade.shut(toB); b.trade.shut(toA); } };
 }
 const same = (a: Vessel, b: Vessel): boolean => a.held.size === b.held.size && [...a.held.keys()].every((name) => b.held.has(name));
 

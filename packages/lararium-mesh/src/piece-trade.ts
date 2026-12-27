@@ -29,6 +29,9 @@
  * A PIECE WHOSE BYTES MISS ITS NAME COUNTS AS LOST. Its reader says so ({@link PieceTrade.lost}); the name leaves this
  * store's sum, so the next peer who holds the piece gives it again, and the true bytes rest over the spoiled ones.
  *
+ * GIVING NEVER HOLDS UP HEARING. A store leaves one wave at a time, each as the link has room, beside the peer's own turn. So two
+ * vessels that both give much go on hearing each other, and neither holds a whole store in memory.
+ *
  * What a watcher of the link still reads: store names, how many pieces, their sizes and when they pass.
  */
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -46,7 +49,12 @@ export interface PieceRest {
 }
 
 /** One open link to one peer. It delivers in order while it stands; what a cut loses, the next link's sum finds. */
-export interface PieceLink { readonly peer: string; send(message: Uint8Array): void }
+export interface PieceLink {
+  readonly peer: string;
+  send(message: Uint8Array): void;
+  /** Settles once what was sent has left: whoever gives a store waits here between waves. A link that never fills names none. */
+  room?(): Promise<void>;
+}
 
 export interface NamedPiece { readonly name: string; readonly piece: Uint8Array }
 
@@ -135,6 +143,8 @@ export class PieceTrade {
   readonly #unanswered = new WeakMap<PieceLink, Set<string>>();
   /** The large piece each link has begun: its parts so far, which come in order. */
   readonly #begun = new WeakMap<PieceLink, { readonly name: string; readonly parts: Uint8Array[]; at: number }>();
+  /** What each link still gives, one store after another. */
+  readonly #giving = new WeakMap<PieceLink, Promise<void>>();
   constructor(private readonly ports: PieceTradePorts) {}
 
   /** Take a store up: it now answers peers, and every linked peer who may share it hears its sum. */
@@ -230,17 +240,24 @@ export class PieceTrade {
       if (lacking.length > 0) link.send(spoken({ t: "want", store, names: lacking }));
       else this.ports.none?.(link.peer, store);
     }
+    const names = [...shelf.names].filter((name) => theirs.has(name) === (talk.t === "want"));
+    this.#giving.set(link, (this.#giving.get(link) ?? Promise.resolve()).then(() => this.#give(link, store, names)).catch((error: unknown) => { this.ports.fault(link.peer, error); }));
+  }
+
+  /** Hand these pieces over, a wave at a time, then say none stand left. A link that fell takes no more. */
+  async #give(link: PieceLink, store: string, names: readonly string[]): Promise<void> {
     let wave: Uint8Array[] = [], weight = 0;
-    const send = (): void => { if (wave.length > 0) link.send(given(store, wave)); wave = []; weight = 0; };
-    for (const name of [...shelf.names]) {
-      if (theirs.has(name) !== (talk.t === "want")) continue;
+    const send = async (message: Uint8Array): Promise<void> => { link.send(message); await link.room?.(); };
+    const sendWave = async (): Promise<void> => { const full = wave; wave = []; weight = 0; if (full.length > 0) await send(given(store, full)); };
+    for (const name of names) {
+      if (this.#links.get(link.peer) !== link) return;
       const own = await this.ports.rest.read(store, name);
       if (own === null) continue;
-      if (own.length > PART_BYTES) { for (const part of inParts(store, own)) link.send(part); continue; }
-      if (weight + own.length > WAVE_BYTES) send();
+      if (own.length > PART_BYTES) { for (const part of inParts(store, own)) await send(part); continue; }
+      if (weight + own.length > WAVE_BYTES) await sendWave();
       wave.push(own); weight += own.length;
     }
-    send();
+    await sendWave();
     link.send(spoken({ t: "none", store }));
   }
 

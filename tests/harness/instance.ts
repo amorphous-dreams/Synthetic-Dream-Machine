@@ -37,18 +37,21 @@ import { offeredBlobReader } from "../../packages/lararium-node/src/offering.js"
  *
  * A kill is a signal, never a barrier: the child is still flushing its store when the parent reaches for the
  * directory, so a plain recursive remove races the exit and throws `ENOTEMPTY` — the tree emptied, then the
- * daemon wrote one more file into it. Measured on the whole-set run: `face-grant-unseated-joinee` red on
+ * daemon wrote one more file into it. Measured on the whole-set run: a joined pair read red on
  * `ENOTEMPTY, Directory not empty: …/lares-staged-pin-B-…`, a teardown fault reported as a suite failure.
  *
  * `maxRetries` is node's own answer to exactly this (it retries `EBUSY`/`EMFILE`/`ENFILE`/`ENOTEMPTY`/`EPERM`
  * with a linear backoff), so the cure adds no loop of ours to drift. `force` still swallows an absent path, so
  * a root already gone costs nothing.
+ * `LAR_KEEP_LOGS=<dir>` copies the root's vessel log there first, so a red run leaves its daemon's words behind.
  */
 function removeStagedRoot(root: string): void {
+  const keep = process.env["LAR_KEEP_LOGS"], log = join(root, "run", "vessel-live.log");
+  if (keep && existsSync(log)) { mkdirSync(keep, { recursive: true }); cpSync(log, join(keep, `${basename(root)}.log`)); }
   rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
 }
 import { markTestScratch, unlockTestCustody } from "./test-door.js";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { tmpdir } from "node:os";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;

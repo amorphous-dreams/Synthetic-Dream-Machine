@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { GATE_PROTOCOL, gateFlightProtocols } from "../src/gate-exchange.js";
 import { NOISE_MAX_MESSAGE_BYTES } from "../src/noise-ik.js";
-import { DIAL_QUEUE_BOUND, knockedRouteUrl, wsDialSocket, type WsLike } from "../src/ws-dial-socket.js";
+import { FRAME_COST } from "../src/link-window.js";
+import { knockedRouteUrl, wsDialSocket, type WsLike } from "../src/ws-dial-socket.js";
 
 type Handler = (event: { data?: unknown }) => void;
 function double(selected = GATE_PROTOCOL): { ws: WsLike & { fire(type: string, data?: unknown): void; sent: unknown[]; closed: number }; asked: Array<[string, string[]]> } {
@@ -88,7 +89,7 @@ describe("wsDialSocket", () => {
     expect(() => socket.open({ knock: "k", message1: new Uint8Array(10) })).toThrow(RangeError);
   });
 
-  async function opened(opts?: { queueBound?: number; byteBound?: number }) {
+  async function opened(opts?: { held?: number }) {
     const { ws } = double();
     const socket = wsDialSocket("ws://h/ws", () => ws, opts);
     const opening = socket.open({ knock: "k".repeat(32), message1: FLIGHT });
@@ -105,20 +106,15 @@ describe("wsDialSocket", () => {
     expect(await socket.recv()).toBeNull();              // the end drops what stood unread
   });
 
-  it("RED: more frames than the queue bound, unread, cut the socket", async () => {
+  it("a burst of small frames stands unread, however many one read of the wire hands over", async () => {
     const { ws, socket } = await opened();
-    for (let i = 0; i < DIAL_QUEUE_BOUND; i++) ws.fire("message", Uint8Array.of(i).buffer);
-    expect(ws.closed).toBe(0);                            // CONTROL: exactly the bound stands
-    expect(await socket.recv()).toEqual(Uint8Array.of(0));
-    ws.fire("message", Uint8Array.of(99).buffer);         // the queue is back under the bound
+    for (let i = 0; i < 2000; i++) ws.fire("message", Uint8Array.of(i & 255).buffer);
     expect(ws.closed).toBe(0);
-    ws.fire("message", Uint8Array.of(7).buffer);          // one past the bound
-    expect(ws.closed).toBe(1);
-    expect(await socket.recv()).toBeNull();
+    for (let i = 0; i < 2000; i++) expect(await socket.recv()).toEqual(Uint8Array.of(i & 255));
   });
 
-  it("RED: unread bytes past the byte bound cut the socket", async () => {
-    const { ws, socket } = await opened({ byteBound: 100 });
+  it("RED: unread weight past the bound cut the socket", async () => {
+    const { ws, socket } = await opened({ held: 100 + 2 * FRAME_COST });
     ws.fire("message", new Uint8Array(60).buffer);
     ws.fire("message", new Uint8Array(40).buffer);
     expect(ws.closed).toBe(0);                            // CONTROL: the bound itself stands

@@ -59,6 +59,7 @@ import {
   type GateSessionTable,
   type GateSocket,
 } from "@lararium/mesh/face-gate-door";
+import { frameWeight } from "@lararium/mesh/link-window";
 import { type IntentRelayResult } from "@lararium/mesh/intent-relay-door";
 
 export type IntentRelayOutcome = { readonly outcome: "relay-answered"; readonly status: IntentRelayResult["status"] };
@@ -68,9 +69,9 @@ export interface StandableGate extends Pick<FaceGate, "preflight" | "pending"> {
 
 // ── The gate socket ─────────────────────────────────────────────────────────────────────────────
 
-/** How many frames wait unread before the socket pauses; eight times as many cut it. */
+/** How many frames wait unread before the socket pauses. No count cuts one: a single read of the wire hands over hundreds of small frames. */
 export const GATE_SOCKET_QUEUE_BOUND = 32;
-/** How many bytes wait unread before the socket pauses; four times as many cut it. */
+/** How much waits unread before the socket pauses, each frame weighed with its cost (`link-window`); four times as much cuts it. */
 export const GATE_SOCKET_BYTE_BOUND = 1 << 20;
 /** How many sockets one server holds upgraded at once. */
 export const GATE_SERVER_MAX_SOCKETS = 1024;
@@ -148,9 +149,9 @@ export function wsGateSocket(ws: GateWire, flight: { readonly knock: string; rea
     const waiter = waiters.shift();
     if (waiter !== undefined) { waiter(frame); return; }
     queue.push(frame);
-    held += frame.length;
+    held += frameWeight(frame);
     // Past the hard bound the peer flooded through the pause: cut it.
-    if (queue.length > bound * 8 || held > byteBound * 4) { cut(); return; }
+    if (held > byteBound * 4) { cut(); return; }
     if ((queue.length >= bound || held >= byteBound) && !paused) { paused = true; try { ws.pause(); } catch { /* already gone */ } }
   });
   ws.on("close", end);
@@ -165,7 +166,7 @@ export function wsGateSocket(ws: GateWire, flight: { readonly knock: string; rea
     recv(): Promise<Uint8Array | null> {
       const next = queue.shift();
       if (next !== undefined) {
-        held -= next.length;
+        held -= frameWeight(next);
         if (paused && queue.length < bound && held < byteBound) { paused = false; try { ws.resume(); } catch { /* already gone */ } }
         return Promise.resolve(next);
       }

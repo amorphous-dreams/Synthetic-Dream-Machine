@@ -87,7 +87,7 @@ GUARDS vault-custody-unlock witness custody-census-witness
 
 SEAM keyhive-capability-plane
 MOVES keyhive-capability-plane path packages/lararium-keyhive/src/**
-GUARDS keyhive-capability-plane e2e face-join share-grant-reaches-face face-grant-unseated-joinee
+GUARDS keyhive-capability-plane e2e face-join share-grant-reaches-face one-face-two-vessels
 GUARDS keyhive-capability-plane node-e2e persona-ring-cross-operator-admit two-vessel-mesh
 
 SEAM sealed-store-rest trunk
@@ -141,14 +141,14 @@ SEAM tiddler-meme-doors
 MOVES tiddler-meme-doors t routes/** meme-write* meme-project* delete-gate* read-gradient* modules/meme-* meme-grade* filters/meme-pin* house-filters*
 MOVES tiddler-meme-doors c commands/call* commands/meme* commands/read*
 MOVES tiddler-meme-doors m meme-provider*
-GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth recipe-parity meme-realm-bag meme-two-vessel-bag book-put-then-promote
+GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth recipe-parity meme-realm-bag one-face-two-vessels book-put-then-promote
 
 SEAM recipe-wiki-bag
 MOVES recipe-wiki-bag m recipe recipe-* wiki-recipe* wiki-activation* surface-recipe* bag-* catalog-* register-bags* working layer* domains*
 MOVES recipe-wiki-bag t bag-cascade* island-recipe* recipe-watch* wiki-compose-handlers* wiki-mint-handlers* home-wiki*
 MOVES recipe-wiki-bag n bag-declare* bag-tracker* wiki-switch-verb*
 MOVES recipe-wiki-bag c commands/wiki* commands/bag*
-GUARDS recipe-wiki-bag e2e recipe-parity face-catalog-split kahua-founding-stage smoke meme-two-vessel-bag
+GUARDS recipe-wiki-bag e2e recipe-parity face-catalog-split kahua-founding-stage smoke one-face-two-vessels
 GUARDS recipe-wiki-bag node-e2e composer-mounts-working-first lit-face-home-wiki
 
 SEAM face-lifecycle
@@ -156,7 +156,7 @@ MOVES face-lifecycle n face-* cofound-* lit-relation* worn-mount* joined-face-* 
 MOVES face-lifecycle m face-* session-face* who-face* device-* leaf-*
 MOVES face-lifecycle k face-* lit-face-* operator-daemon-behavior*
 MOVES face-lifecycle c commands/found* commands/wear* commands/family* holdings*
-GUARDS face-lifecycle e2e face-join face-lit-stays-bootable first-admit-lands-second face-grant-unseated-joinee session-wears-the-lit-face arrival-surfaces.e2e
+GUARDS face-lifecycle e2e face-join face-lit-stays-bootable first-admit-lands-second one-face-two-vessels session-wears-the-lit-face arrival-surfaces.e2e
 GUARDS face-lifecycle node-e2e carried-nexus-posture fleet-join-dial
 
 SEAM persona-kel-ring

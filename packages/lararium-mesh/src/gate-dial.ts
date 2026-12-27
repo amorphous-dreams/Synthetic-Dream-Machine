@@ -37,7 +37,7 @@ import type { FaceWithdrawal, VesselFaceCertificate } from "./face-proof-subject
 import type { PresentationArm } from "./gate-exchange.js";
 import type { GateBundlePin, GateTier } from "./gate-bundle.js";
 import { linkOverGate, type GateLink, type LinkBackend } from "./gate-link.js";
-import { dialedChannel } from "./gate-session-channel.js";
+import { dialedChannel, type ChannelCloseReason } from "./gate-session-channel.js";
 import type { WireKey } from "./proven-wire.js";
 import type { SessionSigner } from "./session-signer.js";
 import { wsDialSocket } from "./ws-dial-socket.js";
@@ -113,9 +113,10 @@ const FLOOR_REST = "a gate answers nothing on a knock it does not stand; a heart
 /** What the gate named, unread. */
 export type GateDialAnswer = Extract<FaceDialOutcome, { state: "unconfirmed" | "withdrawn" | "incomplete" | "forked" }> | null;
 
-/** Where the dial stands. `connected` names the vessel key the far end proved. */
+/** Where the dial stands. `connected` names the vessel key the far end proved; a link that stood and fell names why its channel closed. */
 export type GateDialState =
-  | { readonly state: "idle" | "connecting" | "disconnected" }
+  | { readonly state: "idle" | "connecting" }
+  | { readonly state: "disconnected"; readonly why?: ChannelCloseReason }
   | { readonly state: "connected"; readonly peer: string; readonly gatePubKey: string }
   | { readonly state: "refused"; readonly reason: string };
 
@@ -282,8 +283,8 @@ export class GateDial {
       },
       fault: (where, error) => { this.#opts.fault?.(where, error); },
     });
-    await call.link.ended;
-    return this.#silent();
+    const why = await call.link.ended;
+    return call.stood ? { state: "disconnected", why } : this.#silent();
   }
 
   /**

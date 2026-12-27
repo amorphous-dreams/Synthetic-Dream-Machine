@@ -1347,7 +1347,7 @@ async function prepareNodeBootOn(
     // THE LEAF SEAT: the holder keeps the admit as it rode, under the face key the gate's chain proved, so a later refold re-reads it.
     void nexusMembershipHolder?.present(peer, session.class === "contracted" && session.arm?.kind === "admit" && session.scope
       ? { presentedAdmit: { admit: session.arm.admit, lineage: session.arm.lineage }, faceKey: session.scope.faceKey } : null);
-    void link.ended.finally(() => {
+    void link.ended.then((why) => { console.log(`[lar-gate] session ${peer.slice(0, 12)}… ended: ${why}`); }).finally(() => {
       if (peerLinks.get(peer) !== link) return;   // a newer link of this peer stands
       for (const held of [peerLinks, peerSessions, peerIdentifierMap]) held.delete(peer);
       void nexusMembershipHolder?.present(peer, null);

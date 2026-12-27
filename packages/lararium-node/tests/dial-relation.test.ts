@@ -5,7 +5,7 @@
  *
  * Since the house proved its islands by arrival, a dialed hearth reads as WIRE: right for the guard, yet the dial seated no
  * relation at all, so a joined leaf's `face-join` summons on its face's intents plane could not cross the dial to the founding
- * hearth (e2e meme-two-vessel-bag ⑨ red at e6d11928b). The gate's signed answer carries no class (`verified` reads
+ * hearth. The gate's signed answer carries no class (`verified` reads
  * `["state"]`), and the dialer never takes its relation from the remote's word: its own sealed landing record names the
  * pin the act wrote.
  *

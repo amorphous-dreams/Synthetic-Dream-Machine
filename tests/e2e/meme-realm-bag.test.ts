@@ -59,6 +59,7 @@ import {
   openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, vesselStoreRepo, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, faceDeviceEdge,
   type LarInstance, type CliResult,
 } from "../harness/instance.js";
+import { CROSSING_OPEN, CROSSING_REFUSED } from "../harness/crossing.js";
 import { seedUserBag } from "../harness/promote.js";
 import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 
@@ -309,8 +310,8 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("④ CONTROL (before): B holds the relation and not the bag — `not-found`, the measured today, with B's dial STANDING", async () => {
     // B must have DIALED before the control means anything: a `not-found` from a vessel that never reached A is not a
     // refusal of the bag, it is a disconnection. So the measure waits for B's own word that A's gate opened a crossing.
-    const dialed = await awaitLog(B!, /\[lar-leaf\] verdict OK — crossing open, syncing/, 90_000);
-    expect(dialed, `B never dialed A's gate:\n${B!.bootLog().split("\n").filter((l) => /nexus-join|lar-leaf|lar-gate/.test(l)).slice(-8).join("\n")}`).toBe(true);
+    const dialed = await awaitLog(B!, /\[nexus-join\] crossing open/, 90_000);
+    expect(dialed, `B never dialed A's gate:\n${B!.bootLog().split("\n").filter((l) => /nexus-join|lar-gate/.test(l)).slice(-8).join("\n")}`).toBe(true);
     await stackFord(B!);
     await stackFord(C!);
     const r = await B!.cli(["get", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "meme=true", "mu=!0", "json=true"]);
@@ -409,7 +410,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("MEASURE: the two-operator dial STANDS — B re-presents her LEAF admit with no root edge, A admits the socket", () => {
     const b = B!.bootLog();
     const lines = b.split("\n");
-    const verdicts = lines.filter((l) => /\[lar-leaf\] (ANERGIZED|verdict)/.test(l));
+    const verdicts = lines.filter((l) => /\[nexus-join\] crossing (open|refused)/.test(l));
     const verdict = verdicts.at(-1) ?? "(no verdict line)";
     console.error(`meme-realm-bag MEASURE B dial verdict: ${verdict.trim().slice(0, 200)}`);
     console.error(`meme-realm-bag MEASURE B gate key (presented at A): ${ownGateKey(b) ?? "?"} · contract nym: ${contractNym}`);
@@ -422,17 +423,17 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(b).not.toContain("contract edge");
     const filedAt = lines.findIndex((l) => /\[nexus-join\] \d+ gate pin\(s\) filed \(/.test(l));
     const upAt = lines.findIndex((l) => l.includes("[nexus-join] nexus dial-out up →"));
-    const okAt = lines.findIndex((l) => l.includes("[lar-leaf] verdict OK — crossing open, syncing"));
+    const okAt = lines.findIndex((l) => l.includes(CROSSING_OPEN));
     console.error(`meme-realm-bag MEASURE B dial order: pins filed @${filedAt} · dial up @${upAt} · crossing open @${okAt}`);
     expect(filedAt, "B never filed A's gate pin from the admit she took").toBeGreaterThanOrEqual(0);
     expect(upAt, "B's dial never stood").toBeGreaterThan(filedAt);
     expect(okAt, "A's gate never opened B's crossing").toBeGreaterThan(upAt);
     // The sealed gate answers a dial it admits with a verdict and a stranger with silence: B's crossing opened, so her log
     // carries no anergy for A's gate, and no dial of hers drew a refusal.
-    expect(lines.slice(okAt).some((l) => l.includes("[lar-leaf] ANERGIZED"))).toBe(false);
+    expect(lines.slice(okAt).some((l) => l.includes(CROSSING_REFUSED))).toBe(false);
     // The leaf-admit dial stands.
-    expect(lines.slice(okAt).some((l) => l.includes("[lar-leaf] verdict OK — crossing open, syncing"))).toBe(true);
-    expect(verdict).toContain("verdict OK — crossing open, syncing");
+    expect(lines.slice(okAt).some((l) => l.includes(CROSSING_OPEN))).toBe(true);
+    expect(verdict).toContain(CROSSING_OPEN);
   });
 
   test("⑦ CONTROL: C — a face that DIALS A's gate with NO contract — is met with silence and draws `not-found`, byte-identical to B's before", async () => {

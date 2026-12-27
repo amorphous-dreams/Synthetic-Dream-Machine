@@ -1206,7 +1206,7 @@ run_quorum_realm() {
 }
 
 # ── THE MEME CROSSING: AN AUTHOR'S `bag` BETWEEN TWO OPERATORS ──────────────────────────────────
-# `meme-two-vessel-bag` proves the law over ONE operator's fleet — a founder and a same-key joiner that
+# `one-face-two-vessels` proves the crossing over ONE operator's fleet — a founder and a same-key joiner that
 # dials it, on one host. This reading stands the pair the mesh is for: two SOVEREIGN operators, own
 # roots and own keys, contracted into a relation, peered only through the relay. What must hold on
 # whichever side reads: `bag = "backpack: rope, lantern"` is the AUTHOR's line and crosses byte-whole;

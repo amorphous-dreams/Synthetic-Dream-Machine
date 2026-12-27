@@ -27,7 +27,7 @@
  * `nexus carry <key> --carrier <hex>`; the Herm's dial to A is SHUT by name (the shut-routes house ruling,
  * stable-founding-road #/rulings: the herm dials no hearth), so it stands once and says `a herm dials no hearth`; A registers the book with
  * `nexus realm-bag <user book> --tier public`. Every door answers 0, and the Herm's own log reads
- * `[lar-leaf] verdict OK — crossing open, syncing`.
+ * `[nexus-join] crossing open`.
  *
  * ★ WHAT THE MEASUREMENT THEN SAID. A and the Herm name the SAME realm and the SAME realm doc
  * (`realm nexus-8117…`, `realmDoc automerge:483v…`). A's `nexus realm-bags` carries the registration;
@@ -75,6 +75,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { openStagedFleet, vesselCasDir, offeredOn, type LarInstance, type StagedFleet } from "../harness/instance.js";
+import { CROSSING_OPEN, crossingOpens } from "../harness/crossing.js";
 import { expectEntry } from "../harness/journal-expect.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -149,8 +150,8 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     // A herm dials no hearth, and says so (the shut-routes house ruling, stable-founding-road #/rulings); nothing here may
     // read a herm crossing as open.
     expect(fleet!.herm.bootLog()).toContain("a herm dials no hearth");
-    expect(fleet!.herm.bootLog()).not.toContain("[lar-leaf] verdict OK");
-    expect(fleet!.C.bootLog()).toContain("[lar-leaf] verdict OK — crossing open, syncing");
+    expect(fleet!.herm.bootLog()).not.toContain(CROSSING_OPEN);
+    await crossingOpens(fleet!.C);
   });
 
   test("③ A LOADs the png into working, MOVEs it to canon, and declares the book PUBLIC", async () => {

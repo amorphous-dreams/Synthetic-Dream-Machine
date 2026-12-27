@@ -19,6 +19,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { openStagedJoinee, type StagedJoinee, type CliResult } from "../harness/instance.js";
+import { CROSSING_REFUSED, crossingOpens } from "../harness/crossing.js";
 import { mintStagedNexusKey } from "../harness/vessel-key.js";
 
 let pair: StagedJoinee | null = null;
@@ -64,14 +65,8 @@ describe("the fleet-join door, end to end", () => {
     expect(pair?.admitted.code, `${pair?.admitted.stdout}\n${pair?.admitted.stderr}`).toBe(0);
     expect(pair?.B, pair?.joinGate ?? "").not.toBeNull();
     // The rendezvous says B stands; the crossing is the dial's own verdict line.
-    const crossed = "[lar-leaf] verdict OK — crossing open";
-    const deadline = performance.now() + 90_000;
-    while (!pair!.B!.bootLog().includes(crossed) && !pair!.B!.bootLog().includes("[lar-leaf] ANERGIZED") && performance.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-    const log = pair!.B!.bootLog();
-    expect(log, log.slice(-2000)).toContain(crossed);
-    expect(log).not.toContain("[lar-leaf] ANERGIZED");
+    await crossingOpens(pair!.B!);
+    expect(pair!.B!.bootLog()).not.toContain(CROSSING_REFUSED);
   });
 
   test("V3 — the offer names the root's key and the face's scope, and the answer certifies and grants B's key there", () => {

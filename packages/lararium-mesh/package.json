@@ -972,6 +972,10 @@
       "import": "./dist/gate-dial.js",
       "types": "./dist/gate-dial.d.ts"
     },
+    "./link-window": {
+      "import": "./dist/link-window.js",
+      "types": "./dist/link-window.d.ts"
+    },
     "./gate-link": {
       "import": "./dist/gate-link.js",
       "types": "./dist/gate-link.d.ts"
