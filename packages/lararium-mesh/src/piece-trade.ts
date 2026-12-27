@@ -26,6 +26,9 @@
  * A PIECE HAS NO SIZE LIMIT; A MESSAGE HAS ONE. A piece past {@link PART_BYTES} crosses in parts, end to end, and rests only once
  * its last part came and the whole hashes to its name. A cut link drops the parts it had; the next link's sum asks again.
  *
+ * A PIECE THAT NO LONGER HASHES TO ITS NAME COUNTS AS LOST. Its reader says so ({@link PieceTrade.lost}); the name leaves this
+ * store's sum, so the next peer who holds the piece gives it again, and the true bytes rest over the spoiled ones.
+ *
  * What a watcher of the link still reads: store names, how many pieces, their sizes and when they pass.
  */
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -36,7 +39,7 @@ export interface PieceRest {
   /** The names a store holds. */
   names(store: string): Promise<readonly string[]>;
   read(store: string, name: string): Promise<Uint8Array | null>;
-  /** Answers once the piece rests durably. Writing a held piece again changes nothing. */
+  /** Answers once the piece rests durably. Writing a held piece again changes nothing, unless the bytes there no longer hash to its name. */
   write(store: string, name: string, piece: Uint8Array): Promise<void>;
   /** Let every piece of one store go. */
   drop(store: string): Promise<void>;
@@ -112,12 +115,14 @@ function read(message: Uint8Array): { readonly talk: Talk; readonly bytes: Uint8
 class Shelf {
   readonly names = new Set<string>();
   readonly #sum = new Uint8Array(32);
-  add(name: string): boolean {
-    if (this.names.has(name)) return false;
+  add(name: string, again = false): boolean {
+    if (this.names.has(name) && !again) return false;
     this.names.add(name);
     hexToBytes(name).forEach((byte, i) => { this.#sum[i]! ^= byte; });
     return true;
   }
+  /** Folding a name in twice takes it out. */
+  drop(name: string): boolean { if (!this.names.has(name)) return false; this.add(name, true); return this.names.delete(name); }
   get sum(): string { return hex(this.#sum); }
 }
 
@@ -162,6 +167,10 @@ export class PieceTrade {
   /** Hand one linked peer news. */
   tell(peer: string, news: Uint8Array): void { const link = this.#links.get(peer); if (link) this.#send(link, spoken({ t: "news", store: "" }, news)); }
 
+  /** What rests under this name reads as something else: count it as not held, and ask every linked peer for it. */
+  async lost(store: string, name: string): Promise<void> {
+    if ((await this.#shelf(store)).drop(name)) for (const link of [...this.#links.values()]) await this.#sayUnder(link, store);
+  }
   names(store: string): Promise<ReadonlySet<string>> { return this.#shelf(store).then((shelf) => shelf.names); }
   /** Let a store go from this vessel, pieces and all. A peer keeps its own. */
   async drop(store: string): Promise<void> { this.#shelves.delete(store); await this.ports.rest.drop(store); }
