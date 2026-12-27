@@ -1,0 +1,27 @@
+title: $:/core/ui/EditTemplate/controls
+tags: $:/tags/EditTemplate
+type: text/vnd.tiddlywiki
+
+<!-- A DRAFT'S HEAD: whose draft the frame holds, then the draft's toolbar. This tiddler stands over the core's controls segment,
+     whose first line draws the title the core mints for a draft (`Draft of 'lar:///…'`); here the head reads "draft of" and the
+     name of the page the draft began from (`lar.name` over the `draft.of` field), with that page's address on the hover. A frame
+     that edits a tiddler holding no `draft.of` draws that tiddler's name.
+
+     The toolbar's lines stand as the core wrote them. A test pins the shelved core body's digest (a-draft-says-whose), so a
+     core that changes its controls asks for an eye here. -->
+\define config-title() $:/config/EditToolbarButtons/Visibility/$(listItem)$
+\whitespace trim
+<div class="tc-tiddler-title tc-tiddler-edit-title tc-clearfix">
+<span class="lar-draft-of" title={{{ [{!!draft.of}!is[blank]] ~[<currentTiddler>] }}}>
+<%if [{!!draft.of}!is[blank]] %><span class="lar-draft-lead">draft of&#32;</span><$text text={{{ [{!!draft.of}lar.name[]] }}}/><%else%><$text text={{{ [<currentTiddler>lar.name[]] }}}/><%endif%>
+</span>
+<span class="tc-tiddler-controls tc-titlebar">
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/EditToolbar]!has[draft.of]]" variable="listItem">
+<$let tv-config-toolbar-class={{{ [enlist<tv-config-toolbar-class>] [<listItem>encodeuricomponent[]addprefix[tc-btn-]] +[join[ ]] }}}>
+<$reveal type="nomatch" state=<<config-title>> text="hide">
+<$transclude $tiddler=<<listItem>>/>
+</$reveal>
+</$let>
+</$list>
+</span>
+</div>
