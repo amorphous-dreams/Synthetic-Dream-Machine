@@ -290,7 +290,7 @@ Audit anchors carried forward: "Ha: Body... vehicle"; "Ka: Soul... motive fire";
 
 ''Where the three slots came from:'' Ha (body, the vehicle) reads as the territory a span inhabits, a noun; Ka (soul, the motive fire) as its animating quality, an adjective; Ba (psyche, the direction) as the motion taken, a verb. The scheme names attitude-bearing only and defines no distance function over roots.
 
-Source files on the `sdm/` shelf: `sdm/Vastlands_Guidebook/`, `sdm/Ultraviolet_Grasslands_and_the_Black_City_2e/`.
+The books rest at `lar:///ha.ka.ba/wtf/books/vastlands-guidebook` and `lar:///ha.ka.ba/wtf/books/ultraviolet-grasslands`.
 
 <<~/ahu>>
 
@@ -304,6 +304,6 @@ Source files on the `sdm/` shelf: `sdm/Vastlands_Guidebook/`, `sdm/Ultraviolet_G
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DhZzEJKSeV2BE858YwwY5ua0igasWqbBnpmyloTxa8c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6tj5-WGqXdOVSPi7HHuGS8zqrV3_dS6S4ySlK_klnZk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
