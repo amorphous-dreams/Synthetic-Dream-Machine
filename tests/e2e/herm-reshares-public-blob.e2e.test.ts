@@ -142,7 +142,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     }
   });
 
-  test("①② the fleet stands: the Herm at the crossroads, A founded, C by A's signed edge — the crossing opens", () => {
+  test("①② the fleet stands: the Herm at the crossroads, A founded, C by A's signed edge — the crossing opens", async () => {
     expect(fleet, standGate).not.toBeNull();
     expect(fleet!.admitted.code, said(fleet!.admitted)).toBe(0);
     console.error(`herm-reshares MEASURE the carriage crossing:\n  ${fleet!.crossing}`);
