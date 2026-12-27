@@ -764,14 +764,14 @@ export class KeyhiveProvider implements CapabilityProvider {
     return found;
   }
 
-  /** Seat an agent (by Identifier hex) in a group at admin. A group or an agent this replica cannot name refuses by
+  /** Seat an agent (by Identifier hex) in a group at `edit`: it invites the next one and ends no seat. A group or an agent this replica cannot name refuses by
    *  name: a seat never lands on a guess. */
   async addGroupMember(memberIdentifierHex: string, groupId: string): Promise<void> {
     const kh = this.requireKh();
     const { gid } = await this.requireGroup(groupId);
     const identifier = new KH.Identifier(hexToBytes(memberIdentifierHex));
     if (!(await kh.hasAgent(identifier))) throw new Error(`[keyhive] agent not found for group addMember: ${memberIdentifierHex.slice(0, 16)}…`);
-    await this.withActiveIsland(groupId, () => kh.addMember(identifier, KH.MemberedId.group(gid), KH.Power.admin()));
+    await this.withActiveIsland(groupId, () => kh.addMember(identifier, KH.MemberedId.group(gid), KH.Power.edit()));
   }
 
   /**

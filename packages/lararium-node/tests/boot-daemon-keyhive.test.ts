@@ -66,7 +66,7 @@ beforeAll(async () => {
   const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, atomSeed: ATOM_SEED,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "Test Operator",
-    binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY },          // self-signed (signerDid == deviceDid) for the test founder
+    binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },          // self-signed (signerDid == deviceDid) for the test founder
     hearthTrueName: "",         // hearth-agnostic in the unit test
     nexusPubkey: verifyingKey,  // this vessel's own gate key IS its Nexus key
   });

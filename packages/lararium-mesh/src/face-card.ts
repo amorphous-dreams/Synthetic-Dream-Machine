@@ -40,8 +40,11 @@ export interface FaceFromCard {
   readonly name:     string;
 }
 
-/** What a face's founding takes: the root it holds, the public half of the recovery key its log commits, and the private name. */
-export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recovery: { readonly verifyingKey: string }; readonly name: FaceFromCard["name"] }
+/**
+ * What a face's founding takes: the root it holds, the public half of the recovery key its log commits, the seed of the key that
+ * founds its circle, and the private name. The founding zero-fills both seeds once they have served.
+ */
+export interface FaceFoundingKeys { readonly root: FaceCardKey; readonly recovery: { readonly verifyingKey: string }; readonly circle: { readonly seed: Uint8Array }; readonly name: FaceFromCard["name"] }
 
 /**
  * The ceremony that answers a founding with one face's keys: it mints a card and shows it, or reads the card a person types.
@@ -87,7 +90,7 @@ export async function faceFromCard(cardSeed: Uint8Array, face: number, generatio
 }
 
 /** The inception a founding mints from these keys: the root operates, and the recovery key stands committed by digest. */
-export function faceInception(keys: FaceFoundingKeys): PersonaKelEvent {
+export function faceInception(keys: Pick<FaceFoundingKeys, "root" | "recovery">): PersonaKelEvent {
   return mintPersonaInception(`0x${keys.root.verifyingKey}`, sealKeySetHash([keys.recovery.verifyingKey], 1));
 }
 

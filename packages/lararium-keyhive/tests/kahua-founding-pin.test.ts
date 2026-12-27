@@ -37,7 +37,7 @@ async function founded() {
   const input = {
     vesselTag: testVesselTagDoor(1),
     lightHome: homeOnRepo(repo), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: key(vesselSeed), vesselDisplayName: "founder",
-    binding: { mode: "self-stood" as const, signerSeed, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "hearth", nexusPubkey: key(vesselSeed), atomSeed,
+    binding: { mode: "self-stood" as const, signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth", nexusPubkey: key(vesselSeed), atomSeed,
   };
   const face = await foundTheFace(input);
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(key(vesselSeed)), "board:persona-kel");

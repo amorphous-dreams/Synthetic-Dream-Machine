@@ -130,7 +130,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
       repo,
       placeVerifyingKey: device.verifyingKey,
       vesselDisplayName: "Test Operator",
-      binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
+      binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "",
       nexusPubkey: device.verifyingKey,
     });
@@ -160,7 +160,7 @@ describe("the True Name Model — the founding mints a DISTINCT persona-root as 
     await wearBrowserPersona(name, 0);
     await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)),
       repo, placeVerifyingKey: device.verifyingKey,
-      vesselDisplayName: "Op", binding: { mode: "self-stood", signerSeed: signer0, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: device.verifyingKey,
+      vesselDisplayName: "Op", binding: { mode: "self-stood", signerSeed: signer0, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: device.verifyingKey,
     });
 
     // ONE ROOT PER FACE: a second root names a second face, which founds through its own founding; the worn root stays h0.

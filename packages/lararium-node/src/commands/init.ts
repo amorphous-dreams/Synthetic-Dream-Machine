@@ -673,7 +673,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     askDigest: foundingAskDigest(foundingAsk),
     placeVerifyingKey: vesselIdentity.verifyingKey,
     vesselDisplayName:  vesselIdentity.displayName ?? "operator",
-    binding: { mode: "self-stood", signerSeed, ...(card ? { recoveryVerifyingKey: card.recovery.verifyingKey } : { recoverySetHash: opts.recoverySetHash! }) },
+    binding: { mode: "self-stood", signerSeed, ...(card ? { recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed } : { recoverySetHash: opts.recoverySetHash! }) },
     hearthTrueName,
     // The face's tag secret mints at random in its own record under the ask, and the settle below moves it onto the group's; the
     // founding's own route opens the ward for the ward key's pop.
@@ -752,5 +752,5 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     signerDid:            face.signerDid,
     faceRelation:         face.faceRelation,
   };
-  } finally { signerSeed.fill(0); }
+  } finally { signerSeed.fill(0); card?.circle.seed.fill(0); }
 }

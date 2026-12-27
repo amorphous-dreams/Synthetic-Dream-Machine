@@ -1164,7 +1164,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             vesselDisplayName:  displayName ?? "Browser Operator",
             // The persona-root SIGNS (signerDid == the root DID, DISTINCT from deviceDid). The self-signed anon
             // The root signer stays distinct from the place KEL seed.
-            binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: card.recovery.verifyingKey },
+            binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: card.recovery.verifyingKey, circleSeed: card.circle.seed },
             hearthTrueName: "",          // hearth-agnostic: an anon is not yet bound to a place; it binds on upgrade
             // The island this leaf stands in keys the KEL board. A FOUNDING leaf dials no anchor, so this resolves to
             // its own key — a private nexus of one, the same value by a different derivation.
@@ -1174,7 +1174,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             lightHome: lightFounded,
             vesselTag: browserVesselFaceTagDoor(idbName, { route: async () => wardRoute }, founder),
           }) };
-        } finally { signerSeed.fill(0); }
+        } finally { signerSeed.fill(0); card.circle.seed.fill(0); }
         // THE CEREMONY NAMED THE GROUP: the founder's tree takes its anchor and its index entry, and every later record names the group.
         await nameFace(idbName, founder, made.personaGroupId);
         wearFaceOfVessel(idbName, made.personaGroupId);

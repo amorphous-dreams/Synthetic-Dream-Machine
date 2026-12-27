@@ -100,6 +100,7 @@ import { tiddlerText } from "@lararium/mesh/base-doc";
 import { kahuaPlaneUrl } from "@lararium/mesh/kahua-stage";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { freshDocUrl } from "@lararium/mesh/layer-address";
+import { foundCircle } from "./circle-founding.js";
 import { KeyhiveProvider } from "./keyhive-provider.js";
 import type { FaceHome, LightFaceHome } from "./face-home.js";
 import { FacelessKeyhiveRefused } from "./boot-daemon-keyhive.js";
@@ -164,6 +165,8 @@ export type FoundingBinding =
       readonly signerSeed: Uint8Array;
       /** The recovery key the face's card grew, public half alone (`face-card`): the inception commits its digest. */
       readonly recoveryVerifyingKey: string;
+      /** The card's circle key (`face-card`): it founds the face's circle of devices and closes. The caller zero-fills it. */
+      readonly circleSeed: Uint8Array;
     }
   | {
       readonly mode:       "self-stood";
@@ -364,6 +367,8 @@ export interface FaceFoundingResult {
   groupSecretSeal:        GroupSecretSeal;
   /** The atom's Keyhive archive; the shore seals it at rest. */
   veilArchive:            Uint8Array;
+  /** The archive the circle key closed on, sealed under its own seed (base64): the face's backup carries it. Null for a contracted face. */
+  circleArchive:          string | null;
 }
 
 const FACE_FOUNDING_CHECKPOINT_PREFIX = "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/";
@@ -517,9 +522,8 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // ── THE GROUP IS BORN UNDER THE ATOM ──────────────────────────────────────────────────────────
   // The creator's identifier rides every carried event in CLEARTEXT (the host-surface probe), a
   // creator can never leave its roster, and any access grade IS roster membership — so the place's own
-  // identity must never create or hold the WHO-plane sentinels. The atom creates and holds the
-  // PersonaGroup's Keyhive membership because the place must never stand in its roster. The place keeps
-  // custody and transport; the atom keeps the group.
+  // identity must never create or hold the WHO-plane sentinels. The card's circle key creates the PersonaGroup and
+  // closes; the atom holds its first seat, at `edit`. The place keeps custody and transport.
   const veilKeyhive  = new KeyhiveProvider();
   await veilKeyhive.init({
     seed: atomSeed, eventStore: store,
@@ -529,7 +533,9 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
 
   // THE PERSONAGROUP FOUNDS AS A KEYHIVE GROUP (kapae#/keys). A revocation travels down to the documents a group
   // reaches and rolls their key; a sentinel document's rolls none (`tests/seat-roll-substrate.probe.test.ts`).
-  const personaGroup = await veilKeyhive.createGroup();
+  // OWED: a contracted face and a restored one still found a group under the atom. Each belongs in the circle its face already has.
+  const circle = "circleSeed" in input.binding ? await foundCircle(input.binding.circleSeed, veilKeyhive) : null;
+  const personaGroup = circle ?? await veilKeyhive.createGroup();
 
   // THE FACE'S FIVE PLANES, ADDRESSED ONLY NOW — every one of them names the group's own tag, so the group
   // must exist before any of them can stand under its true name. The capability layer keys a document by
@@ -649,6 +655,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const result: FaceFoundingResult = {
     faceRelation: input.faceRelation ?? mintFaceRelation({ planes: {} }),
     veilArchive,
+    circleArchive: circle === null ? null : bytesToBase64(circle.archive),
     meshCabalDocIdHex: meshCabal.docIdHex,
     identitiesUrl: freshDocUrl(),
     circlesUrl:    freshDocUrl(),

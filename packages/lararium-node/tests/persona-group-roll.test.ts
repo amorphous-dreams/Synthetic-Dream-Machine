@@ -42,7 +42,7 @@ async function foundAndSeat() {
   const verifyingKey = hex(await ed25519.getPublicKeyAsync(FOUNDER_SEED));
   const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
     repo, placeVerifyingKey: verifyingKey, vesselDisplayName: "The Roll Test Hearth",
-    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: verifyingKey,
+    binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   await repo.find(f.daemonUrl as AutomergeUrl);
   const veil = new KeyhiveProvider();

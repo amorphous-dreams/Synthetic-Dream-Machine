@@ -110,7 +110,7 @@ describe("a contracted founding carries its binding instead of signing it", () =
     const deviceKey = await pubOf(HERM_SEED);
     const carried   = await bundleFor(deviceKey);
 
-    const self = await found({ mode: "self-stood", signerSeed: OPERATOR_SEED, recoveryVerifyingKey: RECOVERY_KEY }, deviceKey);
+    const self = await found({ mode: "self-stood", signerSeed: OPERATOR_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, deviceKey);
     expect(self.signerDid).toBe(carried.edge.personaRootDid);
     expect(self.personaKelPrefix).toBe(carried.personaKelPrefix);   // one root, one identifier
 

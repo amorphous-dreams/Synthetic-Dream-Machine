@@ -79,7 +79,7 @@ describe("two vessels bind under one Handle", () => {
     const founderRepo = new Repo({ sharePolicy: async () => true });
     const founderKey = await pubOf(FOUNDER_SEED);
     const cer = await runFoundingCeremony({ lightHome: homeOnRepo(founderRepo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(founderRepo), repo: founderRepo, atomSeed: seed(61), placeVerifyingKey: founderKey,
-      vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: founderKey,
+      vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: founderKey,
     });
     const pg = { groupId: cer.personaGroupId };
     const { keyhive: founder } = await bootOver(founderRepo, cer.daemonUrl, cer.secretUrl, cer.atomSeed, founderKey, pg, cer.meshCabalDocIdHex, cer.signerDid, cer.personaKelPrefix, cer.founderEdge, cer.veilArchive);

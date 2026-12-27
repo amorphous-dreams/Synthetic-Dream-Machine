@@ -27,5 +27,5 @@ export function grownFace(rootKey: string): FaceFromCard {
 export const houseFaceCard: FaceCardAsk = async ({ index }) => {
   const face = await faceFromCard(houseSeed(), index);
   grown.set(face.root.verifyingKey, face);
-  return { root: { ...face.root, seed: new Uint8Array(face.root.seed) }, recovery: face.recovery, name: face.name };
+  return { root: { ...face.root, seed: new Uint8Array(face.root.seed) }, recovery: face.recovery, circle: { seed: new Uint8Array(face.circle.seed) }, name: face.name };
 };

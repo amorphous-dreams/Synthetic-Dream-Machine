@@ -40,7 +40,7 @@ describe("the founder's veil seat survives the night", () => {
     const verifyingKey = await pubOf(FOUNDER_SEED);
     const f = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: verifyingKey,
       vesselDisplayName: "Reboot Shrine",
-      binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY },
+      binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
       hearthTrueName: "", nexusPubkey: verifyingKey,
     });
     const handle = await repo.find(f.daemonUrl as AutomergeUrl);

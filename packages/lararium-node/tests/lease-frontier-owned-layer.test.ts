@@ -64,7 +64,7 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
   const vesselRepo = openRepo({ backend: new MemoryBackend() });
   const key = await pubOf(FOUNDER_SEED);
   const cer = await runFoundingCeremony({ lightHome: homeOnRepo(vesselRepo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(vesselRepo)), repo: vesselRepo, placeVerifyingKey: key,
-    vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY }, hearthTrueName: "", nexusPubkey: key,
+    vesselDisplayName: "Founder", binding: { mode: "self-stood", signerSeed: FOUNDER_SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: key,
   });
   const kelBoard = await materializeSharedLarDoc(vesselRepo, personaKelBoardDocUrl(key), "board:persona-kel");
   const chain = personaKelChainForPrefix(kelBoard.doc(), cer.personaKelPrefix);

@@ -34,7 +34,7 @@ async function foundedFace() {
   const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: treeKey,
     vesselDisplayName: "Island Witness",
-    binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(1), recoveryVerifyingKey: RECOVERY_KEY },
+    binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(1), recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName: "", nexusPubkey: treeKey,
   });
   return { repo, place, face };

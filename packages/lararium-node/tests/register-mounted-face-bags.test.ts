@@ -90,7 +90,7 @@ async function founderForSecondFace() {
     daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, 
     placeVerifyingKey: founderKey,
     vesselDisplayName: "founder B",
-    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY },
+    binding: { mode: "self-stood", signerSeed, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) },
     hearthTrueName,
     nexusPubkey: founderKey,
     atomSeed,

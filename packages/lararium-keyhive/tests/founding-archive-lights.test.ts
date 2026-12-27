@@ -27,7 +27,7 @@ test("a founded face's home lights on the ceremony's archive and reads the found
   const placeKey = groupSecretOpenerFromSeed(placeSeed).deviceKey;
   const place = await withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = await foundTheFace({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), repo, daemonHandle: place.daemonHandle, secretHandle: place.secretHandle, placeVerifyingKey: placeKey,
-    vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(42), recoveryVerifyingKey: (await testFaceCard(200)).recovery.verifyingKey }, hearthTrueName: "hearth",
+    vesselDisplayName: "place", binding: { mode: "self-stood", signerSeed: new Uint8Array(32).fill(42), recoveryVerifyingKey: (await testFaceCard(200)).recovery.verifyingKey, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "hearth",
     nexusPubkey: placeKey, atomSeed });
   const atom = faceAtomKeyFromSeed(atomSeed, face.personaGroupId), mine = rests();
 
@@ -39,6 +39,6 @@ test("a founded face's home lights on the ceremony's archive and reads the found
   const hives = await standVesselHives({ seed: async () => placeSeed.slice(), rests: rests() }, (where, error) => { throw new Error(where, { cause: error }); });
   const home = await hives.light(atom.key, { seed: async () => atomSeed.slice(), circle: face.personaGroupId, rests: mine });
   expect(home.hive.id).toBe(atom.key);
-  expect((await home.hive.seats(face.personaGroupId)).get(atom.key)).toBe("admin");
+  expect((await home.hive.seats(face.personaGroupId)).get(atom.key)).toBe("edit");
   await hives.close();
 });
