@@ -243,9 +243,8 @@ export async function fileWardRefusal(
     const bagId  = typeof args["bagId"]  === "string" ? args["bagId"]  : "(unknown bag)";
     const uri    = typeof args["uri"]    === "string" ? args["uri"]    : "(unknown uri)";
     const reason = typeof args["reason"] === "string" ? args["reason"] : "(no reason)";
-    // WHICH WARD REFUSED. The disk projector is one caller among others: the
-    // M3 archive-floor write files its own refusals here rather than minting a fourth rail
-    // (`archive-floor-write`, waking-floor). A seal refusal recorded as a disk-ward refusal would
+    // WHICH WARD REFUSED. The disk projector stands as one caller among others: a seal's
+    // refusal files here too rather than minting a fourth rail. A seal refusal recorded as a disk-ward refusal would
     // send an operator to the wrong mechanism, so the operator-facing message
     // names the ward that actually refused. Absent → "disk-ward", the disk projector's ward.
     //

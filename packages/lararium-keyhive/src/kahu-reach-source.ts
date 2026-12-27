@@ -1,3 +1,9 @@
+/** Whether a face's circle holds a seat on the cabal's sentinel store, as that face's own hive reads it. A hive that never heard of the store throws, and the source reads that as no seat. */
+export async function sentinelSeat(hive: { power(store: string, who: string): Promise<unknown> }, personaGroupId: string, meshCabalDocIdHex: string): Promise<boolean> {
+  const bare = (id: string): string => id.replace(/^0x/i, "").toLowerCase();
+  return (await hive.power(bare(meshCabalDocIdHex), bare(personaGroupId))) !== null;
+}
+
 /**
  * kahu-reach-source — the daemon island's source of the Kahu predicate's facts, composed where the sentinel read
  * lives.

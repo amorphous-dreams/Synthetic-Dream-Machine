@@ -1,9 +1,10 @@
 /**
  * face-seat-wake-fixture — the joinee island's seat standing through the PRODUCTION composition (`operatorDaemonOptions`'
  * verifierFactory) over a real Repo, a real CompositeStore, a real catalog entry and persona plane, and a fleet board founded
- * and signed the way a founding signs it. Two seams stand in for what a face-join would have minted: the Keyhive boot (a
- * recording sink whose membership flips on ingest) and the grant's signature check (it reads the founder's standing alone).
- * Each test file mocks those two modules itself, so the fixture takes the composition it drives as an argument.
+ * and signed the way a founding signs it. Two seams stand in for what a face-join would have minted: the face's hive at the
+ * vessel (a recording one behind a real port, whose seat flips when a grant's events land) and the grant's signature check
+ * (it reads the founder's standing alone). Each test file mocks the identity gate and the grant check itself, so the fixture
+ * takes the composition it drives as an argument.
  */
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -21,28 +22,33 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { fleetFixture } from "./fleet-fixture.js";
 import { FACE_GRANT_PREFIX } from "../src/face-grant-record.js";
+import { serveHives } from "../src/hive-port.js";
 
-/** The recording Keyhive the mocked boot hands the island: membership flips when a grant's events land. */
+/** The recording hive the island reaches over its port: the face's seat flips when a grant's events land. */
 export interface RecordingKeyhive {
   known: boolean;
   ingests: number;
-  /** Runs inside `ingestPeerEvents`, before membership flips: a test lands a proof change mid-mutation here. */
+  /** Runs inside `hear`, before the seat flips: a test lands a proof change mid-mutation here. */
   duringIngest?: () => void;
   disposers: (() => void)[];
 }
 
-export function recordingKeyhive(): RecordingKeyhive & Record<string, unknown> {
-  const kh: RecordingKeyhive & Record<string, unknown> = {
-    known: false, ingests: 0, disposers: [],
-    whenDisposed: (fn: () => void) => { kh.disposers.push(fn); },
-    knowsAgent: async () => kh.known,
-    ingestPeerEvents: async () => { kh.ingests++; kh.duringIngest?.(); kh.known = true; },
-    settleEvents: async () => {},
-    exportArchiveAfterTheCard: async () => new Uint8Array(),
-    registerBag: async () => {},
-    onMembership: () => () => {},
+export function recordingKeyhive(): RecordingKeyhive {
+  return { known: false, ingests: 0, disposers: [] };
+}
+
+/** The vessel's side of the hive port over one recording hive, answering for the face `key` names. */
+function recordingHivePort(kh: RecordingKeyhive, key: string): MessagePort {
+  const hive = {
+    id: key, card: async () => new Uint8Array(), meet: async () => key, knows: async () => kh.known,
+    hear: async () => { kh.ingests++; kh.duringIngest?.(); kh.known = true; },
+    onMoved: () => () => {},
   };
-  return kh;
+  const home = { hive, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } };
+  const { port1, port2 } = new MessageChannel();
+  const stop = serveHives({ place: home, face: (asked: string) => asked === key ? home : null, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
+  kh.disposers.push(() => { stop(); port1.close(); });
+  return port2 as unknown as MessagePort;
 }
 
 type Options = (manifest: never, extra: never) => { verifierFactory?: (ctx: never) => Promise<unknown> };
@@ -52,6 +58,8 @@ export async function standJoineeSeat(input: {
   /** The shore's dyad reading: the vessel-side reader every island asks (`dyadReading`). */
   readonly extra: (stood: { repo: Repo; root: string; joinee: string; lineage: unknown }) => Promise<Record<string, unknown>> | Record<string, unknown>;
   readonly seedByte: number;
+  /** The face's hive at the vessel, recording what the seat lands in it. */
+  readonly kh: RecordingKeyhive;
   /** The board stands nowhere at boot: it is founded later on a peer Repo over the island's backend, with the founder clear. */
   readonly boardArrivesLater?: boolean;
 }) {
@@ -96,13 +104,13 @@ export async function standJoineeSeat(input: {
   composite.addLayer({ bagId: working, store: new AutomergeDocStore(await repo.create<LarDoc>(emptyLarDoc()), working), writable: true, defaultWritable: true });
   const ctx = { composite, repo, recipe: { wikiSlug: "daemon" }, handles: new Map(), post: () => {}, catalogUrl: catalog.url, faceCatalogUrl: null };
   const daemonAuth = {
-    placeVerifyingKey: joinee, registerBags: [DAEMON_BAG_ID], archiveOpens: false,
+    placeVerifyingKey: "ab".repeat(32), registerBags: [DAEMON_BAG_ID], archiveOpens: false,
     personaGroupId: group, atom: { seed: "00".repeat(32), key: joinee },
     deviceEdge: { personaRootDid: root, deviceVerifyingKey: joinee },
     personaKel: { prefix: fx.prefix, chain: fx.chain },
   };
   const extra = await input.extra({ repo, root, joinee, lineage: fx.lineage });
-  const options = input.operatorDaemonOptions({ daemonAuth } as never, extra as never);
+  const options = input.operatorDaemonOptions({ daemonAuth } as never, { ...extra, hivePort: recordingHivePort(input.kh, joinee) } as never);
   return {
     repo, ctx, root, founder, joinee, group,
     /** The founding reaches the island: the peer founds the board (no raise: the founder stands clear) into the backend both read. */

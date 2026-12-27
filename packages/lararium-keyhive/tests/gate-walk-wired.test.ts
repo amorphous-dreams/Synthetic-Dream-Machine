@@ -23,7 +23,7 @@ const MESH_SRC = (f: string): string =>
 
 /** Every door that must present an edge to the KEL head rather than to a frozen root. */
 const DOORS = [
-  "boot-daemon-keyhive.ts",      // the Binding Gate a vessel passes at boot
+  "face-identity-gate.ts",       // the Binding Gate a face clears at boot
   "face-grant-record.ts",        // the grant record's own verifier
 ] as const;
 

@@ -3,7 +3,7 @@
  * heads through the one reader (`foldPersonaContests`).
  *
  *   · RED: a junk rotation planted on the board reaches the Binding Gate through the ring, and the boot door SAYS it
- *     set it aside (`unreadable`), on the production pipe the vessel boot runs (ring → `bootDaemonKeyhive`);
+ *     set it aside (`unreadable`), on the production pipe the vessel boot runs (ring → `standFaceIdentity`);
  *   · RED: a junk inception copy the board holds beside the founding never leads the chain, in either write order,
  *     so a door that reads the inception off `chain[0]` reads the one that verifies;
  *   · RED: junk moves no head — the ring's head stays the lawful rotation's, and the revoked edge stays refused;
@@ -13,23 +13,20 @@
 import { homeOnRepo } from "../../lararium-keyhive/tests/face-home-fixture.js";
 import { afterEach, beforeAll, describe, test, expect } from "vitest";
 import type { Repo } from "@automerge/automerge-repo";
-import type { AutomergeUrl } from "@automerge/automerge-repo";
-import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type PersonaKelEvent, enrolmentDigestOf, personaEventCidOf, verifyEdgeAgainstPersonaKel } from "@lararium/mesh/persona-kel";
-import { CompositeStore } from "@lararium/mesh/composite-store";
-import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
 import { attestAndRotate } from "@lararium/mesh/recovery-keel-core";
 import { rollEnrolments } from "@lararium/mesh/persona-group-secret";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
-import { KeyhiveProvider, DaemonEventStore, bootDaemonKeyhive, runFoundingCeremony } from "@lararium/keyhive";
+import { runFoundingCeremony, standFaceIdentity, type FaceIdentityInput } from "@lararium/keyhive";
+import { Hive } from "@lararium/keyhive/hive";
+import * as ed25519 from "@noble/ed25519";
 import { makePersonaKelRingHolder, type PersonaKelRingHolder } from "../src/persona-kel-ring.js";
 import { SEEDS, pubOf, didOf, signerOf, founded, enrol, rotatedKeeping } from "../../lararium-mesh/tests/fixtures/sibling-fleet.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
-import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 import { testFaceCard } from "./support/test-face-card.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
@@ -92,37 +89,32 @@ async function ringOver(events: readonly PersonaKelEvent[]): Promise<PersonaKelR
 describe("persona-kel ring — the doors meet every event the board holds", () => {
   const SEED = new Uint8Array(32).fill(7);
   const ATOM_SEED = new Uint8Array(32).fill(8);
-  let boot: { repo: Repo; verifyingKey: string; prefix: string; args: Parameters<typeof bootDaemonKeyhive>[0] };
+  let boot: { repo: Repo; verifyingKey: string; prefix: string; args: FaceIdentityInput };
 
   beforeAll(async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
-    const probe = new KeyhiveProvider();
-    await probe.init({ seed: SEED, eventStore: { put: async () => {}, list: async () => [] } });
-    const did = await probe.whoami();
-    const verifyingKey = did.startsWith("0x") ? did.slice(2) : did;
-    await probe.dispose();
+    const verifyingKey = Buffer.from(await ed25519.getPublicKeyAsync(SEED)).toString("hex");
     const cer = await runFoundingCeremony({ lightHome: homeOnRepo(repo), vesselTag: testVesselTagDoor(1), ...(await memorySecretHome(repo)), repo, atomSeed: ATOM_SEED, placeVerifyingKey: verifyingKey, vesselDisplayName: "Ring Operator",
       binding: { mode: "self-stood", signerSeed: SEED, recoveryVerifyingKey: RECOVERY_KEY, circleSeed: new Uint8Array(32).fill(0xc1) }, hearthTrueName: "", nexusPubkey: verifyingKey,
     });
-    const daemonHandle = await repo.find<LarDoc>(cer.daemonUrl as AutomergeUrl);
-    const composite = new CompositeStore();
-    const daemonStore = new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID);
-    composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true });
-    daemonStore.markSyncComplete();
+    // The face's own hive, as the vessel grows it from the atom seed: the gate reads its public id alone.
+    const hive = await Hive.open({ seed: async () => Uint8Array.from(cer.atomSeed), rest: { read: async () => null, swap: async () => {} } } as never);
+    const hiveId = hive.id;
+    await hive.close();
     boot = {
       repo, verifyingKey, prefix: cer.personaKelPrefix,
       args: {
-        atomSeed: cer.atomSeed, veilArchiveBytes: cer.veilArchive, eventStore: new DaemonEventStore({ ...memorySecretStore(await repo.find(cer.secretUrl as AutomergeUrl)), face: cer.personaGroupId }), 
+        hiveId,
         personaGroupId: cer.personaGroupId,
         faceAnchor: mintFaceAnchor({ personaGroup: cer.personaGroupId, personaKelPrefix: cer.personaKelPrefix,
           personaRootDid: cer.founderEdge.personaRootDid, edge: cer.founderEdge, leaseEpoch: 0 }),
-        meshCabalDocIdHex: cer.meshCabalDocIdHex, registerBags: [DAEMON_BAG_ID], signerDid: cer.signerDid,
+        signerDid: cer.signerDid,
         personaKel: { prefix: cer.personaKelPrefix, chain: [] }, deviceEdge: cer.founderEdge, faceVerifyingKey: cer.founderEdge.deviceVerifyingKey, expectedEpoch: 0,
       },
     };
   });
 
-  test("RED: a junk rotation on the board reaches the Binding Gate through the ring, and the boot door says it set it aside; CONTROL: the clean board says nothing", async () => {
+  test("RED: a junk rotation on the board reaches the Binding Gate through the ring, and the identity gate says it set it aside; CONTROL: the clean board says nothing", async () => {
     const holder = makePersonaKelRingHolder({ repo: boot.repo, nexusPubkey: boot.verifyingKey });
     holders.push(holder);
     await holder.ready;
@@ -130,9 +122,8 @@ describe("persona-kel ring — the doors meet every event the board holds", () =
     const warn = console.warn;
     console.warn = () => {};
     try {
-      const control = await bootDaemonKeyhive({ ...boot.args, personaKel: { prefix: boot.prefix, chain: clean } });
+      const control = await standFaceIdentity({ ...boot.args, personaKel: { prefix: boot.prefix, chain: clean } });
       expect(control.unreadable, "CONTROL: a clean board names nothing").toBeNull();
-      await control.keyhive.dispose();
 
       const head = clean[clean.length - 1]!;
       const junk = junkRotationOf(head, 1);
@@ -140,10 +131,9 @@ describe("persona-kel ring — the doors meet every event the board holds", () =
       await board.change((d) => writePersonaKelEvent(d, junk));
       const planted = holder.chainForPrefix(boot.prefix)!;
       expect(planted.map((e) => e.eventCid), "the ring hands the junk on, and the door judges it").toContain(junk.eventCid);
-      const said = await bootDaemonKeyhive({ ...boot.args, personaKel: { prefix: boot.prefix, chain: planted } });
+      const said = await standFaceIdentity({ ...boot.args, personaKel: { prefix: boot.prefix, chain: planted } });
       expect(said.unreadable).toMatch(new RegExp(`do not verify and move nothing.*${junk.eventCid.slice(0, 16)}`));
       expect(await holder.headOpKeyForPrefix(boot.prefix), "the junk moves no head").toBe(head.opKeyDid);
-      await said.keyhive.dispose();
     } finally { console.warn = warn; }
   });
 

@@ -95,10 +95,7 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
  *  browser/node entry folds the projection `onBoot` mount so the daemon inherits the wiki render cap).
  *  Forwarded straight to makeDaemonBehavior — the daemon always carries the caps; this makes them live.
  *  Absent → the cap stays inert (sink not wired / no projection mount).
- *
- *  THE VEIL ARCHIVE RESTS HERE, never on the vessel (custody follows the keys): each face's Archive rests at this island's own
- *  rest (`archives`), sealed under the key that face's atom seed grows inside the island (`@lararium/mesh/hive-rest`),
- *  the mounted face's and each lit sibling's alike, by its PersonaGroup. No manifest field carries it and no port moves it. */
+ */
 /** A lit face as the island knows it: its ordinal and relation. */
 export interface FaceOrdinal { readonly handleIndex: number; readonly relation: string | null; readonly keyId?: string }
 /** The wikis that answer in the daemon's island, each by its own road. */
@@ -107,9 +104,6 @@ const AWAY_FROM_HOME: ReadonlySet<string> = new Set([DAEMON_WIKI_SLUG, CATALOG_S
 type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | "runnableHulls"> & {
   /** `hivePort` — this island's way to the hive of each face lit here and to the place's, which all stay at the vessel (`hivesOverPort`): it holds no key of its own. */
   hivePort?: MessagePort;
-  /** Whether this island rests this face's Archive at all (a browser island's rest stands per worn atom, so it routes the worn
-   *  face's alone). Absent: every face with an atom routes. A face it routes not exports nothing, so no card mints for it. */
-  routesVeilArchive?: (face: string) => boolean;
   /** `shore` — a person's answers at THIS island's disk shore (`lares shore`): the node entry injects the
    *  door that answers from the projector this island mounts (`@lararium/node` `shore-verb.ts`). keyhive
    *  stays fs-blind. Absent (a browser vessel) → the verb never registers. The asker the vessel's door read rides along, so
@@ -133,9 +127,6 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  and the join gate refuses a summons, each by name (`requireDyadReader`): a gate that could ask nobody
    *  binds and seats nobody. A faceless island asks nothing and stands without one. */
   dyadReading?: DyadReader;
-  /** `archives` — where each face's one keyhive Archive rests: sealed bytes this island seals under a key its own atom seed grows
-   *  (`hive-rest`), swapped whole, beside the public card a gate reads. Absent → no Archive rests and no card mints. */
-  archives?: FaceArchives;
   /** `slotNotices` — the port this island names each slot's document on (`slot-notice`), ahead of that document's first byte. */
   slotNotices?: SlotNoticeDoor;
   /** `kahuCabal` — the shore's reader of the Kahu cabal board: the charter's Nexus and seated roster, and the
@@ -155,12 +146,6 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  fs-blind, so the node entry reads the shelf. Absent (a browser vessel) → no label names a realm. */
   realmLabels?: () => ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
 };
-
-/** One face's sealed Archive and the public card it presents, by PersonaGroup. A swap writes the new Archive whole, then the card. */
-export interface FaceArchives {
-  read(face: string): Promise<Uint8Array | null>;
-  swap(face: string, sealed: Uint8Array, card: Uint8Array | null): Promise<void>;
-}
 
 /** A bag a face's PersonaGroup may hold: never the vessel's ground, and never a layer the PLACE holds, which every face shares and none owns. */
 export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && !PLACE_HELD_BAGS.has(bag);
@@ -227,7 +212,7 @@ import { type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
 import { base64ToBytes } from "./bytes-base64.js";
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
-import { placeHeldVerifier, PLACE_HELD_BAGS } from "./face-bag-door.js";
+import { placeHeldVerifier, PLACE_HELD_BAGS } from "./place-held-verifier.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
@@ -238,7 +223,7 @@ import { nameSlotDoc } from "@lararium/mesh/slot-notice";
 import { faceHomeOver, type FaceHome } from "./face-home.js";
 import { unboundMints } from "./resolve-binding.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
-import { kahuReachSourceOf, withKahuReach } from "./kahu-reach-source.js";
+import { kahuReachSourceOf, sentinelSeat, withKahuReach } from "./kahu-reach-source.js";
 
 /** A daemon boot cannot stand without the daemon wiki's working layer. */
 /** The word a line speaks for a joined face; one that carries no handle reads as such. */
@@ -282,8 +267,8 @@ const lightAFace = (verb: string): VerbReactor => async () => {
 
 export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions & { readonly facesSettled: () => Promise<void> } {
   const {
-    routesVeilArchive, shore, events, journalAppend, faceRealms, realmLabels,
-    bagTier, recipePlugins, dyadReading, archives, slotNotices, kahuCabal, hivePort, ...daemonExtra
+    shore, events, journalAppend, faceRealms, realmLabels,
+    bagTier, recipePlugins, dyadReading, slotNotices, kahuCabal, hivePort, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
   const hiveDoor = hivePort ? hivesOverPort(hivePort) : null;
@@ -405,7 +390,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // THE SENTINEL'S SEAT, read at the worn face's own hive: what the face's circle holds on the cabal's sentinel store.
     sentinelMember: async () => {
       if (!daemonAuth.atom || !daemonAuth.personaGroupId || !daemonAuth.meshCabalDocIdHex || !litLives.has(bareKey(daemonAuth.atom.key))) return false;
-      return (await (await doorOf(daemonAuth.atom.key)).power(bareKey(daemonAuth.meshCabalDocIdHex), bareKey(daemonAuth.personaGroupId))) !== null;
+      return sentinelSeat(await doorOf(daemonAuth.atom.key), daemonAuth.personaGroupId, daemonAuth.meshCabalDocIdHex);
     },
     // THE HOUSEHOLD EDIT CAP (work/edit-not-publish): the mounted face stands lit from this vessel's own hearth, so it edits canon.
     householdFace: () => daemonAuth.atom !== undefined && litLives.has(bareKey(daemonAuth.atom.key)),

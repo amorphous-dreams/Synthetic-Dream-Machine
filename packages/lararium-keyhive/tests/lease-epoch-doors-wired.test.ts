@@ -5,14 +5,14 @@
  * clockless monotone counter, `epoch-lease.ts`) instead of the wall-clock alone. `verifyDeviceDelegation`
  * already implemented the fence (`opts.expectedEpoch`); `verifyEdgeAgainstPersonaKel`'s opts type carried
  * only `{now, driftMs}`, so the fence was UNREACHABLE from the KEL-wrapped callers this house's
- * admission doors run: the boot Binding Gate (`boot-daemon-keyhive.ts`) and the face-grant record's own verifier
+ * admission doors run: the boot Binding Gate (`face-identity-gate.ts`) and the face-grant record's own verifier
  * (`face-grant-record.ts`). (No in-worker door admits a peer; the sealed gate admits.)
  *
  * `gate-walk-wired.test.ts` proves the KEL-head walk itself is wired into these same three doors. This
  * weld proves the SECOND fence — the epoch — rides alongside it: a door that stops threading
  * `expectedEpoch` into its `verifyEdgeAgainstPersonaKel` (or `verifyFaceGrantRecord`) call regresses to
  * witness-free licensing, silently, with no red anywhere else (the behavioral tests in
- * `persona-kel.test.ts` / `face-grant-record.test.ts` / `boot-daemon-keyhive.test.ts` prove the PRIMITIVE
+ * `persona-kel.test.ts` / `face-grant-record.test.ts` / `face-identity-gate.test.ts` prove the PRIMITIVE
  * enforces the fence when asked; this proves each DOOR still asks).
  *
  * The face grant's doors left the lease (lease-end, road M6): their welds below pin the founder-standing proof instead.
@@ -24,8 +24,8 @@ import { join } from "node:path";
 const KEYHIVE_SRC = (f: string): string => readFileSync(join(import.meta.dirname, "..", "src", f), "utf8");
 
 describe("the lease-epoch fence's wiring", () => {
-  test("★ boot-daemon-keyhive.ts threads expectedEpoch into the Binding Gate's KEL-walk call ★", () => {
-    const src = KEYHIVE_SRC("boot-daemon-keyhive.ts");
+  test("★ face-identity-gate.ts threads expectedEpoch into the Binding Gate's KEL-walk call ★", () => {
+    const src = KEYHIVE_SRC("face-identity-gate.ts");
     expect(src).toMatch(/readonly expectedEpoch\?:\s*number/);
     // The forwarding call itself — expectedEpoch reaches verifyEdgeAgainstPersonaKel's opts.
     expect(src).toMatch(/if \(input\.expectedEpoch === undefined\)[\s\S]{0,220}current lease frontier unavailable/);
@@ -34,7 +34,7 @@ describe("the lease-epoch fence's wiring", () => {
     expect(src).toMatch(/verifyEdgeAgainstPersonaKel\(input\.deviceEdge!,\s*chain,\s*\{\s*expectedEpoch:\s*anchorEpoch\.epoch\s*\}/);
   });
 
-  test("★ operator-daemon-behavior.ts ALSO threads it into the boot-time bootDaemonKeyhive call (Binding Gate door) ★", () => {
+  test("★ operator-daemon-behavior.ts ALSO threads it into the boot-time standFaceIdentity call (Binding Gate door) ★", () => {
     const src = KEYHIVE_SRC("operator-daemon-behavior.ts");
     expect(src).toMatch(/bindingGateLease\s*=\s*await readLeaseEpoch\(ctx\.vesselState\)/);
     expect(src).toMatch(/bindingGateLease\.kind\s*===\s*"epoch"\s*\?\s*\{\s*expectedEpoch:\s*bindingGateLease\.n/);
@@ -81,7 +81,7 @@ describe("the lease-epoch fence's wiring", () => {
   });
 
   test("CONTROL — the assertions are not vacuous: every symbol they grep for is real", () => {
-    expect(KEYHIVE_SRC("boot-daemon-keyhive.ts")).toContain("export async function bootDaemonKeyhive");
+    expect(KEYHIVE_SRC("face-identity-gate.ts")).toContain("export async function standFaceIdentity");
     expect(KEYHIVE_SRC("face-grant-record.ts")).toContain("export async function verifyFaceGrantRecord");
   });
 });
