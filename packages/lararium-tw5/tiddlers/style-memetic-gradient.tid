@@ -1,6 +1,8 @@
 title: lar:///ha.ka.ba/lararium/tw5/styles/memetic-gradient
 tags: $:/tags/Stylesheet
 
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
 /* Memetic-wikitext parse gradient, made visible in a live wiki.
    A degraded sigil renders verbatim inside a marked span instead of a silent literal — so pasting turn
    text into a tiddler and saving SHOWS its parse grade (graceful-parsing#sigil-self-defined-gradient).
@@ -10,7 +12,7 @@ tags: $:/tags/Stylesheet
 	border-radius: 0.2em;
 	padding: 0 0.15em;
 	cursor: help;
-	font-family: var(--lar-mono, monospace);
+	font-family: {{$:/themes/tiddlywiki/vanilla/settings/codefontfamily}};
 }
 
 /* partial — recognized sigil, novel form: amber, dotted (it almost parsed). */
@@ -39,7 +41,7 @@ tags: $:/tags/Stylesheet
 }
 
 .lar-pin-digest {
-	font-family: var(--lar-mono, monospace);
+	font-family: {{$:/themes/tiddlywiki/vanilla/settings/codefontfamily}};
 	color: <<colour muted-foreground>>;
 	font-size: 0.85em;
 }
@@ -52,7 +54,7 @@ tags: $:/tags/Stylesheet
 	flex-wrap: wrap;
 	gap: 0 0.75em;
 	align-items: baseline;
-	font-family: var(--lar-mono, monospace);
+	font-family: {{$:/themes/tiddlywiki/vanilla/settings/codefontfamily}};
 	font-size: 0.9em;
 	line-height: 1.4;
 	color: <<colour muted-foreground>>;

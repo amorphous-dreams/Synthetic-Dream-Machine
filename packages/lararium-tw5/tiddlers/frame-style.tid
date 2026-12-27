@@ -1,6 +1,8 @@
 title: lar:///ha.ka.ba/lararium/tw5/styles/frame
 tags: $:/tags/Stylesheet
 
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
 /* The name's own fragment, and the line beneath it that says where the page rests (templates/frame). */
 .lar-name-fragment {
 	font-weight: 300;
