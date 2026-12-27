@@ -24,9 +24,9 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
     }
 
     await requireKahuReach(toBag, opts.kahuReach, "draft", ctx.asker);
-    const proof = await ctx.cap("admin", toBag);
+    const proof = await ctx.cap("edit", toBag);
     if (!proof.ok) {
-      throw new Error(`cap-denied: admin on ${toBag} required (${proof.reason ?? "no reason"})`);
+      throw new Error(`cap-denied: edit on ${toBag} required (${proof.reason ?? "no reason"})`);
     }
 
     const record = await opts.composite.get(tiddler);

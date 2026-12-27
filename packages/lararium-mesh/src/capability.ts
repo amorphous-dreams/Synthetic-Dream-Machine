@@ -7,8 +7,8 @@
  * provider package.
  */
 
-/** Small binary gate used before app-specific policy narrows further. */
-export type CapabilityAccess = "read" | "admin";
+/** What an act asks of a bag: to read it, or to write, move or remove its records. Giving a seat asks the owner (`layer-seats`), never this gate. */
+export type CapabilityAccess = "read" | "edit";
 
 /** Opaque principal identifier: DID, account id, verifying key, or provider handle. */
 export type CapabilityPresenter = string;
@@ -28,10 +28,10 @@ export interface CapabilityVerifyResult {
   readonly ok:      boolean;
   readonly reason?: string;
   /**
-   * A refusal's TYPE, for a reader that acts on the kind of denial and never on its words. `bag-not-registered` names a
-   * bag no provider registered yet, carrying its uri in `bagUrl`.
+   * A refusal's TYPE, for a reader that acts on the kind of denial and never on its words. `layers-unlaid` names a wiki
+   * layer the answering island never laid in this life, carrying its uri in `bagUrl`: mount the wiki, then ask again.
    */
-  readonly kind?:   "bag-not-registered";
+  readonly kind?:   "layers-unlaid";
   readonly bagUrl?: string;
 }
 

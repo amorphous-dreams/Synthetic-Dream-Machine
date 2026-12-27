@@ -69,10 +69,10 @@ describe("the faceless floor refuses content verbs by name", () => {
     const opts = operatorDaemonOptions(manifest(false));
     const verifier = await opts.verifierFactory!(floorCtx());
     const ground = "lar:///ha.ka.ba/bags/daemon";
-    expect(await verifier.verify({ presenter: "0xplace", bagUrl: ground, access: "admin", channel: "local" })).toEqual({ ok: true });
+    expect(await verifier.verify({ presenter: "0xplace", bagUrl: ground, access: "edit", channel: "local" })).toEqual({ ok: true });
     // CONTROL: the same ask without the local channel refuses (a peer wrote its presenter), and so does a face's bag.
-    expect(await verifier.verify({ presenter: "0xplace", bagUrl: ground, access: "admin" })).toMatchObject({ ok: false });
-    expect(await verifier.verify({ presenter: "0xplace", bagUrl: "lar:///ha.ka.ba/bags/persona/some-face", access: "admin", channel: "local" })).toMatchObject({ ok: false, reason: expect.stringContaining("waking-floor") });
+    expect(await verifier.verify({ presenter: "0xplace", bagUrl: ground, access: "edit" })).toMatchObject({ ok: false });
+    expect(await verifier.verify({ presenter: "0xplace", bagUrl: "lar:///ha.ka.ba/bags/persona/some-face", access: "edit", channel: "local" })).toMatchObject({ ok: false, reason: expect.stringContaining("waking-floor") });
   });
   test("V1 — every ACTION verb refuses with the lift and reaches no cap", async () => {
     const registry = wire(false);

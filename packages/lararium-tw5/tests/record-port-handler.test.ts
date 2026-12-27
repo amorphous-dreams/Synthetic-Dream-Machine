@@ -373,7 +373,7 @@ describe("record port handler", () => {
       expect(args).toEqual({ word: "yes" });
       expect(context.invocation.targets).toEqual(["Target"]);
       expect(context.invocation.requestedBy).toBe("admin-id");
-      expect(await context.cap("admin", WORKING)).toEqual({ ok: true });
+      expect(await context.cap("edit", WORKING)).toEqual({ ok: true });
       return { ran: true };
     }); return table; };
     const face = { id: "admin-id", role: "admin" };
@@ -458,7 +458,7 @@ describe("record port handler", () => {
     expect(ofType(r.messages, "port:answer").at(-1)?.status).toBe("answered");
     expect((await to.get("CopyMe"))?.tiddler.text).toBe("source");
     expect(checks).toContainEqual([face, "p", `read:${source}`]);
-    expect(checks).toContainEqual([face, "p", `admin:${destination}`]);
+    expect(checks).toContainEqual([face, "p", `edit:${destination}`]);
     expect(ofType(r.messages, "port:changes").flatMap(message => message.entries).filter(entry => entry.title === "CopyMe")).toHaveLength(1);
     await r.close();
   });

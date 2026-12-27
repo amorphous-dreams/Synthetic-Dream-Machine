@@ -16,11 +16,11 @@ const verb = (action: string, args: Record<string, unknown>): Verb => ({ action,
 
 describe("the routed gate for a realm-bag join", () => {
   test("a join asks admin over the asking vessel's own daemon bag", () => {
-    expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: true, cosign: false }))).toEqual({ access: "admin", bagUrl: DAEMON_BAG_ID });
+    expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: true, cosign: false }))).toEqual({ access: "edit", bagUrl: DAEMON_BAG_ID });
   });
 
   test("CONTROL: a registration and a co-sign ask admin over the book itself", () => {
-    expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: false, cosign: false }))).toEqual({ access: "admin", bagUrl: BOOK });
-    expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: false, cosign: true }))).toEqual({ access: "admin", bagUrl: BOOK });
+    expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: false, cosign: false }))).toEqual({ access: "edit", bagUrl: BOOK });
+    expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: false, cosign: true }))).toEqual({ access: "edit", bagUrl: BOOK });
   });
 });

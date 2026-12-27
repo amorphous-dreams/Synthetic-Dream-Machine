@@ -1,58 +1,24 @@
 /**
- * kahua-cap — the lōkahi cap: the face's group holds the kahua stage bag in Keyhive's plane, apart from any lift record.
- *
- * RED: a presenter outside the face's group holds no cap, and an unseated face answers none; CONTROL: the face's group
- * member holds it, and a second ask mints nothing new. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * kahua-cap — the lōkahi cap: the face that wears the stage writes it; a stranger and an island with no lit face hold none.
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
+import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
-import { InMemoryEventStore, KeyhiveProvider, makeFaceBagDoor } from "../src/index.js";
+import { Hive } from "../src/hive.js";
+import { hiveVerifier } from "../src/hive-verifier.js";
 import { answerKahuaCap } from "../src/kahua-cap.js";
 
-async function stand(store: InMemoryEventStore, seed: number): Promise<KeyhiveProvider> {
-  const p = new KeyhiveProvider();
-  await p.init({ seed: new Uint8Array(32).fill(seed), eventStore: store });
-  await p.hydrateFromEventStore();
-  return p;
-}
-
-describe("the lōkahi cap on the kahua stage", () => {
-  test("RED: a stranger and an unseated face hold no cap; CONTROL: the face's group holds it, idempotently", async () => {
-    const store = new InMemoryEventStore();
-    const face = await stand(store, 0x5a), member = await stand(new InMemoryEventStore(), 0x33), stranger = await stand(new InMemoryEventStore(), 0x44);
-    await face.receiveContactCard(await member.contactCard());
-    const group = await member.vesselIdentifierHex(), strangerId = await stranger.vesselIdentifierHex();
-    const entries = new Map<string, string>();
-    const door = makeFaceBagDoor({ face, groupId: group, ledger: { get: async (b) => entries.get(b) ?? null, put: async (b, d) => { entries.set(b, d); } } });
-    const verify = (args: Parameters<KeyhiveProvider["verify"]>[0]) => face.verify(args);
-    expect(await answerKahuaCap({ door: null, verify, presenter: group })).toMatchObject({ held: false });
-    expect(await answerKahuaCap({ door, verify, presenter: strangerId, ensure: true })).toMatchObject({ held: false });
-    expect(await answerKahuaCap({ door, verify, presenter: group, ensure: true })).toEqual({ held: true });
-    const events = (await store.list()).length;
-    expect(await answerKahuaCap({ door, verify, presenter: group, ensure: true })).toEqual({ held: true });
-    expect((await store.list()).length).toBe(events);
-    expect(entries.has(KAHUA_BAG)).toBe(true);
-    for (const p of [face, member, stranger]) await p.dispose();
-  });
-
-  test("RED (security read M2): a read verifies before it mints and writes nothing; only an ensure from a write path mints, and only once", async () => {
-    const store = new InMemoryEventStore();
-    const face = await stand(store, 0x5b), member = await stand(new InMemoryEventStore(), 0x34);
-    await face.receiveContactCard(await member.contactCard());
-    const group = await member.vesselIdentifierHex();
-    const entries = new Map<string, string>();
-    const door = makeFaceBagDoor({ face, groupId: group, ledger: { get: async (b) => entries.get(b) ?? null, put: async (b, d) => { entries.set(b, d); } } });
-    const verify = (args: Parameters<KeyhiveProvider["verify"]>[0]) => face.verify(args);
-    const before = (await store.list()).length;
-    expect(await answerKahuaCap({ door, verify, presenter: group })).toMatchObject({ held: false });
-    expect((await store.list()).length, "a read wrote a Keyhive event").toBe(before);
-    expect(entries.has(KAHUA_BAG), "a read wrote the ledger entry").toBe(false);
-    expect(await answerKahuaCap({ door, verify, presenter: group, ensure: true })).toEqual({ held: true });
-    const minted = (await store.list()).length;
-    expect(minted).toBeGreaterThan(before);
-    expect(await answerKahuaCap({ door, verify, presenter: group, ensure: true })).toEqual({ held: true });
-    expect((await store.list()).length, "a held cap minted again").toBe(minted);
-    expect(await answerKahuaCap({ door, verify, presenter: group })).toEqual({ held: true });
-    for (const p of [face, member]) await p.dispose();
-  });
+test("the face whose own books name the stage holds the cap and the read writes nothing; a stranger holds none; an island with no lit face answers none", async () => {
+  const hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(0x5a), rest: { read: async () => null, swap: async () => {} } });
+  const moves = hive.moves;
+  const verifier = hiveVerifier({ face: async (presenter) => presenter === "face"
+    ? { door: async () => ({ id: hive.id, power: (lock, who) => hive.power(lock, who), handed: async () => {} }), catalog: async () => emptyLarDoc(), owns: (bag) => bag === KAHUA_BAG }
+    : { refused: `hive-unreached: face ${presenter} stands shut on this island` } });
+  const verify = (args: Parameters<typeof verifier.verify>[0]) => verifier.verify(args);
+  expect(await answerKahuaCap({ verify, presenter: "face" })).toEqual({ held: true });
+  expect(await answerKahuaCap({ verify, presenter: "stranger" })).toMatchObject({ held: false, reason: expect.stringMatching(/^hive-unreached/) });
+  expect(await answerKahuaCap({ verify: null, presenter: "face" })).toMatchObject({ held: false });
+  expect(hive.moves, "a read seats nobody").toBe(moves);
+  await hive.close();
 });

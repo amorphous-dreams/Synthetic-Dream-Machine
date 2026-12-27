@@ -6,7 +6,6 @@
  */
 import { describe, test, expect } from "vitest";
 import { presenterFor } from "../src/operator-daemon-behavior.js";
-import { faceOwnerVerifier } from "../src/face-bag-door.js";
 
 const PLACE = "ab".repeat(32);
 const ATOM = "cd".repeat(32);
@@ -56,16 +55,5 @@ describe("presenterFor", () => {
     expect(() => presenterFor({ invocation: ask(`0x${PLACE}`, { personaGroup: "group-y" }), local: true, auth: lit }))
       .toThrow("this vessel wears group-x; name it or wear group-y first");
     expect(presenterFor({ invocation: ask(`0x${PLACE}`, { personaGroup: "group-x" }), local: true, auth: lit })).toBe(`0x${ATOM}`);
-  });
-});
-
-describe("faceOwnerVerifier with one face provider", () => {
-  const face = { verify: async ({ presenter }: { presenter: string }) => ({ ok: presenter === `0x${ATOM}` }) };
-  const verifier = () => faceOwnerVerifier({ face: face as never, mount: { atomKey: ATOM, placeKey: PLACE } });
-  test("RED: the public place key never receives a Keyhive grant", async () => {
-    expect((await verifier().verify({ presenter: `0x${PLACE}`, bagUrl: "lar:///daemon", access: "admin", channel: "local" })).ok).toBe(false);
-  });
-  test("CONTROL: the selected atom receives its face grant", async () => {
-    expect((await verifier().verify({ presenter: `0x${ATOM}`, bagUrl: "lar:///wikis/x", access: "read" })).ok).toBe(true);
   });
 });

@@ -9,6 +9,9 @@ import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { Hive } from "../src/hive.js";
 import { HiveBackend } from "../src/hive-backend.js";
 import { seatGrantee, unseatGrantee, type SharedSeat } from "../src/share-seat.js";
+import { handedEntry } from "../src/share-apply.js";
+import { followHandedBags, sayHandedBags } from "../src/handed-bags.js";
+import { storedRecord } from "@lararium/mesh/stored-record";
 
 const hives: Hive[] = [], repos: Repo[] = [];
 afterEach(async () => { for (const repo of repos.splice(0)) await repo.shutdown(); for (const hive of hives.splice(0)) await hive.close(); });
@@ -86,4 +89,31 @@ test("a writer the entry now names a reader loses the pen and keeps reading; the
   expect(await opens(writer, owner, lock!), "a word written after the seat ended stays closed").toBe(false);
   expect(await opens(other, owner, lock!)).toBe(true);
   expect(await unseatGrantee(between(url, owner, writer)), "a replay ends nothing").toBe(false);
+});
+
+test("the locks a grant rested in the grantee's catalog reach its home again after a restart, and a share that lands later reaches it with no other word", async () => {
+  const owner = await person(0x81), reader = await person(0x91);
+  const url = await owner.writes("notes", "Bread"), id = parseAutomergeUrl(url as never).documentId;
+  const { locks } = await seatGrantee({ ...between(url, owner, reader), access: "read" });
+  const entry = (bag: string, to: string, under?: readonly string[]) => storedRecord(under ? handedEntry({ tiddler: { title: bag, text: to, kind: "registry" } } as never, under) : { tiddler: { title: bag, text: to, kind: "registry" } } as never);
+  const catalog = emptyLarDoc() as LarDoc;
+  catalog.tiddlers["lar:///ha.ka.ba/bags/notes"] = entry("lar:///ha.ka.ba/bags/notes", url, locks) as never;
+  catalog.tiddlers["lar:///ha.ka.ba/bags/own"] = entry("lar:///ha.ka.ba/bags/own", privateDocUrl("mine")) as never;
+  // The restart: the home's memory of what a share said went with the process; the catalog still names the locks.
+  reader.handed.length = 0;
+  expect(await sayHandedBags(catalog, reader.door)).toBe(1);
+  expect(reader.handed, "the bag the face minted itself names no handed-over lock").toEqual([[id, locks]]);
+  // A catalog that changes says the new entry by its own change event.
+  type Listener = () => void;
+  const listeners = new Set<Listener>();
+  const live = { doc: () => catalog, on: (_: "change", fn: Listener) => { listeners.add(fn); }, off: (_: "change", fn: Listener) => { listeners.delete(fn); } };
+  reader.handed.length = 0;
+  const stop = await followHandedBags(live as never, async () => reader.door);
+  const second = await owner.writes("recipes", "Soup"), landed = await seatGrantee({ ...between(second, owner, reader), access: "read" });
+  reader.handed.length = 0;
+  catalog.tiddlers["lar:///ha.ka.ba/bags/recipes"] = entry("lar:///ha.ka.ba/bags/recipes", second, landed.locks) as never;
+  for (const fn of listeners) fn();
+  await expect.poll(() => reader.handed.some(([doc]) => doc === parseAutomergeUrl(second as never).documentId)).toBe(true);
+  stop();
+  expect(listeners.size).toBe(0);
 });

@@ -711,9 +711,9 @@ interface FoldedRead {
   readonly fail: (error: unknown) => void;
 }
 
-/** Whether the seat a grant speaks for meets a layer of its wiki that nothing registered in this life yet. */
+/** Whether the seat a grant speaks for meets a layer of its wiki that no island laid in this life yet. */
 const unregistered = ({ wiki, place, face }: WikiGrant): boolean =>
-  (["working", "draft", "personal"] as const).some((kind) => { const { admin } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return admin?.ok === false && admin.kind === "bag-not-registered"; });
+  (["working", "draft", "personal"] as const).some((kind) => { const { edit } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return edit?.ok === false && edit.kind === "layers-unlaid"; });
 
 /** One verb leaving the door for a wiki's own island, and what the door alone reads for it; `mints` marks one that opens its wiki to write. */
 export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly hat?: string; readonly asked?: Omit<WikiGrantAsked, "act"> }
@@ -822,11 +822,11 @@ export class VerbDispatcher {
     try {
       await gateRoutedVerb(invocation, this.opts.verifier, presenter, local);
     } catch (refusal) {
-      // THE MOUNT FOLLOWS THE CAP'S OWN WORD. A working slot's cap mints at its wiki's first mount, so the one denial
-      // that asks for a mount reads `bag not registered` for a slot of the wiki the act aims at: a presenter the
-      // verifier denies for any other reason (no face, no grant) never reaches a mount, and the fence ran before.
+      // THE MOUNT FOLLOWS THE VERIFIER'S OWN WORD. A wiki's layers lay at its first mount, so the one denial that asks
+      // for a mount reads `layers-unlaid` for a slot of the wiki the act aims at: a presenter the verifier denies for any
+      // other reason (no face, no seat) never reaches a mount, and the fence ran before.
       const slug = routedWikiSlug(invocation);
-      const unregistered = refusal instanceof RoutedCapDenied && refusal.kind === "bag-not-registered" ? refusal.bagUrl : undefined;
+      const unregistered = refusal instanceof RoutedCapDenied && refusal.kind === "layers-unlaid" ? refusal.bagUrl : undefined;
       if (!slug || !unregistered || wikiSlugOfBag(unregistered) !== slug) throw refusal;
       await this.mountAimedWiki(slug, invocation);
       await gateRoutedVerb(invocation, this.opts.verifier, presenter, local);
@@ -835,7 +835,7 @@ export class VerbDispatcher {
 
   /**
    * W27: an act aimed at a wiki no island mounts asks the vessel to mount it, and refuses by name when the mount cannot
-   * stand. It follows the fence and the verifier's own `bag not registered` (see clearRouted), so only a presenter the
+   * stand. It follows the fence and the verifier's own `layers-unlaid` (see clearRouted), so only a presenter the
    * fence admits and the verifier otherwise clears can ask one. Main answers `wiki-switch` the way `ensureActive` does,
    * and that mount ends on the island's answer, its fault or the pool's named liveness bound, so the gate waits on main's
    * answer and no clock gives up on it.

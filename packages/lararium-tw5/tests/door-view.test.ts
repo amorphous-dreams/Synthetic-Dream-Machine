@@ -52,12 +52,10 @@ describe.skipIf(wikiSkip)(`the reader's view${skipNote}`, () => {
     expect((await r.filter({ filter: `[[${MEME}]]`, collapse: true }, only))["entries"][0]).toMatchObject({ withheld: 1, slots: [{ slot: "#/a" }] });
   });
 
-  test("a template it cannot read refuses by name, never blank; a bag that registers late still answers", async () => {
+  test("a template it cannot read refuses by name, never blank", async () => {
     const SHELF = bagUri("template-shelf"), span = '<$transclude $tiddler="Template" $mode="block"/>';
     await restIn(r, SHELF, { title: "Template", text: "the whole card" });
-    let asks = 0;
-    const settling: Cap = async (_access, bag) => (bag !== SHELF || ++asks > 1 ? { ok: true } : { ok: false, kind: "bag-not-registered", bagUrl: bag, reason: "bag not registered" });
-    expect((await r.render({ text: span }, settling))["text"].trim()).toBe("the whole card");
+    expect((await r.render({ text: span }))["text"].trim()).toBe("the whole card");
     await expect(r.render({ text: span }, only)).rejects.toMatchObject({ reason: "render-template-withheld" });
     expect((await r.render({ text: `see: ${span}` }, only))["text"]).toBe("see: ");
     r.wiki.deleteTiddler("Template");

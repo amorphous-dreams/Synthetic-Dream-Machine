@@ -52,7 +52,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
   let working: DocHandle<LarDoc>;
 
   /** The place of this vessel holds nothing in this wiki unless a test says so. */
-  const capOf = (reach: Reach, no = (access: string) => `no ${access} seat`) => async (access: "read" | "admin", bag: string) =>
+  const capOf = (reach: Reach, no = (access: string) => `no ${access} seat`) => async (access: "read" | "edit", bag: string) =>
     (reach[bag] === "write" || (reach[bag] === "read" && access === "read") ? { ok: true } : { ok: false, reason: no(access) });
   const placeOf = (reach: Reach = {}) => ({ key: "place-key", cap: capOf(reach, () => "waking-floor: lightAFace") });
   /** The daemon's half over a stand-in verifier: `reach` names what the worn face holds, bag by bag. */

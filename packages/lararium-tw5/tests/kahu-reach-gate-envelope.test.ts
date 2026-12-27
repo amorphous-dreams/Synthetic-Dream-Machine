@@ -134,11 +134,11 @@ describe("Sol's read (slice 4): the gate derives each inner bag's grade from the
     const B = bagUri("garden");
     const a = recording();
     await gateRoutedVerb(wikiAct({ bag: B, "from-bag": B }, "CLEAR"), a.verifier, "mounted", true);
-    expect(a.seen.filter(([bag]) => bag === B).map(([, access]) => access)).toContain("admin");
+    expect(a.seen.filter(([bag]) => bag === B).map(([, access]) => access)).toContain("edit");
     expect(a.seen.some(([bag, access]) => bag === B && access === "read")).toBe(false);
     const m = recording();
     await gateRoutedVerb(wikiAct({ "from-bag": B, "to-bag": bagUri("orchard") }, "MOVE"), m.verifier, "mounted", true);
-    expect(m.seen.find(([bag]) => bag === B)?.[1], "a MOVE deletes at its source").toBe("admin");
+    expect(m.seen.find(([bag]) => bag === B)?.[1], "a MOVE deletes at its source").toBe("edit");
   });
 
   test("RED: a COPY out of canon asks no Kahu hand for its source; a MOVE out of canon does", async () => {

@@ -34,7 +34,7 @@ export function pageBagsOf(grant: WikiGrant): string[] {
 
 /** The layers a page's save may land in, each by the worn face's own yes: the wiki's drafts, the face's own view (its palette, its folds) and the working layer. */
 export function pageWritesOf(grant: WikiGrant): string[] {
-  return (["draft", "personal", "working"] as const).map((kind) => wikiSlotUri(grant.wiki, kind)).filter((bag) => grant.face?.bags[bag]?.admin.ok === true);
+  return (["draft", "personal", "working"] as const).map((kind) => wikiSlotUri(grant.wiki, kind)).filter((bag) => grant.face?.bags[bag]?.edit.ok === true);
 }
 
 export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown>): IslandCap {

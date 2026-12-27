@@ -34,7 +34,7 @@ describe("crossing-direction — inward runs free, outward answers to the quorum
     const d = crossingDirection({ from: "veil", to: "public" });
     expect(d.direction).toBe("outward");
     expect(d.needsQuorum).toBe(true);
-    expect(d.sourceGrade).toBe("admin");
+    expect(d.sourceGrade).toBe("edit");
     expect(d.reading).toMatch(/quorum|declassif|no return/i);
   });
 

@@ -4,7 +4,7 @@
  * `course-leave { title, dry? }` cuts the one course item whose bold title reads `title` out of `state/course` (`course-leaving.ts`),
  * the act a founding om calls once its shrine stands (rulings/om-founds-with-intent). The course rests in the working bag, whose store
  * keeps one Automerge document, so the ground lands the course through one `writeFamily`, its guard checking the course's hash at
- * the final synchronous step. The write gate the bag's other doors walk (the Kahu predicate, then the admin cap) stands before the read.
+ * the final synchronous step. The write gate the bag's other doors walk (the Kahu predicate, then the edit cap) stands before the read.
  *
  */
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";

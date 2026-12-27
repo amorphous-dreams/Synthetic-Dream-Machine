@@ -131,7 +131,7 @@ async function holdTheMint(slug: string, did: string): Promise<{ held: boolean; 
 
 /**
  * WHAT AN INIT OVER A PARTIAL STOOD, in plain words (`status: completed`): the canon entry it reused (the floor's, or the face's
- * own), the recipe entry it wrote, the bags it registered. Null where it stood nothing of these.
+ * own), the recipe entry it wrote. Null where it stood nothing of these.
  */
 export function initCompletedLine(result: Record<string, unknown>): string | null {
   if (result["status"] !== "completed") return null;
@@ -139,8 +139,6 @@ export function initCompletedLine(result: Record<string, unknown>): string | nul
   if (result["canonReused"] === "floor") parts.push("canon reused from the floor");
   else if (result["canonReused"] === "own") parts.push("canon reused from this face's catalog");
   if (result["recipeWritten"] === true) parts.push("recipe entry written");
-  const bags = Array.isArray(result["bagsRegistered"]) ? result["bagsRegistered"].map(String) : [];
-  if (bags.length > 0) parts.push(`bags registered: ${bags.join(", ")}`);
   return parts.length > 0 ? parts.join("; ") : null;
 }
 

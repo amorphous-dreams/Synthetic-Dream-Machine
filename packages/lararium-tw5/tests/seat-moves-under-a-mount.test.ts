@@ -86,9 +86,9 @@ describe("the herm waits on no daemon", () => {
     expect(edits).toEqual([true]);
     await doors[0]!({ verb: "call", args: {}, requestedBy: "t" });
     const [ran] = rig.islands.at(-1)!.heard("wiki:place-verb");
-    const bags = Object.values((ran!["grant"] as { place: { bags: Record<string, { read: { ok: boolean }; admin: { ok: boolean } }> } }).place.bags);
+    const bags = Object.values((ran!["grant"] as { place: { bags: Record<string, { read: { ok: boolean }; edit: { ok: boolean } }> } }).place.bags);
     expect(bags.length).toBeGreaterThan(0);
-    expect(bags.every((bag) => bag.read.ok && !bag.admin.ok)).toBe(true);
+    expect(bags.every((bag) => bag.read.ok && !bag.edit.ok)).toBe(true);
   });
 });
 

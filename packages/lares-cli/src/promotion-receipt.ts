@@ -2,7 +2,7 @@
  * promotion-receipt — THE AUDIT HALF OF THE PRIESTHOOD ACT.
  *
  * `lar:///ha.ka.ba/lares/docs/pono/canon-boundary#/the-promotion-boundary` names the declared blocker
- * plainly: a promotion needs destination admin capability and a durable receipt. A crossing into
+ * plainly: a promotion needs a writer's seat on the destination and a durable receipt. A crossing into
  * `lar:///ha.ka.ba/bags/crossroads` also needs the seats' approval; other canon bags ask no charter.
  * A cap gate decides at a moment; a receipt records the crossing for audit or revocation.
  *
@@ -38,7 +38,7 @@
  * be written even in principle//. A subject carrying no content hash is refused rather than hashed here —
  * a thing is RECORDED before it is promoted, always in that order.
  *
- * THE MODULE HOLDS NO KEY AND READS NO CAP. The signer arrives injected and the admin reading arrives
+ * THE MODULE HOLDS NO KEY AND READS NO CAP. The signer arrives injected and the seat reading arrives
  * injected, so a receipt can be minted, and refused, in a witness with no vessel anywhere.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/canon-boundary
@@ -70,7 +70,7 @@ export interface PromotionAssertion {
   readonly toBag:        string;
   /** Who proposed the crossing. */
   readonly proposerNym:  string;
-  /** Who approved it — the hand that held `cap("admin", destBag)` when this was signed. */
+  /** Who approved it — the hand that held `cap("edit", destBag)` when this was signed. */
   readonly approverNym:  string;
   /** The approver's signing key at crossing. A reader resolves the chain ATTACHED; the key is asserted. */
   readonly approverKeyDid: string;
@@ -132,7 +132,7 @@ export async function mintPromotionReceipt(input: {
   readonly approverKeyDid: string;
   readonly subject:        PromotionSubject;
   /** The cap reading, injected — the module opens no keyring and resolves no delegation. */
-  readonly holdsAdmin:     (nym: string, bag: string) => boolean | Promise<boolean>;
+  readonly holdsEdit:     (nym: string, bag: string) => boolean | Promise<boolean>;
   readonly sign:           (bytes: Uint8Array) => Promise<string>;
   /** The attached region to carry — unsigned, and the mint never reads it. */
   readonly attached?:      Readonly<Record<string, unknown>>;
@@ -154,8 +154,8 @@ export async function mintPromotionReceipt(input: {
   if (!declaresLifecycle(input.subject)) {
     return { ok: false, reason: "the subject declares no lifecycle/standing — an ungoverned carrier names no state to cross from, and the crossing has nothing to record" };
   }
-  if (!(await input.holdsAdmin(input.approverNym, input.toBag))) {
-    return { ok: false, reason: `the approver holds no cap("admin", ${input.toBag}) — promotion-down is the kahu-cabal's act` };
+  if (!(await input.holdsEdit(input.approverNym, input.toBag))) {
+    return { ok: false, reason: `the approver holds no cap("edit", ${input.toBag}) — promotion-down is the kahu-cabal's act` };
   }
   const assertion: PromotionAssertion = {
     domain:         PROMOTION_RECEIPT_DOMAIN,

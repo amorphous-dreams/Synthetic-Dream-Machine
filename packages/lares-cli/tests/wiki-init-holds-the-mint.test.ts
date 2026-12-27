@@ -53,11 +53,11 @@ test("control: a wiki that already stood is not held by a re-init", async () => 
 
 test("RED (referee walk #1/#6) an init that completed a partial says plainly what it stood, and holds the wiki", async () => {
   minted = "completed";
-  extra = { canonReused: "floor", bagsRegistered: ["lar:///ha.ka.ba/bags/fresh", "lar:///ha.ka.ba/wikis/fresh/working"] };
+  extra = { canonReused: "floor", recipeWritten: true };
   expect(await cmdWikiInit(parseArgs(["wiki", "fresh", "json=false"]))).toBe(0);
   expect(sent).toContain("wiki-hold");
   expect(text).not.toMatch(/completed-partial/);
-  expect(text).toMatch(/completed: canon reused from the floor; bags registered: lar:\/\/\/ha\.ka\.ba\/bags\/fresh, lar:\/\/\/ha\.ka\.ba\/wikis\/fresh\/working$/m);
+  expect(text).toMatch(/completed: canon reused from the floor; recipe entry written$/m);
 });
 
 test("a hold the vessel refuses names its cause and its detail, and the mint still stands", async () => {

@@ -1,9 +1,9 @@
 import type {
-  CapabilityAccess,
+
   CapabilityPresenter,
   CapabilityVerifyArgs,
   CapabilityVerifyResult,
-  CapabilityVerifier,
+
 } from "@lararium/mesh/capability";
 
 /**
@@ -15,7 +15,7 @@ import type {
  * Document per Lararium bag URL. That is the whole of what any code here checks.
  *
  * The ACCESS axis — `pull · read · edit · admin`, a 1:1 lexical mirror of Keyhive's native verbs — is
- * a MODEL and not a second gate. `CapabilityAccess` admits two values at every call site in this tree,
+ * a MODEL and not a second gate. `KeyhiveAccess` admits two values at every call site in this tree,
  * so nothing narrows an action by verb today. Naming the axis here as a checked tier would promise a
  * reader a gate they could then fail to find. The model stands at
  * lar:///ha.ka.ba/lares/api/pono/causal-islands, where a reader meets it as doctrine.
@@ -30,7 +30,7 @@ import type {
  */
 
 /** Keyhive's binary access enum. Mirrors what `Access.tryFromString` accepts. */
-export type KeyhiveAccess = CapabilityAccess;
+export type KeyhiveAccess = "read" | "admin";
 
 /** Opaque identifier for a peer — typically the hex-encoded Identifier bytes. */
 export type PeerDID = CapabilityPresenter;
@@ -65,7 +65,7 @@ export interface DelegateArgs {
   readonly access:    KeyhiveAccess;
 }
 
-export type VerifyArgs = CapabilityVerifyArgs;
+export type VerifyArgs = Omit<CapabilityVerifyArgs, "access"> & { readonly access: KeyhiveAccess };
 
 export interface DelegateResult {
   /** Stable id we use to refer to this delegation later (e.g. for revocation). */
@@ -77,7 +77,7 @@ export interface DelegateResult {
 
 export type VerifyResult = CapabilityVerifyResult;
 
-export interface CapabilityProvider extends CapabilityVerifier {
+export interface CapabilityProvider {
   init(opts: CapabilityProviderInitOpts): Promise<void>;
   whoami(): Promise<PeerDID>;
 

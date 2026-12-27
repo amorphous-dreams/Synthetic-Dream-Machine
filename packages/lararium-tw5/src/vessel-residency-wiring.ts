@@ -116,7 +116,7 @@ export interface VesselResidencyConfig {
   floorJudgeSlugs?: readonly string[];
 }
 
-/** One verb, run in the herm's island under a no-face grant that reads and never administers. */
+/** One verb, run in the herm's island under a no-face grant that reads and never writes. */
 export type PlaceInHerm = (verb: VesselAlertVerbOpts) => Promise<Record<string, unknown>>;
 
 /** The now-live pieces `wireToPool` composes over — supplied inside the vessel's makePool, once
@@ -345,7 +345,7 @@ export function makeVesselResidency(
     const placeInHerm: PlaceInHerm = async (verb) => {
       const { derived } = await recipeOfSlug(HERM_WIKI_SLUG);
       if (!derived.ok) throw new Error(`${derived.cause}: ${derived.detail}`);
-      const cap = async (access: "read" | "admin") => access === "read" ? { ok: true as const } : { ok: false as const, reason: "the early door reads alone" };
+      const cap = async (access: "read" | "edit") => access === "read" ? { ok: true as const } : { ok: false as const, reason: "the early door reads alone" };
       const grant = await wikiGrantOf({ ground: groundOfRecipe(derived.recipe), place: { key: "herm-early-door", cap } });
       return pool.placeWikiVerb(HERM_WIKI_SLUG, { ...verb, grant, reads: true });
     };

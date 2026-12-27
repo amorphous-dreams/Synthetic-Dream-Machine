@@ -29,10 +29,10 @@ const meme = `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x00
 
 /** The verifier a face outside the cabal meets: `admin` on house canon refuses, as `withKahuReach` answers it. */
 const capOutsideCabal = async (access: string, bag: string) =>
-  access === "admin" && isHouseCanonBag(bag) ? { ok: false, reason: "kahu-reach: house canon takes a hand in the Kahu cabal (joined-without-admission)" } : { ok: true };
+  access === "edit" && isHouseCanonBag(bag) ? { ok: false, reason: "kahu-reach: house canon takes a hand in the Kahu cabal (joined-without-admission)" } : { ok: true };
 /** The verifier a face this vessel lit meets (work/edit-not-publish): `admin` on house canon answers the household edit cap. */
 const capHousehold = async (access: string, bag: string) =>
-  access === "admin" && isHouseCanonBag(bag) ? { ok: true, reason: "household-edit" } : { ok: true };
+  access === "edit" && isHouseCanonBag(bag) ? { ok: true, reason: "household-edit" } : { ok: true };
 
 const GRANT = [{ bagId: HOUSE, mirrorRoot: "/workspace/bags/sdm", scope: "canon" }];
 

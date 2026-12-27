@@ -37,7 +37,6 @@ const SDM = wikiBagUri("sdm");
 function rig(realmDoc: string | null) {
   const catalog = plane("automerge:catalog", {});
   const created: string[] = [];
-  const registered: string[] = [];
   const repo = {
     create: () => { created.push("create"); return { url: "automerge:minted", documentId: "minted", whenReady: async () => {} }; },
     find: async (u: string) => ({ url: u, whenReady: async () => {} }),
@@ -45,18 +44,16 @@ function rig(realmDoc: string | null) {
   const mint = {
     repo, catalog: catalog.accessor, vesselDid: () => "did:x", rootDir: "",
     systemCanonUrl: async (bag: string): Promise<string | null> => (bag === SDM ? realmDoc : null),
-    registerBag: async (bag: string) => { registered.push(bag); },
-    bagRegistered: async () => false,
     resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "face" as const }),
   };
-  return { catalog, created, registered, mint };
+  return { catalog, created, mint };
 }
 const ctx = {} as VerbContext;
 
 afterEach(() => { seatHouseCanon([]); });
 
 describe("init-wiki over a house canon slug stands the wiki on the realm's document", () => {
-  test("RED: it mints no canon document and writes no canon entry; the recipe entry and the working and draft bags stand, and the answer founds no layer", async () => {
+  test("RED: it mints no canon document and writes no canon entry; the recipe entry stands and the answer names the working and draft bags and founds no layer", async () => {
     seatHouseCanon(["sdm"], { household: true });
     const r = rig("automerge:sdm-realm");
     const out = await makeInitWikiReactor(r.mint)({ slug: "sdm" }, ctx);
@@ -66,8 +63,6 @@ describe("init-wiki over a house canon slug stands the wiki on the realm's docum
     expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "sdm")], "writable-bag")).toBe(wikiSlotUri("sdm", "working"));
     // the recipe entry names itself by its fields; no wall-clock stamp rides it (git and the stream date every revision)
     expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "sdm")], "updated-at")).toBeUndefined();
-    // The canon's cap rests with the realm: the face's hive registers its own layers alone.
-    expect(r.registered).toEqual([wikiSlotUri("sdm", "working"), wikiSlotUri("sdm", "draft")]);
     expect(out).not.toHaveProperty("workingLayer");
   });
 
@@ -85,7 +80,7 @@ describe("init-wiki over a house canon slug stands the wiki on the realm's docum
     const r = rig("automerge:sdm-realm");
     await makeInitWikiReactor(r.mint)({ slug: "sdm" }, ctx);
     const before = JSON.stringify(r.catalog.tiddlers);
-    const again = await makeInitWikiReactor({ ...r.mint, bagRegistered: async () => true })({ slug: "sdm" }, ctx);
+    const again = await makeInitWikiReactor(r.mint)({ slug: "sdm" }, ctx);
     expect(again).toMatchObject({ status: "already-exists", houseCanon: true });
     expect(JSON.stringify(r.catalog.tiddlers)).toBe(before);
     expect(r.created).toEqual([]);

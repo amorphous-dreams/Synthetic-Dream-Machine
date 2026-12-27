@@ -860,15 +860,15 @@ function projectMdCheck(args: ParsedArgs): number {
  *
  *   · RESIDENCY — the `where` verb (`worker-data-verbs.ts:87`) answers //which bags hold this title// across
  *     every registered bag on both planes. That is the residency question, asked of residency.
- *   · CAPABILITY — no verb answers `cap("admin", bag)` on its own, and the daemon's real reading sits one
+ *   · CAPABILITY — no verb answers `cap("edit", bag)` on its own, and the daemon's real reading sits one
  *     line inside the residency verbs (`action-handler.ts:422`). A `dry-run=true` MOVE reaches exactly that
  *     line: the cap gate runs BEFORE the capturing executor, so the daemon answers with its own
- *     `cap-denied: admin on <bag> required (…)` and nothing commits. The rehearsal IS the cap reading.
+ *     `cap-denied: edit on <bag> required (…)` and nothing commits. The rehearsal IS the cap reading.
  *   · THE MOVE — the same verb without `dry-run=true`. `executeMove` performs the whole-carrier-group transfer;
  *     this door builds no second mover.
  *
  * A missing cap draws the daemon's own refusal. Promotion-down requires an operator-triggered kahu-cabal act;
- * an AI nym holding no admin on the canon bag meets the closed cap gate.
+ * an AI nym holding no writer's seat on the canon bag meets the closed cap gate.
  */
 async function memePromote(args: ParsedArgs): Promise<number> {
   const file = args.positional[1];
@@ -911,7 +911,7 @@ async function memePromote(args: ParsedArgs): Promise<number> {
     // THE CAP READING, taken from the daemon's own gate through a rehearsal that moves nothing. Any other
     // failure — an absent record, an unreachable bag — reads as NOT-a-cap-refusal and lets the residency
     // refusals downstream name it precisely, so a missing record never masquerades as a missing cap.
-    holdsAdmin: async (_nym, bag) => {
+    holdsEdit: async (_nym, bag) => {
       const r = await summonMove({ title, fromBag: fromBag ?? bag, toBag: bag }, true);
       return r.ok || !/^cap-denied/.test(r.reason);
     },
@@ -944,7 +944,7 @@ async function memePromote(args: ParsedArgs): Promise<number> {
     return exitFor(f.code);
   }
   if (!outcome.ok) {
-    const code = /admin/.test(outcome.reason) ? "cap-denied" : "verb-error";
+    const code = /cap\("edit"/.test(outcome.reason) ? "cap-denied" : "verb-error";
     emit(args, {
       ok: false, error: { code, message: outcome.reason },
       human: () => {

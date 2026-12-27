@@ -49,7 +49,7 @@ export interface RecordPortOptions {
   maxPorts?: number;
   /** Asks one port may hold started and unanswered; the next refuses `ask-queue-full` (default 32). */
   maxAsks?: number;
-  /** The composer lends the bags a port may name in a write: admin on that bag for the bound actor. Absent, every explicit bag refuses `bag-not-granted`. */
+  /** The composer lends the bags a port may name in a write: a writer's seat on that bag for the bound actor. Absent, every explicit bag refuses `bag-not-granted`. */
   bagGrant?: (portId: string, actor: string, bag: string) => boolean;
   /**
    * The composer's word on the layer a page's write reaches, asked before anything lands: a throw refuses the write by name, and the
