@@ -88,6 +88,16 @@ describe.skipIf(wikiSkip)(`a draft's name${skipNote}`, () => {
   });
 
   describe("the core's own lists", () => {
+    test("the list of drafts waiting outside the river reads each by whose draft it holds", () => {
+      e.setTiddler({ title: "$:/StoryList", list: "[[Room 4]]", text: "" });
+      const html = draws(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`);
+      const waiting = [...html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((hit) => plain(hit[1]!));
+      expect(waiting).toEqual(expect.arrayContaining(["draft of first-seed", "draft of first-seed#/entry", "draft of First Frost"]));
+      expect(waiting.filter((words) => words.startsWith("Draft of '"))).toEqual([]);
+      const shelved = (e.wiki as unknown as { getSubTiddler(plugin: string, title: string): { fields: { text: string } } }).getSubTiddler("$:/core", "$:/core/ui/PageTemplate/drafts").fields.text;
+      expect(createHash("sha256").update(shelved).digest("hex")).toBe("2c844b796b612df7b1b4799b42a887976fdb4b9e4e16d0efea580b223fd9283b");
+    });
+
     test("the sidebar's Open list reads a draft by whose draft it holds", () => {
       e.setTiddler({ title: "$:/StoryList", list: `[[${draftOf(PAGE)}]] [[Room 4]]`, text: "" });
       const open = [...draws(`<$let tv-story-list="$:/StoryList" tv-history-list="$:/HistoryList"><$transclude $tiddler="$:/core/ui/SideBar/Open" $mode="block"/></$let>`).matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map((hit) => plain(hit[1]!));

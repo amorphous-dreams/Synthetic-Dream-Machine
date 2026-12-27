@@ -1,0 +1,17 @@
+title: $:/core/ui/PageTemplate/drafts
+tags: $:/tags/PageTemplate
+type: text/vnd.tiddlywiki
+
+<!-- THE DRAFTS THAT WAIT OUTSIDE THE RIVER, each by whose draft it holds. This tiddler stands over the core's list, which draws
+     each waiting draft by the title the core mints (`Draft of 'lar:///…'`); here each reads through `lar.name` ("draft of
+     first-seed#/entry"). A section edited in place holds its draft outside the river, so this list names it while it stands
+     open, and a press goes to the draft's own frame. Every other line stands as the core wrote it; a test pins the core body's
+     digest (a-draft-says-whose). -->
+\whitespace trim
+<$reveal state="$:/status/IsReadOnly" type="nomatch" text="yes" tag="div" class="tc-drafts-list">
+<$list filter="[has[draft.of]!sort[modified]] -[list[$:/StoryList]]">
+<$link>
+{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] }}}/>
+</$link>
+</$list>
+</$reveal>
