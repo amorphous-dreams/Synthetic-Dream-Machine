@@ -15,8 +15,9 @@
 //   node tools/span-ab.mjs cell <treeDir> <fixtureDir> [edits=1000]                     (child) one load, one JSON line
 //   node tools/span-ab.mjs grid trees=<a,b> fixtures=<dir,dir> [runs=3] [edits=1000]    every cell, runs fresh, medians
 //
-// A cell loads the way the Repo loads: `repo.storageSubsystem.loadDoc` over an in-memory adapter holding the fixture's
-// chunks (snapshot keys, then incremental keys). It reads the engine's wasm linear memory (pages never return, so the
+// A cell loads through the engine alone: `loadIncremental` over the fixture's chunks in rest order (the Repo keeps documents
+// through its backend and holds no load layer of its own, so a tree's repo build changes no cell's reading). The
+// cell reads the engine's wasm linear memory (pages never return, so the
 // reading after load holds the load's high water), the load time, then 1,000 edits (one field put per change into an
 // existing record, round-robin over 50), wasm memory again, the process's peak RSS, and last a round trip:
 // save(load(save(doc))) reads byte-identical to save(doc). A wasm allocation failure reads as a measure ("OOM at N MB"),
@@ -119,28 +120,21 @@ function concat(chunks) {
 
 /** The child: one load through one tree, one JSON line. */
 async function cell(treeDir, fixtureDir, edits) {
-  const { A, R } = await import(pathToFileURL(join(treeDir, "probe.mjs")).href);
-  const DOC = "span-ab-doc";
-  const bytes = new Map();
+  const { A } = await import(pathToFileURL(join(treeDir, "probe.mjs")).href);
+  // The fixture's chunks in rest order: each snapshot, then each incremental.
+  const chunks = [];
   for (const kind of ["snapshot", "incremental"]) {
     const dir = join(fixtureDir, kind);
-    if (existsSync(dir)) for (const f of readdirSync(dir).sort()) bytes.set([DOC, kind, f].join("\0"), new Uint8Array(readFileSync(join(dir, f))));
+    if (existsSync(dir)) for (const f of readdirSync(dir).sort()) chunks.push(new Uint8Array(readFileSync(join(dir, f))));
   }
-  const adapter = {
-    async load(key) { return bytes.get(key.join("\0")); },
-    async save() {}, async remove() {}, async removeRange() {},
-    async loadRange(prefix) {
-      const at = prefix.join("\0");
-      return [...bytes].filter(([k]) => k.startsWith(at)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, data]) => ({ key: k.split("\0"), data }));
-    },
-  };
-  const repo = new R.Repo({ storage: adapter, network: [] });
+  const bytes = { size: chunks.length };
   const engine = await wasmMeter();
   const out = { tree: basename(treeDir), fixture: basename(fixtureDir), chunks: bytes.size, startMB: MiB(engine()) };
   let phase = "load", doc;
   try {
     const t0 = performance.now();
-    doc = await repo.storageSubsystem.loadDoc(DOC);
+    doc = A.init();
+    for (const chunk of chunks) doc = A.loadIncremental(doc, chunk);
     out.loadMs = Math.round(performance.now() - t0);
     out.wasmAfterLoadMB = MiB(engine());
     const st = A.stats(doc); out.changes = st.numChanges; out.ops = st.numOps; out.heads = A.getHeads(doc).sort().join(",").slice(0, 64);

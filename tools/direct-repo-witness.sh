@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # direct-repo-witness — exactly TWO places open a fresh Automerge Repo over the node's store, and every Repo outside mesh
 # opens through mesh's one door (`openRepo`, @lararium/mesh/automerge-repo).
+# A vessel's Repo stands over its homes (`standRepoHomes`, @lararium/keyhive/repo-homes), which calls that door once: the
+# witness counts both names, so a call of either outside the two lawful files reads as a third Repo.
 #
 # ── WHY TWO, AND WHY A WITNESS RATHER THAN A REVIEW ─────────────────────────────────────────────
 # ONE STORE, ONE HOLDER, AT EVERY INSTANT (`owned-store.ts`'s own law). A door that opened its OWN
@@ -73,13 +75,14 @@ for src in scan_roots:
         if "/tests/" in str(path) or path.name.endswith(".test.ts"):
             continue
         code = strip_comments(path.read_text(encoding="utf8"))
-        n = len(re.findall(r"\b" + local_name(code, "openRepo") + r"\s*\(", code))
+        # A vessel's Repo opens over its homes (`standRepoHomes`, @lararium/keyhive/repo-homes); a bare `openRepo(` opens one beside them.
+        n = len(re.findall(r"\bstandRepoHomes\s*\(", code)) + len(re.findall(r"\b" + local_name(code, "openRepo") + r"\s*\(", code))
         if n > 0:
             found[f"{pkg_label}/src/{path.relative_to(src).as_posix()}"] = n
 
 total = sum(found.values())
 status = 0
-print(f"[direct-repo] {total} `openRepo(` site(s) under {', '.join(str(p) for p in scan_roots)}")
+print(f"[direct-repo] {total} Repo-opening site(s) (`standRepoHomes(`, `openRepo(`) under {', '.join(str(p) for p in scan_roots)}")
 for name, n in sorted(found.items()):
     if name in LAWFUL:
         print(f"  ok      {name} ×{n} — {LAWFUL[name]}")
