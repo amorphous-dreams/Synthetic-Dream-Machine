@@ -20,7 +20,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo } from "../../packages/lararium-mesh/src/automerge-repo.js";
+import { MemoryBackend } from "../../packages/lararium-mesh/src/document-backend.js";
 import { openStaged, awaitOwnGateKey, type LarInstance, type CliResult } from "../harness/instance.js";
 import { seatStagedCustody } from "../harness/test-door.js";
 import { pullArrival, kindleFromBulb, httpBulbTransport } from "../../packages/lararium-node/src/kindle.js";
@@ -127,7 +128,7 @@ describe.skipIf(gaps.length > 0)("★ the arrival surfaces — the house's own o
     // A kindle mints the device's vessel key, and a vessel key mints only inside a held custody: the cold device
     // founds its custody and opens it first, as a founding on a terminal would.
     const custody = await seatStagedCustody(device);
-    const repo = new Repo({ sharePolicy: async () => true });
+    const repo = openRepo({ backend: new MemoryBackend() });
     try {
       const k = await kindleFromBulb({ placeFoundingCard: { readBack: async () => {} }, bulb: fire, repo, storageDir: join(device, "store") });
       expect(k.did).toBe(didKeyFromVerifyingKey(k.deviceVerifyingKey));
