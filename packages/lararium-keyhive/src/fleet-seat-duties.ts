@@ -3,8 +3,9 @@
  *
  * The vessel folds its fleet's edge board and hands in the ACTS it counted, with the raises it already answered.
  * This function trusts none of it for standing. It counts the acts AGAIN under the fleet root this island's own
- * device edge pins (`countEdgeActs`), folds them, reads the group's seats off the key shore, joins the two,
- * plans (`planSeatDuties`), and runs the plan (`runSeatDuties`).
+ * device edge pins (`countEdgeActs`), folds them, reads the circle's seats off the face's own hive, joins the two,
+ * plans (`planSeatDuties`), and runs the plan (`runSeatDuties`). It ends no seat: a device ends nobody's, so a seat a
+ * counted raise names answers `needs-the-card` until the card's circle key ends it.
  *
  * WHY THE ACTS, AND NEVER A SUMMARY. A verb's caller can type any summary. A raise it cannot type: only the
  * fleet root signs one, and every act here passes the root's signature and its own id before it moves a seat.
@@ -33,7 +34,8 @@ import {
   type SeatStanding,
   type SeatlessRaises,
 } from "@lararium/mesh/seat-duties";
-import { keyhiveSeatShore, runSeatDuties, type SeatDutyOutcome, type SeatShoreProvider } from "./seat-duty-executor.js";
+import { hiveSeatShore, runSeatDuties, type SeatDutyOutcome } from "./seat-duty-executor.js";
+import type { HiveDoor } from "./hive-port.js";
 
 /** What a vessel read off one fleet's edge board, as plain data a verb carries. */
 export interface FleetSeatFacts {
@@ -43,11 +45,6 @@ export interface FleetSeatFacts {
   readonly acts:      readonly unknown[];
   /** The raises this vessel already answered on the key side (`rolledRaises`). */
   readonly rolled:    readonly string[];
-}
-
-export interface FleetSeatProvider extends SeatShoreProvider {
-  groupMembers(groupId: string): Promise<string[]>;
-  verifyGroupMembership(agentIdentifierHex: string, groupId: string): Promise<{ ok: boolean }>;
 }
 
 export interface FleetSeatAnswer {
@@ -65,11 +62,12 @@ const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, ""
 const deviceKeyOf = (identifier: string): string | null => { const key = bare(identifier); return HEX64.test(key) ? key : null; };
 
 export async function answerFleetSeatDuties(input: {
-  readonly provider:       FleetSeatProvider;
+  /** The worn face's own hive: its circle's seats get read there, and a fresh seat lands there. */
+  readonly hive:           Pick<HiveDoor, "seats" | "knows" | "seat">;
   readonly facts:          FleetSeatFacts;
   /** The fleet root this island's own device edge pins. */
   readonly wornFleetRoot:  string;
-  /** The face's key group: its Keyhive group id. */
+  /** The face's circle of devices. */
   readonly groupId:        string;
   /** This vessel's own identifiers in the group (its veil, its vessel), and its own device key. */
   readonly ownIdentifiers: readonly string[];
@@ -91,14 +89,14 @@ export async function answerFleetSeatDuties(input: {
   const seats: SeatStanding[] = [];
   // A raise over this vessel's OWN edge names this vessel as the party: it answers none of those, by any entry.
   const matched = new Set<string>(ownEdges);
-  for (const member of await input.provider.groupMembers(input.groupId)) {
+  for (const member of (await input.hive.seats(input.groupId)).keys()) {
     const key = deviceKeyOf(member);
     if (key === null || ownKeys.includes(key)) continue;
     const edgeId = deviceEdgeId(fleetRoot, key);
     const reading = readings.get(edgeId);
     if (!reading) continue;                                 // a seat no counted act names owes nothing
     matched.add(edgeId);
-    const seatStands = (await input.provider.verifyGroupMembership(member, input.groupId)).ok;
+    const seatStands = true;   // the hive's own roll of the circle named it
     seats.push({ scope: fleetRoot, edgeId, seat: { group: input.groupId, member }, aside: reading.stands, raiseCids: reading.raiseCids, seatStands });
   }
   const seatless: SeatlessRaises[] = [...readings].filter(([edgeId, r]) => !matched.has(edgeId) && r.raiseCids.length > 0)
@@ -106,7 +104,7 @@ export async function answerFleetSeatDuties(input: {
   const rolled = new Set(input.facts.rolled.filter((c): c is string => typeof c === "string"));
   const duties = planSeatDuties({ seats, seatless, rolled: () => rolled, selfAside: () => selfAside });
   const rolls: SignedSeatRoll[] = [];
-  const outcomes = await runSeatDuties(keyhiveSeatShore(input.provider), duties, async (roll) => {
+  const outcomes = await runSeatDuties(hiveSeatShore(input.hive), duties, async (roll) => {
     await input.sink(roll);
     rolls.push(await signSeatRoll(roll, input.signReceipt));
   });

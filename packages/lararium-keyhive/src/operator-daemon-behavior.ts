@@ -2037,25 +2037,25 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               requestId: context.invocation.requestId, facts: args["facts"], ask: args["ask"], vesselVerifyingKey: faceAtom().key,
             });
             if (unlicensed) throw new Error(`[daemon] seat-duties: ${unlicensed}`);
-            if (!kh) return { verb: "seat-duties", ran: false, reason: "no veil identity stands at the waking floor; light a face." };
             const ownEdge = daemonAuth.deviceEdge;
             if (!ownEdge) throw new Error("[daemon] seat-duties: this vessel carries no device edge of its own, so it names no fleet.");
             const facts = args["facts"] as FleetSeatFacts | undefined;
             if (!facts || typeof facts !== "object" || typeof facts.fleetRoot !== "string" || !Array.isArray(facts.acts) || !Array.isArray(facts.rolled)) {
               throw new Error("[daemon] seat-duties: no facts in args — carry {fleetRoot, acts, rolled}.");
             }
+            // THE WORN FACE'S OWN HIVE answers: this device's seat reads there, and no other face's hive gets asked.
+            const hive = await doorOf(faceAtom().key);
             const answered = await answerFleetSeatDuties({
-              provider: kh, facts,
+              hive, facts,
               wornFleetRoot: ownEdge.personaRootDid,
               groupId: faceGroup(),
-              ownIdentifiers: [await kh.vesselIdentifierHex(), faceAtom().key],
+              ownIdentifiers: [hive.id, faceAtom().key],
               sink: announceSeatRoll,
               signReceipt: faceAtom().sign,
             });
             return { verb: "seat-duties", ran: true, ...answered };
           });
           faceJoinEffect = async (args, at) => {
-            if (!kh) throw new Error("[daemon] face-join: keyhive unbooted");
             const ownEdge = daemonAuth.deviceEdge;
             if (!ownEdge) {
               throw new Error(
@@ -2092,15 +2092,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               throw new Error(`[daemon] face-join: current lease frontier unavailable (${lease.why}) — no seat moves`);
             }
 
-            // The veil seats the joinee and carries the face's grant events.
-            const veil = kh;
+            // THE WORN FACE'S OWN HIVE INVITES: it meets the joinee's card, seats it with `edit` in the circle, and hands over
+            // what the joinee may hold. It ends nobody's seat; a face not lit has no door, and the ask refuses by that name.
+            const hive = await doorOf(faceAtom().key);
             const joinProvider = {
-              receiveContactCard: (bytes: Uint8Array) => veil.receiveContactCard(bytes),
-              verifyGroupMembership:    (a: string, g: string) => veil.verifyGroupMembership(a, g),
-              addGroupMember:           (a: string, g: string) => veil.addGroupMember(a, g),
-              revokeGroupSeat:          (a: string, g: string) => veil.revokeGroupSeat(a, g),
-              eventsForPeer:            (peer: string) => veil.eventsForPeer(peer),
-              contactCard:              () => veil.contactCard(),
+              receiveContactCard: async (bytes: Uint8Array) => ({ id: await hive.meet(bytes) }),
+              verifyGroupMembership:    async (a: string, g: string) => ({ ok: (await hive.seats(g)).has(bareKey(a)) }),
+              addGroupMember:           (a: string, g: string) => hive.seat(g, bareKey(a), "edit"),
+              eventsForPeer:            (peer: string) => hive.eventsFor(bareKey(peer)),
+              contactCard:              () => hive.card(),
             };
             // THE DYAD'S READING, asked of the vessel once for the device this summons names: the gate reads it
             // twice (before and after the card binds) and must read one answer.

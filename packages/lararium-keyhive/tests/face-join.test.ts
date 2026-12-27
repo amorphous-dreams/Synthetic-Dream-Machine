@@ -237,52 +237,29 @@ describe("the Binding Gate reads the dyad's shadow", () => {
   });
 });
 
-describe("a device that returns takes a fresh seat, and an earlier seat leaves first", () => {
-  type Rolling = ReturnType<typeof fakeProvider> & { revoked: string[]; revokeGroupSeat: (a: string, g: string) => Promise<{ how: "revoked" | "gone" | "no-authority" }> };
-  const rolling = (how: "revoked" | "gone" | "no-authority", seated = true): Rolling => {
-    const p = fakeProvider({ seated }) as Rolling;
-    p.revoked = [];
-    p.revokeGroupSeat = async (a) => { p.revoked.push(a); return { how }; };
-    return p;
-  };
-
-  test("an owing device that still holds its earlier seat gets that seat revoked, then a fresh one", async () => {
-    const base = await ctxFor(), p = rolling("revoked");
-    const out = await runFaceJoin(p, summons(await edgeFor()), { ...base, dyad: () => "owing" });
-    expect(out.ok).toBe(true);
-    expect(p.revoked).toHaveLength(1);
-    expect(p.calls.added).toHaveLength(1);
-    if (out.ok) expect(out.grant.reKeyed).toBe(true);
+describe("a device that returns takes a fresh seat, and no device ends the earlier one", () => {
+  test("an owing device that still holds its earlier seat: the join refuses, names the card, and seats nobody, forced or not", async () => {
+    const base = await ctxFor();
+    for (const force of [undefined, true]) {
+      const p = fakeProvider({ seated: true });
+      const out = await runFaceJoin(p, summons(await edgeFor(), force), { ...base, dyad: () => "owing" });
+      expect(out.ok).toBe(false);
+      if (!out.ok) expect(out.reason).toMatch(/^needs-the-card: .*roll stays owed/);
+      expect(p.calls.added).toEqual([]);
+    }
   });
 
   test("CONTROL: a returned device whose raises all got answered keeps the seat it holds", async () => {
-    const base = await ctxFor(), p = rolling("revoked");
+    const base = await ctxFor(), p = fakeProvider({ seated: true });
     const out = await runFaceJoin(p, summons(await edgeFor()), { ...base, dyad: () => "returned" });
     expect(out.ok).toBe(true);
-    expect(p.revoked).toEqual([]);
-    expect(p.calls.added).toEqual([]);
-  });
-
-  test("where this hand holds no authority over the earlier seat, the join refuses and seats nobody", async () => {
-    const base = await ctxFor(), p = rolling("no-authority");
-    const out = await runFaceJoin(p, summons(await edgeFor()), { ...base, dyad: () => "owing" });
-    expect(out.ok).toBe(false);
-    if (!out.ok) expect(out.reason).toMatch(/roll stays owed/);
-    expect(p.calls.added).toEqual([]);
-  });
-
-  test("a provider with no revoke capability refuses the same join, forced or not", async () => {
-    const base = await ctxFor(), p = fakeProvider({ seated: true });
-    const out = await runFaceJoin(p, summons(await edgeFor(), true), { ...base, dyad: () => "owing" });
-    expect(out.ok).toBe(false);
     expect(p.calls.added).toEqual([]);
   });
 
   test("an owing device with no seat left takes a fresh seat", async () => {
-    const base = await ctxFor(), p = rolling("revoked", false);
+    const base = await ctxFor(), p = fakeProvider({ seated: false });
     const out = await runFaceJoin(p, summons(await edgeFor()), { ...base, dyad: () => "owing" });
     expect(out.ok).toBe(true);
-    expect(p.revoked).toEqual([]);
     expect(p.calls.added).toHaveLength(1);
   });
 });
