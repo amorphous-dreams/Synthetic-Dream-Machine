@@ -209,7 +209,7 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
       const b = await shore({}, { instanceId: "device-b", docs: { working: a.export("working"), draft: a.export("draft") } });
       expect(Object.keys(b.fields(draft)).filter((name) => name.startsWith("lar-draft-base")), "nor does the page's draft on the next device").toEqual([]);
       b.save(draft); await b.rest();
-      expect([moved, await standing(b), b.says(draft), b.held("draft", draft)]).toEqual([moved, moved ? ["mine", "theirs"] : ["mine"], null, "(kapae)"]);
+      expect([moved, await standing(b), b.says(draft), b.held("draft", draft)]).toEqual([moved, moved ? ["mine", "theirs"] : ["mine"], null, null]);
     }
   });
 
