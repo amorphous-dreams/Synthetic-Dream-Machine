@@ -34,6 +34,15 @@ describe("the sidebar chevron and a card's toolbar, in the sheets", () => {
     expect(narrow).toMatch(/\.tc-tiddler-frame \.tc-titlebar > \.tc-tiddler-controls \{\s*padding-right:\s*30px;/);
   });
 
+  test("under 960 px a draft's toolbar reserves the same room, and no element takes it twice", () => {
+    const narrow = [...sheet.matchAll(/@media \(max-width: 959px\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map((m) => m[1]!).join("\n");
+    const rules = [...narrow.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /padding-right:\s*30px/.test(m[2]!));
+    expect(rules.flatMap((m) => m[1]!.split(",").map((x) => x.trim()))).toContain(".tc-tiddler-edit-frame .tc-tiddler-controls.tc-titlebar");
+    // A draft's head wears both classes on one span and nests under no title bar, so the view frame's child selector misses it.
+    const head = readFileSync(`${dir}frame-draft-head.tid`, "utf8");
+    expect(head.match(/class="[^"]*tc-titlebar[^"]*"/g)).toEqual(['class="tc-tiddler-controls tc-titlebar"']);
+  });
+
   test("no frame sheet hides the core's sidebar buttons", () => {
     const sheets = readdirSync(dir).filter((name) => /^frame-.*style\.tid$/.test(name));
     expect(sheets.length).toBeGreaterThan(1);
