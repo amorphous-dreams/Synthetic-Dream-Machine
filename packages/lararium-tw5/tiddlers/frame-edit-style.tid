@@ -27,16 +27,16 @@ tags: $:/tags/Stylesheet
 	cursor: help;
 }
 
-.lar-trail > .lar-address-mark {
-	margin-right: 0.6em;
-}
-
 /* The glyphs that open a trail stand a little taller than its words, each with air after it, so three in a line read apart. */
-.lar-trail .lar-trail-glyph svg,
-.lar-trail .lar-address-mark svg {
+.lar-trail .lar-trail-glyph svg {
 	width: 1.25em;
 	height: 1.25em;
 	vertical-align: -0.25em;
+}
+
+/* A root a person's rule hands a glyph keeps its word, a step off the glyph. */
+.lar-trail .lar-trail-bearing {
+	margin-right: 0.3em;
 }
 
 .lar-trail .lar-trail-glyph {

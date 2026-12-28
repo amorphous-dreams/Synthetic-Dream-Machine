@@ -3,7 +3,7 @@ tags: $:/tags/ViewTemplate
 list-after: $:/core/ui/ViewTemplate/title
 type: text/vnd.tiddlywiki
 
-<!-- WHERE A PAGE RESTS, ONE QUIET LINE UNDER ITS NAME: the address mark (`lar-address-mark`), then the address as a trail of segments, a residency glyph ahead of it where
+<!-- WHERE A PAGE RESTS, ONE QUIET LINE UNDER ITS NAME: the address as a trail of segments, the wiki's crumb leading, a residency glyph ahead of it where
      the page rests somewhere other than here, and the date and author at the line's right end. A `lar:` address
      reads through the one address reader (`lar.uri`), a `$:/` title splits on its slashes as the core reads it, and a plain title
      draws nothing. The literal address stands on the hover.
@@ -23,24 +23,30 @@ type: text/vnd.tiddlywiki
 
      A wiki booted without the house's own plugin seats no `lar.bag`, and the core then answers the title itself: `bag` drops it.
 
-     THREE CRUMBS WEAR A GLYPH. The home bearing `ha.ka.ba` draws as the core's home image; a section's crumb leads with § in place of its `#/`;
-     the wiki's crumb draws the glyph the wiki's word names in `$:/config/lares/WikiGlyphs` (a dictionary: a character or a
-     glyph's address beside each wiki's word). Each keeps its words on the hover, and a wiki with no entry keeps its word.
+     A CASCADE NAMES EACH CRUMB'S GLYPH. A crumb asks the filters under `$:/tags/lares/TrailGlyphFilter`, TiddlyWiki's own
+     cascade shape, and the first answer wins: an image tiddler, a glyph's address, or a character. The house ships three: a
+     wiki's declared glyph (`$:/config/lares/WikiGlyphs`, a dictionary by the wiki's word), a wiki's soft default
+     (`$:/config/lares/WikiIcon`, the temple, only where its drawing already stands: the trail never sends for one), and the
+     core's home image for the home bearing `ha.ka.ba`. A wiki's crumb and the home crumb draw the glyph alone, their word on
+     the hover; any other crumb a person's rule answers keeps its word beside the glyph. A crumb no rule answers keeps its
+     word. A page here, on a wiki with no word, leads with the wiki's glyph where one stands. A section's crumb leads with §
+     in place of its `#/`.
 
      On a narrow screen the leading crumbs fold behind an … (styles/frame); a press unfolds them, one state per page. -->
 \whitespace trim
 \function lar.trail.nth() [<index>add[1]]
 \function lar.trail.system() =[<page>prefix[$:/]split[/]] :map[<page>split[/]first<lar.trail.nth>join[/]] :filter[split[/]last[]!is[blank]]
-\function lar.trail.home.shape() "^(?:[a-z0-9-]+:)?lar://[^/]*/ha\.ka\.ba$"
-\function lar.trail.wiki.shape() "^(?:[a-z0-9-]+:)?lar://[^/]*/$"
 \procedure lar-trail-word()
 \whitespace trim
-<$let wiki-glyph={{{ [<at>regexp<lar.trail.wiki.shape>then[$:/config/lares/WikiGlyphs]getindex<word>trim[]] }}}>
-<%if [<at>regexp<lar.trail.home.shape>] %>
-<span class="lar-trail-glyph lar-trail-home" title=<<word>> aria-label=<<word>>>{{$:/core/images/home-button}}</span>
-<%elseif [<wiki-glyph>!is[blank]] %>
-<span class="lar-trail-glyph lar-trail-wiki" title=<<word>> aria-label=<<word>>><$transclude $variable="glyph" of=<<wiki-glyph>> size="1em"/></span>
-<%else%>
+<$let trail-glyph={{{ [<at>] :cascade[all[shadows+tiddlers]tag[$:/tags/lares/TrailGlyphFilter]!is[draft]get[text]] }}}
+	kind={{{ [<at>regexp<lar.trail.wiki.shape>then[lar-trail-wiki]] ~[<at>regexp<lar.trail.home.shape>then[lar-trail-home]] ~[[lar-trail-bearing]] }}}
+	says={{{ [<word>!is[blank]] ~[[here]] }}}>
+<%if [<trail-glyph>!is[blank]] %>
+<span class=`lar-trail-glyph $(kind)$` title=<<says>> aria-label=<<says>>>
+<%if [<trail-glyph>prefix[$:/]] %><$transclude $tiddler=<<trail-glyph>> $mode="inline"/><%else%><$transclude $variable="glyph" of=<<trail-glyph>> size="1em"/><%endif%>
+</span>
+<%endif%>
+<%if [<trail-glyph>is[blank]then[yes]] [<kind>match[lar-trail-bearing]then[yes]] +[limit[1]] %>
 <%if [<at>lar.uri:fragment[]] %>
 <span class="lar-trail-section" aria-hidden="true">§</span><$text text={{{ [<word>removeprefix[#/]] ~[<word>removeprefix[#]] ~[<word>] }}}/>
 <%else%>
@@ -65,7 +71,8 @@ type: text/vnd.tiddlywiki
 
 <$let page=<<currentTiddler>>
 	here={{{ [<lar-wiki>!is[blank]] ~[[$:/temp/lares/wikis]get[here]] }}}
-	steps={{{ [<page>lar.uri:trail[]] ~[function[lar.trail.system]] :except[<here>is[blank]then[lar:///]] +[format:titlelist[]join[ ]] }}}>
+	wiki-icon={{{ [[$:/config/lares/WikiIcon]get[text]trim[]has[text]then[yes]] ~[[no]] }}}
+	steps={{{ [<page>lar.uri:trail[]] ~[function[lar.trail.system]] :except[<here>is[blank]then<wiki-icon>match[no]then[lar:///]] +[format:titlelist[]join[ ]] }}}>
 <%if [<steps>!is[blank]] %>
 <$let elsewhere={{{ [<page>lar.uri:trail[]first[]lar.uri:name[]] }}}
 	plugin={{{ [<page>is[shadow]!is[tiddler]shadowsource[]] }}}
@@ -77,7 +84,6 @@ type: text/vnd.tiddlywiki
 <$reveal type="nomatch" stateTitle=<<folded-state>> text="hide" tag="div" retain="yes" animate="yes">
 <div class={{{ [<fold>get[text]match[open]then[lar-trail lar-trail-open]] ~[[lar-trail]] }}} title=<<page>>>
 <span class="lar-trail-when"><$list filter="[all[shadows+tiddlers]tag[$:/tags/ViewTemplate/Subtitle]!has[draft.of]]" variable="subtitleTiddler"><$transclude tiddler=<<subtitleTiddler>> mode="inline"/></$list></span>
-<$transclude $variable="lar-address-mark" own="no"/>
 <%if [<rests-glyph>!is[blank]] %><span class="lar-trail-rests" title=<<rests>>><$text text=<<rests-glyph>>/></span><%endif%>
 <%if [enlist<steps>count[]compare:number:gt[3]] :filter[<tv-config-static>!match[yes]] %>
 <$button class="tc-btn-invisible lar-trail-more" set=<<fold>> setTo={{{ [<fold>get[text]match[open]then[shut]] ~[[open]] }}} aria-label="the whole address">…</$button>

@@ -1,0 +1,5 @@
+title: $:/tags/lares/TrailGlyphFilter
+list: $:/config/lares/TrailGlyphFilters/wiki-declared $:/config/lares/TrailGlyphFilters/wiki-default $:/config/lares/TrailGlyphFilters/home
+type: text/vnd.tiddlywiki
+
+A crumb on a page's trail asks these filters for its glyph, in order, and the first answer wins: an image tiddler's title, a glyph's `lar:` address, or one character. Each filter reads the crumb's address as its input and may read `<word>`, the crumb's own word. A crumb no filter answers keeps its word. Tag a tiddler of your own here to hand a root, a wiki or a path its glyph.

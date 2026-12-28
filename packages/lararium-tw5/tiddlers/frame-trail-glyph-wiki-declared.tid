@@ -1,0 +1,5 @@
+title: $:/config/lares/TrailGlyphFilters/wiki-declared
+tags: $:/tags/lares/TrailGlyphFilter
+type: text/vnd.tiddlywiki
+
+[regexp<lar.trail.wiki.shape>then[$:/config/lares/WikiGlyphs]getindex<word>trim[]]
