@@ -143,23 +143,6 @@ export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReac
   };
 }
 
-/** `resolve` — Residency Model coordinate-inspection: live manifestations + tombstones. */
-export function makeResolveReactor(composite: CompositeStore): VerbReactor {
-  return async (args) => {
-    const tiddler = typeof args["tiddler"] === "string" ? args["tiddler"] : "";
-    if (!tiddler) throw new Error("args.tiddler is required");
-    const live       = await composite.resolveAll(tiddler);
-    const tombstones = await composite.listKapaeBags(tiddler);
-    const top = await composite.resolveLayered(tiddler);
-    const hiddenBy = top?.record.meta?.deleted ? top.bagId : null;
-    const manifestations = live.map((entry) => {
-      const changeId = entry.record.meta?.changeId;
-      return changeId !== undefined ? { bagId: entry.bagId, changeId } : { bagId: entry.bagId };
-    });
-    return { tiddler, manifestations, tombstones, hiddenBy, winningBag: hiddenBy ? null : live[0]?.bagId ?? null };
-  };
-}
-
 /** `list-wikis` — enumerate the wikis registered in the catalog (oracle tiddlers).
  *  Reads the catalog plane via the accessor (access≠load) — the registry is NOT a loaded
  *  composite layer, so the accessor reads it directly, never through the composite. */

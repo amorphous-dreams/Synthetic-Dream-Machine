@@ -88,7 +88,7 @@ describe("a faceless place stands", () => {
 
   test("V3 — the place-scoped verbs register anyway; carrying and serving is what it is for", () => {
     const names = wire(false);
-    for (const v of ["where", "resolve"]) expect(names).toContain(v);
+    expect(names).toContain("where");
   });
 
   test("V4 — with a face, the face verbs return", () => {

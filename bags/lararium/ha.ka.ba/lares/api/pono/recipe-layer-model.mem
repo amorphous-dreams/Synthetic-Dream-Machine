@@ -144,7 +144,7 @@ The in-wiki cascade `lar:///ha.ka.ba/lararium/config/bag-paths` (`packages/larar
 | `act ADD / COPY / MOVE / LOAD / INGEST to=<bag>` | `BagAccess`: a mounted writable layer, else the catalog/oracle accessor's own store (write-then-sync) | the named bag exactly | `packages/lararium-tw5/src/action-handler.ts:243-270`, `:1170-1186` |
 | `lares ingest source=<dir> to=<bag>` | the caller names `to=`; a `wikis/` source only changes the URI derivation | the named bag | `packages/lares-cli/src/commands/ingest.ts:27-33`, `packages/lares-cli/src/ingest-core.ts:118-131` |
 | `draft` verb (`makeDraftReactor`) | `toBag` else `defaultWritableBagId()` | the daemon's working layer by default | `packages/lararium-tw5/src/wiki-draft-handlers.ts` |
-| `where` / `wiki which` | the mounted composite, every registered bag by access, AND every registered wiki's instance slots through THE ONE resolver (a floor doc answers under its slot name, never its registry key) | membership | `packages/lararium-tw5/src/worker-data-verbs.ts` `makeWhereReactor` |
+| `where` | the mounted composite, every registered bag by access, AND every registered wiki's instance slots through THE ONE resolver (a floor doc answers under its slot name, never its registry key) | membership | `packages/lararium-tw5/src/worker-data-verbs.ts` `makeWhereReactor` |
 | recipe-watch library mount | `bag-stack` minus `structuralSlots(slug)` | inserted above `bags/lararium`, `writable:true, defaultWritable:false` | `recipe-watch.ts` |
 
 ''The recipe record and the mount struct spell ONE shape.'' `recipeRecordFields(recipe)` (`@lararium/mesh` wiki-recipe.ts) writes `bag-stack` = the expanded cascade bottom-up minus the four instance slots (the oracle floor, the libraries, the wiki's own canon) and `writable-bag` = `wikis/{slug}/working`; `recipeFromRecord(rec, slug)` reads it back; both minters call it (`genesis-doc.ts` `systemRecipe`; `wiki-mint-handlers.ts` init). The catalog registry never rides a bag-stack (access ≠ load); one recipe shape stands, the record's. Witness: `packages/lararium-mesh/tests/recipe-record.test.ts`.
@@ -361,6 +361,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TYn_Eu0sjcGwg4OjVCi1bEgreSN_j4tm_7X_VikiPZ8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;74L60W2QOKEqShB5HW3r8oPUxEA-LCP_By4ewINyE_A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

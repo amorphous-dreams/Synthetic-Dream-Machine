@@ -16,7 +16,7 @@
 import { repoReach, wearOf } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
-  makeDaemonBehavior, makeWhereReactor, makeResolveReactor, makeListWikisReactor,
+  makeDaemonBehavior, makeWhereReactor, makeListWikisReactor,
   registerActionReactors, makeOverrideBasesReactor, makeTw5Deserializer,
   makeCatalogAccessor, findOrThrow,
   makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
@@ -1813,7 +1813,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const folded = await foldedDoorArgs({ tw5: ctx.tw5, ...(realmLabels === undefined ? {} : { realmLabels }) }, "where", { title }, vctx);
         return { ...args, tiddler: String(folded["title"] ?? title) };
       }));
-      registry.register("resolve",    makeResolveReactor(ctx.composite));
       registry.register("canon-layer", makeCanonLayerReactor(ctx.composite));
       // THE DAEMON FOLLOWS ITS FLOOR ENTRY TOO (floor-design §4, §14 Q2): the house's floor moved, so this island mounts it,
       // adoption reads each moved title, and every named wiki engine it composed re-reads its floor on the same event

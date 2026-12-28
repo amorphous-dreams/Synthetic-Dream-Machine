@@ -12,7 +12,6 @@ import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor, TombstoneTargetHoldsNothingRefusal } from "../src/action-handler.js";
 import { tw5 } from "./test-tw5.js";
-import { makeResolveReactor } from "../src/worker-data-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const canonBag = "lar:///test/canon";
@@ -92,7 +91,7 @@ describe("MOVE carries an ordinary tombstone to the chosen holder", () => {
       shadowed.addLayer({ bagId: canonBag, store: r.stores.get(canonBag)!, writable: false });
       shadowed.addLayer({ bagId: otherBag, store: r.stores.get(otherBag)!, writable: false });
       expect(await shadowed.getLive("T")).toBeNull();
-      expect(await makeResolveReactor(shadowed)({ tiddler: "T" }, {} as VerbContext)).toMatchObject({ hiddenBy: otherBag, winningBag: null });
+      expect(await shadowed.resolveLayered("T")).toMatchObject({ bagId: otherBag, record: { meta: { deleted: true } } });
       const unshadowed = new CompositeStore();
       unshadowed.addLayer({ bagId: canonBag, store: r.stores.get(canonBag)!, writable: false });
       expect(await unshadowed.getLive("T")).toMatchObject({ tiddler: { title: "T" } });
@@ -158,17 +157,16 @@ describe("MOVE carries an ordinary tombstone to the chosen holder", () => {
     } finally { await r.repo.shutdown(); }
   });
 
-  test("resolve names the top tombstone and clears the winning surface", async () => {
+  test("a moved tombstone answers from the canon layer, and a live record answers there without one", async () => {
     const r = await rig();
     try {
       await r.stores.get(canonBag)!.put(live("T"), { kind: "tw-local", instanceId: "test" });
       await r.stores.get(workingBag)!.tombstone("T", hand);
       await r.run(workingBag, canonBag);
-      const resolved = await makeResolveReactor(r.composite)({ tiddler: "T" }, {} as VerbContext);
-      expect(resolved).toMatchObject({ hiddenBy: canonBag, winningBag: null });
+      expect(await r.composite.resolveLayered("T")).toMatchObject({ bagId: canonBag, record: { meta: { deleted: true } } });
       await r.stores.get(canonBag)!.put(live("plain"), { kind: "tw-local", instanceId: "test" });
-      const plain = await makeResolveReactor(r.composite)({ tiddler: "plain" }, {} as VerbContext);
-      expect(plain).toMatchObject({ hiddenBy: null, winningBag: canonBag });
+      const plain = await r.composite.resolveLayered("plain");
+      expect([plain?.bagId, plain?.record.meta?.deleted ?? false]).toEqual([canonBag, false]);
     } finally { await r.repo.shutdown(); }
   });
 });
