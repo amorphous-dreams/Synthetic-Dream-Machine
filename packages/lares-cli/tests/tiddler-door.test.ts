@@ -230,7 +230,7 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
       [["put", "title=T", "text=new words"], call("put", { title: "T", text: "new words" })],
       [["put", "title=T", "tag-add=a", "tag-add=[[b c]]"], call("put", { title: "T", "tag-add": "a [[b c]]" })],
       [["delete", "title=lar:///t/x", "family=true"], call("delete", { title: "lar:///t/x", family: "true" })],
-      [["rename", "title=Old", "to=New", "base=sha256-x"], call("rename", { title: "Old", to: "New", base: "sha256-x" })],
+      [["rename", "title=Old", "to=New"], call("rename", { title: "Old", to: "New" })],
       [["get", "filter=[tag[x]]", "limit=5"], call("get", { filter: "[tag[x]]", limit: "5" })],
       [["get", "meme=true", "tree=true", "bag=lararium"], call("get", { meme: "true", tree: "true", bag: "lararium" })],
     ];
@@ -553,7 +553,7 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     h.reply = { decision: "absent", ...by("engine.record.renames") };
     expect((await run(line("rename", "title=Old", "to=New"))).exit).toBe(3);
     h.reply = { decision: "conflict", hash: "sha256-live", ...by("engine.record.renames") };
-    expect((await run(line("rename", "title=Old", "to=New", "base=sha256-old"))).exit).toBe(4);
+    expect((await run(line("rename", "title=Old", "to=New"))).exit).toBe(4);
     h.reply = { decision: "refused", refusal: "rename-target-stands", why: "rename-target-stands: \"New\" already stands; run `lares delete title=New` first", ...by("engine.record.renames") };
     expect(await run(line("rename", "title=Old", "to=New"))).toMatchObject({ exit: 4, printed: { ok: false, error: { code: "verb-error", hint: "refusal: rename-target-stands", message: expect.stringContaining("lares delete title=New") } } });
   });

@@ -1865,9 +1865,8 @@ def build_mcp(coordinator: LaresCoordinator):
                                                            "bag": bag}, params), "delete")
 
     @mcp.tool(annotations=writes)
-    def rename(title: str, to: str, base: "str | None" = None, mu: "str | None" = None,
-               params: "dict | None" = None) -> dict:
-        return _door(RECORD_ADDRESSES["rename"][0], _params({"title": title, "to": to, "base": base, "mu": mu}, params), "rename")
+    def rename(title: str, to: str, mu: "str | None" = None, params: "dict | None" = None) -> dict:
+        return _door(RECORD_ADDRESSES["rename"][0], _params({"title": title, "to": to, "mu": mu}, params), "rename")
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True))
     def act(address: str, args: "dict | None" = None) -> dict:

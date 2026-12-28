@@ -20,24 +20,23 @@ A rename moves one record (a meme root takes its slots along) over TiddlyWiki's 
 
 The move runs in one wiki's engine and lands in its working layer alone, so the address in `title` names the wiki and no bag rides beside it (`wiki-not-anchored`). A record resting in another layer (or one the shore still carries, with no layer named yet) refuses `rename-source-layer`; referrers outside the working layer refuse `rename-referrers-unreachable`, a count and never titles; a standing target refuses `rename-target-stands` and names the delete that clears it; a slot refuses `slot-without-root` and names its root; a `lar:` title another layer holds too takes a hand alone. An address in another face's realm (`<realm>:lar:///<old>`) moves the record inside that face's own daemon wiki: at once where the face stands lit, at its next light where it stands locked; any other wiki of that face refuses `cross-face-write-refused`. A `$:/` title on either side refuses `rename-system-title`, since a forwarder would answer as the setting: put the new title, then delete the standing one.
 
-An answer names only records this face reads and counts the rest (`withheld`); a referrer that stays home keeps its fields (`skipped`). `base` carries the hash last read: a record that moved past it answers `conflict` and nothing moves.
+An answer names only records this face reads and counts the rest (`withheld`); a referrer that stays home keeps its fields (`skipped`). It moves the record as it stands, whatever a hand read before.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ a-rename · under-a-base
+!! shows ~ a-rename
 
 ```memetic-wikitext
 <<has entity=`example` name=`a-rename` params=`title/[[Room 4]] to/[[Room Four]] ~ references follow; the old title stays as a forwarder`>>
-<<has entity=`example` name=`under-a-base` params=`title/[[Room 4]] to/[[Room Four]] base/<hash> ~ a stale base moves nothing`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · to · recipe · base · mu
+!! takes ~ title · to · recipe · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
@@ -46,12 +45,11 @@ An answer names only records this face reads and counts the rest (`withheld`); a
 <<has entity=`cell` name=`?0` params=`mu/cup ~ the receipt: the rename lands and answers its has line, the default`>>
 <<has entity=`cell` name=`!0` params=`mu/sword ~ the receipt asserted: the rename lands and a terminal prints the machine answer verbatim`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the rename walks its law to the last step and answers the summary, landing nothing`>>
-<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the rename would land, the bag and layer, the base it needs, landing nothing`>>
+<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the rename would land, the bag and layer, landing nothing`>>
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<old> ~ the record moved, a meme root with its slots`>>
 <<has entity=`arg` name=`to` params=`takes/title needs/required seat/2 as/<new> ~ the title it moves to; a hostless one stays in the wiki title names, and one in another wiki refuses address-wikis-crossed`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
-<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing moves`>>
 ```
 
 <<~/ahu>>
@@ -86,7 +84,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`tiddler-rename-in-a-family` params=`~ a slot moves with its root, never alone`>>
 <<has entity=`refusal` name=`slot-without-root` params=`cure/[[engine.record.renames title/<root> to/<new>]] ~ a slot moves with its root; the refusal names the root`>>
 <<has entity=`refusal` name=`rename-system-title` params=`cure/[[engine.record.puts title/<new> text/<words>]] ~ a forwarder would answer as the setting; put the new title, then delete the standing one`>>
-<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<old>]] ~ the record moved past the base; read again, then rename with the live base`>>
+<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<old>]] ~ the record kept moving under the rename; read again, then rename again`>>
 ```
 
 <<~/ahu>>
@@ -99,8 +97,8 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder relinked moved skipped withheld hash already]] ~ the record moved, its referrers relinked and the forwarder stands; already says this rename stood before the ask and nothing wrote`>>
 <<has entity=`band` name=`absent` params=`exit/3 ~ no record stands at the old title`>>
 <<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence unreachable]] ~ a fence refused by name; nothing moved`>>
-<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the base read stale; nothing moved`>>
-<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff preview note]] ~ a dry rename: the answer the real rename would give, the base it needs and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed`>>
+<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the record kept moving under the rename; nothing moved`>>
+<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff preview note]] ~ a dry rename: the answer the real rename would give and a preview (moves: the record and its slots with their new titles; relinks: the referrers the relinkers rewrite; stays: the count and the titles this face reads of records whose text still quotes the old title and would not follow; forwarder: the old title left behind); a refusal the door would raise answers as refused with the dry mark; nothing landed`>>
 ```
 
 <<~/ahu>>
@@ -150,6 +148,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J5hm8CUg-rKYri5sUVwRZanLZnW7zVDnl_EDgCgQEtI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZqQyL2GSr9YdvIoWwg_mLEMdQ-YZIg3NJ6XrYfPwras`>>
 
 <<^ code=`&#x0004;` to=`?`>>
