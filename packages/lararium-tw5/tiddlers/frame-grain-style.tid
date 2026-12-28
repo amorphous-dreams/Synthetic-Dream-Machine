@@ -364,3 +364,11 @@ tags: $:/tags/Stylesheet
 		opacity: 1;
 	}
 }
+
+/* THE SIDEBAR CHEVRON'S ROOM. Under 960 px the core pins its sidebar chevron at the window's right edge, over the end of a
+   card's toolbar: the toolbar ends short of it, and the core's button keeps its own place and press. */
+@media (max-width: 959px) {
+	.tc-tiddler-frame .tc-titlebar > .tc-tiddler-controls {
+		padding-right: 30px;
+	}
+}
