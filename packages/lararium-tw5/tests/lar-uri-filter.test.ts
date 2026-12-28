@@ -26,6 +26,6 @@ describe.skipIf(wikiSkip)(`lar-uri — the address read through the wiki's filte
   });
 
   test("an unknown part refuses rather than returning nothing", () => {
-    expect(() => engine.$tw.wiki.filterTiddlers("[[lar:///ha.ka.ba/x]lar.uri:nosuchpart[]]")).toThrow(/no such part/);
+    expect(() => engine.$tw.wiki.filterTiddlers("[[lar:///ha.ka.ba/x]lar.uri:nosuchpart[]]")).toThrow(/no such part; write lar\.uri:bare\[\]/);
   });
 });
