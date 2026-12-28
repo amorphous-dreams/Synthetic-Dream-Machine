@@ -31,6 +31,7 @@ import { type WaveLimits, type WaveWeight, takeCrest, scaleLimits, addWeight, fi
 import { yieldToHost } from "@lararium/mesh/host-task";
 import { INGEST_WAVE_LIMITS, INGEST_WAVE_OVER_BUDGET, RECORD_OBJECTS, ingestCarrierWeight } from "@lararium/mesh/ingest-wave-budget";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
+import { PAPALOHE_MSG_SEGMENT } from "@lararium/tw5/wire-pass";
 import { SyncedTree, syncedTreeKey, syncedTreeDir } from "./synced-tree.js";
 import { bagsFileToUri, houseIgnored, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
 import { larProjectionCheckpointDir } from "./vessel-paths.js";
@@ -1249,7 +1250,11 @@ function diskNow(file: string): { readonly disk: string; readonly meta?: string 
  *  re-links the records (change-id preserved); it returns `rename-target`, never a
  *  fresh re-land. */
 export function candidatesOf(entries: readonly ScanEntry[]): ScanEntry[] {
-  return entries.filter((r) => r.status === "new" || r.status === "changed" || r.status === "renamed");
+  // A LETTER LANDS BEFORE WHAT WOULD WRITE IT: a log entry's arrival wakes the wire pass, which writes (and sends) each letter it finds
+  // missing. A letter already standing stays as its file tells it, so the pour hands letters over first; all else keeps its order.
+  const moved = entries.filter((r) => r.status === "new" || r.status === "changed" || r.status === "renamed");
+  const letter = (r: ScanEntry): boolean => r.uri.includes(PAPALOHE_MSG_SEGMENT);
+  return [...moved.filter(letter), ...moved.filter((r) => !letter(r))];
 }
 
 /**

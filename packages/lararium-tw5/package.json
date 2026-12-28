@@ -64,6 +64,10 @@
       "import": "./dist/carrier-canonical.js",
       "types": "./dist/carrier-canonical.d.ts"
     },
+    "./wire-pass": {
+      "import": "./dist/wire-pass.js",
+      "types": "./dist/wire-pass.d.ts"
+    },
     "./captured-marks": {
       "import": "./dist/captured-marks.js",
       "types": "./dist/captured-marks.d.ts"

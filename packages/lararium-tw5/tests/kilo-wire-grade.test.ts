@@ -131,6 +131,19 @@ describe("a hand's msg rides the one road: kilo's wire pass lands it as a one-sh
     expect(shrineMsgs(wiki)).toHaveLength(1);
   });
 
+  test("a letter standing before its log entry arrives keeps its own words, and no second one forms", async () => {
+    const { wiki } = boot(null);
+    const sent = entry("0dd1e77e", { to: "vulcan-sprite-awakens", from: FROM, note: "the whole of a long word" });
+    const at = shrineMsgTitle("vulcan-sprite-awakens", FROM, sent.title);
+    const letter = { title: at, "msg-to": shrineOf("vulcan-sprite-awakens"), "msg-from": FROM, "caused-by": "an older name of the entry", note: "the whole of" };
+    wiki.addTiddler(letter);
+    await settle();
+    wiki.addTiddler(sent);
+    await settle();
+    expect(wiki.store.get(at)).toEqual(letter);
+    expect(shrineMsgs(wiki)).toEqual([at]);
+  });
+
   test("no from: the sender reads as the writer's shrine; a beat, a branch address and a root ride no wire", async () => {
     const { wiki } = boot(null);
     const bare = entry("89abcdef", { to: "vulcan-sprite-awakens", note: "a word" });

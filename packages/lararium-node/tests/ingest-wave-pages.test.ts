@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { INGEST_WAVE_LIMITS, ingestWaveRefusal } from "@lararium/mesh/ingest-wave-budget";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { SyncedTree } from "../src/synced-tree.js";
-import { ingestVerdict, ingestWaveArgs, settleIngest, type IngestSubmitResult, type ScanEntry, type SubmitIngestOpts } from "../src/ingest-scan.js";
+import { candidatesOf, ingestVerdict, ingestWaveArgs, settleIngest, type IngestSubmitResult, type ScanEntry, type SubmitIngestOpts } from "../src/ingest-scan.js";
 
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
@@ -47,6 +47,16 @@ function island(answer?: (wave: SubmitIngestOpts, n: number) => IngestSubmitResu
 }
 
 describe("settleIngest — the first pass crests in bounded waves", () => {
+  test("a letter's file lands before the log entry that would write the letter afresh, and the rest keep their order", async () => {
+    const at = (uri: string, status: ScanEntry["status"] = "new"): ScanEntry => record(1, { uri, file: `/daemon/${uri.slice(7)}.tid`, status, ext: ".tid" });
+    const entry = "lar:///ha.ka.ba/shrine/spirit/a/ah/1f", letter = "lar:///ha.ka.ba/shrine/spirit/b/msg/hear/2e", kin = "lar:///ha.ka.ba/kina/z", still = "lar:///ha.ka.ba/shrine/spirit/c/msg/hear/3d";
+    const ordered = candidatesOf([at(entry), at(kin), at(still, "unchanged"), at(letter, "changed")]);
+    expect(ordered.map((c) => c.uri)).toEqual([letter, entry, kin]);
+    const isl = island();
+    await settleIngest(opts([...ordered]), freshTree(), isl.submit, { limits: { ...INGEST_WAVE_LIMITS, count: 1 } });
+    expect(isl.waves.map((w) => w.candidates[0]!.uri)).toEqual([letter, entry, kin]);
+  });
+
   test("the lares holding (533 carriers) crests in waves that each fit the daemon's budget, and every carrier lands", async () => {
     const candidates = Array.from({ length: 533 }, (_, i) => record(i));
     const isl = island();
