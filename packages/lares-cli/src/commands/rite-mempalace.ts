@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { atomicWriteFileSync, resolveMempalaceExe } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
 import { EXIT, Ledger, read, tend, type Item, type Entry } from "../reality-tunnel/engine.js";
@@ -24,6 +24,7 @@ import { hostLocker, radiusLock } from "../reality-tunnel/lock.js";
 import { homeItems } from "../reality-tunnel/catalog.js";
 import { homeLedgerDir, hostHouseRoot } from "../reality-tunnel/places.js";
 import { quiescePalace } from "./mempalace.js";
+import { mempalaceScripts } from "../mempalace-scripts.js";
 import { installMempalaceIntegration } from "../integration-check.js";
 import { linkMempalaceBins } from "../link-bin.js";
 import { hookPauseState, pauseHooks, resumeHooks } from "../hook-pause.js";
@@ -80,7 +81,7 @@ export const livePorts = (): MempalacePorts => ({
   exe: resolveMempalaceExe(),
   hooks: () => ({
     // The guest lives in this home alone: a Windows profile's harness would run these scripts where no palace stands.
-    items: homeItems({ repo: repoRoot, homes: { native: homedir(), windows: null }, claudeCli: false }).filter((i) => i.id.startsWith(GUEST_HOOK_PREFIX)),
+    items: homeItems({ repo: repoRoot, homes: { native: homedir(), windows: null }, claudeCli: false }).filter((i) => i.id.startsWith(GUEST_HOOK_PREFIX) && i.id.endsWith("-hook")),
     ledger: new Ledger(homeLedgerDir()),
   }),
   install: liveInstall,
@@ -89,7 +90,7 @@ export const livePorts = (): MempalacePorts => ({
 /** `lares mempalace install`'s own steps (submodule, pip, the console links), answered as one verdict. */
 function liveInstall(): { ok: boolean; detail: string; exe?: string } {
   const steps = installMempalaceIntegration();
-  const failed = steps.filter((s) => s.ran && !s.ok);
+  const failed = steps.filter((s) => !s.ok);
   if (failed.length > 0) return { ok: false, detail: `${failed[0]!.step}: ${failed[0]!.detail}`.slice(0, 200) };
   const links = linkMempalaceBins().filter((b) => !b.ok);
   if (links.length > 0) return { ok: false, detail: links[0]!.detail.slice(0, 200) };
@@ -117,6 +118,13 @@ function readLibrary(p: MempalacePorts): GuestEntry {
   const got = r.status === 0 ? /\d+\.\d+\.\d+[\w.+-]*/.exec(`${r.stdout}${r.stderr}`)?.[0] ?? null : null;
   if (got === null) return { id: "library", state: "unreachable", detail: `no mempalace answers at ${p.exe}`, cure: CURE_INSTALL };
   if (got !== pin) return { id: "library", state: "unreachable", detail: `mempalace ${got} answers at ${p.exe}; the checkout pins ${pin}`, cure: CURE_INSTALL };
+  const scripts = mempalaceScripts(p.repo);
+  if (scripts === null || scripts.length === 0) return { id: "library", state: "unreachable", detail: "the pin's console scripts stand unread", cure: "git submodule update --init mempalace" };
+  const candidate = p.exe.includes("/") || p.exe.includes("\\") ? p.exe : (p.env["PATH"] ?? "").split(process.platform === "win32" ? ";" : ":").map((d) => join(d, p.exe)).find(existsSync) ?? p.exe;
+  let bin: string;
+  try { bin = dirname(realpathSync(candidate)); } catch { bin = dirname(candidate); }
+  const missing = scripts.filter((name) => !existsSync(join(bin, process.platform === "win32" ? `${name}.exe` : name)));
+  if (missing.length > 0) return { id: "library", state: "unreachable", detail: `missing console scripts beside ${p.exe}: ${missing.join(", ")}`, cure: CURE_INSTALL };
   return { id: "library", state: "aligned", detail: `mempalace ${got} at ${p.exe}` };
 }
 

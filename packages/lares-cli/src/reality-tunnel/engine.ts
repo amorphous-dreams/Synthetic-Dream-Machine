@@ -240,6 +240,8 @@ export interface TendResult {
   readonly wrote: string[];
   /** The external items whose host store this tend changed, by id. */
   readonly set: string[];
+  /** Entries that drifted at the locked read and whose target this tend wrote. */
+  readonly changed: string[];
   readonly refused: Entry[];
   /** External items whose host refused or failed the change: the exit reads 4. */
   readonly failed: Array<{ id: string; detail: string }>;
@@ -257,6 +259,7 @@ export async function tend(
   const entries: LedgerEntry[] = [];
   const wrote: string[] = [];
   const set: string[] = [];
+  const changed: string[] = [];
   const failed: Array<{ id: string; detail: string }> = [];
   const refusedPaths = new Set<string>();
   let generation: Generation | null = null;
@@ -275,6 +278,7 @@ export async function tend(
           entries.push({ path, external: it.id, snapshot, prior: { kind: "absent" }, wrote: sha(it.external!.snapshot()) });
           wrote.push(`${path} (${it.id})`);
           set.push(it.id);
+          changed.push(it.id);
         } else failed.push({ id: it.id, detail: r.detail });
       }
       const fileItems = acting.filter((x) => !x.external);
@@ -283,6 +287,7 @@ export async function tend(
       const held = opts.lock ? await opts.lock(path) : null;
       try {
         const live = reader.live(path);
+        const drifted = fileItems.filter((it) => entryOf(it, live, false).state === "drift").map((it) => it.id);
         const linkItem = fileItems.find((x) => x.link !== undefined);
         if (linkItem) {
           if (live.kind === "link" && live.target === linkItem.link) continue;
@@ -292,6 +297,7 @@ export async function tend(
           symlinkSync(linkItem.link!, path);
           entries.push({ path, prior: live, wrote: sha(`link:${linkItem.link}`) });
           wrote.push(path);
+          changed.push(...drifted);
           continue;
         }
         if (live.kind === "link") { refusedPaths.add(path); continue; }
@@ -304,6 +310,7 @@ export async function tend(
         else writeKeepingMode(path, want, live.kind === "file" ? live.mode : undefined);
         entries.push({ path, prior: live, wrote: want === null ? null : sha(want) });
         wrote.push(path);
+        changed.push(...drifted);
       } finally {
         await held?.release();
       }
@@ -314,7 +321,7 @@ export async function tend(
     finally { await radius?.release(); }
   }
   const standing = read(items, ledger, reader);
-  return { entries: standing, wrote, set, refused: standing.filter((r) => refusedPaths.has(r.path) && r.state === "foreign"), failed, generation };
+  return { entries: standing, wrote, set, changed, refused: standing.filter((r) => refusedPaths.has(r.path) && r.state === "foreign"), failed, generation };
 }
 
 // ── Undo ────────────────────────────────────────────────────────────────────────────────────────

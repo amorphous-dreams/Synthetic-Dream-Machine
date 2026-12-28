@@ -20,6 +20,8 @@ uri-path  = "rite.mempalace.stands"
 
 `fresh=true` moves `~/.mempalace` aside and stands it again, and holds one aside at most: once the new guest stands, the newest `.mempalace.aside-<stamp>` stays and every older one the rite named leaves (a tree a hand renamed stays). A fresh whose new guest refuses or reads unreachable removes it and moves the old guest back, every aside untouched; model files and hook entries already written stay. `backfill=<days>` mines each Claude session file whose own last entry falls inside those days, one call per file, where it lies. Exit 0 when aligned, 3 when this run wrote, 1 when a dry read finds entries to write or an entry refuses, 4 when a piece stands unreachable.
 
+The library read checks the pinned version and every console script the pin declares. A missing script reads unreachable; `lares mempalace install` reruns the editable install and links the light launcher with the other scripts. `lares rite tend` seats the guest's three-tool `mempalace-light-mcp` server beside the house seat in each present harness once the guest config stands; it gives the full server no seat.
+
 Each hook hands its event to upstream's own `mempalace hook run`, silent where no guest config stands or where the hook lever (`run/hooks.paused`) stands.
 
 <<~/ahu>>
@@ -66,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[rite.mempalace.stands]] ~ backfill names no count of days`>>
 <<has entity=`refusal` name=`rite-mempalace-refused` params=`~ a variable or config key aims elsewhere, or a config's bytes read as no object; the cure names the act`>>
-<<has entity=`refusal` name=`rite-mempalace-unreachable` params=`~ the library stands absent or off the pin; the cure names the install`>>
+<<has entity=`refusal` name=`rite-mempalace-unreachable` params=`~ the library stands absent, off the pin, or short a pinned console script; the cure names the install`>>
 ```
 
 <<~/ahu>>
@@ -108,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bfP0vvTY4TwdOh6icZDOkwiykUof_d0bwiS1f1CsfBQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-2z_Uhg_L7uZIhpevkTqLSRCJQKFFETWUTIAXD_O7Qg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
