@@ -349,7 +349,7 @@ export {
 } from "./cas-wire.js";
 export type { CasWireServerDeps, CasWireFetch } from "./cas-wire.js";
 
-export { loadVesselVerifyingKey, vesselPlaceSignerDoor, vesselFloorKeyDoor, FloorKeyDoorRefused, loadPlaceKelChain, loadPlaceAid } from "./node-vessel-identity.js";
+export { loadVesselVerifyingKey, vesselKeyStands, vesselPlaceSignerDoor, vesselFloorKeyDoor, FloorKeyDoorRefused, loadPlaceKelChain, loadPlaceAid } from "./node-vessel-identity.js";
 export { vesselFaceTagDoor } from "./vessel-face-tag-store.js";
 export { rotateRelayGateSeed, openRelayGateSeed, RelayGateSeedRefused } from "./relay-gate-seed.js";
 export { rotatePlace, reconcilePlaceRotation } from "./place-rotation.js";
@@ -552,7 +552,7 @@ export {
 export type { CustodyRoot, OpenedCustodyRoot } from "./custody-root.js";
 // The custody session: found, unlock, bind, unbind, rotate and read the vessel's key custody — see `custody-session`.
 export {
-  foundCustody, unlockCustody, bindCustodySlot, unbindCustodySlot, rotateCustody, custodyStatus,
+  foundCustody, finishCustodyFounding, unlockCustody, bindCustodySlot, unbindCustodySlot, rotateCustody, custodyStatus,
   custodyTreeStands, assertFoundingRoute, CustodyFoundingRefused, RotationSlotsRefused,
 } from "./custody-session.js";
 export type { CustodyUnlock, CustodyStatus, CustodyStatusEntry } from "./custody-session.js";

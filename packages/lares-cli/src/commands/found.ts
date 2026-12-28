@@ -48,7 +48,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { OccupiedStoreRefusal, assertStoreUnoccupied } from "@lararium/mesh/sealed-writer";
+import { OccupiedStoreRefusal, assertStoreUnoccupied, type CustodyIo } from "@lararium/mesh/sealed-writer";
 import { openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody } from "@lararium/mesh/face-bundle";
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
@@ -56,7 +56,7 @@ import { nativeKdf } from "@lararium/mesh/node";
 import {
   CardRestoreRefused, restoreCardFor, type RestoreCard, runInit, runFoundHearth, ownedStore, foundingPlace, vesselPlace, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
-  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
+  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder, type CustodyHomes, finishCustodyFounding, vesselKeyStands,
   runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
@@ -124,10 +124,12 @@ export class FoundingResumeRefused extends Error {
  */
 /** The route a resumed founding opened its tree by, kept for the keeper's one light; null where the founding asked none. */
 let resumedRoute: readonly Credential[] | null = null;
-async function openStoppedFounding(holder: CustodyHolder): Promise<void> {
+async function openStoppedFounding(holder: CustodyHolder, at: { readonly io: CustodyIo; readonly homes: CustodyHomes }): Promise<void> {
   for (;;) {
     const route = await gatherResume();
-    const u = await holder.unlock(route);
+    let u = await holder.unlock(route);
+    // A run that stopped before its custody root landed finishes here, under the route it began with.
+    if (u.reading === "root-unopenable" && !vesselKeyStands() && await finishCustodyFounding({ ...at, credentials: route })) u = await holder.unlock(route);
     if (u.reading === "opens" || u.reading === "already-unlocked") {
       await holder.unlockFaces(route);
       resumedRoute = route;
@@ -264,7 +266,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     const stands = await custodyTreeStands(io, homes);
     if (late !== null) {
       if (!stands) throw new HearthFoundingRefused(`face=${late.handleIndex} founds a face on a founded hearth, and no custody stands here: found it first (\`found hearth=true name='<label>'\`). Nothing landed on disk.`);
-      seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), openStoppedFounding);
+      seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), (holder) => openStoppedFounding(holder, { io, homes }));
       const code = await foundLateFace(args, { storageDir, genesisDir, ...late });
       if (code !== 0 || keeper === null) return code;
       return await lightTheKeeper(args, keeper, []);
@@ -277,7 +279,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
       return 1;
     }
     // `force=true` re-seeds over a sealed tree and opens nothing: its sealed records refuse `CustodyLocked` as before.
-    if (stands && args.flags["force"] !== true) seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), openStoppedFounding);
+    if (stands && args.flags["force"] !== true) seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), (holder) => openStoppedFounding(holder, { io, homes }));
     if (!stands) {
       // THE STORE'S SHAPE, READ BEFORE ANY ROUTE GETS ASKED: the sealed writer's own founding check, as a read. A
       // store that holds a carrier and no tree refuses `OccupiedStoreRefusal` here, before the operator types anything;
