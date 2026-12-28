@@ -101,6 +101,68 @@ export const guestDir = (home: string): string => join(home, ".mempalace");
 export const guestConfigPath = (home: string): string => join(guestDir(home), "config.json");
 export const modelDir = (home: string): string => join(home, ".cache", "chroma", "onnx_models", "all-MiniLM-L6-v2", "onnx");
 
+const BOOT_SEED = "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem";
+const CANON_TOPICS = ["turn frame", "personas", "l-prime", "ooda-ha", "lar uri", "oracle", "stance", "mu tools", "drift-ward", "aperture"] as const;
+
+/** Persona names follow the boot seed's personas slot, with its three routing names omitted. */
+export function guestPersonaNames(seed: string): string[] {
+  const slot = /ahu slot=`#\/personas`\s*>([\s\S]*?)(?=<<~ ahu slot=|$)/.exec(seed)?.[1] ?? "";
+  return [...new Set([...slot.matchAll(/persona name=`([^`]+)`/g)].map((m) => m[1]!).filter((name) => !["Default", "Named", "Mask"].includes(name)))];
+}
+
+const seedPath = (repo: string): string => join(repo, BOOT_SEED);
+const namesPath = (home: string): string => join(guestDir(home), "known_entities.json");
+const stagedSeedPath = (root: string): string => join(root, "cache", "guest-wings", "lararium-canon", "noosphere-boot.md");
+
+function readNames(path: string): { value: Record<string, unknown> | null } | { broken: string } {
+  if (!existsSync(path)) return { value: null };
+  try {
+    const value = JSON.parse(readFileSync(path, "utf8")) as unknown;
+    return value !== null && typeof value === "object" && !Array.isArray(value)
+      ? { value: value as Record<string, unknown> } : { broken: "holds JSON that is not an object" };
+  } catch { return { broken: "holds bytes that do not read as JSON" }; }
+}
+
+function mergeNames(current: Record<string, unknown> | null, personas: readonly string[]): Record<string, unknown> {
+  const next = { ...(current ?? {}) };
+  const oldPersonas = Array.isArray(next["agent_personas"]) ? next["agent_personas"] as unknown[] : [];
+  next["agent_personas"] = [...new Set([...oldPersonas, ...personas])];
+  const wings = next["topics_by_wing"] !== null && typeof next["topics_by_wing"] === "object" && !Array.isArray(next["topics_by_wing"])
+    ? { ...(next["topics_by_wing"] as Record<string, unknown>) } : {};
+  const oldTopics = Array.isArray(wings["lararium_canon"]) ? wings["lararium_canon"] as unknown[] : [];
+  wings["lararium_canon"] = [...new Set([...oldTopics, ...CANON_TOPICS])];
+  next["topics_by_wing"] = wings;
+  return next;
+}
+
+function readNamesEntry(p: MempalacePorts): GuestEntry {
+  const source = seedPath(p.repo), parsed = readNames(namesPath(p.home));
+  if ("broken" in parsed) return { id: "names", state: "refused", detail: `${namesPath(p.home)} ${parsed.broken}; the rite changes none of its bytes`, cure: `mend ${namesPath(p.home)} by hand` };
+  const held = parsed.value;
+  const wings = held?.["topics_by_wing"];
+  if ((held !== null && held !== undefined && "agent_personas" in held && !Array.isArray(held["agent_personas"]))
+    || (wings !== undefined && (wings === null || typeof wings !== "object" || Array.isArray(wings)))
+    || (wings !== undefined && typeof wings === "object" && wings !== null && "lararium_canon" in wings && !Array.isArray((wings as Record<string, unknown>)["lararium_canon"]))) {
+    return { id: "names", state: "refused", detail: `${namesPath(p.home)} holds a non-list value where canon lists would merge; the rite preserves it`, cure: `mend the canon list values in ${namesPath(p.home)} by hand` };
+  }
+  try {
+    const want = mergeNames(parsed.value, guestPersonaNames(readFileSync(source, "utf8")));
+    if (parsed.value !== null && JSON.stringify(want) === JSON.stringify(parsed.value)) return { id: "names", state: "aligned", detail: `${namesPath(p.home)} holds the seed's Persona names and canon topics` };
+    return { id: "names", state: "would-write", detail: `${namesPath(p.home)} lacks seed Persona names or canon topics` };
+  } catch { return { id: "names", state: "unreachable", detail: `the boot seed stands unread at ${source}`, cure: "restore the checkout's boot seed" }; }
+}
+
+function readSeedEntry(p: MempalacePorts): GuestEntry {
+  let root: string;
+  try { root = hostHouseRoot(p.env); } catch { return { id: "seed", state: "unreachable", detail: "no house root answers for the staged boot seed", cure: "set LAR_ROOT or name LARES_HOUSE in ~/.lares/lares-surface.env" }; }
+  const source = seedPath(p.repo), target = stagedSeedPath(root);
+  try {
+    const bytes = readFileSync(source);
+    if (existsSync(target) && readFileSync(target).equals(bytes)) return { id: "seed", state: "aligned", detail: `${target} matches the checkout boot seed` };
+    return { id: "seed", state: "would-write", detail: `${target} differs from the checkout boot seed` };
+  } catch { return { id: "seed", state: "unreachable", detail: `the boot seed stands unread at ${source}`, cure: "restore the checkout's boot seed" }; }
+}
+
 const CURE_RITE = "lares rite mempalace yes=true";
 const CURE_INSTALL = "lares mempalace install";
 
@@ -222,7 +284,7 @@ function readReport(p: MempalacePorts): GuestEntry {
 
 /** The six readings, in order. */
 export function readGuest(p: MempalacePorts): GuestEntry[] {
-  return [readLibrary(p), readPlace(p), readSettings(p), readModel(p), ...readHooks(p), readReport(p)];
+  return [readLibrary(p), readPlace(p), readSettings(p), readNamesEntry(p), readSeedEntry(p), readModel(p), ...readHooks(p), readReport(p)];
 }
 
 /** The interpreter a console script's first line names, or null where the line names no python. */
@@ -262,6 +324,20 @@ function writeSettings(home: string): void {
   atomicWriteFileSync(guestConfigPath(home), JSON.stringify(wantedConfig(cfg.config), null, 2) + "\n");
 }
 
+function writeNames(p: MempalacePorts): void {
+  const source = readFileSync(seedPath(p.repo), "utf8"), path = namesPath(p.home), current = readNames(path);
+  if ("broken" in current) return;
+  mkdirSync(guestDir(p.home), { recursive: true, mode: 0o700 });
+  atomicWriteFileSync(path, JSON.stringify(mergeNames(current.value, guestPersonaNames(source)), null, 2) + "\n");
+}
+
+function writeSeed(p: MempalacePorts): void {
+  const root = hostHouseRoot(p.env), target = stagedSeedPath(root);
+  mkdirSync(dirname(target), { recursive: true });
+  const bytes = readFileSync(seedPath(p.repo));
+  if (!existsSync(target) || !readFileSync(target).equals(bytes)) atomicWriteFileSync(target, bytes);
+}
+
 /**
  * Write every entry that reads `would-write`, then read the guest again. A refusal or an unreachable piece among the library,
  * the place and the settings holds every write, since each of those decides where the rest would land.
@@ -275,12 +351,17 @@ export async function writeGuest(p: MempalacePorts): Promise<{ entries: GuestEnt
     if (r.ok) { p = { ...p, exe: r.exe ?? p.exe }; before = readGuest(p); installed = before.some((e) => e.id === "library" && e.state === "aligned"); }
     else before = before.map((e) => e.id === "library" ? { ...e, detail: `${e.detail}; the install failed: ${r.detail}` } : e);
   }
+  if (before.some((e) => e.id === "seed" && e.state === "unreachable")) return { entries: before, wrote: 0 };
   const gate = before.filter((e) => ["library", "place", "settings"].includes(e.id) && (e.state === "refused" || e.state === "unreachable"));
   if (gate.length > 0) return { entries: before, wrote: 0 };
   const would = new Set(before.filter((e) => e.state === "would-write").map((e) => e.id));
   if (installed) would.add("library");
   const failed = new Map<string, string>();
   if (would.has("settings")) writeSettings(p.home);
+  if (would.has("names")) writeNames(p);
+  if (would.has("seed")) {
+    try { writeSeed(p); } catch (err) { failed.set("seed", err instanceof Error ? err.message : String(err)); }
+  }
   if (would.has("model")) { const r = (p.fetchModel ?? (() => fetchModel(p)))(); if (!r.ok) failed.set("model", r.detail); }
   const { items, ledger } = p.hooks();
   if (items.length > 0 && before.some((e) => e.id.startsWith(GUEST_HOOK_PREFIX) && e.state === "would-write")) {

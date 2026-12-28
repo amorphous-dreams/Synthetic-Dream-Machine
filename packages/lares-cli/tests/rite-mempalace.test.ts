@@ -30,6 +30,8 @@ beforeEach(() => {
   writeFileSync(join(repo, "mempalace", "pyproject.toml"), '[project.scripts]\nmempalace-light-mcp = "stub:main"\n');
   writeFileSync(join(scratch, "mempalace-light-mcp"), "stub");
   writeFileSync(join(repo, "mempalace", "mempalace", "version.py"), '__version__ = "9.8.7"\n');
+  mkdirSync(join(repo, "bags", "lararium", "ha.ka.ba", "lares", "api"), { recursive: true });
+  writeFileSync(join(repo, "bags", "lararium", "ha.ka.ba", "lares", "api", "noosphere-boot.mem"), readFileSync(join(process.cwd(), "..", "..", "bags", "lararium", "ha.ka.ba", "lares", "api", "noosphere-boot.mem")));
 });
 afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 
@@ -46,7 +48,7 @@ const hookItem = (event: string, script: string): Item => ({
 });
 
 const ports = (over: Partial<MempalacePorts> = {}): MempalacePorts => ({
-  home, repo, env: { PATH: process.env["PATH"] ?? "", HOME: home }, exe: stubExe("9.8.7"),
+  home, repo, env: { PATH: process.env["PATH"] ?? "", HOME: home, LAR_ROOT: join(scratch, "house") }, exe: stubExe("9.8.7"),
   hooks: () => ({ items: [hookItem("Stop", "stop"), hookItem("SessionEnd", "session-end"), hookItem("PreCompact", "precompact")], ledger: new Ledger(join(scratch, "ledger")) }),
   ...over,
 });
@@ -63,7 +65,7 @@ describe("the dry read", () => {
   });
   test("RMP1: a bare home would write its settings, model and hooks, and writes none", () => {
     const report = judge(readGuest(ports()), 0);
-    expect(states(ports())).toEqual({ library: "aligned", place: "aligned", settings: "would-write", model: "would-write", "claude.mempalace-stop-hook": "would-write", "claude.mempalace-session-end-hook": "would-write", "claude.mempalace-precompact-hook": "would-write", report: "aligned" });
+    expect(states(ports())).toEqual({ library: "aligned", place: "aligned", settings: "would-write", names: "would-write", seed: "would-write", model: "would-write", "claude.mempalace-stop-hook": "would-write", "claude.mempalace-session-end-hook": "would-write", "claude.mempalace-precompact-hook": "would-write", report: "aligned" });
     expect(report.code).toBe(1);
     expect(existsSync(join(home, ".mempalace"))).toBe(false);
     expect(existsSync(join(home, ".claude", "settings.json"))).toBe(false);
@@ -72,6 +74,45 @@ describe("the dry read", () => {
   test("RMP1: a catalog that declares no guest hook refuses rather than reading aligned", () => {
     const p = ports({ hooks: () => ({ items: [], ledger: new Ledger(join(scratch, "ledger")) }) });
     expect(states(p)["hooks"]).toBe("refused");
+  });
+
+  test("RMP11: names merge seed Personas and topics additively, and seed stages byte-for-byte", async () => {
+    const source = join(repo, "bags", "lararium", "ha.ka.ba", "lares", "api", "noosphere-boot.mem");
+    const bytes = readFileSync(source);
+    mkdirSync(join(home, ".mempalace"), { recursive: true });
+    const names = join(home, ".mempalace", "known_entities.json");
+    writeFileSync(names, JSON.stringify({ kept: { hand: true }, agent_personas: ["HandName"], topics_by_wing: { other: ["held"], lararium_canon: ["hand topic"] } }));
+    const p = ports({ fetchModel: () => ({ ok: true, detail: "" }) });
+    const done = await writeGuest(p);
+    expect(done.entries.find((e) => e.id === "names")?.state).toBe("wrote");
+    expect(done.entries.find((e) => e.id === "seed")?.state).toBe("wrote");
+    const result = JSON.parse(readFileSync(names, "utf8"));
+    expect(result.kept).toEqual({ hand: true });
+    expect(result.agent_personas).toContain("HandName");
+    expect(result.agent_personas).toContain("Ink-Clerk");
+    expect(result.agent_personas).not.toContain("Default");
+    expect(result.topics_by_wing.other).toEqual(["held"]);
+    expect(result.topics_by_wing.lararium_canon).toContain("hand topic");
+    expect(readFileSync(join(scratch, "house", "cache", "guest-wings", "lararium-canon", "noosphere-boot.md"))).toEqual(bytes);
+    const again = await writeGuest(p);
+    expect(again.entries.filter((e) => ["names", "seed"].includes(e.id)).map((e) => e.state)).toEqual(["aligned", "aligned"]);
+  });
+
+  test("RMP11: broken names JSON refuses without changing bytes", async () => {
+    mkdirSync(join(home, ".mempalace"), { recursive: true });
+    const path = join(home, ".mempalace", "known_entities.json");
+    writeFileSync(path, "{broken");
+    const done = await writeGuest(ports({ fetchModel: () => ({ ok: true, detail: "" }) }));
+    expect(done.entries.find((e) => e.id === "names")?.state).toBe("refused");
+    expect(readFileSync(path, "utf8")).toBe("{broken");
+  });
+
+  test("RMP11: no named house root makes staging unreachable and holds every write", async () => {
+    const p = ports({ env: { HOME: home, PATH: process.env["PATH"] ?? "" }, fetchModel: () => ({ ok: true, detail: "" }) });
+    const done = await writeGuest(p);
+    expect(done.entries.find((e) => e.id === "seed")?.state).toBe("unreachable");
+    expect(done.wrote).toBe(0);
+    expect(existsSync(join(home, ".mempalace"))).toBe(false);
   });
 
   test("RMP1: declared hooks resting on an absent guest file do not refuse the dry read", async () => {
@@ -137,7 +178,7 @@ describe("the dry read", () => {
     const p = ports({ fetchModel: fakeModel });
     const first = await writeGuest(p);
     expect(judge(first.entries, first.wrote).code).toBe(3);
-    expect(first.wrote).toBe(5);
+    expect(first.wrote).toBe(7);
     expect(JSON.parse(readFileSync(guestConfigPath(home), "utf8"))).toEqual({ kept: "invented", hooks: { auto_save: true, silent_save: true }, embedding_model: "minilm" });
     const settings = readFileSync(join(home, ".claude", "settings.json"), "utf8");
     for (const event of ["Stop", "SessionEnd", "PreCompact"]) expect(JSON.parse(settings).hooks[event]).toHaveLength(1);
@@ -218,7 +259,7 @@ describe("the dry read", () => {
     expect(trees()).toEqual(before);
     expect(readFileSync(join(home, ".mempalace", "old.txt"), "utf8")).toBe(".mempalace");
     expect(existsSync(guestConfigPath(home))).toBe(false);
-    if (done !== null) expect([done.wrote, judge(done.entries, done.wrote).code, done.entries.find((e) => e.id === "settings")!.state]).toEqual([3, 4, "would-write"]);
+    if (done !== null) expect([done.wrote, judge(done.entries, done.wrote).code, done.entries.find((e) => e.id === "settings")!.state]).toEqual([5, 4, "would-write"]);
   });
 
   test("RMP8: a failed fresh over a bare home leaves it bare", async () => {
@@ -271,7 +312,7 @@ describe("the dry read", () => {
   });
 
   test("RMP10: the pending line speaks only for a guest that would write, and writes nothing", () => {
-    expect(guestPendingLine(() => ports())).toMatch(/reads pending: 5 entry/);
+    expect(guestPendingLine(() => ports())).toMatch(/reads pending: 7 entry/);
     expect(guestPendingLine(() => ports({ exe: join(scratch, "absent") }))).toBeNull();
     expect(guestPendingLine(() => { throw new Error("no house"); })).toBeNull();
     expect(existsSync(join(home, ".mempalace"))).toBe(false);
