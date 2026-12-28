@@ -1622,10 +1622,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         if (ownHearth) {
           // The admit names the canon this leaf opens. Seated on this vessel's own catalog, the keel and
           // every island mount the hearth's documents through the reading every vessel shares.
-          seatHearthCanon(catalogHandle, hearthCanon);
-          const named = Object.keys(hearthCanon);
+          // CANON MOUNTS ONLY WHERE ITS WORDS REST HERE. The hearth keeps its canon in its place's own home, and a face's link carries the
+          // face's stores and the public boards alone. So a pointer to canon this browser lacks would hold the page at a wait nothing ends;
+          // the leaf reads the floor's canon instead.
+          const named = Object.keys(hearthCanon), rests = new Set<string>();
+          await Promise.all(named.map(async (title) => { if (await docAtRest(repo, hearthCanon[title]!).catch(() => null)) rests.add(title); }));
+          await seatHearthCanon(catalogHandle, Object.fromEntries(Object.entries(hearthCanon).filter(([title]) => rests.has(title))));
           console.log(named.length > 0
-            ? `[lararium-browser] hearth canon named by the admit — this leaf mounts ${named.join(", ")}`
+            ? `[lararium-browser] hearth canon named by the admit: ${named.map((title) => `${title} ${rests.has(title) ? "mounts" : "rests elsewhere, so the floor's canon reads"}`).join(", ")}`
             : "[lararium-browser] the admit names no hearth canon — this leaf mounts a wiki document of its own; take a fresh admit from the hearth to open its wiki");
         }
         const coreHash = ownEntry(islandHandle.doc()?.blobs, ENGINE_CORE_ID)?.sha256 ?? null;
