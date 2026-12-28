@@ -26,9 +26,10 @@
  * so no other tab's act answers stale-target. The fold ends with the lit vessel: the lock and each new light
  * retire both. Port traffic rides its binding
  * to its opening session alone; another session's place refuses `binding-not-owned`. Session loss closes only its own bindings.
- * INBOUND SURFACE ACTS WEAR THE LIT FACE: a control event, a surface switch, a place and a mirror read from a session admitted
- * for another face refuse `face-not-worn` (a session of a lit sibling face still reaches its ports; one of a dark face refuses
- * `face-dark`); a control event under an eventId still pending refuses.
+ * INBOUND SURFACE ACTS WEAR THE LIT FACE: a control event, a surface switch, a place on the daemon surface, a `call` on any
+ * port and a mirror read from a session admitted for another face refuse `face-not-worn` (a session of a lit sibling face
+ * still reaches its ports on the other surfaces; one of a dark face refuses `face-dark`); a control event under an eventId
+ * still pending refuses.
  * Owed: the active surface (`set-surface`) stays vessel-wide, one per vessel, not per session.
  *
  * EVERY ASK NAMES ITS FACE: each custody and ward ask carries the face its session wears to the ceremony
@@ -58,6 +59,7 @@ import {
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { foldLarFrame, readLarFrame } from "@lararium/mesh/lar-camera";
 import { mountedDocumentId } from "@lararium/mesh/sealed-rest";
+import { mkPortAnswer, readPortVesselMsg } from "@lararium/mesh/record-port";
 import { slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { protocolSkew, VESSEL_PROTOCOL } from "../vessel-protocol.js";
 import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, VesselToPage } from "../vessel-protocol.js";
@@ -842,10 +844,23 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               const turn: Promise<void> = (placing.get(msg.binding) ?? Promise.resolve()).then(litSetVessel).then(async (v) => {
                 const admitted = (): void => { if (!sessionId || conn.session?.sessionId !== sessionId) throw new VesselSessionRefused("session-unadmitted"); };
                 admitted();
+                // THE DAEMON WIKI AND THE CALL BELONG TO THE WORN FACE: the daemon surface reaches the worn face's daemon wiki, and a
+                // `call` from any surface runs in that daemon under the booted face. A call answers its own ask, so its page hears
+                // the code on the call; every other placement refuses on the port.
+                const asked = readPortVesselMsg(msg.msg);
+                const called = asked?.type === "port:ask" && asked.kind === "call" ? asked : null;
+                const fenced = (): boolean => {
+                  if ((msg.surface !== DAEMON_SURFACE_ID && called === null) || wearsLitFace(conn)) return false;
+                  if (called === null) refuse("face-not-worn");
+                  else post({ t: "port-msg", binding: msg.binding, islandKey: msg.surface, msg: mkPortAnswer({ portId: called.portId, askId: called.askId, status: "refused", reason: "face-not-worn" }) });
+                  return true;
+                };
+                if (fenced()) return;
                 if ((msg.msg as { type?: unknown } | null)?.type === "port:open") {
                   const cold = await v.ports.wake(msg.surface, msg.binding);
                   if (cold !== null) { refuse(cold); return; }
                   admitted();
+                  if (fenced()) return;
                 }
                 const owner = bindings.get(msg.binding);
                 if (owner && owner !== sessionId) { refuse("binding-not-owned"); return; }
