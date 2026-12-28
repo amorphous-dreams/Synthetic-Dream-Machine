@@ -92,7 +92,7 @@ describe("a wave of files", () => {
   test("a wave that lands in two changes keeps what a hand typed between them, on a page still to land and on one that lands twice", async () => {
     const s = await house({ working: [{ title: "First", text: "old", caption: "old" }, { title: "Second", text: "old", caption: "old" }] });
     const origin = { kind: "lares-verb", requestId: "wave" } as const;
-    const wave = heldWave(s.working, (change) => landsByStore(s.working, { bag: workingBag, ...change }, origin));
+    const wave = heldWave(s.working, (change) => landsByStore(s.working, { act: "INGEST#wave", bag: workingBag, ...change }, origin));
     const put = (title: string, text: string) => wave.store.put({ tiddler: { title, text, caption: "old" } }, origin);
     await put("First", "file one"); await wave.land();
     for (const title of ["First", "Second"]) await s.working.put({ tiddler: { ...(await s.working.get(title))!.tiddler, caption: "typed" } }, { kind: "lares-verb", requestId: "hand" });

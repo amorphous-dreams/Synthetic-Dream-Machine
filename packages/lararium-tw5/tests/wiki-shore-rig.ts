@@ -98,6 +98,7 @@ export async function shoreRig(opts: RigOptions = {}) {
     deleteTiddler(t: string): void;
     getTiddler(t: string): { fields: Record<string, unknown> } | undefined;
     getChangeCount(t: string): number;
+    allTitles(): string[];
     filterTiddlers(filter: string): string[];
     addEventListener(type: "change", fn: (changes: unknown) => void): void;
   };

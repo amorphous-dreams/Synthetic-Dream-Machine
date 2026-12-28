@@ -9,8 +9,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it, test } from "vitest";
-import { carrierHash } from "@lararium/mesh/crypto";
+import { afterEach, describe, expect, test } from "vitest";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import type { TW5Engine } from "@lararium/tw5";
 import { diskCapture, captureWikiOf, captureDraftTitle, type Tw5WikiLike } from "../src/disk-capture.js";
