@@ -97,13 +97,12 @@ Every frame carries whole state for its key and a monotone revision; no frame ca
 The ruling and its reasons live at `lar:///ha.ka.ba/lares/docs/pono/dreamdom#/the-ruling`.
 
 ''C-7 No truth on the main thread.''
-Every authoritative TW5 engine and store runs inside a worker on every platform. At width none a
-browser camera's widget tree never binds `window.document`: the camera renders into its own VM-side
-document, and the main thread paints its frames and returns events and sensed state. At glass width
-(DreamDOM D3, behind a flag) a main-thread engine binds `window.document` as a camera over records
-the worker replicates through the record port; it holds no truth, and every write it makes lands
-through the port and settles in the worker. The ruling (2026-10-16) stands in `packages/AGENTS.md`
-and `lar:///ha.ka.ba/lares/docs/pono/dreamdom#/open-rulings`.
+Every authoritative TW5 engine and store runs inside a worker on every platform. A browser page runs
+the DreamDOM Engine on its main thread and binds `window.document` as a camera over the records the
+worker hands through the record port. That engine holds no truth: every write it makes lands through
+the port and settles in the worker. A surface that runs no TiddlyWiki stands at width none: its
+camera renders beside the headless engine into a VM-side document and ships frames
+(`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/the-width-dial`).
 
 ''C-8 A camera renders through the template stack; live controls belong to the page.''
 A camera's chain runs TiddlyWiki's page-template and layout layers and stops there. A layout tiddler
@@ -125,14 +124,13 @@ const unmount = tw5.mountCamera({
 
 | Camera surface | `document` type | Role |
 |---|---|---|
-| Story River (browser) | the island's VM-side document, painted main-side into a shadow root | HUD layer floating over the infinite canvas; shadow root isolates TW5 stylesheet |
+| Story River (browser) | the page's own `window.document` | the DreamDOM Engine's page |
 | DreamDOM canvas (browser) | ''DreamDOM'' document — DOM-hosting, never rasterising | Canvas camera below the HUD (ruling: `wikispace-canvasspace-ontology#the-surface-law`) |
 | Node SSR | `$tw.fakeDocument` | Headless render |
 | Mobile native | platform fake doc (React Native bridge) | Native surface |
 | Headless / MCP | `$tw.fakeDocument` or null render | Tool-side projection |
 
-At width none the Story River camera renders in the worker and the main thread paints its frames as
-real HTML into the shadow pane (C-7). Canvas cameras behind it each hold their own VM-side document.
+The Story River camera draws the page's own document (C-7). A canvas camera holds a document of its own.
 The `mountCamera` interface stays identical. The `document` type changes; the chain does not.
 
 <<~ ahu slot=`#/edges`>>
@@ -145,6 +143,6 @@ The `mountCamera` interface stays identical. The `document` type changes; the ch
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4UImgsBuX_VvFkbmSQZkp_g8cZ3nuE8nMrH3UCrdWfM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PG9bEVAjdYe9ODpv05yd2DEW6USUI0e6Fq45cihbEyg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
