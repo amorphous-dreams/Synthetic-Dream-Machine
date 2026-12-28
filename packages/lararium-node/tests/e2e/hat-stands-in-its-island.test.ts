@@ -7,6 +7,8 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { addressOfDocument, parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
+import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createConnection } from "node:net";
@@ -43,7 +45,7 @@ async function unlockTestCustody(): Promise<void> {
 const leaving: Array<() => Promise<void>> = [];
 afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
 
-interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
+interface Staged { readonly realm: string; readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
 /** A scratch root, initialized and founded with two faces, `one` and `two`. */
 async function stageFounded(): Promise<Staged> {
@@ -53,10 +55,10 @@ async function stageFounded(): Promise<Staged> {
   cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), genesisDir, { recursive: true });
   leaving.push(async () => { rmSync(root, { recursive: true, force: true }); });
   await withLarRoot(root, () => direct(runInit)({ storageDir, genesisDir, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } }));
-  await withLarRoot(root, () => foundSeedCharter({ name: "two hats founder", readBack: async () => {} }));
+  const { nexusAid: realm } = await withLarRoot(root, () => foundSeedCharter({ name: "two hats founder", readBack: async () => {} }));
   await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir, handleIndex: 0, petname: "one" }));
   await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir, handleIndex: 1, petname: "two" }));
-  return { root, storageDir, genesisDir };
+  return { realm, root, storageDir, genesisDir };
 }
 
 /**
@@ -130,9 +132,9 @@ const say = (verb: string, params: Record<string, unknown>) => ({ verb, params, 
 const textsUnder = (dir: string): string => !existsSync(dir) ? "" : readdirSync(dir).filter((name) => name !== ".git")
   .map((name) => { const p = join(dir, name); return statSync(p).isDirectory() ? textsUnder(p) : readFileSync(p, "utf8"); }).join("\n");
 
-/** How many documents each of the vessel's homes holds a lock for, the fullest first: the place keeps the board of every shared one. */
-const documentsHeld = (at: Staged): number[] => readdirSync(join(at.storageDir, "hives"))
-  .map((home) => join(at.storageDir, "hives", home, "locks")).map((locks) => existsSync(locks) ? readdirSync(locks).length : 0).sort((a, b) => b - a);
+/** The documents each of the vessel's homes holds a lock for, the fullest home first: the place keeps the board of every shared one. */
+const documentsHeld = (at: Staged): string[][] => readdirSync(join(at.storageDir, "hives"))
+  .map((home) => join(at.storageDir, "hives", home, "locks")).map((locks) => existsSync(locks) ? readdirSync(locks) : []).sort((a, b) => b.length - a.length);
 
 describe("an unworn hat's daemon wiki runs in its own island", () => {
   test("H1 RED: it answers, writes its own folder, closes whole and wakes again, beside a worn face that sees none of it", async () => {
@@ -143,9 +145,11 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(worn["status"], JSON.stringify(worn)).toBe("done");
     await early.down();
     const [, second, third] = documentsHeld(at);
-    // Five planes and the promote board: founding itself begins them in the new face's own home.
-    expect(third, "a face never worn since its founding holds what its founding made, and nothing more").toBe(6);
-    expect(second!, "a worn face adds its wiki's layers to them").toBeGreaterThan(6);
+    // Five planes and the promote board: founding itself begins them in the new face's own home. The first face takes the realm's register too.
+    expect(third, "a face never worn since its founding holds what its founding made, and nothing more").toHaveLength(7);
+    const register = addressOfDocument(parseAutomergeUrl(realmDocUrl(at.realm) as never).documentId);
+    expect([third!.includes(register), second!.includes(register)], "one home alone keeps the register: the founding face's").toEqual([true, false]);
+    expect(second!.length, "a worn face adds its wiki's layers to its own six").toBeGreaterThan(6);
 
     const { vessel, down } = await composeLit(at, 0);
     const read = async (title: string, hat?: number) => JSON.stringify(await askVerb(at, vessel, "call", say("get", { title }), hat));
@@ -190,6 +194,6 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(await vessel.lightFace(1)).toBe("lit");
     expect(await read(NOTE, 1)).toContain("written by the unworn hat");
     await down();
-    expect(documentsHeld(at).slice(1).every((held) => held > 0), "each face keeps its own documents").toBe(true);
+    expect(documentsHeld(at).slice(1).every((held) => held.length > 0), "each face keeps its own documents").toBe(true);
   });
 });

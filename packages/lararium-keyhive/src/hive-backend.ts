@@ -227,6 +227,12 @@ export class HiveBackend implements DocumentBackend {
 
   /** A link to a peer opened, its other end already proven to hold that key. */
   link(link: PieceLink): Promise<void> { return this.trade.open(link); }
+  /**
+   * Another home of this same vessel stands beside this one. The two trade as any peers do, and each also holds every document both
+   * may open while nobody has it open here, so a word one home takes rests at the other as well.
+   */
+  beside(link: PieceLink): Promise<void> { this.#beside.add(link.peer); return this.link(link); }
+  readonly #beside = new Set<string>();
   /** The link fell. */
   async unlink(link: PieceLink): Promise<void> { this.trade.shut(link); await this.#endSearches(); }
   /** Hold a document's pieces under each of its locks, those known later too, and answer for them, opening none. */
@@ -562,6 +568,7 @@ export class HiveBackend implements DocumentBackend {
     for (const [store, locks] of this.#locks) for (const lock of locks) {
       if (told.has(`${store}/${lock}`) || !(await this.#shares(peer, lock))) continue;
       told.add(`${store}/${lock}`); fresh.push(kinded(CLAIM, hexToBytes(store + lock)));
+      if (this.#beside.has(peer)) await this.carry(store);
     }
     return fresh.length > 0 ? newsOf(fresh) : null;
   }
@@ -577,7 +584,7 @@ export class HiveBackend implements DocumentBackend {
     await this.ports.hive.hear(events);
     for (const [store, lock] of claims) {
       told.add(`${store}/${lock}`);
-      if (!isOpenGround(store) && await this.ports.hive.power(lock, this.ports.hive.id) !== null) { await this.#claim(store, lock); this.ports.held?.(store); }
+      if (!isOpenGround(store) && await this.ports.hive.power(lock, this.ports.hive.id) !== null) { await this.#claim(store, lock); if (this.#beside.has(peer)) await this.carry(store); this.ports.held?.(store); }
     }
     await this.news();
     for (const store of this.#shelves.keys()) void this.#turn(store, () => this.#tryAgain(store)).catch((error: unknown) => { this.ports.fault(store, error); });

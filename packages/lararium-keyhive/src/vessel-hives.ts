@@ -9,13 +9,17 @@
  * computed address says whose it is first (`begins`). A document some home already reads finds that home by itself, and one that
  * nobody named goes to the place.
  *
+ * TWO LIT FACES STAND AS PEERS. Each keeps its own store, so a document both may open rests in two of them, and one alone answers at
+ * a time. The homes link to each other here as two vessels do across a wire, and hand over what both may hold. So a word reads back
+ * whichever home answers next, and a face that lights later hears what it missed.
+ *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/vessel-hives
  */
 import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { readAtRest } from "@lararium/mesh/rest-read";
 import type { DocumentBackend } from "@lararium/mesh/document-backend";
-import type { PieceRest } from "@lararium/mesh/piece-trade";
+import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "./hive.js";
 import { HiveBackend, type FoldNotes, type HiveBackendPorts, type LockNotes } from "./hive-backend.js";
 import { homesBackend } from "./homes-backend.js";
@@ -44,6 +48,14 @@ export interface VesselHives {
   close(): Promise<void>;
 }
 
+/** Link two homes of one vessel; answers the act that parts them. */
+async function standBeside(one: LitHome, other: LitHome): Promise<() => Promise<void>> {
+  const end = (to: LitHome, back: () => PieceLink): PieceLink => ({ peer: to.hive.id, send: (message) => { void to.backend.trade.hear(back(), message.slice()); } });
+  const toOther: PieceLink = end(other, () => toOne), toOne: PieceLink = end(one, () => toOther);
+  await Promise.all([one.backend.beside(toOther), other.backend.beside(toOne)]);
+  return async () => { await Promise.all([one.backend.unlink(toOther), other.backend.unlink(toOne)]); };
+}
+
 export async function standVesselHives(place: HomeLit, fault: (where: string, error: unknown) => void): Promise<VesselHives> {
   type Home = LitHome & { readonly rests: HiveRests };
   let moved: (id?: string) => Promise<void> = async () => {};
@@ -56,6 +68,16 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   const own = await stand(place), faces = new Map<string, Promise<Home>>(), standing = new Map<string, Home>(), begun = new Map<string, readonly (string | null)[]>();
   /** The lit homes a document was named for, newest name first. */
   const named = (id: string): Home[] => (begun.get(id) ?? []).flatMap((key) => key === null ? [own] : standing.get(key) ?? []);
+  /** Each lit face's links to its siblings, so a face that darkens parts from them first. */
+  const parts = new Map<string, Set<() => Promise<void>>>();
+  const join = async (key: string, stood: Home): Promise<void> => {
+    const mine = new Set<() => Promise<void>>(); parts.set(key, mine);
+    await Promise.all([...standing].filter(([other]) => other !== key).map(async ([other, sibling]) => {
+      const part = await standBeside(stood, sibling), once = async (): Promise<void> => { if (mine.delete(once)) { parts.get(other)?.delete(once); await part(); } };
+      mine.add(once); parts.get(other)?.add(once);
+    }));
+  };
+  const leave = async (key: string): Promise<void> => { for (const part of [...parts.get(key) ?? []]) await part(); parts.delete(key); };
   const darkeners = new Set<(key: string) => void>();
   return {
     place: own,
@@ -65,7 +87,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
     light: (key, lit) => {
       let home = faces.get(key);
       if (!home) {
-        home = stand(lit).then(async (stood) => { standing.set(key, stood); await moved(); return stood; });
+        home = stand(lit).then(async (stood) => { standing.set(key, stood); await join(key, stood); await moved(); return stood; });
         faces.set(key, home); home.catch(() => { faces.delete(key); });
       }
       return home;
@@ -76,10 +98,10 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
       standing.delete(key);
       for (const hear of darkeners) hear(key);
       for (const [id, whose] of begun) { const left = whose.filter((one) => one !== key); if (left.length > 0) begun.set(id, left); else begun.delete(id); }
-      await end(home); faces.delete(key);
+      await leave(key); await end(home); faces.delete(key);
     },
     onDark: (hear) => { darkeners.add(hear); return () => { darkeners.delete(hear); }; },
     begins: async (documentId, key) => { const at = addressOfDocument(documentId); begun.set(at, [key, ...(begun.get(at) ?? []).filter((one) => one !== key)]); await moved(at).catch((error: unknown) => { fault(at, error); }); },
-    close: async () => { await Promise.all([...faces.values()].map(async (home) => { await end(await home); })); faces.clear(); standing.clear(); await end(own); },
+    close: async () => { for (const key of [...parts.keys()]) await leave(key); await Promise.all([...faces.values()].map(async (home) => { await end(await home); })); faces.clear(); standing.clear(); await end(own); },
   };
 }
