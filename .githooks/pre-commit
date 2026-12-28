@@ -58,6 +58,10 @@ $src"
   echo "[pre-commit] this tree carries no tools/$script — that gate does not apply here"
   return 0
 }
+# THE COMMIT SEALS ITS OWN MEMES FIRST, then the gates judge what it carries. It refuses nothing, and a tree without it goes on.
+if git -C "$REPO" ls-files --cached --error-unmatch "tools/restamp-staged.sh" >/dev/null 2>&1 && [ -x "$REPO/tools/restamp-staged.sh" ]; then
+  "$REPO/tools/restamp-staged.sh"
+fi
 run_gate meme-check-staged.sh
 code1=$?
 run_gate submission-currency-staged.sh
