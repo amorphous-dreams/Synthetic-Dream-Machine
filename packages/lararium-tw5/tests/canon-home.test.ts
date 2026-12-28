@@ -11,7 +11,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { faceCatalogDocUrl, openFaceCatalog } from "@lararium/mesh/catalog-view";
-import { canonDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import { canonDocUrl, layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { recipeUri } from "@lararium/mesh/lar-uris";
@@ -243,6 +243,39 @@ describe.each(["a", "b"] as const)("one device retires or drops a bag the other 
     await a.init(); await a.retire(); await a.write(await a.init(), "page of a");
     await b.write(await b.init(), "page of b");
     await bothFind(a, b, GARDEN, { "page of b": "left", "page of a": "stands" });
+  });
+});
+
+/**
+ * WORDS A DROP NEVER SAW, OUT OF REACH TODAY: both cases stand red.
+ *   An edit beside a DROP: the drop marks the page deleted, and the history reading (`automerge-doc-store/unseen.ts`) reads a removed key alone.
+ *   A page in the working layer beside a retire: the retire takes the wiki's entry and recipe, and nothing asks that layer again.
+ */
+describe("words a drop or a retire never saw come back on both devices", () => {
+  const hand = { kind: "tw-local", instanceId: "a-hand" } as const, PAGE = "lar:///t/page";
+
+  test("one drops the satchel while the other edits a page there: the edited words read as a draft", async () => {
+    const [a, b] = [await device(), await device()], url = await a.create(SATCHEL); await b.create(SATCHEL);
+    const store = async (d: Device) => new AutomergeDocStore(await d.repo.find<LarDoc>(url as AutomergeUrl), SATCHEL);
+    const save = async (d: Device, text: string): Promise<void> => (await store(d)).put({ tiddler: { title: PAGE, text } }, hand);
+    await save(a, "old words"); await meet(a, b);
+    await a.drop(SATCHEL); await save(b, "edited words");
+    await settle(a, b);
+    for (const d of [a, b]) {
+      const drafts: unknown[] = [], at = await store(d);
+      at.onParallelDrafts((change) => { drafts.push(...change.drafts.map((draft) => draft.tiddler.text)); });
+      at.surfaceLost();
+      expect(drafts).toEqual(["edited words"]);
+    }
+  });
+
+  test("one retires the garden while the other writes in its working layer: the garden stands on both, and the page reads", async () => {
+    const [a, b] = [await device(), await device()];
+    await a.init(); await b.init(); await meet(a, b);
+    const working = layerDocUrl(wikiAddressKey(NAME, SLUG), "working");
+    await a.retire(); await b.open(working); await b.write(working, "late page");
+    await settle(a, b);
+    for (const d of [a, b]) expect([await d.pages(working), d.entry(GARDEN) !== undefined, d.entry(recipeUri("catalog", SLUG)) !== undefined]).toEqual([["late page"], true, true]);
   });
 });
 
