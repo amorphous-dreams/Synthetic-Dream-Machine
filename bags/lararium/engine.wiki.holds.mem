@@ -5,8 +5,8 @@
 
 ```toml meta
 cacheable = true
-role      = "hold a wiki on the worn face's hold list, exempt from cooling"
-tags      = ["lar:///ha.ka.ba/lares/api"]
+role      = "hold a wiki on the worn face's hold list"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///engine.wiki.holds"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "engine.wiki.holds"
@@ -14,11 +14,9 @@ uri-path  = "engine.wiki.holds"
 
 <<~ ahu slot=`#/head`>>
 
-! engine.wiki.holds ~ hold a wiki
+! engine.wiki.holds ~ hold a wiki on the worn face's hold list
 
-`slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.
-
-The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.holds", args={…})`).
+This card asks the daemon's `wiki-hold` verb and draws its answer. The daemon checks the caller's reach.
 
 <<~/ahu>>
 
@@ -27,19 +25,65 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 !! takes ~ slug
 
 ```memetic-wikitext
-<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>
+<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ seat
+!! gate ~ vessel
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>
+<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the daemon verb checks the caller's reach`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ param-needed · daemon-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`param-needed` params=`~ name every required argument`>>
+<<has entity=`refusal` name=`daemon-refused` params=`~ the daemon answers with its own words`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ held · refused
+
+```memetic-wikitext
+<<has entity=`band` name=`held` params=`exit/0 fields/[[held holds budget]] ~ the daemon's answer`>>
+<<has entity=`band` name=`not-held` params=`exit/5 fields/[[held cause detail holds budget]] ~ the hold did not land`>>
+<<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal error]] ~ the daemon named its refusal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the daemon's answer
+
+```text/vnd.tiddlywiki template
+\whitespace trim
+<$list filter="[<answer>jsonget[decision]match[refused]]" variable="_">hold failed:&#32;<$text text={{{ [<answer>jsonget[error]] :else[[unknown]] }}}/></$list>
+<$list filter="[<answer>jsonget[decision]] :else[[ok]] +[!match[refused]]" variable="_"><$list filter="[<answer>jsonget[held]match[true]]" variable="_" emptyMessage="""hold <$text text=<<slug>>/>: not held (<$text text={{{ [<answer>jsonget[cause]] :else[[refused]] }}}/>: <$text text={{{ [<answer>jsonget[detail]] :else[[the wiki would not activate]] }}}/>)""">held →&#32;<$text text=<<slug>>/></$list><$text text="
+  your hold list ("/><$text text={{{ [<answer>jsonindexes[holds]count[]] }}}/><$text text="/"/><$text text={{{ [<answer>jsonget[budget]] :else[[?]] }}}/><$text text=" of the vessel's hold budget): "/><$text text={{{ [<answer>jsonindexes[holds]] :map[<answer>jsonget[holds],<currentTiddler>] +[join[, ]] :else[[(none)]] }}}/></$list>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/exit`>>
+
+!! exit ~ the outcome's status
+
+```text/vnd.tiddlywiki template
+<$text text={{{ [<answer>jsonget[decision]match[refused]then[4]] :else[<answer>jsonget[held]match[true]then[0]else[5]] }}}/>
 ```
 
 <<~/ahu>>
@@ -53,7 +97,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares wiki hold
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki hold]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`runs/wiki-hold reads/lar:///engine.wiki.holds#/draws exits/lar:///engine.wiki.holds#/exit spells/[[lares wiki hold]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -63,7 +107,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.wiki.holds
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.holds]] ~ the seat runs it in its own process`>>
+<<has entity=`skin` name=`mcp` params=`runs/wiki-hold reads/lar:///engine.wiki.holds#/draws exits/lar:///engine.wiki.holds#/exit spells/[[act lar:///engine.wiki.holds]] ~ the seat`>>
 ```
 
 <<~/ahu>>
@@ -72,13 +116,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · voices
+!! edges ~ affordance
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lkYVQmMVwfkWdUJ0mWVGV-JwQWZTg9MdjaosZDCCXa4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HG1JMLqEAMUxfRngbHEtjY8r5a3TGMp8UYhotOSh2mI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

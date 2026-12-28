@@ -1,0 +1,128 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.recipe.removes`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "remove a bag from a wiki's recipe"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///engine.recipe.removes"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.recipe.removes"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.recipe.removes ~ remove a bag from a wiki's recipe
+
+This card asks the daemon's `remove-bag` verb and draws its answer. The daemon checks the caller's reach.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ slug · bag-uri
+
+```memetic-wikitext
+<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>
+<<has entity=`arg` name=`bag-uri` params=`takes/uri needs/required seat/2 as/<bag-uri> wire/bagUrl ~ the bag address`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ vessel
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the daemon verb checks the caller's reach`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ param-needed · daemon-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`param-needed` params=`~ name every required argument`>>
+<<has entity=`refusal` name=`daemon-refused` params=`~ the daemon answers with its own words`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ removed · refused
+
+```memetic-wikitext
+<<has entity=`band` name=`removed` params=`exit/0 fields/[[slug stack]] ~ the daemon's answer`>>
+<<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal error]] ~ the daemon named its refusal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the daemon's answer
+
+```text/vnd.tiddlywiki template
+\whitespace trim
+<$list filter="[<answer>jsonget[decision]match[refused]]" variable="_">remove-bag failed:&#32;<$text text={{{ [<answer>jsonget[error]] :else[[unknown]] }}}/></$list>
+<$list filter="[<answer>jsonget[decision]] :else[[ok]] +[!match[refused]]" variable="_">wiki&#32;<$text text=<<slug>>/>:&#32;<$text text={{{ [<answer>jsonget[status]] }}}/><$text text="
+  bag:    "/><$text text={{{ [<answer>jsonget[bagUrl]] }}}/><$text text="
+  stack:  "/><$text text={{{ [<answer>jsonindexes[stack]] :map[<answer>jsonget[stack],<currentTiddler>] +[join[ → ]] :else[[(empty)]] }}}/></$list>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/exit`>>
+
+!! exit ~ the outcome's status
+
+```text/vnd.tiddlywiki template
+<$text text={{{ [<answer>jsonget[decision]match[refused]then[4]else[0]] }}}/>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli · mcp
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares wiki remove-bag
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`runs/remove-bag reads/lar:///engine.recipe.removes#/draws exits/lar:///engine.recipe.removes#/exit spells/[[lares wiki remove-bag]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.recipe.removes
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`runs/remove-bag reads/lar:///engine.recipe.removes#/draws exits/lar:///engine.recipe.removes#/exit spells/[[act lar:///engine.recipe.removes]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;k3ejAkc6JgiidToqbny7qzhNLcA4OjGpj3qMREfevHs`>>
+
+<<^ code=`&#x0004;` to=`?`>>

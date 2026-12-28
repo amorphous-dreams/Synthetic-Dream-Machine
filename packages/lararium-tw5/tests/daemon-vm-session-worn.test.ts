@@ -50,9 +50,9 @@ function open() {
   registry.register("probe-context", async (_args, context) => ({ worn: { presenter: context.presenter, local: context.local === true } }));
   core.mountMainVerbs(registry);
   const say = (msg: unknown): void => { for (const l of [...listeners]) l(msg); };
-  const delegate = async (requestId: string, requestedBy: string, verb = "probe-worn", args: Record<string, unknown> = {}): Promise<unknown> => {
+  const delegate = async (requestId: string, requestedBy: string, verb = "probe-worn", args: Record<string, unknown> = {}, parent?: { verb: string; args: Record<string, unknown> }): Promise<unknown> => {
     const from = crossed.length;
-    say(mkDaemonDelegateVerb({ requestId, verb, args, requestedBy }));
+    say(mkDaemonDelegateVerb({ requestId, verb, args, requestedBy, ...(parent ? { parent } : {}) }));
     for (let i = 0; i < 50; i++) {
       const r = crossed.slice(from).find((m) => (m as { type?: string; requestId?: string }).type === "daemon:verb-result" && (m as { requestId?: string }).requestId === requestId);
       if (r) { const m = r as { result?: { worn?: unknown }; error?: string }; return m.result ? m.result.worn : m.error; }
@@ -82,6 +82,15 @@ test("RED: a session's delegated verb reaches main's handler wearing the face ma
   expect(await delegate("g-1", ATOM_1)).toEqual({ ordinal: 1, presenter: ATOM_1 });
   core.placeVerb({ origin: "surface", verb: "probe-worn", args: {}, requestedBy: ATOM_1, face: "subject-1", requestId: "p-1", ordinal: 1 } as never);
   expect(await delegate("p-1", ATOM_1)).toBeNull();
+});
+
+test("a card's daemon verb wears only the face booked for its exact outer call", async () => {
+  const { core, delegate } = open();
+  const args = { verb: "lar:///engine.wiki.holds", params: { slug: "works" }, surface: "mcp" };
+  core.placeVerb({ origin: "channel", verb: "call", args, requestedBy: ATOM_1, requestId: "card-1", ordinal: 1 });
+  expect(await delegate("card-1", ATOM_0, "probe-worn", { slug: "works" }, { verb: "call", args: { ...args, surface: "cli" } })).toBeNull();
+  expect(await delegate("card-1", ATOM_0, "probe-worn", { slug: "works" }, { verb: "call", args })).toEqual({ ordinal: 1, presenter: ATOM_1 });
+  expect(await delegate("card-1", ATOM_0, "probe-worn", { slug: "works" }, { verb: "call", args })).toBeNull();
 });
 
 test("RED: a booked session's delegate presents as the booked presenter and reads local; CONTROL: an unbooked delegate keeps its claim and reads non-local", async () => {

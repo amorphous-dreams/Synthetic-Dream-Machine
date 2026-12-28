@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 role      = "switch the live wiki"
-tags      = ["lar:///ha.ka.ba/lares/api"]
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///engine.wiki.switches"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "engine.wiki.switches"
@@ -16,9 +16,7 @@ uri-path  = "engine.wiki.switches"
 
 ! engine.wiki.switches ~ switch the live wiki
 
-`slug` names the wiki the worn face switches to, live.
-
-The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.switches", args={…})`).
+This card asks the daemon's `wiki-switch` verb and draws its answer. The daemon checks the caller's reach.
 
 <<~/ahu>>
 
@@ -27,19 +25,65 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 !! takes ~ slug
 
 ```memetic-wikitext
-<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>
+<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ seat
+!! gate ~ vessel
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>
+<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the daemon verb checks the caller's reach`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ param-needed · daemon-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`param-needed` params=`~ name every required argument`>>
+<<has entity=`refusal` name=`daemon-refused` params=`~ the daemon answers with its own words`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ active · refused
+
+```memetic-wikitext
+<<has entity=`band` name=`active` params=`exit/0 fields/[[active held]] ~ the daemon's answer`>>
+<<has entity=`band` name=`parked` params=`exit/5 fields/[[active held]] ~ the wiki did not activate`>>
+<<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal error]] ~ the daemon named its refusal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the daemon's answer
+
+```text/vnd.tiddlywiki template
+\whitespace trim
+<$list filter="[<answer>jsonget[decision]match[refused]]" variable="_">switch failed:&#32;<$text text={{{ [<answer>jsonget[error]] :else[[unknown]] }}}/></$list>
+<$list filter="[<answer>jsonget[decision]] :else[[ok]] +[!match[refused]]" variable="_"><$list filter="[<answer>jsonget[active]match[true]]" variable="_" emptyMessage="""switch <$text text=<<slug>>/>: NOT activatable (unregistered wiki, or grant exhausted) — parked""">switched →&#32;<$text text=<<slug>>/> (live)</$list><$list filter="[<answer>jsonindexes[held]count[]!match[0]]" variable="_"><$text text="
+  held: "/><$text text={{{ [<answer>jsonindexes[held]] :map[<answer>jsonget[held],<currentTiddler>] +[join[, ]] }}}/></$list></$list>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/exit`>>
+
+!! exit ~ the outcome's status
+
+```text/vnd.tiddlywiki template
+<$text text={{{ [<answer>jsonget[decision]match[refused]then[4]] :else[<answer>jsonget[active]match[true]then[0]else[5]] }}}/>
 ```
 
 <<~/ahu>>
@@ -53,7 +97,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares wiki switch
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki switch]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`runs/wiki-switch with/[[{"remount":true}]] reads/lar:///engine.wiki.switches#/draws exits/lar:///engine.wiki.switches#/exit spells/[[lares wiki switch]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -63,7 +107,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.wiki.switches
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.switches]] ~ the seat runs it in its own process`>>
+<<has entity=`skin` name=`mcp` params=`runs/wiki-switch with/[[{"remount":true}]] reads/lar:///engine.wiki.switches#/draws exits/lar:///engine.wiki.switches#/exit spells/[[act lar:///engine.wiki.switches]] ~ the seat`>>
 ```
 
 <<~/ahu>>
@@ -72,13 +116,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · voices
+!! edges ~ affordance
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/api/voices#/seat-lares`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;943lSLrpvSYgopAD37g__Tjtt4r5tnFbEzaQD1r6EDU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4ojS0MF8qyq6UBx0yFhAMUFUAcwpufPD3c19oafoL2o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

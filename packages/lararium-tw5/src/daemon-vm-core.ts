@@ -774,7 +774,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // vessel's own channel). Any other delegate keeps the claim it names and reads non-local. Only the delegate of
       // the act booked spends the booking: one naming another verb or other args under that id leaves it standing.
       const booked = sessionAsks.get(msg.requestId);
-      const worn: SessionWorn | undefined = booked && booked.act === actOf(msg.verb, msg.args) ? { ordinal: booked.ordinal, presenter: booked.presenter, ...(booked.group !== undefined ? { group: booked.group } : {}) } : undefined;
+      const bookedAct = msg.parent?.verb === "call" ? actOf(msg.parent.verb, msg.parent.args) : actOf(msg.verb, msg.args);
+      const worn: SessionWorn | undefined = booked && booked.act === bookedAct ? { ordinal: booked.ordinal, presenter: booked.presenter, ...(booked.group !== undefined ? { group: booked.group } : {}) } : undefined;
       if (worn) sessionAsks.delete(msg.requestId);
       // Once the door stopped waiting nobody vouches for the hand, so it reads as a seat's, the least one.
       const asker = msg.asker && !handAsks.has(msg.requestId) ? "seat" : msg.asker;

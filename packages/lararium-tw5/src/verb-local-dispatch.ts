@@ -35,6 +35,7 @@ export interface RunLocalVerbOptions {
   readonly lineageOf?: (invocation: Verb) => string | undefined;
   /** The asker's hand the island booked for this ask (`VerbContext.asker`); absent where none. */
   readonly askerOf?: (invocation: Verb) => Hand | undefined;
+  readonly route?: (verb: string, args: Readonly<Record<string, unknown>>, context: VerbContext) => Promise<Record<string, unknown>>;
 }
 
 export function makeCapVerify(verifier: CapabilityVerifier | undefined, requestedBy: string, local = false): CapVerify {
@@ -207,5 +208,6 @@ export function verbContextOf(invocation: Verb, opts: Omit<RunLocalVerbOptions, 
 export async function runLocalVerb(invocation: Verb, opts: RunLocalVerbOptions): Promise<Record<string, unknown>> {
   const handler: VerbReactor | undefined = opts.registry.get(invocation.action);
   if (!handler) throw new Error(`no handler registered for "${invocation.action}"`);
-  return handler(invocation.args, verbContextOf(invocation, opts));
+  const context = verbContextOf(invocation, opts);
+  return handler(invocation.args, opts.route ? { ...context, route: (verb, args) => opts.route!(verb, args, context) } : context);
 }

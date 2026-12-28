@@ -97,6 +97,8 @@ export interface VerbContext {
    * asker and face. The call reactor seats it one deep, so a call an act sends carries none and no act loops through itself.
    */
   readonly call?: (word: string, params: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>;
+  /** Route a card's daemon verb through the same clearance as a direct ask. */
+  readonly route?: (verb: string, args: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>;
   readonly cap:   (access: import("@lararium/mesh/capability").CapabilityAccess, bagUrl: string) => Promise<import("@lararium/mesh/capability").CapabilityVerifyResult>;
 }
 
@@ -295,7 +297,7 @@ export class VerbTable {
  * A dry carry (landing 7) reaches only a seat that names `dry`; any other refuses `mu-cell-empty` naming the plain call.
  */
 export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext): Promise<Record<string, unknown>> {
-  const seat = table.seatOf(plan.address);
+  const seat: CallSeat | undefined = table.seatOf(plan.address) ?? plan.daemonVerb;
   if (seat === undefined && (plan.act !== undefined || plan.page !== undefined)) {
     if (plan.act === undefined && isDryPlan(plan)) throw dryUnwalked(plan);
     const acted = plan.act === undefined ? {} : await runCarrierAct(table, plan, ctx);
@@ -309,10 +311,17 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   // that tables a dry cell on a door with no preview still lands no write.
   if (isDryPlan(plan) && seat.dry !== true) throw dryUnwalked(plan);
   // A SEAT MAY CHOOSE ITS VERB BY THE CALL'S ARGS (landing 6): a get with `meme` and no title lists the families.
-  const args = reactorArgs(plan.params, seat);
-  const reactor = table.get(seatVerbOf(seat, args));
+  const args = { ...reactorArgs(plan.params, seat), ...(table.seatOf(plan.address) === undefined ? plan.daemonVerb?.fixed : {}) };
+  const verb = seatVerbOf(seat, args);
+  const reactor = table.get(verb) ?? (plan.daemonVerb !== undefined && table.seatOf(plan.address) === undefined && ctx.route ? (said: Readonly<Record<string, unknown>>) => ctx.route!(verb, said) : undefined);
   if (reactor === undefined) throw unhandled(plan);
-  const answer = await (seat.around?.(reactor, (verb) => table.get(verb)) ?? reactor)(args, ctx);
+  let answer: Record<string, unknown>;
+  try { answer = await (seat.around?.(reactor, (verb) => table.get(verb)) ?? reactor)(args, ctx); }
+  catch (fault: unknown) {
+    if (plan.daemonVerb === undefined || plan.page === undefined || plan.exits === undefined || ctx.signal?.aborted) throw fault;
+    const reason = typeof (fault as { reason?: unknown } | null)?.reason === "string" ? (fault as { reason: string }).reason : "verb-error";
+    answer = { decision: "refused", refusal: reason, error: fault instanceof Error ? fault.message : String(fault) };
+  }
   // A SEATED VERB'S CARD MAY DRAW ITS ANSWER: the page reads it whole as `answer`, JSON a filter opens (`jsonget`, `jsonindexes`).
   return plan.page === undefined || isDryPlan(plan) ? answer : { ...answer, ...(await drawCarrierPage(table, plan, ctx, { answer: JSON.stringify(answer) })) };
 }
@@ -383,7 +392,11 @@ async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContex
     if (code !== "") throw new CallRefusal(code.trim(), why.join(" ").trim() || code.trim(), cureCall("get", { title: `${plan.address}#/refuses` }));
   }
   const drawn = await draw(plan.page!.text);
-  return { page: plan.page!.title, human: String(drawn["text"] ?? "").trim(), ...(drawn["truncated"] === true ? { truncated: true } : {}) };
+  const exitText = plan.exits === undefined ? undefined : String((await draw(plan.exits.text))["text"] ?? "").trim();
+  if (exitText !== undefined && !/^(?:0|[1-9]\d{0,2})$/.test(exitText)) throw new CallRefusal("card-exit-malformed", `${plan.exits!.title} drew no valid exit`);
+  const exit = exitText === undefined ? undefined : Number(exitText);
+  if (exit !== undefined && exit > 255) throw new CallRefusal("card-exit-malformed", `${plan.exits!.title} drew an exit above 255`);
+  return { page: plan.page!.title, human: String(drawn["text"] ?? "").trim(), ...(exit === undefined ? {} : { exit }), ...(drawn["truncated"] === true ? { truncated: true } : {}) };
 }
 
 /** Where the daemon `call` reads: the reader view of the recipe a call's params name, and the engine's own macro-call parser. */
@@ -788,13 +801,26 @@ export class VerbDispatcher {
    *  the effect-dedup "run fresh" path (both end up calling exactly this). */
   private async runHandler(invocation: Verb, signal?: AbortSignal): Promise<Record<string, unknown>> {
     if (this.opts.registry.has(invocation.action)) {
-      return runLocalVerb(invocation, { ...this.opts, ...(signal ? { signal } : {}) });
+      return runLocalVerb(invocation, { ...this.opts, ...(signal ? { signal } : {}), route: (verb, args, context) => this.routeCardVerb(verb, args, context) });
     }
     if (this.opts.routeFn) {
       await this.clearRouted(invocation);
       return this.opts.routeFn(invocation, undefined, this.besideOf(invocation));
     }
     throw new Error(`no handler registered for "${invocation.action}"`);
+  }
+
+  /** Carry the original asker's authority through the ordinary routed gate. */
+  private async routeCardVerb(verb: string, args: Readonly<Record<string, unknown>>, context: VerbContext): Promise<Record<string, unknown>> {
+    const route = this.opts.routeFn;
+    if (!route) throw new Error(`no handler registered for "${verb}"`);
+    const invocation = { ...context.invocation, action: verb, args };
+    const fenced = routedAddressesWiki(invocation) || context.local !== true;
+    if (fenced) await this.opts.registry.settled(verb, context);
+    this.opts.registry.admitRouted(verb, context, fenced);
+    refuseSeatCanonRouted(invocation, context.asker);
+    if (this.opts.verifier) await gateRoutedVerb(invocation, this.opts.verifier, context.presenter ?? invocation.requestedBy, context.local === true);
+    return route(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), parent: { verb: context.invocation.action, args: context.invocation.args as Record<string, unknown> } });
   }
 
   private besideOf(invocation: Verb): Beside {

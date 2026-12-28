@@ -491,18 +491,19 @@ type Ran = { readonly requestId: string; readonly output: Record<string, unknown
  * rendered), then its data, one key per line, with no speaker header; `json=true` carries it verbatim.
  */
 function printAnswer(args: ParsedArgs, ran: Ran): number {
+  const exit = typeof ran.output["exit"] === "number" && Number.isInteger(ran.output["exit"]) && ran.output["exit"] >= 0 && ran.output["exit"] <= 255 ? ran.output["exit"] : 0;
   emit(args, {
-    ok: true, requestId: ran.requestId, data: ran.output,
+    ok: exit === 0, requestId: ran.requestId, data: ran.output,
     human: () => {
       const { has, human, ...rest } = ran.output;
-      if (typeof human === "string" && human !== "") console.log(human);
+      if (typeof human === "string" && human !== "") (exit === 4 ? console.error : console.log)(human);
       // A card's own page says the whole answer; `json=true` carries the rest.
       if (typeof rest["page"] === "string") { if (rest["truncated"] === true) console.error("the page runs longer than one answer carries; ask it for fewer (limit=)"); return; }
       else if (typeof has === "string") console.log(has);
       for (const [key, value] of Object.entries(rest)) console.log(`${key}: ${typeof value === "string" ? value : wordsOf(value) ?? JSON.stringify(value)}`);
     },
   });
-  return 0;
+  return exit;
 }
 
 /** The words a part of an answer says of itself (`movedTo`, `mentions`, `covered`), or null. */

@@ -13,8 +13,6 @@
  *   init / open / sync       — lifecycle: mint, set-active, ingest memes
  *   retire                   — the owner face's unmint of a shell it minted by mistake (canon untouched)
  *   hold / release           — the worn face's hold list over the vessel's hold budget (a held wiki stands exempt from cooling)
- *   add-bag / remove-bag     — recipe composition (hot-reload via composite.addLayer)
- *   epoch / rotate-recipe    — bound history (snapshot-restart, Nix-generations)
  *   prune-stale              — surface stale drafts for residency-action-or-prune
  *   render / status          — THE TIDDLER DOOR's engine verbs (wiki-surface-scout, lane 1): wikify a title or a span,
  *                              and read each layer's writeability for the session's face, each in the wiki's own engine
@@ -39,7 +37,7 @@ import { targetOf } from "../target-option.js";
 import { helpLines } from "../command-help.js";
 import { stdout } from "node:process";
 import { cmdWikiRender } from "./wiki-render.js";
-import type { ParsedArgs } from "../parse-args.js";
+import { TERMINAL_PARAMS, type ParsedArgs } from "../parse-args.js";
 import type { WIKI_VERBS } from "../door-verbs.js";
 
 type WikiSubcommand = (args: ParsedArgs) => Promise<number>;
@@ -332,81 +330,6 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   return 0;
 }
 
-/** `lares wiki switch <slug>` — LIVE-activate a wiki (no reboot; the true swap). On the browser this also
- *  flips the #projection surface to the newly-live wiki. */
-export async function cmdWikiSwitch(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki switch <slug>");
-    return 2;
-  }
-  const did = await vesselDid();
-  const r = await call("wiki-switch", { slug, remount: true }, did);
-  if (r.status === "error") {
-    console.error(`switch failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  const active = result["active"] === true;
-  const held   = (result["held"] ?? []) as string[];
-  console.log("");
-  if (active) {
-    console.log(`switched → ${slug} (live)`);
-  } else {
-    console.log(`switch ${slug}: NOT activatable (unregistered wiki, or grant exhausted) — parked`);
-  }
-  if (held.length > 0) console.log(`  held: ${held.join(", ")}`);
-  console.log("");
-  return active ? 0 : 5;
-}
-
-/** `lares wiki hold <slug>` — hold a wiki on the worn face's hold list, exempt from cooling. The vessel's one hold budget refuses by
- *  name when full (`hold-full`) and drops no hold; `wiki release` frees one. */
-export async function cmdWikiHold(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki hold <slug>");
-    return 2;
-  }
-  const did = await vesselDid();
-  const r = await call("wiki-hold", { slug }, did);
-  if (r.status === "error") {
-    console.error(`hold failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  const held   = result["held"] === true;
-  const holds  = (result["holds"] ?? []) as string[];
-  console.log("");
-  if (held) console.log(`held → ${slug}`);
-  else console.log(`hold ${slug}: not held (${String(result["cause"] ?? "refused")}: ${String(result["detail"] ?? "the wiki would not activate")})`);
-  console.log(`  your hold list (${holds.length}/${result["budget"] ?? "?"} of the vessel's hold budget): ${holds.join(", ") || "(none)"}`);
-  console.log("");
-  return held ? 0 : 5;
-}
-
-/** `lares wiki release <slug>` — drop a wiki from the worn face's hold list (it stays live, just becomes a cooling candidate). */
-export async function cmdWikiRelease(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki release <slug>");
-    return 2;
-  }
-  const did = await vesselDid();
-  const r = await call("wiki-release", { slug }, did);
-  if (r.status === "error") {
-    console.error(`release failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  const holds  = (result["holds"] ?? []) as string[];
-  console.log("");
-  console.log(`released ${slug}`);
-  console.log(`  your hold list (${holds.length}): ${holds.join(", ") || "(none)"}`);
-  console.log("");
-  return 0;
-}
-
 /** The status line for the hold budget: the number, where it came from, and the record that moves it. */
 export function holdBudgetLine(result: Record<string, unknown>): string {
   const record = "$:/config/lares/wiki/hold-budget";
@@ -440,89 +363,6 @@ export async function cmdWikiActive(_args: ParsedArgs): Promise<number> {
   // THE DAEMON'S STANDING SLOT: the daemon stands no wiki island, so this list never shows it, yet it holds one slot of the cap.
   console.log(`     daemon  (always live; it holds one of the ${result["activationCap"] ?? "?"} slots and stands outside this list)`);
   console.log(holdBudgetLine(result));
-  console.log("");
-  return 0;
-}
-
-export async function cmdWikiAddBag(args: ParsedArgs): Promise<number> {
-  const slug   = args.positional[0];
-  const bagUrl = args.positional[1];
-  if (!slug || !bagUrl) {
-    console.error("usage: lares wiki add-bag <slug> <bag-uri>");
-    return 2;
-  }
-  const did    = await vesselDid();
-  const r = await call("add-bag", { slug, bagUrl }, did);
-  if (r.status === "error") {
-    const msg = r.errorMessage ?? "unknown";
-    emit(args, { ok: false, requestId: r.requestId, error: msg, human: () => console.error(`add-bag failed: ${msg}`) });
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  emit(args, {
-    ok: true, requestId: r.requestId, data: { slug, ...result },
-    human: () => {
-      console.log("");
-      console.log(`wiki ${slug}: ${result["status"]}`);
-      console.log(`  bag:    ${result["bagUrl"]}`);
-      if (result["stack"]) {
-        console.log(`  stack:  ${(result["stack"] as string[]).join(" → ")}`);
-      }
-      if (result["error"]) console.log(`  error:  ${result["error"]}`);
-      console.log("");
-    },
-  });
-  return 0;
-}
-
-export async function cmdWikiRemoveBag(args: ParsedArgs): Promise<number> {
-  const slug   = args.positional[0];
-  const bagUrl = args.positional[1];
-  if (!slug || !bagUrl) {
-    console.error("usage: lares wiki remove-bag <slug> <bag-uri>");
-    return 2;
-  }
-  const did    = await vesselDid();
-  const r = await call("remove-bag", { slug, bagUrl }, did);
-  if (r.status === "error") {
-    console.error(`remove-bag failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  console.log("");
-  console.log(`wiki ${slug}: ${result["status"]}`);
-  console.log(`  bag:    ${result["bagUrl"]}`);
-  if (result["stack"]) {
-    const stack = result["stack"] as string[];
-    console.log(`  stack:  ${stack.length === 0 ? "(empty)" : stack.join(" → ")}`);
-  }
-  console.log("");
-  return 0;
-}
-
-export async function cmdWikiRotateRecipe(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki rotate-recipe <slug>");
-    return 2;
-  }
-  const did    = await vesselDid();
-  const r = await call("rotate-recipe", { slug }, did);
-  if (r.status === "error") {
-    console.error(`rotate-recipe failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  console.log("");
-  console.log(`wiki ${slug}: rotated to a fresh canon`);
-  console.log(`  new canon doc:   ${result["newCanonDocUrl"]}`);
-  console.log(`  previous canon:  ${result["previousCanonUri"]}`);
-  console.log(`    ↳ doc:         ${result["previousCanonDocUrl"]}`);
-  const stack = (result["stack"] ?? []) as string[];
-  console.log(`  recipe stack:    ${stack.length} bag(s)`);
-  for (const u of stack) console.log(`    • ${u}`);
-  console.log(`  layer:           ${result["layerSwapped"] ? "swapped" : "not mounted"}`);
-  if (result["note"]) console.log(`  note:            ${result["note"]}`);
   console.log("");
   return 0;
 }
@@ -677,12 +517,6 @@ const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">,
   "init":         (a) => cmdWikiInit(a),
   "retire":       (a) => cmdWikiRetire(a),
   "share":        cmdShare("wiki"),
-  "switch":       cmdWikiSwitch,
-  "hold":         cmdWikiHold,
-  "release":      cmdWikiRelease,
-  "add-bag":      cmdWikiAddBag,
-  "remove-bag":   cmdWikiRemoveBag,
-  "rotate-recipe": cmdWikiRotateRecipe,
   "prune-stale":  cmdWikiPruneStale,
   "render":       cmdWikiRender,
   "parse":        cmdWikiParse,
@@ -698,9 +532,11 @@ export async function cmdWiki(args: ParsedArgs): Promise<number> {
   }
   const entry = (SUBCOMMANDS as Readonly<Record<string, WikiSubcommand | undefined>>)[verb];
   if (!entry) {
-    console.error(`lares wiki: unknown verb "${verb}"`);
-    for (const line of helpLines("wiki")) console.error(line);
-    return 2;
+    const params = [
+      ...Object.entries(args.options).map(([key, value]) => `${key}=${value}`),
+      ...Object.entries(args.flags).filter(([key]) => !TERMINAL_PARAMS.includes(key)).map(([key, value]) => `${key}=${value}`),
+    ];
+    return await (await import("./call.js")).cmdCall({ ...args, positional: [...args.positional, ...params] });
   }
   const inner: ParsedArgs = {
     command:    "wiki",

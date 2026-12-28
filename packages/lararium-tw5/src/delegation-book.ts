@@ -12,7 +12,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 type Post = (msg: ReturnType<typeof mkDaemonDelegateVerb>) => void;
 
 /** What rides beside a delegated verb and never in its args: the asker's hand, and the grant a wiki's own island serves under. */
-export type Beside = Pick<DaemonMsg_DelegateVerb, "asker" | "grant">;
+export type Beside = Pick<DaemonMsg_DelegateVerb, "asker" | "grant" | "parent">;
 
 export interface DelegationBook {
   /** Post the verb to main and wait for its answer; an abort of `signal` drops the entry and rejects. */

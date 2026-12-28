@@ -14,19 +14,9 @@ uri-path  = "engine.recipe.rotates"
 
 <<~ ahu slot=`#/head`>>
 
-! engine.recipe.rotates ~ nix-style generations for a wiki's canon
+! engine.recipe.rotates ~ mint a fresh canonical bag, keeping the old one as an underlay
 
-`lares wiki rotate-recipe <slug>` asks the daemon to mint a fresh canonical bag for the wiki and retain the old one as a previous-canon underlay, naming the stack after.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/shows`>>
-
-!! shows ~ rotate
-
-```memetic-wikitext
-<<has entity=`example` name=`rotate` params=`slug/works ~ rotate the wiki's canon`>>
-```
+This card asks the daemon's `rotate-recipe` verb and draws its answer. The daemon checks the caller's reach.
 
 <<~/ahu>>
 
@@ -47,42 +37,82 @@ uri-path  = "engine.recipe.rotates"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the daemon verb runs under the vessel's own did; this handler checks no ocap of its own`>>
+<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the daemon verb checks the caller's reach`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · daemon-refused
+!! refuses ~ param-needed · daemon-refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[engine.recipe.rotates slug/works]] ~ name the slug`>>
-<<has entity=`refusal` name=`daemon-refused` params=`~ the daemon's rotate-recipe verb refused; its message rides the line, exit 4`>>
+<<has entity=`refusal` name=`param-needed` params=`~ name every required argument`>>
+<<has entity=`refusal` name=`daemon-refused` params=`~ the daemon answers with its own words`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ rotated
+!! answers ~ rotated · refused
 
 ```memetic-wikitext
-<<has entity=`band` name=`rotated` params=`exit/0 fields/[[stack]] ~ the stack after the rotation`>>
+<<has entity=`band` name=`rotated` params=`exit/0 fields/[[slug stack]] ~ the daemon's answer`>>
+<<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal error]] ~ the daemon named its refusal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the daemon's answer
+
+```text/vnd.tiddlywiki template
+\whitespace trim
+<$list filter="[<answer>jsonget[decision]match[refused]]" variable="_">rotate-recipe failed:&#32;<$text text={{{ [<answer>jsonget[error]] :else[[unknown]] }}}/></$list>
+<$list filter="[<answer>jsonget[decision]] :else[[ok]] +[!match[refused]]" variable="_">wiki&#32;<$text text=<<slug>>/>: rotated to a fresh canon<$text text="
+  new canon doc:   "/><$text text={{{ [<answer>jsonget[newCanonDocUrl]] }}}/><$text text="
+  previous canon:  "/><$text text={{{ [<answer>jsonget[previousCanonUri]] }}}/><$text text="
+    ↳ doc:         "/><$text text={{{ [<answer>jsonget[previousCanonDocUrl]] }}}/><$text text="
+  recipe stack:    "/><$text text={{{ [<answer>jsonindexes[stack]count[]] }}}/>&#32;bag(s)<$list filter="[<answer>jsonindexes[stack]]" variable="i"><$text text="
+    • "/><$text text={{{ [<answer>jsonget[stack],<i>] }}}/></$list><$text text="
+  layer:           "/><$text text={{{ [<answer>jsonget[layerSwapped]match[true]then[swapped]else[not mounted]] }}}/><$list filter="[<answer>jsonget[note]!is[blank]]" variable="note"><$text text="
+  note:            "/><$text text=<<note>>/></$list></$list>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/exit`>>
+
+!! exit ~ the outcome's status
+
+```text/vnd.tiddlywiki template
+<$text text={{{ [<answer>jsonget[decision]match[refused]then[4]else[0]] }}}/>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares wiki rotate-recipe
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki rotate-recipe]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`runs/rotate-recipe reads/lar:///engine.recipe.rotates#/draws exits/lar:///engine.recipe.rotates#/exit spells/[[lares wiki rotate-recipe]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.recipe.rotates
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`runs/rotate-recipe reads/lar:///engine.recipe.rotates#/draws exits/lar:///engine.recipe.rotates#/exit spells/[[act lar:///engine.recipe.rotates]] ~ the seat`>>
 ```
 
 <<~/ahu>>
@@ -91,13 +121,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · cabal-realm
+!! edges ~ affordance
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jrcocZscQF7-VHHvEMJb9ask_zysqofnpx7_4u5Zc2M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bQpMgXiXNvzr9yg27lpwW24LaB4yNVagsDSraMswFi0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

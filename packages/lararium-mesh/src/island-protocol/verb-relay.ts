@@ -27,6 +27,8 @@ export interface DaemonMsg_DelegateVerb {
   asker?: Hand;
   /** What the asker may do in the one wiki this verb runs in; the wiki's own island serves under it. */
   grant?: WikiGrant;
+  /** The outer call whose verified booking carries this delegated verb. */
+  parent?: { verb: string; args: Record<string, unknown> };
 }
 
 /** Vessel → island: delegation result or error. Daemon island resolves the in-flight delegation promise. */
@@ -177,6 +179,7 @@ export function mkDaemonDelegateVerb(opts: {
   batchMode?: string;
   asker?: Hand;
   grant?: WikiGrant;
+  parent?: { verb: string; args: Record<string, unknown> };
 }): DaemonMsg_DelegateVerb {
   const msg: DaemonMsg_DelegateVerb = {
     type: "daemon:delegate-verb",
@@ -189,6 +192,7 @@ export function mkDaemonDelegateVerb(opts: {
   if (opts.batchMode)        msg.batchMode = opts.batchMode;
   if (opts.asker)            msg.asker     = opts.asker;
   if (opts.grant)            msg.grant     = opts.grant;
+  if (opts.parent)           msg.parent    = opts.parent;
   return msg;
 }
 

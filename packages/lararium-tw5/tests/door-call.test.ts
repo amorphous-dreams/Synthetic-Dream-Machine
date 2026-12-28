@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
 import { ARRIVING_PREFIX } from "@lararium/mesh/floor-bag";
+import { answerRingOf } from "@lararium/mesh/answer-home";
 import { islandBookOfRecords, islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
@@ -16,8 +17,9 @@ import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, wiki
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
-import { VerbTable, callDoorOf, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
+import { VerbDispatcher, VerbTable, callDoorOf, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
 import { memeText, CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, restCarrier, restIn, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
+import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const READS = "lar:///engine.record.reads", PUTS = "lar:///engine.record.puts";
@@ -29,6 +31,91 @@ const withHerm = async (): Promise<void> => { shelf = await rig({ as: "shelf" })
 
 describe.skipIf(wikiSkip)(`one shape${skipNote}`, () => {
   beforeEach(async () => { r = await callRig(); });
+
+  test("the recipe card calls the registered daemon verb from each surface", async () => {
+    const card = "lar:///engine.recipe.adds", sent: Record<string, unknown>[] = [];
+    let fail = false;
+    await restCarrier(r, CANON, card, readFileSync(new URL("../../../bags/lararium/engine.recipe.adds.mem", import.meta.url), "utf8"));
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    r.table.register("add-bag", async (args) => { if (fail) throw new Error("the daemon refused"); sent.push({ ...args }); return { status: "added", bagUrl: args["bagUrl"], stack: [args["bagUrl"]] }; });
+    for (const surface of ["cli", "mcp"]) {
+      const answer = await r.on(surface, card, { slug: "works", "bag-uri": "lar:///ha.ka.ba/bags/notes" });
+      expect(answer).toMatchObject({ status: "added", page: `${card}#/draws` });
+    }
+    expect(sent).toEqual(Array(2).fill({ slug: "works", bagUrl: "lar:///ha.ka.ba/bags/notes" }));
+    fail = true;
+    const refused = await r.on("mcp", card, { slug: "works", "bag-uri": "lar:///ha.ka.ba/bags/notes" });
+    expect(refused).toMatchObject({ decision: "refused", error: "the daemon refused", exit: 4 });
+    r.wiki.deleteTiddler(`${card}#/exit`);
+    expect((await refusalOf(r.on("mcp", card, { slug: "works", "bag-uri": "lar:///ha.ka.ba/bags/notes" }))).reason).toBe("card-exit-unread");
+  });
+
+  test("the wiki cards route their own verbs and keep refused outcomes", async () => {
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    const cards = ["engine.wiki.switches", "engine.wiki.holds", "engine.wiki.releases", "engine.recipe.removes", "engine.recipe.rotates"];
+    for (const name of cards) await restCarrier(r, CANON, `lar:///${name}`, readFileSync(new URL(`../../../bags/lararium/${name}.mem`, import.meta.url), "utf8"));
+    const calls: Array<{ verb: string; args: Readonly<Record<string, unknown>> }> = [];
+    const route = async (verb: string, args: Readonly<Record<string, unknown>>) => {
+      calls.push({ verb, args });
+      if (verb === "wiki-hold") return { held: false, cause: "hold-full", detail: "budget full", holds: [], budget: 1 };
+      if (verb === "wiki-switch") return { active: false, held: [] };
+      return { holds: [], stack: [], bagUrl: args["bagUrl"], status: "removed" };
+    };
+    for (const surface of ["cli", "mcp"]) {
+      for (const name of cards) {
+        const params = name === "engine.recipe.removes" ? { slug: "works", "bag-uri": "lar:///ha.ka.ba/bags/notes" } : { slug: "works" };
+        const answer = await r.on(surface, `lar:///${name}`, params, { route });
+        expect(answer.page).toBe(`lar:///${name}#/draws`);
+        if (name === "engine.wiki.holds" || name === "engine.wiki.switches") expect(answer.exit).toBe(5);
+        if (name === "engine.wiki.holds") expect(answer).toMatchObject({ held: false, cause: "hold-full", detail: "budget full" });
+      }
+    }
+    expect(calls.slice(0, 5)).toEqual([
+      { verb: "wiki-switch", args: { slug: "works", remount: true } },
+      { verb: "wiki-hold", args: { slug: "works" } },
+      { verb: "wiki-release", args: { slug: "works" } },
+      { verb: "remove-bag", args: { slug: "works", bagUrl: "lar:///ha.ka.ba/bags/notes" } },
+      { verb: "rotate-recipe", args: { slug: "works" } },
+    ]);
+    for (const name of cards) {
+      const params = name === "engine.recipe.removes" ? { slug: "works", "bag-uri": "lar:///ha.ka.ba/bags/notes" } : { slug: "works" };
+      const answer = await r.on("mcp", `lar:///${name}`, params, { route: async () => { throw new Error("the daemon refused"); } });
+      expect(answer).toMatchObject({ decision: "refused", error: "the daemon refused", exit: 4 });
+    }
+  });
+
+  test("the hold card's routed verb keeps the asker's hand at the daemon gate", async () => {
+    const card = "lar:///engine.wiki.holds";
+    await restCarrier(r, CANON, card, readFileSync(new URL("../../../bags/lararium/engine.wiki.holds.mem", import.meta.url), "utf8"));
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    r.table.register("call", makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null)));
+    r.table.handOnly({ "wiki-hold": "hold-needs-hand" });
+    const answers = memoryAnswerStore();
+    const routed: unknown[] = [];
+    let hand: "seat" | "cli" = "seat";
+    const dispatcher = new VerbDispatcher({ daemon: r.composite, answers, registry: r.table, localOf: () => true, askerOf: () => hand,
+      routeFn: async (invocation, _signal, beside) => { routed.push({ invocation, beside }); return { held: true, holds: ["works"], budget: 1 }; } });
+    dispatcher.start();
+    const args = { verb: card, params: { slug: "works" }, surface: "mcp" };
+    const ask = async (requestId: string) => {
+      dispatcher.placeVerb({ requestId, verb: "call", args, requestedBy: "me" });
+      for (let i = 0; i < 300; i++) {
+        const answer = answerRingOf(answers).get(requestId)?.tiddler["results"];
+        if (typeof answer === "string") return JSON.parse(answer) as Record<string, { output?: Record<string, unknown> }>;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error("the card call did not answer");
+    };
+    try {
+      const refused = await ask("card-seat");
+      expect(refused["summary"]?.output).toMatchObject({ decision: "refused", refusal: "hold-needs-hand", exit: 4 });
+      expect(routed).toHaveLength(0);
+      hand = "cli";
+      const held = await ask("card-cli");
+      expect(held["summary"]?.output).toMatchObject({ held: true, exit: 0 });
+      expect(routed).toMatchObject([{ invocation: { action: "wiki-hold", args: { slug: "works" } }, beside: { asker: "cli", parent: { verb: "call", args } } }]);
+    } finally { dispatcher.stop(); }
+  });
 
   test("every spelling reaches the same record and names the card that shaped it", async () => {
     const title = "Note 04", asked = await r.call("get", { title });

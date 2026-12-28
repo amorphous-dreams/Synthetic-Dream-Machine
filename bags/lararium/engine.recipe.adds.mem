@@ -36,7 +36,7 @@ uri-path  = "engine.recipe.adds"
 
 ```memetic-wikitext
 <<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>
-<<has entity=`arg` name=`bag-uri` params=`takes/uri needs/required seat/2 as/<bag-uri> ~ the bag's uri`>>
+<<has entity=`arg` name=`bag-uri` params=`takes/uri needs/required seat/2 as/<bag-uri> wire/bagUrl ~ the bag's uri`>>
 ```
 
 <<~/ahu>>
@@ -70,20 +70,56 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`band` name=`added` params=`exit/0 fields/[[slug stack]] ~ the recipe's stack after the add`>>
+<<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal error]] ~ the daemon named its refusal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the recipe's answer
+
+```text/vnd.tiddlywiki template
+\whitespace trim
+<$list filter="[<answer>jsonget[decision]match[refused]]" variable="_">add-bag failed:&#32;<$text text={{{ [<answer>jsonget[error]] :else[[unknown]] }}}/></$list>
+<$list filter="[<answer>jsonget[decision]] :else[[ok]] +[!match[refused]]" variable="_"><$text text="wiki "/><$text text=<<slug>>/><$text text=": "/><$text text={{{ [<answer>jsonget[status]] }}}/><$text text="
+  bag:    "/><$text text={{{ [<answer>jsonget[bagUrl]] }}}/><$list filter="[<answer>jsonindexes[stack]count[]!match[0]]" variable="_"><$text text="
+  stack:  "/><$text text={{{ [<answer>jsonindexes[stack]] :map[<answer>jsonget[stack],<currentTiddler>] +[join[ → ]] }}}/></$list><$list filter="[<answer>jsonget[error]!is[blank]]" variable="error"><$text text="
+  error:  "/><$text text=<<error>>/></$list></$list>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/exit`>>
+
+!! exit ~ the outcome's status
+
+```text/vnd.tiddlywiki template
+<$text text={{{ [<answer>jsonget[decision]match[refused]then[4]else[0]] }}}/>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares wiki add-bag
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki add-bag]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`runs/add-bag reads/lar:///engine.recipe.adds#/draws exits/lar:///engine.recipe.adds#/exit spells/[[lares wiki add-bag]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.recipe.adds
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`runs/add-bag reads/lar:///engine.recipe.adds#/draws exits/lar:///engine.recipe.adds#/exit spells/[[act lar:///engine.recipe.adds]] ~ the seat`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +135,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wat4QdiBLuPl_NYTPvUhSyNcaJ9nzRJskVVmPDaTGqI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9raGmjUdlp-uMpcGZwssey9Awy86SDBtyb5_qjkVHxI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

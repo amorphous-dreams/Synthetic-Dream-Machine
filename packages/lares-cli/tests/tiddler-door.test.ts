@@ -123,7 +123,7 @@ const piped = (...tokens: string[]): ParsedArgs => parseArgs(tokens);
 /** The plan a call line sends, every param it names, the surface `cli`. */
 const call = (verb: string, params: Record<string, unknown>) => ({ verb: "call", args: { verb, params, surface: "cli" } });
 
-afterEach(() => { h.calls.length = 0; h.refuse = ""; h.replyFor = null; h.reply = {}; h.rest = null; });
+afterEach(() => { h.calls.length = 0; h.refuse = ""; h.refuseAs = null; h.replyFor = null; h.reply = {}; h.rest = null; });
 
 describe("verb-table-parity — the CLI half of the tiddler door's one table", () => {
   test("the table names all its tools, and every door it names stands in the command table", () => {
@@ -394,11 +394,12 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
 });
 
 describe("the wiki door keeps its engine verbs; a filter pages through `get filter=`", () => {
-  test("`wiki filter` left the wiki door whole: it answers as an unknown wiki verb and nothing rides the wire", async () => {
-    const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    try { expect(await cmdWiki(argv("wiki", ["filter", "[tag[x]]"], { recipe: "default" }, { json: false }))).toBe(2); }
-    finally { err.mockRestore(); }
-    expect(h.calls).toEqual([]);
+  test("an unknown wiki spelling reaches the call door for its refusal", async () => {
+    h.refuse = "call-unrouted: wiki filter names no card";
+    h.refuseAs = "call-unrouted";
+    const result = await run(argv("wiki", ["filter", "[tag[x]]"]));
+    expect(result.exit).not.toBe(0);
+    expect(h.calls[0]?.verb).toBe("call");
   });
   test("wiki render output takes a distinct effectful route", () => {
     const plan = wikiRenderPlan(argv("wiki", ["[tag[export]]"], {
@@ -463,22 +464,25 @@ describe("a bag names one store and no wiki", () => {
 });
 
 describe("wiki hold and switch wire", () => {
-  test.each([
-    ["hold", "wiki-hold", { slug: "works" }],
-    ["release", "wiki-release", { slug: "works" }],
-  ])("wiki %s sends %s", async (sub, verb, wireArgs) => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    await cmdWiki(argv("wiki", [sub, "works"], {}, {}));
-    expect(h.calls).toEqual([{ verb, args: wireArgs }]);
-    vi.restoreAllMocks();
+  test.each(["hold", "release", "switch", "add-bag", "remove-bag", "rotate-recipe"])("wiki %s reaches the card's call", async (sub) => {
+    const words = ["wiki", sub, "works", ...(["add-bag", "remove-bag"].includes(sub) ? ["lar:///ha.ka.ba/bags/notes"] : [])];
+    await run(argv("wiki", words.slice(1)));
+    expect(h.calls).toEqual([{ verb: "call", args: { verb: words.join(" "), words, params: {}, surface: "cli" } }]);
   });
-  test.each([[{}, "wiki-switch", { slug: "works", remount: true }]])(
-    "switch flags %j send %s", async (flags, verb, wireArgs) => {
-      vi.spyOn(console, "log").mockImplementation(() => {});
-      await cmdWiki(argv("wiki", ["switch", "works"], {}, flags));
-      expect(h.calls).toEqual([{ verb, args: wireArgs }]);
-      vi.restoreAllMocks();
-    });
+  test("the card's refused hold keeps its exit and cause", async () => {
+    h.reply = { page: "lar:///engine.wiki.holds#/draws", exit: 5, held: false, cause: "hold-full" };
+    const result = await run(line("lar:///engine.wiki.holds", "slug=works"));
+    expect(result).toMatchObject({ exit: 5, printed: { ok: false, data: { held: false, cause: "hold-full" } } });
+  });
+  test("a wiki spelling carries named card arguments", async () => {
+    await run(argv("wiki", ["hold"], { slug: "works" }));
+    expect(h.calls).toEqual([{ verb: "call", args: { verb: "wiki hold", words: ["wiki", "hold"], params: { slug: "works" }, surface: "cli" } }]);
+  });
+  test("a card's missing required argument keeps the usage exit", async () => {
+    h.refuse = "engine.wiki.holds needs slug";
+    h.refuseAs = "param-needed";
+    expect(await run(line("lar:///engine.wiki.holds"))).toMatchObject({ exit: 2, printed: { ok: false, error: { code: "param-needed" } } });
+  });
   test("status refuses a target without a recipe and a recipe without a value before the wire", async () => {
     for (const [options, flags, code] of [
       [{ target: "h1" }, {}, "usage"], [{}, { recipe: true }, "no-container"],

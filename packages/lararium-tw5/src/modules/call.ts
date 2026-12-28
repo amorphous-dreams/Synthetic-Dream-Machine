@@ -146,6 +146,10 @@ export interface CallPlan {
   readonly page?: { readonly title: string; readonly text: string } | undefined;
   /** The template that refuses before the page draws (`checks/<title>`). */
   readonly checks?: { readonly title: string; readonly text: string };
+  /** The daemon verb the carrier names, with its argument spellings. */
+  readonly daemonVerb?: { readonly verb: string; readonly args: Readonly<Record<string, string>>; readonly fixed?: Readonly<Record<string, unknown>> };
+  /** A template that draws the exit code from the verb's answer. */
+  readonly exits?: { readonly title: string; readonly text: string };
 }
 
 /** One seat hint a carrier tables: a `gate` line (who may ask, the ocap the door checks) or a `signs` line. */
@@ -1049,6 +1053,20 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
   const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound, params, speak);
   const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound, params, speak);
   const handler = handlerOf(reader, carrier, surface);
+  const lines = skinLines(reader.textOf, carrier);
+  const run = lines.find((line) => line.name === "tw5" && line.params["runs"]) ?? lines.find((line) => line.params["runs"]);
+  const verb = run?.params["runs"];
+  if (verb && (!/^[a-z][a-z0-9-]*$/.test(verb) || verb === "call")) throw new CallRefusal("card-verb-malformed", `${carrier} names an invalid daemon verb`);
+  const args = Object.fromEntries(takesLines(reader.textOf, carrier).filter((line) => line.params["wire"]).map((line) => [line.name, line.params["wire"]!]));
+  let fixed: Record<string, unknown> | undefined;
+  if (run?.params["with"]) {
+    try { const value: unknown = JSON.parse(run.params["with"]); if (value && typeof value === "object" && !Array.isArray(value)) fixed = value as Record<string, unknown>; }
+    catch { throw new CallRefusal("card-verb-malformed", `${carrier} names malformed daemon verb arguments`); }
+    if (!fixed) throw new CallRefusal("card-verb-malformed", `${carrier} names daemon verb arguments that hold no object`);
+  }
+  const exitTitle = lines.find((line) => line.params["exits"])?.params["exits"];
+  const exitText = exitTitle ? reader.textOf(exitTitle) : undefined;
+  if (exitTitle && (exitText === undefined || page === null)) throw new CallRefusal("card-exit-unread", `${carrier} cannot draw its page and exit, so its daemon verb ran nowhere`);
   const shaped: Record<string, unknown> = { ...bound };
   // REST IS THE GROUND: a `00` carry leaves the bound params, so no seat or host door ever reads a lens it never asked. A door
   // that tables its own `00` cell (the msg door's retract, the watch's unask: the seed's Arcana, unask-the-question) answers an
@@ -1067,6 +1085,8 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
     ...(act !== null ? { act } : {}),
     ...(page !== null ? { page } : {}),
     ...(checks !== null ? { checks } : {}),
+    ...(verb ? { daemonVerb: { verb, args, ...(fixed ? { fixed } : {}) } } : {}),
+    ...(exitTitle && exitText !== undefined ? { exits: { title: exitTitle, text: templateOf(exitText) ?? exitText } } : {}),
   };
 }
 
