@@ -20,11 +20,29 @@ tags: $:/tags/Stylesheet
 
 .lar-rests-at > .lar-rests-at-mark {
 	grid-column: 1;
-	cursor: help;
-	opacity: 0.75;
 }
 
-.lar-rests-at > .lar-rests-at-mark svg {
+.lar-address-mark {
+	opacity: 0.75;
+	cursor: help;
+}
+
+.lar-trail > .lar-address-mark {
+	margin-right: 0.35em;
+}
+
+.lar-rests-at > .lar-rests-at-mark {
+	position: relative;
+	white-space: nowrap;
+}
+
+.lar-trail-section {
+	opacity: 0.6;
+	margin-right: 0.1em;
+}
+
+.lar-trail-glyph svg,
+.lar-address-mark svg {
 	width: 1em;
 	height: 1em;
 	vertical-align: -0.1em;

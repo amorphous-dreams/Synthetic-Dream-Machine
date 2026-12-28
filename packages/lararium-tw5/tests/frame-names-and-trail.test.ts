@@ -91,18 +91,18 @@ describe.skipIf(wikiSkip)(`the frame's name and trail${skipNote}`, () => {
 
   describe("the trail", () => {
     test("an address with no wiki word reads the page's own wiki, and draws no glyph where the page rests here", () => {
-      expect(trail(page(NOTE))).toBe("ha.ka.ba › garden › notes › first-seed");
+      expect(trail(page(NOTE))).toBe("› garden › notes › first-seed");
       e.setTiddler({ title: "$:/temp/lares/wikis", here: "daemon" });
-      expect(trail(page(NOTE))).toBe("daemon › ha.ka.ba › garden › notes › first-seed");
-      expect(trail(page(NOTE, (body) => `<$let lar-wiki="herm">${body}</$let>`))).toBe("herm › ha.ka.ba › garden › notes › first-seed");
+      expect(trail(page(NOTE))).toBe("daemon › › garden › notes › first-seed");
+      expect(trail(page(NOTE, (body) => `<$let lar-wiki="herm">${body}</$let>`))).toBe("☿ › › garden › notes › first-seed");
       (e.wiki as unknown as { deleteTiddler(title: string): void }).deleteTiddler("$:/temp/lares/wikis");
     });
 
     test("a wiki word and a fragment each take a crumb, the fragment in its own stroke, and the literal address rides the hover", () => {
       const html = page("lar://herm/ha.ka.ba/garden#/entry");
-      expect(trail(html)).toBe("⇄ herm › ha.ka.ba › garden › #/entry");
+      expect(trail(html)).toBe("⇄ ☿ › › garden › §entry");
       expect(line(html)).toContain(`title="lar://herm/ha.ka.ba/garden#/entry"`);
-      expect(line(html)).toMatch(/<button[^>]*lar-trail-fragment[^>]*>#\/entry</);
+      expect(line(html)).toMatch(/<button[^>]*lar-trail-fragment[^>]*><span[^>]*class="lar-trail-section"[^>]*>§<\/span>entry</);
     });
 
     test("a `$:/` title draws `$:` and each segment, a repeated one twice", () => {
@@ -138,7 +138,7 @@ describe.skipIf(wikiSkip)(`the frame's name and trail${skipNote}`, () => {
       expect(plain(when)).toContain("gecko");
       expect(plain(when)).toContain("2026");
       expect(html).not.toContain(`class="tc-subtitle`);
-      expect(trail(html.replace(when, ""))).toBe("ha.ka.ba › garden › notes › first-seed");
+      expect(trail(html.replace(when, ""))).toBe("› garden › notes › first-seed");
       // A plain title draws no trail, and keeps the core's line.
       e.setTiddler({ title: "Room 4", text: "words", modified: "20261103120000000" });
       expect(page("Room 4")).toContain(`class="tc-subtitle`);
