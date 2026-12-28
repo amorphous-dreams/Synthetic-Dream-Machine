@@ -424,17 +424,17 @@ export async function cmdMempalace(args: ParsedArgs): Promise<number> {
  */
 export function cmdMempalaceInstall(args: ParsedArgs): number {
   const steps: InstallStep[] = installMempalaceIntegration();
-  if (steps.every((s) => !s.ran || s.ok)) {
+  if (steps.every((s) => s.ok)) {
     for (const b of linkMempalaceBins()) steps.push({ step: "link-mempalace", ran: true, ok: b.ok, detail: b.detail });
   }
-  const failed = steps.filter((s) => s.ran && !s.ok);
+  const failed = steps.filter((s) => !s.ok);
   emit(args, {
     ok: failed.length === 0,
     ...(failed.length > 0 ? { error: { code: "error", message: `${failed.length} install step(s) failed` } } : {}),
     data: { steps },
     human: () => {
       console.log("mempalace sidecar — library deps");
-      for (const s of steps) console.log(`  ${(s.ran ? (s.ok ? "ran" : "FAIL") : "skip").padEnd(6)} ${s.step}: ${s.detail}`);
+      for (const s of steps) console.log(`  ${(s.ok ? (s.ran ? "ran" : "skip") : "FAIL").padEnd(6)} ${s.step}: ${s.detail}`);
       console.log(failed.length === 0
         ? "  the sidecar stands. Next, if you want the sovereign organs: lares sense setup"
         : "  incomplete — the vessel still founds and serves without it.");

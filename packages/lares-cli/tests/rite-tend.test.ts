@@ -112,6 +112,8 @@ describe("lares rite tend", () => {
 function guestWorld(w: TendPorts, standing: boolean): { ports: () => MempalacePorts; installs: () => number } {
   const home = mkdtempSync(join(dir, "guest-home-"));
   mkdirSync(join(w.repo, "mempalace", "mempalace"), { recursive: true });
+  writeFileSync(join(w.repo, "mempalace", "pyproject.toml"), '[project.scripts]\nmempalace-light-mcp = "stub:main"\n');
+  writeFileSync(join(dir, "mempalace-light-mcp"), "stub");
   writeFileSync(join(w.repo, "mempalace", "mempalace", "version.py"), '__version__ = "9.8.7"\n');
   const exe = join(dir, "mempalace-stub");
   const plant = (): void => { writeFileSync(exe, '#!/bin/sh\necho "MemPalace 9.8.7"\n'); chmodSync(exe, 0o755); };

@@ -62,7 +62,7 @@ export function linkConsoleScript(name: string): LinkResult {
   }
 }
 
-/** Link both mempalace console scripts so the keep-hooks + recall MCP resolve venv-free. */
+/** Link the mempalace console scripts so the keep-hooks + recall MCP resolve venv-free. */
 export function linkMempalaceBins(): LinkResult[] {
-  return ["mempalace", "mempalace-mcp"].map(linkConsoleScript);
+  return ["mempalace", "mempalace-mcp", "mempalace-light-mcp"].map(linkConsoleScript);
 }
