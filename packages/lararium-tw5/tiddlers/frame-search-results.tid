@@ -1,0 +1,67 @@
+title: $:/core/ui/DefaultSearchResultList
+tags: $:/tags/SearchResults
+caption: {{$:/language/Search/DefaultResults/Caption}}
+first-search-filter: [!is[system]search:title<userInput>lar.uri:bare[]unique[]sort[title]limit[250]]
+second-search-filter: [!is[system]search<userInput>lar.uri:bare[]unique[]sort[title]limit[250]]
+type: text/vnd.tiddlywiki
+
+<!-- A RESULT FOLDS ITS SECTIONS. This tiddler stands over the core's search result list. A page and each of its sections rest
+     as tiddlers of their own, so one word answered a page many times; here each page answers once (`lar.uri:bare`, then
+     `unique`, in both filters, which the keys that walk the results read too), and a dashed count beside it says how many of
+     its sections match. The count stands in a gutter at the entry's left, where a tree keeps its folds, since the dropdown
+     runs wider than a narrow window and a mark at its right edge would rest out of sight. A press on the count unfolds the
+     sections under the page, each through the core's own list item.
+
+     A page whose own words miss the search still answers where a section matches. The address reader decides what counts as
+     a section: a string prefix narrows the matched sections to this page's, and `lar.uri:bare` confirms each.
+
+     The fold's state rests page-local at `$:/temp/lares/search/<the page>`. Every other line stands as the core wrote it; a
+     test pins the core body's digest (a-result-folds-its-sections).
+
+     COST. One more pass of the search for each of the two lists, to gather the sections that match; then for each entry a
+     prefix test over that gathering, and the address reader over the few that pass. No draw reads a text. -->
+\procedure lar-result(list)
+\whitespace trim
+<$let page=<<currentTiddler>>
+	under={{{ [<currentTiddler>addsuffix[#]] }}}
+	fold={{{ [<currentTiddler>addprefix[$:/temp/lares/search/]] }}}
+	open={{{ [<fold>get[text]] }}}
+	slots={{{ [enlist<lar-hits>prefix<under>] :filter[lar.uri:bare[]match<page>] +[format:titlelist[]join[ ]] }}}>
+<div class="lar-result">
+<%if [enlist<slots>count[]compare:number:gt[0]] %>
+<$button class={{{ [<open>match[open]then[tc-btn-invisible lar-result-more lar-result-open]] ~[[tc-btn-invisible lar-result-more]] }}} set=<<fold>> setTo={{{ [<open>match[open]then[shut]] ~[[open]] }}} tooltip="its sections that match" aria-label="its sections that match"><$text text={{{ [enlist<slots>count[]addprefix[+]] }}}/></$button>
+<%endif%>
+<span class={{{ [<currentTiddler>addsuffix<list>] -[<searchListState>get[text]] +[then[]else[tc-list-item-selected]] }}}>
+<$transclude tiddler="$:/core/ui/ListItemTemplate"/>
+</span>
+<%if [<open>match[open]] %>
+<div class="lar-result-slots"><$list filter="[enlist<slots>]"><$transclude tiddler="$:/core/ui/ListItemTemplate"/></$list></div>
+<%endif%>
+</div>
+</$let>
+\end
+
+\define searchResultList()
+\whitespace trim
+//<small>{{$:/language/Search/Matches/Title}}</small>//
+
+<$list filter="[<userInput>minlength[1]]" variable="ignore">
+<$let lar-hits={{{ [!is[system]search:title<userInput>] :filter[lar.uri:fragment[]] +[format:titlelist[]join[ ]] }}}>
+<$list filter={{{ [<configTiddler>get[first-search-filter]] }}} emptyMessage={{$:/language/Search/Matches/NoResult}}>
+<<lar-result list:"-primaryList">>
+</$list>
+</$let>
+</$list>
+
+//<small>{{$:/language/Search/Matches/All}}</small>//
+
+<$list filter="[<userInput>minlength[1]]" variable="ignore">
+<$let lar-hits={{{ [!is[system]search<userInput>] :filter[lar.uri:fragment[]] +[format:titlelist[]join[ ]] }}}>
+<$list filter={{{ [<configTiddler>get[second-search-filter]] }}} emptyMessage={{$:/language/Search/Matches/NoResult}}>
+<<lar-result list:"-secondaryList">>
+</$list>
+</$let>
+</$list>
+
+\end
+<<searchResultList>>
