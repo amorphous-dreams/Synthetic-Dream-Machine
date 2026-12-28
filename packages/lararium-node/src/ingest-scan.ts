@@ -1716,6 +1716,13 @@ export const NO_WIKI_STANDS = /\bno-such-bag\b/;
 /** The pour that landed nothing and met nothing. */
 export const QUIET_POUR: PourReading = { landed: 0, refused: [], standsOff: [], unanswered: 0 };
 
+/** One layer's roads in words: how many tiddlers entered by the wiki, how many the store took and why, and in how many saved changes. */
+export function roadLine(layer: string, roads: Roads): string {
+  const covered = roads["storeCovered"] ?? 0, unshown = roads["storeUnshown"] ?? 0;
+  const store = covered + unshown === 0 ? "none by the store" : `${covered + unshown} by the store (${covered} under a page a layer above covers, ${unshown} where no wiki shows the layer)`;
+  return `${layer}: ${roads["wiki"] ?? 0} tiddler(s) by the wiki, ${store}, in ${roads["changes"] ?? 0} change(s)`;
+}
+
 /** Two readings of the roads, layer by layer. */
 export function joinRoads(a: PourReading["roads"] = {}, b: PourReading["roads"] = {}): NonNullable<PourReading["roads"]> {
   return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((layer) => [layer, sumRoads([a[layer], b[layer]])]));
@@ -1807,6 +1814,7 @@ async function folderWave(
   const moved = new Set(settled.rendered.map((r) => r.uri));
   const landed = [...settled.landed].filter((uri) => settled.named.get(uri)?.["decision"] !== "noop" || moved.has(uri));
   if (landed.length > 0) log(`lands ${landed.length} carrier(s) from ${folder.label} into ${folder.bag}: ${landed.join(", ")}`);
+  if ((settled.roads?.["changes"] ?? 0) > 0) log(`enters ${roadLine(folder.bag, settled.roads!)}`);
   return {
     sense, vanishedNow,
     pour: {

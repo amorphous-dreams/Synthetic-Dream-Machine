@@ -128,14 +128,16 @@ describe("a leaf's catch-up hands back what it poured", () => {
     const tree = new SyncedTree(join(house, "tree"));
     for (let i = 0; i < 60; i++) put(`realms/notes/wikis/notes/P${i}.tid`, tid(`P${i}`, "a"));
     let waves = 0;
+    const lines: string[] = [];
     const submit = async (o: { candidates: ReadonlyArray<{ uri: string; diskHash: string }> }) => {
       waves++;
       return { status: "done", requestId: `r${waves}`, results: { [VERB_RESULT_KEY]: { ok: true, output: {
         roads: { changes: 2, wiki: o.candidates.length - 1, storeCovered: 1, storeUnshown: 0 },
         carriers: o.candidates.map((c) => ({ uri: c.uri, decision: "ingest", canonicalHash: c.diskHash })) } } } };
     };
-    const reading = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
+    const reading = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: (l) => lines.push(l) }).catchUp();
     expect(waves, "sixty files take more than one wave").toBeGreaterThan(1);
+    expect(lines, "the house log says it too, since most of a founding lands before the closing pour speaks").toContain(`enters ${WORKING}: ${60 - waves} tiddler(s) by the wiki, ${waves} by the store (${waves} under a page a layer above covers, 0 where no wiki shows the layer), in ${2 * waves} change(s)`);
     const daemon = { landed: 1, refused: [], standsOff: [], unanswered: 0, roads: { "lar:///ha.ka.ba/wikis/daemon/working": { changes: 1, wiki: 0, storeCovered: 0, storeUnshown: 3 } } };
     const { roads } = pourVerdict({ leaves: [{ leaf: "realms/notes/wikis/notes", reading: reading! }, { leaf: "faces/ahi/", reading: daemon }, { leaf: "faces/ahi/again", reading: daemon }] });
     expect(roads![WORKING]).toEqual({ changes: 2 * waves, wiki: 60 - waves, storeCovered: waves, storeUnshown: 0 });

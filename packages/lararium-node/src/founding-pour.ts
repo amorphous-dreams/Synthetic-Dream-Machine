@@ -15,7 +15,7 @@
  * face's pour).
  */
 import { resolveShare, shareEntryBag, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
-import { joinRoads, NO_WIKI_STANDS, type PourReading } from "./ingest-scan.js";
+import { joinRoads, NO_WIKI_STANDS, roadLine, type PourReading } from "./ingest-scan.js";
 import type { CatchUpOutcome } from "./watch-core.js";
 
 /** One leaf's pour. `leaf` names its folder under the house root (`faces/<pet>/`, `realms/<pet>/wikis/<slug>`). */
@@ -131,13 +131,9 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
   return { whole: why.length === 0, landed, leaves: outcome.leaves.length, outside, ...(Object.keys(roads).length > 0 ? { roads } : {}), why };
 }
 
-/** One line per layer a pour wrote: how many tiddlers entered by the wiki, how many the store took and why, and in how many saved changes. */
+/** One line per layer a pour wrote (`roadLine`). */
 export function roadLines(roads: PourVerdict["roads"] = {}): string[] {
-  return Object.entries(roads).sort(([a], [b]) => a.localeCompare(b)).map(([layer, r]) => {
-    const covered = r["storeCovered"] ?? 0, unshown = r["storeUnshown"] ?? 0;
-    const store = covered + unshown === 0 ? "none by the store" : `${covered + unshown} by the store (${covered} under a page a layer above covers, ${unshown} where no wiki shows the layer)`;
-    return `${layer}: ${r["wiki"] ?? 0} tiddler(s) by the wiki, ${store}, in ${r["changes"] ?? 0} change(s)`;
-  });
+  return Object.entries(roads).sort(([a], [b]) => a.localeCompare(b)).map(([layer, r]) => roadLine(layer, r));
 }
 
 /**
