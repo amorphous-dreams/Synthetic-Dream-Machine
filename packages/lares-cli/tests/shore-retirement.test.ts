@@ -1,7 +1,7 @@
 /**
  * The shore names what it lets go: a pending removal whose file a commit took from the checkout carries that commit
  * as a receipt (short sha, subject, PR, where git keeps the bytes, where the substance went), wherever the shore names
- * the removal to a person: `lares shore list` and the `shore remove` answer. A receipt, never a
+ * the removal to a person: `lares shore list` (its page, `shore-list-page.test.ts`) and the `shore remove` answer. A receipt, never a
  * gate: with no checkout or no git, every line reads as it did.
  *
  * Each vector stands a scratch git repository (a carrier committed, then deleted) and reads the receipt by behaviour:
@@ -14,8 +14,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test as plain, vi } from "vitest";
 import { fc, test } from "@fast-check/vitest";
 import "./laws/fixed-seed.js";
-import { otakiageLine, pendingReceipts, retirementFor, retirementLine, retirementsFor, withRetiredBy } from "../src/shore-retirement.js";
-import { removeReceiptLines, retiredByCarrier, shorePendingLines } from "../src/commands/shore.js";
+import { otakiageLine, pendingReceipts, retirementFor, retirementLine, retirementsFor, withRetiredBy } from "@lararium/node";
+import { removeReceiptLines, retiredByCarrier } from "../src/commands/shore.js";
 
 const dirs: string[] = [];
 afterEach(() => { vi.unstubAllEnvs(); for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -95,11 +95,11 @@ describe("a shore receipt reads the checkout's retirement", () => {
     expect(r?.pr).toBeUndefined();
   });
 
-  plain("many paths read in one pass: only a deleted carrier answers, a file never tracked and a standing one ride absent", () => {
+  plain("many paths read in one pass: only a deleted carrier answers, a file never tracked and a standing one ride absent", async () => {
     const c = checkout();
     const sha = standThenRetire(c, "bags/gone.mem", "gone\n", "the gone carrier leaves");
     mkdirSync(c.at("bags"), { recursive: true }); writeFileSync(c.at("bags", "standing.mem"), "here\n"); c.git("add", "."); c.git("commit", "-qm", "stand another");
-    const read = retirementsFor([c.at("bags", "gone.mem"), c.at("bags", "never.mem"), c.at("bags", "standing.mem")], roots(c));
+    const read = await retirementsFor([c.at("bags", "gone.mem"), c.at("bags", "never.mem"), c.at("bags", "standing.mem")], roots(c));
     expect([...read.keys()]).toEqual([c.at("bags", "gone.mem")]);
     expect(read.get(c.at("bags", "gone.mem"))).toMatchObject({ sha, subject: "the gone carrier leaves" });
     expect(read.get(c.at("bags", "gone.mem"))?.pr).toBeUndefined();
@@ -130,11 +130,11 @@ describe("a shore receipt reads the checkout's retirement", () => {
     expect(await retirementFor(c.at("bags", "voice.mem"), roots(c))).toBeUndefined();
   });
 
-  plain("CONTROL: no span bounds the read: a receipt reads whole on git's own exit", () => {
+  plain("CONTROL: no span bounds the read: a receipt reads whole on git's own exit", async () => {
     const c = checkout();
     standThenRetire(c, "bags/voice.mem", "v\n", "retire voice");
-    expect(retirementsFor([c.at("bags", "voice.mem")], roots(c)).size).toBe(1);
-    expect(pendingReceipts([{ uri: "lar:///a.b.c/x", bagId: BAG, path: c.at("bags", "voice.mem") }], roots(c)).size).toBe(1);
+    expect((await retirementsFor([c.at("bags", "voice.mem")], roots(c))).size).toBe(1);
+    expect((await pendingReceipts([{ uri: "lar:///a.b.c/x", bagId: BAG, path: c.at("bags", "voice.mem") }], roots(c))).size).toBe(1);
   });
 });
 
@@ -176,36 +176,29 @@ describe("a hostile checkout runs nothing", () => {
 
 describe("the shore names the receipt wherever it names a pending removal", () => {
   /** A scratch retirement through a PR merge and the pending entry the island would name for it. */
-  function retiredEntry(message = "retire voice into api/voices", bagId = BAG) {
+  async function retiredEntry(message = "retire voice into api/voices", bagId = BAG) {
     const c = checkout();
     const sha = retireThroughPr(c, "bags/voice.mem", message, 419);
     const entry = { uri: "lar:///ha.ka.ba/lares/docs/voice", bagId, path: c.at("bags", "voice.mem") };
-    return { sha, entry, receipts: pendingReceipts([entry], roots(c)) };
+    return { sha, entry, receipts: await pendingReceipts([entry], roots(c)) };
   }
 
-  plain("shore list names the sha, the subject, the PR and the ashes beneath the entry", () => {
-    const { sha, entry, receipts } = retiredEntry();
-    const lines = shorePendingLines([entry], receipts);
-    expect(lines.join("\n")).toContain(`retired by ${sha} "retire voice into api/voices" (PR #419); ashes at ${sha}^:bags/voice.mem`);
-    expect(lines.indexOf(`  ${entry.uri}  bag ${BAG}  ${entry.path}`)).toBeLessThan(lines.findIndex((l) => l.includes("retired by")));
-  });
-
-  plain("the remove answer names the receipt and an otakiage note per carrier it reached", () => {
-    const { sha, entry, receipts } = retiredEntry();
+  plain("the remove answer names the receipt and an otakiage note per carrier it reached", async () => {
+    const { sha, entry, receipts } = await retiredEntry();
     expect(removeReceiptLines([entry.uri], BAG, [entry], receipts)).toEqual([
       `  ${entry.uri}`,
       `      ${retirementLine(receipts.get(entry.path)!)}`,
       `      otakiage: its substance went to api/voices, as ${sha} names`,
     ]);
-    const bare = retiredEntry("retire voice");
+    const bare = await retiredEntry("retire voice");
     expect(removeReceiptLines([bare.entry.uri], BAG, [bare.entry], bare.receipts)[2]).toBe("      otakiage: the retiring commit names no destination");
     expect(otakiageLine(bare.receipts.get(bare.entry.path)!)).toBe("otakiage: the retiring commit names no destination");
   });
 
-  plain("a carrier two bags name reads the receipt of the bag the answer reached, keyed by bag and carrier", () => {
+  plain("a carrier two bags name reads the receipt of the bag the answer reached, keyed by bag and carrier", async () => {
     const other = "lar:///ha.ka.ba/bags/sdm";
-    const a = retiredEntry("retire voice into api/voices", BAG);
-    const b = retiredEntry("retire voice into api/masks", other);
+    const a = await retiredEntry("retire voice into api/voices", BAG);
+    const b = await retiredEntry("retire voice into api/masks", other);
     const entries = [a.entry, b.entry];
     const receipts = new Map([...a.receipts, ...b.receipts]);
     expect(removeReceiptLines([b.entry.uri], other, entries, receipts)).toEqual([
@@ -217,23 +210,15 @@ describe("the shore names the receipt wherever it names a pending removal", () =
     expect(retiredByCarrier([a.entry.uri], undefined, entries, receipts)).toEqual({ [BAG]: { [a.entry.uri]: a.receipts.get(a.entry.path) }, [other]: { [b.entry.uri]: b.receipts.get(b.entry.path) } });
   });
 
-  plain("JSON carries the same fields under `retiredBy`", () => {
-    const { sha, entry, receipts } = retiredEntry();
+  plain("JSON carries the same fields under `retiredBy`", async () => {
+    const { sha, entry, receipts } = await retiredEntry();
     expect(withRetiredBy([entry], receipts)).toEqual([{ ...entry, retiredBy: { sha, subject: "retire voice into api/voices", pr: 419, ashes: `${sha}^:bags/voice.mem`, destination: "api/voices" } }]);
   });
 
-  plain("CONTROL: with no receipt the current shore lines carry no retirement", () => {
+  plain("CONTROL: with no receipt an answer carries no retirement", async () => {
     const entry = { uri: "lar:///ha.ka.ba/lares/docs/voice", bagId: BAG, path: "/nowhere/bags/voice.mem" };
-    const none = pendingReceipts([entry], { roots: ["/nowhere"] });
+    const none = await pendingReceipts([entry], { roots: ["/nowhere"] });
     expect(none.size).toBe(0);
-    expect(shorePendingLines([entry], none)).toEqual([
-      "  settle: `lares shore settle` previews every entry, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions",
-      "1 pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones",
-      `  ${BAG} · 1 pending`,
-      `  ${entry.uri}  bag ${BAG}  ${entry.path} · evidence-unread`,
-      "  steps: `lares shore restore <uri>` · `lares shore remove <uri>`",
-      `  bag steps: \`lares shore restore all=true count=1 bag=${BAG}\` · \`lares shore remove all=true count=1 bag=${BAG}\``,
-    ]);
     expect(removeReceiptLines([entry.uri], BAG, [entry], none)).toEqual([`  ${entry.uri}`]);
     expect(withRetiredBy([entry], none)).toEqual([entry]);
   });

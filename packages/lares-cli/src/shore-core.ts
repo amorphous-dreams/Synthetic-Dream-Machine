@@ -8,19 +8,8 @@ import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { summaryOutput, type SubmitResult } from "./verb-result.js";
 import { runVerb } from "./verb-call.js";
 import { OutcomeUnknown } from "./local-connector.js";
+import { SHORE_VERB, holdsNoShore, placeOf, readShoreList, readShoreRoster, refusedAt, shoreReach, walkShores, type ShoreAnswer, type ShoreIsland, type ShoreRoster } from "@lararium/node";
 import { sendCustodyFrame, type CustodyDoorAnswer } from "./custody-door.js";
-
-/** The verb the island answers at its disk shore (`@lararium/node` `shore-verb.ts`, `SHORE_VERB`). */
-export const SHORE_VERB = "shore";
-
-/** The island's answer to one shore act, read whole. */
-export interface ShoreAnswer {
-  readonly ok:      boolean;
-  readonly output:  Record<string, unknown>;
-  readonly refusal: string | null;
-  readonly why:     string | null;
-  readonly requestId?: string;
-}
 
 /** Read a `wiki-act` outcome as the island's shore answer. A verb that failed outright answers as a refusal. */
 export function readShoreAnswer(result: SubmitResult): ShoreAnswer {
@@ -35,60 +24,6 @@ export function readShoreAnswer(result: SubmitResult): ShoreAnswer {
     why: ok ? null : typeof output["why"] === "string" ? output["why"] : "the island answered in a shape this door cannot read",
     requestId: result.requestId,
   };
-}
-
-/** Every pending removal one island's shore listed, read across its pages. */
-export interface ShoreListing {
-  readonly ok:        true;
-  readonly pending:   ReadonlyArray<Record<string, unknown>>;
-  readonly requestId?: string;
-}
-
-/**
- * READ EVERY PAGE OF ONE ISLAND'S LIST. The island answers a page at a time and names the cursor of the page
- * behind (`next`); this hands each cursor back as `after` until none remains. A page that carries a count
- * where its entries belong refuses by name (`shore-list-unpaged`): a list that printed nothing over a full shore
- * would state a thing nobody measured. A cursor that fails to move forward refuses the same way. Each page
- * names the mark of the shore it read (`mark`, folding every entry that pends); a mark that moves between two
- * pages refuses as `shore-list-moved`, since the entries read would then name no one shore.
- */
-export async function readShoreList(
-  ask: (shoreArgs: Readonly<Record<string, unknown>>) => Promise<ShoreAnswer>,
-  listArgs: Readonly<Record<string, unknown>>,
-): Promise<ShoreListing | (ShoreAnswer & { readonly ok: false })> {
-  const pending: Array<Record<string, unknown>> = [];
-  let counts: string | null = null;
-  let mark: string | null = null;
-  let requestId: string | undefined;
-  const refuse = (refusal: string, why: string): ShoreAnswer & { readonly ok: false } =>
-    ({ ok: false, output: {}, refusal, why, ...(requestId !== undefined ? { requestId } : {}) });
-  for (let after: string | null = null; ;) {
-    const answer = await ask(after === null ? { ...listArgs, op: "list" } : { ...listArgs, op: "list", after });
-    requestId = answer.requestId;
-    if (!answer.ok) return answer as ShoreAnswer & { readonly ok: false };
-    const o = answer.output;
-    if (!Array.isArray(o["pending"])) {
-      const count = (o["pending"] as { boundedArrayCount?: unknown } | null | undefined)?.boundedArrayCount;
-      return refuse("shore-list-unpaged", typeof count === "number"
-        ? `the shore's pending arrived as a count of ${count} and named none of them; this vessel answers an unpaged list`
-        : "the shore's answer named no pending array");
-    }
-    // The mark folds every entry that pends; two pages under one mark read one shore.
-    const told = String(o["pendingCount"]);
-    const markNow = typeof o["mark"] === "string" ? o["mark"] : null;
-    if (markNow === null) return refuse("shore-list-unpaged", "the shore's page named no mark of the shore it read; this vessel answers an unpaged list");
-    if (mark !== null && markNow !== mark) return refuse("shore-list-moved", `the shore moved while the read walked its pages (${counts} pending, then ${told}); read it again`);
-    mark = markNow;
-    counts = told;
-    pending.push(...(o["pending"] as Array<Record<string, unknown>>));
-    const next = o["next"];
-    if (typeof next !== "string" || next === "") break;
-    if (after !== null && next <= after) return refuse("shore-list-unpaged", "the shore's cursor stood still between two pages");
-    after = next;
-  }
-  // The pages owe every entry the count names.
-  if (counts !== String(pending.length)) return refuse("shore-list-unpaged", `the shore counted ${counts} pending and its pages named ${pending.length}`);
-  return { ok: true, pending, ...(requestId !== undefined ? { requestId } : {}) };
 }
 
 /**
@@ -134,29 +69,17 @@ export async function askSettle(
   return { settled: true, shore: o["shore"] !== false, mirrored: o["mirrored"] !== false, settledCount: count("settledCount"), elsewhereCount: count("elsewhereCount"), supersededCount: count("supersededCount") };
 }
 
+export { SHORE_VERB, isShoreIsland, readShoreList, type ShoreAnswer, type ShoreIsland, type ShoreListing } from "@lararium/node";
+
 type RunVerb = (name: string, args: Record<string, unknown>, did: string) => Promise<SubmitResult>;
 
-/**
- * THE ISLANDS THAT MOUNT A DISK SHORE, as the vessel names them (`shore-islands`). Each standing wiki's island answers the
- * shore verb for the mirrors its recipe designates, reached through `wiki-act` by its name; the daemon island answers it for the mirrors it mounts (the
- * daemon wiki's working layer and crossroads), reached by the verb itself (`shore`, registered where the
- * node entry injects its door). Each answers for the pending removals its own projector holds.
- */
-export type ShoreIsland = "daemon" | `wiki:${string}`;
-export const isShoreIsland = (v: unknown): v is ShoreIsland => v === "daemon" || (typeof v === "string" && v.startsWith("wiki:") && v.length > 5);
-const placeOf = (island: ShoreIsland): string => (island === "daemon" ? "daemon" : `${island.slice(5)} wiki's`);
-
-/** Every island that mounts a disk shore, read off the vessel. A roster that names anything unreadable throws: no count rests on part of one. */
+/** Every island that mounts a disk shore, read off the vessel. */
 export const shoreIslands = async (did: string, run: RunVerb = runVerb): Promise<readonly ShoreIsland[]> => (await shoreRoster(did, run)).islands;
 
-/** The same roster, with each lit hat's island by its handle index (`hats`). */
-async function shoreRoster(did: string, run: RunVerb): Promise<{ readonly islands: readonly ShoreIsland[]; readonly hats: Readonly<Record<string, unknown>> }> {
+/** The vessel's own roster (`readShoreRoster`), asked over the sock. */
+async function shoreRoster(did: string, run: RunVerb): Promise<ShoreRoster> {
   const result = await run("shore-islands", {}, did);
-  const output = result.status === "error" ? null : summaryOutput(result), named = output?.["islands"], hats = output?.["hats"];
-  if (!Array.isArray(named) || !named.includes("daemon") || !named.every(isShoreIsland)) {
-    throw new Error(`shore-roster-unread: the vessel named no whole roster of its disk shores${result.status === "error" ? `: ${result.errorMessage ?? "it refused"}` : ""}`);
-  }
-  return { islands: named, hats: hats !== null && typeof hats === "object" ? hats as Record<string, unknown> : {} };
+  return readShoreRoster(result.status === "error" ? null : summaryOutput(result), result.errorMessage);
 }
 
 /** Send one shore act to ONE island and read its answer. Throws what `runVerb` throws. */
@@ -167,13 +90,6 @@ export async function askIsland(
     ? await run(SHORE_VERB, { ...shoreArgs }, did)
     : await run("wiki-act", { wiki: island.slice(5), verb: SHORE_VERB, args: { ...shoreArgs } }, did));
 }
-
-/** An island that mounts no projection holds nothing at its shore: its refusal reads as an empty shore. */
-const holdsNoShore = (a: ShoreAnswer): boolean => !a.ok && a.refusal === "no-disk-shore";
-
-/** An island's refusal, its name kept and the island named in its reason. */
-const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
-  ({ ...a, why: `the ${placeOf(island)} island: ${a.why ?? "refused"}` });
 
 /**
  * Send one shore act to every island that mounts a disk shore, and answer as one shore. Throws what
@@ -205,32 +121,15 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
 export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did: string, run: RunVerb = runVerb, at?: ShoreIsland): Promise<ShoreAnswer> {
   const ask = (island: ShoreIsland) => (a: Readonly<Record<string, unknown>>) => askIsland(island, a, did, run);
   const op = typeof shoreArgs["op"] === "string" ? shoreArgs["op"] : "list";
-  const { islands: roster, hats } = at !== undefined ? { islands: [at], hats: {} as Readonly<Record<string, unknown>> } : await shoreRoster(did, run);
-  // A FACE NAMES ONE SHORE: a lit hat's daemon wiki stands in its own island, and the worn face's in the daemon's.
-  const face = shoreArgs["face"], hat = roster.find((island) => island === hats[String(face)]);
-  if (face !== undefined && hat !== undefined) {
+  const roster: ShoreRoster = at !== undefined ? { islands: [at], hats: {} } : await shoreRoster(did, run);
+  const face = shoreArgs["face"], { reach, hat } = shoreReach(roster, face);
+  if (hat) {
     const { face: _face, ...rest } = shoreArgs;
-    const answer = await askShore(rest, did, run, hat);
+    const answer = await askShore(rest, did, run, reach[0]);
     return { ...answer, output: { ...answer.output, face } };
   }
-  const reach: readonly ShoreIsland[] = face !== undefined ? ["daemon"] : roster;
 
-  if (op === "list") {
-    const pending: Array<Record<string, unknown>> = [];
-    const marks: string[] = [];
-    let requestId: string | undefined;
-    for (const island of reach) {
-      const listed = await readShoreList(ask(island), { ...shoreArgs, op: "list" });
-      if (!listed.ok) { if (holdsNoShore(listed)) { marks.push(`${island}:none`); continue; } return refusedAt(island, listed); }
-      requestId ??= listed.requestId;
-      pending.push(...listed.pending.map((r) => ({ ...r, island })));
-      marks.push(`${island}:${listed.pending.length}`);
-    }
-    return {
-      ok: true, refusal: null, why: null, ...(requestId !== undefined ? { requestId } : {}),
-      output: { ok: true, op: "list", pending, pendingCount: pending.length, mark: marks.join(" "), next: null },
-    };
-  }
+  if (op === "list") return await walkShores(reach, (island, a) => ask(island)(a), shoreArgs);
 
   if (op === "sense") {
     const answers: Array<{ island: ShoreIsland; answer: ShoreAnswer }> = [];

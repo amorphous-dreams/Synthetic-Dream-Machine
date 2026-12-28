@@ -23,8 +23,9 @@
  * (`<sha>^:<path>`); `remove` adds where the commit says the substance went. JSON carries it as `retiredBy`. A receipt,
  * never a gate: no checkout, no git, or a spent bound leaves every line as it stands (`shore-retirement.ts`).
  *
- * `list` looks at the disk first, so what it shows stands true to the bytes at that instant, and it reads
- * every page the island answers, so a list of any length names every entry. An answer over more than one
+ * `list` draws its card's page (lar:///carriage.disk.reads): the daemon island looks at the disk and walks every island's shore. The
+ * paged read over the sock stays for `json=true`, whose readers take every entry past the 32 one answer carries whole, and for
+ * a place that draws no page (faceless, or locked). An answer over more than one
  * pending removal names the count its giver read. Where that count moved, the island refuses by name and
  * nothing changes.
  *
@@ -52,10 +53,11 @@ import { verbFailure } from "../verb-call.js";
 import { helpLines } from "../command-help.js";
 import { vesselDid } from "../env.js";
 import { askShore, askShoreFlush, readShoreList, shoreFlushExit, type ShoreAnswer, type ShoreFlushReading } from "../shore-core.js";
+import { askCard, printAnswer } from "./call.js";
 import { cmdShoreLog } from "./shore-log.js";
 import { cmdShoreSettlement } from "./shore-settlement.js";
 import { outboxOwed, owedLines } from "../outbox.js";
-import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Retirement } from "../shore-retirement.js";
+import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Retirement } from "@lararium/node";
 import { SHORE_ACTS } from "../door-verbs.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
@@ -137,6 +139,29 @@ async function readRemoveRaising(shaped: Readonly<Record<string, unknown>>): Pro
   } catch { return []; }
 }
 
+/** A verb the house never answered, said as this door says every fault. */
+function failed(args: ParsedArgs, err: unknown, more: { readonly data?: Record<string, unknown>; readonly also?: () => void } = {}): number {
+  const f = verbFailure(err);
+  emit(args, {
+    ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
+    error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
+    ...(more.data ? { data: more.data } : {}),
+    human: () => { console.error(`lares shore: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); more.also?.(); },
+  });
+  return exitFor(f.code);
+}
+
+/** A refusal the island named. */
+function refusedAct(args: ParsedArgs, act: ShoreAct, answer: Pick<ShoreAnswer, "refusal" | "why" | "requestId"> & { readonly output?: Record<string, unknown> }): number {
+  emit(args, {
+    ok: false, ...(answer.requestId !== undefined ? { requestId: answer.requestId } : {}),
+    error: { code: answer.refusal ?? "verb-error", message: answer.why ?? "the island refused" },
+    ...(answer.output ? { data: answer.output } : {}),
+    human: () => console.error(`lares shore ${act}: ${answer.refusal}: ${answer.why}`),
+  });
+  return exitFor("verb-error");
+}
+
 export async function cmdShore(args: ParsedArgs): Promise<number> {
   const act = (args.positional[0] ?? "list") as ShoreAct;
   if (!(SHORE_ACTS as readonly string[]).includes(act)) { console.error(`lares shore: unknown act "${act}"`); printUsage(); return 2; }
@@ -171,11 +196,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   // FLUSH asks the vessel's whole-island flush through the custody door, and reads each island's answer (`askShoreFlush`).
   if (act === "flush") {
     let reading: ShoreFlushReading;
-    try { reading = await askShoreFlush(); } catch (err) {
-      const f = verbFailure(err);
-      emit(args, { ok: false, error: { code: f.code, message: f.message }, human: () => console.error(`lares shore flush: ${f.message}`) });
-      return exitFor(f.code);
-    }
+    try { reading = await askShoreFlush(); } catch (err) { return failed(args, err); }
     const code = shoreFlushExit(reading);
     emit(args, {
       ok: code === 0, data: { op: "flush", ...reading },
@@ -200,52 +221,37 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   // so a raise that died with writes resting keeps its fullness visible.
   const owed = act === "list" ? outboxOwed() : null;
   const owedSaid = (): void => { if (owed !== null) for (const line of owedLines(owed)) console.error(line); };
+  const owedMore = owed !== null && owed.entries.length > 0 ? { data: { outbox: owed } } : {};
   const owedData = owed !== null && owed.entries.length > 0 ? { outbox: owed } : {};
 
   let did: string;
   try { did = await vesselDid(); } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    emit(args, { ok: false, error: { code: "not-found", message: msg }, ...(owed !== null && owed.entries.length > 0 ? { data: owedData } : {}), human: () => { console.error(`lares shore: ${msg}`); owedSaid(); } });
+    emit(args, { ok: false, error: { code: "not-found", message: msg }, ...owedMore, human: () => { console.error(`lares shore: ${msg}`); owedSaid(); } });
     return exitFor("not-found");
   }
 
-  // LIST reads every page the island answers (`readShoreList`), so a mass vanish of any size lists whole.
   if (act === "list") {
-    let listed: Awaited<ReturnType<typeof readShoreList>>;
     try {
-      listed = await readShoreList((a) => askShore(a, did), shaped.args);
-    } catch (err) {
-      const f = verbFailure(err);
+      if (!wantsJson(args)) {
+        const page = await askCard({ ...args, positional: ["list"] });
+        if (page.ok) { if (owed !== null) for (const line of owedLines(owed)) console.log(line); return printAnswer(args, page); }
+        if (page.named !== "place-faceless" && page.named !== "vessel-locked") { console.error(`lares shore list: ${page.message}`); owedSaid(); return exitFor("verb-error"); }
+      }
+      const listed = await readShoreList((a) => askShore(a, did), shaped.args);
+      if (!listed.ok) return refusedAct(args, act, listed);
+      const { pending } = listed;
       emit(args, {
-        ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
-        error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
-        ...(owed !== null && owed.entries.length > 0 ? { data: owedData } : {}),
-        human: () => { console.error(`lares shore: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); owedSaid(); },
+        ok: true, ...(listed.requestId !== undefined ? { requestId: listed.requestId } : {}),
+        data: { op: "list", pending: withRetiredBy(pending, await pendingReceipts(pending)), pendingCount: pending.length, ...owedData },
+        human: () => {
+          if (owed !== null) for (const line of owedLines(owed)) console.log(line);
+          console.log(pending.length === 0 ? "the disk shore holds nothing for a hand" : `${pending.length} pending removal(s); \`lares shore settle\` previews every one`);
+          for (const p of pending) console.log(`  ${String(p["uri"])}  bag ${String(p["bagId"])}  ${String(p["path"])}`);
+        },
       });
-      return exitFor(f.code);
-    }
-    if (!listed.ok) {
-      const refused = listed;
-      emit(args, {
-        ok: false, ...(refused.requestId !== undefined ? { requestId: refused.requestId } : {}),
-        error: { code: refused.refusal ?? "verb-error", message: refused.why ?? "the island refused" },
-        human: () => console.error(`lares shore list: ${refused.refusal}: ${refused.why}`),
-      });
-      return exitFor("verb-error");
-    }
-    const { pending } = listed;
-    // THE RECEIPT: each pending removal whose file a commit took from the checkout names that commit (`shore-retirement.ts`).
-    const receipts = pendingReceipts(pending);
-    emit(args, {
-      ok: true, ...(listed.requestId !== undefined ? { requestId: listed.requestId } : {}),
-      data: { op: "list", pending: withRetiredBy(pending, receipts), pendingCount: pending.length, ...owedData },
-      human: () => {
-        if (owed !== null) for (const line of owedLines(owed)) console.log(line);
-        if (pending.length === 0) { console.log("the disk shore holds nothing for a hand"); return; }
-        for (const line of shorePendingLines(pending, receipts)) console.log(line);
-      },
-    });
-    return 0;
+      return 0;
+    } catch (err) { return failed(args, err, { ...owedMore, also: owedSaid }); }
   }
 
   // A REMOVE names what it lets go: the pending entries read first (a read alone; an unread shore names no receipt), and
@@ -256,7 +262,7 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   if (act === "remove") {
     try {
       const listed = await readShoreList((a) => askShore(a, did), typeof shaped.args["bag"] === "string" ? { bag: shaped.args["bag"] } : {});
-      if (listed.ok) { named = listed.pending; receipts = pendingReceipts(named); }
+      if (listed.ok) { named = listed.pending; receipts = await pendingReceipts(named); }
     } catch { /* the receipt stays unread; the answer stands */ }
     // THE REMOVE NAMES ITS BAG where the entries it read name one, so the routed gate reads that bag's cap and, for house
     // canon, the Kahu hand: the record leaves that bag's own layer.
@@ -267,25 +273,8 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
   let answer: ShoreAnswer;
   try {
     answer = await askShore(shaped.args, did);
-  } catch (err) {
-    const f = verbFailure(err);
-    emit(args, {
-      ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
-      error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
-      human: () => { console.error(`lares shore: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); },
-    });
-    return exitFor(f.code);
-  }
-
-  if (!answer.ok) {
-    emit(args, {
-      ok: false, ...(answer.requestId !== undefined ? { requestId: answer.requestId } : {}),
-      error: { code: answer.refusal ?? "verb-error", message: answer.why ?? "the island refused" },
-      data: answer.output,
-      human: () => console.error(`lares shore ${act}: ${answer.refusal}: ${answer.why}`),
-    });
-    return exitFor("verb-error");
-  }
+  } catch (err) { return failed(args, err); }
+  if (!answer.ok) return refusedAct(args, act, answer);
 
   const answeredBag = typeof answer.output["bag"] === "string" ? answer.output["bag"] : undefined;
   const retiredBy = retiredByCarrier(answeredEntries(answer.output).done, answeredBag, named, receipts);
@@ -322,28 +311,6 @@ export function answeredEntries(output: Readonly<Record<string, unknown>>): { do
   const done = entries("done");
   const left = entries("left");
   return { done, doneCount: counted("doneCount", done.length), left, leftCount: counted("leftCount", left.length) };
-}
-
-/** The pending removals as `lares shore list` names them: the count, each entry, and the answer. */
-export function shorePendingLines(pending: ReadonlyArray<Record<string, unknown>>, receipts: ReadonlyMap<string, Retirement>): string[] {
-  const bags = new Map<string, number>();
-  for (const p of pending) {
-    const bag = String(p["bagId"]);
-    bags.set(bag, (bags.get(bag) ?? 0) + 1);
-  }
-  return [
-    "  settle: `lares shore settle` previews every entry, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions",
-    `${pending.length} pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones`,
-    ...[...bags].map(([bag, count]) => `  ${bag} · ${count} pending`),
-    ...pending.flatMap((p) => {
-      const reason = String((p["settlement"] as { reason?: string } | undefined)?.reason ?? "evidence-unread");
-      const entry = `  ${String(p["uri"])}  bag ${String(p["bagId"])}${p["island"] === "daemon" ? " (daemon island)" : ""}  ${String(p["path"])} · ${reason}`;
-      const r = receiptOf(p, receipts);
-      return r === undefined ? [entry] : [entry, `      ${retirementLine(r)}`];
-    }),
-    "  steps: `lares shore restore <uri>` · `lares shore remove <uri>`",
-    ...[...bags].map(([bag, count]) => `  bag steps: \`lares shore restore all=true count=${count} bag=${bag}\` · \`lares shore remove all=true count=${count} bag=${bag}\``),
-  ];
 }
 
 /** The carriers a remove answer reached, each named, with the receipt of the bag the answer reached. */

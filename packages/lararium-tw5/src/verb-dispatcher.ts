@@ -847,6 +847,21 @@ export class VerbDispatcher {
   }
 
   /**
+   * A VERB OF THE HOUSE'S OWN TABLE, asked by a reactor here for the caller it already serves. It meets each gate a routed ask meets
+   * (the fence, the hand, the seat's canon, the cap), read off that caller's own context, before main runs it.
+   */
+  async routeHouse(verb: string, args: Readonly<Record<string, unknown>>, context: VerbContext): Promise<Record<string, unknown>> {
+    const { registry, routeFn, verifier } = this.opts, { asker, signal } = context;
+    if (!routeFn) throw new Error(`no road to the house stands for "${verb}"`);
+    const invocation = { ...context.invocation, action: verb, args };
+    await registry.settled(verb, context);
+    registry.admitRouted(verb, context);
+    refuseSeatCanonRouted(invocation, asker);
+    if (verifier) await gateRoutedVerb(invocation, verifier, context.presenter ?? invocation.requestedBy, context.local === true);
+    return routeFn(invocation, signal, asker ? { asker } : {});
+  }
+
+  /**
    * THE CLEARANCE A ROUTED VERB MEETS before main runs it under this island's trust: the fence, for a wiki-addressing
    * envelope or an ask that did not arrive local, then the capability. A refusal throws. The delegate route meets it
    * before it posts to main, and a session's face entry meets it alone (`daemon:gate-verb-request`) before main runs

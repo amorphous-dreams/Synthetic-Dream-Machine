@@ -150,7 +150,8 @@ export interface DaemonBehaviorOptions {
    * The platform entry supplies it (closing over the reactor factories); pool-touching
    * reactors command main via `ctx.post` (daemon:evict-request). Absent → no data-plane.
    */
-  wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext, cross?: (crossing: WikiCrossing, context: VerbContext) => Promise<Record<string, unknown>>) => void;
+  wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext, cross?: (crossing: WikiCrossing, context: VerbContext) => Promise<Record<string, unknown>>,
+    house?: (verb: string, args: Record<string, unknown>, context: VerbContext) => Promise<Record<string, unknown>>) => void;
   /** What a page on this island's own wiki may see (`fenced-port`). Absent, no page opens here. */
   shownTo?: (ctx: IslandContext) => Promise<PortShown>;
   /** What an ask may do in the wiki `slug` (`wiki-grant`). The platform entry holds the place, the worn face and their verifiers. */
@@ -278,7 +279,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       // IslandContext (ctx.composite/ctx.repo) — so they ride the dispatcher's
       // verify-then-delegate gate FOR FREE (a gate a main-thread jobRegistry
       // lacks). Pool-touching reactors command main via ctx.post (daemon:evict-request).
-      opts.wireWorkerVerbs?.(registry, ctx, (crossing, context) => _dispatcher!.routeGranted(crossing, context));
+      opts.wireWorkerVerbs?.(registry, ctx, (crossing, context) => _dispatcher!.routeGranted(crossing, context),
+        (verb, args, context) => _dispatcher!.routeHouse(verb, args, context));
       // A verb's answers ride the island's answer store alone; an island granted none stands no dispatcher.
       _dispatcher = new VerbDispatcher({
         daemon:    composite,
