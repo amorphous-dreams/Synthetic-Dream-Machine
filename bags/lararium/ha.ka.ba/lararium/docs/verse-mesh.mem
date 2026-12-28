@@ -35,32 +35,33 @@ landing paced by host task.
 
 No global conductor exists.
 No peer commands another peer's tick rate.
-Each island owns its own pacing, inside its own worker.
+Each island owns its own pacing, inside its own worker. The page paces its own engine by the browser's cycle.
 The CRDT carries state across the water in causal order.
 The wiki shore lands it in TW5 slice by slice.
 
-!! VM Pool — Every Engine in a Worker
+!! VM Pool — Every Wiki in a Worker, One Engine on the Page
 
-''No TW5 engine runs on a main thread, on any platform.'' The vessel's main thread coordinates a
-pool and holds no engine: it keeps `DocHandle` references, the transferred sync ports and the
-painted surface. Each island boots its own Repo over a transferred port and derives its tiddlers
+''Every wiki's own engine runs in a worker, on every platform, and there its truth rests.'' A browser
+page runs one engine more, the ''DreamDOM Engine'': the vendored TW5 core over the page's own document.
+It draws the worn face, and it sits on the main thread because that thread alone draws. The record port
+feeds it, each write leaves by that port and settles in the worker, and it holds no truth and no key
+(`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/the-width-dial`). A node vessel's main thread runs no TW5
+engine: it carries the pool, the sync ports, the disk and the doors. Each island boots its own Repo over a transferred port and derives its tiddlers
 from its own CRDT doc (`packages/lararium-mesh/src/island-protocol.ts`, the Island Sovereignty Law).
 
 ```
-Vessel main thread (coordinates; holds no engine)
+Vessel (coordinates the pool)
  ├── island pool            ← VesselIslandPoolCore: wela / anu residency + pin, LRU
  │    ├── island[wiki A]    ← a Worker (worker_threads on node, Web Worker in a browser)
  │    │    ├── Repo-in-island        ← CRDT sync over the transferred syncPort
  │    │    ├── TW5Engine             ← one TW5 wiki — the shared world graph
  │    │    ├── nalu engine           ← applies ONE change, synchronously
  │    │    ├── IslandAdaptor         ← the wiki shore: one landing queue across all bags; outbound writes
- │    │    └── Camera[story-river]
- │    │         ├── widget tree      ← wiki.makeTranscludeWidget("$:/core/ui/RootTemplate", ...)
- │    │         └── VM-side document ← $tw.fakeDocument; frames cross to the main thread
+ │    │    └── record port           ← whole records out to a page, writes back in
  │    └── island[wiki B] …
  │
- └── painted surfaces (browser) ← each camera's frames applied as real HTML in a shadow root;
-                                   DOM events and field values return to the island
+ └── page (browser main thread) ← the DreamDOM Engine: TW5's own render startup over window.document,
+                                   fed by the port; no truth, no key
 ```
 
 Residency runs ''two-state'': an island stands `wela` (a live worker) or `anu` (no worker), with an
@@ -68,7 +69,7 @@ orthogonal pin that exempts an island from cooling. No warm middle tier stands
 (`lar:///ha.ka.ba/lararium/api/residency-tiers#/third-tier-gate`); heating an island spawns a fresh
 worker, which declares `ea` when it breathes.
 
-A node vessel paints nothing. Its islands project to disk in-island, and a headless render reads
+A node vessel draws nothing. Its islands project to disk in-island, and a headless render reads
 `$tw.fakeDocument`.
 
 !! Camera Model — Story River Is the First Camera
@@ -104,13 +105,13 @@ returns a teardown.
 
 Each camera holds:
 * its own ''widget tree'' — TW5 widget graph rooted at a filter or transclusion tiddler
-* its own ''VM-side document'' — the render target, living in the island beside the engine
+* its own ''document'' — the render target: the page's own under the DreamDOM Engine, a VM-side one for a camera beside a headless engine
 * its own ''frame grain'', declared at mount — the unit of absolute state its frames key by (`camera-mount` C-6)
 * its own input/output surface — user events in, wiki writes out
 
-A browser camera's widget tree never binds `window.document`. The camera renders into its VM-side
-document; the main thread paints that camera's frames and returns events and sensed state
-(`camera-mount` C-7). Every frame carries absolute state for its key with a monotone revision, and no
+The page's own camera binds `window.document` directly, and no frame crosses for it. A camera for a
+surface that runs no TiddlyWiki renders beside the headless engine into a VM-side document and ships
+frames (`camera-mount` C-7). Every such frame carries absolute state for its key with a monotone revision, and no
 frame carries a delta (`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/the-ruling`).
 
 !!! Shared World Graph — Inverted Control
@@ -137,13 +138,14 @@ Outbound writes — when a user saves a tiddler from any camera — go through
 `IslandAdaptor.saveTiddler → store.writeFamily()`, the same path the Story River uses.
 No new write-back machinery is necessary for additional cameras.
 
-A browser camera's input starts on the painted surface. The main thread relays one act as a
+On the page an act fires the widget TW5 itself bound; only a write crosses, through the record port.
+A surface that runs no TiddlyWiki relays each act as a
 `lar:control-event`, addressed by the render-id the island stamped on the node and carrying the frame
 revision it saw and, for a field, the whole current value; the island invokes the handler TW5 itself
 bound, from there the widget tree runs as if the event had fired locally, and the island answers the
 act with a `lar:control-result` (`lar:///ha.ka.ba/lararium/mesh/lar-camera`).
 
-The TW5 Story River is the ''first camera'' — the primary rendered view
+The TW5 Story River stands as the ''first camera'' — the primary rendered view
 into the Verse graph for browser peers.
 It does not occupy the only camera slot.
 
@@ -214,18 +216,18 @@ fires `change` on its own `nextTick` schedule, apart from the shore's slices;
 every mounted widget tree sees it, and only trees depending on the changed tiddlers repaint.
 
 ```typescript
-// In the island, beside the engine (packages/lararium-tw5/src/tw5-projection.ts):
+// Beside a headless engine (packages/lararium-tw5/src/tw5-projection.ts):
 const stop = mountCamera(engine, {
   rootTiddler: TW5_ROOT_TEMPLATE,
-  document:    $tw.fakeDocument,     // VM-side; never window.document
+  document:    $tw.fakeDocument,     // VM-side: this surface runs no TiddlyWiki
   container:   storyContainer,
 });
 // Each wiki `change` marks a coalesce gate; the gate posts the newest keyed frame as one
 // `lar:frame`, each key whole under its own monotone rev within the mount epoch.
 ```
 
-The browser island mounts one story camera and one stylesheet reader this way, and the main thread
-applies each frame to a shadow root. The coalesce window stays pinned near one display frame:
+No browser island mounts a story camera this way: the page's own engine draws it. The road serves a
+surface that runs no TiddlyWiki. Its coalesce window stays pinned near one display frame:
 newest wins, and a burst of changes collapses to one post.
 
 ''What stays unbuilt.''
@@ -239,11 +241,11 @@ newest wins, and a burst of changes collapses to one post.
 
 !! Tick Sources by Platform
 
-Every line names a pace ''inside a worker''; no line places an engine on a main thread.
+Each line names where a wiki's own engine runs and the pace its landings keep there. The page's engine keeps the browser's own cycle.
 
 | Platform | Where the engine runs | Landing pace (wiki shore) | Paint |
 |---|---|---|---|
-| Browser | Web Worker | a host task between slices: `scheduler.yield` where the worker offers one, else a `MessageChannel` message | main thread morphs each `lar:frame` key into a shadow root |
+| Browser | Web Worker | a host task between slices: `scheduler.yield` where the worker offers one, else a `MessageChannel` message | the page's DreamDOM Engine draws its own document from the records the port brings |
 | Node | `worker_threads` Worker | a host task between slices: `setImmediate` | none — disk projection in-island; `$tw.fakeDocument` for a headless render |
 | Mobile, civil, interplanetary | a worker of that runtime (unbuilt) | that runtime's host task | that platform's surface |
 
@@ -264,6 +266,6 @@ The mesh's Verse web: [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LctCMtdppTSOYDUIuBuRBhbcamkN5XLQsfIAqPLFV4A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UvMedm0zolYvhcinbr4YmVPRJp424HDTTU5WitDrS90`>>
 
 <<^ code=`&#x0004;` to=`?`>>

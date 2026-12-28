@@ -98,7 +98,7 @@ across heterogeneous sources, the unified-nalu law (one boundary across many sou
 (which would pull local work-memory into the mesh — the locality cut forbids it). The
 user-root daemon hosts it BESIDE daemon-plane: daemon-plane crests CRDT waves to the widget shore
 (federated); this VM crests CAPTURE waves to the palace (local). Same nalu pattern, two
-instances — honoring no-VM-on-main (a worker_thread/Web-Worker), work-memory-is-local
+instances — each in a worker of its own (a worker_thread/Web-Worker), work-memory-is-local
 (non-federated), share-substrate-not-sovereignty (one daemon, two VMs).
 
 ''Arrival drains, the felt clock addresses:'' no tick crests the capture flush — each arrival owes
@@ -340,6 +340,6 @@ this model annotates from ([[lar-telemetry|lar:///ha.ka.ba/lararium/api/lar-tele
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;k4mgFGVvt_fLAThzUtwRlOKkmv6Y6msM10x5ZMX_GQw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Bpkvgu2J-p24RGFz20jR5qKHiB7t7reA886ubCriRx8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

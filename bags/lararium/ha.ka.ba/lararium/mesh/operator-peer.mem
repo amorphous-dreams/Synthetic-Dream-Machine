@@ -179,7 +179,7 @@ A short-lived leaf (a one-shot CLI run, a single agent turn) carries only its
 Ed25519 keypair — its `did:key` — plus a ''cached, pre-minted ContactCard JSON'' on
 disk. With these it presents a self-certifying identity offline and signs the V3
 proof-of-possession with ''bare `@noble/ed25519`'' over its seed — zero keyhive on
-the leaf, honoring no-VM-on-main without a per-invocation Worker boot. The full
+the leaf, with no Worker boot per invocation. The full
 keyhive engine boots ONCE, on the always-on ''relay'', which amortizes the cost and
 verifies leaf proofs in its keyholder worker. The ContactCard carries no expiry or
 nonce — mint it once (at `lares found`), re-present it forever; proof FRESHNESS rides
@@ -249,6 +249,6 @@ carrier's verdict.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tMRT7CKhUH57STf_tkEuz5x4Yh_gQEJaGSGmxsFxmzo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bdjTX24OmoSYG7_2DfEWzO3f7bljsR_0c8ae1mUtl7g`>>
 
 <<^ code=`&#x0004;` to=`?`>>
