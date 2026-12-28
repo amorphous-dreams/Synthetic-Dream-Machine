@@ -34,6 +34,8 @@ module-type: filteroperator
 import { FACE_STORY_TITLES } from "@lararium/mesh/face-story";
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 
+declare const $tw: { utils: { parseStringArray(value: string): string[] | null } };
+
 export type TiddlerKind = "volatile" | "temporary" | "draft" | "personal" | "system" | "content";
 export type ViewKind = "document" | "tool" | "record";
 
@@ -76,7 +78,7 @@ export function kindOf(wiki: TW5Wiki, title: string, tiddler: { isDraft?(): bool
 /** Cheap view classification: fields and tags decide tools; only core system prefixes decide records. */
 export function viewKindOf(wiki: TW5Wiki, title: string, tiddler: { fields?: Record<string, unknown>; getFieldString?(field: string): string; getFieldList?(field: string): string[] } | undefined): ViewKind {
   const fields = tiddler?.fields ?? {};
-  const tags = tiddler?.getFieldList?.("tags") ?? String(fields.tags ?? "").split(/\s+/);
+  const tags = tiddler?.getFieldList?.("tags") ?? $tw.utils.parseStringArray(String(fields.tags ?? "")) ?? [];
   const declared = tiddler?.getFieldString?.("lar-kind") ?? String(fields["lar-kind"] ?? "");
   if (declared === "tool" || tags.includes("$:/MentatWindow") || tags.includes("$:/Volantis")) return "tool";
   if (declared === "record" || title.startsWith("$:/config/") || title.startsWith("$:/state/") || wiki.isTemporaryTiddler(title)) return "record";

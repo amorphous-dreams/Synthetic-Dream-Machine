@@ -26,7 +26,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/recipe-layer-model
  */
 
-import { describe, expect, test, beforeAll } from "vitest";
+import { describe, expect, test, beforeAll, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -34,7 +34,7 @@ import { bootTestWiki, wikiSkip, skipNote, REPO } from "./test-wiki.js";
 import { IslandAdaptor } from "../src/island-adaptor.js";
 import { asIslandStoreThroughPut } from "./island-store-double.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { PERSONAL_TITLE_EXACT, PERSONAL_TITLE_PREFIXES } from "../src/filters/lar-kind.js";
+import { PERSONAL_TITLE_EXACT, PERSONAL_TITLE_PREFIXES, viewKindOf } from "../src/filters/lar-kind.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarWriteOptions } from "@lararium/mesh/tiddler-store";
 
@@ -126,6 +126,15 @@ describe.skipIf(wikiSkip)(`lar-kind — one word for the kind of a raw tiddler${
     const all = wiki.filterTiddlers("[all[tiddlers]]");
     const words = new Set(["volatile", "temporary", "draft", "personal", "system", "content"]);
     for (const t of all) expect(words.has(kindOf(t)), `${t} answers "${kindOf(t)}"`).toBe(true);
+  });
+
+  test("a raw tags string keeps a [[two words]] tag whole", () => {
+    vi.stubGlobal("$tw", engine.$tw);
+    try {
+      const view = (tags: string): string => viewKindOf(wiki as never, "Plain", { fields: { tags } });
+      expect(view("[[two $:/Volantis words]]")).toBe("document");
+      expect(view("[[two words]] $:/Volantis")).toBe("tool");
+    } finally { vi.unstubAllGlobals(); }
   });
 
   test("a title with no tiddler still answers, by its title alone", () => {

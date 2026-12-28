@@ -32,6 +32,7 @@
 
 import type { ResidencyAction, ActionVerb } from "./residency-actions.js";
 import { stableTagUri } from "./lar-uris.js";
+import { parseTitleList } from "./field-form.js";
 import type { LarTiddlerRecord, LarTiddlerStore, ChangeOrigin } from "./tiddler-store.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { mintRandomId } from "./entropy-door.js";
@@ -76,7 +77,7 @@ export const LARES_EFFECT_RECORD_TAG = stableTagUri("lares-effect-record");
 /** Recognize an audit record by its declared record shape, independently of its address. */
 export function hasEffectRecordKind(fields: Record<string, unknown>): boolean {
   const tags = fields["tags"];
-  const tagged = typeof tags === "string" ? tags.split(/\s+/).includes(LARES_EFFECT_RECORD_TAG)
+  const tagged = typeof tags === "string" ? (parseTitleList(tags) ?? []).includes(LARES_EFFECT_RECORD_TAG)
     : Array.isArray(tags) && tags.includes(LARES_EFFECT_RECORD_TAG);
   return tagged
     && typeof fields["event-id"] === "string" && fields["event-id"] !== ""

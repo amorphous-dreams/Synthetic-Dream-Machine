@@ -3,6 +3,7 @@ import { type HandReading } from "@lararium/node";
 import { slots } from "./slots.js";
 import { door } from "./door.js";
 import { LINEAGE_FIELDS, SPIRIT_RECIPE, carryParents, distillHold, landedOf, handRefusal, isCarry, residueFilter, residueOf, tiddlersOf, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { ASH_READY, STREAM_STAGE } from "@lararium/tw5/msg-log";
 import { entryClassOf } from "@lararium/tw5/memory-close-fold";
@@ -35,7 +36,7 @@ function releaseByHand(hand: () => HandReading, line: string): void {
  * return record, burn only once a hum lifted them (the `ash-ready` mark); a distill mark alone never unlocks them.
  */
 function unliftedWords(title: string, fields: Readonly<Record<string, string>>): string | null {
-  if ((fields["tags"] ?? "").split(/\s+/).includes(ASH_READY)) return null;
+  if ((parseTitleList(fields["tags"] ?? "") ?? []).includes(ASH_READY)) return null;
   if (title.startsWith(STREAM_STAGE) && (fields["note"] ?? "").trim() !== "") {
     const cls = entryClassOf(fields);
     return cls === "plain" ? null : `it carries ${cls === "finding" ? "an open finding" : cls === "operator-words" ? "the operator's words" : `a ${cls}`}; hum lifts it first (\`lares spirit hum <pet>\`)`;
