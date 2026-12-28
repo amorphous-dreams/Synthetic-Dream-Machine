@@ -15,7 +15,7 @@
  * face's pour).
  */
 import { resolveShare, shareEntryBag, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
-import { NO_WIKI_STANDS, type PourReading } from "./ingest-scan.js";
+import { joinRoads, NO_WIKI_STANDS, type PourReading } from "./ingest-scan.js";
 import type { CatchUpOutcome } from "./watch-core.js";
 
 /** One leaf's pour. `leaf` names its folder under the house root (`faces/<pet>/`, `realms/<pet>/wikis/<slug>`). */
@@ -102,6 +102,8 @@ export interface PourVerdict {
   readonly landed: number;
   readonly leaves: number;
   readonly outside: number;
+  /** How the pour's tiddlers entered, by the layer they landed in (`Roads`). */
+  readonly roads?: NonNullable<PourReading["roads"]>;
   readonly why: readonly string[];
 }
 
@@ -111,7 +113,7 @@ export interface PourVerdict {
  */
 export function pourVerdict(outcome: PourOutcome): PourVerdict {
   const why: string[] = [];
-  let landed = 0, outside = 0;
+  let landed = 0, outside = 0, roads: NonNullable<PourVerdict["roads"]> = {};
   for (const l of outcome.leaves) {
     if (l.outside !== undefined) { outside++; continue; }
     if (l.failed !== undefined) { why.push(`${l.leaf}: the pour failed (${l.failed})`); continue; }
@@ -119,13 +121,23 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
     const r = l.reading;
     if (r === undefined) continue;
     landed += r.landed;
+    roads = joinRoads(roads, r.roads);
     if (r.waveRefused !== undefined) why.push(`${l.leaf}: the island refused the wave (${r.waveRefused.why})`);
     if (r.refused.length > 0) why.push(`${l.leaf}: ${r.refused.length} carrier(s) refused (${r.refused.slice(0, 3).map((c) => `${c.uri}: ${c.why}`).join("; ")}${r.refused.length > 3 ? "; …" : ""})`);
     for (const w of r.waits ?? []) why.push(`${l.leaf}: its folder "${w.folder}" waits, whole on the disk: ${w.why}`);
     if (r.standsOff.length > 0) why.push(`${l.leaf}: ${r.standsOff.length} carrier(s) stand off (\`lares shore\` names each)`);
     if (r.unanswered > 0) why.push(`${l.leaf}: ${r.unanswered} carrier(s) took no answer`);
   }
-  return { whole: why.length === 0, landed, leaves: outcome.leaves.length, outside, why };
+  return { whole: why.length === 0, landed, leaves: outcome.leaves.length, outside, ...(Object.keys(roads).length > 0 ? { roads } : {}), why };
+}
+
+/** One line per layer a pour wrote: how many tiddlers entered by the wiki, how many the store took and why, and in how many saved changes. */
+export function roadLines(roads: PourVerdict["roads"] = {}): string[] {
+  return Object.entries(roads).sort(([a], [b]) => a.localeCompare(b)).map(([layer, r]) => {
+    const covered = r["storeCovered"] ?? 0, unshown = r["storeUnshown"] ?? 0;
+    const store = covered + unshown === 0 ? "none by the store" : `${covered + unshown} by the store (${covered} under a page a layer above covers, ${unshown} where no wiki shows the layer)`;
+    return `${layer}: ${r["wiki"] ?? 0} tiddler(s) by the wiki, ${store}, in ${r["changes"] ?? 0} change(s)`;
+  });
 }
 
 /**

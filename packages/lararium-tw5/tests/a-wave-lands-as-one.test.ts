@@ -106,7 +106,7 @@ describe("a wave of files", () => {
     const answer = await makeActionReactorFor("INGEST", { tw5: makeTw5Deserializer(s.engine), composite: s.composite })({
       "source-uri": "file:///folder", "to-bag": workingBag, "change-id": "count-change", carriers: Object.entries(five).map(([uri, text], i) => ({ uri, text, ext: ".tid", diskHash: `sha256:0${i}`, syncedHash: null })),
     }, { daemon: s.composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext);
-    expect(answer).toMatchObject({ roads: { wiki: 4, storeCovered: 1, storeUnshown: 0 } });
+    expect(answer).toMatchObject({ roads: { changes: 2, wiki: 4, storeCovered: 1, storeUnshown: 0 } });
     await s.rest();
   });
 

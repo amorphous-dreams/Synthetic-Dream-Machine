@@ -1389,22 +1389,24 @@ async function landedHeads(access: BagAccess, bag: string): Promise<{ heads?: st
   return heads !== null && heads !== undefined && heads.length > 0 ? { heads: [...heads] } : {};
 }
 
-/** How many tiddlers of a wave took each road: into the wiki, or by the layer's store, where no wiki here shows the layer or one above covers the page. */
-interface WaveRoads { wiki: number; storeUnshown: number; storeCovered: number }
+/** How many tiddlers of a wave took each road: into the wiki, or by the layer's store, where no wiki here shows the layer or one above covers the page; and in how many changes. */
+interface WaveRoads { changes: number; wiki: number; storeUnshown: number; storeCovered: number }
 
 /** The access one wave of files lands through: its own bag stands held (`heldWave`), every other bag as it stood. */
 async function waveOver(access: BagAccess, action: IngestAction, opts: ActionHandlerOptions, o: ChangeOrigin): Promise<{ readonly access: BagAccess; readonly over: LarTiddlerStore | null; readonly roads: WaveRoads; readonly held: Pick<HeldWave, "waits" | "land" | "ends"> }> {
   const bag = action.toBag, store = await access.write(bag);
-  const roads: WaveRoads = { wiki: 0, storeUnshown: 0, storeCovered: 0 }, sizeOf = (change: Pick<LayerChange, "puts" | "leaves">): number => change.puts.length + change.leaves.length;
+  const roads: WaveRoads = { changes: 0, wiki: 0, storeUnshown: 0, storeCovered: 0 }, sizeOf = (change: Pick<LayerChange, "puts" | "leaves">): number => change.puts.length + change.leaves.length;
   if (!store) return { access, over: null, roads, held: { waits: () => false, land: async () => {}, ends: () => {} } };
   const wave = heldWave(store, async (writes) => {
     const change: LayerChange = { act: `INGEST#${action.requestId}`, bag, ...writes };
     if (opts.tw5.enters(opts.composite, bag, store)) {
       let covered = 0;
       await opts.tw5.lands(opts.composite, change, (part) => { covered = sizeOf(part); return landsByStore(store, part, o); });
+      const entered = sizeOf(change) - covered;
       roads.storeCovered += covered;
-      roads.wiki += sizeOf(change) - covered;
-    } else { await landsByStore(store, change, o); roads.storeUnshown += sizeOf(change); }
+      roads.wiki += entered;
+      roads.changes += Number(covered > 0) + Number(entered > 0);
+    } else { await landsByStore(store, change, o); roads.storeUnshown += sizeOf(change); roads.changes++; }
   });
   return {
     access: { read: async (other) => other === bag ? wave.store : access.read(other), write: async (other) => other === bag ? wave.store : access.write(other), causesOf: (other) => access.causesOf(other) },

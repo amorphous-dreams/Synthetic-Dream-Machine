@@ -33,7 +33,7 @@ import { createInterface } from "node:readline/promises";
 import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, demotedLine, landShares, unhandedLine } from "../share-doors.js";
-import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, type HandReading } from "@lararium/node";
+import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, roadLines, type HandReading } from "@lararium/node";
 import { pourLitFaces, type LitFacesPour } from "../face-pours.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
@@ -219,6 +219,7 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
       console.log(wearLine(a));
       if (verdict !== null && verdict.whole) console.log(`pour: ${verdict.leaves} leaf(s) poured through INGEST, ${verdict.landed} carrier(s) landed${verdict.outside > 0 ? `, ${verdict.outside} realm leaf(s) belong to other faces` : ""}`);
       if (tornWhy !== null) { console.error("pour: did not land whole:"); for (const why of tornWhy) console.error(`  ${why}`); }
+      for (const line of roadLines(verdict?.roads)) console.log(`  ${line}`);
       for (const line of shoreLines(a["shore"])) console.log(line);
       for (const line of sharesLines(shares.landed, face)) console.log(line);
       if (shares.demoted) console.log(shares.demoted);
@@ -237,6 +238,7 @@ export function litPourLines(read: LitFacesPour): { readonly out: string[]; read
     const label = f.relation !== null ? `labelled ${f.relation}` : "no label written (its stage answered no relation)";
     if (f.pour.poured) out.push(`pour: ${named} poured whole: ${f.pour.leaves} leaf(s), ${f.pour.landed} carrier(s) landed${f.pour.outside > 0 ? `, ${f.pour.outside} realm leaf(s) belong to other faces${f.pour.waitsForHand ? " and wait for a person's hand (`lares wiki share` at a terminal)" : ""}` : ""}; ${label}`);
     else { err.push(`pour: ${named} did not land whole (\`lares wear ${f.handleIndex} pour=true\` pours it again and reads it); ${label}:`); for (const why of f.pour.reasons ?? [f.pour.why]) err.push(`  ${why}`); }
+    for (const line of roadLines(f.pour.roads)) out.push(`  ${line}`);
   }
   if (read.why !== undefined) err.push(`pour: ${read.why}`);
   if (read.rest !== null) out.push(`pour: the vessel rests on ${faceWho(read.rest)}`);

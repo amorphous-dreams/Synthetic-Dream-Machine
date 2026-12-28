@@ -11,7 +11,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found
  */
-import { pourOutcomeOf, pourOwesSeats, pourVerdict } from "@lararium/node";
+import { pourOutcomeOf, pourOwesSeats, pourVerdict, type PourVerdict } from "@lararium/node";
 import { ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { sendCustodyFrame } from "./custody-door.js";
 import { LIVE_SHARE_DOORS, landShares } from "./share-doors.js";
@@ -28,10 +28,10 @@ async function landHouseholdShares(): Promise<unknown> {
 /** What the founding's pour did, read off the pour's own outcome: poured whole (its counts, and the face worn again), or why
  *  it did not (each leaf that failed, stood unheld or refused, by name). */
 export type FoundingPour =
-  | { readonly poured: true; readonly landed: number; readonly leaves: number; readonly outside: number; readonly wornAgain?: number;
+  | { readonly poured: true; readonly landed: number; readonly leaves: number; readonly outside: number; readonly roads?: PourVerdict["roads"]; readonly wornAgain?: number;
       /** The other faces' leaves wait for a person to land their shares (`share-needs-hand`): nothing of this face's own failed. */
       readonly waitsForHand?: true }
-  | { readonly poured: false; readonly why: string; readonly reasons?: readonly string[]; readonly landed?: number; readonly leaves?: number; readonly wornAgain?: number };
+  | { readonly poured: false; readonly why: string; readonly reasons?: readonly string[]; readonly landed?: number; readonly leaves?: number; readonly roads?: PourVerdict["roads"]; readonly wornAgain?: number };
 
 /**
  * Wear face `index` once with `settle: true` (the vessel answers after every leaf's catch-up ran, with what each poured), then
@@ -97,8 +97,8 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   if (outcome === null) return { poured: false, why: "the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured", ...again };
   const verdict = pourVerdict(outcome);
   return verdict.whole
-    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...again, ...(waitsForHand ? { waitsForHand } : {}) }
-    : { poured: false, why: verdict.why.join("; "), reasons: verdict.why, landed: verdict.landed, leaves: verdict.leaves, ...again };
+    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...(verdict.roads !== undefined ? { roads: verdict.roads } : {}), ...again, ...(waitsForHand ? { waitsForHand } : {}) }
+    : { poured: false, why: verdict.why.join("; "), reasons: verdict.why, landed: verdict.landed, leaves: verdict.leaves, ...(verdict.roads !== undefined ? { roads: verdict.roads } : {}), ...again };
 }
 
 /** What one lit face's stand pour did: its pour, and the pet-name and relation its label carries (null where none answered). */
