@@ -1079,7 +1079,7 @@ test("a word to a maker reads told only once the msg door took it; words it refu
     put: async (...answer) => { puts.push(answer); },
     act: (open, put) => actOn(open, put, { say: () => {}, carry: async (ask) => { sent.push(ask); if (shut) throw new Error("the house stands down"); } }) });
   await settle(keeper); await settle(keeper);
-  deepStrictEqual(sent, ["one", "two"].map((pet) => ({ pet, cause: "run", note: "red" })), "a wake inside the pause sends nothing again");
+  deepStrictEqual(sent, ["one", "two"].map((to) => ({ to, cause: "run", note: "red" })), "a wake inside the pause sends nothing again");
   deepStrictEqual(puts, []);
   shut = false;
   t.mock.timers.tick(4 * 60 * 1000); await settle(keeper); await settle(keeper);

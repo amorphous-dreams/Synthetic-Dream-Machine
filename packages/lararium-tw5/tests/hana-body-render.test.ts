@@ -33,8 +33,8 @@ function transcludeAttrs(engine: TW5Engine, wikitext: string): Record<string, un
   // hana's own scan reports `$variable="~hana"`; the \task alias's own compound match reports its
   // own literal name, so the render rule dispatches it as `$variable="~task"` (which itself forwards
   // to `~hana` — sigil-task.tid).
-  const node = tree.find((n) => n.type === "transclude" && (n.attributes?.["$variable"]?.value === "~hana" || n.attributes?.["$variable"]?.value === "~task"));
-  expect(node, "no ~hana/~task transclude node found in the parse tree").toBeTruthy();
+  const node = tree.find((n) => n.type === "transclude" && /^~(hana|task|(kahea~)?ahu)$/.test(n.attributes?.["$variable"]?.value ?? ""));
+  expect(node, "no transclude node for the sigil found in the parse tree").toBeTruthy();
   const out: Record<string, unknown> = {};
   // A ticked value types `substituted` and carries its interior as `rawValue`.
   for (const [k, v] of Object.entries(node!.attributes ?? {})) out[k] = (v as { value?: unknown; rawValue?: unknown })?.value ?? (v as { rawValue?: unknown })?.rawValue;
@@ -57,18 +57,8 @@ describe.skipIf(wikiSkip)(`the hana render rule forwards grammar and body to ~ha
     expect(attrs["body"]).toContain("task body here");
   });
 
-  test("CONTROL — ahu's compound-sigil path is untouched: it carries no body slot", () => {
-    const title = "lar:///test/ahu-render-probe";
-    e.setTiddler({ title, type: "text/vnd.tiddlywiki", text: "<<~ ahu slot=`#/entry`>>\nbody text\n<<~/ahu>>" });
-    const tree = parseTree<{
-      type: string;
-      attributes?: Record<string, { value?: string }>;
-    }>(e, title);
-    const node = tree.find((n) => n.type === "transclude" && n.attributes?.["$variable"]?.value === "~ahu");
-    expect(node, "no ~ahu transclude node found").toBeTruthy();
-    // ahu's block body is split into a CHILD TIDDLER upstream (deserializer), never carried as
-    // `__body__` through this rule — body must stay untouched (empty), proving the hana-only scope of
-    // the fix didn't leak into every other compound/closer sigil.
-    expect(node!.attributes?.["body"]?.value ?? "").toBe("");
+  test("a section typed whole hands its body on; a bare call to one hands none", () => {
+    expect(transcludeAttrs(e, "<<~ ahu slot=`#/entry`>>\nbody text\n<<~/ahu>>")["body"]).toBe("\nbody text\n");
+    expect(transcludeAttrs(e, "<<~ kahea ahu slot=`#/entry`>>")["body"]).toBeUndefined();
   });
 });

@@ -679,7 +679,7 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
   });
 
   // THE PLANTED RED: the CI hand's own fields, laid through the put door into a forge wiki running the real pass
-  it("RED a red CI run asks one msg for each maker who landed since the run before, none for a failure in a cell that run never finished, and hearing it again asks nothing more", async () => {
+  it("a CI run rests on Talos's trail, and only a green trunk turned red sends one word to each stream that landed; a standing red, a run that measured nothing and a branch with no stream send none", async () => {
     const d = deps();
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(d, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
@@ -693,34 +693,52 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
 
     await hearForge(engines);
     await put(KILO_POINTER, { passes: "placement talos" });
-    await run("1", { conclusion: "failure", head: "a".repeat(40), jobs: JSON.stringify([cell("Test cell mesh", ["old.test.ts > stays red"]), cell("E2E / 1", [], { conclusion: "cancelled", cut: true })]) });
-    await settle();
-    expect(await get(`${CI_RUN}1-1`), "a first run stands alone and blames nobody").toMatchObject({ heard: "yes", new: "{}" });
+    const red = (id: string, before: string, landed: string, cells: unknown[]) => run(id, { conclusion: "failure", head: id.repeat(40), before: `${CI_RUN}${before}-1`, landed, jobs: JSON.stringify(cells) });
+    const green = (id: string, before: string) => run(id, { conclusion: "success", head: id.repeat(40), before: `${CI_RUN}${before}-1`, landed: "", jobs: "[]" });
+    const asked = async (id: string) => Object.fromEntries(await Promise.all(["ahi-one.two.three", "ahi-four.five.six", "kai-one.two.three"].map(async (s) => [s, (await get(`${CI_WORD}${id}-${s}`)) !== undefined])));
+    const nobody = { "ahi-one.two.three": false, "ahi-four.five.six": false, "kai-one.two.three": false };
 
-    const red = { conclusion: "failure", head: "b".repeat(40), before: `${CI_RUN}1-1`, landed: "bench/ahi/one.two.three@abc bench/kai/one.two.three@def bench/ahi/four.five.six@fed",
-      jobs: JSON.stringify([cell("Test cell mesh", ["old.test.ts > stays red", "new.test.ts > broke"]), cell("E2E / 1", ["seen.spec.ts > unsure"]), { job: "Test", conclusion: "failure", steps: ["Gate on every cell"] }]) };
-    await run("2", red);
+    await run("1", { conclusion: "success", head: "1".repeat(40), jobs: "[]" });
     await settle();
-    const words = async () => [await get(`${CI_WORD}2-ahi`), await get(`${CI_WORD}2-kai`)];
-    const [ahi, kai] = await words();
-    for (const [pet, word] of [["ahi", ahi], ["kai", kai]] as const) expect(openAskOf({ ...word!, title: `${CI_WORD}2-${pet}` })).toMatchObject({ kind: "tell", ask: { pet, cause: `${CI_RUN}2-1` } });
-    expect(ahi!["note"]).toContain("newly failing: new.test.ts (broke); 1 failed before it; 1 unsure");
-    expect(ahi!["note"]).not.toContain("seen.spec");
-    expect((await get(`${CI_RUN}2-1`))!["new"]).toBe(JSON.stringify({ "new.test.ts > broke": "Test cell mesh" }));
 
-    // the hand carried both words; the same run laid again finds them told and asks nothing more
-    for (const [pet, word] of [["ahi", ahi], ["kai", kai]] as const) await put(`${CI_WORD}2-${pet}`, { ...word!, breath: "told" });
-    await run("2", red);
+    // green turned red: one word to each stream that landed, none to a branch that names no stream
+    const turn = { conclusion: "failure", head: "2".repeat(40), before: `${CI_RUN}1-1`, landed: "bench/ahi/one.two.three@abc bench/kai/one.two.three@def bench/ahi/four.five.six@fed bench/loose@bad",
+      jobs: JSON.stringify([cell("Test cell mesh", ["new.test.ts > broke"]), { job: "Test", conclusion: "failure", steps: ["Gate on every cell"] }]) };
+    await run("2", turn);
     await settle();
-    expect((await words()).map((w) => w!["breath"])).toEqual(["told", "told"]);
+    expect(await asked("2")).toEqual({ "ahi-one.two.three": true, "ahi-four.five.six": true, "kai-one.two.three": true });
+    const word = (await get(`${CI_WORD}2-ahi-four.five.six`))!;
+    expect(openAskOf({ ...word, title: `${CI_WORD}2-ahi-four.five.six` })).toMatchObject({ kind: "tell", ask: { to: "ahi/four.five.six", cause: `${CI_RUN}2-1` } });
+    expect(word["note"]).toContain("newly failing: new.test.ts (broke)");
+    expect((await get(`${CI_RUN}2-1`))!["text"], "the words rest on the trail").toContain("newly failing: new.test.ts (broke)");
 
-    // a run whose only fresh red sits in the cell the run before cut short tells nobody
-    await run("3", { conclusion: "failure", head: "c".repeat(40), before: `${CI_RUN}2-1`, landed: "bench/kai/seven.eight.nine@abc", jobs: JSON.stringify([cell("E2E / 1", ["seen.spec.ts > unsure"])]) });
-    await run("4", { conclusion: "success", head: "d".repeat(40), before: `${CI_RUN}3-1`, landed: "", jobs: "[]" });
+    // the hand carried the words; the same run laid again finds them told and asks nothing more
+    const words = ["ahi-one.two.three", "ahi-four.five.six", "kai-one.two.three"].map((s) => `${CI_WORD}2-${s}`);
+    for (const title of words) await put(title, { ...(await get(title))!, breath: "told" });
+    await run("2", turn);
     await settle();
-    expect(await get(`${CI_WORD}3-kai`)).toBeUndefined();
-    expect([await get(`${CI_RUN}1-1`), await get(`${CI_RUN}2-1`), ...(await words())], "healed runs leave with their words").toEqual([undefined, undefined, undefined, undefined]);
-    expect((await get(`${CI_RUN}3-1`))!["heard"], "the newest run keeps the one it reads against").toBe("yes");
+    expect(await Promise.all(words.map(async (t) => (await get(t))!["breath"]))).toEqual(["told", "told", "told"]);
+
+    // a red that already stood sends nothing, even where it names something new
+    await red("3", "2", "bench/kai/one.two.three@abc", [cell("Test cell mesh", ["new.test.ts > broke", "more.test.ts > broke too"])]);
+    await settle();
+    expect(await asked("3")).toEqual(nobody);
+    expect((await get(`${CI_RUN}3-1`))!["text"]).toContain("newly failing: more.test.ts (broke too); 1 failed before it");
+
+    // green again, then a red that measured nothing: nobody hears, and its benches ride to the run that does measure
+    await green("4", "3");
+    await red("5", "4", "bench/kai/one.two.three@abc", [{ job: "Test cell mesh", conclusion: "failure", steps: ["Run actions/checkout"] }]);
+    await settle();
+    expect(await asked("5")).toEqual(nobody);
+    await red("6", "5", "bench/ahi/one.two.three@def", [cell("E2E / 1", ["seen.spec.ts > breaks"], { conclusion: "failure" })]);
+    await settle();
+    expect(await asked("6")).toEqual({ "ahi-one.two.three": true, "ahi-four.five.six": false, "kai-one.two.three": true });
+
+    for (const s of ["ahi-one.two.three", "kai-one.two.three"]) await put(`${CI_WORD}6-${s}`, { ...(await get(`${CI_WORD}6-${s}`))!, breath: "told" });
+    await green("7", "6");
+    await settle();
+    expect([await get(`${CI_RUN}1-1`), await get(`${CI_RUN}2-1`), await get(words[0]!)], "healed runs leave with their words").toEqual([undefined, undefined, undefined]);
+    expect((await get(`${CI_RUN}6-1`))!["heard"], "the newest run keeps the one it reads against").toBe("yes");
   });
 });
 

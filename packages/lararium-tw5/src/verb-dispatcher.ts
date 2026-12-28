@@ -53,6 +53,7 @@ import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, spoken
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { HERM_UNANSWERED, hermTitle, hermUnansweredWords } from "@lararium/mesh/wiki-title";
 import { addressedAnswer } from "./answer-address.js";
+import { WIKI_ANSWER_BYTES_MAX } from "./filter-page.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
@@ -316,7 +317,8 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   if (reactor === undefined) throw unhandled(plan);
   const answer = await (seat.around?.(reactor, (verb) => table.get(verb)) ?? reactor)(args, ctx);
   // A SEATED VERB'S CARD MAY DRAW ITS ANSWER: the page reads it whole as `answer`, JSON a filter opens (`jsonget`, `jsonindexes`).
-  return plan.page === undefined || isDryPlan(plan) ? answer : { ...answer, ...(await drawCarrierPage(table, plan, ctx, { answer: JSON.stringify(answer) })) };
+  // The verb bounded its own answer, so the page over it takes the render's whole ceiling, past the cap a bare render holds.
+  return plan.page === undefined || isDryPlan(plan) ? answer : { ...answer, ...(await drawCarrierPage(table, plan, ctx, { answer: JSON.stringify(answer) }, WIKI_ANSWER_BYTES_MAX)) };
 }
 
 /** The message `<$action-call>` rises as (`widgets/action-call.ts` speaks the same word; `tests/door-act.test.ts` holds the two together). */
@@ -374,12 +376,12 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
  * A CARRIER'S OWN PAGE (`reads/<title>`): its template renders to plain text through the registry's `wiki-render`, over the caller's
  * own view of the wiki the call names, the bound params as its variables. A render past the page cap names the cursor it cut at.
  */
-async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContext, more: Readonly<Record<string, string>> = {}): Promise<Record<string, unknown>> {
+async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContext, more: Readonly<Record<string, string>> = {}, maxBytes?: number): Promise<Record<string, unknown>> {
   const reactor = table.get("wiki-render");
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
-  const draw = (text: string) => reactor({ recipe: wikiOf(recipe), text, variables: { ...variables, ...more, ...speakerOf(ctx) } }, ctx);
+  const draw = (text: string) => reactor({ recipe: wikiOf(recipe), text, variables: { ...variables, ...more, ...speakerOf(ctx) }, ...(maxBytes === undefined ? {} : { maxBytes }) }, ctx);
   if (plan.checks !== undefined) {
     const [code = "", ...why] = String((await draw(plan.checks.text))["text"] ?? "").trim().split("\n");
     if (code !== "") throw new CallRefusal(code.trim(), why.join(" ").trim() || code.trim(), cureCall("get", { title: `${plan.address}#/refuses` }));

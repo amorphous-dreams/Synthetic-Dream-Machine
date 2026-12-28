@@ -20,6 +20,8 @@ type: text/vnd.tiddlywiki
 
      In memory a page calls its section by whole address, ``<<~ kahea ahu slot=`lar:///page#/slot`>>``; its file and its edit box
      show ``slot=`#/slot` ``. Either spelling draws here.
+     A page nobody cut into sections holds a section's words between the marks. The rule hands them over as `body`, and they
+     draw where no tiddler stands at the section's address (`_ahu-typed`). Drawing writes nothing.
      lar-sigil.ts routes compound forms: name="kahea~ahu", slot=`#/slot`. The old arrow tail
      now rides as a named ``to=`uri` `` (the delegate address). -->
 
@@ -31,8 +33,8 @@ type: text/vnd.tiddlywiki
 [<to>!match[]!regexp[^lar:///unknown]] ~[<slot>regexp[^lar:]] ~[lar.section.under<slot>]
 \end
 
-\widget ~ahu(slot:"" to:"")
-<$let _ahu-uri={{{ [function[lar.section],<slot>,<to>] }}} _ahu-template={{{ [<_ahu-uri>lar.template[ahu]] }}}>
+\widget ~ahu(slot:"" to:"" body:"")
+<$let _ahu-uri={{{ [function[lar.section],<slot>,<to>] }}} _ahu-template={{{ [<_ahu-uri>lar.template[ahu]] }}} _ahu-typed={{{ [<_ahu-uri>is[missing]then<body>] }}}>
 <$tiddler tiddler=<<_ahu-uri>>>
 <$transclude $tiddler=<<_ahu-template>>/>
 </$tiddler>

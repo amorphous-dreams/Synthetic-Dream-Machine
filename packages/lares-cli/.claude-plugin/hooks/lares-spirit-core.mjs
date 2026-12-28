@@ -455,9 +455,9 @@ export async function restInOutbox(argv, stdin, why, env = process.env) {
   try {
     const { enqueue, outboxDir, queuedWords } = await import(new URL("../../dist/src/outbox.js", import.meta.url).href);
     const root = hookHouseRoot(env, surfaceText(env));
-    const dir = outboxDir(root === null ? env : { ...env, LARES_HOUSE: root });
-    if (dir === null) return null;
-    const queued = enqueue({ kind: "line", argv: [...argv], ...(typeof stdin === "string" ? { stdin } : {}) }, { hand: "hook", why, dir });
+    const house = root === null ? env : { ...env, LARES_HOUSE: root };
+    if (outboxDir(house) === null) return null;
+    const queued = enqueue({ kind: "line", argv: [...argv], ...(typeof stdin === "string" ? { stdin } : {}) }, { hand: "hook", why, env: house });
     return queuedWords(queued.path, queued.fresh);
   } catch { return null; }
 }
