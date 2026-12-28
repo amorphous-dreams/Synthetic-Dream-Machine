@@ -33,7 +33,8 @@ function repo(t) {
   // The two other gates read a whole house; each stands here as a file that passes.
   for (const gate of ["submission-currency-staged.sh", "repo-tunnel-staged.sh"]) { write(`tools/${gate}`, "#!/bin/sh\nexit 0\n"); chmodSync(join(dir, "tools", gate), 0o755); }
   write(MEME, "one\nseal one\n"); write(SEED, "seed\nseal seed\n"); write(SPEC, "spec\nseal spec\n");
-  write("bags/lararium/ha.ka.ba/lares/cli/reality-tunnel.mem", `seed = "${SEED}"\nseal seed = "${SEED}"\n`);
+  mkdirSync(join(dir, "bags/lararium/ha.ka.ba/lares/cli"), { recursive: true });
+  writeFileSync(join(dir, "bags/lararium/ha.ka.ba/lares/cli/reality-tunnel.mem"), `seed = "${SEED}"\nseal seed = "${SEED}"\n`);
   write(SCOUT, `# projected by lares repo tend from ${SEED}\nseed\nseal seed\n`);
   for (const end of ["md", "md.meta"]) write(`${SHELF}/spec.${end}`, "source: lar:///t/spec\nspec\nseal spec\n");
   git("add", "-A");
