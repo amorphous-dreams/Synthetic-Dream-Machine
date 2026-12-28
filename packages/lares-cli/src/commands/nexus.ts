@@ -40,7 +40,7 @@
 import { readFileSync } from "node:fs";
 import {
   runNexusCarryFor, NexusContractError, SealedActRefused,
-  AdmitBundleError, CarryBundleError, type NexusContractResult, type NexusContractPartialResult, type NexusMembersListResult,
+  AdmitBundleError, CarryBundleError, type NexusContractResult, type NexusContractPartialResult,
 } from "@lararium/node";
 import { presentationFindingLine } from "@lararium/mesh/carriage-registry";
 import { larSealHome, vesselDid } from "../env.js";
@@ -410,9 +410,8 @@ async function cmdContractPartial(args: ParsedArgs, action: "admit" | "revoke" |
 }
 
 /**
- * `lares nexus members list=true [nexus=<aid>]` folds one Nexus's members board — the public RECORD of the
- * admits its kahu signed, as this replica last synced it. It grants nothing. `nexus=` names a Nexus this
- * vessel holds a charter for (primary or carried); the default is the primary charter's.
+ * `lares nexus members list=true [nexus=<aid>]` — one Nexus's members board, off `lar:///realm.member.reads`'s page. A house
+ * that draws no page (dark, locked or faceless) leaves the store to answer, printed as data.
  */
 async function cmdMembers(args: ParsedArgs): Promise<number> {
   if (!args.flags["list"]) {
@@ -421,33 +420,12 @@ async function cmdMembers(args: ParsedArgs): Promise<number> {
   }
   const aid = args.options["nexus"];
   try {
+    const { askCard, printAnswer } = await import("./call.js");
+    const page = await askCard(args).catch((err: unknown) => { if (storeFailure(err).code !== "daemon-unreachable") throw err; return null; });
+    if (page?.ok) return printAnswer(args, page);
+    if (page && page.named !== "place-faceless" && page.named !== "vessel-locked" && page.named !== "affordance-unhandled") throw new StoreDoorRefusal(page.message);
     const { output } = await storeVerb("nexus-members-list", aid !== undefined ? { aid } : {}, StoreDoorRefusal);
-    const r = output as unknown as NexusMembersListResult;
-    emit(args, {
-      ok: true,
-      data: {
-        sealEpochCid: r.sealEpochCid || null, threshold: r.threshold,
-        // WHOSE board this fold read. A members list is meaningless without it: the board is a shared
-        // doc addressed by the island, so the same command on two vessels can fold two different Nexuses.
-        aid: r.aid, island: r.island,
-        seatedKeys: r.seatedKeys, members: r.members, entries: r.entries,
-      },
-      human: () => {
-        console.log(`nexus members — the carriage-contracts board, a public record of admits (never authority):`);
-        console.log(`  nexus:      ${r.aid ?? "(no charter — a private nexus of one)"}`);
-        console.log(`  island:     ${r.island}`);
-        console.log(`  epoch:      ${r.sealEpochCid || "(unseated — the registry stays inert)"}`);
-        console.log(`  quorum:     ${r.threshold}-of-N · seated keys: ${r.seatedKeys}`);
-        // "as of last sync" rides the label, never the reader's assumption. An EMPTY fold especially: a
-        // definite "none contracted" is a claim ordinary partition can manufacture, and a human told a
-        // negative as fact acts on it.
-        console.log(`  members (${r.members.length} as of last sync):`);
-        for (const n of r.members) console.log(`    ${n}`);
-        if (r.members.length === 0) console.log(`    (none this replica has synced — a peer may hold members; the seated kahu remain the floor)`);
-        console.log(`  board entries (${r.entries.length}):`);
-        for (const e of r.entries) console.log(`    ${e.action.padEnd(6)} ${e.evidenceCid.slice(0, 16)}…  ${e.nym.slice(0, 16)}…  (${e.parents.length} parent(s), ${e.signers} sig${e.contractIn ? ", contract-in" : ""})`);
-      },
-    });
+    emit(args, { ok: true, data: output, human: () => console.log(JSON.stringify(output, null, 2)) });
     return 0;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

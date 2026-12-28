@@ -34,7 +34,7 @@ import {
   makeCabalRealmReactors,
   makeIntentViewReactor, runLocalVerb, INTENT_VIEW_CAP, vesselStateOf, MemoryTiddlerStore,
   makeShareSetReactor, makeShareListReactor, readShareEntries,
-  registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor, OFFER_SHOWS_SEAT,
+  registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor, OFFER_SHOWS_SEAT, seatHouseCards,
   composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
@@ -2659,6 +2659,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.register("shore-list", (args, vctx) => shoreList(args, (verb, inner) => registry.get(verb)?.(inner, vctx) ?? house(verb, inner, vctx)), { summary: "Look at the disk, then list each pending removal at every island's shore, a page at a time, as one list. Read-only.", surfaces: [VERB_SURFACE.cli] });
         registry.answer("lar:///carriage.disk.reads", "shore-list");
       }
+      if (house) seatHouseCards(registry, house);
       if (events) {
         registry.register("events", async (args, context) => events(args as Record<string, unknown>, context.signal));
         registry.answer("lar:///engine.status.follows", { verb: "events" });

@@ -347,6 +347,23 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; out.mockRestore(); err.mockRestore(); }
   });
 
+  test("★ `nexus members` prints the page its card drew; a place that draws none asks the store; a missing list= stops before either ★", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.replyFor = (args) => "words" in args ? { page: "lar:///realm.member.reads#/draws", human: "nexus members — drawn" } : { members: [] };
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["nexus", "members", "list=true", "nexus=a1"])).toBe(0);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call"]);
+      expect(log.mock.calls.flat().join(" ")).toContain("nexus members — drawn");
+      h.refuse = "place-faceless: no"; h.refuseAs = "place-faceless"; h.calls.length = 0;
+      await dispatch(["nexus", "members", "list=true"]);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call", "nexus-members-list"]);
+      h.calls.length = 0;
+      expect(await dispatch(["nexus", "members"])).toBe(2);
+      expect(h.calls).toEqual([]);
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; log.mockRestore(); err.mockRestore(); }
+  });
+
   test("★ `library list` and `library show` cross whole to their cards, and print the page the library wiki drew ★", async () => {
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {});
     h.replyFor = () => ({ has: "<<~ has name=`lar:///library.shelf.lists`>>", page: "lar:///library.shelf.lists#/draws", human: "library:oracles/doa · 69 bodies" });
