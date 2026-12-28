@@ -993,8 +993,6 @@ export function offerPlan(args: ParsedArgs): { readonly verb: "offer-make" | "of
   return { verb: "offer-make", args: { bag, titles } };
 }
 
-type OfferEntry = { cid: string; bag: string; offerer: string; carried: boolean; fresher: boolean; records: Array<{ title: string; freshness: string }> };
-
 /** A daemon offer verb refused: the code, the message and the named refusal its answer carried. */
 class OfferVerbRefused extends Error {
   constructor(readonly code: "cap-denied" | "verb-error" | "owed", message: string, readonly requestId: string, readonly refusal?: string) { super(message); }
@@ -1002,6 +1000,16 @@ class OfferVerbRefused extends Error {
 
 async function memeOffer(args: ParsedArgs): Promise<number> {
   const plan = offerPlan(args);
+  // BOTH SHOWS READ OFF THE CARD'S PAGE (`lar:///realm.offer.shows`); a place that draws no page asks the verb and prints its data.
+  if (plan.verb !== "offer-make") {
+    const { askCard, printAnswer } = await import("./call.js");
+    const page = await askCard(args);
+    if (page.ok) return printAnswer(args, page);
+    if (page.named !== "place-faceless" && page.named !== "vessel-locked" && page.named !== "affordance-unhandled") {
+      emit(args, { ok: false, requestId: page.requestId, error: { code: page.named === "cap-denied" ? "cap-denied" : "verb-error", message: page.message, ...(page.named ? { refusal: page.named } : {}) }, human: () => console.error(`lares meme offer: ${page.message}`) });
+      return exitFor(page.named === "cap-denied" ? "cap-denied" : "verb-error");
+    }
+  }
   let requestId = "";
   const daemon = async (): Promise<Record<string, unknown>> => {
     const result = await runVerb(plan.verb, plan.args, await vesselDid());
@@ -1027,30 +1035,14 @@ async function memeOffer(args: ParsedArgs): Promise<number> {
   emit(args, {
     ok: true, requestId: result.requestId, data: out,
     human: () => {
-      if ((plan.verb === "offer-list" || plan.verb === "offer-show") && typeof out["has"] === "string") console.log(out["has"]);
       if (plan.verb === "offer-make") {
         console.log(`offer → ${out["landed"] ? "OFFERED" : "HELD (the same offer already stands)"} ${out["cid"]}`);
         for (const r of (out["records"] as Array<{ title: string; base: string | null }>) ?? []) console.log(`  ${r.title}  ${r.base ? `base ${short(r.base)}` : "(a new title)"}`);
         console.log("  canon stays unmoved; the Kahu steward reviews it (lares meme offer show) and carries what it keeps into the checkout");
         return;
       }
-      if (plan.verb === "offer-list") {
-        const offers = (out["offers"] as OfferEntry[]) ?? [];
-        if (offers.length === 0) console.log("offer show: no open offer on this Nexus's table");
-        for (const o of offers) {
-          console.log(`${o.cid}  ${o.bag}  offerer ${short(o.offerer)}${o.carried ? "  (carried)" : ""}${o.fresher ? "  ⚠ canon is fresher" : ""}`);
-          for (const r of o.records) console.log(`  ${r.freshness === "canon-is-fresher" ? "⚠ canon is fresher" : r.freshness}  ${r.title}`);
-        }
-        return;
-      }
-      if (plan.verb === "offer-show") {
-        console.log(`offer ${out["cid"]} → ${out["bag"]}${out["carried"] ? " (carried)" : ""}`);
-        for (const d of (out["diffs"] as Array<{ title: string; fields: Array<{ field: string; canon: string | null; offered: string | null }> }>) ?? []) {
-          const rec = ((out["records"] as OfferEntry["records"]) ?? []).find((r) => r.title === d.title);
-          console.log(`  ${d.title}  ${rec?.freshness === "canon-is-fresher" ? "⚠ canon is fresher" : rec?.freshness ?? ""}`);
-          for (const f of d.fields) console.log(`    ${f.field}: ${f.canon === null ? "(absent)" : JSON.stringify(f.canon.slice(0, 80))} → ${f.offered === null ? "(absent)" : JSON.stringify(f.offered.slice(0, 80))}`);
-        }
-      }
+      // The faceless place's read: the verb's answer, as data.
+      console.log(JSON.stringify(out, null, 2));
     },
   });
   return 0;

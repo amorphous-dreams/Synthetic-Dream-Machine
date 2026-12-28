@@ -64,6 +64,7 @@ import { parseArgs, isCallWord, type ParsedArgs } from "../src/parse-args.js";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 
 interface Entry {
+  readonly cliWire?: { verb: string; args: Record<string, unknown> };
   tool: string;
   cli: { command: string; positional: string[]; options: Record<string, string>; flags: Record<string, boolean> };
   call?: { verb: string; params: Record<string, string> };
@@ -149,7 +150,8 @@ describe("verb-table-parity — the CLI half of the tiddler door's one table", (
       const options = Object.fromEntries(Object.entries(entry.cli.options).map(([key, value]) => [key, fixture(value)]));
       const positional = entry.call ? entry.cli.positional.map((tok) => tok.replace(/^([a-z][a-z0-9-]*=)(@fixture\/.*)$/, (_m, head: string, value: string) => head + fixture(value))) : entry.cli.positional;
       const { exit, printed } = await run(argv(entry.cli.command, positional, options, entry.cli.flags));
-      expect(h.calls).toEqual([entry.call ? call(entry.call.verb, entry.call.params) : entry.wire]);
+      // `cliWire`: a door whose terminal line reads a card sends the call there, while the MCP tool keeps `wire`.
+      expect(h.calls).toEqual([entry.cliWire ?? (entry.call ? call(entry.call.verb, entry.call.params) : entry.wire)]);
       expect(exit).toBe(0);
       expect(printed).toMatchObject({ ok: true });
       expect(printed["data"]).toEqual(entry.output);
@@ -370,6 +372,22 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
       expect(await dispatch(["bag", "census", "lar:///ha.ka.ba/bags/x"])).toBe(4);
       expect(err.mock.calls.flat().join(" ")).toContain("no catalog entry");
     } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+  });
+
+  test("★ `meme offer show` prints the page its card drew; a place that draws none asks the verb; any other refusal stands ★", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.replyFor = () => ({ has: "<<~ has name=`lar:///realm.offer.shows`>>", page: "lar:///realm.offer.shows#/draws", human: "offer show: no open offer" });
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["meme", "offer", "show"])).toBe(0);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call"]);
+      expect(log.mock.calls.flat().join(" ")).toContain("offer show: no open offer");
+      for (const [named, verbs] of [["place-faceless", ["call", "offer-list"]], ["offer-no-nexus", ["call"]]] as const) {
+        h.calls.length = 0; h.refuse = `${named}: no`; h.refuseAs = named;
+        expect(await dispatch(["meme", "offer", "show"])).not.toBe(0);
+        expect(h.calls.map((c) => c.verb)).toEqual(verbs);
+      }
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; log.mockRestore(); err.mockRestore(); }
   });
 
   test("★ `wiki parse` crosses whole to its card and prints the page it drew; a refusal prints its words ★", async () => {
