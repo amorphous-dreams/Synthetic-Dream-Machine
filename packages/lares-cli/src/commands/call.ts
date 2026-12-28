@@ -751,7 +751,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
   const title = placeIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
   const decision = String(receipt["decision"] ?? "");
   const changed = Array.isArray(receipt["changed"]) ? (receipt["changed"] as string[]) : [];
-  const ok = decision === "put" || decision === "noop";
+  const ok = decision === "put" || decision === "noop" || decision === "draft";
   const code = ok ? "ok" : decision === "conflict" || decision === "exists" ? "conflict" : "verb-error";
   const message = decision === "conflict" ? `conflict: ${title} kept moving while this put composed over it, so nothing landed; put it again`
                 : decision === "exists" ? `exists: a tiddler already stands at ${title} (create=true lands only where none does); drop create and pass base=<hash> from \`lares get ${recallOf(receipt, params, title)} aperture=measure\` to replace it`
@@ -764,6 +764,8 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       if (typeof receipt["has"] === "string") console.log(receipt["has"]);
       console.log(`${decision}: ${title}`);
       if (decision === "put") console.log(`  ${receipt["created"] === true ? "created" : "changed"} ${changed.join(", ")}`);
+      // A SHARED PAGE THIS FACE HOLDS NO WRITER'S SEAT FOR keeps its words, and the put waits as a draft of it.
+      if (decision === "draft") console.log(`  your words wait in ${String(receipt["draft"])}, in ${String(receipt["bag"])}: this face holds no writer's seat in ${String(receipt["waitsFor"])}, so the page keeps its shared words. Save that draft once the seat returns`);
       const replaced = receipt["replaced"] as { span?: number; with?: number } | undefined;
       if (decision === "put" && replaced) console.log(`  replaced one span (${replaced.span ?? 0} bytes) with ${replaced.with ?? 0} bytes`);
       // A FAMILY'S ANSWER COUNTS ITS MEMBERS: the records the recompose landed, the slots absence kept, the slots a cut tombstoned.
@@ -782,7 +784,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
         else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store; no file: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
         else console.log("  rested in the store (no disk projector answered for a file)");
       }
-      if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
+      if ((decision === "put" || decision === "draft") && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
       const crossed = wordsOf(receipt["covered"]);

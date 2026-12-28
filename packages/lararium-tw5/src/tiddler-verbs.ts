@@ -154,7 +154,9 @@ import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
 import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHasShore, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiLandsWhole, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
-import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "./draft-book.js";
+import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS, draftBaseFields, readDraftBase } from "./draft-book.js";
+import { WAITING_DRAFT_ALERT_PREFIX } from "./record-port-projection.js";
+import { closedOver, filedDraft, savesPrivate, sayWaiting, waitingDraft, wordsAsPage, type Closed } from "./closed-layer.js";
 import { kindIndex, kindOf } from "./memory-kinds.js";
 import { FACE_PROFILE, stageRead } from "./memory-profile.js";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
@@ -2287,11 +2289,12 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb
 const leaveMark = (args: Readonly<Record<string, unknown>>): string | undefined =>
   typeof args["leftId"] === "string" && args["leftId"] !== "" ? `votum:${args["leftId"]}` : undefined;
 
+const CURRENT_WIKI_DRAFT = "lar:///ha.ka.ba/lararium/config/current-wiki-draft";
 /** The layer a put's versions read from: the wiki's own draft layer where the title holds (or this put makes) a draft, else the write layer. */
 function draftLaneOf(opts: TiddlerVerbOptions, anchor: Anchor, args: Readonly<Record<string, unknown>>): string {
   const { wiki } = anchor.engine;
   const drafts = wiki.getTiddler(String(args["title"] ?? ""))?.fields["draft.of"] ?? patchArg(args["fields"])["draft.of"];
-  const layer = drafts === undefined ? "" : String(wiki.getTiddler("lar:///ha.ka.ba/lararium/config/current-wiki-draft")?.fields["text"] ?? "").trim();
+  const layer = drafts === undefined ? "" : String(wiki.getTiddler(CURRENT_WIKI_DRAFT)?.fields["text"] ?? "").trim();
   return layer !== "" && opts.composite.storeForBag(layer) ? layer : anchor.bag;
 }
 
@@ -2666,7 +2669,7 @@ function dryOf(args: Readonly<Record<string, unknown>>): DryDepth | null {
 }
 
 /** A dry seat: the real seat beneath an overlay holding what the run would land (a record as it would read, null where it leaves). */
-interface DrySeat extends PutSeat { readonly overlay: ReadonlyMap<string, Settled | null> }
+interface DrySeat extends PutSeat { readonly overlay: Map<string, Settled | null> }
 
 /**
  * THE DRY SEAT: the real seat beneath an overlay. Every read sees the overlay first; every landing (`swap`, the sink's `land`)
@@ -2851,6 +2854,47 @@ async function dryPut(opts: TiddlerVerbOptions, seat: PutSeat, title: string, ar
   return dryAnswer(answer, depth, needs, depth === "diff" ? await dryDiffOf(shadow, seat) : null);
 }
 
+/**
+ * A PUT THAT MEANS A SHARED PAGE THIS FACE CANNOT WRITE (`closed-layer`). The one put law runs over a dry seat and says what would land;
+ * where a shared layer holds any of it, each record stands as a draft of its page, begun where the shared layer stands, and the answer
+ * (`decision: "draft"`) names the draft and the layer it waits for. Null where the put may land.
+ */
+async function putWaits(opts: TiddlerVerbOptions, seat: PutSeat, title: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext, dry: DryDepth | null): Promise<Record<string, unknown> | null> {
+  if (!savesPrivate(opts.composite)) return null;
+  const wiki = engineOf(opts).wiki, shadow = drySeatOf(seat), root = rootAddressOf(title), asked = new Set([title, root, ...wiki.filterTiddlers(`[all[tiddlers]prefix[${WAITING_DRAFT_ALERT_PREFIX}]get[page]]`).filter((page) => rootAddressOf(page) === root)]);
+  // The put starts from the words that wait already, so a patch adds to an earlier one.
+  for (const page of asked) { const filed = await filedDraft(opts.composite, opts.tw5, page); if (filed) shadow.overlay.set(page, seat.settle(wordsAsPage(page, filed.fields))); }
+  const waited = shadow.overlay.has(title), planned = await putThrough(opts, shadow, title, args, ctx);
+  if (planned["decision"] !== "put" && !(waited && planned["decision"] === "noop")) return null;
+  let closed: Closed | null = null;
+  for (const landing of shadow.overlay.keys()) if ((closed = await closedOver(opts.composite, wiki, landing)) !== null) break;
+  if (closed === null) return null;
+  const { waitsFor } = closed, layer = wiki.getTiddler(CURRENT_WIKI_DRAFT)?.getFieldString("text") ?? "";
+  if (!opts.composite.hasBag(layer)) throw new VerbRefusal("draft-unrouted", `draft-unrouted: "${title}" rests in a layer this face holds no writer's seat in (${waitsFor}), and this wiki mounts no draft layer for the words to wait in. Nothing moved.`);
+  const { created: _created, base: _base, hash: _hash, textHash: _textHash, landed: _landed, kept: _kept, tombstoned: _gone, canonicalHash: _whole, note: _note, ...said } = planned;
+  const slot = wikiSlotKindOf(opts.wiki?.slug ?? DAEMON_WIKI_SLUG, layer);
+  const stay = [...shadow.overlay].flatMap(([gone, next]) => next === null ? [gone] : []);
+  const answer = { ...said, ...(planned["decision"] === "put" ? { decision: "draft" } : {}), bag: layer, ...(slot ? { layer: slot } : {}), waitsFor, ...(stay.length > 0 ? { note: `a draft takes nothing away, so these still stand: ${stay.join(", ")}` } : {}) };
+  if (dry !== null) return dryAnswer(answer, dry, await baseNeeded(seat, title), dry === "diff" ? await dryDiffOf(shadow, seat) : null);
+  // The draft begins at the heads the caller read, where the shared layer holds them, else where that layer stands now.
+  const store = opts.composite.storeForBag(waitsFor), read = typeof args["base"] === "string" ? headsOfBase(args["base"]) : null;
+  const heads = read !== null && store?.holdsHeads?.(read) === true ? read : store?.headsNow?.() ?? [];
+  const drafts: { page: string; draft: string }[] = [];
+  for (const [page, next] of shadow.overlay) {
+    if (next === null) continue;
+    const draft = await waitingDraft(opts.composite, opts.tw5, page, next.strings);
+    if (!draft.stood) {
+      // Newer words in the draft of an earlier put keep where that one began.
+      const begun = draft.renews ? readDraftBase((await opts.composite.get(draft.title))?.tiddler as Record<string, unknown> ?? {}) : undefined;
+      await wikiLandsWhole(opts.tw5, { act: actOf(ctx), ...wornOrigin(ctx.worn), bag: layer, puts: [{ ...draft.fields, ...draftBaseFields(begun ?? { baseBag: waitsFor, baseHeads: heads, absent: false }) }], leaves: [] });
+    }
+    await sayWaiting(opts.composite, draft, waitsFor);
+    drafts.push({ page, draft: draft.title });
+  }
+  const rest = await seat.rest!(drafts.map(({ draft }) => draft));
+  return { ...answer, draft: (drafts.find(({ page }) => page === title) ?? drafts[0])?.draft, ...(drafts.length > 1 ? { drafts: drafts.map(({ draft }) => draft) } : {}), rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }) };
+}
+
 /** The put over the seat its container names; a delete lands a slot's cut through it. A dry put lands nothing (`dryPut`). */
 function tiddlerPut(opts: TiddlerVerbOptions): VerbReactor {
   return async (args, ctx) => {
@@ -2865,7 +2909,8 @@ function tiddlerPut(opts: TiddlerVerbOptions): VerbReactor {
     if (container.bag !== null && staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; put it with no bag, and the daemon wiki takes it.`);
     refuseEffectLedgerWrite(title, "tiddler-put");
     const seat = await putSeatOf(opts, args, ctx);
-    const dry = dryOf(args);
+    const dry = dryOf(args), waits = container.bag === null ? await putWaits(opts, seat, title, args, ctx, dry) : null;
+    if (waits !== null) return waits;
     return dry === null ? restedPut(seat, title, await putThrough(opts, seat, title, args, ctx)) : dryPut(opts, seat, title, args, ctx, dry);
   };
 }
