@@ -10,7 +10,7 @@ type: text/vnd.tiddlywiki
 \whitespace trim
 \procedure lar-ahu-create()
 <%if [<lar-address>!is[blank]] %>
-<$list filter="[all[tiddlers]field:draft.of<currentTiddler>limit[1]] :else[[-]] +[match[-]]" variable="-">
+<$list filter="[all[tiddlers]field:draft.of<currentTiddler>!has[lar-conflict-actor]limit[1]] :else[[-]] +[match[-]]" variable="-">
 <$action-createtiddler $basetitle=`Draft of '$(currentTiddler)$'` draft.of=<<currentTiddler>> draft.title=<<currentTiddler>> type="text/memetic-wikitext+tiddlywiki" text=""/>
 </$list>
 <$let storyTiddler=<<lar-title>>><$action-navigate $to=<<currentTiddler>>/></$let>

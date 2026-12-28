@@ -2654,10 +2654,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
       // A person's answers at this island's own disk shore (the daemon wiki's working layer, crossroads).
       if (shore) registry.register("shore", async (args, context) => shore(args as Record<string, unknown>, context.asker));
-      if (shoreList && house) {
+      if (house) {
         // This island's own verb answers off this table, under its own fence; any other runs at the house.
-        registry.register("shore-list", (args, vctx) => shoreList(args, (verb, inner) => registry.get(verb)?.(inner, vctx) ?? house(verb, inner, vctx)), { summary: "Look at the disk, then list each pending removal at every island's shore, a page at a time, as one list. Read-only.", surfaces: [VERB_SURFACE.cli] });
-        registry.answer("lar:///carriage.disk.reads", "shore-list");
+        const asks = (vctx: VerbContext) => async (verb: string, inner: Record<string, unknown> = {}) => await (registry.get(verb)?.(inner, vctx) ?? house(verb, inner, vctx));
+        // THE SURVEY `lar:///engine.layer.reads` draws where a call names no wiki: the catalog here, the live wikis and the grains at the house.
+        registry.register("wiki-survey", async (_args, vctx) => {
+          const ask = asks(vctx); // one after the other: the house answers one ask of a call at a time
+          return { catalog: await ask("list-wikis"), activation: await ask("wiki-active"), residency: { scope: "vessel", ...await ask("residency") } };
+        }, { summary: "Read the wiki catalog, the live wikis under the hold budget and the grains the vessel holds, as one answer. Read-only.", surfaces: [VERB_SURFACE.cli] });
+        if (shoreList) registry.register("shore-list", (args, vctx) => shoreList(args, asks(vctx)), { summary: "Look at the disk, then list each pending removal at every island's shore, a page at a time, as one list. Read-only.", surfaces: [VERB_SURFACE.cli] });
+        if (shoreList) registry.answer("lar:///carriage.disk.reads", "shore-list");
       }
       if (house) seatHouseCards(registry, house);
       if (events) {

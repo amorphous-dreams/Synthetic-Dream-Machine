@@ -3987,6 +3987,8 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
     verb: "share-set",
     fold: ({ recipe, ...args }) => ({ ...args, ...(recipe !== undefined ? { slug: recipe } : {}), kind: "wiki" }),
   },
+  // A CALL THAT NAMES NO WIKI READS THE VESSEL'S SURVEY; one that names any reads that wiki's layers.
+  "lar:///engine.layer.reads": { verb: "wiki-status", verbOf: (args) => (["recipe", "title", "bag", "target"].some((name) => args[name] !== undefined) ? "wiki-status" : "wiki-survey") },
   "lar:///engine.record.reads": {
     verb: "tiddler-get",
     // THE RANGE (the keyword head): the plan's `aperture` rank rides into the read, which takes the seed's own dial; the call

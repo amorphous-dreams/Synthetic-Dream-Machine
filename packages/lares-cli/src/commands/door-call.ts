@@ -76,6 +76,11 @@ export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, o
   opts.heard?.(answer);
   if (answer.ok) return answer;
   if (answer.owed !== undefined && opts.carryOwed === true) return { ok: true, requestId: answer.requestId, output: answer.owed.output };
+  return refusedDoor(args, label, answer);
+}
+
+/** A refused answer said under its own code, with the exit that code names. */
+export function refusedDoor(args: ParsedArgs, label: string, answer: DoorAnswer & { readonly ok: false }): { ok: false; exit: number; house: ReturnType<typeof readRefusal> } {
   const { message, named } = answer;
   const code = answer.owed !== undefined ? "owed" : refusalCode(named ?? "");
   // A visit's refusals name themselves in the hint (`cross-face-private`, `cross-face-write-refused`, `target-unknown`, …).

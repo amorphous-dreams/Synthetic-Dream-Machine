@@ -72,7 +72,8 @@ test("no summons, or an event that ends nothing, hums nothing", () => {
 
 test("the run: an exit reads the stream's fields and the ewer's count, then runs the hum once; a returned stream runs nothing", () => {
   const ran = [];
-  const deps = (stream) => ({ fields: () => stream, pending: () => 0, run: (argv) => ran.push(argv) });
+  const whole = ENV.LARES_SUMMONED.slice(ENV.LARES_SUMMONED.indexOf("@") + 1);
+  const deps = (stream) => ({ fields: (address) => { assert.equal(address, whole); return stream; }, pending: () => 0, run: (argv) => ran.push(argv) });
   assert.ok(humSummoned({}, ENV, "SessionEnd", deps({ breath: "om" })));
   assert.equal(ran.length, 1);
   assert.equal(humSummoned({}, ENV, "SessionEnd", deps({ returned: "x" })), null);

@@ -551,6 +551,12 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     params = { ...params, ...read.params };
   }
   const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
+  // A LINE'S BARE WORDS SIT BEFORE THE ADDRESS FOLDS, so an address reads the same bare and as `title=`.
+  if (args["bind"] !== true && Array.isArray(args["words"])) {
+    const own = await source.readerOf(ctx, {});
+    try { ({ word: verb, params } = seatWords(own, (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== ""), params)); }
+    catch (fault) { throw await voicedRefusal(fault, own, source.voice, verb); }
+  }
   // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
   // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
   let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
@@ -630,11 +636,6 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     } catch (fault) {
       throw await voicedRefusal(fault, reader, source.voice, words.join(" "));
     }
-  }
-  if (args["bind"] !== true && Array.isArray(args["words"])) {
-    const own = await source.readerOf(ctx, params);
-    try { ({ word: verb, params } = seatWords(own, (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== ""), params)); }
-    catch (fault) { throw await voicedRefusal(fault, own, source.voice, verb); }
   }
   if (verb === "") throw new Error("call: name args.verb (a verb word, a skin spelling or an affordance address) or args.sigil (a whole call sigil)");
   // A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): a visit reads, and a put routes to the
@@ -848,7 +849,7 @@ export class VerbDispatcher {
 
   /**
    * A VERB OF THE HOUSE'S OWN TABLE, asked by a reactor here for the caller it already serves. It meets each gate a routed ask meets
-   * (the fence, the hand, the seat's canon, the cap), read off that caller's own context, before main runs it.
+   * (the fence, the hand, the seat's canon, the cap), read off that caller's own context, before main runs it. One ask of a call waits at a time (`delegation-book.ts`).
    */
   async routeHouse(verb: string, args: Readonly<Record<string, unknown>>, context: VerbContext): Promise<Record<string, unknown>> {
     const { registry, routeFn, verifier } = this.opts, { asker, signal } = context;

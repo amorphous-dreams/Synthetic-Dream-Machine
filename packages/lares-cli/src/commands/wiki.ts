@@ -23,18 +23,16 @@
  */
 
 import { vesselDid } from "../env.js";
-import { emit, exitFor, wantsJson } from "../render.js";
+import { emit } from "../render.js";
 import { summaryOutput, type SubmitResult, type SubmitOptions } from "../verb-result.js";
 import { runVerb, runVerbAsFace, verbFailure } from "../verb-call.js";
 import { cmdShare } from "./share-cmd.js";
-import { cmdResidency } from "./residency.js";
 import { ensureWikiRealm, labelRealmOf, LIVE_REALM_DOORS, placeWikiInRealm, releaseWikiRealm, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
 import { sealedAct } from "../sealed-act-door.js";
-import { RealmRefused, loadLaresConfig, tempConsentedSlugs } from "@lararium/node";
-import { wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
+import { RealmRefused } from "@lararium/node";
 import { wikiWordOf } from "@lararium/mesh/realm-prefix";
 import { engineContainerArgs } from "../container-target.js";
-import { DoorUsage, guardDoor, runDoor, wordOf, type DoorPlan } from "./door-call.js";
+import { guardDoor, refusedDoor, runDoor, wordOf } from "./door-call.js";
 import { targetOf } from "../target-option.js";
 import { helpLines } from "../command-help.js";
 import { cmdWikiRender } from "./wiki-render.js";
@@ -62,56 +60,6 @@ async function call(
     const f = verbFailure(err);
     return { status: "error", requestId: f.requestId ?? "", errorMessage: f.message };
   }
-}
-
-export async function cmdWikiList(args: ParsedArgs): Promise<number> {
-  const r = await call("list-wikis", {}, await vesselDid());
-  if (r.status === "error") {
-    const msg = r.errorMessage ?? "unknown";
-    if (/^face-not-open:/.test(msg)) {
-      emit(args, { ok: false, requestId: r.requestId, error: { code: "face-not-open", message: msg }, human: () => console.error(msg) });
-      return exitFor("face-not-open");
-    }
-    emit(args, { ok: false, requestId: r.requestId, error: msg, human: () => console.error(`list failed: ${msg}`) });
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  const wikis = (result["wikis"] ?? []) as Array<{
-    slug: string;
-    uri: string;
-    automergeUrl: string | null;
-    kind?: string;
-    composition?: string;
-    defaultDiffers?: boolean;
-    /** `floor`: a system entry with no document, its canon read through the floor snapshot (no Kahu reach on this face). */
-    canon?: string;
-  }>;
-  // `json=true` answers the daemon's reply verbatim; the prose view adds `composition` (a system wiki's
-  // own stack or the default) and whether an own stack differs from the default.
-  emit(args, {
-    ok: true, requestId: r.requestId, data: result,
-    human: () => {
-      console.log("");
-      if (wikis.length === 0) {
-        console.log("(no wikis registered)");
-        console.log("");
-        return;
-      }
-      console.log(`wikis (${wikis.length}):`);
-      for (const w of wikis) {
-        const url = w.automergeUrl ? w.automergeUrl.slice(0, 40) + "…"
-          : w.canon === "floor" ? "(canon read through the floor: no live document on this face, which holds no Kahu reach)" : "(no doc)";
-        const tag = w.kind ? ` [${w.kind}]` : "";
-        const comp = w.composition
-          ? `  composition: ${w.composition}${w.defaultDiffers === true ? " (default differs)" : ""}`
-          : "";
-        console.log(`  ${w.slug.padEnd(20)}${tag} ${w.uri}${comp}`);
-        console.log(`    ↳ ${url}`);
-      }
-      console.log("");
-    },
-  });
-  return 0;
 }
 
 /** The hold a mint takes: held within the budget, or a named refusal that drops no hold. */
@@ -344,43 +292,6 @@ async function wikiCard(args: ParsedArgs, word: "switch" | "hold" | "release"): 
   return await cmdCard({ ...args, positional: [word, ...args.positional], flags: word === "switch" ? { ...args.flags, remount: true } : args.flags });
 }
 
-/** The status line for the hold budget: the number, where it came from, and the record that moves it. */
-export function holdBudgetLine(result: Record<string, unknown>): string {
-  const record = "$:/config/lares/wiki/hold-budget";
-  const source = result["holdBudgetSource"];
-  const from = source === "herm" ? `set by the herm wiki's ${record}`
-    : source === "default" ? `the default; the herm wiki's ${record} sets it`
-      : `set in the herm wiki's ${record}`;
-  const note = typeof result["holdBudgetNote"] === "string" ? ` (${result["holdBudgetNote"]})` : "";
-  return `  hold budget: ${result["holdBudget"] ?? "?"} — ${from}${note}`;
-}
-
-/** `lares wiki status` — the live switcher state: which wikis run now + which are held. */
-export async function cmdWikiActive(_args: ParsedArgs): Promise<number> {
-  const did = await vesselDid();
-  const r = await call("wiki-active", {}, did);
-  if (r.status === "error") {
-    console.error(`active failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result  = summaryOutput(r) ?? {};
-  const active  = (result["active"] ?? []) as string[];
-  const held    = new Set((result["held"] ?? []) as string[]);
-  const surface = result["activeSurface"];
-  console.log("");
-  console.log(`wela wikis (${active.length}/${result["activationCap"] ?? "?"}; 📌 held, exempt from cooling; each other wiki cools to anu when idle):`);
-  if (active.length === 0) console.log("  (none live)");
-  for (const w of active) {
-    const marks = [held.has(w) ? "📌" : "  ", surface === w ? "◀ surface" : ""].filter(Boolean).join(" ");
-    console.log(`  ${marks} ${w}`);
-  }
-  // THE DAEMON'S STANDING SLOT: the daemon stands no wiki island, so this list never shows it, yet it holds one slot of the cap.
-  console.log(`     daemon  (always live; it holds one of the ${result["activationCap"] ?? "?"} slots and stands outside this list)`);
-  console.log(holdBudgetLine(result));
-  console.log("");
-  return 0;
-}
-
 export async function cmdWikiAddBag(args: ParsedArgs): Promise<number> {
   const slug   = args.positional[0];
   const bagUrl = args.positional[1];
@@ -505,82 +416,23 @@ export async function cmdWikiPruneStale(args: ParsedArgs): Promise<number> {
 // The render's plan and handler rest in `wiki-render.ts`, light enough that a render line loads them alone (jalan).
 export { wikiRenderPlan } from "./wiki-render.js";
 
-/** `lares wiki status`: the daemon verb `wiki-status` and its args. */
-function wikiStatusPlan(args: ParsedArgs): DoorPlan {
-  const title = wordOf(args.options["title"]) ?? undefined;
-  return { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status", "read", title), ...(title ? { title } : {}), ...targetOf(args) } };
-}
-
 /**
- * THE BARE ADDRESS READS AS `title=` (`lares wiki status lar://<face>@/`), as a render's does (the carrier seats it first), so a
- * status line never drops the wiki it names and answers the survey; two names for one wiki refuse by name.
+ * `lares wiki status`: the card's page, drawn in the house, its address read there bare or as `title=`. A place that draws no page
+ * (faceless, or locked) reads the verb's own answer.
  */
-export function wikiStatusArgs(given: ParsedArgs): ParsedArgs {
-  const [said, ...more] = given.positional;
-  if (said === undefined) return given;
-  const titled = given.options["title"];
-  if (more.length > 0 || titled !== undefined) {
-    throw new DoorUsage(`wiki status reads one wiki, and the line names ${[...given.positional, ...(titled !== undefined ? [`title=${titled}`] : [])].join(" and ")}; name it once, bare or as title=`);
-  }
-  return { ...given, positional: [], options: { ...given.options, title: said } };
-}
-
-async function cmdWikiStatus(given: ParsedArgs): Promise<number> {
-  let args: ParsedArgs;
-  try { args = wikiStatusArgs(given); }
-  catch (fault) { return guardDoor(given, "wiki status", async () => { throw fault; }); }
-  if (args.options["title"] === undefined && args.flags["title"] === undefined && args.options["recipe"] === undefined && args.flags["recipe"] === undefined && args.options["bag"] === undefined && args.flags["bag"] === undefined && args.options["realm"] === undefined && args.flags["realm"] === undefined) {
-    if (args.options["target"] !== undefined || args.flags["target"] !== undefined) return guardDoor(args, "wiki status", async () => { throw new DoorUsage("target= needs a wiki: title=lar:/// names the visited face's own"); });
-    if (!wantsJson(args)) {
-      for (const render of [cmdWikiList, cmdWikiActive, cmdResidency]) { const code = await render(args); if (code !== 0) return code; }
-      return 0;
-    }
-    const did = await vesselDid();
-    const catalog = await call("list-wikis", {}, did);
-    if (catalog.status === "error") { console.error(catalog.errorMessage); return 4; }
-    const active = await call("wiki-active", {}, did);
-    const residency = await call("residency", {}, did);
-    if (active.status === "error" || residency.status === "error") { console.error(active.errorMessage ?? residency.errorMessage); return 4; }
-    const data = { catalog: summaryOutput(catalog) ?? {}, activation: summaryOutput(active) ?? {}, residency: { scope: "vessel", ...(summaryOutput(residency) ?? {}) } };
-    emit(args, { ok: true, requestId: catalog.requestId, data, human: () => console.log(JSON.stringify(data, null, 2)) });
-    return 0;
-  }
+async function cmdWikiStatus(args: ParsedArgs): Promise<number> {
   return guardDoor(args, "wiki status", async () => {
-    const ran = await runDoor(args, "wiki status", wikiStatusPlan(args));
+    const { askCard, printAnswer } = await import("./call.js");
+    const page = await askCard({ ...args, positional: ["status", ...args.positional] });
+    if (page.ok) return printAnswer(args, page);
+    if (page.named !== "place-faceless" && page.named !== "vessel-locked") return refusedDoor(args, "wiki status", page).exit;
+    const title = wordOf(args.options["title"]) ?? args.positional[0];
+    const ran = await runDoor(args, "wiki status", title === undefined ? { verb: "wiki-survey", args: {} }
+      : { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status", "read", title), title, ...targetOf(args) } });
     if (!ran.ok) return ran.exit;
-    const out = ran.output;
-    let consented: readonly string[] = [];
-    try { consented = tempConsentedSlugs(loadLaresConfig()); } catch { consented = []; }
-    emit(args, {
-      ok: true, requestId: ran.requestId, data: out,
-      human: () => { for (const line of wikiStatusLines(out, consented)) console.log(line); },
-    });
+    emit(args, { ok: true, requestId: ran.requestId, data: ran.output, human: () => console.log(JSON.stringify(ran.output, null, 2)) });
     return 0;
   });
-}
-
-/** The temp slot a layer names (`lar:///ha.ka.ba/wikis/<slug>/temp`): its wiki's slug, or null for any other layer. */
-function tempSlugOf(bag: string): string | null {
-  const slug = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/temp$/.exec(bag)?.[1];
-  return slug !== undefined && wikiSlotKindOf(slug, bag) === "temp" ? slug : null;
-}
-
-/**
- * THE LINES `lares wiki status` PRINTS: each layer's reach for this face. A wiki's temp layer stands opt-in (device-local
- * scratch, projected only where `projection.temp.<slug>` consents): unconsented it reads `temp (opt-in, off)` and names no
- * fault, consented it reads `temp (opt-in, on)` beside its reach.
- */
-export function wikiStatusLines(out: Record<string, unknown>, consented: readonly string[]): string[] {
-  const layers = Array.isArray(out["layers"]) ? (out["layers"] as Array<{ bag: string; mounted: string; read: boolean; write: boolean; working?: boolean; why?: string }>) : [];
-  const lines = [`wiki: ${String(out["address"] ?? out["recipe"])}  working layer: ${typeof out["working"] === "string" ? out["working"] : "(none attached; no layer takes a write)"}`];
-  for (const layer of layers) {
-    const reach = layer.write ? "read + write" : layer.read ? "read-only" : "no reach";
-    const tempSlug = tempSlugOf(layer.bag);
-    if (tempSlug !== null && !consented.includes(tempSlug) && !layer.working) { lines.push(`  ${"temp (opt-in, off)".padEnd(12)} ${layer.bag}`); continue; }
-    const label = tempSlug !== null ? `temp (opt-in, on) ${reach}` : reach;
-    lines.push(`  ${label.padEnd(12)} ${layer.bag}${layer.working ? "  <- a write lands here" : ""}${layer.why ? `  (${layer.why})` : ""}`);
-  }
-  return lines;
 }
 
 /** A verb whose first word names a wiki: its address and its bare word read as one (`wikiWordOf`), before the verb runs. */

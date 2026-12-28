@@ -1,0 +1,83 @@
+/**
+ * `lar:///engine.layer.reads` DRAWS A WIKI'S LAYERS, OR THE VESSEL'S SURVEY where the call names no wiki. The house awaits either verb and
+ * the card's page draws its answer alike on every surface. A temp layer stands opt-in, so one at rest draws no fault.
+ */
+import { beforeAll, describe, expect, test } from "vitest";
+import { makeWikiRenderReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
+import { callRig, reader, rig, type By, type CallRig } from "./door-rig.js";
+import { skipNote, wikiSkip } from "./test-wiki.js";
+
+const CARD = "lar:///engine.layer.reads", W = "lar:///ha.ka.ba/wikis/works";
+const DENIED = "cap-denied: no Keyhive document registered for this bag";
+
+describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
+  let r: CallRig, said: Record<string, unknown> | null = null;
+  const asked: Array<Record<string, unknown>> = [];
+  const page = async (params: Record<string, unknown>, surface = "cli", by?: By): Promise<string> => String((await r.on(surface, CARD, params, by))["human"]);
+  beforeAll(async () => {
+    const works = await rig({ as: "works" });
+    r = await callRig({ cards: [CARD], wikis: { works } });
+    await r.seatCanon(works, CARD);
+    const real = makeWikiStatusReactor(r.opts);
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    r.table.register("wiki-status", async (args, ctx) => { asked.push({ ...args }); return said ?? await real(args, ctx); });
+    r.table.register("wiki-survey", async () => ({
+      catalog: { wikis: [{ slug: "works", uri: "lar:///r/works", automergeUrl: "automerge:w", kind: "user", composition: "own", defaultDiffers: true }, { slug: "herm", uri: "lar:///r/herm", automergeUrl: null, canon: "floor" }, { slug: "bare", uri: "lar:///r/bare", automergeUrl: null }] },
+      activation: { active: ["works", "herm"], held: ["herm"], activeSurface: "works", activationCap: 4, holdBudget: 3, holdBudgetSource: "default", holdBudgetNote: "the herm wiki did not read" },
+      residency: { scope: "vessel", clockKind: "realm", pinned: Array.from({ length: 42 }, (_, i) => `automerge:p${i}`), wela: [{ url: "automerge:a", idleFor: 4 }, { url: "automerge:b" }], anuCount: 5, hotCap: 8 },
+    }));
+  });
+
+  test("the live reactor's layers draw the same on every surface, and a reader's page says why the working layer refuses it", async () => {
+    const drawn = await page({ title: "lar:///" });
+    expect(drawn).toMatch(/^wiki: default {2}working layer: lar:\/\/\//);
+    expect(drawn).toMatch(/^ {2}read \+ write lar:\/\/\/\S+ {2}<- a write lands here$/m);
+    for (const surface of ["mcp", "tw5", "console"]) expect(await page({ title: "lar:///" }, surface), surface).toBe(drawn);
+    expect(await page({ title: "lar:///" }, "cli", reader)).toMatch(/^ {2}read-only {4}lar:\/\/\/\S+ {2}<- a write lands here {2}\(read-only-seat\)$/m);
+    expect(asked[0]).toMatchObject({ recipe: "default" });
+    expect(await page({ title: "lar://works/" }, "mcp"), "a named wiki answers for itself").toMatch(/^wiki: works /);
+  });
+
+  test("each reach, a refused layer's reason, a temp layer at rest and one that takes writes", async () => {
+    said = { address: "ahi-nalu:lar:///", recipe: "works", working: null, layers: [
+      { bag: "lar:///ha.ka.ba/bags/works", mounted: "promotion-only", read: true, write: false }, { bag: `${W}/personal`, mounted: "writable", read: false, write: false, why: DENIED },
+      { bag: `${W}/temp`, mounted: "writable", read: true, write: false, why: DENIED }, { bag: "lar:///ha.ka.ba/wikis/notes/temp", mounted: "writable", read: true, write: true }] };
+    try {
+      expect((await page({ title: "lar:///" })).split("\n")).toEqual([
+        "wiki: ahi-nalu:lar:///  working layer: (none attached; no layer takes a write)",
+        "  read-only    lar:///ha.ka.ba/bags/works",
+        `  no reach     ${W}/personal  (${DENIED})`,
+        `  temp (opt-in) ${W}/temp`,
+        "  temp (opt-in) read + write lar:///ha.ka.ba/wikis/notes/temp",
+      ]);
+    } finally { said = null; }
+  });
+
+  test("an address reads the same bare and as title=; two names for one wiki refuse", async () => {
+    const line = (...more: string[]) => r.ask({ verb: "wiki status", words: ["wiki", "status", ...more], params: {}, surface: "cli" });
+    expect((await line("lar://works/"))["human"]).toBe(await page({ title: "lar://works/" }));
+    expect((await line("lar:///"))["human"]).toBe(await page({ title: "lar:///" }));
+    await expect(line("lar:///", "lar://works/")).rejects.toThrow("call-unrouted");
+  });
+
+  test("a face to visit names its own wiki, never the survey; a bag names no wiki and refuses", async () => {
+    said = { recipe: "default", working: null, layers: [] };
+    try { expect(await page({ target: "h1" })).toMatch(/^wiki: default /); } finally { said = null; }
+    expect(asked.at(-1)).toMatchObject({ target: "h1" });
+    await expect(page({ bag: "lararium" })).rejects.toThrow("wiki-not-anchored");
+  });
+
+  test("a call that names no wiki draws the survey", async () => {
+    const before = asked.length, lines = (await page({})).split("\n");
+    expect(asked).toHaveLength(before);
+    expect(lines.slice(0, 12)).toEqual([
+      "wikis (3):", "  works (user) lar:///r/works  composition: own (default differs)", "    ↳ automerge:w", "  herm lar:///r/herm",
+      "    ↳ (canon read through the floor: no live document on this face, which holds no Kahu reach)", "  bare lar:///r/bare", "    ↳ (no doc)",
+      "wela wikis (2/4; 📌 held, exempt from cooling; each other wiki cools to anu when idle):", "     works ◀ surface", "  📌 herm",
+      "     daemon  (always live; it holds one slot of the cap and stands outside this list)",
+      "  hold budget: 3, the default, moved by the herm wiki's $:/config/lares/wiki/hold-budget (the herm wiki did not read)",
+    ]);
+    expect(lines.slice(12, 14)).toEqual(["held grains (42):", "  automerge:p0"]);
+    expect(lines.slice(-5)).toEqual(["  2 more stand unshown", "wela grains (2/8):", "  automerge:a  idle 4 rolls", "  automerge:b  idle unknown", "anu count: 5"]);
+  });
+});

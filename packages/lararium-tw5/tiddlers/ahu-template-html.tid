@@ -11,6 +11,7 @@ type: text/vnd.tiddlywiki
 
      typed      — no record stands, and the page itself holds the section's words between its marks (`_ahu-typed`, from
                   sigil-ahu): they draw here. No pencil and no fold: a draft at this address would stand over those words.
+                  A page with a plain title gives its sections no address, so the mark shows the slot the call spells.
 
      An arriving child HAS a record and a dead one does not, so one reading tells them apart.
 
@@ -22,17 +23,17 @@ type: text/vnd.tiddlywiki
      A SECTION WHOSE DRAFT WAITS EDITS IN PLACE. The section asks the store's field index for a tiddler whose `draft.of` names it
      (one question, no walk of the store) and, where one answers, draws that draft's editor where its words stood
      (templates/ahu/edit) and no pencil. Its neighbours stay readable. A page drawn from another wiki and a static draw open no
-     editor.
+     editor. Another hand's waiting version (`lar-conflict-actor`) never counts: the words stand, and the page's badge opens it.
 
      A SECTION FOLDS THE NATIVE WAY. Beside the mark stands the core's fold (`lar-mark-fold`); where the core's state title for
      this section reads `hide`, the section draws its first block of words alone: a heading, a carrier mark and a fenced
      block pass over. A waiting draft draws its editor whatever the fold says, and a static draw folds nothing. -->
 \function lar.fold.line() [get[text]splitregexp[\n\s*\n]] :filter[trim[]!is[blank]!prefix[<<~]!prefix[<<^]!prefix[```]!prefix[!]] +[first[]]
 <$let _ahu-state={{{ [<_ahu-typed>!is[blank]then[typed]] ~[<currentTiddler>is[missing]then[unresolved]] ~[<currentTiddler>!has:field[text]then[arriving]] ~[<currentTiddler>!has[text]then[empty]] ~[[filled]] }}}>
-<$let _ahu-draft={{{ [field:draft.of<currentTiddler>limit[1]] :filter[<lar-wiki>is[blank]] :filter[<tv-config-static>!match[yes]] }}}>
+<$let _ahu-draft={{{ [field:draft.of<currentTiddler>!has[lar-conflict-actor]limit[1]] :filter[<lar-wiki>is[blank]] :filter[<tv-config-static>!match[yes]] }}}>
 <$let _ahu-folded={{{ [<currentTiddler>addprefix[$:/state/folded/]get[text]match[hide]] :filter[<_ahu-draft>is[blank]] :filter[<tv-config-static>!match[yes]] }}}>
 <$let _ahu-class={{{ [<_ahu-state>addprefix[lar-ahu lar-ahu-]] [<_ahu-draft>!is[blank]then[lar-ahu-editing]] [<_ahu-folded>!is[blank]then[lar-ahu-folded]] +[join[ ]] }}}>
-<section class=<<_ahu-class>> data-uri=<<currentTiddler>> data-slot-state=<<_ahu-state>>><header class="lar-marks lar-ahu-slot"><$transclude $variable="lar-mark" word={{{ [<currentTiddler>lar.uri:fragment[]] }}} sigil={{{ [<currentTiddler>lar.sigil[ahu-open]] }}} unfolds=<<currentTiddler>>/><%if [<_ahu-typed>is[blank]] %><$transclude $variable="lar-mark-fold" folds=<<currentTiddler>>/><%endif%><%if [<_ahu-draft>is[blank]] :filter[<_ahu-typed>is[blank]] %><$transclude $variable="lar-mark-pencil" edits=<<currentTiddler>>/><%endif%></header><$transclude $variable="lar-mark-info" of=<<currentTiddler>>/><%if [<_ahu-draft>!is[blank]] %><div class="lar-ahu-edit"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/edit" $mode="block"/></div><%elseif [<_ahu-folded>!is[blank]] %><div class="lar-ahu-body lar-ahu-fold-line"><$let _line={{{ [<currentTiddler>function[lar.fold.line]] }}}><$transclude $variable="_line" $mode="inline"/></$let></div><%elseif [<_ahu-typed>!is[blank]] %><div class="lar-ahu-body"><$transclude $variable="_ahu-typed" $mode="block"/></div><%else%><div class="lar-ahu-body"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/margin" $mode="block"/></div><%endif%><%if [<currentTiddler>lar.sigil[ahu-close]] %><footer class="lar-marks lar-ahu-close"><$transclude $variable="lar-mark" word="/ahu" sigil={{{ [<currentTiddler>lar.sigil[ahu-close]] }}}/></footer><%endif%></section>
+<section class=<<_ahu-class>> data-uri=<<currentTiddler>> data-slot-state=<<_ahu-state>>><header class="lar-marks lar-ahu-slot"><$transclude $variable="lar-mark" word={{{ [<currentTiddler>lar.uri:fragment[]] ~[<slot>] }}} sigil={{{ [<currentTiddler>lar.sigil[ahu-open]] }}} unfolds=<<currentTiddler>>/><%if [<_ahu-typed>is[blank]] %><$transclude $variable="lar-mark-fold" folds=<<currentTiddler>>/><%endif%><%if [<_ahu-draft>is[blank]] :filter[<_ahu-typed>is[blank]] %><$transclude $variable="lar-mark-pencil" edits=<<currentTiddler>>/><%endif%></header><$transclude $variable="lar-mark-info" of=<<currentTiddler>>/><%if [<_ahu-draft>!is[blank]] %><div class="lar-ahu-edit"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/edit" $mode="block"/></div><%elseif [<_ahu-folded>!is[blank]] %><div class="lar-ahu-body lar-ahu-fold-line"><$let _line={{{ [<currentTiddler>function[lar.fold.line]] }}}><$transclude $variable="_line" $mode="inline"/></$let></div><%elseif [<_ahu-typed>!is[blank]] %><div class="lar-ahu-body"><$transclude $variable="_ahu-typed" $mode="block"/></div><%else%><div class="lar-ahu-body"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/note/margin" $mode="block"/></div><%endif%><%if [<currentTiddler>lar.sigil[ahu-close]] %><footer class="lar-marks lar-ahu-close"><$transclude $variable="lar-mark" word="/ahu" sigil={{{ [<currentTiddler>lar.sigil[ahu-close]] }}}/></footer><%endif%></section>
 </$let>
 </$let>
 </$let>
