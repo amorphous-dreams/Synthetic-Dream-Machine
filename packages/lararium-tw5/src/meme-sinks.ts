@@ -55,7 +55,7 @@ export function storeMemeSink(
     for (const title of retracts) await store.remove(title, origin);
   };
   return {
-    titles: () => store.listVisible(),
+    titles: (under) => store.listVisible(under),
     read: async (title) => {
       const rec = await store.get(title);
       if (!rec || rec.meta?.deleted) return undefined;

@@ -68,8 +68,8 @@ export interface LeaveChange { readonly message?: string; readonly base?: readon
 
 /** The four verbs a placement needs over whatever holds tiddlers. Every verb may answer sync or async. */
 export interface MemeSink {
-  /** Every live title the sink holds (the placement filters the meme's group out of it). */
-  titles(): MaybePromise<readonly string[]>;
+  /** The live titles the sink holds. `under` names a beginning: a sink that can answers those alone, and any may answer more, so the reader still weighs each. */
+  titles(under?: string): MaybePromise<readonly string[]>;
   /** The fields under one title, or undefined. */
   read(title: string): MaybePromise<TiddlerFields | undefined>;
   /** Land one record (create or replace under its title); `base` names the heads the writer's words stand on, so a page that moved since merges or shards by the store's own road. */
@@ -410,14 +410,14 @@ export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: str
 /**
  * ONE CONSISTENT READ of a meme's neighbourhood in a sink: the record under the URI and every record whose
  * title composes onto the same root address (`<root>#…`), which the address grammar makes the only titles a
- * component can hold. The view names every title the sink holds, so a consequence can name a path child,
+ * component can hold. The view names every title beginning with that address, so a consequence can name a path child,
  * and reads the records of this neighbourhood alone.
  */
 async function familySnapshot(
   uri: string, sink: Pick<MemeSink, "titles" | "read">,
 ): Promise<{ view: FamilyView; records: Map<string, TiddlerFields> }> {
-  const titles = [...await sink.titles()];
   const address = rootAddressOf(uri);
+  const titles = [...await sink.titles(address)];
   const prefix = `${address}#`;
   const records = new Map<string, TiddlerFields>();
   for (const title of titles) {
@@ -974,7 +974,7 @@ export async function listOneMeme(
   if (!tree) return { uri, canonicalHash: meme.canonicalHash };
   const fields = new Map<string, TiddlerFields>();
   const slotPrefix = `${rootAddressOf(uri)}#`;
-  for (const title of await sink.titles()) {
+  for (const title of await sink.titles(rootAddressOf(uri))) {
     if (title !== uri && !title.startsWith(slotPrefix)) continue;
     const f = await sink.read(title);
     if (f && f["type"] === CARRIER_TYPE) fields.set(title, f);

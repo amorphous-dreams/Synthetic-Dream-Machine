@@ -55,14 +55,16 @@ tags: $:/tags/Stylesheet
 	opacity: 1;
 }
 
-/* THE DIAL AT A PHONE'S WIDTH (templates/frame/dial-strip): the toolbar's bars leave, and five dots stand under the trail, each
-   with a thumb's reach around it. A card at that width keeps its dots and lets the toolbar's line go. */
+/* THE DIAL AT A PHONE'S WIDTH (templates/frame/dial-strip): the view toolbar's bars leave, and five dots stand under the trail,
+   each with a thumb's reach around it. Every other toolbar child stays at every grain, a card's among them, on the line the
+   narrow title bar gives the toolbar above the name (styles/frame-narrow). A draft keeps its bars: no strip stands in an
+   edit frame. */
 .lar-dial-strip {
 	display: none;
 }
 
 @media (max-width: 600px) {
-	.tc-tiddler-controls .lar-dial {
+	.tc-tiddler-view-frame .tc-tiddler-controls .lar-dial {
 		display: none;
 	}
 
@@ -88,11 +90,6 @@ tags: $:/tags/Stylesheet
 		width: 7px;
 		height: 7px;
 		border-radius: 50%;
-	}
-
-	.tc-tiddler-frame.lar-at-pulse .tc-titlebar > .tc-tiddler-controls,
-	.tc-tiddler-frame.lar-at-beat .tc-titlebar > .tc-tiddler-controls {
-		display: none;
 	}
 }
 
