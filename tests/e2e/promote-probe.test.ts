@@ -90,14 +90,16 @@ async function restart(): Promise<void> {
   const woke = await hearth.cli(["get", `title=${wikiTitle(HERM, "rites/probe-observer")}`]);
   expect(woke.code, said(woke)).toBe(0);
 }
-const list = async (): Promise<Record<string, any>> => { const r = await hearth!.cli(["trust", "list", `wiki=${HERM}`]); expect(r.code, said(r)).toBe(0); return answer(r); };
+const list = async (): Promise<Record<string, any>> => { const r = await hearth!.cli(["trust", "list", `lar://${HERM}/realm.offer.reads`]); expect(r.code, said(r)).toBe(0); return answer(r); };
 const digestOf = (listing: Record<string, any>, title: string): string => {
   const hit = [...(listing["entries"] ?? []), ...(listing["waiting"] ?? [])].find((r: { title: string }) => r.title === title);
   if (!hit) throw new Error(`no ${title} in ${JSON.stringify(listing).slice(0, 800)}`);
   return hit.digest as string;
 };
-const trust = (...args: string[]): Promise<CliResult> => hearth!.cli(["trust", ...args, `wiki=${HERM}`]);
-const kapae = (...args: string[]): Promise<CliResult> => hearth!.cli(["kapae", ...args, `wiki=${HERM}`]);
+/** Each act's own address names the wiki it runs in. */
+const onHerm = (act: string): string => `lar://${HERM}/realm.${act}`;
+const trust = (act: string, ...args: string[]): Promise<CliResult> => hearth!.cli(["trust", act, args[0]!, onHerm(`offer.${act}s`), ...args.slice(1)]);
+const kapae = (act: string, digest: string): Promise<CliResult> => hearth!.cli(["kapae", act, digest, onHerm(`kapae.${act}s`)]);
 
 describe.skipIf(!stagedTarget || !built)("promote, live", () => {
   beforeAll(async () => {
