@@ -3,7 +3,7 @@
  * operator's ruling, 2026-11-05: "Approve").
  *
  * Same origin, no mirror, no plugins, a strict policy (`ceremony.html`). It paints only the ask the vessel sends down its
- * brokered port (the public label and digest, the face, the kind), takes the secret, and sends its bytes down that port to
+ * brokered port (the public label and digest, the face's short form, the kind), takes the secret, and sends its bytes down that port to
  * the vessel worker. The surface page never holds them: the page opened this window with no opener, and the port reached
  * this document through the service worker.
  *
@@ -14,7 +14,7 @@
  * page of this origin recorded and that still stands, or the document refuses `reset-unasked` and paints no form.
  */
 import { RESET_CHANNEL, type BrokerToCeremony, type CeremonyAsk, type CeremonyToBroker, type ResetSignal, type VesselToCeremony } from "../ceremony-protocol.js";
-import { askIdOf, ceremonyRefusal, evalRuns, resetAskOf, sendDecline, sendPasskey, sendPassphrase } from "./ceremony-core.js";
+import { askIdOf, ceremonyRefusal, evalRuns, faceRowWords, resetAskOf, sendDecline, sendPasskey, sendPassphrase } from "./ceremony-core.js";
 import { gateDemandOf, GateRefused, gateWords, passCriticalGate, readGateStanding, type GateDemand } from "./critical-gate.js";
 import { ambientGateEnv } from "./gate-ambient.js";
 import { ambientResetEnv, burnPlace, forgetResetAsk, originAskRecord, RESET_PHRASE, RESET_PROCEDURE, resetAskStands, ResetRefused, resetRefusal } from "./reset-core.js";
@@ -51,7 +51,7 @@ function paint(ask: CeremonyAsk, port: MessagePort): void {
           : ask.kind === "card" ? ask.words
           : ask.kind === "hand" ? ask.words || `Enter your passphrase to run one hand act (${ask.act}). It runs this act alone.`
           : "Enter this browser's passphrase to clear it. Its secrets will then rest in the clear in this browser's storage.";
-  $("ceremony-face").textContent = ask.face ?? (ask.kind === "bind-first" && ask.words ? "your new face" : "this browser");
+  $("ceremony-face").textContent = faceRowWords(ask);
   $("ceremony-digest").textContent = ask.digest;
   // A CARD ASK paints its card for the person to copy onto paper; the typed code records answer it. No other ask paints one.
   const card = $("ceremony-card");

@@ -14,10 +14,12 @@
  *               names none (null, "this browser") refuses `clear-face-absent`, and `h<N>` names no face
  *               (`face-names-a-handle`); nothing reaches the page. CONTROL: an unlock naming the browser itself (null) and
  *               a clear naming its PersonaGroup raise their asks, the face on both the ceremony's and the page's.
+ *   C6 RED      the ceremony's face row never paints a PersonaGroup: it reads the short form (`face h<N>`) the ask's words
+ *               lead with, else "a face of this browser", whatever the ask's kind.
  */
 import { expect, test } from "vitest";
 import { CeremonyRefused, decodeCeremonyAnswer, routesFor, standCeremonyDoor, type DoorToPage } from "../src/workers/ceremony-door.js";
-import { ceremonyRefusal, sendPassphrase, askIdOf } from "../src/ceremony/ceremony-core.js";
+import { ceremonyRefusal, sendPassphrase, askIdOf, faceRowWords } from "../src/ceremony/ceremony-core.js";
 import { openCeremony, pageCeremonyRefusal } from "../src/ceremony-page.js";
 import type { CeremonyAsk, CeremonyToVessel, VesselToCeremony } from "../src/ceremony-protocol.js";
 
@@ -131,4 +133,18 @@ test("C5 RED — every ask names its face, and a clear names one PersonaGroup; C
   const clear = await asked({ kind: "clear", act: "tm-clear-password", face: group });
   expect(clear.ask.face).toBe(group);
   expect(clear.toPage[0]).toMatchObject({ t: "ask", kind: "clear", face: group });
+});
+
+test("C6 RED — the face row never paints a face's PersonaGroup, at any ask kind: the short form the words carry, else a face of this browser", () => {
+  const group = "pg-teshima-family-council";
+  for (const kind of ["unlock", "bind-first", "clear", "ward", "card", "hand"] as const) {
+    expect(faceRowWords({ kind, face: group, words: "" }), kind).toBe("a face of this browser");
+    expect(faceRowWords({ kind, face: group, words: `the words name ${group}` }), kind).toBe("a face of this browser");
+    expect(faceRowWords({ kind, face: group, words: "face h2 — attempt 1 of 3" }), kind).toBe("face h2");
+    expect(faceRowWords({ kind, face: group, words: "face h12" }), kind).toBe("face h12");
+  }
+  // CONTROL: an ask that names no face reads as it did: this browser, or the new face a first bind words.
+  expect(faceRowWords({ kind: "unlock", face: null, words: "attempt 1 of 3" })).toBe("this browser");
+  expect(faceRowWords({ kind: "bind-first", face: null, words: "" })).toBe("this browser");
+  expect(faceRowWords({ kind: "bind-first", face: null, words: "Bind a passphrase for your new face." })).toBe("your new face");
 });
