@@ -2080,8 +2080,8 @@ interface PutSeat {
 
 /** Only a face's daemon wiki carries its writer trail; other places await their own key. */
 function writerKeyForPlace(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbContext, args: Readonly<Record<string, unknown>>): string | null {
-  const daemonLane = opts.faceLane?.bag === seat.landing.bag && /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/(working|personal|draft)$/.test(seat.landing.bag);
-  const ownWiki = !opts.wiki && (seat.answered["recipe"] === "default" || daemonLane);
+  // A leave names its layer by the bag alone, so the landing answers beside the recipe.
+  const ownWiki = !opts.wiki && (seat.answered["recipe"] === "default" || wikiSlotKindOf(DAEMON_WIKI_SLUG, seat.landing.bag) !== null);
   const key = speakerOf(ctx)["speaker-key"];
   // A leave runs under the receiving face, so its sender supplies a separate trail key.
   const leftKey = args["leftKey"];
