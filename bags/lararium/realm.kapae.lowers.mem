@@ -92,6 +92,16 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act(address=`lar://<wiki>/realm.kapae.lowers`)
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar://<wiki>/realm.kapae.lowers]] ~ MCP routes the folded wiki through the island door`>>
+```
+
+<<~/ahu>>
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -103,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;W4B7OZCpNd99xEmJdN3VHAYogj3CY4Wuq8xK8ryzoi0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cq-UuMRdxQTxprzWc-2uLhWUorQd00e7d-YrCRRqDIE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

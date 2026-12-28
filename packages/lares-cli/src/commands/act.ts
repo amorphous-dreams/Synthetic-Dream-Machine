@@ -116,6 +116,38 @@ const said = (verb: string): string => `lares ${Object.keys(RESIDENCY_ACTS).find
 /** The draft pull's address: the door pulls a lower-bag tiddler into a writable draft. */
 export const DRAFT_PULL = "lar:///carriage.draft.pulls";
 
+/** Promotion doors the bare CLI call routes through the same host act seam as residency acts. */
+const PROMOTION_HOST_ACTS: Readonly<Record<string, { readonly command: "trust" | "kapae"; readonly action: string }>> = Object.freeze({
+  "lar:///realm.kapae.flags": { command: "kapae", action: "flag" },
+  "lar:///realm.kapae.lowers": { command: "kapae", action: "lower" },
+  "lar:///realm.kapae.raises": { command: "kapae", action: "raise" },
+  "lar:///realm.offer.commits": { command: "trust", action: "commit" },
+  "lar:///realm.offer.drops": { command: "trust", action: "drop" },
+  "lar:///realm.offer.orphans": { command: "trust", action: "orphan" },
+  "lar:///realm.offer.prepares": { command: "trust", action: "prepare" },
+  "lar:///realm.offer.reads": { command: "trust", action: "list" },
+});
+
+/** The wiki share act's host spelling takes its slug from the address (the blank keeps the established herm default). */
+export function wikiShareHostArgsOf(args: ParsedArgs, params: Readonly<Record<string, unknown>>, carry: string | null): ParsedArgs {
+  const parsed = actArgsOf(args, null, params, carry);
+  const recipe = typeof params["recipe"] === "string" && params["recipe"] !== "" ? params["recipe"] : "herm";
+  return { ...parsed, positional: [recipe] };
+}
+
+/** The address the generic call door handed the host, and the args already bound from its card. */
+export function promotionHostArgsOf(address: string, args: ParsedArgs, params: Readonly<Record<string, unknown>>, carry: string | null): { readonly command: "trust" | "kapae"; readonly args: ParsedArgs } | null {
+  const route = PROMOTION_HOST_ACTS[address];
+  if (route === undefined) return null;
+  const parsed = actArgsOf(args, null, params, carry);
+  const recipe = typeof params["recipe"] === "string" && params["recipe"] !== "" ? params["recipe"] : undefined;
+  const addressed = recipe === undefined ? undefined : `lar://${recipe}/${address.slice("lar:///".length)}`;
+  const digest = typeof params["digest"] === "string" ? params["digest"] : undefined;
+  const positional = route.action === "list" ? [route.action] : [route.action, ...(digest === undefined ? [] : [digest])];
+  if (addressed !== undefined) positional.push(addressed);
+  return { command: route.command, args: { ...parsed, positional } };
+}
+
 /** The residency acts whose runner previews: the island runs each through a capturing access (REPACK writes the bundle, so none). */
 const DRY_WALKS: ReadonlySet<string> = new Set(["ADD", "COPY", "MOVE", "CLEAR", "DROP", "LOAD", "CREATE"]);
 
@@ -189,6 +221,21 @@ export function actWikiOf(verb: string, named: string | undefined, bags: { reado
 export function actHostDoor(address: string): HostDoor | null {
   const seated = seatedHostDoor(address);
   if (seated !== null) return seated;
+  if (PROMOTION_HOST_ACTS[address] !== undefined) return {
+    dry: false,
+    run: async (args, params, carry) => {
+      const routed = promotionHostArgsOf(address, args, params, carry)!;
+      const { promotionDoor } = await import("./promote.js");
+      return await promotionDoor(routed.args, routed.command);
+    },
+  };
+  if (address === "lar:///realm.wiki.shares") return {
+    dry: false,
+    run: async (args, params, carry) => {
+      const { cmdShare } = await import("./share-cmd.js");
+      return await cmdShare("wiki")(wikiShareHostArgsOf(args, params, carry));
+    },
+  };
   const verb = RESIDENCY_ACTS[address];
   if (verb !== undefined) return { dry: DRY_WALKS.has(verb), run: async (args, params, carry) => await cmdAct(inWikiOf(actArgsOf(args, verb, params, carry), params)) };
   if (address === DRAFT_PULL) {

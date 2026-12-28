@@ -12,7 +12,7 @@ import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { SHELL_WORD_MAX, AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
 import { skinLines } from "../src/affordance-read.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
-import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, type MacroCallParse } from "../src/modules/call.js";
+import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, wikiRidesInside, type MacroCallParse } from "../src/modules/call.js";
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
@@ -229,6 +229,18 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
     expect(slip.reason).toBe("param-unknown");
     expect(await r.sigil(slip.cure!), "the printed cure runs as pasted, in the wiki the caller named").toMatchObject({ params: { wick: "long", recipe: "shelf" } });
     await expect(r.call("lar://shelf/lantern.wick.trims", { wick: "long", recipe: "default" })).rejects.toMatchObject({ reason: expect.stringMatching(/^(recipe-unspoken|address-wikis-crossed)$/) });
+  });
+
+  test("realm act addresses reach their registry seat on MCP with the wiki folded from the address", async () => {
+    const shelf = await rig({ as: "shelf" }), herm = await rig({ as: "herm" });
+    r = await callRig({ wikis: { shelf, herm } });
+    await r.seatCanon(herm, "lar:///realm.offer.reads");
+    expect(herm.wiki.getTiddler("lar:///realm.offer.reads#/takes")?.fields.text).toContain("rides/inside");
+    expect(wikiRidesInside(callReaderOf(herm.wiki as never), "lar:///realm.offer.reads", {})).toBe(true);
+    const doorSource = tiddlerCallSource(r.opts);
+    expect(wikiRidesInside(await doorSource.readerOf(ctx(everywhere), {}), "lar:///realm.offer.reads", {})).toBe(true);
+    const answer = await r.on("mcp", "lar://shelf/realm.offer.reads", {}, everywhere);
+    expect(answer).toMatchObject({ handler: "seat", address: "lar:///realm.offer.reads", params: { recipe: "shelf" } });
   });
 
   test("a rename and a delete work there; one across two wikis refuses, and an address that reaches none lands nothing", async () => {
