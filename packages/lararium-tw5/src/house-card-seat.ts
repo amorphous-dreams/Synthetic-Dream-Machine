@@ -11,6 +11,9 @@ export type HouseAsk = (verb: string, args: Readonly<Record<string, unknown>>, c
 
 const CARDS: ReadonlyArray<{ readonly card: string; readonly asks: string; readonly wants?: string; readonly args?: Readonly<Record<string, string>> }> = [
   { card: "lar:///realm.member.reads", asks: "nexus-members-list", args: { nexus: "aid" } },
+  { card: "lar:///engine.wiki.holds", asks: "wiki-hold", wants: "held" },
+  { card: "lar:///engine.wiki.releases", asks: "wiki-release" },
+  { card: "lar:///engine.wiki.switches", asks: "wiki-switch", wants: "active" },
 ];
 
 export function seatHouseCards(table: VerbTable, house: HouseAsk): void {

@@ -331,79 +331,17 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   return 0;
 }
 
-/** `lares wiki switch <slug>` — LIVE-activate a wiki (no reboot; the true swap). On the browser this also
- *  flips the #projection surface to the newly-live wiki. */
-export async function cmdWikiSwitch(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki switch <slug>");
+/**
+ * `lares wiki switch|hold|release <slug>` — the act on its card (`lar:///engine.wiki.…`): the house runs it, the card's page draws
+ * the receipt, and an act the house did not land exits 5. A hand's switch names `remount`, which forgets the wiki's mount failures first.
+ */
+async function wikiCard(args: ParsedArgs, word: "switch" | "hold" | "release"): Promise<number> {
+  if (!args.positional[0]) {
+    console.error(`usage: lares wiki ${word} <slug>`);
     return 2;
   }
-  const did = await vesselDid();
-  const r = await call("wiki-switch", { slug, remount: true }, did);
-  if (r.status === "error") {
-    console.error(`switch failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  const active = result["active"] === true;
-  const held   = (result["held"] ?? []) as string[];
-  console.log("");
-  if (active) {
-    console.log(`switched → ${slug} (live)`);
-  } else {
-    console.log(`switch ${slug}: NOT activatable (unregistered wiki, or grant exhausted) — parked`);
-  }
-  if (held.length > 0) console.log(`  held: ${held.join(", ")}`);
-  console.log("");
-  return active ? 0 : 5;
-}
-
-/** `lares wiki hold <slug>` — hold a wiki on the worn face's hold list, exempt from cooling. The vessel's one hold budget refuses by
- *  name when full (`hold-full`) and drops no hold; `wiki release` frees one. */
-export async function cmdWikiHold(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki hold <slug>");
-    return 2;
-  }
-  const did = await vesselDid();
-  const r = await call("wiki-hold", { slug }, did);
-  if (r.status === "error") {
-    console.error(`hold failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  const held   = result["held"] === true;
-  const holds  = (result["holds"] ?? []) as string[];
-  console.log("");
-  if (held) console.log(`held → ${slug}`);
-  else console.log(`hold ${slug}: not held (${String(result["cause"] ?? "refused")}: ${String(result["detail"] ?? "the wiki would not activate")})`);
-  console.log(`  your hold list (${holds.length}/${result["budget"] ?? "?"} of the vessel's hold budget): ${holds.join(", ") || "(none)"}`);
-  console.log("");
-  return held ? 0 : 5;
-}
-
-/** `lares wiki release <slug>` — drop a wiki from the worn face's hold list (it stays live, just becomes a cooling candidate). */
-export async function cmdWikiRelease(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki release <slug>");
-    return 2;
-  }
-  const did = await vesselDid();
-  const r = await call("wiki-release", { slug }, did);
-  if (r.status === "error") {
-    console.error(`release failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  const holds  = (result["holds"] ?? []) as string[];
-  console.log("");
-  console.log(`released ${slug}`);
-  console.log(`  your hold list (${holds.length}): ${holds.join(", ") || "(none)"}`);
-  console.log("");
-  return 0;
+  const { cmdCard } = await import("./call.js");
+  return await cmdCard({ ...args, positional: [word, ...args.positional], flags: word === "switch" ? { ...args.flags, remount: true } : args.flags });
 }
 
 /** The status line for the hold budget: the number, where it came from, and the record that moves it. */
@@ -659,9 +597,9 @@ const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">,
   "init":         (a) => cmdWikiInit(a),
   "retire":       ofWiki((a) => cmdWikiRetire(a)),
   "share":        cmdShare("wiki"),
-  "switch":       ofWiki(cmdWikiSwitch),
-  "hold":         ofWiki(cmdWikiHold),
-  "release":      ofWiki(cmdWikiRelease),
+  "switch":       ofWiki((a) => wikiCard(a, "switch")),
+  "hold":         ofWiki((a) => wikiCard(a, "hold")),
+  "release":      ofWiki((a) => wikiCard(a, "release")),
   "add-bag":      ofWiki(cmdWikiAddBag),
   "remove-bag":   ofWiki(cmdWikiRemoveBag),
   "rotate-recipe": ofWiki(cmdWikiRotateRecipe),

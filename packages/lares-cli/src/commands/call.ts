@@ -22,7 +22,7 @@
 
 import { faceWho } from "@lararium/mesh/face-who";
 import { MSG_HEADS, writerWord } from "../summoned-stream.js";
-import type { HostDoor } from "../host-doors.js";
+
 import { missSaid, wikiTitle } from "@lararium/mesh/wiki-title";
 import { fstatSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
@@ -469,7 +469,7 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources, sent?: { rea
       const { actHostDoor } = await import("./act.js");
       // THE ONE SEAM (jalan.ts): the vessel named a door this terminal runs, so the dispatcher loads and seats its doors.
       if (actHostDoor(address) === null) await import("../bin/lares.js");
-      const door = actHostDoor(address) ?? askedDoor(ran.output["asks"], address);
+      const door = actHostDoor(address);
       const mu = ran.output["mu"] as { carry?: unknown } | undefined;
       const carry = typeof mu?.carry === "string" ? mu.carry : null;
       if (door !== null && carry !== null && carry.includes("_") && !door.dry) {
@@ -495,29 +495,7 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources, sent?: { rea
   }
 }
 
-/**
- * ONE RUNNER SERVES EVERY CARD THAT NAMES ITS VERB (`asks/<verb>`): it sends that verb with the bound params and prints the answer.
- * Where the card names a key the answer must hold true (`wants/<key>`), any other word there refuses under the answer's own cause.
- * It walks no dry path, so a `_` carry refuses before anything leaves.
- */
-function askedDoor(asks: unknown, address: string): HostDoor | null {
-  const { verb, wants } = (asks ?? {}) as { verb?: unknown; wants?: unknown };
-  if (typeof verb !== "string") return null;
-  return {
-    dry: false,
-    run: async (args, params) => {
-      const { mu: _mu, aperture: _aperture, ...sent } = params;
-      const ran = await runDoor(args, address, { verb, args: sent });
-      if (!ran.ok) return ran.exit;
-      if (typeof wants !== "string" || ran.output[wants] === true) return printAnswer(args, ran);
-      const code = String(ran.output["cause"] ?? "verb-error"), message = String(ran.output["detail"] ?? `the answer holds no ${wants}`);
-      emit(args, { ok: false, requestId: ran.requestId, data: ran.output, error: { code, message }, human: () => console.error(`lares ${address}: ${code}: ${message}`) });
-      return UNMET;
-    },
-  };
-}
-
-/** The exit of an act the house answered and did not land: the code `lares wiki hold` has always given a full budget. */
+/** The exit of an act the house answered and did not land (`unmet` on its answer): the code `lares wiki hold` has always given a full budget. */
 const UNMET = 5;
 
 type Ran = { readonly requestId: string; readonly output: Record<string, unknown> };
@@ -538,7 +516,7 @@ export function printAnswer(args: ParsedArgs, ran: Ran): number {
       for (const [key, value] of Object.entries(rest)) console.log(`${key}: ${typeof value === "string" ? value : wordsOf(value) ?? JSON.stringify(value)}`);
     },
   });
-  return 0;
+  return typeof ran.output["unmet"] === "string" ? UNMET : 0;
 }
 
 /** The words a part of an answer says of itself (`movedTo`, `mentions`, `covered`), or null. */

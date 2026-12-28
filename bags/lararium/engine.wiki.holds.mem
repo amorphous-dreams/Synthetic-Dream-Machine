@@ -18,7 +18,9 @@ uri-path  = "engine.wiki.holds"
 
 `slug` names the wiki; a held wiki stands exempt from cooling, `wela` or `anu` by its own heat; a full hold budget refuses by name and drops no hold.
 
-The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.holds", args={…})`).
+The call awaits `wiki-hold` at the house and the card's page (`#/draws`) draws that one receipt, so the terminal, the seat, a page and the console read one text.
+
+The address stands ''candidate'' until the operator reads the landing's list.
 
 <<~/ahu>>
 
@@ -39,21 +41,58 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the house verb this card asks checks the face's cap and the asker's hand itself; a hand act refuses a seat by its own code`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ hold-floor-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`hold-floor-refused` params=`~ no face is lit, and the anon floor carries no holds; wear a face and ask again`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ held · unmet
+
+```memetic-wikitext
+<<has entity=`band` name=`held` params=`exit/0 fields/[[page human slug held holds budget]] ~ the wiki stands held`>>
+<<has entity=`band` name=`unmet` params=`exit/5 fields/[[unmet cause detail holds budget]] ~ not held; the hold list stands as it was`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ whether the hold took, then the hold list and its budget
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function act.list() [<answer>jsonextract[holds]jsonindexes[]] :map[<answer>jsonget[holds],<currentTiddler>] +[join[, ]] ~[[(none)]]
+<$let slug={{{ [<answer>jsonget[slug]] }}}>
+<$list filter="[<answer>jsonget[held]match[true]]" variable="yes"><$lar.line text=```held → $(slug)$```/></$list>
+<$list filter="[<answer>jsonget[held]!match[true]]" variable="no"><$lar.line text=```hold $(slug)$: not held (${ [<answer>jsonget[cause]] }$: ${ [<answer>jsonget[detail]] }$)```/></$list>
+<$text text=```  your hold list (${ [<answer>jsonextract[holds]jsonindexes[]count[]] }$/${ [<answer>jsonget[budget]] }$ of the vessel's hold budget): ${ [function[act.list]] }$```/>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli · mcp
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares wiki hold
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host asks/wiki-hold wants/held spells/[[lares wiki hold]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.wiki.holds#/draws spells/[[lares wiki hold]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -63,7 +102,27 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.wiki.holds
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.holds]] ~ the seat runs it in its own process`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.wiki.holds#/draws spells/[[act lar:///engine.wiki.holds]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///engine.wiki.holds#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! engine.wiki.holds
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.wiki.holds#/draws spells/engine.wiki.holds ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -79,6 +138,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NqXjBUvJr5W5xpGdBT67z2zu9fFw_cVEUj_jY6lEzIg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;867d5Rh3ZnTwfxg5hU9u70WtIIsmtTsyZH10dr35nnQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

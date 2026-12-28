@@ -133,9 +133,6 @@ ANALYZE_LENS_READS = {
 # The per-plane READS (structure · form) fold onto `recall --lens <plane>` — the plane rides as a
 # parameter, so only the cross-plane WITNESS keeps its own handler (`plane_record`).
 
-# The wiki SWITCHER (lar:///engine.wiki.switches · holds · releases) — one `wiki` handler takes `switch`, `hold` or `release`
-# by `slug`, mirroring the `lares wiki <verb>` CLI namespace. Each is a low-trust · reversible · LOCAL residency op.
-
 # The MEME render (lar:///engine.meme.projects) — a family writes through the plain record tools: `put(title=<root>,
 # text=<carrier>)` lands a meme's text at a `lar:` uri through the island's three-way gate inside the put,
 # `put(title="<root>#/x", text=…)` one slot, `delete(title=<root>, family=True)` the whole group (a stale `base` reads
@@ -1266,15 +1263,6 @@ def build_mcp(coordinator: LaresCoordinator):
         (absent → memory)."""
         return _call("plane_record", sensorium, cid)
 
-    def wiki(verb: str, slug: "str | None" = None) -> dict:
-        """The worn face's live wiki and hold list: `switch`, `hold` or `release` one wiki by `slug`."""
-        allowed = {"switch", "hold", "release"}
-        if verb not in allowed:
-            raise SeatArgumentRefused(f"wiki: `verb` must be one of {sorted(allowed)}, got {verb!r}")
-        if not slug:
-            raise SeatArgumentRefused("wiki: slug required")
-        return uds.output({"switch": "wiki-switch", "hold": "wiki-hold", "release": "wiki-release"}[verb], {"slug": slug})
-
     # ── the MEME namespace — the container law and the wire every content tool rides (a family writes through `put`) ──
 
     def _meme_container(verb: str, recipe: "str | None", bag: "str | None") -> dict:
@@ -1691,8 +1679,6 @@ def build_mcp(coordinator: LaresCoordinator):
         "lar:///sense.worldline.reads": worldline, "lar:///sense.kapae.mutes": kapae, "lar:///sense.kapae.restores": un_kapae,
         "lar:///sense.rhythm.analyzes": analyze, "lar:///sense.record.flows": flow, "lar:///sense.plane.reads": plane_record,
         "lar:///sense.roster.reads": roster, "lar:///sense.pioneer.builds": build, "lar:///sense.source.reconciles": reconcile,
-        "lar:///engine.wiki.switches": lambda slug: wiki("switch", slug), "lar:///engine.wiki.holds": lambda slug: wiki("hold", slug),
-        "lar:///engine.wiki.releases": lambda slug: wiki("release", slug),
         "lar:///engine.meme.projects": meme_project, "lar:///engine.wiki.renders": wiki_render, "lar:///engine.layer.reads": wiki_status,
         "lar:///oracle.calendar.dates": ddate, "lar:///library.oracle.speaks": oracle_cast,
         "lar:///face.roster.reads": vessel_roster, "lar:///carriage.disk.flushes": shore_flush,
