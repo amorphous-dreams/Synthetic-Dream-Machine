@@ -118,6 +118,53 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     expect(herm.fields(at)).toMatchObject({ text: "two\nlines", "msg-from": `kahu:${shrine("skein")}`, "msg-to": shrine("tern") });
   });
 
+  test("a letter to another face leaves one whole record, waits for a locked face, and carries its refusal", async () => {
+    const left: Record<string, any>[] = [];
+    let outcome: any = { status: "landed", id: "one" };
+    r = await callRig({ cards: ["lar:///engine.msg.lands"], source: {
+      faceRealms: () => ({ mara: "default" }), visits: () => ({ self: 0, lit: { other: 1 }, dark: ["quiet"] }),
+      leave: async (input) => { left.push(input); return outcome; },
+    } });
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    const to = "other:lar:///ha.ka.ba/shrine/spirit/tern";
+    const answer = await msg({ stream: "skein", to, note: "whole\nwords" });
+    expect(answer).toMatchObject({ landed: true, face: "other" });
+    expect(answer["title"]).toMatch(/^other:lar:\/\/\//);
+    expect(left[0]).toMatchObject({ verb: "tiddler-put", face: "other", args: { create: true, fields: { text: "whole\nwords", "msg-from": "mara:lar:///ha.ka.ba/shrine/spirit/skein" } } });
+    expect(r.stands(left[0]!["args"]["title"])).toBe(false);
+    const firstTitle = left[0]!["args"]["title"];
+    await msg({ stream: "skein", to, note: "whole\nwords" });
+    expect(left[1]!["args"]["title"]).toBe(firstTitle);
+    const own = "lar:///ha.ka.ba/memory/example";
+    await r.put({ title: own, text: "sender's record", create: true });
+    await msg({ stream: "skein", to, note: "an answer", about: own, "caused-by": own });
+    expect(left.at(-1)!["args"]["fields"]).toMatchObject({ about: `mara:${own}`, "caused-by": `mara:${own}` });
+    const count = left.length;
+    await msg({ stream: "skein", to, note: "preview", mu: "_0" });
+    expect(left.length).toBe(count);
+    outcome = { status: "owed", id: "two" };
+    expect(await msg({ stream: "skein", to: to.replace("other:", "quiet:"), note: "waiting" })).toMatchObject({ owed: true });
+    outcome = { status: "refused", reason: "no-seat", detail: "other has no seat" };
+    await expect(msg({ stream: "skein", to, note: "refuse" })).rejects.toMatchObject({ reason: "no-seat" });
+    await expect(msg({ stream: "skein", title: `other:${firstTitle}`, mu: "00" })).rejects.toMatchObject({ reason: "msg-withdraw-cross-face" });
+  });
+
+  test("a message names a face by its seat in a named wiki", async () => {
+    const garden = await rig({ as: "garden" }), left: Record<string, any>[] = [];
+    r = await callRig({ cards: ["lar:///engine.msg.lands"], wikis: { garden }, source: {
+      faceRealms: () => ({ mara: "default" }), visits: () => ({ self: 0, lit: { other: 1 }, dark: [] }),
+      leave: async (input) => { left.push(input); return { status: "landed", id: "one" }; },
+    } });
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    const answer = await msg({ stream: "skein", to: "lar://other@garden/ha.ka.ba/shrine/spirit/tern", note: "garden" });
+    expect(left[0]).toMatchObject({ face: "other", wiki: "garden", ordinal: 1, args: { create: true } });
+    expect(answer["title"]).toContain("garden/");
+    expect(garden.stands(left[0]!["args"]["title"])).toBe(false);
+    await r.seatCanon(garden, "lar:///engine.msg.lands");
+    await r.call("lar://garden/engine.msg.lands", { stream: "skein", to: "other:lar:///ha.ka.ba/shrine/spirit/tern", note: "from garden" });
+    expect(left.at(-1)!["args"]["fields"]["msg-from"]).toBe("mara:lar://garden/ha.ka.ba/shrine/spirit/skein");
+  });
+
   test("a letter the courier carries arrives with every word, past the line a log keeps", async () => {
     r.wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/islands/worn/herm", owner: "worn", slug: "herm", petname: "herm", space: "herm" });
     const words = `${"w".repeat(400)}\nthe last sentence`, sent = await msg({ stream: "skein", to: "lar://herm/ha.ka.ba/shrine/spirit/tern", note: words, "note-of": "Room 4" });
