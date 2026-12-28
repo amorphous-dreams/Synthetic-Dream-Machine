@@ -571,6 +571,9 @@ export const HOUSE_IGNORED = {
 const isViewStateName = (name: string): boolean =>
   HOUSE_IGNORED.viewState.names.some((n) => name === n || name.startsWith(`${n}.`)) || HOUSE_IGNORED.viewState.prefixes.some((p) => name.startsWith(p));
 
+/** A title that names view state (`HOUSE_IGNORED.viewState`), read by the file name TiddlyWiki flattens it to. */
+export const isViewStateTitle = (title: string): boolean => title.startsWith("$:/") && isViewStateName(title.replace("$:/", "$__").replaceAll("/", "_"));
+
 /** Does the file name at the end of `rel` name an atomic writer's temp (`HOUSE_IGNORED.tempFile`)? */
 export function isAtomicTemp(rel: string): boolean {
   return HOUSE_IGNORED.tempFile.test(rel.split(/[\\/]/).pop() ?? rel);

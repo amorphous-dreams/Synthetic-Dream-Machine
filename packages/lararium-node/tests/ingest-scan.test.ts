@@ -153,6 +153,15 @@ describe("I4 — a personal layer rides no daemon wave", () => {
 
 describe("I11 — the worn face's personal layer pours in its own wiki's island (lay folds into the pour)", () => {
   const PERSONAL = "lar:///ha.ka.ba/wikis/elyncia/personal";
+  test("RED: a founding reads the daemon wiki's private folder home, the reader's own book of names with it; the story list stays outside", async () => {
+    const at = "daemon/wikis/daemon/personal";
+    put(`${at}/Aside.tid`, tid("Aside")); put(`${at}/$__lares_names_ab12.tid`, tid("$:/lares/names/ab12", "Mara")); put(`${at}/$__StoryList.tid`, tid("$:/StoryList"));
+    const daemon = island(), { sense } = shore();
+    const personal = (slug: string) => { expect(slug).toBe("daemon"); return { submit: daemon.submit, sense }; };
+    await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit: daemon.submit, sense, did: "did:vessel", tree: () => tree, personal, log: () => {} }).catchUp();
+    expect(daemon.waves.map((w) => [w.toBag, w.candidates.map((c) => c.uri).sort()])).toEqual([["lar:///ha.ka.ba/wikis/daemon/personal", ["$:/lares/names/ab12", "Aside"]]]);
+  });
+
   test("RED: the catch-up (the pour) and a live wave each land `<realm>/wikis/<slug>/personal/` in that wiki's personal layer, never the daemon's", async () => {
     const aside = put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
     const daemon = island();
