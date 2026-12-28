@@ -40,6 +40,7 @@ module-type: route
 import { placeMeme, readMeme, wikiMemeSink, MEME_PATH, memeUriOfParams } from "../place-meme.js";
 import { containerRefusal, digestHeaders, refuseContainer } from "./plain-server.js";
 import type { TW5Wiki } from "../types/tiddlywiki.js";
+import { baseHashOf } from "../entity-tag.js";
 
 interface RouteState {
   readonly wiki: TW5Wiki;
@@ -65,14 +66,6 @@ export const info = { priority: 100 };
 export const bodyFormat = "string";
 
 const STATUS = { ingest: 200, noop: 200, owed: 202, conflict: 412, refuse: 422 } as const;
-
-/** Strip the entity-tag quotes and any weak marker: `W/"abc"` → `abc`. */
-function baseHashOf(header: string | string[] | undefined): string | null {
-  const raw = Array.isArray(header) ? header[0] : header;
-  if (!raw) return null;
-  const bare = raw.trim().replace(/^W\//, "").replace(/^"(.*)"$/, "$1");
-  return bare === "" || bare === "*" ? null : bare;
-}
 
 /** `If-None-Match: *` — the one form this route honours; a tag list reads as no precondition. */
 function createOnly(header: string | string[] | undefined): boolean {

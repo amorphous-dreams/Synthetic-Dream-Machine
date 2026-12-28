@@ -23,6 +23,7 @@ module-type: route
 import { removeMeme, wikiMemeSink, MEME_PATH, memeUriOfParams } from "../place-meme.js";
 import { containerRefusal, digestHeaders, refuseContainer } from "./plain-server.js";
 import type { TW5Wiki } from "../types/tiddlywiki.js";
+import { baseHashOf } from "../entity-tag.js";
 
 interface RouteState {
   readonly wiki: TW5Wiki;
@@ -43,14 +44,6 @@ export const methods = ["DELETE"];
 export const path = MEME_PATH;
 
 export const info = { priority: 100 };
-
-/** Strip the entity-tag quotes and any weak marker: `W/"abc"` → `abc`. */
-function baseHashOf(header: string | string[] | undefined): string | null {
-  const raw = Array.isArray(header) ? header[0] : header;
-  if (!raw) return null;
-  const bare = raw.trim().replace(/^W\//, "").replace(/^"(.*)"$/, "$1");
-  return bare === "" || bare === "*" ? null : bare;
-}
 
 export function handler(request: RouteRequest, response: RouteResponse, state: RouteState): void {
   const refusal = containerRefusal(state.params, ["bags"]);

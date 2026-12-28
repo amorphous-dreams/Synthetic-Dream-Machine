@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/entity-tag`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: the base hash a save or a delete reads off its HTTP entity tag"
+source-file   = "packages/lararium-tw5/src/entity-tag.ts"
+source-sha256 = "sha256:3f8e7bb45eccf79920eb6a4caaf6e1f3d5afd92058b2f21e38ad8f97fb4561fa"
+title         = "lar:///ha.ka.ba/lararium/tw5/entity-tag"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/tw5/entity-tag"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''One spelling of the base.'' A save and a delete name the version they build on through `If-Match`. This reader strips the quotes and a weak marker, and answers null where the tag stands absent, empty or `*`, which names no version.
+
+Its callers: the meme save, the meme delete and the door that stands before TiddlyWiki's own delete.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A0eIOB8Xyf31Idt6AgvgPVLp6fodq8HmiDUilOtViGs`>>
+
+<<^ code=`&#x0004;` to=`?`>>

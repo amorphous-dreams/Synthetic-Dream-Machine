@@ -28,7 +28,7 @@
 
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { readFields } from "./field-form.js";
-import { restedText } from "./field-form-structure.js";
+import { canonicalJson, restedText } from "./field-form-structure.js";
 import { holdsLines, textOfLines } from "./line-text.js";
 
 /** Automerge marks its immutable scalar with a registered symbol, so the mark reads the same across
@@ -205,13 +205,6 @@ export function plainEntries(tiddlers: StoredTiddlers | null | undefined): Array
     if (record && !isPrototypeKey(title)) out.push([title, plainRecord(record)]);
   }
   return out;
-}
-
-function canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_key, v: unknown) =>
-    v !== null && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : v);
 }
 
 /** Does a stored record hold exactly this record (every field and every `meta` key, in any key order)? */

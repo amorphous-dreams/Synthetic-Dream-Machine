@@ -25,6 +25,7 @@ import { tiddlerText } from "./base-doc.js";
 import type { QuorumSignature } from "./kapae-antigen.js";
 import { PERSONA_KEL_DOMAIN, type PersonaKelEvent, type PersonaKelFold, foldPersonaContests } from "./persona-kel.js";
 import { storedLarRecord } from "./stored-record.js";
+import { coerceSignature } from "./signature-read.js";
 
 /**
  * The tiddler-key prefix every persona-KEL event rides under — so the log events namespace apart from a
@@ -58,14 +59,6 @@ export function personaKelEntryKey(prefix: string, seq: number, eventCid?: strin
 export function writePersonaKelEvent(draft: LarDoc, event: PersonaKelEvent): void {
   const key = personaKelEntryKey(event.prefix, event.seq, event.eventCid);
   draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(event) }, event.eventCid);
-}
-
-/** Coerce one signature-record, or null when a required field is missing / mis-typed (the whole sig drops). */
-function coerceSignature(raw: unknown): QuorumSignature | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const s = raw as Record<string, unknown>;
-  if (typeof s["signer"] !== "string" || typeof s["sig"] !== "string") return null;
-  return { signer: s["signer"], sig: s["sig"] };
 }
 
 /** Coerce a string[] field, or null when any element is not a string (the whole event drops — never a partial). */

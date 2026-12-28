@@ -44,6 +44,7 @@ import type { QuorumSignature } from "./kapae-antigen.js";
 import {
   cadenceInceptionDigest, verifyCadenceInception, type CadenceInception, type CadenceRefusal,
 } from "./cadence-lineage.js";
+import { HEX64, exactKeys, readSignatures, recordOf } from "./signature-read.js";
 
 /** The exact body t of the cadence holders sign to offer one engine. */
 export interface CadenceOfferBody {
@@ -89,29 +90,15 @@ export type EngineWindow =
   | { readonly ok: true;  readonly engines: readonly string[] }
   | { readonly ok: false; readonly refusal: CadenceOfferRefusal | CadenceReleaseDenyRefusal | CadenceRefusal };
 
-const HEX64 = /^[0-9a-f]{64}$/;
-const HEX128 = /^[0-9a-f]{128}$/;
 const MAX_SIGNERS = 256;
-const record = (v: unknown): Record<string, unknown> | null => typeof v === "object" && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : null;
-const exactKeys = (r: Record<string, unknown>, keys: readonly string[]): boolean =>
-  Object.keys(r).length === keys.length && keys.every((k) => Object.hasOwn(r, k));
+/** How many signatures one act carries. */
+const SIGNERS = { least: 0, most: MAX_SIGNERS };
 const isDigest = (v: unknown): v is string => typeof v === "string" && HEX64.test(v);
 const isPrev = (v: unknown): v is string | null => v === null || isDigest(v);
 const isWidth = (k: unknown): k is number => typeof k === "number" && Number.isSafeInteger(k) && k >= 0;
 
 /** An engine CID in the house's one spelling: the bare sha256 hex the floor manifest and the CAS speak. */
 const isEngineCid = (v: unknown): v is string => typeof v === "string" && HEX64.test(v);
-
-function readSignatures(raw: unknown): QuorumSignature[] | null {
-  if (!Array.isArray(raw) || raw.length > MAX_SIGNERS) return null;
-  const out: QuorumSignature[] = [];
-  for (const s of raw) {
-    const q = record(s);
-    if (!q || !exactKeys(q, ["signer", "sig"]) || !isDigest(q["signer"]) || typeof q["sig"] !== "string" || !HEX128.test(q["sig"])) return null;
-    out.push({ signer: q["signer"], sig: q["sig"] });
-  }
-  return out;
-}
 
 /** t distinct holders sign `bytes`: a signer outside the holders or named twice reads foreign; a failing signature
  *  or a count short of t reads unsigned. */
@@ -129,7 +116,7 @@ function judgeSignatures(inception: CadenceInception, signatures: readonly Quoru
 
 /** Read an offer body at its exact shape; null for anything else. */
 export function readCadenceOfferBody(parsed: unknown): CadenceOfferBody | null {
-  const r = record(parsed);
+  const r = recordOf(parsed);
   if (!r || r["kind"] !== CADENCE_OFFER_DOMAIN || !exactKeys(r, ["kind", "inception", "prev", "engine", "k"])) return null;
   const { inception, prev, engine, k } = r;
   if (!isDigest(inception) || !isPrev(prev) || !isEngineCid(engine) || !isWidth(k)) return null;
@@ -155,10 +142,10 @@ export function cadenceOfferDigest(body: CadenceOfferBody): string {
 
 /** Read a signed offer at its exact shape; `verifyCadenceOffer` judges its signatures. */
 export function readCadenceOffer(parsed: unknown): SignedCadenceOffer | null {
-  const r = record(parsed);
+  const r = recordOf(parsed);
   if (!r || !exactKeys(r, ["body", "signatures"])) return null;
   const body = readCadenceOfferBody(r["body"]);
-  const signatures = readSignatures(r["signatures"]);
+  const signatures = readSignatures(r["signatures"], SIGNERS);
   return body && signatures ? { body, signatures } : null;
 }
 
@@ -176,7 +163,7 @@ export function verifyCadenceOffer(inception: CadenceInception, parsed: unknown)
 
 /** Read a release-deny body at its exact shape; null for anything else. */
 export function readCadenceReleaseDenyBody(parsed: unknown): CadenceReleaseDenyBody | null {
-  const r = record(parsed);
+  const r = recordOf(parsed);
   if (!r || r["kind"] !== CADENCE_RELEASE_DENY_DOMAIN || !exactKeys(r, ["kind", "inception", "prev", "engine"])) return null;
   const { inception, prev, engine } = r;
   if (!isDigest(inception) || !isPrev(prev) || !isEngineCid(engine)) return null;
@@ -202,10 +189,10 @@ export function cadenceReleaseDenyDigest(body: CadenceReleaseDenyBody): string {
 
 /** Read a signed release-deny at its exact shape; `verifyCadenceReleaseDeny` judges its signatures. */
 export function readCadenceReleaseDeny(parsed: unknown): SignedCadenceReleaseDeny | null {
-  const r = record(parsed);
+  const r = recordOf(parsed);
   if (!r || !exactKeys(r, ["body", "signatures"])) return null;
   const body = readCadenceReleaseDenyBody(r["body"]);
-  const signatures = readSignatures(r["signatures"]);
+  const signatures = readSignatures(r["signatures"], SIGNERS);
   return body && signatures ? { body, signatures } : null;
 }
 

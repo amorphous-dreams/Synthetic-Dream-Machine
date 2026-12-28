@@ -28,6 +28,7 @@ import {
   type QuorumSignature,
 } from "./kapae-antigen.js";
 import { storedLarRecord } from "./stored-record.js";
+import { coerceSignature } from "./signature-read.js";
 
 /**
  * The tiddler-key prefix every antigen entry rides under — so the ban/lift entries namespace apart from a
@@ -56,14 +57,6 @@ export function antigenEntryKey(nym: string, action: KapaeAction, actCid: string
 export function writeAntigenEntry(draft: LarDoc, entry: KapaeAntigenEntry): void {
   const key = antigenEntryKey(entry.nym, entry.action, entry.actCid);
   draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(entry) }, entry.sealEpochCid);
-}
-
-/** Coerce one signature-record, or null when a required field is missing / mis-typed (the whole sig drops). */
-function coerceSignature(raw: unknown): QuorumSignature | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const s = raw as Record<string, unknown>;
-  if (typeof s["signer"] !== "string" || typeof s["sig"] !== "string") return null;
-  return { signer: s["signer"], sig: s["sig"] };
 }
 
 /** A parsed board payload reads an antigen entry only at the exact `KapaeAntigenEntry` shape — else null. */

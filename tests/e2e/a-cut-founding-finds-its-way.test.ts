@@ -86,7 +86,7 @@ describe.skipIf(!stagedTarget)("a founding stopped by a hard hand finds its way"
     expect(index.faces, "two faces stand, each under its own group, no founding left open").toHaveLength(2);
     for (const face of index.faces) expect(face).toMatchObject({ group: expect.stringMatching(/^[0-9a-f]{64}$/) as string, ask: null });
     expect(read("hearth/vessel/genesis-pin.json")).toContain("seedCid");
-  }, 600_000);
+  });
 
   test("CF2: each paper that a later one replaces gets named before that one prints", () => {
     const seen = new Set<string>();
@@ -131,5 +131,5 @@ describe.skipIf(!stagedTarget)("a founding stopped by a hard hand finds its way"
         expect(new Set(read.stdout.match(/Page \d+ says/g)).size, `every page of ${wiki || "the face's own wiki"}`).toBe(PAGES);
       }
     } finally { await lar.stopDaemonOnly(); }
-  }, 900_000);
+  });
 });

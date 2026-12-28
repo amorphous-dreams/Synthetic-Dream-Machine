@@ -1,0 +1,28 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/signature-read`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: one reader for the signature records on signed acts and board entries"
+source-file   = "packages/lararium-mesh/src/signature-read.ts"
+source-sha256 = "sha256:24f17d57ffc267c26b4163af2c070b067df92a38ce7bad32c63089c9eecab111"
+title         = "lar:///ha.ka.ba/lararium/mesh/signature-read"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/signature-read"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''Two grains read one shape.'' A signed act carries its signatures inside bytes somebody verifies, so its list reads exactly: one torn member, one extra key or a count outside the act's own bounds refuses the whole list. A board collects entries from many hands, so one record there reads loosely: an extra field drops, and a record lacking its signer or its signature drops alone.
+
+''Each act names its own bounds.'' A Nexus act asks at least one signature; a roll and a cadence offer read an empty list and judge it later.
+
+''Reading never verifies.'' Whoever reads a list still checks each signature against the act's own image.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;APqmUQBowVwN037wf-jU9q5DBKIeb4ioMc4IVYB0q1U`>>
+
+<<^ code=`&#x0004;` to=`?`>>
