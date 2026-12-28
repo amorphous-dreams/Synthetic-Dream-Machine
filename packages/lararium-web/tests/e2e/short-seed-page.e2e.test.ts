@@ -1,0 +1,101 @@
+/**
+ * e2e/short-seed-page — A PERSON OPENS A CANON PAGE THE SEED LEFT OUT, AND IT ARRIVES. The house founds from a seed that carries
+ * every title and only the doors' pages (`floorDoorCids`); a real Chromium opens the page that house serves.
+ *
+ *   P1  the seed lacks the page's bytes, the browser starts, the person opens the title, and its words draw
+ *   P2  CONTROL: the same page where nobody hands its bytes says it has not arrived, and never reads as an empty page
+ */
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { floorDoorCids, readFloorIndex } from "@lararium/mesh/floor-manifest";
+import { openStaged, stageDir, type LarInstance } from "../../../../tests/harness/instance.js";
+import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
+
+const REPO = resolve(import.meta.dirname, "../../../..");
+const GENESIS = join(REPO, "genesis");
+const WAIT = Number(process.env["PAGE_WAIT"] ?? 120_000);
+const PAGE = "lar:///ha.ka.ba/lares/ref/RFC-2119", WORDS = "never invented";
+
+let hearth: LarInstance | null = null;
+let browser: Browser | null = null;
+let scratch = "", baseUrl = "";
+/** The page and each of its slots rest under a CID of their own. */
+const pageCids = new Set<string>();
+const contexts: BrowserContext[] = [];
+
+/** Every page the tracked seed's indexes name, less the doors'. */
+function leftOut(): Set<string> {
+  const { blobs } = JSON.parse(readFileSync(join(GENESIS, "seed.json"), "utf8")) as { blobs: Record<string, { id: string; sha256: string }> };
+  const out = new Set<string>();
+  for (const { id, sha256 } of Object.values(blobs)) {
+    if (!/^floor-.*\.index$/.test(id)) continue;
+    const read = readFloorIndex(new Uint8Array(readFileSync(join(GENESIS, "cas", sha256))), sha256);
+    if ("refusal" in read) throw new Error(read.reason);
+    const doors = floorDoorCids(read.index);
+    for (const { cid } of Object.values(read.index)) if (!doors.has(cid)) out.add(cid);
+    for (const [title, { cid }] of Object.entries(read.index)) if (title.split("#", 1)[0] === PAGE) pageCids.add(cid);
+  }
+  return out;
+}
+
+interface Opened { readonly page: Page; readonly asked: string[]; readonly lines: string[] }
+const counts = new Map<string, number>();
+async function open(handed: boolean): Promise<Opened> {
+  const context = await browser!.newContext();
+  await armTestCustody(context, "short-seed-page");
+  contexts.push(context);
+  const asked: string[] = [], lines: string[] = [];
+  context.on("request", (r) => { if (/\/cas\/[0-9a-f]{64}$/.test(r.url())) asked.push(new URL(r.url()).pathname); });
+  context.on("response", (r) => { const u = new URL(r.url()); if (!/\/cas\/|\/pack$/.test(u.pathname)) return; const k = `${pageCids.has(basename(u.pathname)) ? "PAGE " : ""}${u.pathname.replace(/[0-9a-f]{64}$/, "*")} ${r.status()}`; counts.set(k, (counts.get(k) ?? 0) + 1); });
+  if (!handed) await context.route((url) => pageCids.has(basename(url.pathname)), (route) => route.fulfill({ status: 404, body: "" }));
+  const page = await context.newPage();
+  page.on("console", (m) => { lines.push(m.text()); });
+  page.on("pageerror", (e) => { lines.push(`[pageerror] ${e.message}`); });
+  await page.goto(`${baseUrl}/#lar://herm/${PAGE.slice("lar:///".length)}`);
+  return { page, asked, lines };
+}
+const frame = (page: Page) => page.locator(`.tc-tiddler-frame[data-tiddler-title="${PAGE}"]`);
+
+beforeAll(async () => {
+  scratch = mkdtempSync(join(stageDir(), "short-seed-page-"));
+  const out = leftOut();
+  expect(pageCids.size, "the seed names the page under test").toBeGreaterThan(1);
+  for (const cid of pageCids) expect(out.has(cid), "the page under test must travel").toBe(true);
+  const seed = join(scratch, "seed");
+  cpSync(GENESIS, seed, { recursive: true, filter: (from) => !out.has(basename(from)) });
+  const prior = process.env["LAR_STAGED_SEED"];
+  process.env["LAR_STAGED_SEED"] = seed;
+  try {
+    hearth = await openStaged({
+      tag: "short-seed-page",
+      daemonEnv: { LAR_PRONAOS_WEB_ROOT: join(REPO, "packages/lararium-web/dist"), LAR_PRONAOS_ARTIFACT_RECORD: join(REPO, ".pronaos-build/pronaos-artifact.json") },
+    });
+  } finally { if (prior === undefined) delete process.env["LAR_STAGED_SEED"]; else process.env["LAR_STAGED_SEED"] = prior; }
+  baseUrl = `http://127.0.0.1:${hearth.port}`;
+  browser = await chromium.launch({ headless: true, ...(process.env["LAR_CHROMIUM"] ? { executablePath: process.env["LAR_CHROMIUM"] } : {}) });
+});
+afterAll(async () => {
+  for (const c of contexts) await c.close().catch(() => undefined);
+  await browser?.close();
+  await hearth?.stop();
+  if (scratch) rmSync(scratch, { recursive: true, force: true });
+});
+
+test("P1 a canon page the seed left out arrives when a person opens it", async () => {
+  const { page, asked, lines } = await open(true);
+  await frame(page).getByText(WORDS).first().waitFor({ state: "visible", timeout: WAIT }).catch(() => undefined);
+  const drawn = await frame(page).innerText().catch(() => "no frame");
+  console.log(`[short-seed-page] ${JSON.stringify([...counts])}`);
+  console.log(`[short-seed-page] P1 asked ${asked.length} page(s) by CID; ${lines.filter((l) => l.includes("browser-genesis")).join(" | ")}`);
+  expect(drawn, lines.slice(-40).join("\n")).toContain(WORDS);
+});
+
+test("P2 CONTROL: a page nobody hands over says it has not arrived", async () => {
+  const { page, lines } = await open(false);
+  await frame(page).getByText("has not arrived yet").first().waitFor({ state: "visible", timeout: WAIT }).catch(() => undefined);
+  const drawn = await frame(page).innerText().catch(() => "no frame");
+  expect(drawn, lines.slice(-40).join("\n")).toContain("has not arrived yet");
+  expect(drawn).not.toContain(WORDS);
+});
