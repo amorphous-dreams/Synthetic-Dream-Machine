@@ -51,6 +51,13 @@ describe("★ source-sha256 is the gate's own hash ★", () => {
 });
 
 describe("★ a patched anchor re-stamps its check ★", () => {
+  test("RED: a first digest sits by name among its neighbours, where the house draws it", () => {
+    const uri = "lar:///ha.ka.ba/lararium/mesh/probe";
+    const fresh = frameCarrier({ head: { uri }, body: `\`\`\`toml meta\nrole = "a probe"\nsource-file = "a.ts"\ntitle = "${uri}"\n\`\`\`\n\nWords.` });
+    const names = stampSourceAnchor(fresh, CODE).split("\n").flatMap((line) => /^([\w-]+)\s*= "/.exec(line)?.[1] ?? []);
+    expect(names).toEqual(["role", "source-file", "source-sha256", "title"]);
+  });
+
   test("the field moves, and the check moves with it", () => {
     expect(verifyBcc(anchor)).toBe("ok");
     const patched = applySourceSha256Patch(anchor, `sha256:${sha(CODE)}`);
