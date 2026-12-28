@@ -244,7 +244,7 @@ describe("a device that returns takes a fresh seat, and no device ends the earli
       const p = fakeProvider({ seated: true });
       const out = await runFaceJoin(p, summons(await edgeFor(), force), { ...base, dyad: () => "owing" });
       expect(out.ok).toBe(false);
-      if (!out.ok) expect(out.reason).toMatch(/^needs-the-card: .*roll stays owed/);
+      if (!out.ok) expect(out.reason).toMatch(/^needs-the-card: .*for-good=true/);
       expect(p.calls.added).toEqual([]);
     }
   });

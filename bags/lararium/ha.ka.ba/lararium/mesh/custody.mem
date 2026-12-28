@@ -154,7 +154,7 @@ The body carries the face's root and the lines that let the face stand again: th
 * ''The file and the card together bring the face back; neither alone does.'' The file alone seats nobody. The card alone founds a fresh circle under the face's old name and opens nothing sealed before.
 * ''They open every word the circle could read at the cut.'' A word sealed after the cut may rest under a key the file never heard of. It opens once the new device meets another device or a relay that heard of it, and the card wakes again beside it.
 * ''The words themselves rest elsewhere.'' The planes above ride along; a wiki's notes come back from another device of the face, a relay that carries them, or the files on disk. The house says so at the cut and again at the restore.
-* ''The restore keeps the closed circle on the new device'', so its next bundle carries it on.
+* ''The restore keeps the closed circle on the new device'' and in the face's own record (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/face-devices`>>), so the next bundle cut on any device carries it on. A bundle cut before a device lost its seat still counts that device in: cut a new one after the act.
 
 <<~/ahu>>
 
@@ -337,6 +337,6 @@ Every refusal of a restore lands before the commit record, so before any record 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EbTRqXSeuLCCPcD-ZG2Zeoucmckjxc_-nm34A-AXgjE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h7fJThFAUFAL_ZDFdgd2JhoUMe87WcR7MIqyj184r_4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

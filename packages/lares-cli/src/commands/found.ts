@@ -89,10 +89,6 @@ export type BundleRoute = () => Promise<readonly Credential[]>;
 let gatherBundle: BundleRoute = () => gatherCredentials("lares found hearth=true restore=true", { kind: "bundle" });
 export function setFoundingBundleRoute(gather: BundleRoute): void { gatherBundle = gather; }
 
-/** The card a restore as persona zero reads, on a TTY by default. A test installs its own. */
-let readRestoreCard: () => Promise<string> = () => readFaceCardCode("lares found hearth=true restore=true");
-export function setFoundingRestoreCard(read: () => Promise<string>): void { readRestoreCard = read; }
-
 /**
  * THE HAND BEHIND A RE-SEED. `force=true` over a standing custody tree re-seeds the bootstrap and asks no route (a standing tree
  * needs none), so nothing in the act itself proves a person. This seam reads the process running it through the house hand
@@ -476,7 +472,7 @@ async function openRestoreBundle(file: string): Promise<{ readonly sealedBody: U
   plain?.fill(0);
   try {
     if (prefix === undefined) throw new HearthFoundingRefused(`bundle-refused: ${file} opened and reads as no backup of a face. Nothing landed on disk.`);
-    return { sealedBody: read.sealedBody, bundleKey: opened.bundleKey, card: await restoreCardFor(await readRestoreCard(), prefix) };
+    return { sealedBody: read.sealedBody, bundleKey: opened.bundleKey, card: await restoreCardFor(await readFaceCardCode("lares found hearth=true restore=true"), prefix) };
   } catch (err) {
     opened.bundleKey.fill(0);
     if (err instanceof CardRestoreRefused) throw new HearthFoundingRefused(`${err.reason}: ${err.message}`);

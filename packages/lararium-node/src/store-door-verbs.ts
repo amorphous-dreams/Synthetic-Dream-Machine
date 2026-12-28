@@ -119,6 +119,7 @@ import { casDirForStorage } from "./node-cas.js";
 import { runNexusKapae, runNexusKapaeList, runNexusKapaeOpen, runNexusKapaePartial, NexusKapaeError } from "./commands/nexus-kapae.js";
 import { runNexusContract, runNexusContractOpen, runNexusContractPartial, runNexusRollAnchor, runNexusRollAnchorOpen, runNexusRollAnchorPartial, runEdgeRollAnchorOpen, runEdgeRollAnchorPartial, runEdgeRollAnchorStanding, runNexusRollPriorAnchorCheck, runNexusMembersList, NexusContractError } from "./commands/nexus-contract.js";
 import { runEdgeKapae, EdgeKapaeError } from "./commands/edge-kapae-cmd.js";
+import { deviceKeyNamed, EdgeDeviceError, runEndDeviceSeat, runFaceDevice, runFaceDevices, runNameDevice } from "./commands/edge-devices.js";
 import { runPersonaLease, PersonaLeaseError } from "./commands/persona-lease.js";
 import { runIntentCommand, runKeeperCosign, IntentRefused, type IntentCommandOptions } from "./commands/intent.js";
 import { runIntentRelayCommand } from "./commands/intent-relay.js";
@@ -242,7 +243,7 @@ export const STORE_DOOR_VERBS = [
   "nexus-kapae", "nexus-kapae-list", "nexus-kapae-open", "nexus-kapae-partial", "nexus-contract", "nexus-contract-open", "nexus-contract-partial", "nexus-roll-anchor", "nexus-roll-anchor-open", "nexus-roll-anchor-partial", "nexus-roll-prior-anchor", "nexus-members-list",
   "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-approve-open", "nexus-approve-sign", "nexus-approve-check", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept",
   "nexus-posture", "nexus-admit-take", "nexus-carry-take", "seal-home-refold",
-  "edge-kapae", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
+  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-seat-end", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
   "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-new", "persona-lease", "persona-kel-head",
@@ -266,7 +267,7 @@ export type StoreDoorVerb = (typeof STORE_DOOR_VERBS)[number];
  * of what the place holds, and a rite's receipt, which the place signs over a tree.
  */
 export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([
-  "edge-kapae", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
+  "edge-kapae", "edge-devices", "edge-device", "edge-device-name", "edge-seat-end", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "nexus-roll-anchor-edge", "nexus-roll-anchor-edge-open", "nexus-roll-anchor-edge-partial", "nexus-roll-anchor-edge-standing",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest", "persona-lease", "nexus-publish", "raise-sign",
   "intent-issue", "intent-show", "intent-ask", "intent-answer", "intent-steer", "intent-root",
@@ -346,7 +347,7 @@ export class FaceVerbRefused extends Error {}
 
 /** The refusals an entry answers as `{ refused }` — every class a command names as a clean refusal. */
 const REFUSALS = [
-  NexusKapaeError, NexusContractError, EdgeKapaeError, PersonaLeaseError, FaceNotNamed, EdgeRollAnchorError, EdgeSeatError, EdgeCosignError, CabalVouchError, CabalJoinError, CabalFaceError,
+  NexusKapaeError, NexusContractError, EdgeKapaeError, PersonaLeaseError, FaceNotNamed, EdgeRollAnchorError, EdgeSeatError, EdgeDeviceError, EdgeCosignError, CabalVouchError, CabalJoinError, CabalFaceError,
   NexusPublishError, NexusOfferingInspectError, RaiseSignError, AdmitBundleError, FleetJoinRefused, NexusCabalError,
   CarryBundleError, PromoteError,
   IntentRefused,
@@ -734,10 +735,20 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     "edge-kapae": (args) => answer("edge-kapae", async () => ({
       ...(await runEdgeKapae({ ...opt("ward", wardOf(args)),
         raised: args["raised"] !== false, sealHome, repo,
-        ...opt("edgeId", str(args["edgeId"])), ...opt("member", str(args["member"])), ...opt("device", str(args["device"])),
+        ...opt("edgeId", str(args["edgeId"])), ...opt("member", str(args["member"])),
+        ...opt("device", await deviceKeyNamed({ repo, ...wornOf(), ...opt("face", int(args["handleIndex"]) ?? int(args["face"])) }, str(args["device"]))),
         ...(args["hand"] === "quorum" ? { hand: "quorum" as const } : {}), ...opt("realm", str(args["realm"])),
         ...opt("handleIndex", int(args["handleIndex"])), ...opt("face", int(args["face"])), ...opt("nexusAid", str(args["nexusAid"])), ...opt("parents", strs(args["parents"])),
       })),
+    })),
+    // A FACE'S DEVICES AS A PERSON NAMES THEM, and the card's one act over a lost one (`commands/edge-devices`).
+    "edge-devices": (args) => answer("edge-devices", async () => ({ ...(await runFaceDevices({ repo, ...wornOf(), ...opt("face", int(args["face"])) })) })),
+    "edge-device": (args) => answer("edge-device", async () => ({ ...(await runFaceDevice({ repo, ...wornOf(), ...opt("face", int(args["face"])), device: need("edge-device", args, "device") })) })),
+    "edge-device-name": (args) => answer("edge-device-name", async () => ({
+      ...(await runNameDevice({ repo, ...wornOf(), ...opt("face", int(args["face"])), name: need("edge-device-name", args, "name"), ...opt("device", str(args["device"])) })),
+    })),
+    "edge-seat-end": (args) => answer("edge-seat-end", async () => ({
+      ...(await runEndDeviceSeat({ repo, sealHome, ...wornOf(), ...opt("face", int(args["face"])), device: need("edge-seat-end", args, "device"), ...opt("ward", wardOf(args)) })),
     })),
     // THE KEY SIDE OF A REMOVAL, the vessel's two short acts around the island's `seat-duties` verb (kapae#/keys).
     "edge-seat-facts": (args) => answer("edge-seat-facts", async () => ({

@@ -43,8 +43,7 @@ import { coldKeySeedFromCode } from "@lararium/mesh/cold-key-card";
 import { requireTty } from "../custody-prompt.js";
 import { handExistingFaceRouteToVessel, handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js";
 import { promptSecret } from "../prompt-secret.js";
-import { dropFaceCard, readFaceCard, seatFaceCardPrompt } from "../face-card-prompt.js";
-import { findFaceOnCard } from "@lararium/mesh/face-card";
+import { dropFaceCard, seatFaceCardPrompt, withFaceOnCard } from "../face-card-prompt.js";
 import { labelFaceAtNaming, faceRelationAtDoor } from "../face-labels.js";
 import { storeVerb, storeFailure, standingRefusal } from "../store-door.js";
 import { sealedAct } from "../sealed-act-door.js";
@@ -363,10 +362,6 @@ async function personaRecoveryContact(args: ParsedArgs): Promise<number> {
   return refuseUsage(args, "persona recovery-contact", helpLines("persona recovery-contact"), verb ? `unknown sub-verb "${verb}"` : undefined);
 }
 
-/** The face card, read hidden on a terminal; a test installs its own. */
-let readOwnFaceCard: () => Promise<Uint8Array> = () => readFaceCard("lares persona recovery-contact enrol");
-export function setFaceCardPrompt(read: () => Promise<Uint8Array>): void { readOwnFaceCard = read; }
-
 /**
  * The enrolment signed by the face's own recovery key, off its card, in this process alone: the signature crosses to the
  * vessel and the card stays here. The face's prefix proves the card: the inception that prefix names commits this key, so
@@ -375,11 +370,8 @@ export function setFaceCardPrompt(read: () => Promise<Uint8Array>): void { readO
 async function signOwnEnrolment(index: number, offers: readonly string[], threshold: number): Promise<QuorumSignature> {
   const { prefix, head } = await sealedAct("persona.recovery-contact.show", { handleIndex: index }) as { prefix: string; head: PersonaKelEvent | null };
   if (head === null) throw new UsageError(`kel-unread: this vessel reads no one head on the key history of ${faceWho(index)}; nothing moved`);
-  const cardSeed = await readOwnFaceCard();
-  const face = await findFaceOnCard(cardSeed, { prefix }).finally(() => cardSeed.fill(0));
-  if (face === null) throw new UsageError(`card-another-face: this card grew another face than ${faceWho(index)}; nothing moved`);
-  try { return await signRecoveryContactEnrolment({ head: { ...head, prefix }, offers, threshold, recoverySeed: face.recovery.seed }); }
-  finally { for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0); }
+  return withFaceOnCard("lares persona recovery-contact enrol", prefix, (face) =>
+    signRecoveryContactEnrolment({ head: { ...head, prefix }, offers, threshold, recoverySeed: face.recovery.seed }));
 }
 
 /** The recovery contact's card, read hidden on a terminal; a test installs its own. */
