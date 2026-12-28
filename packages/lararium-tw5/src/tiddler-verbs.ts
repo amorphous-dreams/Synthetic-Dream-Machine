@@ -2288,9 +2288,9 @@ async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string,
   const container = readContainer(args, "tiddler-put");
   if (container.bag !== null) {
     const because = bagPutReason(args, container);
-    // The daemon wiki always runs here, so a layer it does not lay would take the words where no page shows them.
+    // The daemon wiki stands on its working layer first, and its own others join a little later: until then no page would show the words.
     if (because === null && !opts.faceLane && container.recipe === "default" && opts.composite.storeForBag(bagUriOf(container.bag)) === null) {
-      throw new VerbRefusal("layer-unlaid", `layer-unlaid: the daemon wiki lays no ${ownLayerOf(container)} layer here, so no page would show these words; put with no bag= and they rest in its working layer. Nothing moved.`);
+      throw new VerbRefusal("layer-unlaid", `layer-unlaid: the daemon wiki has not laid its ${ownLayerOf(container)} layer yet, as after a raise, so no page would show these words. Put again in a while, or with no bag= to rest them in its working layer. Nothing moved.`);
     }
     return bagSeat(opts, container, "tiddler put", ctx, because);
   }
