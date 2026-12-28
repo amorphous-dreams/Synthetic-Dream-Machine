@@ -27,6 +27,8 @@ beforeEach(() => {
   home = join(scratch, "home"); repo = join(scratch, "repo");
   mkdirSync(join(home, ".claude"), { recursive: true });
   mkdirSync(join(repo, "mempalace", "mempalace"), { recursive: true });
+  writeFileSync(join(repo, "mempalace", "pyproject.toml"), '[project.scripts]\nmempalace-light-mcp = "stub:main"\n');
+  writeFileSync(join(scratch, "mempalace-light-mcp"), "stub");
   writeFileSync(join(repo, "mempalace", "mempalace", "version.py"), '__version__ = "9.8.7"\n');
 });
 afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
@@ -52,6 +54,13 @@ const ports = (over: Partial<MempalacePorts> = {}): MempalacePorts => ({
 const states = (p: MempalacePorts): Record<string, string> => Object.fromEntries(readGuest(p).map((e) => [e.id, e.state]));
 
 describe("the dry read", () => {
+  test("a missing pinned console script makes the library unreachable", () => {
+    rmSync(join(scratch, "mempalace-light-mcp"));
+    const entry = readGuest(ports()).find((e) => e.id === "library")!;
+    expect(entry.state).toBe("unreachable");
+    expect(entry.detail).toContain("mempalace-light-mcp");
+    expect(entry.cure).toBe("lares mempalace install");
+  });
   test("RMP1: a bare home would write its settings, model and hooks, and writes none", () => {
     const report = judge(readGuest(ports()), 0);
     expect(states(ports())).toEqual({ library: "aligned", place: "aligned", settings: "would-write", model: "would-write", "claude.mempalace-stop-hook": "would-write", "claude.mempalace-session-end-hook": "would-write", "claude.mempalace-precompact-hook": "would-write", report: "aligned" });

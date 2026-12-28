@@ -32,13 +32,13 @@ describe.skipIf(wikiSkip)(`the edit frame${skipNote}`, () => {
     expect(address).toBeLessThan(tags);
   });
 
-  test("the address line wears no key: the core's permalink image, with a hover, leads exactly one title editor", () => {
+  test("the address line wears no key: a pressable mark with a hover (the core's permalink image here) leads exactly one title editor", () => {
     const html = frame(DRAFT);
     expect(html).not.toContain("rests at<");
     expect(html).not.toContain("lar-rests-at-label");
     expect(html.match(/<input class="tc-titlebar/g)).toHaveLength(1);
-    expect(html).toMatch(/<span[^>]*class="lar-rests-at-mark"[^>]*><svg[^>]*tc-image-permalink-button[\s\S]*?<\/svg><\/span><input class="tc-titlebar[^>]*value="lar:\/\/\/ha\.ka\.ba\/garden\/notes\/first-seed"/);
-    expect(html).toMatch(/<span[^>]*class="lar-rests-at-mark"[^>]*title="[^"]+"/);
+    expect(html).toMatch(/<span class="lar-rests-at-mark"><button[^>]*class="[^"]*lar-address-press[^"]*"[^>]*><span[^>]*class="lar-address-mark"[^>]*><svg[^>]*tc-image-permalink-button[\s\S]*?<\/svg><\/span><\/button>[\s\S]*?<\/span><input class="tc-titlebar[^>]*value="lar:\/\/\/ha\.ka\.ba\/garden\/notes\/first-seed"/);
+    expect(html).toMatch(/<span[^>]*class="lar-address-mark"[^>]*title="[^"]+"/);
   });
 
   test("every segment the core's edit frame lists still draws, each once, and the title segment draws the core's own editor", () => {

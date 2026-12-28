@@ -179,19 +179,10 @@ tags: $:/tags/Stylesheet
 	display: none;
 }
 
-.lar-edit-grain-label {
-	display: block;
-	font-size: 0.75em;
-	letter-spacing: 0.04em;
-	color: <<colour muted-foreground>>;
-}
-
-.lar-edit-grain-label input.lar-edit-grain-line {
+.lar-edit-grain input.lar-edit-grain-line {
 	display: block;
 	width: 100%;
-	margin-top: 0.2em;
 	font-size: 1.35em;
-	letter-spacing: 0;
 }
 
 /* A FOLDED CARD (a resting river, filters/lar-lens) draws a little quieter than the page under reading, and its one press, ›,

@@ -170,12 +170,12 @@ export function repoItems(repo: string, d: Declared = declared(repo), textOf: Te
   });
 }
 
-/** Claude's lares seat, changed through the `claude` CLI and read from the store it writes. */
-function claudeMcp(home: string, mcp: LaresMcpCommand): External {
+/** Claude seats a server through its CLI and reads it from the store it writes. */
+function claudeMcp(home: string, mcp: LaresMcpCommand, name: string): External {
   const store = join(home, ".claude.json");
   type Seat = { command?: string; args?: string[]; env?: Record<string, string>; [k: string]: unknown };
   const seat = (): Seat | undefined => {
-    try { return ((JSON.parse(readFileSync(store, "utf8")) as { mcpServers?: Record<string, Seat> }).mcpServers ?? {})["lares"]; }
+    try { return ((JSON.parse(readFileSync(store, "utf8")) as { mcpServers?: Record<string, Seat> }).mcpServers ?? {})[name]; }
     catch { return undefined; }
   };
   const aligned = (): boolean => {
@@ -192,11 +192,11 @@ function claudeMcp(home: string, mcp: LaresMcpCommand): External {
   // exactly the seat it took away, whatever its shape.
   const put = (s: Seat | null): { ok: boolean; detail: string } => {
     if (seat()) {
-      const rm = run(["mcp", "remove", "-s", "user", "lares"]);
+      const rm = run(["mcp", "remove", "-s", "user", name]);
       if (!rm.ok) return rm;
     }
     if (s === null) return { ok: true, detail: "" };
-    return run(["mcp", "add-json", "--scope", "user", "lares", JSON.stringify(s)]);
+    return run(["mcp", "add-json", "--scope", "user", name, JSON.stringify(s)]);
   };
   const snapshot = (): string => JSON.stringify(seat() ?? null);
   return {
@@ -241,6 +241,7 @@ export function homeItems(ctx: HomeContext, d: Declared = declared(ctx.repo)): I
   const mcp = ctx.mcp === undefined ? resolveLaresMcp(clone) : ctx.mcp;
   const out: Item[] = [];
   for (const s of d.home) {
+    const seat = s["server"] === "mempalace-light" ? { command: "mempalace-light-mcp", args: [], env: {} } : mcp;
     const homes = s["homes"] === "all" ? homesOf(ctx.homes) : homesOf(ctx.homes).slice(0, 1);
     for (const h of homes) {
       const id = h.name === "home" ? s.id : `${s.id}@${h.name}`;
@@ -261,9 +262,9 @@ export function homeItems(ctx: HomeContext, d: Declared = declared(ctx.repo)): I
         const script = join(clone, str(s, "script")).replace(/\\/g, "/");
         const tool = join(clone, str(s, "script") || str(s, "tool")).replace(/\\/g, "/");
         const needsScript = (s["script"] !== undefined || s["tool"] !== undefined) && !existsSync(tool) ? `${tool} absent in the main clone` : null;
-        const needsMcp = /mcp/.test(s.kind) && mcp === null ? seatAbsentCause() : null;
+        const needsMcp = /mcp/.test(s.kind) && seat === null ? seatAbsentCause() : null;
         const common = { absent, unreachable: needsScript ?? needsMcp };
-        out.push(homeItem(base, path, h.dir, clone, d, script, mcp, common, ctx));
+        out.push(homeItem(base, path, h.dir, clone, d, script, seat, common, ctx));
       }
     }
   }
@@ -343,7 +344,7 @@ function homeItem(
       return base({ transform: copilotHook(str(s, "event"), script.slice(script.lastIndexOf("/") + 1), { type: "command", bash, timeoutSec: timeout }), foreign: jsonForeign });
     }
     case "claude-mcp":
-      return base(mcp && ctx.claudeCli !== false ? { external: claudeMcp(home, mcp) } : {});
+      return base(mcp && ctx.claudeCli !== false ? { external: claudeMcp(home, mcp, str(s, "server") || "lares") } : {});
     case "json-mcp": {
       const shape = str(s, "shape");
       const seat = mcp && (shape === "copilot"
@@ -351,7 +352,7 @@ function homeItem(
         : { type: "stdio", command: mcp.command, args: mcp.args, env: mcp.env });
       return base(seat ? { transform: jsonSet(s["path"] as string[], seat), foreign: jsonForeign } : {});
     }
-    case "toml-mcp": return base(mcp ? { transform: tomlMcpServer("lares", mcp), foreign: tomlShapeForeign("mcp_servers", "table") } : {});
+    case "toml-mcp": return base(mcp ? { transform: tomlMcpServer(str(s, "server") || "lares", mcp), foreign: tomlShapeForeign("mcp_servers", "table") } : {});
     case "toml-hook": {
       const name = script.slice(script.lastIndexOf("/") + 1);
       const event = str(s, "event");

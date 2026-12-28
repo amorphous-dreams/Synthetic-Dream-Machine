@@ -9,7 +9,5 @@ type: text/vnd.tiddlywiki
      (config/EditTemplateBodyFilters/grain). -->
 \whitespace trim
 <div class="lar-edit-grain lar-edit-beat">
-<label class="lar-edit-grain-label">says of itself
-<$edit-text field="description" tag="input" class="tc-edit-texteditor lar-edit-grain-line" placeholder="one line: what this page holds" focus="yes"/>
-</label>
+<$edit-text field="description" tag="input" class="tc-edit-texteditor lar-edit-grain-line" placeholder="one line: what this page holds" focus="yes" title="what this page says of itself, in one line" aria-label="what this page says of itself, in one line"/>
 </div>

@@ -11,7 +11,5 @@ type: text/vnd.tiddlywiki
      (config/EditTemplateBodyFilters/grain). -->
 \whitespace trim
 <div class="lar-edit-grain lar-edit-pulse">
-<label class="lar-edit-grain-label">name
-<$edit-text field="lar-name" tag="input" class="tc-edit-texteditor lar-edit-grain-line" placeholder={{{ [<currentTiddler>get[draft.title]lar.name[]] }}} focus="yes"/>
-</label>
+<$edit-text field="lar-name" tag="input" class="tc-edit-texteditor lar-edit-grain-line" placeholder={{{ [<currentTiddler>get[draft.title]lar.name[]] }}} focus="yes" title="the name this page goes by" aria-label="the name this page goes by"/>
 </div>

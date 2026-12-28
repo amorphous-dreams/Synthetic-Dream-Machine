@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { repoRoot } from "@lararium/mesh/node";
 import { mempalaceHolderPresent, resolveMempalacePython } from "@lararium/mempalace";
+import { mempalaceScripts } from "./mempalace-scripts.js";
 
 const MEMPALACE_DIR = join(repoRoot, "mempalace");
 const MEMPALACE_PKG = join(repoRoot, "packages", "lararium-mempalace");
@@ -255,7 +256,13 @@ export function installMempalaceIntegration(): InstallStep[] {
   } catch {
     /* fall through to install */
   }
-  if (!holderOk) {
+  const scripts = mempalaceScripts(repoRoot);
+  if (scripts === null || scripts.length === 0) {
+    steps.push({ step: "pip-install", ran: false, ok: false, detail: "the pin's console scripts stand unread" });
+    return steps;
+  }
+  const scriptsOk = spawnSync(py, ["-c", "import os,sys,sysconfig; d=sysconfig.get_path('scripts'); sys.exit(0 if all(os.path.isfile(os.path.join(d, n + ('.exe' if os.name == 'nt' else ''))) for n in sys.argv[1:]) else 1)", ...scripts], { cwd: MEMPALACE_DIR }).status === 0;
+  if (!holderOk || !scriptsOk) {
     try {
       execFileSync(py, ["-m", "pip", "install", "-e", "."], { cwd: MEMPALACE_DIR, stdio: "pipe" });
       steps.push({ step: "pip-install", ran: true, ok: true, detail: `${py} -m pip install -e ./mempalace` });
