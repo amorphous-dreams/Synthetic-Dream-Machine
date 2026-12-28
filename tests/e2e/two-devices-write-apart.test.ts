@@ -1,9 +1,8 @@
 /**
  * e2e/two-devices-write-apart — two devices of one face write while only one of them stands, then meet, and every word still reads.
  *
- * Each round stops both devices in turn, so neither hears the other before it writes: the first writes alone and stops, the second
- * wakes alone, writes and stays up, and the first wakes again to the meeting. Round one starts with A and round two with B, so each
- * device takes the meeting both ways: as the one already standing and as the one that wakes into it.
+ * A round stops both devices in turn, so neither hears the other before it writes: the first writes alone and stops, the second wakes
+ * alone, writes and stays up, and the first wakes again to the meeting.
  *
  *   C1  a new page each, and a different line each of one old page: both pages read, and the old page holds both edits
  *   C2  the same line of one page: one side reads as the page, the other as a draft (`draft.of`), alike on both devices
@@ -11,9 +10,13 @@
  *   C4  a page one deletes while the other edits it: the delete stands, and the edited words read as a draft
  *   C5  a person closes that draft on one device: it stays closed on both, after both wake again
  *
+ * TWO LENGTHS. Every run walks the SHORT one: round r2 (B parts first) through C1, C4 and C5. B holds no name for its face, so nothing
+ * mirrors its pages to a folder, and it wakes into a delete it never heard: the wake that once lost the words. The WHOLE one adds round
+ * r1, C2, C3 and the reading of both stores at rest; `LAR_E2E_WHOLE_WALK=1` opens it, and the held-out workflow's `two-devices` cell
+ * sets that. The unit files hold C2, C3 and the draft rules: mesh `parallel-drafts.test.ts`, tw5 `lost-words-come-back-once.test.ts`.
+ *
  * Every case walks the face's private daemon layer and a named wiki. No clock picks the side that reads as the page, so each case
- * asserts what stands and never whose words won. The last test stops both devices and reads their stores: each title rests in one
- * document, and both devices name the same one.
+ * asserts what stands and never whose words won.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { join } from "node:path";
@@ -29,7 +32,10 @@ const LAYERS = [
   { layer: "the private daemon layer", wiki: "lar:///", at: (word: string) => `lar:///${word}` },
   { layer: "a named wiki", wiki: `lar://${SLUG}/`, at: (word: string) => wikiTitle(SLUG, `lar:///${word}`) },
 ] as const;
-const ROUNDS: ReadonlyArray<{ round: string; first: Side; second: Side }> = [{ round: "r1", first: "A", second: "B" }, { round: "r2", first: "B", second: "A" }];
+const WHOLE = process.env["LAR_E2E_WHOLE_WALK"] === "1";
+const ROUNDS: ReadonlyArray<{ round: string; first: Side; second: Side }> = [...(WHOLE ? [{ round: "r1", first: "A", second: "B" } as const] : []), { round: "r2", first: "B", second: "A" }];
+/** Run one step in both layers at once: they rest in two documents, so neither step waits on the other. */
+const eachLayer = <T,>(step: (layer: (typeof LAYERS)[number]) => Promise<T>): Promise<T[]> => Promise.all(LAYERS.map(step));
 
 const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
 const data = (r: CliResult): Record<string, unknown> => (r.json?.["data"] ?? {}) as Record<string, unknown>;
@@ -75,13 +81,15 @@ describe.skipIf(!stagedTarget)("two devices of one face write apart, then meet",
     return rows.map((row) => { const text = row.fields?.text; if (typeof text !== "string") throw new Error(`a draft answered no text: ${JSON.stringify(row)}`); return text; }).sort();
   };
   interface Standing { readonly page: string | null; readonly drafts: readonly string[] }
-  const standing = async (side: Side, wiki: string, title: string, word: string): Promise<Standing> =>
-    ({ page: await page(side, title), drafts: await drafts(side, wiki, word) });
+  const standing = async (side: Side, wiki: string, title: string, word: string): Promise<Standing> => {
+    const [words, kept] = await Promise.all([page(side, title), drafts(side, wiki, word)]);
+    return { page: words, drafts: kept };
+  };
   /** Both devices' standing for one page, read until `settled` holds of each and the two agree, or the deadline passes: the caller asserts what it hands back. */
   const meet = async (wiki: string, title: string, word: string, settled: (at: Standing) => boolean): Promise<Record<Side, Standing>> => {
     const deadline = performance.now() + MEET_MS;
     for (;;) {
-      const at = { A: await standing("A", wiki, title, word), B: await standing("B", wiki, title, word) };
+      const [A, B] = await Promise.all([standing("A", wiki, title, word), standing("B", wiki, title, word)]), at = { A, B };
       if ((settled(at.A) && settled(at.B) && JSON.stringify(at.A) === JSON.stringify(at.B)) || performance.now() > deadline) { console.log(`[apart] ${title}: ${JSON.stringify(at)}`); return at; }
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
@@ -116,34 +124,36 @@ describe.skipIf(!stagedTarget)("two devices of one face write apart, then meet",
   describe.each(ROUNDS)("$round: $first writes alone, then $second writes alone, then $first wakes", ({ round, first, second }) => {
     beforeAll(async () => {
       const stood = new Map<string, string>();
-      for (const { at } of LAYERS) for (const name of ["old", "one-line", "first-deletes", "second-deletes"]) {
-        await write("A", at(word(round, name)), OLD, true);
-        stood.set(at(word(round, name)), OLD);
-      }
+      await eachLayer(async ({ at }) => {
+        for (const name of ["old", ...(WHOLE ? ["one-line"] : []), "first-deletes", "second-deletes"]) {
+          await write("A", at(word(round, name)), OLD, true);
+          stood.set(at(word(round, name)), OLD);
+        }
+      });
       await allRead("B", stood);
 
       await stop(second);
-      for (const { at } of LAYERS) {
+      await eachLayer(async ({ at }) => {
         await write(first, at(word(round, `new-${first}`)), by(first, "wrote a page of its own"), true);
         await write(first, at(word(round, "old")), oldWith({ second: by(first, "moved the second line") }));
-        await write(first, at(word(round, "one-line")), oldWith({ third: by(first, "moved the third line") }));
-        await write(first, at(word(round, "same-title")), by(first, "began this title"), true);
+        if (WHOLE) await write(first, at(word(round, "one-line")), oldWith({ third: by(first, "moved the third line") }));
+        if (WHOLE) await write(first, at(word(round, "same-title")), by(first, "began this title"), true);
         await act(first, "delete", `title=${at(word(round, "first-deletes"))}`);
         await write(first, at(word(round, "second-deletes")), oldWith({ fourth: by(first, "edited a page the other took down") }));
-      }
+      });
       await stop(first);
 
       await wake(second);
-      for (const { at } of LAYERS) {
+      await eachLayer(async ({ at }) => {
         expect(await page(second, at(word(round, `new-${first}`))), `CONTROL: ${second} writes without a word of ${first}`).toBeNull();
         expect(await page(second, at(word(round, "old"))), "CONTROL: the old page stands unmoved").toBe(OLD);
         await write(second, at(word(round, `new-${second}`)), by(second, "wrote a page of its own"), true);
         await write(second, at(word(round, "old")), oldWith({ fourth: by(second, "moved the fourth line") }));
-        await write(second, at(word(round, "one-line")), oldWith({ third: by(second, "moved the third line") }));
-        await write(second, at(word(round, "same-title")), by(second, "began this title"), true);
+        if (WHOLE) await write(second, at(word(round, "one-line")), oldWith({ third: by(second, "moved the third line") }));
+        if (WHOLE) await write(second, at(word(round, "same-title")), by(second, "began this title"), true);
         await write(second, at(word(round, "first-deletes")), oldWith({ fourth: by(second, "edited a page the other took down") }));
         await act(second, "delete", `title=${at(word(round, "second-deletes"))}`);
-      }
+      });
       await wake(first);
     });
 
@@ -162,9 +172,9 @@ describe.skipIf(!stagedTarget)("two devices of one face write apart, then meet",
         expect(met.A.drafts, "the other side stands as one draft").toEqual(sides.filter((text) => text !== met.A.page));
         expect(met.B, "both devices read one answer").toEqual(met.A);
       };
-      test("C2: the same line moved apart: one side reads as the page and the other stands as a draft", () =>
+      test.runIf(WHOLE)("C2: the same line moved apart: one side reads as the page and the other stands as a draft", () =>
         bothStand("one-line", [first, second].map((side) => oldWith({ third: by(side, "moved the third line") }))));
-      test("C3: the same title begun apart: one side reads as the page and the other stands as a draft", () =>
+      test.runIf(WHOLE)("C3: the same title begun apart: one side reads as the page and the other stands as a draft", () =>
         bothStand("same-title", [first, second].map((side) => by(side, "began this title"))));
 
       test.each([["first-deletes", second], ["second-deletes", first]] as const)("C4 %s: the delete stands, and the words %s edited apart read as a draft", async (name, editor) => {
@@ -176,29 +186,29 @@ describe.skipIf(!stagedTarget)("two devices of one face write apart, then meet",
   });
 
   test("C5: a rescued draft a person closes on one device stays closed on both, after both wake again", async () => {
-    const last = ROUNDS.at(-1)!.round, name = "second-deletes";
-    for (const { wiki, at } of LAYERS) {
+    const last = ROUNDS.at(-1)!.round, name = "second-deletes", closed = { page: null, drafts: [] };
+    await eachLayer(async ({ wiki, at }) => {
       const met = await meet(wiki, at(word(last, name)), word(last, name), (s) => s.page === null && s.drafts.length > 0);
       expect(met.A.drafts, "CONTROL: a draft stands to close").toHaveLength(1);
       const r = await act("A", "get", `title=${wiki}`, `filter=[has[draft.of]] :filter[get[draft.of]match[lar:///${word(last, name)}]]`, "fields=title", "all=true");
       const [draft] = (data(r)["entries"] ?? []) as Array<{ fields?: { title?: unknown } }>;
       await act("A", "delete", `title=${wiki}#${encodeURIComponent(String(draft?.fields?.title))}`);
-      const closed = await meet(wiki, at(word(last, name)), word(last, name), (s) => s.drafts.length === 0);
-      expect(closed, "the close crosses").toEqual({ A: { page: null, drafts: [] }, B: { page: null, drafts: [] } });
-    }
+      expect(await meet(wiki, at(word(last, name)), word(last, name), (s) => s.drafts.length === 0), "the close crosses").toEqual({ A: closed, B: closed });
+    });
     await stop("A"); await stop("B");
     await wake("A"); await wake("B");
-    for (const { wiki, at } of LAYERS) {
+    await eachLayer(async ({ wiki, at }) => {
       // Words written after both woke have crossed, so each device has asked its history and heard the other.
-      for (const [side, other] of [["A", "B"], ["B", "A"]] as const) {
-        await write(side, at(word("after", `from-${side}`)), by(side, "woke"), true);
-        await allRead(other, new Map([[at(word("after", `from-${side}`)), by(side, "woke")]]));
-      }
-      for (const side of ["A", "B"] as const) expect(await standing(side, wiki, at(word(last, name)), word(last, name)), `${side} after its wake`).toEqual({ page: null, drafts: [] });
-    }
+      await Promise.all((["A", "B"] as const).map(async (side) => {
+        const title = at(word("after", `from-${side}`));
+        await write(side, title, by(side, "woke"), true);
+        await allRead(side === "A" ? "B" : "A", new Map([[title, by(side, "woke")]]));
+      }));
+      for (const side of ["A", "B"] as const) expect(await standing(side, wiki, at(word(last, name)), word(last, name)), `${side} after its wake`).toEqual(closed);
+    });
   });
 
-  test("each title rests in one document, and both devices name the same one", async () => {
+  test.runIf(WHOLE)("each title rests in one document, and both devices name the same one", async () => {
     await stop("A"); await stop("B");
     /** The documents at a device whose pages hold `title`, off its resting store. */
     const holding = async (side: Side): Promise<Map<string, string[]>> => {

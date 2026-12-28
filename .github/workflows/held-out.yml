@@ -267,6 +267,13 @@ jobs:
               run_logged 25m bash tools/witness-all.sh --only contract-witness
               status=$?
               ;;
+            two-devices)
+              # The whole walk of the pair that writes apart; every run walks its short one in the e2e shards.
+              # A scratch house and HOME, as the shards give their files.
+              mkdir -p "$RUNNER_TEMP/two-devices/lar-root" "$RUNNER_TEMP/two-devices/home"
+              run_logged 45m env LAR_E2E_WHOLE_WALK=1 LAR_ROOT="$RUNNER_TEMP/two-devices/lar-root" HOME="$RUNNER_TEMP/two-devices/home" pnpm --dir tests exec vitest run --maxWorkers=1 e2e/two-devices-write-apart.test.ts
+              status=$?
+              ;;
             *)
               echo "unknown held-out driver: ${{ matrix.driver }}" >&2
               status=2

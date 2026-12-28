@@ -50,6 +50,9 @@ export const DRIVERS = [
   { driver: "mesh-scenarios", image: true, mesh: true, unfold: "tools/mesh-scenarios.sh" },
   // Founds its vessels on the runner itself (no product image): witness-all's one apart witness, moved off the per-push quick job.
   { driver: "contract-witness", seconds: 373 },
+  // Two devices of one face on the runner itself, no container: both rounds and every case (`LAR_E2E_WHOLE_WALK`). The seconds stand
+  // estimated off a loaded desk until a hosted run records its own.
+  { driver: "two-devices", seconds: 700 },
 ];
 
 /**
