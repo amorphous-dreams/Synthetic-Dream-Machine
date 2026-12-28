@@ -31,7 +31,7 @@ import { vouchDagFromInvites } from "@lararium/mesh/vouch-dag";
 import { realmVouchBoardDocUrl, realmEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { prepareHolderFrontier, landFrontierHead } from "@lararium/mesh/realm-frontier";
 import { realmAdmitBundle, type RealmAdmitBundle } from "@lararium/mesh/realm-admit-bundle";
-import { loadFaceAtomKey } from "../face-atom-store.js";
+import { loadFaceAtomKey } from "../face-keeper.js";
 import { daemonDocUrlFromBootstrap, cabalAdmissionEpoch } from "./cabal-join.js";
 import { actingRealmNexus, noteVesselRealm } from "../edge-board.js";
 import { leaseLineageOfNexus } from "../lease-charter.js";

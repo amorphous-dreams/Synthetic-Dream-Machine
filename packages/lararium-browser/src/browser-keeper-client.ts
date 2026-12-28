@@ -28,6 +28,7 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
 import { KEEPER_PROTOCOL, PulamaRefused, keeperPortChannel, unpackRefusal, type KeeperChannel, type KeeperFrame, type KeeperPort, type PackedRefusal, type RefusalTable } from "@lararium/mesh/keeper-wire";
+import { keeperActs } from "@lararium/mesh/keeper-acts";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { BrowserCustodyRefused, BrowserWardRefused, tellPlaceStanding, type BrowserCustodyRefusalReading } from "./browser-custody.js";
 import { FaceCustodyRefused, tellFaceSeats, type FaceCustodyRefusalReading } from "./browser-face-custody.js";
@@ -213,6 +214,12 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     }
   };
 
+  const signing = keeperActs(async (op, args) => {
+    const door = await session();
+    if (door === null) throw new PulamaRefused("keeper-dark", "no session of this store's keeper stands, so no lit face signs here");
+    return door.ask(op, args);
+  });
+
   const act = <T>(name: string, args: readonly unknown[]): Promise<T> => new Promise<T>((resolve, reject) => {
     if (disposed) { reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper")); return; }
     const id = nextAct++;
@@ -242,6 +249,8 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     life,
     opened,
     session,
+    faceActs: (group) => signing.of(group),
+    awaited: () => signing.awaited(),
     refusal: () => refusal,
     act,
     actNow: (name, args, next) => {

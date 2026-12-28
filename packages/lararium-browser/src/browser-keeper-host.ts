@@ -35,6 +35,7 @@
  * The browser lights one face at a time today; a lit set the person narrows by hand rides the keeper's light (K4).
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
+import { keptFaceActs } from "@lararium/keyhive/face-acts";
 import { serveKeeper, type KeeperServer } from "@lararium/mesh/keeper-serve";
 import { keeperPortChannel, type KeeperChannel, type KeeperPort } from "@lararium/mesh/keeper-wire";
 import { litFacesOf } from "@lararium/mesh/lit-faces";
@@ -299,7 +300,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
       let wornKept = await readBrowserWornRecord(idbName).catch(() => null);
       let entries = await readFaceIndexEntries(idbName);
       const server = serveKeeper({
-        holder, derives: [],
+        holder, acts: keptFaceActs, derives: [],
         wornHome: {
           read: () => (wornKept !== null && entries[wornKept.ordinal]?.group === wornKept.group ? wornKept.ordinal : undefined),
           write: (ordinal) => {

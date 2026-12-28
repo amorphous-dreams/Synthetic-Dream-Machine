@@ -10,7 +10,7 @@ const seedOf = (byte: number): Uint8Array => new Uint8Array(32).fill(byte);
 
 test("a hat that turns back at once finds its own store free", async () => {
   const dir = await mkdtemp(join(tmpdir(), "lar-face-closes-")), faults: unknown[] = [];
-  const homes = await standRepoHomes({ place: { key: "place", seed: async () => seedOf(1) }, rests: (key) => openHiveFiles(join(dir, key)), fault: (_where, error) => { faults.push(error); } });
+  const homes = await standRepoHomes({ place: { key: "place", seed: async () => seedOf(1) }, rests: (key) => openHiveFiles(join(dir, key)), acts: () => ({ enacts: async () => { throw new Error("no act asked here"); } }), fault: (_where, error) => { faults.push(error); } });
   try {
     const first = await homes.light("face", seedOf(2), "group"), name = first.hive.id;
     const closed = homes.hives.darken("face");

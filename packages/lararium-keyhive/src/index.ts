@@ -74,7 +74,8 @@ export type {
 } from "./ceremony-core.js";
 export { runReadmitEdge, type ReadmitEdgeInput } from "./recovery-core.js";
 export { faceOperationTitle, operationSealOf, readFaceOperation, writeFaceOperation, type OperationSeal } from "./face-operation-record.js";
-export { faceActs, FACE_ACTS, FaceActRefused, type FaceActSeat } from "./face-acts.js";
+export { faceKeeping, type FaceKeeping, type FaceKeepingPorts } from "./face-keeping.js";
+export { faceActs, keptFaceActs, FACE_ACTS, FaceActRefused, type FaceActSeat } from "./face-acts.js";
 export { faceHand, type FaceHand } from "./face-hand.js";
 export { runFaceJoinOperation } from "./face-join-operation.js";
 export { faceDoors, type FaceDoors, type FaceDoorHandle } from "./face-doors.js";

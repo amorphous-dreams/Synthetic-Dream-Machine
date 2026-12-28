@@ -294,6 +294,21 @@ export function placeProofSubjectRef(scope: PlaceScope): string {
 export function placeSessionCertificateImage(scope: PlaceScope, sessionKey: SessionKey, profile: CapabilityProfile): Uint8Array {
   return image(PLACE_SESSION_CERTIFICATE_DOMAIN, ...placeFields(scope), hexToBytes(sessionKey), utf8Bytes(profile));
 }
+/** What an atom signs to open a place session, read at its own shape: the scope, the session's key and its profile. */
+export type PlaceSessionAsk = Omit<PlaceSessionCertificate, "signature">;
+export function readPlaceSessionAsk(value: unknown): Read<PlaceSessionAsk> {
+  return guarded(() => {
+    if (!isRecord(value) || !exactKeys(value, ["scope", "sessionKey", "profile"])) return refuse("subject-malformed");
+    const scope = readPlaceScope(value["scope"]);
+    if (refused(scope)) return scope;
+    const sessionKey = readSessionKey(value["sessionKey"]);
+    if (refused(sessionKey)) return sessionKey;
+    const profile = value["profile"];
+    if (!isCapabilityProfile(profile)) return refuse("subject-malformed");
+    if ((scope.read.atomKey as string) === sessionKey.read) return refuse("keys-not-distinct");
+    return { read: Object.freeze({ scope: scope.read, sessionKey: sessionKey.read, profile }) };
+  });
+}
 /** The bytes a place session's key signs under one purpose over one payload. */
 export function placeSessionSignatureImage(purpose: PlaceSigningPurpose, scope: PlaceScope, sessionKey: SessionKey, payload: Uint8Array): Uint8Array {
   return image(PLACE_PURPOSE_DOMAINS[purpose], ...placeFields(scope), hexToBytes(sessionKey), payload);
@@ -302,17 +317,13 @@ export function placeSessionSignatureImage(purpose: PlaceSigningPurpose, scope: 
 export function readPlaceSessionCertificate(value: unknown): Read<PlaceSessionCertificate> {
   return guarded(() => {
     if (!isRecord(value) || !exactKeys(value, ["scope", "sessionKey", "profile", "signature"])) return refuse("subject-malformed");
-    const scope = readPlaceScope(value["scope"]);
-    if (refused(scope)) return scope;
-    const sessionKey = readSessionKey(value["sessionKey"]);
-    if (refused(sessionKey)) return sessionKey;
-    const profile = value["profile"];
-    if (!isCapabilityProfile(profile)) return refuse("subject-malformed");
+    const ask = readPlaceSessionAsk({ scope: value["scope"], sessionKey: value["sessionKey"], profile: value["profile"] });
+    if (refused(ask)) return ask;
+    const { scope, sessionKey, profile } = ask.read;
     const signature = readSignature(value["signature"]);
     if (refused(signature)) return signature;
-    if ((scope.read.atomKey as string) === sessionKey.read) return refuse("keys-not-distinct");
-    return checked(signature.read, placeSessionCertificateImage(scope.read, sessionKey.read, profile), scope.read.atomKey)
-      ?? { read: Object.freeze({ scope: scope.read, sessionKey: sessionKey.read, profile, signature: signature.read }) };
+    return checked(signature.read, placeSessionCertificateImage(scope, sessionKey, profile), scope.atomKey)
+      ?? { read: Object.freeze({ scope, sessionKey, profile, signature: signature.read }) };
   });
 }
 /** Read one signature of a place session's key: a purpose within the certificate's profile, over exactly `payload`. */

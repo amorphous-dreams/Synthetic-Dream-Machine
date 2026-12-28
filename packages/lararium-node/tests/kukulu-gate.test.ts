@@ -190,7 +190,7 @@ describe("RED pulama-refuses-an-unvouched-kukulu", () => {
     expect(await s.hello({ vouch: null })).toBe("kukulu-vouch-shape");
     // A key the custody root never yielded signs a well-formed vouch: the pūlama derives the vouch key itself and refuses it.
     const seed = new Uint8Array(32).fill(7);
-    const stranger: HandStoreSignerPort = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
+    const stranger = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
     expect(await s.hello({ lei: [lei], vouch: [await signKukuluVouch(v.body, stranger)] })).toBe("kukulu-vouch-signer");
     // A vouched hello with no lei, a lei a stranger strung, a lei for another branch, a push lei: none reads as this face's kukulu lei.
     expect(await s.hello({ vouch: [v] })).toBe("lei-absent");

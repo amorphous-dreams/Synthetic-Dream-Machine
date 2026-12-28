@@ -35,7 +35,7 @@ test("two devices of one face meet through a gate that stands several homes", as
   const { key: _key, backend: _backend, presentation, ...gate } = rig.dialOptions();
   const dials = homeDials(phone, gate);
   let reads = 0;
-  const dial = dials.stand("face", { seed: seedOf(0x65), backend: inHand.backend, presentation, seeks: () => { reads += 1; return circleSeeks(inHand.hive, circle); } })!;
+  const dial = dials.stand("face", { key: wireKey(seedOf(0x65)), backend: inHand.backend, presentation, seeks: () => { reads += 1; return circleSeeks(inHand.hive, circle); } })!;
   const link = (home: LitHome, byte: number) => ({ key: wireKey(seedOf(byte)), backend: home.backend });
   const homes = [link(desk.place, 0x61), link(stranger, 0x63), link(atDesk, 0x64)];
   const meet = async (): Promise<void> => {

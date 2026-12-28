@@ -99,7 +99,7 @@ describe("the door answers named acts alone", () => {
     for (const loose of [new Uint8Array(32), "ab".repeat(32), { bytes: [1, 2, 3] }, null]) {
       await expect(asks(by, "sign", loose)).rejects.toThrow("face-act-unknown");
       await expect(asks(by, "toString", loose)).rejects.toThrow("face-act-unknown");
-      for (const act of Object.keys(FACE_ACTS).filter((name) => name !== "operation-open")) await expect(asks(by, act, loose), act).rejects.toThrow("face-act-shape");
+      for (const act of Object.keys(FACE_ACTS).filter((name) => name !== "operation-open" && !(name === "atom-key" && loose === null))) await expect(asks(by, act, loose), act).rejects.toThrow("face-act-shape");
     }
     await expect(asks(by, "operation-open", "ab".repeat(32))).rejects.toThrow();
   });

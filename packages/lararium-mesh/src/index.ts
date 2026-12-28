@@ -88,6 +88,7 @@ export * from "./ward-cosign-gate.js";
 export * from "./keeper-cosign.js";
 export * from "./keeper-wire.js";
 export * from "./keeper-serve.js";
+export * from "./keeper-acts.js";
 export * from "./ward-answer.js";
 export * from "./vessel-face-tag.js";
 export * from "./promote.js";

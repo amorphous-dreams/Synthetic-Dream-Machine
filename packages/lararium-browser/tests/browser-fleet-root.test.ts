@@ -11,6 +11,7 @@
  *   R6  a request whose bytes a courier moved refuses by name, and no act lands
  *   R7  the same vessel under another atom refuses `vessel-already-admitted`: the tag law holds on a leaf's root
  */
+import { browserFaceKeeping } from "../src/browser-face-keeper.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { heldDocOf, personaActRecordsOfGroup } from "@lararium/mesh/persona-act-board";
@@ -73,7 +74,7 @@ async function foundFace(): Promise<Founder> {
   expect(held).toHaveLength(1);
   const { seat, ...root } = held[0]!;
   // The founding boot halted and closed its homes with its Repo, so the root holder stands from what the founding rested.
-  const { repo, hives, light } = await standRepoHomes({ place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
+  const { repo, hives, light } = await standRepoHomes({ place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) }, acts: browserFaceKeeping(idbName).acts,
     rests: (key) => openHiveIdb(browserHiveName(idbName, key)), planes: () => [seat.personaUrl],
     fault: (where, error) => { throw new Error(where, { cause: error }); } });
   standing.push(async () => { await repo.shutdown(); await hives.close(); });

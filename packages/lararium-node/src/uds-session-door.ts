@@ -19,11 +19,12 @@
  *
  * The supply it answers mounts nothing and mints no key. Its presenter names the face's atom, the key the daemon judges
  * that face's verbs by; its mint draws the session's signer once the owner's table holds the session live. At a place
- * the atom signs that signer's certificate, read afresh from custody at the mint and overwritten after.
+ * the atom signs that signer's certificate, by named act (`face-keeper`).
  *
  * Meme: lar:///ha.ka.ba/lararium/node/uds-session-door
  */
-import { faceAtomPublicKey, signAsFaceAtom } from "@lararium/mesh/face-atom";
+import { FaceAtomMissing } from "@lararium/mesh/face-atom-custody";
+import { actSignerOf, faceKeyFrom, type FaceActs } from "@lararium/mesh/named-act";
 import { HANDLE_INDEX_CEILING } from "@lararium/mesh/persona-vault";
 import { nexusAidOfPin, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { preparePlaceFace, type JoinedFaceTarget, type PlaceReading } from "@lararium/mesh/session-face";
@@ -32,7 +33,7 @@ import type { NexusOwnChain } from "@lararium/mesh/island-protocol";
 import { HAND_PROFILES } from "@lararium/mesh/session-contract";
 import { CustodyLocked } from "./custody-holder.js";
 import { composeFaceTarget } from "./dial-presentation.js";
-import { loadFaceAtomOfGroup } from "./face-atom-store.js";
+import { faceActsOf } from "./face-keeper.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { placeReadingWatch } from "./node-vessel-identity.js";
 import type { SessionAnchor, UdsSessionDoor } from "./uds-channel.js";
@@ -47,7 +48,7 @@ export interface NodeSessionDoorPorts {
   /** Where a fault's detail goes; the wire carries its code alone. */
   readonly onLog?:       (line: string) => void;
   readonly groupOfFace?: (face: number) => Promise<string | null>;
-  readonly atomOfGroup?: (group: string) => Promise<Uint8Array | null>;
+  readonly actsOfGroup?: (group: string) => FaceActs;
   readonly targetOf?:    (at: { readonly sealHome: string; readonly pin: GateBundlePin; readonly personaGroup: string }) =>
     Promise<{ readonly target: JoinedFaceTarget } | { readonly refusal: string }>;
 }
@@ -65,7 +66,7 @@ export function readFaceHint(hint: string): number | null {
 
 export function nodeSessionDoor(ports: NodeSessionDoorPorts): UdsSessionDoor {
   const groupOfFace = ports.groupOfFace ?? (async (face: number) => (await loadIdentityAnchors(face))?.personaGroupId ?? null);
-  const atomOfGroup = ports.atomOfGroup ?? loadFaceAtomOfGroup;
+  const actsOfGroup = ports.actsOfGroup ?? faceActsOf;
   const targetOf = ports.targetOf ?? ((at) => composeFaceTarget(at));
   const placeOf = ports.placeOf ?? placeReadingWatch();
   // THE PLACE ANCHOR NAMES ITS HEAD: each check reads where the place KEL stands (a stat, and a verify only once its bytes
@@ -86,20 +87,16 @@ export function nodeSessionDoor(ports: NodeSessionDoorPorts): UdsSessionDoor {
   const open = async (face: number, hand: Hand): Promise<DoorAnswer> => {
     const group = await groupOfFace(face);
     if (group === null) return { ok: false, refusal: "face-absent" };
-    const seed = await atomOfGroup(group);
-    if (seed === null) return { ok: false, refusal: "face-atom-absent" };
-    let presenter: string;
+    const acts = actsOfGroup(group);
     let atomKey: string;
-    try { atomKey = faceAtomPublicKey(seed); presenter = `0x${atomKey}`; } finally { seed.fill(0); }
+    try { atomKey = await faceKeyFrom(acts); }
+    catch (error) { if (error instanceof FaceAtomMissing) return { ok: false, refusal: "face-atom-absent" }; throw error; }
+    const presenter = `0x${atomKey}`;
     const pin = ports.pin();
     if (pin === null) {
       // THE PLACE ANCHOR: the face's atom presented to its own vessel; no Nexus admits it.
       const place = await placeOf();
-      const target = preparePlaceFace({ personaGroup: group, atomKey, place, anchorHead: async () => (await placeOf()).head, signAsAtom: async (image) => {
-        const again = await atomOfGroup(group);
-        if (again === null) throw new Error("the face's atom record went between the open and the mint");
-        try { return await signAsFaceAtom(again, image); } finally { again.fill(0); }
-      } });
+      const target = preparePlaceFace({ personaGroup: group, atomKey, place, anchorHead: async () => (await placeOf()).head, signAsAtom: actSignerOf(acts) });
       if (!("face" in target)) return { ok: false, refusal: target.refusal };
       return { ok: true, supply: {
         face: target.face, ordinal: face, profile: HAND_PROFILES[hand], presenter, anchor: { kind: "place", aid: place.place, head: place.head },

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: how an island acts as a face whose key it never holds"
 source-file   = "packages/lararium-keyhive/src/face-hand.ts"
-source-sha256 = "sha256:e949a9d57c98ef8d40314a082b8fdd379241cd6ae9a57612a640f5779fdf9981"
+source-sha256 = "sha256:be03e215b6dc4ae265718ec9665ef58fe3fef6f7965ea944cb2ad91577dc1646"
 title         = "lar:///ha.ka.ba/lararium/keyhive/face-hand"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/face-hand"
@@ -23,6 +23,6 @@ The other end: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-acts`>>.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yUO0Wx7wtoJckwv2Rm2nV5KFWZjHUYunfJ9dPZ2c15E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0oyyzlmJwxCLQnluUDYwnaD48R3DBmH_nRzm4LR2c3c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

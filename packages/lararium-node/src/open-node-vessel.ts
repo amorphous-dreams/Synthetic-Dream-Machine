@@ -44,7 +44,8 @@ import {
 } from "@lararium/mesh/secret-home";
 import { type SessionOwnChain } from "@lararium/mesh/island-protocol";
 import { preparePlaceFace } from "@lararium/mesh/session-face";
-import { signAsFaceAtom } from "@lararium/mesh/face-atom";
+import { actSignerOf } from "@lararium/mesh/named-act";
+import type { HatAtom } from "@lararium/mesh/lit-hat";
 import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
@@ -134,7 +135,6 @@ import { crystallize } from "@lararium/mesh/crystallization";
 import { nexusIdentity, nexusScopeOrThrow, nexusIslandsBelow, type NexusIdentityAt } from "@lararium/mesh/nexus-identity";
 import { nexusAidOf, foundingRoster } from "@lararium/mesh/nexus-seal-seed";
 import { climbNexusBoards } from "@lararium/mesh/nexus-board-climb";
-import { faceAtomKeyFromSeed, faceAtomPublicKey, type FaceAtomKey } from "@lararium/mesh/face-atom";
 import { faceRelationOf } from "@lararium/mesh/face-relation";
 import type { FaceAnchor } from "@lararium/mesh/face-anchor";
 import { hatTurn, type HatTurnAnswer } from "@lararium/mesh/hat-turn";
@@ -288,7 +288,7 @@ import { CARRIAGE_LOG_FILE, fileCarriageJournal } from "./carriage-log-file.js";
 import { openRelayGateSeed } from "./relay-gate-seed.js";
 import { maybeStartNexusClientDial, type NexusClientDial } from "./nexus-client-dial.js";
 import { nodeDialSocket } from "./node-dial-socket.js";
-import { loadFaceAtomOfGroup } from "./face-atom-store.js";
+import { faceActsOf, faceKeyOf, standFaceOn } from "./face-keeper.js";
 import { loadFaceAnchorOfGroup, keepFaceAnchorOfGroup } from "./face-anchor-store.js";
 import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
 import { siblingFaceProof } from "@lararium/mesh/sibling-proof";
@@ -1106,7 +1106,7 @@ async function prepareNodeBootOn(
   /** The worn hat's atom key, or the empty key, which carries no face authority. */
   const wornAtomKey = (): string => hats.worn()?.atom?.key ?? "";
   /** The worn hat's atom, or the refusal a vessel gives where none stands open. */
-  const wornAtom = (): FaceAtomKey => {
+  const wornAtom = (): HatAtom => {
     const atom = hats.worn()?.atom;
     if (!atom) throw new Error("this face holds no atom; re-found or re-admit it");
     return atom;
@@ -1315,20 +1315,12 @@ async function prepareNodeBootOn(
   const { fault, ...placeHome } = place;
   // THE DEVICES SET ASIDE from a fleet served here: the edge shadow ring lands each board, and every face's home asks.
   const asideDevices = new AsideDevices();
-  const { repo, hives, light: lightHome, standing: homeStanding, links: answeringHomes, linkOf } = await standRepoHomes({
+  const { repo, hives, standing: homeStanding, links: answeringHomes, linkOf } = await standRepoHomes({
     place: placeHome, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: (group) => bootPlanes(larBootstrapPath())(group), lit: () => homeLit(), fault,
-    boards: (group, end) => boardsOfLink(group, end), aside: (device) => asideDevices.holds(device),
+    acts: faceActsOf, boards: (group, end) => boardsOfLink(group, end), aside: (device) => asideDevices.holds(device),
   });
   /** A face's documents read only once its home stands, so whoever reads one of its planes lights the home first; null where this vessel holds no atom for it. */
-  const lightHomeOf = async (group: string): Promise<FaceAtomKey | null> => {
-    const seed = await loadFaceAtomOfGroup(group);
-    if (!seed) return null;
-    try {
-      const atom = faceAtomKeyFromSeed(seed, group);
-      await lightHome(atom.key, seed, group);
-      return atom;
-    } finally { seed.fill(0); }
-  };
+  const lightHomeOf = (group: string): Promise<HatAtom | null> => standFaceOn(repo, group);
   /** THE FLOOR STANDS KEYED BY THE PLACE'S OWN HIVE, which opens with no face; a place asked to stand as a herm registers no floor wiki. */
   const floorKeyGrant = opts.askedHerm ? "floor-unkeyed" as const : "stands" as const;
   const floorKeyRefusal = (): FloorKeyRefusal | null => floorKeyGrant === "stands" ? null : floorKeyGrant;
@@ -1689,7 +1681,7 @@ async function prepareNodeBootOn(
     if (!daemonVm) throw new Error("the daemon island does not stand yet");
     return islandAsk(daemonHolder)((ports) => askSeatDuties({
       ...ports, facts,
-      vesselKey: wornAtomKey(), sign: (image) => wornAtom().sign(image),
+      vesselKey: wornAtomKey(), sign: (image, by) => wornAtom().sign(image, by),
       // THE SEATED SESSION ANSWERS THE ROLL'S SIGNER: a vessel that dials no Nexus still wears its face at its place, so a roll
       // the verb leaves owed settles under that session inside the act, never waiting on a face-sealed save to come by.
       hold: (requestId, verb) => {
@@ -2043,17 +2035,12 @@ async function prepareNodeBootOn(
     reseatStanding();
   };
   const placeReading = placeReadingWatch();
-  /** Mint the daemon mount's place session: its atom signs the session's certificate at this vessel's place, read afresh
-   *  from custody at the mint and overwritten after. */
+  /** Mint the daemon mount's place session: its atom signs the session's certificate at this vessel's place, by named act. */
   const mintPlaceSession: Parameters<typeof placeSessionCell>[0] = async (worn) => {
     const place = await placeReading();
     const target = preparePlaceFace({
       personaGroup: worn.group, atomKey: worn.atomKey, place, anchorHead: async () => (await placeReading()).head,
-      signAsAtom: async (image) => {
-        const seed = await loadFaceAtomOfGroup(worn.group);
-        if (seed === null) throw new Error("the face's atom entry went before its place session minted");
-        try { return await signAsFaceAtom(seed, image); } finally { seed.fill(0); }
-      },
+      signAsAtom: actSignerOf(faceActsOf(worn.group)),
     });
     if (!("face" in target)) return { refusal: target.refusal };
     const table = new SessionTable(`place-${globalThis.crypto.randomUUID()}`);
@@ -2945,7 +2932,7 @@ async function prepareNodeBootOn(
     // persona caps at all.
     const deviceEdge: DeviceDelegationTiddler | undefined = bootMount?.deviceEdge;
     const mountedFace = bootMount?.handleIndex ?? 0;
-    const hatAtom: FaceAtomKey | null = sovereign && deviceEdge && personaGroupId ? await lightHomeOf(personaGroupId) : null;
+    const hatAtom: HatAtom | null = sovereign && deviceEdge && personaGroupId ? await lightHomeOf(personaGroupId) : null;
     if (sovereign && deviceEdge && !hatAtom) throw new Error("this face holds no atom; re-found or re-admit it");
     if (!first && hats.worn() !== null && hatAtom === null) throw new Error("face-not-open: this face's key does not open here; light it, then wear it");
     const dress = (fields: HatDress): void => { if (personaGroupId) hats.dress(personaGroupId, fields); };
@@ -3300,19 +3287,15 @@ async function prepareNodeBootOn(
         if (!live()) { disposePresentation(); return; }
         // THE WORN FACE'S OWN HOME DIALS, under its own hive key, and seeks its circle at the far end. The place dials only as a place.
         const atom = hats.worn()?.atom ?? null, home = atom ? hives.face(atom.key) : null, group = wornGroup();
-        const seed = home && group && dialPresentationNow ? await loadFaceAtomOfGroup(group) : null;
-        if (!live()) { seed?.fill(0); disposePresentation(); return; }
-        try {
-          nexusDial = maybeStartNexusClientDial({
-            repo: { find: (url) => repo.find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
-            homes: atom && home && group && seed && dialPresentationNow
-              ? [{ home: atom.key, seed, backend: linkOf(atom.key)!.backend, presentation: dialPresentationNow, seeks: () => circleSeeks(home.hive, group) }] : [],
-            ...(joinDocUrl ? { docUrl: joinDocUrl } : {}),
-            onLog: (line) => console.log(`[nexus-join] ${line}`),
-            // THE RETURN: a link that stands again re-folds the boards a partition staled.
-            onReconnect: async () => { await afterRoll(); },
-          });
-        } finally { seed?.fill(0); }
+        nexusDial = maybeStartNexusClientDial({
+          repo: { find: (url) => repo.find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
+          homes: atom && home && group && dialPresentationNow
+            ? [{ home: atom.key, ...linkOf(atom.key)!, presentation: dialPresentationNow, seeks: () => circleSeeks(home.hive, group) }] : [],
+          ...(joinDocUrl ? { docUrl: joinDocUrl } : {}),
+          onLog: (line) => console.log(`[nexus-join] ${line}`),
+          // THE RETURN: a link that stands again re-folds the boards a partition staled.
+          onReconnect: async () => { await afterRoll(); },
+        });
         // A re-presentation has nothing to move while no presentation stands; the hook stays so the boards' callers keep it.
         representIfMoved = () => Promise.resolve();
       } catch (e) {
@@ -3546,7 +3529,7 @@ async function prepareNodeBootOn(
       unlocked: async (ordinal) => (await standingCustody()?.faceStanding({ ordinal }))?.unlocked === true,
       anchors: loadIdentityAnchors, anchor: loadFaceAnchorOfGroup,
       chain: async (prefix) => { await siblingKel.ready; return siblingKel.chainForPrefix(prefix); },
-      atomKey: async (group) => { const seed = await loadFaceAtomOfGroup(group); try { return seed && faceAtomPublicKey(seed); } finally { seed?.fill(0); } },
+      atomKey: faceKeyOf,
       addressSecret: readFaceAddressSecret,
       relation: (group: string) => siblingRelationOf(group),
       planes: (group: string) => siblingPlanesOf(group),
@@ -5505,13 +5488,9 @@ async function prepareNodeBootOn(
     faceBootTiddlers = readBootTiddlers(bootstrapPath) ?? {};
     hats.stand(hatOfMount(mount));
     hats.wear(mount.personaGroupId);
-    const seed = await loadFaceAtomOfGroup(mount.personaGroupId);
-    if (!seed) throw new Error("this face holds no atom; re-found or re-admit it");
-    try {
-      const atom = faceAtomKeyFromSeed(seed, mount.personaGroupId);
-      await lightHome(atom.key, seed, mount.personaGroupId);
-      hats.dress(mount.personaGroupId, { atom });
-    } finally { seed.fill(0); }
+    const atom = await lightHomeOf(mount.personaGroupId);
+    if (!atom) throw new Error("this face holds no atom; re-found or re-admit it");
+    hats.dress(mount.personaGroupId, { atom });
     await composed!.assembly.turnFace(turnBootstrap(mount.personaGroupId));
     await turnLift(mount.personaGroupId);
     await openOver();
@@ -5532,10 +5511,8 @@ async function prepareNodeBootOn(
   const turnHat = hatTurn<FaceMount>({ endReach: endHatReach, undress: undressHat, dress: dressHat, bare: standBare, worn: wornGroup });
   /** Whether the house canon reads the same documents for `mount`'s face: the composition holds that canon as its own layers. */
   const canonHolds = async (mount: FaceMount): Promise<boolean> => {
-    const seed = await loadFaceAtomOfGroup(mount.personaGroupId);
-    if (!seed) return true;   // the dress names it
-    let vesselKey: string;
-    try { vesselKey = faceAtomKeyFromSeed(seed, mount.personaGroupId).key; } finally { seed.fill(0); }
+    const vesselKey = await faceKeyOf(mount.personaGroupId);
+    if (vesselKey === null) return true;   // the dress names it
     const theirs = await standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: mount.personaGroupId });
     const line = (docs: KahuCanonDocs): string => JSON.stringify(Object.entries(docs).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     return line(theirs) === line(kahuCanon);

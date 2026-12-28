@@ -35,6 +35,7 @@
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { HAND_STORE_ACT_DOMAIN } from "./domains.js";
 import { verifyEd25519 } from "./ed25519-door.js";
+import type { ActSigner } from "./named-act.js";
 import { HAND_STORE_URI_PREFIX } from "./lar-uris.js";
 import { HAND_STORE_LEI_RITES, isHandStoreLeiRite, leiRiteCosigns, wardLeiVerb, type HandStoreLeiRite } from "./hand-store-lei-rite.js";
 import { HandStoreRefused } from "./hand-store-refused.js";
@@ -43,7 +44,7 @@ import { wardActRefusal, type WardActRefusal, type WardActWitness } from "./ward
 export { HAND_STORE_URI_PREFIX } from "./lar-uris.js";
 
 /** The signing seat: a key and its signature over canonical bytes. The face's root signer fills it now; the ward's fills it at S2. */
-export interface HandStoreSignerPort { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> }
+export interface HandStoreSignerPort { readonly key: string; readonly sign: ActSigner }
 
 /** The wiki a hand-store record rests in. `writeNew` lands a tiddler only where none stands and answers whether it landed (an atomic claim). */
 export interface HandStoreWikiPort {
@@ -205,7 +206,12 @@ export const handStoreActCid = (act: { readonly body: HandStoreBody; readonly si
 export async function signHandStoreAct(parts: HandStoreBodyParts, signer: HandStoreSignerPort): Promise<SignedHandStoreAct> {
   const body = { ...parts, kind: HAND_STORE_ACT_DOMAIN } as HandStoreBody;
   if (!shape(body as unknown as Record<string, unknown>) || titleOf(body) === null) throw new HandStoreRefused("hand-store-shape", "the record's body does not form a hand-store control");
-  return { body, signer: signer.key.toLowerCase(), sig: await signer.sign(canonicalJsonBytes(body)) };
+  return { body, signer: signer.key.toLowerCase(), sig: await signer.sign(canonicalJsonBytes(body), { act: "hand-store", record: body }) };
+}
+/** The bytes a vessel's signature covers over a record it WITNESSES (a return, a rite's halves, a set-down), or null. A lei and its unstringing ask the hand, so no vessel's key signs one. */
+export function handStoreWitnessBytes(raw: unknown, group: string): Uint8Array | "foreign" | null {
+  if (!object(raw) || raw["kind"] !== HAND_STORE_ACT_DOMAIN || !shape(raw) || raw["act"] === "lei" || raw["act"] === "lei-unstrung" || titleOf(raw as unknown as HandStoreBody) === null) return null;
+  return raw["group"] === group ? canonicalJsonBytes(raw) : "foreign";
 }
 
 const allowed = (b: HandStoreBody, key: string, trust: HandStoreTrust): boolean => {

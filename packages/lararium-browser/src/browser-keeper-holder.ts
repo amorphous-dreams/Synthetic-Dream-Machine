@@ -41,6 +41,7 @@ import {
 import { browserWardStands, readBrowserWardKey } from "./browser-ward-tree.js";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 
+import { faceAtomRecord } from "./face-atom-record.js";
 import { KEYSTORE_HOME } from "./keeper-seat.js";
 export { KEYSTORE_HOME };
 
@@ -164,6 +165,7 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
     lockFace: async (custodyId) => { const face = heldFaceOf(idbName, custodyId); if (face !== null) lockFaceCustody(idbName, face); },
     lock: async () => { overwriteEveryFaceCustody(idbName); await overwriteBrowserCustody(idbName); },
     isHome: (home) => home === KEYSTORE_HOME,
+    faceAtom: (group) => ({ home: KEYSTORE_HOME, file: faceAtomRecord(group) }),
     classify: (home, file): KeeperRecordClass => {
       if (home !== KEYSTORE_HOME) return { kind: "unknown" };
       if (isWardRecord(file)) return { kind: "warded" };

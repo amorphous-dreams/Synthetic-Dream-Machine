@@ -55,6 +55,7 @@ import {
   updateWardCarrier,
   type CustodyIo,
 } from "@lararium/mesh/sealed-writer";
+import type { FaceActs } from "@lararium/mesh/named-act";
 import { serialLane } from "@lararium/mesh/nalu";
 import { treeKeyEquals, type TreeKey } from "@lararium/mesh/tree-key-door";
 import { bindSlot, decodeSlotTree, type Credential, type SlotSpec, type SlotTree } from "@lararium/mesh/keyslot-door";
@@ -323,6 +324,9 @@ export interface CustodyHolder {
   /** Test seam: watch each ward key this holder opens, to witness that it zeroes. The product seats none. */
   watchWardKeys(watch: ((key: WardKey) => void) | null): void;
   isFaceUnlocked(face: FaceRef): Promise<boolean>;
+  /** A lit face's named acts, answered by the keeper this holder dials. Absent where this process holds the custody itself, and
+   *  then the acts open the seed here (`face-keeper`). */
+  faceActs?(group: string): FaceActs;
   // ── vesting: a lit keeper hands the house's end of the bond to its successor (a pūlama's own holder alone) ─────────────
   /**
    * THE HANDED FIRE, OUTGOING: copies of the node key and every open face's key, for the vest to seal to the successor's

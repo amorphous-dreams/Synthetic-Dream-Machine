@@ -23,7 +23,8 @@ import type { Repo } from "@automerge/automerge-repo";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { realmFeedAskImage, signFaceLeafBond } from "@lararium/mesh/face-leaf-bond";
 import { signAsFaceAtom } from "@lararium/mesh/face-atom";
-import { loadFaceAtom, loadFaceAtomKey } from "../face-atom-store.js";
+import { loadFaceAtom } from "../face-atom-store.js";
+import { loadFaceAtomKey } from "../face-keeper.js";
 import { actingRealmNexus, noteVesselRealm } from "../edge-board.js";
 import { mintFaceNexusLeaf, faceNexusLeaf } from "../nexus-leaf.js";
 

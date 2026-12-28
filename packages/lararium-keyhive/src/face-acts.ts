@@ -19,7 +19,10 @@ import { canonOfferBodyBytes, canonOfferBodyFault, nexusOfferSigner, readCanonOf
 import { faceAtomPublicKey, signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { intentEntryImage, type IntentEntryBody } from "@lararium/mesh/intent-entry";
 import type { FaceActName, FaceActs, NamedAct } from "@lararium/mesh/named-act";
-import { readSeatRoll, seatRollBytes } from "@lararium/mesh/seat-duties";
+import { placeSessionCertificateImage, readPlaceSessionAsk } from "@lararium/mesh/face-proof-subjects";
+import { handStoreWitnessBytes } from "@lararium/mesh/hand-store-tiddlers";
+import { promoteActBytes, readPromoteActBody } from "@lararium/mesh/promote-act";
+import { readSeatRoll, seatDutiesAskBytes, seatRollBytes } from "@lararium/mesh/seat-duties";
 import { readShoreVow, shoreVotumBytes } from "@lararium/mesh/shore-votum";
 import { faceGrantImage, readUnsignedFaceGrant } from "./face-grant-image.js";
 import { operationSealOf, readJoinOperation } from "./face-operation-record.js";
@@ -89,6 +92,39 @@ const offerKey: FaceActKind = (record) => {
   if (typeof nexus !== "string" || nexus.trim() === "") throw shape("Nexus");
   return async (seed) => nexusOfferSigner(seed, nexus).key;
 };
+/** The public key this face shows. It signs nothing. */
+const atomKey: FaceActKind = (record) => {
+  if (record !== null) throw shape("empty record");
+  return async (seed) => faceAtomPublicKey(seed);
+};
+/** The certificate a session of this face opens under at its own place. */
+const placeSession: FaceActKind = (record, face) => {
+  const ask = readPlaceSessionAsk(record);
+  if (!("read" in ask)) throw shape("place session");
+  const { scope, sessionKey, profile } = ask.read;
+  if (scope.atomKey !== face.key) throw foreign("the session names another atom");
+  return signs(placeSessionCertificateImage(scope, sessionKey, profile));
+};
+/** A device's word on its face's promote board. A lower releases a brake, so the face's root signs it and this key never does. */
+const promoteAct: FaceActKind = (record, face) => {
+  const body = readPromoteActBody(record);
+  if (body === null || (body.act === "kapae" && !body.raised)) throw shape("promote act a device signs");
+  if (body.group !== face.group) throw foreign("the act names another face's board");
+  return signs(promoteActBytes(body));
+};
+/** What the vessel witnesses of a hand's lei and its rite. The hand signs the lei itself, and this key never does. */
+const handStore: FaceActKind = (record, face) => {
+  const image = handStoreWitnessBytes(record, face.group);
+  if (image === null) throw shape("hand-store record a vessel witnesses");
+  if (image === "foreign") throw foreign("the record names another face's store");
+  return signs(image);
+};
+/** The vessel's proof beside its own ask to settle seats. */
+const seatDutiesAsk: FaceActKind = (record) => {
+  const { requestId, facts } = (record ?? {}) as { readonly requestId?: unknown; readonly facts?: unknown };
+  if (typeof requestId !== "string" || requestId === "" || typeof facts !== "object" || facts === null) throw shape("seat-duties ask");
+  return signs(seatDutiesAskBytes({ requestId, facts }));
+};
 /** A face-join's own record, sealed for the face's plane. */
 const operationSeal: FaceActKind = (record) => {
   const operation = readJoinOperation(record);
@@ -109,6 +145,7 @@ const operationOpen: FaceActKind = (record) => {
 export const FACE_ACTS: Readonly<Record<FaceActName, FaceActKind>> = Object.freeze({
   "intent-entry": intentEntry, "shore-vow": shoreVow, "seat-roll": seatRoll, "face-grant": faceGrant, "canon-offer": canonOffer,
   "offer-key": offerKey, "operation-seal": operationSeal, "operation-open": operationOpen,
+  "atom-key": atomKey, "place-session": placeSession, "promote-act": promoteAct, "seat-duties-ask": seatDutiesAsk, "hand-store": handStore,
 });
 
 /** One lit face's acts, answered by whoever keeps its seed. */
@@ -124,6 +161,17 @@ export function faceActs(face: FaceActSeat & { readonly seed: () => Promise<Uint
         if (faceAtomPublicKey(seed) !== seat.key) throw new FaceActRefused("face-act-key", "the seed kept here grows another key than the face shows");
         return await enact(seed);
       } finally { seed.fill(0); }
+    },
+  };
+}
+
+/** The same acts where the keeper knows the face by its circle alone: the seed it opens names the key. One opening serves the act. */
+export function keptFaceActs(face: { readonly group: string; readonly seed: () => Promise<Uint8Array> }): FaceActs {
+  return {
+    enacts: async (by) => {
+      const own = await face.seed();
+      try { return await faceActs({ key: faceAtomPublicKey(own), group: face.group, seed: async () => own.slice() }).enacts(by); }
+      finally { own.fill(0); }
     },
   };
 }

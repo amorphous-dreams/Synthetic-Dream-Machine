@@ -25,7 +25,7 @@ import { homeDials, type HomeDialled, type HomeDials } from "@lararium/mesh/home
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { nodeDialSocket } from "./node-dial-socket.js";
 
-/** One home to dial from: its name in the vessel's hives, its seed and backend, what it presents, and whom it seeks. */
+/** One home to dial from: its name in the vessel's hives, its wire key and backend, what it presents, and whom it seeks. */
 export interface NexusHome extends HomeDialled { readonly home: string }
 
 /** The mounted dial-out: one dial per home, and a clean stop. */
