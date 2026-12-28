@@ -44,6 +44,7 @@ describe("★ the observe cap never triggers a rebuild ★", () => {
     expect(needsFreshBuild(args({}, ["status"]))).toBe(false);                 // not a sub-door; the read verb is `read`
     expect(needsFreshBuild(args({}, ["a-name-not-in-the-table"]))).toBe(false); // dispatches to an error, no logic
     expect(needsFreshBuild(args({}, ["read"]))).toBe(false);                   // a real read — inspects, starts nothing
+    expect(needsFreshBuild(args({}, ["roster"]))).toBe(false);                 // a reading: a build here rewrites the dist another house runs from
     expect(needsFreshBuild(args({}, ["stop"]))).toBe(false);                   // real, port-control, loads no vessel logic
     // CONTROL: the real founding/booting subs STILL build — the gate withholds nothing it was built for.
     expect(needsFreshBuild(args({}, ["stand"]))).toBe(true);

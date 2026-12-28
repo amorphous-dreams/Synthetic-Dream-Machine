@@ -40,10 +40,10 @@ import type { ParsedArgs } from "./parse-args.js";
  * reads off that door rather than off a name someone has to recall.
  *
  * The test states the EXCEPTIONS, so it fails safe: a sub-door added later is gated until someone
- * argues otherwise. Only two motions neither found nor boot — `read` inspects and starts nothing, and
- * `stop` is pure port-control that loads no vessel logic.
+ * argues otherwise. The sub-doors named here neither found nor boot: `read`, `roster` and their like
+ * inspect and start nothing, and `stop` is pure port-control that loads no vessel logic.
  */
-const NEVER_STALE: ReadonlySet<string> = new Set(["read", "breath", "stop", "help", "unbound", "census", "fresher", "request"]);
+const NEVER_STALE: ReadonlySet<string> = new Set(["read", "roster", "breath", "stop", "help", "unbound", "census", "fresher", "request"]);
 
 /**
  * The vessel door's own sub-door names, DERIVED from its SUBS table — never a second roster to drift.
