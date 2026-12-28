@@ -31,7 +31,7 @@ describe("talos-side", () => {
     expect(h.passes(), "a second pass writes nothing").toBe(0);
     h.lay(SIDE, { ...h.pushed(), ...h.answer("success") });
     expect(h.word("ahi", "a.b.c")!["note"]).toBe("Side run on a.b.c@aaaaaaaaaa: 1 file ran, green; run https://run/1.");
-    expect(askOf(h.word("ahi", "a.b.c")), "the tell hand reads the word as its own").toMatchObject({ kind: "tell", ask: { pet: "ahi", cause: slot("ahi", "a.b.c") } });
+    expect(askOf(h.word("ahi", "a.b.c")), "the tell hand reads the word as its own").toMatchObject({ kind: "tell", ask: { to: "ahi", cause: slot("ahi", "a.b.c") } });
     expect(h.held.get(SIDE)!["turn"]).toBe("2");
     expect(h.held.get(SIDE)!["answer"], "the last turn's answer left with it").toBeUndefined();
     expect(h.heads()).toEqual([{ branch: "bench/kai/d.e.f", sha: B, files: ["tools/y.test.mjs", "tools/z.test.mjs"] }]);

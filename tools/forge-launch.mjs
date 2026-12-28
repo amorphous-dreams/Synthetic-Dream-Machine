@@ -963,11 +963,11 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
   // THE ACT HOLDS ITS TREE (tools/forge-pin.mjs): a land walk holds the pin it started on until it answers, a body until its end
   // reaches this forge, so a re-pin waits for kairos and never hands a child new code under an old parent.
   const release = hold();
-  // A WORD TO A MAKER (talos-ci.ts): the msg door takes it, and only then the word reads `told`; a door that refuses leaves it asking,
+  // A WORD TO A STREAM OR PET (talos-ci.ts, talos-side.ts): the msg door takes it, and only then the word reads `told`; a door that refuses leaves it asking,
   // so the keeper carries it again after its pause.
   if (open.kind === "tell") {
-    try { await carry(open.ask); await put(open.title, { breath: "told" }); say(`${open.title}: told ${open.ask.pet}`); return { outcome: "told" }; }
-    catch (error) { say(`${open.title}: the word to ${open.ask.pet} waits (${putCause(error)})`); return { outcome: "ask" }; }
+    try { await carry(open.ask); await put(open.title, { breath: "told" }); say(`${open.title}: told ${open.ask.to}`); return { outcome: "told" }; }
+    catch (error) { say(`${open.title}: the word to ${open.ask.to} waits (${putCause(error)})`); return { outcome: "ask" }; }
     finally { release(); }
   }
   // A land act answers on the crest on every exit: hands that throw before the walk (talos-land.mjs `land` guards the walk itself)

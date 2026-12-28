@@ -1,12 +1,15 @@
 /**
  * talos-ci: TALOS READS CI IN HIS OWN ROOM (lar:///ha.ka.ba/memory/rulings/a-sprite-lives-in-its-wiki). A small hand outside asks
  * GitHub and lays each finished full run and each finished push run of the trunk ONCE, as one tiddler of Talos's shrine
- * (`run-<id>-<attempt>`, tools/talos-ci.mjs); this pass hears it, reads what broke against the run before it, and tells each maker
- * who landed between the two, once. A failure in a cell the run before never finished reads `unsure` and blames no landing. A leaf
+ * (`run-<id>-<attempt>`, tools/talos-ci.mjs); this pass hears it, reads what broke against the run before it, and rests what it says on
+ * the run itself, Talos's own trail. Only a run that turns a green trunk red sends a word, one to each stream whose branch landed
+ * between the two (lar:///ha.ka.ba/kina/talos-writes-to-everyone); a red already standing sends nothing, and a branch naming no
+ * stream stays on the trail alone. A red that measured nothing (the network kept the tree away, a sibling's failure cancelled the
+ * cell) turns nothing: the trunk stands as it stood, and its benches ride on to the next reading. A leaf
  * over any wiki that gets, puts, removes and lists titles, importing nothing, so the hands read the same names off it.
  *
  * ONE WRITER AFTER ANOTHER: the hand lays a run and never touches it again; the pass answers on it (`heard`, `new`, `text`). A word
- * to a maker (`word-<id>-<pet>`) asks the forge's tell hand (`subscribable=tell`), which carries it through the msg door and answers
+ * to a stream (`word-<id>-<pet>-<bearing>`) asks the forge's tell hand (`subscribable=tell`), which carries it through the msg door and answers
  * `told`.
  *
  * THEIR YIN: as a later run gets heard, each older run of its trunk and event leaves with its words, once every word reads told and
@@ -14,7 +17,8 @@
  *
  * A run's fields: `run` `attempt` `event` `conclusion` `head` `url`, the seat (`forge` `repo` `target`), `before` (the title of the run
  * it reads against; absent on the first), `before-head`, `landed` (`<bench branch>@<trunk sha>` for each bench merged between the two
- * heads), and `jobs` (JSON, `RunJob` each: the jobs that failed or stopped short).
+ * heads), and `jobs` (JSON, `RunJob` each: the jobs that failed or stopped short). The pass adds `stood` (`green` | `red`: the
+ * trunk as this reading leaves it) and `since` (the benches landed since it last read green, held while nothing measured).
  */
 type Fields = Readonly<Record<string, string>>;
 export interface CiWiki {
@@ -29,6 +33,8 @@ export const RUN = `${SHRINE}/run-`;
 export const WORD = `${SHRINE}/word-`;
 /** The one side run Talos holds open (talos-side.ts), overwritten in place; the hand reads the name off this leaf (tools/talos-side.mjs). */
 export const SIDE = `${SHRINE}/side`;
+/** Where a spirit's shrine and its streams stand (`SPIRIT_ROOT`, spelled here so this leaf imports nothing). */
+const SPIRITS = "lar:///ha.ka.ba/shrine/spirit/";
 /** What a word asks of the hand that carries it (vulcan-pass.ts `askOf`). */
 export const TELL = "tell";
 
@@ -82,18 +88,18 @@ export function byFile(names: readonly string[]): string {
   return [...files].map(([file, tests]) => (tests.length > 1 ? `${file} (${tests.length} tests)` : tests[0] ? `${file} (${tests[0].slice(0, 120)})` : file)).join("; ");
 }
 
-/** The pets whose benches a span landed (`bench/<pet>/<bearing>@<sha>` each), each once. Pure. */
-export const makersOf = (landed: string | undefined): string[] => [...new Set([...String(landed ?? "").matchAll(/(?:^|\s)bench\/([a-z0-9][a-z0-9-]*)\//g)].map((m) => m[1]!))];
+/** The streams whose benches a span landed (`bench/<pet>/<bearing>@<sha>` each), `<pet>/<bearing>` each once; a branch of another shape names none. Pure. */
+export const streamsOf = (landed: string | undefined): string[] => [...new Set([...String(landed ?? "").matchAll(/(?:^|\s)bench\/([a-z0-9][a-z0-9-]*\/[a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+)@/g)].map((m) => m[1]!))];
 
 const jobsOf = (run: Fields | undefined): RunJob[] => { try { return JSON.parse(run?.["jobs"] || "[]") as RunJob[]; } catch { return []; } };
 const order = (a: Fields, b: Fields): number => Number(a["run"]) - Number(b["run"]) || Number(a["attempt"]) - Number(b["attempt"]);
 const lineOf = (run: Fields): string => ["forge", "repo", "target", "event"].map((k) => run[k] ?? "").join("\n");
 
-/** Hear one run: a word for each maker where something broke anew, then the answer on the run itself. */
+/** Hear one run: the answer on the run itself, and a word for each stream that landed where the run turned a green trunk red. */
 function hearRun(wiki: CiWiki, run: Fields): void {
   const title = run["title"]!, at = `${run["target"]}@${(run["head"] ?? "").slice(0, 10)}`;
-  const { failed } = failuresOf(jobsOf(run));
-  if (run["conclusion"] === "success") { wiki.put({ ...run, heard: "yes", new: "{}", text: `CI reads ${at} green; run ${run["url"]}.` }); return; }
+  const jobs = jobsOf(run), { failed, blind } = failuresOf(jobs);
+  if (run["conclusion"] === "success") { wiki.put({ ...run, heard: "yes", stood: "green", new: "{}", text: `CI reads ${at} green; run ${run["url"]}.` }); return; }
   const was = run["before"] ? wiki.get(run["before"]) : undefined;
   const read = was && failuresOf(jobsOf(was));
   // a red run that named nothing at all gives nothing to read against
@@ -102,13 +108,20 @@ function hearRun(wiki: CiWiki, run: Fields): void {
   const fresh = d.new ?? [];
   const said = d.state === "unread" ? "no job named what failed" : d.state === "no-baseline" ? `failing: ${byFile(d.now)}; no earlier run names what stood red before it`
     : [fresh.length ? `newly failing: ${byFile(fresh)}` : "nothing newly failing", ...(d.still!.length ? [`${d.still!.length} failed before it`] : []), ...(d.unsure!.length ? [`${d.unsure!.length} unsure, since the run before read their cells only in part`] : [])].join("; ");
-  const makers = fresh.length ? makersOf(run["landed"]) : [];
-  const note = `CI reads ${at} red: ${said}; run ${run["url"]}.${was ? ` Landed since ${(was["head"] ?? "").slice(0, 10)}, the last head it read: ${run["landed"] || "no bench"}.` : ""}`;
-  for (const pet of makers) {
-    const word = `${WORD}${run["run"]}-${pet}`;
-    if (!wiki.get(word)) wiki.put({ title: word, breath: "ask", asked: title.slice(RUN.length), "msg-from": SHRINE, "msg-to": `lar:///ha.ka.ba/shrine/spirit/${pet}`, "caused-by": title, listenable: "ci-red", subscribable: TELL, place: "forge-node", note: `${note} Fix forward.` });
+  // THE TURN: green before, and red now by something measured. A job whose time ran out measured its own end.
+  const prior = was && (was["stood"] || (was["conclusion"] === "success" ? "green" : "red"));
+  const measured = failed.size > 0 || blind.size === 0 || jobs.some((j) => j.cut);
+  const landed = [was?.["since"], run["landed"]].filter(Boolean).join(" ");
+  const turned = prior === "green" && measured;
+  const streams = turned ? streamsOf(landed) : [];
+  const span = turned ? ` Landed since the trunk last read green: ${landed || "no bench"}.`
+    : was ? ` Landed since ${(was["head"] ?? "").slice(0, 10)}, the last head it read: ${run["landed"] || "no bench"}.` : "";
+  const note = `CI reads ${at} red: ${said}; run ${run["url"]}.${span}`;
+  for (const stream of streams) {
+    const word = `${WORD}${run["run"]}-${stream.replace("/", "-")}`;
+    if (!wiki.get(word)) wiki.put({ title: word, breath: "ask", asked: title.slice(RUN.length), "msg-from": SHRINE, "msg-to": `${SPIRITS}${stream}`, "caused-by": title, listenable: "ci-red", subscribable: TELL, place: "forge-node", note: `${note} Fix forward.` });
   }
-  wiki.put({ ...run, heard: "yes", new: JSON.stringify(Object.fromEntries(fresh.map((name) => [name, failed.get(name)!]))), text: `${note}${makers.length ? ` Told: ${makers.join(", ")}.` : ""}` });
+  wiki.put({ ...run, heard: "yes", stood: measured || !prior ? "red" : prior, ...(!measured && prior === "green" && landed ? { since: landed } : {}), new: JSON.stringify(Object.fromEntries(fresh.map((name) => [name, failed.get(name)!]))), text: `${note}${streams.length ? ` Told: ${streams.join(", ")}.` : ""}` });
 }
 
 /** The older runs of the newest run's line leave with their words, once told and healed. */

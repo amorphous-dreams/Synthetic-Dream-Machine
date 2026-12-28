@@ -99,8 +99,8 @@ test("a red run lands whole once: an hour cut short and a wiki asleep keep what 
 test("a word rides the msg door from Talos's shrine, naming the run that caused it; a door that says no throws", async () => {
   const sent = []; let ok = true;
   const ask = async (cmd, args) => { sent.push([cmd, ...args]); return { stdout: JSON.stringify({ ok }) }; };
-  await tell({ pet: "ahi", cause: `${RUN}2-1`, note: "red" }, { ask });
-  assert.deepEqual(sent, [["lares", "msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", "to=ahi", "caused-by=lar://forge/ha.ka.ba/shrine/sprite/talos/run-2-1", "note=red", "json=true"]]);
+  await tell({ to: "ahi/one.two.three", cause: `${RUN}2-1`, note: "red" }, { ask });
+  assert.deepEqual(sent, [["lares", "msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", "to=ahi/one.two.three", "caused-by=lar://forge/ha.ka.ba/shrine/sprite/talos/run-2-1", "note=red", "json=true"]]);
   ok = false;
-  await assert.rejects(tell({ pet: "ahi", cause: "c", note: "n" }, { ask }), /msg refused/);
+  await assert.rejects(tell({ to: "ahi", cause: "c", note: "n" }, { ask }), /msg refused/);
 });
