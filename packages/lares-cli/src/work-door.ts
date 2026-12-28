@@ -12,8 +12,6 @@
  * malformed. The git runner and the mirror ride ports a suite seams.
  */
 
-/** The args a read takes; every other name refuses. */
-export const WORK_ARGS = ["branch", "path", "against", "repo", "max-bytes"] as const;
 /** The git words the door runs: reads alone. */
 export const READ_GIT: ReadonlySet<string> = new Set(["diff", "show", "merge-base", "rev-parse", "cat-file", "ls-files"]);
 
@@ -71,20 +69,21 @@ function pathOf(word: string): string {
   return word;
 }
 
-/** Read one ask off a call's named params: a name this read does not take, or a malformed value, refuses before any read. */
+/** Read one ask off a call's named params: a name no read below takes, or a malformed value, refuses before any read. */
 export function askOf(params: Readonly<Record<string, unknown>>): WorkAsk {
-  for (const key of Object.keys(params)) {
-    if (!(WORK_ARGS as readonly string[]).includes(key)) throw new WorkRefusal("work-door-arg-unknown", `this door takes no \`${key}\`: it takes ${WORK_ARGS.join(" · ")}. Nothing read.`);
-  }
+  const taken: string[] = [];
   const word = (key: string): string | undefined => {
+    taken.push(key);
     const raw = params[key];
     if (raw === undefined || raw === null) return undefined;
     const text = String(raw).trim();
     return text === "" ? undefined : text;
   };
-  const branch = word("branch");
+  const branch = word("branch"), path = word("path"), against = word("against"), repo = word("repo"), cap = word("max-bytes");
+  for (const key of Object.keys(params)) {
+    if (!taken.includes(key)) throw new WorkRefusal("work-door-arg-unknown", `this door takes no \`${key}\`: it takes ${taken.join(" · ")}. Nothing read.`);
+  }
   if (branch === undefined) throw new WorkRefusal("work-door-subject-unnamed", "name the pushed branch: `work=<branch>` (a worker arm's `bench/<pet>/<bearing>`). Nothing read.");
-  const path = word("path"), against = word("against"), repo = word("repo"), cap = word("max-bytes");
   let maxBytes = DEFAULT_MAX_BYTES;
   if (cap !== undefined) {
     if (!/^[0-9]+$/.test(cap) || Number(cap) < 1) throw new WorkRefusal("work-door-max-bytes-malformed", `max-bytes takes a count of at least 1 (got "${cap}"). Nothing read.`);
