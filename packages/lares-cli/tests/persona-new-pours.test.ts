@@ -109,6 +109,16 @@ describe("persona new pours its face, then wears the prior face again", () => {
     expect(await pourFoundedFace(1, stand({ leaves: [WHOLE.leaves[0]!, { leaf: "realms/kahu/wikis/kahu", unheld: "no-such-bag" }] }).send, refuse)).toMatchObject({ poured: false, why: expect.stringContaining("no-such-bag") });
   });
 
+  test("a folder that waits for its wiki rides a whole pour's answer, in its own line", async () => {
+    const waits = [{ folder: "personal/notes/", why: "no wiki \"notes\" stands for this face yet" }];
+    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 1 } : { op: "wear", ...(f["settle"] ? { pour: { leaves: [{ leaf: "faces/heron/", reading: { ...WHOLE.leaves[0]!.reading!, waits } }] } } : {}) });
+    const pour = await pourFoundedFace(1, door.send, noLanding);
+    expect(pour).toMatchObject({ poured: true, landed: 3, waits: [expect.stringContaining("personal/notes/")] });
+    const lines = litPourLines({ rest: 1, whole: true, faces: [{ handleIndex: 1, petname: "heron", relation: "r", pour }] });
+    expect(lines.err).toEqual([]);
+    expect(lines.out.join("\n")).toMatch(/poured whole[\s\S]*personal\/notes\/" waits, whole on the disk/);
+  });
+
   test("an unanswered share landing fails the pour", async () => {
     const door = fakeDoor((f) => f["op"] === "census" ? { worn: 0 } : { pour: WHOLE });
     expect(await pourFoundedFace(1, door.send, async () => null)).toMatchObject({ poured: false, why: "household share landing: share-apply received no vessel answer", wornAgain: 0 });

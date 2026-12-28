@@ -210,8 +210,8 @@ describe("I12 — one wiki's folder never holds another's", () => {
     expect(reading!.waits!.map((w) => w.folder)).toEqual(["personal/forge/"]);
     expect(lines.join("\n")).toContain("personal/forge/ waits, its files whole on the disk");
     const verdict = pourVerdict({ leaves: [leafPourOf("wikis/daemon", "daemon", { ran: true, reading: reading! })] });
-    expect(verdict.whole).toBe(false);
-    expect(verdict.why.join("\n")).toContain('its folder "personal/forge/" waits');
+    expect(verdict.whole).toBe(true);
+    expect(verdict.waits!.join("\n")).toContain('its folder "personal/forge/" waits');
   });
 
   test("a true fault still rises, once every sibling has poured", async () => {

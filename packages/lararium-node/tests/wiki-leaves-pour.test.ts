@@ -163,6 +163,17 @@ describe("each leaf's pour reads one of four ways, and the verdict reads whole o
     expect(leafPourOf("faces/ahi/", undefined, { ran: false, why: "ENOSPC" }).failed).toBe("ENOSPC");
   });
 
+  test("a folder that waits for its wiki names itself and tears nothing; beside a torn leaf it still names itself", () => {
+    const waiting = { landed: 2, refused: [], standsOff: [], unanswered: 0, waits: [{ folder: "personal/notes/", why: "no wiki \"notes\" stands for this face yet" }] };
+    const read = pourVerdict({ leaves: [{ leaf: "faces/ahi/", reading: waiting }] });
+    expect(read).toMatchObject({ whole: true, landed: 2, why: [] });
+    expect(read.waits).toEqual([expect.stringMatching(/personal\/notes\/" waits, whole on the disk: no wiki "notes"/)]);
+    const torn = pourVerdict({ leaves: [{ leaf: "faces/ahi/", reading: waiting }, { leaf: "realms/herm/wikis/herm", failed: "ENOSPC" }] });
+    expect(torn.whole).toBe(false);
+    expect(torn.why).toHaveLength(1);
+    expect(torn.waits).toHaveLength(1);
+  });
+
   test("a leaf outside the face's realms fails nothing; a failed, unheld or refusing leaf names itself", () => {
     const quiet = { landed: 2, refused: [], standsOff: [], unanswered: 0 };
     const whole = pourVerdict({ leaves: [{ leaf: "faces/ahi/", reading: quiet }, { leaf: "realms/x/wikis/x", outside: "no seat" }] });

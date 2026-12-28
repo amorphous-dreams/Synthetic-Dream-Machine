@@ -105,14 +105,17 @@ export interface PourVerdict {
   /** How the pour's tiddlers entered, by the layer they landed in (`Roads`). */
   readonly roads?: NonNullable<PourReading["roads"]>;
   readonly why: readonly string[];
+  /** Each folder that waits for a wiki this face does not hold yet, by name; absent where none waits. */
+  readonly waits?: readonly string[];
 }
 
 /**
- * THE VERDICT ON A POUR: whole only where no leaf failed, none stands unheld, no folder waits for its wiki, and no leaf's island refused a carrier, refused
- * its wave, left a carrier standing off or answered none for one. A leaf outside the face's realms counts apart and fails nothing.
+ * THE VERDICT ON A POUR: whole only where no leaf failed, none stands unheld, and no leaf's island refused a carrier, refused
+ * its wave, left a carrier standing off or answered none for one. A leaf outside the face's realms counts apart and fails nothing, and so
+ * does a folder that waits for its wiki: its files stand whole on the disk, and the answer names it beside a whole pour.
  */
 export function pourVerdict(outcome: PourOutcome): PourVerdict {
-  const why: string[] = [];
+  const why: string[] = [], waits: string[] = [];
   let landed = 0, outside = 0, roads: NonNullable<PourVerdict["roads"]> = {};
   for (const l of outcome.leaves) {
     if (l.outside !== undefined) { outside++; continue; }
@@ -124,11 +127,11 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
     roads = joinRoads(roads, r.roads);
     if (r.waveRefused !== undefined) why.push(`${l.leaf}: the island refused the wave (${r.waveRefused.why})`);
     if (r.refused.length > 0) why.push(`${l.leaf}: ${r.refused.length} carrier(s) refused (${r.refused.slice(0, 3).map((c) => `${c.uri}: ${c.why}`).join("; ")}${r.refused.length > 3 ? "; …" : ""})`);
-    for (const w of r.waits ?? []) why.push(`${l.leaf}: its folder "${w.folder}" waits, whole on the disk: ${w.why}`);
+    for (const w of r.waits ?? []) waits.push(`${l.leaf}: its folder "${w.folder}" waits, whole on the disk: ${w.why}`);
     if (r.standsOff.length > 0) why.push(`${l.leaf}: ${r.standsOff.length} carrier(s) stand off (\`lares shore\` names each)`);
     if (r.unanswered > 0) why.push(`${l.leaf}: ${r.unanswered} carrier(s) took no answer`);
   }
-  return { whole: why.length === 0, landed, leaves: outcome.leaves.length, outside, ...(Object.keys(roads).length > 0 ? { roads } : {}), why };
+  return { whole: why.length === 0, landed, leaves: outcome.leaves.length, outside, ...(Object.keys(roads).length > 0 ? { roads } : {}), why, ...(waits.length > 0 ? { waits } : {}) };
 }
 
 /** One line per layer a pour wrote (`roadLine`). */
