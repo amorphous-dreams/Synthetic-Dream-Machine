@@ -23,6 +23,20 @@ describe("the trail's glyphs and a section's crumb, in the sheets", () => {
   });
 });
 
+describe("a folded trail on a phone keeps the wiki's glyph", () => {
+  const frame = read("frame-style.tid"), line = read("frame-nav-line.tid");
+  test("the fold spares a crumb that wears the wiki's glyph", () => {
+    expect(phoneOf(frame)).toContain(".lar-trail:not(.lar-trail-open) > .lar-trail-crumb:nth-last-child(n+4):not(:has(.lar-trail-wiki))");
+  });
+  test("the … that unfolds the trail follows the first crumb, so the wiki's glyph leads the line", () => {
+    expect(line.indexOf("<<lar-trail-crumb>>\n</span>")).toBeGreaterThan(-1);
+    expect(line.indexOf("lar-trail-more")).toBeGreaterThan(line.indexOf("<<lar-trail-crumb>>\n</span>"));
+  });
+  test("a character glyph draws at the size of the pictures beside it", () => {
+    expect(line).toMatch(/\$variable="glyph" of=<<trail-glyph>> size="1\.25em"/);
+  });
+});
+
 describe("thumb sizes at a phone's width, in the sheet", () => {
   const phone = phoneOf(read("frame-grain-style.tid"));
   test("a toolbar button gives a thumb room, in a view frame and in a draft", () => {

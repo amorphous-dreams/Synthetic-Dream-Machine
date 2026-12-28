@@ -45,11 +45,6 @@ tags: $:/tags/Stylesheet
 	text-align: center;
 }
 
-.lar-trail .lar-trail-glyph .lar-glyph-character {
-	font-size: 1.25em;
-	line-height: 1;
-}
-
 .lar-rests-at > .lar-rests-at-mark {
 	position: relative;
 	white-space: nowrap;
