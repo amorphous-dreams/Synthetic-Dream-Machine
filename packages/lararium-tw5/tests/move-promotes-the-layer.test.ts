@@ -39,21 +39,21 @@ const hand = { kind: "tw-local", instanceId: "test" } as const;
 const TWO = "lar:///ha.ka.ba/other/two";
 const FAMILIES = ["lar:///ha.ka.ba/bags/probe", "lar:///ha.ka.ba/bags/probe#/$postamble", "lar:///ha.ka.ba/probe/docs/one", "lar:///ha.ka.ba/other/two"];
 
-async function rig(titles: readonly string[] = FAMILIES) {
+async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag) {
   const repo = new Repo({ network: [] });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
-  for (const bag of [canonBag, workingBag]) {
+  for (const bag of [canonBag, sourceBag]) {
     const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
-    composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === workingBag });
+    composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === sourceBag });
   }
-  for (const t of titles) await stores.get(workingBag)!.put(live(t), hand);
-  const reactor = makeActionReactorFor("MOVE", { tw5, composite });
-  const run = async (args: Record<string, unknown>) => {
-    const invocation = { requestId: "move-request", title: "move", action: "MOVE", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-29" } as unknown as Verb;
+  for (const t of titles) await stores.get(sourceBag)!.put(live(t), hand);
+  const run = async (args: Record<string, unknown>, verb: "MOVE" | "COPY" = "MOVE") => {
+    const reactor = makeActionReactorFor(verb, { tw5, composite });
+    const invocation = { requestId: "move-request", title: "move", action: verb, args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-29" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-    return reactor({ "from-bag": workingBag, "to-bag": canonBag, "change-id": "promote", ...args }, ctx);
+    return reactor({ "from-bag": sourceBag, "to-bag": canonBag, "change-id": "promote", ...args }, ctx);
   };
   const holds = async (bag: string): Promise<string[]> => {
     const out: string[] = [];
@@ -64,6 +64,16 @@ async function rig(titles: readonly string[] = FAMILIES) {
 }
 
 describe("a title-less MOVE promotes the whole working layer", () => {
+  test.each(["MOVE", "COPY"] as const)("a private page leaves its local writer names behind on %s", async (verb) => {
+    const personal = "lar:///ha.ka.ba/wikis/probe/personal";
+    const r = await rig([TWO], personal);
+    await r.stores.get(personal)!.put({ tiddler: { title: TWO, text: "words", creator: "mara", modifier: "steward" } }, hand);
+    await r.run({ title: TWO }, verb);
+    const fields = (await r.stores.get(canonBag)!.get(TWO))!.tiddler;
+    expect(fields).not.toHaveProperty("creator");
+    expect(fields).not.toHaveProperty("modifier");
+    if (verb === "COPY") expect((await r.stores.get(personal)!.get(TWO))!.tiddler).toMatchObject({ creator: "mara", modifier: "steward" });
+  });
   test("L1 — every live title moves into canon in one act, and the layer holds none after", async () => {
     const r = await rig();
     const result = await r.run({});
