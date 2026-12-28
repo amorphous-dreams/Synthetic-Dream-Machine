@@ -251,10 +251,13 @@ export function homeItems(ctx: HomeContext, d: Declared = declared(ctx.repo)): I
         const path = join(h.dir, root, file);
         const base = { ...s, id: roots.length > 1 ? `${id}:${root}` : id };
         const dir = hostDir[s.host];
-        const absent = root
+        const requiresAbsent = typeof s["requires"] === "string" && !existsSync(join(h.dir, s["requires"] as string))
+          ? `${join(h.dir, s["requires"] as string)} absent; this item stands unset here`
+          : null;
+        const absent = requiresAbsent ?? (root
           ? (existsSync(join(h.dir, root)) ? null : `${join(h.dir, root)} absent; this variant stands unset here`)
           : dir && !existsSync(join(h.dir, dir)) ? `${join(h.dir, dir)} absent; ${s.host} stands unset in this home`
-          : s.kind === "head-pointer" && !existsSync(dirname(path)) ? `${dirname(path)} absent; this project holds no memory folder here` : null;
+          : s.kind === "head-pointer" && !existsSync(dirname(path)) ? `${dirname(path)} absent; this project holds no memory folder here` : null);
         const script = join(clone, str(s, "script")).replace(/\\/g, "/");
         const tool = join(clone, str(s, "script") || str(s, "tool")).replace(/\\/g, "/");
         const needsScript = (s["script"] !== undefined || s["tool"] !== undefined) && !existsSync(tool) ? `${tool} absent in the main clone` : null;

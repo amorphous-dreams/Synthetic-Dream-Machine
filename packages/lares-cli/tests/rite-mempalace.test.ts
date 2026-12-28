@@ -65,6 +65,24 @@ describe("the dry read", () => {
     expect(states(p)["hooks"]).toBe("refused");
   });
 
+  test("RMP1: declared hooks resting on an absent guest file do not refuse the dry read", async () => {
+    const p = ports({ hooks: () => ({
+      items: [hookItem("Stop", "stop"), hookItem("SessionEnd", "session-end"), hookItem("PreCompact", "precompact")]
+        .map((item) => ({ ...item, absent: `${guestConfigPath(home)} absent; hook rests until the guest stands` })),
+      ledger: new Ledger(join(scratch, "ledger")),
+    }) });
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      expect(await riteMempalace({ flags: {}, options: {} } as ParsedArgs, () => p)).toBe(1);
+      expect(error).not.toHaveBeenCalled();
+      expect(states(p)).toMatchObject({
+        "claude.mempalace-stop-hook": "absent",
+        "claude.mempalace-session-end-hook": "absent",
+        "claude.mempalace-precompact-hook": "absent",
+      });
+    } finally { error.mockRestore(); }
+  });
+
   test("RMP2: each redirecting variable refuses the place, and one aimed at the guest itself holds", () => {
     for (const name of PALACE_ENV) expect(states(ports({ env: { [name]: "/nowhere/else" } }))["place"]).toBe("refused");
     expect(states(ports({ env: { MEMPALACE_CONFIG_DIR: "~/.mempalace", MEMPALACE_PALACE_PATH: join(home, ".mempalace", "palace") } }))["place"]).toBe("aligned");

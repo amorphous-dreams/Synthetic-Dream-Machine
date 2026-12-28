@@ -144,7 +144,7 @@ const WARD_VERBS: ReadonlySet<string> = new Set([
 export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, unknown>>): boolean {
   // A co-signing device's approve opens its own ward for the face (seat-harness#/the-hand-store-slices); a deny releases nothing.
   if (verb === "intent-answer") return args["deny"] !== true;
-  if (verb === "promote-commit") return isWardBoundWiki(typeof args["wiki"] === "string" && args["wiki"].length > 0 ? args["wiki"] : HERM_WIKI_SLUG);
+  if (verb === "promote-commit") return isWardBoundWiki(typeof args["recipe"] === "string" && args["recipe"].length > 0 ? args["recipe"] : HERM_WIKI_SLUG);
   // A realm hand signs as its leaf at that realm; only the holder's own act signs with the face root.
   if (verb === "edge-kapae") return typeof args["realm"] !== "string";
   // A HAND RECORD carries its own root signature (the hand signed it at the pūlama's hand door), so landing it opens no ward.

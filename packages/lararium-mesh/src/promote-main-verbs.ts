@@ -21,8 +21,8 @@ export function promoteMainVerbs({ api, push }: { api: PromotePanelApi; push: (d
   const handlers: Record<string, (args: Record<string, unknown>) => Promise<Record<string, unknown>>> = {};
   for (const verb of PROMOTE_PANEL_VERBS) handlers[verb] = async (args) => {
     const { digest } = args;
-    // The store door's CLI tiddler names no wiki unless `--wiki` does: absent means the herm wiki, as `promoteCommand` reads it.
-    const wiki = typeof args["wiki"] === "string" && args["wiki"].trim() ? args["wiki"] : HERM_WIKI_SLUG;
+    // The call door folds the act address into `recipe`; the herm remains the blank-address default.
+    const wiki = typeof args["recipe"] === "string" && args["recipe"].trim() ? args["recipe"] : HERM_WIKI_SLUG;
     if (typeof digest !== "string" || !/^[0-9a-f]{64}$/i.test(digest)) throw new PromoteRefused("promote-digest-malformed", "a hex digest must be named");
     // The act's ward is named by a ref bound to this very verb and these arguments; the host resolves it, the mesh never reads it.
     await acts[verb](wiki, digest, args["wardRef"] === undefined ? undefined : { ref: args["wardRef"], verb, args });

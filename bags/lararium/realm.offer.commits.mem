@@ -16,7 +16,7 @@ uri-path  = "realm.offer.commits"
 
 ! realm.offer.commits ~ the hand commits, and the promoted rite stands
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki) under the worn face, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides in the act address (`lares lar://<wiki>/realm.offer.commits …`); a blank keeps the herm wiki, and every answer prints as JSON.
 
 `trust commit <digest>` promotes the item the digest names. In the herm wiki (the one warded wiki) it signs under the face's grant and a ward route, so a person runs it at a real terminal; an AI seat prepares and names the command.
 
@@ -39,7 +39,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 ```memetic-wikitext
 <<has entity=`arg` name=`digest` params=`takes/hex64 needs/required seat/1 as/<digest> ~ the promotion's digest, 64 lowercase hex`>>
-<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the act address names the promotion wiki; absent, the herm wiki`>>
 ```
 
 <<~/ahu>>
@@ -91,6 +91,16 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act(address=`lar://<wiki>/realm.offer.commits`)
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar://<wiki>/realm.offer.commits]] ~ MCP routes the folded wiki through the island door`>>
+```
+
+<<~/ahu>>
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -102,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_tb8Rm25i3DUufqAXeAujxzCsHEU7uOXiuVTm5NmBnM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Vxo3IsAtdhLFlGY7fZ0zwH7AFunYmWEKMd2Q0xrOKxo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

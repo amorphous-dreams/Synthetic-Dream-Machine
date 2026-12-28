@@ -16,7 +16,7 @@ uri-path  = "realm.offer.prepares"
 
 ! realm.offer.prepares ~ the AI prepares; the hand commits
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki) under the worn face, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides in the act address (`lares lar://<wiki>/realm.offer.prepares …`); a blank keeps the herm wiki, and every answer prints as JSON.
 
 `trust prepare <digest> why=<reason>` puts a waiting item on the board with the reason it should be promoted; it commits nothing. A digest no waiting item carries refuses `promote-unknown`.
 
@@ -38,7 +38,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 ```memetic-wikitext
 <<has entity=`arg` name=`digest` params=`takes/hex64 needs/required seat/1 as/<digest> ~ the promotion's digest, 64 lowercase hex`>>
-<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the act address names the promotion wiki; absent, the herm wiki`>>
 <<has entity=`arg` name=`why` params=`takes/words needs/required ~ the reason the item should be promoted`>>
 ```
 
@@ -92,6 +92,16 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act(address=`lar://<wiki>/realm.offer.prepares`)
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar://<wiki>/realm.offer.prepares]] ~ MCP routes the folded wiki through the island door`>>
+```
+
+<<~/ahu>>
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -103,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EZ8AE6bRat5C1eV8PcsZ8264pQfP5tiyGjRmXsB2D98`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kT0lmNJ5D5IrRSbwzkKYCsufXxYw8dKD3qRo0cNCWFs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

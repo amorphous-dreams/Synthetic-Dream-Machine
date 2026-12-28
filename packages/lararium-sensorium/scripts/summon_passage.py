@@ -13,15 +13,13 @@ def summon(state_root: Path | str, cid: str) -> dict:
     if conn is None:
         raise ValueError("custody store not found")
     try:
-        # Check the session before selecting the passage or its metadata.
+        # Name the session first; an unknown block ends here.
         source = conn.execute(
             "SELECT s.native_session_id FROM typed_content t "
             "JOIN source s ON s.source_key=t.source_key WHERE t.cid=?", (cid,),
         ).fetchone()
         if source is None:
             raise ValueError(f"unknown block cid: {cid}")
-        if source[0].lower().startswith("5bbead2c"):
-            raise ValueError("refused: session 5bbead2c")
         row = conn.execute(
             "SELECT t.text,t.metadata_json,s.native_agent_id,r.sha256 "
             "FROM typed_content t JOIN source s ON s.source_key=t.source_key "

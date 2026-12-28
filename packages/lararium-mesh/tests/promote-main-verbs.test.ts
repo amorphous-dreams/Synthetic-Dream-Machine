@@ -35,12 +35,12 @@ describe("the verb names", () => {
 describe("the handlers", () => {
   test("RED: each verb reaches the api with the wiki and digest, then pushes the fresh snapshot; CONTROL: refresh pushes without acting", async () => {
     const s = stand();
-    await s.verbs["promote-commit"]!({ wiki: "garden", digest: D });
-    await s.verbs["promote-drop"]!({ wiki: "garden", digest: D });
-    await s.verbs["promote-keep"]!({ wiki: "garden", digest: D });
-    await s.verbs["promote-orphan-drop"]!({ wiki: "garden", digest: D });
-    await s.verbs["kapae-raise"]!({ wiki: "garden", digest: D });
-    await s.verbs["kapae-lower"]!({ wiki: "garden", digest: D });
+    await s.verbs["promote-commit"]!({ recipe: "garden", digest: D });
+    await s.verbs["promote-drop"]!({ recipe: "garden", digest: D });
+    await s.verbs["promote-keep"]!({ recipe: "garden", digest: D });
+    await s.verbs["promote-orphan-drop"]!({ recipe: "garden", digest: D });
+    await s.verbs["kapae-raise"]!({ recipe: "garden", digest: D });
+    await s.verbs["kapae-lower"]!({ recipe: "garden", digest: D });
     expect(s.calls).toEqual([`commit garden ${D}`, `drop garden ${D}`, `orphan garden ${D} keep`, `orphan garden ${D} drop`, `raise garden ${D}`, `lower garden ${D}`]);
     expect(s.pushed).toHaveLength(6);
     const before = s.calls.length;
@@ -56,7 +56,7 @@ describe("the handlers", () => {
     await s.verbs["promote-commit"]!({ digest: D });
     expect(s.calls).toEqual([`commit herm ${D}`]);
     s.calls.length = 0; s.pushed.length = 0;
-    await expect(s.verbs["kapae-raise"]!({ wiki: "garden", digest: "nope" })).rejects.toMatchObject({ code: "promote-digest-malformed" });
+    await expect(s.verbs["kapae-raise"]!({ recipe: "garden", digest: "nope" })).rejects.toMatchObject({ code: "promote-digest-malformed" });
     expect(s.calls).toEqual([]);
     expect(s.pushed).toEqual([]);
   });
