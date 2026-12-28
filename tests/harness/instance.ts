@@ -85,6 +85,8 @@ export interface LarInstance {
    * boot a second daemon on the same fed store. Live: no-op.
    */
   readonly stopDaemonOnly: () => Promise<void>;
+  /** Staged: the plug pulled. The daemon dies this instant, with no word to it and no flush; the root stays. Live: no-op. */
+  readonly cutDaemon: () => Promise<void>;
 }
 
 /** One boot phase, stamped on a monotonic clock — elapsed ms from the start of this vessel's founding. */
@@ -520,6 +522,11 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     cli,
     stop: () => halt(true),
     stopDaemonOnly: () => halt(false),
+    cutDaemon: async () => {
+      const gone = new Promise<void>((resolve) => { if (daemon.exitCode !== null || daemon.signalCode !== null) resolve(); else daemon.once("exit", () => resolve()); });
+      daemon.kill("SIGKILL");
+      await gone;
+    },
   };
 }
 
@@ -543,6 +550,7 @@ function attachLive(): LarInstance {
     cli: (args) => runCli(env, args),
     stop: async () => { /* NEVER stop, reset, or delete a live instance */ },
     stopDaemonOnly: async () => { /* NEVER touch a live hearth's daemon */ },
+    cutDaemon: async () => { /* NEVER touch a live hearth's daemon */ },
   };
 }
 
