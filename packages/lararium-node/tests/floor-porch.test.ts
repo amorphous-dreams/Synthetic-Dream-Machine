@@ -23,7 +23,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { mountHttpFaceDispatcher } from "../src/http-face-dispatcher.js";
 import { mountFloorPorch, releasedFloorCids } from "../src/floor-porch.js";
-import { writeCasEntriesFs } from "../src/node-cas.js";
+import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 
 const servers: Server[] = [];
@@ -33,7 +33,8 @@ afterEach(async () => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-async function rig(opts: { serveCas?: boolean } = {}) {
+/** `inGit`: every page rests outside the clear folder, where the vessel's own reader still finds it. */
+async function rig(opts: { serveCas?: boolean; inGit?: boolean } = {}) {
   const c = await seatedCharter({ seats: 3, threshold: 1 });
   const repo = openRepo({ backend: new MemoryBackend() });
   const casDir = mkdtempSync(join(tmpdir(), "floor-porch-")); dirs.push(casDir);
@@ -55,8 +56,10 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   const [ledger, lararium, sdm] = (["ledger", "lararium", "sdm"] as const).map((slug) => cut.bags[slug]!);
   const secret = new TextEncoder().encode("a private blob this vessel holds");
   const secretCid = sha256HexBytesSync(secret);
+  const git = new Map(opts.inGit ? [...envelopes, { cid: secretCid, bytes: secret }].map((m) => [m.cid, m.bytes] as const) : []);
+  const read = (cid: string): Uint8Array | null => readVerifiedCasBlobFromFs(cid, casDir) ?? git.get(cid) ?? null;
   writeCasEntriesFs([
-    ...mount, ...envelopes, { cid: secretCid, bytes: secret },
+    ...mount, ...(opts.inGit ? [] : envelopes), ...(opts.inGit ? [] : [{ cid: secretCid, bytes: secret }]),
     { cid: offering.cid, bytes: offering.bytes }, { cid: pluginCid, bytes: pluginBytes },
   ], casDir);
   const [steward] = await c.signers([0]);
@@ -69,10 +72,10 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   const crossroads = await materializeSharedLarDoc(repo, crossroadsDocUrl(c.aid), "board:crossroads");
   const server = createServer(); servers.push(server);
   const dispatcher = mountHttpFaceDispatcher(server);
-  const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, casDir, serveCas: opts.serveCas ?? true, bases: async () => named });
+  const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, read, serveCas: opts.serveCas ?? true, bases: async () => named });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  return { c, named, board, crossroads, release, casDir, origin, porch, ids: { ledger: ledger!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, ledgerEnvelope: ledger!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
+  return { c, named, board, crossroads, release, read, origin, porch, ids: { ledger: ledger!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, ledgerEnvelope: ledger!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
 }
 const land = (r: Awaited<ReturnType<typeof rig>>, release: FloorRelease) => r.board.change((d) => writeFloorRelease(d, release));
 const bodyOf = async (res: Response) => ({ status: res.status, text: await res.text(), cache: res.headers.get("cache-control") });
@@ -94,6 +97,15 @@ describe("the porch answers for the Nexus's floor", () => {
     expect((await fetch(`${r.origin}/cas/${r.ids.sdm}`)).status).toBe(200);
     // the head's blobs serve with the immutable cache header
     expect((await bodyOf(await fetch(`${r.origin}/cas/${r.ids.manifest}`))).cache).toContain("immutable");
+  });
+
+  test("a page resting in git alone serves, and the private blob beside it stays shut", async () => {
+    const r = await rig({ inGit: true });
+    land(r, r.release);
+    const page = await fetch(`${r.origin}/cas/${r.ids.ledgerEnvelope}`);
+    expect(page.status).toBe(200);
+    expect(sha256HexBytesSync(new Uint8Array(await page.arrayBuffer()))).toBe(r.ids.ledgerEnvelope);
+    expect((await fetch(`${r.origin}/cas/${r.ids.secret}`)).status).toBe(404);
   });
 
   test("CONTROLS: another AID, a wrong method, a private blob, an unclaimed path all draw the SAME closed door", async () => {
@@ -122,11 +134,11 @@ describe("the porch answers for the Nexus's floor", () => {
     // no release lands; a forged entry names the secret as its manifest
     const forged = { ...r.release, body: { ...r.release.body, manifest: r.ids.secret } };
     r.board.change((d) => { d.tiddlers[`$:/lar/floor-release/${r.release.cid}`] = { tiddler: { title: `$:/lar/floor-release/${r.release.cid}`, text: JSON.stringify(forged) } } as never; });
-    expect((await releasedFloorCids({ board: r.board.doc(), nexus: r.c.aid, casDir: r.casDir })).size).toBe(0);
+    expect((await releasedFloorCids({ board: r.board.doc(), nexus: r.c.aid, read: r.read })).size).toBe(0);
     expect((await bodyOf(await fetch(`${r.origin}/cas/${r.ids.secret}`))).status).toBe(404);
     // CONTROL: the lawful release names exactly the manifest, each snapshot it keys, its plugins offering and the offering's blob
     land(r, r.release);
-    expect([...await releasedFloorCids({ board: r.board.doc(), nexus: r.c.aid, casDir: r.casDir })].sort()).toEqual([...r.ids.floor, r.ids.offering, r.ids.plugin].sort());
+    expect([...await releasedFloorCids({ board: r.board.doc(), nexus: r.c.aid, read: r.read })].sort()).toEqual([...r.ids.floor, r.ids.offering, r.ids.plugin].sort());
     expect((await bodyOf(await fetch(`${r.origin}/cas/${r.ids.plugin}`))).status).toBe(200);
   });
 
@@ -152,7 +164,7 @@ describe("the porch answers for the Nexus's floor", () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const server = createServer(); servers.push(server);
     const dispatcher = mountHttpFaceDispatcher(server);
-    mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: "ab".repeat(32), casDir: tmpdir(), serveCas: true });
+    mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: "ab".repeat(32), read: () => null, serveCas: true });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
     expect((await fetch(`${origin}/floor/nexus-${"ab".repeat(32)}`)).status).toBe(404);

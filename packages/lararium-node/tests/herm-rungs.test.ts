@@ -10,6 +10,7 @@
  *   TEMPLE — the lararium's own Pronaos; the house's origins always include every reach face, so a mirror on the
  *     house's own origin refuses on every standing.
  */
+import { readVerifiedCasBlobFromFs } from "../src/node-cas.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { createServer, request, type Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -85,7 +86,7 @@ async function standHerm(opts: { waymark?: boolean } = {}): Promise<{ origin: st
   const dispatcher = mountHttpFaceDispatcher(server);
   await mountBulbReadFace({
     httpServer: server, bulb, dispatcher,
-    publicCas: publicCasShore({ casDir: join(storageDir, "cas"), references: () => [], bagTier: () => null }),
+    publicCas: publicCasShore({ read: (cid) => readVerifiedCasBlobFromFs(cid, join(storageDir, "cas")), references: () => [], bagTier: () => null }),
   });
   if (opts.waymark) mountHermWaymark({ httpServer: server, dispatcher, bulbCid: genesisSeedCid(bulb.seedBytes) });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));

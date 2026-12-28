@@ -894,6 +894,8 @@ interface NodeBootPrep {
   dropCompositionSessions: () => void;
   /** The vessel's ONE runtime `cid/` dir, fixed at construction: every site that reads or serves the CAS reads this. */
   cidDir: string;
+  /** A clear body by CID, checked: the runtime `cid/` first, then the git that holds it. Every public door reads through it. */
+  readBody: (cid: string) => Uint8Array | null;
   restartWiki: (wiki: string) => Promise<void>;
   promoteActs: PromoteActGate;
   mountFace: () => { readonly face: number; readonly personaGroup: string } | null;
@@ -5563,7 +5565,7 @@ async function prepareNodeBootOn(
     dropCompositionSessions, dropHatSessions, wearMounted,
     standingParts: () => stood.map((entry) => entry.what),
     onLiftTurn: (turn) => { turnLift = turn; },
-    cidDir,
+    cidDir, readBody: (cid) => readVerifiedCasBlobFromFs(cid, cidDir) ?? heldBytes(cid),
     ...(liveMeshSelf ? { meshSelf: liveMeshSelf } : {}),
     repo, storeClaim, catalogHandle, placeSigner, nexusPubkey, floorGates, carriagePull, mountFace: mountGateFace,
     restartWiki: reloadWikiAfterVerb, promoteActs,
@@ -5780,7 +5782,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
   if (opts.httpServer || opts.dispatcher) {
     const porch = mountFloorPorch({
       ...(opts.httpServer ? { httpServer: opts.httpServer } : {}), ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), repo: p.repo,
-      nexusPubkey: p.nexusPubkey, casDir: p.cidDir, serveCas: true,
+      nexusPubkey: p.nexusPubkey, read: p.readBody, serveCas: true,
       bases: async () => (await hermEditBases(p.repo, (await p.repo.find<LarDoc>(p.daemonDocUrl() as AutomergeUrl)).doc())) ?? new Map<string, string>(),
       onLog: (line) => console.log(`[lararium] ${line}`),
     });
@@ -5901,12 +5903,12 @@ async function composeNodeHermOn(
     ...(p.bulb ? { bulb: p.bulb } : {}),
     // THE HERM RE-SHARE: `/cas/<cid>` serves a fleet peer's PUBLIC blob (landed write-through in its `cid/`) IFF the crossroads board — the public plane by construction — names the cid.
     publicCas: publicCasShore({
-      casDir: p.cidDir,
+      read: p.readBody,
       references: () => Object.entries(hermCrossroads.doc()?.tiddlers ?? {}).map(([title, record]) => ({ title, bagId: CROSSROADS_DOC_URI, record: plainRecord(record) })),
       bagTier: (bagUrl) => (bagUrl === CROSSROADS_DOC_URI ? "public" : null),
       // Public realm references and announced public books reach this shore by hash. Private, missing,
       // and undeclared references answer the same named refusal as an unknown CID.
-      releasedFloor: () => releasedFloorCids({ board: hermCrossroads.doc(), nexus: p.nexusPubkey, casDir: p.cidDir }),
+      releasedFloor: () => releasedFloorCids({ board: hermCrossroads.doc(), nexus: p.nexusPubkey, read: p.readBody }),
       realmReferences: () => hermRealmShoreBooks({
         realmStanding: () => p.realmStanding(),
         findDoc:       async (docUrl) => (await p.repo.find<LarDoc>(docUrl as AutomergeUrl).catch(() => null))?.doc() ?? null,
@@ -5920,7 +5922,7 @@ async function composeNodeHermOn(
   // face already carries `/cas`, and the released-floor lane above lends it the head's blobs.
   const porch = mountFloorPorch({
     httpServer: opts.httpServer, ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), repo: p.repo,
-    nexusPubkey: p.nexusPubkey, casDir: p.cidDir, serveCas: false,
+    nexusPubkey: p.nexusPubkey, read: p.readBody, serveCas: false,
     onLog: (line) => console.log(`[herm] ${line}`),
   });
   // NO EARLY READY: the herm reports live only once its daemon island answers verbs; the porch stands down if it refuses.

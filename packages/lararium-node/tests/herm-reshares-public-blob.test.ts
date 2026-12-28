@@ -22,7 +22,7 @@ import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { type CasReferenceEntry } from "@lararium/mesh/cas";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { mountBulbReadFace, publicCasShore } from "../src/bulb-read-face.js";
-import { writeCasEntriesFs } from "../src/node-cas.js";
+import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { mountHttpFaceDispatcher } from "../src/http-face-dispatcher.js";
 import { type BulbArtifact } from "../src/bulb.js";
 import { genesisSeedFileBytes, genesisSeedCid } from "../src/genesis-artifact.js";
@@ -64,7 +64,7 @@ describe("the Herm re-shares a fleet peer's PUBLIC blob over its read-face while
 
     const tiers: Record<string, CapTier> = { [PUBLIC_BAG]: "public", [PRIVATE_BAG]: "veil" };
     const publicCas = publicCasShore({
-      casDir,
+      read: (cid) => readVerifiedCasBlobFromFs(cid, casDir),
       references: async () => [pointer(PUBLIC_BAG, "lar:///t.w.b/likeness", likenessCid), pointer(PRIVATE_BAG, "lar:///t.w.b/note", noteCid)],
       bagTier: (bagUrl) => tiers[bagUrl] ?? null,
     });
@@ -120,7 +120,7 @@ describe("the Herm re-shares a fleet peer's PUBLIC blob over its read-face while
     const likeness = utf8Bytes("a public png the dispatcher must route"); const likenessCid = sha256HexBytesSync(likeness);
     writeCasEntriesFs([...bulb.casEntries, { cid: likenessCid, bytes: likeness }], casDir);
     const publicCas = publicCasShore({
-      casDir,
+      read: (cid) => readVerifiedCasBlobFromFs(cid, casDir),
       references: async () => [pointer(PUBLIC_BAG, "lar:///t.w.b/likeness", likenessCid)],
       bagTier: (bagUrl) => (bagUrl === PUBLIC_BAG ? "public" : null),
     });

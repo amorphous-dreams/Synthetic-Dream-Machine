@@ -22,7 +22,7 @@ import { announcedRealmBooks, hermRealmShoreBooks, publicCasShore } from "../src
 import { realmBagAnnounceOf, writeRealmBagAnnounce, signRealmBagRegistration } from "@lararium/mesh/realm-bag";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import * as ed from "@noble/ed25519";
-import { writeCasEntriesFs } from "../src/node-cas.js";
+import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 
 const HERM_CROSSROADS = "lar:///ha.ka.ba/bags/crossroads";
 const REALM_PUBLIC_BAG = "lar:///ha.ka.ba/bags/lararium";
@@ -42,7 +42,7 @@ describe("the Herm's shore follows the realm's PUBLIC registrations, never its o
 
       // The Herm's own crossroads carries nothing about either body — the whole point of the seam.
       const shore = publicCasShore({
-        casDir,
+        read: (cid) => readVerifiedCasBlobFromFs(cid, casDir),
         references: () => [],
         bagTier: (bagUrl) => (bagUrl === HERM_CROSSROADS ? "public" as CapTier : null),
         // THE REALM LANE: for each realm this Herm serves, the pointers its registrations name, each carrying
@@ -69,7 +69,7 @@ describe("the Herm's shore follows the realm's PUBLIC registrations, never its o
       const far = utf8Bytes("a body only a realm names");              const farCid = sha256HexBytesSync(far);
       writeCasEntriesFs([{ cid: ownCid, bytes: own }, { cid: farCid, bytes: far }], casDir);
       const shore = publicCasShore({
-        casDir,
+        read: (cid) => readVerifiedCasBlobFromFs(cid, casDir),
         references: () => [pointer(HERM_CROSSROADS, "lar:///t.w.h/own", ownCid)],
         bagTier: (bagUrl) => (bagUrl === HERM_CROSSROADS ? "public" as CapTier : null),
       });

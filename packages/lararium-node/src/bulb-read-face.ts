@@ -38,7 +38,6 @@ import { publicRealmBooksFromDoc } from "@lararium/mesh/realm-bag";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { plainRecord } from "@lararium/mesh/stored-value";
-import { readVerifiedCasBlobFromFs } from "./node-cas.js";
 import { buildBulb, type BulbArtifact } from "./bulb.js";
 import { ARRIVAL_WELL_KNOWN_ROUTE, WELL_KNOWN_LAR_ROUTE_KEY } from "./pronaos-adapter.js";
 import type { FlowReadFace } from "./flow-read-face.js";
@@ -148,7 +147,8 @@ export async function hermRealmShoreBooks(opts: {
  * reference count derives at each ask — never cached — so a DROP or a re-tiering answers on the next fetch.
  */
 export function publicCasShore(opts: {
-  readonly casDir:     string;
+  /** Bytes by CID from wherever this vessel rests them, checked against the CID: altered bytes read as a blob it lacks. */
+  readonly read:       (cid: string) => Uint8Array | null;
   readonly references: () => Promise<Iterable<CasReferenceEntry>> | Iterable<CasReferenceEntry>;
   readonly bagTier:    (bagUrl: string) => CapTier | null;
   /** The realm lane — absent, the shore answers exactly as its own planes answer. */
@@ -158,8 +158,7 @@ export function publicCasShore(opts: {
   readonly releasedFloor?: () => Promise<ReadonlySet<string>> | ReadonlySet<string>;
 }): PublicCasShore {
   return {
-    // Bytes altered at rest never leave: a blob that fails its own address reads as a blob this shore lacks.
-    read: (cid) => readVerifiedCasBlobFromFs(cid, opts.casDir),
+    read: opts.read,
     isPublic: async (cid) => {
       if (opts.releasedFloor && (await opts.releasedFloor()).has(cid)) return true;
       const own   = [...(await opts.references())];

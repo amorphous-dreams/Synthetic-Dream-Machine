@@ -26,7 +26,7 @@ describe("the released envelope porch", () => {
     writeCasEntriesFs([...new Map([...first.cas, ...next.cas, [secretCid, secret] as const])].map(([cid, bytes]) => ({ cid, bytes })), casDir);
     const board = emptyLarDoc();
     writeFloorRelease(board, r2); writeFloorRelease(board, r1);
-    const cids = await releasedFloorCids({ board, nexus: charter.aid, casDir });
+    const cids = await releasedFloorCids({ board, nexus: charter.aid, read: (cid) => readVerifiedCasBlobFromFs(cid, casDir) });
     expect(cids.has(first.manifestCid)).toBe(true);
     for (const cid of next.cas.keys()) expect(cids.has(cid), cid).toBe(true);
     expect(cids.has(secretCid)).toBe(false);
