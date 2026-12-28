@@ -9,6 +9,7 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 
 /** The badge as its source file says it. */
 const BADGE = readFileSync(new URL("../tiddlers-lararium/parallel-drafts-badge.tid", import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
+const WHO = readFileSync(new URL("../tiddlers-lararium/who.tid", import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
 const PAGE = "lar:///t/story", ENTRY = `${PAGE}#/entry`, DEEP = `${PAGE}#/entry/inner`;
 
 describe.skipIf(wikiSkip)(`the badge for a page's waiting sections${skipNote}`, () => {
@@ -16,7 +17,7 @@ describe.skipIf(wikiSkip)(`the badge for a page's waiting sections${skipNote}`, 
     const tw = (await rig()).wiki as any;
     for (const fields of drafts) tw.addTiddler(fields);
     const draw = (type: string, title: string): string =>
-      String(tw.renderText(type, "text/vnd.tiddlywiki", BADGE, { variables: { currentTiddler: title } })).replace(/\s+/g, " ").trim();
+      String(tw.renderText(type, "text/vnd.tiddlywiki", `${WHO}\n${BADGE}`, { variables: { currentTiddler: title } })).replace(/\s+/g, " ").trim();
     return { says: (title: string) => draw("text/plain", title), html: (title: string) => draw("text/html", title) };
   }
   const draft = (title: string, of: string, actor: string, more: Record<string, string> = {}) =>
