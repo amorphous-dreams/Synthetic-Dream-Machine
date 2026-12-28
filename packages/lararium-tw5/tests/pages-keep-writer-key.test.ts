@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { trailKeyOf } from "@lararium/mesh/face-who";
-import { rig, everywhere } from "./door-rig.js";
+import { rig, everywhere, doorOver } from "./door-rig.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
 
 describe("a page keeps the writer's trail", () => {
   test("the daemon save replaces a visitor's local name, keeps explicit fields and ignores stamp-only saves", async () => {
@@ -32,7 +33,29 @@ describe("a page keeps the writer's trail", () => {
 
   test("a leave never mistakes the receiving face's lineage for the sender", async () => {
     const r = await rig(), title = "lar:///t/leave";
-    await r.put({ title, text: "left", leftBy: "visitor" }, { cap: everywhere, lineage: "recipient-lineage" });
+    await r.put({ title, text: "left", leftBy: "abcdef123456" }, { cap: everywhere, lineage: "recipient-lineage" });
     expect(r.fields(title)?.modifier).toBeUndefined();
+  });
+
+  test("a leave carrying the sender's trail stamps that key, not the recipient's", async () => {
+    const r = await rig(), title = "lar:///t/left-key", key = trailKeyOf("sender-lineage");
+    await r.put({ title, text: "left", leftBy: "visitor", leftKey: key }, { cap: everywhere, lineage: "recipient-lineage" });
+    expect(r.fields(title)?.modifier).toBe(key);
+  });
+
+  test("a shared bag drops a leave's sender key", async () => {
+    const r = await rig(), title = "lar:///t/shared-leave";
+    await r.put({ bag: "daemon", because: "sibling-lane", title, text: "left", leftBy: "visitor", leftKey: trailKeyOf("sender") }, { cap: everywhere, lineage: "recipient" });
+    expect((await r.composite.storeForBag("lar:///ha.ka.ba/bags/daemon")!.get(title))?.tiddler.modifier).toBeUndefined();
+  });
+
+  test.each([["daemon", true], ["herm", false]] as const)("the %s face lane applies its own place rule", async (wiki, stamps) => {
+    const r = await rig(), bag = `lar:///ha.ka.ba/wikis/${wiki}/working`, title = `lar:///t/lane-${wiki}`;
+    const store = new MemoryTiddlerStore(bag);
+    r.composite.addLayer({ bagId: bag, store, writable: true });
+    const put = doorOver({ ...r.opts, faceLane: { bag, store } }).put;
+    const key = trailKeyOf("sender");
+    await put({ bag, because: "sibling-lane", title, text: "left", leftBy: "visitor", leftKey: key }, { cap: everywhere, lineage: "recipient" });
+    expect((await store.get(title))?.tiddler.modifier).toBe(stamps ? key : undefined);
   });
 });
