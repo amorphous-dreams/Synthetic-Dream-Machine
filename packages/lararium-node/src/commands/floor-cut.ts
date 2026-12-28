@@ -20,8 +20,8 @@ import { floorReleaseEntriesFromBoard, foldFloorReleases } from "@lararium/mesh/
 import { floorCutMembers, floorSlugs, readFloorIndex, readFloorManifest, type FloorBlob, type FloorIndex } from "@lararium/mesh/floor-manifest";
 import { publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { daemonBagsDir } from "../lares-config.js";
-import { readVerifiedCasBlobFromFs } from "../node-cas.js";
-import { genesisGitOf, holdStagedFloors, holdingRealm, type HeldHomes } from "../held-git.js";
+import { genesisGitOf, holdStagedFloors, holdingRealm, houseBodyReader, type HeldHomes } from "../held-git.js";
+import { vesselHeldHomes } from "../vessel-held-homes.js";
 import { larRealmsHome } from "../vessel-paths.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
@@ -60,8 +60,10 @@ export async function runFloorCutOver(opts: {
   /** The house's checkout source; its tracked public carriers declare the complete release inventory. */
   readonly repoRoot:    string;
 }): Promise<FloorCutResult> {
+  const homes: HeldHomes = { realmRoot: opts.realmRoot, cacheDir: opts.casDir, genesisGit: genesisGitOf(join(opts.repoRoot, "genesis")) };
+  const body = houseBodyReader(homes);
   const prior = await opts.prior();
-  const bytes = prior ? readVerifiedCasBlobFromFs(prior, opts.casDir) : null;
+  const bytes = prior ? body(prior) : null;
   const opened = bytes ? readFloorManifest(bytes) : null;
   if (!prior || !opened || "refusal" in opened) throw new FloorRefused("floor-cut-refused", "the prior floor manifest cannot be read from this house's CAS");
   const engine = await opts.genesisEngine();
@@ -82,8 +84,8 @@ export async function runFloorCutOver(opts: {
   const diff: FloorCutDiff[] = [];
   for (const slug of [...moved, ...dropped].sort()) {
     const priorCid = Object.hasOwn(opened.manifest.records, slug) ? opened.manifest.records[slug]! : null;
-    const priorBytes = priorCid ? readVerifiedCasBlobFromFs(priorCid, opts.casDir) : null;
-    if (priorCid && !priorBytes) throw new FloorRefused("floor-cut-refused", `the prior floor's ${slug} index ${priorCid} rests in no CAS this house reaches`);
+    const priorBytes = priorCid ? body(priorCid) : null;
+    if (priorCid && !priorBytes) throw new FloorRefused("floor-cut-refused", `the prior floor's ${slug} index ${priorCid} rests nowhere this house reaches`);
     const before = indexOf(priorCid && priorBytes ? { cid: priorCid, bytes: priorBytes } : null);
     const after = indexOf(Object.hasOwn(cut.bags, slug) ? cut.bags[slug]!.index : null);
     diff.push(floorCutDiff(slug, before, after));
@@ -91,7 +93,7 @@ export async function runFloorCutOver(opts: {
   const members = floorCutMembers(cut);
   // ONE HOME PER BYTE: each member the checkout's develop history carries rests in the checkout's git, and the staging ref names
   // that commit; only the members no checkout commit carries copy into the realm (held-git.ts).
-  holdStagedFloors([...members.mount, ...members.envelopes], { realmRoot: opts.realmRoot, cacheDir: opts.casDir, genesisGit: genesisGitOf(join(opts.repoRoot, "genesis")) } satisfies HeldHomes);
+  holdStagedFloors([...members.mount, ...members.envelopes], homes);
   writeFileSync(opts.out, cut.manifestBytes);
   return { manifestCid: cut.manifestCid, prior, cut: floorSlugs(cut.manifest), moved, dropped, diff, out: opts.out };
 }
@@ -105,7 +107,7 @@ export async function runFloorCut(opts: {
   const pinPorts = await nodeFloorPorts({ repo: opts.repo, sealHome: opts.sealHome, casDir: opts.casDir, ...(opts.aid !== undefined ? { aid: opts.aid } : {}) });
   const home = opts.aid !== undefined ? (charterHomeFor(opts.sealHome, opts.aid.trim().toLowerCase()) ?? opts.sealHome) : opts.sealHome;
   const board = await materializeSharedLarDoc(opts.repo, publicationDocUrl(nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: home })), "board:publication");
-  const casRead = async (cid: string) => readVerifiedCasBlobFromFs(cid, opts.casDir);
+  const body = houseBodyReader(vesselHeldHomes(opts.casDir)), casRead = async (cid: string) => body(cid);
   const result = await runFloorCutOver({
     casDir: opts.casDir, realmRoot: holdingRealm(larRealmsHome()), out: opts.out, repoRoot: dirname(resolve(bagsDir)),
     // The engine the genesis floor names: a cut carries the engine it stands on and never offers one.

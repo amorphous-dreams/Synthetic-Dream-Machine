@@ -58,8 +58,8 @@ import { bootDaemonUrl } from "../boot-face-planes.js";
 import { readBootTiddlers } from "../vessel-private.js";
 import { readNexusDoc } from "../nexus-doc.js";
 import { charterHomeFor } from "../carried-set.js";
-import { readVerifiedCasBlobFromFs } from "../node-cas.js";
-import { holdStagedFloors, vesselHeldHomes } from "../held-git.js";
+import { holdStagedFloors, houseBodyReader } from "../held-git.js";
+import { vesselHeldHomes } from "../vessel-held-homes.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { larBootstrapPath } from "../vessel-paths.js";
@@ -145,6 +145,7 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
   const board = await materializeSharedLarDoc(opts.repo, publicationDocUrl(nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: home })), "board:publication");
   const doFetch = opts.fetchFn ?? globalThis.fetch.bind(globalThis);
   const swapped: FloorMountMove[] = [];
+  const homes = vesselHeldHomes(opts.casDir, { genesisDir: opts.genesisDir }), body = houseBodyReader(homes);
   const swap = opts.floorSwap;
   return {
     swapped,
@@ -156,7 +157,7 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
     entries: async () => floorReleaseEntriesFromBoard(board.doc()),
     boardHeads: () => { const d = board.doc(); return d ? getHeads(d as never) : []; },
     fetchCas: async (cid) => {
-      const local = readVerifiedCasBlobFromFs(cid, opts.casDir);
+      const local = body(cid);
       if (local) return local;
       if (opts.porch === undefined) return null;
       const res = await doFetch(`${opts.porch.replace(/\/+$/, "")}/cas/${cid}`).catch(() => null);
@@ -165,7 +166,7 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
       return sha256HexBytesSync(bytes) === cid ? bytes : null;
     },
     // Each floor the stage carries holds its whole closure under `refs/held/staging/<manifest>` beside the cache until the floor collect reads its pin (held-git.ts).
-    stage: async (blobs) => { holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), vesselHeldHomes(opts.casDir)); },
+    stage: async (blobs) => { holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), homes); },
     mount: {
       floorSwap: swap !== undefined,
       ...(swap ? { swap: async (manifest: string) => { swapped.push(...await swap(manifest)); } } : {}),
@@ -190,15 +191,15 @@ export type FloorStatusRead = Partial<FloorStatus> & {
 };
 
 /**
- * The pinned floor's manifest from this vessel's own CAS (an accept stages it there), or null where it does not read, with its
+ * The pinned floor's manifest from this house's own homes (an accept stages it there), or null where it does not read, with its
  * plugins offering where that reads too (null where it does not: grammar and plugins then read absent, never same).
  */
-function pinnedFloorOf(manifestCid: string, casDir: string): FloorPinLike | null {
-  const bytes = readVerifiedCasBlobFromFs(manifestCid, casDir);
+function pinnedFloorOf(manifestCid: string, body: (cid: string) => Uint8Array | null): FloorPinLike | null {
+  const bytes = body(manifestCid);
   if (!bytes) return null;
   const read = readFloorManifest(bytes);
   if (!("manifest" in read)) return null;
-  const offeringBytes = readVerifiedCasBlobFromFs(read.manifest.plugins, casDir);
+  const offeringBytes = body(read.manifest.plugins);
   const offering = offeringBytes ? readFloorOffering(offeringBytes, read.manifest.plugins) : null;
   return { manifestCid, manifest: read.manifest, offering: offering && "offering" in offering ? offering.offering : null };
 }
@@ -215,7 +216,7 @@ export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatu
   try { island = (await storedGenesisIsland(opts.repo)).doc(); }
   catch (e) { throw nexusRefused ?? e; }
   if (!island) throw nexusRefused ?? new FloorRefused("floor-no-genesis", "this vessel's floor island reads empty");
-  const floorPin = status ? pinnedFloorOf(status.pinned.manifest, opts.casDir) : null;
+  const floorPin = status ? pinnedFloorOf(status.pinned.manifest, houseBodyReader(vesselHeldHomes(opts.casDir, { genesisDir: opts.genesisDir }))) : null;
   const truths = readFoundingRecordTruths({ record: island, genesisDir: opts.genesisDir ?? daemonGenesisDir(), floorPin, engineFollows });
   const pinNote = nexusRefused
     ? "none — this vessel stands in no Nexus charter, so the founding record's genesis floor serves"

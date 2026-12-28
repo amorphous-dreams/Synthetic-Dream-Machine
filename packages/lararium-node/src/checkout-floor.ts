@@ -150,20 +150,21 @@ export function restampCheckoutFloor(cut: CheckoutFloorCut, opts: {
 }
 
 /**
- * THE LAST VERIFIED CHECKOUT FLOOR (floor-design §18 G4): where a recut refuses, the floor the pointer still names, read whole off
- * the runtime CAS (manifest, indexes, every envelope verified by CID) and staged where islands read it. Null names
+ * THE LAST VERIFIED CHECKOUT FLOOR (floor-design §18 G4): where a recut refuses, the floor the pointer still names, read whole
+ * through `body` (the vessel hands its one house reader; the runtime CAS alone by default), every member verified by CID, and staged
+ * where islands read it. Null names
  * no verified floor (no pointer, or a member gone or corrupt), with the reason: the caller then mounts the baked floor and
  * names the cut failure, never an unrelated release.
  */
-export async function lastVerifiedCheckoutFloor(casDir: string, stage?: (members: readonly FloorMember[]) => void): Promise<{ readonly cid: string } | { readonly cid: null; readonly reason: string }> {
+export async function lastVerifiedCheckoutFloor(casDir: string, stage?: (members: readonly FloorMember[]) => void, body: (cid: string) => Uint8Array | null = (cid) => readCheckoutFloorMember(casDir, cid)): Promise<{ readonly cid: string } | { readonly cid: null; readonly reason: string }> {
   const cid = readCheckoutFloorPointer(casDir);
   if (cid === null) return { cid: null, reason: "no checkout floor cut rests in this house" };
-  const floor = await resolveFloor(cid, async (c) => readCheckoutFloorMember(casDir, c));
+  const floor = await resolveFloor(cid, async (c) => body(c));
   if ("refusal" in floor) return { cid: null, reason: `the last checkout floor ${cid.slice(0, 12)}… reads no longer whole (${floor.refusal}): ${floor.reason}` };
   const members: FloorMember[] = [];
   // The plugins offering rests with genesis in the runtime CAS, never in the floor's own: every member the floor cut wrote stages.
   for (const member of floorBlobCids(cid, floor.manifest, undefined, floor.indexes)) {
-    const bytes = readCheckoutFloorMember(casDir, member);
+    const bytes = body(member);
     if (bytes) members.push({ cid: member, bytes });
   }
   stage?.(members);
