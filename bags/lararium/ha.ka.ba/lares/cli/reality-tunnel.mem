@@ -570,6 +570,15 @@ file = ".claude.json"
 what = "Claude reaches memory through the lares seat"
 
 [[home]]
+id = "claude.mempalace-light-seat"
+host = "claude"
+kind = "claude-mcp"
+file = ".claude.json"
+server = "mempalace-light"
+requires = ".mempalace/config.json"
+what = "claude reaches the guest through its three-tool light server"
+
+[[home]]
 id = "claude.seed-rule"
 host = "claude"
 kind = "seed-rule"
@@ -589,6 +598,15 @@ host = "codex"
 kind = "toml-mcp"
 file = ".codex/config.toml"
 what = "Codex reaches memory through the lares seat, `[mcp_servers.lares]` naming `lares mcp aho`; `codex.mcp-eager` starts it with the session"
+
+[[home]]
+id = "codex.mempalace-light-seat"
+host = "codex"
+kind = "toml-mcp"
+file = ".codex/config.toml"
+server = "mempalace-light"
+requires = ".mempalace/config.json"
+what = "codex reaches the guest through its three-tool light server"
 
 [[home]]
 id = "codex.mcp-eager"
@@ -712,6 +730,17 @@ shape = "copilot"
 what = "Copilot reaches memory through the lares seat"
 
 [[home]]
+id = "copilot.mempalace-light-seat"
+host = "copilot"
+kind = "json-mcp"
+file = ".copilot/mcp-config.json"
+server = "mempalace-light"
+path = ["mcpServers", "mempalace-light"]
+shape = "copilot"
+requires = ".mempalace/config.json"
+what = "copilot reaches the guest through its three-tool light server"
+
+[[home]]
 id = "copilot.retain"
 host = "copilot"
 kind = "json-set"
@@ -795,6 +824,18 @@ shape = "vscode"
 what = "every VS Code root present reaches memory through the lares seat"
 
 [[home]]
+id = "vscode.mempalace-light-seat"
+host = "vscode"
+kind = "json-mcp"
+file = "mcp.json"
+server = "mempalace-light"
+roots = [".vscode-server/data/User", ".vscode-server-insiders/data/User", ".config/Code/User", ".config/Code - Insiders/User"]
+path = ["servers", "mempalace-light"]
+shape = "vscode"
+requires = ".mempalace/config.json"
+what = "vscode reaches the guest through its three-tool light server"
+
+[[home]]
 id = "bin.lares"
 host = "bin"
 kind = "bin-link"
@@ -825,7 +866,7 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 [[lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands]]: every body the house wakes reaches it through BOTH of Iris's faces, the `lares` CLI and the lares MCP seat, and neither stands in for the other. The tunnel holds each home's half:
 
 * ''The CLI hand'' ~ `bin.lares` links `lares` onto the home's PATH; `claude.doors-allow` lets Claude run it (`Bash(lares:*)`).
-* ''The seat'' ~ `claude.mcp-seat`, `codex.mcp-seat`, `copilot.mcp-seat`, `vscode.mcp-seat`, each naming `lares mcp aho`; `codex.mcp-eager` starts Codex's seat with the session, since Codex 0.178 lists a lazily started server's tools only once the model asks for them by name.
+* ''The seat'' ~ `claude.mcp-seat`, `codex.mcp-seat`, `copilot.mcp-seat`, `vscode.mcp-seat`, each naming `lares mcp aho`; each harness also seats `mempalace-light-mcp` after the guest's config stands; `codex.mcp-eager` starts Codex's seat with the session, since Codex 0.178 lists a lazily started server's tools only once the model asks for them by name.
 * ''Where the tunnel cannot reach'' ~ a lanai room stands a fresh harness home per stream (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`), so its launch argv carries both hands itself (`tools/summon-launch.mjs`). A lanai room keeps no hook of its own for the wake: its launcher says om as the forge's does, and the card rides the body's first turn (apps and plugins stay off). A forge body's `~/.codex`, `~/.claude` and `~/.copilot` bind the host's own, so the host's `lares home tend` tends them. Its `~/.claude.json` stands unbound, so its Claude launch names the seat by `--mcp-config`.
 * ''The witness'' ~ `tools/summon-launch.test.mjs` reads every launch shape, and `packages/lares-cli/tests/reality-tunnel.test.ts` reads this fence, for both hands: the seat named and started eager, and the CLI reachable.
 
@@ -858,6 +899,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZaTqSIGKKDz8oTK7yKlXG8eQViaKJo1qIVGCsp6GQ6c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SRioGisiM2E9OBt8-qVQYQNTllmcYWoJ3siCDMHRvMU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

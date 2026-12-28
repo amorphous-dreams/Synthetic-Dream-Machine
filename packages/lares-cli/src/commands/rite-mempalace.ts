@@ -81,7 +81,7 @@ export const livePorts = (): MempalacePorts => ({
   exe: resolveMempalaceExe(),
   hooks: () => ({
     // The guest lives in this home alone: a Windows profile's harness would run these scripts where no palace stands.
-    items: homeItems({ repo: repoRoot, homes: { native: homedir(), windows: null }, claudeCli: false }).filter((i) => i.id.startsWith(GUEST_HOOK_PREFIX)),
+    items: homeItems({ repo: repoRoot, homes: { native: homedir(), windows: null }, claudeCli: false }).filter((i) => i.id.startsWith(GUEST_HOOK_PREFIX) && i.id.endsWith("-hook")),
     ledger: new Ledger(homeLedgerDir()),
   }),
   install: liveInstall,

@@ -472,7 +472,7 @@ describe("the home radius", () => {
     const h = homes();
     const l = ledger();
     const guestHooks = () => homeItems({ repo: root, homes: { native: h.native, windows: null }, mcp: MCP, claudeCli: false })
-      .filter((item) => item.id.startsWith("claude.mempalace-"));
+      .filter((item) => item.id.startsWith("claude.mempalace-") && item.id.endsWith("-hook"));
     expect(guestHooks()).toHaveLength(3);
     expect(read(guestHooks(), l).map((entry) => entry.state)).toEqual(["absent", "absent", "absent"]);
     expect((await tend(guestHooks(), l)).wrote).toEqual([]);
@@ -487,6 +487,28 @@ describe("the home radius", () => {
     expect(JSON.stringify(hooks)).toContain("lares-mempalace-stop-hook.mjs");
     expect(JSON.stringify(hooks)).toContain("lares-mempalace-session-end-hook.mjs");
     expect(JSON.stringify(hooks)).toContain("lares-mempalace-precompact-hook.mjs");
+  });
+
+  it("the light seats rest until the guest config stands and keep the house seat independent", async () => {
+    const root = clone(), h = homes(), l = ledger();
+    mkdirSync(join(h.native, ".config/Code/User"), { recursive: true });
+    const seats = () => homeItems({ repo: root, homes: { native: h.native, windows: null }, mcp: null, claudeCli: true })
+      .filter((i) => i.id.includes("mempalace-light-seat"));
+    expect(read(seats(), l).every((e) => e.state === "absent")).toBe(true);
+    mkdirSync(join(h.native, ".mempalace"));
+    writeFileSync(join(h.native, ".mempalace/config.json"), "{}\n");
+    const active = seats().filter((i) => !i.absent);
+    expect(active.map((i) => i.host).sort()).toEqual(["claude", "codex", "copilot", "vscode"]);
+    expect(read(active, l).every((e) => e.state === "drift")).toBe(true);
+    const claude = active.find((i) => i.host === "claude")!;
+    writeFileSync(join(h.native, ".claude.json"), JSON.stringify({ mcpServers: { lares: { command: "own" }, "mempalace-light": { command: "mempalace-light-mcp", args: [], env: {} } } }));
+    expect(read([claude], l)[0]!.state).toBe("aligned");
+    await tend(active.filter((i) => i.host !== "claude"), l);
+    for (const i of active.filter((i) => i.host !== "claude")) {
+      const bytes = readFileSync(i.path, "utf8");
+      expect(bytes).toContain("mempalace-light-mcp");
+      expect(bytes).not.toContain("mempalace-mcp");
+    }
   });
 
   it("every Claude home carries the memory guard, the Windows profile included", async () => {
