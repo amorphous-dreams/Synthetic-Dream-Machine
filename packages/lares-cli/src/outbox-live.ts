@@ -92,7 +92,7 @@ export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
   if (intent.kind === "line") {
     if (writer === undefined || intent.argv.some((word) => word.startsWith("home="))) return replayLine(intent);
     const home = petnameOf(writer);
-    return home === null ? { state: "waiting", message: `no label names the face at h${writer}, whose words these are` } : replayLine(intent, process.env, home);
+    return home === null ? { state: "waiting", message: `no label names the face at h${writer}, which wrote these words` } : replayLine(intent, process.env, home);
   }
   const { readVerbOutcome } = await import("./verb-result.js");
   try {
