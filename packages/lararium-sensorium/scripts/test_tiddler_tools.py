@@ -26,7 +26,7 @@ from lares_mcp import DaemonCoordinator, build_mcp
 _HERE = os.path.dirname(os.path.abspath(__file__))
 RECORD_TOOLS = ("get", "put", "delete", "rename")
 # The engine reads an entry names by its seat act, each the carrier that seats it.
-ENGINE_ACTS = {"wiki_render": "lar:///engine.wiki.renders", "wiki_status": "lar:///engine.layer.reads"}
+ENGINE_ACTS = {"wiki_render": "lar:///engine.wiki.renders"}
 with open(os.path.join(_HERE, "fixtures", "tiddler-door-answers.json"), encoding="utf-8") as _f:
     _TABLE = json.load(_f)["entries"]
 _ENTRIES = [r for r in _TABLE if r["tool"] in RECORD_TOOLS]
@@ -272,7 +272,7 @@ def test_house_refusals_cross_the_seat_in_their_own_words(daemon):
     for refusal, name, args in (
         ("family-carriage-derives: \"lar:///t/x\" stands as a meme root and this put moves `type`", "put", {"title": "lar:///t/x", "fields": {"type": "text/plain"}}),
         ("filter-malformed: Missing ] in filter expression (in \"[tag[x\")", "get", {"filter": "[tag[x"}),
-        ("cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required (no-grant)", "act", {"address": ENGINE_ACTS["wiki_status"], "args": {"recipe": "default"}}),
+        ("cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required (no-grant)", "act", {"address": "lar:///engine.layer.reads", "args": {"title": "lar:///"}}),
         ("wiki-unreached: wiki-filter — no wiki \"elsewhere\" this face reaches", "get", {"title": "lar://elsewhere/", "filter": "[tag[x]]"}),
     ):
         daemon.error = {"errorMessage": refusal, "refusal": {"reason": refusal.split(":", 1)[0]}}
@@ -329,9 +329,6 @@ def test_the_record_tools_reach_one_bag_and_the_engine_acts_name_a_wiki_alone(da
     acts = _mcp().seat_acts
     for address in ENGINE_ACTS.values():
         assert "bag" not in inspect.signature(acts[address]).parameters, address
-    overview = acts[ENGINE_ACTS["wiki_status"]]()
-    assert set(overview) == {"catalog", "activation", "residency"}
-    assert [line["verb"] for line in daemon.lines[-3:]] == ["list-wikis", "wiki-active", "residency"]
 
 
 def test_every_write_shape_rides_as_named_params_on_the_one_put(daemon):

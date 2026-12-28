@@ -18,7 +18,7 @@ uri-path  = "engine.layer.reads"
 
 With no `title`, the read surveys the catalog, activation and vessel residency. With a wiki named whole (`title=lar://<wiki>/`, or `title=lar:///` for this one), it names each layer the wiki composes and whether this session's face reads and writes it, and `working` names the layer a put lands in. An address that names another lit face (`title=lar://<face>@/`) visits that face's read view, as `target` does.
 
-The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.layer.reads", args={…})`).
+The house awaits the read and the page (`#/draws`) draws that one answer alike on every surface. Each layer says its reach: `read + write`, `read-only` or `no reach`, and why where it mounts writable and still refuses this face. A temp layer stands opt-in, device-local scratch each computer consents to in its own settings (`projection.temp.<slug>`), so one that takes no write draws `temp (opt-in)` with no fault beside it; the answer's `why` keeps the reason. The survey draws the first 40 held grains and counts the rest.
 
 <<~/ahu>>
 
@@ -38,26 +38,84 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ seat
+!! gate ~ read
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: each layer answers by the cap of the face that asks, and nothing lands`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ each layer and its reach, or the survey: the catalog, the live wikis, the held grains
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function layer.nl() [charcode[10]]
+\function layer.of(key) [<entry>jsonget<key>]
+\function layer.wiki() [<answer>jsonget[address]] ~[<answer>jsonget[recipe]]
+\function layer.working() [<answer>jsonget[working]!match[null]] ~[[(none attached; no layer takes a write)]]
+\function layer.reach() [<entry>jsonget[write]match[true]then[read + write]] ~[<entry>jsonget[read]match[true]then[read-only   ]] ~[[no reach    ]]
+\function layer.temp() [<entry>jsonget[bag]prefix[lar:///ha.ka.ba/wikis/]suffix[/temp]then[temp (opt-in)]]
+\function layer.lands() [<entry>jsonget[working]match[true]then[  <- a write lands here]]
+\function layer.why() [<entry>jsonget[why]addprefix[  (]addsuffix[)]]
+\function layer.reads() [<layer.temp>!is[blank]then<entry>jsonget[write]!match[true]then<layer.temp>] ~[<layer.temp>!is[blank]addsuffix[ ]addsuffix<layer.reach>] ~[<layer.reach>]
+\function layer.says() [<layer.reads>match<layer.temp>then[]] ~[<layer.why>]
+\function layer.doc() [<entry>jsonget[automergeUrl]!match[null]] ~[<entry>jsonget[canon]match[floor]then[(canon read through the floor: no live document on this face, which holds no Kahu reach)]] ~[[(no doc)]]
+\function layer.stack() [<entry>jsonget[composition]addprefix[  composition: ]]
+\function layer.differs() [<entry>jsonget[defaultDiffers]match[true]then[ (default differs)]]
+\function layer.kind() [<entry>jsonget[kind]addprefix[ (]addsuffix[)]]
+\function layer.live(key) [<live>jsonget<key>] ~[[?]]
+\function layer.budget() [<live>jsonget[holdBudgetSource]match[herm]then[set by]] ~[<live>jsonget[holdBudgetSource]match[default]then[the default, moved by]] ~[[set in]]
+\function layer.note() [<live>jsonget[holdBudgetNote]addprefix[ (]addsuffix[)]]
+\function layer.clock() [<grains>jsonget[clockKind]match[realm]then[ rolls]] ~[<grains>jsonget[clockKind]match[touches]then[ touches]]
+\function layer.idle() [<layer.clock>!is[blank]then<entry>jsonget[idleFor]addsuffix<layer.clock>] ~[[unknown]]
+\function layer.held() [<live>jsonextract[held]jsonindexes[]] :filter[<live>jsonget[held],<currentTiddler>match<wiki>] +[limit[1]then[📌]] ~[[  ]]
+\function layer.surface() [<live>jsonget[activeSurface]match<wiki>then[ ◀ surface]]
+<$list filter="[<answer>jsonget[recipe]]" variable="recipe">
+<$text text=```wiki: ${ [<layer.wiki>] }$  working layer: ${ [<layer.working>] }$```/><$text text=<<layer.nl>>/>
+<$list filter="[<answer>jsonindexes[layers]]" variable="at"><$let entry={{{ [<answer>jsonextract[layers],<at>] }}}>
+<$text text=```  ${ [<layer.reads>] }$ ${ [function[layer.of],[bag]] }$${ [<layer.lands>] }$${ [<layer.says>] }$```/><$text text=<<layer.nl>>/>
+</$let></$list>
+</$list>
+<$list filter="[<answer>jsonextract[catalog]]" variable="catalog"><$let live={{{ [<answer>jsonextract[activation]] }}} grains={{{ [<answer>jsonextract[residency]] }}}>
+<$text text=```wikis (${ [<catalog>jsonindexes[wikis]count[]] }$):```/><$text text=<<layer.nl>>/>
+<$list filter="[<catalog>jsonindexes[wikis]]" variable="at"><$let entry={{{ [<catalog>jsonextract[wikis],<at>] }}}>
+<$text text=```  ${ [function[layer.of],[slug]] }$${ [<layer.kind>] }$ ${ [function[layer.of],[uri]] }$${ [<layer.stack>] }$${ [<layer.differs>] }$```/><$text text=<<layer.nl>>/>
+<$text text=```    ↳ ${ [<layer.doc>] }$```/><$text text=<<layer.nl>>/>
+</$let></$list>
+<$text text=```wela wikis (${ [<live>jsonindexes[active]count[]] }$/${ [function[layer.live],[activationCap]] }$; 📌 held, exempt from cooling; each other wiki cools to anu when idle):```/><$text text=<<layer.nl>>/>
+<$list filter="[<live>jsonindexes[active]]" variable="at"><$let wiki={{{ [<live>jsonget[active],<at>] }}}>
+<$text text=```  ${ [<layer.held>] }$ $(wiki)$${ [<layer.surface>] }$```/><$text text=<<layer.nl>>/>
+</$let></$list>
+<$text text="     daemon  (always live; it holds one slot of the cap and stands outside this list)"/><$text text=<<layer.nl>>/>
+<$text text=```  hold budget: ${ [function[layer.live],[holdBudget]] }$, ${ [<layer.budget>] }$ the herm wiki's $:/config/lares/wiki/hold-budget${ [<layer.note>] }$```/><$text text=<<layer.nl>>/>
+<$text text=```held grains (${ [<grains>jsonindexes[pinned]count[]] }$):```/><$text text=<<layer.nl>>/>
+<$list filter="[<grains>jsonindexes[pinned]limit[40]]" variable="at"><$text text=```  ${ [<grains>jsonget[pinned],<at>] }$```/><$text text=<<layer.nl>>/></$list>
+<$list filter="[<grains>jsonindexes[pinned]count[]subtract[40]compare:number:gt[0]]" variable="more"><$text text=```  $(more)$ more stand unshown```/><$text text=<<layer.nl>>/></$list>
+<$text text=```wela grains (${ [<grains>jsonindexes[wela]count[]] }$/${ [<grains>jsonget[hotCap]] }$):```/><$text text=<<layer.nl>>/>
+<$list filter="[<grains>jsonindexes[wela]]" variable="at"><$let entry={{{ [<grains>jsonextract[wela],<at>] }}}>
+<$text text=```  ${ [function[layer.of],[url]] }$  idle ${ [<layer.idle>] }$```/><$text text=<<layer.nl>>/>
+</$let></$list>
+<$text text=```anu count: ${ [<grains>jsonget[anuCount]] }$```/>
+</$let></$list>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli · mcp
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares wiki status
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki status]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.layer.reads#/draws spells/[[lares wiki status]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -67,7 +125,27 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.layer.reads
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.layer.reads]] ~ the seat runs it in its own process`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.layer.reads#/draws spells/[[act lar:///engine.layer.reads]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///engine.layer.reads#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! engine.layer.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.layer.reads#/draws spells/engine.layer.reads ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -83,6 +161,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PAwgc_4kJZh-BriAiM0D_hYNe7gnxT_detgCGaV1PuA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fSdUjSm_vh5T5oMjByWxFA_vsk_FRjqbSAtfyoysTkw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

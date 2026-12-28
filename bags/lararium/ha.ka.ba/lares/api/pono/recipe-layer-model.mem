@@ -237,7 +237,7 @@ What stays owed beside the model reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/
 
 ''What the table says in one breath.'' The daemon wiki keeps every writable layer on one face and one device, and climbs by two crossings (working -> `daemon-<F>` unsigned, `daemon-<F>` -> `kahua-<F>` signed). A domain wiki shares its working layer across a realm's seats, keeps one face's own layer in `personal`, and climbs to canon by promotion (`MOVE`) or by an offer the Kahu weighs. The veil floor keeps everything under the vessel's own key until a face lifts it.
 
-''The status door agrees with the mount.'' `act(address="lar:///engine.layer.reads", args={"recipe": "default"})` lists the daemon composite's own layers (`composite.layerIds`, `packages/lararium-tw5/src/tiddler-verbs.ts`, `makeWikiStatusReactor`), bottom first: `bags/floor`, `bags/daemon`, `bags/crossroads`, `bags/kahua`, `bags/daemon-<F>`, `wikis/daemon/working` (the one marked `working`), `wikis/daemon/personal`, `wikis/daemon/draft` and `wikis/daemon/temp`. `personal` and `draft` read mounted writable there, as the table's lines say; `temp` reads unwritable through this door, its `why` reading `bag not registered`.
+''The status door agrees with the mount.'' `act(address="lar:///engine.layer.reads", args={"title": "lar:///"})` lists the daemon composite's own layers (`composite.layerIds`, `packages/lararium-tw5/src/tiddler-verbs.ts`, `makeWikiStatusReactor`), bottom first: `bags/floor`, `bags/daemon`, `bags/crossroads`, `bags/kahua`, `bags/daemon-<F>`, `wikis/daemon/working` (the one marked `working`), `wikis/daemon/personal`, `wikis/daemon/draft` and `wikis/daemon/temp`. `personal` and `draft` read mounted writable there, as the table's lines say; `temp` reads unwritable through this door, its `why` reading `bag not registered`.
 
 ''The browser vessel.'' The same kernel composes the same stacks (`open-browser-vessel.ts`; the daemon recipe at `open-browser-daemon-vm.ts`, its canon under the same `daemonFaceCanonBag` rule); no disk projector runs there, so no layer of either class projects to a folder from a browser.
 
@@ -361,6 +361,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;74L60W2QOKEqShB5HW3r8oPUxEA-LCP_By4ewINyE_A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QskTN1g-wetK24x1TOdlTwpVOyt6GurIZl1ifdbPchI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

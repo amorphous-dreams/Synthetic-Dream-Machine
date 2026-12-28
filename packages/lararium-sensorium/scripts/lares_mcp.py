@@ -149,12 +149,11 @@ ANALYZE_LENS_READS = {
 # write it; a house canon bag from this seat refuses `seat-canon-reach`). Slugs ride BARE (`sdm`, `lares`), carried
 # as written. Every act rides `lares_uds.call` to the @daemon — never a store (the single-writer law).
 
-# THE ENGINE READS (lar:///engine.wiki.renders, lar:///engine.layer.reads) — `wiki_render` wikifies a title or a span in a
-# wiki's own engine and `wiki_status` names each layer the wiki composes and whether this face reads and writes it; each
-# mirrors `lares wiki render|status`. The record verbs themselves (`get` · `put` · `delete` · `rename`) ride the seat's own
+# THE ENGINE READ (lar:///engine.wiki.renders) — `wiki_render` wikifies a title or a span in a wiki's own engine and
+# mirrors `lares wiki render`. The record verbs themselves (`get` · `put` · `delete` · `rename`) ride the seat's own
 # tools straight to the vessel's `call` (`fixtures/tiddler-door-answers.json` welds both skins to one table).
 # A record read names its wiki in the title (`lar:///…` the worn face's daemon wiki, `lar://<wiki>/…` another); an engine read takes
-# the same address, and a wiki named whole (`title="lar://<wiki>/"`) beside a `text` span or a layer survey, for any wiki that face reaches (one it hosts, or one
+# the same address, and a wiki named whole (`title="lar://<wiki>/"`) beside a `text` span, for any wiki that face reaches (one it hosts, or one
 # shared to it), each answered in that wiki's own engine; a wiki the face reaches none of refuses `wiki-unreached`.
 
 # THE DISCORDIAN CALENDAR (lar:///oracle.calendar.dates) — `ddate`, the seat's act for the `ddate` verb every vessel answers
@@ -1422,20 +1421,6 @@ def build_mcp(coordinator: LaresCoordinator):
             args["maxBytes"] = max_bytes
         return _meme_wire("wiki-render", args)
 
-    def wiki_status(recipe: "str | None" = None, target: "str | None" = None) -> dict:
-        """Survey wiki residency and layer access.
-        Without a title, survey the catalog, activation and vessel residency. With a wiki named whole (`title="lar://<wiki>/"`, or `title="lar:///"` for this one), NAME EACH LAYER THE WIKI COMPOSES AND WHETHER THIS SESSION'S FACE READS AND WRITES IT — mirrors `lares wiki
-        status`. Returns {recipe, working, layers: [{bag, mounted, read, write, working?, why?}]}: `working` names the
-        layer every `put` at its address lands in (null where none stands attached); each layer reads `mounted`
-        "writable", "read-only" or "promotion-only" (a canon layer: a write reaches it by action verb alone, never by a put),
-        the face's own `read` and `write`, and `why` where a mounted-writable layer still refuses this face. Read it before a write to learn where the write lands. The address reaches any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
-        if recipe is None:
-            if target is not None:
-                raise SeatArgumentRefused("wiki_status: target needs a wiki: title=lar:/// names the visited face's own")
-            return {"catalog": uds.output("list-wikis", {}), "activation": uds.output("wiki-active", {}),
-                    "residency": {"scope": "vessel", **uds.output("residency", {})}}
-        return _meme_wire("wiki-status", {**_wiki_container("wiki_status", recipe), **_target(target)})
-
     def ddate(format: "str | None" = None, day: "int | None" = None, month: "int | None" = None,
               year: "int | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///oracle.calendar.dates: the vessel binds its args against the carrier and answers handler/seat;
@@ -1693,7 +1678,7 @@ def build_mcp(coordinator: LaresCoordinator):
         "lar:///sense.roster.reads": roster, "lar:///sense.pioneer.builds": build, "lar:///sense.source.reconciles": reconcile,
         "lar:///engine.wiki.switches": lambda slug: wiki("switch", slug), "lar:///engine.wiki.holds": lambda slug: wiki("hold", slug),
         "lar:///engine.wiki.releases": lambda slug: wiki("release", slug),
-        "lar:///engine.meme.projects": meme_project, "lar:///engine.wiki.renders": wiki_render, "lar:///engine.layer.reads": wiki_status,
+        "lar:///engine.meme.projects": meme_project, "lar:///engine.wiki.renders": wiki_render,
         "lar:///oracle.calendar.dates": ddate, "lar:///library.oracle.speaks": oracle_cast,
         "lar:///face.roster.reads": vessel_roster, "lar:///carriage.disk.flushes": shore_flush,
         "lar:///realm.offer.signs": meme_offer, "lar:///realm.offer.shows": meme_offer_show,
