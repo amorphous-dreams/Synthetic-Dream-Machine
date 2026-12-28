@@ -505,11 +505,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
           return { standing: h!.floor(), refused: err instanceof Error ? err.message : String(err) };
         } finally { wearWait = null; waits.moved(); }
       },
-      // THE KEEPER KEEPS THE WORN FACE (`face.worn`, which its device-local worn home writes), and every tab keeps it as its
-      // own selection (`status{face}`), so a reload, a fresh tab or a restarted keeper wears it again.
+      // THE KEEPER KEEPS THE WORN FACE (`face.worn`, which its device-local worn home writes), so a fresh tab or a restarted
+      // keeper wears it. A tab keeps its own selection (per-tab state): the word reaches the sessions wearing that face alone.
       tellWorn: async (o) => {
         const group = litAt.get(o);
-        if (group !== undefined) for (const conn of conns.values()) if (conn.session?.admission === "admitted") statusTo(conn, { face: group });
+        if (group !== undefined) for (const conn of conns.values()) if (conn.session?.admission === "admitted" && conn.session.face === group) statusTo(conn, { face: group });
         const door = await keeperSeatOf(idbName)?.session();
         if (!door) throw Object.assign(new Error("no keeper session stands to keep the worn face"), { reading: "pulama-session-dropped" });
         return door.ask("face.worn", { ordinal: o });

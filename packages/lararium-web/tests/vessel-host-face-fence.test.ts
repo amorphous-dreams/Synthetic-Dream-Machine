@@ -7,6 +7,8 @@
  *   FF2 RED a sibling's `call` on any surface answers `face-not-worn` and reaches no door: the call runs in the daemon under
  *       the worn face, whatever wiki the button stands in. A sibling's plain placement on a named wiki still lands.
  *       CONTROL: the worn face's own call reaches the door.
+ *   FF3 RED the word that a face got worn reaches that face's sessions alone: a tab wearing another face, the pressing tab
+ *       among them, hears no `status{face}` from a wear. CONTROL: the newly worn face's own tab hears it.
  *
  * The vessel the host lights stands in for the real one: its ports keep what each surface's wiki took.
  */
@@ -44,7 +46,7 @@ async function twoLit(label: string) {
   await until("the worn face lit", () => log.includes(`lit ${worn}`));
   const b = sit({ face: sibling });
   await until("the sibling lit", () => log.includes(`lit ${sibling}`) && b.admitted());
-  return { a, b, worn, sibling, log, written, reached };
+  return { a, b, sit, idbName, worn, sibling, log, written, reached };
 }
 
 type Tab = Awaited<ReturnType<typeof twoLit>>["a"];
@@ -91,5 +93,21 @@ describe("the daemon surface takes the worn face's sessions alone", () => {
 
     place(s.a, DAEMON_SURFACE_ID, "own", call("ask-own"));
     await until("the worn tab's call reaches the door", () => s.reached.includes(`${DAEMON_SURFACE_ID} own port:ask call`));
+  });
+});
+
+describe("a wear tells the face it wore", () => {
+  test("FF3 RED a wear sends `status{face}` to the sessions wearing that face alone — CONTROL: that face's own tab hears it", async () => {
+    const s = await twoLit("told");
+    const third = await boundFace(s.idbName);
+    const c = s.sit({ face: third });
+    await until("the third face lit", () => s.log.includes(`lit ${third}`) && c.admitted());
+    const faces = (t: Tab): string[] => t.all("status").flatMap((m) => (m.status.face !== undefined ? [m.status.face] : []));
+    const before = [faces(s.a).length, faces(s.b).length, faces(c).length] as const;
+    const turned = await s.a.call({ t: "verb", argv: ["vessel", "wear", "h2"], readFace: "http://127.0.0.1:1" });
+    expect((turned as { value?: unknown }).value, JSON.stringify(turned)).toMatchObject({ op: "wear", face: 2, held: true });
+    expect(faces(c).slice(before[2]), "CONTROL: the newly worn face's tab hears it").toEqual([third]);
+    expect(faces(s.b).slice(before[1]), "a sibling tab hears no face to select").toEqual([]);
+    expect(faces(s.a).slice(before[0]), "the pressing tab wears its own face and hears none").toEqual([]);
   });
 });
