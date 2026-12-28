@@ -12,7 +12,6 @@ import { stdout } from "node:process";
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { emit } from "../render.js";
 import { engineContainerArgs } from "../container-target.js";
-import { targetOf } from "../target-option.js";
 import { bindLine, boundParams } from "../line-bind.js";
 import { bridge } from "../host-bridge.js";
 import { ArgsError, GLOBAL_PARAMS, parseArgs, type ParsedArgs } from "../parse-args.js";
@@ -25,7 +24,7 @@ export function wikiRenderPlan(args: ParsedArgs): DoorPlan {
   if (args.options["output"] !== undefined) {
     if (args.options["output"] !== "workspace") throw new DoorUsage("output= names workspace alone");
     const filter = wordOf(args.options["filter"]) ?? args.positional[0];
-    if (!filter || span || args.options["target"] !== undefined || args.options["after"] !== undefined || args.options["form"] !== undefined) throw new DoorUsage("wiki render output=workspace needs one source filter (`filter='[tag[x]]' title=lar://<wiki>/`) and takes no span, visit, cursor or form");
+    if (!filter || span || args.options["after"] !== undefined || args.options["form"] !== undefined) throw new DoorUsage("wiki render output=workspace needs one source filter (`filter='[tag[x]]' title=lar://<wiki>/`) and takes no span, cursor or form");
     const wiki = wordOf(args.options["title"]) ?? undefined;
     const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render", "read", wiki), ...(wiki ? { title: wiki } : {}), filter, output: "workspace" };
     if (args.options["filename"] !== undefined) out["filename"] = args.options["filename"];
@@ -41,7 +40,7 @@ export function wikiRenderPlan(args: ParsedArgs): DoorPlan {
     return { verb: "wiki-render-out", args: out };
   }
   if (title && span ? !namesWholeWiki(title) : !title && !span) throw new DoorUsage("name one source: a title (`lares wiki render \"My Note\"`) or a span (`text=\"''bold'' {{My Note}}\"`, and `title=lar://<wiki>/` beside it names the wiki)");
-  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render", "read", title), ...(title ? { title } : {}), ...(span ? { text: span } : {}), ...targetOf(args) };
+  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render", "read", title), ...(title ? { title } : {}), ...(span ? { text: span } : {}) };
   const form = wordOf(args.options["form"]);
   if (form) {
     if (form !== "text" && form !== "html") throw new DoorUsage(`form= reads text or html (got "${form}")`);
@@ -60,7 +59,8 @@ export function wikiRenderPlan(args: ParsedArgs): DoorPlan {
 async function foldedWiki(args: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> {
   const { title, ...rest } = args;
   const bound = await boundParams(["wiki", "render"], { title, filter: rest["filter"], output: rest["output"] });
-  if (bound === null) throw new DoorUsage(`title=${String(title)} names no wiki this house reaches; write title=lar://<wiki>/ beside filter=`);
+  // A visit keeps its title: another face's wiki lands no files here.
+  if (bound === null || bound["title"] !== undefined) throw new DoorUsage(`title=${String(title)} names no wiki whose workspace this face writes; write title=lar://<wiki>/ beside filter=`);
   return { ...rest, recipe: bound["recipe"] ?? "default" };
 }
 

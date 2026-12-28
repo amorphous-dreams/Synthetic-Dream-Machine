@@ -763,12 +763,11 @@
     },
     {
       "tool": "get",
-      "cli": {"command": "get", "positional": ["filter=[tag[memory]]", "target=h1"], "options": {}, "flags": {}},
-      "call": {"verb": "get", "params": {"filter": "[tag[memory]]", "target": "h1"}},
+      "cli": {"command": "get", "positional": ["filter=[tag[memory]]", "title=sibling-face:lar:///"], "options": {}, "flags": {}},
+      "call": {"verb": "get", "params": {"filter": "[tag[memory]]", "title": "sibling-face:lar:///"}},
       "mcp": {
         "filter": "[tag[memory]]",
-        "recipe": "default",
-        "target": "h1"
+        "title": "sibling-face:lar:///"
       },
       "wire": {
         "verb": "wiki-filter",
@@ -793,12 +792,10 @@
     },
     {
       "tool": "get",
-      "cli": {"command": "get", "positional": ["title=Sibling note", "target=sibling-face"], "options": {}, "flags": {}},
-      "call": {"verb": "get", "params": {"title": "Sibling note", "target": "sibling-face"}},
+      "cli": {"command": "get", "positional": ["title=sibling-face:lar:///#Sibling%20note"], "options": {}, "flags": {}},
+      "call": {"verb": "get", "params": {"title": "sibling-face:lar:///#Sibling%20note"}},
       "mcp": {
-        "title": "Sibling note",
-        "recipe": "default",
-        "target": "sibling-face"
+        "title": "sibling-face:lar:///#Sibling%20note"
       },
       "wire": {
         "verb": "tiddler-get",
@@ -831,25 +828,18 @@
         "command": "wiki",
         "positional": [
           "render",
-          "Sibling note"
+          "sibling-face:lar:///#Sibling%20note"
         ],
-        "options": {
-          "recipe": "default",
-          "target": "1"
-        },
+        "options": {},
         "flags": {}
       },
       "mcp": {
-        "title": "Sibling note",
-        "recipe": "default",
-        "target": "1"
+        "title": "sibling-face:lar:///#Sibling%20note"
       },
       "wire": {
         "verb": "wiki-render",
         "args": {
-          "recipe": "default",
-          "title": "Sibling note",
-          "target": "1"
+          "title": "sibling-face:lar:///#Sibling%20note"
         }
       },
       "output": {

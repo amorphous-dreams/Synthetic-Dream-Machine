@@ -60,10 +60,7 @@ describe.skipIf(wikiSkip)(`the layers page${skipNote}`, () => {
     await expect(line("lar:///", "lar://works/")).rejects.toThrow("call-unrouted");
   });
 
-  test("a face to visit names its own wiki, never the survey; a bag names no wiki and refuses", async () => {
-    said = { recipe: "default", working: null, layers: [] };
-    try { expect(await page({ target: "h1" })).toMatch(/^wiki: default /); } finally { said = null; }
-    expect(asked.at(-1)).toMatchObject({ target: "h1" });
+  test("a bag names no wiki and refuses", async () => {
     await expect(page({ bag: "lararium" })).rejects.toThrow("wiki-not-anchored");
   });
 

@@ -263,7 +263,7 @@ function wholePutTitle(intent: OutboxIntent): string | null {
   if (intent.args["verb"] !== "put" && intent.args["verb"] !== "lar:///engine.record.puts") return null;
   const params = (intent.args["params"] ?? {}) as Record<string, unknown>;
   if (typeof params["title"] !== "string" || typeof params["text"] !== "string" || params["create"] !== undefined) return null;
-  return JSON.stringify([params["title"], params["recipe"] ?? null, params["bag"] ?? null, params["target"] ?? null, intent.face ?? intent.who ?? null]);
+  return JSON.stringify([params["title"], params["recipe"] ?? null, params["bag"] ?? null, intent.face ?? intent.who ?? null]);
 }
 
 /** A newer whole-page put landed: HOLD each older one of the same page still resting, so no pour writes old words over it. */

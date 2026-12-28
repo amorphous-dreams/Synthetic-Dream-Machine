@@ -106,6 +106,9 @@ def test_meme_project_rides_the_wiki_the_vessel_bound_and_a_layer_beside_it(daem
     assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "sdm", "uri": _URI, "to": "tid"}}
     _project(title=_URI, to="json", recipe="default", bag="lararium")
     assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "default", "bag": "lararium", "uri": _URI, "to": "json"}}
+    # A visit binds no `recipe`: its address rides whole, so home never answers for another face.
+    _project(title=f"sibling:{_URI}", to="md")
+    assert daemon.wire() == {"verb": "meme-project", "args": {"uri": f"sibling:{_URI}", "to": "md"}}
 
 
 def test_meme_project_through_act_rides_the_call_then_the_projection(daemon):

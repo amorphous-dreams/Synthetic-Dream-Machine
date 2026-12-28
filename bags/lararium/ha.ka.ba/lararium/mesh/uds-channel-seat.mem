@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-seat"
 
 <<~ ahu slot=`#/purpose`>>
 
-`seat.ts` seats one composition on the verb socket: gates each line and session frame, arbitrates its id in the ask book, dispatches to the island and answers once the outcome lands. The dispatch road: the hand and seat walls, the chore face, a visit's target and the face's actor gate a call before the book's turn; past a `run` verdict nothing un-dispatches it. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/uds-channel-dam`>>) carries its observations.
+`seat.ts` seats one composition on the verb socket: gates each line and session frame, arbitrates its id in the ask book, dispatches to the island and answers once the outcome lands. The dispatch road: the hand and seat walls, the chore face and the face's actor gate a call before the book's turn, and a visit's answer leaves through the visited face's actor; past a `run` verdict nothing un-dispatches it. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/uds-channel-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-seat"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4jzPS9KxRf4A5NMZLTnWPbi2yY_oiAlqP8-0sQFxmX4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;krEUC76UCABr-WoVm6dkSBWajUyXycbAmvaRE_pZ21U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

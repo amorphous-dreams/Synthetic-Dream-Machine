@@ -145,7 +145,7 @@ export function planTiddlers(pack, lib, { only = null, posture = "seat", watch =
       if (placeholder) return { ...tiddler, held: "placeholder", why: `${placeholder[0]}/${placeholder[1]}` };
       if (tiddler.sigil === null) return { ...tiddler, held: "off-surface", why: "the cli skin renders no line for it" };
       if (NO_CONTENT.test(address)) return { ...tiddler, held: "no-content", why: "the example needs content no scratch house holds (a source title, a host directory of carriers, a bundle file)" };
-      if (ex.params["target"] !== undefined) return { ...tiddler, held: "face-unmounted", why: `target/${ex.params["target"]}: the vessel wears one face at a time, and a lit sibling's daemon wiki mounts only when worn` };
+      if (/^sibling:lar:/.test(ex.params["title"] ?? "")) return { ...tiddler, held: "face-unmounted", why: `title/${ex.params["title"]}: the vessel wears one face at a time, and a lit sibling's daemon wiki mounts only when worn` };
       const bagTouch = ["from", "to", "bag"].find((k) => ex.params[k] === CANON_BAG);
       const canonReach = (WRITE_CARRIER.test(address) && (ex.params["recipe"] === "lararium" || /^lar:\/\/\/ha\.ka\.ba\/bags\//.test(ex.params["from"] ?? "")))
         || (/carriage\.bag\./.test(address) && bagTouch !== undefined);
@@ -362,7 +362,7 @@ export async function standVessel() {
   });
   if (found.status !== 0) throw new Error(`the founding refused (exit ${found.status}):\n${(found.stdout ?? "").slice(-400)}\n${(found.stderr ?? "").slice(-800)}`);
 
-  // LIGHT A SIBLING FACE before the daemon stands (tests/e2e/tiddler-door.test.ts:143-146), so `target=h1` and `face=1` visits answer.
+  // LIGHT A SIBLING FACE before the daemon stands (tests/e2e/tiddler-door.test.ts:143-146), so `sibling:lar:///…` and `face=1` visits answer.
   const sibling = await runChild(process.execPath, wardArgs("persona", "new", "1", "name=sibling", "json=true"), { cwd: SHORE, env: isolatedEnv(process.env, root, port) });
   if (sibling.status !== 0) throw new Error(`the sibling face refused (exit ${sibling.status}):\n${(sibling.stdout ?? "").slice(-400)}\n${(sibling.stderr ?? "").slice(-800)}`);
 
@@ -447,7 +447,7 @@ const API_TAG = "lar:///ha.ka.ba/lares/api";
 
 /**
  * The non-canon records the #/shows examples read, put, move and remove, each landed with `lares put … create=true`.
- * No `Sibling note`: the vessel wears one face at a time, so h1's wiki stays unmounted and the `target/h1` visits hold as `face-unmounted`.
+ * No `Sibling note`: the vessel wears one face at a time, so h1's wiki stays unmounted and the `sibling:lar:///…` visits hold as `face-unmounted`.
  */
 export const SEED_RECORDS = [
   { title: "lar:///ha.ka.ba/lares/docs/pono/example", text: "an example the carriers' tiddlers name" },

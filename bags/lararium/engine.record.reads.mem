@@ -28,7 +28,7 @@ Hand the answer's base to a write: a record's `hash`, a carrier's `canonicalHash
 
 With no title and `meme`, the door lists the daemon wiki's families, and `title=lar://<wiki>/` beside `meme` another wiki's: `tree` nests their slots and `after` names the next page. A bag listing answers {bag, roots, next}; a named wiki answers {recipe, bags, roots, next}; the daemon wiki's entries name no `bag`. A floor read answers {bag, floor, roots, next}, and each entry from a recipe's floor bag carries `floor: true`.
 
-A rendered tiddler answers whole here: a source marked `projection: rendered` derives a live tiddler (`<source>.rendered`, or the source's `render-title`) whose `rendered-from` names the source. `fields` answers the named fields alone; `max-bytes` caps a record answer, the largest fields leaving first, named under `omitted`. `target` names another lit face this read visits, by handle index or pet name, while the call keeps the face it wears: a visit reads that face's daemon wiki through its canon and working layer, never its personal or draft layer (`cross-face-private`), and a shut face refuses `face-not-open`. A record's text carries the words of the layer that answered; turn it through the five tools.
+A rendered tiddler answers whole here: a source marked `projection: rendered` derives a live tiddler (`<source>.rendered`, or the source's `render-title`) whose `rendered-from` names the source. `fields` answers the named fields alone; `max-bytes` caps a record answer, the largest fields leaving first, named under `omitted`. An address in another lit face's realm (`<face>:lar:///…`) visits that face, while the call keeps the face it wears: a visit reads that face's daemon wiki through its canon and working layer, never its personal or draft layer (`cross-face-private`), and a shut face refuses `face-not-open`. A record's text carries the words of the layer that answered; turn it through the five tools.
 
 <<~/ahu>>
 
@@ -46,14 +46,14 @@ A rendered tiddler answers whole here: a source marked `projection: rendered` de
 <<has entity=`example` name=`the-whole-carrier` params=`title/herm:lar:///ha.ka.ba/lares/api/pono/affordance aperture/arc ~ the whole carrier, paged on slot boundaries and joined`>>
 <<has entity=`example` name=`the-text-alone` params=`title/[[Room 4]] form/text ~ the text alone on stdout, ready for a pipe; the has line and base on stderr`>>
 <<has entity=`example` name=`the-families` params=`title/herm:lar:/// meme/true tree/true ~ the family roots that wiki holds, each with its slots`>>
-<<has entity=`example` name=`a-visit` params=`title/[[Sibling note]] target/h1 ~ a lit sibling's daemon wiki, read while you keep your own face`>>
+<<has entity=`example` name=`a-visit` params=`title/sibling:lar:///#Sibling%20note ~ a lit sibling's daemon wiki, read while you keep your own face`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · recipe · bag · mu · aperture · meme · slot · form · fields · max-bytes · after · target · tree · at
+!! takes ~ title · recipe · bag · mu · aperture · meme · slot · form · fields · max-bytes · after · tree · at
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture`>>
@@ -70,7 +70,6 @@ A rendered tiddler answers whole here: a source marked `projection: rendered` de
 <<has entity=`arg` name=`fields` params=`takes/names ~ the named fields alone`>>
 <<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on a record answer; the largest fields leave first, named under omitted`>>
 <<has entity=`arg` name=`after` params=`takes/cursor ~ the page behind the cursor a prior answer named in next`>>
-<<has entity=`arg` name=`target` params=`takes/face ~ another lit face this read visits, by handle index or pet name`>>
 <<has entity=`arg` name=`tree` params=`kind/switch ~ with no title beside meme: nest each listed root's slots`>>
 <<has entity=`arg` name=`at` params=`takes/heads ~ the record as its layer held it at heads:…, the heads a delete's covered names; heads the layer never held refuse read-at-unheld`>>
 ```
@@ -165,6 +164,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;q1Auw2MzjFdVP2nmkRwXsCuLSCbACAvLgFB9sYJ-RKs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CIwKLjNRq4FwCyhPGalUVemsBg49C-ituNwK1flTdSA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

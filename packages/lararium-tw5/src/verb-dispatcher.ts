@@ -382,7 +382,8 @@ async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContex
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
-  const draw = (text: string) => reactor({ recipe: wikiOf(recipe), text, variables: { ...variables, ...more, ...speakerOf(ctx) }, ...(maxBytes === undefined ? {} : { maxBytes }) }, ctx);
+  // A visit's answer draws at home: the wiki its address named belongs to the visited face.
+  const draw = (text: string) => reactor({ recipe: wikiOf(params["target"] === undefined ? recipe : undefined), text, variables: { ...variables, ...more, ...speakerOf(ctx) }, ...(maxBytes === undefined ? {} : { maxBytes }) }, ctx);
   if (plan.checks !== undefined) {
     const [code = "", ...why] = String((await draw(plan.checks.text))["text"] ?? "").trim().split("\n");
     if (code !== "") throw new CallRefusal(code.trim(), why.join(" ").trim() || code.trim(), cureCall("get", { title: `${plan.address}#/refuses` }));
