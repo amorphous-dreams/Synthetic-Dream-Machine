@@ -90,6 +90,7 @@ const webNode = {
       "tests/port-transport.test.ts",
       "tests/unsent-writes.test.ts",
       "tests/page-wiki-face.test.ts",
+      "tests/faces-reading.test.ts",
       "tests/page-wiki-waits.test.ts",
       "tests/page-wiki-links.test.ts",
       "tests/canon-standing.test.ts",

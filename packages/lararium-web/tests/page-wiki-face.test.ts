@@ -13,7 +13,7 @@ const packed = JSON.parse(packPageWiki().plugin.text) as { tiddlers: Record<stri
 type Fields = Record<string, unknown>;
 const SAID = "$:/temp/lares/face/said";
 
-function rig(standing: readonly string[] | Error = []) {
+function rig(standing: readonly string[] | Error = [], page?: { alert(subject: string, text: string): void }) {
   const store = new Map<string, Fields>();
   const listeners = new Map<string, (event: Fields) => unknown>();
   const kept = new Map<string, string>();
@@ -32,7 +32,7 @@ function rig(standing: readonly string[] | Error = []) {
     },
     rootWidget: { addEventListener: (type: string, listener: (event: Fields) => unknown) => { listeners.set(type, listener); } },
   };
-  const window = { lares: { foundFace: door } };
+  const window = { lares: { foundFace: door, ...(page ? { page } : {}) } };
   const exports: { startup?: () => void } = {};
   new Function("exports", "$tw", "window", packed.tiddlers["$:/plugins/lares/page/face.js"]!.text)(exports, tw, window);
   exports.startup!();
@@ -89,4 +89,13 @@ test("a name that could not stand in an address refuses, and so does a roster th
   expect(unread.store.get(SAID)).toMatchObject({ outcome: "refused" });
   expect(String(unread.store.get(SAID)?.["text"])).toMatch(/the vessel named no faces/);
   expect(unread.reloads()).toBe(0);
+});
+
+test("a refused founding speaks on the alert rail too", async () => {
+  const heard: string[][] = [];
+  const r = rig([], { alert: (subject: string, text: string) => { heard.push([subject, text]); } });
+  await r.send({ param: "" });
+  expect(heard).toHaveLength(1);
+  expect(heard[0]![0]).toBe("face");
+  expect(heard[0]![1]).toMatch(/pet name/);
 });

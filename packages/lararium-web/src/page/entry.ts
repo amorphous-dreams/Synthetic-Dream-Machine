@@ -45,7 +45,9 @@ import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standOnSurface } from "./surface-fallback.js";
 import { standUnsentWrites } from "./unsent-writes.js";
-import { forgetTabFace } from "../vessel-port.js";
+import { forgetTabFace, selectTabFace } from "../vessel-port.js";
+import { makeFacesReading } from "./faces-reading.js";
+import { defaultReadFace } from "../live-status.js";
 
 /** True in the walk build alone (`LAR_WALK_DOOR=1`); the default build's page carries no walk door. */
 declare const __LAR_WALK_DOOR__: boolean;
@@ -62,6 +64,9 @@ house["boot"] = boot;
 /** What the page knows of its vessel, for the vessel console's two `$:/temp` tiddlers (`vessel-readings.ts`). */
 const readings = makeVesselReadings();
 boot.on(readings.hear);
+/** The faces this browser holds, for the faces pane's `$:/temp` tiddlers (`faces-reading.ts`). */
+const faces = makeFacesReading({ storage: () => { try { return sessionStorage; } catch { return null; } }, readFace: () => defaultReadFace(location) });
+boot.on(faces.hear);
 /** What a keeper waits on (`tools/page-walk.mjs`): `{ painted: true }` once the story river paints, or `{ fault }`. */
 house["painted"] = readings.painted();
 
@@ -259,9 +264,20 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     ((made.tw as unknown as { lares: Record<string, unknown> }).lares)["trailKey"] = () => vessel?.trailKey ?? null;
     readings.seat(made.tw as never);
     canon.seat(made.tw as never);
+    faces.seat(made.tw as never);
+    // Another tab may light or darken a face while this one rests: its return reads the faces afresh.
+    window.addEventListener?.("focus", () => { void faces.read(); });
     // The alert's forget press (a refusal of this tab's face): the root widget hears it.
     (made.tw as unknown as { rootWidget?: { addEventListener(type: string, listener: () => boolean): void } }).rootWidget
       ?.addEventListener("tm-lares-forget-face", () => { forgetAndReload(); return true; });
+    // The faces pane's switch press: the tab selects the face by its ordinal and reloads, and that face's own unlock admits it.
+    (made.tw as unknown as { rootWidget?: { addEventListener(type: string, listener: (event: { param?: string }) => boolean): void } }).rootWidget
+      ?.addEventListener("tm-lares-switch-face", (press) => {
+        const target = faces.targetOf(Number(press.param));
+        if (target === null) made.alert("faces", "This tab cannot name that face yet, so it stays on the face it wears.");
+        else { selectTabFace(target); location.reload(); }
+        return true;
+      });
     // A vessel that dialed its seeding peer before, and finds it away: one plain line. One that never dialed says nothing.
     const away = boot.state().peerAway;
     if (away !== null) made.alert("peer", away);
