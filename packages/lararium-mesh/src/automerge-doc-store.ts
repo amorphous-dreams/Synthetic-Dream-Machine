@@ -119,6 +119,16 @@ function _markDeleted(tiddlers: Record<string, MutableLarTiddlerRecord>, title: 
   }
 }
 
+/**
+ * TAKE THE MARK OFF WHEREVER IT STANDS, for a hand that read it. Two hands may each have made the page's `meta`, or the page itself, and a
+ * key taken off the copy that shows leaves the mark standing in the other. Each copy sheds its own, and no copy goes: a mark somebody
+ * raises at the same moment, never having met this one, still stands where they raised it.
+ */
+function _lowerMarks(tiddlers: Record<string, MutableLarTiddlerRecord>, title: string): void {
+  const copies = <T>(holder: object, key: string, shown: T): T[] => Object.values((getConflicts(holder as never, key as never) as Record<string, T> | undefined) ?? { shown });
+  for (const page of copies(tiddlers, title, ownEntry(tiddlers, title))) for (const meta of page ? copies(page, "meta", page.meta) : []) if (meta && hasOwnEntry(meta, "deleted")) delete meta.deleted;
+}
+
 /** Whether a stored record carries a field beside its title: what a bare tombstone sheds. */
 function _carriesBody(record: StoredLarRecord | null | undefined): boolean {
   const tiddler = (record as { tiddler?: Record<string, unknown> } | null | undefined)?.tiddler;
@@ -810,11 +820,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
         const existing = based && !hasOwnEntry(docNow?.tiddlers, title) ? undefined : ownEntry(tiddlers, title);
         if (existing) {
           const seen = requestedBase === undefined ? undefined : ownEntry(current, title);
-          const read = requestedBase === undefined ? docNow?.tiddlers : current as LarDoc["tiddlers"] | undefined;
-          // Two hands made the page apart and one side carries the mark: the record that shows holds none to take off, so the page lands whole.
-          if (record.meta?.deleted !== true && !_gone(ownEntry(read, title)) && _standing(read, title)?.meta?.deleted === true) { tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: record.meta } : {}) }) as unknown as MutableLarTiddlerRecord; continue; }
-          const shown = ownEntry(read, title);
-          mergeRecord(existing, record, requestedBase !== undefined, requestedBase === undefined || seen === undefined || _gone(seen), _gone(shown) && !storedDeleted(shown));
+          const lowers = requestedBase === undefined || seen === undefined || _standing(current as LarDoc["tiddlers"] | undefined, title)?.meta?.deleted === true;
+          if (lowers && record.meta?.deleted !== true) _lowerMarks(tiddlers, title);
+          mergeRecord(existing, record, requestedBase !== undefined, lowers);
         } else tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: record.meta } : {}) }) as unknown as MutableLarTiddlerRecord;
       }
       for (const title of movedTombstones) _markDeleted(tiddlers, title, bare);

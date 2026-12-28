@@ -258,6 +258,10 @@ export function facePrivateFolders(root: string): FacePrivatePlace[] {
 /** The shelves a face root holds itself: no realm folder takes one of these names. */
 export const FACE_ROOT_SHELVES: readonly string[] = [ENTITY_SHELVES.wikis, ENTITY_SHELVES.bags];
 
+/** The shelves a face root held before its private layers named a realm, each with the layer it held. A realm wearing one of these words
+ *  would read as that shelf, so none takes it while `settleFaceFolders` still moves them. */
+export const FACE_UNNAMED_SHELVES = { personal: "personal", recovery: "draft", temp: TEMP_LAYER_DIR } as const;
+
 /** The face plane a posix path inside a face root rests under (the plane's own folder, or deeper), or null. */
 export function facePlaneOf(rel: string): FacePlane | null {
   const path = posixSegments(rel).join("/");

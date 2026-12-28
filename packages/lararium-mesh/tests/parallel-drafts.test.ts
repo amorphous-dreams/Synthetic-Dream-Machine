@@ -8,6 +8,7 @@
  * to the actor that wrote it — the live value stays live, the losers stay reachable, nothing decides.
  */
 import { describe, test, expect } from "vitest";
+import { save as automergeSave } from "@automerge/automerge";
 import { Repo } from "@automerge/automerge-repo";
 import type { DocHandle } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
@@ -187,21 +188,34 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect(raised[0]!.tiddler).toMatchObject({ text: "from Alice", modifier: "Alice", "draft.of": TITLE, "draft.title": TITLE, "lar-conflict-fields": "*" });
   });
 
-  test("RED: a page marked beside an edit comes back when somebody who read the mark writes it again, on both devices; so does one two hands made apart", async () => {
+  test("RED: a page marked beside an edit comes back when somebody who read the mark writes it again; a mark raised at that moment by a hand that never met the first still holds", async () => {
     const mark: Act = (store) => store.tombstone(TITLE, origin);
     const reads = async (store: AutomergeDocStore): Promise<unknown> => { const held = await store.get(TITLE); return [held?.tiddler.text, held?.meta?.deleted]; };
-    const forked = () => meet([save("from Alice")], [mark]);
+    // Over bytes, as a device hears: a clone in memory shares its source's list of conflicts.
+    const clone = async (of: DocHandle<LarDoc>) => { const handle = new Repo({ network: [] }).import<LarDoc>(automergeSave(of.doc()!)); return { handle, store: new AutomergeDocStore(handle, "bag-a") }; };
+    const forked = async () => {
+      const { a, b, ha, hb } = await twoPeers();
+      await a.put(rec("base", "Root"), origin); hb.merge(ha);
+      await save("from Alice")(a, ha); const third = await clone(ha);
+      await mark(b, hb); ha.merge(hb);
+      return { a, b, ha, hb, third };
+    };
     const madeApart = async () => {
       const { a, b, ha, hb } = await twoPeers();
-      await save("mine")(a, ha); await save("theirs", "Bob")(b, hb); await mark(b, hb); ha.merge(hb);
-      return { a, b, ha, hb };
+      await save("mine")(a, ha); const third = await clone(ha);
+      await save("theirs", "Bob")(b, hb); await mark(b, hb); ha.merge(hb);
+      return { a, b, ha, hb, third };
     };
-    for (const [name, stand] of [["an edit beside a mark", forked], ["two makings", madeApart]] as const) for (const road of ["plain", "at its heads"] as const) {
-      const at = await stand();
-      expect((await reads(at.a) as unknown[])[1], `${name}: marked`).toBe(true);
+    // Which copy shows falls by the devices' random names, so each case stands a few times.
+    for (const [name, stand] of [["an edit beside a mark", forked], ["two makings", madeApart]] as const) for (const road of ["plain", "at its heads"] as const) for (let pass = 0; pass < 4; pass++) {
+      const at = await stand(), says = `${name}, ${road}`;
+      expect((await reads(at.a) as unknown[])[1], `${says}: marked`).toBe(true);
+      await mark(at.third.store, at.third.handle);
       await at.a.writeFamily([rec("written again", "Alice", "20261005000000009")], [], origin, road === "plain" ? {} : { base: at.a.headsNow()! });
       at.hb.merge(at.ha);
-      expect([name, road, await reads(at.a), await reads(at.b)]).toEqual([name, road, ["written again", undefined], ["written again", undefined]]);
+      expect([says, await reads(at.a), await reads(at.b)]).toEqual([says, ["written again", undefined], ["written again", undefined]]);
+      at.third.handle.merge(at.ha); at.ha.merge(at.third.handle);
+      expect([says, await reads(at.a), await reads(at.third.store)]).toEqual([says, ["written again", true], ["written again", true]]);
     }
   });
 
