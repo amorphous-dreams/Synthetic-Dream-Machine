@@ -71,10 +71,11 @@ export function makeVesselReadings(clock: () => number = () => performance.now()
       else if (event.kind === "relay") say("relay", event.relayUrl ?? "none: this page started without the house");
       else if (event.kind === "waits") say("waits", String(event.waits.length));
       else if (event.kind === "status") {
-        const { custody, seedRest, face, rest } = event.status;
+        const { custody, seedRest, face, unworn, rest } = event.status;
         if (custody !== undefined) say("custody", custody, custody === "unreadable" || custody === "no-slot-opens" ? "err" : custody === "declined" ? "warn" : "ok");
         if (seedRest !== undefined) say("seed", seedRest);
         if (face !== undefined) say("face", face ? "worn" : "none");
+        if (unworn !== undefined) say("drawn", unworn ? "lit, not drawn here" : "drawn here", unworn ? "warn" : "ok");
         if (rest !== undefined) say("rest", typeof rest === "string" ? rest : JSON.stringify(rest));
       }
       else if (event.kind === "stood") {
