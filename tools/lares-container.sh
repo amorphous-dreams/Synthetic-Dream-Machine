@@ -1441,7 +1441,11 @@ case "$verb" in
   down) ai_restand_gate down; down_vessel "$@"; name_what_stands ;;
   pulama)
     case "${1:-}" in
-      down) compose --profile pulama stop pulama pulama-b && compose --profile pulama rm -f pulama pulama-b ;;
+      down)
+        # THE KEEPER GOES LAST: a vessel locks within seconds of losing its keeper, and a locked vessel refuses the stop.
+        pd_vessel=$(compose ps -q --status running lares) || die "pulama down refuses: docker compose ps failed, so whether a vessel stands reads unknown"
+        [ -z "$pd_vessel" ] || die "pulama down refuses: the vessel still stands, and it locks once its keeper leaves; run \`lares down\` first, then \`lares pulama down\`"
+        compose --profile pulama stop pulama pulama-b && compose --profile pulama rm -f pulama pulama-b ;;
       restand)
         [ "$#" -eq 1 ] || die "pulama restand takes no arguments"
         pulama_restand ;;

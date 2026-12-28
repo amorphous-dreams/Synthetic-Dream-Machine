@@ -1247,7 +1247,7 @@ for (const [name, shim] of shims) {
     const owner = JSON.stringify({ pid: 1, host: hostname() });
     const r = await run(shim, ["down"], { env: { ...MOUNTS, FAKE_PULAMA_ID: "p1", FAKE_FORGE_ID: "f1" }, houseFiles: { "run/porch/keeper.owner": owner } });
     assert.equal(r.status, 0, r.stderr);
-    assert.ok(r.stderr.includes(`still standing after this down: pulama, forge-node, the porch keeper (host pid 1); to stop the rest: \`lares pulama down\`, then \`lares down\`, then \`kill 1\``), r.stderr);
+    assert.ok(r.stderr.includes(`still standing after this down: pulama, forge-node, the porch keeper (host pid 1); to stop the rest: \`kill 1\`, then \`lares pulama down\`, then \`lares down\``), r.stderr);
     const none = await run(shim, ["down"], { env: { ...MOUNTS }, houseFiles: { "run/porch/keeper.owner": JSON.stringify({ pid: 999999999, host: hostname() }) } });
     assert.match(none.stderr, /lares-container: the whole house stands down/, "a dead keeper's record names nothing");
     assert.doesNotMatch(none.stderr, /still standing/);
@@ -1476,9 +1476,9 @@ for (const [name, shim] of shims) {
   });
 
   test(`${name}: a locked hearth's census says dial first, then down, never "could not answer"`, async () => {
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_RC: "2", FAKE_CENSUS_ERR: "census: vessel locked: run `lares wear`, then down" } });
+    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_RC: "2", FAKE_CENSUS_ERR: "census: vessel locked: run `lares wear`, then down" }, houseFiles: { "config/last-worn-face": "1\n" } });
     assert.equal(r.status, 2);
-    assert.match(r.stderr, /vessel locked: run tools\/lares-container\.(sh|ps1) wear, then down/);
+    assert.match(r.stderr, /vessel locked: open it on the face it wears, `lares wear 1`, then run `lares down` again/, "closing the house turns no hat");
     assert.doesNotMatch(r.stderr, /could not answer/);
     assert.equal(stopped(r.calls), false, r.calls);
   });
@@ -3032,6 +3032,10 @@ test(`${name}: pulama down stops every keeper, and the burnt verbs (up, keeper-l
   assert.equal(down.status, 0, down.stderr);
   assert.match(down.calls, /--profile pulama stop pulama/);
   assert.match(down.calls, /--profile pulama rm -f pulama pulama-b/, "down removes the keepers it stops, so no stopped one waits to revive");
+  const early = await run(shim, ["pulama", "down"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "vessel" } });
+  assert.equal(early.status, 2, "a vessel locks once its keeper leaves, so the keeper goes last");
+  assert.match(early.stderr, /the vessel still stands, and it locks once its keeper leaves; run `lares down` first, then `lares pulama down`/);
+  assert.doesNotMatch(early.calls, /--profile pulama (stop|rm)/);
   const bad = await run(shim, ["pulama", "burn"], { envFile: PULAMA_ENV });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /pulama takes/);
@@ -3598,7 +3602,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     assert.equal(opened.status, 2);
     assert.equal(stopped(opened.calls), false, opened.calls);
     assert.match(opened.stderr, /what the locked vessel holds reads unread \(its key opened in this life, or its image predates the locked census\)/);
-    assert.match(opened.stderr, /down refuses: vessel locked: run tools\/lares-container\.sh wear, then down/);
+    assert.match(opened.stderr, /down refuses: vessel locked: open it on the face it wears, `lares wear`, then run `lares down` again/);
     assert.doesNotMatch(opened.stderr, /accept-loss/);
     const silent = await run(shim, ["down"], { env: { ...VESSEL, FAKE_CENSUS_RC: "1" } });
     assert.equal(silent.status, 2);

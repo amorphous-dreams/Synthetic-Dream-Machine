@@ -109,7 +109,7 @@ export interface ShareApplyDeps {
    * Absent: the canon bag's owner alone.
    */
   readonly workingLayerOwner?: (slug: string) => Promise<{ readonly bound: number | null; readonly founder: number | null; readonly boundElsewhere: boolean }>;
-  readonly workingLayer?: (entry: ShareEntry, owner: { readonly handleIndex: number; readonly group: string }, members: ReadonlyArray<{ readonly handleIndex: number; readonly group: string; readonly access: "read" | "write" }>) => Promise<ShareWorkingLayerLanded>;
+  readonly workingLayer?: (entry: ShareEntry, owner: { readonly handleIndex: number; readonly group: string }, members: ReadonlyArray<{ readonly handleIndex: number; readonly group: string; readonly access: "read" | "write" }>, unheard: boolean) => Promise<ShareWorkingLayerLanded>;
 }
 
 /** One wiki entry's working layer as the landing reports it. */
@@ -425,14 +425,16 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       if (!owner?.group) continue;
       const answer = resolveShare({ bag, entries: entries, faces: deps.faces, owner: owner.handleIndex });
       const members: Array<{ handleIndex: number; group: string; access: "read" | "write" }> = [];
+      let shut = 0;
       for (const index of answer.read) {
         if (index === owner.handleIndex) continue;
         const face = deps.faces.find((f) => f.handleIndex === index);
-        if (!face?.group) continue;   // a shut face seats at its next light: its canon grant already waits behind a flag
+        if (!face?.group) { shut++; continue; }   // a shut face seats at its next light: its canon grant already waits behind a flag
         members.push({ handleIndex: index, group: face.group, access: answer.write.includes(index) ? "write" : "read" });
       }
       const tw = performance.now();
-      const bench = await deps.workingLayer(entry, { handleIndex: owner.handleIndex, group: owner.group }, members);
+      const bench = await deps.workingLayer(entry, { handleIndex: owner.handleIndex, group: owner.group }, members, shut > 0);
+      if (shut > 0) deps.log?.(`[share-apply] working layer ${entry.slug}: ${shut} face(s) it names stand shut, so this landing ends no seat`);
       workingLayers.push({ ...bench, owner: owner.handleIndex });
       // A SEAT THAT TOOK NO LOCKBOX reads by name, never as landed.
       for (const u of bench.unhanded ?? []) deps.log?.(`[share-apply] working layer ${entry.slug}: ${u.handleIndex === null ? "a seated face" : faceWho(u.handleIndex)} took no lockbox: ${u.cause}`);

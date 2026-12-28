@@ -695,7 +695,8 @@ function CensusBeforeStop {
   }
   # A LOCKED HEARTH: the census names the cure in one line (`census: vessel locked: ...`); say it plainly, not "could not answer".
   if ($err -split "`r?`n" | Where-Object { $_ -like 'census: vessel locked*' }) {
-    Die 'down refuses: vessel locked: run tools/lares-container.ps1 wear, then down'
+    $face = "$(Get-Content -LiteralPath $WornFaceFile -ErrorAction SilentlyContinue)".Trim(); $face = if ($face -match '^\d+$') { " $face" } else { '' }
+    Die "down refuses: vessel locked: open it on the face it wears, ``lares wear$face``, then run ``lares down`` again"
   }
   # A FAILED CARRIER ONE FLUSH CURES never refuses the stop: the down flushes every island's shore once (`lares shore flush`),
   # names what it wrote, and reads the census again. A flush that fails names its cause, and the second census decides.
@@ -1035,7 +1036,7 @@ function DownVessel([string[]]$opts) {
 }
 
 # THE OPERATOR'S DOWN NAMES WHAT STILL STANDS (kīnā down-leaves-the-house-by-halves), as down.sh `name_what_stands` does: each
-# service the project still runs and the host's porch keeper, with the acts that stop the rest. A failed read names itself unknown.
+# service the project still runs and the host's porch keeper, with the acts that stop the rest, the porch keeper first, or it raises the house again. A failed read names itself unknown.
 function NameWhatStands {
   $all = @(); $acts = @()
   foreach ($svc in 'pulama', 'pulama-b', 'forge-node') {
@@ -1048,7 +1049,7 @@ function NameWhatStands {
     $was = $env:LAR_ROOT; $env:LAR_ROOT = $House
     try { $porchPid = (($null | & node $porch standing 2>$null) -join '').Trim() } finally { $env:LAR_ROOT = $was }
   }
-  if ($porchPid) { $all += "the porch keeper (host pid $porchPid)"; $acts += ('`kill ' + $porchPid + '`') }
+  if ($porchPid) { $all += "the porch keeper (host pid $porchPid)"; $acts = @('`kill ' + $porchPid + '`') + $acts }
   if ($all.Count -eq 0) { [Console]::Error.WriteLine('lares-container: the whole house stands down') }
   else { [Console]::Error.WriteLine("lares-container: still standing after this down: $($all -join ', '); to stop the rest: $($acts -join ', then ')") }
 }
@@ -1677,7 +1678,12 @@ switch ($verb) {
   'pulama' {
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
     switch ($sub) {
-      'down' { Compose @('--profile', 'pulama', 'stop', 'pulama', 'pulama-b'); Compose @('--profile', 'pulama', 'rm', '-f', 'pulama', 'pulama-b') }
+      'down' {
+        # The keeper goes last: a vessel locks within seconds of losing its keeper, and a locked vessel refuses the stop.
+        $vessel = SvcRunning 'lares'
+        if ($LASTEXITCODE -ne 0) { Die 'pulama down refuses: docker compose ps failed, so whether a vessel stands reads unknown' }
+        if ($vessel) { Die 'pulama down refuses: the vessel still stands, and it locks once its keeper leaves; run `lares down` first, then `lares pulama down`' }
+        Compose @('--profile', 'pulama', 'stop', 'pulama', 'pulama-b'); Compose @('--profile', 'pulama', 'rm', '-f', 'pulama', 'pulama-b') }
       'restand' {
         if ($rest.Count -ne 1) { Die 'pulama restand takes no arguments' }
         PulamaRestand

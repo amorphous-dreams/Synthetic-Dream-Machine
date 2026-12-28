@@ -107,7 +107,7 @@ function refusedLanding(face: number, refusal: string): SubmitResult {
   const shut = /^(face-not-open|face-closing)/.test(refusal);
   return {
     status: "error", requestId: "",
-    errorMessage: shut ? `face-not-open: ${faceWho(face)} stands shut on this vessel (${refusal}); nothing ran` : `${refusal}: the vessel refused this landing on ${faceWho(face)}'s session; nothing ran${/-needs-hand$/.test(refusal) ? "; the shares land by a person's hand: run `lares wiki share` (or `lares wear ${face}`) at a terminal outside any agent harness" : ""}`,
+    errorMessage: shut ? `face-not-open: ${faceWho(face)} stands shut on this vessel (${refusal}); nothing ran` : `${refusal}: the vessel refused this landing on ${faceWho(face)}'s session; nothing ran${/-needs-hand$/.test(refusal) ? `; the shares land by a person's hand: run \`lares wiki share\` (or \`lares wear ${face}\`) at a terminal outside any agent harness` : ""}`,
     refusal: { reason: shut ? "face-not-open" : refusal },
   };
 }
