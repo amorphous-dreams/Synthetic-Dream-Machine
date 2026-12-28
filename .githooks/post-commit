@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# post-commit — `git commit <path>` seals memes in an index of its own; the main index takes the same seals here, wherever it still
+# holds the bytes the seal replaced (tools/restamp-staged.sh writes the note).
+NOTE="$(git rev-parse --git-dir)/lares-restamped"
+[ -f "$NOTE" ] || exit 0
+TAB="$(printf '\t')"
+while IFS="$TAB" read -r blobs path; do
+  set -- $blobs
+  held="$(git ls-files -s -- "$path" | cut -d' ' -f2)"
+  if [ "$held" = "$2" ]; then git update-index --cacheinfo "$1,$3,$path"; fi
+done < "$NOTE"
+rm -f "$NOTE"
