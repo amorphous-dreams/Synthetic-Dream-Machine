@@ -77,8 +77,8 @@ describe.skipIf(!stagedTarget)("two devices of one face write apart, then meet",
   /** The words of every draft of that page a device holds, sorted. */
   const drafts = async (side: Side, wiki: string, word: string): Promise<string[]> => {
     const r = await act(side, "get", `title=${wiki}`, `filter=[has[draft.of]] :filter[get[draft.of]match[lar:///${word}]]`, "fields=title,text,draft.of", "all=true");
-    const rows = (data(r)["entries"] ?? []) as Array<{ fields?: { text?: unknown } }>;
-    return rows.map((row) => { const text = row.fields?.text; if (typeof text !== "string") throw new Error(`a draft answered no text: ${JSON.stringify(row)}`); return text; }).sort();
+    const entries = (data(r)["entries"] ?? []) as Array<{ fields?: { text?: unknown } }>;
+    return entries.map((entry) => { const text = entry.fields?.text; if (typeof text !== "string") throw new Error(`a draft answered no text: ${JSON.stringify(entry)}`); return text; }).sort();
   };
   interface Standing { readonly page: string | null; readonly drafts: readonly string[] }
   const standing = async (side: Side, wiki: string, title: string, word: string): Promise<Standing> => {

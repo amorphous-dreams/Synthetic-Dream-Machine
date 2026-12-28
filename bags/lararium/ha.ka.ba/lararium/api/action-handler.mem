@@ -98,7 +98,7 @@ ALL CAPS by convention. The first six draw from set-algebra + cataloging, ''neve
    island holds the hand owed on its alert rail. A write that only adds new live effect records naming that
    bag, exactly as the ledger's own builder writes them, to its own residency ledger passes, so the record that retires the bag lands; no tombstone,
    removal, overwrite or write of the marker's own title passes. CREATE reads a retired doc as absent: it stands a fresh doc, re-points the
-   entry and names the retired doc beside it (`<bag>/canon/<document id>`), so a retirement always names the doc the entry pointed at when DROP ran. A wiki's
+   entry and names the doc it left beside it (`<bag>/canon/<document id>`), so a retirement always names the doc the entry pointed at when DROP ran. A wiki's
    recipe slot belongs to the wiki (`lares wiki remove-bag`), never to a bag verb.
 
 <<~/ahu>>
@@ -133,6 +133,6 @@ is shared, not duplicated (Sprint 6 parity).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;I3gJs3AXFB6Ird_O2gncBhiAIBmiYfIr-yEFfzDdOM0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lY0vbChFHhHXoMkcyObbsfD7SvK6SY-nT4BQR1Bn9ls`>>
 
 <<^ code=`&#x0004;` to=`?`>>

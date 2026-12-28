@@ -178,7 +178,7 @@ The working layer law rests on the operator rulings kept at #/rulings: the faces
 
 ''One canon, too.'' The canon of a wiki or a bag that face makes stands the same way, in the face's own home (`canonDocUrl`; `packages/lararium-keyhive/src/canon-home.ts`), so two devices that each make a wiki called "garden" apart keep every page of both in one canon.
 * ''The catalog entry of a bag that stands wins.'' Only an act that makes a canon computes an address: `wiki init`, `wiki rotate-recipe`, and a CREATE on the catalog plane.
-* ''A later canon follows the one before it.'' Its address grows from that document's own id, so two devices that rotate one canon apart, or make one retired bag again apart, reach one successor.
+* ''Each canon follows the canon it leaves.'' Its address grows from that document's own id, so two devices that rotate one canon apart, or make one dropped bag again apart, reach one successor.
 * ''No canon left behind comes back as a new one.'' Each act that leaves a canon names it in the face's catalog as `<bag>/canon/<document id>`, and the next canon steps past every one named so (`standNextCanon`, `packages/lararium-tw5/src/canon-home.ts`).
 * ''Two devices that rotate unevenly meet on the longest chain.'' Each canon left behind also names the one that followed it (`rotated-to`). At every change of the face's catalog the daemon turns the wiki's entry to the end of its chain and lays each earlier canon beneath it in the recipe (`joinCanonChains`). The links alone decide, so every device writes the same. An earlier canon a person took out with `wiki remove-bag` stays out.
 * ''A canon no face makes begins at random.'' The veil floor's wikis, a wiki the floor holds, and a bag on the floor plane take a random address. House canon begins none.
@@ -370,6 +370,6 @@ The measurements, walks and owed roads behind these laws: <<~ loulou uri=`lar://
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/multi-fractal`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/carry-contract`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SnMgC4sc_jmXrYXTj8LfHmisf8sxJuY5WDVtomGjUSU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g_AIjm2g9RG9yW_m_Iy8gKpH9-6nxy-liRgTvCPiMOE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

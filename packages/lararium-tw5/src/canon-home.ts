@@ -71,9 +71,9 @@ export async function joinCanonChains(catalog: DocHandle<LarDoc>): Promise<void>
     for (const _ of chain) end = chain.find((link) => link.url === end)?.to ?? end;
     const beneath: CanonLink[] = [];
     for (let above = [end]; above.length;) {
-      const row = chain.filter((link) => above.includes(link.to) && !beneath.includes(link));
-      beneath.unshift(...row);
-      above = row.map((link) => link.url);
+      const under = chain.filter((link) => above.includes(link.to) && !beneath.includes(link));
+      beneath.unshift(...under);
+      above = under.map((link) => link.url);
     }
     if (end !== entry.tiddler["text"]) puts[bag] = storedRecord({ ...entry, tiddler: { ...entry.tiddler, text: end, "rotated-prev": beneath.at(-1)!.url, "rotated-from": beneath.at(-1)!.title } });
     const laid = beneath.filter((link) => !link.aside).map((link) => link.title), stack = bagStackFromRec(recipe);
