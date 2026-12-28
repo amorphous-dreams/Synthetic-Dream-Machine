@@ -62,8 +62,8 @@ const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
 /** A seat whose daemon mounts h0 and whose holder lends {h0, h1}; a session's `faceRef` (`h<N>`) names the face it wears. */
-async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly pourReturns?: number; readonly acts?: string[]; readonly composed?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly visitVerbs?: ReadonlySet<string>; readonly hold?: ReadonlySet<string>; 
-  readonly output?: (o: { verb: string; args: Record<string, unknown> }) => Record<string, unknown>; readonly petnames?: ReadonlyArray<readonly [number, string]> } = {}) {
+async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly pourReturns?: number; readonly acts?: string[]; readonly composed?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly hold?: ReadonlySet<string>; 
+  readonly output?: (o: { verb: string; args: Record<string, unknown> }) => Record<string, unknown> } = {}) {
   const repo = openRepo({ backend: new MemoryBackend() });
   const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
   const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
@@ -88,8 +88,6 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
     ...(lane.faceLife ? { faceLife: lane.faceLife } : {}),
     ...(lane.faceDark ? { faceDark: lane.faceDark } : {}),
     ...(lane.acts ? { sessionActs: { names: new Set(["rite-land"]), run: async (act: string) => { lane.acts!.push(act); return { status: "done", output: {} }; } } } : {}),
-    ...(lane.visitVerbs ? { visitVerbs: lane.visitVerbs } : {}),
-    ...(lane.petnames ? { petnames: async () => lane.petnames! } : {}),
     placeVerb: (o) => {
       placed.push(o);
       // The worker stamps the mark its placement carried, as the island's dispatcher does (`writeOutcome`).
@@ -304,7 +302,6 @@ function actors(...ordinals: number[]) {
   for (const ordinal of ordinals) lives.adopt(ordinal, { atomKey: `k${ordinal}`, custody: null });
   return { lives, drains };
 }
-const VISIT = new Set(["tiddler-get"]);
 const replyTo = (peer: Peer, requestId: string) => peer.heard.filter((r) => r["requestId"] === requestId);
 
 test("SOL R6 M (writes enter during the drain): a write dispatched before the close holds the drain until it settles; one sent after refuses face-closing and nothing places", async () => {
@@ -353,153 +350,72 @@ test("A DARK FACE'S ACT REFUSES AT THE DOOR BY NAME: a rite-land on a face whose
   expect(acts).toEqual(["rite-land"]);
 });
 
-test("SOL R6 H (a reply after close across an await): a visit whose reply is on its way when the target closes answers face-not-open once, and its body never leaves", async () => {
-  const { lives, drains } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISIT, hold: new Set(["tiddler-get"]) });
-  const env = await v.open("h0");
-  v.peer.send({ op: "session:call", ...env, requestId: "visit-h1", verb: "tiddler-get", args: { title: "x", target: 1 } });
-  await vi.waitFor(() => expect(v.placed.map((p) => p.verb)).toEqual(["tiddler-get"]));
-  const closed = lives.close(1, "pulama closing");
-  await vi.waitFor(() => expect(replyTo(v.peer, "visit-h1")).toHaveLength(1));
-  expect(replyTo(v.peer, "visit-h1")[0]).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
-  v.release();
-  await new Promise((r) => setTimeout(r, 200));
-  expect(replyTo(v.peer, "visit-h1"), "the body never writes after the close").toHaveLength(1);
-  drains[0]!(); await closed;
-});
-
-test("SOL R6 M (a silent confirm blocks the session): a visit's reply rides its own request id, so the session answers its next frame while the visit still waits", async () => {
-  const { lives } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISIT, hold: new Set(["tiddler-get"]) });
-  const env = await v.open("h0");
-  v.peer.send({ op: "session:call", ...env, requestId: "visit-slow", verb: "tiddler-get", args: { title: "x", target: 1 } });
-  v.peer.send({ op: "session:call", ...env, requestId: "put-next", verb: "tiddler-put", args: MEME });
-  await vi.waitFor(() => expect(replyTo(v.peer, "put-next")[0]).toMatchObject({ status: "done" }));
-  expect(replyTo(v.peer, "visit-slow"), "the visit still waits on its own channel").toEqual([]);
-  v.release();
-  await vi.waitFor(() => expect(replyTo(v.peer, "visit-slow")[0]).toMatchObject({ status: "done" }));
-});
-
-test("a visit to a face its actor holds shut refuses face-not-open at the door, and nothing places", async () => {
-  const { lives } = actors(0);
-  const v = await stand({ faceLife: lives, visitVerbs: VISIT });
-  const env = await v.open("h0");
-  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "visit-shut", verb: "tiddler-get", args: { title: "x", target: 2 } }))
-    .toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
-  expect(v.placed).toEqual([]);
-});
-
-
 /**
- * A LIT FACE RECEIVES VISITS at the vessel's door (the re-cut of #407 onto the face actor): the door resolves a visit's `target`
- * (an ordinal, `h<N>` or a pet name) and refuses a private bag, a write naming another face and an ambiguous name before any
- * gate; then the visit admits on its TARGET's actor and its answer delivers through that actor's mailbox, on a session and on
- * the one-shot line alike. "The face worn" names the session's own face, and the mount on the one-shot line, which presents the
- * worn face alone. A visit's body answers its caller once: every later retrieval withholds it.
+ * A LIT FACE RECEIVES VISITS at the vessel's door: the island reads whose place an address names and answers with that face
+ * (`visit: true`, `face: <n>`), and the answer leaves through that face's own actor, on a session and on the one-shot line alike. A
+ * visit's body answers its caller once: every later retrieval withholds it.
  */
-const READ = { recipe: "default", title: "T" };
-const visitOut = (o: { verb: string; args: Record<string, unknown> }) =>
-  (o.args["target"] !== undefined ? { face: o.args["target"], worn: 0, visit: true, tiddler: { text: "the visited word" } } : { tiddler: { text: "own" } });
-const VISITS = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-status", "meme-list"]);
+const VISIT = { verb: "call", args: { verb: "get", params: { title: "Wren:lar:///ha.ka.ba/x" }, surface: "cli" } };
+const OWN = { verb: "call", args: { verb: "get", params: { title: "lar:///ha.ka.ba/x" }, surface: "cli" } };
+const visitOut = (o: { args: Record<string, unknown> }) =>
+  (JSON.stringify(o.args).includes("Wren:") ? { face: 1, worn: 0, visit: true, tiddler: { text: "the visited word" } } : { tiddler: { text: "own" } });
+const BODY = "the visited word";
 
-test("RED XV1 (#407 H1): a session wearing lit h1 that targets the mount keeps its target past the door, by ordinal and by pet name, and admits on h0's actor", async () => {
-  const { lives } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut, petnames: [[0, "Mara"], [1, "Wren"]] });
-  const env = await v.open("h1");
-  for (const [requestId, target] of [["by-ordinal", 0], ["by-handle", "h0"], ["by-name", "mara"]] as const) {
-    const reply = await v.peer.ask({ op: "session:call", ...env, requestId, verb: "tiddler-get", args: { ...READ, target } });
-    expect(reply, requestId).toMatchObject({ kind: "session:result", status: "done" });
-    expect(JSON.stringify(reply), requestId).toContain("the visited word");
-  }
-  expect(v.placed.map((p) => p.args["target"]), "the door resolves each spelling to the mount's ordinal").toEqual([0, 0, 0]);
-  // A target naming the face the session wears reads as no target, and runs as its own read.
-  await v.peer.ask({ op: "session:call", ...env, requestId: "own", verb: "tiddler-get", args: { ...READ, target: "Wren" } });
-  expect(v.placed.at(-1)!.args).not.toHaveProperty("target");
+test("RED: a visit still on its way when the visited face closes answers face-not-open once on both roads, no body leaves, and the face lit again hands none over", async () => {
+  const { lives, drains } = actors(0, 1);
+  const v = await stand({ composed: [1], faceLife: lives, output: visitOut, hold: new Set(["call"]) });
+  const env = await v.open("h0");
+  const line = await v.connect();
+  v.peer.send({ op: "session:call", ...env, requestId: "visit-h1", ...VISIT });
+  line.send({ ...VISIT, requestedBy: "0xplace", requestId: "line-h1" });
+  await vi.waitFor(() => expect(v.placed).toHaveLength(2));
+  const closed = lives.close(1, "pulama closing");
+  await vi.waitFor(() => expect(drains).toHaveLength(1));
+  drains[0]!(); await closed;
+  await lives.light(1);
+  v.release();
+  await vi.waitFor(() => { expect(replyTo(v.peer, "visit-h1")).toHaveLength(1); expect(line.heard).toHaveLength(1); });
+  for (const reply of [replyTo(v.peer, "visit-h1")[0], line.heard[0]]) expect(reply).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
+  expect(JSON.stringify([v.peer.heard, line.heard])).not.toContain(BODY);
+});
+
+test("RED: a visit asked while the visited face's close drains refuses face-closing with no body; CONTROL: the worn face's own read answers", async () => {
+  const { lives, drains } = actors(0, 1);
+  const v = await stand({ composed: [1], faceLife: lives, output: visitOut });
+  const closed = lives.close(1, "pulama closing");
+  await vi.waitFor(() => expect(drains).toHaveLength(1));
+  const refused = await v.oneShot({ ...VISIT, requestedBy: "0xplace", requestId: "visit-closing" });
+  expect(refused).toMatchObject({ status: "error", refusal: { reason: "face-closing" } });
+  expect(JSON.stringify(refused)).not.toContain(BODY);
+  expect(await v.oneShot({ ...OWN, requestedBy: "0xplace", requestId: "own-read" })).toMatchObject({ status: "done" });
+  drains[0]!(); await closed;
 });
 
 test("RED XV2 (#407 H4): a one-shot line naming a lit sibling as its presenter refuses presenter-rides-a-session, and nothing places; the worn face's line places", async () => {
   const v = await stand({ composed: [1] });
-  expect(await v.oneShot({ verb: "tiddler-get", args: READ, requestedBy: "verified-h1" })).toMatchObject({ status: "error", refusal: { reason: "presenter-rides-a-session" } });
+  expect(await v.oneShot({ ...OWN, requestedBy: "verified-h1" })).toMatchObject({ status: "error", refusal: { reason: "presenter-rides-a-session" } });
   expect(v.placed).toEqual([]);
-  expect(await v.oneShot({ verb: "tiddler-get", args: READ, requestedBy: "0xplace" })).toMatchObject({ status: "done" });
+  expect(await v.oneShot({ ...OWN, requestedBy: "0xplace" })).toMatchObject({ status: "done" });
 });
 
 test("RED XV3 (#407 H2): a visit's body answers its caller once; a receipt under its id (one-shot or session) and a re-ask withhold it", async () => {
   const { lives } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut });
-  const live = await v.oneShot({ verb: "tiddler-get", args: { ...READ, target: 1 }, requestedBy: "0xplace", requestId: "visit-once" });
-  expect(JSON.stringify(live), "the caller reads the visit").toContain("the visited word");
+  const v = await stand({ composed: [1], faceLife: lives, output: visitOut });
+  const live = await v.oneShot({ ...VISIT, requestedBy: "0xplace", requestId: "visit-once" });
+  expect(JSON.stringify(live), "the caller reads the visit").toContain(BODY);
   const later = await v.oneShot({ op: "receipt", requestId: "visit-once" });
   expect(later).toMatchObject({ requestId: "visit-once", state: "done", visit: { withheld: true } });
-  expect(JSON.stringify(later), "a receipt hands no visit body back").not.toContain("the visited word");
-  const again = await v.oneShot({ verb: "tiddler-get", args: { ...READ, target: 1 }, requestedBy: "0xplace", requestId: "visit-once" });
-  expect(JSON.stringify(again), "a re-ask under the same id hands no stored body back").not.toContain("the visited word");
+  expect(JSON.stringify(later), "a receipt hands no visit body back").not.toContain(BODY);
+  const again = await v.oneShot({ ...VISIT, requestedBy: "0xplace", requestId: "visit-once" });
+  expect(JSON.stringify(again), "a re-ask under the same id hands no stored body back").not.toContain(BODY);
   const env = await v.open("h0");
-  const call = await v.peer.ask({ op: "session:call", ...env, requestId: "s-visit", verb: "tiddler-get", args: { ...READ, target: 1 } });
-  expect(JSON.stringify(call)).toContain("the visited word");
+  const call = await v.peer.ask({ op: "session:call", ...env, requestId: "s-visit", ...VISIT });
+  expect(JSON.stringify(call)).toContain(BODY);
   const receipt = await v.peer.ask({ op: "session:receipt", ...env, requestId: "s-visit" });
-  expect(JSON.stringify(receipt), "a session receipt hands no visit body back").not.toContain("the visited word");
+  expect(JSON.stringify(receipt), "a session receipt hands no visit body back").not.toContain(BODY);
   // CONTROL: an own read's body still reads back.
-  await v.oneShot({ verb: "tiddler-get", args: READ, requestedBy: "0xplace", requestId: "own-read" });
+  await v.oneShot({ ...OWN, requestedBy: "0xplace", requestId: "own-read" });
   expect(JSON.stringify(await v.oneShot({ op: "receipt", requestId: "own-read" }))).toContain("own");
-});
-
-test("RED XV4 (#407 H2, Sol 407c-f on the one-shot line): a one-shot visit admits on its target's actor: a shut target refuses face-not-open and nothing places, and a target that closes before the answer leaves delivers face-not-open once, with no body", async () => {
-  const { lives, drains } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut, hold: new Set(["tiddler-get"]) });
-  expect(await v.oneShot({ verb: "tiddler-get", args: { ...READ, target: 7 }, requestedBy: "0xplace", requestId: "shut" }))
-    .toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
-  expect(v.placed).toEqual([]);
-  const peer = await v.connect();
-  peer.send({ verb: "tiddler-get", args: { ...READ, target: 1 }, requestedBy: "0xplace", requestId: "closing" });
-  await vi.waitFor(() => expect(v.placed.map((p) => p.verb)).toEqual(["tiddler-get"]));
-  const closed = lives.close(1, "pulama closing");
-  await vi.waitFor(() => expect(peer.heard).toHaveLength(1));
-  expect(peer.heard[0]).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
-  v.release();
-  await new Promise((r) => setTimeout(r, 200));
-  expect(peer.heard, "one answer: the close's refusal; the body never leaves").toHaveLength(1);
-  expect(JSON.stringify(peer.heard)).not.toContain("the visited word");
-  drains[0]!(); await closed;
-});
-
-test("ONE GATE PER ONE-SHOT: a one-shot visit to a target whose close drains refuses face-closing on the target's actor, and nothing places; a one-shot write on the mount still holds the mount's work gate", async () => {
-  const { lives, drains } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, output: visitOut });
-  const closed = lives.close(1, "pulama closing");
-  await vi.waitFor(() => expect(drains).toHaveLength(1));
-  expect(await v.oneShot({ verb: "tiddler-get", args: { ...READ, target: 1 }, requestedBy: "0xplace", requestId: "visit-closing" }))
-    .toMatchObject({ status: "error", refusal: { reason: "face-closing" } });
-  expect(v.placed).toEqual([]);
-  expect(await v.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xop", requestId: "mount-write" })).toMatchObject({ status: "done" });
-  drains[0]!(); await closed;
-  const mountClose = lives.close(0, "lock");
-  await vi.waitFor(() => expect(drains).toHaveLength(2));
-  expect(await v.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xop", requestId: "mount-write-closing" }))
-    .toMatchObject({ status: "error", refusal: { reason: "face-closing" } });
-  drains[1]!(); await mountClose;
-});
-
-test("RED XV5 (#407 M1, M3): the door refuses a private bag first, then a write naming another face, then an unknown or doubled pet name, before any gate; nothing places", async () => {
-  const { lives } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, petnames: [[1, "Wren"], [2, "wren"], [3, "4"]] });
-  const env = await v.open("h0");
-  const ask = (requestId: string, verb: string, args: Record<string, unknown>) => v.peer.ask({ op: "session:call", ...env, requestId, verb, args });
-  expect(await ask("private", "tiddler-get", { title: "lar:///t/x", bag: "lar:///ha.ka.ba/wikis/daemon/draft", target: "nobody" })).toMatchObject({ kind: "session:refused", refusal: "cross-face-private" });
-  expect(await ask("write", "tiddler-put", { ...READ, text: "x", target: 1 })).toMatchObject({ kind: "session:refused", refusal: "cross-face-write-refused" });
-  expect(await ask("unknown", "tiddler-get", { ...READ, target: "nobody" })).toMatchObject({ kind: "session:refused", refusal: "target-unknown" });
-  expect(await ask("doubled", "tiddler-get", { ...READ, target: "WREN" })).toMatchObject({ kind: "session:refused", refusal: "target-ambiguous" });
-  expect(await ask("posing", "tiddler-get", { ...READ, target: "4" })).toMatchObject({ kind: "session:refused", refusal: "target-ambiguous" });
-  expect(await v.oneShot({ verb: "tiddler-put", args: { ...MEME, target: 1 }, requestedBy: "0xplace" })).toMatchObject({ status: "error", refusal: { reason: "cross-face-write-refused" } });
-  expect(v.placed).toEqual([]);
-});
-
-test("CONTROL XV6 (Sol 407e): a verb outside the visit reads, carrying a numeric `target` of its own, never meets a face gate", async () => {
-  const { lives } = actors(0);
-  const v = await stand({ faceLife: lives, visitVerbs: VISITS });
-  const reply = await v.oneShot({ verb: "floor-pin", args: { target: 7 }, requestedBy: "0xplace", requestId: "pin-target" });
-  expect(reply).not.toMatchObject({ refusal: { reason: "face-not-open" } });
-  expect(v.placed.map((p) => [p.verb, p.args["target"]])).toEqual([["floor-pin", 7]]);
 });
 
 test("ONE-SHOT WORK RIDES THE WORK GATE (writes enter during the drain, the maintenance line): a one-shot write on the mount dispatched before its close holds the drain until it settles; one sent during the drain refuses face-closing and nothing places", async () => {
@@ -545,52 +461,6 @@ test("ONE-SHOT WORK RIDES THE WORK GATE: the operator's hand naming a sibling fa
   expect(v.placed.map((p) => p.requestId)).toEqual(["named-unknown", "mount-lit"]);
   drains[0]!();
   await closed;
-});
-
-/**
- * A VISIT THROUGH `call` ADMITS ON ITS TARGET'S ACTOR (the lane reads the inner verb, `call-inner-verb`): the door resolves a
- * call's `target` among its params (`h<N>`), and the gate reads that same inner verb and target, so a visit through the one
- * door meets the target's close exactly as a bare visit does (W6: a face closing takes no new work, and a reply on its way
- * when it closes answers face-not-open once), never the worn face's work ticket.
- */
-const CALL_GET = (target: string) => ({ verb: "get", params: { ...READ, target }, surface: "cli" });
-
-test("RED (visit through call, session): a call naming a shut target refuses face-not-open on that target's actor, and nothing places", async () => {
-  const { lives } = actors(0);
-  const v = await stand({ faceLife: lives, visitVerbs: VISITS });
-  const env = await v.open("h0");
-  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-shut", verb: "call", args: CALL_GET("2") }))
-    .toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
-  expect(v.placed).toEqual([]);
-});
-
-test("RED (visit through call, one-shot): a call visiting lit h1 rides h1's actor; h1 closing before the answer leaves delivers face-not-open once, with no body", async () => {
-  const { lives, drains } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS, hold: new Set(["call"]),
-    output: (o) => ({ visit: true, tiddler: { text: "the visited word" }, params: o.args["params"] }) });
-  const peer = await v.connect();
-  peer.send({ verb: "call", args: CALL_GET("1"), requestedBy: "0xplace", requestId: "call-closing" });
-  await vi.waitFor(() => expect(v.placed.map((p) => p.verb)).toEqual(["call"]));
-  expect(v.placed[0]!.args["params"], "the door carries the resolved target among the call's params").toMatchObject({ target: "h1" });
-  const closed = lives.close(1, "pulama closing");
-  await vi.waitFor(() => expect(peer.heard).toHaveLength(1));
-  expect(peer.heard[0]).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
-  v.release();
-  await new Promise((r) => setTimeout(r, 200));
-  expect(peer.heard, "one answer: the close's refusal; the body never leaves").toHaveLength(1);
-  expect(JSON.stringify(peer.heard)).not.toContain("the visited word");
-  drains[0]!(); await closed;
-});
-
-test("CONTROL (visit through call): a call with no target, or targeting the worn face, keeps the worn face's own path and places", async () => {
-  const { lives } = actors(0, 1);
-  const v = await stand({ composed: [1], faceLife: lives, visitVerbs: VISITS });
-  const env = await v.open("h0");
-  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-own", verb: "call", args: { verb: "get", params: READ, surface: "cli" } }))
-    .toMatchObject({ status: "done" });
-  expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-worn", verb: "call", args: CALL_GET("h0") }))
-    .toMatchObject({ status: "done" });
-  expect(v.placed.map((p) => p.requestId).length).toBe(2);
 });
 
 describe("a pour borrows the mount, never the reader's here (kina/a-warm-up-write-wears-the-keeps-face)", () => {
