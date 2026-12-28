@@ -179,6 +179,15 @@ describe.skipIf(wikiSkip)(`a put into a layer of the wiki's own${skipNote}`, () 
     expect(await r.layer(PERSONAL, WORDS)).toBeNull();
   });
 
+  test("a private copy begins as the page shows, and a later put with no layer names the layer it lands in", async () => {
+    r = await rig({ personal: true, shore: true });
+    await r.seat(DAEMON, { title: WORDS, text: "shared", caption: "ours" });
+    expect(await r.put({ bag: "personal", title: WORDS, fields: { status: "mine" } }, everywhere)).toMatchObject({ decision: "put", covers: DAEMON });
+    expect((await r.get({ title: WORDS }, everywhere))["tiddler"].fields, "one field never blanks the page").toMatchObject({ text: "shared", caption: "ours", status: "mine" });
+    expect(await r.put({ title: WORDS, text: "finished" }, everywhere)).toMatchObject({ decision: "put", bag: PERSONAL });
+    expect([await r.layer(PERSONAL, WORDS), await r.layer(DAEMON, WORDS)]).toEqual(["finished", "shared"]);
+  });
+
   test("a daemon wiki still waiting for its private layer says so, and nothing lands", async () => {
     r = await rig();
     await refuses(r.put({ bag: "personal", title: WORDS, text: "x" }, everywhere), "wiki-layer-unstacked");
