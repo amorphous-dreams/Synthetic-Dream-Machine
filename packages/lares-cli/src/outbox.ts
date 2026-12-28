@@ -50,8 +50,8 @@ import { readRefusal } from "./house-reading.js";
 export type OutboxIntent =
   /** `face`: the face the call named. `worn`: the face its writer wore, where the call named none (`wornFace`). */
   | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly worn?: number; readonly delivery?: string; readonly notify?: string }
-  /** `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
-  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly summoned?: string };
+  /** `worn`: as a call's. `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
+  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly worn?: number; readonly summoned?: string };
 
 export interface OutboxEntry {
   readonly id: string;
@@ -98,6 +98,8 @@ export interface PourReport {
 
 /** The env a pour's child line carries: a line replayed from the outbox never pours the outbox itself. */
 export const POURING_ENV = "LARES_OUTBOX_POURING";
+/** The face a replayed line speaks as, where the house wears another hat than its writer's (`outbox-live.ts` sets it, `tryDoor` reads it). */
+export const POURING_FACE_ENV = "LARES_OUTBOX_POURING_FACE";
 
 export class OutboxUnseated extends Error {
   constructor() {
@@ -128,9 +130,9 @@ export function wornFace(env: NodeJS.ProcessEnv = process.env): number | null {
   return null;
 }
 
-/** A WORD BELONGS TO THE HAT IT WAS WRITTEN UNDER: a call that names no face takes the one its writer wears. */
+/** A WORD BELONGS TO THE HAT IT WAS WRITTEN UNDER: a call that names no face, and every line, takes the one its writer wears. */
 function underItsHat(intent: OutboxIntent): OutboxIntent {
-  if (intent.kind !== "call" || intent.face !== undefined || intent.worn !== undefined) return intent;
+  if ((intent.kind === "call" && intent.face !== undefined) || intent.worn !== undefined) return intent;
   const worn = wornFace();
   return worn === null ? intent : { ...intent, worn };
 }

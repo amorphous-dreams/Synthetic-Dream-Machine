@@ -8,7 +8,8 @@
 
 import { readRefusal, type HouseReading } from "../house-reading.js";
 import { vesselDid } from "../env.js";
-import { runVerb, verbFailure } from "../verb-call.js";
+import { runVerb, runVerbAsFace, verbFailure } from "../verb-call.js";
+import { POURING_FACE_ENV } from "../outbox.js";
 import { readVerbOutcome } from "../verb-result.js";
 import { emit, exitFor, refusalCode } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -54,7 +55,11 @@ export type DoorAnswer =
 export async function tryDoor(_args: ParsedArgs, plan: DoorPlan, opts: { readonly requestId?: string } = {}): Promise<DoorAnswer> {
   // THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): the one-shot acts for the face the house wears, and the
   // plan's own `recipe`, `realm` or `target` reach any other wiki or face.
-  const result = await runVerb(plan.verb, plan.args, await vesselDid(), opts.requestId === undefined ? {} : { requestId: opts.requestId });
+  // A replayed line speaks as the face that wrote it: the pour names that face where the house wears another hat.
+  const ask = opts.requestId === undefined ? {} : { requestId: opts.requestId };
+  const writer = process.env[POURING_FACE_ENV];
+  if (writer !== undefined) await (await import("../house-door.js")).houseAsk();   // on a host, it seats the relay a face's session rides
+  const result = writer !== undefined ? await runVerbAsFace(plan.verb, plan.args, Number(writer), ask) : await runVerb(plan.verb, plan.args, await vesselDid(), ask);
   const outcome = readVerbOutcome(result);
   const output = outcome.output;
   if (outcome.ok) return { ok: true, requestId: result.requestId, output };
