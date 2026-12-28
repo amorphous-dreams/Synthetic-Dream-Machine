@@ -682,7 +682,8 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
     await at.seatCanon(herm, "lar:///engine.wiki.renders", "lar:///engine.wiki.parses", "lar:///engine.meme.projects", "lar:///engine.layer.reads");
     const FACE = "ahi-nalu:lar:///", filter = "[tag[memory]]", asked: Array<[string, Answer]> = [];
     const table = new VerbTable();
-    for (const verb of ["tiddler-get", "wiki-filter", "wiki-parse", "wiki-status", "wiki-survey"]) table.register(verb, async (args) => { asked.push([verb, args]); return { face: 1, visit: true, recipe: "default", titles: [], layers: [] }; });
+    let marked = true;
+    for (const verb of ["tiddler-get", "wiki-filter", "wiki-parse", "wiki-status", "wiki-survey"]) table.register(verb, async (args) => { asked.push([verb, args]); return { face: 1, ...(marked ? { visit: true } : {}), recipe: "default", titles: [], layers: [] }; });
     const drawnIn: unknown[] = [];
     table.register("wiki-render", async (args) => { drawnIn.push(args["recipe"]); return { text: "" }; });
     for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) table.answer(address, seat);
@@ -697,12 +698,14 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
       ["lar:///engine.layer.reads", { title: FACE }, "wiki-status", { target: "h1" }],
       ["lar:///engine.layer.reads", { title: "ahi-nalu:lar://garden/" }, "wiki-status", { target: "h1", recipe: "garden" }],
     ] as const) {
-      await ask({ verb, params });
+      expect(await ask({ verb, params }), `${verb} says whose face it read, which the vessel's door checks before the answer leaves`).toMatchObject({ visit: true, face: 1 });
       expect(asked.at(-1), verb).toEqual([reads, expect.objectContaining(heard)]);
       await expect(ask({ verb, params: { ...params, title: params.title.replace("ahi-nalu", "quiet") } }), verb).rejects.toMatchObject({ reason: "face-not-open" });
       await expect(ask({ verb, params: { ...params, title: params.title.replace("ahi-nalu", "nowhere") } }), verb).rejects.toMatchObject({ reason: expect.stringMatching(/^address-(owner-unknown|out-of-reach)$/) });
       await expect(ask({ verb, params: { ...params, target: "h1" } }), verb).rejects.toMatchObject({ reason: "param-unknown" });
     }
+    marked = false;
+    await expect(ask({ verb: "lar:///engine.layer.reads", params: { title: FACE } }), "a visit whose answer lost its mark").rejects.toMatchObject({ reason: "visit-face-unknown" });
     expect(new Set(drawnIn), "each page draws at home").toEqual(new Set(["default"]));
     const ran = asked.length;
     for (const [words, params] of [[["wiki", "render"], { title: THERE }], [["wiki", "render"], { title: FACE, text: "x" }], [["meme", "project"], { title: THERE, to: "md" }]] as const) {

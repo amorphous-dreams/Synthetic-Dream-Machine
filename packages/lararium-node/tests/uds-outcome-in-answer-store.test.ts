@@ -21,6 +21,7 @@ import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 import { answerRingOf, answerStore } from "@lararium/mesh/answer-home";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
+import { faceLives } from "@lararium/mesh/face-lifecycle";
 import { writeOutcome } from "@lararium/tw5";
 import { startUdsChannel } from "../src/uds-channel.js";
 import { askIslandVerb } from "../src/island-verb-ask.js";
@@ -122,10 +123,17 @@ const islandConcludes = (control: CompositeStore, o: Placed, result: Record<stri
 const titlesUnder = async (answers: CompositeStore, prefix: string): Promise<string[]> =>
   (await answers.listVisible()).filter((t) => t.startsWith(prefix));
 
+/** The actors a visit's answer leaves through: h1 stands lit. */
+function litSibling() {
+  const lives = faceLives({ light: async () => ({ atomKey: null, custody: null }), drainSaves: async () => {}, dropWorker: async () => {}, teardownHost: () => {}, recompose: async () => {}, log: () => {} }, { nonce: "door" });
+  lives.adopt(1, { atomKey: "k1", custody: null });
+  return lives;
+}
+
 async function doorOver(s: Awaited<ReturnType<typeof stand>>, control: CompositeStore, island: (o: Placed) => void, dir = mkdtempSync(join(tmpdir(), "uds-ledger-diet-"))) {
   const claim = await claimStore(dir, { holder: "vessel" });
   const lines: string[] = [];
-  const channel = startUdsChannel({
+  const channel = startUdsChannel({ faceLife: litSibling(),
     standing: null, answers: control, claim, repo: s.repo, onLog: (line) => lines.push(line),
     placeVerb: (o) => island(o as unknown as Placed),
   });

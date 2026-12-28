@@ -30,7 +30,7 @@ import { ENGINE_TERMINATED, engineTerminatedRefusal } from "../engine-watch.js";
 import { AskBook } from "./ask-book.js";
 import { serveUdsFront } from "./front.js";
 import { makeOutcomeReads } from "./outcome-reads.js";
-import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, reusedWithChangedInput, toldOutcome, visitedFaceOf, withheldVisit } from "./outcome.js";
+import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, isVisitOutcome, reusedWithChangedInput, toldOutcome, visitedFaceOf, withheldVisit } from "./outcome.js";
 import { makeDoorReceipts } from "./receipts.js";
 import { sameAnchor, SLOW_DOOR_CALL_MS, type DoorGate, type Invocation, type SessionAnchor, type UdsChannel, type UdsChannelOptions, type UdsSeat, type UdsSessionSigner, type UdsSessionSupply } from "./shapes.js";
 
@@ -152,6 +152,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     sessionReply(sock, { kind: "session:refused", ...(requestId !== undefined && { requestId }), refusal, ...(message !== undefined && { message }) });
   /** The daemon mount's ordinal, or null where no mount reads (no reader, or the floor): the chore gate then stands aside. */
   const mountOf = (): number | null => opts.mountOrdinal?.() ?? null;
+  /** The opening a face stands lit under now, or null. */
+  const openingOf = (face: number): string | null => { const at = opts.faceLife?.state(face); return at?.kind === "lit" ? at.opening : null; };
   /** The refusal a face the actor will not admit reads: composing while the whole composition gives way to the next (every face closes
    *  then and lights again, so the caller asks again and an outbox keeps the write), closing while its close runs, dark by name where its light refused, shut otherwise. */
   const shutRefusal = (face: number, what: string): { readonly ok: false; readonly refusal: string; readonly message: string } => {
@@ -550,7 +552,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     // its answer as `chore`; unset for a read or a refusal. A session's door hands it in; a one-shot's deferred tick reads it.
     let choreMark: ChoreReceiptMark | undefined = mark;
     /** The opening each lit face stands under as this call begins: a face that closed since answers nothing it read, even lit again. */
-    const openings = new Map((opts.faceLife?.lit() ?? []).map((o) => [o, opts.faceLife!.opening(o)] as const));
+    const openings = new Map([mountOf(), ...(opts.composedOrdinals?.() ?? [])].flatMap((o) => { const at = o === null ? null : openingOf(o); return at === null ? [] : [[o, at] as const]; }));
     /** A session line written as its own frame (a refusal the actor answered first, or the reply itself). */
     const writeLine = (payload: Record<string, unknown>): void => {
       try {
@@ -562,16 +564,17 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     /**
      * A LIT FACE RECEIVES VISITS, AND ITS ACTOR HANDS THE ANSWER OVER. The island reads whose place an address names and answers with
      * that face (`visitedFaceOf`), so the door reads no name of its own: the answer leaves through the visited face's one delivery turn,
-     * and a face that shut, or began to close, answers its own refusal and no body.
+     * and a face that shut, or began to close, answers its own refusal and no body. A visit that names no face this vessel holds refuses.
      */
     const answerLine = (payload: Record<string, unknown>): void => {
+      if (!isVisitOutcome(payload)) return writeLine(payload);
       const face = visitedFaceOf(payload), life = opts.faceLife;
-      if (face === null || !life?.known(face)) return writeLine(payload);
       const refused = (refusal: string, message: string): void => writeLine({
         ...(sessionRequestId !== undefined ? { kind: "session:result", requestId: sessionRequestId } : {}), status: "error", errorMessage: message, refusal: { reason: refusal } });
+      if (face === null || !life?.known(face)) return refused("visit-face-unknown", "visit-face-unknown: the answer read another face and names none this vessel holds, so nothing it carried crossed; ask again");
       const closed = (why: string): void => refused("face-not-open", why);
       const stood = openings.get(face);
-      const visit = stood === undefined || life.opening(face) === stood ? life.admitVisit(face, closed) : null;
+      const visit = stood === undefined || openingOf(face) === stood ? life.admitVisit(face, closed) : null;
       if (visit !== null) return visit.deliver(() => writeLine(payload), closed);
       if (stood !== undefined) return closed(`face-not-open: face h${face} closed before its answer left, so nothing it holds crossed`);
       const shut = shutRefusal(face, "visit");
