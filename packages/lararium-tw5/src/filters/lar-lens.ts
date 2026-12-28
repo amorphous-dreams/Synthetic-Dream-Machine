@@ -15,9 +15,13 @@ module-type: filteroperator
  * knows a pulse and a card of its own (templates/grain/beat-record, beat-tool) and stands whole at every wider grain, so for
  * those two kinds measure and theme answer arc.
  *
- * THE WINDOW'S LENS. `$:/temp/lares/aperture/<story list>` holds the stop a person pressed; `$:/config/lares/aperture` holds the
+ * THE WINDOW'S LENS. `$:/temp/lares/aperture/<story list>` holds the river dial's stop; `$:/config/lares/aperture` holds the
  * face's default; arc where neither names a grain of the dial. The story list comes from `tv-story-list`, which the core's
  * navigator sets for every river, so each window and each river inside one reads its own.
+ *
+ * A CARD'S OWN STOP. `$:/temp/lares/aperture-card/<story list>/<page>` holds the stop a card's own dial pressed, and it stands
+ * over the window's lens for that card in that river; a draft reads its page's. The river dial clears these, so every card
+ * answers the river's stop again.
  *
  * A RIVER RESTS AT BEAT. Where `$:/temp/lares/river/<story list>` reads `rests`, the page under reading stands at the window's
  * lens and every other page folds to a card: beat, or pulse where the window's lens itself stands at pulse. The page under
@@ -25,7 +29,7 @@ module-type: filteroperator
  * navigation: so a press or a followed link moves the fold, and nothing else does. A draft folds or stands as the page it
  * drafts does (its `draft.of` field), since the pencil swaps a page for its draft without a navigation.
  *
- * COST. Three field reads for each page asked; `drawn` also reads the page's kind (`lar.kind`: its fields and tags).
+ * COST. Four field reads for each page asked; `drawn` also reads the page's kind (`lar.kind`: its fields and tags).
  *
  * DAM: no clock, no state.
  */
@@ -33,7 +37,7 @@ import { APERTURE_RANKS, type ApertureRank } from "../modules/aperture.js";
 import { viewKindOf } from "./lar-kind.js";
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki, TW5WidgetInstance } from "../types/tiddlywiki.js";
 
-export const LENS_STATE = "$:/temp/lares/aperture/", LENS_DEFAULT = "$:/config/lares/aperture", RIVER_STATE = "$:/temp/lares/river/";
+export const LENS_STATE = "$:/temp/lares/aperture/", LENS_DEFAULT = "$:/config/lares/aperture", RIVER_STATE = "$:/temp/lares/river/", CARD_STATE = "$:/temp/lares/aperture-card/";
 
 const isRank = (word: unknown): word is ApertureRank => (APERTURE_RANKS as readonly unknown[]).includes(word);
 
@@ -51,9 +55,11 @@ export function larLens(source: TW5FilterSource, operator: TW5FilterOperator, op
   source((tiddler, title: string) => {
     if (part === "window") { results.push(lens); return; }
     const drafted = (tiddler?.fields as Record<string, unknown> | undefined)?.["draft.of"];
-    const folded = rests && (typeof drafted === "string" && drafted !== "" ? drafted : title) !== reading;
+    const page = typeof drafted === "string" && drafted !== "" ? drafted : title;
+    const folded = rests && page !== reading;
     if (part === "folded") { if (folded) results.push(title); return; }
-    const grain = folded && lens !== "pulse" ? "beat" : lens;
+    const own = field(`${CARD_STATE}${story}/${page}`, "text"), stop = isRank(own) ? own : lens;
+    const grain = folded && stop !== "pulse" ? "beat" : stop;
     if (part === "drawn" && grain !== "pulse" && grain !== "beat" && viewKindOf(options.wiki, title, tiddler ?? undefined) !== "document") { results.push("arc"); return; }
     results.push(grain);
   });

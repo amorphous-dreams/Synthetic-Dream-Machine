@@ -1,0 +1,30 @@
+title: lar:///ha.ka.ba/lararium/templates/river/dial
+type: text/vnd.tiddlywiki
+
+<!-- THE RIVER DIAL: the five stops of a card's dial (templates/frame/dial), turning every card of this window at once. A press
+     writes the window's lens (`$:/temp/lares/aperture/<the story list>`) and clears each card's own stop, so every open card
+     answers the pressed grain; a card's own dial then moves it alone again. Pulse draws the river as a table of contents.
+
+     The bars light the river's stop. Where a card holds a stop of its own that differs, the dial reads mixed and lights none. -->
+\whitespace trim
+\procedure lar-river-turn()
+<$action-setfield $tiddler=<<window>> text=<<rank>>/>
+<$action-deletetiddler $filter="[prefix<own>]"/>
+\end
+\procedure lar-river-stop(rank, says)
+<$button class={{{ [<rank>match<now>then[tc-btn-invisible lar-dial-stop lar-river-stop lar-dial-at]] ~[[tc-btn-invisible lar-dial-stop lar-river-stop]] }}} actions=<<lar-river-turn>> tooltip=<<says>> aria-label=<<says>> data-lar-grain=<<rank>>><span class="lar-dial-bar"></span></$button>
+\end
+<$let window={{{ [<tv-story-list>addprefix[$:/temp/lares/aperture/]] }}}
+	own={{{ [<tv-story-list>addprefix[$:/temp/lares/aperture-card/]addsuffix[/]] }}}
+	lens={{{ [<tv-story-list>lar.lens[window]] }}}>
+<$let now={{{ [prefix<own>] :filter[get[text]!match<lens>] +[count[]match[0]then<lens>] ~[[mixed]] }}}>
+<span class="lar-dial lar-river-dial" role="group" aria-label="how much of every page shows" data-lar-grain=<<now>>>
+<<lar-river-stop rank="pulse" says="every page at pulse: a table of contents">>
+<<lar-river-stop rank="beat" says="every page as a card">>
+<<lar-river-stop rank="measure" says="every page as its outline">>
+<<lar-river-stop rank="arc" says="every page whole">>
+<<lar-river-stop rank="theme" says="every page with its country">>
+</span>
+<span class="lar-river-grain"><$text text=<<now>>/></span>
+</$let>
+</$let>

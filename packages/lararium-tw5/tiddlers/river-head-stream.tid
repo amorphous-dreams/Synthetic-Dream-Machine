@@ -1,0 +1,24 @@
+title: lar:///ha.ka.ba/lararium/templates/river/head/stream
+type: text/vnd.tiddlywiki
+
+<!-- THE STREAM'S HEAD: the stream's name, and the mode and mood of its latest set line. The stream's records read newest first
+     by their `created` stamp, a choice of what to show that decides nothing; the first record whose text holds a set line
+     naming a mode or a mood answers, and its last such line speaks. -->
+\whitespace trim
+\define lar-river-set-line() (<<~ set\s[^\n]*?\b(?:mode|mood)=[^\n]*)
+\define lar-river-mode() \bmode=`([^`]*)`
+\define lar-river-mood() \bmood=`([^`]*)`
+\function lar.river.lines() [get[text]splitregexp<lar-river-set-line>] :filter[prefix[<<~ set]] +[last[]]
+<$let stream={{{ [function[lar.river.stream]] }}}>
+<$let line={{{ [all[tiddlers]field:stream<stream>!sort[created]] :map[<currentTiddler>function[lar.river.lines]] :filter[!is[blank]] +[first[]] }}}
+	mode={{{ [<line>splitregexp<lar-river-mode>butlast[]last[]] }}}
+	mood={{{ [<line>splitregexp<lar-river-mood>butlast[]last[]] }}}>
+<div class="lar-river-line lar-river-stream">
+<span class="lar-river-title"><$text text=<<stream>>/></span>
+<%if [<mode>!is[blank]] %><span class="lar-river-set" title="mode of the latest set line">mode <b><$text text=<<mode>>/></b></span><%endif%>
+<%if [<mood>!is[blank]] %><span class="lar-river-set" title="mood of the latest set line">mood <b><$text text=<<mood>>/></b></span><%endif%>
+<span class="lar-river-count"><$text text={{{ [<total>match[1]then[1 turn open]] ~[<total>addsuffix[ turns open]] }}}/></span>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/river/dial" $mode="inline"/>
+</div>
+</$let>
+</$let>

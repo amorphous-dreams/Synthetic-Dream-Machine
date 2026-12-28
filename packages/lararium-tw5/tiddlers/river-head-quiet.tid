@@ -1,0 +1,9 @@
+title: lar:///ha.ka.ba/lararium/templates/river/head/quiet
+type: text/vnd.tiddlywiki
+
+<!-- THE QUIET HEAD: how many pages stand open, and the river dial. -->
+\whitespace trim
+<div class="lar-river-line lar-river-quiet">
+<span class="lar-river-count"><$text text={{{ [<total>match[1]then[1 page open]] ~[<total>addsuffix[ pages open]] }}}/></span>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/river/dial" $mode="inline"/>
+</div>

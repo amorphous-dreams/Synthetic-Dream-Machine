@@ -7,12 +7,13 @@ type: text/vnd.tiddlywiki
 
 <!-- THE APERTURE DIAL: five stops in the title bar, drawn as five bars of rising height: which of the five grains a window
      draws its pages at (pulse, beat, measure, arc, theme: the seed's own dial, and the grains the doors answer a read at). A
-     press turns the lens of the window the page stands in, so every page in that river redraws at the pressed grain; the bars
-     fill up to the grain the window stands at.
+     press turns this card alone, and the bars fill up to the grain the card draws at.
 
-     A WINDOW HOLDS ITS OWN LENS: `$:/temp/lares/aperture/<the story list the window draws>`, page-local, so each browser window
-     and each river inside one turns alone. A FACE HOLDS THE DEFAULT: `$:/config/lares/aperture`. A page remembers nothing. Where
-     neither names a grain of the dial the lens rests at arc: the page whole, as the river drew it before the dial stood.
+     A CARD HOLDS ITS OWN STOP: `$:/temp/lares/aperture-card/<the story list>/<page>`, page-local, so it stays with the tab; a
+     draft writes its page's. THE RIVER DIAL (templates/river/dial) and the dial's keys turn every card of the window at once:
+     they write the window's lens, `$:/temp/lares/aperture/<the story list>`, and clear the cards' own stops. A FACE HOLDS THE
+     DEFAULT: `$:/config/lares/aperture`. Where none names a grain of the dial the lens rests at arc: the page whole, as the
+     river drew it before the dial stood.
 
      ONE OPERATOR READS THE LENS: `lar.lens` (filters/lar-lens). The dial, the frame's class and the three cascade filters that
      follow the lens (config/ViewTemplate{Body,Tags,Subtitle}Filters/grain) all ask it, and a wiki that imports no globals
@@ -20,7 +21,7 @@ type: text/vnd.tiddlywiki
      the grain the river folds this page to, and a press on a stop turns the window's lens and brings this page under reading.
 
      A record and a tool know two grains alone, a card and the whole (`lar.lens[drawn]`): there the dial draws nothing and
-     gives its room back to the toolbar. Such a page still follows the window's lens, which a document's dial or the dial's
+     gives its room back to the toolbar. Such a page still follows the window's lens, which the river dial or the dial's
      keys turn.
 
      A DRAFT CARRIES THE DIAL TOO (`$:/tags/EditToolbar`). Editing follows the lens, and at pulse or beat a draft rests its
@@ -34,7 +35,9 @@ type: text/vnd.tiddlywiki
 \procedure lar-dial-stop(rank, says)
 <$button class={{{ [<rank>match<now>then[tc-btn-invisible lar-dial-stop lar-dial-at]] ~[[tc-btn-invisible lar-dial-stop]] }}} actions=<<lar-dial-turn>> tooltip=<<says>> aria-label=<<says>> data-lar-grain=<<rank>>><span class="lar-dial-bar"></span></$button>
 \end
-<$let state={{{ [<tv-story-list>addprefix[$:/temp/lares/aperture/]] }}}
+<$let story={{{ [<tv-story-list>!is[blank]] ~[[$:/StoryList]] }}}
+	page={{{ [<currentTiddler>get[draft.of]else<currentTiddler>] }}}
+	state={{{ [<page>addprefix[/]addprefix<story>addprefix[$:/temp/lares/aperture-card/]] }}}
 	kind={{{ [<currentTiddler>lar.kind[]] }}}
 	lens={{{ [<currentTiddler>lar.lens[]] }}}
 	now=<<lens>>
