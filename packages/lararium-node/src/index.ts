@@ -600,3 +600,6 @@ export { FLOOR_WORDS, FLOOR_GRAINS, readFloorDrifts, entryInGrain, floorEntryLin
 export { seedWhollyOnPin, type FoundingSeedTruth } from "./genesis-truths.js";
 export { VESSEL_LIVE_LOG, SHORE_ASH_DIR, openVesselLogSink, otakiageLiveLog, tapProcessStreams, mintBootId, type VesselLogSink, type VesselLogSinkOptions } from "./vessel-log-sink.js";
 export { askPulamaHand, pulamaHandPath } from "./pulama-hand-client.js";
+export { SHORE_VERB } from "./shore-verb.js";
+export { holdsNoShore, isShoreIsland, placeOf, readShoreList, readShoreRoster, refusedAt, shoreListAnswer, shoreReach, walkShores, type AskHouse, type ShoreAnswer, type ShoreIsland, type ShoreListing, type ShoreRoster } from "./shore-walk.js";
+export { houseRoots, otakiageLine, pendingReceipts, retirementFor, retirementLine, retirementsFor, withRetiredBy, type Retirement } from "./shore-retirement.js";

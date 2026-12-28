@@ -13,10 +13,9 @@
  * The boot's events feed it (`vessel-boot.ts`); it writes into the engine once one stands, and again on each change. A
  * `$:/temp/` title never crosses the record port, so a reading stays in this tab.
  *
- * WHAT IT SAYS: the wiki, the tab's role, the relay, custody, how the seed rests, the worn face's public name, the waits, an
+ * WHAT IT SAYS: the wiki, the tab's role, the relay, custody, how the seed rests, whether a face stands worn, the waits, an
  * end. The storage floor and the boot's notes rest as `$:/info/lares/…` tiddlers (the page wiki's `info.js`), so they stay
- * out of here. It says no key: neither the did nor the verifying key lands here, so no tiddler binds a face's name
- * to a key.
+ * out of here. It says no key and no face id: the did, the verifying key and the PersonaGroup id stay off these tiddlers.
  *
  * DAM: the milliseconds annotate a phase and decide nothing.
  */
@@ -75,7 +74,7 @@ export function makeVesselReadings(clock: () => number = () => performance.now()
         const { custody, seedRest, face } = event.status;
         if (custody !== undefined) say("custody", custody, custody === "unreadable" || custody === "no-slot-opens" ? "err" : custody === "declined" ? "warn" : "ok");
         if (seedRest !== undefined) say("seed", seedRest);
-        if (face !== undefined) say("face", face);
+        if (face !== undefined) say("face", face ? "worn" : "none");
       }
       else if (event.kind === "stood") {
         say("status", "standing", "ok");

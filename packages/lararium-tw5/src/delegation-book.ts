@@ -33,6 +33,8 @@ export function makeDelegationBook(post: Post): DelegationBook {
       return new Promise((resolve, reject) => {
         const id = invocation.requestId;
         if (signal?.aborted) { reject(new Error(`delegation abandoned before it posted: ${invocation.action}`)); return; }
+        // One id holds one resolver: a second ask beside a standing one would leave the first waiting on nothing.
+        if (pending.has(id)) { reject(new VerbRefusal("delegation-standing", `delegation-standing: ${invocation.action} asks the house while another ask of this same call (${id}) still waits; ask them one after the other`)); return; }
         pending.set(id, { resolve, reject });
         signal?.addEventListener("abort", () => {
           if (pending.delete(id)) reject(new Error(`delegation abandoned: ${invocation.action} (${id})`));

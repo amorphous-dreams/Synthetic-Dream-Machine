@@ -80,6 +80,8 @@ export interface PageLocks { request(name: string, callback: () => Promise<unkno
 const TAB_FACE_KEY = "lares:tab-face";
 const tabFace = (): string | null => { try { return sessionStorage.getItem(TAB_FACE_KEY); } catch { return null; } };
 export const selectTabFace = (face: string): void => { try { sessionStorage.setItem(TAB_FACE_KEY, face); } catch { /* a tab that withholds storage names no face, and wears the store's one face */ } };
+/** Drop the tab's face selection, so the next load's hello names none. The person's own press alone calls it. */
+export const forgetTabFace = (): void => { try { sessionStorage.removeItem(TAB_FACE_KEY); } catch { /* a tab that withholds storage keeps no face to drop */ } };
 /** THE VESSEL NAMES A FACE TO WEAR (`status.wearNext`): where the tab keeps another, the tab selects it and reloads. */
 export function turnTabFace(status: VesselStatus, reload: () => void): void {
   if (!status.wearNext || status.wearNext === tabFace()) return;

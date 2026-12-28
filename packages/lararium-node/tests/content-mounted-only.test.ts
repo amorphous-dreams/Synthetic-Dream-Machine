@@ -75,6 +75,22 @@ test("a routed wiki-act crosses the same presenter fence before routing", async 
   expect(routed).toEqual([mounted, sibling]);
 });
 
+test("a verb of the house asked from inside the island meets the fence, the hand and the cap of the caller it serves", async () => {
+  const { registry, composite, ctxOf, sibling, mounted } = await standTwoFaces();
+  const routed: unknown[] = [], caps: unknown[] = [];
+  let open = true;
+  const door = new VerbDispatcher({ daemon: composite, registry, verifier: { verify: async (ask: unknown) => { caps.push(ask); return { ok: open, reason: "no grant" }; } },
+    routeFn: async (inv: { action: string; args: unknown }, _signal: unknown, beside: unknown) => { routed.push([inv.action, inv.args, beside]); return { ok: true }; } } as never);
+  const ask = (who: string, more: object = {}) => door.routeHouse("wiki-act", { wiki: "works", verb: "shore", args: { op: "list" } }, { ...(ctxOf(who, true) as object), ...more } as never);
+  await expect(ask(sibling)).rejects.toMatchObject({ reason: "content-mounted-only" });
+  await ask(mounted, { asker: "seat" });
+  expect(routed).toEqual([["wiki-act", { wiki: "works", verb: "shore", args: { op: "list" } }, { asker: "seat" }]]);
+  expect(caps).toEqual([expect.objectContaining({ presenter: mounted, channel: "local" })]);
+  open = false;
+  await expect(ask(mounted)).rejects.toThrow("capability denied");
+  expect(routed).toHaveLength(1);
+});
+
 test("RED: the daemon's fence answers before any grant gets built; the mounted face's grant crosses beside the verb, and the args grant nothing", async () => {
   let live!: VerbDispatcher;
   const { opts, kh, ctx, registry, sibling, mounted, composite } = await standTwoFaces({ wikisAtHome: true }, (crossing, context) => live.routeGranted(crossing, context));

@@ -238,7 +238,7 @@ What stays owed beside the model reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/
 
 ''What the table says in one breath.'' The daemon wiki keeps every layer with one face, across that face's devices, and climbs by one crossing (personal -> `daemon-<F>`). A domain wiki shares its working layer across a realm's seats, keeps one face's own layer in `personal`, and climbs to canon by promotion (`MOVE`) or by an offer the Kahu weighs. The veil floor keeps everything under the vessel's own key until a face lifts it.
 
-''The status door agrees with the mount.'' `act(address="lar:///engine.layer.reads", args={"recipe": "default"})` lists the daemon composite's own layers (`composite.layerIds`, `packages/lararium-tw5/src/tiddler-verbs.ts`, `makeWikiStatusReactor`), bottom first: `bags/floor`, `bags/daemon`, `bags/crossroads`, `bags/daemon-<F>`, `wikis/daemon/working` (read-only), `wikis/daemon/personal` (the one its saves land in), `wikis/daemon/draft` and `wikis/daemon/temp`. `draft` reads mounted writable there too, as the table's lines say; `temp` reads unwritable through this door, its `why` reading `bag not registered`.
+''The status door agrees with the mount.'' `act(address="lar:///engine.layer.reads", args={"title": "lar:///"})` lists the daemon composite's own layers (`composite.layerIds`, `packages/lararium-tw5/src/tiddler-verbs.ts`, `makeWikiStatusReactor`), bottom first: `bags/floor`, `bags/daemon`, `bags/crossroads`, `bags/daemon-<F>`, `wikis/daemon/working` (read-only), `wikis/daemon/personal` (the one its saves land in), `wikis/daemon/draft` and `wikis/daemon/temp`. `draft` reads mounted writable there too, as the table's lines say; `temp` reads unwritable through this door, its `why` reading `bag not registered`.
 
 ''The browser vessel.'' The same kernel composes the same stacks (`open-browser-vessel.ts`; the daemon recipe at `open-browser-daemon-vm.ts`, its canon under the same `daemonFaceCanonBag` rule); no disk projector runs there, so no layer of either class projects to a folder from a browser.
 
@@ -360,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rlM8OuZtktQAzx1aeJkNYoD5QYOCi7CVisLiMUqMQTw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;P1ftFKPhY5c_ZQVMVXWPvzii6VnjUlv4jT5MbNW_PI0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

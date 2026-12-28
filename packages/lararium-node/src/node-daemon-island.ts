@@ -15,6 +15,7 @@ import { runSovereignWorker, vesselDyadAsker } from "./sovereign-island-model.js
 import { makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
 import { mountDiskProjection, mountedDiskProjector } from "./island-behaviors.js";
 import { answerWornShore } from "./shore-verb.js";
+import { shoreListAnswer } from "./shore-walk.js";
 import type { IslandContext } from "@lararium/tw5";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import { HULLS_FULL } from "@lararium/mesh/flow";
@@ -83,6 +84,7 @@ runSovereignWorker((manifest) => {
     // `wiki-act` line into the active wiki's island (`shore-core.ts`).
     // An act naming the worn face answers here, and one naming a lit hat answers in that hat's own island.
     shore:          async (args, asker) => answerWornShore({ own: mountedDiskProjector(), worn: manifest.daemonAuth?.handleIndex ?? null }, args, asker),
+    shoreList:      shoreListAnswer,
     events:         async (args, signal) => {
       const { kind, cursor, wait } = journalAsk(args);
       const match = byKind(kind);

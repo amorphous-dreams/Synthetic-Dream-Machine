@@ -14,6 +14,12 @@
  * stays shut, a seeding peer that stays away from a vessel that dialed it before (`seeding-peer.ts`). Before that, the
  * splash's own line says it, with the splash's two buttons (try again, start without the house).
  *
+ * A TAB WHOSE OWN FACE THE VESSEL REFUSES. Two codes read so, each with a plain sentence of its own: `face-not-worn` (the face
+ * stands worn no more) and `no-custody-slot` (this browser holds no sealed copy of it: burned from here, or never sealed
+ * here). The page offers one press that forgets this tab's face selection and loads again: on the splash its first button
+ * carries that press, and over a standing wiki the alert does. The person presses; nothing turns by itself. No words name a
+ * face id.
+ *
  * THE WAITING BUILD, FOR THE OFFER THAT MOVES CANON (`kept-build.ts`). The vessel boots from its own kept code, always; a newer
  * build from the seeding peer rests beside it and waits. The page shows it as one tiddler, `$:/temp/lares/build/waiting` (fields
  * `build`, `verified` yes or no, `files`, `standing`; absent where none waits), and offers one door, `window.lares.build`:
@@ -39,6 +45,7 @@ import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standOnSurface } from "./surface-fallback.js";
 import { standUnsentWrites } from "./unsent-writes.js";
+import { forgetTabFace } from "../vessel-port.js";
 
 /** True in the walk build alone (`LAR_WALK_DOOR=1`); the default build's page carries no walk door. */
 declare const __LAR_WALK_DOOR__: boolean;
@@ -90,7 +97,27 @@ const say = (text: string, tone: "info" | "err" = "info"): void => {
 };
 /** Show or hide one of the splash's own buttons (the shell tiddler carries them; the page builds none). */
 const offer = (name: "again" | "local", shown: boolean): void => { const button = splash<HTMLButtonElement>(`[data-lar-boot-${name}]`); if (button) button.hidden = !shown; };
-splash<HTMLButtonElement>("[data-lar-boot-again]")?.addEventListener("click", () => { offer("again", false); say("trying again"); boot.again(); });
+/** The codes that refuse this tab's own face, each with the sentence a person reads; null where the code names another thing. */
+const faceWordsOf = (refusal: unknown): string | null =>
+  refusal === "face-not-worn" ? "This tab's face no longer stands worn in this browser."
+    : refusal === "no-custody-slot" ? "This browser holds no sealed copy of this tab's face."
+      : null;
+const FORGET_PRESS_WORDS = "Forget this tab's face and load again";
+const forgetAndReload = (): void => { forgetTabFace(); location.reload(); };
+/** True while the splash's first button carries the forget press. */
+let forgets = false;
+const againWords = splash<HTMLButtonElement>("[data-lar-boot-again]")?.textContent ?? "";
+/** Offer the splash's first button: as the forget press where `forget`, as the boot's retry otherwise. */
+const offerAgain = (forget: boolean): void => {
+  forgets = forget;
+  const button = splash<HTMLButtonElement>("[data-lar-boot-again]");
+  if (button) button.textContent = forget ? FORGET_PRESS_WORDS : againWords;
+  offer("again", true);
+};
+splash<HTMLButtonElement>("[data-lar-boot-again]")?.addEventListener("click", () => {
+  if (forgets) { forgetAndReload(); return; }
+  offer("again", false); say("trying again"); boot.again();
+});
 splash<HTMLButtonElement>("[data-lar-boot-local]")?.addEventListener("click", () => { offer("local", false); boot.bootLocal(); });
 splash<HTMLButtonElement>("[data-lar-boot-safe]")?.addEventListener("click", () => { location.hash = "#:safe"; location.reload(); });
 
@@ -232,6 +259,9 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     ((made.tw as unknown as { lares: Record<string, unknown> }).lares)["trailKey"] = () => vessel?.trailKey ?? null;
     readings.seat(made.tw as never);
     canon.seat(made.tw as never);
+    // The alert's forget press (a refusal of this tab's face): the root widget hears it.
+    (made.tw as unknown as { rootWidget?: { addEventListener(type: string, listener: () => boolean): void } }).rootWidget
+      ?.addEventListener("tm-lares-forget-face", () => { forgetAndReload(); return true; });
     // A vessel that dialed its seeding peer before, and finds it away: one plain line. One that never dialed says nothing.
     const away = boot.state().peerAway;
     if (away !== null) made.alert("peer", away);
@@ -253,8 +283,9 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     const why = error instanceof Error ? error.message : String(error);
     console.error(`[page] the wiki did not stand: ${why}`);
     readings.fault(wiki ?? "this page's wiki", why);
-    say(`the wiki did not stand: ${why}`, "err");
-    offer("again", false);
+    const faceWords = faceWordsOf((error as { refusal?: unknown } | null)?.refusal);
+    if (faceWords !== null) { say(faceWords, "err"); offerAgain(true); }
+    else { say(`the wiki did not stand: ${why}`, "err"); offer("again", false); }
   } finally { if (run === standRun) standing = null; }
 };
 
@@ -269,9 +300,12 @@ boot.on((event) => {
   else if (event.kind === "build") showBuild();
   else if (event.kind === "ended") {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
-    say(event.why, "err");
-    offer("again", true);
-    page?.alert("vessel", `This tab's vessel ended (${event.stage}): ${event.why}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${RELOAD}`);
+    const faceWords = faceWordsOf(event.refusal);
+    say(faceWords ?? event.why, "err");
+    offerAgain(faceWords !== null);
+    const head = faceWords ?? `This tab's vessel ended (${event.stage}): ${event.why}`;
+    const press = faceWords !== null ? `<$button message="tm-lares-forget-face">${FORGET_PRESS_WORDS}</$button>` : RELOAD;
+    page?.alert("vessel", `${head}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${press}`);
   }
   else if (event.kind === "ask") {
     paintCeremonyAsk(document, event.ask, { broker: event.broker, port: event.port, refused: event.refused });
