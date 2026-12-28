@@ -178,6 +178,20 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
   });
 });
 
+describe("I13 — an unfinished edit pours into its wiki's draft layer", () => {
+  test("RED: a fresh house takes the draft back as TiddlyWiki wrote it; its temp file stays out", async () => {
+    const title = "Draft of 'Soup' by heron";
+    put(`elyncia/wikis/elyncia/draft/${title}.tid`, `title: ${title}\ndraft.of: Soup\ndraft.title: Soup\n\nhalf a fix`);
+    put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
+    put("elyncia/wikis/elyncia/temp/Passing.tid", tid("Passing"));
+    const wiki = island();
+    const { sense } = shore();
+    await is.poolIngestPorts({ pool, bags: {}, submit: island().submit, sense, did: "did:vessel", tree: () => tree, personal: () => ({ submit: wiki.submit, sense }), log: () => {} }).catchUp();
+    expect(wiki.waves.map((w) => [w.toBag.split("/").pop(), w.candidates.map((c) => c.uri)]).sort()).toEqual([["draft", [title]], ["personal", ["Aside"]]]);
+    expect(JSON.stringify(wiki.waves)).toContain("draft.of: Soup");
+  });
+});
+
 describe("I12 — the kahua stage pours with no hand gate", () => {
   test("the catch-up (the pour) and a live wave each land `bags/kahua/` in the stage bag the pool grants", async () => {
     const STAGE = "lar:///ha.ka.ba/bags/kahua";

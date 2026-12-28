@@ -200,7 +200,7 @@ export interface MirrorDirs { readonly bags: string; readonly wikis: string; rea
  *
  * A FACE ROOT (`<root>/faces/<pet name>/`) reads as its own planes: the root holds the `wiki`, `canon` and `stage`
  * folders (the stage sited by title), and each realm folder holds that face's `personal` layer per wiki
- * (`<realm>/wikis/<slug>/personal`). A face's `draft` and `temp` layers hold drafts and temp files that place back as files, never through a layer, so they read as no plane. Every plane
+ * (`<realm>/wikis/<slug>/personal`) and its `draft` layer beside it. A `temp` layer never reads back. Every plane
  * reads through the projector's siting run backward (`siteMirrorFile`), so a plain-title file derives its title as a loci
  * carrier derives its address; `tree` lends rule 0, the base at the path.
  */
@@ -239,14 +239,16 @@ export function fileToUriForSource(
 }
 
 /**
- * THE TITLE A FACE ROOT'S FILE READS BACK UNDER, by the plane its path rests under (`facePlaneOf`): a personal layer (`<realm>/wikis/<slug>/personal/`), the kahua stage (`bags/kahua/`) sited by title, the daemon wiki (`wikis/daemon/`) and its canon
- * (`bags/daemon/`) by the projector's siting run backward over their shelf (`facePlaneSiteDir`); `draft` and `temp` place
- * back as files, never through a layer, and a path under no plane reads none. `tree` lends rule 0, the base at the path.
+ * THE TITLE A FACE ROOT'S FILE READS BACK UNDER, by the plane its path rests under (`facePlaneOf`): a private layer's file
+ * (`<realm>/wikis/<slug>/{personal,draft}/`) against its wiki's folder, the kahua stage (`bags/kahua/`) by title, the daemon wiki
+ * (`wikis/daemon/`) and its canon (`bags/daemon/`) by the projector's siting run backward over their shelf (`facePlaneSiteDir`). A `temp`
+ * layer never reads back, and a path under no plane reads none. `tree` lends rule 0, the base at the path.
  */
 export function siteFaceFile(root: string, file: string, tree?: SyncedTree): FileSiting {
   const own = facePrivatePlaceOf(relative(root, file));
   if (own?.layer === "personal") return siteMirrorFile(facePlaneSiteDir(root, own), file, tree, true);
-  if (own !== null) return { why: `a face's ${own.layer} folder places back as files, never through a layer` };
+  if (own?.layer === "draft") return siteMirrorFile(facePlaneSiteDir(root, own), file, tree, false);
+  if (own !== null) return { why: `a face's ${own.layer} folder holds what a session drops, never read back` };
   const plane = facePlaneOf(relative(root, file)) as keyof typeof FACE_PLANES | null;
   if (plane === null) return { why: `stands under no plane of the face root ${root}` };
   if (plane === "stage") return siteFileToTitle({ planeDir: facePlaneSiteDir(root, plane), titlePaths: true, ...(tree !== undefined ? { uriAt: (path: string) => tree.uriAt(path) } : {}) }, file);
@@ -1658,7 +1660,7 @@ type PoolWavePlane = typeof POOL_WAVE_PLANES[number];
  * whose records moved too, conflict, and those go to the disk shore's look (`sense`), where the keyed alert rises and a person
  * settles each (`lares shore`; W4 merges a both-moved carrier per slot). A vanished file tombstones nothing: it stays in the
  * vanished set (a later arrival of its bytes re-links it, paired by content), and the shore's whole look sees it pending. A
- * personal-layer file (a wiki island's overlay), a recovery draft, a plane no mirror grants and a body that rides a pointer (the vessel
+ * private layer's file (`personal`, `draft`) rides its own wiki's island; a plane no mirror grants and a body that rides a pointer (the vessel
  * stages no CAS blob) take the shore's look too.
  *
  * The catch-up reads every file of each granted plane through the same wave (the `liveLay` read of the whole pool), then asks
@@ -1789,6 +1791,9 @@ async function folderWave(
   };
 }
 
+/** A private layer whose files read back into the wiki: what a face keeps, and what it left half written. A temp layer never does. */
+const poursBack = (at: FacePrivatePlace): boolean => at.layer !== TEMP_LAYER_DIR;
+
 export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave"> {
   const log = o.log ?? (() => {});
   const vanished = new Map<PoolWavePlane, Map<string, { syncedHash: string; file: string }>>(POOL_WAVE_PLANES.map((p) => [p, new Map()]));
@@ -1800,24 +1805,25 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     vanished.get(plane)!, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
   );
 
-  // EACH PERSONAL LAYER POURS IN ITS OWN WIKI'S ISLAND: `<realm>/wikis/<slug>/personal/` lands in `wikis/<slug>/personal`, its vanished
+  // EACH PRIVATE LAYER POURS IN ITS OWN WIKI'S ISLAND: `<realm>/wikis/<slug>/{personal,draft}/` lands in that wiki's layer of the same
+  // word, so an unfinished edit comes back to the editor as the page beside it does (its `draft.of` and `draft.title` ride as fields), its vanished
   // carriers kept per slug, and what it owes goes to that wiki's own shore.
-  const personalGone = new Map<string, Map<string, { syncedHash: string; file: string }>>();
+  const privateGone = new Map<string, Map<string, { syncedHash: string; file: string }>>();
   const placeOf = new Map<string, FacePrivatePlace>();
-  const personalWave = (at: FacePrivatePlace, touched: readonly string[]): Promise<FolderWaveReading> => {
+  const privateWave = (at: FacePrivatePlace, touched: readonly string[]): Promise<FolderWaveReading> => {
     const { slug } = at, rel = facePrivateRel(at);
     const ports = o.personal!(slug);
-    const gone = personalGone.get(slug) ?? new Map<string, { syncedHash: string; file: string }>();
-    personalGone.set(slug, gone);
+    const gone = privateGone.get(rel) ?? new Map<string, { syncedHash: string; file: string }>();
+    privateGone.set(rel, gone);
     return folderWave(
-      { dir: join(o.pool, rel), bag: wikiSlotUri(slug, "personal"), wiki: slug, site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
+      { dir: join(o.pool, rel), bag: wikiSlotUri(slug, at.layer), wiki: slug, site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
       gone, touched, { submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
     );
   };
 
   const waveOver = async (files: readonly string[], whole: boolean): Promise<PourReading> => {
     const byPlane = new Map<PoolWavePlane, string[]>();
-    const bySlug = new Map<string, { readonly at: FacePrivatePlace; readonly files: string[] }>();
+    const byPlace = new Map<string, { readonly at: FacePrivatePlace; readonly files: string[] }>();
     const shoreTitles = new Set<string>();
     let look = whole;
     for (const file of files) {
@@ -1827,10 +1833,10 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       const bag = wave !== null ? o.bags[wave] : undefined;
       if (wave !== null && bag !== undefined) { const list = byPlane.get(wave) ?? []; list.push(file); byPlane.set(wave, list); continue; }
       const own = facePrivatePlaceOf(rel.join("/"));
-      if (own?.layer === "personal" && rel.length > 4 && o.personal !== undefined) {
+      if (own !== null && poursBack(own) && rel.length > 4 && o.personal !== undefined) {
         const holds = o.realmOf?.(own.slug) ?? own.realm;
         if (holds !== own.realm) { log(`${rel.join("/")} waits: the realm "${holds}" holds the wiki "${own.slug}", and one folder answers a layer`); continue; }
-        const wave = bySlug.get(own.slug) ?? { at: own, files: [] }; wave.files.push(file); bySlug.set(own.slug, wave); placeOf.set(own.slug, own); continue;
+        const key = facePrivateRel(own), wave = byPlace.get(key) ?? { at: own, files: [] }; wave.files.push(file); byPlace.set(key, wave); placeOf.set(key, own); continue;
       }
       // No daemon layer takes this plane: the shore's look, as a title, or whole where the file left (it states no title).
       if (!existsSync(file)) { look = true; continue; }
@@ -1841,7 +1847,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     }
     // A plane with a vanished carrier re-stats it at each wave, touched or not.
     for (const plane of POOL_WAVE_PLANES) if (o.bags[plane] !== undefined && vanished.get(plane)!.size > 0 && !byPlane.has(plane)) byPlane.set(plane, []);
-    for (const [slug, gone] of personalGone) if (gone.size > 0 && !bySlug.has(slug)) bySlug.set(slug, { at: placeOf.get(slug)!, files: [] });
+    for (const [key, gone] of privateGone) if (gone.size > 0 && !byPlace.has(key)) byPlace.set(key, { at: placeOf.get(key)!, files: [] });
     let pour = QUIET_POUR;
     for (const [plane, list] of byPlane) {
       const r = await planeWave(plane, o.bags[plane]!, list);
@@ -1849,9 +1855,9 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       if (r.vanishedNow) look = true;
       pour = joinPours(pour, r.pour);
     }
-    for (const [slug, { at, files: list }] of bySlug) {
-      const r = await personalWave(at, list);
-      const wikiSense = o.personal!(slug).sense;
+    for (const { at, files: list } of byPlace.values()) {
+      const r = await privateWave(at, list);
+      const wikiSense = o.personal!(at.slug).sense;
       if (whole || r.vanishedNow) await wikiSense();
       else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
       pour = joinPours(pour, r.pour);
@@ -1870,7 +1876,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
         for (const rel of mirrorFiles(dir, plane === "wiki" ? [TEMP_LAYER_DIR] : [])) if (!rel.endsWith(".meta")) files.push(join(dir, ...rel.split("/")));
       }
       if (o.personal !== undefined) {
-        for (const at of facePrivateFolders(o.pool)) if (at.layer === "personal") {
+        for (const at of facePrivateFolders(o.pool)) if (poursBack(at)) {
           const dir = join(o.pool, facePrivateRel(at));
           for (const rel of mirrorFiles(dir)) if (!rel.endsWith(".meta")) files.push(join(dir, ...rel.split("/")));
         }
