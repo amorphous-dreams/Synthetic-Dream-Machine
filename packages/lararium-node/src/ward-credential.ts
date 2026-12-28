@@ -70,6 +70,27 @@ export function wardCredentialOfArgs(raw: unknown): WardCredential | undefined {
   return wardCredential(creds);
 }
 
+/** What one act takes off the person's card for one face, grown in the person's own process: the card's words never cross. */
+export interface WardCardKeys { readonly rootSeed: string; readonly circleSeed: string }
+const cards = new WeakMap<WardCredential, { readonly rootSeed: Uint8Array; readonly circleSeed: Uint8Array }>();
+
+/** Mint the token for one act the CARD stands behind, or null where the keys read as none. It opens no ward: the root seed it carries signs. */
+export function wardCardCredential(raw: unknown): WardCredential | null {
+  const { rootSeed, circleSeed, ...beside } = (raw ?? {}) as Record<string, unknown>;
+  const seed = (v: unknown): Uint8Array | null => typeof v === "string" && /^[0-9a-f]{64}$/.test(v) ? Uint8Array.from(Buffer.from(v, "hex")) : null;
+  const root = seed(rootSeed), circle = seed(circleSeed);
+  if (!root || !circle || Object.keys(beside).length > 0) return null;
+  const token = Object.freeze({}) as WardCredential;
+  cards.set(token, { rootSeed: root, circleSeed: circle });
+  return token;
+}
+/** The card's keys a token carries, or null where a typed route stands behind it. `spendWardCard` zero-fills them. */
+export const wardCardOf = (ward: WardCredential | undefined): { readonly rootSeed: Uint8Array; readonly circleSeed: Uint8Array } | null => (ward && cards.get(ward)) ?? null;
+export function spendWardCard(ward: WardCredential | undefined): void {
+  const held = wardCardOf(ward);
+  if (held) { held.rootSeed.fill(0); held.circleSeed.fill(0); cards.delete(ward!); }
+}
+
 // ── the one-use ticket a store verb names ────────────────────────────────────────────────────────────────────────────
 
 /** The most tickets parked at once: a caller that parked and left never builds a store of routes. */
@@ -102,7 +123,7 @@ const tickets = new Map<string, { readonly ward: WardCredential; readonly verb: 
  * The oldest falls out past `TICKETS_HELD`.
  */
 export function parkWardTicket(ward: WardCredential, bind: WardBind | { readonly verb: string; readonly digest: string }): string {
-  wardCredentialsOf(ward, "a parked route");
+  if (!wardCardOf(ward)) wardCredentialsOf(ward, "a parked route");
   const ref = randomBytes(32).toString("hex");
   tickets.set(ref, { ward, verb: bind.verb, digest: "digest" in bind ? bind.digest : wardBindDigest(bind) });
   while (tickets.size > TICKETS_HELD) tickets.delete(tickets.keys().next().value!);
@@ -140,6 +161,8 @@ const WARD_VERBS: ReadonlySet<string> = new Set([
   "persona-lease", "nexus-publish", "fleet-join-answer",
   // A take stands a late dial, where the founder's certificate at a new Nexus is a ward act (it issues inside the record's route).
   "nexus-admit-take",
+  // The card itself stands behind this one (`wardCardCredential`): no route a device keeps ends a seat.
+  "edge-seat-end",
 ]);
 export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, unknown>>): boolean {
   // A co-signing device's approve opens its own ward for the face (seat-harness#/the-hand-store-slices); a deny releases nothing.

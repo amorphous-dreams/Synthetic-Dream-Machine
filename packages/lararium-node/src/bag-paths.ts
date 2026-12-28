@@ -248,6 +248,10 @@ export function facePrivateFolders(root: string): FacePrivatePlace[] {
 /** The shelves a face root holds itself: no realm folder takes one of these names. */
 export const FACE_ROOT_SHELVES: readonly string[] = [ENTITY_SHELVES.wikis, ENTITY_SHELVES.bags];
 
+/** The shelves a face root held before its private layers named a realm, each with the layer it held. A realm wearing one of these words
+ *  would read as that shelf, so none takes it while `settleFaceFolders` still moves them. */
+export const FACE_UNNAMED_SHELVES = { personal: "personal", recovery: "draft", temp: TEMP_LAYER_DIR } as const;
+
 /** The face plane a posix path inside a face root rests under (the plane's own folder, or deeper), or null. */
 export function facePlaneOf(rel: string): FacePlane | null {
   const path = posixSegments(rel).join("/");
@@ -340,13 +344,24 @@ export function facePrivateDir(projectionRoot: string, segment: string, at: Face
 }
 
 /**
- * The daemon wiki's disk mirror: the layer the daemon wiki saves in (`defaultWritableSlot`, its personal layer) writes files to
- * `<root>/faces/<pet name>/wikis/daemon/`. Its working layer takes no write, so no mirror stands for it.
+ * The daemon wiki's disk mirror: the layer the daemon wiki saves in (`defaultWritableSlot`) writes files to
+ * `<root>/faces/<pet name>/wikis/daemon/`.
  * The daemon document has no mirror, and a verb's answers rest in no document at all (`answer-home`: memory alone), so
  * placement keeps them off these mirrors.
  */
 export function daemonWikiMirror(projectionRoot: string, face: FaceSite): BagMirrorConfig {
   return { bagId: defaultWritableSlot("daemon"), mirrorRoot: joinPath(faceRoot(projectionRoot, face.segment), FACE_PLANES.wiki) };
+}
+
+/**
+ * The daemon wiki's private layers (`personal`, `draft`), each at the place any wiki's private layer rests:
+ * `<root>/faces/<pet name>/daemon/wikis/daemon/<layer>/`, the realm word `daemon` naming the face's own.
+ */
+export function daemonPrivateMirrors(projectionRoot: string, face: FaceSite): readonly DaemonDiskMirror[] {
+  return (["personal", "draft"] as const).map((layer) => ({
+    bagId: wikiSlotUri("daemon", layer), scope: `daemon-${layer}`,
+    mirrorRoot: facePrivateDir(projectionRoot, face.segment, { realm: DAEMON_SHELF_SLUG, slug: DAEMON_SHELF_SLUG, layer }),
+  }));
 }
 
 /**
@@ -393,6 +408,7 @@ export function daemonDiskMirrors(opts: {
   if (face === null) return [];
   return [
     { ...daemonWikiMirror(projectionRoot, face), scope: "daemon" },
+    ...daemonPrivateMirrors(projectionRoot, face),
     ...(canon ? [{ ...daemonCanonMirror(projectionRoot, face), scope: "daemon-canon" }] : []),
     ...(temp ? [{ ...daemonTempMirror(projectionRoot, face), scope: "daemon-temp" }] : []),
   ];
@@ -408,6 +424,7 @@ export function litFaceDiskMirrors(projectionRoot: string, face: FaceSite | null
   if (face === null) return [];
   return [
     { ...daemonWikiMirror(projectionRoot, face), scope: "daemon" },
+    ...daemonPrivateMirrors(projectionRoot, face),
     { ...daemonCanonMirror(projectionRoot, face), scope: "daemon-canon" },
   ];
 }
@@ -557,6 +574,9 @@ export const HOUSE_IGNORED = {
 /** The file name at the end of `rel` names a personal layer's view state (`HOUSE_IGNORED.viewState`). */
 const isViewStateName = (name: string): boolean =>
   HOUSE_IGNORED.viewState.names.some((n) => name === n || name.startsWith(`${n}.`)) || HOUSE_IGNORED.viewState.prefixes.some((p) => name.startsWith(p));
+
+/** A title that names view state (`HOUSE_IGNORED.viewState`), read by the file name TiddlyWiki flattens it to. */
+export const isViewStateTitle = (title: string): boolean => title.startsWith("$:/") && isViewStateName(title.replace("$:/", "$__").replaceAll("/", "_"));
 
 /** Does the file name at the end of `rel` name an atomic writer's temp (`HOUSE_IGNORED.tempFile`)? */
 export function isAtomicTemp(rel: string): boolean {

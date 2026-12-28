@@ -73,6 +73,14 @@ export interface ParallelDraftsReader {
   onParallelDrafts(change: ParallelDraftsChange): void | Promise<void>;
 }
 
+/** Words that rest beneath a mark whose hand never saw them: the page, its layer, and the digest that names these very words (`lar-conflict-words`). */
+export interface RestsBeneath { readonly title: string; readonly bag: string | undefined; readonly words: string }
+/** A reader that tells a person of them. A projection that carries it hears every such word a store it registers on reads. */
+export interface RestsBeneathReader { onRestsBeneath(change: RestsBeneath): void }
+export function readsRestsBeneath(p: object): p is RestsBeneathReader {
+  return typeof (p as Partial<RestsBeneathReader>).onRestsBeneath === "function";
+}
+
 /** Does this projection read surfaced drafts? */
 export function readsParallelDrafts(p: object): p is ParallelDraftsReader {
   return typeof (p as Partial<ParallelDraftsReader>).onParallelDrafts === "function";

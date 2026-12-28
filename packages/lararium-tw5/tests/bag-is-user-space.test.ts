@@ -52,6 +52,7 @@ class FakeEngine {
       return /^\[prefix\[lar:\]/.test(filter) && title.startsWith("lar:") ? [ORIGIN_BAG] : [];
     },
     getTiddler: (): undefined => undefined,
+    getTiddlersWithTag: (): string[] => [],
     deleteTiddler: (): void => {},
     addTiddler: (): void => {},
     transact: (fn: () => void): void => fn(),

@@ -10,7 +10,7 @@
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { loadPersonaGroupRootSeed, loadPersonaGroupRootVerifyingKey } from "./node-vessel-identity.js";
-import { wardCredentialsOf, wardOrGather, type WardCredential } from "./ward-credential.js";
+import { wardCardOf, wardCredentialsOf, wardOrGather, type WardCredential } from "./ward-credential.js";
 
 export interface WardRootSigner { readonly key: string; sign(bytes: Uint8Array): Promise<string> }
 
@@ -43,6 +43,16 @@ export async function wardRootSigner(handleIndex: number, ward: WardCredential |
  * when it settles. Nothing reopens it after `close`.
  */
 export async function wardRootSession(handleIndex: number, ward: WardCredential | undefined, what: string): Promise<WardRootSigner & { close(): void }> {
+  const card = wardCardOf(ward);
+  if (card) {
+    // THE CARD GROWS THE ROOT: a device that keeps no root signs under it, and the key it names is the one the seed derives.
+    let root: Uint8Array | null = card.rootSeed.slice();
+    return {
+      key: `0x${(await ed25519VerifyingKeyFromSeed(root)).toLowerCase().replace(/^0x/, "")}`,
+      async sign(bytes) { if (root === null) throw new WardRefused("ward-signer-spent", `${what} settled; its root signs nothing more`); return ed25519SignerFromSeed(root)(bytes); },
+      close() { root?.fill(0); root = null; },
+    };
+  }
   const held = await wardOrGather(ward, what);
   wardCredentialsOf(held, what);
   const key = await loadPersonaGroupRootVerifyingKey(handleIndex);

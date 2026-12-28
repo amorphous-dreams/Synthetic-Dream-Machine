@@ -31,7 +31,7 @@ import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js
 
 /** A store that takes a plane at once. */
 const AT_REST = async (): Promise<void> => {};
-const BAG = "lar:///ha.ka.ba/wikis/daemon/personal";
+const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
 /** The marks a fake store's changes carry (a change's own message), kept beside the `landed` map it stands for. */
 const marksOf = new WeakMap<object, Set<string>>();
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });

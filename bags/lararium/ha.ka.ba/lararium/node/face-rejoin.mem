@@ -18,7 +18,7 @@ uri-path    = "ha.ka.ba/lararium/node/face-rejoin"
 
 A restore founds nothing. The card wakes the face's circle key, the key hears what it missed and seats this device, and the device lands that admission as any joining device does. One face keeps one circle, so whatever stands sealed to that circle opens here.
 
-# ''The card seats.'' The circle key signs one new seat and closes; the archive it leaves names that seat for the next restore.
+# ''The card seats.'' The circle key signs one new seat and closes; the archive it leaves names that seat for the next restore, and rests in the face's own record (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/face-devices`>>), so no older copy speaks before it.
 # ''The root signs.'' The face's root signs the same admission and edge it signs for any joining device.
 # ''The backup names the floor.'' It carries the acts and the lease epoch its device had accepted; this device signs from there and never below.
 # ''The planes land beside.'' Each plane's own history from the backup merges with whatever another device sends later.
@@ -29,6 +29,6 @@ The law of the restore stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/c
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NxoX_BYd1HOptzrzCm2asA4TlTv_p-xaaRAgtXdyEGo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HyAHhR2LrqWM2Zz3qvdZjSKYulQkKLlABj57F3yLjFw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

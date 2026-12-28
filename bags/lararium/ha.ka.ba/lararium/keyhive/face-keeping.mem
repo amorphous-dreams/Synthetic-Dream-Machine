@@ -19,12 +19,12 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-keeping"
 
 ''Five asks:'' `acts` answers a face's named acts; `key` names its public key, and null says nobody here keeps that face; `hat` hands a wearer the key beside a signer; `stand` lights the face's own home; `nexusHome` stands the home it keeps at another person's Nexus (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-home`>>).
 
-''Lighting still reads the seed,'' since a hive opens on it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive-port`>>). A home that already stands opens none.
+''Lighting still reads the seed,'' since a hive opens on it (`packages/lararium-keyhive/src/hive.ts`). A home that already stands opens none.
 
 The ports: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/face-keeper`>> · <<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/browser-face-keeper`>>. Proof: `packages/lararium-keyhive/tests/keeper-signs-by-act.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RHXcb9RB-PxUwX0qdqEJjFfUI_6USoVA8Z2W1Urb1N4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wpbaT_dxkQWhTi0Okb4-jRJ6UIlWZw0MG7RUwiWuGDE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

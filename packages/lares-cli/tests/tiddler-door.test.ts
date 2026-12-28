@@ -622,10 +622,10 @@ describe("wiki hold and switch wire", () => {
 
 describe("the answer prints by the carrier that shaped it: a receipt names its exit", () => {
   test("a put's receipt: put 0, conflict and exists 4; a put's has line and its layer print in prose", async () => {
-    h.reply = { has: "<<~ has name=`T` params=`decision/put`>>", title: "T", decision: "put", created: true, changed: ["text"], hash: "sha256:2", base: "heads:ab", bag: "lar:///ha.ka.ba/wikis/daemon/personal", ...by("engine.record.puts") };
+    h.reply = { has: "<<~ has name=`T` params=`decision/put`>>", title: "T", decision: "put", created: true, changed: ["text"], hash: "sha256:2", base: "heads:ab", bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
     const landed = await prose(said("put", "title=T", "text=x"));
     expect(landed.exit).toBe(0);
-    expect(landed.out).toContain("<<~ has name=`T` params=`decision/put`>>\nput: T\n  created text\n  in lar:///ha.ka.ba/wikis/daemon/personal");
+    expect(landed.out).toContain("<<~ has name=`T` params=`decision/put`>>\nput: T\n  created text\n  in lar:///ha.ka.ba/wikis/daemon/working");
     // The daemon wiki saves in its personal layer by law; another wiki's says why the put rested there.
     h.reply = { ...h.reply, layer: "personal" };
     expect((await prose(said("put", "title=T", "text=x"))).out).not.toContain("no writer's seat");
@@ -642,7 +642,7 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
   });
 
   test("RED: a receipt names the full place that took the write, and no face number stands beside it", async () => {
-    h.reply = { title: "lar:///a.b.c/x", address: "lar:///a.b.c/x", stands: "mara:lar:///a.b.c/x", face: 1, decision: "put", created: true, changed: ["text"], bag: "lar:///ha.ka.ba/wikis/daemon/personal", ...by("engine.record.puts") };
+    h.reply = { title: "lar:///a.b.c/x", address: "lar:///a.b.c/x", stands: "mara:lar:///a.b.c/x", face: 1, decision: "put", created: true, changed: ["text"], bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
     const landed = await prose(said("put", "title=lar:///a.b.c/x", "text=x"));
     expect(landed.out).toContain("put: mara:lar:///a.b.c/x\n");
     expect(landed.out).not.toContain("(face h");
@@ -677,7 +677,7 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
   });
 
   test("a dry answer prints whole: nothing landed, every key reads", async () => {
-    h.reply = { has: "<<~ has name=`T` params=`dry/true`>>", dry: true, title: "T", decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/personal", ...by("engine.record.puts") };
+    h.reply = { has: "<<~ has name=`T` params=`dry/true`>>", dry: true, title: "T", decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
     const r = await prose(said("put", "title=T", "text=x", "mu=pentacle"));
     expect(r.exit).toBe(0);
     expect(r.out.split("\n")[0]).toBe("<<~ has name=`T` params=`dry/true`>>");
@@ -697,7 +697,7 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     expect(await run(line("put", "title=lar:///t/x", "text=x"))).toMatchObject({ exit: 4, printed: { ok: false, error: { code: "verb-error", hint: "refusal: family-carriage-derives" } } });
     h.refuse = "filter-malformed: Missing ] in filter expression (in \"[tag[x\")";
     expect(await run(line("get", "filter=[tag[x"))).toMatchObject({ exit: 4, printed: { error: { hint: "refusal: filter-malformed" } } });
-    h.refuse = "cap-denied: read on lar:///ha.ka.ba/wikis/daemon/personal required (no-grant)";
+    h.refuse = "cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required (no-grant)";
     expect(await run(line("get", "title=T"))).toMatchObject({ exit: 5, printed: { error: { code: "cap-denied" } } });
     // The vessel's own field names a refusal whose message leads with plain words.
     h.refuse = 'no journal entry carries the kind "x"'; h.refuseAs = "unknown-kind";
@@ -981,7 +981,7 @@ describe("a get aperture=arc answers the carrier through a pipe (the carrier-fir
 describe("a get form=text answers the text alone", () => {
   const NOTE_LINE = "<<~ has name=`Note` params=`recipe/default position/plain bytes/5 base/sha256-aa`>>";
   const record = { has: NOTE_LINE, recipe: "default", title: "Note", lens: "record",
-    tiddler: { fields: { title: "Note", tags: "memory", text: "words" }, hash: "sha256-aa", textHash: "sha256-bb", bag: "lar:///ha.ka.ba/wikis/daemon/personal", position: "plain" },
+    tiddler: { fields: { title: "Note", tags: "memory", text: "words" }, hash: "sha256-aa", textHash: "sha256-bb", bag: "lar:///ha.ka.ba/wikis/daemon/working", position: "plain" },
     aperture: { asked: "arc", applied: "arc", why: "asked: the record with its text" }, next: null, ...by("engine.record.reads") };
 
   test("★ RED: through a pipe, a record's text alone rides stdout, byte for byte with no added newline; the has line and base ride stderr ★", async () => {

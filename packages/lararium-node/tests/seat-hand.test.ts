@@ -172,7 +172,7 @@ describe("a lit face receives visits: privacy before names, and names that canno
   test("SH10 — private first, ordinal-looking pet names refuse, names fold case", async () => {
     expect(await refusal({ bag: "lar:///ha.ka.ba/wikis/daemon/draft", target: "nobody" })).toBe("cross-face-private");
     expect(await refusal({ bag: "LAR:///ha.ka.ba/wikis/daemon/draft/", target: "1" })).toBe("cross-face-private");
-    expect(await refusal({ bag: "lar:///ha.ka.ba/wikis/daemon/personal", target: "nobody" }), "the daemon layer its saves land in answers a visit, so the name resolves next").toBe("target-unknown");
+    expect(await refusal({ bag: "lar:///ha.ka.ba/wikis/daemon/personal", target: "nobody" }), "the daemon wiki's private layer answers a visit from one's own face, so the name resolves next").toBe("target-unknown");
     expect(await refusal({ recipe: "default", target: "h1" }, [[2, "h1"]])).toBe("target-ambiguous");
     expect(await refusal({ recipe: "default", target: "1" }, [[2, "1"]])).toBe("target-ambiguous");
     expect(await door({ recipe: "default", target: "SIBLING-FACE" }, [[1, "sibling-face"]])).toEqual({ ok: true, args: { recipe: "default", target: 1 } });

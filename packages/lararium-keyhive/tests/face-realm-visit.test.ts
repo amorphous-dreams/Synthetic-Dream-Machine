@@ -72,7 +72,7 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
 
   it("the reactor's laws stand: B's personal daemon layer answers and its draft refuses cross-face-private; a write refuses cross-face-write-refused", async () => {
     const visited = fold({ title: `ahi-nalu:${TITLE}`, bag: "lar:///ha.ka.ba/wikis/daemon/draft" });
-    const kept = fold({ title: `ahi-nalu:${TITLE}`, bag: "lar:///ha.ka.ba/wikis/daemon/personal" });
+    const kept = fold({ title: `ahi-nalu:${TITLE}`, bag: "lar:///ha.ka.ba/wikis/daemon/working" });
     expect(await reactorFor("tiddler-get")(kept.params!, ctx)).toMatchObject({ face: 1, text: "FACE-B-WORDS" });
     await expect(reactorFor("tiddler-get")(visited.params!, ctx)).rejects.toMatchObject({ reason: "cross-face-private" });
     await expect(reactorFor("tiddler-put")(fold({ title: `ahi-nalu:${TITLE}` }).params!, ctx)).rejects.toMatchObject({ reason: "cross-face-write-refused" });

@@ -101,7 +101,7 @@ uri-path          = "ha.ka.ba/lares/api/pono/session-contract"
 
 !! The working layer ~ one per face and wiki, shared by seat
 
-A face's working layer of a wiki stands at an address its private name computes from the slug, so two vessels of one face mounting offline reach one document and merge their writes. No binding record or mint race decides it. The daemon wiki saves in its personal layer, one document across the face's own devices, at an address computed the same way (operator ruling 2026-12-27).
+A face's working layer of a wiki stands at an address its private name computes from the slug, so two vessels of one face mounting offline reach one document and merge their writes. No binding record or mint race decides it. The daemon wiki saves in its working layer too, one document across the face's own devices; a write above working (personal, draft) names its layer, and a move below it rides the residency verbs (operator ruling 2026-12-28).
 
 The working layer follows the wiki across recipe recomposition; it never follows the recipe's composition fingerprint. Two faces share a wiki's working layer by seats on the owner's layer, never by a copy: the multitude of one human's faces reads as a private cabal of one, so a face shares with its sibling face through the same cabal grammar it shares with another person (#/rulings). Presence and multiplayer spaces sit above.
 
@@ -339,6 +339,6 @@ The debts and the history behind this contract: <<~ loulou uri=`lar:///ha.ka.ba/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YMELtbNG6g_65cpUQADwj-MJM_mu_0QWBVtHNihU1PU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DMCq3SIBOB5tTZuq-VmOXv53kWWkxOoGIZNHYnL3MYI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
