@@ -312,7 +312,7 @@ A meme's root and its component slots leave together (the family law, `packages/
 !!! How a hand reverses each
 
 * ''A reveal'' reverses by a put: the hand writes the record back into its layer (the version it read stands in the consequence's `versions`).
-* ''A kāpae'' reverses two ways: a put of a live record over the tombstone replaces it (the hand's new record then shadows the lower copy in its turn), or the tiddler door retracts the tombstone record itself: a plain delete where it hides nothing, `mode: "reveal"` where a lower copy surfaces. Neither LOWERS it in the kapae#/law sense: no effect record audits the retract. `lares wiki resolve <title>` reads which layers hold the title and which tombstone hides it (`makeResolveReactor`, `worker-data-verbs.ts`).
+* ''A kāpae'' reverses two ways: a put of a live record over the tombstone replaces it (the hand's new record then shadows the lower copy in its turn), or the tiddler door retracts the tombstone record itself: a plain delete where it hides nothing, `mode: "reveal"` where a lower copy surfaces. Neither LOWERS it in the kapae#/law sense: no effect record audits the retract. `lar:///engine.residency.resolves` reads the layers that hold a title and the kāpae that answers.
 
 <<~/ahu>>
 
@@ -361,6 +361,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zeDHFlR9JuUk_fPhZLr9H_7gQEPKjLxcnozojAbv2Pw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TYn_Eu0sjcGwg4OjVCi1bEgreSN_j4tm_7X_VikiPZ8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

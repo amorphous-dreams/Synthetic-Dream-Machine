@@ -165,8 +165,9 @@ export function floorReadFace(opts: {
   };
   return {
     async get(title) { const bag = bagFor(title); return bag ? bag.read(title) : (opts.base?.get(title) ?? null); },
-    ...(typeof baseReader?.readNow === "function" ? {
-      readNow(title: string) { const bag = bagFor(title); return bag ? { record: bag.read(title) } : baseReader.readNow!(title); },
+    // lar:///engine.residency.resolves reads a floor with no base as synchronously as a mounted base can answer.
+    ...(opts.base === undefined || typeof baseReader?.readNow === "function" ? {
+      readNow(title: string) { const bag = bagFor(title); return bag ? { record: bag.read(title) } : baseReader?.readNow?.(title) ?? { record: null }; },
     } : {}),
     async listVisible() {
       const seen = new Set<string>();
