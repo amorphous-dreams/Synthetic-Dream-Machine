@@ -98,7 +98,7 @@ describe("the quiet point's moves", () => {
     const h = house();
     mkdirSync(join(h.at, "realms/forge/wikis/notes"), { recursive: true });
     const file = h.put("forge/wikis/notes/personal/Aside.tid");
-    const settled = settleFaceFolders(h.at, h.tree(), (s) => { ensureRealmLabel(h.at, s, null); return faceRealmOf(h.at, s, "Heron"); });
+    const settled = settleFaceFolders(h.at, h.tree(), (s) => { ensureRealmLabel(h.at, s); return faceRealmOf(h.at, s, "Heron"); });
     expect([settled, existsSync(file), settleRealmMoves(h.at).moved, faceRealmOf(h.at, "notes", "Heron")]).toEqual([{ moved: [], held: [] }, true, [], "forge"]);
   });
 

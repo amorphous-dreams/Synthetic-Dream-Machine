@@ -21,8 +21,8 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
-import { SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
-import { applyShares, handedEntry, handedLocks, type ShareLitFace } from "../src/share-apply.js";
+import { householdShareEntries, SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
+import { applyShares, handedEntry, handedLocks, madeItsOwn, type ShareLitFace } from "../src/share-apply.js";
 
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
 const half = (entries: Record<string, string> = {}) => {
@@ -606,5 +606,27 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect(revoked, "one entry leaves and the other's grants stand").toEqual(["0>2"]);
     await land([entries[1]!]);
     expect(textAt(2), "with the first share gone, the second arrives").toBe("automerge:one");
+  });
+
+  test("CONTROL SA17 — a sibling face reaching a household realm wiki stands in its owner's one document: at the landing, at a replay, and on a second device that heard the share apart", async () => {
+    const owner = half({ [NOTES]: "automerge:ours" }), first = half({}), second = half({});
+    const land = async (sibling: ReturnType<typeof half>) => applyShares({
+      entries: async () => householdShareEntries([], ["notes"], () => "owner"), salt: "salt",
+      faces: [
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => owner },
+        { handleIndex: 1, key: "sibling", petname: "the sibling", group: "g1", catalog: async () => sibling },
+      ],
+      grant: async () => ({ fresh: true, locks: ["ours"] }), flag: { set: async () => {}, clear: async () => {} },
+    });
+    const standing = (sibling: ReturnType<typeof half>) => JSON.parse(JSON.stringify(sibling.doc().tiddlers[NOTES])) as { tiddler: { text: unknown } };
+    for (const device of [first, second]) {
+      expect(await land(device)).toMatchObject({ granted: 1, pending: 0 });
+      const before = JSON.stringify(device.doc().tiddlers);
+      expect((await land(device)).sameWord, "the sibling made none of its own").toBeUndefined();
+      expect(JSON.stringify(device.doc().tiddlers), "a replay moves nothing").toBe(before);
+      expect(madeItsOwn(device.doc(), "notes")).toBe(false);
+    }
+    expect(standing(first), "both devices name one document under one entry").toEqual(standing(second));
+    expect(JSON.stringify(standing(first).tiddler.text)).toContain("automerge:ours");
   });
 });

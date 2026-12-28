@@ -29,6 +29,7 @@ import { runVerb, runVerbAsFace, verbFailure } from "../verb-call.js";
 import { cmdShare } from "./share-cmd.js";
 import { ensureWikiRealm, LIVE_REALM_DOORS, placeWikiInRealm, setAsideWikiFolder, type RealmDoors } from "./realm-doors.js";
 import { sealedAct } from "../sealed-act-door.js";
+import { liveFaces } from "../vessel-faces.js";
 import { RealmRefused } from "@lararium/node";
 import { wikiWordOf } from "@lararium/mesh/realm-prefix";
 import { engineContainerArgs } from "../container-target.js";
@@ -154,10 +155,13 @@ const RETIRE_REFUSAL = /^(retire-needs-hand|no-face|system-bag|wiki-face-private
 /** The doors `lares wiki retire` reads, injectable for a test: the worn face's ordinal and the one session call. */
 export interface RetireDoors {
   wornFace(): Promise<number>;
+  /** The pet name of a face, whose folder says which wiki of the word leaves; null where none reads. */
+  petname(face: number): Promise<string | null>;
   call(verb: string, args: Record<string, unknown>, face: number): Promise<SubmitResult>;
 }
 const LIVE_RETIRE_DOORS: RetireDoors = {
   wornFace: async () => (await sealedAct<{ face: number }>("face.resolve", { worn: true })).face,
+  petname: async (face) => (await liveFaces()).find((f) => f.handleIndex === face)?.petname ?? null,
   call: (verb, args, face) => runVerbAsFace(verb, args, face),
 };
 
@@ -173,7 +177,7 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
  * them, verbatim, into one retirement record per slug in the face's daemon wiki working layer before it erases them, and the
  * answer names where they went; a carry that cannot land refuses `retire-carry-unlanded` with nothing erased.
  *
- * ONCE IT LANDS, the local half: the wiki's hold drops, the workspace mirror folder under its realm steps aside by rename, and
+ * ONCE IT LANDS, the local half: the wiki's hold drops, the workspace mirror folder (its realm's, or the worn face's own) steps aside by rename, and
  * the slug's realm label releases the id it held. A vessel that answers `no-such-wiki` moves nothing here: the catalog alone
  * says whose shell left, and it names none.
  */
@@ -186,14 +190,18 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   if (countText !== undefined && (!force || !/^\d+$/.test(countText))) { console.error(`${RETIRE_USAGE}\n  count= names the record count a force=true retire destroys`); return 2; }
   if (dryRun && force) { console.error(`${RETIRE_USAGE}\n  dry-run=true reads and writes nothing; it takes no force=true`); return 2; }
   const verbArgs: Record<string, unknown> = { slug, ...(dryRun ? { "dry-run": true } : {}), ...(force ? { force: true } : {}), ...(countText !== undefined ? { count: Number(countText) } : {}) };
-  let r: SubmitResult;
-  try { r = await doors.call("retire-wiki", verbArgs, await doors.wornFace()); }
+  let r: SubmitResult, worn: string | null = null;
+  try {
+    const face = await doors.wornFace();
+    worn = await doors.petname(face).catch(() => null);
+    r = await doors.call("retire-wiki", verbArgs, face);
+  }
   catch (err) { const f = verbFailure(err); r = { status: "error", requestId: f.requestId ?? "", errorMessage: f.message }; }
 
   // THE LOCAL HALF, idempotent: each step changes only what still stands.
   const localHalf = async () => {
     const released = await call("wiki-release", { slug }, await vesselDid());
-    return { holdReleased: released.status !== "error", folder: setAsideWikiFolder(realmDoors, slug) };
+    return { holdReleased: released.status !== "error", folder: worn === null ? null : setAsideWikiFolder(realmDoors, slug, worn.normalize("NFC")) };
   };
 
   if (r.status === "error") {

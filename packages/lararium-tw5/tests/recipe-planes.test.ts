@@ -72,6 +72,14 @@ describe("a house founded before a place wiki existed", () => {
     }
   });
 
+  test("the list says which wikis a share handed over: a stamp on either record tells, and a face's own wiki carries none", async () => {
+    const stamped = (title: string) => ({ ...rec(title, "theirs"), meta: { shareHanded: "digest" } }) as unknown as LarTiddlerRecord;
+    const entries = Object.fromEntries([rec(recipeUri("catalog", "mine"), "own"), stamped(recipeUri("catalog", "lent")), rec(recipeUri("catalog", "edited"), "own"), stamped("lar:///ha.ka.ba/bags/edited")]
+      .map((r) => [String((r.tiddler as { title: string }).title), r]));
+    const listed = (await makeListWikisReactor(plane(entries))({}, {} as never))["wikis"] as { slug: string; handed?: true }[];
+    expect(listed.map((w) => [w.slug, w.handed ?? false]).sort()).toEqual([["edited", true], ["lent", true], ["mine", false]]);
+  });
+
   test("its own composition still wins", () => {
     const own = recipeUri("catalog", "crossroads");
     expect(effectiveRecipe("crossroads", planes({ catalog: { [own]: rec(own, "own") }, floor }))?.title).toBe(own);

@@ -146,6 +146,8 @@ lares nexus seal show
 
 ''The disk declares.'' At each face's first pour, each `realms/<pet>/` folder names its realm (the folder's name becomes the realm's pet name), and each wiki leaf whose wiki stands nowhere yet (`realms/<pet>/wikis/<slug>/`, or `faces/<pet>/wikis/<slug>/` under the worn face) mints by the road `wiki init` walks, under face 0, then pours; a face leaf's mirrors root in that leaf's own folder. A folder whose name no wiki slug matches mints nothing and names the pour torn. Every face of the one human seats in every household realm by default: where a face's first pour finds a realm leaf its seat does not reach yet, the pour lands the household seats (`share-apply`) and pours that leaf again. `config/share.tid` carries only the entries that narrow a realm, and a face such an entry names nowhere reads that leaf `outside`, never torn. Canon takes no lay: before any pour the boot cuts the checkout's `bags/` into the house floor, every wiki reads canon from that floor by content address beneath its live layers, and the checkout watch re-cuts the floor when `bags/` moves. A second pour over the same tree lands nothing, and no step of this walk lays: the lay serves the keep's restore (#/carry-across-refound).
 
+''Two makers of one word keep two folders'' (`wiki-home`). The realm label names who first made a wiki, and that face's files rest in the realm. A second face that makes its own wiki of the same word keeps it at `faces/<pet>/wikis/<slug>/`; it neither reads nor pours the realm's folder of that word, and the label keeps its founder.
+
 ''A face after the founding.'' A face the founding did not name founds at the keeper: `tools/lares-container.sh persona new N name=<pet>` stands the vessel down, runs `found face=N name=<pet>` inside the keeper's container on this terminal, reads the route ONCE (it opens the vessel's tree and seals face N's own tree and ward under it, so `pulama rekey N` moves it alone), lights the face, stands the vessel with no prompt, and the vessel's `persona new` names and pours it. Naming each face at `found` spares those routes.
 
 The host shim starts the container at `up`. The vessel stands holding no key: under the pūlama it composes over the keeper's lit set, a restart wakes standing with that lit set, and no route typed at the vessel opens anything. A house founds under its pūlama: no route opens a vessel that no pūlama keeps, so `up` there names the founding and stands the vessel at the floor. A face created after `up` triggers the shim's automatic restart when the CLI reports `restand`; the operator never types a restart flag.
@@ -569,6 +571,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FGDFXorR0_9ussC4Y1abMPz1D-_sx1wvydYoRUjOVYI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;huwDwkNnmBG_MQKPQd0ivth1-94yyD34q5_Gl3eGbQQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

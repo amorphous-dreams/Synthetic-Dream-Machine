@@ -233,7 +233,7 @@ export {
 } from "./ingest-scan.js";
 export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourOwesSeats, pourVerdict, roadLines, type LeafPour, type PourOutcome, type PourVerdict } from "./founding-pour.js";
 export { QUIET_POUR, joinPours, type PourReading } from "./ingest-scan.js";
-export { wikiHomeOf, type WikiHome } from "./wiki-home.js";
+export { keepsItsOwn, setAsideRetiredWiki, settleOwnWiki, wikiHomeOf, type WikiHome } from "./wiki-home.js";
 export { wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 // The trees the keep carries off the machine: each owner root's own history and the `origin` it pushes to.
 export { keepTreesOf, keepTreeAt, keepCutOf, treesStandPushed, treeOwesPush, backedTrees, unbackedTrees, refOid, remoteUrl, type KeepTree } from "./keep-trees.js";
@@ -253,7 +253,7 @@ export { buildCardBody, restoreCardFor, CardRestoreRefused, CARD_REFUSALS } from
 // THE REALM LABELS: each realm's local pet name and the canon realms and bags its folder holds (`realm-labels`).
 export { realmWikiLabels, realmWikiOwner, houseRealmLabels, type RealmWiki } from "./realm-wiki-labels.js";
 export { REALM_LABELS_DIR, REALM_LABEL_SCHEMA, realmLabelsDir, realmLabelPath, readRealmLabels, findRealmLabel, realmPetNameRefusal,
-  nameRealm, placeInRealm, ensureRealmLabel, markWikiFounded, wikiOwnerOf, healOwnWikis, type OwnWikiHeal, setAsideRetiredWiki, settleRealmMoves, realmPlacement, RealmRefused, type RealmLabel, type RealmLabelRealm, type RealmRefusalCode,
+  nameRealm, placeInRealm, ensureRealmLabel, markWikiFounded, wikiOwnerOf, healOwnWikis, type OwnWikiHeal, settleRealmMoves, realmPlacement, RealmRefused, type RealmLabel, type RealmLabelRealm, type RealmRefusalCode,
   realmFoldersOnDisk, moveWikiToRealm, type RealmMove, type RealmFolder, type RealmNaming, type RealmPlacement, type RealmEnsured, type RealmSettle } from "./realm-labels.js";
 // THE FACE LABELS: each face's pet-name and its copies' override bases, in plaintext outside every mirror (`face-labels`).
 export { FACE_LABELS_DIR, FACE_LABEL_SCHEMA, FACE_BASES_SCHEMA, faceLabelsDir, faceLabelPath, faceBasesPath, readFaceLabel, writeFaceLabel, labelledRelations,
