@@ -61,6 +61,7 @@ import daemonWorkerUrlStr from "../workers/daemon.worker.ts?worker&url";
 import wikiWorkerUrlStr from "../workers/wiki.worker.ts?worker&url";
 import vesselWorkerUrlStr from "../workers/vessel.worker.ts?worker&url";
 import keeperWorkerUrlStr from "../workers/keeper.worker.ts?worker&url";
+import sharedKeeperUrlStr from "../workers/keeper.shared-worker.ts?worker&url";
 
 const VESSEL_IDB = "lares:vessel";
 const FLOOR_ANCHOR_KEY = "lares:floor-anchor";
@@ -107,7 +108,7 @@ export type VesselBootEvent =
   | { readonly kind: "ended"; readonly stage: EndStage; readonly why: string; readonly refusal?: string };
 
 /** What one boot note speaks of: the latest note of each kind stands in `state().notes`. */
-export type BootNoteKind = "bundle" | "bundle-floor" | "kept-build" | "anchor" | "crossing" | "floor-card";
+export type BootNoteKind = "keeper" | "bundle" | "bundle-floor" | "kept-build" | "anchor" | "crossing" | "floor-card";
 
 /** The browser's answer on this origin's storage: the eviction class the page asked for, and the floor line where one stands. */
 export interface StorageSaid {
@@ -189,31 +190,46 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   const workerScriptUrl = new URL(wikiWorkerUrlStr, import.meta.url);
   const vesselWorkerUrl = new URL(vesselWorkerUrlStr, import.meta.url);
   const keeperWorkerUrl = new URL(keeperWorkerUrlStr, import.meta.url);
+  const sharedKeeperUrl = new URL(sharedKeeperUrlStr, import.meta.url);
   const ceremonyBroker = standCeremonyBroker();
 
-  // THE KEEPER WORKER: one per page, beside every vessel worker the page builds. It reads the closure record the build wrote and
-  // re-hashes every file it names on its own thread, then says so (`bundle`); the first vessel worker loads only after that word.
-  let keeperWorker: Worker | null = null;
+  // THE KEEPER: one per origin where the browser offers a SharedWorker, each tab at its own door to it; elsewhere one dedicated
+  // worker per page, whose light ends with the tab. It reads the closure record the build wrote and re-hashes every file it names
+  // on its own thread, then says so (`bundle`); the first vessel worker loads only after that word.
+  const sharedKeeper = typeof SharedWorker !== "undefined";
+  type KeeperDoor = Pick<MessagePort, "postMessage" | "addEventListener">;
+  let keeperDoor: KeeperDoor | null = null;
   let keeperBundle: Promise<void> | null = null;
   let servedImage: string | null = null;
   let vesselStood!: () => void;
   const vesselStands = new Promise<void>((resolve) => { vesselStood = resolve; });
-  const keeperBesidePage = (): Worker => {
-    if (keeperWorker) return keeperWorker;
-    const keeper = new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
+  const keeperBesidePage = (): KeeperDoor => {
+    if (keeperDoor) return keeperDoor;
+    let door: KeeperDoor;
+    let fails: EventTarget;
+    let open = (): void => {};
+    if (sharedKeeper) {
+      const shared = new SharedWorker(sharedKeeperUrl, { type: "module", name: "lares-keeper" });
+      door = shared.port; fails = shared; open = () => shared.port.start();
+    } else {
+      const own = new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
+      door = own; fails = own;
+      note("keeper", "info", "this browser shares no keeper between tabs: its light ends with this tab");
+    }
     keeperBundle = new Promise<void>((read) => {
-      keeper.addEventListener("message", (e: MessageEvent) => {
-        const said = e.data as { t?: unknown; image?: unknown; reading?: unknown; why?: unknown; floor?: unknown; floorReading?: unknown; floorWhy?: unknown } | null;
+      door.addEventListener("message", (e: Event) => {
+        const said = (e as MessageEvent).data as { t?: unknown; image?: unknown; reading?: unknown; why?: unknown; floor?: unknown; floorReading?: unknown; floorWhy?: unknown } | null;
         if (said?.t !== "bundle") return;
         servedImage = typeof said.image === "string" ? said.image : null;
         if (servedImage === null) note("bundle", "warn", `bundle ${String(said.reading)}: ${String(said.why)}`);
         if (typeof said.floor !== "string") note("bundle-floor", "warn", `bundle floor ${String(said.floorReading)}: ${String(said.floorWhy)}`);
         read();
       });
-      keeper.addEventListener("error", () => read());
+      fails.addEventListener("error", () => read());
     });
-    keeperWorker = keeper;
-    return keeper;
+    open();
+    keeperDoor = door;
+    return door;
   };
   /** A vessel worker beside the page's keeper: the keeper's act door reaches it ahead of every page message. The door names the
    *  floor this vessel mounts, as an earlier stand left it (`canon-standing.ts`); null at a first arrival. */
@@ -254,6 +270,9 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
 
   const lead = async (boot: Boot, port?: MessagePort): Promise<void> => {
     // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it.
+    // EVERY TAB STANDS AT THE SHARED KEEPER'S DOOR, a follower included: the keeper's thread ends with its last connected tab,
+    // so a follower's door holds the keys standing while the owner reloads.
+    if (sharedKeeper) keeperBesidePage();
     if (!port) { keeperBesidePage(); await keeperBundle; vesselStood(); }
     let openedYet = false;
     let opened!: (vessel: NonNullable<VesselStatus["vessel"]>) => void;
