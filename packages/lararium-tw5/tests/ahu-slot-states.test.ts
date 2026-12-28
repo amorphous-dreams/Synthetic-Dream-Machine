@@ -1,5 +1,5 @@
 /**
- * THE THREE STATES OF AN EMPTY BODY — unresolved · arriving · empty.
+ * THE THREE STATES OF AN EMPTY BODY — unresolved · arriving · empty — and the page that holds its section's words itself: typed.
  *
  * A section with nothing under it says the same nothing for three different facts, and two of the
  * syncer's open seams are exactly that ambiguity wearing two causes:
@@ -54,6 +54,22 @@ describe.skipIf(wikiSkip)(`an ahu slot names which nothing it holds${skipNote}`,
     expect(html).toContain("empty");
     expect(html).not.toContain("unresolved");
     expect(html).not.toContain("arriving");
+  });
+
+  test("TYPED · a page nobody cut holds the words between its own marks, and draws them there, nested ones too; nothing gets written", () => {
+    const page = "lar:///test/typed", titles = () => renderWikitext(e, `<$text text={{{ [all[tiddlers]prefix[${page}]join[ ]] }}}/>`, PARENT);
+    e.setTiddler({ title: page, text: "! Top\n\n<<~ ahu slot=`#/one`>>\n\nThe ''first'' words.\n\n<<~ ahu slot=`#/two`>>\n\nInner words.\n\n<<~/ahu>>\n\n<<~/ahu>>\n" });
+    const draw = (): string => renderWikitext(e, `<$tiddler tiddler="${page}"><$transclude $tiddler="${page}" $mode="block"/></$tiddler>`, PARENT);
+    const html = draw();
+    expect(html).toContain("The <strong>first</strong> words.");
+    expect(html).toContain("Inner words.");
+    expect(html.match(/data-slot-state="typed"/g)).toHaveLength(2);
+    expect(html).toContain(`data-uri="${page}#/one/two"`);
+    expect(html, "an edit there would stand a second copy over the typed words").not.toContain("lar-mark-pencil");
+    expect(titles()).toContain(page);
+    expect(titles()).not.toContain("#/one");
+    e.setTiddler({ title: `${page}#/one`, text: "The standing section." });
+    expect(draw(), "a section that stands draws itself").toContain("The standing section.");
   });
 
   test("CONTROL · a filled child renders its body and claims none of the three marks", () => {
