@@ -83,6 +83,7 @@ import { splitBodyTiddler, quoteblockFence } from "./deserializer.js";
 import { familyRefsOf, framedRootOf, wikiFamilyView } from "./place-meme.js";
 import { bagOfLayers, seatLayerAnswers, type BagOf } from "./bag-of.js";
 import { canonOfLayers } from "./canon-standing.js";
+import { seatFresher } from "./override-bases.js";
 import { LandedLedger, same } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { islandTap } from "@lararium/mesh/nalu";
@@ -475,7 +476,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // name the layer it brought them from (the landing book, written in the same step as the page); the layers answer for the rest.
       const stands = bagOfLayers(layers);
       const bagOf: BagOf = (title) => (this.drain.owes(title) ? this._routeAtOrAboveWorking(title) : null) ?? this.lastWriteBag.get(title) ?? this.ledger.bagOf(title) ?? stands(title);
-      this.unseatAnswers = seatLayerAnswers(this.tw5.$tw.wiki, { bagOf, canonOf: canonOfLayers(layers, this.instanceId) });
+      const answers = seatLayerAnswers(this.tw5.$tw.wiki, { bagOf, canonOf: canonOfLayers(layers, this.instanceId) });
+      const fresher = seatFresher(this.tw5.$tw.wiki, layers);
+      this.unseatAnswers = () => { answers(); fresher(); };
     }
   }
 

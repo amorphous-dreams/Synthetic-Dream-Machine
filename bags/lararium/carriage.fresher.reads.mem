@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "name working copies that shadow fresher canon in one bag"
+role      = "name a wiki's working copies that shadow fresher canon"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///carriage.fresher.reads"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,76 +14,134 @@ uri-path  = "carriage.fresher.reads"
 
 <<~ ahu slot=`#/head`>>
 
-! carriage.fresher.reads ~ working copies over a canon bag that moved past their base
+! carriage.fresher.reads ~ working copies over canon that moved past their base
 
-`lares vessel fresher bag=<slug>` reads each working copy over that canon bag that shadows fresher canon, its base hash beside canon's, then each copy with no base that differs from canon. It writes nothing.
+Each wiki answers for its own working layer, on every surface alike: every copy whose canon moved past the record it forked from, its base hash beside canon's, then every copy that names no base and differs from the canon beneath it, for review. The house's own canon takes its edits in the herm, so `title=lar://herm/` asks for those. A layer that cannot answer in this breath counts aloud. It writes nothing: a person who wants the fresher canon removes the copy with the ordinary verbs.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ fresher
+!! shows ~ house-canon · this-wiki
 
 ```memetic-wikitext
-<<has entity=`example` name=`fresher` params=`bag/lararium ~ the copies shadowing fresher house canon`>>
+<<has entity=`example` name=`house-canon` params=`title/lar://herm/ ~ the copies shadowing fresher house canon`>>
+<<has entity=`example` name=`this-wiki` params=`~ the worn face's daemon wiki`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ bag
+!! takes ~ title · recipe · limit
 
 ```memetic-wikitext
-<<has entity=`arg` name=`bag` params=`takes/slug needs/required ~ the canon bag, a slug or lar:///ha.ka.ba/bags/<slug>`>>
+<<has entity=`arg` name=`title` params=`takes/address rides/fold whole/alone ~ lar://<wiki>/ names the wiki whose copies read; left out, the worn face's daemon wiki`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
+<<has entity=`arg` name=`limit` params=`takes/count default/100 ~ the most copies one page draws`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ local
+!! gate ~ read
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ runs on this host's own vessel root; this handler checks no ocap`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the wiki as the caller's face may read it; a copy over a layer that face cannot read stays out`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ bag-unnamed · fresher-refused
+!! refuses ~ recipe-unspoken
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`bag-unnamed` params=`cure/[[carriage.fresher.reads bag/lararium]] ~ bag= names the canon bag`>>
-<<has entity=`refusal` name=`fresher-refused` params=`~ the daemon refused the read`>>
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[carriage.fresher.reads title/lar://herm/]] ~ the address in title names the wiki`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ read · refused
+!! answers ~ read
 
 ```memetic-wikitext
-<<has entity=`band` name=`read` params=`exit/0 ~ one line per copy`>>
-<<has entity=`band` name=`refused` params=`exit/2 ~ refused by name`>>
+<<has entity=`band` name=`read` params=`exit/0 fields/[[page human]] ~ one line per copy, as the page draws them`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ what this wiki's layers say of its copies
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function fresher.nl() [charcode[10]]
+\function fresher.short(hash) [<hash>!match[null]split[]first[23]join[]addsuffix[…]] ~[[(none)]]
+\function fresher.of(state) [enlist<copies>] :filter[lar.fresher[]jsonget[state]match<state>]
+\procedure fresher.lines(state)
+<$list filter="[function[fresher.of],<state>limit<limit>]" variable="copy"><$let word={{{ [<copy>lar.fresher[]] }}}><$let canon={{{ [<word>jsonget[canonHash]] }}} base={{{ [<word>jsonget[base]] }}}>
+<$text text=```  $(copy)$  ${ [<state>match[base-unknown]then[base unknown]] ~[function[fresher.short],<base>] }$ -> ${ [function[fresher.short],<canon>] }$```/><$text text=<<fresher.nl>>/>
+</$let></$let></$list>
+<$list filter="[function[fresher.of],<state>count[]subtract<limit>compare:number:gt[0]]" variable="more"><$text text=```  $(more)$ more stand unshown: name a larger limit```/><$text text=<<fresher.nl>>/></$list>
+\end
+<$let copies={{{ [all[tiddlers]] :filter[lar.fresher[]!is[blank]] +[sort[]format:titlelist[]join[ ]] }}}>
+<$let moved={{{ [function[fresher.of],[fresher]count[]] }}} doubt={{{ [function[fresher.of],[base-unknown]count[]] }}} unread={{{ [function[fresher.of],[unread]count[]] }}}>
+<$list filter="[<moved>match[0]]" variable="none"><$text text="fresher: no working copy here shadows a fresher canon record"/><$text text=<<fresher.nl>>/></$list>
+<$list filter="[<moved>!match[0]]" variable="n"><$text text=```fresher: working copies that shadow a fresher canon record, $(n)$ (base -> canon now):```/><$text text=<<fresher.nl>>/><<fresher.lines fresher>></$list>
+<$list filter="[<doubt>!match[0]]" variable="n"><$text text=```fresher: working copies that name no base and differ from canon, $(n)$ (review each, it may hide fresher canon):```/><$text text=<<fresher.nl>>/><<fresher.lines base-unknown>></$list>
+<$list filter="[<unread>!match[0]]" variable="n"><$text text=```fresher: $(n)$ title(s) rest on a layer that cannot answer in this breath; ask again```/></$list>
+</$let>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares vessel fresher
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel fresher]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///carriage.fresher.reads#/draws spells/[[lares vessel fresher]] ~ the terminal; the named wiki answers`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///carriage.fresher.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///carriage.fresher.reads#/draws spells/[[act lar:///carriage.fresher.reads]] ~ the seat; the named wiki answers`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///carriage.fresher.reads#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! carriage.fresher.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///carriage.fresher.reads#/draws spells/carriage.fresher.reads ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +157,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;M5Tm-ECDqRcGkdtngMOGk3i_6mis6lUO3nhrQUGBQ9o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OC8uvSuy8zomJpOe5stfwd3rZKn3YqBRXaccLp5hNx8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

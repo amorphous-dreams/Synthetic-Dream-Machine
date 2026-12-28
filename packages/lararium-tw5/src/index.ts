@@ -121,10 +121,10 @@ export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, Fac
 export { writeOutcome, dispatchVerb, boundOutcomeOutput } from "./verb-vm.js";
 export type { VerbPlacement } from "./verb-vm.js";
 export { MemoryTiddlerStore } from "./memory-store.js";
-export { registerActionReactors, makeActionReactorFor, isFaceOwnedLayer, makeTw5Deserializer, makeFresherCanonReactor, makeOverrideBasesReactor } from "./action-handler.js";
+export { registerActionReactors, makeActionReactorFor, isFaceOwnedLayer, makeTw5Deserializer, makeOverrideBasesReactor } from "./action-handler.js";
 export { CANON_LAYER_PAGE, makeCanonLayerReactor, CANON_OFFER_VERBS, registerCanonOfferVerbs, makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferVerbOptions } from "./canon-offer-verbs.js";
 export type { FaceTargetResolver, IngestAlert } from "./action-handler.js";
-export { fresherThanBase, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon, type BaseUnknownCopy } from "./override-bases.js";
+export { fresherThanBase, fresherAfterChange, fresherOfLayers, seatFresher, type FresherCanon, type FresherOf, type FresherWord } from "./override-bases.js";
 export type { Tw5Deserializer } from "./action-handler.js";
 export { makeWikiBehavior } from "./wiki-behavior.js";
 export { hasPortLease } from "./record-port-lease.js";

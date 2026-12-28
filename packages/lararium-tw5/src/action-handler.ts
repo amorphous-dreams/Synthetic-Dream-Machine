@@ -121,7 +121,7 @@ import { makeTw5FileInfo, respellCalls } from "./tw5-file-info.js";
 import { conflictWhy, decideIngest } from "./ingest-gate.js";
 import { familyViewOf, framedRootOf, placeMeme, saysTheSame } from "./place-meme.js";
 import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
-import { snapshotUnderOverrides, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon } from "./override-bases.js";
+import { snapshotUnderOverrides, fresherAfterChange, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
 import { forwarderText, renameBeside, says, type Move } from "./rename-beside.js";
 import type { IngestOps } from "./ingest-gate.js";
@@ -2105,38 +2105,6 @@ export function makeOverrideBasesReactor(opts: ActionHandlerOptions): VerbReacto
 /** The instrument's reading as an outcome names it: the count beside the titles (the outcome caps entries past 32). */
 function fresherSummary(fresher: readonly FresherCanon[]): Record<string, unknown> {
   return { working: fresher[0]!.working, titles: fresher.map((f) => f.title), count: fresher.length };
-}
-
-/** The page a fresher-canon listing answers: the outcome carries at most 32 entries of an array. */
-export const FRESHER_CANON_PAGE = 32;
-
-/**
- * THE FRESHER-CANON READ — every working copy of one wiki that shadows a canon record fresher than the one it forked from
- * (`override-bases.ts`), a page at a time (`after` the title the page before ended on, `next` the cursor behind). It
- * names a canon bag (`bag`, `lar:///ha.ka.ba/bags/<slug>`) and reaches the wiki's working layer by access. With
- * `class: "base-unknown"` it reads the second class instead (`listBaseUnknown`): copies that name no base and differ from
- * canon, under `unknown`. It reads alone: a person who wants the fresher canon removes the copy with the ordinary verbs.
- */
-export function makeFresherCanonReactor(opts: ActionHandlerOptions): VerbReactor {
-  return async (args, ctx) => {
-    const bag = typeof args["bag"] === "string" ? args["bag"] : "";
-    const workingBag = workingLayerOfCanon(bag);
-    if (workingBag === null) return { ok: false, refusal: "fresher-canon-incomplete", why: "fresher-canon names a canon bag (`bag`: lar:///ha.ka.ba/bags/<slug>)" };
-    const proof = await ctx.cap("read", workingBag);
-    if (!proof.ok) throw new VerbRefusal("cap-denied", `cap-denied: read on ${workingBag} required (${proof.reason ?? "no reason"})`);
-    const access = makeBagAccess(opts);
-    const working = await access.read(workingBag).catch(() => null);
-    const canon = await access.read(bag);
-    // THE SECOND CLASS (`class: "base-unknown"`): copies that name no base and differ from canon, for review.
-    const unknown = args["class"] === "base-unknown";
-    const entries: ReadonlyArray<{ readonly title: string }> = !working || !canon ? [] : unknown ? await listBaseUnknown(bag, workingBag, working, canon) : await listFresherCanon(bag, workingBag, working, canon);
-    const after = typeof args["after"] === "string" ? args["after"] : null;
-    const behind = after === null ? entries : entries.filter((r) => r.title > after);
-    const taken = behind.slice(0, FRESHER_CANON_PAGE);
-    const next = behind.length > taken.length ? taken[taken.length - 1]!.title : null;
-    if (unknown) return { ok: true, bag, working: workingBag, class: "base-unknown", unknown: taken.map((r) => ({ ...r })), count: entries.length, next };
-    return { ok: true, bag, working: workingBag, fresher: taken.map((r) => ({ ...r })), count: entries.length, next };
-  };
 }
 
 /** Read a bag's OWN Manifestation of title (or null if absent / bag unreachable). */
