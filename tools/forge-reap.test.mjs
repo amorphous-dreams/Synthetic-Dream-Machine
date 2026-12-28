@@ -643,3 +643,42 @@ test("RED a bench a hand cut stays at its base and after a push, and leaves once
   assert.match(lines.join('\n'), /\/b\/fresh · kept · head neither/);
   assert.match(lines.join('\n'), /\/b\/pushed · kept · head neither/);
 });
+
+// A HOUSE THAT ANSWERS (kīnā a-bench-in-use-gets-swept): a stand-in `lares` on PATH, one stream in the home wiki naming its bench.
+const homeHouse = async (t, fields) => {
+  const { mkdtempSync, writeFileSync, chmodSync, rmSync } = await import('node:fs');
+  const { delimiter } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'home-house-'));
+  const title = 'lar:///ha.ka.ba/shrine/spirit/p/keeps.the.forge';
+  writeFileSync(join(dir, 'lares'), `#!${process.execPath}
+const args = process.argv.slice(2), has = (word) => args.some((a) => a.includes(word));
+const data = has('filter=') ? { titles: has('has[bench]') ? [${JSON.stringify(title)}] : [] } : { tiddler: { fields: ${JSON.stringify(fields)} } };
+process.stdout.write(JSON.stringify({ ok: true, data }));
+`);
+  chmodSync(join(dir, 'lares'), 0o755);
+  const was = process.env.PATH;
+  process.env.PATH = `${dir}${delimiter}${was}`;
+  t.after(() => { process.env.PATH = was; rmSync(dir, { recursive: true, force: true }); });
+  return dir;
+};
+for (const [name, fields, gone] of [
+  ['RED the bench a familiar stream breathes in outlives the landing of its branch', { breath: 'om', bench: '/b/ahi-frame' }, false],
+  ['RED a stream naming its bench by the host path holds the same bench', { breath: 'om', bench: '/home/k/.lares/forge/benches/ahi-frame' }, false],
+  ['CONTROL: a bench whose stream rested goes', { breath: 'hum', returned: 'x', bench: 'ahi-frame' }, true],
+  ['CONTROL: a stream breathing in another bench holds nothing here', { breath: 'om', bench: '/b/ahi-face' }, true],
+]) {
+  test(name, async (t) => {
+    const cwd = await homeHouse(t, fields);
+    const removed = [], lines = [];
+    const git = (args) => {
+      if (args[1] === 'list') return 'worktree /b/ahi-frame\0HEAD l1\0branch refs/heads/bench/p/p.lands.whole\0\0';
+      if (args[0] === 'rev-list') return 'tip\nroot\n';
+      if (args[0] === 'rev-parse') throw Error('no cut named');
+      if (args[1] === 'remove') removed.push(args[3]);
+      return '';
+    };
+    // The stand-in answers the forge's stream list too, and names nothing there: the bench's one holder stands in the home wiki.
+    await reap({ house: local(), cwd, sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: false }), crest: async () => [], out: (x) => lines.push(x) });
+    assert.deepEqual(removed, gone ? ['/b/ahi-frame'] : [], lines.join('\n'));
+  });
+}
