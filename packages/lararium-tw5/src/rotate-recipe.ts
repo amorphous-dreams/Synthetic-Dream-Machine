@@ -13,6 +13,8 @@ import { mkDaemonResidencyOp, mkDaemonWikiAlert } from "@lararium/mesh/island-pr
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
+import { isVeilBagEntry } from "@lararium/mesh/catalog-view";
+import { earlierCanonUri, standNextCanon, type CanonHome } from "./canon-home.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import type { CatalogAccessor } from "./catalog-accessor.js";
 import type { ResidencyOpPost } from "./worker-data-verbs.js";
@@ -20,6 +22,8 @@ import { stringArg, makeRequestId } from "./handler-args.js";
 
 export interface RotateRecipeOptions {
   readonly repo:    Repo;
+  /** The worn face's road to its canon documents. Absent, or over a wiki the vessel's own floor holds, the repo begins the fresh canon at random. */
+  readonly canonHome?: CanonHome;
   /** The catalog registry, where the wiki's entry and its recipe rest. */
   readonly catalog: CatalogAccessor;
   /** Carries the residency ask and the reboot alert to the vessel. */
@@ -31,7 +35,8 @@ export interface RotateRecipeOptions {
  * previous-canon underlay.
  *
  * Steps:
- *   1. Mint a NEW canonical Automerge doc (fresh, empty).
+ *   1. Stand the canon that follows the present one (`standNextCanon`): empty, unless another device of the face already
+ *      rotated this same canon and its pages arrived.
  *   2. Name the previous-canon underlay by the superseded doc's own id: wikiBagUri/canon/<documentId>.
  *   3. Update catalog: wiki oracle's text → new doc URL; mint a
  *      previous-canon oracle whose text → old doc URL.
@@ -64,11 +69,15 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
     // Name the previous canon by the superseded document's own id: the address the bytes already carry, never a count of
     // rotations. The canon it followed (if any) rides as its `rotated-from` link, so the chain orders the canons.
     const stack   = bagStackFromRec(recipeRec);
-    const previousCanonUri = `${wikiKey}/canon/${oldDocUrl.replace(/^automerge:/, "")}`;
+    const previousCanonUri = earlierCanonUri(wikiKey, oldDocUrl);
     if (stack.includes(previousCanonUri)) throw new Error(`"${slug}" already holds ${previousCanonUri} as a previous canon`);
 
-    // Mint fresh canonical doc.
-    const newHandle = await opts.repo.create<LarDoc>(emptyLarDoc());
+    // THE FRESH CANON'S ADDRESS GROWS FROM THE ONE IT FOLLOWS, so two devices that rotate one canon apart open one successor.
+    const catalogHandle = await opts.catalog.handle();
+    const standing = ownEntry(catalogHandle.doc()?.tiddlers, wikiKey);
+    const newHandle = opts.canonHome && !isVeilBagEntry(wikiKey, standing)
+      ? await standNextCanon(opts.canonHome, catalogHandle.doc(), wikiKey, oldDocUrl)
+      : await opts.repo.create<LarDoc>(emptyLarDoc());
 
     // Insert previous-canon just BELOW the wiki slot in the recipe (user registry data in the catalog registry).
     const wikiIdx = stack.indexOf(wikiKey);
@@ -77,8 +86,7 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
       : [...stack, previousCanonUri, wikiKey];
 
     // One landing on the catalog: wiki oracle → new URL; previous-canon oracle → old URL; the recipe's stack.
-    const catalogHandle = await opts.catalog.handle();
-    const existingWiki = plainRecordOrNull(ownEntry(catalogHandle.doc()?.tiddlers, wikiKey));
+    const existingWiki = plainRecordOrNull(standing);
     const followed = typeof existingWiki?.tiddler?.["rotated-from"] === "string" ? existingWiki.tiddler["rotated-from"] as string : null;
     const now = new Date().toISOString();
     await landRecords(catalogHandle, {

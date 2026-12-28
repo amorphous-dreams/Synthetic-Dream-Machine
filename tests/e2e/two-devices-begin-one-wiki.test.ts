@@ -1,0 +1,132 @@
+/**
+ * e2e/two-devices-begin-one-wiki — two devices of one face begin the same wiki while only one of them stands, then meet, and every
+ * page either wrote into its canon reads on both.
+ *
+ *   G1  each device makes a wiki called "garden" alone and moves a page into its canon: both pages read on both devices
+ *   G2  each makes a bag called "satchel" alone and moves a page into it: one document answers on both, holding both pages
+ *   G3  each rotates the garden's canon alone and moves a page into the fresh one: both devices name one successor, both pages
+ *       read there, and the pages of the canon before it still read beneath
+ *
+ * The device that writes second wakes while the first stands down, so neither hears the other before it writes.
+ */
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
+import { awaitRendezvous, openStaged, openStagedJoinee, stagedTarget, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
+import { crossingOpens } from "../harness/crossing.js";
+
+type Side = "A" | "B";
+const SIDES = ["A", "B"] as const;
+const SLUG = "garden", MEET_MS = 120_000;
+const CANON = `lar:///ha.ka.ba/bags/${SLUG}`, SATCHEL = "lar:///ha.ka.ba/bags/satchel";
+const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
+const data = (r: CliResult): Record<string, unknown> => (r.json?.["data"] ?? {}) as Record<string, unknown>;
+const uri = (side: Side, name: string): string => `lar:///t.begun.apart/${name}-${side.toLowerCase()}`;
+const words = (side: Side, name: string): string => `${side} wrote ${name}`;
+
+describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, then meet", () => {
+  let pair: StagedJoinee | null = null;
+  const up: Partial<Record<Side, LarInstance>> = {};
+  const seats = {} as Record<Side, { readonly root: string; readonly port: number }>;
+  const house = (side: Side): LarInstance => { const lar = up[side]; if (!lar) throw new Error(`${side} stands down`); return lar; };
+  const stop = async (side: Side): Promise<void> => { await house(side).stopDaemonOnly(); delete up[side]; };
+  const wake = async (side: Side): Promise<void> => {
+    up[side] = await openStaged({ ...seats[side], tag: `begin-${side}`, found: async () => {} });
+    if (!(await awaitRendezvous(house(side)))) throw new Error(`${side} woke and served no door:\n${house(side).bootLog().slice(-2000)}`);
+  };
+  const act = async (side: Side, ...args: string[]): Promise<Record<string, unknown>> => {
+    const r = await house(side).cli([...args, "json=true"]);
+    expect(r.code, `${side} ${args.join(" ").slice(0, 160)}: ${said(r).slice(-900)}`).toBe(0);
+    return data(r);
+  };
+  /** Write a page in the private daemon layer or in the garden's working layer, then move it into `bag`: the daemon reaches any bag, a wiki the ones it stacks. */
+  const writeInto = async (side: Side, bag: string, name: string): Promise<void> => {
+    const at = uri(side, name), title = bag === CANON ? wikiTitle(SLUG, at) : at;
+    const put = await act(side, "put", `title=${title}`, `text=${words(side, name)}`, "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`);
+    await act(side, "lar:///carriage.bag.moves", `title=${at}`, `from=${String(put["bag"])}`, `to=${bag}`, "yes=true");
+  };
+  /** The words of a garden page as `side` reads it, or null where no page stands. */
+  const page = async (side: Side, title: string): Promise<string | null> => {
+    const r = await house(side).cli(["get", `title=${wikiTitle(SLUG, title)}`, "mu=!0", "json=true"]);
+    const tiddler = data(r)["tiddler"] as { text?: unknown; fields?: { text?: unknown } } | null | undefined;
+    return r.code === 0 && tiddler ? String(tiddler.text ?? tiddler.fields?.text ?? "") : null;
+  };
+  /** Read until `settled` holds or the deadline passes; the caller asserts what it hands back. */
+  const meet = async <T>(read: () => Promise<T>, settled: (at: T) => boolean): Promise<T> => {
+    const deadline = performance.now() + MEET_MS;
+    for (;;) {
+      const at = await read();
+      if (settled(at) || performance.now() > deadline) return at;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  };
+  const bothRead = async (names: readonly string[]): Promise<void> => {
+    const want = Object.fromEntries(SIDES.flatMap((reader) => names.flatMap((name) => SIDES.map((writer) => [`${reader} reads ${uri(writer, name)}`, words(writer, name)]))));
+    const read = async (): Promise<Record<string, string | null>> => {
+      const at: Record<string, string | null> = {};
+      for (const reader of SIDES) for (const name of names) for (const writer of SIDES) at[`${reader} reads ${uri(writer, name)}`] = await page(reader, uri(writer, name));
+      return at;
+    };
+    expect(await meet(read, (at) => JSON.stringify(at) === JSON.stringify(want))).toEqual(want);
+  };
+  /** One device's half of a round: it stands alone, and `work` runs there. */
+  const alone = async (work: (side: Side) => Promise<void>): Promise<void> => {
+    await stop("B"); await work("A"); await stop("A");
+    await wake("B"); await work("B"); await wake("A");
+  };
+
+  beforeAll(async () => {
+    pair = await openStagedJoinee({ tag: "begin", dial: "pin" });
+    if (!pair.B) throw new Error(`B never stood: ${pair.joinGate ?? ""}`);
+    up.A = pair.A; up.B = pair.B;
+    for (const side of SIDES) seats[side] = { root: house(side).root, port: house(side).port };
+    await crossingOpens(pair.B);
+  });
+  afterAll(async () => { for (const side of ["B", "A"] as const) await up[side]?.stopDaemonOnly(); await pair?.stop(); });
+
+  describe("each makes the garden and the satchel alone", () => {
+    const made: Partial<Record<Side, { readonly canon: unknown; readonly satchel: unknown }>> = {};
+    beforeAll(async () => {
+      await alone(async (side) => {
+        const wiki = await act(side, "wiki", "init", SLUG);
+        expect(wiki["status"], `CONTROL: ${side} heard of no garden before it made one`).toBe("minted");
+        await writeInto(side, CANON, "canon-page");
+        const bag = await act(side, "lar:///carriage.bag.creates", `bag=${SATCHEL}`, "yes=true");
+        expect(bag["alreadyStood"], `CONTROL: ${side} heard of no satchel before it made one`).toBeUndefined();
+        await writeInto(side, SATCHEL, "satchel-page");
+        made[side] = { canon: wiki["wikiDocUrl"], satchel: bag["docUrl"] };
+      });
+    });
+
+    test("G1: both pages read in one garden on both devices", async () => {
+      await bothRead(["canon-page"]);
+      expect(made.B?.canon, "both devices began one document").toBe(made.A?.canon);
+    });
+
+    test("G2: one satchel answers on both devices, holding both pages", async () => {
+      const ask = async (side: Side): Promise<unknown> => { const { docUrl, count, alreadyStood } = await act(side, "lar:///carriage.bag.creates", `bag=${SATCHEL}`, "yes=true"); return { docUrl, count, alreadyStood }; };
+      const want = { docUrl: made.A?.satchel, count: 2, alreadyStood: true };
+      const at = await meet(async () => ({ A: await ask("A"), B: await ask("B") }), (now) => JSON.stringify(now) === JSON.stringify({ A: want, B: want }));
+      expect(at).toEqual({ A: want, B: want });
+    });
+  });
+
+  describe("each rotates the garden's canon alone", () => {
+    const fresh: Partial<Record<Side, unknown>> = {};
+    beforeAll(async () => {
+      await alone(async (side) => {
+        const turned = await house(side).cli(["wiki", "rotate-recipe", SLUG]);
+        expect(turned.code, said(turned)).toBe(0);
+        fresh[side] = /new canon doc:\s+(automerge:\S+)/.exec(turned.stdout)?.[1];
+        await writeInto(side, CANON, "rotated-page");
+      });
+      // A rotated canon mounts at the next stand, and B rotated on this one.
+      await stop("B"); await wake("B");
+    });
+
+    test("G3: both devices name one successor, and the pages of both canons read", async () => {
+      expect(fresh.A).toMatch(/^automerge:/);
+      expect(fresh.B).toBe(fresh.A);
+      await bothRead(["canon-page", "rotated-page"]);
+    });
+  });
+});

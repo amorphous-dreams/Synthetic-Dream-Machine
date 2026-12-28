@@ -174,6 +174,8 @@ export function requireDyadReader(reader: DyadReader | undefined, gate: "the Bin
 import { standFaceIdentity, FacelessIdentityRefused } from "./face-identity-gate.js";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import { canonHomeOver } from "./canon-home.js";
+import type { CanonHome } from "@lararium/tw5";
 import { onStoresNamed, sharedWikiSlugs } from "@lararium/mesh/wiki-stores";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { hivesOverPort, type HiveDoor } from "./hive-port.js";
@@ -929,6 +931,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     begins: async (documentId) => { await (await doorOf(key)).begins(documentId); },
     holds: async (documentId) => (await doorOf(key)).holds(documentId),
   });
+  /** The worn face's road to its canon documents (`canon-home`), or nothing where no face stands: the floor's canon begins at random. */
+  const wornCanonHome = (ctx: IslandContext): { canonHome?: CanonHome } => {
+    const { atom } = daemonAuth;
+    if (!hiveDoor || !atom) return {};
+    return { canonHome: canonHomeOver(homeOf(ctx, atom.key), () => {
+      const secret = daemonAuth.faceAddressSecret;
+      if (!secret) throw new WorkingLayerRefusal("face-name-absent", "this island holds no private name for the worn face, so its canon has no address");
+      return meshHexToBytes(secret);
+    }) };
+  };
   /** Whether that face's home on this device already keeps a document. */
   const restsWith = (key: string) => async (url: string): Promise<boolean> => { const id = documentIdOfUrl(url); return id !== null && (await doorOf(key)).holds(id); };
   /** Whether a layer holds a word on this device. An empty layer hides no share. */
@@ -1339,6 +1351,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,
           slotDocUrl: async (slug, kind, opts) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null,
           systemCanonUrl: realmCanonUrlOf(ctx),
+          ...wornCanonHome(ctx),
         };
         // The daemon island's engine as its deserializer registry, read lazily through its live $tw at action time: every
         // reactor below stands beside it, and LOAD and INGEST parse each carrier inside it.
@@ -1946,7 +1959,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const made = await makeInitWikiReactor({
             ...wikiMintOpts,
             // A face's canon document begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
-            ...(hiveDoor && daemonAuth.atom ? { canonHome: homeOf(ctx, daemonAuth.atom.key) } : {}),
+            ...wornCanonHome(ctx),
           })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
           // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
           if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ctx.post(mkDaemonWikiSeatsMoved([], [], [made.slug]));
@@ -2036,7 +2049,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.answer("lar:///face.delegation.reads", "intent-view");
         registry.answer("lar:///realm.offer.shows", OFFER_SHOWS_SEAT);
         registry.answer("lar:///realm.cabal.clocks", "realm-clock");
-        registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post }));
+        registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post, ...wornCanonHome(ctx) }));
         // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
         // No tier reader standing reads every bag as undeclared, so a re-stamp fails toward the face, never toward F.

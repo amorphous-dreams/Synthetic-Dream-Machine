@@ -15,6 +15,7 @@ import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { earlierCanonUri, standNextCanon } from "./canon-home.js";
 import { effectiveRecipeOf } from "./recipe-planes.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
@@ -84,7 +85,8 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
 
     const wikiHandle = existingWikiUrl
       ? await opts.repo.find<LarDoc>(existingWikiUrl as AutomergeUrl)
-      : await (opts.canonHome ?? opts.repo).create(emptyLarDoc());
+      : opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag)
+      : await opts.repo.create<LarDoc>(emptyLarDoc());
     // AT THE VEIL FLOOR the canon document files as the vessel's own before its first byte rests (sealed under the vessel's key).
     if (!existingWikiUrl && opts.veilFloor) await opts.veilFloor.nameCanon(slug, wikiHandle.documentId, wikiHandle.url);
 
@@ -286,7 +288,9 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
     const leftBehind = (await opts.shell.effects(slug)).map((e) => e.title).sort();
     const slotBindings = await opts.shell.unbindSlots(slug);
     await opts.shell.released([wikiSlotUri(slug, "working"), wikiSlotUri(slug, "draft"), wikiSlotUri(slug, "personal")]);
-    await landRecords(half, {}, entries);
+    // The canon this shell leaves stays named, so a wiki made again under this slug begins a fresh one (`standNextCanon`).
+    const left = canonDoc !== null && entries.includes(canonBag) ? earlierCanonUri(canonBag, canonDoc) : null;
+    await landRecords(half, left === null ? {} : { [left]: storedLarRecord(left, { text: canonDoc!, kind: "retired-canon" }, "lares-cli:wiki-retire") }, entries);
 
     return { slug, status: "retired", catalogEntries: entries, slotBindings, records: counts, forced: total > 0, carried, leftBehind, kept: { canonBag, canonDoc } };
   };

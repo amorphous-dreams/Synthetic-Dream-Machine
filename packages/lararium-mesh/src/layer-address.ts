@@ -1,5 +1,5 @@
 /**
- * layer-address: where a wiki's private layers stand, computed alike on every device that holds the wiki's key.
+ * layer-address: where a wiki's private layers and its canon stand, computed alike on every device that holds the wiki's key.
  *
  * Two devices of one face begin the same layer apart and must reach one document, so the address computes. A relay carries those
  * documents and must learn nothing from their addresses, so the computing takes a secret: the face's private name, which grows
@@ -8,6 +8,9 @@
  * address back.
  *
  *   private name  ->  one wiki's key  ->  one layer's address
+ *
+ * A canon rotates and a bag gets made again after it retired, and neither may open the document it left. So a later canon's
+ * address grows from the document it follows (`canonDocUrl`), and two devices that rotate one canon apart reach one successor.
  *
  * Each step runs one way. A share hands over ONE wiki's key: its holder computes that wiki's layers, and neither the private name
  * nor any other wiki's address. A device that left keeps the addresses it could compute and opens nothing written since.
@@ -18,6 +21,7 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocumentId } from "@automerge/automerge-repo";
 import { sha256BytesSync, utf8Bytes } from "./crypto.js";
+import { documentIdOfUrl } from "./document-id.js";
 import { LAYER_ADDRESS_INFO } from "./domains.js";
 
 const KEY_BYTES = 32;
@@ -35,6 +39,14 @@ export const wikiAddressKey = (privateName: Uint8Array, wiki: string): Uint8Arra
 /** The address of one layer of that wiki: all 32 bytes filled, so no store reads it as open ground. */
 export const layerDocUrl = (wikiKey: Uint8Array, layer: string): AutomergeUrl =>
   stringifyAutomergeUrl({ documentId: grow(wikiKey, "layer", layer) as BinaryDocumentId });
+
+/** The address of that wiki's first canon, or of the canon that follows the document at `followed`. */
+export const canonDocUrl = (wikiKey: Uint8Array, followed?: string): AutomergeUrl => {
+  if (followed === undefined) return layerDocUrl(wikiKey, "canon");
+  const id = documentIdOfUrl(followed);
+  if (id === null) throw new LayerAddressRefused(`layer-address-unnamed: "${followed.slice(0, 40)}" names no document a canon could follow`);
+  return layerDocUrl(wikiKey, `canon/${id}`);
+};
 
 /**
  * THE DERIVED ADDRESSES THIS PROCESS COMPUTED, by URL: each names the document a derivation reaches, labelled by the seed's head

@@ -45,6 +45,7 @@ import { daemonRetiredHome, faceOwnSlot, wikiShellPorts, type ShellLayerDoc } fr
 const SLUG = "elyncia-referee";
 const ENGINEER = "0x" + "e1".repeat(32);
 const REFEREE = "0x" + "4e".repeat(32);
+const LEFT = `${wikiBagUri(SLUG)}/canon/`;
 const HAND = { asker: "cli" } as unknown as VerbContext;
 
 const hives: Hive[] = [];
@@ -122,7 +123,9 @@ async function vessel() {
       retire: (args: Record<string, unknown> = {}, ctx: VerbContext = HAND) => makeRetireWikiReactor({ catalog, shell })({ slug: SLUG, ...args }, ctx),
       /** The face's first word in its own layer: the layer's lock gets born to its circle. */
       stand: async () => { lock ??= await device.storeBorn(circle); },
-      entries: () => Object.keys(half.doc()?.tiddlers ?? {}).sort(),
+      entries: () => Object.keys(half.doc()?.tiddlers ?? {}).filter((title) => !title.startsWith(LEFT)).sort(),
+      /** The canons retired shells left, each under its own document's id. */
+      left: () => Object.keys(half.doc()?.tiddlers ?? {}).filter((title) => title.startsWith(LEFT)),
     };
   };
   return { repo, floor, shareEntries, face };
@@ -153,6 +156,7 @@ describe("R1 — two faces never answer for each other", () => {
     // No realm id and no ledger rides the answer.
     expect(Object.keys(retired).sort()).toEqual(["carried", "catalogEntries", "forced", "kept", "leftBehind", "records", "slotBindings", "slug", "status"]);
     expect(engineer.entries()).toEqual([]);
+    expect(engineer.left(), "the canon it left stays named").toEqual([`${LEFT}${canonDoc.replace("automerge:", "")}`]);
     expect(JSON.stringify(canon.doc())).toBe(canonBefore);
     // The other face's own shell and words never moved.
     expect(referee.entries()).toEqual(SHELL_ENTRIES);

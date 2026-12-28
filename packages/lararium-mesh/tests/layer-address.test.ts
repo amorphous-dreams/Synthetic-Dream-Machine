@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { faceFromCard } from "../src/face-card.js";
 import { hexToBytes } from "../src/crypto.js";
 import { parseAutomergeUrl } from "@automerge/automerge-repo";
-import { LayerAddressRefused, layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
+import { LayerAddressRefused, canonDocUrl, layerDocUrl, wikiAddressKey } from "../src/layer-address.js";
 
 const nameOf = async (card: number, face: number, generation = 0): Promise<Uint8Array> =>
   hexToBytes((await faceFromCard(new Uint8Array(32).fill(card), face, generation)).name.slice(2));
@@ -32,4 +32,13 @@ test("a guest who holds one wiki's key and guesses with it reaches no other wiki
 test("a short key and a blank name refuse", () => {
   expect(() => wikiAddressKey(new Uint8Array(16), "garden")).toThrow(LayerAddressRefused);
   expect(() => layerDocUrl(new Uint8Array(32), "")).toThrow(LayerAddressRefused);
+});
+
+test("a wiki's canon stands apart from its layers, and a later canon stands where the one it follows computes it", async () => {
+  const [laptop, phone] = [wikiAddressKey(await nameOf(7, 0), "garden"), wikiAddressKey(await nameOf(7, 0), "garden")];
+  const first = canonDocUrl(laptop), second = canonDocUrl(laptop, first), third = canonDocUrl(laptop, second);
+  expect([canonDocUrl(phone), canonDocUrl(phone, first), canonDocUrl(phone, second)]).toEqual([first, second, third]);
+  expect(canonDocUrl(phone, `${first}#heads`), "the heads a url carries name no other document").toBe(second);
+  expect(new Set([first, second, third, ...["working", "personal", "draft"].map((layer) => layerDocUrl(laptop, layer))]).size).toBe(6);
+  expect(() => canonDocUrl(laptop, "a wiki's name")).toThrow(LayerAddressRefused);
 });

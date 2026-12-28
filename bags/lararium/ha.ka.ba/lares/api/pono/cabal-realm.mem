@@ -176,6 +176,12 @@ The working layer law rests on the operator rulings kept at #/rulings: the faces
 
 ''One address.'' A face's working layer of a wiki stands at an address the face computes from its private name and the wiki's slug (`layerDocUrl`, `packages/lararium-mesh/src/layer-address.ts`), so every device of the face reaches one document, and two devices that begin it apart converge with nobody settling a tie. The address grants nothing; a lock in the owner's hive guards what rests there.
 
+''One canon, too.'' The canon of a wiki or a bag that face makes stands the same way, in the face's own home (`canonDocUrl`; `packages/lararium-keyhive/src/canon-home.ts`), so two devices that each make a wiki called "garden" apart keep every page of both in one canon.
+* ''The catalog entry of a bag that stands wins.'' Only an act that makes a canon computes an address: `wiki init`, `wiki rotate-recipe`, and a CREATE on the catalog plane.
+* ''A later canon follows the one before it.'' Its address grows from that document's own id, so two devices that rotate one canon apart, or make one retired bag again apart, reach one successor.
+* ''No canon left behind comes back as a new one.'' Each act that leaves a canon names it in the face's catalog as `<bag>/canon/<document id>`, and the next canon steps past every one named so (`standNextCanon`, `packages/lararium-tw5/src/canon-home.ts`).
+* ''A canon no face makes begins at random.'' The veil floor's wikis, a wiki the floor holds, and a bag on the floor plane take a random address. House canon begins none.
+
 * ''A wiki stands as a private cabal of one until its owner shares it.'' No founding act, no announce and no ledger entry marks that: the owner's hive holds the layer's locks, and nobody else holds a seat.
 * ''The locks travel by seat.'' Keyhive draws each lock at random on the device that begins the layer, and a layer two devices began apart carries several. The owner's circle, which holds the devices of that one face, sits on each.
 * ''The hive answers who sits.'' A mount asks the reading face's own hive which power it holds on each lock (`layerStanding`, `packages/lararium-keyhive/src/layer-standing.ts`). A catalog entry only names a shared layer; a name no seat opens counts for nothing.
@@ -363,6 +369,6 @@ The measurements, walks and owed roads behind these laws: <<~ loulou uri=`lar://
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/multi-fractal`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/carry-contract`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jSZNHLsJzyg07PLVPtT6oCBuM0YTWwerSCbfvsLqEG4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mmdnkqeFpIZQ8H_v227skWvBnbdovmpAN-KIMExYs2w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

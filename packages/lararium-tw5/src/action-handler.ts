@@ -79,7 +79,8 @@ import {
 import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
-import { nameInCatalog } from "@lararium/mesh/catalog-entry";
+import { catalogEntryFor, nameInCatalog } from "@lararium/mesh/catalog-entry";
+import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
@@ -110,6 +111,7 @@ import { yieldToHost } from "@lararium/mesh/host-task";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
 import type { VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
+import { earlierCanonUri, standNextCanon, type CanonHome } from "./canon-home.js";
 import { findOrThrow, makeCatalogAccessor } from "./catalog-accessor.js";
 import { fencedFaults, quoteblockFloor, tearIn } from "./deserializer.js";
 import type { TiddlerFields } from "./deserializer.js";
@@ -348,6 +350,9 @@ export interface ActionHandlerOptions {
     /** A house canon bag's LIVE document, which rests in the Kahu realm (no registry plane names it). Reading it asks
      *  nothing; every write already cleared `requireKahuReach` before access resolves. */
     systemCanonUrl?: (bag: string) => Promise<string | null>;
+    /** The worn face's road to its canon documents: a bag CREATE stands on the catalog plane begins there, at a computed
+     *  address. Absent, the repo begins it at random. */
+    canonHome?: CanonHome;
   };
   /**
    * Resolve a bag URL to its cap-tier — the declared manifest tier already met against the
@@ -1008,11 +1013,18 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
       // dry-run access, so it surfaces in wouldLand — nothing commits.
       return { bag: action.bag, plane: action.plane, docUrl: "(dry-run: would mint)", wouldRegister: true, count: 0 };
     }
-    const handle = await reach.repo.create(emptyLarDoc());
-    const docUrl = String(handle.url);
-    // The catalog entry names the new bag as its face's own, and the face's hive guards the document from its first word.
     const regHandle = await registry.handle();
-    await nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
+    // A FACE'S BAG STANDS WHERE ITS NAME COMPUTES, so two devices that make it apart open one document. A bag made again follows
+    // the document it retired, which the catalog keeps naming as an earlier canon.
+    const home = action.plane === "floor" ? undefined : reach.canonHome;
+    const handle = home
+      ? await standNextCanon(home, regHandle.doc(), action.bag, existing ?? undefined)
+      : await reach.repo.create(emptyLarDoc());
+    const docUrl = String(handle.url);
+    if (home && existing) {
+      const left = earlierCanonUri(action.bag, existing), entry = catalogEntryFor(ownEntry(regHandle.doc()?.tiddlers, action.bag), action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE")!;
+      await landRecords(regHandle, { [action.bag]: storedRecord(entry), [left]: storedLarRecord(left, { text: existing, kind: "retired-canon" }, "lares-verb:CREATE") });
+    } else await nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
     return { bag: action.bag, plane: action.plane, docUrl, count: 0 };
   });
 }

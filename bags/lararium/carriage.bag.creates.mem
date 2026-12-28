@@ -16,7 +16,7 @@ uri-path  = "carriage.bag.creates"
 
 ! carriage.bag.creates ~ the residency CREATE: a bag takes a fresh coordinate, empty
 
-`CREATE` mints a new bag at a fresh coordinate, empty, with its identity a fresh document URL; registration lands as a `holdings` accession in the union catalog. `plane=` picks the bag's plane, `catalog` or `floor`; any other word refuses. CREATE carries no content to tell one change from the next, so `change-id=` folds into the effect key's nonce.
+`CREATE` mints a new bag at a fresh coordinate, empty. On the catalog plane its document stands where the worn face's private name computes it, so two devices of one face that make the bag apart fill one document, and a bag made again after it retired takes a document of its own; registration lands as a `holdings` accession in the union catalog. `plane=` picks the bag's plane, `catalog` or `floor`; any other word refuses. CREATE carries no content to tell one change from the next, so `change-id=` folds into the effect key's nonce.
 
 A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, the act's own address names the wiki it runs in (`lares lar://<wiki>/carriage.bag.creates …`), and a blank wiki reads the wiki a slot bag names.
 
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NaTDJTWBHoKf_Aj6ek5_xy8JDrHOP6AveWHs17o7R88`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QTb6bAy_68nwwpNrbgQE67WeCnxsR-RtjKN09jidOEc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

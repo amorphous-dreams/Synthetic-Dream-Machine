@@ -1,0 +1,154 @@
+/**
+ * canon-home — two devices of one face make a wiki, a bag or a fresh canon apart, and reach one document each time; a canon left
+ * behind never comes back as a new one.
+ */
+import { describe, expect, test } from "vitest";
+import { automergeLoad, automergeSave } from "@lararium/mesh/automerge";
+import { openRepo, type AutomergeUrl, type DocHandle, type DocumentId } from "@lararium/mesh/automerge-repo";
+import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { faceCatalogDocUrl, openFaceCatalog } from "@lararium/mesh/catalog-view";
+import { canonDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import { pinnedDoc } from "@lararium/mesh/pinned-doc";
+import { ownEntry } from "@lararium/mesh/stored-value";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import type { Verb } from "@lararium/mesh/verb-tiddler";
+import { makeActionReactorFor } from "../src/action-handler.js";
+import { earlierCanonUri } from "../src/canon-home.js";
+import { makeCatalogAccessor } from "../src/catalog-accessor.js";
+import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
+import { makeInitWikiReactor, makeRetireWikiReactor } from "../src/wiki-mint-handlers.js";
+import type { VerbContext } from "../src/verb-dispatcher.js";
+import { tw5 } from "./test-tw5.js";
+
+const SLUG = "garden", GARDEN = wikiBagUri(SLUG), SATCHEL = "lar:///ha.ka.ba/bags/satchel";
+const NAME = new Uint8Array(32).fill(0x5c);
+const ctx = (): VerbContext => ({ asker: "cli", daemon: new CompositeStore(), cap: async () => ({ ok: true }),
+  invocation: { action: "x", args: {}, requestId: "req", requestedBy: "did:key:test" } as unknown as Verb }) as unknown as VerbContext;
+
+/** One device wearing the face: its own store, its own copy of the face's catalog, one private name. */
+async function device(name = NAME, faced = true) {
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const floor = await repo.create<LarDoc>(emptyLarDoc());
+  const face = await openFaceCatalog(repo, faceCatalogDocUrl(name), name);
+  const held = new Set<string>();
+  const canonHome = {
+    addressOf: (bag: string, followed?: string) => canonDocUrl(wikiAddressKey(name, bag.slice(wikiBagUri("").length)), followed),
+    stand: async (url: string, initial: LarDoc): Promise<DocHandle<LarDoc>> => {
+      if (held.has(url)) return repo.find<LarDoc>(url as AutomergeUrl);
+      held.add(url);
+      return repo.import<LarDoc>(automergeSave(pinnedDoc(initial as unknown as Record<string, unknown>)), { docId: documentIdOfUrl(url) as DocumentId });
+    },
+  };
+  const home = faced ? { canonHome } : {};
+  const catalog = makeCatalogAccessor(repo, floor.url, face.url);
+  const act = (verb: "CREATE" | "DROP") => (bag: string) => makeActionReactorFor(verb, { tw5, composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, faceCatalogUrl: face.url, floorUrl: null, ...home } })({ bag }, ctx());
+  const none = { working: 0, draft: 0, personal: 0, effects: 0 };
+  return {
+    repo, face,
+    init: async () => (await makeInitWikiReactor({ repo, catalog, rootDir: "", vesselDid: () => "did:key:v", ...home, resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "face" as const }) })({ slug: SLUG }, ctx()))["wikiDocUrl"] as string,
+    rotate: async () => (await makeRotateRecipeReactor({ repo, catalog, post: () => {}, ...home })({ slug: SLUG }, ctx()))["newCanonDocUrl"] as string,
+    retire: () => makeRetireWikiReactor({ catalog, shell: { shared: async () => ({ seats: [], shares: [] }), contents: async () => none, effects: async () => [], carry: async () => { throw new Error("nothing to carry"); }, carryHome: async () => null, clear: async () => {}, unbindSlots: async () => [], released: async () => {} } })({ slug: SLUG }, ctx()),
+    create: async (bag: string) => (await act("CREATE")(bag))["docUrl"] as string,
+    drop: act("DROP"),
+    write: async (url: string, title: string) => { await (await repo.find<LarDoc>(url as AutomergeUrl)).change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: title }, "test"); }); },
+    pages: async (url: string) => Object.keys((await repo.find<LarDoc>(url as AutomergeUrl)).doc()?.tiddlers ?? {}).filter((title) => !title.includes("/ledger/")).sort(),
+    entry: (title: string) => ownEntry(face.doc()?.tiddlers, title),
+  };
+}
+type Device = Awaited<ReturnType<typeof device>>;
+/** What both devices hold of one document once they meet: both histories, read as one. */
+const met = async (a: Device, b: Device, url: string): Promise<LarDoc> => {
+  const saves = await Promise.all([a, b].map(async (d) => automergeSave((await d.repo.find<LarDoc>(url as AutomergeUrl)).doc() as never)));
+  return automergeLoad<LarDoc>(new Uint8Array(await new Blob(saves as never).arrayBuffer())) as LarDoc;
+};
+
+describe("two devices of one face, apart", () => {
+  test("each makes the garden: one entry names one document, and both pages stand in it", async () => {
+    const [a, b] = [await device(), await device()];
+    const [atA, atB] = [await a.init(), await b.init()];
+    await a.write(atA, "from A"); await b.write(atB, "from B");
+    const named = tiddlerText(ownEntry((await met(a, b, a.face.url)).tiddlers, GARDEN))!;
+    expect([atA, atB]).toEqual([named, named]);
+    expect(Object.keys((await met(a, b, named)).tiddlers).sort()).toEqual(["from A", "from B"]);
+  });
+
+  test("each rotates the garden: one successor, apart from the canon it follows", async () => {
+    const [a, b] = [await device(), await device()];
+    const first = await a.init(); await b.init();
+    await a.write(first, "old page");
+    const [atA, atB] = [await a.rotate(), await b.rotate()];
+    expect(atB).toBe(atA);
+    expect(atA).not.toBe(first);
+    expect([await a.pages(atA), await a.pages(first)]).toEqual([[], ["old page"]]);
+    expect(await a.rotate(), "a second rotation follows the first").not.toBe(atA);
+  });
+
+  test("each makes one bag, and each makes it again after it retired: one document both times, the second one fresh", async () => {
+    const [a, b] = [await device(), await device()];
+    const [atA, atB] = [await a.create(SATCHEL), await b.create(SATCHEL)];
+    expect(atB).toBe(atA);
+    for (const d of [a, b]) { await d.write(atA, "old page"); await d.drop(SATCHEL); }
+    const again = [await a.create(SATCHEL), await b.create(SATCHEL)];
+    expect(again[1]).toBe(again[0]);
+    expect(again[0]).not.toBe(atA);
+    expect(await a.pages(again[0]!)).toEqual([]);
+  });
+
+  test("one makes the wiki and the other the bag under its canon's title: one document", async () => {
+    const [a, b] = [await device(), await device()];
+    expect(await b.create(GARDEN)).toBe(await a.init());
+  });
+});
+
+describe("a canon left behind never comes back as a new one", () => {
+  test("a garden retired and made again opens empty; the retired canon keeps its pages and its name", async () => {
+    const d = await device(), seen: string[] = [];
+    for (let round = 0; round < 3; round++) {
+      const url = await d.init();
+      expect(seen).not.toContain(url);
+      expect(await d.pages(url)).toEqual([]);
+      await d.write(url, `page ${round}`);
+      await d.retire();
+      expect(tiddlerText(d.entry(earlierCanonUri(GARDEN, url)))).toBe(url);
+      seen.push(url);
+    }
+    expect(await d.pages(seen[0]!)).toEqual(["page 0"]);
+  });
+
+  test("a garden rotated, retired and made again steps past both canons", async () => {
+    const d = await device(), first = await d.init(), second = await d.rotate();
+    await d.retire();
+    expect([first, second]).not.toContain(await d.init());
+  });
+
+  test("a bag made again under a wiki's title, then retired as a wiki and made once more, steps past both documents", async () => {
+    const d = await device(), first = await d.init();
+    await d.drop(GARDEN);
+    const second = await d.create(GARDEN);
+    await d.retire();
+    expect([first, second]).not.toContain(await d.init());
+  });
+});
+
+describe("what the computed address leaves alone", () => {
+  test("a garden whose entry stands keeps the document that entry names", async () => {
+    const d = await device(), old = await d.repo.create<LarDoc>(emptyLarDoc());
+    await d.face.change((doc) => { doc.tiddlers[GARDEN] = storedLarRecord(GARDEN, { text: old.url }, "test"); });
+    expect(await d.init()).toBe(old.url);
+  });
+
+  test("another face reaches another document, and a vessel with no face begins one at random", async () => {
+    const [a, other, floorOne, floorTwo] = [await device(), await device(new Uint8Array(32).fill(9)), await device(NAME, false), await device(NAME, false)];
+    expect(new Set([await a.init(), await other.init(), await floorOne.init(), await floorTwo.init()]).size).toBe(4);
+  });
+
+  test("a wiki the vessel's own floor holds rotates at random, in the place's store", async () => {
+    const d = await device(), old = await d.init();
+    await d.face.change((doc) => { doc.tiddlers[GARDEN] = storedLarRecord(GARDEN, { text: old, "face-reach": "vessel-only" }, "test"); });
+    expect(await d.rotate()).not.toBe(canonDocUrl(wikiAddressKey(NAME, SLUG), old));
+  });
+});

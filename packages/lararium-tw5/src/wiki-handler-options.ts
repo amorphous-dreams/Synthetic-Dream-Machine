@@ -8,11 +8,11 @@
 
 import type { TW5Engine } from "./tw5-vm.js";
 import type { Repo } from "@lararium/mesh/automerge";
-import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import type { SlotReach } from "@lararium/mesh/wiki-recipe";
 import type { CarriedEffectRecord, RetireOutcome } from "@lararium/mesh/shell-leaving-record";
+import type { CanonHome } from "./canon-home.js";
 import type { CatalogAccessor } from "./catalog-accessor.js";
 import type { ResidencyOpPost } from "./worker-data-verbs.js";
 
@@ -22,8 +22,8 @@ import type { ResidencyOpPost } from "./worker-data-verbs.js";
  *  — one accessor for every verb, no separate catalogHandle / islandHandle. */
 export interface WikiMintHandlerOptions {
   readonly repo:        Repo;
-  /** Where a new wiki's canon document begins: the minting face's own home, which each device of that face reads. Absent, the repo begins it. */
-  readonly canonHome?:  { create(initial: LarDoc): Promise<{ readonly url: string; readonly documentId: string }> };
+  /** The minting face's road to its canon documents: a computed address in the face's own home. Absent (the veil floor, no face), the repo begins the canon at random. */
+  readonly canonHome?:  CanonHome;
   readonly catalog:     CatalogAccessor;
   /** The system plane: a system wiki's canon doc and default recipe stand here. A system slug mints nothing. */
   readonly floor?:     CatalogAccessor;
