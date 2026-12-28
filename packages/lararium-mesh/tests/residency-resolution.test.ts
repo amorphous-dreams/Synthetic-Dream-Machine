@@ -26,6 +26,9 @@ test.each<[Holds, Holds, Holds, string | null, string[], string[]]>([
   expect((await store.resolveAll("T")).map((held) => held.bagId)).toEqual(live);
   expect(await store.listBagsHolding("T")).toEqual(live);
   expect(await store.listKapaeBags("T")).toEqual(hiding);
+  // lar:///engine.residency.resolves reads the ordered stack, including kāpae, inside the wiki.
+  expect(store.residencyNow("T")?.filter((entry) => !entry.record.meta?.deleted).map((entry) => entry.bagId)).toEqual(live);
+  expect(store.residencyNow("T")?.filter((entry) => entry.record.meta?.deleted).map((entry) => entry.bagId)).toEqual(hiding);
 });
 
 test("heads compare as a set", () => {

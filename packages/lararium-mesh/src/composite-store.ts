@@ -767,6 +767,18 @@ export class CompositeStore implements LarTiddlerStore {
     return null;
   }
 
+  /** lar:///engine.residency.resolves reads every layer in priority order, including kāpae; an unavailable layer leaves the answer unknown. */
+  residencyNow(title: string): Array<{ bagId: string; record: LarTiddlerRecord }> | undefined {
+    const readers = this.layers.map((layer) => (layer.store as LarTiddlerStore & { readNow?: (title: string) => LayerReading }).readNow?.bind(layer.store));
+    if (readers.includes(undefined)) return undefined;
+    const held: Array<{ bagId: string; record: LarTiddlerRecord }> = [];
+    for (let i = this.layers.length - 1; i >= 0; i--) {
+      const { record } = readers[i]!(title);
+      if (record !== null) held.push({ bagId: this.layers[i]!.bagId, record });
+    }
+    return held;
+  }
+
   /** The layer whose store holds these heads in its history: the bag a handed-back `base` names, or null where none does. */
   layerHolding(heads: readonly string[]): CompositeLayer | null {
     return this.layers.find((layer) => layer.store.holdsHeads?.(heads) === true) ?? null;
