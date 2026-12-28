@@ -551,8 +551,11 @@ describe("wiki hold and switch wire", () => {
     ["release", "wiki-release", { slug: "works" }],
   ])("wiki %s sends %s", async (sub, verb, wireArgs) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    await cmdWiki(argv("wiki", [sub, "works"], {}, {}));
-    expect(h.calls).toEqual([{ verb, args: wireArgs }]);
+    for (const said of ["works", "lar://works/"]) await cmdWiki(argv("wiki", [sub, said], {}, {}));
+    expect(h.calls).toEqual([{ verb, args: wireArgs }, { verb, args: wireArgs }]);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await cmdWiki(argv("wiki", [sub, "lar://works/ha.ka.ba/x"], {}, {}))).toBe(2);
+    expect(h.calls).toHaveLength(2);
     vi.restoreAllMocks();
   });
   test.each([[{}, "wiki-switch", { slug: "works", remount: true }]])(

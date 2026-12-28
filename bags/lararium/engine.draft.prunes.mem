@@ -35,7 +35,7 @@ uri-path  = "engine.draft.prunes"
 !! takes ~ slug · heads
 
 ```memetic-wikitext
-<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>
+<<has entity=`arg` name=`slug` params=`takes/wiki needs/required seat/1 as/lar://<wiki>/ ~ the wiki, by its address or its bare word`>>
 <<has entity=`arg` name=`heads` params=`takes/comma-separated-heads ~ a previously returned draft frontier; no heads names no candidates`>>
 ```
 
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;U46_WnWp1ySxnu1obuupX9LAXa84baJv7XTVJGZbjrI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ziYB7g5vnT32rWRSfBEuol27vY48w51QcPyL5632nug`>>
 
 <<^ code=`&#x0004;` to=`?`>>
