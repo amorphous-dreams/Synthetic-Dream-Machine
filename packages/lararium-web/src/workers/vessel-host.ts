@@ -110,6 +110,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   let firstBoot: VesselBoot | null = null;
   let idbName = "lares:vessel";
   let lighting: Conn | null = null;
+  /** The face the light in flight wears; null where none runs, and where it lights faceless. */
+  let lightingFace: string | null = null;
   /** THE TEARDOWN WAIT A PERSON MAY END: the step a failed boot's (or a closing vessel's) teardown waits on, named with its
    *  blocker; the board's `teardown`. Null while no teardown waits. */
   let teardownWait: TeardownWait | null = null;
@@ -344,6 +346,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     lightNow = mine;
     const ofThisLight = <A extends unknown[]>(f: (...args: A) => void) => (...args: A): void => { if (lightNow === mine) f(...args); };
     lighting = conn;
+    lightingFace = first.face;
     litBy = first.sessionId;
     let admit: Awaited<ReturnType<typeof browserFleetJoinKept>> = null;
     let result: BrowserVesselResult;
@@ -409,6 +412,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       throw err;
     } finally {
       lighting = null;
+      lightingFace = null;
       // The face's record ends its join in the write that lands it, so a boot that stops past that write leaves nothing waiting. The
       // pages hear which side of it this boot reached before they hear whether the vessel stood.
       if (admit) await tellJoins().catch((err: unknown) => console.warn("[vessel] the waiting joins did not read:", err));
@@ -689,8 +693,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         }
         let refused: string | undefined;
         let s: VesselSession;
-        // THE FACE THE TAB SELECTED, or the one face the store names: a hint, which the face's own unlock decides.
-        let face: string | null = typeof msg.face === "string" && msg.face.length > 0 ? msg.face : null;
+        // THE FACE THE TAB SELECTED; where it names none, the face the vessel stands lit (or lights) wearing, else the one the store
+        // names: a hint, which the face's own unlock decides.
+        let face: string | null = typeof msg.face === "string" && msg.face.length > 0 ? msg.face : litVessel?.face ?? lightingFace;
         if (face === null) {
           const faces = await readBrowserVesselFaces(idbName);
           face = faces.length > 1 ? await rememberedFace(faces) : faces[0] ?? null;
