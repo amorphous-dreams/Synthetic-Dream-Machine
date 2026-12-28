@@ -5,7 +5,7 @@
  * rests in its realm workspace and projects to `<root>/realms/<realm pet name>/wikis/<slug>` (the realm label that holds
  * it), or to the operator workspace its share record names
  * (`<root>/workspaces/<name>`, the host shim's `/lar/workspaces/<name>` bind); a face's personal layer carries its private
- * personal layer over the workspace and projects in the face's root to `<root>/faces/<pet name>/personal/<slug>` (operator rulings
+ * personal layer over the workspace and projects in the face's root to `<root>/faces/<pet name>/<realm>/wikis/<slug>/personal` (operator rulings
  * 2026-11-11, 2026-11-18).
  *
  * M1 a workspace resolves under `<root>/workspaces`, and one that resolves inside the repository checkout binds (founding road
@@ -16,7 +16,7 @@
  *    and the personal layer per face; a host that holds no disk grant (a browser leaf's empty grant) mirrors nothing and
  *    reads the same recipe. No face worn: no personal mirror.
  * M3 (personal survives export -> reset -> pour, the disk half) a reset clears the hearth alone, and the personal folder the
- *    projector wrote stands where the pour reads it back (`<root>/faces/<pet name>/personal/<slug>`). The pour's landing into the
+ *    projector wrote stands where the pour reads it back (`<root>/faces/<pet name>/<realm>/wikis/<slug>/personal`). The pour's landing into the
  *    face's own personal layer rides the face pool's pour (`poolIngestPorts`, ingest-scan I11).
  */
 import { describe, test, expect, afterEach } from "vitest";
@@ -25,7 +25,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveDiskMirrors, type DiskMirrorGrant } from "../../lararium-mesh/src/vessel-island-pool-core.js";
 import { expandRecipe, wikiSlotUri } from "../../lararium-mesh/src/wiki-recipe.js";
-import { workspaceRootsOf, facePersonalRoot, FACES_PROJECTION_DIR, houseIgnored, houseExcludeLines, WORKSPACE_EXCLUDE_LINES, REALM_EXCLUDE_LINES } from "../src/bag-paths.js";
+import { workspaceRootsOf, facePrivateDir, FACES_PROJECTION_DIR, houseIgnored, houseExcludeLines, WORKSPACE_EXCLUDE_LINES, REALM_EXCLUDE_LINES } from "../src/bag-paths.js";
 import { publishWikiRender, trackedTreeRoots } from "../src/render-output.js";
 import { execFileSync, spawn } from "node:child_process";
 import { isWatchNoise, WORKSPACE_SKIP } from "../src/watch-core.js";
@@ -96,14 +96,14 @@ describe("M1 — a workspace binds in the working surface and never rests inside
 describe("M2 — one shared resolution, two host grants", () => {
   const grant = (roots: Record<string, string>, face: string | null): DiskMirrorGrant => [
     { bagId: "working", mirrorRoot: "/lar/realms", scope: "working", wikiSlot: "working", workspaceRoots: roots, realmBase: (slug) => slug === "notes" ? "/lar/realms/Garden/wikis" : null },
-    { bagId: "personal", mirrorRoot: `/lar/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => face },
+    { bagId: "personal", mirrorRoot: `/lar/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => face, faceRealm: () => "Garden" },
   ];
   const designation = [wikiSlotUri("notes", "working"), wikiSlotUri("notes", "personal")];
 
   test("the disk-holding host roots the workspace in its workspace and the personal layer per face", () => {
     expect(resolveDiskMirrors(grant({ notes: "/lar/workspaces/field-notes" }, "Heron"), designation, "notes")).toEqual([
       { bagId: wikiSlotUri("notes", "working"), mirrorRoot: "/lar/workspaces/field-notes", scope: "working", wikiSlot: "working" },
-      { bagId: wikiSlotUri("notes", "personal"), mirrorRoot: "/lar/faces/Heron/personal/notes", scope: "personal", wikiSlot: "personal" },
+      { bagId: wikiSlotUri("notes", "personal"), mirrorRoot: "/lar/faces/Heron/Garden/wikis/notes/personal", scope: "personal", wikiSlot: "personal" },
     ]);
     // No workspace named: the workspace projects in the realm whose label holds the wiki.
     expect(resolveDiskMirrors(grant({}, "Heron"), designation, "notes")[0]!.mirrorRoot).toBe("/lar/realms/Garden/wikis/notes");
@@ -119,7 +119,7 @@ describe("M2 — one shared resolution, two host grants", () => {
 describe("M3 — personal survives a reset", () => {
   test("a reset clears the hearth alone; the face's personal folder stands where the seed reads it back", () => {
     const h = house();
-    const folder = join(facePersonalRoot(h.projections, "Heron"), "notes");
+    const folder = facePrivateDir(h.projections, "Heron", { realm: "Garden", slug: "notes", layer: "personal" });
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, "Private page.tid"), "title: Private page\n\nmine alone\n");
     writeFileSync(join(h.hearth, "vessel.key"), "secret");
@@ -127,8 +127,8 @@ describe("M3 — personal survives a reset", () => {
     rmSync(h.hearth, { recursive: true, force: true });
     mkdirSync(h.hearth);
     expect(existsSync(join(h.hearth, "vessel.key"))).toBe(false);
-    expect(readFileSync(join(h.projections, FACES_PROJECTION_DIR, "Heron", "personal", "notes", "Private page.tid"), "utf8")).toContain("mine alone");
-    expect(() => facePersonalRoot(h.projections, "../escape")).toThrow(/face-segment-separator/);
+    expect(readFileSync(join(h.projections, FACES_PROJECTION_DIR, "Heron", "Garden", "wikis", "notes", "personal", "Private page.tid"), "utf8")).toContain("mine alone");
+    expect(() => facePrivateDir(h.projections, "../escape", { realm: "Garden", slug: "notes", layer: "personal" })).toThrow(/face-segment-separator/);
   });
 });
 

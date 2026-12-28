@@ -19,7 +19,7 @@
  *   - wiki content (@<slug>)      → `wikis/{slug}/...`   (projection / output)
  *   - seed/canon bags (lararium/sdm) → `bags/NAME/...` (seed / canon)
  * Every mirror projects alike, its own bag to its own root: a wiki's draft layer projects under the face's
- * `recovery/<slug>` (each draft its own file, as each draft stands as its own tiddler), and a consented user temp
+ * `<realm>/wikis/<slug>/draft` (each draft its own file, as each draft stands as its own tiddler), and a consented user temp
  * layer under `temp/<slug>` (internal volatile state barred by namespace).
  * A residency MOVE (the canon ACTION verb)
  * that relocates a tiddler between bags has the disk side effect of a file move

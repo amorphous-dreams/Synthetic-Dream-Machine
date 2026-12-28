@@ -596,8 +596,8 @@ function projectedEffect(c: CapturedEffect): Record<string, unknown> {
 }
 
 /**
- * Register every ACTION verb (ADD / COPY / MOVE / CLEAR / DROP / LOAD) on a
- * VerbTable. Called from island-behaviors.ts during `onEa`.
+ * Register every ACTION verb (`ACTION_VERBS`), then the REPACK query verb, on a
+ * VerbTable. Each island behavior or port handler that stands such a table calls this.
  */
 export function registerActionReactors(table: VerbTable, opts: ActionHandlerOptions): void {
   for (const verb of ACTION_VERBS) {

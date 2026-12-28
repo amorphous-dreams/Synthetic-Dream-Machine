@@ -78,7 +78,7 @@ Slot URI: `lar:///ha.ka.ba/wikis/{slug}/personal` — a per-wiki live layer root
 at the wiki's identity (`wikis/{slug}`), one per wiki. The `BagResolver` binds the
 document per face; the URI carries the slot.
 
-''Personal holds what a face keeps for itself'' (operator ruling 2026-11-11: //"Personal can absorb the new caps."//). The recipe reads canon → working layer → personal → draft → temp. Every wiki but the daemon's saves into its `working` layer: the face's own, at an address it computes, or one another face shared with it (`layerStanding`, `packages/lararium-keyhive/src/layer-standing.ts`); `personal` carries what one face keeps for itself over that shared layer: its view-state (`$:/StoryList`, `$:/state/folded/*`, `$:/palette`) and the content it shadows privately. In the daemon wiki the personal layer holds the face's memory whole and takes every save (operator ruling 2026-12-27). It crosses that face's own devices alone and projects in the face's root to `faces/<pet name>/personal/{slug}/`, the daemon wiki's to `faces/<pet name>/wikis/daemon/` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/personal`>>).
+''Personal holds what a face keeps for itself'' (operator ruling 2026-11-11: //"Personal can absorb the new caps."//). The recipe reads canon → working layer → personal → draft → temp. Every wiki but the daemon's saves into its `working` layer: the face's own, at an address it computes, or one another face shared with it (`layerStanding`, `packages/lararium-keyhive/src/layer-standing.ts`); `personal` carries what one face keeps for itself over that shared layer: its view-state (`$:/StoryList`, `$:/state/folded/*`, `$:/palette`) and the content it shadows privately. In the daemon wiki the personal layer holds the face's memory whole and takes every save (operator ruling 2026-12-27). It crosses that face's own devices alone and projects in the face's root to `faces/<pet name>/<realm>/wikis/{slug}/personal/`, the daemon wiki's to `faces/<pet name>/wikis/daemon/` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/personal`>>).
 
 <<~/ahu>>
 
@@ -396,6 +396,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-xO7Jn6Y4t3mDfMlyD5jVPEQfP8K53DX-5wnZ8LtsMo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SLAjh1C_tlcuDWbIwyBpu4HZwDPX2VwmeRHmwtcZLWw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

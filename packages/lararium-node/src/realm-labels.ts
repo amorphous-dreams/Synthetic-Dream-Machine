@@ -34,7 +34,7 @@ import { randomBytes } from "node:crypto";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { HERM_WIKI_SLUG, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { atomicWriteFileSync } from "./fs-atomic.js";
-import { faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
+import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
 
 /** The folder, under the house's `config/`, the realm labels rest in. */
@@ -55,7 +55,7 @@ export interface RealmLabel {
 /** Why a realm door refuses, by name. */
 export type RealmRefusalCode =
   | "realm-name-empty" | "realm-name-separator" | "realm-name-colon" | "realm-name-nul" | "realm-name-leading-dot"
-  | "realm-name-collision" | "realm-name-face" | "realm-unnamed" | "realm-slug-malformed" | "realm-slug-private";
+  | "realm-name-collision" | "realm-name-face" | "realm-name-reserved" | "realm-unnamed" | "realm-slug-malformed" | "realm-slug-private";
 
 /** A refusal a realm door names by code. */
 export class RealmRefused extends Error {
@@ -122,6 +122,9 @@ function writeRealmLabel(projections: string, label: RealmLabel): void {
   atomicWriteFileSync(realmLabelPath(label.petName, projections), bytes, undefined, { mode: 0o600 });
 }
 
+/** The words a face root spells for itself, where a realm's folder of private layers would stand (`face-realm-folders.ts`). */
+const RESERVED_REALM_NAMES: ReadonlySet<string> = new Set([...FACE_ROOT_SHELVES, DAEMON_SHELF_SLUG]);
+
 /**
  * THE REALM PET-NAME RULE: why a pet name makes no realm folder, or null where it makes one. The face segment rule, by realm
  * codes; `others` names the OTHER realms' pet names (a case twin collides), `faceNames` the pet names the house's faces wear.
@@ -132,6 +135,7 @@ export function realmPetNameRefusal(petName: string, others: readonly string[] =
     const code = face.code.replace(/^face-segment-/, "realm-name-") as RealmRefusalCode;
     return { code, why: face.code === "face-segment-empty" ? "a realm with no pet name makes no folder: give it one (`lares realm rename <current> to=<pet>`)" : face.why.replace("so it names no single folder", "so it names no single realm folder") };
   }
+  if (RESERVED_REALM_NAMES.has(fold(petName))) return { code: "realm-name-reserved", why: `the pet name ${JSON.stringify(petName)} names a folder every face root holds itself (${[...RESERVED_REALM_NAMES].join(", ")}): pick another` };
   const twin = others.find((o) => fold(o) === fold(petName));
   if (twin !== undefined) return { code: "realm-name-collision", why: `the pet name ${JSON.stringify(petName.normalize("NFC"))} meets the realm ${JSON.stringify(twin)} (folders compare without case): name it apart` };
   const worn = faceNames.find((f) => fold(f) === fold(petName));
@@ -266,7 +270,7 @@ export function ensureRealmLabel(projections: string, slug: string): RealmEnsure
     const label = placeInRealm(projections, ensureRealmLabel(projections, HERM_WIKI_SLUG).label.petName, { slug });
     return { label, minted: true, line: `${slug}: the realm "${label.petName}" holds it (its folder: realms/${label.petName}/${REALM_PLANES.wikis}/${slug}/)` };
   }
-  const taken = new Set(labels.map((l) => fold(l.petName)));
+  const taken = new Set([...RESERVED_REALM_NAMES, ...labels.map((l) => fold(l.petName))]);
   let petName = slug;
   if (taken.has(fold(slug))) {
     let n = 2;

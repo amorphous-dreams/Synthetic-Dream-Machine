@@ -102,7 +102,7 @@ export interface VesselHostEnv {
 
 /** What a founding beside standing faces asks: the new face's own passphrase, and which one the browser keeps. */
 const NEW_FACE_WORDS = "Choose a passphrase for your new face. It opens this face alone. This browser keeps the passphrase it already has, and asks for that one too where the two differ. Nothing here recovers either.";
-const BOOT_READING = { unlock: "opens", "bind-first": "bound", clear: "clear" } as const;
+const BOOT_READING = { unlock: "opens", "bind-first": "bound", clear: "clear", held: "held" } as const;
 
 /** What a canon move answers, as the lit vessel words it. */
 type CanonMove = Awaited<ReturnType<BrowserVesselResult["takeCanon"]>> | Awaited<ReturnType<BrowserVesselResult["leaveCanon"]>>;

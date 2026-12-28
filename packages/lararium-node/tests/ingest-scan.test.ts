@@ -142,7 +142,7 @@ describe("I3 — a vanished file tombstones nothing", () => {
 
 describe("I4 — a personal layer rides no daemon wave", () => {
   test("with no wiki ports lent, a personal-layer file's title goes to the shore's sense", async () => {
-    const aside = put("personal/elyncia/Aside.tid", tid("Aside"));
+    const aside = put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
     const { waves, submit } = island();
     const { looks, sense } = shore();
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => tree, log: () => {} }).wave([aside]);
@@ -153,8 +153,8 @@ describe("I4 — a personal layer rides no daemon wave", () => {
 
 describe("I11 — the worn face's personal layer pours in its own wiki's island (lay folds into the pour)", () => {
   const PERSONAL = "lar:///ha.ka.ba/wikis/elyncia/personal";
-  test("RED: the catch-up (the pour) and a live wave each land `personal/<slug>/` in that wiki's personal layer, never the daemon's", async () => {
-    const aside = put("personal/elyncia/Aside.tid", tid("Aside"));
+  test("RED: the catch-up (the pour) and a live wave each land `<realm>/wikis/<slug>/personal/` in that wiki's personal layer, never the daemon's", async () => {
+    const aside = put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
     const daemon = island();
     const wiki = island();
     const { looks, sense } = shore();
@@ -166,7 +166,7 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
     await ports.catchUp();
     expect(daemon.waves).toEqual([]);
     expect(wiki.waves.map((w) => [w.toBag, w.wiki, w.candidates.map((c) => c.uri)])).toEqual([[PERSONAL, "elyncia", ["Aside"]]]);
-    expect(wiki.waves[0]!.source).toBe(join(pool, "personal", "elyncia"));
+    expect(wiki.waves[0]!.source).toBe(join(pool, "elyncia", "wikis", "elyncia", "personal"));
     expect(asked).toContain("elyncia");
     expect(tree.baseAt(syncedTreeKey(PERSONAL, "Aside"), aside)?.disk).toBe(carrierHash(readFileSync(aside, "utf8")));
 
@@ -176,6 +176,20 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
     expect(wiki.waves[1]!.candidates.map((c) => [c.uri, c.status])).toEqual([["Aside", "changed"]]);
     expect(daemon.waves).toEqual([]);
     expect(looks.filter((l) => l !== undefined)).toEqual([]);
+  });
+});
+
+describe("I13 — an unfinished edit pours into its wiki's draft layer", () => {
+  test("RED: a fresh house takes the draft back as TiddlyWiki wrote it; its temp file stays out", async () => {
+    const title = "Draft of 'Soup' by heron";
+    put(`elyncia/wikis/elyncia/draft/${title}.tid`, `title: ${title}\ndraft.of: Soup\ndraft.title: Soup\n\nhalf a fix`);
+    put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
+    put("elyncia/wikis/elyncia/temp/Passing.tid", tid("Passing"));
+    const wiki = island();
+    const { sense } = shore();
+    await is.poolIngestPorts({ pool, bags: {}, submit: island().submit, sense, did: "did:vessel", tree: () => tree, personal: () => ({ submit: wiki.submit, sense }), log: () => {} }).catchUp();
+    expect(wiki.waves.map((w) => [w.toBag.split("/").pop(), w.candidates.map((c) => c.uri)]).sort()).toEqual([["draft", [title]], ["personal", ["Aside"]]]);
+    expect(JSON.stringify(wiki.waves)).toContain("draft.of: Soup");
   });
 });
 
@@ -193,7 +207,7 @@ function fakeWatch() {
 
 describe("I12 — one wiki's folder never holds another's", () => {
   const rig = (fails: Record<string, string>) => {
-    put("personal/forge/Note.tid", tid("Note")); put("personal/elyncia/Aside.tid", tid("Aside")); put("personal/zed/Last.tid", tid("Last"));
+    put("forge/wikis/forge/personal/Note.tid", tid("Note")); put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside")); put("zed/wikis/zed/personal/Last.tid", tid("Last"));
     const landed: string[] = [], lines: string[] = [];
     const sound = island().submit;
     const personal = (slug: string) => ({
@@ -207,11 +221,11 @@ describe("I12 — one wiki's folder never holds another's", () => {
     const { landed, lines, ports } = rig({ forge: "wiki-act: no-such-bag: lar:///ha.ka.ba/bags/forge" });
     const reading = await ports.catchUp();
     expect(landed.sort()).toEqual(["elyncia", "zed"]);
-    expect(reading!.waits!.map((w) => w.folder)).toEqual(["personal/forge/"]);
-    expect(lines.join("\n")).toContain("personal/forge/ waits, its files whole on the disk");
+    expect(reading!.waits!.map((w) => w.folder)).toEqual(["forge/wikis/forge/personal/"]);
+    expect(lines.join("\n")).toContain("forge/wikis/forge/personal/ waits, its files whole on the disk");
     const verdict = pourVerdict({ leaves: [leafPourOf("wikis/daemon", "daemon", { ran: true, reading: reading! })] });
     expect(verdict.whole).toBe(true);
-    expect(verdict.waits!.join("\n")).toContain('its folder "personal/forge/" waits');
+    expect(verdict.waits!.join("\n")).toContain('its folder "forge/wikis/forge/personal/" waits');
   });
 
   test("RED: a folder that waited pours through the watch once its wiki stands, and waits no more; a wiki nobody waited for wakes nothing", async () => {
@@ -223,9 +237,9 @@ describe("I12 — one wiki's folder never holds another's", () => {
     expect(landed.sort()).toEqual(["elyncia", "zed"]);
     host.wikiStands("elyncia");
     delete fails["forge"];
-    put("personal/forge/Later.tid", tid("Later"));
-    await ports.wave([join(pool, "personal/forge/Later.tid")]);
-    expect(ports.waitingFor!("forge"), "an edit of one file answers for that file alone").toEqual([join(pool, "personal/forge/Note.tid")]);
+    put("forge/wikis/forge/personal/Later.tid", tid("Later"));
+    await ports.wave([join(pool, "forge/wikis/forge/personal/Later.tid")]);
+    expect(ports.waitingFor!("forge"), "an edit of one file answers for that file alone").toEqual([join(pool, "forge/wikis/forge/personal/Note.tid")]);
     host.wikiStands("forge");
     await host.hush();
     expect(landed.filter((slug) => slug === "forge")).toHaveLength(2);

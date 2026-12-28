@@ -76,19 +76,18 @@ leaves as one write, and the store's own pace sets the rhythm instead of a clock
 
 !!! SP-2 — Ephemeral Truncation
 
-The VOLATILE VM PLANE (`lar:///lararium.local.vm/…`, `VOLATILE_VM_PREFIX` in
-`packages/lararium-mesh/src/lar-uris.ts`) MUST NOT reach the Automerge store.
-`saveTiddler` and `deleteTiddler` refuse it by `isVolatileVmUri`, ahead of the
-cascade, so no cascade edit can lift the refusal (`island-adaptor.ts`).
+`neverPersists(title)` (`packages/lararium-tw5/src/island-adaptor.ts`) alone decides which
+titles stay home. A title it names MUST NOT reach the Automerge store: `saveTiddler` and
+`deleteTiddler` ask it ahead of the cascade, so no cascade edit can lift the refusal.
 
 Once the shore turns resident, every OTHER title a wiki write touches reaches the outbound
 bridge, whichever door wrote it: the bridge skips foam, sends a standing hand to `saveTiddler` and a gone hand
 to `deleteTiddler`, and the cascade's
 `[prefix[lar:]]` rule routes a `lar:` title to `current-wiki-bag`. So wiki
-scratch that must stay off the store lives under the volatile plane; a scratch
-title spelled anywhere else (`lar:///ha.ka.ba/state/…`, a parse-warning title)
-persists like any authored tiddler. The alert rail (`$:/temp/lares/alert/…`) never
-persists either (`neverPersists`).
+scratch that must stay off the store takes a title `neverPersists` names, such as one on the
+volatile VM plane (`lar:///lararium.local.vm/…`, `VOLATILE_VM_PREFIX` in
+`packages/lararium-mesh/src/lar-uris.ts`). A `lar:` scratch title spelled anywhere else
+persists like any authored tiddler.
 
 !!! SP-3 — Draft Routing
 
@@ -136,7 +135,7 @@ This section, anchored `#/debounce-design`, holds the Drain's design: the save f
 
 ```
 saveTiddler(tiddler): Promise<void>
-  → refuse a title that never persists (the volatile VM plane · the alert rail)
+  → refuse a title that never persists (neverPersists)
   → teach the draft book when the tiddler carries draft.of
   → remember the hand's base (the ledger's bag + heads) at the first mark
   → drain.mark(title)              records the owed generation, starts no work
@@ -177,6 +176,6 @@ title on the console.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R0By3GXPwV_nsYQk5QBmqaafo5ykCpjpbbB87IfmaCE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4Yn2R2PMg4yzDVpC3Q8E7eNSykcwcMIqWTF-3tWznD0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

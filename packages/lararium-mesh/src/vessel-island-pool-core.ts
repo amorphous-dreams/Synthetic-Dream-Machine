@@ -222,6 +222,9 @@ export type DiskMirrorGrant = readonly {
    *  wears (its pet-name segment, `faces/<pet name>`), read at each mount, under the grant's `mirrorRoot` (`<root>/faces`);
    *  none: no mirror. */
   faceFolder?: () => string | null;
+  /** The folder inside the face root for the realm holding a wiki (its pet name), read at each mount: two realms may each hold a
+   *  wiki of one name, so a face's private layers name theirs; none: no mirror. */
+  faceRealm?: (wikiSlug: string) => string | null;
   /** The root of a wiki whose layers the PLACE holds (the herm's realm, `<root>/realms/<pet name>`), answering ahead of `faceFolder`
    *  whichever face wears and under none; null for every wiki whose hand belongs to a face. */
   placeRoot?: (wikiSlug: string) => string | null;
@@ -250,7 +253,7 @@ export type DiskMirrorGrant = readonly {
  *  A `temp` slot entry projects the wiki's user temp layer and yields only for a slug its `consentSlugs` names (the
  *  operator's consent tiddler, keyed by slug); the resolved entry carries `tempLayer`, so the projector bars the layer's
  *  internal volatile titles by namespace. A temp or draft entry holds one face's hand, so a FACE-ROOTED one (`faceFolder`)
- *  lands in the writing face's root (`faces/<pet name>/temp/{slug}`, `faces/<pet name>/recovery/{slug}`), never under the
+ *  lands in the writing face's root (`faces/<pet name>/<realm>/wikis/{slug}/temp`, `…/draft`), never under the
  *  shared `wikis/{slug}/`; with no face worn it yields no mirror. A wiki whose layers the place holds (`placeRoot`, the herm)
  *  lands both in its realm's own root instead, under every face and under none.
  *
@@ -263,7 +266,7 @@ export type DiskMirrorGrant = readonly {
  *  whose face holds no writer's seat in the working layer designates no working mirror at all (`buildWikiMountSpec`), so it writes
  *  nothing there. A wiki's PERSONAL slot holds what the wearing face keeps for itself (operator ruling 2026-11-11), so its
  *  grant roots in the wearing face's root under the grant's OWN root and never beside a canon source:
- *  `faces/<pet name>/personal/{slug}`, read off the grant's `faceFolder` at each mount; with no face worn it yields no mirror.
+ *  `faces/<pet name>/<realm>/wikis/{slug}/personal`, read off the grant's `faceFolder` and `faceRealm` at each mount; with no face worn it yields no mirror.
  *  A personal layer mirrors the face's overlay layer alone, never a copy of the working layer (face-pools #/one-copy).
  *
  *  OCAP-clean: authority stays in the static grant, designation in the synced
@@ -284,7 +287,7 @@ export function resolveDiskMirrors(
       if (isFaceScopedBag(bag)) return false;
       // A consent-keyed grant (the user temp layer) yields only for a slug the operator's consent tiddler names.
       if (g.consentSlugs !== undefined && !g.consentSlugs.includes(wikiSlug)) return false;
-      if (g.faceFolder !== undefined && !g.placeRoot?.(wikiSlug) && !g.faceFolder()) return false;
+      if (g.faceFolder !== undefined && !g.placeRoot?.(wikiSlug) && (!g.faceFolder() || !g.faceRealm?.(wikiSlug))) return false;
       // A REALM-ROOTED grant lays where its realm base names a folder, or where a workspace or the canon source answers first.
       if (g.realmBase !== undefined && !Object.hasOwn(g.sourcedRoots ?? {}, wikiSlug)
         && !(g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) && g.realmBase(wikiSlug) === null) return false;
@@ -299,10 +302,11 @@ export function resolveDiskMirrors(
       const base = Object.hasOwn(g.sourcedRoots ?? {}, wikiSlug) ? g.sourcedRoots![wikiSlug]!
         : g.realmBase !== undefined ? g.realmBase(wikiSlug) ?? g.mirrorRoot
         : g.mirrorRoot;
-      const { sourcedRoots: _sourced, consentSlugs: _consent, workspaceRoots: _workspaces, faceFolder: _face, placeRoot: _place, realmBase: _realm, ...held } = g;
+      const { sourcedRoots: _sourced, consentSlugs: _consent, workspaceRoots: _workspaces, faceFolder: _face, faceRealm: _faceRealm, placeRoot: _place, realmBase: _realm, ...held } = g;
       if (g.faceFolder !== undefined) {
-        const plane = g.wikiSlot === "personal" || g.wikiSlot === "temp" ? g.wikiSlot : "recovery";
-        return { ...held, bagId: perWikiBag(g), mirrorRoot: `${g.placeRoot?.(wikiSlug) ?? `${g.mirrorRoot}/${g.faceFolder()}`}/${plane}/${wikiSlug}`, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) };
+        const place = g.placeRoot?.(wikiSlug);
+        const at = place ? `${place}/${g.wikiSlot === "draft" ? "recovery" : g.wikiSlot}/${wikiSlug}` : `${g.mirrorRoot}/${g.faceFolder()}/${g.faceRealm!(wikiSlug)}/wikis/${wikiSlug}/${g.wikiSlot}`;
+        return { ...held, bagId: perWikiBag(g), mirrorRoot: at, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) };
       }
       if (g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) return { ...held, bagId: perWikiBag(g), mirrorRoot: g.workspaceRoots![wikiSlug]! };
       const leaf = g.wikiSlot === "temp" ? "/temp" : g.wikiSlot === "draft" ? "/recovery" : "";
