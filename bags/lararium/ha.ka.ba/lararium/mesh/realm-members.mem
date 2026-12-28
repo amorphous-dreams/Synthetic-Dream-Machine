@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/realm-members`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: which circle of devices stands behind each contracted key, as the register says it"
+source-file   = "packages/lararium-mesh/src/realm-members.ts"
+source-sha256 = "sha256:1f6dbd080cb98e1396c98f6c8d936048b0f4e0d738f879a3d527cdf01a7cc60f"
+title         = "lar:///ha.ka.ba/lararium/mesh/realm-members"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/realm-members"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+A registration names its keepers by the key each shows this Nexus; a hive seats circles. One entry per key on the realm's register joins the two. The entry holds the key and the circle, and no name. The register opens for its members alone.
+
+A key that joins anew names its newest circle. Whoever reads the entries passes by one that holds neither a key nor a circle.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zuWpKYfkM6uq83F6Iy8wfL_AgawqfXKqCkWjDg1-aMk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

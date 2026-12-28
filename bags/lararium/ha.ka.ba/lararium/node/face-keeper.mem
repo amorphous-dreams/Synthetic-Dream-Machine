@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: a node vessel's two ports for a face's keeping"
 source-file   = "packages/lararium-node/src/face-keeper.ts"
-source-sha256 = "sha256:06dd452dcd0ef1d3b5d65b57a1abf6b82e72d444ebb12d7da6571f61c69cae12"
+source-sha256 = "sha256:bcae3ec51babb6bc6155673156d67fdd5fbb72b69f7bc6c448a7c471350e3d30"
 title         = "lar:///ha.ka.ba/lararium/node/face-keeper"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/node/face-keeper"
@@ -19,6 +19,6 @@ uri-path      = "ha.ka.ba/lararium/node/face-keeper"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pkOmKDzUUe4lcFd19EOs0qMGBkyMYS0Y90ywn7FZOxs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HuSmktf9yIH8jFfxb25kKI0IjU-_qS6FUvcZsBmLs2A`>>
 
 <<^ code=`&#x0004;` to=`?`>>
