@@ -58,6 +58,7 @@ export class GatePeer {
 
   /** Ask once for `url` over the seated link; false where no bytes arrived before `signal` or the far end holds none. */
   async reads(url: string, signal?: AbortSignal): Promise<boolean> {
+    if (signal?.aborted) return false;   // a signal that already fired speaks to no late listener
     const gone = new Promise<void>((resolve) => { signal?.addEventListener("abort", () => resolve(), { once: true }); });
     await Promise.race([this.#linked, gone]);
     if (signal?.aborted) return false;
@@ -67,8 +68,8 @@ export class GatePeer {
   /** Ask for all of `urls` at once: the first whose bytes arrive, or null once each was answered none. */
   async firstOf(urls: readonly string[], until?: AbortSignal): Promise<string | null> {
     const done = new AbortController();
-    until?.addEventListener("abort", () => done.abort());
-    try { return await Promise.any(urls.map(async (url) => { if (await this.reads(url, done.signal)) return url; throw new Error("answered none"); })); }
+    const heard = until ? AbortSignal.any([until, done.signal]) : done.signal;
+    try { return await Promise.any(urls.map(async (url) => { if (await this.reads(url, heard)) return url; throw new Error("answered none"); })); }
     catch { return null; }
     finally { done.abort(); }
   }
