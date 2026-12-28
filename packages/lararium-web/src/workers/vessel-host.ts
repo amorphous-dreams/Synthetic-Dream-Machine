@@ -214,6 +214,29 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     for (const conn of conns.values()) if (wearsLitFace(conn)) conn.post(msg);
   };
   const statusTo = (conn: Conn | undefined, s: VesselStatus): void => conn?.post({ t: "status", status: s });
+  /** What a session outside the worn seat last heard of its face. */
+  const stale = new WeakMap<Conn, "unworn" | "dark">();
+  /** WHERE A FACE STANDS FOR ITS SESSIONS, read once that face's provider settles (a sibling lights after the light returns):
+   *  worn, the tabs told `unworn` hear `unworn: false`; lit beside the worn face, its tabs stand and hear `unworn: true`; dark,
+   *  its tabs end by `face-not-worn`. No tab hears the worn face's name here. */
+  const tellStanding = (face: string): void => {
+    const lit = litVessel;
+    if (!lit || typeof lit.face !== "string") return;
+    for (const conn of conns.values()) {
+      if (conn.session?.admission !== "admitted" || conn.session.face !== face) continue;
+      const heard = stale.get(conn);
+      if (face === lit.face) {
+        stale.delete(conn);
+        if (heard === "unworn") statusTo(conn, { unworn: false });
+      } else if (lit.litFaces().includes(face)) {
+        stale.set(conn, "unworn");
+        if (heard !== "unworn") statusTo(conn, { unworn: true });
+      } else if (heard !== "dark") {
+        stale.set(conn, "dark");
+        conn.post({ t: "ended", why: "this browser's vessel wears another face, and this tab's face stands dark in it", stage: "open", refusal: "face-not-worn" });
+      }
+    }
+  };
 
   const wordsOf = (question: CustodyAsk | HouseAsk | { readonly kind: "clear" }): string =>
     question.kind === "unlock" ? `attempt ${String(question.attempt)} of ${String(question.of)}${question.notes.length ? ` — ${question.notes.join("; ")}` : ""}${question.warning ? ` — ${question.warning}` : ""}` : "";
@@ -571,7 +594,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       recordNames: async (face) => (await readBrowserVesselFaces(b.idbName)).includes(face),
       // THE PROVIDER DOOR: one Keyhive provider per face, through the lit vessel (K19).
       providers: {
-        lit: async (face) => { if (!litVessel) throw new VesselSessionRefused("signer-unavailable"); return litVessel.faceProviders.lit(face); },
+        lit: async (face) => {
+          if (!litVessel) throw new VesselSessionRefused("signer-unavailable");
+          try { return await litVessel.faceProviders.lit(face); } finally { tellStanding(face); }
+        },
         drop: async (face, why) => litVessel?.faceProviders.drop(face, why),
       },
       // The lock retires the lit vessel and its fold itself: its last session's close leaves no session to hear the floor.
@@ -664,6 +690,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       const shown = litVessel.activeSurface();
       for (const frame of shownFrames.values()) if (frame.surface === shown) conn.post({ t: "frame", frame });
     }
+    // A SESSION ADMITTED BESIDE THE WORN FACE, its face's provider already standing, hears where it stands.
+    if (session.face && litVessel?.litFaces().includes(session.face)) tellStanding(session.face);
     void seedRestOf(idbName, session.face).then((s) => statusTo(conn, s), () => { /* an unreadable slot reads its own refusal elsewhere */ });
     return result;
   };
