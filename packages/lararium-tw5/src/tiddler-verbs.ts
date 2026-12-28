@@ -3500,13 +3500,13 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         const relinks = [...captured.keys()].filter((name) => !family.has(name));
         // THE PAGE THAT MOVED AND EACH PAGE WHOSE LINKS FOLLOWED TAKE THE DATE, as TW5's own `renameTiddler` stamps them; a section carried along keeps its own.
         const moment = stringifyDate(new Date());
-        const leftBy = args["leftBy"];
+        const leftKey = args["leftKey"];
         return {
           puts: [
             ...members.map((member) => ({ title: target(member), fields: landing(member, { ...retitled(standsAs(member), target(member)), ...(member === title ? { modified: moment } : {}) }) })),
             ...relinks.map((name) => ({ title: name, fields: landing(name, { ...standsAs(name), modified: moment }) })),
-            // WHO LEFT IT: a rename another face left names its sender on the forwarder, in the house's writer field.
-            { title, fields: landing(title, { title, type: WIKITEXT, text: forwarderText(to), "forward-to": to, created: moment, modified: moment, ...(typeof leftBy === "string" && leftBy !== "" ? { modifier: leftBy } : {}) }) },
+            // WHO LEFT IT: a rename another face left keeps its sender's trail key on the forwarder, in the house's writer field.
+            { title, fields: landing(title, { title, type: WIKITEXT, text: forwarderText(to), "forward-to": to, created: moment, modified: moment, ...(typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey) ? { modifier: leftKey } : {}) }) },
           ],
           leaves: members.filter((member) => member !== title),
           members, relinkedMembers: members.filter((member) => captured.has(member)), relinks, root: read.position === "root", skipped, answers,
