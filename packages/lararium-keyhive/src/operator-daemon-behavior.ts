@@ -2095,6 +2095,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // The operator's hand names each face's handle index and pet-name (the CLI reads them off custody); the island adds what
       // it holds lit: each lit face's group and its own catalog half (the worn face's, and each sibling's by its own secret).
       registry.register("share-apply", async (args, context) => {
+        // THE LANDING COUNTS ITS LIT FACES ONCE EVERY LIGHT ENDS: a wear replays it while the siblings still wake, and a face
+        // counted before its light takes no seat.
+        await facesSettled();
         const named = Array.isArray(args["faces"]) ? (args["faces"] as Array<Record<string, unknown>>) : [];
         // A FACE'S CATALOG HALF OPENS ONLY WHILE THAT FACE STANDS WORN (it rests sealed under the face's own content key, and
         // this island's holder carries the worn face's): the worn face names its half, a lit sibling names none, and the
@@ -2146,8 +2149,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // A WIKI ENTRY'S WORKING LAYER (`share-layer`): the owner's own hive seats each lit member face's circle on the owner's
           // own layer and ends the seat of each face the entry stopped naming; each member's catalog names the layer.
           workingLayer: async (entry, owner, members, unheard) => {
-            // A face still lighting stands neither lit nor shut: the share waits on the composition's lights, then reads who stands.
-            await facesSettled();
             requireWorkingLayerShareable({ slug: entry.slug, checkoutSourced: isHouseCanonBag(meshBagUri(entry.slug)), ...(entry.workspace !== undefined ? { workspace: entry.workspace } : {}) });
             const own = litFaceOf(ctx, owner.handleIndex);
             if (!own.secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for ${faceWho(owner.handleIndex)}, so its layer of "${entry.slug}" has no address`);

@@ -26,6 +26,13 @@ describe("the share landing reaches a lit sibling", () => {
     expect(stand, "the worn face's stand lifts the carried entries into its own half").toMatch(/liftCarriedShares\(\{ group,/);
   });
 
+  test("W4 RED (static): the landing waits for every light before it counts the lit faces", () => {
+    const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf('registry.register("working-layer-seat"'));
+    const waits = verb.indexOf("await facesSettled()"), counts = verb.indexOf("const litByIndex");
+    expect(waits).toBeGreaterThan(-1);
+    expect(counts).toBeGreaterThan(waits);
+  });
+
   test("W3 RED (static): the share landing closes the named wikis' engines, whose write slot a seat change leaves stale", () => {
     const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf('registry.register("working-layer-seat"'));
     expect(verb).toMatch(/await seatWatchOf\(ctx\)\.during\(\(\) => applyShares\(/);
