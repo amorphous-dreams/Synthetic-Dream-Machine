@@ -65,9 +65,9 @@ export async function runPromoteVerb(opts: {
     landDrops: (tombstones) => boardDoor.drop(tombstones), owner: signer.key,
   });
   const value = (key: string) => typeof opts.args[key] === "string" ? opts.args[key] as string : undefined;
-  const wiki = value("wiki") ?? HERM_WIKI_SLUG;
+  const wiki = value("recipe") ?? HERM_WIKI_SLUG;
   const digest = value("digest"), why = value("why"), decision = value("decision");
-  const result = await promoteCommand({ action: opts.action, wiki, ...(digest !== undefined && { digest }), ...(why !== undefined && { why }), ...(decision !== undefined && { decision }) }, { who, promotionsFor, boardDoor });
+  const result = await promoteCommand({ action: opts.action, recipe: wiki, ...(digest !== undefined && { digest }), ...(why !== undefined && { why }), ...(decision !== undefined && { decision }) }, { who, promotionsFor, boardDoor });
   if (opts.restartWiki && (opts.action === "commit" || opts.action === "drop" || (opts.action === "orphan" && value("decision") === "drop"))) {
     try { await opts.restartWiki(wiki); }
     catch (e) { return { ...result, restart: "failed", reason: e instanceof Error ? e.message : String(e) }; }

@@ -173,6 +173,17 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     expect(cards.filter((card) => skinLines(reader.textOf, card).some((entry) => entry.params["reads"] !== undefined) && carrierPageOf(reader, card) === null)).toEqual([]);
     expect(Object.keys(seats).filter((address) => !held.has(address))).toEqual([]);
   });
+
+  test("RED: each realm act takes its wiki from its own address; CONTROL: no card offers wiki=", async () => {
+    const names = ["realm.kapae.flags", "realm.kapae.lowers", "realm.kapae.raises", "realm.offer.commits", "realm.offer.drops", "realm.offer.orphans", "realm.offer.prepares", "realm.offer.reads", "realm.wiki.shares"];
+    for (const name of names) {
+      const source = readFileSync(new URL(`../../../bags/lararium/${name}.mem`, import.meta.url), "utf8");
+      const takes = source.slice(source.indexOf("!! takes"), source.indexOf("<<~/ahu>>", source.indexOf("!! takes")));
+      expect(takes, name).toContain("name=`recipe`");
+      expect(takes, name).toContain("rides/inside");
+      expect(takes, name).not.toContain("name=`wiki`");
+    }
+  });
 });
 
 describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
