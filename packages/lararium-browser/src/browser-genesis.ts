@@ -92,7 +92,10 @@ async function houseAnswer(url: string, signal?: AbortSignal): Promise<{ readonl
 /** The space between two asks of a house that gave no answer. */
 const HOUSE_ASK_PACE_MS = 500;
 
-/** The name of the empty file that says one genesis inventory's floor envelopes all landed verified: a digest of the inventory. */
+/**
+ * The name of the file that says one genesis inventory's fill ended, each page verified: a digest of the inventory. Its lines name the
+ * pages the house held no bytes for, so a return asks for none of them here; the island that opens such a page asks for it again.
+ */
 export const fillMark = (manifest: GenesisCasManifest): string =>
   `filled-${sha256HexBytesSync(new TextEncoder().encode(manifest.blobs.map(({ cid }) => cid).sort().join("\n")))}`;
 
@@ -111,7 +114,8 @@ function writeCasFile(fileH: FileSystemFileHandle, bytes: Uint8Array): Promise<v
  * serves genesis/seed.json + genesis/cas/<cid>; the worker later resolves each by
  * the SAME cid via readCasBlobFromOpfs. Existing files are re-verified before reuse;
  * fetched bytes are verified before they enter OPFS. A missing, unavailable, or
- * tampered named byte rejects boot. Returns the count written. Blobs drain
+ * tampered named blob rejects boot, and so does a tampered page. A PAGE THE HOUSE DOES NOT HOLD STOPS NO START: a seed may name
+ * canon's pages and ship only some, so a page answered 4xx, or left out of the pack, stays travelling. Returns the count written. Blobs drain
  * `GENESIS_CAS_IN_FLIGHT` at a time.
  *
  * A FIRST VISIT TAKES ONE PACK (`cas-pack`): a browser pays milliseconds for each request and each file, and a floor names
@@ -129,11 +133,12 @@ export async function fetchGenesisCasToOpfs(
   const base = baseUrl.replace(/\/$/, "");
   const root = await navigator.storage.getDirectory();
   const cas  = await root.getDirectoryHandle(OPFS_CAS_DIR, { create: true });
-  const ensure = async (cid: string, what: string, signal: AbortSignal): Promise<void> => {
+  const ensure = async (cid: string, what: string, signal: AbortSignal, unheld?: (cid: string) => void): Promise<void> => {
     let existing: Uint8Array | null = null;
     try { existing = await readCasFileBytes(await cas.getFileHandle(cid)); } catch { /* absent → fetch below */ }
     if (existing && sha256HexBytesSync(existing) === cid) return;
     const { status, bytes } = await houseAnswer(`${base}/cas/${cid}`, signal);
+    if (!bytes && unheld) { unheld(cid); return; }
     if (!bytes) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} → HTTP ${status}`);
     if (sha256HexBytesSync(bytes) !== cid) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} failed content-address verification`);
     await writeCasFile(await cas.getFileHandle(cid, { create: true }), bytes);
@@ -152,9 +157,11 @@ export async function fetchGenesisCasToOpfs(
   const mark = fillMark(manifest);
   const names = new Set<string>();
   for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) names.add(name);
+  const kept = names.has(mark) ? new TextDecoder().decode(await readCasFileBytes(await cas.getFileHandle(mark))) : null;
+  const travelling = new Set(kept?.split("\n").filter((cid) => cid !== "") ?? []);
   const owedNow = async (): Promise<string[]> => {
     const packed = await packsHeld(cas);
-    return [...envelopes].filter((envelope) => !packed.has(envelope) && !(names.has(mark) && names.has(envelope)));
+    return [...envelopes].filter((envelope) => !packed.has(envelope) && !travelling.has(envelope) && !(names.has(mark) && names.has(envelope)));
   };
   let owed = await owedNow();
   if (owed.length > PACK_WORTH) {
@@ -169,12 +176,15 @@ export async function fetchGenesisCasToOpfs(
       await writeCasFile(await cas.getFileHandle(name, { create: true }), bytes);
       packBytes.delete(name);
       written += index.size;
-      owed = await owedNow();
+      // The pack holds every page the house holds, so what it leaves out travels.
+      for (const envelope of await owedNow()) travelling.add(envelope);
+      owed = [];
     }
   }
-  await fillCounted(owed, (envelope, signal) => ensure(envelope, "the floor envelope", signal));
-  if (!names.has(mark)) await cas.getFileHandle(mark, { create: true });
-  console.log(`[browser-genesis] OPFS CAS: fetched ${written} blob(s) by CID from ${base}/cas`);
+  await fillCounted(owed, (envelope, signal) => ensure(envelope, "the floor envelope", signal, (cid) => { travelling.add(cid); }));
+  const ended = [...travelling].sort().join("\n");
+  if (kept !== ended) await writeCasFile(await cas.getFileHandle(mark, { create: true }), new TextEncoder().encode(ended));
+  console.log(`[browser-genesis] OPFS CAS: fetched ${written} blob(s) by CID from ${base}/cas${travelling.size > 0 ? `; ${travelling.size} page(s) have not arrived` : ""}`);
   return written;
 }
 

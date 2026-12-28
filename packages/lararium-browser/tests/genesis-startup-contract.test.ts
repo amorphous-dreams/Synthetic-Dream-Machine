@@ -79,6 +79,37 @@ describe("the browser's store fills from its house", () => {
     expect(h.asked).toEqual([]);
   });
 
+  test("a house that names a page it does not hold stops no start: the rest land, a return asks nothing, and a page that came since reads", async () => {
+    const h = house(), lacking = h.envelopes.slice(0, 3), page = h.serves.get(lacking[0]!)!;
+    for (const cid of lacking) h.serves.delete(cid);
+    await h.visit();
+    for (const cid of h.envelopes) expect(await readCasBlobFromOpfs(cid) === null, cid).toBe(lacking.includes(cid));
+    await h.visit();
+    expect(h.asked).toEqual([]);
+    const late = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("cas")).getFileHandle(lacking[0]!, { create: true })).createWritable();
+    await late.write(await page as Uint8Array<ArrayBuffer>); await late.close();
+    await h.visit();
+    expect(await readCasBlobFromOpfs(lacking[0]!)).not.toBeNull();
+  });
+
+  test("a pack that leaves pages out answers for them: none gets asked one by one, today or on a return", async () => {
+    const h = house(300), lacking = new Set(h.envelopes.slice(0, 280));
+    const kept = ([...h.serves] as [string, Uint8Array][]).filter(([cid]) => cid !== "pack" && !lacking.has(cid));
+    for (const cid of lacking) h.serves.delete(cid);
+    h.serves.set("pack", new Uint8Array([casPackHeader(kept), ...kept.map(([, bytes]) => bytes)].flatMap((part) => [...part])));
+    await h.visit();
+    expect(h.asked.filter((cid) => !h.members.includes(cid))).toEqual(["pack"]);
+    for (const cid of h.envelopes) expect(await readCasBlobFromOpfs(cid) === null, cid).toBe(lacking.has(cid));
+    await h.visit();
+    expect(h.asked).toEqual([]);
+  });
+
+  test("CONTROL: a house that lacks a member the engine boots from refuses", async () => {
+    const h = house();
+    h.serves.delete(h.members[1]!);
+    await expect(h.visit()).rejects.toThrow(/genesis CAS fetch of the blob .* HTTP 404/);
+  });
+
   test("one silent fetch holds its own lane and none of the rest", async () => {
     const h = house();
     h.serves.set(h.envelopes[0]!, new Promise<never>(() => {}));
