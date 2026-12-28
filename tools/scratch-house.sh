@@ -33,9 +33,10 @@
 #        sealed (pet= at h0, each faces= name at h1 onward) stands labelled in config/face-labels with its pet-name at its
 #        ordinal, and the last `up`'s own lines (<home>/.lares/scratch-up.log) name each face poured whole and the vessel
 #        resting on h0, so found -> up stands the house with no `persona new` and no `wear 0`.
+#   tools/scratch-house.sh rest  home=<dir>     closes it as a person would: vessel, then keeper, then nothing stands
 #   tools/scratch-house.sh down  home=<dir>     takes the scratch project down (pūlama profile too) and reads zero containers
 #   tools/scratch-house.sh prove home=<dir> [house=<dir>] [build=true]
-#        [seat (when house= names one)] -> [build] -> stage -> witness before -> found (faces=) -> up -> read -> witness after -> down
+#        [seat (when house= names one)] -> [build] -> stage -> witness before -> found (faces=) -> up -> read -> witness after -> rest -> down
 #        end to end; the down runs whatever any step answered, and takes the project's volumes with it
 #
 # WHAT THE RUNG REACHES: `up` stands the keeper DARK and the vessel at the locked floor, where it serves its public shelf and
@@ -57,7 +58,7 @@ CLI="packages/lares-cli/bin/lares.mjs"
 PULAMA_MAIN="packages/lararium-node/dist/src/pulama-main.js"
 PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'
 
-[ "$#" -gt 0 ] || die "usage: scratch-house.sh guard|seat|check|build|up|read|stage|found|witness|down|prove home=<dir> [...]"
+[ "$#" -gt 0 ] || die "usage: scratch-house.sh guard|seat|check|build|up|read|stage|found|witness|rest|down|prove home=<dir> [...]"
 verb=$1; shift
 home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; faces=rehearsal-heron,rehearsal-egret; phase=after; round=1; workspace=$ROOT
 for a in "$@"; do
@@ -391,6 +392,28 @@ witness_scene() {
   wit "the vessel rests on h0" ok
 }
 
+# THE PLAIN CLOSE, as a person types it: the keeper refuses to leave first, `down` rests the vessel and names what stands, the
+# keeper leaves next, and the last `down` says the whole house stands down. The vessel's own last line proves its words reached rest.
+shim() { (cd "$ROOT" && bash tools/lares-container.sh "$@" </dev/null) 2>&1; }
+rest() {
+  rest_log="$home/scratch-rest.log"
+  if said=$(shim pulama down); then die "rest: the keeper left while the vessel stood"; fi
+  case "$said" in *"the vessel still stands"*) wit "the keeper stays while the vessel stands" ok ;; *) die "rest: the keeper's refusal reads otherwise: $said" ;; esac
+  dc logs -f --tail 0 --no-log-prefix lares > "$rest_log" 2>&1 & follow=$!
+  said=$(shim down) || die "rest: down answered $?: $said"
+  wait "$follow" || true
+  printf '%s\n' "$said" | sed 's/^/  down: /'
+  grep -qF "shutdown complete — composition closed durably" "$rest_log" || die "rest: the vessel never said it closed durably; its log ends: $(tail -n 5 "$rest_log")"
+  wit "the vessel closes durably" ok
+  case "$said" in *"still standing after this down: "*pulama*) ;; *) die "rest: down never names the keeper that still stands" ;; esac
+  [ -n "$(dc ps -q --status running pulama)" ] || die "rest: the keeper left with the vessel"
+  wit "down names the keeper, still lit" ok
+  said=$(shim pulama down) || die "rest: pulama down answered $?: $said"
+  said=$(shim down) || die "rest: the last down answered $?: $said"
+  printf '%s\n' "$said" | sed 's/^/  down: /'
+  case "$said" in *"the whole house stands down"*) wit "the whole house stands down" ok ;; *) die "rest: the last down names something still standing" ;; esac
+}
+
 down() {
   p=$(resolved_project)
   dc down -v
@@ -406,6 +429,7 @@ case "$verb" in
   build) check; scratch_env; resolved_project >/dev/null; build_images ;;
   up) check; scratch_env; resolved_project >/dev/null; up ;;
   read) check; scratch_env; read_vessel ;;
+  rest) check; scratch_env; scratch_gate running; rest ;;
   down) check; scratch_env; down ;;
   witness) scratch_env; scratch_gate running; witness_scene ;;
   prove)
@@ -413,17 +437,18 @@ case "$verb" in
     check; scratch_env; resolved_project >/dev/null
     [ "$build" != true ] || build_images
     # Each step runs only while every step before it answered 0; the down runs whatever came before.
-    rc_stage=0; rc_before=0; rc_found=0; rc_up=0; rc_read=0; rc_after=0; rc_down=0
+    rc_stage=0; rc_before=0; rc_found=0; rc_up=0; rc_read=0; rc_after=0; rc_rest=0; rc_down=0
     (phase=before; stage_keeper && witness_scene) || rc_stage=$?
     [ "$rc_stage" -ne 0 ] || (found_staged) || rc_found=$?
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || up || rc_up=$?
     # `up` alone pours every face and rests on face 0, so the census reads a worn face with no `wear 0` walked by hand.
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || read_vessel || rc_read=$?
     [ "$rc_stage" -ne 0 ] || [ "$rc_found" -ne 0 ] || [ "$rc_up" -ne 0 ] || [ "$rc_read" -ne 0 ] || (phase=after; scratch_gate running; witness_scene) || rc_after=$?
+    [ $((rc_stage + rc_found + rc_up + rc_read + rc_after)) -ne 0 ] || (rest) || rc_rest=$?
     down || rc_down=$?
-    printf 'scratch-house: prove stage+before=%s found=%s up=%s read=%s after=%s down=%s\n' "$rc_stage" "$rc_found" "$rc_up" "$rc_read" "$rc_after" "$rc_down"
-    [ "$rc_stage" = 0 ] && [ "$rc_found" = 0 ] && [ "$rc_up" = 0 ] && [ "$rc_read" = 0 ] && [ "$rc_after" = 0 ] && [ "$rc_down" = 0 ] ;;
+    printf 'scratch-house: prove stage+before=%s found=%s up=%s read=%s after=%s rest=%s down=%s\n' "$rc_stage" "$rc_found" "$rc_up" "$rc_read" "$rc_after" "$rc_rest" "$rc_down"
+    [ "$rc_stage" = 0 ] && [ "$rc_found" = 0 ] && [ "$rc_up" = 0 ] && [ "$rc_read" = 0 ] && [ "$rc_after" = 0 ] && [ "$rc_rest" = 0 ] && [ "$rc_down" = 0 ] ;;
   stage) scratch_env; stage_keeper ;;
   found) scratch_env; found_staged ;;
-  *) die "no verb \"$verb\"; guard|seat|check|build|up|read|stage|found|witness|down|prove" ;;
+  *) die "no verb \"$verb\"; guard|seat|check|build|up|read|stage|found|witness|rest|down|prove" ;;
 esac
