@@ -76,6 +76,7 @@ import { draftsOffLive, handAt, parallelDraftTitle } from "@lararium/mesh/parall
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
 import { closedOver, savesPrivate, sayWaiting, waitingDraft } from "./closed-layer.js";
+import { pointerOrWords } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
@@ -242,7 +243,7 @@ interface LeavingRider { readonly uri: string; readonly acks: number; readonly s
 interface Leaving { readonly riders: LeavingRider[]; readonly apart: string[] }
 
 function extractFields(tw5: TW5Engine, tiddler: unknown): Record<string, string> {
-  return toTW5FieldStrings(tw5, tiddler);
+  return pointerOrWords(tw5.$tw, toTW5FieldStrings(tw5, tiddler));
 }
 
 /** The act a receipt names where no door or act tagged the write: a hand in the wiki (a person's edit, a startup action). */

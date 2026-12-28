@@ -110,7 +110,7 @@ import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
 import { isPrivateBag, visitUnsearched } from "@lararium/mesh/cross-face-reach";
 import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
-import { HANDLE_ONLY_FIELDS, ridesAsPointer } from "@lararium/mesh/content-handle";
+import { ridesAsPointer } from "@lararium/mesh/content-handle";
 import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, readPointerAddress } from "@lararium/mesh/pointer-address";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
@@ -156,6 +156,7 @@ import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type Aper
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
 import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHasShore, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiLandsWhole, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
 import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS, draftBaseFields, readDraftBase } from "./draft-book.js";
+import { pointerOrWords } from "./pointer-or-words.js";
 import { WAITING_DRAFT_ALERT_PREFIX } from "./record-port-projection.js";
 import { closedOver, filedDraft, savesPrivate, sayWaiting, waitingDraft, wordsAsPage, type Closed } from "./closed-layer.js";
 import { kindIndex, kindOf } from "./memory-kinds.js";
@@ -2508,9 +2509,11 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       tags = [...tags.filter((tag) => !remove.has(tag)), ...add.filter((tag) => !tags.includes(tag) && !remove.has(tag))];
       if (tags.length > 0) next["tags"] = stringifyList(tags); else delete next["tags"];
     }
-    // WORDS PUT OVER A POINTER TAKE ITS PLACE: the page holds its own text again, so no mark naming other bytes stays to hide it.
-    if (typeof args["text"] === "string" && readPointerAddress(before ?? {}).kind === "address" && !POINTER_ADDRESS_FIELDS.some((name) => patch[name] !== undefined)) {
-      for (const name of [...HANDLE_ONLY_FIELDS, ...(patch["size"] === undefined ? ["size"] : [])]) delete next[name];
+    // WORDS PUT OVER A POINTER TAKE ITS PLACE, as the shore lets any such page leave (`pointer-or-words`).
+    if (typeof args["text"] === "string" && !POINTER_ADDRESS_FIELDS.some((name) => patch[name] !== undefined)) {
+      const leaves = pointerOrWords(opts.tw5.$tw, next);
+      for (const name of Object.keys(next)) if (!Object.hasOwn(leaves, name)) delete next[name];
+      Object.assign(next, leaves, patch["size"] === undefined ? {} : { size: patch["size"] });
     }
     // A POINTER SEATS BEFORE ANYTHING COMPARES: the record that lands reads as the house pointer, verified or owed.
     const pointer = await seatPointer(title, before, next, opts.resolveByCid);
