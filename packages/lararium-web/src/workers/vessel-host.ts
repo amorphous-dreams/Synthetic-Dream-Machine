@@ -32,6 +32,11 @@
  * still pending refuses.
  * Owed: the active surface (`set-surface`) stays vessel-wide, one per vessel, not per session.
  *
+ * A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked): a daemon surface button writes its summon
+ * over the pressing tab's own port, and the vessel holds that connection until its callback for the ask (rekey, wear, hand
+ * act) takes it. That tab alone hears the answer. An ask no port carried, one whose tab left, or one two tabs hold at once
+ * reaches no tab: the vessel never guesses.
+ *
  * EVERY ASK NAMES ITS FACE: each custody and ward ask carries the face its session wears to the ceremony
  * (the PersonaGroup; null names this browser itself, the place custody a fresh browser binds at its founding), and the door
  * refuses an ask that names none.
@@ -59,7 +64,8 @@ import {
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { foldLarFrame, readLarFrame } from "@lararium/mesh/lar-camera";
 import { mountedDocumentId } from "@lararium/mesh/sealed-rest";
-import { mkPortAnswer, readPortVesselMsg } from "@lararium/mesh/record-port";
+import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
+import { mkPortAnswer, readPortVesselMsg, type PortVesselToIslandMsg } from "@lararium/mesh/record-port";
 import { slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { protocolSkew, VESSEL_PROTOCOL } from "../vessel-protocol.js";
 import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, VesselToPage } from "../vessel-protocol.js";
@@ -158,8 +164,28 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     shownFrames.set(at, foldLarFrame(shownFrames.get(at), frame));
   };
   const controlSenders = new Map<string, Conn>();
-  /** The connection whose glass gestured last (its latest control event): the glass a surface hand act's ask rises on. */
-  let gestureBy: Conn | null = null;
+  /** THE PRESSES THAT WAIT: each summon a tab's port carried to the daemon surface, until the callback for that ask takes it.
+   *  A closed tab's press stays, so its own ask takes it and reaches nobody. */
+  let presses: Array<{ readonly key: string; readonly conn: Conn }> = [];
+  /** One ask's name: its verb and args, as the summon writes them and the vessel's callback hands them back. */
+  const askKey = (verb: string, args: Record<string, unknown> = {}): string =>
+    JSON.stringify([verb, Object.entries(args).map(([k, v]) => [k, String(v)]).sort()]);
+  /** The asks one port message presses: each written record that carries a verb and the dispatch marker. */
+  const asksPressed = (msg: PortVesselToIslandMsg | null): string[] => (msg?.type !== "port:write" ? [] : msg.records.flatMap(({ fields, tombstone }) => {
+    if (tombstone || !fields[LARES_DISPATCH_FIELD] || !fields["verb"]) return [];
+    const args = Object.entries(fields).filter(([name]) => name.startsWith(LARES_VERB_ARG_PREFIX)).map(([name, value]) => [name.slice(LARES_VERB_ARG_PREFIX.length), value] as const);
+    return [askKey(fields["verb"], Object.fromEntries(args))];
+  }));
+  /** THE TAB THAT ASKED, taken once: the one connection holding a press of this ask, while its session wears the lit face.
+   *  Two connections holding one name it for neither, and both presses leave. */
+  const askingTab = (key: string): Conn | null => {
+    const held = presses.filter((p) => p.key === key);
+    const first = held[0];
+    if (!first) return null;
+    const alone = held.every((p) => p.conn === first.conn);
+    presses = presses.filter((p) => (alone ? p !== first : p.key !== key));
+    return alone && wearsLitFace(first.conn) ? first.conn : null;
+  };
   /** The light the vessel's surface callbacks belong to: a vessel the lock closed calls back under none, so it reaches no
    *  session and no fold. */
   let lightNow: object | null = null;
@@ -169,7 +195,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    *  listener and its fold together, so a relight (another face on the same surface slug) hands no late session what the last
    *  vessel showed. */
   const retire = (): void => {
-    lightNow = null; litVessel = null; litBy = null; shownFrames.clear();
+    lightNow = null; litVessel = null; litBy = null; shownFrames.clear(); presses = [];
     offPoolWaits?.(); offPoolWaits = null; waits.moved();
     const end = endConnection;
     endConnection = null;
@@ -269,7 +295,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
 
   /**
    * THE GLASS'S HAND ACT FROM A TIDDLER (rulings/2026-12-10-hand-acts-at-terminal-or-glass): a daemon surface `<$button>` wrote a
-   * `lares-dispatch` summon naming a hand act. The ask rises on the glass that gestured: its ceremony window takes the password
+   * `lares-dispatch` summon naming a hand act. The ask rises on the tab that pressed: its ceremony window takes the password
    * (no tiddler and no wiki store ever holds it), the keeper proves it and mints one pass, the pass spends on this act, and only
    * then does the act cross to the island with `asker: "tab"` booked for it alone. Each step lands as the act's
    * `$:/temp/lares/hand/<act>` tiddler (`hand-state`), which the glass pane paints as an alert.
@@ -293,14 +319,14 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const again = await ask("Type the new passphrase again, so the rekey binds only the one you meant.");
     return keeperAct<unknown>(keeper, "hand.rekey", [current, next, again]);
   };
-  /** The rekey a daemon surface `<$button>` raised: it rises on the glass that gestured, and its states land as tiddlers. */
+  /** The rekey a daemon surface `<$button>` raised: it rises on the tab that pressed, and its states land as tiddlers. */
   const glassRekey = async (): Promise<unknown> => {
     const lit = litVessel;
     if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel");
     const { state, refused } = handStatePainter(lit.daemon, VAULT_REKEY_ACT);
-    const conn = gestureBy;
+    const conn = askingTab(askKey("custody-rekey"));
     try {
-      if (!conn || !wearsLitFace(conn)) throw new ConsoleRefused("hand-no-glass", `no glass wearing this face gestured ${VAULT_REKEY_ACT}, so no ceremony window can take the password`);
+      if (!conn) throw new ConsoleRefused("hand-no-glass", `no one tab wearing this face asked ${VAULT_REKEY_ACT}, so no ceremony window can take the password`);
       state("asking", `${VAULT_REKEY_ACT} waits on your current and new passphrase in the ceremony window`);
       const out = await rekeyOf(conn)();
       state("landed", `${VAULT_REKEY_ACT} landed: the new passphrase opens what the old one opened`);
@@ -309,14 +335,18 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   };
 
   /** The wear a daemon surface `<$button>` raised: the pressing tab alone loads again under the face, since it alone knows its waiting writes. */
-  const glassWear = (face: string): void => { if (gestureBy) statusTo(gestureBy, { wearNext: face }); };
+  const glassWear = (face: string): void => {
+    const conn = askingTab(askKey("persona-wear", { face }));
+    if (conn) statusTo(conn, { wearNext: face });
+    else console.warn("[vessel] a wear reached no tab: no one tab wearing this face asked it");
+  };
 
   const glassHand = async (ask: GlassHandAsk): Promise<void> => {
     const lit = litVessel;
     if (!lit) return;
-    const conn = gestureBy;
+    const conn = askingTab(askKey(ask.verb, ask.args));
     await runGlassHand(ask, {
-      glass: conn !== null && wearsLitFace(conn) ? { pass: (act) => handPassOf(conn)(act) } : null,
+      glass: conn !== null ? { pass: (act) => handPassOf(conn)(act) } : null,
       spend: (pass, act) => keeperAct(keeperSeatOf(idbName)!, "hand.spend", [pass, act]),
       daemon: lit.daemon,
     });
@@ -552,8 +582,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         const conn = conns.get(s.sessionId);
         if (conn) conn.session = null;
         for (const [eventId, sender] of controlSenders) if (sender === conn) controlSenders.delete(eventId);
-        if (gestureBy === conn) gestureBy = null;
-        if (gestureBy === conn) gestureBy = null;
+        // A HAND ASK ENDS WITH ITS TAB: no ceremony window stands to answer it, so its act refuses and the vessel moves on.
+        for (const ask of conn?.door.pending() ?? []) if (ask.kind === "hand") conn!.door.refused(ask.askId, "glass-closed");
         for (const [binding, owner] of bindings) {
           if (owner !== s.sessionId) continue;
           bindings.delete(binding);
@@ -822,7 +852,6 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               // answers, so a resend that lands while the first send still waits on the light reads it pending too.
               if (controlSenders.has(eventId)) { conn.post({ t: "control-pending", surface: msg.surface, eventId }); return; }
               controlSenders.set(eventId, conn);
-              gestureBy = conn;
               const release = (): void => { if (controlSenders.get(eventId) === conn) controlSenders.delete(eventId); };
               void litFaceVessel().then((v) => {
                 if (!sessionId || conn.session?.sessionId !== sessionId) throw new VesselSessionRefused("session-unadmitted");
@@ -866,10 +895,14 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                 if (owner && owner !== sessionId) { refuse("binding-not-owned"); return; }
                 const recorded = !owner;
                 if (recorded) bindings.set(msg.binding, sessionId!);
+                // THE PRESS STANDS BEFORE ITS PLACEMENT, so the callback its write raises always finds it; a refused placement takes it back.
+                const pressed = msg.surface === DAEMON_SURFACE_ID ? asksPressed(asked).map((key) => ({ key, conn })) : [];
+                presses.push(...pressed);
+                const unpress = (): void => { presses = presses.filter((p) => !pressed.includes(p)); };
                 try {
                   const placed = v.ports.place(msg.surface, msg.binding, msg.msg);
-                  if (!placed.ok) { if (recorded) bindings.delete(msg.binding); refuse(placed.reason); }
-                } catch (err) { if (recorded) bindings.delete(msg.binding); throw err; }
+                  if (!placed.ok) { if (recorded) bindings.delete(msg.binding); unpress(); refuse(placed.reason); }
+                } catch (err) { if (recorded) bindings.delete(msg.binding); unpress(); throw err; }
               }).catch((err: unknown) => refuse(err instanceof VesselSessionRefused ? err.refusal : String(err)))
                 .finally(() => { if (placing.get(msg.binding) === turn) placing.delete(msg.binding); });
               placing.set(msg.binding, turn);
