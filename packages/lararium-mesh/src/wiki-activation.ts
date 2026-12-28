@@ -130,7 +130,10 @@ export function makeWikiActivationCap(
   grant:     WikiActivationGrant,
   resolveSpec?: ResolveWikiSpec,
   rebindSpec?: RebindWikiSpec,
+  /** Hears a wiki stand that an earlier reference found nowhere: what waited for it on this vessel lands now. */
+  onceStands?: (wikiId: string) => void,
 ): WikiActivationCap {
+  const soughtInVain = new Set<string>();
   // ONE TURN PER WIKI: the reading that teaches a wiki its spec, the one that moves it and the one that opens it never
   // interleave, so a spec read before a seat moved never lands over the one read after.
   const turns = new Map<string, Promise<unknown>>();
@@ -208,8 +211,9 @@ export function makeWikiActivationCap(
     const work = turn(wikiId, async (): Promise<WikiActivationResult> => {
       if (pool.keptSpec(wikiId)) return { ok: true };
       const resolved = resolveSpec ? await resolveSpec(wikiId) : { ok: false as const, cause: "no-such-bag" as const, detail: wikiId };
-      if (!resolved.ok) return resolved;
+      if (!resolved.ok) { if (resolved.cause === "no-such-bag") soughtInVain.add(wikiId); return resolved; }
       pool.registerSpec(wikiId, resolved.spec);   // teach it (no mount) — now knowsSpec
+      if (soughtInVain.delete(wikiId)) onceStands?.(wikiId);
       return { ok: true };
     });
     const early = await Promise.race([work, parkedAt(wikiId).promise.then(() => null)]);

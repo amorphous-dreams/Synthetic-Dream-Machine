@@ -226,3 +226,47 @@ describe("the ward holds the face root apart from unlocked custody", () => {
     expect(holder.unlockedFaces()).toEqual([face.custodyId]);
   });
 });
+
+describe("a face's founding that stops partway leaves its handle free", () => {
+  /** The production port, stopped at its nth write or rename: that one and every later one refuse, as a dead process's do. */
+  class StoppingIo extends FsCustodyIo {
+    left = Number.POSITIVE_INFINITY;
+    private step(): void { if (this.left-- <= 0) throw new Error("the process stopped here"); }
+    override async write(path: string, bytes: Uint8Array): Promise<void> { this.step(); return super.write(path, bytes); }
+    override async rename(from: string, to: string): Promise<void> { this.step(); return super.rename(from, to); }
+  }
+
+  test("RED: stopped at each of its writes, the same founding runs again and the face opens by its route", async () => {
+    seat = await seatScratchCustody("face-founding-stops");
+    const { homes } = seat;
+    const ordinal = 0;
+    let stops = 0;
+    for (; ; stops++) {
+      const io = new StoppingIo(homes);
+      const stopped = makeCustodyHolder({ io, homes });
+      io.left = stops;
+      try { await stopped.foundFace({ ordinal, slots: [slot("route-a")] }); break; }
+      catch (err) { expect((err as Error).message).toBe("the process stopped here"); }
+      expect(existsSync(faceIndexPath(homes.identity)), `stopped at write ${stops}, the index names no face`).toBe(false);
+    }
+    expect(stops, "the founding writes its files one by one").toBeGreaterThan(4);
+    const next = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
+    expect((await next.unlockFace({ ordinal }, cred("route-a"))).reading).toBe("opens");
+    expect(await next.wardPublicKey({ ordinal }), "the ward's public half stands with it").not.toBeNull();
+  });
+
+  test("RED: a face stopped at each write of taking its group still opens, and the same bind finishes", async () => {
+    seat = await seatScratchCustody("face-bind-stops");
+    const { homes } = seat;
+    const group = personaGroupDigest(GROUP_A);
+    const { custodyId } = await makeCustodyHolder({ io: new FsCustodyIo(homes), homes }).foundFace({ ordinal: 0, slots: [slot("route-a")] });
+    for (let stops = 0, bound = false; !bound; stops++) {
+      const io = new StoppingIo(homes);
+      const holder = makeCustodyHolder({ io, homes });
+      expect((await holder.unlockFace({ ordinal: 0 }, cred("route-a"))).reading, `opened after a stop at write ${stops - 1}`).toBe("opens");
+      io.left = stops;
+      await holder.bindFace(custodyId, group).then(() => { bound = true; }, (err: Error) => expect(err.message).toBe("the process stopped here"));
+    }
+    expect(decodeFaceIndex(readFileSync(faceIndexPath(homes.identity))).faces).toMatchObject([{ custodyId, group }]);
+  });
+});

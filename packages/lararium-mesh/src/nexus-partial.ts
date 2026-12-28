@@ -66,6 +66,7 @@ import { FLOW_SOCKET_ROUTE } from "./flow-read-client.js";
 import { foldClaimHead, readPlaceFloorPin, type PlaceFloorPinStatement } from "./place-floor-pin.js";
 import { decodePlaceKelEvent, type PlaceKelEvent } from "./vessel-kel.js";
 import { utf8Bytes } from "./crypto.js";
+import { HEX64, exactKeys, readSignatures, recordOf } from "./signature-read.js";
 
 /** The envelope's own tag. It signs nothing: a partial's integrity rides its act's id and signatures. */
 export const NEXUS_PARTIAL_KIND = "nexus-act-partial" as const;
@@ -133,31 +134,16 @@ export class NexusPartialRefusal extends Error {
   constructor(readonly code: PartialVerdict | "hand-not-seated" | "hand-already-signed", message: string) { super(`${code}: ${message}`); }
 }
 
-const HEX64 = /^[0-9a-f]{64}$/;
-const HEX128 = /^[0-9a-f]{128}$/;
 const ANTIGEN_CID = /^sha256:[0-9a-f]{64}$/;
+/** How many signatures one act carries. */
+const SIGNERS = { least: 1, most: 256 };
 
-const record = (v: unknown): Record<string, unknown> | null => typeof v === "object" && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : null;
-const exactKeys = (r: Record<string, unknown>, keys: readonly string[]): boolean =>
-  Object.keys(r).length === keys.length && keys.every((k) => Object.hasOwn(r, k));
 /** One spelling: sorted, distinct, every member matching `re`. */
 const sortedSet = (v: unknown, re: RegExp): v is string[] =>
   Array.isArray(v) && v.every((x, i) => typeof x === "string" && re.test(x) && (i === 0 || (v[i - 1] as string) < x));
 
-function readSignatures(v: unknown): QuorumSignature[] | null {
-  if (!Array.isArray(v) || v.length === 0 || v.length > 256) return null;
-  const out: QuorumSignature[] = [];
-  for (const s of v) {
-    const r = record(s);
-    if (!r || !exactKeys(r, ["signer", "sig"]) || typeof r["signer"] !== "string" || !HEX64.test(r["signer"]) ||
-        typeof r["sig"] !== "string" || !HEX128.test(r["sig"])) return null;
-    out.push({ signer: r["signer"], sig: r["sig"] });
-  }
-  return out;
-}
-
 function readCarriage(v: unknown, family: "admit" | "revoke" | "carry"): CarriageEntry | null {
-  const e = record(v);
+  const e = recordOf(v);
   const keys = family === "admit"
     ? ["kind", "nym", "action", "parents", "sealEpochCid", "signatures", "contractSig", ...(e && "carriageCommit" in e ? ["carriageCommit"] : [])]
     : family === "carry"
@@ -166,12 +152,12 @@ function readCarriage(v: unknown, family: "admit" | "revoke" | "carry"): Carriag
   if (!e || !exactKeys(e, keys) || e["kind"] !== CARRIAGE_ENTRY_DOMAIN || e["action"] !== family) return null;
   if (typeof e["nym"] !== "string" || !HEX64.test(e["nym"]) || !sortedSet(e["parents"], HEX64)) return null;
   if (typeof e["sealEpochCid"] !== "string" || e["sealEpochCid"].length === 0) return null;
-  const signatures = readSignatures(e["signatures"]);
+  const signatures = readSignatures(e["signatures"], SIGNERS);
   if (!signatures) return null;
   const entry: CarriageEntry = { kind: CARRIAGE_ENTRY_DOMAIN, nym: e["nym"], action: family, parents: [...e["parents"]],
     sealEpochCid: e["sealEpochCid"], signatures };
   if (family === "revoke") return entry;
-  const contract = readSignatures([e["contractSig"]]);
+  const contract = readSignatures([e["contractSig"]], SIGNERS);
   if (!contract || contract[0]!.signer !== entry.nym) return null;
   if (family === "carry") return { ...entry, contractSig: contract[0]! };
   if (!("carriageCommit" in e)) return { ...entry, contractSig: contract[0]! };
@@ -180,12 +166,12 @@ function readCarriage(v: unknown, family: "admit" | "revoke" | "carry"): Carriag
 }
 
 function readAntigen(v: unknown): KapaeAntigenEntry | null {
-  const e = record(v);
+  const e = recordOf(v);
   if (!e || !exactKeys(e, ["kind", "nym", "action", "actCid", "parents", "sealEpochCid", "signatures"])) return null;
   if (e["kind"] !== KAPAE_ANTIGEN_DOMAIN || (e["action"] !== "kapae" && e["action"] !== "un_kapae")) return null;
   if (typeof e["nym"] !== "string" || !HEX64.test(e["nym"]) || !sortedSet(e["parents"], ANTIGEN_CID)) return null;
   if (typeof e["sealEpochCid"] !== "string" || e["sealEpochCid"].length === 0 || typeof e["actCid"] !== "string") return null;
-  const signatures = readSignatures(e["signatures"]);
+  const signatures = readSignatures(e["signatures"], SIGNERS);
   if (!signatures) return null;
   const entry: KapaeAntigenEntry = { kind: KAPAE_ANTIGEN_DOMAIN, nym: e["nym"], action: e["action"], actCid: e["actCid"],
     parents: [...e["parents"]], sealEpochCid: e["sealEpochCid"], signatures };
@@ -193,27 +179,27 @@ function readAntigen(v: unknown): KapaeAntigenEntry | null {
 }
 
 function readAnchor(v: unknown): RollAnchor | null {
-  const a = record(v);
+  const a = recordOf(v);
   if (!a || !exactKeys(a, ["kind", "prevEpochCid", "sealEpochCid", "prevKeys", "prevThreshold", "parents", "signatures"])) return null;
   if (a["kind"] !== CARRIAGE_ROLL_ANCHOR_DOMAIN || !sortedSet(a["prevKeys"], HEX64) || !sortedSet(a["parents"], HEX64)) return null;
   const { prevEpochCid, sealEpochCid, prevThreshold } = a;
   if (typeof prevEpochCid !== "string" || prevEpochCid.length === 0 || typeof sealEpochCid !== "string" || sealEpochCid.length === 0) return null;
   if (typeof prevThreshold !== "number" || !Number.isInteger(prevThreshold) || prevThreshold < 1 || prevThreshold > (a["prevKeys"] as string[]).length) return null;
-  const signatures = readSignatures(a["signatures"]);
+  const signatures = readSignatures(a["signatures"], SIGNERS);
   if (!signatures) return null;
   return { kind: CARRIAGE_ROLL_ANCHOR_DOMAIN, prevEpochCid, sealEpochCid, prevKeys: [...a["prevKeys"] as string[]],
     prevThreshold, parents: [...a["parents"] as string[]], signatures };
 }
 
 function readEdgeAnchor(v: unknown): EdgeRollAnchor | null {
-  const a = record(v);
+  const a = recordOf(v);
   if (!a || !exactKeys(a, ["kind", "scope", "prevEpochCid", "sealEpochCid", "prevKeys", "prevThreshold", "parents", "signatures"])) return null;
   if (a["kind"] !== EDGE_ROLL_ANCHOR_DOMAIN || !sortedSet(a["prevKeys"], HEX64) || !sortedSet(a["parents"], HEX64)) return null;
   const { scope, prevEpochCid, sealEpochCid, prevThreshold } = a;
   if (typeof scope !== "string" || !HEX64.test(scope)) return null;
   if (typeof prevEpochCid !== "string" || prevEpochCid.length === 0 || typeof sealEpochCid !== "string" || sealEpochCid.length === 0) return null;
   if (typeof prevThreshold !== "number" || !Number.isInteger(prevThreshold) || prevThreshold < 1 || prevThreshold > (a["prevKeys"] as string[]).length) return null;
-  const signatures = readSignatures(a["signatures"]);
+  const signatures = readSignatures(a["signatures"], SIGNERS);
   if (!signatures) return null;
   return { kind: EDGE_ROLL_ANCHOR_DOMAIN, scope, prevEpochCid, sealEpochCid, prevKeys: [...a["prevKeys"] as string[]],
     prevThreshold, parents: [...a["parents"] as string[]], signatures };
@@ -227,10 +213,10 @@ function readEdgeAnchor(v: unknown): EdgeRollAnchor | null {
 const utf8Hex = (text: string): string => Array.from(utf8Bytes(text), (b) => b.toString(16).padStart(2, "0")).join("");
 
 export function readNexusActPartial(parsed: unknown): NexusActPartial | null {
-  const p = record(parsed);
+  const p = recordOf(parsed);
   if (!p || !exactKeys(p, ["kind", "aid", "subject", "act"]) || p["kind"] !== NEXUS_PARTIAL_KIND) return null;
   if (typeof p["aid"] !== "string" || !NEXUS_AID_PATTERN.test(p["aid"])) return null;
-  const s = record(p["subject"]), a = record(p["act"]);
+  const s = recordOf(p["subject"]), a = recordOf(p["act"]);
   if (!s || !a) return null;
   const family = a["family"];
   if (family === "admit" || family === "revoke" || family === "kapae") {

@@ -13,7 +13,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import {
   compareGenesisDigests,
@@ -22,6 +22,7 @@ import {
   type GenesisDigests,
   type GenesisRecordLike,
 } from "@lararium/mesh/genesis-compare";
+import { atomicWriteFileSync } from "./fs-atomic.js";
 import { resolveGenesis, type GenesisResolution, type GenesisResolveInputs } from "./genesis-site.js";
 
 /** The seed CID as published: sha256 over the seed.json bytes, or null when no seed file reads. */
@@ -79,13 +80,16 @@ function genesisCommitAt(dir: string): string | null {
  * that commit and holds no copy of them.
  */
 export function pinGenesisSeed(storageDir: string, resolution: GenesisResolution): void {
-  rmSync(join(storageDir, SEED_WITNESS_FILE), { force: true });
+  const path = join(storageDir, SEED_WITNESS_FILE);
   const seedCid = seedCidAt(resolution.dir);
-  if (seedCid === null) return;
+  if (seedCid === null) { rmSync(path, { force: true }); return; }
   const genesisCommit = genesisCommitAt(resolution.dir);
   const witness = { seedCid, dir: resolution.dir, source: resolution.source, ratchets: seedDigestsAt(resolution.dir), ...(genesisCommit !== null ? { genesisCommit } : {}) };
-  writeFileSync(join(storageDir, SEED_WITNESS_FILE), JSON.stringify(witness, null, 2) + "\n");
+  atomicWriteFileSync(path, JSON.stringify(witness, null, 2) + "\n");
 }
+
+/** Whether a seed witness stands at this store. */
+export function genesisSeedPinned(storageDir: string): boolean { return existsSync(join(storageDir, SEED_WITNESS_FILE)); }
 
 /** The checkout commit the seed witness pins, or null where the witness names none (an image founding, an unwitnessed store). */
 export function readGenesisPinCommit(storageDir: string): string | null {

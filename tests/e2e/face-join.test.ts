@@ -36,8 +36,9 @@ import { decodeHeads } from "../../packages/lararium-mesh/src/automerge-repo.js"
 import { targetInstance, type LarInstance, awaitRendezvous, vesselStorageDir, awaitOwnGateKey, faceDeviceEdge, readStagedAtRest } from "../harness/instance.js";
 import { KeyhiveProvider } from "../../packages/lararium-keyhive/src/keyhive-provider.js";
 import {
-  verifyFaceGrantRecord, faceGrantRecordCid, faceGrantTitle, FACE_GRANT_PREFIX, type FaceGrantRecord,
+  verifyFaceGrantRecord, faceGrantRecordCid, faceGrantTitle, FACE_GRANT_PREFIX,
 } from "../../packages/lararium-keyhive/src/face-grant-record.js";
+import type { FaceGrantRecord } from "../../packages/lararium-keyhive/src/face-grant-image.js";
 import { personaBagIdFor } from "../../packages/lararium-mesh/src/persona-scope.js";
 import { boardDyadReader } from "../../packages/lararium-keyhive/src/board-dyad-reader.js";
 import { personaKelBoardDocUrl } from "../../packages/lararium-mesh/src/deterministic-doc.js";

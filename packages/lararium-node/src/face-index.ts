@@ -96,10 +96,15 @@ export function faceFileNames(identityDir: string): string[] {
  * Add a face to the index (the caller holds the custody claim): a fresh custodyId, with the founding ask or the group it stands under.
  * A face's handle index IS its ordinal. `ordinal` names where the face lands: past the end pads the positions between with
  * tombstones, and a position that stands (a face, or a retired tombstone) is never reused. Without `ordinal` the face takes the next position.
+ *
+ * THE ENTRY LANDS LAST. `land` writes the face's own files, after the checks here pass and before the index names the face: a
+ * founding that stops partway leaves a folder no entry names, and the next run founds the face afresh. An entry that stood over
+ * missing files would name a face nobody can open.
  */
 export async function appendFaceEntry(
   io: Pick<CustodyIo, "read" | "write">, identityDir: string,
   naming: { readonly ask?: string | null; readonly group?: string | null; readonly ordinal?: number; readonly fillRetired?: boolean },
+  land: (custodyId: string) => Promise<void> = async () => {},
 ): Promise<{ readonly ordinal: number; readonly custodyId: string }> {
   const index = await readFaceIndex(io, identityDir);
   const custodyId = randomBytes(16).toString("hex");
@@ -114,6 +119,7 @@ export async function appendFaceEntry(
   if (!Number.isSafeInteger(at) || at < 0) throw new FaceIndexRefused("a face lands at a whole, non-negative ordinal");
   if (at < index.faces.length && naming.fillRetired === true && index.faces[at] && "tombstone" in index.faces[at]!) {
     const filled = index.faces.map((f, i): FaceIndexEntry => (i === at ? entry : f));
+    await land(custodyId);
     await io.write(faceIndexPath(identityDir), encodeFaceIndex({ faces: filled }));
     return { ordinal: at, custodyId };
   }
@@ -123,6 +129,7 @@ export async function appendFaceEntry(
   const padded: FaceIndexEntry[] = [...index.faces];
   while (padded.length < at) padded.push({ tombstone: true });
   padded.push(entry);
+  await land(custodyId);
   await io.write(faceIndexPath(identityDir), encodeFaceIndex({ faces: padded }));
   return { ordinal: at, custodyId };
 }

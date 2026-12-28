@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, test, vi } from "vitest";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 
-const fault = vi.hoisted(() => ({ throwAfterGroup: false, group: "", throwAtTagSettle: false, tags: [] as string[] }));
+const fault = vi.hoisted(() => ({ throwAfterGroup: false, throwBeforeSeedMoves: false, group: "", throwAtTagSettle: false, tags: [] as string[] }));
 // THE TAG SEAM: the founding's tag door records every tag it presents, and the settle can die once at its entry, after the
 // atom moved onto the group's entry and before the ask's tag secret moves onto the group's.
 vi.mock("../src/vessel-face-tag-store.js", async (importActual) => {
@@ -29,6 +29,21 @@ vi.mock("../src/vessel-face-tag-store.js", async (importActual) => {
         throw new Error("planted before the tag settle");
       }
       return actual.settleFoundingVesselFaceTag(...args);
+    },
+  };
+});
+// THE SEED SEAM: the settle can die once after the face took its group and before the seed leaves the ask's entry.
+vi.mock("../src/face-atom-store.js", async (importActual) => {
+  const actual = await importActual<typeof import("../src/face-atom-store.js")>();
+  return {
+    ...actual,
+    keepAndRetireFoundingSeed: async (...args: Parameters<typeof actual.keepAndRetireFoundingSeed>) => {
+      if (fault.throwBeforeSeedMoves) {
+        fault.throwBeforeSeedMoves = false;
+        fault.group = args[0];
+        throw new Error("planted before the seed moves");
+      }
+      return actual.keepAndRetireFoundingSeed(...args);
     },
   };
 });
@@ -105,6 +120,18 @@ describe("the founding seed moves in one act", () => {
       const resumed = await foundFace({ storageDir: larDataDir(), genesisDir });
       expect(resumed.alreadyStood).toBe(false);
       expect(await loadFaceAtomOfGroup(resumed.personaGroupId)).toEqual(stoppedSeed);
+      expect(liveEntries(ask, resumed.personaGroupId)).toBe(1);
+    });
+  });
+
+  test("RED: a crash after the face took its group and before the seed moved resumes that same group", async () => {
+    const { root, genesisDir, ask } = await rig();
+    await withLarRoot(root, async () => {
+      fault.throwBeforeSeedMoves = true;
+      await expect(foundFace({ storageDir: larDataDir(), genesisDir })).rejects.toThrow("planted before the seed moves");
+      expect(await loadPendingFoundingSeed(ask), "the seed still rests under the ask").toHaveLength(32);
+      const resumed = await foundFace({ storageDir: larDataDir(), genesisDir });
+      expect(resumed.personaGroupId).toBe(fault.group);
       expect(liveEntries(ask, resumed.personaGroupId)).toBe(1);
     });
   });

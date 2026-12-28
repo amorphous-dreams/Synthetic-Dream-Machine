@@ -218,6 +218,7 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
     human: () => {
       console.log(wearLine(a));
       if (verdict !== null && verdict.whole) console.log(`pour: ${verdict.leaves} leaf(s) poured through INGEST, ${verdict.landed} carrier(s) landed${verdict.outside > 0 ? `, ${verdict.outside} realm leaf(s) belong to other faces` : ""}`);
+      for (const line of verdict?.waits ?? []) console.log(`  ${line}`);
       if (tornWhy !== null) { console.error("pour: did not land whole:"); for (const why of tornWhy) console.error(`  ${why}`); }
       for (const line of roadLines(verdict?.roads)) console.log(`  ${line}`);
       for (const line of shoreLines(a["shore"])) console.log(line);
@@ -238,6 +239,7 @@ export function litPourLines(read: LitFacesPour): { readonly out: string[]; read
     const label = f.relation !== null ? `labelled ${f.relation}` : "no label written (its stage answered no relation)";
     if (f.pour.poured) out.push(`pour: ${named} poured whole: ${f.pour.leaves} leaf(s), ${f.pour.landed} carrier(s) landed${f.pour.outside > 0 ? `, ${f.pour.outside} realm leaf(s) belong to other faces${f.pour.waitsForHand ? " and wait for a person's hand (`lares wiki share` at a terminal)" : ""}` : ""}; ${label}`);
     else { err.push(`pour: ${named} did not land whole (\`lares wear ${f.handleIndex} pour=true\` pours it again and reads it); ${label}:`); for (const why of f.pour.reasons ?? [f.pour.why]) err.push(`  ${why}`); }
+    if (f.pour.poured) for (const line of f.pour.waits ?? []) out.push(`  ${line}`);
     for (const line of roadLines(f.pour.roads)) out.push(`  ${line}`);
   }
   if (read.why !== undefined) err.push(`pour: ${read.why}`);

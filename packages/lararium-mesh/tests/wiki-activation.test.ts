@@ -34,6 +34,22 @@ describe("a reference to a wiki", () => {
   });
 });
 
+describe("a wiki sought before it stands", () => {
+  test("RED: names itself once when it stands; a wiki that stood from the first names nothing", async () => {
+    const { host } = islandRig(), pool = new VesselIslandPoolCore({ host, resolvePluginCids: NO_PLUGINS });
+    const residency = new BagStowage({ typeCaps: { wiki: 1 }, onHydrate: async (id) => { await pool.ensureWiki(id); }, onEvict: async (id) => { await pool.unmountWiki(id); } });
+    const minted = new Set(["a"]), stood: string[] = [];
+    const cap = makeWikiActivationCap(residency, pool, { activationCap: 1, holdBudget: 1 }, async (id) =>
+      minted.has(id) ? { ok: true, spec: mountSpec({}, id) } : { ok: false, cause: "no-such-bag", detail: id }, undefined, (id) => { stood.push(id); });
+    await cap.ensureActive("a");
+    await cap.ensureActive("notes"); await cap.ensureActive("notes");
+    expect(stood).toEqual([]);
+    minted.add("notes");
+    for (const id of ["notes", "a", "notes"]) await cap.ensureActive(id);
+    expect(stood).toEqual(["notes"]);
+  });
+});
+
 describe("a hold", () => {
   test("keeps its wiki awake past the cap until its last holder lets go", async () => {
     const { cap, awake } = vessel(1, 2);

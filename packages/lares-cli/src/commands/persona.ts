@@ -522,6 +522,7 @@ async function mintPersona(args: ParsedArgs): Promise<number> {
       if (founded.lightRefused !== undefined) console.log(`  stands founded and stays dark in the standing composition (${founded.lightRefused}): its stage reads once the vessel composes again (\`lares vault lock\`, then \`lares wear\`)`);
       console.log(`  verifying key: ${root.verifyingKey}`);
       if (poured !== null && poured.poured) console.log(`  its records stand: ${poured.leaves} leaf(s) under faces/${name}/ and its realms poured through INGEST, ${poured.landed} carrier(s) landed${poured.outside > 0 ? `, ${poured.outside} realm leaf(s) belong to other faces${poured.waitsForHand ? " and wait for a person's hand (`lares wiki share` at a terminal)" : ""}` : ""}${poured.wornAgain !== undefined ? `; ${faceWho(poured.wornAgain)} wears again` : ""}`);
+      if (poured !== null && poured.poured) for (const line of poured.waits ?? []) console.log(`    ${line}`);
       if (poured !== null && !poured.poured) {
         console.error(`  its pour did not land whole (\`lares wear ${index} pour=true\` pours again and reads it):`);
         for (const why of poured.reasons ?? [poured.why]) console.error(`    ${why}`);

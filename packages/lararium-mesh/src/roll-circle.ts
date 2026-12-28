@@ -28,6 +28,7 @@ import { seatNextDigest } from "./cold-key-card.js";
 import {
   NEXUS_AID_PATTERN, epochSeats, mintCharterEpoch, sealKeySetHash, sealRollBytes, verifySealRoll, type SealEpoch,
 } from "./wax-stamp.js";
+import { HEX64, exactKeys, readSignatures, recordOf } from "./signature-read.js";
 
 /** The circle file's own tag. It signs nothing: the roll's hands sign `rollCircleBytes`. */
 export const ROLL_CIRCLE_KIND = "nexus-roll-circle" as const;
@@ -68,17 +69,15 @@ export class RollCircleRefusal extends Error {
   constructor(readonly code: string, message: string) { super(`${code}: ${message}`); }
 }
 
-const HEX64 = /^[0-9a-f]{64}$/;
-const HEX128 = /^[0-9a-f]{128}$/;
-const record = (v: unknown): Record<string, unknown> | null => typeof v === "object" && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : null;
-const exactKeys = (r: Record<string, unknown>, keys: readonly string[]): boolean =>
-  Object.keys(r).length === keys.length && keys.every((k) => Object.hasOwn(r, k));
+
+/** How many signatures one act carries. */
+const SIGNERS = { least: 0, most: 64 };
 
 function readChairs(v: unknown): RollChair[] | null {
   if (!Array.isArray(v) || v.length === 0 || v.length > 64) return null;
   const out: RollChair[] = [];
   for (const c of v) {
-    const r = record(c);
+    const r = recordOf(c);
     if (!r || !exactKeys(r, ["seat", "next"]) || typeof r["seat"] !== "string" || !HEX64.test(r["seat"]) ||
         typeof r["next"] !== "string" || !HEX64.test(r["next"])) return null;
     if (out.length > 0 && out[out.length - 1]!.seat >= r["seat"]) return null;   // one spelling: sorted, distinct
@@ -87,28 +86,16 @@ function readChairs(v: unknown): RollChair[] | null {
   return new Set(out.map((c) => c.next)).size === out.length ? out : null;
 }
 
-function readSignatures(v: unknown): QuorumSignature[] | null {
-  if (!Array.isArray(v) || v.length > 64) return null;
-  const out: QuorumSignature[] = [];
-  for (const s of v) {
-    const r = record(s);
-    if (!r || !exactKeys(r, ["signer", "sig"]) || typeof r["signer"] !== "string" || !HEX64.test(r["signer"]) ||
-        typeof r["sig"] !== "string" || !HEX128.test(r["sig"])) return null;
-    out.push({ signer: r["signer"], sig: r["sig"] });
-  }
-  return out;
-}
-
 /** Read a circle at its exact shape, from parsed JSON; null for anything torn. */
 export function readRollCircle(parsed: unknown): RollCircle | null {
-  const r = record(parsed);
+  const r = recordOf(parsed);
   if (!r || !exactKeys(r, ["kind", "aid", "predecessor", "threshold", "chairs", "signatures"]) || r["kind"] !== ROLL_CIRCLE_KIND) return null;
   if (typeof r["aid"] !== "string" || !NEXUS_AID_PATTERN.test(r["aid"])) return null;
   if (typeof r["predecessor"] !== "string" || r["predecessor"].length === 0) return null;
   const t = r["threshold"];
   if (typeof t !== "number" || !Number.isInteger(t) || t < 1) return null;
   const chairs = readChairs(r["chairs"]);
-  const signatures = readSignatures(r["signatures"]);
+  const signatures = readSignatures(r["signatures"], SIGNERS);
   if (!chairs || !signatures) return null;
   return { kind: ROLL_CIRCLE_KIND, aid: r["aid"], predecessor: r["predecessor"], threshold: t, chairs, signatures };
 }

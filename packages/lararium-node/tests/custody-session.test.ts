@@ -26,7 +26,7 @@ import { appendFaceEntry } from "../src/face-index.js";
 import { handleRecordPathIn } from "./face-paths.js";
 import { custodyRootPath, custodyDerive, openCustodyRootCarrier, custodyRootFromBytes } from "../src/custody-root.js";
 import {
-  bindCustodySlot, custodyStatus, CustodyFoundingRefused, foundCustody, rotateCustody, unbindCustodySlot, unlockCustody,
+  bindCustodySlot, custodyStatus, CustodyFoundingRefused, finishCustodyFounding, foundCustody, rotateCustody, unbindCustodySlot, unlockCustody,
 } from "../src/custody-session.js";
 import { sSlotsPath, type CustodyHomes } from "../src/vault-carriers.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
@@ -88,6 +88,34 @@ describe("foundCustody", () => {
     rmSync(join(homes.identity, "faces"), { recursive: true });
     await foundCustody({ io, homes, slots: [TEST_SLOT] });
     expect(existsSync(sSlotsPath(homes.identity))).toBe(true);
+  });
+});
+
+describe("finishCustodyFounding", () => {
+  const credentials = [passphrase(TEST_PASSPHRASE)];
+  const rootReads = async () => {
+    const u = await unlockCustody({ io, homes, credentials });
+    if (u.reading !== "opens") throw new Error(`the tree reads ${u.reading}`);
+    return (await openCustodyRootCarrier({ io, treeKey: u.treeKey, identityDir: homes.identity })).reading;
+  };
+  test("RED: a founding stopped between its tree and its root finishes by its own route, once", async () => {
+    await foundCustody({ io, homes, slots: [TEST_SLOT] });
+    rmSync(custodyRootPath(homes.identity));
+    expect(await finishCustodyFounding({ io, homes, credentials: [passphrase("another route")] })).toBe(false);
+    expect(await rootReads()).toBe("absent");
+    expect(await finishCustodyFounding({ io, homes, credentials })).toBe(true);
+    expect(await rootReads()).toBe("opens");
+    const before = hashes(root);
+    expect(await finishCustodyFounding({ io, homes, credentials }), "a standing root stays").toBe(false);
+    expect(hashes(root)).toEqual(before);
+  });
+  test("CONTROL: a house that lost its root while other sealed records stand refuses, and no byte moves", async () => {
+    const f = await foundCustody({ io, homes, slots: [TEST_SLOT] });
+    await writeSealedCarrier({ io, treeKey: f.treeKey, treePath: sSlotsPath(homes.identity), carrier: { name: "seal/x", path: join(homes.seal, "a-record.bin") }, plaintext: new Uint8Array([1]) });
+    rmSync(custodyRootPath(homes.identity));
+    const before = hashes(root);
+    await expect(finishCustodyFounding({ io, homes, credentials })).rejects.toBeInstanceOf(OccupiedStoreRefusal);
+    expect(hashes(root)).toEqual(before);
   });
 });
 

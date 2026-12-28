@@ -30,7 +30,9 @@ async function landHouseholdShares(): Promise<unknown> {
 export type FoundingPour =
   | { readonly poured: true; readonly landed: number; readonly leaves: number; readonly outside: number; readonly roads?: PourVerdict["roads"]; readonly wornAgain?: number;
       /** The other faces' leaves wait for a person to land their shares (`share-needs-hand`): nothing of this face's own failed. */
-      readonly waitsForHand?: true }
+      readonly waitsForHand?: true;
+      /** Folders that wait for a wiki this face does not hold yet, by name (`pourVerdict`). */
+      readonly waits?: readonly string[] }
   | { readonly poured: false; readonly why: string; readonly reasons?: readonly string[]; readonly landed?: number; readonly leaves?: number; readonly roads?: PourVerdict["roads"]; readonly wornAgain?: number };
 
 /**
@@ -97,8 +99,8 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   if (outcome === null) return { poured: false, why: "the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured", ...again };
   const verdict = pourVerdict(outcome);
   return verdict.whole
-    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...(verdict.roads !== undefined ? { roads: verdict.roads } : {}), ...again, ...(waitsForHand ? { waitsForHand } : {}) }
-    : { poured: false, why: verdict.why.join("; "), reasons: verdict.why, landed: verdict.landed, leaves: verdict.leaves, ...(verdict.roads !== undefined ? { roads: verdict.roads } : {}), ...again };
+    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...(verdict.roads !== undefined ? { roads: verdict.roads } : {}), ...again, ...(waitsForHand ? { waitsForHand } : {}), ...(verdict.waits !== undefined ? { waits: verdict.waits } : {}) }
+    : { poured: false, why: verdict.why.join("; "), reasons: [...verdict.why, ...(verdict.waits ?? [])], landed: verdict.landed, leaves: verdict.leaves, ...(verdict.roads !== undefined ? { roads: verdict.roads } : {}), ...again };
 }
 
 /** What one lit face's stand pour did: its pour, and the pet-name and relation its label carries (null where none answered). */

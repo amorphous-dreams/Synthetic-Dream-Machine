@@ -91,6 +91,37 @@ describe("the stranger's port and the same face", () => {
   });
 });
 
+describe("a reloaded tab", () => {
+  test("RED: wears its open face again and asks nothing — CONTROLS: a new tab asks, another face asks, and a key put out asks", async () => {
+    const { idbName, a, b } = await twoFaces("reload");
+    const house = await stand(idbName);
+    const ids: string[] = [];
+    const open = (tabId: string, face: string) => { const s = house.open({ tabId, face }); ids.push(s.sessionId); return s; };
+    const first = open("t1", a), sibling = open("t2", a);
+    await house.admit(first.sessionId, { ask: tab(PASS_A).ask });
+    await house.admit(sibling.sessionId, { ask: tab(PASS_A).ask });
+    await house.close(ids.shift()!, "pagehide");
+    const back = tab(null), again = open("t1", a);
+    await house.admit(again.sessionId, { ask: back.ask });
+    expect(back.asked, "the sibling kept the key, so the reloaded tab asks nobody").toEqual([]);
+    expect(again.admittedBy).toBe("held");
+    expect(text(await house.body(again.sessionId, "recipe/1"))).toBe("A's recipe");
+
+    const fresh = tab(PASS_A), other = tab(PASS_B);
+    await house.admit(open("t3", a).sessionId, { ask: fresh.ask });
+    expect(fresh.asked.map((q) => q.kind), "a new tab proves its own unlock").toEqual(["unlock"]);
+    await house.admit(open("t4", b).sessionId, { ask: tab(PASS_B).ask });
+    await house.admit(open("t1", b).sessionId, { ask: other.ask });
+    expect(other.asked.map((q) => q.face), "a face this tab never opened asks, open elsewhere or not").toEqual([b]);
+
+    for (const id of ids) await house.close(id, "pagehide");
+    expect(faceCustodyHeld(idbName, a), "the last tab took the key along").toBe(false);
+    const after = tab(PASS_A);
+    await house.admit(open("t1", a).sessionId, { ask: after.ask });
+    expect(after.asked.map((q) => q.kind), "a key put out asks").toContain("unlock");
+  });
+});
+
 describe("one provider per unlocked face", () => {
   test("VF2 RED face A lights and drops apart from face B; A's last close overwrites A's key alone", async () => {
     const { idbName, a, b } = await twoFaces("providers");

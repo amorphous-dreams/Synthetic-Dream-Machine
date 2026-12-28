@@ -48,7 +48,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { OccupiedStoreRefusal, assertStoreUnoccupied } from "@lararium/mesh/sealed-writer";
+import { OccupiedStoreRefusal, assertStoreUnoccupied, type CustodyIo } from "@lararium/mesh/sealed-writer";
 import { openBundleKey, openFaceBundleBody, readFaceBundle, readFaceBundleBody } from "@lararium/mesh/face-bundle";
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
@@ -56,7 +56,7 @@ import { nativeKdf } from "@lararium/mesh/node";
 import {
   CardRestoreRefused, restoreCardFor, type RestoreCard, runInit, runFoundHearth, ownedStore, foundingPlace, vesselPlace, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
-  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
+  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder, type CustodyHomes, finishCustodyFounding, vesselKeyStands,
   runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
@@ -65,7 +65,7 @@ import { CredentialTtyRefusal, gatherCredentials, gatherFoundingRoute } from "..
 import { restoreLines, type RestoreLanded } from "../vault-restore.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
-import { dropFaceCard, readFaceCardCode, seatFaceCardPrompt } from "../face-card-prompt.js";
+import { dropFaceCard, noteEarlierRun, readFaceCardCode, sayPaperReplaced, seatFaceCardPrompt } from "../face-card-prompt.js";
 import { noteFoundingRoute, seatNewFaceRoute } from "../face-route-prompt.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
@@ -124,10 +124,12 @@ export class FoundingResumeRefused extends Error {
  */
 /** The route a resumed founding opened its tree by, kept for the keeper's one light; null where the founding asked none. */
 let resumedRoute: readonly Credential[] | null = null;
-async function openStoppedFounding(holder: CustodyHolder): Promise<void> {
+async function openStoppedFounding(holder: CustodyHolder, at: { readonly io: CustodyIo; readonly homes: CustodyHomes }): Promise<void> {
   for (;;) {
     const route = await gatherResume();
-    const u = await holder.unlock(route);
+    let u = await holder.unlock(route);
+    // A run that stopped before its custody root landed finishes here, under the route it began with.
+    if (u.reading === "root-unopenable" && !vesselKeyStands() && await finishCustodyFounding({ ...at, credentials: route })) u = await holder.unlock(route);
     if (u.reading === "opens" || u.reading === "already-unlocked") {
       await holder.unlockFaces(route);
       resumedRoute = route;
@@ -262,9 +264,10 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     // A standing tree needs no new route and no census; otherwise the store's shape is read FIRST, the route second.
     let slots: readonly SlotSpec[] = [];
     const stands = await custodyTreeStands(io, homes);
+    noteEarlierRun(stands);
     if (late !== null) {
       if (!stands) throw new HearthFoundingRefused(`face=${late.handleIndex} founds a face on a founded hearth, and no custody stands here: found it first (\`found hearth=true name='<label>'\`). Nothing landed on disk.`);
-      seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), openStoppedFounding);
+      seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), (holder) => openStoppedFounding(holder, { io, homes }));
       const code = await foundLateFace(args, { storageDir, genesisDir, ...late });
       if (code !== 0 || keeper === null) return code;
       return await lightTheKeeper(args, keeper, []);
@@ -277,7 +280,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
       return 1;
     }
     // `force=true` re-seeds over a sealed tree and opens nothing: its sealed records refuse `CustodyLocked` as before.
-    if (stands && args.flags["force"] !== true) seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), openStoppedFounding);
+    if (stands && args.flags["force"] !== true) seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), (holder) => openStoppedFounding(holder, { io, homes }));
     if (!stands) {
       // THE STORE'S SHAPE, READ BEFORE ANY ROUTE GETS ASKED: the sealed writer's own founding check, as a read. A
       // store that holds a carrier and no tree refuses `OccupiedStoreRefusal` here, before the operator types anything;
@@ -296,6 +299,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     const founding: Parameters<typeof foundingPlace>[0] = {
       storageDir, genesisDir, custody: { slots },
       placeFoundingCard: { readBack: async (card, fingerprint, generation) => {
+        sayPaperReplaced(args, "a place card");
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
       ...(args.flags["force"] ? { force: true } : {}),
@@ -399,12 +403,13 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
         if (args.flags["json"] !== true) process.stdout.write(`Cold-key papers print next: first PLACE, then your face ${args.flags["whole-card"] === true ? "card" : "recovery sheets"}, which grow every face of yours, then the chair ${chair || "you named"}.\n`
           + (args.flags["whole-card"] === true ? "Write the whole face card on paper.\n" : "Write the recovery sheets on paper and keep them in three different places; use whole-card=true to print the whole face card.\n")
           + "The confirm words on a whole card let two people compare it; never type those words here.\n");
+        sayPaperReplaced(args, "a place card");
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
     };
     founded = await ownedStore(at.storageDir, await foundingPlace(founding), async (repo) => { const zero = await runFoundHearth({
       repo, ...founding,
-      readBack: async (cards, fingerprint) => { printed = await readBack(args, cards, 1, fingerprint); },
+      readBack: async (cards, fingerprint) => { sayPaperReplaced(args, "a chair card"); printed = await readBack(args, cards, 1, fingerprint); },
     });
     // THE FACES BESIDE PERSONA ZERO found in this same act, `face=1` onward, each under the route this founding read (its own tree, its
     // own key). A face that stood from an earlier run stands as it stood; its label (relation -> pet-name) lands as an aid.

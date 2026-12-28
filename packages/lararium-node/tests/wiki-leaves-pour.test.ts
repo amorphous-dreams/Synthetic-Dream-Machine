@@ -12,7 +12,7 @@ import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf } from "../src/wiki-leaves.js";
-import { leafPourOf, pourVerdict, roadLines } from "../src/founding-pour.js";
+import { leafPourOf, pourOwesSeats, pourVerdict, roadLines } from "../src/founding-pour.js";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
 import { workspaceIngestPorts } from "../src/ingest-scan.js";
 
@@ -161,6 +161,19 @@ describe("each leaf's pour reads one of four ways, and the verdict reads whole o
     expect(unheld).not.toMatch(/wiki init/);
     expect(leafPourOf("realms/x/wikis/x", "x", { ran: true, reading: { ...quiet, landed: 0, waveRefused: { why: "cap-denied: admin on x", reason: "cap-denied" } } }).outside).toMatch(/no seat/);
     expect(leafPourOf("faces/ahi/", undefined, { ran: false, why: "ENOSPC" }).failed).toBe("ENOSPC");
+  });
+
+  test("a folder that waits for its wiki names itself and tears nothing; beside a torn leaf it still names itself", () => {
+    const waiting = { landed: 2, refused: [], standsOff: [], unanswered: 0, waits: [{ folder: "personal/notes/", why: "no wiki \"notes\" stands for this face yet" }] };
+    const read = pourVerdict({ leaves: [{ leaf: "faces/ahi/", reading: waiting }] });
+    expect(read).toMatchObject({ whole: true, landed: 2, why: [] });
+    expect(pourOwesSeats({ leaves: [{ leaf: "faces/ahi/", reading: waiting }] }), "the household seats may stand the wiki it waits for").toBe(true);
+    expect(pourOwesSeats({ leaves: [{ leaf: "faces/ahi/", reading: { ...waiting, waits: [] } }] })).toBe(false);
+    expect(read.waits).toEqual([expect.stringMatching(/personal\/notes\/" waits, whole on the disk: no wiki "notes"/)]);
+    const torn = pourVerdict({ leaves: [{ leaf: "faces/ahi/", reading: waiting }, { leaf: "realms/herm/wikis/herm", failed: "ENOSPC" }] });
+    expect(torn.whole).toBe(false);
+    expect(torn.why).toHaveLength(1);
+    expect(torn.waits).toHaveLength(1);
   });
 
   test("a leaf outside the face's realms fails nothing; a failed, unheld or refusing leaf names itself", () => {

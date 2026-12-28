@@ -23,6 +23,7 @@ module-type: route
 import { removeMeme, wikiMemeSink, MEME_PATH, memeUriOfParams } from "../place-meme.js";
 import { baseHashOf, containerRefusal, digestHeaders, refuseContainer } from "./plain-server.js";
 import type { TW5Wiki } from "../types/tiddlywiki.js";
+import { baseHashOf } from "../entity-tag.js";
 
 interface RouteState {
   readonly wiki: TW5Wiki;

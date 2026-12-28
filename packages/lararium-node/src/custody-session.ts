@@ -49,7 +49,7 @@ import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { readWardCarrier } from "@lararium/mesh/ward-slots";
 import { readSCarrier, type SCarrierReading } from "@lararium/mesh/s-envelope";
 import { nativeKdf } from "@lararium/mesh/node";
-import { mintCustodyRoot, sealCustodyRoot, type CustodyRoot } from "./custody-root.js";
+import { mintCustodyRoot, openCustodyRootCarrier, sealCustodyRoot, type CustodyRoot } from "./custody-root.js";
 import {
   carrierCensus, outsideTheTable, rotateNodeKey, skSlotsPath, sSealedCarriers, occupantCarriers, sSlotsPath,
   type CarrierEntry, type CustodyHomes, type OutsideFile,
@@ -133,6 +133,29 @@ export async function foundCustody(args: {
   const root = mintCustodyRoot();
   await sealCustodyRoot({ io, treeKey, treePath: path, root, identityDir: homes.identity });
   return { treeKey, tree: tree!, sk, root };
+}
+
+/**
+ * Finish a founding that stopped between its slot tree and its custody root: nothing rests under the key yet, so a fresh root
+ * seals beside the tree and the founding goes on under the route it began with. Answers false, and writes nothing, where a root
+ * stands or the route opens no slot. A store that holds any other sealed record refuses (`OccupiedStoreRefusal`), since a
+ * house that lost its root needs a hand and never a fresh one; a caller whose store holds a vessel key asks for no finish.
+ */
+export async function finishCustodyFounding(args: {
+  readonly io:          CustodyIo;
+  readonly homes:       CustodyHomes;
+  readonly credentials: readonly Credential[];
+}): Promise<boolean> {
+  const { io, homes } = args;
+  const treePath = sSlotsPath(homes.identity);
+  const opened = await openCustodyNodeKey(args);
+  if (opened.reading !== "opens") return false;
+  try {
+    if ((await openCustodyRootCarrier({ io, treeKey: opened.treeKey, identityDir: homes.identity })).reading !== "absent") return false;
+    await assertStoreUnoccupied({ io, treePath, carriers: occupantCarriers(homes) });
+    await sealCustodyRoot({ io, treeKey: opened.treeKey, treePath, root: mintCustodyRoot(), identityDir: homes.identity });
+    return true;
+  } finally { opened.treeKey.fill(0); }
 }
 
 /**

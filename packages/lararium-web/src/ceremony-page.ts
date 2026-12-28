@@ -72,7 +72,12 @@ export function openCeremony(askId: string, broker: ServiceWorker, toVessel: (po
 }
 
 /** The ask's public words as the page holds them. */
-export interface PageAsk { readonly askId: string; readonly kind: CeremonyAskKind; readonly act: string; readonly words: string }
+export interface PageAsk { readonly askId: string; readonly kind: CeremonyAskKind; readonly act: string; readonly words: string;
+  /** True where this tab took the vessel over from the tab that held it: its unlock notice says why it asks. */
+  readonly takeover?: boolean }
+
+/** What an unlock notice leads with in a tab that took the vessel over: that tab holds no key, so it asks. */
+const TAKEOVER_WORDS = "The tab that held this browser's vessel closed or loaded again, so this tab holds it now.";
 
 /** What an ask's notice reaches: the broker as it stands, and the vessel's two answers for this ask. */
 export interface AskNoticeDoors {
@@ -131,7 +136,7 @@ export function paintCeremonyAsk(doc: Document, ask: PageAsk, doors: AskNoticeDo
   notice.dataset["askId"] = ask.askId;
   const say = doc.createElement("div");
   say.textContent =
-    ask.kind === "unlock" ? `This browser asks for a passphrase, and the ceremony says whose (${ask.act}${ask.words ? `, ${ask.words}` : ""}).`
+    ask.kind === "unlock" ? `${ask.takeover ? `${TAKEOVER_WORDS} ` : ""}This browser asks for a passphrase, and the ceremony says whose (${ask.act}${ask.words ? `, ${ask.words}` : ""}).`
       : ask.kind === "bind-first" ? ask.words || "This browser's vessel asks for a first passphrase before it holds a face's secrets."
         : ask.kind === "ward" ? `This face asks for its passphrase for one ward act (${ask.act}).`
           : ask.kind === "card" ? "The ceremony asks for a cold card: a new one to write on paper and type back, or the face card you already keep. Nothing lands until it reads back."

@@ -180,7 +180,10 @@ export async function foundingCheckpointNames(
   return false;
 }
 
-/** The interrupted founding this ask resumes, as `recoverFoundingSeedFromGroup` finds it: its group seed and the group its checkpoint names. */
+/**
+ * The interrupted founding this ask resumes, as `recoverFoundingSeedFromGroup` finds it: its seed and the group its checkpoint
+ * names. The seed rests in the group's record, or still in the ask's own where the founding stopped before it moved.
+ */
 export async function recoverFoundingGroup(
   ask: FoundingAtomAsk, checkpoints: Readonly<Record<string, unknown>>,
 ): Promise<{ readonly seed: Uint8Array; readonly group: string } | null> {
@@ -195,21 +198,23 @@ export async function recoverFoundingGroup(
     const anchors = await loadIdentityAnchors(index);
     if (anchors) anchored.add(anchors.personaGroupId);
   }
-  let matched: { seed: Uint8Array; group: string } | null = null;
+  const matched = new Map<string, Uint8Array>();
   // The group records of the faces this seat serves alone (`openFaceFileNames`): a face outside the lit set holds its records shut.
-  for (const file of (await openFaceFileNames()).filter((name) => FACE_ATOM_GROUP_FILE.test(name))) {
+  const asked = pendingFoundingFile(ask);
+  for (const file of (await openFaceFileNames()).filter((name) => name === asked || FACE_ATOM_GROUP_FILE.test(name))) {
     const seed = await readCustodyRecord("identity", file);
-    if (!seed || seed.length !== 32) throw new Error(`group atom ${file} holds no 32-byte seed`);
+    if (!seed || seed.length !== 32) throw new Error(`founding atom ${file} holds no 32-byte seed`);
     for (const body of bodies) {
       let checkpoint: { scope?: unknown; result?: { personaGroupId?: unknown } };
       try { checkpoint = await openCheckpoint(body, seed); } catch { continue; }
       const group = checkpoint.result?.personaGroupId;
-      if (checkpoint.scope !== scope || typeof group !== "string" || anchored.has(group) || faceAtomGroupFile(group) !== file) continue;
-      if (matched) throw new Error("founding ask opens more than one unanchored group");
-      matched = { seed, group };
+      if (checkpoint.scope !== scope || typeof group !== "string" || anchored.has(group) || (file !== asked && faceAtomGroupFile(group) !== file)) continue;
+      if (matched.size > 0 && !matched.has(group)) throw new Error("founding ask opens more than one unanchored group");
+      matched.set(group, seed);   // both records name one group while the seed moves
     }
   }
-  return matched;
+  for (const [group, seed] of matched) return { seed, group };
+  return null;
 }
 
 /** The acting face's atom key (`face`, else the one face standing open) names its local realm and edge ledgers. */
