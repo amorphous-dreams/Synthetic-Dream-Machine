@@ -164,7 +164,7 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
     },
     ...(ctx.faces ? [{
       path: ["vessel", "faces"],
-      summary: "read every face this browser holds by its short ordinal: which this tab wears, and, once unlocked, which stand lit and which the vessel paints",
+      summary: "read every face this browser holds by its short ordinal and pet name: which this tab wears, and, once unlocked, which stand lit and which the vessel paints",
       run: () => ctx.faces!(),
     }] : []),
     ...(ctx.choose ? (ctx.faceOrdinals ?? []).map((ordinal): ConsoleVerbLine => ({

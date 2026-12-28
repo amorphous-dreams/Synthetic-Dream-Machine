@@ -3,15 +3,19 @@
  * (`lar:///ha.ka.ba/lararium/templates/faces-pane/pane`):
  *
  *   `$:/temp/lares/faces/face/h<N>`  one face: `short` (`face h<N>`), `ordinal`, `here` (yes where this tab wears it),
- *                                    `stands` (`lit`, `dark` or `unsaid`), `key` (the worn face's trail key, on this tab's face
- *                                    alone where the vessel paints it, so the reader's book can name it);
+ *                                    `stands` (`lit`, `dark` or `unsaid`), `name` (its pet name from this browser's own
+ *                                    store), `key` (the worn face's trail key, on this tab's face alone where the vessel paints
+ *                                    it, so the reader's book can name it);
  *   `$:/temp/lares/faces/reading`    `known` yes once the list arrived, `drawn` `here` or `elsewhere`.
  *
  * ONE ANSWER FEEDS IT: the vessel's `vessel faces` (`{h, mine, lit?, worn?, name?}` a face), which names every face by its
  * ordinal and carries no id. A session with nothing open to read hears no `lit`, and its siblings stand `unsaid`. A switch goes
  * back as `vessel choose h<N>`: the vessel tells this tab alone which face to wear, and the boot reloads under it.
  *
- * THE FACE'S PET NAME REACHES THE READER'S BOOK. Where this tab's face stands painted, the answer carries its pet name, the
+ * A SIBLING'S PET NAME RESTS IN PAGE TEMP STATE ALONE (`$:/temp/`, which no record port carries): no sibling's name, and no
+ * joining of faces, lands in a record that syncs or travels.
+ *
+ * THE TAB'S OWN PET NAME REACHES THE READER'S BOOK. Where this tab's face stands painted, the answer carries its pet name, the
  * book (`$:/lares/names/<key>`) holds no entry for its key, this module writes one. An entry the reader keeps, a blank one too,
  * stays as it stands.
  */
@@ -52,7 +56,7 @@ export function makeFacesReading(env: FacesReadingEnv) {
       const key = one.mine && one.worn === true && trailKey !== null ? trailKey : "";
       engine.wiki.addTiddler(new engine.Tiddler({
         title, short: `face h${one.h}`, ordinal: String(one.h), here: one.mine ? "yes" : "no",
-        stands: one.lit === undefined ? "unsaid" : one.lit ? "lit" : "dark", key,
+        stands: one.lit === undefined ? "unsaid" : one.lit ? "lit" : "dark", key, name: one.name ?? "",
       }));
       if (key !== "" && one.name && !engine.wiki.getTiddler(`${BOOK_PREFIX}${key}`)) {
         engine.wiki.addTiddler(new engine.Tiddler({ title: `${BOOK_PREFIX}${key}`, text: one.name }));

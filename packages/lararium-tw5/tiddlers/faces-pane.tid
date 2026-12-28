@@ -5,7 +5,8 @@ list-after: $:/core/ui/ControlPanel/Info
 type: text/vnd.tiddlywiki
 
 <!-- THE FACES THIS BROWSER HOLDS, one quiet line each: a mark for how it stands (the glyph cascade below, the words on its
-     hover), the short form, the reader's own name for it where the private book (`$:/lares/names/`) holds one, and the press
+     hover), the short form, its name (the reader's own where the private book `$:/lares/names/` holds one, else the pet
+     name the face's temp line carries), and the press
      that moves this tab to it. The page lays the lines down as `$:/temp/lares/faces/` tiddlers; no face id reaches them.
 
      A MARK ASKS A CASCADE, TiddlyWiki's own shape: the filters under `$:/tags/lares/FaceMarkFilter` read the face's tiddler and
@@ -27,7 +28,7 @@ type: text/vnd.tiddlywiki
 <div class=`lar-face lar-face-$(kind)$` data-lar-face=`h$(ordinal)$`>
 <span class="lar-face-mark" role="img" title=<<says>> aria-label=<<says>>><$transclude $tiddler=<<mark>> $mode="inline"/></span>
 <span class="lar-face-short"><$text text={{!!short}}/></span>
-<span class="lar-face-name"><$text text={{{ [<book>!is[blank]get[text]] }}}/></span>
+<span class="lar-face-name"><$text text={{{ [<book>!is[blank]get[text]!is[blank]] ~[<currentTiddler>get[name]] }}}/></span>
 <%if [<book>!is[blank]] :filter[<book>!has[text]] %>
 <$button class="tc-btn-invisible lar-face-press" tooltip="Name this face, in your own book" aria-label="Name this face">
 <$action-setfield $tiddler=<<book>> text=""/>

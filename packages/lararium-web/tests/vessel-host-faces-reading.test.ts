@@ -2,9 +2,9 @@
  * vessel-host-faces-reading — THE FACES PANE'S TWO VERBS over the page's own port (lar:///ha.ka.ba/course/every-tab-wears-its-own-face).
  *
  *   FR1 RED   `vessel faces` gives every face this browser holds by its ordinal as `{h, lit, worn, mine}`, to a tab wearing the
- *             worn face and to a sibling's tab alike, with no face id in the answer. A tab hears the pet name of its own face
- *             alone.
- *   FR2 RED   a session that has not unlocked reads `h` and `mine` and nothing the vessel holds open (console H5).
+ *             worn face and to a sibling's tab alike, with no face id in the answer. Each face carries its pet name from this
+ *             browser's own store.
+ *   FR2 RED   a session that has not unlocked reads `h`, `mine` and the pet names, and nothing the vessel holds open (console H5).
  *   FR3 RED   `vessel choose h<N>` answers the asking tab alone with `wearNext` for that face, dark ones too, and turns nothing
  *             else: the vessel composes no other light. CONTROL: an ordinal the index holds no face at refuses by name.
  *
@@ -25,6 +25,7 @@ async function standThree() {
   const names = await makeBrowserPersonaPetnameStore(idbName);
   await names.set(0, "gecko");
   await names.set(1, "moth");
+  await names.set(2, "heron");
   const log: string[] = [], lit = new Set<string>(), base = fakeVessel(log);
   const openVessel = async (o: { idbName: string; face?: string | null }) => {
     log.push(`open ${o.face ?? "none"}`);
@@ -56,22 +57,22 @@ describe("the vessel answers the faces pane", () => {
     const worn = await read(t.a), sibling = await read(t.b);
     expect(worn).toEqual({ faces: [
       { h: 0, mine: true, lit: true, worn: true, name: "gecko" },
-      { h: 1, mine: false, lit: true, worn: false },
-      { h: 2, mine: false, lit: false, worn: false },
+      { h: 1, mine: false, lit: true, worn: false, name: "moth" },
+      { h: 2, mine: false, lit: false, worn: false, name: "heron" },
     ] });
     expect(sibling).toEqual({ faces: [
-      { h: 0, mine: false, lit: true, worn: true },
+      { h: 0, mine: false, lit: true, worn: true, name: "gecko" },
       { h: 1, mine: true, lit: true, worn: false, name: "moth" },
-      { h: 2, mine: false, lit: false, worn: false },
+      { h: 2, mine: false, lit: false, worn: false, name: "heron" },
     ] });
     for (const face of t.faces) expect(JSON.stringify([worn, sibling])).not.toContain(face);
   });
 
-  test("FR2 RED a session that has not unlocked reads its ordinals and its own, never what stands open", async () => {
+  test("FR2 RED a session that has not unlocked reads ordinals, its own and the pet names, never what stands open", async () => {
     const t = await standThree();
     const waiting = t.sit({ face: t.faces[2], route: null });
     await until("the unlock ask", () => waiting.asks().length > 0);
-    expect(await read(waiting)).toEqual({ faces: [{ h: 0, mine: false }, { h: 1, mine: false }, { h: 2, mine: true }] });
+    expect(await read(waiting)).toEqual({ faces: [{ h: 0, mine: false, name: "gecko" }, { h: 1, mine: false, name: "moth" }, { h: 2, mine: true, name: "heron" }] });
   });
 
   test("FR3 RED vessel choose answers the asking tab alone with the face to wear, and turns nothing else", async () => {

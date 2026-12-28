@@ -59,6 +59,18 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
     expect(line(draw(PANE), 1)).not.toContain("gecko");
   });
 
+  test("a sibling draws the pet name its temp line carries, and the reader's book outranks it on a keyed face", () => {
+    face(0, { here: "yes", stands: "lit", key: KEY, name: "typed-at-founding" });
+    face(1, { stands: "lit", name: "moth" });
+    face(2, { stands: "dark", name: "heron" });
+    const html = draw(PANE);
+    expect(line(html, 0)).toContain("gecko");
+    expect(line(html, 0)).not.toContain("typed-at-founding");
+    expect(line(html, 1)).toContain("moth");
+    expect(line(html, 2)).toContain("heron");
+    face(1, { stands: "lit" });
+  });
+
   test("every held face but the tab's own carries a switch press", () => {
     const html = draw(PANE);
     expect(line(html, 0)).not.toContain("Switch this tab");

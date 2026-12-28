@@ -83,3 +83,12 @@ test("a face the index drops leaves the pane, and a status that moves reads the 
   expect(r.face(0)).toBeUndefined();
   expect(r.face(1)).toMatchObject({ key: KEY });
 });
+
+test("every held face carries its pet name in page temp state, and no sibling's name lands outside $:/temp/", async () => {
+  const r = rig([{ h: 0, mine: true, lit: true, worn: true, name: "gecko" }, { h: 1, mine: false, lit: false, worn: false, name: "moth" }, { h: 2, mine: false, name: "heron" }]);
+  await r.open();
+  expect([0, 1, 2].map((n) => r.face(n)?.["name"])).toEqual(["gecko", "moth", "heron"]);
+  const travels = [...r.store].filter(([title]) => !title.startsWith("$:/temp/"));
+  expect(travels.map(([title]) => title), "the tab's own entry in its own book alone").toEqual([BOOK]);
+  expect(JSON.stringify(travels), "no sibling's name and no joining of faces").not.toMatch(/moth|heron|face h|h1|h2/);
+});

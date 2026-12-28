@@ -509,7 +509,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   /**
    * EVERY HELD FACE BY ORDINAL, for the faces pane (`vessel faces`), with no id: `mine` marks the face this connection's session
    * wears, `lit` and `worn` (the face the vessel paints) reach an admitted session alone, since a session that has not unlocked
-   * reads nothing the vessel holds open. `name` carries the pet name of the asker's own face, admitted, and of no other.
+   * reads nothing the vessel holds open. `name` carries each held face's pet name from this browser's own store, before unlock
+   * or after: one person's own faces, told to their own page over its own port, never beside an id.
    */
   const facesFor = async (conn: Conn): Promise<{ readonly faces: ReadonlyArray<Record<string, unknown>> }> => {
     const digests = await indexDigests();
@@ -518,12 +519,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const admitted = conn.session?.admission === "admitted";
     const lit = new Set(admitted ? await Promise.all((litVessel?.litFaces() ?? []).map(ordinalOf)) : []);
     const worn = admitted ? await ordinalOf(litVessel?.face) : -1;
-    const name = admitted && mine >= 0 ? await (await makeBrowserPersonaPetnameStore(idbName)).get(mine) : undefined;
+    const names = new Map(await (await makeBrowserPersonaPetnameStore(idbName)).entries());
     return {
       faces: digests.flatMap((digest, h) => digest === null ? [] : [{
         h, mine: h === mine,
         ...(admitted ? { lit: lit.has(h), worn: h === worn } : {}),
-        ...(h === mine && name !== undefined ? { name } : {}),
+        ...(names.has(h) ? { name: names.get(h) } : {}),
       }]),
     };
   };
