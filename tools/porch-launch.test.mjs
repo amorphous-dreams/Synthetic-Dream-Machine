@@ -32,6 +32,7 @@ test("RED the porch says om as the forge does: the card rides the turn, the body
     assert.ok(fakeSpawn.call.heard.includes('THE CARD WHOLE')&&fakeSpawn.call.heard.trimEnd().endsWith(prompt),'the card, then the line that reads it fresh');
     assert.equal(fakeSpawn.call.options.env.LARES_SUMMONED,`serpent@${breath}`,'unnamed, its ah lands on the shrine root, never its stream');
     assert.equal(fakeSpawn.call.options.env.LARES_CARD_HANDED,'1');
+    assert.equal(fakeSpawn.call.options.env.LARES_WORK,'read','a lanai body reads only');
     assert.equal(await gone(join(r.home,'config.toml')),true);
     r.child.emit('exit',0,null); await r.finished;
   }
@@ -108,4 +109,43 @@ test('RED a room hands its conversation to the memory intake before it burns; a 
   const ends=fields.length, [lost]=await lostRooms(root,{probe:()=>false}); assert.deepEqual([lost.body,lost.ended],[third.body,true]);
   await closeLostRoom(lost,{put:async f=>{fields.push(f);},standing:async()=>({}),steps:async()=>null});
   assert.equal(await gone(third.body),true); assert.equal(fields.length,ends,'no second end'); assert.ok((await readdir(intake)).includes(`${room}-3`));
+});
+
+test('RED a reader that ends with no return leaves its answer on its trail, ahead of its end; a returned one leaves none',async t=>{
+  const {root,auth}=await fixture(t); const breath='lar://forge/ha.ka.ba/shrine/spirit/serpent/porch.opens.host';
+  for (const returned of [null,'x']) {
+    const seen=[];
+    const r=await launchPorch({place:'herm-lanai',doorsOnly:true,island:'forge',cap:'codex-cli',prompt,breath},{house:root,authFile:auth,spawn:fakeSpawn,card:bare,
+      put:async f=>seen.push(['put',f.breath]), ah:async(words,at)=>seen.push(['ah',words,at]), standing:async()=>{ if(returned) return {returned}; throw new Error('the house sleeps'); }});
+    writeSync(fakeSpawn.call.options.stdio[1],'THE WHOLE ANSWER\nin two lines\n'); writeSync(fakeSpawn.call.options.stdio[2],'progress noise\n');
+    r.child.emit('exit',0,null); await r.finished;
+    const ahs=seen.filter(s=>s[0]==='ah');
+    if (returned) { assert.equal(ahs.length,0); continue; }
+    assert.equal(ahs.length,1);
+    assert.match(ahs[0][1],/THE WHOLE ANSWER\nin two lines$/); assert.doesNotMatch(ahs[0][1],/progress noise/);
+    assert.deepEqual(ahs[0][2],{pet:'serpent',summoned:`serpent@${breath}`});
+    assert.deepEqual(seen.map(s=>s[0]),['put','ah','put'],'the words land ahead of the end');
+    assert.ok(await gone(r.body));
+  }
+});
+
+test('RED words no door takes rest beside the run state, never burned with the room',async t=>{
+  const {root,auth}=await fixture(t); const { readdir } = await import('node:fs/promises');
+  const r=await launchPorch({place:'herm-lanai',doorsOnly:true,island:'forge',cap:'claude-cli',prompt},{house:root,authFile:auth,spawn:fakeSpawn,card:bare,ah:async()=>{ throw new Error('no door'); }});
+  writeSync(fakeSpawn.call.options.stdio[1],'only copy of the answer\n'); r.child.emit('exit',0,null); await r.finished;
+  const dir=join(root,'run','porch','unlanded'), [name]=await readdir(dir);
+  assert.match(await readFile(join(dir,name),'utf8'),/only copy of the answer/);
+  assert.equal((await stat(join(dir,name))).mode&0o777,0o600);
+  assert.ok(await gone(r.body));
+});
+
+test('RED the porch\'s ah hand lands through `lares spirit ah` under the body\'s summons; a queued write reads landed',async t=>{
+  const {root}=await fixture(t); const { porchHands } = await import('./porch-launch.mjs');
+  const bin=join(root,'lares.mjs'), seen=join(root,'seen');
+  await writeFile(bin,`import { readFileSync, writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(seen)}, JSON.stringify([process.argv.slice(2), process.env.LARES_SUMMONED, readFileSync(0,'utf8')])); process.exit(Number(process.env.STAND_IN_EXIT ?? 6));`);
+  const {ah}=porchHands('lar:///ha.ka.ba/shrine/spirit/serpent/one','herm',{call:[process.execPath,[bin]]});
+  await ah('words',{pet:'serpent',summoned:'serpent@lar://herm/x'});
+  assert.deepEqual(JSON.parse(await readFile(seen,'utf8')),[['spirit','ah','serpent'],'serpent@lar://herm/x','words']);
+  process.env.STAND_IN_EXIT='1'; t.after(()=>{ delete process.env.STAND_IN_EXIT; });
+  await assert.rejects(ah('words',{pet:'serpent',summoned:'serpent'}),/exited 1/);
 });
