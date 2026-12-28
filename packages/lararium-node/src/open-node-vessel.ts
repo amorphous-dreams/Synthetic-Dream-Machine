@@ -232,7 +232,7 @@ import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
-import { leafOwner, leafPourOf, mintsAtPour, ownedElsewhere, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { leafOwes, leafOwner, leafPourOf, mintsAtPour, ownedElsewhere, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -4810,6 +4810,8 @@ async function prepareNodeBootOn(
   // face's pour arms the watch no start could, since the folder stood nowhere then. Folders named ahead of the pour's arm wait here.
   const laidFolders = new Set<string>();
   let folderLaid: () => void = () => {};
+  /** A wiki stands that an earlier reference found nowhere: the worn face's pour lands the files that waited for it. */
+  let wikiStood: (slug: string) => void = () => {};
   const subscribeWorkerEventsToDaemon = (): void => {
     eventBus.subscribe<{ wikiId: string; listenable: string; payload: Record<string, string | number | boolean> }>(
       "worker.event",
@@ -5009,6 +5011,7 @@ async function prepareNodeBootOn(
       daemon:        daemonVmStood.then(() => daemonVm),
       hermLayers:    async () => standHermLayers(repo, await readDaemonDoc(), vesselIdentity.verifyingKey),
       onDaemonRestarted: (fn) => { void daemonVmStood.then(() => { daemonHolder.onRestarted(fn); }); },
+      onceStands:    (slug) => { wikiStood(slug); },
       ...(opts.onHermStands ? { onHermStands: opts.onHermStands } : {}),
       pool:          vmManager,
       coreHash:      serving.coreHash(assembly.coreHash),
@@ -5235,6 +5238,10 @@ async function prepareNodeBootOn(
         } catch (e) { named.push({ leaf: leafOf(leaf.dir), slug: leaf.slug, failed: `its realm took no placement (${e instanceof Error ? e.message : String(e)})` }); }
       }
       const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch }> = [{ leaf: `${leafOf(pool)}/`, watch }];
+      wikiStood = (slug) => {
+        watch.wikiStands(slug);
+        for (const p of pouring) if (p.slug === slug) void p.watch.caughtUp.then((at) => leafPourOf(p.leaf, slug, at).unheld === undefined ? undefined : p.watch.pourAgain());
+      };
       const isNamed = (leaf: WikiLeaf): boolean => named.some((n) => n.leaf === leafOf(leaf.dir));
       // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm, so a
       // realm leaf pours under each face; a share entry stands only as an exception that narrows it (`realmLeafOutside`). The PLACE holds
@@ -5245,7 +5252,7 @@ async function prepareNodeBootOn(
       // THE DOWN AWAITS THE MINTS IT CUTS: the producer runs beside the boot, and the teardown flags it and waits its answer, so no
       // mint outlives the composition that asked it.
       let minting: Promise<void> = Promise.resolve();
-      standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; folderLaid = () => {}; await minting; } });
+      standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; folderLaid = () => {}; wikiStood = () => {}; await minting; } });
       minting = (async () => {
         try {
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
@@ -5359,7 +5366,7 @@ async function prepareNodeBootOn(
       pourOutcome = async () => ({
         leaves: [...named, ...await Promise.all(pouring.map(async (p) => {
           const first = leafPourOf(p.leaf, p.slug, await p.watch.caughtUp);
-          return first.unheld === undefined && first.failed === undefined && first.outside === undefined ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
+          return first.failed === undefined && !leafOwes(first) ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
         }))],
       });
       // Beside the checkout floor's hints (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout

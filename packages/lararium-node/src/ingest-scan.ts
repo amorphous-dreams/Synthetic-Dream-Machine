@@ -1825,8 +1825,9 @@ async function folderWave(
   };
 }
 
-export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave"> {
+export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave" | "waitingFor"> {
   const log = o.log ?? (() => {});
+  const waiting = new Map<string, Set<string>>();
   const vanished = new Map<PoolWavePlane, Map<string, { syncedHash: string; file: string }>>(POOL_WAVE_PLANES.map((p) => [p, new Map()]));
   const serial = serialLane();
 
@@ -1886,6 +1887,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     const faults: unknown[] = [];
     for (const [slug, list] of bySlug) {
       const waits = (why: string): void => {
+        waiting.set(slug, new Set([...(waiting.get(slug) ?? []), ...list]));
         pour = joinPours(pour, { ...QUIET_POUR, waits: [{ folder: `${FACE_PLANES.personal}/${slug}/`, why: `no wiki "${slug}" stands for this face yet (${why})` }] });
         log(`${FACE_PLANES.personal}/${slug}/ waits, its files whole on the disk: no wiki "${slug}" stands for this face yet`);
       };
@@ -1893,6 +1895,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
         const r = await personalWave(slug, list);
         const refused = r.pour.waveRefused;
         if (refused !== undefined && (refused.reason === "no-such-bag" || NO_WIKI_STANDS.test(refused.why))) { waits(refused.why); continue; }
+        for (const file of list) waiting.get(slug)?.delete(file);
         const wikiSense = o.personal!(slug).sense;
         if (whole || r.vanishedNow) await wikiSense();
         else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
@@ -1922,6 +1925,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       return waveOver(files, true);
     }),
     wave: (files) => serial(async () => { await waveOver(files, false); }),
+    waitingFor: (slug) => [...(waiting.get(slug) ?? [])],
   };
 }
 

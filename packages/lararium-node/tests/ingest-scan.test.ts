@@ -214,6 +214,26 @@ describe("I12 — one wiki's folder never holds another's", () => {
     expect(verdict.waits!.join("\n")).toContain('its folder "personal/forge/" waits');
   });
 
+  test("RED: a folder that waited pours through the watch once its wiki stands, and waits no more; a wiki nobody waited for wakes nothing", async () => {
+    const fails: Record<string, string> = { forge: "wiki-act: no-such-bag: lar:///ha.ka.ba/bags/forge" };
+    const { landed, ports } = rig(fails);
+    const { watch } = fakeWatch();
+    const host = armFacePoolWatch({ pool, watch, cookie: async () => true, log: () => {}, ports: { ...ports, commit: async () => ({ committed: false, why: "nothing-moved" }) } });
+    await host.armed;
+    expect(landed.sort()).toEqual(["elyncia", "zed"]);
+    host.wikiStands("elyncia");
+    delete fails["forge"];
+    put("personal/forge/Later.tid", tid("Later"));
+    await ports.wave([join(pool, "personal/forge/Later.tid")]);
+    expect(ports.waitingFor!("forge"), "an edit of one file answers for that file alone").toEqual([join(pool, "personal/forge/Note.tid")]);
+    host.wikiStands("forge");
+    await host.hush();
+    expect(landed.filter((slug) => slug === "forge")).toHaveLength(2);
+    expect(landed.filter((slug) => slug === "elyncia")).toHaveLength(1);
+    expect(ports.waitingFor!("forge")).toEqual([]);
+    await host.down("down");
+  });
+
   test("a true fault still rises, once every sibling has poured", async () => {
     const { landed, ports } = rig({ elyncia: "the island fell" });
     await expect(ports.catchUp()).rejects.toThrow("the island fell");

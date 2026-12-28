@@ -134,6 +134,8 @@ export interface WireToPoolArgs {
   onHermStands?: (place: PlaceInHerm, edits: boolean) => void;
   /** Hear each time the vessel opened its daemon island afresh (`DaemonVmHolder.onRestarted`). */
   onDaemonRestarted?: (fn: () => void) => unknown;
+  /** Hear a wiki stand that an earlier reference found nowhere (`makeWikiActivationCap`). */
+  onceStands?: (wikiId: string) => void;
   /** The live island pool — the activation cap reads it + the alert delivery places verbs into it. */
   pool: ActivationPool & VesselResidencyPool & {
     placeWikiVerb(wikiId: string, opts: VesselAlertVerbOpts & { readonly asker?: Hand; readonly grant?: WikiGrant; readonly held?: boolean; readonly reads?: boolean }, session?: undefined, signal?: AbortSignal): Promise<Record<string, unknown>>;
@@ -216,7 +218,7 @@ export function makeVesselResidency(
     },
   });
 
-  const wireToPool = ({ daemon: core, hermLayers, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands }: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis } => {
+  const wireToPool = ({ daemon: core, hermLayers, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands, onceStands }: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis } => {
     // THE HERM WAITS ON NO DAEMON AND ON NO FACE: every binding of it reads the place's own three layers. Every other wiki's binding goes
     // to the daemon.
     let joined: DaemonVmCore | null = "then" in core ? null : core;
@@ -306,6 +308,7 @@ export function makeVesselResidency(
       },
       resolveWikiSpec,
       (wikiId, kept) => rebindWikiSpec(binding, kept, wikiId),
+      onceStands,
     );
     // A CLOSING HAT ANSWERS DARK AT ONCE: its island may still stand while it settles, and a call then finds the door shut.
     // A hat may light before its own wear made it a working layer. Its island then lands no write, so each call looks again until one stands.

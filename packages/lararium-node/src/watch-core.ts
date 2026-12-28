@@ -313,6 +313,8 @@ export interface FacePoolPorts {
   readonly catchUp: () => Promise<PourReading | void>;
   /** One settled wave: the touched files (absolute), each under a watched plane. */
   readonly wave: (files: readonly string[]) => Promise<void>;
+  /** The files that wait on the disk for a wiki no reference found yet (absolute). */
+  readonly waitingFor?: (slug: string) => readonly string[];
   /** The commit seam; absent, `poolCommitSeam`. */
   readonly commit?: (close: SittingClose) => Promise<SeamReading>;
 }
@@ -347,6 +349,8 @@ export interface FacePoolWatch {
    * so a settled wear reads the pour as it stands now. A down that came first answers why nothing ran.
    */
   pourAgain(): Promise<CatchUpOutcome>;
+  /** A wiki stands that this root's files waited for: each waiting file rides the next wave, as an edit of it would. */
+  wikiStands(slug: string): void;
   /**
    * THE WATCH STOPS HEARING: the watcher closes and the final wave drains (the whole root once where no event confirmed the
    * backend); the commit seam waits for `down`. A teardown hushes its producers first and seals the sitting once the shore's
@@ -627,6 +631,7 @@ function armSeat(o: SeatOptions): FacePoolWatch {
         catch (e) { fault("the pour run again")(e); return { ran: false, why: e instanceof Error ? e.message : String(e) }; }
       }));
     },
+    wikiStands(slug) { if (state !== "down") for (const file of o.ports.waitingFor?.(slug) ?? []) seat.hint(file); },
     hush,
     down(close) {
       return (downing ??= (async (): Promise<SeamReading> => {

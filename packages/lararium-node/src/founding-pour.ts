@@ -96,6 +96,12 @@ export function mintsAtPour(leaf: DeclaredLeaf): boolean {
   return leaf.label === null || leaf.label.petName === leaf.pet;
 }
 
+/** Whether a leaf still owes files a wiki or a seat holds back: a seat the cap refused, no wiki for its slug, or a folder of it
+ *  that waits for one. Each may land since, so a settle pours it again. */
+export function leafOwes(l: LeafPour): boolean {
+  return l.outside !== undefined || l.unheld !== undefined || (l.reading?.waits ?? []).length > 0;
+}
+
 /** What the CLI answers from an outcome: whether the pour stands whole, what it landed, and each reason it does not. */
 export interface PourVerdict {
   readonly whole: boolean;
@@ -142,10 +148,10 @@ export function roadLines(roads: PourVerdict["roads"] = {}): string[] {
 /**
  * WHETHER A POUR OWES THE HOUSEHOLD SEATS (household scope by default, operator ruling 2026-12-09): a leaf the cap kept out
  * (outside) or one the island finds no wiki for under this face (unheld: a sibling minted it, and this face's catalog names it
- * nowhere until the household landing hands its entries over). Such a pour lands the household seats, then pours again.
+ * nowhere until the household landing hands its entries over), and a folder that waits for such a wiki. Such a pour lands the household seats, then pours again.
  */
 export function pourOwesSeats(outcome: PourOutcome): boolean {
-  return outcome.leaves.some((l) => l.outside !== undefined || l.unheld !== undefined);
+  return outcome.leaves.some(leafOwes);
 }
 
 /** Read an outcome back off a custody answer's JSON, or null where it carries none. */
