@@ -16,7 +16,9 @@ uri-path  = "carriage.disk.logs"
 
 ! carriage.disk.logs ~ the shore's own log: counts by kind, then each record
 
-`log` reads the vessel's log as records, one per distinct event: the counts by kind first, then each record. `kind=` names one kind, `held=true` the unacknowledged, and `boot=<id>` one boot's ring. With no vessel answering, the verb reads the flat `run/vessel-live.log` and its ash. It writes nothing and asks no hand.
+The worn face's daemon wiki answers off the event records the vessel folds its console into, on every surface alike: one per distinct event, the counts by kind first, then each record, the newest change first within its boot. `kind=` names one kind, `held=true` the ones no person acknowledged (or that came again since), and `boot=<id>` one boot's ring. `limit=` cuts the records drawn, and the page says how many it left. It writes nothing and asks no hand.
+
+A house that cannot draw a page leaves its log on this computer: with no vessel answering, or the face shut, `lares shore log` reads `run/vessel-live.log` and its month ash at the terminal, and says so.
 
 <<~/ahu>>
 
@@ -34,12 +36,14 @@ uri-path  = "carriage.disk.logs"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ kind · held · boot
+!! takes ~ recipe · kind · held · boot · limit
 
 ```memetic-wikitext
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/home ~ the worn face's daemon wiki, where the event records rest; no caller speaks it`>>
 <<has entity=`arg` name=`kind` params=`takes/kind ~ one kind of record`>>
 <<has entity=`arg` name=`held` params=`kind/switch ~ the unacknowledged records`>>
 <<has entity=`arg` name=`boot` params=`takes/boot-id ~ one boot's ring`>>
+<<has entity=`arg` name=`limit` params=`takes/count default/100 ~ the most records one page draws`>>
 ```
 
 <<~/ahu>>
@@ -51,7 +55,7 @@ uri-path  = "carriage.disk.logs"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the vessel's log; with no vessel, the flat run/vessel-live.log`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the daemon wiki as the caller's face may read it; it writes nothing`>>
 ```
 
 <<~/ahu>>
@@ -61,21 +65,76 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ log
 
 ```memetic-wikitext
-<<has entity=`band` name=`log` params=`exit/0 ~ counts by kind, then one record per distinct event`>>
+<<has entity=`band` name=`log` params=`exit/0 fields/[[page human]] ~ counts by kind, then one record per distinct event, as the page draws them`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ what the daemon wiki holds of the log
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function log.asked() [all[tiddlers]prefix[$:/lares/shore/log/event/]] :filter[<kind>!is[blank]else{!!kind}match{!!kind}] :filter[<boot>!is[blank]else{!!boot}match{!!boot}]
+\function log.waits() [{!!ack}!is[blank]else[0]compare:number:lt{!!last-seq}]
+\function log.kept() [function[log.asked]] :filter[<held>match[true]then<log.waits>else[all]!is[blank]]
+\function log.nl() [charcode[10]]
+<$let kept={{{ [function[log.kept]!nsort[last-seq]sort[boot]] +[format:titlelist[]join[ ]] }}} total={{{ [enlist<kept>count[]] }}}>
+<$list filter="[<total>match[0]]" variable="none"><$text text="no record answers this query"/></$list>
+<$list filter="[<kind>is[blank]then<kept>enlist-input[]each[kind]get[kind]sort[]] :sort:number:reverse[enlist<kept>field:kind<currentTiddler>get[count]sum[]]" variable="one">
+<$text text=```${ [enlist<kept>field:kind<one>get[count]sum[]pad[7],[ ]] }$ line(s) ${ [enlist<kept>field:kind<one>count[]pad[4],[ ]] }$ record(s)  $(one)$```/><$text text=<<log.nl>>/>
+</$list>
+<$list filter="[enlist<kept>limit<limit>]">
+<$text text=```${ [{!!severity}pad:suffix[5],[ ]] }$ ${ [{!!kind}] }$${ [{!!subject}!is[blank]addprefix[ ]] }$ ×${ [{!!count}] }$ seq ${ [{!!first-seq}] }$..${ [{!!last-seq}] }$ boot ${ [{!!boot}] }$${ [<log.waits>!is[blank]then[ held]] }$```/><$text text=<<log.nl>>/>
+<$text text=```      ${ [{!!text}] }$```/><$text text=<<log.nl>>/>
+</$list>
+<$list filter="[<total>subtract<limit>compare:number:gt[0]]" variable="more"><$text text=```$(more)$ more record(s) stand unshown: name a kind, or a larger limit```/></$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares shore log
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares shore log]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///carriage.disk.logs#/draws spells/[[lares shore log]] ~ the terminal; the daemon wiki answers`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///carriage.disk.logs
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///carriage.disk.logs#/draws spells/[[act lar:///carriage.disk.logs]] ~ the seat; the daemon wiki answers`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///carriage.disk.logs#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! carriage.disk.logs
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///carriage.disk.logs#/draws spells/carriage.disk.logs ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -90,6 +149,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Db16IzvIDXNa8M3wiXH18HL5S5grJYOl6JiWPlslKJ4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iOs6C8Bly5iJHSZbLA5FnOOKcpwlfut9RQoRdiChYvg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
