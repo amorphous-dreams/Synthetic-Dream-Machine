@@ -100,6 +100,16 @@ describe("a wave of files", () => {
     for (const title of ["First", "Second"]) expect((await s.working.get(title))!.tiddler).toMatchObject({ text: "file two", caption: "typed" });
   });
 
+  test("the wave counts the tiddlers that entered by the wiki, and those a layer above covers", async () => {
+    const s = await house({ personal: [{ title: "Page 2", text: "above" }] });
+    const invocation = { requestId: "count", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "20261228000000000" } as unknown as Verb;
+    const answer = await makeActionReactorFor("INGEST", { tw5: makeTw5Deserializer(s.engine), composite: s.composite })({
+      "source-uri": "file:///folder", "to-bag": workingBag, "change-id": "count-change", carriers: Object.entries(five).map(([uri, text], i) => ({ uri, text, ext: ".tid", diskHash: `sha256:0${i}`, syncedHash: null })),
+    }, { daemon: s.composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext);
+    expect(answer).toMatchObject({ roads: { wiki: 4, storeCovered: 1, storeUnshown: 0 } });
+    await s.rest();
+  });
+
   describe("a file and its page both moved since they agreed", () => {
     const meme = (one: string, two: string | null, uri = "lar:///t.both.moved/page"): string => `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.slice(7)}"\n\`\`\`\n\nroot\n\n<<~ ahu slot=\`#/one\`>>\n\n${one}\n\n<<~/ahu>>${two === null ? "" : `\n\n<<~ ahu slot=\`#/two\`>>\n\n${two}\n\n<<~/ahu>>`}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
     const uri = "lar:///t.both.moved/page", text = async (s: Shore, title: string) => { const held = await s.working.get(title); return held === null || held.meta?.deleted ? null : held.tiddler["text"]; };

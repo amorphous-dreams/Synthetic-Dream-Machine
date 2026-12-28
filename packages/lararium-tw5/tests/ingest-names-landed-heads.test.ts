@@ -91,8 +91,10 @@ describe("the ingest entry names the heads it landed", () => {
     heard.length = 0;
     await ingest(composite, meme(body("one word moved")));
     expect(heard.map((h) => h.moved)).toEqual(["#/one"]);
-    await ingest(composite, meme(body("one word moved", true)));
-    expect(standing()).toEqual(["", "#/one"]);
+    // This file names no beginning, so the section it leaves out stays, and the answer says so.
+    const [entry] = await ingest(composite, meme(body("one word moved", true)));
+    expect(standing()).toEqual(["", "#/one", "#/two"]);
+    expect(entry).toMatchObject({ kept: [`${URI}#/two`], warnings: [expect.stringContaining(`${URI}#/two: the file leaves this section out`)] });
   });
 
   test("a CRDT-backed bag: the entry names heads the document holds at the carrier's landing, and a second landing moves them", async () => {

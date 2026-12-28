@@ -15,12 +15,10 @@
  *      through TW5's own deserializer with its sidecar merged over (`nativeCarrierLanding`).
  *      The compare reads each record as the house holds it, so a file equal to what the floor holds reads floor-equal and
  *      moves nothing.
- *   3. LANDS THE WORDS, for a saved file shows as every write of TiddlyWiki does. Each record lands at the heads the file was drawn
- *      from, which its base names, so Automerge merges it with whatever moved since. A record with no such place takes a plain write: a
- *      page set aside comes back, and other words it covers stand as `Draft of '<title>' by house at <hearth>`. ONE wiki act writes
- *      each record the file moved, the shape the wiki shore reads as a SAVE. A landing never deletes: a
- *      family record the file omits (a truncated save, a rename caught mid-flight) stands as a removal draft
- *      beside its record, and a deletion rides the vanished-file path alone.
+ *   3. POURS THE FILE AS A WAVE OF ONE (`carrierPour`), so a saved file meets the decision, the merge and the landing every file meets: it
+ *      lands where it was drawn from, and Automerge merges whatever moved since; a section it cuts from there leaves. Where the pour
+ *      answers `conflict` (no known beginning, or a page set aside since), the person's save still shows: the words it covers stand
+ *      first as `Draft of '<title>' by house at <hearth>`, the file adopts, and a section it omits stays with a removal draft beside it.
  *   4. STANDS THE FILE'S WORDS AS PARALLEL DRAFTS where they cannot land: a save the cascade sends to another bag, and words the house
  *      turns down. Each record the file says differently takes
  *      `Draft of '<title>' by disk at <hearth>` in TW5's draft shape (`draft.of`, `draft.title` and the parallel-draft fields of
@@ -44,7 +42,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { isOversizedBody, mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { handAt, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
 import { structureText } from "@lararium/mesh/field-form";
-import { renderedFromOf, renderedRungOf, renderedRungWarning } from "@lararium/mesh/rendered-derives";
+import type { CarrierPour } from "@lararium/tw5";
 import { carrierCasFlagged, declaredType } from "./ingest-scan.js";
 import type { MovedFile, CaptureOutcome } from "./disk-projector/entries.js";
 
@@ -64,10 +62,8 @@ export interface DiskCaptureDeps {
   readonly land: (uri: string, text: string, founds: boolean) => { readonly records: readonly Fields[] } | { readonly why: string; readonly records?: readonly Fields[] };
   /** The one record a native carrier's bytes say (TW5's deserializer, the sidecar merged over), or why it lands nothing. */
   readonly landNative: (uri: string, ext: string, body: string, meta: string | undefined) => { readonly records: readonly Fields[] } | { readonly why: string; readonly records?: undefined };
-  /** The record of `title` in `bagId` as it stood at `heads`: what the file was drawn from. Null where it stood nowhere; undefined where no layer answers for those heads. */
-  readonly drawnAt?: (bagId: string, title: string, heads: readonly string[]) => Fields | null | undefined;
-  /** Name the heads the next write of `title` builds on (`IslandAdaptor.landAt`). */
-  readonly landAt?: (title: string, bagId: string, heads: readonly string[]) => void;
+  /** The pour of one file into one layer: its decision, merge and landing (`carrierPour`). */
+  readonly pours: CarrierPour;
   /** Where a save of `title` would land (the cascade's save bag, asked as a probe), or null where no layer takes it. */
   readonly saveBag: (title: string) => string | null;
   /** The layer the standing copy of `title` rests in: a copy in another layer stays beneath the file's, covered by nothing. */
@@ -164,53 +160,32 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
     return { kind: "drafted", drafts };
   }
   const records = landed.records.filter((r): r is Fields & { title: string } => typeof r["title"] === "string");
-  // ONLY THE RENDERER WRITES A RENDER (`rendered-derives`): the file's words land nowhere, as at the pour. Where a render stands, the
-  // house draws it over the file again; where none stands, the file waits for its renderer.
-  const render = records.find((r) => renderedFromOf(heldOf(r.title)) !== null || renderedFromOf(r) !== null);
-  if (render !== undefined) {
-    const standing = renderedFromOf(heldOf(render.title)), source = standing ?? renderedFromOf(render)!;
-    const word = renderedRungWarning(renderedRungOf(standing !== null, heldOf(source) !== undefined), render.title, source);
-    if (standing === null) return refused(word ?? `"${render.title}" waits for its renderer`);
-    deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${word}`);
-    return { kind: "landed" };
-  }
-  const said = new Set(records.map((r) => r.title));
-  // A file whose every record equals what the house holds reads floor-equal: no field moved, no draft stands, nothing writes
-  // (kīnā capture-unlinks-floor-twins).
-  // A FAMILY RECORD THE FILE OMITS never deletes through a capture: it stands as a removal draft beside its record.
-  const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
-
-  // A SAVED FILE SHOWS, as every write of TiddlyWiki does: its words land in the records with no draft to take. The file says where its
-  // edit began, the heads its render was drawn from: what the hand moved reads against each record as it stood there, and lands there, so
-  // AUTOMERGE MERGES it with whatever moved since. A record that names no such place takes the words as a plain write, which brings back a
-  // page set aside; where that covers other words nobody can call older, those words stand beside as a draft.
-  const heads = moved.behind !== true && deps.landAt && deps.drawnAt ? moved.base?.heads : undefined;
-  const drawn = new Map(records.map((r) => [r.title, heads === undefined ? undefined : deps.drawnAt!(bagId, r.title, heads)]));
-  const recordsUnmoved = moved.behind !== true && moved.records !== null && moved.base !== null && digestsEqual(moved.records, moved.base.disk);
-  const began = (title: string): Fields | undefined => { const at = drawn.get(title); return at === undefined ? heldOf(title) : at ?? undefined; };
-  const writes = records.filter((r) => movedFields(r, began(r.title)).length > 0);
+  const writes = records.filter((r) => movedFields(r, heldOf(r.title)).length > 0);
   if (writes.every((w) => deps.saveBag(w.title) === bagId)) {
-    const covered = recordsUnmoved ? [] : writes.filter((w) => drawn.get(w.title) === undefined).flatMap((w) => { const held = heldOf(w.title); return held === undefined || (deps.restsIn?.(w.title) ?? bagId) !== bagId ? [] : [{ ...held, title: w.title }]; });
-    // The covered words stand first: a house that stops between the two keeps both.
-    const drafts = await standDrafts(deps, `disk:${moved.disk}`, (title) => writes.find((w) => w.title === title), covered, [], "", undefined, "house");
-    if (writes.length > 0) {
-      await deps.wiki.act((put) => {
-        for (const w of writes) {
-          const now = began(w.title) ?? {}, next: Record<string, unknown> = {};
-          for (const [k, v] of Object.entries(now)) if (BOOKKEEPING.has(k) || k in w) next[k] = v;
-          Object.assign(next, w);
-          if (drawn.get(w.title) !== undefined) deps.landAt!(w.title, bagId, heads!);
-          put(next);
-        }
-        return writes.length;
-      });
+    // THE FILE POURS AS ANY FILE DOES (`carrierPour`), first with no hand behind it: the pour names a render, a file the house already holds,
+    // and a page both sides moved, which it merges where the file names its beginning.
+    const base = moved.behind === true ? null : moved.base;
+    const file = { uri, text: carrier.body, ext, diskHash: moved.disk, ...(carrier.meta !== undefined ? { meta: carrier.meta } : {}) };
+    let entry = await deps.pours(bagId, { ...file, syncedHash: base?.disk ?? null, ...(base?.heads?.length ? { syncedHeads: base.heads } : {}) }, false), drafts: string[] = [];
+    if (entry["decision"] === "conflict") {
+      // A PERSON SAVED THIS FILE, so it shows. The words it covers, which nobody can call older, stand beside as a draft, and they stand
+      // first: a house that stops between the two keeps both.
+      const covered = writes.flatMap((w) => { const held = heldOf(w.title); return held === undefined || (deps.restsIn?.(w.title) ?? bagId) !== bagId ? [] : [{ ...held, title: w.title }]; });
+      drafts = await standDrafts(deps, `disk:${moved.disk}`, (title) => writes.find((w) => w.title === title), covered, [], "", undefined, "house");
+      entry = await deps.pours(bagId, { ...file, syncedHash: null }, true);
     }
-    const left = await standDrafts(deps, from, heldOf, [], omitted, "");
-    if (writes.length > 0 || left.length > 0) deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${writes.length} record(s) took the file's words${drafts.length > 0 ? `; the words they cover stand as ${drafts.join(", ")}` : ""}${left.length > 0 ? `; ${left.length} record(s) the file omits stand as removal drafts` : ""}`);
+    const words = Array.isArray(entry["warnings"]) ? entry["warnings"].map(String) : [], decision = String(entry["decision"]);
+    // ONLY THE RENDERER WRITES A RENDER: where one stands, the house draws it over the file again; where none stands, the file waits for its renderer.
+    if (decision === "derived" && entry["rung"] === "hand-edit") { deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${words.join("; ")}`); return { kind: "landed" }; }
+    if (decision !== "ingest" && decision !== "noop") return refused(words.join("; ") || String(entry["reason"] ?? decision));
+    const left = await standDrafts(deps, from, heldOf, [], Array.isArray(entry["kept"]) ? entry["kept"].map(String) : [], "");
+    if (decision === "ingest" || left.length > 0) deps.notice?.([`[capture] ${uri} (${path}) in ${bagId}: the page took the file's words`, ...(drafts.length > 0 ? [`the words they cover stand as ${drafts.join(", ")}`] : []), ...(left.length > 0 ? [`${left.length} section(s) the file omits stay, each with a removal draft: ${left.join(", ")}`] : []), ...words].join("; "));
     return drafts.length + left.length > 0 ? { kind: "drafted", drafts: [...drafts, ...left] } : { kind: "landed" };
   }
 
   // A SAVE THAT WOULD LAND IN ANOTHER BAG stands the file's words as parallel drafts, and the records stay as the CRDT holds them.
+  const said = new Set(records.map((r) => r.title));
+  const omitted = deps.wiki.titles().filter((title) => (title === uri || title.startsWith(`${uri}#`)) && !said.has(title) && !title.startsWith("Draft of "));
   const drafts = await standDrafts(deps, from, heldOf, records, omitted, "");
   if (drafts.length === 0) return { kind: "landed" };
   deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: the file's words stand as ${drafts.length} parallel draft(s) beside the records: ${drafts.join(", ")}`);
