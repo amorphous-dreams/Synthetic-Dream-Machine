@@ -167,7 +167,7 @@ const TERMS_TAKES: Readonly<Record<string, readonly string[]>> = {
   restring: ["returns", "reach", "head", "yes"],
   unstring: ["lei"],
 };
-const LEI_FLAGS = ["rite", "branch", "face", "returns", "reach", "head", "after", "lei", "yes", "all"] as const;
+const LEI_FLAGS: readonly string[] = ["rite", "branch", "face", ...Object.values(TERMS_TAKES).flat()];
 
 /** One face's terms object, in the pūlama's order: `face`, `rite`, `branch`, then the act's own. */
 function termsAt(act: string, a: Readonly<Record<string, unknown>>, face: number, after: unknown): Record<string, unknown> {
@@ -226,7 +226,7 @@ export async function leiTerms(args: ParsedArgs, ports: LeiTermsPorts): Promise<
   const act = args.positional[1];
   if (args.positional.length !== 2 || act === undefined || !(act in TERMS_TAKES)) throw new LeiUsage("terms names one pūlama act: kui, restring or unstring");
   const takes = new Set(["rite", "branch", "face", ...TERMS_TAKES[act]!]);
-  const stray = [...Object.keys(args.options), ...Object.keys(args.flags)].find((n) => (LEI_FLAGS as readonly string[]).includes(n) && !takes.has(n));
+  const stray = [...Object.keys(args.options), ...Object.keys(args.flags)].find((n) => LEI_FLAGS.includes(n) && !takes.has(n));
   if (stray !== undefined) throw new LeiUsage(`a ${act} takes no --${stray}`);
   // The values read as the vessel's own acts read them (`leiPlan`), so a terms line and a direct act agree.
   const plan = leiPlan({ ...args, positional: [act] });
