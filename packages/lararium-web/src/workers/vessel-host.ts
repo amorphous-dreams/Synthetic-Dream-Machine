@@ -108,6 +108,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   /** The lit vessel, for its provider door. */
   let litVessel: BrowserVesselResult | null = null;
   let firstBoot: VesselBoot | null = null;
+  /** THE FOUNDING EACH TAB ASKED, held by its own connection: it rides that tab's light alone, never the shared boot. */
+  const foundings = new WeakMap<Conn, Pick<VesselBoot, "foundFace" | "faceName">>();
+  /** The tab whose founding lights a standing vessel: that light asks at its door, whichever session wears the vessel. */
+  let founder: Conn | null = null;
+  /** The face a founding made, until a light wears it: its tab's hello restands the vessel wearing it. */
+  let turnTo: string | null = null;
   let idbName = "lares:vessel";
   let lighting: Conn | null = null;
   /** The face the light in flight wears; null where none runs, and where it lights faceless. */
@@ -187,7 +193,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   const askCustodyOf = (conn: Conn, act: string) => async (question: HouseAsk | CustodyAsk | { readonly kind: "clear" }): Promise<CustodyAnswer> => {
     // A house ask names its face; the vessel's own custody asks (its boot, the fleet join) speak for the session's face.
     // A founding beside standing faces binds a face no store names yet, so its ask speaks for none of them.
-    const newFace = question.kind === "bind-first" && !("face" in question) && typeof firstBoot?.foundFace === "object";
+    const newFace = question.kind === "bind-first" && !("face" in question) && typeof foundings.get(conn)?.foundFace === "object";
     const face = "face" in question ? question.face : newFace ? null : conn.session?.face ?? null;
     const passkeys = question.kind === "bind-first" ? [] : face === null ? await readBrowserCustodyPasskeys(idbName) : await readFaceCustodyPasskeys(idbName, face);
     return conn.door.ask({ kind: question.kind, act, words: newFace ? NEW_FACE_WORDS : wordsOf(question), face, passkeys });
@@ -338,9 +344,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
 
   /** Light the vessel for the face's first admitted session, on the first hello's public inputs. */
   const light = async (first: VesselSession): Promise<BrowserVesselResult> => {
-    const conn = conns.get(first.sessionId);
-    const b = firstBoot;
-    if (!conn || !b) throw new VesselSessionRefused("unknown-session");
+    const conn = founder ?? conns.get(first.sessionId);
+    if (!conn || !firstBoot) throw new VesselSessionRefused("unknown-session");
+    const b: VesselBoot = { ...firstBoot, ...foundings.get(conn) };
     retire();
     const mine = {};
     lightNow = mine;
@@ -351,7 +357,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     let admit: Awaited<ReturnType<typeof browserFleetJoinKept>> = null;
     let result: BrowserVesselResult;
     // The faces that stand before a founding beside them: the one this light adds is the one its tab turns to.
-    const stood = typeof b.foundFace === "object" ? await readBrowserVesselFaces(b.idbName) : null;
+    const stood = typeof b.foundFace === "object" || (b.foundFace && founder) ? await readBrowserVesselFaces(b.idbName) : null;
     try {
     // A JOIN THE PERSON FINISHES lights on the answer this browser kept under the face's own tree, which this session just opened.
     if (b.finishJoin !== undefined && b.finishJoin === first.face) admit = await browserFleetJoinKept(b.idbName, first.face);
@@ -423,12 +429,14 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     else end();
     // THE BOOT'S ONE-SHOT ASKS RIDE ONE LIGHT: a finished join and a founding ask each act once, so a later light (a wear's
     // recompose) composes on the faces the store now holds and joins or founds nothing again.
-    if (firstBoot) { const { finishJoin, foundFace: _found, faceName: _name, ...rest } = firstBoot; firstBoot = { ...rest, ...(finishJoin !== undefined && finishJoin !== first.face ? { finishJoin } : {}) }; }
+    if (firstBoot) { const { finishJoin, ...rest } = firstBoot; firstBoot = { ...rest, ...(finishJoin !== undefined && finishJoin !== first.face ? { finishJoin } : {}) }; }
+    foundings.delete(conn);
+    if (turnTo === first.face) turnTo = null;
     // THE FOUNDING TAB HEARS WHICH FACE IT MADE: its session wears a face it kept, so it reloads under the new one. The founding
-    // rests in the store first, since that load ends this worker.
+    // rests in the store first, since that load may end this worker.
     if (stood) {
       const made = (await readBrowserVesselFaces(b.idbName)).filter((face) => !stood.includes(face));
-      if (made.length === 1 && made[0] !== first.face) { await result.flush(); statusTo(conn, { wearNext: made[0]! }); }
+      if (made.length === 1 && made[0] !== first.face) { turnTo = made[0]!; await result.flush(); statusTo(conn, { wearNext: made[0]! }); }
     }
     return result;
   };
@@ -525,8 +533,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       idbName: b.idbName,
       ...(env.locks !== undefined ? { locks: env.locks } : {}),
       light,
-      // The face a finished join opens stands the vessel again wearing it, where another face or the floor lit it first.
-      relightsFor: (face) => firstBoot?.finishJoin === face,
+      // The face a finished join opens, or a founding made, restands the vessel wearing it, where another face or the floor
+      // lit it first.
+      relightsFor: (face) => firstBoot?.finishJoin === face || turnTo === face,
       recordNames: async (face) => (await readBrowserVesselFaces(b.idbName)).includes(face),
       // THE PROVIDER DOOR: one Keyhive provider per face, through the lit vessel (K19).
       providers: {
@@ -557,6 +566,38 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     return house;
   };
 
+  /**
+   * A FOUNDING ASKED OVER A STANDING VESSEL: the vessel restands wearing the face it wore, under the asking tab's door, and
+   * that light founds (`light`). An ask that names another roster than the store's moves nothing. A founding that refuses
+   * leaves the vessel standing as it wore. Each refusal carries a code to the asking tab.
+   */
+  const foundStanding = async (conn: Conn, h: VesselHouse<BrowserVesselResult>): Promise<BrowserVesselResult> => {
+    const asked = foundings.get(conn)?.foundFace;
+    const beside = typeof asked === "object" ? asked.beside : [];
+    let recomposed = false;
+    const worn = litVessel?.face ?? null;
+    try {
+      if (founder) throw new ConsoleRefused("face-founding-in-flight", "another tab's founding lights this vessel now: ask again once it stands");
+      founder = conn;
+      const standing = await readBrowserVesselFaces(idbName);
+      if (beside.length !== standing.length || !beside.every((face) => standing.includes(face))) throw new ConsoleRefused("face-not-founded", "the faces standing in this browser moved since this ask: ask again");
+      recomposed = true;
+      const result = await h.recompose(worn);
+      if ((await readBrowserVesselFaces(idbName)).length === standing.length) throw new ConsoleRefused("face-not-founded", "the vessel stood again and made no face");
+      return result;
+    } catch (err) {
+      // The failed light left the house at its floor with every key held: the vessel restands as it wore.
+      if (recomposed && h.floor() === "floor") {
+        foundings.delete(conn);
+        await h.recompose(worn).catch((again: unknown) => console.warn("[vessel] the vessel did not stand again after a refused founding:", again));
+      }
+      throw err;
+    } finally {
+      foundings.delete(conn);
+      if (founder === conn) founder = null;
+    }
+  };
+
   /** One session's admission: its own unlock through its own ceremony door, then the lit vessel's public readings. */
   const admitSession = async (conn: Conn, h: VesselHouse<BrowserVesselResult>, session: VesselSession): Promise<BrowserVesselResult> => {
     let result: BrowserVesselResult;
@@ -572,6 +613,14 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         conn.post({ t: "ended", why: `boot failed: ${err instanceof Error ? err.message : String(err)}`, stage: "open", ...(refusal ? { refusal } : {}) });
       }
       throw err;
+    }
+    // A FOUNDING THIS TAB ASKED THAT ITS OWN ADMISSION LIT NOTHING FOR: the house stood already, so it lands here.
+    if (foundings.has(conn)) {
+      try { result = await foundStanding(conn, h); } catch (err) {
+        const refusal = (err as { refusal?: unknown } | null)?.refusal;
+        conn.post({ t: "ended", why: `no face was founded: ${err instanceof Error ? err.message : String(err)}`, stage: "open", refusal: typeof refusal === "string" ? refusal : "face-not-founded" });
+        throw err;
+      }
     }
     statusTo(conn, { custody: session.admittedBy ? BOOT_READING[session.admittedBy] : "held", ...(session.face ? { face: session.face } : {}) });
     statusTo(conn, vesselStatus(result));
@@ -685,8 +734,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
           post({ t: "ended", why: "no face was founded: a face needs a pet name, and this ask carried none", stage: "open", refusal: "face-needs-a-pet-name" });
           return;
         }
+        const { foundFace, faceName, ...shared } = msg.boot;
+        if (foundFace) foundings.set(conn, { foundFace, ...(faceName ? { faceName } : {}) });
         let h: VesselHouse<BrowserVesselResult>;
-        try { h = await houseFor(msg.boot); } catch (err) {
+        try { h = await houseFor(shared); } catch (err) {
           const refusal = err instanceof VesselSessionRefused ? err.refusal : undefined;
           post({ t: "ended", why: `this vessel worker cannot own the store: ${err instanceof Error ? err.message : String(err)}`, stage: "open", ...(refusal ? { refusal } : {}) });
           return;
