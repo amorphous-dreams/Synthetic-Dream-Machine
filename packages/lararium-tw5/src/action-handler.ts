@@ -128,6 +128,7 @@ import { caughtByMoves, forwarderText, says, withCaught, type Caught, type Move,
 import { retitled } from "./ingest-gate.js";
 import { wikiHandsLeave, wikiHoldsHand, wikiLandsWaves } from "./island-recipe.js";
 import { staysHome } from "./stay-home.js";
+import { heldWave, landsByStore, landsInLayer, layerEntersWiki, type HeldWave, type LayerChange } from "./layer-landing.js";
 import type { IngestOps } from "./ingest-gate.js";
 import { pairRenames } from "./delete-gate.js";
 
@@ -196,6 +197,10 @@ export interface Tw5Deserializer {
    *  and the wiki's grammar grades the parse. A host copy of the ops would read the host's deserializer and a grammar
    *  cache that holds no wiki. */
   memeticOps(): IngestOps<TiddlerFields>;
+  /** Whether a write of `store`, this wiki's layer `bag`, enters the wiki on its way (`layerEntersWiki`). */
+  enters(composite: CompositeStore, bag: string, store: LarTiddlerStore): boolean;
+  /** Land one change in a layer of this engine's wiki (`landsInLayer`). */
+  lands(composite: CompositeStore, change: LayerChange, beneath: (covered: LayerChange) => unknown): Promise<void>;
 }
 
 /** How many times a disk rename lets waiting hands leave before it reads the wiki as it stands. */
@@ -282,6 +287,8 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
       }
     },
     memeticOps: () => (engine.$tw.modules.execute(PLACE_MEME_MODULE) as { memeticIngestOps: IngestOps<TiddlerFields> }).memeticIngestOps,
+    enters: (composite, bag, store) => layerEntersWiki(engine, composite, bag, store),
+    lands: (composite, change, beneath) => landsInLayer(engine, composite, change, beneath),
   };
 }
 
@@ -1363,9 +1370,30 @@ async function landedHeads(access: BagAccess, bag: string): Promise<{ heads?: st
   return heads !== null && heads !== undefined && heads.length > 0 ? { heads: [...heads] } : {};
 }
 
+/** The access one wave of files lands through: its own bag stands held (`heldWave`), every other bag as it stood. */
+async function waveOver(access: BagAccess, action: IngestAction, opts: ActionHandlerOptions, o: ChangeOrigin): Promise<{ readonly access: BagAccess; readonly over: LarTiddlerStore | null; readonly held: Pick<HeldWave, "waits" | "land" | "ends"> }> {
+  const bag = action.toBag, store = await access.write(bag);
+  if (!store) return { access, over: null, held: { waits: () => false, land: async () => {}, ends: () => {} } };
+  const wave = heldWave(store, async (writes) => {
+    const change: LayerChange = { act: `INGEST#${action.requestId}`, bag, ...writes };
+    if (opts.tw5.enters(opts.composite, bag, store)) await opts.tw5.lands(opts.composite, change, (covered) => landsByStore(store, covered, o));
+    else await landsByStore(store, change, o);
+  });
+  return {
+    access: { read: async (other) => other === bag ? wave.store : access.read(other), write: async (other) => other === bag ? wave.store : access.write(other), causesOf: (other) => access.causesOf(other) },
+    over: await access.read(bag),
+    held: wave,
+  };
+}
+
 async function executeIngest(action: IngestAction, access: BagAccess, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
   const { tw5, resolveByCid } = opts;
   const o = origin(action);
+  // THE WAVE LANDS TOGETHER, BY THE ONE ROAD (`layer-landing.ts`): its carriers decide over a held layer, and what they decide enters the
+  // wiki in one turn and leaves as one change, at the heads the wave began from, so an edit made meanwhile merges beside it. A bag no wiki
+  // here shows (another face's document, one reached by access alone, a preview) takes the same change by its own store.
+  const wave = await waveOver(access, action, opts, o);
+  access = wave.access;
   // A folder read into a new house names the canon it lay over: each record this wave stands anew names its beginning there.
   access = await beginningAt(access, action, resolveByCid);
   const deletions = action.deletions ?? [];
@@ -1589,7 +1617,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // when it settles) and the wave moves on to its next carrier, whatever family it holds.
       if (placed.decision === "owed") { return { uri, decision: "owed", reason: placed.reason, root: placed.root, ...(placed.canonicalHash ? { canonicalHash: placed.canonicalHash } : {}) }; }
       return (
-        placed.decision === "ingest"  ? withWarnings({ uri, decision: "ingest", grade: placed.grade, landed: placed.landed.length, tombstoned: placed.tombstoned, ...recordsSide(placed.canonicalHash), ...(await landedHeads(access, action.toBag)) }, placed.warnings) :
+        placed.decision === "ingest"  ? withWarnings({ uri, decision: "ingest", grade: placed.grade, landed: placed.landed.length, tombstoned: placed.tombstoned, ...recordsSide(placed.canonicalHash) }, placed.warnings) :
         placed.decision === "noop"    ? { uri, decision: "noop", reason: placed.reason, ...recordsSide(placed.canonicalHash) } :
         placed.decision === "refuse"  ? { uri, decision: "refuse", grade: placed.grade, warnings: [...placed.warnings] } :
                                         { uri, decision: "conflict", reason: placed.reason, grade: placed.grade, warnings: [...placed.warnings] }
@@ -1890,7 +1918,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     }
     // ONE PAGE, ONE FILE: only a single native carrier lands here (a meme lands through `placeMeme`, a pack per member). Its file
     // holds its own text alone, so a section it calls rests in a file of its own and stays: this file's silence retires nothing.
-    return { ...receipt, landed: freshTitles.size, tombstoned: [], ...(await landedHeads(access, action.toBag)) };
+    return { ...receipt, landed: freshTitles.size, tombstoned: [] };
   };
   // Whether a carrier reads its body at all: a re-link target, a kāpae-shadowed address, a session-form address and a
   // skinny handle each answer before any body resolves.
@@ -1911,13 +1939,24 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   // THE WAVE'S CARRIERS. A body that rides a reference waits on the corpus CAS outside the write, `INGEST_BODIES_IN_FLIGHT`
   // of them at once (a count, never a clock), and reads its parse and floor ahead in the same lane, so one hung body or floor
   // read holds its own carrier and no other. Each carrier then decides
-  // and lands alone, in the order its body arrived: two carriers never interleave over a record they share (a pack's aside
+  // alone, in the order its body arrived: two carriers never interleave over a record they share (a pack's aside
   // maps, a family's tombstones). A throw admits no further carrier, and the wave answers only after every admitted carrier
   // settles, so nothing lands after the answer. The entries keep the wave's order.
   const entries: Array<Record<string, unknown>> = new Array(action.carriers.length);
   let writing: Promise<unknown> = Promise.resolve();
   let fault: { readonly error: unknown } | null = null;
   let next = 0;
+  // THE WAVE LANDS WHERE DECIDING RESTS. A landing begins once no carrier decides and the host had its turn, so carriers that stand ready
+  // leave together; what gets decided while a change lands leaves in the next. A carrier that waits on a body or a floor read holds only itself.
+  let deciding = 0, landing: Promise<void> | null = null;
+  const landsAtRest = (): void => {
+    landing ??= (async () => {
+      while (deciding === 0 && fault === null && wave.held.waits()) {
+        await (opts.yieldHostTask ?? yieldToHost)();
+        if (deciding === 0) await wave.held.land();
+      }
+    })().catch((error: unknown) => { fault ??= { error }; }).finally(() => { landing = null; });
+  };
   const lane = async (): Promise<void> => {
     while (fault === null && next < action.carriers.length) {
       const i = next++;
@@ -1925,16 +1964,23 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       try {
         const body = readsBody(sent) ? await resolveCarrierText(sent, resolveByCid) : undefined;
         const ahead = body === undefined ? undefined : await readAhead(sent, body);
-        const landing = writing.then(() => fault === null ? landCarrier(sent, body, ahead) : null);
-        writing = landing.catch(() => undefined);
-        const entry = await landing;
+        deciding++;
+        const decided = writing.then(() => fault === null ? landCarrier(sent, body, ahead) : null).finally(() => { deciding--; });
+        writing = decided.catch(() => undefined);
+        const entry = await decided;
+        landsAtRest();
         if (entry !== null) entries[i] = entry;
       } catch (error) { fault ??= { error }; }
     }
   };
   await Promise.all(Array.from({ length: Math.min(INGEST_BODIES_IN_FLIGHT, action.carriers.length) }, lane));
+  while (landing !== null) await landing;
+  wave.held.ends();
   if (fault !== null) throw (fault as { readonly error: unknown }).error;
-  results.push(...entries);
+  await wave.held.land();
+  // The heads after the wave's last change hold every page it landed, so each names them. A pointer and a pack name none.
+  const heads = await landedHeads(access, action.toBag);
+  results.push(...entries.map((entry) => entry["decision"] === "ingest" && entry["skinny"] !== true && entry["pack"] === undefined ? { ...entry, ...heads } : entry));
 
   // ── apply the re-links ───────────────────────────────────────────────────
   // A rename re-homes the vanished carrier's whole group to the new URI, PRESERVING each record's
@@ -1950,7 +1996,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     const moves: Move[] = [];
     for (const { fromUri, toUri } of renames) moves.push({ from: fromUri, to: toUri, family: familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri) });
     const layer = opts.composite.storeForBag(action.toBag);
-    const mounted = layer !== null && (action.face === undefined || (await access.read(action.toBag)) === layer);
+    const mounted = layer !== null && (action.face === undefined || wave.over === layer);
     const { caught, waiting } = mounted ? await tw5.relinks(moves, async () => { await layer.deliveriesQuiet?.(); })
       : { caught: new Map<string, Caught>(), waiting: new Set<string>() };
     const plain = (record: LarTiddlerRecord): Record<string, unknown> => structuredClone(record.tiddler) as Record<string, unknown>;
