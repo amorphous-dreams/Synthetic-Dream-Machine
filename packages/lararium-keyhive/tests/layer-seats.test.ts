@@ -78,3 +78,13 @@ test("a guest leaves, and another guest it had seated stays because the share st
   expect(await landLayerSeats(owner.device, { ...base, members: [{ circle: second.circle, access: "read" }] })).toEqual({ seated: [], removed: [first.circle], demoted: [] });
   expect([await owner.device.power(store, first.device.id), await owner.device.power(store, second.device.id)]).toEqual([null, "read"]);
 });
+
+test("a landing that could not hear every named face ends no seat; the next one that hears them all ends the unnamed one's", async () => {
+  const owner = await face(0xd1), one = await face(0xe1);
+  await acquaint(owner.device, one);
+  const store = await owner.device.storeBorn(owner.circle), base = { slug: "recipes", stores: [store], keeps: [owner.circle] };
+  await landLayerSeats(owner.device, { ...base, members: [{ circle: one.circle, access: "write" }] });
+  expect(await landLayerSeats(owner.device, { ...base, members: [], unheard: true })).toEqual({ seated: [], removed: [], demoted: [] });
+  expect(await owner.device.power(store, one.device.id)).toBe("edit");
+  expect((await landLayerSeats(owner.device, { ...base, members: [] })).removed).toEqual([one.circle]);
+});

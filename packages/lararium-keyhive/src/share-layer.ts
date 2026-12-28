@@ -32,6 +32,8 @@ export interface SharedLayerLanding {
   readonly owner: { readonly circle: string; readonly door: Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear" | "seat" | "unseat" | "seats" | "locks" | "holds" | "begins"> };
   /** Every face the share names that stands lit here. None ends every seat the share gave. */
   readonly guests: readonly SharedLayerGuest[];
+  /** A face the share names stands shut, so no unnamed circle loses its seat this time (`LayerLanding.unheard`). */
+  readonly unheard?: boolean;
   /** The catalog of a face whose seat ended, by its circle, where it opens here. */
   readonly catalogOf?: (circle: string) => Promise<Catalog | null>;
   /** The line a person runs, given where no person's hand placed this landing (`seat-needs-a-hand`). */
@@ -40,7 +42,7 @@ export interface SharedLayerLanding {
 
 export interface SharedLayerLanded extends LayerLanded { readonly locks: readonly string[] }
 
-export async function landSharedLayer({ slug, url, owner, guests, catalogOf, handless }: SharedLayerLanding): Promise<SharedLayerLanded> {
+export async function landSharedLayer({ slug, url, owner, guests, unheard, catalogOf, handless }: SharedLayerLanding): Promise<SharedLayerLanded> {
   const documentId = documentIdOfUrl(url);
   if (!documentId) throw new Error(`wiki-store-malformed: "${url}" names no document`);
   const fresh = !(await owner.door.holds(documentId));
@@ -54,7 +56,7 @@ export async function landSharedLayer({ slug, url, owner, guests, catalogOf, han
   let landed: LayerLanded;
   try {
     landed = await landLayerSeats(owner.door, {
-      slug, stores: locks, keeps: [owner.circle], members: guests.map(({ circle, access }) => ({ circle, access })),
+      slug, stores: locks, keeps: [owner.circle], members: guests.map(({ circle, access }) => ({ circle, access })), ...(unheard ? { unheard } : {}),
       ...(handless === undefined ? {} : { handless, fresh: new Set(fresh ? locks : []) }),
     });
   } catch (error) { await tell().catch(() => {}); throw error; }

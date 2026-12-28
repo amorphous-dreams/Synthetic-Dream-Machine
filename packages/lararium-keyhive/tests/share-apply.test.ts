@@ -491,4 +491,15 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect(out).toMatchObject({ granted: 0, notTheOwner: ["notes"], unowned: [] });
     expect(asked).toEqual([]);
   });
+
+  test("a named face that stands shut keeps its layer seat: the landing says it went unheard; CONTROL: with every face lit, or none left named, nobody goes unheard", async () => {
+    const said: Array<[number, boolean]> = [];
+    const land = (lit: boolean, unshare?: readonly string[]) => applyShares({
+      entries: async () => [{ slug: "notes", kind: "wiki", read: "*", write: "*", owner: "owner" }], salt: "salt", flag, grant: async () => {}, ...(unshare ? { unshare } : {}),
+      faces: [{ handleIndex: 0, petname: "owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) }, { handleIndex: 1, petname: "second", group: lit ? "g1" : null, catalog: async () => null }],
+      workingLayer: async (entry, _owner, members, unheard) => { said.push([members.length, unheard]); return { slug: entry.slug, members: members.length, seated: 0, removed: [], demoted: [] }; },
+    });
+    await land(false); await land(true); await land(false, ["notes"]);
+    expect(said).toEqual([[0, true], [1, false], [0, false]]);
+  });
 });

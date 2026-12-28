@@ -2145,7 +2145,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           lander: typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null,
           // A WIKI ENTRY'S WORKING LAYER (`share-layer`): the owner's own hive seats each lit member face's circle on the owner's
           // own layer and ends the seat of each face the entry stopped naming; each member's catalog names the layer.
-          workingLayer: async (entry, owner, members) => {
+          workingLayer: async (entry, owner, members, unheard) => {
             // A face still lighting stands neither lit nor shut: the share waits on the composition's lights, then reads who stands.
             await facesSettled();
             requireWorkingLayerShareable({ slug: entry.slug, checkoutSourced: isHouseCanonBag(meshBagUri(entry.slug)), ...(entry.workspace !== undefined ? { workspace: entry.workspace } : {}) });
@@ -2159,7 +2159,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             }
             const sameCircle = (a: string, b: string): boolean => a.replace(/^0x/i, "").toLowerCase() === b.replace(/^0x/i, "").toLowerCase();
             const landed = await landSharedLayer({
-              slug: entry.slug, url: ownLayerUrl(own.secret, entry.slug), owner: { circle: own.group, door: await doorOf(own.key) }, guests,
+              slug: entry.slug, url: ownLayerUrl(own.secret, entry.slug), owner: { circle: own.group, door: await doorOf(own.key) }, guests, unheard,
               catalogOf: async (circle) => { const face = faces.find((f) => f.group !== null && sameCircle(f.group, circle)); return face ? catalogOfFace(ctx, litFaceOf(ctx, face.handleIndex)).catch(() => null) : null; },
               ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${entry.slug}\`` }),
             });

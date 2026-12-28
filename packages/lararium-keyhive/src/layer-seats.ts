@@ -29,6 +29,8 @@ export interface LayerLanding {
   /** The owning face's circle and any relay the owner seated: no landing moves these. */
   readonly keeps: readonly string[];
   readonly members: readonly LayerMember[];
+  /** A face this wiki names stands shut, so its circle goes unsaid: the seat of an unnamed circle stays until a landing hears them all. */
+  readonly unheard?: boolean;
   /** The line a person runs, given where no person's hand placed this landing. A store in `fresh` holds no past to give. */
   readonly handless?: string;
   readonly fresh?: ReadonlySet<string>;
@@ -43,7 +45,7 @@ export async function landLayerSeats(hive: Pick<HiveDoor, "id" | "seat" | "unsea
   const wanted = new Map(landing.members.map((m) => [bareId(m.circle), m.access === "write" ? "edit" : "read"] as const).filter(([circle]) => !kept.has(circle)));
   const plans = await Promise.all(landing.stores.map(async (store) => {
     const held = await hive.seats(store);
-    const removed = [...held.keys()].filter((who) => !kept.has(who) && !wanted.has(who));
+    const removed = landing.unheard ? [] : [...held.keys()].filter((who) => !kept.has(who) && !wanted.has(who));
     const moving = [...wanted].filter(([who, power]) => held.get(who) !== power);
     // Ending a seat ends the seats it gave, so everyone staying gets named; an admin seat came with the store, and no writer gave it.
     const staying = [...held].filter(([who, power]) => power !== "admin" && who !== hive.id && !removed.includes(who)).map(([who]) => who);
