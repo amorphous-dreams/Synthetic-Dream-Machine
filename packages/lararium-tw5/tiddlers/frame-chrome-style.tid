@@ -184,3 +184,27 @@ a.tc-tiddlylink.lar-link-unread {
 	text-underline-offset: 0.2em;
 	opacity: 0.8;
 }
+
+/* A WAITING DRAFT WEARS QUIET INK (the core's drafts list, $:/core/ui/PageTemplate/drafts). A section edited in place holds
+   its draft outside the river, so its tab stands while the editor does; the rubric's ground, ink and rule say the house acts
+   here, where the core's red read as a fault. A pointer swaps ground and ink. */
+div.tc-drafts-list a {
+	background: <<colour rubric-background>>;
+	color: <<colour rubric-foreground>>;
+	fill: <<colour rubric-foreground>>;
+	border-color: <<colour rubric-rule>>;
+}
+
+div.tc-drafts-list a:hover {
+	background: <<colour rubric-foreground>>;
+	color: <<colour rubric-background>>;
+	fill: <<colour rubric-background>>;
+}
+
+/* A PAGE WITH NO TRAIL HANGS ITS DATE AT THE RIGHT. A plain title draws no trail line, so the core's own subtitle line
+   carries its date; it takes the right edge and the weight the trail's date wears on every neighbour. */
+.tc-tiddler-view-frame .tc-subtitle {
+	text-align: right;
+	font-size: 0.85em;
+	font-weight: 300;
+}
