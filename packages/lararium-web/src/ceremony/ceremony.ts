@@ -14,7 +14,7 @@
  * page of this origin recorded and that still stands, or the document refuses `reset-unasked` and paints no form.
  */
 import { RESET_CHANNEL, type BrokerToCeremony, type CeremonyAsk, type CeremonyToBroker, type ResetSignal, type VesselToCeremony } from "../ceremony-protocol.js";
-import { askIdOf, ceremonyRefusal, evalRuns, faceRowWords, resetAskOf, sendDecline, sendPasskey, sendPassphrase } from "./ceremony-core.js";
+import { askIdOf, ceremonyRefusal, evalRuns, faceLineWords, resetAskOf, sendDecline, sendPasskey, sendPassphrase } from "./ceremony-core.js";
 import { gateDemandOf, GateRefused, gateWords, passCriticalGate, readGateStanding, type GateDemand } from "./critical-gate.js";
 import { ambientGateEnv } from "./gate-ambient.js";
 import { ambientResetEnv, burnPlace, forgetResetAsk, originAskRecord, RESET_PHRASE, RESET_PROCEDURE, resetAskStands, ResetRefused, resetRefusal } from "./reset-core.js";
@@ -51,7 +51,7 @@ function paint(ask: CeremonyAsk, port: MessagePort): void {
           : ask.kind === "card" ? ask.words
           : ask.kind === "hand" ? ask.words || `Enter your passphrase to run one hand act (${ask.act}). It runs this act alone.`
           : "Enter this browser's passphrase to clear it. Its secrets will then rest in the clear in this browser's storage.";
-  $("ceremony-face").textContent = faceRowWords(ask);
+  $("ceremony-face").textContent = faceLineWords(ask);
   $("ceremony-digest").textContent = ask.digest;
   // A CARD ASK paints its card for the person to copy onto paper; the typed code records answer it. No other ask paints one.
   const card = $("ceremony-card");
