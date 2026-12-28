@@ -74,8 +74,8 @@ test("RED: a raise whose reply never writes leaves a plain holder restart (the o
 test("RED (Sol #6): an arrival defers only to a local raise for the SAME (wiki, digest) edge; a stuck raise for another edge never holds it. CONTROL: the same edge defers", async () => {
   const { promoteActEdge } = await import("../src/promote-act-gate.js");
   const A = "a".repeat(64), B = "b".repeat(64);
-  expect(promoteActEdge({ digest: A })).toBe(promoteActEdge({ digest: A, wiki: "herm" }));
-  expect(promoteActEdge({ digest: A, wiki: "garden" })).not.toBe(promoteActEdge({ digest: A }));
+  expect(promoteActEdge({ digest: A })).toBe(promoteActEdge({ digest: A, recipe: "herm" }));
+  expect(promoteActEdge({ digest: A, recipe: "garden" })).not.toBe(promoteActEdge({ digest: A }));
   expect(promoteActEdge({ digest: "nope" })).toBeUndefined();
   const gate = promoteActGate();
   const stuck = {};

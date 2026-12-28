@@ -11,9 +11,9 @@
 import { promoteEdgeKey } from "@lararium/mesh/promote";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 
-/** The (wiki, digest) edge a promote act names; a verb that names no wiki means the herm wiki, as the door reads it. */
+/** The (wiki, digest) edge a promote act names; `recipe` comes from the act address, blank means the herm wiki. */
 export function promoteActEdge(args: Readonly<Record<string, unknown>>): string | undefined {
-  const digest = args["digest"], wiki = args["wiki"];
+  const digest = args["digest"], wiki = args["recipe"];
   if (typeof digest !== "string" || !/^[0-9a-f]{64}$/i.test(digest)) return undefined;
   return promoteEdgeKey(typeof wiki === "string" && wiki.trim() ? wiki : HERM_WIKI_SLUG, digest.toLowerCase());
 }

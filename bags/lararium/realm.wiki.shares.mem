@@ -25,7 +25,7 @@ uri-path  = "realm.wiki.shares"
 !! shows ~ share · list · unshare
 
 ```memetic-wikitext
-<<has entity=`example` name=`share` params=`wiki/works read/[[ana bo]] note/[[the garden crew]] ~ two faces read the wiki`>>
+<<has entity=`example` name=`share` params=`address/lar://works/realm.wiki.shares read/[[ana bo]] note/[[the garden crew]] ~ two faces read the wiki`>>
 <<has entity=`example` name=`list` params=`list/true ~ every entry and its resolved answer`>>
 <<has entity=`example` name=`unshare` params=`wiki/works remove/true ~ the entry leaves`>>
 ```
@@ -37,7 +37,7 @@ uri-path  = "realm.wiki.shares"
 !! takes ~ wiki · read · write · read-remove · write-remove · note · workspace · list · remove
 
 ```memetic-wikitext
-<<has entity=`arg` name=`wiki` params=`takes/slug seat/1 as/<wiki> ~ the wiki the entry names`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside seat/1 as/<wiki> ~ the act address names the wiki the entry changes`>>
 <<has entity=`arg` name=`read` params=`takes/names ~ face pet-names added to the readers`>>
 <<has entity=`arg` name=`write` params=`takes/names ~ face pet-names added to the writers`>>
 <<has entity=`arg` name=`read-remove` params=`takes/names ~ face pet-names taken out of the readers`>>
@@ -98,6 +98,16 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act(address=`lar://<wiki>/realm.wiki.shares`)
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar://<wiki>/realm.wiki.shares]] ~ MCP routes the folded wiki through the island door`>>
+```
+
+<<~/ahu>>
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -110,6 +120,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wzbuOUdIODR0h0_w13ZIzSKUUFEKGXd9MTJ9sgeVdxU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eHBFRVerffV89PAEk2FCWbgxbzglSknfHKy7ghQmm10`>>
 
 <<^ code=`&#x0004;` to=`?`>>

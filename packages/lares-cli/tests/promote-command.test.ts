@@ -30,14 +30,14 @@ describe("lares trust", () => {
   });
 
   test("RED: list, prepare, commit and drop reach their entries with the wiki, digest and reason, and print the entry's answer as JSON", async () => {
-    expect(await promote("list", "wiki=garden")).toBe(0);
+    expect(await promote("list", "lar://garden/realm.offer.reads")).toBe(0);
     expect(await promote("prepare", D, "why=opens the field-notes macro")).toBe(0);
-    expect(await promote("commit", D, "wiki=garden")).toBe(0);
+    expect(await promote("commit", D, "lar://garden/realm.offer.commits")).toBe(0);
     expect(await promote("drop", D)).toBe(0);
     expect(seam.calls).toEqual([
-      ["promote-list", { wiki: "garden" }],
+      ["promote-list", { recipe: "garden" }],
       ["promote-prepare", { digest: D, why: "opens the field-notes macro" }],
-      ["promote-commit", { digest: D, wiki: "garden" }],
+      ["promote-commit", { digest: D, recipe: "garden" }],
       ["promote-drop", { digest: D }],
     ]);
     expect(JSON.parse(lines[0]!)).toEqual({ ok: true });
@@ -66,11 +66,11 @@ describe("lares kapae", () => {
   });
 
   test("RED: raise, lower and flag reach their entries with the wiki, digest and reason; CONTROL: a flag without a reason, a bad digest refuse (1) and a bare or unknown act is a usage refusal (2), all before the door", async () => {
-    expect(await kapae("raise", D, "wiki=garden")).toBe(0);
+    expect(await kapae("raise", D, "lar://garden/realm.kapae.raises")).toBe(0);
     expect(await kapae("lower", D)).toBe(0);
     expect(await kapae("flag", D, "why=the macro leaks the field notes")).toBe(0);
     expect(seam.calls).toEqual([
-      ["kapae-raise", { digest: D, wiki: "garden" }],
+      ["kapae-raise", { digest: D, recipe: "garden" }],
       ["kapae-lower", { digest: D }],
       ["kapae-flag", { digest: D, why: "the macro leaks the field notes" }],
     ]);
