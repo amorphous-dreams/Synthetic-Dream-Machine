@@ -104,8 +104,11 @@ export function turnFd(turn) {
   } finally { rmSync(room, { recursive: true, force: true }); }
 }
 
-/** What a launch tells its body about itself: the stream it serves, and whether its card came in hand. Every launcher says both. Pure. */
-export const bodyEnvOf = (plan) => ({ LARES_SUMMONED: plan.breath === null ? plan.pet : `${plan.pet}@${plan.breath}`, LARES_CARD_HANDED: plan.carded ? "1" : "" });
+/**
+ * What a launch tells its body about itself: the stream it serves, whether its card came in hand, and whether it reads only
+ * (`LARES_WORK=read`, a lanai body: the host shim's `up` answers it and starts nothing). Every launcher says all three. Pure.
+ */
+export const bodyEnvOf = (plan) => ({ LARES_SUMMONED: plan.breath === null ? plan.pet : `${plan.pet}@${plan.breath}`, LARES_CARD_HANDED: plan.carded ? "1" : "", LARES_WORK: plan.doorsOnly ? "read" : "" });
 
 /**
  * THE LAUNCHER SAYS OM (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum; the operator, 2026-12-20): whoever brings the intent opens the
