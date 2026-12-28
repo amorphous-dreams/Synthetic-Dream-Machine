@@ -32,6 +32,7 @@ import { ensureWikiRealm, labelRealmOf, LIVE_REALM_DOORS, placeWikiInRealm, rele
 import { sealedAct } from "../sealed-act-door.js";
 import { RealmRefused, loadLaresConfig, tempConsentedSlugs } from "@lararium/node";
 import { wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
+import { wikiWordOf } from "@lararium/mesh/realm-prefix";
 import { engineContainerArgs } from "../container-target.js";
 import { DoorUsage, guardDoor, runDoor, wordOf, type DoorPlan } from "./door-call.js";
 import { targetOf } from "../target-option.js";
@@ -644,18 +645,27 @@ export function wikiStatusLines(out: Record<string, unknown>, consented: readonl
   return lines;
 }
 
+/** A verb whose first word names a wiki: its address and its bare word read as one (`wikiWordOf`), before the verb runs. */
+const ofWiki = (verb: WikiSubcommand): WikiSubcommand => async (args) => {
+  const [said, ...rest] = args.positional;
+  if (said === undefined) return await verb(args);
+  const read = wikiWordOf(said);
+  if ("why" in read) { console.error(`lares wiki: param-malformed: this act reads ${read.why} (got ${said})`); return 2; }
+  return await verb({ ...args, positional: [read.word, ...rest] });
+};
+
 /** The wiki door's verbs, each to its handler; each verb's words ride its carrier (`lares help wiki <verb>`). */
 const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">, WikiSubcommand>> = {
   "init":         (a) => cmdWikiInit(a),
-  "retire":       (a) => cmdWikiRetire(a),
+  "retire":       ofWiki((a) => cmdWikiRetire(a)),
   "share":        cmdShare("wiki"),
-  "switch":       cmdWikiSwitch,
-  "hold":         cmdWikiHold,
-  "release":      cmdWikiRelease,
-  "add-bag":      cmdWikiAddBag,
-  "remove-bag":   cmdWikiRemoveBag,
-  "rotate-recipe": cmdWikiRotateRecipe,
-  "prune-stale":  cmdWikiPruneStale,
+  "switch":       ofWiki(cmdWikiSwitch),
+  "hold":         ofWiki(cmdWikiHold),
+  "release":      ofWiki(cmdWikiRelease),
+  "add-bag":      ofWiki(cmdWikiAddBag),
+  "remove-bag":   ofWiki(cmdWikiRemoveBag),
+  "rotate-recipe": ofWiki(cmdWikiRotateRecipe),
+  "prune-stale":  ofWiki(cmdWikiPruneStale),
   "render":       cmdWikiRender,
   "parse":        async (a) => (await import("./call.js")).cmdCard({ ...a, positional: ["parse", ...a.positional] }),
   "status":       cmdWikiStatus,
