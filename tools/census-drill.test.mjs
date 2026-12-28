@@ -264,12 +264,15 @@ async function standHouse(tag, name, seed = () => {}, faces = []) {
   seed(root);
   const port = await freePort();
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
-  const lares = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
+  /** Say each step as it begins, so a drill that falls silent names the step it stands in. */
+  const say = (step) => { process.stderr.write(`[drill] ${tag}: ${step}\n`); };
+  const lares = (args) => say(`lares ${args.join(" ")}`) ?? spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
   const found = lares(["found", "hearth=true", `name=${name}`, ...(faces.length > 0 ? [`faces=${faces.join(",")}`] : []), `root=${root}`, "skip-build=true"]);
   assert.equal(found.status, 0, `found ${tag}: ${found.stdout}${found.stderr}`);
   let child = null;
   let log = "";
   const boot = async () => {
+    say("the vessel stands");
     const mark = log.length;
     child = spawn(process.execPath, [nodeMain, "--root", root, "--port", String(port)], { cwd: join(repo, "packages/lararium-node"), env });
     child.stdout.on("data", (d) => { log += String(d); });
@@ -296,6 +299,7 @@ async function standHouse(tag, name, seed = () => {}, faces = []) {
   }
   const stop = () => new Promise((resolve) => {
     if (child === null || child.exitCode !== null) return resolve();
+    say("the vessel stops");
     child.once("exit", () => resolve());
     child.kill("SIGTERM");
   });
