@@ -85,6 +85,21 @@ const reasonOf = async (go: () => Promise<unknown>): Promise<string | null> => {
 };
 
 describe("the offer verbs", () => {
+  test("a private page offers no local writer names", async () => {
+    const r = await rig();
+    try {
+      const bag = "lar:///ha.ka.ba/wikis/herm/personal";
+      const personal = new AutomergeDocStore(r.repo.create(emptyLarDoc()), bag);
+      r.composite.addLayer({ bagId: bag, store: personal, writable: true });
+      await personal.put({ tiddler: { title: T, text: "private words", creator: "mara", modifier: "steward" } }, hand);
+      const signer = await atom(41);
+      const made = await makeOfferMakeReactor(r.opts(undefined, signer))({ bag: "lararium", titles: [T] }, ctxOf(r.composite));
+      const shown = await makeOfferShowReactor(r.opts(undefined, signer))({ cid: made["cid"] }, ctxOf(r.composite));
+      const fields = (shown["diffs"] as Array<{ fields: Array<{ field: string }> }>)[0]!.fields.map((field) => field.field);
+      expect(fields).not.toContain("creator");
+      expect(fields).not.toContain("modifier");
+    } finally { await r.repo.shutdown(); }
+  });
   test("RED: an unadmitted face offers, the list and show read it, and canon stays unmoved", async () => {
     const r = await rig();
     try {

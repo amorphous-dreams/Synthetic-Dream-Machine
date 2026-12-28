@@ -2078,6 +2078,18 @@ interface PutSeat {
   rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string; readonly filed?: boolean; readonly noFile?: readonly { readonly title: string; readonly why: string }[] }>;
 }
 
+/** Only a face's daemon wiki carries its writer trail; other places await their own key. */
+function writerKeyForPlace(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbContext, args: Readonly<Record<string, unknown>>): string | null {
+  const daemonLane = opts.faceLane?.bag === seat.landing.bag && /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/(working|personal|draft)$/.test(seat.landing.bag);
+  const ownWiki = !opts.wiki && (seat.answered["recipe"] === "default" || daemonLane);
+  const key = speakerOf(ctx)["speaker-key"];
+  // A leave runs under the receiving face, so its sender supplies a separate trail key.
+  const leftKey = args["leftKey"];
+  if (!ownWiki) return null;
+  if (typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey)) return leftKey;
+  return !args["leftBy"] && key !== "" ? key : null;
+}
+
 /** A record as it reads once it lands: the fields a sink holds and the strings a read answers (the residency stamp left out). */
 interface Settled { readonly fields: TiddlerFields; readonly strings: Record<string, string> }
 
@@ -2492,8 +2504,6 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       for (const name of ["place", "pid", "bench", "exit", "why", "refused", "doors-only", "log"]) delete next[name];
     }
     if (typeof args["text"] === "string") next["text"] = section?.text ?? args["text"];
-    // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`.
-    if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
     // A cut takes the slot's call out of this record's text, so the text omits what the cut names.
     if (cut.length > 0 && typeof next["text"] === "string") next["text"] = dropKaheaCalls(title, next["text"], new Set(cut));
     for (const name of unsetNames(args["unset"])) if (name !== "title") delete next[name];
@@ -2549,10 +2559,12 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (standing && (changed.length === 0 || !Object.keys({ ...before, ...next }).some(moved)) && cut.length === 0) return answer("noop", { ...unmoved, ...(pointer ? { pointer } : {}) });
 
     const leaver = typeof args["leftBy"] === "string" && args["leftBy"] !== "" ? args["leftBy"] : null;
-    // A PAGE WITH NO NAME SPEAKS FOR ITS OWN FACE: its owner's save drops the name a visitor left, unless the save writes one. A whole
-    // carrier names its own fields.
+    // A whole carrier names its own fields. A stamp follows an actual edit, never a no-op.
     const speaksWhole = familyWrite && title === (place.family ?? title) && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
-    if (leaver === null && patch["modifier"] === undefined && !speaksWhole) delete next["modifier"];
+    if (patch["modifier"] === undefined && !unsetNames(args["unset"]).includes("modifier") && !speaksWhole) {
+      const key = writerKeyForPlace(opts, seat, ctx, args);
+      if (key === null) delete next["modifier"]; else next["modifier"] = key;
+    }
     // The heads before this write: they hold whatever words it may cross.
     const stoodAt = basisHeads !== undefined ? seat.sink.headsNow?.() ?? null : null;
 

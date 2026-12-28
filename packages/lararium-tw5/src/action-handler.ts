@@ -2313,10 +2313,22 @@ function lineageOf(source: LarTiddlerRecord, gestureChangeId: string): string {
   return typeof own === "string" && own !== "" ? own : gestureChangeId;
 }
 
+/** A private layer keeps its local names when a record travels outward. */
+function transferRecord(source: LarTiddlerRecord, from: string, to: string): LarTiddlerRecord {
+  const owner = (bag: string): string | null => {
+    if (isFaceOwnedLayer(bag)) return "daemon";
+    return /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/personal$/.exec(bag)?.[1] ?? null;
+  };
+  const sourceOwner = owner(from);
+  if (sourceOwner === null || sourceOwner === owner(to)) return source;
+  const { creator: _creator, modifier: _modifier, ...tiddler } = source.tiddler;
+  return { ...source, tiddler };
+}
+
 async function executeAdd(action: AddAction, access: BagAccess): Promise<Record<string, unknown>> {
   const source = await readFromBag(access, action.fromBag, action.title);
   if (!source) throw new Error(`ADD: source bag ${action.fromBag} does not hold ${action.title}`);
-  await landInBag(access, action.toBag, source, lineageOf(source, action.changeId), origin(action));
+  await landInBag(access, action.toBag, transferRecord(source, action.fromBag, action.toBag), lineageOf(source, action.changeId), origin(action));
   return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId };
 }
 
@@ -2326,7 +2338,7 @@ async function executeCopy(action: CopyAction, access: BagAccess): Promise<Recor
   // A slot copies only with the root that holds it: a lone slot would land rootless in the target.
   const read = consequence(await familyViewInBag(access, action.fromBag, action.title), { kind: "copy", title: action.title, toBag: action.toBag });
   if (read.refusals.some((r) => r.code === "slot-without-root")) throw new SlotWithoutRootRefusal("COPY", action.title, read.family);
-  await landInBag(access, action.toBag, source, lineageOf(source, action.changeId), origin(action));
+  await landInBag(access, action.toBag, transferRecord(source, action.fromBag, action.toBag), lineageOf(source, action.changeId), origin(action));
   return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, mode: "overwrite" };
 }
 
@@ -2434,7 +2446,7 @@ async function executeMove(action: MoveAction, access: BagAccess): Promise<Recor
     if (!source) continue;
     // change-id identity survives the move: the root and each child keep their own (the record's
     // lineage); the gesture's id names the act in the effect record.
-    await landInBag(access, action.toBag, source, lineageOf(source, action.changeId), o);
+    await landInBag(access, action.toBag, transferRecord(source, action.fromBag, action.toBag), lineageOf(source, action.changeId), o);
     landed.set(t, source);
   }
   const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
@@ -2472,7 +2484,7 @@ async function executeLayerMove(action: MoveAction, access: BagAccess, o: Change
   for (const t of titles) {
     const source = await readFromBag(access, action.fromBag, t);
     if (!source || source.meta?.deleted) continue;
-    await landInBag(access, action.toBag, source, lineageOf(source, action.changeId), o);
+    await landInBag(access, action.toBag, transferRecord(source, action.fromBag, action.toBag), lineageOf(source, action.changeId), o);
     landed.set(t, source);
   }
   const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);

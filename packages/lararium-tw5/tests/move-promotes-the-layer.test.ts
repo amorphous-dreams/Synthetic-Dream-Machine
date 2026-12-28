@@ -39,21 +39,21 @@ const hand = { kind: "tw-local", instanceId: "test" } as const;
 const TWO = "lar:///ha.ka.ba/other/two";
 const FAMILIES = ["lar:///ha.ka.ba/bags/probe", "lar:///ha.ka.ba/bags/probe#/$postamble", "lar:///ha.ka.ba/probe/docs/one", "lar:///ha.ka.ba/other/two"];
 
-async function rig(titles: readonly string[] = FAMILIES) {
+async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag) {
   const repo = new Repo({ network: [] });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
-  for (const bag of [canonBag, workingBag]) {
+  for (const bag of [canonBag, sourceBag]) {
     const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
-    composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === workingBag });
+    composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === sourceBag });
   }
-  for (const t of titles) await stores.get(workingBag)!.put(live(t), hand);
-  const reactor = makeActionReactorFor("MOVE", { tw5, composite });
-  const run = async (args: Record<string, unknown>) => {
-    const invocation = { requestId: "move-request", title: "move", action: "MOVE", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-29" } as unknown as Verb;
+  for (const t of titles) await stores.get(sourceBag)!.put(live(t), hand);
+  const run = async (args: Record<string, unknown>, verb: "MOVE" | "COPY" | "ADD" = "MOVE") => {
+    const reactor = makeActionReactorFor(verb, { tw5, composite });
+    const invocation = { requestId: "move-request", title: "move", action: verb, args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-29" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-    return reactor({ "from-bag": workingBag, "to-bag": canonBag, "change-id": "promote", ...args }, ctx);
+    return reactor({ "from-bag": sourceBag, "to-bag": canonBag, "change-id": "promote", ...args }, ctx);
   };
   const holds = async (bag: string): Promise<string[]> => {
     const out: string[] = [];
@@ -64,6 +64,72 @@ async function rig(titles: readonly string[] = FAMILIES) {
 }
 
 describe("a title-less MOVE promotes the whole working layer", () => {
+  test.each(["MOVE", "COPY", "ADD"] as const)("daemon working leaves its writer names behind on %s to shared working", async (verb) => {
+    const source = "lar:///ha.ka.ba/wikis/daemon/working";
+    const shared = "lar:///ha.ka.ba/wikis/probe/working";
+    const r = await rig([TWO], source);
+    const target = new AutomergeDocStore(new Repo({ network: [] }).create(emptyLarDoc()), shared);
+    r.composite.addLayer({ bagId: shared, store: target, writable: true });
+    await r.stores.get(source)!.put({ tiddler: { title: TWO, text: "words", creator: "mara", modifier: "steward" } }, hand);
+    await r.run({ title: TWO, "to-bag": shared }, verb);
+    const fields = (await target.get(TWO))!.tiddler;
+    expect(fields).not.toHaveProperty("creator");
+    expect(fields).not.toHaveProperty("modifier");
+  });
+
+  test("daemon owned layers keep writer names between them", async () => {
+    const source = "lar:///ha.ka.ba/wikis/daemon/working";
+    const targetBag = "lar:///ha.ka.ba/wikis/daemon/personal";
+    const r = await rig([TWO], source);
+    const target = new AutomergeDocStore(new Repo({ network: [] }).create(emptyLarDoc()), targetBag);
+    r.composite.addLayer({ bagId: targetBag, store: target, writable: true });
+    await r.stores.get(source)!.put({ tiddler: { title: TWO, text: "words", creator: "mara", modifier: "steward" } }, hand);
+    await r.run({ title: TWO, "to-bag": targetBag }, "COPY");
+    expect((await target.get(TWO))!.tiddler).toMatchObject({ creator: "mara", modifier: "steward" });
+  });
+  test.each(["MOVE", "COPY"] as const)("a private page leaves its local writer names behind on %s", async (verb) => {
+    const personal = "lar:///ha.ka.ba/wikis/probe/personal";
+    const r = await rig([TWO], personal);
+    await r.stores.get(personal)!.put({ tiddler: { title: TWO, text: "words", creator: "mara", modifier: "steward" } }, hand);
+    await r.run({ title: TWO }, verb);
+    const fields = (await r.stores.get(canonBag)!.get(TWO))!.tiddler;
+    expect(fields).not.toHaveProperty("creator");
+    expect(fields).not.toHaveProperty("modifier");
+    if (verb === "COPY") expect((await r.stores.get(personal)!.get(TWO))!.tiddler).toMatchObject({ creator: "mara", modifier: "steward" });
+  });
+
+  test("a whole private layer leaves each writer name behind and retracts its source", async () => {
+    const personal = "lar:///ha.ka.ba/wikis/probe/personal";
+    const titles = ["lar:///ha.ka.ba/probe/docs/one", TWO];
+    const r = await rig(titles, personal);
+    for (const title of titles) {
+      await r.stores.get(personal)!.put({ tiddler: { title, text: `private ${title}`, creator: "mara", modifier: "steward" } }, hand);
+    }
+    expect(await r.run({})).toMatchObject({ moved: 2 });
+    for (const title of titles) {
+      const landed = (await r.stores.get(canonBag)!.get(title))!.tiddler;
+      expect(landed.text).toBe(`private ${title}`);
+      expect(landed).not.toHaveProperty("creator");
+      expect(landed).not.toHaveProperty("modifier");
+      expect(await r.stores.get(personal)!.get(title)).toBeNull();
+    }
+  });
+
+  test("a private layer move keeps a newer source edit after the destination lands", async () => {
+    const personal = "lar:///ha.ka.ba/wikis/probe/personal";
+    const r = await rig([TWO], personal);
+    const source = r.stores.get(personal)!, target = r.stores.get(canonBag)!;
+    await source.put({ tiddler: { title: TWO, text: "first", creator: "mara", modifier: "steward" } }, hand);
+    const put = target.put.bind(target);
+    (target as unknown as { put: typeof put }).put = async (record, origin) => {
+      await put(record, origin);
+      if (record.tiddler.title === TWO) await source.put({ tiddler: { title: TWO, text: "newer", creator: "mara", modifier: "steward" } }, hand);
+    };
+    expect(await r.run({})).toMatchObject({ moved: 0, kept: 1 });
+    expect((await source.get(TWO))?.tiddler).toMatchObject({ text: "newer", creator: "mara", modifier: "steward" });
+    expect((await target.get(TWO))?.tiddler).toMatchObject({ text: "first" });
+    expect((await target.get(TWO))?.tiddler).not.toHaveProperty("modifier");
+  });
   test("L1 — every live title moves into canon in one act, and the layer holds none after", async () => {
     const r = await rig();
     const result = await r.run({});
