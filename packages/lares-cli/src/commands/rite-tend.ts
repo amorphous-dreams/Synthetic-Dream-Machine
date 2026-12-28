@@ -1,5 +1,7 @@
 /**
- * `lares rite tend` — one host-side rite over the two tends that keep every harness seat aligned.
+ * `lares rite tend` — one host-side rite over the two tends that keep every harness seat aligned, and over the guest MemPalace
+ * beside them (`./rite-mempalace.ts`: the pinned library, its place, its settings, the local embedding model). The guest's
+ * entries read and write first, so the hook entries that wait on a standing guest settle in the same run.
  *
  * It composes `lares home tend` (the operator's homes) and `lares repo tend` (the checkout's seat) through their one entry
  * engine (`../reality-tunnel/engine.ts`, the items of `../commands/tunnel-door.ts`); it copies neither. DRY by default: every entry
@@ -20,13 +22,14 @@ import { homeLedgerDir, repoLedgerDir } from "../reality-tunnel/places.js";
 import { homeItems, repoItems } from "../reality-tunnel/catalog.js";
 import { resolveHomes, type Homes } from "../reality-tunnel/homes.js";
 import { hostLocker, radiusLock } from "../reality-tunnel/lock.js";
+import { GUEST_HOOK_PREFIX, guestDir, livePorts as guestLivePorts, readGuest, writeGuest, type GuestEntry, type MempalacePorts } from "./rite-mempalace.js";
 import { emit } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 export type TendState = "aligned" | "would-write" | "wrote" | "refused" | "unreachable" | "absent";
 
 export interface TendEntry {
-  readonly radius: "home" | "repo";
+  readonly radius: "home" | "repo" | "guest";
   readonly id: string;
   readonly host: string;
   readonly path: string;
@@ -48,13 +51,22 @@ export interface TendPorts {
   readonly familiar?: string | null;
   /** The lares MCP spawn the seat entries carry; absent resolves it from the checkout (a suite names a fixed one). */
   readonly mcp?: LaresMcpCommand | null;
+  /** The guest MemPalace's own ports; absent leaves the guest out of the run (a suite names scratch ones or none). */
+  readonly guest?: () => MempalacePorts;
 }
 
 /** What the line narrows or forces. */
-export interface TendOpts { readonly yes: boolean; readonly force: boolean; readonly radius: "both" | "home" | "repo" }
+export interface TendOpts { readonly yes: boolean; readonly force: boolean; readonly radius: "both" | "home" | "repo" | "guest" }
 
 export const livePorts = (repo: string): TendPorts =>
-  ({ repo, homes: resolveHomes({ persist: true }), homeLedger: homeLedgerDir(), repoLedger: repoLedgerDir(repo) });
+  ({ repo, homes: resolveHomes({ persist: true }), homeLedger: homeLedgerDir(), repoLedger: repoLedgerDir(repo), guest: guestLivePorts });
+
+/** The guest's own entries as tend entries. Its hook entries and its report stay out: the home radius lists the hooks, and the
+ *  report writes nothing. */
+function guestEntries(p: MempalacePorts, list: readonly GuestEntry[]): TendEntry[] {
+  return list.filter((e) => !e.id.startsWith(GUEST_HOOK_PREFIX) && e.id !== "hooks" && e.id !== "report")
+    .map((e) => ({ radius: "guest" as const, id: `mempalace.${e.id}`, host: "mempalace", path: guestDir(p.home), state: e.state, detail: e.detail, ...(e.cure === undefined ? {} : { cure: e.cure }) }));
+}
 
 const stateOf = (r: Entry): TendState => r.state === "drift" ? "would-write" : r.state === "foreign" ? "refused" : r.state;
 
@@ -85,6 +97,18 @@ export async function tendReport(ports: TendPorts, o: TendOpts): Promise<TendRep
   const entries: TendEntry[] = [];
   let wrote = 0;
   const { yes } = o;
+  if (ports.guest !== undefined && (o.radius === "both" || o.radius === "guest")) {
+    const p = ports.guest();
+    // A dry read names a library this run could install as a write it would make, never as a wall.
+    if (!yes) entries.push(...guestEntries(p, readGuest(p)).map((e): TendEntry => e.id === "mempalace.library" && e.state === "unreachable" && e.cure === "lares mempalace install" && p.install !== undefined
+      ? { radius: e.radius, id: e.id, host: e.host, path: e.path, state: "would-write", detail: `${e.detail}; a tend installs the pinned library from the checkout` } : e));
+    else {
+      const res = await writeGuest(p);
+      const mine = guestEntries(p, res.entries);
+      wrote += mine.filter((e) => e.state === "wrote").length;
+      entries.push(...mine);
+    }
+  }
   for (const { radius, items, ledger } of itemsOf(ports)) {
     if (o.radius !== "both" && o.radius !== radius) continue;
     if (!yes) { for (const r of read(items, ledger)) entries.push(entryOf(radius, r, ports.repo)); continue; }
@@ -128,7 +152,7 @@ export function tendLines(entries: readonly TendEntry[]): string[] {
   return out;
 }
 
-/** `lares rite tend [yes=true] [force=true] [radius=repo|home] [familiar=<pet>] [json=true] [root=<checkout>]` */
+/** `lares rite tend [yes=true] [force=true] [radius=repo|home|guest] [familiar=<pet>] [json=true] [root=<checkout>]` */
 export async function riteTend(args: ParsedArgs, portsOf: (repo: string) => TendPorts = livePorts): Promise<number> {
   const rootOpt = typeof args.options["root"] === "string" && args.options["root"].trim() !== "" ? resolve(args.options["root"].trim()) : null;
   if (rootOpt !== null && !(existsSync(rootOpt) && statSync(rootOpt).isDirectory())) {
@@ -138,8 +162,8 @@ export async function riteTend(args: ParsedArgs, portsOf: (repo: string) => Tend
   }
   const yes = args.flags["yes"] === true;
   const radiusWord = typeof args.options["radius"] === "string" ? args.options["radius"].trim() : "both";
-  if (radiusWord !== "both" && radiusWord !== "home" && radiusWord !== "repo") {
-    const message = `radius=${radiusWord} names no radius; cure: lares rite tend radius=repo, radius=home, or leave radius off for both`;
+  if (radiusWord !== "both" && radiusWord !== "home" && radiusWord !== "repo" && radiusWord !== "guest") {
+    const message = `radius=${radiusWord} names no radius; cure: lares rite tend radius=repo, radius=home, radius=guest, or leave radius off for all`;
     emit(args, { ok: false, error: { code: "usage", message }, human: () => console.error(`lares rite tend: ${message}`) });
     return EXIT.usage;
   }

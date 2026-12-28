@@ -4,11 +4,13 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { CARRIER, declared } from "../src/reality-tunnel/catalog.js";
 import { riteTend, tendReport, type TendPorts } from "../src/commands/rite-tend.js";
+import { guestConfigPath, modelDir, type MempalacePorts } from "../src/commands/rite-mempalace.js";
+import { Ledger } from "../src/reality-tunnel/engine.js";
 import { parseArgs } from "../src/parse-args.js";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
@@ -102,5 +104,62 @@ describe("lares rite tend", () => {
     out.length = 0;
     expect(await riteTend(parseArgs(["rite", "tend", "radius=moon", "json=true"]), () => w)).toBe(2);
     expect(JSON.parse(out.join("").trim()).error.code).toBe("usage");
+  });
+});
+
+/** A guest over a scratch home: a stub console script answering the pinned version, a model fetch that plants two files, and
+ *  an install that makes the stub stand. No test reaches a real home, a real pip or the network. */
+function guestWorld(w: TendPorts, standing: boolean): { ports: () => MempalacePorts; installs: () => number } {
+  const home = mkdtempSync(join(dir, "guest-home-"));
+  mkdirSync(join(w.repo, "mempalace", "mempalace"), { recursive: true });
+  writeFileSync(join(w.repo, "mempalace", "mempalace", "version.py"), '__version__ = "9.8.7"\n');
+  const exe = join(dir, "mempalace-stub");
+  const plant = (): void => { writeFileSync(exe, '#!/bin/sh\necho "MemPalace 9.8.7"\n'); chmodSync(exe, 0o755); };
+  if (standing) plant();
+  let installs = 0;
+  const ledger = mkdtempSync(join(dir, "gl-"));
+  const ports = (): MempalacePorts => ({
+    home, repo: w.repo, env: { PATH: process.env["PATH"] ?? "", HOME: home }, exe,
+    hooks: () => ({ items: [], ledger: new Ledger(ledger) }),
+    fetchModel: () => { mkdirSync(modelDir(home), { recursive: true }); for (const f of ["model.onnx", "tokenizer.json"]) writeFileSync(join(modelDir(home), f), "x"); return { ok: true, detail: "" }; },
+    install: () => { installs++; plant(); return { ok: true, detail: "", exe }; },
+  });
+  return { ports, installs: () => installs };
+}
+
+describe("lares rite tend seats the guest MemPalace", () => {
+  const guestStates = (entries: readonly { id: string; state: string }[]): Record<string, string> =>
+    Object.fromEntries(entries.filter((e) => e.id.startsWith("mempalace.")).map((e) => [e.id, e.state]));
+
+  it("a dry read lists the guest's entries and writes none of them", async () => {
+    const w = world(), g = guestWorld(w, true);
+    const r = await tendReport({ ...w, guest: g.ports }, { yes: false, force: false, radius: "guest" });
+    expect(guestStates(r.entries)).toEqual({ "mempalace.library": "aligned", "mempalace.place": "aligned", "mempalace.settings": "would-write", "mempalace.model": "would-write" });
+    expect(r.code).toBe(1);
+    expect(existsSync(guestConfigPath(g.ports().home))).toBe(false);
+  });
+
+  it("a dry read names an absent library as a write the run would make", async () => {
+    const w = world(), g = guestWorld(w, false);
+    const r = await tendReport({ ...w, guest: g.ports }, { yes: false, force: false, radius: "guest" });
+    expect(guestStates(r.entries)["mempalace.library"]).toBe("would-write");
+    expect(g.installs()).toBe(0);
+  });
+
+  it("a write installs an absent library, stands the settings and the model, and a second run writes nothing", async () => {
+    const w = world(), g = guestWorld(w, false);
+    const first = await tendReport({ ...w, guest: g.ports }, { yes: true, force: false, radius: "guest" });
+    expect(guestStates(first.entries)).toEqual({ "mempalace.library": "wrote", "mempalace.place": "aligned", "mempalace.settings": "wrote", "mempalace.model": "wrote" });
+    expect(first.wrote).toBe(3);
+    expect(g.installs()).toBe(1);
+    const second = await tendReport({ ...w, guest: g.ports }, { yes: true, force: false, radius: "guest" });
+    expect(new Set(Object.values(guestStates(second.entries)))).toEqual(new Set(["aligned"]));
+    expect(second.wrote).toBe(0);
+    expect(g.installs()).toBe(1);
+  });
+
+  it("a run that names no guest leaves the guest out", async () => {
+    const r = await tendReport(world(), { yes: false, force: false, radius: "both" });
+    expect(Object.keys(guestStates(r.entries))).toEqual([]);
   });
 });
