@@ -2819,6 +2819,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.answer("lar:///face.intent.reads", "intent-view");
         registry.answer("lar:///face.delegation.reads", "intent-view");
         registry.answer("lar:///realm.offer.shows", OFFER_SHOWS_SEAT);
+        registry.answer("lar:///realm.cabal.clocks", "realm-clock");
         registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post }));
         // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
