@@ -1,0 +1,69 @@
+title: lar:///ha.ka.ba/lararium/templates/faces-pane/pane
+tags: $:/tags/ControlPanel
+caption: Faces
+list-after: $:/core/ui/ControlPanel/Info
+type: text/vnd.tiddlywiki
+
+<!-- THE FACES THIS BROWSER HOLDS, one quiet line each: a mark for how it stands (the glyph cascade below, the words on its
+     hover), the short form, the reader's own name for it where the private book (`$:/lares/names/`) holds one, and the press
+     that moves this tab to it. The page lays the lines down as `$:/temp/lares/faces/` tiddlers; no face id reaches them.
+
+     A MARK ASKS A CASCADE, TiddlyWiki's own shape: the filters under `$:/tags/lares/FaceMarkFilter` read the face's tiddler and
+     the first answer names an image. A rule of the reader's own, listed ahead, wins.
+
+     PRESSES ride widget messages the root widget hears: `tm-lares-switch-face` (param: the ordinal), `tm-lares-forget-face`
+     and `tm-lares-found-face` (param: the pet name). What a refusal says rides the core's alert rail.
+
+     A wiki that no page lays a reading into says so in one line and offers no press. -->
+<!-- HOOK: a join offer may draw here as a QR code through the vendored `tiddlywiki/qrcode` plugin; no join stands built. -->
+\whitespace trim
+\procedure lar-face-line()
+\whitespace trim
+<$let ordinal={{!!ordinal}} key={{!!key}}
+	kind={{{ [<currentTiddler>get[here]match[yes]then[worn]] ~[<currentTiddler>get[stands]] ~[[unsaid]] }}}
+	mark={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/lares/FaceMarkFilter]!is[draft]get[text]] }}}>
+<$let book={{{ [<key>!is[blank]addprefix[$:/lares/names/]] }}}
+	says={{{ [<kind>match[worn]then[this tab wears this face]] ~[<kind>match[lit]then[stands lit]] ~[<kind>match[dark]then[stands dark]] ~[[$:/lares/faces-pane/stub/stands]get[text]split[
+]first[]] }}}>
+<div class=`lar-face lar-face-$(kind)$` data-lar-face=`h$(ordinal)$`>
+<span class="lar-face-mark" role="img" title=<<says>> aria-label=<<says>>><$transclude $tiddler=<<mark>> $mode="inline"/></span>
+<span class="lar-face-short"><$text text={{!!short}}/></span>
+<span class="lar-face-name"><$text text={{{ [<book>!is[blank]get[text]] }}}/></span>
+<%if [<book>!is[blank]] :filter[<book>!has[text]] %>
+<$button class="tc-btn-invisible lar-face-press" tooltip="Name this face, in your own book" aria-label="Name this face">
+<$action-setfield $tiddler=<<book>> text=""/>
+<$action-navigate $to=<<book>>/>
+<$action-sendmessage $message="tm-edit-tiddler" $param=<<book>>/>
+{{$:/core/images/edit-button}}
+</$button>
+<%endif%>
+<%if [<currentTiddler>get[switch]match[yes]] %>
+<$button class="tc-btn-invisible lar-face-press lar-face-switch" message="tm-lares-switch-face" param={{!!ordinal}} tooltip=`Switch this tab to face h$(ordinal)$. The page loads again and that face asks for its unlock.` aria-label=`Switch this tab to face h$(ordinal)$`>{{$:/lares/faces-pane/mark/switch}}</$button>
+<%elseif [<currentTiddler>get[here]!match[yes]] %>
+<span class="lar-face-press lar-faces-owed" title={{$:/lares/faces-pane/stub/switch}} aria-label="no switch from this tab yet">{{$:/lares/faces-pane/mark/switch}}</span>
+<%endif%>
+</div>
+</$let>
+</$let>
+\end
+
+<div class="lar-faces">
+<%if [[$:/temp/lares/faces/reading]is[tiddler]] %>
+<$list filter="[prefix[$:/temp/lares/faces/face/]nsort[ordinal]]"><<lar-face-line>></$list>
+<%if [prefix[$:/temp/lares/faces/face/]count[]match[0]] %><p class="lar-faces-note">This browser holds no face yet.</p><%endif%>
+<%if [[$:/temp/lares/faces/reading]get[drawn]match[elsewhere]] %><p class="lar-faces-note">This tab's face stands lit; the vessel draws another.</p><%endif%>
+<div class="lar-faces-found">
+<span class="lar-face-mark">{{$:/core/images/new-button}}</span>
+<$edit-text tiddler="$:/temp/lares/face/name" tag="input" default="" placeholder="found a face: a pet name" class="lar-faces-input"/>
+<$button class="tc-btn-invisible lar-face-press" message="tm-lares-found-face" param={{$:/temp/lares/face/name}} tooltip="Found a face wearing this name. The page loads again and asks what the face needs." aria-label="Found a face">{{$:/core/images/done-button}}</$button>
+</div>
+<$list filter="[[$:/temp/lares/face/said]is[tiddler]]"><p class="lar-faces-note"><$text text={{!!text}}/></p></$list>
+<%if [prefix[$:/temp/lares/faces/face/]get[here]match[yes]] %>
+<div class="lar-faces-foot">
+<$button class="tc-btn-invisible lar-faces-forget" message="tm-lares-forget-face" tooltip="Forget this tab's face and load again">{{$:/core/images/close-button}}<span>forget this tab's face</span></$button>
+</div>
+<%endif%>
+<%else%>
+<p class="lar-faces-note">This page holds no reading of faces.</p>
+<%endif%>
+</div>

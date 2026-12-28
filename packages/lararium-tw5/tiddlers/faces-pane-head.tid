@@ -1,0 +1,9 @@
+title: lar:///ha.ka.ba/lararium/templates/faces-pane/head
+tags: $:/tags/SideBarSegment
+list-before: $:/core/ui/SideBarSegments/site-title
+type: text/vnd.tiddlywiki
+
+<!-- The sidebar's seat for the quiet mark (templates/faces-pane/door): a segment at the sidebar's head. A segment that draws
+     no mark draws nothing. -->
+\whitespace trim
+<%if [[$:/config/lares/FaceMarkSeat]get[text]!match[trail]] %><%if [[$:/temp/lares/faces/reading]is[tiddler]] %><div class="lar-faces-head"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/faces-pane/door" $mode="inline"/></div><%endif%><%endif%>

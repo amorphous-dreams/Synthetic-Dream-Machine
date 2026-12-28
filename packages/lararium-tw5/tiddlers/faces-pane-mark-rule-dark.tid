@@ -1,0 +1,5 @@
+title: $:/config/lares/FaceMarkFilters/dark
+tags: $:/tags/lares/FaceMarkFilter
+type: text/vnd.tiddlywiki
+
+[get[stands]match[dark]then[$:/lares/faces-pane/mark/dark]]
