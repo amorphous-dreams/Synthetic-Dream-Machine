@@ -254,10 +254,11 @@ test("the hooks, spawned whole", async (t) => {
     "esac",
     "",
   ].join("\n"), { mode: 0o755 });
-  const spawn = (name, args, input) => {
+  const spawn = (name, args, input, named = true) => {
     // The test names its own house root: an inherited LAR_ROOT (vitest's scratch house) leads the resolver and would rest
     // the counters away from the ones this suite plants and reads.
     const env = { ...process.env, HOME: root, LAR_ROOT: join(root, "house"), LARES_HOUSE: join(root, "house") };
+    if (!named) { delete env.LAR_ROOT; delete env.LARES_HOUSE; } // a live session's hook: the operator's env file alone names the house
     delete env.NODE_TEST_CONTEXT;
     delete env.LARES_WORKSPACES;
     delete env.LARES_FORGE_HOME; delete env.LARES_OUTBOX; // the outbox leads from these over the root the suite names
@@ -480,6 +481,18 @@ test("the hooks, spawned whole", async (t) => {
       const told = JSON.parse(spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup", session_id: "s-next", session_title: "lares-alpha" }))).hookSpecificOutput.additionalContext;
       assert.match(told, /^Lares outbox · 1 entry rests at .*run\/outbox; the rest pour at the next lares call\./);
       assert.match(told, /the vessel answers no up/, "the down line still rides beside it");
+    });
+    await t.test("a carry rested by a hook whose process names no house still keeps the pet name of the face it was written under", () => {
+      reset();
+      plant({ "vessel stand": DOWN });
+      const config = join(root, "house/config");
+      mkdirSync(join(config, "face-labels"), { recursive: true }); mkdirSync(join(root, ".lares"), { recursive: true });
+      writeFileSync(join(root, ".lares/lares-surface.env"), `LARES_HOUSE=${join(root, "house")}\n`);
+      writeFileSync(join(config, "last-worn-face"), "1\n");
+      writeFileSync(join(config, "face-labels/heron.json"), JSON.stringify({ petname: "heron", handleIndex: 1 }));
+      spawn("lares-postcompact-hook.mjs", ["--landing", "lares-alpha"], at({ session_id: "s-hat", compact_summary: "words under a hat" }), false);
+      assert.equal(outbox().at(0)?.intent.who, "heron");
+      rmSync(config, { recursive: true, force: true }); rmSync(join(root, ".lares"), { recursive: true, force: true });
     });
     await t.test("RED (the-hook.owes-in-the.house): a carry the door refuses rests in the outbox with the refusal's words", () => {
       reset();
