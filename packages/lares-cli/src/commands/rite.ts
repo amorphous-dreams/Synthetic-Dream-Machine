@@ -1,6 +1,7 @@
 /**
- * `lares rite kukulu | keep | tend | begin | land | receipts` — the rite door.
+ * `lares rite hoala | down | kukulu | keep | tend | begin | land | receipts` — the rite door.
  *
+ *   hoala, down  the host shim's own walks, which wake the house and rest it (`tools/lares-container.sh rite …`)
  *   kukulu     (kūkulu) on the HOST: the one verb that raises the house again around its hearth. Fast-forwards the checkout
  *              where it stands clean and behind, has the host shim make the image and read where the house stands, spends
  *              each face's kukulu lei where one stands (no prompt), then the shim's restand (the pūlama's light and admit on
@@ -77,6 +78,8 @@ export interface RitePlan { readonly verb: RiteVerb; readonly args: Record<strin
 /** hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`); no CLI entry answers it. */
 const HOALA_IN_THE_SHIM = "hoala runs in the host shim, which stands and wakes the keeper and the vessel: run `lares rite hoala` on the host with LAR_ROOT unset (the shim answers it), and it plans no single entry";
 
+const DOWN_IN_THE_SHIM = "down runs in the host shim, which stops the house's containers: run `lares rite down` on the host with LAR_ROOT unset (the shim answers it), and it plans no single entry";
+
 export const isKukulu = (word: string | undefined): boolean => word === "kukulu" || word === "kūkulu";
 
 /** One vessel sub-verb's store entry and args, or a `RiteUsage` naming what the line lacks. */
@@ -129,7 +132,7 @@ export function ritePlan(args: ParsedArgs): RitePlan {
     if (tessera === undefined) throw new RiteUsage("land names its tessera: tessera=<id> (a head= or image= must match what the half began at)");
     return { verb: "rite-land", args: { tessera, ...(head === undefined ? {} : { head }), ...image, ...face } };
   }
-  throw new RiteUsage(isKukulu(act) ? "kukulu runs on the host and plans no single entry" : act === "hoala" ? HOALA_IN_THE_SHIM : act === "keep" || act === "keep-cut" || act === "tend" || act === "mempalace" ? `${act} runs several entries and plans no single one` : `name a sub-verb: ${RITE_VERBS.join(", ")}`);
+  throw new RiteUsage(isKukulu(act) ? "kukulu runs on the host and plans no single entry" : act === "hoala" ? HOALA_IN_THE_SHIM : act === "down" ? DOWN_IN_THE_SHIM : act === "keep" || act === "keep-cut" || act === "tend" || act === "mempalace" ? `${act} runs several entries and plans no single one` : `name a sub-verb: ${RITE_VERBS.join(", ")}`);
 }
 
 /** What a `rite keep` line names, or a `RiteUsage` naming what it lacks. */

@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 import { watchFolders } from '../packages/lararium-node/src/folder-watch.ts';
 import { RAISE } from '../packages/lararium-tw5/src/raise/raise-proposal.ts';
 import { closeRooms, porchKeeper, porchShores, wakesMoved } from './agathodaemon-lanai.mjs';
-import { PORCH_LOG, PORCH_OWNER, claimPorch, guardKeeper, porchRun, porchStanding, restandOwed, standOwed, standPorch } from './agathodaemon-stand.mjs';
+import { PORCH_LOG, PORCH_OWNER, claimPorch, guardKeeper, porchRun, porchStanding, restandOwed, standOwed, standPorch, stopPorch } from './agathodaemon-stand.mjs';
 import { startLook } from './raise-look.mjs';
 import { refusedOn, whyOf } from './refused-on.mjs';
 import { hostHands } from './vulcan-hands.mjs';
@@ -70,6 +70,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (root === '') { console.error('porch: HouseRootUnnamed: name the house root: LAR_ROOT=<house> node tools/porch-keeper.mjs'); process.exitCode = 2; }
   // The keeper's pid on stdout where one stands by the kernel's word, else nothing: the shims' `down` names it (never the pid file alone).
   else if (process.argv[2] === 'standing') { const at = porchStanding(resolve(root)); if (at.state === 'standing') console.log(at.pid); }
+  // `rite down` stops the keeper first, so no raise starts under it.
+  else if (process.argv[2] === 'stop') await stopPorch({ house: resolve(root) });
   else if (process.argv[2] === 'stand') {
     const r = await standPorch({ house: resolve(root) });
     if (r.deferred) console.error(`porch: keeper ${r.pid} runs this very raise, so it stands through it; it stands again on the new release once the raise has answered`);

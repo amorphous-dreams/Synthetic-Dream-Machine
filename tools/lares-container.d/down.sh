@@ -56,7 +56,7 @@ rest_vessel_log() {
 # THE DOWN PATH (`down`, and every act that must stop the vessel first): the keep while the vessel stands, the census,
 # the refusal of a silent stop, the vessel's log; then the vessel alone stops where a pūlama runs or a raise stops it, or the
 # whole project downs.
-D_VESSEL_ONLY=""
+D_VESSEL_ONLY=""; REST_WALK=""
 down_vessel() { # $@ = compose-down options
   # A pūlama that reads unknown stops nothing: a full down would take a lit pūlama with it.
   d_pulama=$(pulama_state)
@@ -81,7 +81,7 @@ down_vessel() { # $@ = compose-down options
   fi
   # A RAISE STOPS THE VESSEL ALONE (forge-survives-raise): under the rite (`rebuild`), and in an `up` over a moved image, the
   # forge and whatever crafts inside it stand through; only the operator's own `down` takes the whole project down.
-  if [ "$d_pulama" != running ] && { [ -n "$IN_REBUILD" ] || [ -n "$D_VESSEL_ONLY" ]; }; then
+  if [ "$d_pulama" != running ] && [ -z "$REST_WALK" ] && { [ -n "$IN_REBUILD" ] || [ -n "$D_VESSEL_ONLY" ]; }; then
     printf '%s\n' 'lares-container: the raise stops the vessel alone; the forge stands' >&2
   fi
   if [ "$d_pulama" = running ] || [ -n "$IN_REBUILD" ] || [ -n "$D_VESSEL_ONLY" ]; then
@@ -98,20 +98,3 @@ down_vessel() { # $@ = compose-down options
 # THE VESSEL'S STOP ENDS EVERY EXEC IT HELD, so a standing report left in config/ then names a call that ended unread (a shim
 # killed past its traps): its writer's fate decides, and the stop clears them.
 drop_dead_reports() { [ -z "$HOUSE" ] || rm -f -- "$HOUSE"/config/standing-report.* 2>/dev/null; return 0; }
-
-# THE OPERATOR'S DOWN NAMES WHAT STILL STANDS (kīnā down-leaves-the-house-by-halves): a lit pūlama keeps the forge up beside it, and
-# the porch keeper runs on the host outside the project, so a `down` alone can leave three things burning. Its last line names each,
-# and the acts that stop the rest: the porch keeper first, or it raises the house again. A raise's own down says nothing here. A read that fails names itself unknown, never absent.
-name_what_stands() {
-  ws_all=""; ws_acts=""
-  for ws_svc in pulama pulama-b forge-node; do
-    if ws_id=$(svc_running "$ws_svc"); then [ -n "$ws_id" ] || continue; ws_say=$ws_svc; else ws_say="$ws_svc (reads unknown: docker compose ps failed)"; fi
-    ws_all="$ws_all${ws_all:+, }$ws_say"
-    ws_acts='`lares pulama down`, then `lares down`'
-  done
-  ws_pid=""
-  if [ -n "$HOUSE" ] && [ -f "$HERE/porch-keeper.mjs" ] && command -v node >/dev/null 2>&1; then ws_pid=$(LAR_ROOT="$HOUSE" node "$HERE/porch-keeper.mjs" standing </dev/null 2>/dev/null) || ws_pid=""; fi
-  if [ -n "$ws_pid" ]; then ws_all="$ws_all${ws_all:+, }the porch keeper (host pid $ws_pid)"; ws_acts="\`kill $ws_pid\`${ws_acts:+, then }$ws_acts"; fi
-  if [ -z "$ws_all" ]; then printf '%s\n' 'lares-container: the whole house stands down' >&2
-  else printf 'lares-container: still standing after this down: %s; to stop the rest: %s\n' "$ws_all" "$ws_acts" >&2; fi
-}

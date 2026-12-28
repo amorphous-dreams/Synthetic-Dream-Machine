@@ -174,7 +174,7 @@ Write down: `<your-pet-name>` (your first face's private label), an optional pub
 
 !! 8 · Found and stand the hearth
 
-Walk the founding runbook's one walk, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found`>>, on your own terminal, with no one else's eyes on it and no AI session reading it. A first house skips its steps 2 to 5 (its hearth stands absent); the founding line takes your names:
+Walk the founding runbook's one walk, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found`>>, on your own terminal, with no one else's eyes on it and no AI session reading it. A first house skips its steps 2 to 4 (its hearth stands absent); the founding line takes your names:
 
 ```sh
 lares found hearth=true name='<your-pet-name>' chair='<your-chair>'
@@ -201,7 +201,7 @@ lares rite receipts face=0                 # conferre reads the keep par
 
 A tree the keep names unbacked takes its origin the same way (`git -C <tree> remote add origin <url>`), and the next keep pushes it; a face or realm added later takes its repo at its birth.
 
-The bundle lands at `~/.lares/config/face-0.bundle` on the host; move it off the machine (the founding runbook's step 6 carries what it holds). A face added later founds at the pūlama under your route (the runbook's "A face after the founding").
+The bundle lands at `~/.lares/config/face-0.bundle` on the host; move it off the machine (the founding runbook's step 5 carries what it holds). A face added later founds at the pūlama under your route (the runbook's "A face after the founding").
 
 <<~/ahu>>
 
@@ -254,6 +254,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-nkhavKkEoAbmZBgJRgYeaAWlqNoBbVODflGrU3hzeI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Eck52eZ7SpN8toyMDcgHAVvkK1rqKbfZjLPLssoO9-c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

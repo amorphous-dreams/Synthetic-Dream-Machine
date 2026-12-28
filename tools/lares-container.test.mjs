@@ -96,6 +96,12 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `for a in "$@"; do case "$a" in -f) :;; *override*|/tmp/*) [ -f "$a" ] && cat "$a" >> "$CALL_LOG";; esac; done\n` +
       `case "$*" in "system df "*) printf 'Images|76.5GB\\nBuild Cache|%s\\n' "\${FAKE_BUILD_CACHE:-3.2GB}"; exit 0;; esac\n` +
       `case " $* " in *" down --remove-orphans"*|*" stop "*lares*) : > "$CALL_LOG.down";; esac\n` +
+      // WHAT STANDS in the project (`rite down` and `down`'s last line): FAKE_SERVICES, less every service a `stop` named this run.
+      `case " $* " in *" ps --services "*) [ "\${FAKE_PS_RC:-0}" = 0 ] || exit "$FAKE_PS_RC"; for s in \${FAKE_SERVICES:-}; do [ -e "$CALL_LOG.stopped.$s" ] || printf '%s\\n' "$s"; done; exit 0;; esac\n` +
+      `case " $* " in *" stop "*) took=''; for a in "$@"; do if [ -n "$took" ]; then [ "$a" != "\${FAKE_STOP_FAILS:-}" ] || exit 1; : > "$CALL_LOG.stopped.$a"; fi; [ "$a" != stop ] || took=1; done;; esac\n` +
+      // WHAT STANDS in the project (`rite down` and `down`'s last line): FAKE_SERVICES, less every service a `stop` named this run.
+      `case " $* " in *" ps --services "*) [ "\${FAKE_PS_RC:-0}" = 0 ] || exit "$FAKE_PS_RC"; for s in \${FAKE_SERVICES:-}; do [ -e "$CALL_LOG.stopped.$s" ] || printf '%s\\n' "$s"; done; exit 0;; esac\n` +
+      `case " $* " in *" stop "*) took=''; for a in "$@"; do if [ -n "$took" ]; then [ "$a" != "\${FAKE_STOP_FAILS:-}" ] || exit 1; : > "$CALL_LOG.stopped.$a"; fi; [ "$a" != stop ] || took=1; done;; esac\n` +
       // A same-image restart marks the run: a census after it answers FAKE_CENSUS_AFTER_RESTART where a test names one (a hung vessel that answers again).
       `case " $* " in *" restart lares"*) : > "$CALL_LOG.restarted";; esac\n` +
       `case " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit "\${FAKE_PS_RC:-0}";; esac\n` +
@@ -216,6 +222,14 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `if [ -n "$house" ]; then mkdir -p "$house/config" && printf '%s\\n' "$line" > "$house/config/standing-report.$LARES_EXEC_TAG" && printf 'REPORT %s\\n' "$line" >> "$CALL_LOG"; fi; fi; exit "$rc";; esac\n` +
       `case " $* " in *" exec "*) exit "\${FAKE_EXEC_RC:-0}";; esac\n`);
     await chmod(join(dir, "docker"), 0o755);
+    // `FAKE_PROCS` stubs the host's process reads (`rite down`): the running raise and the porch keeper. Every other script runs on node.
+    if (env.FAKE_PROCS) {
+      await writeFile(join(dir, "node"), `#!/bin/sh\ncase "$1" in\n` +
+        `*/rite-running.mjs) [ -z "\${FAKE_RAISE:-}" ] || printf '%s\\n' "$FAKE_RAISE"; [ -z "\${FAKE_RAISE_LATE:-}" ] || [ ! -e "$CALL_LOG.porch" ] || printf '%s\\n' "$FAKE_RAISE_LATE"; exit 0;;\n` +
+        `*/porch-keeper.mjs) case "$2" in standing) [ -e "$CALL_LOG.porch" ] || printf '%s' "\${FAKE_PORCH_PID:-}";; stop) printf 'PORCH stop\\n' >> "$CALL_LOG"; : > "$CALL_LOG.porch";; esac; exit 0;;\n` +
+        `esac\nexec '${process.execPath}' "$@"\n`);
+      await chmod(join(dir, "node"), 0o755);
+    }
     // The host's own build answers through pnpm: the fake names each call and fails where a test asks it to.
     await writeFile(join(dir, "pnpm"), `#!/bin/sh\nprintf 'PNPM %s\\n' "$*" >> "$CALL_LOG"\nexit "\${FAKE_PNPM_RC:-0}"\n`);
     await chmod(join(dir, "pnpm"), 0o755);
@@ -559,7 +573,7 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
   test("sh: CONTROL hung-vessel-down: a hand's refusal offers the same-image restart first, before any bare stop, and restarts nothing itself", { skip: SUITE_SEAT }, async () => {
     const r = await run(SH, ["down"], { env: { ...MOUNT, FAKE_RUNNING_ID: "cid", FAKE_CENSUS_RC: "2" } });
     assert.equal(r.status, 2, r.stderr);
-    assert.match(r.stderr, /same image[^\n]*docker compose restart lares[\s\S]*docker stop <its container>/);
+    assert.match(r.stderr, /same image[^\n]*docker compose[^\n]*restart lares[\s\S]*docker compose[^\n]*stop lares/);
     assert.doesNotMatch(r.calls, / restart lares/);
   });
   test("sh: ai-restand-spends-the-lei: a read verb stays open to an AI seat (vessel stand --observe asks no lei)", async () => {
@@ -1245,9 +1259,11 @@ for (const [name, shim] of shims) {
     const { hostname } = await import("node:os");
     // The harness may run the shim in its own pid namespace; pid 1 lives in every one.
     const owner = JSON.stringify({ pid: 1, host: hostname() });
-    const r = await run(shim, ["down"], { env: { ...MOUNTS, FAKE_PULAMA_ID: "p1", FAKE_FORGE_ID: "f1" }, houseFiles: { "run/porch/keeper.owner": owner } });
+    const r = await run(shim, ["down"], { env: { ...MOUNTS, FAKE_PULAMA_ID: "p1", FAKE_FORGE_ID: "f1", FAKE_SERVICES: "pulama forge-node" }, houseFiles: { "run/porch/keeper.owner": owner } });
     assert.equal(r.status, 0, r.stderr);
-    assert.ok(r.stderr.includes(`still standing after this down: pulama, forge-node, the porch keeper (host pid 1); to stop the rest: \`kill 1\`, then \`lares pulama down\`, then \`lares down\``), r.stderr);
+    const said = name === "sh" ? "still standing after this down: pulama forge-node the porch keeper; `lares rite down` rests the whole house"
+      : "still standing after this down: pulama, forge-node, the porch keeper (host pid 1); to stop the rest: `kill 1`, then `lares pulama down`, then `lares down`";
+    assert.ok(r.stderr.includes(said), r.stderr);
     const none = await run(shim, ["down"], { env: { ...MOUNTS }, houseFiles: { "run/porch/keeper.owner": JSON.stringify({ pid: 999999999, host: hostname() }) } });
     assert.match(none.stderr, /lares-container: the whole house stands down/, "a dead keeper's record names nothing");
     assert.doesNotMatch(none.stderr, /still standing/);
@@ -1426,7 +1442,7 @@ for (const [name, shim] of shims) {
     assert.equal(r.status, 2);
     assert.match(r.stderr, /held-save {2}save-unbooked {2}doc doc-heron/);
     assert.match(r.stderr, /carrier {2}failed {2}lar:\/\/\/ha\.ka\.ba\/notes\/pond/);
-    assert.match(r.stderr, /dial its pūlama and let it settle: tools\/lares-container\.(sh|ps1) wear, then/);
+    assert.match(r.stderr, name === "sh" ? /dial its pūlama and let it settle: `lares wear`, then `lares down` again/ : /dial its pūlama and let it settle: tools\/lares-container\.ps1 wear, then/);
     assert.match(r.stderr, /the vessel stands until what the census names lands/);
     assert.doesNotMatch(r.stderr + r.stdout, /accept-loss|Type /);
     assert.equal(stopped(r.calls), false, r.calls);
@@ -1449,14 +1465,14 @@ for (const [name, shim] of shims) {
   test(`${name}: down-names-the-wear-when-none-worn: faces open and none worn name wear N, never the dial`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_ERR: NONE_WORN, FAKE_CENSUS_RC: "3", FAKE_CUSTODY_OUTPUT: HELD } });
     assert.equal(r.status, 2);
-    assert.match(r.stderr, /wear a face and let it settle: tools\/lares-container\.(sh|ps1) wear N \(faces stand open and none worn\), then tools\/lares-container\.(sh|ps1) down again/);
+    assert.match(r.stderr, name === "sh" ? /wear a face and let it settle \(faces stand open and none worn\): `lares wear 0`, then `lares down` again/ : /wear a face and let it settle: tools\/lares-container\.ps1 wear N \(faces stand open and none worn\), then tools\/lares-container\.ps1 down again/);
     assert.doesNotMatch(r.stderr, /dial its pūlama/);
     assert.equal(stopped(r.calls), false, r.calls);
   });
   test(`${name}: down-waits-on-a-worn-face: a key held under a worn face names the wait alone, never the dial`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_ERR: "census: 2 item(s) rest nowhere yet; a stop now drops them", FAKE_CENSUS_RC: "3", FAKE_CUSTODY_OUTPUT: HELD } });
     assert.equal(r.status, 2);
-    assert.match(r.stderr, /let it settle: give the vessel a moment, then tools\/lares-container\.(sh|ps1) down again/);
+    assert.match(r.stderr, name === "sh" ? /let it settle: give the vessel a moment, then `lares down` again/ : /let it settle: give the vessel a moment, then tools\/lares-container\.ps1 down again/);
     assert.doesNotMatch(r.stderr, /dial its pūlama|wear N/);
   });
 
@@ -1464,8 +1480,8 @@ for (const [name, shim] of shims) {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_RC: "1", FAKE_CENSUS_ERR: "container wedged" } });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /could not answer/);
-    assert.match(r.stderr, /lares-container\.(sh|ps1) logs, then tools\/lares-container\.(sh|ps1) down again/);
-    assert.match(r.stderr, /docker stop <its container> \(what its memory held reads unknown\)/);
+    assert.match(r.stderr, name === "sh" ? /`lares logs`, then `lares down` again/ : /lares-container\.ps1 logs, then tools\/lares-container\.ps1 down again/);
+    assert.match(r.stderr, name === "sh" ? /\(what its memory held reads unknown\): `docker compose[^\n]*stop lares`/ : /docker stop <its container> \(what its memory held reads unknown\)/);
     assert.doesNotMatch(r.stderr, /container wedged/);
     assert.doesNotMatch(r.stderr, /accept-loss/);
     assert.equal(stopped(r.calls), false, r.calls);
@@ -3034,7 +3050,7 @@ test(`${name}: pulama down stops every keeper, and the burnt verbs (up, keeper-l
   assert.match(down.calls, /--profile pulama rm -f pulama pulama-b/, "down removes the keepers it stops, so no stopped one waits to revive");
   const early = await run(shim, ["pulama", "down"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "vessel" } });
   assert.equal(early.status, 2, "a vessel locks once its keeper leaves, so the keeper goes last");
-  assert.match(early.stderr, /the vessel still stands, and it locks once its keeper leaves; run `lares down` first, then `lares pulama down`/);
+  assert.match(early.stderr, name === "sh" ? /the vessel still stands, and it locks once its keeper leaves; run `lares rite down`, which closes the vessel first and the keeper last/ : /run `lares down` first, then `lares pulama down`/);
   assert.doesNotMatch(early.calls, /--profile pulama (stop|rm)/);
   const bad = await run(shim, ["pulama", "burn"], { envFile: PULAMA_ENV });
   assert.equal(bad.status, 2);
@@ -3822,5 +3838,105 @@ for (const shard of PS1_SHARDS) {
     const restart = r.calls.indexOf(" restart lares"), down = r.calls.search(/down --remove-orphans| stop lares/);
     assert.ok(restart >= 0 && down > restart, `one same-image restart, then the down:\n${r.calls}`);
     assert.equal((r.calls.match(/ restart lares/g) ?? []).length, 1);
+  });
+}
+
+// `lares rite down` (kīnā one-word-rests-the-house): the one word that rests the whole house, from any half-closed state.
+{
+  const UP = "lares forge-node pulama";
+  const rest = (services, env = {}, extra = {}) => run(SH, ["rite", "down"], {
+    env: { ...MOUNTS, FAKE_PROCS: "1", FAKE_SERVICES: services, FAKE_RUNNING_ID: services.split(" ").includes("lares") ? "vessel" : "",
+      FAKE_PULAMA_ID: services.split(" ").includes("pulama") ? "p1" : "", FAKE_CENSUS_OUTPUT: "census: clean — no save waits in memory", ...env }, ...extra });
+  // Every stop the walk ran, in order.
+  const stops = (calls) => calls.split("\n").flatMap((line) => line === "PORCH stop" ? ["porch"] : / down --remove-orphans/.test(line) ? ["project"] : / stop /.test(line) ? [line.slice(line.indexOf(" stop ") + 6)] : []);
+  const RESTS = /lares-container: rite down: the whole house rests; safe to shut down\n/;
+
+  test("sh: rite down on a standing house stops the porch keeper, the vessel (census first), the forge, then the key keeper", async () => {
+    const r = await rest(UP, { FAKE_PORCH_PID: "4242" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(stops(r.calls), ["porch", "lares", "forge-node", "pulama pulama-b"], r.calls);
+    assert.ok(r.calls.indexOf("vessel census") < r.calls.indexOf(" stop lares"), r.calls);
+    assert.match(r.stderr, RESTS);
+    assert.doesNotMatch(r.stderr, /the raise stops the vessel alone/);
+    assert.doesNotMatch(r.calls, / wear| pulama-main\.js light/, "no hat turns and nothing asks a password");
+  });
+
+  for (const [what, services, env, want] of [
+    ["the porch keeper alone", "", { FAKE_PORCH_PID: "4242" }, ["porch"]],
+    ["the forge alone", "forge-node", {}, ["forge-node"]],
+    ["the key keeper alone", "pulama", {}, ["pulama pulama-b"]],
+    ["the forge and the key keeper, as a bare down leaves them", "forge-node pulama", {}, ["forge-node", "pulama pulama-b"]],
+    ["the vessel and the key keeper", "lares pulama", {}, ["lares", "pulama pulama-b"]],
+    ["the vessel and the forge", "lares forge-node", {}, ["lares", "forge-node"]],
+    ["an opt-in service beside the key keeper", "herm pulama", {}, ["herm", "pulama pulama-b"]],
+  ]) {
+    test(`sh: rite down from a half-closed house (${what}) stops only what stands`, async () => {
+      const r = await rest(services, env);
+      assert.equal(r.status, 0, r.stderr);
+      assert.deepEqual(stops(r.calls), want, r.calls);
+      assert.match(r.stderr, RESTS);
+    });
+  }
+
+  test("sh: rite down refuses an AI seat that no lei licenses, and stops nothing", async () => {
+    const r = await rest(UP, { CLAUDECODE: "1", FAKE_PORCH_PID: "4242" }, { checkout: "clean", rawSeat: true });
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /lares rite down refused to an AI seat/);
+    assert.deepEqual(stops(r.calls), [], r.calls);
+  });
+
+  test("sh: rite down on a dark house says it already rests and touches nothing", async () => {
+    const r = await rest("");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /rite down: the house already rests\n/);
+    assert.deepEqual(stops(r.calls), [], r.calls);
+    assert.doesNotMatch(r.calls, / exec | rm | up /);
+  });
+
+  test("sh: rite down names a running raise and stops nothing; one that started before the porch keeper left stops the walk there", async () => {
+    const r = await rest(UP, { FAKE_PORCH_PID: "4242", FAKE_RAISE: "pid 7: lares rite kukulu" });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /a raise \(pid 7: lares rite kukulu\) still stands: it must end first; then run `lares rite down` again/);
+    assert.deepEqual(stops(r.calls), [], r.calls);
+    const late = await rest(UP, { FAKE_PORCH_PID: "4242", FAKE_RAISE_LATE: "pid 8: lares rite kukulu" });
+    assert.equal(late.status, 1, late.stderr);
+    assert.deepEqual(stops(late.calls), ["porch"], late.calls);
+    assert.match(late.stderr, /a raise \(pid 8[^\n]*then run `lares rite down` again/);
+  });
+
+  test("sh: rite down over a vessel that lost its key keeper keeps the forge standing and hands a line that pastes", async () => {
+    const r = await rest("lares forge-node", { FAKE_CENSUS_OUTPUT: "", FAKE_CENSUS_ERR: "census: vessel locked: open it", FAKE_CENSUS_RC: "3" }, { wornFace: 1 });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /vessel locked: open it on the face it wears, `lares wear 1`, then run `lares rite down` again/);
+    assert.match(r.stderr, /rite down: the vessel still stands: down refuses: vessel locked[^\n]*; then run `lares rite down` again/);
+    assert.deepEqual(stops(r.calls), [], r.calls);
+  });
+
+  test("sh: rite down over content a stop would drop stops neither the forge nor the key keeper", async () => {
+    const r = await rest(UP, { FAKE_PORCH_PID: "4242", FAKE_CENSUS_OUTPUT: "held-save  save-unbooked  doc x", FAKE_CENSUS_RC: "3" });
+    assert.equal(r.status, 1, r.stderr);
+    assert.deepEqual(stops(r.calls), ["porch"], r.calls);
+    assert.match(r.stderr, /`lares wear`, then `lares rite down` again/);
+    assert.doesNotMatch(r.stderr, /tools\/lares-container\.sh/);
+    assert.match(r.stderr, /rite down: the vessel still stands: down refuses/);
+  });
+
+  test("sh: rite down stops the walk at a stop that fails, the key keeper standing", async () => {
+    const r = await rest(UP, { FAKE_STOP_FAILS: "forge-node" });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /forge-node still stands: its stop failed \(above\); then run `lares rite down` again/);
+    assert.ok(!r.calls.includes("stop pulama"), r.calls);
+    assert.doesNotMatch(r.stderr, RESTS);
+  });
+
+  test("sh: rite down stops nothing where docker reads nothing, or the vessel stands paused", async () => {
+    const blind = await rest(UP, { FAKE_PS_RC: "1", FAKE_PORCH_PID: "4242" });
+    assert.equal(blind.status, 2, blind.stderr);
+    assert.match(blind.stderr, /cannot read what stands[^\n]*nothing stopped/);
+    assert.deepEqual(stops(blind.calls), [], blind.calls);
+    const paused = await rest(UP, { FAKE_RUNNING_ID: "" });
+    assert.equal(paused.status, 1, paused.stderr);
+    assert.match(paused.stderr, /the vessel still stands: it reads paused or restarting[^\n]*unpause lares/);
+    assert.deepEqual(stops(paused.calls), [], paused.calls);
   });
 }
