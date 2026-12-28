@@ -79,17 +79,16 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\function clock.nl() [charcode[10]]
 <$let fed={{{ [<answer>jsonextract[maintainers]] }}}>
-<$text text=```realm ${ [<answer>jsonget[realm]] }$```/><$text text=<<clock.nl>>/>
+<$lar.line text=```realm ${ [<answer>jsonget[realm]] }$```/>
 <$list filter="[<fed>jsonindexes[]count[]match[0]]" variable="none"><$text text="  nobody feeds it here — which reads the same as a realm this replica has never synced."/></$list>
 <$list filter="[<fed>jsonindexes[]count[]!match[0]]" variable="some">
-<$text text=```  maintainers: ${ [<answer>jsonget[maintainerCount]] }$   effective epoch: ${ [<answer>jsonget[effectiveEpoch]] }$```/><$text text=<<clock.nl>>/>
-<$text text=```  spread:      ${ [<answer>jsonget[spread]] }$ (leaders ${ [<answer>jsonget[leadingCount]] }$ at the edge, trailing at ${ [<answer>jsonget[trailingEpoch]] }$)```/><$text text=<<clock.nl>>/>
+<$lar.line text=```  maintainers: ${ [<answer>jsonget[maintainerCount]] }$   effective epoch: ${ [<answer>jsonget[effectiveEpoch]] }$```/>
+<$lar.line text=```  spread:      ${ [<answer>jsonget[spread]] }$ (leaders ${ [<answer>jsonget[leadingCount]] }$ at the edge, trailing at ${ [<answer>jsonget[trailingEpoch]] }$)```/>
 <$list filter="[<fed>jsonindexes[]]" variable="at"><$let entry={{{ [<fed>jsonextract<at>] }}}>
-<$text text=```    ${ [<entry>jsonget[epoch]pad[6],[ ]] }$  ${ [<entry>jsonget[writerId]] }$```/><$text text=<<clock.nl>>/>
+<$lar.line text=```    ${ [<entry>jsonget[epoch]pad[6],[ ]] }$  ${ [<entry>jsonget[writerId]] }$```/>
 </$let></$list>
-<$text text=```  standing:    ${ [<answer>jsonget[standing],[standing]uppercase[]] }$ — ${ [<answer>jsonget[standing],[reading]] }$```/><$text text=<<clock.nl>>/>
+<$lar.line text=```  standing:    ${ [<answer>jsonget[standing],[standing]uppercase[]] }$ — ${ [<answer>jsonget[standing],[reading]] }$```/>
 <$text text="  no CAPTURE verdict rides here — what these numbers mean stays your calibration."/>
 </$list>
 </$let>
@@ -152,6 +151,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_q7dY8BkSqn6vSWVuvffiy9hCywuXKFUqBahuvejX4g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zHahyj8EJMLp5yc5IWD5ztZzdRWmI-H37YQYN8gPgW0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

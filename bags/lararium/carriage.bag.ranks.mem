@@ -88,7 +88,6 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\function ranks.nl() [charcode[10]]
 \function ranks.of(key) [<entry>jsonget<key>] ~[[-]]
 \function ranks.mb(bytes) [<bytes>divide[1048576]fixed[1]addsuffix[MB]]
 \function ranks.when() [<entry>jsonget[lastTime]!match[0]multiply[1000]format:timestamp<minute>] ~[[-]]
@@ -100,12 +99,12 @@ Testimony: the door checks; this slot grants nothing.
   rank  load      versions  history-chars  changes  ops  body  last-actor  last-writer  title
 ```/>
 <$list filter="[<ranked>jsonindexes[]]" variable="at"><$let entry={{{ [<ranked>jsonextract<at>] }}}><$let load={{{ [<entry>jsonget[loadBytes]] }}} text-chars={{{ [<entry>jsonget[textChars]] }}}>
-<$text text=```  ${ [<at>add[1]pad[4],[ ]] }$  ${ [function[ranks.mb],<load>pad[8],[ ]] }$  ${ [function[ranks.of],[textVersions]pad[8],[ ]] }$  ${ [<entry>jsonget[scalarChars]add<text-chars>pad[13],[ ]] }$  ${ [function[ranks.of],[changes]pad[7],[ ]] }$  ${ [function[ranks.of],[ops]pad[3],[ ]] }$  ${ [function[ranks.of],[bodyChars]pad[4],[ ]] }$  ${ [<entry>jsonget[lastActor]split[]first[8]join[]] }$@${ [function[ranks.when]] }$  ${ [function[ranks.writer]] }$  ${ [function[ranks.of],[title]] }$```/><$text text=<<ranks.nl>>/>
+<$lar.line text=```  ${ [<at>add[1]pad[4],[ ]] }$  ${ [function[ranks.mb],<load>pad[8],[ ]] }$  ${ [function[ranks.of],[textVersions]pad[8],[ ]] }$  ${ [<entry>jsonget[scalarChars]add<text-chars>pad[13],[ ]] }$  ${ [function[ranks.of],[changes]pad[7],[ ]] }$  ${ [function[ranks.of],[ops]pad[3],[ ]] }$  ${ [function[ranks.of],[bodyChars]pad[4],[ ]] }$  ${ [<entry>jsonget[lastActor]split[]first[8]join[]] }$@${ [function[ranks.when]] }$  ${ [function[ranks.writer]] }$  ${ [function[ranks.of],[title]] }$```/>
 </$let></$let></$list>
-<$list filter="[<answer>jsonget[unranked]!match[0]]" variable="more"><$text text=```  $(more)$ more title(s) stand unshown: name a larger top, 200 at most```/><$text text=<<ranks.nl>>/></$list>
-<$let writers={{{ [<actors>jsonindexes[]count[]] }}}><$list filter="[<writers>!match[0]]" variable="n"><$text text=```  actors${ [<n>compare:number:gt[32]addprefix[ (32 of ]addsuffix[)]] }$:```/><$text text=<<ranks.nl>>/></$list></$let>
+<$list filter="[<answer>jsonget[unranked]!match[0]]" variable="more"><$lar.line text=```  $(more)$ more title(s) stand unshown: name a larger top, 200 at most```/></$list>
+<$let writers={{{ [<actors>jsonindexes[]count[]] }}}><$list filter="[<writers>!match[0]]" variable="n"><$lar.line text=```  actors${ [<n>compare:number:gt[32]addprefix[ (32 of ]addsuffix[)]] }$:```/></$list></$let>
 <$list filter="[<actors>jsonindexes[]limit[32]]" variable="at"><$let entry={{{ [<actors>jsonextract<at>] }}}><$let load={{{ [<entry>jsonget[loadBytes]] }}}>
-<$text text=```    ${ [<entry>jsonget[actor]split[]first[16]join[]] }$  ${ [function[ranks.mb],<load>pad[8],[ ]] }$  ${ [function[ranks.of],[changes]] }$ changes  ${ [function[ranks.of],[ops]] }$ ops```/><$text text=<<ranks.nl>>/>
+<$lar.line text=```    ${ [<entry>jsonget[actor]split[]first[16]join[]] }$  ${ [function[ranks.mb],<load>pad[8],[ ]] }$  ${ [function[ranks.of],[changes]] }$ changes  ${ [function[ranks.of],[ops]] }$ ops```/>
 </$let></$let></$list>
 </$let>
 ````
@@ -167,6 +166,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;c_RcYFj8Oe_tLln6SS5OvQ-F-2Alv5Bkmi2oag9CM-E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wy5rRMdIgfR5N_HAH0pAZjpsD3whbgHnjLE-nB8CPq0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

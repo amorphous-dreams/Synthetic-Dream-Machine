@@ -86,12 +86,11 @@ Testimony: the door checks; this slot grants nothing.
 \function unbound.here() [all[current]lar.bag[]match[lar:///ha.ka.ba/bags/daemon]]
 \function unbound.bound() [all[tiddlers]field:kind{!!binding-kind}field:fingerprint{!!fingerprint}field:text{!!text}] :filter[!search:title:literal[-minted/]] :filter[function[unbound.here]]
 \function unbound.mints() [all[tiddlers]field:kind[binding-mint]] :filter[get[binding-kind]regexp[^(personal|draft)-binding$]] :filter[function[unbound.here]] :filter[function[unbound.bound]count[]match[0]] +[sort[]]
-\function unbound.nl() [charcode[10]]
 <$let loose={{{ [function[unbound.mints]format:titlelist[]join[ ]] }}} total={{{ [enlist<loose>count[]] }}}>
 <$list filter="[<total>match[0]]" variable="none"><$text text="no minted document stands outside a binding"/></$list>
-<$list filter="[<total>!match[0]]" variable="n"><$text text=```$(n)$ minted document(s) no binding names:```/><$text text=<<unbound.nl>>/></$list>
+<$list filter="[<total>!match[0]]" variable="n"><$lar.line text=```$(n)$ minted document(s) no binding names:```/></$list>
 <$list filter="[enlist<loose>limit<limit>]">
-<$text text=```  ${ [{!!binding-kind}] }$  ${ [{!!fingerprint}] }$  ${ [{!!text}] }$```/><$text text=<<unbound.nl>>/>
+<$lar.line text=```  ${ [{!!binding-kind}] }$  ${ [{!!fingerprint}] }$  ${ [{!!text}] }$```/>
 </$list>
 <$list filter="[<total>subtract<limit>compare:number:gt[0]]" variable="more"><$text text=```$(more)$ more stand unshown: name a larger limit```/></$list>
 </$let>
@@ -154,6 +153,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RE5KgEHmVoSvuLt8rJfrssgs4RZk1_DjV2U-qD8A8lk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;x6HToKEn0zXb8eErnhj4wDxFjWq2WpJY7N67LZ3GPc0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
