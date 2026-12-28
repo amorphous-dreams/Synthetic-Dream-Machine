@@ -105,8 +105,11 @@ const refuse = (refusal: FleetJoinRefusalName, cause?: FaceProofRefusal): FleetJ
 
 /** How many (face key, Nexus) scopes one offer may name. A face standing at more joins in more than one act. */
 export const FLEET_JOIN_SCOPE_BOUND = 64;
-/** How many bytes of canonical JSON a carried device edge may hold. */
-export const FLEET_JOIN_EDGE_BOUND = 65536;
+/**
+ * How many bytes of canonical JSON a carried device edge may hold. The edge carries the joining device's seat in every store of
+ * the face, about seven thousand bytes a store (measured on a founded house), so the bound leaves room for two thousand stores.
+ */
+export const FLEET_JOIN_EDGE_BOUND = 1 << 24;
 /** How many bytes the carried charter's text may hold. */
 export const FLEET_JOIN_CHARTER_BOUND = 1 << 20;
 /** How many bytes of canonical JSON the carried admit and its lineage may hold. */
