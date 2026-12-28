@@ -18,7 +18,9 @@ uri-path  = "engine.wiki.parses"
 
 Exactly one of `title` (a tiddler) or `text` (a wikitext span). The wiki's own engine parses it (`wiki.parseText(type, text).tree`) and `aperture` names the cut that answers: ''pulse'' the node types the parse tree carries, each with its count · ''beat'' the parse tree's nodes with their attributes, source positions dropped (the default) · ''measure'' the widget tree the render built, past the house's own globals · ''arc'' the transclusion edges the render followed, each from the title the enclosing transclusion reached · ''theme'' the whole: the tree, the widgets, the edges and the rendered text. A mark left open reads as prose, and `unclosed` names each one with its line, at every aperture. Pulse and beat read the words as written and build no widget; measure and above render once. `max-bytes` caps the answer, and a cut past it refuses `parse-byte-budget` naming a narrower aperture. A parse fires no action and dispatches no message; read reach and the withheld law ride as `lar:///engine.wiki.renders` rides them. `target` visits another lit face's read view.
 
-The address stands ''candidate'' until the operator reads the landing's list. The terminal speaks it today; the MCP seat's own act stays owed.
+The call awaits the parse and the card's page (`#/draws`) draws that one answer as JSON, so the terminal, the seat, a page and the console read one text, and no wiki keeps it. The page draws the answer whole inside the house, where a list past 32 entries would leave the house as a sample. It indents the cut while the cut stays under 32 KB and writes it on one line past that, so the page holds it.
+
+The address stands ''candidate'' until the operator reads the landing's list.
 
 <<~/ahu>>
 
@@ -66,16 +68,70 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ cut · refused
+
+```memetic-wikitext
+<<has entity=`band` name=`cut` params=`exit/0 fields/[[page human recipe title type bytes unclosed aperture types tree widgets edges text]] ~ human reads the answer as JSON: the wiki, the title, the byte count and the cut's own lists`>>
+<<has entity=`band` name=`refused` params=`exit/4 ~ the refusal's own words on stderr`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the answer, as JSON
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+<$let indent={{{ [<answer>jsonget[bytes]compare:number:gt[32768]then[]] :else[[2]] }}}>
+<$text text={{{ [<answer>format:json<indent>] }}}/>
+</$let>
+````
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares wiki parse
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki parse]] ~ the terminal; the cut lands on stdout as JSON`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.wiki.parses#/draws spells/[[lares wiki parse]] ~ the terminal; the page lands on stdout`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.wiki.parses
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.wiki.parses#/draws spells/[[act lar:///engine.wiki.parses]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///engine.wiki.parses#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! engine.wiki.parses
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.wiki.parses#/draws spells/engine.wiki.parses ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -91,6 +147,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3aI4mptfAIUYbRSktVVUasc65hKPuZPASrlS28HB96k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mEjxAopryu_dKj7BIqM47zCFbKmGQOR8cuCYhnIgsH4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

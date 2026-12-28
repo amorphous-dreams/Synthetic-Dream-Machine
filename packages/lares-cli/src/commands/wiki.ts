@@ -32,12 +32,10 @@ import { ensureWikiRealm, labelRealmOf, LIVE_REALM_DOORS, placeWikiInRealm, rele
 import { sealedAct } from "../sealed-act-door.js";
 import { RealmRefused, loadLaresConfig, tempConsentedSlugs } from "@lararium/node";
 import { wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
-import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { engineContainerArgs } from "../container-target.js";
-import { DoorUsage, countOf, guardDoor, runDoor, wordOf, type DoorPlan } from "./door-call.js";
+import { DoorUsage, guardDoor, runDoor, wordOf, type DoorPlan } from "./door-call.js";
 import { targetOf } from "../target-option.js";
 import { helpLines } from "../command-help.js";
-import { stdout } from "node:process";
 import { cmdWikiRender } from "./wiki-render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import type { WIKI_VERBS } from "../door-verbs.js";
@@ -568,32 +566,6 @@ export async function cmdWikiPruneStale(args: ParsedArgs): Promise<number> {
 // The render's plan and handler rest in `wiki-render.ts`, light enough that a render line loads them alone (jalan).
 export { wikiRenderPlan } from "./wiki-render.js";
 
-/** `lares wiki parse <title>` or `lares wiki parse text='<span>'`: the daemon verb `wiki-parse` (lar:///engine.wiki.parses), cut by `aperture=`. */
-export function wikiParsePlan(args: ParsedArgs): DoorPlan {
-  const title = args.positional[0] ?? wordOf(args.options["title"]) ?? undefined;
-  const span = typeof args.options["text"] === "string" ? args.options["text"] : "";
-  if (title && span ? !namesWholeWiki(title) : !title && !span) throw new DoorUsage("name one source: a title (`lares wiki parse \"My Note\"`) or a span (`text=\"''bold'' {{My Note}}\"`, and `title=lar://<wiki>/` beside it names the wiki)");
-  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki parse", "read", title), ...(title ? { title } : {}), ...(span ? { text: span } : {}), ...targetOf(args) };
-  const aperture = wordOf(args.options["aperture"]);
-  if (aperture) out["aperture"] = aperture;
-  const type = wordOf(args.options["type"]);
-  if (type) out["type"] = type;
-  const maxBytes = countOf(args.options["max-bytes"], "max-bytes");
-  if (maxBytes !== null) out["maxBytes"] = maxBytes;
-  return { verb: "wiki-parse", args: out };
-}
-
-async function cmdWikiParse(args: ParsedArgs): Promise<number> {
-  return guardDoor(args, "wiki parse", async () => {
-    const ran = await runDoor(args, "wiki parse", wikiParsePlan(args));
-    if (!ran.ok) return ran.exit;
-    const { recipe: _recipe, title: _title, type: _type, bytes: _bytes, ...cut } = ran.output;
-    // The cut alone reaches stdout as JSON, so a pipe carries it whole.
-    emit(args, { ok: true, requestId: ran.requestId, data: ran.output, human: () => { stdout.write(`${JSON.stringify(cut, null, 2)}\n`); } });
-    return 0;
-  });
-}
-
 /** `lares wiki status`: the daemon verb `wiki-status` and its args. */
 function wikiStatusPlan(args: ParsedArgs): DoorPlan {
   const title = wordOf(args.options["title"]) ?? undefined;
@@ -685,7 +657,7 @@ const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">,
   "rotate-recipe": cmdWikiRotateRecipe,
   "prune-stale":  cmdWikiPruneStale,
   "render":       cmdWikiRender,
-  "parse":        cmdWikiParse,
+  "parse":        async (a) => (await import("./call.js")).cmdCard({ ...a, positional: ["parse", ...a.positional] }),
   "status":       cmdWikiStatus,
 };
 
