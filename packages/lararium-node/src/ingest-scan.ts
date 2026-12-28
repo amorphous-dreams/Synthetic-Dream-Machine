@@ -69,6 +69,8 @@ export interface ScanEntry {
   readonly text:       string;
   readonly diskHash:   string;
   readonly syncedHash: string | null;
+  /** The heads that agreement names, where its page's layer keeps a history. */
+  readonly syncedHeads?: readonly string[];
   /** THE BASE CAME FROM THE POOL'S HEAD (`pool-head`, face-pools A5): no synced base stood, so HEAD's bytes count as the last agreed state.
    *  The island drops such a base where the records hold nothing under the carrier (no record, no base). Absent for a base the Synced tree holds. */
   readonly headBase?:   true;
@@ -359,7 +361,7 @@ export function scanFiles(
     const status: ScanStatus =
       base === null ? "new" : digestsEqual(diskHash, base.disk) ? "unchanged" : "changed";
     const syncedHash = base?.disk ?? null;
-    entries.push({ file, uri, text, diskHash, syncedHash, status, ext, binary, ...(meta !== undefined ? { meta } : {}) });
+    entries.push({ file, uri, text, diskHash, syncedHash, status, ext, binary, ...(base?.heads !== undefined ? { syncedHeads: base.heads } : {}), ...(meta !== undefined ? { meta } : {}) });
   }
   // NO SYNCED BASE: the pool's HEAD stands in where it holds the file (a re-found cleared the tree, the pool kept its
   // history). The entry still reads `new` and rides the wave, so the island weighs it against the records and drops the
@@ -1412,7 +1414,7 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
       const staged = stage(r);
       return {
         uri: r.uri, file: r.file, size: staged.size, diskHash: r.diskHash, syncedHash: r.syncedHash,
-        ...(r.headBase === true ? { headBase: true } : {}), ext: r.ext,
+        ...(r.syncedHeads !== undefined ? { syncedHeads: r.syncedHeads } : {}), ...(r.headBase === true ? { headBase: true } : {}), ext: r.ext,
         ...(staged.staged ? { textCid: staged.cid } : { text: r.text }),
         ...(staged.skinny ? { skinny: true } : {}),
         ...(r.meta !== undefined ? { meta: r.meta } : {}),

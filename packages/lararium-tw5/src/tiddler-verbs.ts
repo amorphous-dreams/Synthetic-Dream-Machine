@@ -121,13 +121,13 @@ import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wi
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { landsInLayer, type LayerChange } from "./layer-landing.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
-import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { STAMP_FIELDS, datedWords, formOf, parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
 import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, partOwnerOf, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, bagUriOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagOf, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, placeMeme, readMeme, leaveBy, leavingOf, removeMeme, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
+import { familyAt, stoodFor, stringsOf } from "./family-at.js";
 import { retitled } from "./ingest-gate.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
 import { skinnyCid } from "./lazy-resolver.js";
@@ -2090,12 +2090,6 @@ function writerKeyForPlace(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbCon
 /** A record as it reads once it lands: the fields a sink holds and the strings a read answers (the residency stamp left out). */
 interface Settled { readonly fields: TiddlerFields; readonly strings: Record<string, string> }
 
-/** A store record's fields as strings, as TiddlyWiki writes them, read with no engine (the host's residency stamp left out). */
-function stringsOf(held: Record<string, unknown>): Record<string, string> {
-  const fields = fieldStringsOf(held);
-  return fields;
-}
-
 /**
  * A PUT ANSWERS ONLY AFTER DURABLE (ruling 2026-12-09): on a wiki seat, a landed put waits until every title it moved sits
  * on disk, then answers `rested: true`; a vessel that refuses the rest answers `rested: false` with its reason. The wait
@@ -2319,42 +2313,6 @@ async function putBaseOf(raw: string | null, title: string, writesText: boolean,
   }
   return base;
 }
-
-/**
- * A FAMILY AT AN EARLIER VERSION: every read answers as the layer held the title at `heads`, and a landing carries only the
- * records that differ from that version, written there. A section another hand moved since stays as it stands, a section both
- * moved raises the store's own parallel draft, and nothing here compares two hands' words.
- */
-function familyAt(sink: MemeSink, heads: readonly string[], landing?: (moves: readonly TiddlerFields[]) => void | Promise<void>): MemeSink {
-  const at = (title: string): Promise<Record<string, unknown> | null> => stoodFor(sink, title, heads);
-  const same = async (fields: TiddlerFields): Promise<boolean> => {
-    const stood = await at(String(fields.title));
-    if (stood === null) return false;
-    const was = stringsOf(stood), now = stringsOf(fields as Record<string, unknown>);
-    return Object.keys({ ...was, ...now }).every((name) => was[name] === now[name]);
-  };
-  const now = sink.headsNow?.() ?? null;
-  return {
-    ...sink,
-    // A title the layer took since reads as the layers beneath hold it, absent where none does; one it never held reads as it stands.
-    read: async (title) => {
-      const stood = await at(title);
-      if (stood !== null) return stood as TiddlerFields;
-      return now !== null && sink.readAt?.(title, now) ? undefined : sink.read(title);
-    },
-    landFamily: async (records, leaving, message) => {
-      const kept = await Promise.all(records.map(same)), moves = records.filter((_, i) => !kept[i]);
-      await landing?.(moves);
-      if (sink.landFamily) return sink.landFamily(moves, leaving, message, heads);
-      for (const fields of moves) await sink.land(fields, heads, message);
-      for (const title of leaving) await sink.tombstone(title, message, heads);
-    },
-  };
-}
-
-/** What a reader at `heads` saw of a title: the layer's own copy there, else the copy the layers beneath hold. */
-const stoodFor = async (sink: Pick<MemeSink, "readAt" | "below">, title: string, heads: readonly string[]): Promise<Record<string, unknown> | null> =>
-  sink.readAt?.(title, heads) ?? await sink.below?.(title) ?? null;
 
 /**
  * What a write says of the words it met. A put alone answers `stepped`: whether the other hand's words left the page; `draft` then names

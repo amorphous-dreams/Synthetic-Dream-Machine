@@ -124,6 +124,7 @@ import { familyViewOf, framedRootOf, placeMeme, saysTheSame } from "./place-meme
 import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { snapshotUnderOverrides, fresherAfterChange, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
+import { familyAt } from "./family-at.js";
 import { caughtByMoves, forwarderText, says, withCaught, type Caught, type Move, type RelinkingWiki } from "./relink-caught.js";
 import { retitled } from "./ingest-gate.js";
 import { wikiHandsLeave, wikiHoldsHand, wikiLandsWaves } from "./island-recipe.js";
@@ -1386,6 +1387,20 @@ async function waveOver(access: BagAccess, action: IngestAction, opts: ActionHan
   };
 }
 
+/**
+ * THE PAGE A FILE WAS DRAWN FROM: the heads the shore's last agreement on it names, where the layer still holds them. Null where the
+ * carrier names none, where the layer keeps no history or lacks that version, and where no page stands: a deleted page waits for a hand.
+ */
+async function drawnFrom(access: BagAccess, bag: string, carrier: IngestAction["carriers"][number]): Promise<{ readonly heads: readonly string[]; readonly readAt: (title: string, heads: readonly string[]) => Record<string, unknown> | null; readonly headsNow: () => readonly string[] | null } | null> {
+  const heads = carrier.syncedHeads, store = heads === undefined ? null : await access.read(bag);
+  if (heads === undefined || !store?.getAt || store.holdsHeads?.(heads) !== true || !(await holdsRecord(access, bag, carrier.uri))) return null;
+  return {
+    heads,
+    readAt: (title, at) => { const stood = store.getAt!(title, at); return stood && stood.meta?.deleted !== true ? stood.tiddler as unknown as Record<string, unknown> : null; },
+    headsNow: () => store.headsNow?.() ?? null,
+  };
+}
+
 async function executeIngest(action: IngestAction, access: BagAccess, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
   const { tw5, resolveByCid } = opts;
   const o = origin(action);
@@ -1606,10 +1621,17 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       }
       // The ONE placement law (place-meme.ts): group · gate · land · tombstone, over a bag sink.
       // The gesture's Synced-tree hash rides as the base the gate merges against.
-      const placed = await placeMeme(
-        { uri, text: carrierText, baseHash: carrier.syncedHash, hash: renderHash, ops: tw5.memeticOps(), ...(unattended ? { unattended } : {}) },
-        bagMemeSink(access, action.toBag, action.changeId, o, { uri, floor: opts.floorCanon?.(action.toBag) ?? null }),
-      );
+      const said = { uri, text: carrierText, baseHash: carrier.syncedHash, hash: renderHash, ops: tw5.memeticOps(), ...(unattended ? { unattended } : {}) };
+      const sink = bagMemeSink(access, action.toBag, action.changeId, o, { uri, floor: opts.floorCanon?.(action.toBag) ?? null });
+      let placed = await placeMeme(said, sink);
+      // THE FILE AND ITS PAGE BOTH MOVED: the file lands on the page it was drawn from, as a put that names its base does, and the store
+      // merges it with what the page says now. The page's own render then parts from the file's, so the entry names no render.
+      const merges = placed.decision === "conflict" && placed.reason === "both-moved" ? await drawnFrom(access, action.toBag, carrier) : null;
+      if (merges !== null) {
+        const at = await placeMeme(said, familyAt({ ...sink, readAt: merges.readAt, headsNow: merges.headsNow }, merges.heads));
+        if (at.decision !== "conflict") placed = at;
+      }
+      const side = (hash: string | undefined): Record<string, unknown> => merges === null ? recordsSide(hash) : { merged: true };
       // An `ingest` receipt carries the placement's warnings — the quoteblock floor's account of a fence
       // it laid, which a bag sink has no rail to raise. An `ingest` and a `noop` entry each carry the hash
       // of the render the records hold after the decision: the records side of the base the gesture pins.
@@ -1617,8 +1639,8 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // when it settles) and the wave moves on to its next carrier, whatever family it holds.
       if (placed.decision === "owed") { return { uri, decision: "owed", reason: placed.reason, root: placed.root, ...(placed.canonicalHash ? { canonicalHash: placed.canonicalHash } : {}) }; }
       return (
-        placed.decision === "ingest"  ? withWarnings({ uri, decision: "ingest", grade: placed.grade, landed: placed.landed.length, tombstoned: placed.tombstoned, ...recordsSide(placed.canonicalHash) }, placed.warnings) :
-        placed.decision === "noop"    ? { uri, decision: "noop", reason: placed.reason, ...recordsSide(placed.canonicalHash) } :
+        placed.decision === "ingest"  ? withWarnings({ uri, decision: "ingest", grade: placed.grade, landed: placed.landed.length, tombstoned: placed.tombstoned, ...side(placed.canonicalHash) }, placed.warnings) :
+        placed.decision === "noop"    ? { uri, decision: "noop", reason: placed.reason, ...side(placed.canonicalHash) } :
         placed.decision === "refuse"  ? { uri, decision: "refuse", grade: placed.grade, warnings: [...placed.warnings] } :
                                         { uri, decision: "conflict", reason: placed.reason, grade: placed.grade, warnings: [...placed.warnings] }
       );
@@ -1902,6 +1924,13 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
         return { uri, decision: "refuse", warnings: [...decision.warnings] };
       }
       if (decision.kind === "conflict") {
+        // A plain page merges as a meme does: at the page its file was drawn from, where the layer still holds that version.
+        const merges = decision.reason === "both-moved" && freshRecords.length === 1 && freshRecords[0]!["title"] === uri ? await drawnFrom(access, action.toBag, carrier) : null;
+        const drawn = merges?.readAt(uri, merges.heads) ?? null;
+        if (merges !== null && drawn !== null && carrier.syncedHash !== null && digestsEqual(renderHash(nativeRender(uri, [drawn])), carrier.syncedHash)) {
+          await landInBag(access, action.toBag, { tiddler: freshRecords[0] as LarTiddlerRecord["tiddler"], meta: {} }, action.changeId, o, merges.heads);
+          return withWarnings({ uri, decision: "ingest", filetype: carrier.ext || "text/plain", merged: true, landed: 1, tombstoned: [] }, parse().warnings);
+        }
         return { uri, decision: "conflict", reason: decision.reason, filetype: carrier.ext || "text/plain", warnings: [conflictWhy(uri, decision.reason)] };
       }
       freshRecords = decision.records as Array<Record<string, unknown>>;
@@ -2201,20 +2230,20 @@ async function readFromBag(access: BagAccess, fromBag: string, title: string): P
 
 /** Write a record directly into the target bag's store. Fails loud when the bag
  *  has no writable store (no silent fall-through to the default writable). */
-async function writeIn(access: BagAccess, bag: string, record: LarTiddlerRecord, o: ChangeOrigin): Promise<void> {
+async function writeIn(access: BagAccess, bag: string, record: LarTiddlerRecord, o: ChangeOrigin, base?: readonly string[]): Promise<void> {
   const store = await access.write(bag);
   if (!store) throw new Error(`action-handler: target bag "${bag}" unreachable — no writable store (no silent misroute).`);
-  await store.put(record, o);
+  await store.put(record, o, base ? { base } : undefined);
 }
 
 /** Write whole families into the target bag's store as ONE change where the store writes atomically
  *  (`writeFamily`), `retracts` leaving to absent and `tombstones` to a kāpae hide beside them; a store that holds no family write takes them one by one, in order. Fails
  *  loud when the bag has no writable store. */
-async function writeFamilyIn(access: BagAccess, bag: string, records: readonly LarTiddlerRecord[], o: ChangeOrigin, retracts: readonly string[] = [], tombstones: readonly string[] = []): Promise<void> {
+async function writeFamilyIn(access: BagAccess, bag: string, records: readonly LarTiddlerRecord[], o: ChangeOrigin, retracts: readonly string[] = [], tombstones: readonly string[] = [], base?: readonly string[]): Promise<void> {
   const store = await access.write(bag);
   if (!store) throw new Error(`action-handler: target bag "${bag}" unreachable — no writable store (no silent misroute).`);
-  if (typeof store.writeFamily === "function") { await store.writeFamily(records, tombstones, o, retracts.length > 0 ? { retracts } : undefined); return; }
-  for (const record of records) await store.put(record, o);
+  if (typeof store.writeFamily === "function") { await store.writeFamily(records, tombstones, o, retracts.length > 0 || base ? { ...(retracts.length > 0 ? { retracts } : {}), ...(base ? { base } : {}) } : undefined); return; }
+  for (const record of records) await store.put(record, o, base ? { base } : undefined);
   for (const title of tombstones) await store.tombstone(title, o);
   for (const title of retracts) await store.remove(title, o);
 }
@@ -2276,10 +2305,11 @@ function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: Change
     tombstoneFamily: (titles) => tombstoneFamilyIn(access, bag, titles, o),
     // A FILE LANDS AS ONE CHANGE, so an island that hears its page finds its sections standing too. A member the file never moved
     // stays out of the change: a second write of the same words would drop the stamp that names the bag the member answers from.
-    landFamily: async (records, leaving) => {
-      const stood = await Promise.all(records.map((fields) => read(String(fields.title))));
-      const moving = records.filter((fields, at) => !saysTheSame(stood[at], fields)).map((fields) => ({ tiddler: { ...fields } as LarTiddlerRecord["tiddler"], meta: { changeId } }));
-      if (moving.length > 0 || leaving.length > 0) await writeFamilyIn(access, bag, moving, o, [], leaving);
+    landFamily: async (records, leaving, _message, base) => {
+      // Records that name a base come compared against it (`familyAt`).
+      const stood = base ? [] : await Promise.all(records.map((fields) => read(String(fields.title))));
+      const moving = records.filter((fields, at) => base !== undefined || !saysTheSame(stood[at], fields)).map((fields) => ({ tiddler: { ...fields } as LarTiddlerRecord["tiddler"], meta: { changeId } }));
+      if (moving.length > 0 || leaving.length > 0) await writeFamilyIn(access, bag, moving, o, [], leaving, base);
     },
   };
 }
@@ -2333,6 +2363,7 @@ async function landInBag(
   source: LarTiddlerRecord,
   changeId: string,
   o: ChangeOrigin,
+  base?: readonly string[],
 ): Promise<void> {
   const record: LarTiddlerRecord = {
     // Residency rides the destination doc itself: the store fires every change with its own bag on
@@ -2342,7 +2373,7 @@ async function landInBag(
     tiddler: { ...source.tiddler },
     meta: { ...(source.meta ?? {}), changeId },
   };
-  await writeIn(access, toBag, record, o);
+  await writeIn(access, toBag, record, o, base);
 }
 
 /**

@@ -3,6 +3,7 @@
  * once and leaves as one change of the layer's document. A real wiki, its real shore and real Automerge documents stand under each vector.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { carrierHash } from "@lararium/mesh/crypto";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor, makeTw5Deserializer } from "../src/action-handler.js";
 import { heldWave, landsByStore } from "../src/layer-landing.js";
@@ -97,5 +98,51 @@ describe("a wave of files", () => {
     for (const title of ["First", "Second"]) await s.working.put({ tiddler: { ...(await s.working.get(title))!.tiddler, caption: "typed" } }, { kind: "lares-verb", requestId: "hand" });
     await put("First", "file two"); await put("Second", "file two"); await wave.land();
     for (const title of ["First", "Second"]) expect((await s.working.get(title))!.tiddler).toMatchObject({ text: "file two", caption: "typed" });
+  });
+
+  describe("a file and its page both moved since they agreed", () => {
+    const meme = (one: string, two: string | null, uri = "lar:///t.both.moved/page"): string => `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.slice(7)}"\n\`\`\`\n\nroot\n\n<<~ ahu slot=\`#/one\`>>\n\n${one}\n\n<<~/ahu>>${two === null ? "" : `\n\n<<~ ahu slot=\`#/two\`>>\n\n${two}\n\n<<~/ahu>>`}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
+    const uri = "lar:///t.both.moved/page", text = async (s: Shore, title: string) => { const held = await s.working.get(title); return held === null || held.meta?.deleted ? null : held.tiddler["text"]; };
+    const lands = async (s: Shore, title: string, ext: string, body: string, base?: { hash: string; heads?: readonly string[] }) => {
+      const invocation = { requestId: "both", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "20261228000000000" } as unknown as Verb;
+      const { carriers } = await makeActionReactorFor("INGEST", { tw5: makeTw5Deserializer(s.engine), composite: s.composite })({
+        "source-uri": "file:///folder", "to-bag": workingBag, "change-id": "both-change",
+        carriers: [{ uri: title, text: body, ext, diskHash: carrierHash(body), syncedHash: base?.hash ?? null, ...(base?.heads ? { syncedHeads: base.heads } : {}) }],
+      }, { daemon: s.composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext) as { carriers: Array<Record<string, unknown>> };
+      await turns(4); await s.rest();
+      return carriers[0]!;
+    };
+    /** The file lands, the two agree there, and a hand then edits the page. */
+    const agreed = async (title: string, ext: string, body: string, edit: Record<string, string>) => {
+      const s = await house(), first = await lands(s, title, ext, body), heads = [...s.working.headsNow()!], at = edit["title"]!;
+      s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(at)!, edit)); await turns(4); await s.rest();
+      return { s, base: { hash: first["canonicalHash"] as string, heads } };
+    };
+
+    test("the file's section and the hand's section both stand", async () => {
+      const { s, base } = await agreed(uri, ".mem", meme("one", "two"), { title: `${uri}#/two`, text: "typed" });
+      expect(await lands(s, uri, ".mem", meme("from the file", "two"), base)).toMatchObject({ decision: "ingest", merged: true });
+      expect([await text(s, `${uri}#/one`), await text(s, `${uri}#/two`)]).toEqual(["from the file", "typed"]);
+      expect(s.wiki.getTiddler(`${uri}#/one`)!.fields["text"]).toBe("from the file");
+    });
+
+    test("a plain page keeps the field each side moved", async () => {
+      const { s, base } = await agreed("Plain", ".tid", page("Plain", "words", "caption: old\n"), { title: "Plain", caption: "typed" });
+      expect(await lands(s, "Plain", ".tid", page("Plain", "from the file", "caption: old\n"), base)).toMatchObject({ decision: "ingest", merged: true });
+      expect((await s.working.get("Plain"))!.tiddler).toMatchObject({ text: "from the file", caption: "typed" });
+    });
+
+    test("a section the file cut leaves, and words typed into it since stand as a draft", async () => {
+      const { s, base } = await agreed(uri, ".mem", meme("one", "two"), { title: `${uri}#/two`, text: "typed" });
+      expect(await lands(s, uri, ".mem", meme("one", null), base)).toMatchObject({ decision: "ingest", merged: true });
+      expect(await text(s, `${uri}#/two`)).toBeNull();
+      expect(s.wiki.allTitles().map((title) => s.wiki.getTiddler(title)?.fields).filter((fields) => fields?.["draft.of"] === `${uri}#/two`).map((fields) => fields!["text"])).toEqual(["typed"]);
+    });
+
+    test("CONTROL: a base that names no heads still waits for a person", async () => {
+      const { s, base } = await agreed(uri, ".mem", meme("one", "two"), { title: `${uri}#/two`, text: "typed" });
+      expect(await lands(s, uri, ".mem", meme("from the file", "two"), { hash: base.hash })).toMatchObject({ decision: "conflict", reason: "both-moved" });
+      expect(await text(s, `${uri}#/one`)).toBe("one");
+    });
   });
 });

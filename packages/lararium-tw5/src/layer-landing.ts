@@ -60,7 +60,8 @@ export async function landsByStore(store: LarTiddlerStore, change: LayerChange, 
   for (const title of change.retracts) await store.remove(title, origin);
 }
 
-type Held = { readonly put: LarTiddlerRecord } | { readonly leaves: "kapae" | "absent" };
+/** One decided write; `base` names the heads its words were drawn from, where its writer names any. */
+type Held = ({ readonly put: LarTiddlerRecord } | { readonly leaves: "kapae" | "absent" }) & { readonly base?: readonly string[] };
 
 /** One wave's writes, held over the layer's store. */
 export interface HeldWave {
@@ -76,17 +77,18 @@ export interface HeldWave {
 
 /**
  * A WAVE DECIDES, THEN LANDS TOGETHER. `lands` takes one change at a time, at the heads the wave began from, so an edit made meanwhile
- * merges beside it. A title this wave already landed builds on the change that carried it, so an edit made since merges as well: titles that
+ * merges beside it. A write that names its own beginning lands there. A title this wave already landed builds on the change that carried it, so an edit made since merges as well: titles that
  * began in different places leave in changes of their own.
  */
 export function heldWave(store: LarTiddlerStore, lands: (change: Pick<LayerChange, "puts" | "leaves" | "retracts" | "base">) => Promise<void>): HeldWave {
   const began = store.headsNow?.() ?? undefined, carriedAt = new Map<string, readonly string[]>();
   let held = new Map<string, Held>(), leaving: ReadonlyMap<string, Held> = new Map(), last: Promise<void> = Promise.resolve(), ended = false;
+  const drawn = (base: readonly string[] | undefined): { readonly base?: readonly string[] } => base ? { base } : {};
   const decided = (title: string): Held | undefined => held.get(title) ?? leaving.get(title);
   const flush = async (writes: ReadonlyMap<string, Held>): Promise<void> => {
     const groups = new Map<string, { readonly base: readonly string[] | undefined; readonly puts: LarTiddlerRecord[]; readonly leaves: string[]; readonly retracts: string[] }>();
     for (const [title, write] of writes) {
-      const base = carriedAt.get(title) ?? began, key = (base ?? []).join(" ");
+      const base = write.base ?? carriedAt.get(title) ?? began, key = (base ?? []).join(" ");
       let group = groups.get(key);
       if (!group) groups.set(key, group = { base, puts: [], leaves: [], retracts: [] });
       if ("put" in write) { group.puts.push(write.put); continue; }
@@ -124,13 +126,13 @@ export function heldWave(store: LarTiddlerStore, lands: (change: Pick<LayerChang
       if (waiting.size === 0) return standing;
       return [...standing.filter((title) => !waiting.has(title)), ...[...waiting].flatMap(([title, write]) => "put" in write && title.startsWith(under) ? [title] : [])];
     },
-    put: (record) => take([[String(record.tiddler.title), { put: record }]]),
-    tombstone: (title) => take([[title, { leaves: "kapae" }]]),
+    put: (record, _origin, options) => take([[String(record.tiddler.title), { put: record, ...drawn(options?.base) }]]),
+    tombstone: (title, _origin, options) => take([[title, { leaves: "kapae", ...drawn(options?.base) }]]),
     remove: (title) => take([[title, { leaves: "absent" }]]),
     writeFamily: (puts, tombstones, _origin, options) => take([
-      ...puts.map((put) => [String(put.tiddler.title), { put }] as const),
-      ...tombstones.map((title) => [title, { leaves: "kapae" }] as const),
-      ...(options?.retracts ?? []).map((title) => [title, { leaves: "absent" }] as const),
+      ...puts.map((put) => [String(put.tiddler.title), { put, ...drawn(options?.base) }] as const),
+      ...tombstones.map((title) => [title, { leaves: "kapae", ...drawn(options?.base) }] as const),
+      ...(options?.retracts ?? []).map((title) => [title, { leaves: "absent", ...drawn(options?.base) }] as const),
     ]),
   };
   return {

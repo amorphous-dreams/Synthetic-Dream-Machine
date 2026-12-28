@@ -203,6 +203,22 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect([await gone(apart.a), (await apart.a.get(TITLE))?.tiddler.text, lostOn(apart.a)]).toEqual([undefined, "from Alice", []]);
   });
 
+  test("a mark this device lays at the page an older reader saw gives them back too; one laid on the words that stand gives nothing", async () => {
+    const { a } = await twoPeers(), raised: LarTiddlerRecord[] = [];
+    await a.put(rec("base", "Root"), origin);
+    const read = [...a.headsNow()!];
+    a.onParallelDrafts((change) => { raised.push(...change.drafts); });
+    await save("from Alice")(a, undefined as never);
+    await a.tombstone(TITLE, origin, { base: read });
+    expect([(await a.get(TITLE))?.meta?.deleted, raised.map((d) => d.tiddler.text)]).toEqual([true, ["from Alice"]]);
+    const { a: b } = await twoPeers(), none: LarTiddlerRecord[] = [];
+    await b.put(rec("base", "Root"), origin);
+    b.onParallelDrafts((change) => { none.push(...change.drafts); });
+    await save("from Alice")(b, undefined as never);
+    await b.tombstone(TITLE, origin, { base: [...b.headsNow()!] });
+    expect([(await b.get(TITLE))?.meta?.deleted, none]).toEqual([true, []]);
+  });
+
   test("raises them too where the deleter wrote the page anew, or two hands deleted it", async () => {
     const anew = await meet([save("from Alice")], [del, save("a new page", "Bob")]);
     expect([anew.live, anew.raised.map((d) => d.tiddler.text)]).toEqual(["a new page", ["from Alice"]]);
