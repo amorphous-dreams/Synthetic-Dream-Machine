@@ -3254,7 +3254,7 @@ function owedPages(wiki: EngineWiki, name: string, shrine: string): { take(): st
  * `pending`. `count` (a Stop) runs it dry: the count alone, nothing moved. The marks rest in the wiki, so a seat that restarts
  * reads the same marks and hands what landed while it stood down.
  *
- * A WORD MAY COME TWICE AND NEVER VANISHES: a pour OFFERS its words, the marks it would move resting beside the marks at
+ * A WORD MAY COME TWICE AND NEVER VANISHES: a pour OFFERS its words, the marks it would move, and those alone, resting beside the marks at
  * `<marks>/offered` under the offer's digest, which the answer carries (`offer`). The marks move once an ask names that digest in
  * `ewer-got`, so only a listener the words reached can clear them; a session that died, a lost answer and a face that turned all
  * leave them to pour again. An ask that names no `ewer-got` takes whatever offer stands.
