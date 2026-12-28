@@ -5,7 +5,7 @@
  *   W1a the drain seat: hints inside one settle window ride ONE wave; a hint mid-wave queues exactly one rerun; `flush`
  *       drains what stands buffered now, never on a timer alone
  *   W1b the host arms OFF the boot path: `armFacePoolWatch` returns before its catch-up resolves, so a boot never waits
- *   W1c the host watches the pool's planes alone: `wiki/ canon/ stage/ personal/ recovery/`; the pool's `.git/`, its `temp/`,
+ *   W1c the host watches the pool's planes alone: `wikis/daemon/ bags/daemon/ <realm>/wikis/<wiki>/{personal,draft}/`; the pool's `.git/`, its `temp/`,
  *       a file at the pool's root and editor litter wake no wave
  *   W2a the wear catch-up: the arm runs the catch-up (the `liveLay` read of the whole pool) once, before the watch reads live
  *   W2b lock and down: the final wave drains what stands buffered, THEN the commit seam runs, naming the close
@@ -139,17 +139,17 @@ describe("W1c — the host watches the pool's planes alone", () => {
       ports: { catchUp: async () => {}, wave: async (files) => { waves.push(...files); }, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     await host.armed;
-    for (const rel of ["wikis/daemon/My Notes.tid", "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid"]) fire(rel);
-    for (const rel of [".git/index", "temp/elyncia/x.tid", "loose.tid", "bags/daemon/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "wikis/daemon/x.tid.lar-tmp-7.48213", "wikis/daemon/x.png.meta.lar-tmp-7", "personal/elyncia/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
+    for (const rel of ["wikis/daemon/My Notes.tid", "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "elyncia/wikis/elyncia/draft/Draft.tid", "elyncia/wikis/elyncia/personal/Aside.tid"]) fire(rel);
+    for (const rel of [".git/index", "elyncia/wikis/elyncia/temp/x.tid", "loose.tid", "bags/daemon/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "wikis/daemon/x.tid.lar-tmp-7.48213", "wikis/daemon/x.png.meta.lar-tmp-7", "elyncia/wikis/elyncia/personal/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
     await settle(40);
     expect(waves.map((f) => f.slice(pool.length + 1)).sort()).toEqual([
-      "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "personal/elyncia/Aside.tid", "recovery/elyncia/Draft.tid", "wikis/daemon/My Notes.tid",
+      "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "elyncia/wikis/elyncia/draft/Draft.tid", "elyncia/wikis/elyncia/personal/Aside.tid", "wikis/daemon/My Notes.tid",
     ]);
     await host.down("down");
   });
 
-  test("WATCHED_PLANES holds the daemon wiki, the daemon canon, personal and recovery, and never temp", () => {
-    expect([...wc.WATCHED_PLANES].sort()).toEqual(["bags/daemon", "personal", "recovery", "wikis/daemon"]);
+  test("WATCHED_PLANES holds the daemon wiki and the daemon canon; a private layer reads by its realm folder", () => {
+    expect([...wc.WATCHED_PLANES].sort()).toEqual(["bags/daemon", "wikis/daemon"]);
   });
 
   test("a real backend: a hand edit under bags/daemon/ reaches the wave", async () => {
@@ -286,7 +286,7 @@ describe("W2e — the arm tends the pool's ignore block", () => {
 
   test("a block written before a rule joined learns it at the arm; the operator's lines stay; a tracked view-state file reads by name", async () => {
     initPool();
-    put("personal/lares/$__StoryList.tid", tid("$:/StoryList", "tracked before the rule"));
+    put("herm/wikis/lares/personal/$__StoryList.tid", tid("$:/StoryList", "tracked before the rule"));
     git("add", "-A"); git("commit", "-q", "-m", "an older sitting");
     const exclude = join(pool, ".git", "info", "exclude");
     const older = `my-own-notes/\n${POOL_EXCLUDE_OPEN}\n.vscode/\n${POOL_EXCLUDE_CLOSE}\n`;
@@ -296,11 +296,11 @@ describe("W2e — the arm tends the pool's ignore block", () => {
     expect(readFileSync(exclude, "utf8")).toBe(withExcludeBlock(older));
     expect(readFileSync(exclude, "utf8")).toMatch(/^my-own-notes\/\n/);
     expect(lines.join("\n")).toMatch(/re-reads HOUSE_IGNORED/);
-    expect(lines.join("\n")).toMatch(/1 file\(s\) the house ignores stand tracked \(personal\/lares\/\$__StoryList\.tid\)/);
+    expect(lines.join("\n")).toMatch(/1 file\(s\) the house ignores stand tracked \(herm\/wikis\/lares\/personal\/\$__StoryList\.tid\)/);
     // Once out of the history, the view state never rides a sitting's close again.
-    git("rm", "-q", "--cached", "personal/lares/$__StoryList.tid"); git("commit", "-q", "-m", "out once");
-    put("personal/lares/$__StoryList.tid", tid("$:/StoryList", "a later view"));
-    put("personal/lares/$__HistoryList.tid", tid("$:/HistoryList"));
+    git("rm", "-q", "--cached", "herm/wikis/lares/personal/$__StoryList.tid"); git("commit", "-q", "-m", "out once");
+    put("herm/wikis/lares/personal/$__StoryList.tid", tid("$:/StoryList", "a later view"));
+    put("herm/wikis/lares/personal/$__HistoryList.tid", tid("$:/HistoryList"));
     expect(await wc.poolCommitSeam(pool, "down")).toEqual({ committed: false, why: "nothing-moved" });
     const again: string[] = [];
     await armOnce(again);
@@ -310,7 +310,7 @@ describe("W2e — the arm tends the pool's ignore block", () => {
 
   test("a lit face's pool tends itself without a watch: the block re-reads, the operator's lines stay, a tracked file reads by name, a current pool stays silent", () => {
     initPool();
-    put("personal/lares/$__StoryList.tid", tid("$:/StoryList", "tracked before the rule"));
+    put("herm/wikis/lares/personal/$__StoryList.tid", tid("$:/StoryList", "tracked before the rule"));
     git("add", "-A"); git("commit", "-q", "-m", "an older sitting");
     const exclude = join(pool, ".git", "info", "exclude");
     const older = `my-own-notes/\n${POOL_EXCLUDE_OPEN}\n.vscode/\n${POOL_EXCLUDE_CLOSE}\n`;
@@ -320,7 +320,7 @@ describe("W2e — the arm tends the pool's ignore block", () => {
     expect(readFileSync(exclude, "utf8")).toBe(withExcludeBlock(older));
     expect(lines.join("\n")).toMatch(/h1: the house's ignore block .* re-reads HOUSE_IGNORED/);
     expect(lines.join("\n")).toMatch(/h1: 1 file\(s\) the house ignores stand tracked/);
-    git("rm", "-q", "--cached", "personal/lares/$__StoryList.tid"); git("commit", "-q", "-m", "out once");
+    git("rm", "-q", "--cached", "herm/wikis/lares/personal/$__StoryList.tid"); git("commit", "-q", "-m", "out once");
     const again: string[] = [];
     wc.tendLitFacePool(pool, "h1", (l) => again.push(l));
     expect(again).toEqual([]);

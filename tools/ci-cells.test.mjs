@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { DRIVERS } from "./held-out-cells.mjs";
 import {
-  TEST_CELLS, WITNESS_CELLS, expectedTestReports, evaluateTestCells, evaluateWitnessCells, testReportName, cellIds, selectCells, readTestReports, readWitnessLogs,
+  BROWSER_LIT, TEST_CELLS, WITNESS_CELLS, expectedTestReports, evaluateTestCells, evaluateWitnessCells, testReportName, cellIds, selectCells, readTestReports, readWitnessLogs,
 } from "./ci-cells.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -298,4 +298,16 @@ if (name === "@lares/cli") {
   const ended = run.stdout.split("\n").filter((l) => l.startsWith("ENDED ")).map((l) => l.slice(6));
   assert.equal(ended.at(-1), "@lares/cli", "the unfinished package kept running to its own end");
   assert.equal(ended.length, TEST_CELLS.find((c) => c.cell === "cli-mesh").packages.length);
+});
+
+test("BL1 RED: every lit browser suite stands in the tree once, and one step of the cell that carries the browser package runs the list", () => {
+  assert.ok(BROWSER_LIT.length > 0);
+  assert.equal(new Set(BROWSER_LIT).size, BROWSER_LIT.length);
+  // A listed name that matches no file runs nothing and reads green, so each one has to stand.
+  assert.deepEqual(BROWSER_LIT.filter((f) => !existsSync(join(ROOT, "packages/lararium-browser", f))), []);
+  const steps = code(ci()).split(/\n {6}- /).filter((s) => /LAR_BROWSER: lit\b/.test(s));
+  assert.equal(steps.length, 1);
+  assert.match(steps[0], /pw-container\.sh .*--project chromium/);
+  const cell = TEST_CELLS.find((c) => c.packages.some((p) => p.name === "@lararium/browser")).cell;
+  assert.ok(steps[0].includes(`matrix.cell == '${cell}'`), "the step rides the cell that carries the package");
 });

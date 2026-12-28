@@ -3,6 +3,7 @@
  * and only then lets the draft go, a rename lets the old page go last, and a cancel leaves the page as it stood.
  */
 import { afterEach, describe, expect, test } from "vitest";
+import { forwarderText } from "../src/relink-caught.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { afterDispatch, familyOf, framed, openDraft, POINTER, saveSequence, shore, slotMark, stopShores, turns, type Shore } from "./wiki-shore-rig.js";
 
@@ -12,10 +13,10 @@ const places = (s: Shore) => ({ x: s.held("working", X), y: s.held("working", Y)
 afterEach(stopShores);
 
 /** TiddlyWiki's own navigator over this wiki, answering the messages its toolbar sends. */
-function navigator(s: Shore): (type: string, tiddlerTitle: string) => void {
+function navigator(s: Shore, relink: "yes" | "no" = "no"): (type: string, tiddlerTitle: string) => void {
   interface Widget { render(parent: unknown, next: unknown): void; children?: Widget[]; dispatchEvent(event: unknown): void; handleEditTiddlerEvent?: unknown }
   const $tw = s.engine.$tw as unknown as { wiki: { parseText(type: string, text: string): unknown; makeWidget(parser: unknown, options: unknown): Widget }; fakeDocument: { createElement(tag: string): unknown } };
-  const root = $tw.wiki.makeWidget($tw.wiki.parseText("text/vnd.tiddlywiki", `<$navigator story="$:/StoryList" history="$:/HistoryList"/>`), { document: $tw.fakeDocument });
+  const root = $tw.wiki.makeWidget($tw.wiki.parseText("text/vnd.tiddlywiki", `<$navigator story="$:/StoryList" history="$:/HistoryList" relinkOnRename="${relink}"/>`), { document: $tw.fakeDocument });
   root.render($tw.fakeDocument.createElement("div"), null);
   const find = (widget: Widget): Widget | undefined => typeof widget.handleEditTiddlerEvent === "function" ? widget : (widget.children ?? []).map(find).find(Boolean);
   const found = find(root)!;
@@ -97,6 +98,12 @@ describe.skipIf(wikiSkip)(`a meme's draft${skipNote}`, () => {
     const s = await shore({ working: familyOf(X) });
     const press = navigator(s); press("tm-save-tiddler", await s.draftOf(X, `renamed\n\n${slotMark("a", "b")}`, Y)); await s.rest(); await s.rest();
     expect(["#/a/deep", "#/b"].map((slot) => [s.says(X + slot), s.held("working", Y + slot)])).toEqual([[null, "deep body"], [null, "b body"]]);
+  });
+  test("saved under a new title with the relink box ticked rests the forwarder where the old page stood", async () => {
+    const s = await shore({ working: [{ title: X, text: "old" }] });
+    const press = navigator(s, "yes"); press("tm-save-tiddler", await s.draftOf(X, "typed", Y)); await s.rest(); await s.rest();
+    expect(places(s)).toEqual({ x: forwarderText(Y), y: "typed", draft: null });
+    expect([s.says(X), s.alerts(), s.kept(X), s.kept(Y)]).toEqual([forwarderText(Y), [], [], []]);
   });
 });
 

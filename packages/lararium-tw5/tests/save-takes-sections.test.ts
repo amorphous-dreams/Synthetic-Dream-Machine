@@ -4,6 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { forwarderText, relinkCaught } from "../src/relink-caught.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const OLD = "lar:///a.b.c/old", NEW = "lar:///a.b.c/new", DRAFT = `Draft of '${OLD}'`;
@@ -36,12 +37,69 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
   test.each(["yes", "no"] as const)("the relink box reads %s", async (relink) => {
     const { wiki, save, text } = await page();
     save(relink);
-    expect(wiki.filterTiddlers(`[prefix[${OLD}#]] [[${OLD}]is[tiddler]]`)).toEqual([]);
+    expect(wiki.filterTiddlers(`[prefix[${OLD}#]]`)).toEqual([]);
     expect([text(NEW), text(`${NEW}#/one`), text(`${NEW}#/one/deep`)]).toEqual([`Root, edited. ${call(NEW, "#/one")}`, `One. ${call(NEW, "#/one/deep")}`, "Deep."]);
     expect(text(`${OLD}er#/one`)).toBe("Another page's.");
     // The box decides for the readers, and for a section's readers as for the root's.
     const at = relink === "yes" ? NEW : OLD;
     expect(text("Reader")).toBe(`[[root|${at}]] [[one|${at}#/one]]`);
+  });
+
+  test("ticked, the box follows every reference the door's own pass follows", async () => {
+    const readers = [
+      { title: "Tagged", tags: `[[${OLD}]] other`, list: `[[${OLD}#/one]] [[${OLD}]]`, text: "" },
+      { title: "Pointed", about: OLD, "caused-by": `${OLD}#/one`, "forward-to": OLD, text: forwarderText(OLD) },
+      { title: "Drawn", text: `{{${OLD}}} <$link to="${OLD}#/one">x</$link> <$list filter="[[${OLD}]tagging[]]"/>` },
+      { title: "Sigil", type, text: `${call(OLD, "#/one")} <<~ loulou uri=\`${OLD}\`>>` },
+    ];
+    const box = await page(NEW, readers), door = await page(NEW, readers);
+    const caught = relinkCaught(door.wiki, [OLD, `${OLD}#/one`, `${OLD}#/one/deep`].map((title) => [title, NEW + title.slice(OLD.length)] as const));
+    box.save("yes");
+    for (const { title } of readers) {
+      const { modified: _at, modifier: _by, ...now } = box.wiki.getTiddler(title).getFieldStrings();
+      const { modified: _then, modifier: _who, ...due } = caught.get(title)!.getFieldStrings();
+      expect(now).toEqual(due);
+      expect(JSON.stringify(now)).not.toContain(OLD);
+    }
+  });
+
+  test("ticked, the old address keeps the forwarder the door lays; unticked, it leaves", async () => {
+    const ticked = await page(), plain = await page();
+    ticked.save("yes");
+    plain.save("no");
+    expect(ticked.wiki.getTiddler(OLD)?.fields).toMatchObject({ type: "text/vnd.tiddlywiki", text: forwarderText(NEW), "forward-to": NEW });
+    expect(plain.wiki.getTiddler(OLD)).toBeUndefined();
+  });
+
+  test("ticked, a second new name carries the first forwarder along", async () => {
+    const { wiki, save } = await page();
+    save("yes");
+    const last = "lar:///a.b.c/last";
+    wiki.addTiddler({ ...wiki.getTiddler(NEW).fields, title: DRAFT, "draft.of": NEW, "draft.title": last });
+    save("yes");
+    // Relink writes a followed title in the shortest quotes it fits.
+    for (const left of [OLD, NEW]) expect(wiki.getTiddler(left).fields).toMatchObject({ text: expect.stringMatching(/^<\$transclude \$tiddler=`+lar:\/\/\/a\.b\.c\/last`+ mode="block"\/>$/), "forward-to": last });
+  });
+
+  test("ticked, no forwarder stands for a declined overwrite, a page that never stood, a section, a system title or a shadow", async () => {
+    const declined = await page(NEW, [{ title: NEW, type, text: "Theirs." }]);
+    declined.tw.utils.confirm = () => false;
+    declined.save("yes");
+    expect(declined.text(OLD)).toContain("Root.");
+    const { tw, wiki, save } = await page();
+    const renamed = (from: string, to: string): unknown => {
+      wiki.addTiddler({ title: DRAFT, text: "Words.", "draft.of": from, "draft.title": to });
+      save("yes");
+      expect(wiki.getTiddler(to).fields.text).toBe("Words.");
+      return wiki.getTiddler(from)?.fields["forward-to"];
+    };
+    expect(renamed("Never stood", "Stands now")).toBeUndefined();
+    expect(renamed(`${OLD}#/one/deep`, `${OLD}#/one/far`)).toBeUndefined();
+    wiki.addTiddler({ title: "$:/config/mine", text: "Words." });
+    expect(renamed("$:/config/mine", "$:/config/yours")).toBeUndefined();
+    const shadow = wiki.filterTiddlers("[all[shadows]prefix[lar:]!is[tiddler]!has[draft.of]limit[1]]")[0];
+    wiki.addTiddler(new tw.Tiddler(wiki.getTiddler(shadow), { text: "Mine over the plugin's." }));
+    expect([renamed(shadow, "Off the shadow"), wiki.tiddlerExists(shadow), wiki.isShadowTiddler(shadow)]).toEqual([undefined, false, true]);
   });
 
   test("a save under the same name moves nothing", async () => {

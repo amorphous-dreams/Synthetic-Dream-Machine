@@ -26,7 +26,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import { join } from "node:path";
-import { moveWikiToRealm, nameRealm, readRealmLabels, realmPlacement, RealmRefused, settleRealmMoves } from "@lararium/node";
+import { moveWikiToRealm, nameRealm, readRealmLabels, realmPlacement, RealmRefused, settleRealmMoves, settleFaceFolders, openSyncedTree } from "@lararium/node";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -43,7 +43,8 @@ export { ensureWikiRealm, houseFaceNames, LIVE_REALM_DOORS, placeWikiInRealm, ty
 async function settleOrDefer(doors: RealmDoors, probe: string): Promise<{ readonly now: boolean; readonly lines: readonly string[] }> {
   if ((await doors.seat(probe)).house !== "asleep") return { now: false, lines: ["a vessel may stand on this house, and its watch may hold the folder: the folder moves at the vessel's next lock or re-stand (`lares vault lock`, or `lares up`); until then the wiki reads where it stands"] };
   const r = settleRealmMoves(doors.projections());
-  return { now: true, lines: [...r.moved.map((m) => `moved ${m.from} -> ${m.to}`), ...r.held.map((h) => `held: ${h}`)] };
+  const f = settleFaceFolders(doors.projections(), openSyncedTree());
+  return { now: true, lines: [...[...r.moved, ...f.moved].map((m) => `moved ${m.from} -> ${m.to}`), ...[...r.held, ...f.held].map((h) => `held: ${h}`)] };
 }
 
 /** The destination `to=` names, or why the line names none. */
