@@ -7,7 +7,7 @@ type: text/vnd.tiddlywiki
 <$list filter="[<who>!is[blank]]" variable="-">
 <$text text={{{ [lar.who<who>] }}}/>
 <$list filter="[<who>regexp<lar.who.key>function[lar.who.book]!has[text]]" variable="book">
-<$button class="tc-btn-invisible" tooltip="Name this writer"><$action-setfield $tiddler=<<book>> text=<<who>>/><$action-navigate $to=<<book>>/><$action-sendmessage $message="tm-edit-tiddler" $param=<<book>>/>✎</$button>
+<$button class="tc-btn-invisible" tooltip="Name this writer"><$action-setfield $tiddler=<<book>> text=""/><$action-navigate $to=<<book>>/><$action-sendmessage $message="tm-edit-tiddler" $param=<<book>>/>✎</$button>
 </$list>
 </$list>
 </$let>

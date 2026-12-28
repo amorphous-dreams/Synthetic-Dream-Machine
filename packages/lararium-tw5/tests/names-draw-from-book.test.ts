@@ -28,7 +28,10 @@ describe.skipIf(wikiSkip)(`names draw from the private book${skipNote}`, () => {
     expect(wiki.getTiddler("Page").fields.text).toBe("unchanged");
     wiki.deleteTiddler(prefix + key);
     expect(subtitle()).toContain("Name this writer");
+    wiki.addTiddler({ title: prefix + key, text: "" });
+    expect(subtitle()).toContain("Name this writer");
     wiki.addTiddler({ title: prefix + key, text: "Pal" });
+    expect(subtitle()).not.toContain("Name this writer");
     wiki.addTiddler({ title: "Draft", "draft.of": "Page", "draft.title": "Page", "lar-conflict-actor": "actor", modifier: key });
     const badge = wiki.renderText("text/plain", "text/vnd.tiddlywiki", `${globals}\n${body("parallel-drafts-badge")}`, { variables: { currentTiddler: "Page" } });
     expect(badge).toContain("Pal");
@@ -49,7 +52,7 @@ describe.skipIf(wikiSkip)(`names draw from the private book${skipNote}`, () => {
     expect(button).toBeTruthy();
     button.domNodes[0].getBoundingClientRect = () => ({ left: 0, top: 0, width: 1, height: 1 });
     button.invokeActions(button, {});
-    expect(tw.wiki.getTiddlerText(book)).toBe(key);
+    expect(tw.wiki.getTiddlerText(book)).toBe("");
     const drafts = tw.wiki.filterTiddlers(`[all[tiddlers]field:draft.of[${book}]]`);
     expect(drafts).toHaveLength(1);
     tw.wiki.addTiddler(new tw.Tiddler(tw.wiki.getTiddler(drafts[0]), { text: "Friend" }));
