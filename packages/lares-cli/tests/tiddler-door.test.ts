@@ -358,6 +358,20 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; out.mockRestore(); log.mockRestore(); }
   });
 
+  test("★ `bag census` crosses whole to its card and prints the page it drew; a refusal prints its words and exits 4 ★", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.replyFor = () => ({ has: "<<~ has name=`lar:///carriage.bag.ranks`>>", page: "lar:///carriage.bag.ranks#/draws", human: "bag census: lar:///ha.ka.ba/bags/x", ranked: [] });
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["bag", "census", "lar:///ha.ka.ba/bags/x", "top=5"])).toBe(0);
+      expect(h.calls).toEqual([{ verb: "call", args: { verb: "bag census lar:///ha.ka.ba/bags/x", params: { top: "5" }, words: ["bag", "census", "lar:///ha.ka.ba/bags/x"], surface: "cli" } }]);
+      expect([...out.mock.calls, ...log.mock.calls].flat().join(" ")).toContain("bag census: lar:///ha.ka.ba/bags/x");
+      h.refuse = "bag-census-unresolved: no catalog entry"; h.refuseAs = "bag-census-unresolved";
+      expect(await dispatch(["bag", "census", "lar:///ha.ka.ba/bags/x"])).toBe(4);
+      expect(err.mock.calls.flat().join(" ")).toContain("no catalog entry");
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+  });
+
   test("★ `vessel unbound` prints the page its card drew; a place that draws none answers the floor's read; any other refusal stands ★", async () => {
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
     h.replyFor = () => ({ has: "<<~ has name=`lar:///engine.unbound.lists`>>", page: "lar:///engine.unbound.lists#/draws", human: "no minted document stands outside a binding" });

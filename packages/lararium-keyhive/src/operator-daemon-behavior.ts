@@ -2813,6 +2813,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // THE CENSUS READS WHAT A CUT WOULD DROP: which records hold the bag's history, ranked by the load they cost. Read-only; it
         // resolves the bag as the cut does (a device slot through the vessel state, every other bag through the catalog).
         registry.register("bag-census", makeBagCensusReactor({ repo: ctx.repo, catalog, slots: compactSlots }), { summary: "Rank the records whose history one bag's document holds, by the load bytes a boot pays for them: per title the changes, ops, body versions, history characters and last writer. Read-only.", surfaces: [VERB_SURFACE.cli] });
+        registry.answer("lar:///carriage.bag.ranks", "bag-census");
         registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post }));
         // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
