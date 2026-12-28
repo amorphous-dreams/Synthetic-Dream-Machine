@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/tw5/macros/ddate
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+\whitespace trim
+\procedure ddate(format)
+<$let today=<<now "YYYY-0MM-0DD">>><$text text={{{ [<format>!is[blank]addprefix[+]] +[lar.ddate<today>] }}}/></$let>
+\end
