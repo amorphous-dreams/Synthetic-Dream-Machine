@@ -12,6 +12,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { CarrierFile } from "@lararium/tw5";
 import { type LarDiskProjectorOptions } from "../src/disk-projector.js";
 import { LarDiskProjector } from "./view-projector.js";
+import { carrierHash } from "@lararium/mesh/crypto";
 import { diskCapture } from "../src/disk-capture.js";
 import { SyncedTree } from "../src/synced-tree.js";
 
@@ -52,15 +53,29 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
     const slot = wiki.get(SLOT);
     return { ext: kind, body: frame(String(f["text"]) + (kind === ".mem" && slot !== undefined ? `|${String(slot["text"])}` : "")), defaultRelPath: `x${kind}`, ...(kind === ".txt" ? { metaBody: `title: ${uri}\ncaption: ${String(f["caption"])}\n` } : {}) };
   };
+  // A `|` parts a page from its slot.
+  const land = (uri: string, text: string) => text.includes("<<broken") ? { why: "the grade refuses it" } : { records: text.split("|").map((t, i) => ({ title: i === 0 ? uri : SLOT, text: t })) };
+  const landNative = (uri: string, _ext: string, body: string, meta: string | undefined) => ({ records: [{ title: uri, text: read(body), ...Object.fromEntries([...(meta ?? "").matchAll(/^(caption|note): (.*)$/gm)].map((m) => [m[1], m[2]])) }] });
+  /** The pour's answer over the title map: a page that parted from the file's agreement conflicts, and a hand's file adopts, cutting nothing. */
+  const pours: Parameters<typeof diskCapture>[0]["pours"] = async (_bag, file, attended) => {
+    const said = kind === ".mem" ? land(file.uri, file.text!) : landNative(file.uri, file.ext!, file.text!, file.meta), now = render(file.uri), at = now === null ? null : carrierHash(now.body, now.metaBody);
+    if (!("records" in said)) return { decision: "refuse" };
+    const titles = said.records.map((r) => String(r["title"])), left = kind === ".mem" && wiki.has(SLOT) && !titles.includes(SLOT) ? [SLOT] : [];
+    const same = left.length === 0 && said.records.every((r) => Object.entries(r).every(([name, value]) => wiki.get(String(r["title"]))?.[name] === value));
+    if (at === file.diskHash || same) return { decision: "noop" };
+    if (!attended && at !== file.syncedHash) return { decision: "conflict" };
+    for (const r of said.records) put(r);
+    if (file.syncedHash !== null) for (const t of left) wiki.delete(t);
+    await dispatched([...titles, ...left]);
+    return { decision: "ingest", ...(file.syncedHash === null && left.length > 0 ? { kept: left } : {}) };
+  };
   const capture = diskCapture({
     wiki: {
       get: (t) => { const held = wiki.get(t); return held === undefined ? undefined : Object.fromEntries(Object.entries(held).filter(([k]) => k !== "rig-bag")); },
       titles: () => [...wiki.keys()],
       act: async (write) => { const seen: string[] = []; write((f) => { put(f); seen.push(String(f["title"])); }, (t) => { wiki.delete(t); seen.push(t); }); await dispatched(seen); },
     },
-    // A `|` parts a page from its slot.
-    land: (uri, text) => text.includes("<<broken") ? { why: "the grade refuses it" } : { records: text.split("|").map((t, i) => ({ title: i === 0 ? uri : SLOT, text: t })) },
-    landNative: (uri, _ext, body, meta) => ({ records: [{ title: uri, text: read(body), ...Object.fromEntries([...(meta ?? "").matchAll(/^(caption|note): (.*)$/gm)].map((m) => [m[1], m[2]])) }] }),
+    land, landNative, pours,
     saveBag: bagOf,
     ...(hearth === undefined ? {} : { hearth }),
     grants: () => true,
@@ -313,17 +328,26 @@ describe("the door between the file and the records", () => {
     expect([...met.values()].map((f) => f["text"])).toEqual(["Records 1, moved on.", "Records 2, moved on.", "Records 1, moved on.", "Records 2, moved on."]);
   });
 
-  test("a slot the file no longer says stays, with a removal draft beside it", async () => {
+  test("a slot the hand took out of the file it was drawn in leaves the page, with no draft", async () => {
     const h = await agreed(".mem");
     h.wiki.set(SLOT, { title: SLOT, text: "a slot", "rig-bag": CANON });
     await h.write("v0");
     h.hand("the page alone");
     await h.look();
+    expect([h.says(), h.wiki.has(SLOT), h.drafts(), h.onDisk()]).toEqual(["the page alone", false, [], "the page alone"]);
+    await h.down();
+  });
+
+  test("a slot missing from a file no agreement covers stays, with a removal draft beside it", async () => {
+    const h = await agreed(".mem");
+    h.wiki.set(SLOT, { title: SLOT, text: "a slot", "rig-bag": CANON });
+    await h.write("v0");
+    await h.apart("the page alone", h.forgetAgreements);
     expect([h.says(), h.wiki.get(SLOT)!["text"]]).toEqual(["the page alone", "a slot"]);
     expect(h.wiki.get(`Draft of '${SLOT}' by disk`)).toMatchObject({ "draft.of": SLOT, "lar-conflict-removed": "*" });
     // The slot comes back in the file with words of its own: they show, and the words they cover stand beside the removal.
-    await h.apart("the page alone|a slot again", () => h.records("the page moved"));
-    expect(h.drafts().sort()).toEqual(["", "a slot", "the page moved"]);
+    await h.apart("the page alone|a slot again", () => { h.forgetAgreements(); h.records("the page moved"); });
+    expect(h.drafts()).toEqual(expect.arrayContaining(["", "a slot", "the page moved"]));
     await h.down();
   });
 

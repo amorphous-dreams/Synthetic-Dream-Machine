@@ -294,6 +294,14 @@ describe("I7 — the INGEST args the port sends", () => {
     expect(args["unattended"]).toBe(true);
     expect(args["carriers"]).toEqual([{ uri: "A", file: entry.file, size: Buffer.byteLength(entry.text), diskHash: entry.diskHash, syncedHash: null, ext: ".tid", text: entry.text }]);
   });
+
+  test("a file the shore agreed on names the page it was drawn from; one that never agreed names none", () => {
+    const met = put("wikis/daemon/A.tid", tid("A", "newer")), arrived = put("wikis/daemon/B.tid", tid("B"));
+    tree.set(syncedTreeKey(WORKING, "A"), met, carrierHash(tid("A")), "automerge:doc", ["head-1"]);
+    const { entries } = is.scanFiles(pool, [met, arrived], WORKING, tree, (_root, file) => file === met ? "A" : "B");
+    const args = is.ingestWaveArgs({ source: pool, toBag: WORKING, candidates: entries, did: "did:vessel" });
+    expect((args["carriers"] as Array<Record<string, unknown>>).map((carrier) => carrier["syncedHeads"])).toEqual([["head-1"], undefined]);
+  });
 });
 
 describe("I8 — no cycle, and the vessel wires the port", () => {

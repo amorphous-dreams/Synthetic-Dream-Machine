@@ -106,8 +106,9 @@ export interface MemeSink {
   beneath?(title: string): MaybePromise<boolean>;
   /** Remove a family as ONE change: `tombstones` raise a kāpae, `retracts` leave their layer to absent. */
   leaveFamily?(tombstones: readonly string[], retracts: readonly string[], change?: LeaveChange): MaybePromise<void>;
-  /** Land a family as ONE change: its records, the members the text cut, the message the change carries, and the heads it stands on. Absent, they land one by one. */
-  landFamily?(records: readonly TiddlerFields[], leaving: readonly string[], message?: string, base?: readonly string[]): MaybePromise<void>;
+  /** Land a family as ONE change: its records, the members the text cut, the message the change carries, and the heads it stands on. `retracts` names
+   *  the cut members that go to absent; the others raise a kāpae. Absent, they land one by one. */
+  landFamily?(records: readonly TiddlerFields[], leaving: readonly string[], message?: string, base?: readonly string[], retracts?: readonly string[]): MaybePromise<void>;
   /**
    * THE ALERT RAIL, where the sink has one: raise (or, with `null`, clear) the one coalesced alert a
    * meme root carries. A live wiki has it (`wikiMemeSink`); a bag store does not, and its placements

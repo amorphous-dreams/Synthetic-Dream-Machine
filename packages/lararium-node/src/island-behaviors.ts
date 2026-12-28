@@ -20,7 +20,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, wikiLandedCovers, wikiLandedHeads, wikiLandsAt, wikiSeatsFileReader } from "@lararium/tw5";
+import { exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, carrierPour, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -264,14 +264,11 @@ export function mountDiskProjection(
     landNative: (uri, ext, body, meta) => nativeCarrierLanding(makeTw5Deserializer(ctx.tw5), uri, ext, body, meta),
     // The save bag the adaptor's cascade names (a probe). An island with no adaptor names none, and its captures draft.
     saveBag: (title) => ctx.saveBagOf?.(title) ?? null,
-    // A page set aside answers for no heads: the file's write lands plain, and a plain write brings the page back.
-    drawnAt: (bagId, title, heads) => {
-      const store = ctx.composite.storeForBag(bagId);
-      if (!store?.getAt || store.holdsHeads?.(heads) !== true || ctx.composite.standsNow(title)?.record.meta?.deleted === true) return undefined;
-      return store.getAt(title, heads)?.tiddler ?? null;
-    },
+    pours: carrierPour({
+      composite: ctx.composite, tw5: makeTw5Deserializer(ctx.tw5),
+      ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}), ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
+    }),
     restsIn: (title) => ctx.composite.standsNow(title)?.bagId ?? null,
-    landAt: (title, bagId, heads) => wikiLandsAt(ctx.tw5, title, bagId, heads),
     // The vessel's grant, as this projector's mirrors carry it.
     // ONE CONTAINMENT WALL: the same ward every projector write passes (`confineMirrorWrite`, the widened bags-dir grant included).
     grants: (bag, path) => mirrors.some((m) => m.bagId === bag && confineMirrorWrite(m.mirrorRoot, relativePath(resolvePath(m.mirrorRoot), resolvePath(path)), m.allowBagsRootFiles).ok),

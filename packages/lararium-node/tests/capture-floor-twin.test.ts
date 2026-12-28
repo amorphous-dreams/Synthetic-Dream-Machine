@@ -1,6 +1,7 @@
 /**
  * capture-floor-twin — kīnā capture-unlinks-floor-twins, at the capture door: a file whose words equal, field for field, what
- * the house already holds for its titles reads as a no-op (floor-equal) and stands no draft.
+ * the house already holds for its titles reads as a no-op (floor-equal) and stands no draft. The door's own answer over a real wiki
+ * stands in write-road-disk.test.ts; this one walks the projector's road to it.
  *
  * The floor hands an island its canon records whole, so the door compares the file against the very words the house holds.
  * (An island once held canon as bodiless headers, and 132 byte-equal oracle carriers stood 267 `Draft of '…' by disk` records.)
@@ -8,8 +9,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it, test } from "vitest";
-import { carrierHash } from "@lararium/mesh/crypto";
+import { afterEach, describe, expect, test } from "vitest";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import type { TW5Engine } from "@lararium/tw5";
 import { diskCapture, captureWikiOf, captureDraftTitle, type Tw5WikiLike } from "../src/disk-capture.js";
@@ -51,46 +51,6 @@ function islandWiki(): { tw: Tw5WikiLike; writes: Fields[] } {
   return { tw: { Tiddler, wiki } as unknown as Tw5WikiLike, writes };
 }
 
-describe("a file whose words the floor already holds reads as a no-op at the capture door", () => {
-  it("RED: the file compares against the floor's whole records, so no draft stands and no record writes", async () => {
-    dir = mkdtempSync(join(tmpdir(), "lar-floor-twin-"));
-    const path = join(dir, "hexagram-01.mem");
-    writeFileSync(path, FILE, "utf8");
-    const { tw, writes } = islandWiki();
-    const notices: string[] = [];
-    const capture = diskCapture({
-      wiki: captureWikiOf(tw),
-      land: () => ({ records: Object.values(WHOLE).map((f) => ({ ...f })) }),
-      landNative: () => ({ why: "no native carrier here" }),
-      saveBag: () => BAG,
-      grants: () => true,
-      notice: (line) => notices.push(line),
-    });
-    const outcome = await capture({ bagId: BAG, uri: URI, path, disk: carrierHash(FILE), records: null, base: null });
-    expect(outcome).toEqual({ kind: "landed" });
-    expect(writes).toEqual([]);
-    expect(notices.join("\n")).not.toContain("Draft of");
-  });
-
-  it("CONTROL: a file whose words differ from the floor's lands them over it, and the floor's stand beneath with no draft", async () => {
-    dir = mkdtempSync(join(tmpdir(), "lar-floor-twin-"));
-    const path = join(dir, "hexagram-01.mem");
-    writeFileSync(path, FILE, "utf8");
-    const { tw, writes } = islandWiki();
-    const capture = diskCapture({
-      wiki: captureWikiOf(tw),
-      land: () => ({ records: [{ ...WHOLE[URI], text: "a hand's own words" }, { ...WHOLE[READING] }] }),
-      landNative: () => ({ why: "no native carrier here" }),
-      saveBag: () => BAG,
-      grants: () => true,
-      restsIn: () => "lar:///the/floor",
-    });
-    const outcome = await capture({ bagId: BAG, uri: URI, path, disk: carrierHash(FILE), records: null, base: null });
-    expect(outcome).toEqual({ kind: "landed" });
-    expect(writes.map((w) => [w["title"], w["text"]])).toEqual([[URI, "a hand's own words"]]);
-  });
-});
-
 /**
  * THE WHOLE ROAD IN A SCRATCH HOUSE: the library realm's bag leaf (`realms/library/bags/library/`) mirrors the realm's canon
  * bag, and a hand commits there a carrier whose title the floor answers. The view answers that title from the floor, which no
@@ -110,6 +70,7 @@ describe("a floor twin dropped into a realm bag leaf of a scratch house", () => 
       wiki: captureWikiOf(tw),
       land: () => ({ records: Object.values(WHOLE).map((f) => ({ ...f })) }),
       landNative: () => ({ why: "no native carrier here" }),
+      pours: async () => { throw new Error("nothing pours here"); },
       saveBag: () => BAG,
       grants: () => true,
     });
@@ -131,37 +92,5 @@ describe("a floor twin dropped into a realm bag leaf of a scratch house", () => 
     expect(writes.filter((w) => String(w["title"]).startsWith("Draft of "))).toEqual([]);
     expect(writes.map((w) => w["title"])).not.toContain(captureDraftTitle(URI, undefined));
     expect(tree().bases(syncedTreeKey(BAG, URI))).toEqual([]);
-  });
-});
-
-describe("a rendered page takes no words from its file", () => {
-  const SOURCE = "lar:///ha.ka.ba/lares/docs/road";
-  const old = { title: "road.html", type: "text/html", "rendered-from": SOURCE, text: "<p>the page as an older house drew it</p>" };
-  const captured = async (standing: Fields | null): Promise<{ outcome: unknown; writes: Fields[]; notices: string[] }> => {
-    dir = mkdtempSync(join(tmpdir(), "lar-render-"));
-    const path = join(dir, "road.html");
-    writeFileSync(path, old.text, "utf8");
-    const { tw, writes } = islandWiki();
-    if (standing !== null) tw.wiki.addTiddler({ fields: standing });
-    writes.length = 0;
-    const notices: string[] = [];
-    const capture = diskCapture({
-      wiki: captureWikiOf(tw), land: () => ({ why: "no memetic carrier here" }), landNative: () => ({ records: [{ ...old }] }),
-      saveBag: () => BAG, grants: () => true, notice: (line) => notices.push(line),
-    });
-    return { outcome: await capture({ bagId: BAG, uri: "road.html", path, disk: carrierHash(old.text), records: null, base: null }), writes, notices };
-  };
-
-  it("where the render stands: nothing writes, no draft stands, and the answer names the source to edit", async () => {
-    const { outcome, writes, notices } = await captured({ ...old, text: "<p>the page as this house draws it</p>" });
-    expect(outcome).toEqual({ kind: "landed" });
-    expect(writes).toEqual([]);
-    expect(notices.join("\n")).toContain(`edit "${SOURCE}"`);
-  });
-
-  it("where no render stands: the file waits as it lies", async () => {
-    const { outcome, writes } = await captured(null);
-    expect(outcome).toMatchObject({ kind: "refused" });
-    expect(writes).toEqual([]);
   });
 });

@@ -69,6 +69,8 @@ export interface ScanEntry {
   readonly text:       string;
   readonly diskHash:   string;
   readonly syncedHash: string | null;
+  /** The heads that agreement names, where its page's layer keeps a history. */
+  readonly syncedHeads?: readonly string[];
   /** THE BASE CAME FROM THE POOL'S HEAD (`pool-head`, face-pools A5): no synced base stood, so HEAD's bytes count as the last agreed state.
    *  The island drops such a base where the records hold nothing under the carrier (no record, no base). Absent for a base the Synced tree holds. */
   readonly headBase?:   true;
@@ -359,7 +361,7 @@ export function scanFiles(
     const status: ScanStatus =
       base === null ? "new" : digestsEqual(diskHash, base.disk) ? "unchanged" : "changed";
     const syncedHash = base?.disk ?? null;
-    entries.push({ file, uri, text, diskHash, syncedHash, status, ext, binary, ...(meta !== undefined ? { meta } : {}) });
+    entries.push({ file, uri, text, diskHash, syncedHash, status, ext, binary, ...(base?.heads !== undefined ? { syncedHeads: base.heads } : {}), ...(meta !== undefined ? { meta } : {}) });
   }
   // NO SYNCED BASE: the pool's HEAD stands in where it holds the file (a re-found cleared the tree, the pool kept its
   // history). The entry still reads `new` and rides the wave, so the island weighs it against the records and drops the
@@ -710,6 +712,8 @@ export interface IngestSettlement {
   readonly pageError?: { readonly message: string; readonly unread: number; readonly requestId?: string; readonly outcome?: "running" | "unknown" };
   /** Every first-pass wave the gesture crested, in order: its request id, what it carried, and how it ended. */
   readonly waves?: ReadonlyArray<IngestWaveRecord>;
+  /** How the gesture's tiddlers entered, summed over its waves (`Roads`). */
+  readonly roads?: Roads;
   /** What no wave reached: the carriers and deletions a stopped gesture still owes, by address. */
   readonly debt?: { readonly carriers: readonly string[]; readonly deletions: readonly string[] };
 }
@@ -1025,6 +1029,19 @@ function pageOpts(opts: SubmitIngestOpts, crest: readonly IngestFamily[], sent: 
   };
 }
 
+/**
+ * HOW A WAVE'S TIDDLERS ENTERED, counted by the island (`waveOver`, action-handler.ts): `wiki` through the wiki that shows the layer,
+ * `storeCovered` by the store under a page a layer above covers, `storeUnshown` by the store of a layer no wiki there shows, in `changes`
+ * landings. The act's own ledger entry rides apart.
+ */
+export type Roads = Readonly<Record<string, number>>;
+
+const sumRoads = (all: ReadonlyArray<unknown>): Roads => {
+  const sum: Record<string, number> = {};
+  for (const roads of all) for (const [road, n] of Object.entries(roads ?? {})) if (typeof n === "number") sum[road] = (sum[road] ?? 0) + n;
+  return sum;
+};
+
 /** The settlements of every crest that landed, read as one gesture's. */
 function mergeSettlements(
   all: readonly IngestSettlement[], opts: SubmitIngestOpts, waves: readonly IngestWaveRecord[],
@@ -1060,7 +1077,7 @@ function mergeSettlements(
     named, refused, conflicts, derived: all.flatMap((s) => s.derived), tallies, deletions,
     recorded: all.reduce((n, s) => n + s.recorded, 0),
     bases: all.reduce<BaseAnswer>((sum, s) => sumBases(sum, s.bases ?? NO_BASES), NO_BASES),
-    rendered: all.flatMap((s) => s.rendered),
+    rendered: all.flatMap((s) => s.rendered), roads: sumRoads(all.map((s) => s.roads)),
     waves,
     ...(pageError !== undefined ? { pageError } : {}),
     ...(debt !== undefined ? { debt } : {}),
@@ -1218,7 +1235,7 @@ async function settleWave(
   }
   return {
     first, pages, submitted: asked.length, asked, askedDeletions, landed, unanswered,
-    named, refused, conflicts, derived, tallies, deletions, recorded, bases, rendered,
+    named, refused, conflicts, derived, tallies, deletions, recorded, bases, rendered, roads: sumRoads([first, ...pages].map((page) => summaryOf(page)?.["roads"])),
     ...(pageError !== undefined ? { pageError } : {}),
   };
 }
@@ -1412,7 +1429,7 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
       const staged = stage(r);
       return {
         uri: r.uri, file: r.file, size: staged.size, diskHash: r.diskHash, syncedHash: r.syncedHash,
-        ...(r.headBase === true ? { headBase: true } : {}), ext: r.ext,
+        ...(r.syncedHeads !== undefined ? { syncedHeads: r.syncedHeads } : {}), ...(r.headBase === true ? { headBase: true } : {}), ext: r.ext,
         ...(staged.staged ? { textCid: staged.cid } : { text: r.text }),
         ...(staged.skinny ? { skinny: true } : {}),
         ...(r.meta !== undefined ? { meta: r.meta } : {}),
@@ -1685,6 +1702,8 @@ export interface PourReading {
   readonly refused: ReadonlyArray<{ readonly uri: string; readonly why: string }>;
   readonly standsOff: ReadonlyArray<{ readonly uri: string; readonly why: string }>;
   readonly unanswered: number;
+  /** How its tiddlers entered, by the layer they landed in: the address names the wiki. */
+  readonly roads?: Readonly<Record<string, Roads>>;
   /** The folders that wait, whole on the disk, for a wiki that stands nowhere yet. */
   readonly waits?: ReadonlyArray<{ readonly folder: string; readonly why: string }>;
   /** The island refused a wave whole: its words, and the reason code its refusal carried (`cap-denied`, …). */
@@ -1697,13 +1716,25 @@ export const NO_WIKI_STANDS = /\bno-such-bag\b/;
 /** The pour that landed nothing and met nothing. */
 export const QUIET_POUR: PourReading = { landed: 0, refused: [], standsOff: [], unanswered: 0 };
 
+/** One layer's roads in words: how many tiddlers entered by the wiki, how many the store took and why, and in how many saved changes. */
+export function roadLine(layer: string, roads: Roads): string {
+  const covered = roads["storeCovered"] ?? 0, unshown = roads["storeUnshown"] ?? 0;
+  const store = covered + unshown === 0 ? "none by the store" : `${covered + unshown} by the store (${covered} under a page a layer above covers, ${unshown} where no wiki shows the layer)`;
+  return `${layer}: ${roads["wiki"] ?? 0} tiddler(s) by the wiki, ${store}, in ${roads["changes"] ?? 0} change(s)`;
+}
+
+/** Two readings of the roads, layer by layer. */
+export function joinRoads(a: PourReading["roads"] = {}, b: PourReading["roads"] = {}): NonNullable<PourReading["roads"]> {
+  return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((layer) => [layer, sumRoads([a[layer], b[layer]])]));
+}
+
 /** Two pours read as one: counts add, lists join, the first whole-wave refusal stands. */
 export function joinPours(a: PourReading, b: PourReading): PourReading {
   const waveRefused = a.waveRefused ?? b.waveRefused;
   const waits = [...(a.waits ?? []), ...(b.waits ?? [])];
   return {
     landed: a.landed + b.landed, refused: [...a.refused, ...b.refused], standsOff: [...a.standsOff, ...b.standsOff],
-    unanswered: a.unanswered + b.unanswered, ...(waveRefused !== undefined ? { waveRefused } : {}), ...(waits.length > 0 ? { waits } : {}),
+    unanswered: a.unanswered + b.unanswered, ...(a.roads ?? b.roads ? { roads: joinRoads(a.roads, b.roads) } : {}), ...(waveRefused !== undefined ? { waveRefused } : {}), ...(waits.length > 0 ? { waits } : {}),
   };
 }
 
@@ -1783,11 +1814,13 @@ async function folderWave(
   const moved = new Set(settled.rendered.map((r) => r.uri));
   const landed = [...settled.landed].filter((uri) => settled.named.get(uri)?.["decision"] !== "noop" || moved.has(uri));
   if (landed.length > 0) log(`lands ${landed.length} carrier(s) from ${folder.label} into ${folder.bag}: ${landed.join(", ")}`);
+  if ((settled.roads?.["changes"] ?? 0) > 0) log(`enters ${roadLine(folder.bag, settled.roads!)}`);
   return {
     sense, vanishedNow,
     pour: {
       landed: landed.length, refused: settled.refused.map((r) => ({ uri: r.uri, why: r.why })),
       standsOff: whole ? [] : settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length,
+      ...((settled.roads?.["changes"] ?? 0) > 0 ? { roads: { [folder.bag]: settled.roads! } } : {}),
     },
   };
 }

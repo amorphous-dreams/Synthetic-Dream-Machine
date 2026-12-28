@@ -50,6 +50,8 @@ const housed = (composite: CompositeStore, engine: Parameters<typeof makeTw5Dese
   return { composite, table, bag };
 };
 const house = async (more: { personal?: boolean } = {}) => { const r = await rig({ relink: true, shore: true, ...more }); return { ...r, ...housed(r.composite, r.engine) }; };
+/** A page's tags as its wiki shows them. */
+const tagsIn = (h: { readonly engine: Parameters<typeof makeTw5Deserializer>[0] }, title: string): unknown => h.engine.$tw.wiki.getTiddler(title)?.fields["tags"];
 
 describe("a rename re-homes records that stand", () => {
   const D = framed("the first prose");
@@ -148,7 +150,7 @@ describe("a rename re-homes records that stand", () => {
     expect((await composite.get("Bare"))?.tiddler.text).toBe(`Read ${URI}.`);
     const ref = (await composite.get("Referrer"))!.tiddler;
     expect(ref.text).toBe(`[[${URI}]] [[${URI}#/a]]`);
-    expect(ref.tags).toEqual([URI]);
+    expect(tagsIn(h, "Referrer")).toEqual([URI]);
   });
 
   test("a moved meme keeps its own date, a followed link takes one, and each date rests as words", async () => {
@@ -188,7 +190,8 @@ describe("a rename re-homes records that stand", () => {
     await composite.put({ tiddler: { title: FROM, text: "root" }, meta: {} }, seed, { bag: BAG });
     await composite.put({ tiddler: { title: said, text: `[[${FROM}]]`, tags: [FROM] }, meta: {} }, seed, { bag: BAG });
     await wave(h);
-    expect((await composite.get(said))?.tiddler).toMatchObject({ text: `[[${FROM}]]`, tags: [URI] });
+    expect((await composite.get(said))?.tiddler.text).toBe(`[[${FROM}]]`);
+    expect(tagsIn(h, said)).toEqual([URI]);
   });
 
   test("a referrer in another layer stays there and counts in the answer", async () => {

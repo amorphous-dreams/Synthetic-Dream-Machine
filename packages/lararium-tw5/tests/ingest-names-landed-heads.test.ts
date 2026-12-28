@@ -83,15 +83,18 @@ describe("the ingest entry names the heads it landed", () => {
     const body = (one: string, cut = false): string => `root words\n\n<<~ ahu slot=\`#/one\`>>\n\n${one}\n\n<<~/ahu>>${cut ? "" : "\n\n<<~ ahu slot=`#/two`>>\n\ntwo words\n\n<<~/ahu>>"}`;
     const standing = (): string[] => Object.entries(handle.doc()!.tiddlers as Record<string, { meta?: { deleted?: unknown } }>).filter(([title, held]) => title.startsWith(URI) && held.meta?.deleted !== true).map(([title]) => title.slice(URI.length)).sort();
     const heard: Array<{ moved: string; standing: string[] }> = [];
-    store.subscribe((change) => { if ("title" in change && change.title.startsWith(URI)) heard.push({ moved: change.title.slice(URI.length), standing: standing() }); });
+    // The store tells each of its own writes at once, and again a host turn later marked `redelivery`: the first telling counts.
+    store.subscribe((change) => { if ("title" in change && change.redelivery !== true && change.title.startsWith(URI)) heard.push({ moved: change.title.slice(URI.length), standing: standing() }); });
     await ingest(composite, meme(body("one words")));
     expect(heard.map((h) => h.moved).sort()).toEqual(["", "#/one", "#/two"]);
     for (const { standing: beside } of heard) expect(beside).toEqual(["", "#/one", "#/two"]);
     heard.length = 0;
     await ingest(composite, meme(body("one word moved")));
     expect(heard.map((h) => h.moved)).toEqual(["#/one"]);
-    await ingest(composite, meme(body("one word moved", true)));
-    expect(standing()).toEqual(["", "#/one"]);
+    // This file names no beginning, so the section it leaves out stays, and the answer says so.
+    const [entry] = await ingest(composite, meme(body("one word moved", true)));
+    expect(standing()).toEqual(["", "#/one", "#/two"]);
+    expect(entry).toMatchObject({ kept: [`${URI}#/two`], warnings: [expect.stringContaining(`${URI}#/two: the file leaves this section out`)] });
   });
 
   test("a CRDT-backed bag: the entry names heads the document holds at the carrier's landing, and a second landing moves them", async () => {

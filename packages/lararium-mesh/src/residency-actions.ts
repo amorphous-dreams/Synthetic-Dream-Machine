@@ -238,6 +238,9 @@ export interface IngestCarrier {
    *  silent overwrite. null = the writer read nothing (never projected / never
    *  read) → the gate adopts. */
   readonly syncedHash: string | null;
+  /** The heads the page stood at when that agreement was read (the Synced tree's own): where the file and its page both moved, the file
+   *  lands there and merges. Rides only beside a disk side. */
+  readonly syncedHeads?: readonly string[];
   /** THE BASE CAME FROM THE POOL'S HEAD (face-pools A5): no synced base stood after a re-found, so the gesture read the
    *  face pool's last commit as the base. HEAD vouches only for a record the house still holds: where the records hold
    *  nothing under the carrier, the island drops this base and the carrier weighs as one that holds none. Rides only
@@ -395,7 +398,7 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
       for (const c of rawCarriers) {
         if (!c || typeof c !== "object") return null;
         const o = c as Record<string, unknown>;
-        const uri = o["uri"]; const file = o["file"]; const text = o["text"]; const textCid = o["textCid"]; const diskHash = o["diskHash"]; const syncedHash = o["syncedHash"]; const headBase = o["headBase"]; const ext = o["ext"]; const meta = o["meta"]; const size = o["size"]; const skinny = o["skinny"];
+        const uri = o["uri"]; const file = o["file"]; const text = o["text"]; const textCid = o["textCid"]; const diskHash = o["diskHash"]; const syncedHash = o["syncedHash"]; const headBase = o["headBase"]; const syncedHeads = o["syncedHeads"]; const ext = o["ext"]; const meta = o["meta"]; const size = o["size"]; const skinny = o["skinny"];
         if (typeof uri !== "string" || !uri) return null;
         if (file !== undefined && typeof file !== "string") return null;
         // A verb NEVER inlines a body: a carrier rides EITHER an inline `text` OR a
@@ -408,12 +411,13 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
         if (syncedHash !== null && typeof syncedHash !== "string") return null;
         // The records side rides only beside a disk side: a base holds both or neither.
 
+        if (syncedHeads !== undefined && (syncedHash === null || !Array.isArray(syncedHeads) || syncedHeads.length === 0 || !syncedHeads.every((head) => typeof head === "string" && head !== ""))) return null;
         if (headBase !== undefined && (typeof headBase !== "boolean" || (headBase && syncedHash === null))) return null;
         if (ext !== undefined && typeof ext !== "string") return null;
         if (meta !== undefined && typeof meta !== "string") return null;
         if (size !== undefined && typeof size !== "number") return null;
         if (skinny !== undefined && typeof skinny !== "boolean") return null;
-        carriers.push({ uri, ...(typeof file === "string" && file ? { file } : {}), ...(hasText ? { text: text as string } : {}), ...(hasCid ? { textCid: textCid as string } : {}), diskHash, syncedHash: syncedHash as string | null, ...(headBase === true ? { headBase: true } : {}), ...(typeof ext === "string" ? { ext } : {}), ...(typeof meta === "string" ? { meta } : {}), ...(typeof size === "number" ? { size } : {}), ...(skinny === true ? { skinny: true } : {}) });
+        carriers.push({ uri, ...(typeof file === "string" && file ? { file } : {}), ...(hasText ? { text: text as string } : {}), ...(hasCid ? { textCid: textCid as string } : {}), diskHash, syncedHash: syncedHash as string | null, ...(syncedHeads !== undefined ? { syncedHeads: syncedHeads as string[] } : {}), ...(headBase === true ? { headBase: true } : {}), ...(typeof ext === "string" ? { ext } : {}), ...(typeof meta === "string" ? { meta } : {}), ...(typeof size === "number" ? { size } : {}), ...(skinny === true ? { skinny: true } : {}) });
       }
     }
     const deletions: IngestDeletion[] = [];

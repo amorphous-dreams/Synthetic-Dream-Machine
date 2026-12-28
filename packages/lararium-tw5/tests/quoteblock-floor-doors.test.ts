@@ -116,6 +116,8 @@ function memeticRegistry(): Tw5Deserializer {
     serializeBundle: () => { throw new Error("unused"); },
     memeticOps: () => engineTw5.memeticOps(),
     relinks: (moves, heard) => engineTw5.relinks(moves, heard),
+    enters: () => false,
+    lands: (composite, change, beneath) => engineTw5.lands(composite, change, beneath),
     contentTypeFromExt: () => CARRIER,
   };
 }

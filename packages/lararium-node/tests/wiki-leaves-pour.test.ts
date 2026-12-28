@@ -12,7 +12,7 @@ import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf } from "../src/wiki-leaves.js";
-import { leafPourOf, pourVerdict } from "../src/founding-pour.js";
+import { leafPourOf, pourVerdict, roadLines } from "../src/founding-pour.js";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
 import { workspaceIngestPorts } from "../src/ingest-scan.js";
 
@@ -122,6 +122,26 @@ describe("a leaf's catch-up hands back what it poured", () => {
     expect(lines.filter((l) => l.startsWith("lands ")).join("\n")).not.toContain("F");
     const again = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
     expect(again).toMatchObject({ landed: 0, unanswered: 0 });
+  });
+
+  test("the pour sums each wave's roads by the layer it wrote, and says what went around the wiki", async () => {
+    const tree = new SyncedTree(join(house, "tree"));
+    for (let i = 0; i < 60; i++) put(`realms/notes/wikis/notes/P${i}.tid`, tid(`P${i}`, "a"));
+    let waves = 0;
+    const lines: string[] = [];
+    const submit = async (o: { candidates: ReadonlyArray<{ uri: string; diskHash: string }> }) => {
+      waves++;
+      return { status: "done", requestId: `r${waves}`, results: { [VERB_RESULT_KEY]: { ok: true, output: {
+        roads: { changes: 2, wiki: o.candidates.length - 1, storeCovered: 1, storeUnshown: 0 },
+        carriers: o.candidates.map((c) => ({ uri: c.uri, decision: "ingest", canonicalHash: c.diskHash })) } } } };
+    };
+    const reading = await workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: submit as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: (l) => lines.push(l) }).catchUp();
+    expect(waves, "sixty files take more than one wave").toBeGreaterThan(1);
+    expect(lines, "the house log says it too, since most of a founding lands before the closing pour speaks").toContain(`enters ${WORKING}: ${60 - waves} tiddler(s) by the wiki, ${waves} by the store (${waves} under a page a layer above covers, 0 where no wiki shows the layer), in ${2 * waves} change(s)`);
+    const daemon = { landed: 1, refused: [], standsOff: [], unanswered: 0, roads: { "lar:///ha.ka.ba/wikis/daemon/working": { changes: 1, wiki: 0, storeCovered: 0, storeUnshown: 3 } } };
+    const { roads } = pourVerdict({ leaves: [{ leaf: "realms/notes/wikis/notes", reading: reading! }, { leaf: "faces/ahi/", reading: daemon }, { leaf: "faces/ahi/again", reading: daemon }] });
+    expect(roads![WORKING]).toEqual({ changes: 2 * waves, wiki: 60 - waves, storeCovered: waves, storeUnshown: 0 });
+    expect(roadLines(roads)[0]).toBe("lar:///ha.ka.ba/wikis/daemon/working: 0 tiddler(s) by the wiki, 6 by the store (0 under a page a layer above covers, 6 where no wiki shows the layer), in 2 change(s)");
   });
 
   test("a wave the island refuses whole reads its words and reason, never a quiet pour", async () => {
