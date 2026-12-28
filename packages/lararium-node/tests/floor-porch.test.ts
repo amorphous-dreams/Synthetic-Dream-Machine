@@ -10,9 +10,10 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { createServer, type Server } from "node:http";
-import { mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { assembleFloorRelease, openFloorReleaseBody, writeFloorRelease, type FloorRelease } from "@lararium/mesh/floor-release";
@@ -21,6 +22,10 @@ import { cutFloor, floorCutMembers } from "@lararium/mesh/floor-manifest";
 import { readFloorAnswer } from "@lararium/mesh/floor-answer";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
+import { frameCarrier } from "@lararium/memetic-frame";
+import { canonGit } from "../src/canon-git-reader.js";
+import { cutCheckoutFloor, readCheckoutFloorCommit, readCheckoutFloorMember } from "../src/checkout-floor.js";
+import { houseBodyReader } from "../src/held-git.js";
 import { mountHttpFaceDispatcher } from "../src/http-face-dispatcher.js";
 import { mountFloorPorch, releasedFloorCids } from "../src/floor-porch.js";
 import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
@@ -79,6 +84,50 @@ async function rig(opts: { serveCas?: boolean; inGit?: boolean; seeded?: boolean
 }
 const land = (r: Awaited<ReturnType<typeof rig>>, release: FloorRelease) => r.board.change((d) => writeFloorRelease(d, release));
 const bodyOf = async (res: Response) => ({ status: res.status, text: await res.text(), cache: res.headers.get("cache-control") });
+
+/** A house on a short seed: its floor names two canon pages, its shelf holds the indexes alone, and `history` says whether the git that cut them stands. */
+async function shortSeedRig(history: boolean) {
+  const root = mkdtempSync(join(tmpdir(), "floor-porch-canon-")); dirs.push(root);
+  const git = (...args: string[]): void => { execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { stdio: "ignore" }); };
+  git("init", "-q");
+  for (const page of ["event-store", "hive"]) {
+    const uri = `lar:///ha.ka.ba/lararium/keyhive/${page}`, file = join(root, `bags/lararium/ha.ka.ba/lararium/keyhive/${page}.mem`);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, frameCarrier({ head: { uri }, body: ["```toml meta", `title = "${uri}"`, 'type  = "text/memetic-wikitext+tiddlywiki"', "```", "", "<<~ ahu slot=`#/entry`>>", "", `the words of ${page}`, "", "<<~/ahu>>"].join("\n") } as Parameters<typeof frameCarrier>[0]));
+  }
+  git("add", "bags"); git("commit", "-qm", "canon");
+  const made = join(root, "made", "cas"), casDir = join(root, "house", "cas");
+  const floor = cutCheckoutFloor({ repoRoot: root, casDir: made, engine: "engine", plugins: "b".repeat(64) });
+  writeCasEntriesFs(floor.mountMembers, casDir);
+  const canon = canonGit({ checkouts: history ? [root] : [], first: () => readCheckoutFloorCommit(made), floors: () => [floor.manifestCid], member: (cid) => readCheckoutFloorMember(casDir, cid) });
+  const lines: string[] = [], server = createServer(); servers.push(server);
+  mountFloorPorch({ httpServer: server, repo: openRepo({ backend: new MemoryBackend() }), nexusPubkey: (await seatedCharter({ seats: 1, threshold: 1 })).aid, serveCas: true, canon,
+    read: houseBodyReader({ realmRoot: join(root, "realm"), cacheDir: casDir, canon }), seeded: () => new Set(Object.values(floor.bodies)), onLog: (line) => lines.push(line) });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  return { floor, lines: () => lines.slice(1), origin: `http://127.0.0.1:${(server.address() as { port: number }).port}` };
+}
+
+describe("the door over a short seed", () => {
+  test("RED: every canon page the seed names and the shelf lacks serves out of the checkout's git, checked", async () => {
+    const r = await shortSeedRig(true);
+    expect(Object.keys(r.floor.bodies)).toHaveLength(4);
+    for (const cid of Object.values(r.floor.bodies)) {
+      const res = await fetch(`${r.origin}/cas/${cid}`);
+      expect(res.status).toBe(200);
+      expect(sha256HexBytesSync(new Uint8Array(await res.arrayBuffer()))).toBe(cid);
+    }
+    expect(r.lines()).toEqual([]);
+  });
+
+  test("RED: a house with no history says once which page it lacks, by title and CID, however many get asked", async () => {
+    const r = await shortSeedRig(false), pages = Object.entries(r.floor.bodies);
+    for (const [, cid] of [...pages, ...pages]) expect((await fetch(`${r.origin}/cas/${cid}`)).status).toBe(404);
+    expect((await fetch(`${r.origin}/cas/${"0".repeat(64)}`)).status, "a stranger's CID draws the door and no line").toBe(404);
+    expect(r.lines()).toHaveLength(1);
+    expect(r.lines()[0]).toContain(`${pages[0]![0]} (${pages[0]![1]})`);
+    expect(r.lines()[0]).toContain("no git history of the canon stands beside this house");
+  });
+});
 
 describe("the porch answers for the Nexus's floor", () => {
   test("a reader holding the AID alone reads the whole floor across the wire, every step verified", async () => {

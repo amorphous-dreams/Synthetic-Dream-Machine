@@ -17,6 +17,9 @@
  * A BOARD ENTRY NAMES NO BLOB UNTIL IT VERIFIES. The set of servable cids derives, once per board state, from the verified chain (lineage,
  * seal, approval), never from a bare entry, so an entry any peer wrote onto the board cannot make the porch serve a private blob.
  *
+ * A NAMED PAGE NOBODY HOLDS DRAWS THAT SAME DOOR, and the house's own log says once which page and why (`canon`). A page starting on
+ * a short seed asks thousands of times; one line per cause tells the person who keeps the house, and the asker learns nothing.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-slices
  */
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
@@ -31,6 +34,7 @@ import { readFloorOffering } from "@lararium/mesh/floor-offering";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { CAS_BLOB_RE, answerClosedDoor } from "./bulb-routes.js";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
+import type { CanonGit } from "./canon-git-reader.js";
 
 /** The porch route a Nexus's answer rides, as the SERVER matches it: one AID, captured. */
 export const FLOOR_ROUTE_RE = /^\/floor\/(nexus-[0-9a-f]{64})$/;
@@ -97,12 +101,21 @@ export function mountFloorPorch(args: {
    * nobody released.
    */
   readonly seeded?:     () => ReadonlySet<string>;
+  /** Names a page the door lacks, and says where it got looked for. */
+  readonly canon?:      Pick<CanonGit, "titleOf" | "looked"> | undefined;
   readonly onLog?:      (line: string) => void;
 }): { readonly dispose: () => void } {
   const { httpServer, dispatcher, repo, nexusPubkey, read, serveCas } = args;
   const answers = NEXUS_AID_PATTERN.test(nexusPubkey);
   let seedNames: ReadonlySet<string> | null = null;   // a seed stands for the vessel's whole run, so its names fold once
   const inSeed = (cid: string): boolean => (seedNames ??= args.seeded?.() ?? new Set()).has(cid);
+  const told = new Set<string>();
+  const tellLack = (cid: string): void => {
+    const why = args.canon?.looked() ?? "no home of this house holds it";
+    if (told.has(why)) return;
+    told.add(why);
+    args.onLog?.(`/cas lacks a page this house names: ${args.canon?.titleOf(cid) ?? "untitled"} (${cid}); ${why}. Other pages lacking for the same cause go unsaid here`);
+  };
   let board: Promise<{ doc(): LarDoc | undefined }> | null = null;
   const boardOf = () => (board ??= materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
   // THE SERVABLE SET FOLDS ONCE PER BOARD STATE: a reader resolving a floor fetches every envelope its indexes name (thousands), and a
@@ -141,6 +154,7 @@ export function mountFloorPorch(args: {
       const named = await servableOf(b.doc());
       const page = named.has(cid) || inSeed(cid) ? null : (await args.bases?.())?.get(cid);
       const held = page === undefined ? null : read(cid);
+      if (held === null && page !== undefined) tellLack(cid);
       const bytes = held !== null && (page === null || opensAsPage(held, cid, page!)) ? held : null;
       if (!bytes) { answerClosedDoor(res); return; }
       res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/octet-stream", "cache-control": "public, immutable, max-age=31536000" });

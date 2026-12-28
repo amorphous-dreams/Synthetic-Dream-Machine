@@ -176,6 +176,7 @@ import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasReso
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { shardBlobReader } from "./shard-store.js";
 import { boardReleaseManifests, foundingKey, heldCensus, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, houseBodyReader, houseGitReader, lackingPagesLine, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
+import type { CanonGit } from "./canon-git-reader.js";
 import { vesselHeldHomes } from "./vessel-held-homes.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { readGenesisPinCommit } from "./genesis-resolve.js";
@@ -901,6 +902,8 @@ interface NodeBootPrep {
   cidDir: string;
   /** A clear body by CID, checked: the runtime `cid/` first, then the git that holds it. Every public door reads through it. */
   readBody: (cid: string) => Uint8Array | null;
+  /** The canon in this house's git history: it names the page a door lacks. */
+  canon: CanonGit | undefined;
   restartWiki: (wiki: string) => Promise<void>;
   promoteActs: PromoteActGate;
   mountFace: () => { readonly face: number; readonly personaGroup: string } | null;
@@ -5582,7 +5585,7 @@ async function prepareNodeBootOn(
     dropCompositionSessions, dropHatSessions, wearMounted,
     standingParts: () => stood.map((entry) => entry.what),
     onLiftTurn: (turn) => { turnLift = turn; },
-    cidDir, readBody: houseBody,
+    cidDir, readBody: houseBody, canon: heldHomes.canon,
     ...(liveMeshSelf ? { meshSelf: liveMeshSelf } : {}),
     repo, storeClaim, catalogHandle, placeSigner, nexusPubkey, floorGates, carriagePull, mountFace: mountGateFace,
     restartWiki: reloadWikiAfterVerb, promoteActs,
@@ -5799,7 +5802,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
   if (opts.httpServer || opts.dispatcher) {
     const porch = mountFloorPorch({
       ...(opts.httpServer ? { httpServer: opts.httpServer } : {}), ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), repo: p.repo,
-      nexusPubkey: p.nexusPubkey, read: p.readBody, serveCas: true,
+      nexusPubkey: p.nexusPubkey, read: p.readBody, canon: p.canon, serveCas: true,
       seeded: () => { const names = genesisProtectSet(opts.genesisDir); return names === "unreadable" ? new Set() : names; },
       bases: async () => (await hermEditBases(p.repo, (await p.repo.find<LarDoc>(p.daemonDocUrl() as AutomergeUrl)).doc())) ?? new Map<string, string>(),
       onLog: (line) => console.log(`[lararium] ${line}`),
