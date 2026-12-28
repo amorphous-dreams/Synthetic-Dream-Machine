@@ -27,6 +27,13 @@ describe("the share landing reaches a lit sibling", () => {
     expect(stand, "the worn face's stand lifts the carried entries into its own half").toMatch(/liftCarriedShares\(\{ group,/);
   });
 
+  test("W4 RED (static): the landing waits for every light before it counts the lit faces", () => {
+    const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf('registry.register("working-layer-seat"'));
+    const waits = verb.indexOf("await facesSettled()"), counts = verb.indexOf("const litByIndex");
+    expect(waits).toBeGreaterThan(-1);
+    expect(counts).toBeGreaterThan(waits);
+  });
+
   test("W2 RED (static): the sibling's light hands the worn hive the sibling's cap events for it", () => {
     const light = island.slice(island.indexOf("const lightJoinedFace = async"), island.indexOf("THE LIFT'S RE-REGISTRATION"));
     expect(light).toMatch(/joined\.keyhive\.receiveContactCard\(await worn\.contactCard\(\)\)/);
