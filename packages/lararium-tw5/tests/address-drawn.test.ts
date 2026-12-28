@@ -184,6 +184,22 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(story()).toEqual(["Home"]);
   });
 
+  test("a rename with the relink box ticked leaves a forwarder in the herm's store, and the face's story follows the page", async () => {
+    const { tw, herm, show, inside, story } = await page();
+    herm.wiki.addTiddler(new tw.Tiddler({ title: "$:/config/RelinkOnRename", text: "yes" }));
+    await show(ROOM4, "Home");
+    const draft = "Draft of 'Room 4'";
+    inside(ROOM4).dispatchEvent({ type: "tm-edit-tiddler", param: "Room 4", tiddlerTitle: "Room 4" });
+    await turn();
+    herm.wiki.addTiddler(new tw.Tiddler(herm.wiki.getTiddler(draft), { "draft.title": "Great Hall" }));
+    await turn();
+    inside(ROOM4).dispatchEvent({ type: "tm-save-tiddler", param: draft, tiddlerTitle: draft });
+    await turn();
+    expect((herm.wiki.getTiddler("Room 4") as any)?.fields["forward-to"]).toBe("Great Hall");
+    expect(tw.wiki.tiddlerExists("Room 4")).toBe(false);
+    expect(story()).toEqual(["lar://herm/#Great%20Hall", "Home"]);
+  });
+
   test("clone lands a copy in the face's wiki under the title the person gives", async () => {
     const { tw, herm, roads, face, find, root, show, inside, story } = await page();
     await show(ROOM4);
