@@ -1288,6 +1288,10 @@
       "import": "./dist/realm-admit-bundle.js",
       "types": "./dist/realm-admit-bundle.d.ts"
     },
+    "./realm-members": {
+      "import": "./dist/realm-members.js",
+      "types": "./dist/realm-members.d.ts"
+    },
     "./realm-bag": {
       "import": "./dist/realm-bag.js",
       "types": "./dist/realm-bag.d.ts"

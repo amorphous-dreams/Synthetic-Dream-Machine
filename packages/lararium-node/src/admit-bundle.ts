@@ -65,6 +65,7 @@ import {
 import { heldNexusRoot, readAdmitAtHeldRoot, verifySignedAdmitBundle } from "@lararium/mesh/held-nexus-root";
 import { admittedKeyOf } from "@lararium/mesh/nexus-key-line";
 import { type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
+import { readNexusAdmission } from "@lararium/keyhive/nexus-home";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { readNexusDoc } from "./nexus-doc.js";
 import { charterHomeFor, readKeyLine } from "./carried-set.js";
@@ -89,6 +90,11 @@ export interface AdmitBundle {
    * wrong address reaches a gate that cannot answer, never a gate that passes for the hearth.
    */
   readonly syncUrl?:   string;
+  /**
+   * The keeper's answer to the joiner's card (`nexus-seats`): whose circle keeps the register, its locks, and the records that open
+   * it. Unsigned, as the address is: a hive counts the records by their own signatures, and a false lock opens nothing.
+   */
+  readonly seat?:      string;
 }
 
 /** An AID addresses a file, so only a Nexus AID passes (`NEXUS_AID_PATTERN`): no separator, no dot-segment, no other name. */
@@ -103,7 +109,8 @@ export function isAdmitBundle(v: unknown): v is AdmitBundle {
     typeof x["gatePubKey"] === "string" && KEY_RE.test(x["gatePubKey"].toLowerCase()) &&
     isPresentedAdmit({ admit: x["admit"], lineage: x["lineage"] }) &&
     (x["opening"] === undefined || readAdmitOpening(x["opening"]) !== null) &&
-    (x["syncUrl"] === undefined || (typeof x["syncUrl"] === "string" && /^wss?:\/\/[^\s]+$/.test(x["syncUrl"])));
+    (x["syncUrl"] === undefined || (typeof x["syncUrl"] === "string" && /^wss?:\/\/[^\s]+$/.test(x["syncUrl"]))) &&
+    (x["seat"] === undefined || (typeof x["seat"] === "string" && readNexusAdmission(x["seat"]) !== null));
 }
 
 /** Where the bundle for one Nexus is kept: `<sealHome>/nexus/carriage-admit/<aid>.json`, beside the consent. */
@@ -136,7 +143,7 @@ export function readKeptAdmitBundles(sealHome: string): readonly AdmitBundle[] {
 }
 
 function normalized(b: AdmitBundle): AdmitBundle {
-  return { aid: b.aid, gatePubKey: b.gatePubKey.toLowerCase(), admit: b.admit, lineage: b.lineage, ...(b.opening ? { opening: b.opening } : {}), ...(b.syncUrl ? { syncUrl: b.syncUrl } : {}) };
+  return { aid: b.aid, gatePubKey: b.gatePubKey.toLowerCase(), admit: b.admit, lineage: b.lineage, ...(b.opening ? { opening: b.opening } : {}), ...(b.syncUrl ? { syncUrl: b.syncUrl } : {}), ...(b.seat ? { seat: b.seat } : {}) };
 }
 
 /**
