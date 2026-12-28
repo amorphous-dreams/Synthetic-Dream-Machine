@@ -91,7 +91,10 @@ async function engineOf(as: string, relink: boolean): Promise<TW5Engine> {
   let held = booted.get(key);
   if (!held) {
     const plugin = relink ? [JSON.parse(readFileSync(new URL("../offerings/relink/relink-plugin.json", import.meta.url), "utf8")) as Record<string, unknown>] : [];
-    const engine = await bootTestWiki({ extraPlugins: plugin, tiddlers: SEEDED });
+    // The widget every drawn answer writes its lines with, as the floor ships it.
+    const [head, ...body] = readFileSync(new URL("../tiddlers-lararium/answer-line.tid", import.meta.url), "utf8").split("\n\n");
+    const line = { ...Object.fromEntries(head!.split("\n").map((field) => field.split(": ") as [string, string])), text: body.join("\n\n") } as { title: string; text: string };
+    const engine = await bootTestWiki({ extraPlugins: plugin, tiddlers: [...SEEDED, line] });
     // The boot's own change word goes out first: a seed kept while one still waits would hold the wiki's word back ever after.
     await turns();
     const stood = new Map<string, unknown>(engine.wiki.allTitles().map((title: string) => [title, engine.wiki.getTiddler(title)]));

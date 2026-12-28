@@ -34,8 +34,8 @@ interface TextWiki { getTiddlerText(title: string): string | null | undefined; g
 
 export function larHas(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TextWiki }): string[] {
   const part = (operator.suffix ?? "").trim(), operand = operator.operand ?? "";
-  if (part !== "" && part !== "first") throw new Error(`[lar-has] no such part "${part}" — this operator reads slots, or first`);
-  if (part === "" && !(APERTURE_RANKS as readonly string[]).includes(operand)) throw new Error(`[lar-has] no such grain "${operand}" — the dial reads ${APERTURE_RANKS.join(", ")}`);
+  if (part !== "" && part !== "first") throw new Error(`lar.has:${part}[] names no such part; write lar.has[${APERTURE_RANKS[2]}] or lar.has:first[#/slot]`);
+  if (part === "" && !(APERTURE_RANKS as readonly string[]).includes(operand)) throw new Error(`lar.has[${operand}] names no such grain; write ${APERTURE_RANKS.map((rank) => `lar.has[${rank}]`).join(", ")}`);
   const results: string[] = [];
   source((_tiddler, title: string) => {
     const text = expandMemeRefs((at) => options.wiki.getTiddler(at)?.fields, title) ?? options.wiki.getTiddlerText(title) ?? "";

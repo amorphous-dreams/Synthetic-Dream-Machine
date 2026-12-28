@@ -19,7 +19,7 @@ function references(text: string): string[] {
 
 export function larRefs(source: TW5FilterSource, operator: TW5FilterOperator, { wiki }: { wiki: TW5Wiki }): string[] {
   const mode = (operator.suffix ?? "").trim();
-  if (!["out", "in", "tagged", "unreached"].includes(mode)) throw new Error(`[lar-refs] unknown suffix "${mode}"; use out, in, tagged or unreached`);
+  if (!["out", "in", "tagged", "unreached"].includes(mode)) throw new Error(`lar.refs:${mode}[] names no such part; write lar.refs:out[], lar.refs:in[], lar.refs:tagged[] or lar.refs:unreached[]`);
   const titles: string[] = [];
   source((_tiddler, title) => titles.push(title));
   const result = new Set<string>();

@@ -50,10 +50,13 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
     expect([text(OLD), text(`${OLD}#/one`), text("Reader")]).toEqual([`Root, edited. ${call(OLD, "#/one")}`, `One. ${call(OLD, "#/one/deep")}`, `[[root|${OLD}]] [[one|${OLD}#/one]]`]);
   });
 
-  test("a section the other page already holds keeps its words, and ours stays where it stood", async () => {
-    const { save, text } = await page(NEW, [{ title: NEW, type, text: "Theirs." }, { title: `${NEW}#/one`, type, text: "Their one." }]);
-    save("yes");
-    expect([text(`${NEW}#/one`), text(`${OLD}#/one`) !== undefined]).toEqual(["Their one.", true]);
+  test.each(["yes", "no"] as const)("a section the other page already holds keeps its words, and ours waits beside it whole (relink %s)", async (relink) => {
+    const { wiki, save, text } = await page(NEW, [{ title: NEW, type, text: "Theirs." }, { title: `${NEW}#/one`, type, text: "Their one." }]);
+    save(relink);
+    expect([text(`${NEW}#/one`), text(`${OLD}#/one`), text(`${NEW}#/one/deep`)]).toEqual(["Their one.", undefined, "Deep."]);
+    const waits = wiki.filterTiddlers(`[draft.of[${NEW}#/one]has[lar-conflict-actor]]`);
+    expect(waits.map((title: string) => wiki.getTiddler(title).fields).map((f: any) => [f.text, f["draft.title"], f["lar-conflict-actor"]]))
+      .toEqual([[`One. ${call(NEW, "#/one/deep")}`, `${NEW}#/one`, OLD]]);
   });
 
   test("a draft waiting on a section, or on the page, follows it; its own title stays, and a draft titled elsewhere keeps that title", async () => {
