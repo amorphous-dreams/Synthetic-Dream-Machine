@@ -3,7 +3,7 @@ tags: $:/tags/Stylesheet
 
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
 
-/* A draft's address line (templates/frame/rests-at): the label and the editor share one line, and a warning takes a line of its own. */
+/* A draft's address line (templates/frame/rests-at): one glyph and the editor share one line, and a warning takes a line of its own. */
 .lar-rests-at {
 	display: grid;
 	grid-template-columns: auto 1fr;
@@ -18,10 +18,17 @@ tags: $:/tags/Stylesheet
 	grid-column: 1 / -1;
 }
 
-.lar-rests-at > .lar-rests-at-label {
+.lar-rests-at > .lar-rests-at-mark {
 	grid-column: 1;
-	font-style: italic;
-	white-space: nowrap;
+	cursor: help;
+	opacity: 0.75;
+}
+
+.lar-rests-at > .lar-rests-at-mark svg {
+	width: 1em;
+	height: 1em;
+	vertical-align: -0.1em;
+	fill: currentcolor;
 }
 
 .lar-rests-at > input.tc-titlebar {

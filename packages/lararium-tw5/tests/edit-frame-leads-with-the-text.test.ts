@@ -1,6 +1,7 @@
 /**
- * THE EDIT FRAME LEADS WITH THE TEXT. A draft opens on its words; the address rests beneath them on one small line, behind the
- * words "rests at". The core's own title editor draws that line, so its rename warnings and its relink choice stand unchanged.
+ * THE EDIT FRAME LEADS WITH THE TEXT. A draft opens on its words; the address rests beneath them on one small line. No word
+ * stands before the editor, as TiddlyWiki sets none before a title: the core's own permalink image leads the line and says what the
+ * line holds on its hover. The core's own title editor draws that line, so its rename warnings and its relink choice stand unchanged.
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import type { TW5Engine } from "../src/tw5-vm.js";
@@ -31,11 +32,13 @@ describe.skipIf(wikiSkip)(`the edit frame${skipNote}`, () => {
     expect(address).toBeLessThan(tags);
   });
 
-  test("the address line says `rests at` and holds exactly one title editor", () => {
+  test("the address line wears no key: the core's permalink image, with a hover, leads exactly one title editor", () => {
     const html = frame(DRAFT);
-    expect(html).toMatch(/<span class="lar-rests-at-label">rests at<\/span>/);
+    expect(html).not.toContain("rests at<");
+    expect(html).not.toContain("lar-rests-at-label");
     expect(html.match(/<input class="tc-titlebar/g)).toHaveLength(1);
-    expect(html).toMatch(/<span class="lar-rests-at-label">rests at<\/span><input class="tc-titlebar[^>]*value="lar:\/\/\/ha\.ka\.ba\/garden\/notes\/first-seed"/);
+    expect(html).toMatch(/<span[^>]*class="lar-rests-at-mark"[^>]*><svg[^>]*tc-image-permalink-button[\s\S]*?<\/svg><\/span><input class="tc-titlebar[^>]*value="lar:\/\/\/ha\.ka\.ba\/garden\/notes\/first-seed"/);
+    expect(html).toMatch(/<span[^>]*class="lar-rests-at-mark"[^>]*title="[^"]+"/);
   });
 
   test("every segment the core's edit frame lists still draws, each once, and the title segment draws the core's own editor", () => {
