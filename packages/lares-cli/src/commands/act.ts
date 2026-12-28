@@ -41,6 +41,7 @@
  * Meme: lar:///ha.ka.ba/lararium/api/residency-model
  */
 
+import { PROMOTION_HOST_ACTS } from "../door-verbs.js";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { join, extname, resolve, relative, sep, basename } from "node:path";
@@ -116,23 +117,11 @@ const said = (verb: string): string => `lares ${Object.keys(RESIDENCY_ACTS).find
 /** The draft pull's address: the door pulls a lower-bag tiddler into a writable draft. */
 export const DRAFT_PULL = "lar:///carriage.draft.pulls";
 
-/** Promotion doors the bare CLI call routes through the same host act seam as residency acts. */
-const PROMOTION_HOST_ACTS: Readonly<Record<string, { readonly command: "trust" | "kapae"; readonly action: string }>> = Object.freeze({
-  "lar:///realm.kapae.flags": { command: "kapae", action: "flag" },
-  "lar:///realm.kapae.lowers": { command: "kapae", action: "lower" },
-  "lar:///realm.kapae.raises": { command: "kapae", action: "raise" },
-  "lar:///realm.offer.commits": { command: "trust", action: "commit" },
-  "lar:///realm.offer.drops": { command: "trust", action: "drop" },
-  "lar:///realm.offer.orphans": { command: "trust", action: "orphan" },
-  "lar:///realm.offer.prepares": { command: "trust", action: "prepare" },
-  "lar:///realm.offer.reads": { command: "trust", action: "list" },
-});
-
-/** The wiki share act's host spelling takes its slug from the address (the blank keeps the established herm default). */
+/** The wiki share act's host spelling takes its slug from the address (a blank address names no wiki, and the share door refuses it). */
 export function wikiShareHostArgsOf(args: ParsedArgs, params: Readonly<Record<string, unknown>>, carry: string | null): ParsedArgs {
   const parsed = actArgsOf(args, null, params, carry);
-  const recipe = typeof params["recipe"] === "string" && params["recipe"] !== "" ? params["recipe"] : "herm";
-  return { ...parsed, positional: [recipe] };
+  const recipe = typeof params["recipe"] === "string" ? params["recipe"] : "";
+  return { ...parsed, positional: recipe === "" ? [] : [recipe] };
 }
 
 /** The address the generic call door handed the host, and the args already bound from its card. */

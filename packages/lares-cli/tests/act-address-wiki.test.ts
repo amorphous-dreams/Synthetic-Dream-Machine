@@ -49,7 +49,7 @@ describe("the wiki an act's own address names (the runner's `wiki`, bound from l
     expect(actHostDoor("lar:///realm.wiki.shares")).not.toBeNull();
     expect(wikiShareHostArgsOf({ command: "act", positional: [], options: {}, flags: {} } as ParsedArgs,
       { recipe: "garden", read: "alice", note: "shared" }, null)).toMatchObject({ positional: ["garden"], options: { read: "alice", note: "shared" } });
-    expect(wikiShareHostArgsOf({ command: "act", positional: [], options: {}, flags: {} } as ParsedArgs, {}, null).positional).toEqual(["herm"]);
+    expect(wikiShareHostArgsOf({ command: "act", positional: [], options: {}, flags: {} } as ParsedArgs, {}, null).positional).toEqual([]);
   });
 
   test("wraps a canon LOAD and a canon CLEAR for the wiki it names", async () => {
