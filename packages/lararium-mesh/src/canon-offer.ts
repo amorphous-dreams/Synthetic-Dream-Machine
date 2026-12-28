@@ -162,7 +162,7 @@ const dateString = (d: Date): string =>
 export function offeredFieldsOf(record: LarTiddlerRecord): Record<string, OfferedValue> {
   const out: Record<string, OfferedValue> = {};
   for (const [k, v] of Object.entries(record.tiddler as Record<string, unknown>)) {
-    if (v === undefined || v === null || k === "bag") continue;
+    if (v === undefined || v === null || k === "bag" || k === "creator" || k === "modifier") continue;
     if (Array.isArray(v)) out[k] = v.map((x) => String(x));
     else if (Object.prototype.toString.call(v) === "[object Date]") out[k] = dateString(v as Date);
     else out[k] = String(v);
@@ -172,7 +172,8 @@ export function offeredFieldsOf(record: LarTiddlerRecord): Record<string, Offere
 
 /** The record canon takes from an offered record: its fields, no meta. */
 export function canonRecordOf(r: CanonOfferedRecord): LarTiddlerRecord {
-  return { tiddler: { ...(r.fields as Record<string, unknown>), title: r.title } as LarTiddlerRecord["tiddler"] };
+  const { creator: _creator, modifier: _modifier, ...fields } = r.fields;
+  return { tiddler: { ...fields, title: r.title } as LarTiddlerRecord["tiddler"] };
 }
 
 /** The carrier digest of a record a store holds, or null where it holds none (absent, or a tombstone). */
@@ -527,7 +528,7 @@ export interface FloorCutDiff {
   readonly removed: readonly FloorCutEdit[];
 }
 
-/** The hand a floor index entry names: its TW5 `modifier`; null where it names none. */
+/** The hand a floor index entry names: its TW5 `modifier`; null where it names none. An offer's signature names its offerer. */
 function editHandOf(entry: FloorIndexEntry | undefined): string | null {
   const modifier = entry?.fields["modifier"];
   return typeof modifier === "string" && modifier.trim() !== "" ? modifier : null;

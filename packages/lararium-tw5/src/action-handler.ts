@@ -2315,7 +2315,12 @@ function lineageOf(source: LarTiddlerRecord, gestureChangeId: string): string {
 
 /** A private layer keeps its local names when a record travels outward. */
 function transferRecord(source: LarTiddlerRecord, from: string, to: string): LarTiddlerRecord {
-  if (!/^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/personal$/.test(from) || from === to) return source;
+  const owner = (bag: string): string | null => {
+    if (isFaceOwnedLayer(bag)) return "daemon";
+    return /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/personal$/.exec(bag)?.[1] ?? null;
+  };
+  const sourceOwner = owner(from);
+  if (sourceOwner === null || sourceOwner === owner(to)) return source;
   const { creator: _creator, modifier: _modifier, ...tiddler } = source.tiddler;
   return { ...source, tiddler };
 }

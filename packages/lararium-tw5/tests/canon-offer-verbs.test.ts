@@ -85,7 +85,7 @@ const reasonOf = async (go: () => Promise<unknown>): Promise<string | null> => {
 };
 
 describe("the offer verbs", () => {
-  test.fails("a private page offers no local writer names (awaits the offer-door cure)", async () => {
+  test("a private page offers no local writer names", async () => {
     const r = await rig();
     try {
       const bag = "lar:///ha.ka.ba/wikis/herm/personal";

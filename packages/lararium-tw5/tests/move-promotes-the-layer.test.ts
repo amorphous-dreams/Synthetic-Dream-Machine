@@ -49,7 +49,7 @@ async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag)
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === sourceBag });
   }
   for (const t of titles) await stores.get(sourceBag)!.put(live(t), hand);
-  const run = async (args: Record<string, unknown>, verb: "MOVE" | "COPY" = "MOVE") => {
+  const run = async (args: Record<string, unknown>, verb: "MOVE" | "COPY" | "ADD" = "MOVE") => {
     const reactor = makeActionReactorFor(verb, { tw5, composite });
     const invocation = { requestId: "move-request", title: "move", action: verb, args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-29" } as unknown as Verb;
     const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
@@ -64,6 +64,29 @@ async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag)
 }
 
 describe("a title-less MOVE promotes the whole working layer", () => {
+  test.each(["MOVE", "COPY", "ADD"] as const)("daemon working leaves its writer names behind on %s to shared working", async (verb) => {
+    const source = "lar:///ha.ka.ba/wikis/daemon/working";
+    const shared = "lar:///ha.ka.ba/wikis/probe/working";
+    const r = await rig([TWO], source);
+    const target = new AutomergeDocStore(new Repo({ network: [] }).create(emptyLarDoc()), shared);
+    r.composite.addLayer({ bagId: shared, store: target, writable: true });
+    await r.stores.get(source)!.put({ tiddler: { title: TWO, text: "words", creator: "mara", modifier: "steward" } }, hand);
+    await r.run({ title: TWO, "to-bag": shared }, verb);
+    const fields = (await target.get(TWO))!.tiddler;
+    expect(fields).not.toHaveProperty("creator");
+    expect(fields).not.toHaveProperty("modifier");
+  });
+
+  test("daemon owned layers keep writer names between them", async () => {
+    const source = "lar:///ha.ka.ba/wikis/daemon/working";
+    const targetBag = "lar:///ha.ka.ba/wikis/daemon/personal";
+    const r = await rig([TWO], source);
+    const target = new AutomergeDocStore(new Repo({ network: [] }).create(emptyLarDoc()), targetBag);
+    r.composite.addLayer({ bagId: targetBag, store: target, writable: true });
+    await r.stores.get(source)!.put({ tiddler: { title: TWO, text: "words", creator: "mara", modifier: "steward" } }, hand);
+    await r.run({ title: TWO, "to-bag": targetBag }, "COPY");
+    expect((await target.get(TWO))!.tiddler).toMatchObject({ creator: "mara", modifier: "steward" });
+  });
   test.each(["MOVE", "COPY"] as const)("a private page leaves its local writer names behind on %s", async (verb) => {
     const personal = "lar:///ha.ka.ba/wikis/probe/personal";
     const r = await rig([TWO], personal);
