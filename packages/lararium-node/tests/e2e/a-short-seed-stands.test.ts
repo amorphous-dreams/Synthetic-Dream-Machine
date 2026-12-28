@@ -1,0 +1,171 @@
+/**
+ * a-short-seed-stands — A HOUSE FOUNDS FROM A SEED THAT CARRIES CANON'S TITLES AND ITS DOORS, AND NO OTHER PAGE.
+ *
+ * The seed's record indexes name every canon title with its fields and the CID of its page; the engine, the
+ * plugins and the pages of each affordance card ride whole, since a door's words live in its card.
+ * With no checkout beside it, the house stands on what arrived and names what still travels.
+ *
+ *   T1  RED: founding, lighting and mounting over such a seed stand; a write lands in the face's own wiki; a canon title reads as
+ *       "not arrived yet", never as a page with no words and never as a title nobody holds.
+ *   T2  a page whose bytes reach the house's CAS reads whole at the next start.
+ *   T3  CONTROL: a seed that lacks a plugin's bytes refuses to stand.
+ */
+import { afterEach, describe, expect, test } from "vitest";
+import { createConnection } from "node:net";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { readFloorIndex } from "@lararium/mesh/floor-manifest";
+import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
+import { direct } from "../direct-built.js";
+import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
+import {
+  runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer,
+  FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadVesselVerifyingKey,
+} from "../../dist/src/index.js";
+import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
+import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
+import { houseFaceCard } from "../support/test-face-card.js";
+
+seatFaceRoute(async () => [TEST_SLOT]);
+seatFaceCard(houseFaceCard);
+seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
+
+/** `lares wear` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
+async function unlockTestCustody(): Promise<void> {
+  const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
+  const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
+  seatCustody(holder);
+  const opened = await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+  if (opened.reading !== "opens") throw new Error(`the test route did not open this root's custody: ${opened.reading}`);
+  await holder.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+}
+
+const leaving: Array<() => Promise<void>> = [];
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
+
+const GENESIS = join(import.meta.dirname, "..", "..", "..", "..", "genesis");
+type Blob = { readonly id: string; readonly sha256: string; readonly kind?: string };
+const seedBlobs = (): Blob[] => Object.values((JSON.parse(readFileSync(join(GENESIS, "seed.json"), "utf8")) as { blobs: Record<string, Blob> }).blobs);
+type Titled = { readonly title: string; readonly cid: string; readonly door: boolean };
+/** Every page the seed's record indexes name; `door` where its meme wears the affordance tag, since a door's words live in its card. */
+const pagesOf = (): Titled[] => seedBlobs().filter((b) => /^floor-.*\.index$/.test(b.id)).flatMap((b) => {
+  const read = readFloorIndex(new Uint8Array(readFileSync(join(GENESIS, "cas", b.sha256))), b.sha256);
+  if ("refusal" in read) throw new Error(read.reason);
+  const rootOf = (title: string): string => title.split("#")[0]!;
+  const tagged = ([title, entry]: [string, { fields: Readonly<Record<string, unknown>> }]): boolean => title === rootOf(title) && [entry.fields["tags"]].flat().includes("lar:///ha.ka.ba/lares/api");
+  const doors = new Set(Object.entries(read.index).filter(tagged).map(([title]) => title));
+  return Object.entries(read.index).map(([title, entry]) => ({ title, cid: entry.cid, door: doors.has(rootOf(title)) }));
+});
+
+interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
+
+/** A scratch root, initialized and founded with its face. */
+async function stageFounded(lacking: readonly string[]): Promise<Staged> {
+  const root = mkdtempSync(join(tmpdir(), "short-seed-"));
+  const genesisDir = join(root, "genesis");
+  const storageDir = join(root, "hearth", "vessel");
+  const out = new Set(lacking);
+  cpSync(GENESIS, genesisDir, { recursive: true, filter: (from) => !out.has(basename(from)) });
+  // No checkout beside this house: its bags folder rests in the scratch root, where no workspace file stands.
+  const bags = join(root, "bags"), before = process.env["LAR_BAGS"];
+  mkdirSync(bags);
+  process.env["LAR_BAGS"] = bags;
+  leaving.push(async () => { if (before === undefined) delete process.env["LAR_BAGS"]; else process.env["LAR_BAGS"] = before; });
+  leaving.push(async () => { rmSync(root, { recursive: true, force: true }); });
+  await withLarRoot(root, () => direct(runInit)({ storageDir, genesisDir, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } }));
+  await withLarRoot(root, () => foundSeedCharter({ name: "short seed founder", readBack: async () => {} }));
+  await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir }));
+  return { root, storageDir, genesisDir };
+}
+
+/**
+ * One unlocked composition on the staged root asking for `wikiId`: its face lights as it composes.
+ *
+ * THE ROOT HOLDS FOR THE VESSEL'S WHOLE LIFE, as a real vessel's process holds `LAR_ROOT` from its start to its stand-down:
+ * each island Worker copies the env at its spawn, and the home read (`homeWikiRead`) spawns the home wiki's island after
+ * `openNodeVessel` returns, once the daemon island answers the read. A window that closed at the return let that island wake
+ * with no root (`HouseRootUnnamed` at its manifest), a race any slower read loses.
+ */
+async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVesselResult; down: () => Promise<void> }> {
+  await withLarRoot(at.root, () => unlockTestCustody());
+  const previous = process.env["LAR_ROOT"];
+  process.env["LAR_ROOT"] = at.root;
+  const release = (): void => { if (previous === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = previous; };
+  let vessel: NodeVesselResult;
+  try {
+    vessel = await openNodeVessel({
+      hostId: "short-seed", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, 
+    });
+  } catch (err) { release(); throw err; }
+  let gone = false;
+  const down = async () => { if (!gone) { gone = true; try { await vessel.teardown(); } finally { release(); } } };
+  leaving.push(down);
+  return { vessel, down };
+}
+
+/** One verb over the vessel's own channel, as the CLI's `call` sends it: a line of JSON in, the outcome's line back. */
+function askOverChannel(socketPath: string, inv: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const sock = createConnection(socketPath);
+    let buf = "";
+    sock.setEncoding("utf8");
+    sock.on("connect", () => sock.write(JSON.stringify(inv) + "\n"));
+    sock.on("data", (chunk: string) => {
+      buf += chunk;
+      const nl = buf.indexOf("\n");
+      if (nl !== -1) { sock.end(); resolve(JSON.parse(buf.slice(0, nl)) as Record<string, unknown>); }
+    });
+    sock.on("error", reject);
+  });
+}
+
+/** Each ask takes its own request id: the seat's ledger answers a reused id (same verb, same args) from the outcome already
+ *  on record and never runs the verb again, so two reads of one verb under one id would both read the first answer. */
+let asks = 0;
+
+/** One verb over the composition's served front, as the CLI asks it: the settled outcome's line. */
+async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const requestedBy = await withLarRoot(at.root, async () => `0x${await loadVesselVerifyingKey()}`);
+  const front = serveUdsFront({ claim: vessel.storeClaim });
+  front.attach(makeUdsSeat({
+    standing: vessel.daemon.standing, answers: vessel.daemon.answers,
+    placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
+    floorVerbs: floorVerbsFor(vessel.floorKey === "stands"),
+  }));
+  try { return await askOverChannel(vessel.storeClaim.socketPath, { verb, args, requestedBy, requestId: `${verb}-${args["slug"] ?? "ask"}-${++asks}` }); }
+  finally { await front.close(); }
+}
+
+const PAGE = "lar:///ha.ka.ba/lares/api/pono/lar-uri";
+
+describe("a house over a seed with canon's titles, its doors and no other page", () => {
+  test("T1 RED + T2: it stands, takes a write, names a page that has not arrived, and reads it whole once its bytes come", async () => {
+    const pages = pagesOf(), keptByADoor = new Set(pages.filter((p) => p.door).map((p) => p.cid));
+    expect(keptByADoor.size).toBeGreaterThan(200);
+    const at = await stageFounded(pages.filter((p) => !p.door && !keptByADoor.has(p.cid)).map((p) => p.cid));
+    const first = await composeLit(at, "lararium");
+    const put = await askVerb(at, first.vessel, "call", { verb: "put", params: { title: "lar:///ha.ka.ba/memory/first-words", text: "a word in a young house" }, surface: "cli" });
+    expect(put["status"], JSON.stringify(put).slice(0, 600)).toBe("done");
+    const read = async (vessel: NodeVesselResult) => JSON.stringify(await askVerb(at, vessel, "tiddler-get", { recipe: "lararium", title: PAGE }));
+    const lacking = await read(first.vessel);
+    expect(lacking).toContain(`"arriving":"lar:///ha.ka.ba/bags/lararium"`);
+    expect(lacking).toContain(`"tiddler":null`);
+    await first.down();
+
+    const family = pages.filter((p) => p.title === PAGE || p.title.startsWith(`${PAGE}#`)).map((p) => p.cid);
+    expect(family.length).toBeGreaterThan(0);
+    for (const cid of family) copyFileSync(join(GENESIS, "cas", cid), join(at.genesisDir, "cas", cid));
+    const again = await composeLit(at, "lararium");
+    const whole = await read(again.vessel);
+    expect(whole).not.toContain(`"arriving"`);
+    expect(whole).toContain(`"text":"`);
+    await again.down();
+  });
+
+  test("T3 CONTROL: a seed that lacks a plugin's bytes refuses to stand", async () => {
+    const plugin = seedBlobs().find((b) => b.kind === "lararium")!;
+    await expect(stageFounded([plugin.sha256]).then((at) => composeLit(at, "lararium"))).rejects.toThrow(plugin.sha256);
+  });
+});

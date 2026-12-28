@@ -181,8 +181,8 @@ export function mirrorGenesisCasFs(
       if (existsSync(dst) && sha256HexBytesSync(new Uint8Array(readFileSync(dst))) === envelope) continue;
       const src = join(genesisCasDir, envelope);
       let bytes: Uint8Array;
-      try { bytes = new Uint8Array(readFileSync(src)); }
-      catch { throw new Error(`[node-cas] genesis CAS file absent for the floor envelope ${envelope} at ${src} — re-run build:genesis`); }
+      // A seed may ship its indexes without their pages: a mount stands on what arrived and names the rest.
+      try { bytes = new Uint8Array(readFileSync(src)); } catch { continue; }
       if (sha256HexBytesSync(bytes) !== envelope) throw new Error(`[node-cas] genesis CAS file failed content-address verification for the floor envelope ${envelope} at ${src}`);
       // A temp beside it, one rename (no fsync per envelope): every read re-verifies the bytes by CID, so a torn file reads absent and the next mirror rewrites it.
       const tmp = `${dst}.${process.pid}.tmp`;

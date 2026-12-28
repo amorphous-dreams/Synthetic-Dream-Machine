@@ -426,9 +426,13 @@ export interface HoldReading {
   /** The cids that rest in the checkout's git for good (`durableCheckoutBodies`): counted, laid where the cache lacks them, never copied. */
   readonly rested:   readonly string[];
   readonly missing:  readonly { readonly class: HeldClass; readonly cid: string }[];
+  /** The pages a record index names that no home holds yet. A mount stands without them and names them as arriving, so they refuse no stand. */
+  readonly travelling: readonly string[];
 }
 
-type Node = { readonly cid: string; readonly as: "root" | "offering" | "index" | "leaf" };
+type Node = { readonly cid: string; readonly as: "root" | "offering" | "index" | "leaf" | "page" };
+/** A body whose own content names nothing further. */
+const ends = (node: Node): boolean => node.as === "leaf" || node.as === "page";
 
 const opensWith = (bytes: Uint8Array, head: Buffer): boolean =>
   bytes.length >= head.length && Buffer.from(bytes.buffer, bytes.byteOffset, head.length).equals(head);
@@ -440,7 +444,7 @@ function closureOf(node: Node, bytes: Uint8Array): Node[] {
     return "refusal" in read ? [] : read.offering.blobs.map((b) => ({ cid: b.sha256, as: "leaf" as const }));
   }
   if (node.as === "index" || (node.as === "root" && opensWith(bytes, FLOOR_INDEX_HEAD))) {
-    try { return floorIndexEnvelopeCids(bytes, node.cid).map((cid) => ({ cid, as: "leaf" as const })); } catch { return []; }
+    try { return floorIndexEnvelopeCids(bytes, node.cid).map((cid) => ({ cid, as: "page" as const })); } catch { return []; }
   }
   if (node.as === "root" && opensWith(bytes, FLOOR_MANIFEST_HEAD)) {
     const read = readFloorManifest(bytes);
@@ -456,7 +460,8 @@ function closureOf(node: Node, bytes: Uint8Array): Node[] {
  * replica cache, the shipped genesis and that genesis's checkout history (`genesisGit`), and hold under `refs/held/<cls>/<key>` every cid the ref lacks: a body
  * develop's history carries (`durableCheckoutBodies`) rests there and the ref names the commit (`rests-in`), a body another ref
  * carries links by oid, a body found outside git writes in (the ingest). Each body the cache lacks lays back into it. A cid no
- * home holds reads `missing` under `cls`, and any closure behind it stays unread. Idempotent by content.
+ * home holds reads `missing` under `cls`, and any closure behind it stays unread; a page no home holds reads `travelling`, since a
+ * mount stands on what arrived. Idempotent by content.
  */
 export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, homes: HeldHomes, staged: ReadonlyMap<string, Uint8Array> = new Map(), census: HeldCensus = heldCensus()): HoldReading {
   const ref = heldRef(cls, key);
@@ -464,7 +469,7 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   const everywhere = existsSync(join(homes.realmRoot, ".git")) ? census.everywhere(homes.realmRoot) : new Map<string, string>();
   const verified = (cid: string, bytes: Uint8Array | undefined): Uint8Array | null => (bytes !== undefined && sha256HexBytesSync(bytes) === cid ? bytes : null);
   const fresh: Body[] = [], link = new Map<string, string>(), lay: Body[] = [];
-  const missing: { class: HeldClass; cid: string }[] = [];
+  const missing: { class: HeldClass; cid: string }[] = [], travelling: string[] = [];
   const seen = new Set<string>();
   // THE CHECKOUT'S OWN HISTORY answers last, and only a cid every nearer home misses: its index reads once per census, on the first
   // miss, and each body reads by its oid and hashes back to the cid.
@@ -498,23 +503,23 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
       const oid = rests !== undefined ? undefined : own.get(n.cid) ?? everywhere.get(n.cid);
       const cached = existsSync(join(homes.cacheDir, n.cid));
       const known = oid !== undefined || rests !== undefined;
-      const near = n.as === "leaf" && known ? null : verified(n.cid, staged.get(n.cid)) ?? (cached ? readVerifiedCasBlobFromFs(n.cid, homes.cacheDir) : null);
+      const near = ends(n) && known ? null : verified(n.cid, staged.get(n.cid)) ?? (cached ? readVerifiedCasBlobFromFs(n.cid, homes.cacheDir) : null);
       return { n, oid, rests, cached, near };
     });
-    const wanted = (p: (typeof plan)[number]) => p.near === null && !(p.n.as === "leaf" && p.cached);
+    const wanted = (p: (typeof plan)[number]) => p.near === null && !(ends(p.n) && p.cached);
     const fromGit = readBlobsBatch(homes.realmRoot, plan.filter((p) => p.oid !== undefined && wanted(p)).map((p) => p.oid!));
     const fromCheckout = homes.genesisGit ? readBlobsBatch(homes.genesisGit, plan.filter((p) => p.rests !== undefined && wanted(p)).map((p) => p.rests!)) : new Map<string, Buffer>();
     const next: Node[] = [];
     for (const { n, oid, rests, cached, near } of plan) {
       if (oid !== undefined && !own.has(n.cid)) link.set(n.cid, oid);
       if (rests !== undefined) rested.push(n.cid);
-      if (n.as === "leaf" && (oid !== undefined || rests !== undefined) && cached) continue;
+      if (ends(n) && (oid !== undefined || rests !== undefined) && cached) continue;
       const git = oid !== undefined ? verified(n.cid, fromGit.get(oid)) : rests !== undefined ? verified(n.cid, fromCheckout.get(rests)) : null;
       const bytes = near ?? git ?? (oid === undefined && homes.genesisCasDir ? readVerifiedCasBlobFromFs(n.cid, homes.genesisCasDir) : null) ?? (oid === undefined ? fromGenesisGit(n.cid) : null);
-      if (bytes === null) { link.delete(n.cid); missing.push({ class: cls, cid: n.cid }); continue; }
+      if (bytes === null) { link.delete(n.cid); if (n.as === "page") travelling.push(n.cid); else missing.push({ class: cls, cid: n.cid }); continue; }
       if (oid === undefined && rests === undefined) fresh.push({ cid: n.cid, bytes });
       if (!cached) lay.push({ cid: n.cid, bytes });
-      if (n.as !== "leaf") next.push(...closureOf(n, bytes));
+      if (!ends(n)) next.push(...closureOf(n, bytes));
     }
     level = next;
   }
@@ -522,7 +527,7 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   const stager = cls === "staging" ? stagerOf() : null;
   if (fresh.length > 0 || link.size > 0 || stager !== null || restsIn.size > 0) holdInGit(homes.realmRoot, ref, fresh, link, stager !== null ? [stager] : [], [...restsIn]);
   if (lay.length > 0) layReplicaEntriesFs(lay, homes.cacheDir);
-  return { ref, counted: seen.size, ingested: fresh.map((b) => b.cid), laid: lay.map((b) => b.cid), rested, missing };
+  return { ref, counted: seen.size, ingested: fresh.map((b) => b.cid), laid: lay.map((b) => b.cid), rested, missing, travelling };
 }
 
 /**
