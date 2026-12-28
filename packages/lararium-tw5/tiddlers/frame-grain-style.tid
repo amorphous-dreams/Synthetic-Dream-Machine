@@ -320,3 +320,30 @@ tags: $:/tags/Stylesheet
 .tc-tiddler-frame.lar-at-beat:focus-within .tc-subtitle {
 	display: revert;
 }
+
+/* THE TOOLBAR RESTS UNTIL ASKED. On a page that stands whole the toolbar's buttons draw faint, and a pointer or a key's
+   focus brings them back; the dial keeps its full ink, since it tells where the window stands. A screen with no pointer
+   keeps every button in sight. A card holds its own rule above. */
+.tc-tiddler-frame.lar-at-measure .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-arc .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-theme .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial) {
+	opacity: 0.3;
+	transition: opacity 120ms;
+}
+
+.tc-tiddler-frame.lar-at-measure:hover .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-measure:focus-within .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-arc:hover .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-arc:focus-within .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-theme:hover .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-theme:focus-within .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial) {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.tc-tiddler-frame.lar-at-measure .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+	.tc-tiddler-frame.lar-at-arc .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+	.tc-tiddler-frame.lar-at-theme .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial) {
+		opacity: 1;
+	}
+}
