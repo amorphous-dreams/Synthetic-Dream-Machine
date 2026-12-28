@@ -105,6 +105,8 @@ export interface VesselStatus {
   readonly face?: string;
   /** The face the person pressed "wear" for in this tab's Personas pane: the page keeps it as its selection and loads again under it. */
   readonly wearNext?: string;
+  /** True while this session's face stands lit and the vessel wears another; false once the vessel wears this session's face. */
+  readonly unworn?: boolean;
   readonly floor?: VesselFloor;
   /** Every fleet join that waits in this browser, whole each time: read before any unlock, and again as one moves. */
   readonly joins?: readonly WaitingFleetJoin[];
@@ -292,7 +294,7 @@ export const VESSEL_PROTOCOL_TABLE = {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 0, genesisCasBaseUrl: 0, daemonWorkerUrl: 1, workerScriptUrl: 1,
       relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0, faceName: 0,
     } satisfies StructTable<VesselBoot>,
-    VesselStatus: { custody: 0, face: 0, wearNext: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
+    VesselStatus: { custody: 0, face: 0, wearNext: 0, unworn: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, canon: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
   },
   laws: [
