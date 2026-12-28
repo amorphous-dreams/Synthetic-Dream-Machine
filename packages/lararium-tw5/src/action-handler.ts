@@ -1856,19 +1856,9 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       await landInBag(access, action.toBag, record, action.changeId, o);
       freshTitles.add(title);
     }
-    const tombstoned: string[] = [];
-    // The carrier's family, by the one family law: the record under the address and its component slots. A
-    // title the address merely prefixes (`uri/path`) stands as its own and stays.
-    const groupTitles = familyTitles(await familyViewInBag(access, action.toBag, uri), uri);
-    for (const t of groupTitles) {
-      if (!freshTitles.has(t)) {
-        await tombstoneIn(access, action.toBag, t, o);
-        tombstoned.push(t);
-      }
-    }
-    // A PACK never reaches this shared tail — it reconciles per-member and records BOTH
-    // aside maps above, then `continue`s. Only memetic + single-native carriers land here.
-    return { ...receipt, landed: freshTitles.size, tombstoned, ...(await landedHeads(access, action.toBag)) };
+    // ONE PAGE, ONE FILE: only a single native carrier lands here (a meme lands through `placeMeme`, a pack per member). Its file
+    // holds its own text alone, so a section it calls rests in a file of its own and stays: this file's silence retires nothing.
+    return { ...receipt, landed: freshTitles.size, tombstoned: [], ...(await landedHeads(access, action.toBag)) };
   };
   // Whether a carrier reads its body at all: a re-link target, a kāpae-shadowed address, a session-form address and a
   // skinny handle each answer before any body resolves.
