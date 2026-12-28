@@ -2175,22 +2175,22 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
 
 /**
  * A HOT LAYER OF THIS WIKI, NAMED BY ITS BAG. The words change, so the write enters the wiki and the shore lands it in the layer the call
- * named, as one change. Where a layer above holds one of the titles, or hides it, the write edits nothing shown and
- * lands as the layer's own. A hand still waiting on its save leaves first, and this write stands on the heads before it, so both merge.
+ * named, as one change. Where a layer above holds one of the titles, or hides it, the write edits nothing shown, and the shore
+ * writes that title beneath the page above, in the same change. A hand still waiting on its save leaves first, and this write stands on the heads before it, so both merge.
  */
 function shownLayerSink(opts: TiddlerVerbOptions, bag: string, layered: MemeSink, act: string, worn: ReturnType<typeof wornOrigin>): MemeSink {
-  const fieldsOf = (covered: LayerChange): TiddlerFields[] => covered.puts.map((record) => record.tiddler as unknown as TiddlerFields);
-  const enter = (records: readonly TiddlerFields[], leaves: readonly string[], change: { readonly retracts?: readonly string[] | undefined; readonly base?: readonly string[] | undefined; readonly message?: string | undefined }, below: (covered: LayerChange) => unknown): Promise<void> =>
-    landsInLayer(opts.tw5, opts.composite, {
+  const enter = async (records: readonly TiddlerFields[], leaves: readonly string[], change: { readonly retracts?: readonly string[] | undefined; readonly base?: readonly string[] | undefined; readonly message?: string | undefined }): Promise<void> => {
+    await landsInLayer(opts.tw5, opts.composite, {
       act, ...worn, bag, puts: records.map((fields) => ({ tiddler: fields as unknown as LarTiddlerRecord["tiddler"] })), leaves, retracts: [], ...change,
       base: change.base ?? layered.headsNow?.() ?? undefined,
-    } as LayerChange, below);
+    } as LayerChange);
+  };
   return {
     ...layered,
-    land: (fields, base, message) => enter([fields], [], { base, message }, () => layered.land(fields, base, message)),
-    tombstone: (title, message, base) => enter([], [title], { retracts: [], base, message }, () => layered.tombstone(title, message, base)),
-    landFamily: (records, leaving, message, base, retracts = []) => enter(records, leaving, { retracts, base, message }, (covered) => layered.landFamily!(fieldsOf(covered), covered.leaves, message, base, covered.retracts)),
-    leaveFamily: (tombstones, retracts, change) => enter([], [...tombstones, ...retracts], { retracts, base: change?.base, message: change?.message }, (covered) => layered.leaveFamily!(covered.leaves.filter((title) => !covered.retracts.includes(title)), covered.retracts, change)),
+    land: (fields, base, message) => enter([fields], [], { base, message }),
+    tombstone: (title, message, base) => enter([], [title], { retracts: [], base, message }),
+    landFamily: (records, leaving, message, base, retracts = []) => enter(records, leaving, { retracts, base, message }),
+    leaveFamily: (tombstones, retracts, change) => enter([], [...tombstones, ...retracts], { retracts, base: change?.base, message: change?.message }),
   };
 }
 

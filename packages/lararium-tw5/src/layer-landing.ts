@@ -3,49 +3,44 @@
  * layer, or a wave of files.
  *
  * The words enter the wiki as any hand's edit does, and the wiki's shore lands them in the layer as one change at the heads
- * their reader stood on. A title another layer covers edits nothing the wiki shows, so its family lands by the layer's own
- * store, as does every title where no shore stands.
+ * their reader stood on. A title a higher layer covers edits nothing the wiki shows, so the shore writes it in that same change
+ * and the wiki keeps showing the page above. Where no shore stands, the change lands by the layer's own store.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/island-adaptor
  */
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerMeta, LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
-import { rootAddressOf } from "@lararium/mesh/family";
 import { neverPersists, type WholeAct } from "./island-adaptor.js";
 import { wikiHandsLeave, wikiHasShore, wikiHoldsHand, wikiLandsWhole } from "./island-recipe.js";
 
 /** One change of one layer. `leaves` names every title that goes, `retracts` those among them that go to absent; the others raise a kāpae. */
-export interface LayerChange extends Omit<WholeAct, "puts" | "metas" | "retracts" | "own"> {
+export interface LayerChange extends Omit<WholeAct, "puts" | "metas" | "retracts" | "own" | "beneath"> {
   readonly puts: readonly LarTiddlerRecord[];
   readonly retracts: readonly string[];
 }
 
 /**
- * Land one change in a layer of this wiki. Each family the wiki shows enters the wiki, all of them in one act; `beneath` takes the
- * families another layer covers. A hand still waiting on its save leaves first, and the change stands on the heads before it, so both merge.
+ * Land one change in a layer of this wiki, by its shore. Each title the wiki shows from this layer enters the wiki; a title a higher
+ * layer covers lies beneath what the wiki shows, and leaves by the shore in the same change. Answers how many titles lie beneath. A hand
+ * still waiting on its save leaves first, and the change stands on the heads before it, so both merge.
  */
-export async function landsInLayer(tw5: object, composite: CompositeStore, change: LayerChange, beneath: (covered: LayerChange) => unknown): Promise<void> {
+export async function landsInLayer(tw5: object, composite: CompositeStore, change: LayerChange): Promise<number> {
   const at = composite.layerIndexOf(change.bag), titleOf = (record: LarTiddlerRecord): string => String(record.tiddler.title);
   const covered = new Set<string>();
-  for (const title of [...change.puts.map(titleOf), ...change.leaves]) {
-    const family = rootAddressOf(title);
-    if (covered.has(family)) continue;
+  for (const title of new Set([...change.puts.map(titleOf), ...change.leaves])) {
     const top = await composite.resolveLayered(title);
-    if (neverPersists(title) || (top !== null && composite.layerIndexOf(top.bagId) > at)) covered.add(family);
+    if (neverPersists(title) || (top !== null && composite.layerIndexOf(top.bagId) > at)) covered.add(title);
   }
-  const part = (under: boolean): LayerChange => {
-    const mine = (title: string): boolean => covered.has(rootAddressOf(title)) === under;
-    return { ...change, puts: change.puts.filter((record) => mine(titleOf(record))), leaves: change.leaves.filter(mine), retracts: change.retracts.filter(mine) };
-  };
-  const shown = part(false), titles = [...shown.puts.map(titleOf), ...shown.leaves];
-  if (titles.length > 0) {
-    const waiting = titles.filter((title) => wikiHoldsHand(tw5, title));
-    if (waiting.length > 0) await wikiHandsLeave(tw5, waiting);
-    const metas = new Map<string, LarTiddlerMeta>(shown.puts.flatMap((record) => record.meta ? [[titleOf(record), record.meta] as const] : []));
-    await wikiLandsWhole(tw5, { ...shown, puts: shown.puts.map((record) => fieldStringsOf(record.tiddler as Record<string, unknown>)), ...(metas.size > 0 ? { metas } : {}) });
-  }
-  if (covered.size > 0) await beneath(part(true));
+  const shown = change.puts.filter((record) => !covered.has(titleOf(record))), leaves = change.leaves.filter((title) => !covered.has(title));
+  const waiting = [...shown.map(titleOf), ...leaves].filter((title) => wikiHoldsHand(tw5, title));
+  if (waiting.length > 0) await wikiHandsLeave(tw5, waiting);
+  const metas = new Map<string, LarTiddlerMeta>(shown.flatMap((record) => record.meta ? [[titleOf(record), record.meta] as const] : []));
+  await wikiLandsWhole(tw5, {
+    ...change, leaves, puts: shown.map((record) => fieldStringsOf(record.tiddler as Record<string, unknown>)), ...(metas.size > 0 ? { metas } : {}),
+    ...(covered.size > 0 ? { beneath: { puts: change.puts.filter((record) => covered.has(titleOf(record))), leaves: change.leaves.filter((title) => covered.has(title)) } } : {}),
+  });
+  return covered.size;
 }
 
 /** Land one change by the layer's own store: one write where the store takes a family whole, else record by record, in order. */

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor, makeTw5Deserializer } from "../src/action-handler.js";
-import { heldWave, landsByStore } from "../src/layer-landing.js";
+import { heldWave, landsByStore, landsInLayer } from "../src/layer-landing.js";
 import { seatShore } from "../src/island-recipe.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
@@ -100,14 +100,27 @@ describe("a wave of files", () => {
     for (const title of ["First", "Second"]) expect((await s.working.get(title))!.tiddler).toMatchObject({ text: "file two", caption: "typed" });
   });
 
-  test("the wave counts the tiddlers that entered by the wiki, and those a layer above covers", async () => {
+  test("a page a layer above covers leaves by the shore in the wave's one change: the wiki keeps the page above, whose next save stays in its own layer", async () => {
     const s = await house({ personal: [{ title: "Page 2", text: "above" }] });
+    const began = s.working.headsNow!()!;
     const invocation = { requestId: "count", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "20261228000000000" } as unknown as Verb;
     const answer = await makeActionReactorFor("INGEST", { tw5: makeTw5Deserializer(s.engine), composite: s.composite })({
       "source-uri": "file:///folder", "to-bag": workingBag, "change-id": "count-change", carriers: Object.entries(five).map(([uri, text], i) => ({ uri, text, ext: ".tid", diskHash: `sha256:0${i}`, syncedHash: null })),
     }, { daemon: s.composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext);
-    expect(answer).toMatchObject({ roads: { changes: 2, wiki: 4, storeCovered: 1, storeUnshown: 0 } });
-    await s.rest();
+    expect(answer).toMatchObject({ roads: { changes: 1, wiki: 4, beneath: 1, store: 0 } });
+    await turns(4); await s.rest();
+    expect(s.wiki.getTiddler("Page 2")!.fields["text"]).toBe("above");
+    const beneath = (await s.working.get("Page 2"))!.tiddler["text"];
+    expect(beneath).toBeTruthy();
+    s.wiki.addTiddler({ title: "Page 2", text: "above, edited" });
+    await turns(4); await s.rest();
+    expect((await s.personal.get("Page 2"))!.tiddler["text"], "the save lands where the page rests").toBe("above, edited");
+    expect((await s.working.get("Page 2"))!.tiddler["text"]).toBe(beneath);
+    await landsInLayer(s.engine, s.composite, { act: "unknown-base", bag: workingBag, base: ["0".repeat(64)], puts: [{ tiddler: { title: "Page 2", text: "from elsewhere" } }], leaves: [], retracts: [] });
+    expect((await s.working.get("Page 2"))!.tiddler["text"], "a beginning this layer never held still lands").toBe("from elsewhere");
+    await landsInLayer(s.engine, s.composite, { act: "leaves-beneath", bag: workingBag, base: began, puts: [], leaves: ["Page 2"], retracts: ["Page 2"] });
+    await turns(4); await s.rest();
+    expect(s.wiki.getTiddler("Page 2")!.fields["text"]).toBe("above, edited");
   });
 
   describe("a file and its page both moved since they agreed", () => {

@@ -1031,7 +1031,7 @@ function pageOpts(opts: SubmitIngestOpts, crest: readonly IngestFamily[], sent: 
 
 /**
  * HOW A WAVE'S TIDDLERS ENTERED, counted by the island (`waveOver`, action-handler.ts): `wiki` through the wiki that shows the layer,
- * `storeCovered` by the store under a page a layer above covers, `storeUnshown` by the store of a layer no wiki there shows, in `changes`
+ * `beneath` by that wiki's shore under a page a layer above covers, `store` by the store of a layer no wiki there shows, in `changes`
  * landings. The act's own ledger entry rides apart.
  */
 export type Roads = Readonly<Record<string, number>>;
@@ -1716,11 +1716,11 @@ export const NO_WIKI_STANDS = /\bno-such-bag\b/;
 /** The pour that landed nothing and met nothing. */
 export const QUIET_POUR: PourReading = { landed: 0, refused: [], standsOff: [], unanswered: 0 };
 
-/** One layer's roads in words: how many tiddlers entered by the wiki, how many the store took and why, and in how many saved changes. */
+/** One layer's roads in words: how many tiddlers entered by the wiki, how many its shore wrote beneath a covering page, how many the store took, and in how many saved changes. */
 export function roadLine(layer: string, roads: Roads): string {
-  const covered = roads["storeCovered"] ?? 0, unshown = roads["storeUnshown"] ?? 0;
-  const store = covered + unshown === 0 ? "none by the store" : `${covered + unshown} by the store (${covered} under a page a layer above covers, ${unshown} where no wiki shows the layer)`;
-  return `${layer}: ${roads["wiki"] ?? 0} tiddler(s) by the wiki, ${store}, in ${roads["changes"] ?? 0} change(s)`;
+  const beneath = roads["beneath"] ?? 0, store = roads["store"] ?? 0;
+  const under = beneath > 0 ? ` and ${beneath} beneath pages a layer above covers` : "";
+  return `${layer}: ${roads["wiki"] ?? 0} tiddler(s) by the wiki${under}, ${store > 0 ? `${store} by the store where no wiki shows the layer` : "none by the store"}, in ${roads["changes"] ?? 0} change(s)`;
 }
 
 /** Two readings of the roads, layer by layer. */

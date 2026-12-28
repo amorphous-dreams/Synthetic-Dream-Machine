@@ -266,6 +266,8 @@ export interface WholeAct {
   readonly leaves: readonly string[];
   /** The leaving titles a named mode takes to absent, the others to a kāpae; unnamed, the shore reads the layers beneath and chooses. */
   readonly retracts?: readonly string[] | undefined;
+  /** What the act lands under a page a higher layer shows: the shore writes it in the same change, and the wiki keeps showing the page above. */
+  readonly beneath?: { readonly puts: readonly LarTiddlerRecord[]; readonly leaves: readonly string[] } | undefined;
   /** The heads the act read, and the change's own message. */
   readonly base?: readonly string[] | undefined;
   readonly message?: string | undefined;
@@ -1163,10 +1165,12 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * An own-origin envelope IS the store's acknowledgment of this shore's write, whatever the store
    * (a store with no heads names none); `writtenAt` then says where the hand's next write builds.
    * A redelivery (the store's debounced re-read of a write it already fired) acknowledges nothing: it still lands as a wave.
+   * A write beneath a page a higher layer shows acknowledges no hand of that page, whose next save still builds where the page rests.
    */
   private _noteOwnWrite(change: LarTiddlerChange): void {
     if (change.redelivery) return;
     if (change.origin.kind === "tw-local" && change.origin.instanceId === this.instanceId) {
+      if (change.origin.act !== undefined && this.beneath.get(change.origin.act)?.has(change.title)) return;
       this.writeAcks.set(change.title, (this.writeAcks.get(change.title) ?? 0) + 1);
       if (change.writtenAt && change.bag) this.handBase.set(change.title, { bag: change.bag, heads: change.writtenAt });
     }
@@ -1675,12 +1679,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * ONE ACT ENTERS THE WIKI AND LEAVES AS ONE CHANGE. Each record the act lands and each title it takes away enters the wiki in this
    * one turn, as any hand's edit does; the shore then writes them all to `bag` in one `writeFamily`, at the heads the act read
    * (`base`), so no vessel reads the act half done and Automerge merges whatever landed meanwhile. A refused act leaves the wiki as it
-   * stood, and the caller hears the refusal. Resolves once every title settled.
+   * stood, and the caller hears the refusal. Resolves once every title settled. What lies `beneath` a page a higher layer shows rides
+   * the same change and never enters the wiki; an act that lies beneath whole goes straight to its write.
    */
   async landWhole(act: WholeAct): Promise<void> {
     const wiki = this.tw5.$tw.wiki;
     const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves];
     const whole: Whole = { ...act, titles, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
+    if (titles.length === 0) return this._flushWhole(whole);
     for (const title of titles) {
       this.wholes.set(title, whole);
       this.wearNext(title, act.face, act.act);
@@ -1712,6 +1718,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   /** Each title a refused act put back, and what stands there again: the putting back speaks for no hand, so it owes the store nothing. */
   private readonly returned = new Map<string, unknown>();
 
+  /** The titles acts write beneath a page a higher layer shows, by act, while that write leaves. */
+  private readonly beneath = new Map<string, ReadonlySet<string>>();
+
   /** The acts owed whole, by each title they hold. */
   private readonly wholes = new Map<string, Whole>();
 
@@ -1736,11 +1745,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         puts.push(toLarTiddlerRecord({ ...fields, ...draftBase, title }, whole.metas?.get(title)));
         if (collecting) after.set(title, shoreRecordHash(fields));
       }
-      const gone = titles.filter((title) => states.get(title) === null);
+      const under = whole.beneath ?? { puts: [], leaves: [] };
+      puts.push(...under.puts);
+      const gone = [...titles.filter((title) => states.get(title) === null), ...under.leaves];
       const leaves = whole.retracts === undefined ? await this._leavesAs(bag, gone, base)
         : { retracts: gone.filter((title) => whole.retracts!.includes(title)), tombstones: gone.filter((title) => !whole.retracts!.includes(title)) };
       for (const [title, state] of states) this.sent.set(title, state);
-      await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
+      this.beneath.set(whole.act, new Set([...under.puts.map((record) => String(record.tiddler.title)), ...under.leaves]));
+      try { await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message); }
+      finally { this.beneath.delete(whole.act); }
       whole.landed = true;
     } catch (error) {
       whole.refused = { error };
