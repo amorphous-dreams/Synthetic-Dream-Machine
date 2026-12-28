@@ -5,7 +5,8 @@
  *
  * The engineer wears once and founds its own wiki `mine` (a private cabal of one: no share landing, so no person's hand sits here). The steward,
  * worn, puts at `engineer:lar://mine/<path>` while the engineer stands lit and unmounted; the engineer's own seat pays and the page lands in that
- * wiki's working layer with no wear. The engineer reads it with `modifier` naming the steward. A locked engineer takes the same put as owed.
+ * wiki's working layer with no wear. A named wiki may stand shared, so its page keeps no writer's key until each realm has its own seat key
+ * (lar:///ha.ka.ba/course/names-stay-in-the-book). A locked engineer takes the same put as owed.
  * SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
@@ -60,7 +61,7 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
     return last;
   };
 
-  test("the steward's put at the engineer's named wiki lands with no wear; the engineer reads it, modifier naming the steward", async () => {
+  test("the steward's put at the engineer's named wiki lands with no wear; the engineer reads it, and the page gives away no key", async () => {
     await wear(1);
     const init = await lar.cli(["wiki", "init", "mine", "json=false"]);
     say("h1 wiki init mine", init);
@@ -76,7 +77,7 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
     const back = await readsWithin(page, words);
     say("h1 reads the page in mine", back);
     expect(said(back)).toContain(words);
-    expect(said(back), "the page keeps the key of who left it").toContain(`modifier: ${key}`);
+    expect(said(back), "a page others may read says neither the leaver's key nor their pet name").not.toMatch(new RegExp(`modifier|${key}|steward`));
   });
 
   test("a locked engineer takes the same put as owed, and a read of it refuses face-not-open", async () => {
