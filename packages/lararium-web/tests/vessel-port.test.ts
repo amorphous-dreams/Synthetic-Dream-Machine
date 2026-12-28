@@ -294,3 +294,161 @@ test("RED: a turning tab keeps the face it turns to when the session's own face 
   expect(t.face(), "the next load's hello reads the face the tab turns to").toBe("face-b");
   vi.unstubAllGlobals();
 });
+
+// ── a refusal's code reaches the page, and `face-not-worn` offers one press ──────────────────────────
+// Node alone: each case stands its own `window` and `document`, which a real engine keeps unforgeable.
+const nodeOnly = test.skipIf(typeof window !== "undefined");
+const FORGET_PRESS = "Forget this tab's face and load again";
+const FACE_GONE = "This tab's face no longer stands worn in this browser.";
+
+/** `bootVessel` over fake workers: the vessel worker says whatever the case hands it, once the page's hello reaches it. */
+async function bootOverFakeWorkers() {
+  vi.resetModules();
+  vi.doMock("../src/ceremony-page.js", () => ({ standCeremonyBroker: () => Promise.resolve({ refusal: "no-broker" }) }));
+  vi.doMock("../src/page/seeding-peer.js", () => ({
+    VESSEL_DIALED_KEY: "dialed", VESSEL_STOOD_KEY: "stood", vesselMark: () => false, peerAwayWords: () => "",
+    readPeerSeed: () => Promise.resolve({ kind: "held", why: "test" }),
+  }));
+  let greeted!: (say: (msg: VesselToPage) => void) => void;
+  const hello = new Promise<(msg: VesselToPage) => void>((resolve) => { greeted = resolve; });
+  vi.stubGlobal("Worker", class {
+    private readonly heard: Array<(e: MessageEvent) => void> = [];
+    constructor(_url: URL, private readonly options: { name: string }) {}
+    addEventListener(type: string, listener: (e: never) => void): void {
+      if (type === "message") this.heard.push(listener as (e: MessageEvent) => void);
+      else if (this.options.name === "lares-keeper") queueMicrotask(() => (listener as () => void)());
+    }
+    postMessage(msg: { t?: string }): void {
+      if (msg.t === "hello") greeted((said) => { for (const l of this.heard) l(new MessageEvent("message", { data: said })); });
+    }
+    terminate(): void {}
+  });
+  const { bootVessel } = await import("../src/page/vessel-boot.js");
+  const nothing = { addEventListener: () => {}, removeEventListener: () => {} };
+  const boot = bootVessel({
+    location: { origin: "http://h", href: "http://h/", search: "", hash: "", protocol: "http:", host: "h", reload: () => {} } as never,
+    window: { ...nothing, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } } as never,
+    document: { ...nothing, visibilityState: "visible" } as never,
+    fetch: () => Promise.reject(new Error("no house")),
+  });
+  const ended = new Promise<unknown>((resolve) => { boot.on((event) => { if (event.kind === "ended") resolve(event); }); });
+  return { boot, ended, say: await hello };
+}
+
+nodeOnly("RED: an ended vessel keeps its refusal's code in the `ended` event and in `state().ended`", async () => {
+  const t = await bootOverFakeWorkers();
+  t.say({ t: "ended", why: "refused in words", stage: "open", refusal: "face-not-worn" });
+  await expect(t.ended).resolves.toEqual({ kind: "ended", stage: "open", why: "refused in words", refusal: "face-not-worn" });
+  expect(t.boot.state().ended).toEqual({ stage: "open", why: "refused in words", refusal: "face-not-worn" });
+  vi.unstubAllGlobals();
+});
+
+/** `entry.ts` over a fake boot and a fake splash: what the page says, and what each press does. */
+async function pageOverFakeBoot() {
+  vi.resetModules();
+  vi.doUnmock("../src/ceremony-page.js");
+  vi.doUnmock("../src/page/seeding-peer.js");
+  const listeners: Array<(event: unknown) => void> = [];
+  const again = vi.fn();
+  vi.doMock("../src/page/vessel-boot.js", () => ({ bootVessel: () => ({
+    on: (l: (event: unknown) => void) => { listeners.push(l); return () => {}; },
+    state: () => ({ stood: null, build: null, peerAway: null }), again, bootLocal: () => {},
+  }) }));
+  vi.doMock("../src/page/unsent-writes.js", () => ({ standUnsentWrites: () => Promise.resolve(Object.assign(() => ({}), { left: () => [] })) }));
+  vi.doMock("virtual:lares-page-wiki", () => ({ default: { plugin: { title: "p" } } }));
+  vi.doMock("@lararium/tw5/page", () => ({ standWikisBeside: () => ({ open: () => {}, unkept: () => [] }) }));
+  const alerts = new Map<string, string>();
+  const presses = new Map<string, () => boolean>();
+  vi.doMock("../src/page/stand-page.js", () => ({ standPage: () => Promise.resolve({
+    tw: { lares: {}, wiki: { addTiddler: () => {}, deleteTiddler: () => {} }, Tiddler: class {}, rootWidget: { addEventListener: (type: string, l: () => boolean) => { presses.set(type, l); } } },
+    alert: (subject: string, text: string) => { alerts.set(subject, text); }, settle: () => {}, unkept: () => [],
+  }) }));
+  const element = (textContent: string) => {
+    let click = (): void => {};
+    return { textContent, hidden: true, dataset: {} as Record<string, string>, addEventListener: (_: string, l: () => void) => { click = l; }, press: () => click() };
+  };
+  const line = element(""), tryAgain = element("Try again");
+  const house: { lares?: { painted: Promise<unknown> } } = {};
+  const reload = vi.fn();
+  vi.stubGlobal("window", house);
+  vi.stubGlobal("document", { querySelector: (s: string) => s.endsWith("[data-lar-boot-line]") ? line : s.endsWith("[data-lar-boot-again]") ? tryAgain : null });
+  vi.stubGlobal("location", { hash: "", origin: "http://h", reload });
+  const tab = tabKeeping("c3".repeat(16));
+  const removable = globalThis.sessionStorage as unknown as { removeItem(key: string): void; getItem(key: string): string | null };
+  let kept = true;
+  vi.stubGlobal("sessionStorage", { getItem: (k: string) => kept ? removable.getItem(k) : null, setItem: () => {}, removeItem: (k: string) => { if (k === "lares:tab-face") kept = false; } });
+  await import("../src/page/entry.js");
+  const emit = (event: unknown): void => { for (const l of listeners) l(event); };
+  return { emit, line, tryAgain, again, reload, alerts, presses, house, face: () => kept ? tab.face() : null };
+}
+const stood = (mirrorInputs: () => Promise<unknown>) => ({ kind: "stood", stood: { activeWikiId: "herm", did: "did", vessel: { mirrorInputs } } });
+
+nodeOnly("RED: an ended boot coded `face-not-worn` says so in plain words and offers one press, which alone turns the tab", async () => {
+  const p = await pageOverFakeBoot();
+  p.emit({ kind: "ended", stage: "open", why: "words the page never matches", refusal: "face-not-worn" });
+  expect([p.line.textContent, p.tryAgain.textContent, p.tryAgain.hidden]).toEqual([FACE_GONE, FORGET_PRESS, false]);
+  expect([p.face() !== null, p.reload.mock.calls.length], "nothing turns by itself").toEqual([true, 0]);
+  p.tryAgain.press();
+  expect([p.face(), p.reload.mock.calls.length, p.again.mock.calls.length]).toEqual([null, 1, 0]);
+  vi.unstubAllGlobals();
+});
+
+nodeOnly("CONTROL: an ended boot with no code keeps its own words and the retry press", async () => {
+  const p = await pageOverFakeBoot();
+  p.emit({ kind: "ended", stage: "open", why: "face-not-worn: a sentence alone" });
+  expect([p.line.textContent, p.tryAgain.textContent]).toEqual(["face-not-worn: a sentence alone", "Try again"]);
+  p.tryAgain.press();
+  expect([p.again.mock.calls.length, p.reload.mock.calls.length, p.face() !== null]).toEqual([1, 0, true]);
+  vi.unstubAllGlobals();
+});
+
+nodeOnly("RED: a wiki that does not stand on a `face-not-worn` refusal says the same words and offers the same press", async () => {
+  const p = await pageOverFakeBoot();
+  p.emit(stood(() => Promise.reject(new VesselRefused({ name: "VesselSessionRefused", message: "refused in words", refusal: "face-not-worn" }))));
+  await p.house.lares!.painted;
+  expect([p.line.textContent, p.tryAgain.textContent, p.tryAgain.hidden]).toEqual([FACE_GONE, FORGET_PRESS, false]);
+  p.tryAgain.press();
+  expect([p.face(), p.reload.mock.calls.length]).toEqual([null, 1]);
+  vi.unstubAllGlobals();
+});
+
+nodeOnly("RED: after the wiki stands, a `face-not-worn` end raises an alert whose one press forgets the face and loads again", async () => {
+  const p = await pageOverFakeBoot();
+  p.emit(stood(() => Promise.resolve({ coreCid: "c", pluginCids: [] })));
+  await p.house.lares!.painted;
+  p.emit({ kind: "ended", stage: "open", why: "refused in words", refusal: "face-not-worn" });
+  const alert = p.alerts.get("vessel")!;
+  expect(alert).toContain(FACE_GONE);
+  expect(alert).toContain(`<$button message="tm-lares-forget-face">${FORGET_PRESS}</$button>`);
+  expect(alert).not.toContain("refused in words");
+  expect(p.face()).not.toBeNull();
+  p.presses.get("tm-lares-forget-face")!();
+  expect([p.face(), p.reload.mock.calls.length]).toEqual([null, 1]);
+  vi.unstubAllGlobals();
+});
+
+const UNSEALED = "This browser holds no sealed copy of this tab's face.";
+
+nodeOnly("RED: an ended boot coded `no-custody-slot` says this browser holds no sealed copy, and offers the same one press", async () => {
+  const p = await pageOverFakeBoot();
+  p.emit({ kind: "ended", stage: "open", why: "words the page never matches", refusal: "no-custody-slot" });
+  expect([p.line.textContent, p.tryAgain.textContent, p.tryAgain.hidden]).toEqual([UNSEALED, FORGET_PRESS, false]);
+  expect([p.face() !== null, p.reload.mock.calls.length], "nothing turns by itself").toEqual([true, 0]);
+  p.tryAgain.press();
+  expect([p.face(), p.reload.mock.calls.length, p.again.mock.calls.length]).toEqual([null, 1, 0]);
+  vi.unstubAllGlobals();
+});
+
+nodeOnly("RED: after the wiki stands, a `no-custody-slot` end raises its own sentence with the forget press", async () => {
+  const p = await pageOverFakeBoot();
+  p.emit(stood(() => Promise.resolve({ coreCid: "c", pluginCids: [] })));
+  await p.house.lares!.painted;
+  p.emit({ kind: "ended", stage: "open", why: "refused in words", refusal: "no-custody-slot" });
+  const alert = p.alerts.get("vessel")!;
+  expect(alert).toContain(UNSEALED);
+  expect(alert).not.toContain(FACE_GONE);
+  expect(alert).toContain(`<$button message="tm-lares-forget-face">${FORGET_PRESS}</$button>`);
+  p.presses.get("tm-lares-forget-face")!();
+  expect([p.face(), p.reload.mock.calls.length]).toEqual([null, 1]);
+  vi.unstubAllGlobals();
+});

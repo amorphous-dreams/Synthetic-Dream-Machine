@@ -45,6 +45,7 @@ function serveGenesisInDev(): Plugin {
  */
 function emitPronaosArtifactRecord(): Plugin {
   const routes: Array<{ path: string; file: string; contentType: string; cache: "immutable" | "no-store"; sha256: string }> = [];
+  let generated = false;
   const digest = (source: string | Uint8Array): string => createHash("sha256").update(source).digest("hex");
   let outDir = resolve(import.meta.dirname, "dist");
   return {
@@ -52,6 +53,7 @@ function emitPronaosArtifactRecord(): Plugin {
     apply: "build",
     configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
     generateBundle(_options, bundle) {
+      generated = true;
       routes.length = 0;
       for (const output of Object.values(bundle)) {
         const file = output.fileName;
@@ -62,6 +64,10 @@ function emitPronaosArtifactRecord(): Plugin {
       }
     },
     closeBundle() {
+      // ONE CLOSE PER GENERATED BUNDLE: a build that fails before it generates closes too, over whatever an earlier build left
+      // in the out dir, and a throw from here would cover the build's own error. Such a close returns quietly.
+      if (!generated) return;
+      generated = false;
       // Vite writes the HTML/public copy after generateBundle; these are the
       // two known non-Rollup files, never a directory enumeration.
       for (const route of routes) if (route.sha256 === "") route.sha256 = digest(readFileSync(resolve(outDir, route.file)));

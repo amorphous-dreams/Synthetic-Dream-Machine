@@ -8,7 +8,7 @@ import { PHASES_TITLE, makeVesselReadings } from "../src/page/vessel-readings.js
 
 function rig() {
   const store = new Map<string, Record<string, unknown>>();
-  const engine = { wiki: { addTiddler: (t: unknown) => { const f = (t as { fields: Record<string, unknown> }).fields; store.set(String(f["title"]), f); } }, Tiddler: class { constructor(readonly fields: Record<string, unknown>) {} } };
+  const engine = { wiki: { addTiddler: (t: unknown) => { const f = (t as { fields: Record<string, unknown> }).fields; store.set(String(f["title"]), f); } }, Tiddler: class { constructor(readonly fields: Record<string, unknown>) {} }, written: () => [...store.values()] };
   const readings = makeVesselReadings(() => 7);
   const phases = () => JSON.parse(String(store.get(PHASES_TITLE)?.["text"] ?? "[]")) as Array<Record<string, unknown>>;
   return { readings, engine, phases };
@@ -44,4 +44,13 @@ test("RED: the page's own wiki failing to stand, and a vessel that ends, each se
   const ended = rig();
   ended.readings.hear({ kind: "ended", stage: "seed", why: "no seed served" } as never);
   expect(await ended.readings.painted()).toEqual({ fault: { wiki: "vessel (seed)", error: "no seed served" } });
+});
+
+test("RED: the face reading says whether a face stands worn, and no tiddler carries its group id", () => {
+  const r = rig();
+  r.readings.seat(r.engine as never);
+  const group = "c3".repeat(16);
+  r.readings.hear({ kind: "status", status: { face: group } } as never);
+  expect(r.readings.readings()).toEqual([{ k: "face", v: "worn" }]);
+  expect(JSON.stringify(r.engine.written())).not.toContain(group);
 });
