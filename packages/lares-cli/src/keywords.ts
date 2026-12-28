@@ -40,7 +40,7 @@ export const SET_KEYS: readonly string[] = ["stance", "mode", "mood", "note"];
 export const DIAL_KEYS: readonly string[] = ["mu", "aperture"];
 
 /** The container keywords: door words that read as a container beside an act keyword (`get=x bag=ledger`), and as a door alone. */
-export const CONTAINER_KEYS: readonly string[] = ["recipe", "bag", "realm", "face", "target"];
+export const CONTAINER_KEYS: readonly string[] = ["recipe", "bag", "realm", "face"];
 
 /** Every shaping keyword the law names; a carrier's own params ride beside them. */
 export const SHAPING_KEYS: readonly string[] = [...DIAL_KEYS, ...SET_KEYS, "recipe", "face", "slot", "by", "base", "file", "with"];

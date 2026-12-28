@@ -16,7 +16,7 @@ uri-path  = "engine.wiki.parses"
 
 ! engine.wiki.parses ~ the trees a render walks, cut by aperture
 
-Exactly one of `title` (a tiddler) or `text` (a wikitext span). The wiki's own engine parses it (`wiki.parseText(type, text).tree`) and `aperture` names the cut that answers: ''pulse'' the node types the parse tree carries, each with its count · ''beat'' the parse tree's nodes with their attributes, source positions dropped (the default) · ''measure'' the widget tree the render built, past the house's own globals · ''arc'' the transclusion edges the render followed, each from the title the enclosing transclusion reached · ''theme'' the whole: the tree, the widgets, the edges and the rendered text. A mark left open reads as prose, and `unclosed` names each one with its line, at every aperture. Pulse and beat read the words as written and build no widget; measure and above render once. `max-bytes` caps the answer, and a cut past it refuses `parse-byte-budget` naming a narrower aperture. A parse fires no action and dispatches no message; read reach and the withheld law ride as `lar:///engine.wiki.renders` rides them. `target` visits another lit face's read view.
+Exactly one of `title` (a tiddler) or `text` (a wikitext span). The wiki's own engine parses it (`wiki.parseText(type, text).tree`) and `aperture` names the cut that answers: ''pulse'' the node types the parse tree carries, each with its count · ''beat'' the parse tree's nodes with their attributes, source positions dropped (the default) · ''measure'' the widget tree the render built, past the house's own globals · ''arc'' the transclusion edges the render followed, each from the title the enclosing transclusion reached · ''theme'' the whole: the tree, the widgets, the edges and the rendered text. A mark left open reads as prose, and `unclosed` names each one with its line, at every aperture. Pulse and beat read the words as written and build no widget; measure and above render once. `max-bytes` caps the answer, and a cut past it refuses `parse-byte-budget` naming a narrower aperture. A parse fires no action and dispatches no message; read reach and the withheld law ride as `lar:///engine.wiki.renders` rides them. A title in another lit face's realm (`<face>:lar:///…`) visits that face's read view.
 
 The call awaits the parse and the card's page (`#/draws`) draws that one answer as JSON, so the terminal, the seat, a page and the console read one text, and no wiki keeps it. The page draws the answer whole inside the house, where a list past 32 entries would leave the house as a sample. It indents the cut while the cut stays under 32 KB and writes it on one line past that, so the page holds it.
 
@@ -26,7 +26,7 @@ The address stands ''candidate'' until the operator reads the landing's list.
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · text · recipe · aperture · type · max-bytes · target
+!! takes ~ title · text · recipe · aperture · type · max-bytes
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/word seat/1 as/<title> whole/text ~ the tiddler to parse, its wiki in its address; a whole wiki answers here beside text (lar://<wiki>/)`>>
@@ -35,7 +35,6 @@ The address stands ''candidate'' until the operator reads the landing's list.
 <<has entity=`arg` name=`aperture` params=`takes/word default/beat ~ the cut: pulse · beat · measure · arc · theme (N/rank, the rank, or the number)`>>
 <<has entity=`arg` name=`type` params=`takes/word ~ a span's content type (a title parses as its own type)`>>
 <<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on the answer`>>
-<<has entity=`arg` name=`target` params=`takes/word ~ another lit face to visit (h1, or a pet name)`>>
 ```
 
 <<~/ahu>>
@@ -147,6 +146,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mEjxAopryu_dKj7BIqM47zCFbKmGQOR8cuCYhnIgsH4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ysgp9XNUFsStvGNhLCwCYuvvaMr1Q8xBLA2Hiji-SEI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

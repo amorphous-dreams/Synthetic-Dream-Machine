@@ -179,10 +179,8 @@ def test_a_record_tool_guards_no_argument_and_the_vessels_refusal_crosses_by_nam
 
 def test_the_engine_acts_keep_their_own_guards_before_the_wire(daemon):
     render = _mcp().seat_acts[ENGINE_ACTS["wiki_render"]]
-    with pytest.raises(ValueError, match="one of `title`"):
+    with pytest.raises(ValueError, match="name a `title`"):
         render(recipe="default")
-    with pytest.raises(ValueError, match="one of `title`"):
-        render(recipe="default", title="T", text="span")
     with pytest.raises(ValueError, match="form"):
         render(recipe="default", title="T", form="pdf")
     with pytest.raises(ValueError, match="render-output-substrate-refused"):

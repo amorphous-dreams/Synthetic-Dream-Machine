@@ -33,7 +33,6 @@ import { RealmRefused } from "@lararium/node";
 import { wikiWordOf } from "@lararium/mesh/realm-prefix";
 import { engineContainerArgs } from "../container-target.js";
 import { guardDoor, refusedDoor, runDoor, wordOf } from "./door-call.js";
-import { targetOf } from "../target-option.js";
 import { helpLines } from "../command-help.js";
 import { cmdWikiRender } from "./wiki-render.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -490,7 +489,7 @@ async function cmdWikiStatus(args: ParsedArgs): Promise<number> {
     if (page.named !== "place-faceless" && page.named !== "vessel-locked") return refusedDoor(args, "wiki status", page).exit;
     const title = wordOf(args.options["title"]) ?? args.positional[0];
     const ran = await runDoor(args, "wiki status", title === undefined ? { verb: "wiki-survey", args: {} }
-      : { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status", "read", title), title, ...targetOf(args) } });
+      : { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status", "read", title), title } });
     if (!ran.ok) return ran.exit;
     emit(args, { ok: true, requestId: ran.requestId, data: ran.output, human: () => console.log(JSON.stringify(ran.output, null, 2)) });
     return 0;

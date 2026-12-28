@@ -1294,27 +1294,6 @@ def build_mcp(coordinator: LaresCoordinator):
                 raise SeatArgumentRefused(f"{verb}: `{key}` names no slug — pass one (`sdm`, `lares`)")
         return {"recipe": recipe} if recipe is not None else {"bag": bag}
 
-    def _target(target: "str | None") -> dict:
-        """A read's `target`: the lit face it visits (handle index or pet name), riding the wire as written; the vessel's
-        door resolves it. None, or an empty word, names no visit."""
-        if target is None:
-            return {}
-        if not isinstance(target, str) or not target.strip():
-            raise SeatArgumentRefused(f"target-malformed: `target` names a lit face by handle index (\"h1\") or pet name, got {target!r}")
-        return {"target": target.strip()}
-
-    def _wiki_container(verb: str, recipe: "str | None") -> dict:
-        """THE ENGINE VERBS' CONTAINER: a wiki. These verbs run in a wiki's own engine (a filter, a render, a status, an
-        admitted action), so they name `recipe` alone; a bag names one store and no wiki, and its reads ride `get`
-        (one record; `meme=True` a meme, title-less its roots), its writes `put(bag=...)` and `delete(bag=...)`."""
-        if recipe is None:
-            raise SeatArgumentRefused(f"{verb}: no-container — name the wiki: `recipe` (e.g. \"lares\"; the daemon's own wiki "
-                                      "answers to \"default\"). A bag names no wiki: read one with `get(bag=...)`, "
-                                      "`get(bag=..., meme=True)` (title-less lists its roots). No default wiki exists.")
-        if not recipe:
-            raise SeatArgumentRefused(f"{verb}: `recipe` names no slug — pass one (`sdm`, `lares`)")
-        return {"recipe": recipe}
-
     def _meme_wire(verb: str, args: dict, *, session: bool = False, **wire):
         """Ride `lares_uds.call` (or, for a verb that answers to its session's face, `lares_uds.session_call`) and peel the
         receipt to the verb's own payload — a `null` output stays `None` (an absent meme reads null, never the receipt envelope
@@ -1330,33 +1309,6 @@ def build_mcp(coordinator: LaresCoordinator):
             raise owed
         return summary.get("output")
 
-    def meme_list(recipe: "str | None" = None, bag: "str | None" = None, tree: bool = False,
-                  after: "str | None" = None, target: "str | None" = None) -> dict:
-        """LIST every meme ROOT a seat holds, each with the canonical hash a writer hands back as `base` —
-        mirrors `lares meme list`. This wire takes exactly one of `recipe`
-        (the wiki's word; `"default"` names the @daemon's own wiki) / `bag` (one layer); neither, or both,
-        refuses as `no-container`. At the `get` door an address names the wiki: `get(title="lar://herm/", meme=True)` lists herm,
-        `get(title="lar://herm/ha.ka.ba/herm/operator-environment")` reads one record. Slugs ride bare. `tree` nests each root's slot tree
-        (`slots: [{slot, uri, slots}]`) beneath it; off, roots + hash alone. THREE ANSWERS: a `bag` lists that
-        bag's own records and returns {bag, roots, next}; a named `recipe` lists the roots its whole stack resolves,
-        each entry naming the `bag` that answered, and returns {recipe, bags, roots, next} (`bags` names the stack top
-        first; `unreached` rides beside it where a layer stood out of reach); `recipe="default"` lists the @daemon's
-        own wiki across its whole stack and returns {bag, roots, next}, where the one `bag` names the layer a write
-        lands in and labels the whole answer: under `recipe="default"` no entry names a `bag`, so a root there may
-        answer from a floor bag beneath (house canon) and the listing never says which. THE FLOOR WORD: `floor: true`
-        marks a read the bag's floor snapshot answered, where this face holds no read on the live house canon
-        document: a `bag` listing carries it on the seat, {bag, floor, roots, next}, and a named `recipe` carries it
-        on each entry a floor bag answered. A live read carries no `floor`. THE LISTING PAGES: one
-        answer carries a bounded page of roots in title order and `next` names the cursor of the page behind it;
-        hand it back as `after` until `next` reads null. A plain tiddler never lists. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write. Rides the
-        @daemon wire, never a store."""
-        args: dict = {**_meme_container("meme_list", recipe, bag), **_target(target)}
-        if tree:
-            args["tree"] = True
-        if after:
-            args["after"] = after
-        return _meme_wire("meme-list", args)
-
     def meme_project(title: "str | None" = None, to: str = "", recipe: "str | None" = None, bag: "str | None" = None,
                      uri: "str | None" = None) -> dict:
         """Render the meme the island holds at its address to a target — mirrors `lares meme project <address> to=<target>`.
@@ -1366,13 +1318,14 @@ def build_mcp(coordinator: LaresCoordinator):
         canonical carrier text itself reads through `get(title=<address>, aperture="arc")`. Returns {uri, to, text, contentType, meta?}
         — `meta` rides beside `text` for `md` (the `.md.meta` sidecar; the pair is one carrier in two files). Deterministic and
         clock-free — currency proves by re-projecting, never by a stamp. Rides the @daemon wire."""
-        # The vessel binds this act: it sets `recipe` from the address, and a floor cut before the card said `title` binds `uri`.
+        # The vessel binds this act: it sets `recipe` from the address (a visit names none, and its title keeps the face), and a floor
+        # cut before the card said `title` binds `uri`.
         named = title or uri
         if not named:
             raise SeatArgumentRefused("meme_project: `title` names the meme by its address")
         if to not in PROJECT_TARGETS:
             raise SeatArgumentRefused(f"meme_project: `to` must be one of {list(PROJECT_TARGETS)}, got {to!r}")
-        return _meme_wire("meme-project", {"recipe": recipe or "default", **({"bag": bag} if bag else {}), "uri": named, "to": to})
+        return _meme_wire("meme-project", {**({"recipe": recipe} if recipe else {}), **({"bag": bag} if bag else {}), "uri": named, "to": to})
 
     # ── THE TIDDLER DOOR — `get`, `put`, `delete` and `rename` over one record, `wiki_*` over the wiki's own engine ──
 
@@ -1389,7 +1342,7 @@ def build_mcp(coordinator: LaresCoordinator):
 
     def wiki_render(title: "str | None" = None, text: "str | None" = None, recipe: "str | None" = None,
                     form: str = "text", type: "str | None" = None,  # noqa: A002 — the tiddler field's own name
-                    after: "str | None" = None, max_bytes: "int | None" = None, target: "str | None" = None,
+                    after: "str | None" = None, max_bytes: "int | None" = None,
                     output: "str | None" = None) -> dict:
         """Wikify through the wiki's own engine: a tiddler by `title`, or a wikitext span passed as `text` (exactly one
         of the two) — mirrors `lares wiki render`. Transclusions, macros, widgets and filters resolve as the wiki
@@ -1399,18 +1352,15 @@ def build_mcp(coordinator: LaresCoordinator):
         caps `text`; where `truncated` reads true, hand `next` back as `after` for the rest (a wiki that moved between
         the two refuses `render-cursor-stale`). An absent title refuses `tiddler-absent`. A render fires no action and
         dispatches no message. THE ADDRESS NAMES THE WIKI: through `act`, `title="lar:///ha.ka.ba/lares/api/pono/meme"` renders in the worn face's daemon wiki and `title="lar://herm/ha.ka.ba/herm/operator-environment"` in herm. A `text` span renders in the worn face's daemon wiki, and `title="lar://<wiki>/"` beside it names any other wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`.
-        A render carries the named wiki's words; turn it through the five tools. `output` refuses by name on this read-only MCP seat; the node CLI holds the workspace disk grant. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
+        A render carries the named wiki's words; turn it through the five tools. `output` refuses by name on this read-only MCP seat; the node CLI holds the workspace disk grant. A LIT FACE RECEIVES VISITS: `title="<face>:lar:///<path>"` reads another lit face's wiki through its canon and working layer, never its personal or draft layer; the answer names the face it read (`face`) and the face worn (`worn`)."""
         if output is not None:
             raise SeatArgumentRefused("render-output-substrate-refused: this MCP seat holds a read grant and no node workspace output grant")
-        if (title is None or title == "") == (text is None or text == ""):
-            raise SeatArgumentRefused("wiki_render: name exactly one of `title` (a tiddler) or `text` (a wikitext span)")
+        if not title and not text:
+            raise SeatArgumentRefused("wiki_render: name a `title` (a tiddler) or `text` (a wikitext span)")
         if form not in ("text", "html"):
             raise SeatArgumentRefused(f"wiki_render: `form` reads \"text\" or \"html\", got {form!r}")
-        args: dict = {**_wiki_container("wiki_render", recipe), **_target(target)}
-        if title:
-            args["title"] = title
-        else:
-            args["text"] = text
+        # A visit keeps its face in the title, a whole wiki's beside a span too, and names no `recipe`.
+        args: dict = {key: value for key, value in (("recipe", recipe), ("title", title), ("text", text)) if value}
         if form != "text":
             args["form"] = form
         if type:

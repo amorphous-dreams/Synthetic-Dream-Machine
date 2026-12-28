@@ -88,7 +88,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`delete-mode-needed` params=`cure/[[engine.record.removes title/<title> way/kapae]] ~ the copy rests in a layer this face cannot take it from, or a layer nobody could read stands beneath; kapae hides it`>>
 <<has entity=`refusal` name=`reveal-top-unwritable` params=`cure/[[engine.record.removes title/<title> way/kapae]] ~ the face cannot write the layer holding the top record, so a reveal retracts nothing`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; it leaves when its source drops projection: rendered`>>
-<<has entity=`refusal` name=`cross-face-write-refused` params=`~ a delete writes the face it wears; target names a face to read`>>
+<<has entity=`refusal` name=`cross-face-write-refused` params=`~ a delete writes the face it wears; another face's address reads there`>>
 ```
 
 <<~/ahu>>
@@ -152,6 +152,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7zaUwYci-6fHiHv2Zl13glyL_Ff8jUMVFhT23djLKXE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9V1i9jQT68-5oj3HnIYn2mjWDVRa1-DVtKF48NFHDLA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

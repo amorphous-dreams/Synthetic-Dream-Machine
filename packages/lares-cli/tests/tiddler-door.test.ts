@@ -562,7 +562,7 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
   test("a wiki render naming no container reads the worn face's daemon wiki (recipe default)", () => {
     expect(wikiRenderPlan(argv("wiki", ["T"])).args).toMatchObject({ recipe: "default", title: "T" });
   });
-  test("wiki render output carries the node manifest and refuses a cross-face visit before dispatch", async () => {
+  test("wiki render output carries the node manifest and refuses a form before dispatch", async () => {
     h.reply = { has: "<<~ has name=`wiki-render-out` params=`outcome/written files/1`>>", outcome: "written", files: [{ name: "a.html", bytes: 1, digest: "sha256-x" }], skipped: [] };
     const output = await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", filename: "[is[tiddler]addsuffix[.html]]", variables: '{"label":"sent"}' }));
     expect(output).toMatchObject({ exit: 0, printed: { data: { outcome: "written", files: [{ name: "a.html" }] } } });
@@ -571,7 +571,7 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
     const partial = await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace" }));
     expect(partial).toMatchObject({ exit: 4, printed: { ok: false, data: { outcome: "partial", files: [{ name: "a.html" }] }, error: { code: "render-partial" } } });
     h.calls.length = 0;
-    expect((await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", target: "h1" }))).exit).toBe(2);
+    expect((await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", form: "html" }))).exit).toBe(2);
     expect(h.calls).toEqual([]);
   });
   test("RED: a span and a survey name their wiki whole; a workspace filter rides its own word", async () => {
@@ -715,11 +715,11 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     try { expect(await run(line("get", "title=T"))).toMatchObject({ exit: 2, printed: { error: { code: "unknown-kind" } } }); } finally { h.refuseAs = null; }
   });
 
-  test("a visit names the face it read: the worn face's one-shot rides `target`, and an answer naming no face carries none", async () => {
+  test("a visit names the face it read: the address rides as spoken, and an answer naming no face carries none", async () => {
     h.reply = { title: "T", tiddler: { fields: { title: "T", text: "w" }, hash: "h", textHash: "t", bag: "b", position: "plain" }, face: 0, worn: 1, visit: true, ...by("engine.record.reads") };
-    const { printed } = await run(line("get", "title=T", "target=0"));
+    const { printed } = await run(line("get", "title=mara:lar:///#T"));
     expect(printed["data"]).toMatchObject({ face: 0, worn: 1, visit: true });
-    expect(h.calls).toEqual([call("get", { title: "T", target: "0" })]);
+    expect(h.calls).toEqual([call("get", { title: "mara:lar:///#T" })]);
     h.reply = { recipe: "default", working: "w", layers: [] };
     expect((await run(argv("wiki", ["status"], { recipe: "default" }))).printed["data"]).not.toHaveProperty("face");
   });

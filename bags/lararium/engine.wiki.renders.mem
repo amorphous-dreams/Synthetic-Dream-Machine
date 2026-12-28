@@ -16,7 +16,7 @@ uri-path  = "engine.wiki.renders"
 
 ! engine.wiki.renders ~ wikify a title or a span through the wiki's own engine
 
-Exactly one of `title` (a tiddler) or `text` (a wikitext span) renders; `title=lar://<wiki>/` beside `text` names the wiki the span renders in, and beside `filter` with `output=workspace` the wiki whose titles land in its workspace; transclusions, macros, widgets and filters resolve as the wiki resolves them. `form` reads text (the default) or html; `type` names a span's content type. `max-bytes` caps the text, and a truncated answer's `next` rides back as `after`. A render fires no action and dispatches no message. `target` visits another lit face's read view. `output` refuses on the seat: the terminal holds the workspace disk grant.
+Exactly one of `title` (a tiddler) or `text` (a wikitext span) renders; `title=lar://<wiki>/` beside `text` names the wiki the span renders in, and beside `filter` with `output=workspace` the wiki whose titles land in its workspace; transclusions, macros, widgets and filters resolve as the wiki resolves them. `form` reads text (the default) or html; `type` names a span's content type. `max-bytes` caps the text, and a truncated answer's `next` rides back as `after`. A render fires no action and dispatches no message. A title in another lit face's realm (`<face>:lar:///…`) visits that face's read view. `output` refuses on the seat: the terminal holds the workspace disk grant.
 
 The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.renders", args={…})`).
 
@@ -24,7 +24,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · text · filter · recipe · form · type · after · max-bytes · target · output · bag · filename · template · variables · overwrite
+!! takes ~ title · text · filter · recipe · form · type · after · max-bytes · output · bag · filename · template · variables · overwrite
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/word seat/1 as/<title> whole/text ~ the tiddler to render, its wiki in its address; a whole wiki answers here beside text or a workspace filter (lar://<wiki>/)`>>
@@ -35,7 +35,6 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 <<has entity=`arg` name=`type` params=`takes/word ~ a span's content type`>>
 <<has entity=`arg` name=`after` params=`takes/word ~ the cursor a prior page answered as next`>>
 <<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on the text`>>
-<<has entity=`arg` name=`target` params=`takes/word ~ another lit face to visit (h1, or a pet name)`>>
 <<has entity=`arg` name=`output` params=`takes/word ~ workspace: land the render under rendered/ in the wiki's bound workspace; the seat refuses it (the terminal holds the workspace grant)`>>
 <<has entity=`arg` name=`bag` params=`takes/slug skins/cli ~ one bag, read alone`>>
 <<has entity=`arg` name=`filename` params=`takes/filter skins/cli ~ (output workspace) the filter that names each written file`>>
@@ -93,6 +92,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;d1FVd21YgV_XMAG1gSorWGyLI1wrvgNjY5OwES5Xbfc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;22oriD7vh1bKLfISl83UglV-QHWGyXMz_08hBGQubRE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
