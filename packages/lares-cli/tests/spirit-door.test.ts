@@ -268,7 +268,7 @@ describe("a breath returns to its named home face", () => {
     };
     try {
       const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "the report" });
-      expect(error(r).code).toBe("owed");
+      expect(error(r).code).toBe("owed-at-home");
       expect(error(r).message).toContain("votum-123");
       expect(error(r).message).not.toContain("nothing landed");
     } finally { vi.unstubAllEnvs(); }
@@ -283,7 +283,7 @@ describe("a breath returns to its named home face", () => {
     };
     try {
       const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "a report" });
-      expect(error(r).code).toBe("owed");
+      expect(error(r).code).toBe("owed-at-home");
       expect(error(r).message).toContain("votum-locked");
     } finally { vi.unstubAllEnvs(); }
   });
@@ -299,7 +299,7 @@ describe("a breath returns to its named home face", () => {
     };
     try {
       const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
-      expect(error(r).code).toBe("owed");
+      expect(error(r).code).toBe("owed-at-home");
       expect(error(r).message).toContain("votum-hum");
     } finally { vi.unstubAllEnvs(); }
   });
@@ -316,7 +316,7 @@ describe("a breath returns to its named home face", () => {
     };
     try {
       const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
-      expect(error(r).code).toBe("owed");
+      expect(error(r).code).toBe("owed-at-home");
       expect(error(r).message).toContain("votum-1");
       expect(error(r).message).toContain("votum-2");
       expect(error(r).message).not.toMatch(/lost/);

@@ -12,6 +12,7 @@ import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFault, readRefusal } from "./house-reading.js";
 import { OutcomeUnknown } from "./local-connector.js";
+import { LEFT_AT_HOME } from "./commands/spirit/door.js";
 import { callPourAnswer, outboxDir, owesPour, petnameOf, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
 import { pour } from "./outbox-pour.js";
 import { MSG_HEADS } from "./summoned-stream.js";
@@ -33,6 +34,8 @@ export function replayAnswer(exit: number | null, stdout: string, said: string):
   }
   if (error === undefined) return { state: "owed", message: said.trim().split("\n").slice(-3).join(" · ") || `exit ${exit}` };
   const { code = "", message = `exit ${exit}`, dark } = error;
+  // The house holds every word for a locked face: a second send would leave a second copy there.
+  if (code === LEFT_AT_HOME) return { state: "landed" };
   if (code === "owed" || code.startsWith("outcome-")) return { state: "owed", message };
   if (code === "queued" || code === "daemon-unreachable" || code === "house-down" || dark === true) return { state: "silent", message };
   return { state: readRefusal(message) === "refused" ? "refused" : "waiting", message };
