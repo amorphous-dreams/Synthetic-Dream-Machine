@@ -26,11 +26,11 @@ interface Road {
  * One island. `like` opens it over another island's documents, as a second device of the same wiki stands: its own store, its own engine,
  * its own name, and nothing shared but history.
  */
-export async function house(layers: Layers = {}, like?: { readonly docs: Docs; readonly name: string }) {
+export async function house(layers: Layers = {}, like?: { readonly docs: Docs; readonly name: string }, more: { seatless?: boolean } = {}) {
   const pages = new Set<Listening>();
-  const grant = { edits: true };
+  const grant = { edits: true, seatless: more.seatless === true };
   async function stand(over: Layers, docs?: Docs) {
-    const s = await shore(over, { ...(docs ? { docs } : {}), ...(like ? { instanceId: like.name } : {}) });
+    const s = await shore(over, { seatless: grant.seatless, ...(docs ? { docs } : {}), ...(like ? { instanceId: like.name } : {}) });
     seatShore(s.engine, s.adaptor);
     const cap = hasRecordPort({ mayEdit: () => grant.edits, bagGrant: () => true });
     let up = true;
