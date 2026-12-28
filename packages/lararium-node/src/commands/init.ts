@@ -5,7 +5,7 @@
  *   - the store's one holder (`repo`): the direct holder's for a founding (`ownedStore`), with no vessel
  *     standing; the standing vessel's own Repo, or the direct holder's, for a face
  *   - generateOrLoadVesselIdentity / loadVesselSigningSeed (disk keypair)
- *   - writeFileSync for the social bootstrap (<root>/hearth/vessel — see larBootstrapPath)
+ *   - atomicWriteFileSync for the social bootstrap (<root>/hearth/vessel — see larBootstrapPath)
  *   - the composable genesis cap (daemonGenesisDir) for default directory resolution
  *
  * All ceremony logic lives in @lararium/keyhive (foundThePlace, foundTheFace,
@@ -20,7 +20,7 @@
 
 import { keepNodeVeilLift } from "../node-veil-lift.js";
 import { wardCredentialOfRoute, type WardCredential } from "../ward-credential.js";
-import { existsSync, mkdirSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync } from "fs";
 import type { Repo } from "@automerge/automerge-repo";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { personaMembershipEntries, readPersonaPlanes } from "@lararium/mesh/persona-planes";
@@ -31,7 +31,8 @@ import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { mintFaceAnchor, raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { daemonGenesisDir, daemonCorpusRoot, loadLaresConfig } from "../lares-config.js";
 import { repoRoot } from "@lararium/mesh/node";
-import { genesisFoundingLine, genesisResolutionAt, pinGenesisSeed } from "../genesis-resolve.js";
+import { atomicWriteFileSync } from "../fs-atomic.js";
+import { genesisFoundingLine, genesisResolutionAt, genesisSeedPinned, pinGenesisSeed } from "../genesis-resolve.js";
 import { larDataDir, larBootstrapPath, larSealHome, larIdentityDir } from "../vessel-paths.js";
 import { FsCustodyIo } from "../custody-io.js";
 import { assertFoundingRoute, custodyTreeStands, foundCustody } from "../custody-session.js";
@@ -252,7 +253,9 @@ export async function foundingPlace(opts: Omit<InitOptions, "repo">): Promise<Ow
  */
 export async function runInit(opts: InitOptions): Promise<InitResult> {
   const result = await runInitAct(opts);
-  if (!result.skipped) {
+  // A founding that stopped between its place and its seed witness takes the witness now: no charter stands, so no boot of a
+  // founded hearth rests on another seed.
+  if (!result.skipped || (!genesisSeedPinned(result.storageDir) && !nexusCharterStands(larSealHome()))) {
     pinGenesisSeed(result.storageDir, genesisResolutionAt(result.genesisDir, { explicit: process.env["LAR_GENESIS"], configured: loadLaresConfig().resources?.genesis, corpusRoot: daemonCorpusRoot(), shippedRoot: repoRoot }));
   }
   return result;
@@ -316,7 +319,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       : await seedDaemonDoc(repo);
     if (!priorDaemonUrl) {
       await repo.flush();
-      writeFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(admitDaemon.url)), "utf8");
+      atomicWriteFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(admitDaemon.url)));
     }
     // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and the
     // cap events it ingests rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
@@ -363,10 +366,10 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
         deviceEdge,
         ...(payload.circle ? { circle: payload.circle } : {}),
       }, handleIndex);
-      writeFileSync(bootstrap, encodeSocialBootstrap({
+      atomicWriteFileSync(bootstrap, encodeSocialBootstrap({
         ...readPackedTiddlers(bootstrap),
         ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
-      }), "utf8");
+      }));
       await retireApplyCheckpoint(secret.handle, admitSeed);
       await repo.flush();
       return { skipped: false, bootstrapPath: bootstrap, storageDir, genesisDir };
@@ -388,14 +391,14 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       deviceEdge,
       ...(payload.circle ? { circle: payload.circle } : {}),
     }, handleIndex);
-    writeFileSync(bootstrap, encodeSocialBootstrap({
+    atomicWriteFileSync(bootstrap, encodeSocialBootstrap({
       ...placeTiddlers(daemonUrl),
       ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
       ...(payload.hearthIslandKind === "charter" && payload.hearthIslandScope === hearthAid() ? {} : hearthDialTiddlers(payload.syncUrl, payload.hearthGatePubKey, {
         kind:  payload.hearthIslandKind,
         scope: payload.hearthIslandScope,
       }, payload.hearthGatePin, payload.islandDocUrl)),
-    }), "utf8");
+    }));
     await retireApplyCheckpoint(secret.handle, admitSeed);
     await repo.flush();
 
@@ -430,7 +433,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
   // a doc no later boot can find, and the next vessel would read its own daemon as absent.
   await repo.flush();
 
-  writeFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(place.daemonUrl)), "utf8");
+  atomicWriteFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(place.daemonUrl)));
   // NO anchors land here. The veiled-Handle anchor set keys by handle-index and names a PERSONA's
   // planes — a place that holds no face holds no handle to anchor. `runFoundTheFace` writes the set.
 
@@ -750,7 +753,7 @@ async function foundTheFaceAt(opts: FoundFaceOptions): Promise<FoundFaceResult> 
     ...(face.circle ? { circle: face.circle } : {}),
   };
   await persistIdentityAnchors(founderAnchors, handleIndex);
-  writeFileSync(bootstrap, encodeSocialBootstrap({ ...packed, ...faceEntry }), "utf8");
+  atomicWriteFileSync(bootstrap, encodeSocialBootstrap({ ...packed, ...faceEntry }));
   await retireFaceCheckpoint(secret.handle, atomSeed);
   await repo.flush();
 

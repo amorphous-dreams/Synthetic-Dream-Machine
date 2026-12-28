@@ -63,7 +63,7 @@ import { provenPlaneUrls } from "@lararium/mesh/face-boot-proof";
 import { planeRegistrar, registerFacePlanesForRelay, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "fs";
+import { readFileSync, mkdirSync, existsSync, readdirSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
 import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
 import { readHouseConfig } from "./house-config-read.js";
@@ -176,6 +176,7 @@ import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasReso
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { shardBlobReader } from "./shard-store.js";
 import { boardReleaseManifests, foundingKey, genesisGitOf, heldBlobReader, heldCensus, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
+import { atomicWriteFileSync } from "./fs-atomic.js";
 import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
@@ -1443,7 +1444,7 @@ async function prepareNodeBootOn(
     authority: "lararium-seed",
     url: resolvedCatalogUrl,
     find: (url) => resolveBootDoc<LarDoc>(repo, url, { tideline: "hearth-private", label: PLANE_LABELS.catalog }),
-    keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, url, "utf8"); } catch { /* quota */ } },
+    keep: (url) => { try { mkdirSync(storageDir, { recursive: true }); atomicWriteFileSync(catalogUrlFile, url); } catch { /* quota */ } },
   });
   // THE SPLIT CATALOG (sealed-store#/owed, U1): the floor's document names public entries; a lit face's own catalog lays its
   // entries over it once the face proves (`worn-catalog`, below). Every reader of this handle reads the view, and each
