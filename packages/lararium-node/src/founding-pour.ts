@@ -15,7 +15,7 @@
  * face's pour).
  */
 import { resolveShare, shareEntryBag, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
-import type { PourReading } from "./ingest-scan.js";
+import { NO_WIKI_STANDS, type PourReading } from "./ingest-scan.js";
 import type { CatchUpOutcome } from "./watch-core.js";
 
 /** One leaf's pour. `leaf` names its folder under the house root (`faces/<pet>/`, `realms/<pet>/wikis/<slug>`). */
@@ -31,7 +31,6 @@ export interface LeafPour {
 /** Every leaf of one face's pour. */
 export interface PourOutcome { readonly leaves: readonly LeafPour[] }
 
-const NO_RECIPE = /\bno-such-bag\b/;
 const CAP_DENIED = /\bcap-denied\b/;
 
 /**
@@ -41,11 +40,11 @@ const CAP_DENIED = /\bcap-denied\b/;
 export function leafPourOf(leaf: string, slug: string | undefined, caught: CatchUpOutcome): LeafPour {
   const at = { leaf, ...(slug !== undefined ? { slug } : {}) };
   const unheld = (why: string): LeafPour => ({ ...at, unheld: `the island holds no wiki "${slug ?? leaf}" after the pour's mint (${why})` });
-  if (!caught.ran) return NO_RECIPE.test(caught.why) ? unheld(caught.why) : { ...at, failed: caught.why };
+  if (!caught.ran) return NO_WIKI_STANDS.test(caught.why) ? unheld(caught.why) : { ...at, failed: caught.why };
   const reading = caught.reading;
   const refusal = reading?.waveRefused;
   if (refusal !== undefined) {
-    if (refusal.reason === "no-such-bag" || NO_RECIPE.test(refusal.why)) return unheld(refusal.why);
+    if (refusal.reason === "no-such-bag" || NO_WIKI_STANDS.test(refusal.why)) return unheld(refusal.why);
     if (refusal.reason === "cap-denied" || CAP_DENIED.test(refusal.why)) return { ...at, outside: `this face holds no seat in that wiki (${refusal.why})` };
   }
   return { ...at, ...(reading !== null ? { reading } : {}) };
@@ -107,7 +106,7 @@ export interface PourVerdict {
 }
 
 /**
- * THE VERDICT ON A POUR: whole only where no leaf failed, none stands unheld, and no leaf's island refused a carrier, refused
+ * THE VERDICT ON A POUR: whole only where no leaf failed, none stands unheld, no folder waits for its wiki, and no leaf's island refused a carrier, refused
  * its wave, left a carrier standing off or answered none for one. A leaf outside the face's realms counts apart and fails nothing.
  */
 export function pourVerdict(outcome: PourOutcome): PourVerdict {
@@ -122,6 +121,7 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
     landed += r.landed;
     if (r.waveRefused !== undefined) why.push(`${l.leaf}: the island refused the wave (${r.waveRefused.why})`);
     if (r.refused.length > 0) why.push(`${l.leaf}: ${r.refused.length} carrier(s) refused (${r.refused.slice(0, 3).map((c) => `${c.uri}: ${c.why}`).join("; ")}${r.refused.length > 3 ? "; …" : ""})`);
+    for (const w of r.waits ?? []) why.push(`${l.leaf}: its folder "${w.folder}" waits, whole on the disk: ${w.why}`);
     if (r.standsOff.length > 0) why.push(`${l.leaf}: ${r.standsOff.length} carrier(s) stand off (\`lares shore\` names each)`);
     if (r.unanswered > 0) why.push(`${l.leaf}: ${r.unanswered} carrier(s) took no answer`);
   }

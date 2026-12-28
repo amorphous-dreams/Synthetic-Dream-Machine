@@ -73,6 +73,32 @@ describe.skipIf(wikiSkip)(`a section and its draft${skipNote}`, () => {
     drop(DRAFT);
   });
 
+  test("editing follows the dial: up to arc the box alone, at theme the core's whole edit frame, whose save and cancel leave the river alone", () => {
+    e.setTiddler({ title: DRAFT, "draft.of": SECTION, "draft.title": SECTION, text: "x", tags: "garden" });
+    const LENS = "$:/temp/lares/aperture/$:/StoryList";
+    for (const grain of ["measure", "arc"]) {
+      e.setTiddler({ title: LENS, text: grain });
+      const html = section(SECTION);
+      expect(html, grain).toContain("<textarea");
+      expect(html, grain).toContain("lar-ahu-edit-foot");
+      expect(html, grain).not.toContain("tc-edit-tags");
+      expect(html, grain).not.toContain("tc-tiddler-edit-frame");
+    }
+    e.setTiddler({ title: LENS, text: "theme" });
+    const whole = section(SECTION);
+    // The vendored core's own frame, every segment: the toolbar, the title, the tags, the type, the fields, the box.
+    expect(whole).toContain("tc-tiddler-edit-frame");
+    for (const part of ["tc-tiddler-controls", "tc-edit-tags", "tc-edit-type-selector", "tc-edit-fields", "<textarea"]) expect(whole, part).toContain(part);
+    expect(whole).toContain(">garden<");
+    // The core's frame carries done and cancel itself, so the section's own foot rests.
+    expect(whole).not.toContain("lar-ahu-edit-foot");
+    const edit = e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/ahu/edit")!;
+    expect(edit).toContain("<$messagecatcher $tm-save-tiddler=<<lar-ahu-done>> $tm-cancel-tiddler=<<lar-ahu-cancel>>>");
+    expect(edit).not.toContain("$tm-delete-tiddler");
+    drop(LENS);
+    drop(DRAFT);
+  });
+
   test("a page drawn from another wiki, and a static draw, open no editor", () => {
     e.setTiddler({ title: DRAFT, "draft.of": SECTION, "draft.title": SECTION, text: "x" });
     expect(section(SECTION, (body) => `<$let lar-wiki="herm">${body}</$let>`)).not.toContain("<textarea");

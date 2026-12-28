@@ -48,10 +48,10 @@ import { readRefusal } from "./house-reading.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
-  /** `face`: the face the call named. `worn`: the face its writer wore, where the call named none (`wornFace`). */
-  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly worn?: number; readonly delivery?: string; readonly notify?: string }
-  /** `worn`: as a call's. `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
-  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly worn?: number; readonly summoned?: string };
+  /** `face`: the face the call named. `who`: the pet name of the face its writer wore, where the call named none (`wornPetname`). */
+  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly who?: string; readonly delivery?: string; readonly notify?: string }
+  /** `who`: as a call's. `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
+  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly who?: string; readonly summoned?: string };
 
 export interface OutboxEntry {
   readonly id: string;
@@ -130,26 +130,42 @@ export function wornFace(env: NodeJS.ProcessEnv = process.env): number | null {
   return null;
 }
 
-/** The pet name the house's own label gives the face at `ordinal` (`config/face-labels`), readable while the house sleeps; null where none does. */
-export function petnameOf(ordinal: number, env: NodeJS.ProcessEnv = process.env): string | null {
+/** The labels this house keeps of its faces (`config/face-labels`), readable while the house sleeps. */
+function* faceLabels(env: NodeJS.ProcessEnv): Generator<{ readonly petname: string; readonly ordinal: number }> {
   for (const config of configRoots(env)) {
     let files: string[];
     try { files = readdirSync(join(config, "face-labels")).filter((name) => name.endsWith(".json") && !name.endsWith(".bases.json")); } catch { continue; }
     for (const file of files) {
       try {
         const label = JSON.parse(readFileSync(join(config, "face-labels", file), "utf8")) as { petname?: unknown; handleIndex?: unknown };
-        if (label.handleIndex === ordinal && typeof label.petname === "string" && label.petname !== "") return label.petname;
+        if (typeof label.handleIndex === "number" && typeof label.petname === "string" && label.petname !== "") yield { petname: label.petname, ordinal: label.handleIndex };
       } catch { /* a label that reads as none */ }
     }
   }
+}
+
+/** The pet name of the face this house last wore, or null where no face or no label reads. */
+export function wornPetname(env: NodeJS.ProcessEnv = process.env): string | null {
+  const worn = wornFace(env);
+  for (const label of worn === null ? [] : faceLabels(env)) if (label.ordinal === worn) return label.petname;
   return null;
 }
 
-/** A WORD BELONGS TO THE HAT IT WAS WRITTEN UNDER: a call that names no face, and every line, takes the one its writer wears. */
+/** Where the face a pet name speaks for stands in this house now, or null where no label carries that name. */
+export function ordinalOf(petname: string, env: NodeJS.ProcessEnv = process.env): number | null {
+  for (const label of faceLabels(env)) if (label.petname === petname) return label.ordinal;
+  return null;
+}
+
+/**
+ * A WORD BELONGS TO THE HAT IT WAS WRITTEN UNDER: a call that names no face, and every line, takes the one its writer wears, by pet name: the
+ * `who` of `<who>@<wiki>` (lar:///ha.ka.ba/memory/rulings/the-prefix-names-the-realm-who-names-the-seat). An ordinal names a place in line, which
+ * another founding deals anew; a pet name speaks to this house alone, where the tray stays.
+ */
 function underItsHat(intent: OutboxIntent): OutboxIntent {
-  if ((intent.kind === "call" && intent.face !== undefined) || intent.worn !== undefined) return intent;
-  const worn = wornFace();
-  return worn === null ? intent : { ...intent, worn };
+  if ((intent.kind === "call" && intent.face !== undefined) || intent.who !== undefined) return intent;
+  const who = wornPetname();
+  return who === null ? intent : { ...intent, who };
 }
 
 /** JSON with its object keys sorted, so one intent always digests to one id. */
@@ -247,7 +263,7 @@ function wholePutTitle(intent: OutboxIntent): string | null {
   if (intent.args["verb"] !== "put" && intent.args["verb"] !== "lar:///engine.record.puts") return null;
   const params = (intent.args["params"] ?? {}) as Record<string, unknown>;
   if (typeof params["title"] !== "string" || typeof params["text"] !== "string" || params["create"] !== undefined) return null;
-  return JSON.stringify([params["title"], params["recipe"] ?? null, params["bag"] ?? null, params["target"] ?? null, intent.face ?? intent.worn ?? null]);
+  return JSON.stringify([params["title"], params["recipe"] ?? null, params["bag"] ?? null, params["target"] ?? null, intent.face ?? intent.who ?? null]);
 }
 
 /** A newer whole-page put landed: HOLD each older one of the same page still resting, so no pour writes old words over it. */

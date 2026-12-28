@@ -43,6 +43,14 @@ describe("floor read-face in a wiki cascade", () => {
     await expect(face.remove(title, origin)).rejects.toMatchObject({ code: "floor-write" });
     expect((await face.get("lar:///base-only"))?.tiddler.text).toBe("base");
   });
+  // lar:///engine.residency.resolves reads a mounted floor without inventing a base store.
+  test("a floor with no base answers synchronously", () => {
+    const face = floorReadFace({ bags: [floorBagOfTiddlers("ledger", ledgerTiddlers)] });
+    const composite = new CompositeStore();
+    composite.addLayer({ bagId: FLOOR_BAG, store: face, writable: false });
+    expect(composite.residencyNow(title)?.map((entry) => entry.bagId)).toEqual([FLOOR_BAG]);
+    expect(composite.residencyNow("absent")).toEqual([]);
+  });
   test("control memory oracle does not fabricate the floor carrier", async () => {
     const composite = new CompositeStore(); const slug = "floor-control";
     const emptyFloor = new MemoryTiddlerStore();

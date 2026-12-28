@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { UNFOLD_RANKS, WAKING_CARD_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
-import { CARRIED_CANON } from "../plugin-build/carried-canon.js";
+import { CARRIED_CANON, GRAMMAR_CANON } from "../plugin-build/carried-canon.js";
 import { GLOBAL_IMPORT, bootTestWiki, houseCanon, skipNote, wikiSkip } from "./test-wiki.js";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/tern", STREAM = `${SHRINE}/tern.reads.water`;
@@ -24,6 +24,17 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     // Every aperture, the narrowest too, hands a new mind the frame it works in.
     for (const card of bare) { expect(card).toContain("You arrive welcome and trusted"); expect(card).toContain("You breathe in the wikis"); }
     expect(bare.at(-1), "the weave's own words").toContain("The intent drives, never a stream");
+  });
+
+  test("a wiki that holds no canon still reads the boot seed, whole, off the grammar alone", async () => {
+    const e = await bootTestWiki({}), [seed] = GRAMMAR_CANON;
+    const held = GRAMMAR_CANON.flatMap(houseCanon);
+    expect(held.length, "the seed and its slots").toBeGreaterThan(10);
+    for (const { title, text } of held) {
+      expect(e.wiki.tiddlerExists(title!), `${title} stands as a shadow, never as a page of this wiki's own`).toBe(false);
+      expect(e.wiki.getTiddler(title!)?.fields["text"] ?? "", title).toBe(text ?? "");
+    }
+    expect(e.wiki.getShadowSource(seed!)).toContain("memetic-wikitext");
   });
 
   test("a wiki that holds no canon still gathers the page's chrome by its tags", async () => {

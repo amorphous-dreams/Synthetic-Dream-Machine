@@ -1,13 +1,15 @@
 /**
  * `lares wiki <verb> [args...]` — operator surface for whole-wiki operations.
  *
+ * lar:///engine.residency.resolves draws a title’s layers in the wiki.
+ *
  * Subcommand-style dispatcher. Mirrors `lares bag` shape; operates at the
  * recipe / wiki granularity rather than individual bags. End-user UI may
  * still call these "wikis" while the architectural noun stays "wiki"
  * (Kowloon wiki=Group mapping).
  *
  * Verbs (full E-arc surface ships; the residency acts ride `lares lar:///carriage.*`):
- *   list / which / resolve   — read & inspect: enumerate, presence-query, coordinate-resolve
+ *   list                       — enumerate the standing wikis
  *   init / open / sync       — lifecycle: mint, set-active, ingest memes
  *   retire                   — the owner face's unmint of a shell it minted by mistake (canon untouched)
  *   hold / release           — the worn face's hold list over the vessel's hold budget (a held wiki stands exempt from cooling)
@@ -525,106 +527,6 @@ export async function cmdWikiPruneStale(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/**
- * `lares wiki resolve <tiddler-uri>` — Residency Model coordinate-inspection.
- *
- * Lists every Manifestation (FRBR Expression-level realization) of `tiddler`
- * across bags in the recipe, ordered highest-priority first. The winning bag
- * (origin-bag for any current read) gets a `→` marker.
- *
- * Meme: lar:///ha.ka.ba/lararium/api/residency-model
- *
- * Reuses the `where` verb on the node side (composite.listBagsHolding —
- * live-only). Tombstone-inspection across bags waits on a sibling `resolve`
- * verb that exposes composite.listKapaeBags (named follow-up under
- * the Talk-Story-surfacing principle — operators inspect the audit; the
- * CRDT layer surfaces what it sees).
- */
-export async function cmdWikiResolve(args: ParsedArgs): Promise<number> {
-  const tiddler = args.positional[0];
-  if (!tiddler) {
-    console.error("usage: lares wiki resolve <tiddler-uri>");
-    return 2;
-  }
-  const did    = await vesselDid();
-  const r = await call("resolve", { tiddler }, did);
-  if (r.status === "error") {
-    console.error(`resolve failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result        = summaryOutput(r) ?? {};
-  const manifestations = (result["manifestations"] ?? []) as Array<{ bagId: string; changeId?: string }>;
-  const tombstones    = (result["tombstones"]    ?? []) as string[];
-  const winning       = (result["winningBag"]    ?? null) as string | null;
-  const hiddenBy      = (result["hiddenBy"]       ?? null) as string | null;
-
-  console.log("");
-  console.log(`Residency for ${tiddler}`);
-  if (manifestations.length === 0 && tombstones.length === 0) {
-    console.log("  (no residency in any bag — tiddler unknown)");
-    console.log("");
-    return 5;
-  }
-  console.log("");
-
-  if (manifestations.length > 0) {
-    console.log("  Live Manifestations (highest priority first):");
-    for (const m of manifestations) {
-      const marker  = m.bagId === winning ? "→" : " ";
-      const idTag   = m.changeId ? `  [change-id: ${m.changeId}]` : "";
-      console.log(`    ${marker} ${m.bagId}${idTag}`);
-    }
-    console.log("");
-    if (winning) console.log(`  Winning surface (origin-bag): ${winning}`);
-    console.log("");
-  } else {
-    console.log("  (no live Manifestations — the title carries only kāpae marks)");
-    console.log("");
-  }
-
-  if (hiddenBy) console.log(`  Hidden by: ${hiddenBy}`);
-
-  if (tombstones.length > 0) {
-    console.log("  Kāpae marks (bags that have set this title aside at their priority):");
-    for (const b of tombstones) {
-      console.log(`      ${b}`);
-    }
-    console.log("");
-    console.log("  Note: a kāpae mark in a higher-priority bag stops the cascade.");
-    console.log("        See bags/lararium/ha.ka.ba/lararium/api/residency-model.md #conflict-resolution");
-    console.log("        — resolution surfaces to operator / cabal Talk Story.");
-    console.log("");
-  }
-
-  return manifestations.length > 0 ? 0 : 5;
-}
-
-export async function cmdWikiWhich(args: ParsedArgs): Promise<number> {
-  const tiddler = args.positional[0];
-  if (!tiddler) {
-    console.error("usage: lares wiki which <tiddler-uri>");
-    return 2;
-  }
-  const did    = await vesselDid();
-  const r = await call("where", { tiddler }, did);
-  if (r.status === "error") {
-    console.error(`which failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result  = summaryOutput(r) ?? {};
-  const bags    = (result["bags"]       ?? []) as string[];
-  const primary = (result["primaryBag"] ?? null) as string | null;
-  console.log("");
-  console.log(`tiddler:    ${tiddler}`);
-  console.log(`primary:    ${primary ?? "(not found)"}`);
-  if (bags.length > 0) {
-    console.log(`all bags:`);
-    for (const b of bags) console.log(`  ${b}`);
-  }
-  console.log("");
-  return primary ? 0 : 5;
-}
-
 // ── THE TIDDLER DOOR's engine verbs: render · status ─────────────────────────────────────────
 
 // The render's plan and handler rest in `wiki-render.ts`, light enough that a render line loads them alone (jalan).
@@ -746,8 +648,6 @@ const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">,
   "remove-bag":   cmdWikiRemoveBag,
   "rotate-recipe": cmdWikiRotateRecipe,
   "prune-stale":  cmdWikiPruneStale,
-  "which":        cmdWikiWhich,
-  "resolve":      cmdWikiResolve,
   "render":       cmdWikiRender,
   "parse":        cmdWikiParse,
   "status":       cmdWikiStatus,

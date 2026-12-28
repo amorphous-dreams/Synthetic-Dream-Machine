@@ -1685,9 +1685,14 @@ export interface PourReading {
   readonly refused: ReadonlyArray<{ readonly uri: string; readonly why: string }>;
   readonly standsOff: ReadonlyArray<{ readonly uri: string; readonly why: string }>;
   readonly unanswered: number;
+  /** The folders that wait, whole on the disk, for a wiki that stands nowhere yet. */
+  readonly waits?: ReadonlyArray<{ readonly folder: string; readonly why: string }>;
   /** The island refused a wave whole: its words, and the reason code its refusal carried (`cap-denied`, …). */
   readonly waveRefused?: { readonly why: string; readonly reason?: string };
 }
+
+/** The words an island says where no wiki of that name stands. */
+export const NO_WIKI_STANDS = /\bno-such-bag\b/;
 
 /** The pour that landed nothing and met nothing. */
 export const QUIET_POUR: PourReading = { landed: 0, refused: [], standsOff: [], unanswered: 0 };
@@ -1695,9 +1700,10 @@ export const QUIET_POUR: PourReading = { landed: 0, refused: [], standsOff: [], 
 /** Two pours read as one: counts add, lists join, the first whole-wave refusal stands. */
 export function joinPours(a: PourReading, b: PourReading): PourReading {
   const waveRefused = a.waveRefused ?? b.waveRefused;
+  const waits = [...(a.waits ?? []), ...(b.waits ?? [])];
   return {
     landed: a.landed + b.landed, refused: [...a.refused, ...b.refused], standsOff: [...a.standsOff, ...b.standsOff],
-    unanswered: a.unanswered + b.unanswered, ...(waveRefused !== undefined ? { waveRefused } : {}),
+    unanswered: a.unanswered + b.unanswered, ...(waveRefused !== undefined ? { waveRefused } : {}), ...(waits.length > 0 ? { waits } : {}),
   };
 }
 
@@ -1842,15 +1848,30 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       if (r.vanishedNow) look = true;
       pour = joinPours(pour, r.pour);
     }
+    // ONE WIKI'S FOLDER NEVER HOLDS ANOTHER'S: a folder whose wiki stands nowhere yet waits by name on the disk, its files whole
+    // for the next catch-up; any other fault rises once every sibling folder has poured.
+    const faults: unknown[] = [];
     for (const [slug, list] of bySlug) {
-      const r = await personalWave(slug, list);
-      const wikiSense = o.personal!(slug).sense;
-      if (whole || r.vanishedNow) await wikiSense();
-      else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
-      pour = joinPours(pour, r.pour);
+      const waits = (why: string): void => {
+        pour = joinPours(pour, { ...QUIET_POUR, waits: [{ folder: `${FACE_PLANES.personal}/${slug}/`, why: `no wiki "${slug}" stands for this face yet (${why})` }] });
+        log(`${FACE_PLANES.personal}/${slug}/ waits, its files whole on the disk: no wiki "${slug}" stands for this face yet`);
+      };
+      try {
+        const r = await personalWave(slug, list);
+        const refused = r.pour.waveRefused;
+        if (refused !== undefined && (refused.reason === "no-such-bag" || NO_WIKI_STANDS.test(refused.why))) { waits(refused.why); continue; }
+        const wikiSense = o.personal!(slug).sense;
+        if (whole || r.vanishedNow) await wikiSense();
+        else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
+        pour = joinPours(pour, r.pour);
+      } catch (e) {
+        const why = e instanceof Error ? e.message : String(e);
+        if (NO_WIKI_STANDS.test(why)) waits(why); else faults.push(e);
+      }
     }
     if (look) await o.sense();
     else if (shoreTitles.size > 0) await o.sense([...shoreTitles]);
+    if (faults.length > 0) throw faults[0];
     return pour;
   };
 

@@ -1878,10 +1878,8 @@ run_title() {
 # THE INVARIANT: `defaultWritableSlot(slug)` names the working slot. A wiki without that mounted
 # handle has no default writable; a bagless save refuses instead of landing in `bags/`.
 #
-# ⚠ THE STATUS CODE CARRIES NO SIGNAL. Stock TW5's `put-tiddler.js` answers 204 with an Etag whether
-# the bytes landed in `wikis/<slug>/working` or another bag. That is what makes this
-# red-able at all: only `lares wiki which` discriminates, and it prints to stdout with NO JSON
-# (wiki.ts:514 — plain `console.log`, no `emit`), so the probe must read lines rather than fields.
+# lar:///engine.residency.resolves names each visible layer, while the mint reports its working slot.
+# The HTTP status alone carries no placement signal.
 #
 # ⚠ AND IT RUNS ON A VESSEL THAT NEVER SEATED A CABAL — or ①'s red arrives wearing ④'s name.
 # COVERS: private/seed/unfed
@@ -1898,12 +1896,7 @@ run_wikis() {
      && up_and_answering lararium-a; then ok
   else bad "no lararium answering"; dump_boot_failure lararium-a; clear_all; return; fi
 
-  # ★ THE DISTINGUISHING OBSERVATION ★
-  # THE BRIEF NAMED `lares wiki which`, AND THE MINT IS THE BETTER INSTRUMENT — measured. `wiki which`
-  # prints through plain `console.log` with no `emit` (wiki.ts:514), so it carries no JSON and a probe
-  # must scrape lines; `wiki init json=true` states the write layer outright in a field:
-  #     "writableBag":"lar:///ha.ka.ba/wikis/climbless/working"
-  # That IS `defaultWritableSlot`'s answer. The working slot is the only default writable.
+  # lar:///engine.residency.resolves reads the layers; the mint directly names its write slot in writableBag.
   step "★ the mint names its write layer — the WORKING slot, never \`bags/\` alone ★"
   local INIT WRITABLE
   INIT=$($COMPOSE exec -T lararium-a $LARES wiki init "$SLUG" json=true 2>&1)

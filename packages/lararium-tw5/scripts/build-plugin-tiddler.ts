@@ -55,8 +55,8 @@ import {
   writePackTranscript,
 } from "../plugin-build/pack-transcript.js";
 import { resolveTw5BinLogicalPath, tw5BinMismatch } from "../plugin-build/tw5-bin-path.js";
-import { carriedCanon } from "../plugin-build/carried-canon.js";
-import { LARARIUM_SKIN, PLUGIN_SKINS, type PluginSkin } from "../plugin-build/skins.js";
+import { CARRIED_CANON, GRAMMAR_CANON, carriedCanon } from "../plugin-build/carried-canon.js";
+import { GRAMMAR_SKIN, LARARIUM_SKIN, PLUGIN_SKINS, type PluginSkin } from "../plugin-build/skins.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT       = path.resolve(__dirname, "..");
@@ -214,7 +214,8 @@ function packSkin(skin: PluginSkin): void {
   try {
     for (const [dep, at] of dependencyCopies) cpSync(path.join(ROOT, dep.tiddlersDir), at, { recursive: true });
     cpSync(path.join(ROOT, skin.tiddlersDir), tw5PluginCopy, { recursive: true });
-    if (skin === LARARIUM_SKIN) writeFileSync(path.join(tw5PluginCopy, "carried-canon.json"), JSON.stringify(carriedCanon(REPO_ROOT)), "utf8");
+    const carried = skin === GRAMMAR_SKIN ? GRAMMAR_CANON : skin === LARARIUM_SKIN ? CARRIED_CANON : [];
+    if (carried.length > 0) writeFileSync(path.join(tw5PluginCopy, "carried-canon.json"), JSON.stringify(carriedCanon(REPO_ROOT, carried)), "utf8");
     // Capture input tree digest before TW5 transforms anything.
     inputRootSha256 = computeInputRootSha256(tw5PluginCopy);
     const renderResult = spawnSync(TW5_BIN, packArgs, { cwd: tw5Tmp, stdio: "inherit" });

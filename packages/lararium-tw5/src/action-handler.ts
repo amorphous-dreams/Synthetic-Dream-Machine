@@ -1105,7 +1105,10 @@ function parseCarrier(
   }
   refuseInlinePointerKind(carrier.uri || "(carrier)", carrier.ext, carrier.meta, tw5);
   // A `.mem` whose head never speaks takes this road, and the registry still hands it to the carrier's reader, so its frame gets asked too.
-  const readByCarrier = tw5.contentTypeFromExt(carrier.ext ?? "") === CARRIER_TYPE;
+  const type = tw5.contentTypeFromExt(carrier.ext ?? "");
+  // A JSON FILE WITH A `.meta` BESIDE IT STANDS AS ONE PAGE, its words untouched (TW5's `loadTiddlersFromFile`); alone, it lists tiddlers.
+  if (carrier.meta && type === "application/json") return { memetic: false, fields: [{ ...nativeFields, text, type }], ...SOUND };
+  const readByCarrier = type === CARRIER_TYPE;
   return { memetic: false, fields: tw5.deserialize(carrier.ext || "text/plain", text, nativeFields), ...(readByCarrier ? wordOf(carrier.uri, text) : SOUND) };
 }
 

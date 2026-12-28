@@ -19,9 +19,8 @@ module-type: startup
  *
  * DAM: no clock, no state. The hook names no wiki, so the draft itself says which store holds it.
  */
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { splitBodyTiddler } from "../deserializer.js";
-
-const MEMETIC = "text/memetic-wikitext+tiddlywiki";
 
 type Fields = Readonly<Record<string, unknown>>;
 interface Saved { readonly fields: Fields }
@@ -41,7 +40,7 @@ export const synchronous = true;
 export function startup(): void {
   $tw.hooks.addHook("th-saving-tiddler", (next, draft) => {
     const title = String(next.fields["title"] ?? ""), text = next.fields["text"];
-    if (next.fields["type"] !== MEMETIC || typeof text !== "string" || next.fields["draft.of"] !== undefined || title === "") return next;
+    if (next.fields["type"] !== CARRIER_TYPE || typeof text !== "string" || next.fields["draft.of"] !== undefined || title === "") return next;
     const mark = title.indexOf("#"), root = mark < 0 ? title : title.slice(0, mark);
     const { parent, children } = splitBodyTiddler(root, mark < 0 ? "" : title.slice(mark), text, next.fields as Record<string, string>);
     if (children.length === 0) return next;

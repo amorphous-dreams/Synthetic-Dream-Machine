@@ -183,11 +183,19 @@ span.lar-mark-word {
 
 /* lar-mark-pencil, lar-mark-go — a section's way to its draft, and a preview's link to the section: small and dim beside the mark, clear under the hand. */
 .lar-marks .lar-mark-pencil,
+.lar-marks .lar-mark-fold,
 .lar-marks .lar-mark-go {
 	opacity: 0.4;
 }
 
+/* A folded section's button stays clear, so the one line left says where the rest went. */
+.lar-marks .lar-mark-fold.lar-mark-folded {
+	opacity: 0.8;
+}
+
 .lar-marks:hover .lar-mark-pencil,
+.lar-marks:hover .lar-mark-fold,
+.lar-marks .lar-mark-fold:focus,
 .lar-marks:hover .lar-mark-go,
 .lar-marks .lar-mark-go:focus,
 .lar-marks .lar-mark-pencil:focus {
@@ -195,6 +203,7 @@ span.lar-mark-word {
 }
 
 .lar-marks .lar-mark-pencil svg,
+.lar-marks .lar-mark-fold svg,
 .lar-marks .lar-mark-go svg {
 	width: 0.9em;
 	height: 0.9em;

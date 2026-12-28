@@ -7,8 +7,8 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 
-const SEED = "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", SCOUT = ".claude/agents/Explore.md", MEME = "bags/t/a.mem";
-const SHELF = "bags/lararium/ha.ka.ba/lares/api/pono/submissions", SPEC = "bags/lararium/ha.ka.ba/lares/api/pono/lar-uri.mem";
+const SEED = "t/seed.mem", SCOUT = ".claude/agents/Explore.md", MEME = "t/a.mem";
+const SHELF = "bags/lararium/ha.ka.ba/lares/api/pono/submissions", SPEC = "bags/lararium/t/spec.mem";
 const CLI = `
 import { readFileSync, writeFileSync } from "node:fs";
 const [, , noun, verb, ...rest] = process.argv, seal = (t) => t.replace(/\\nseal .*\\n$/, "\\n") + "seal " + t.split("\\n")[0] + "\\n";
@@ -16,7 +16,7 @@ const of = (k) => rest.find((a) => a.startsWith(k + "="))?.slice(k.length + 1);
 if (noun === "meme" && verb === "normalize") { for (const f of rest) { const t = readFileSync(f, "utf8"); if (t.includes("BROKEN")) process.exit(1); writeFileSync(f, seal(t)); } }
 if (noun === "meme" && verb === "check") process.exit(rest.every((f) => { const t = readFileSync(f, "utf8"); return seal(t) === t; }) ? 0 : (console.log("would normalize: " + rest[0]), 1));
 if (noun === "repo" && verb === "tend") writeFileSync(of("root") + "/${SCOUT}", "# projected by lares repo tend from ${SEED}\\n" + readFileSync(of("root") + "/${SEED}", "utf8"));
-if (noun === "meme" && verb === "project" && of("out")) for (const end of ["md", "md.meta"]) writeFileSync(of("out") + "/lar-uri." + end, "source: lar:///ha.ka.ba/lares/api/pono/lar-uri\\n" + readFileSync(rest[1], "utf8"));
+if (noun === "meme" && verb === "project" && of("out")) for (const end of ["md", "md.meta"]) writeFileSync(of("out") + "/spec." + end, "source: lar:///t/spec\\n" + readFileSync(rest[1], "utf8"));
 `;
 
 function repo(t) {
@@ -35,7 +35,7 @@ function repo(t) {
   write(MEME, "one\nseal one\n"); write(SEED, "seed\nseal seed\n"); write(SPEC, "spec\nseal spec\n");
   write("bags/lararium/ha.ka.ba/lares/cli/reality-tunnel.mem", `seed = "${SEED}"\nseal seed = "${SEED}"\n`);
   write(SCOUT, `# projected by lares repo tend from ${SEED}\nseed\nseal seed\n`);
-  for (const end of ["md", "md.meta"]) write(`${SHELF}/lar-uri.${end}`, "source: lar:///ha.ka.ba/lares/api/pono/lar-uri\nspec\nseal spec\n");
+  for (const end of ["md", "md.meta"]) write(`${SHELF}/spec.${end}`, "source: lar:///t/spec\nspec\nseal spec\n");
   git("add", "-A");
   const commit = (...args) => { const r = git("commit", "-m", "x", ...args); return { ok: r.status === 0, said: r.stdout + r.stderr }; };
   const first = commit(); assert.ok(first.ok, first.said);
@@ -71,9 +71,9 @@ test("CONTROL: a meme no seal can cover still refuses at the gate, and keeps its
   assert.equal(r.commit().ok, false);
   assert.equal(r.read(MEME), "BROKEN\nseal one\n");
   // Beside it, a sound meme still takes its seal.
-  r.write("bags/t/z.mem", "zed\nseal old\n"); r.git("add", "bags/t/z.mem");
+  r.write("t/z.mem", "zed\nseal old\n"); r.git("add", "t/z.mem");
   assert.equal(r.commit().ok, false);
-  assert.equal(r.read("bags/t/z.mem"), "zed\nseal zed\n");
+  assert.equal(r.read("t/z.mem"), "zed\nseal zed\n");
 });
 
 test("a staged seed and a staged spec draw their own projections into the same commit", (t) => {
@@ -81,7 +81,7 @@ test("a staged seed and a staged spec draw their own projections into the same c
   r.write(SEED, "sprout\nseal seed\n"); r.write(SPEC, "newer\nseal spec\n"); r.git("add", SEED, SPEC);
   const c = r.commit(); assert.ok(c.ok, c.said);
   assert.match(r.held(SCOUT), /sprout\nseal sprout\n$/);
-  assert.match(r.held(`${SHELF}/lar-uri.md`), /newer\nseal newer\n$/);
+  assert.match(r.held(`${SHELF}/spec.md`), /newer\nseal newer\n$/);
   assert.equal(r.status(), "");
 });
 

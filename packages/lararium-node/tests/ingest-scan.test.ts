@@ -25,6 +25,7 @@
  *      projecting island, a seat's refusal) lands nothing and says so; a rename in a caller-owned tree keeps the history its
  *      source's base vouched for.
  */
+import { leafPourOf, pourVerdict } from "../src/founding-pour.js";
 import { describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -189,6 +190,36 @@ function fakeWatch() {
   }) as unknown as NonNullable<Parameters<typeof armFacePoolWatch>[0]["watch"]>;
   return { watch, fire: (rel: string) => { for (const w of watchers) if (!w.closed) w.emit("change", "change", rel); } };
 }
+
+describe("I12 — one wiki's folder never holds another's", () => {
+  const rig = (fails: Record<string, string>) => {
+    put("personal/forge/Note.tid", tid("Note")); put("personal/elyncia/Aside.tid", tid("Aside")); put("personal/zed/Last.tid", tid("Last"));
+    const landed: string[] = [], lines: string[] = [];
+    const sound = island().submit;
+    const personal = (slug: string) => ({
+      submit: (async (...a: Parameters<typeof sound>) => { if (fails[slug] !== undefined) throw new Error(fails[slug]); landed.push(slug); return sound(...a); }) as typeof sound,
+      sense: async () => { if (fails[slug] !== undefined) throw new Error(fails[slug]); return {}; },
+    });
+    return { landed, lines, ports: is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit: island().submit, sense: shore().sense, did: "did:vessel", tree: () => tree, personal, log: (l) => lines.push(l) }) };
+  };
+
+  test("a folder whose wiki stands nowhere yet waits by name, and its siblings pour", async () => {
+    const { landed, lines, ports } = rig({ forge: "wiki-act: no-such-bag: lar:///ha.ka.ba/bags/forge" });
+    const reading = await ports.catchUp();
+    expect(landed.sort()).toEqual(["elyncia", "zed"]);
+    expect(reading!.waits!.map((w) => w.folder)).toEqual(["personal/forge/"]);
+    expect(lines.join("\n")).toContain("personal/forge/ waits, its files whole on the disk");
+    const verdict = pourVerdict({ leaves: [leafPourOf("wikis/daemon", "daemon", { ran: true, reading: reading! })] });
+    expect(verdict.whole).toBe(false);
+    expect(verdict.why.join("\n")).toContain('its folder "personal/forge/" waits');
+  });
+
+  test("a true fault still rises, once every sibling has poured", async () => {
+    const { landed, ports } = rig({ elyncia: "the island fell" });
+    await expect(ports.catchUp()).rejects.toThrow("the island fell");
+    expect(landed.sort()).toEqual(["forge", "zed"]);
+  });
+});
 
 describe("I5 — the watch core's wave lands a pool edit by itself", () => {
   test("an edit under wikis/daemon/ reaches the island as an unattended INGEST wave, no hand act", async () => {

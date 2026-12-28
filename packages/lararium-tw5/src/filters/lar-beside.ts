@@ -75,4 +75,11 @@ function bag(source: Source, _operator: { operand: string }, options: { wiki?: {
   return out;
 }
 
-export { place as "lar.place", beside as "lar.beside", canon as "lar.canon", bag as "lar.bag" };
+/** lar:///engine.residency.resolves asks the reader's wiki for the ordered layers it may see, as JSON. */
+function residency(source: Source, _operator: { operand: string }, options: { wiki?: { residencyOf?(title: string): string | undefined } }): string[] {
+  const out: string[] = [];
+  source((_tiddler, title) => { const held = options.wiki?.residencyOf?.(title); if (held !== undefined) out.push(held); });
+  return out;
+}
+
+export { place as "lar.place", beside as "lar.beside", canon as "lar.canon", bag as "lar.bag", residency as "lar.residency" };

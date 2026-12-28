@@ -270,7 +270,7 @@ After three research spirits surveyed Automerge heads patterns, Cambria lens des
 **Stories:**
 
 - [ ] **S8.1** — TW5 widget: `<$lar-origin-bag>` displays origin-bag for current tiddler. Cascade-templateable.
-- [x] **S8.2** — `lares wiki resolve <tiddler-uri>` landed — `cmdWikiResolve` in `@lares/cli/src/commands/wiki.ts` (registered line 524), dispatches the `resolve` verb via `submitVerb`. Lists Manifestations across bags, winning bag per recipe priority (SPARQL `GRAPH ?g` analog). *(verified 2026-06-01; live-only — cross-bag tombstone inspection flagged as a sibling follow-up in source.)*
+- [x] **S8.2** — `lar:///engine.residency.resolves` draws the visible layer stack and its winner.
 - [ ] **S8.3** — TW5 sidebar panel: per-tiddler residency view showing all Manifestations across all bags in the recipe, with change-id and last-edit timestamp.
 - [ ] **S8.4** — `lares wiki diff --bump-pins` — shows what would change in the live view if a sprint bumped all bag-epoch pins to current heads (Anti-pattern #5 operator-facing surface).
 
@@ -362,7 +362,7 @@ The Epic closes when all five pono properties hold across the live stack:
 
 1. ✅ Recipe holds provably as a query plan over `(title × bag)` — `WikiRecipe.resolveAll(title)` exists and anchors the spine of the read path.
 2. ✅ Tiddler-title Work identity remains queryable independent of any single bag.
-3. ✅ Every read surfaces `origin-bag` at the TW5 widget level + CLI `lares wiki resolve` level.
+3. ✅ Every read surfaces `origin-bag` at the TW5 widget level + the `lar:///engine.residency.resolves` page.
 4. ✅ Every residency change has a corresponding effect-record tiddler that survives the change.
 5. ✅ No version-control verb (stage/commit/push/branch/merge/cherry-pick/rebase) appears on the canonical action surface.
 

@@ -141,8 +141,7 @@ describe.skipIf(wikiSkip)(`an act through the one call${skipNote}`, () => {
     const commits = "lar:///realm.offer.commits", recalls = "lar:///sense.memory.recalls", c = await callRig({ cards: [commits, recalls] }), digest = "a".repeat(64), ran: unknown[] = [];
     c.table.handOnly({ "promote-commit": "promote-needs-hand" });
     c.table.register("promote-commit", async (args) => { ran.push(args); return { committed: true }; });
-    c.table.answer(commits, { verb: "promote-commit" });
-    expect(await c.on("mcp", commits, { digest }, everywhere)).toMatchObject({ handler: "host", address: commits });
+    expect(await c.on("mcp", commits, { digest }, everywhere)).toMatchObject({ handler: "seat", address: commits });
     expect(await c.on("mcp", recalls, { query: "q" }), "an act the seat itself runs answers its plan").toMatchObject({ handler: "seat", address: recalls, params: { query: "q" } });
     const skin = c.fields(`${commits}#/skins/cli`)!, gate = c.fields(`${commits}#/gate`)!;
     c.wiki.addTiddler({ ...skin, text: `<<has entity=\`skin\` name=\`mcp\` params=\`spells/[[act ${commits}]] ~ the seat\`>>\n${skin["text"].replace("handler/host ", "")}` });
