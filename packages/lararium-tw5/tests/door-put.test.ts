@@ -204,7 +204,7 @@ describe("a put at an older version", () => {
   });
 
   test("saved again by its owner drops the visitor's name, on a page and on a section; a name the owner writes stands, and an unmoved save writes nothing", async () => {
-    const h = historyRig({ engine: (await rig()).engine }), name = async (t: string): Promise<unknown> => ((await h.store.get(t))?.tiddler as Record<string, unknown> | undefined)?.["modifier"];
+    const h = await historyRig({ engine: (await rig()).engine }), name = async (t: string): Promise<unknown> => ((await h.store.get(t))?.tiddler as Record<string, unknown> | undefined)?.["modifier"];
     await h.put({ title, text: "read", create: true });
     await h.put({ title, text: "left here", leftBy: "steward" });
     expect(await name(title)).toBe("steward");
