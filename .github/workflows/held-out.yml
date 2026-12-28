@@ -1,7 +1,8 @@
 name: Held-out witnesses
 
 # The drivers that prove TRANSPORT across real containers and vessels : the civic families, the crossing matrix, the Herm mesh across three hops, every mesh scenario, and the
-# contract witness (a two-vessel Nexus handshake between operators who share no key). The per-push CI fleet names
+# contract witness (a two-vessel Nexus handshake between operators who share no key), with the browser suites the
+# per-push step leaves out. The per-push CI fleet names
 # these witnesses but cannot raise their substrates, or would spend six minutes a push on them, so they ride here.
 #
 # HELD-OUT RUNS BY HAND (operator 2026-12-10, collapse K6). A one-operator house exercises no multi-vessel transport, so
@@ -270,6 +271,11 @@ jobs:
               # A scratch house and HOME, as the shards give their files.
               mkdir -p "$RUNNER_TEMP/two-devices/lar-root" "$RUNNER_TEMP/two-devices/home"
               run_logged 45m env LAR_E2E_WHOLE_WALK=1 LAR_ROOT="$RUNNER_TEMP/two-devices/lar-root" HOME="$RUNNER_TEMP/two-devices/home" pnpm --dir tests exec vitest run --maxWorkers=1 e2e/two-devices-write-apart.test.ts
+              status=$?
+              ;;
+            browser-held)
+              # The browser suites the per-push step leaves out (tools/ci-cells.mjs BROWSER_HELD), inside the pinned image.
+              run_logged 45m env -C packages/lararium-browser LAR_BROWSER=held PW_ENV=LAR_BROWSER ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project chromium --maxWorkers=2
               status=$?
               ;;
             *)

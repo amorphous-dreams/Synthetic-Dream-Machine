@@ -109,6 +109,36 @@ export const BROWSER_LIT = Object.freeze([
   // a face signs for its own device only
   "tests/browser-device-edge.test.ts",
 ]);
+/**
+ * The vessel suites the held-out run takes in Chromium (`LAR_BROWSER=held`): every kept browser suite that stands in neither
+ * the node run nor BROWSER_LIT, because the per-push step holds to about eight minutes. A person dispatches that run.
+ */
+export const BROWSER_HELD = Object.freeze([
+  "tests/browser-custody.test.ts",
+  "tests/browser-face-anchor.test.ts",
+  "tests/browser-face-atom.test.ts",
+  "tests/browser-face-custody.test.ts",
+  "tests/browser-fleet-join.test.ts",
+  "tests/browser-fleet-root.test.ts",
+  "tests/browser-handle-publish.test.ts",
+  "tests/browser-handle-verbs.test.ts",
+  "tests/browser-joined-face-ports.test.ts",
+  "tests/browser-persona-panel.test.ts",
+  "tests/browser-persona-vault.test.ts",
+  "tests/browser-promoted-store.test.ts",
+  "tests/browser-seed-zero.test.ts",
+  "tests/browser-walk.test.ts",
+  "tests/browser-ward-answer.test.ts",
+  "tests/browser-ward-face-owner.test.ts",
+  "tests/browser-ward-key.test.ts",
+  "tests/browser-ward-retype.test.ts",
+  "tests/browser-ward-root.test.ts",
+  "tests/genesis-startup-contract.test.ts",
+  "tests/promote-browser-founding.test.ts",
+  "tests/ward-cosign-gate-browser.test.ts",
+  "tests/ward-worker.test.ts",
+  "tests/wire-admit-system-plane.test.ts",
+]);
 export const BROWSER_DIM = Object.freeze({
   ruling: "operator, 2026-11-20: \"disable all browser tests for now, while we move quickly to settle the road\"",
   floor: "LAR_BROWSER=1 pnpm exec vitest run --project <name>, in packages/lararium-browser (chromium) and packages/lararium-web (web-browser and its launched walks)",

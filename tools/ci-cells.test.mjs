@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { DRIVERS } from "./held-out-cells.mjs";
 import {
-  BROWSER_LIT, TEST_CELLS, WITNESS_CELLS, expectedTestReports, evaluateTestCells, evaluateWitnessCells, testReportName, cellIds, selectCells, readTestReports, readWitnessLogs,
+  BROWSER_HELD, BROWSER_LIT, TEST_CELLS, WITNESS_CELLS, expectedTestReports, evaluateTestCells, evaluateWitnessCells, testReportName, cellIds, selectCells, readTestReports, readWitnessLogs,
 } from "./ci-cells.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -325,4 +325,23 @@ test("BL2 RED: one step of the cell that carries the web package runs the two ve
   const cell = TEST_CELLS.find((c) => c.packages.some((p) => p.name === "@lararium/web")).cell;
   assert.ok(steps[0].includes(`matrix.cell == '${cell}'`), "the step rides the cell that carries the package");
   assert.ok(steps[0].includes("steps.build.outcome == 'success'"), "the step runs over a built tree");
+});
+
+test("BL3 RED: every browser suite of the package runs somewhere, and each list names suites that stand, once", () => {
+  const dir = join(ROOT, "packages/lararium-browser");
+  const stands = readdirSync(join(dir, "tests"), { recursive: true }).map(String).filter((f) => f.endsWith(".test.ts")).map((f) => `tests/${f}`);
+  const config = readFileSync(join(dir, "vitest.config.ts"), "utf8");
+  const node = /const browserNode = \{[\s\S]*?include: \[([\s\S]*?)\]/.exec(config)[1].match(/tests\/[\w./-]+\.test\.ts/g);
+  const listed = [...BROWSER_LIT, ...BROWSER_HELD];
+  assert.deepEqual(stands.filter((f) => !node.includes(f) && !listed.includes(f)), [], "a suite in no list runs nowhere");
+  assert.deepEqual(listed.filter((f) => !stands.includes(f)), []);
+  assert.equal(new Set(listed).size, listed.length);
+});
+
+test("BL4 RED: one held-out cell runs the held browser list in Chromium inside the pinned image", () => {
+  assert.equal(DRIVERS.filter((d) => d.driver === "browser-held").length, 1);
+  const held = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8").replace(/^\s*#.*$/gm, "");
+  assert.match(held, /^ {12}browser-held\)\n\s*run_logged \d+m env -C packages\/lararium-browser LAR_BROWSER=held PW_ENV=LAR_BROWSER \.\.\/\.\.\/tools\/pw-container\.sh .*--project chromium --maxWorkers=2$/m);
+  const config = readFileSync(join(ROOT, "packages/lararium-browser/vitest.config.ts"), "utf8");
+  assert.match(config, /BROWSER_HELD/, "the package config reads the held list, the one runner of both lists");
 });

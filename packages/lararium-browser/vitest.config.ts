@@ -5,7 +5,7 @@ import { stillRunning } from "../../tools/vitest-still-running.mjs";
 // Browsers this run starts inherit the one-byte core limit: a crashed engine leaves no dump on the Windows side.
 import "../../tools/core-ward.mjs";
 import { srcAliases } from "../../tools/vitest-src-aliases.mjs";
-import { BROWSER_LIT } from "../../tools/ci-cells.mjs";
+import { BROWSER_HELD, BROWSER_LIT } from "../../tools/ci-cells.mjs";
 import path from "path";
 
 const root = new URL(".", import.meta.url).pathname;
@@ -29,7 +29,8 @@ const cryptoStubForCodeUnderTest = {
 /**
  * THE BROWSER RUN STANDS BEHIND ONE FLAG. The default run is `browser-node` alone: the files below run green in Node
  * (isomorphic-by-intent code needs no real browser). `LAR_BROWSER=1` joins `chromium` (browserProjects) to the
- * run, whole; `LAR_BROWSER=lit` joins it over the chosen files the cloud runs (tools/ci-cells.mjs BROWSER_LIT).
+ * run, whole; `LAR_BROWSER=lit` and `LAR_BROWSER=held` join it over one list each, the per-push and the held-out
+ * cloud runs (tools/ci-cells.mjs BROWSER_LIT, BROWSER_HELD).
  */
 const browserNode = {
   extends: true as const,
@@ -95,15 +96,16 @@ const browserNode = {
   },
 };
 
-const LIT = process.env.LAR_BROWSER === "lit";
+/** The list `LAR_BROWSER` names, where it names one. */
+const LISTED = ({ lit: BROWSER_LIT, held: BROWSER_HELD } as const)[process.env.LAR_BROWSER as "lit" | "held"];
 
-/** The browser-run projects (Chromium for every file, or for the lit list), dark by default. */
+/** The browser-run projects (Chromium for every file, or for one named list), dark by default. */
 export const browserProjects: TestProjectConfiguration[] = [
       {
         extends: true,
         test: {
           name: "chromium",
-          include: LIT ? [...BROWSER_LIT] : ["tests/**/*.test.ts"],
+          include: LISTED ? [...LISTED] : ["tests/**/*.test.ts"],
           testTimeout: 30_000,
           browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: "chromium" }] },
         },
@@ -137,7 +139,7 @@ export default defineConfig({
     // a change that reads as a tuning knob and lands as a correctness change. Written down, it has
     // to be turned off on purpose.
     isolate: true,
-    // Chromium runs every test under LAR_BROWSER=1, and the lit list alone under LAR_BROWSER=lit.
-    projects: [browserNode, ...(LIT || process.env.LAR_BROWSER === "1" ? browserProjects : [])],
+    // Chromium runs every test under LAR_BROWSER=1, and one list alone under LAR_BROWSER=lit or =held.
+    projects: [browserNode, ...(LISTED || process.env.LAR_BROWSER === "1" ? browserProjects : [])],
   },
 });
