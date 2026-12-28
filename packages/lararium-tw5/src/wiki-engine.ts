@@ -34,6 +34,7 @@ import {
   recipeFromRecord,
   wikiCanonOf,
   wikiSlotKindOf,
+  wikiSlotUri,
   type WikiRecipe,
   type WikiSlotKind,
 } from "@lararium/mesh/wiki-recipe";
@@ -123,7 +124,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     const kind = wikiSlotKindOf(slug, slot);
     if (kind === "temp" || slot === DAEMON_BAG_ID) continue;
     if (kind !== null && INSTANCE.has(kind)) {
-      const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && kind === write });
+      const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && (kind === write || (kind === "draft" && write === "personal")) });
       if (store) { ready.push({ slot, store }); reached++; }
       continue;
     }
@@ -217,7 +218,9 @@ export function wikiEngines(
         const seat = await opts.seatOf(slug);
         if (seat !== engine.seat) { await pool.drop(slug); engine = await pool.of(slug); }
       }
-      if (!need.write || engine === null || engine.writeLayer !== null) return engine;
+      if (!need.write || engine === null) return engine;
+      // A face with no writer's seat writes its private layer, and its draft layer where a shared page's words wait (`closed-layer`).
+      if (engine.writeLayer !== null && (engine.seat !== "personal" || engine.composite.hasBag(wikiSlotUri(slug, "draft")))) return engine;
       // A WRITE WHERE NO WRITE LAYER STANDS: mint the face's own layer of the wiki, then recompose over it.
       await pool.drop(slug);
       minting.add(slug);

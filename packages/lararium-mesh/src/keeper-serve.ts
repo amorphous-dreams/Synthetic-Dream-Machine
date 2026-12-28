@@ -237,7 +237,7 @@ export function serveKeeper(a: {
   /** THE HOME OF THE FACE LAST WORN beside this keeper's memory (the browser keeper's device-local record; node keeps the same
    *  in the shim's config file, which the vessel reads itself): `read` names the face it keeps, `write` keeps the face a wear
    *  door names. Memory outranks it, since memory heard the later wear; the lock clears memory and leaves the home. */
-  readonly wornHome?: { read(): number | undefined; write(ordinal: number): void };
+  readonly wornHome?: { read(): number | undefined; write(ordinal: number): void | Promise<void> };
   readonly onLog?: (line: string) => void;
 }): KeeperServer {
   const { holder } = a;
@@ -554,7 +554,8 @@ export function serveKeeper(a: {
         }
         if (!inLitSet(s.scope.faces, ordinal as number)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; ${faceWho(Number(ordinal))} stands outside it`);
         worn = ordinal as number;
-        a.wornHome?.write(worn);
+        // The answer waits for the record to rest, so a keeper that reloads right after a wear still names the face.
+        await a.wornHome?.write(worn);
         log(`worn: ${faceWho(worn)}`);
         return null;
       }
