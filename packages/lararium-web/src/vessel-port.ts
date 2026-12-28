@@ -11,6 +11,7 @@ import type { StandingWait } from "@lararium/mesh/nalu";
 import type { PortTransportDoors } from "./port-transport.js";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
 import { protocolSkew, VESSEL_PROTOCOL } from "./vessel-protocol.js";
+import { helloTabName } from "./page/tab-name.js";
 import type {
   FleetRootFacesReply, FleetRootFileReply, FleetSeatLandReply, WorkingLayerReadingReply, JoinAbandonReply, JoinAnswerReply, JoinOfferReply, PageToVessel, VesselBoot, VesselError, VesselStatus, VesselToPage,
 } from "./vessel-protocol.js";
@@ -181,7 +182,10 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     hello(boot: VesselBoot, resume?: { readonly ownerEpoch: string; readonly sessionId: string }): void {
       // A join the person finishes names the face this session wears; the tab selects it once that face admits (`status{face}`).
       const face = boot.finishJoin ?? tabFace();
-      post({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: crypto.randomUUID(), boot, ...(face ? { face } : {}), ...(resume ? { resume } : {}) });
+      // THE TAB'S ONE NAME (`page/tab-name.ts`): a reload sends it, a duplicate of a living tab sends its own.
+      const send = (tabSession: string): void => post({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession, boot, ...(face ? { face } : {}), ...(resume ? { resume } : {}) });
+      const name = helloTabName();
+      if (typeof name === "string") send(name); else void name.then(send);
     },
     /** The session the vessel greeted this tab with, or null before its greeting. */
     greeting: (): VesselGreeting | null => greeting,
