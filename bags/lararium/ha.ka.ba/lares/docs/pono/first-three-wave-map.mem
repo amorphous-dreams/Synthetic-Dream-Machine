@@ -171,26 +171,6 @@ Each runs as `get(title="herm:lar:///", filter=…, params={"fields": […]})` o
 
 ''Handbacks'' (same home): `lar:///ha.ka.ba/works/handback/<wave>/<lane>`, fields `lane`, `status-line` (the one `<<~ status "…">>` line `mixed-model-swarm#/the-shapes` asks), `head`, `ci`, `held-out`, `reds` (the red-first lines, quoted), `rulings` (canon sources the spirit decided from), `asks` (true operator asks only), `spirit`, `model`, `landed` (the land's commit, written by the join); tags `works/handback`, `works/wave/<wave>`. The text carries the story and its walk, short.
 
-An example handback, in full (inferred shape; the commit and test names read off `git log` for `c28a77478`):
-
-```text
-title: lar:///ha.ka.ba/works/handback/carry/c8-kahua-wear
-lane: c8-kahua-wear
-status-line: kahua acts ride their own face's wear; the store door parks no more
-head: c28a77478
-ci: green at c28a77478 (the lane's suites: lararium-node kahua-door)
-held-out: not read
-reds: kahua-door.test.ts "a face that stands open and unworn": Error: Test timed out in 30000ms
-rulings: [[lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage]]
-asks:
-spirit: Carry-Mender
-model: fable
-tags: works/handback works/wave/carry
-type: text/vnd.tiddlywiki
-
-The store door hands the kahua memes the worn face, refuses a write for any other face by name, and the canon's resolve rides the bounded find.
-```
-
 !!! The doors that write and read them
 
 * ''Write, today'' (measured doors, the hearth standing): `tiddler_put(title=…, recipe="default", fields={…}, text=…)` into the steward's daemon wiki (no `$:/` title, no code field, so the fence passes; `tiddler-verbs.ts:476-486`); or `tiddler_put(title=…, text=…, recipe="works")`, which reaches a named wiki's store today (`tiddler-verbs.ts:153`, "The meme verbs read a named wiki's store today") with the fields in the meme's toml meta block.
@@ -388,6 +368,6 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;M8OEJHEW9i5HCTIcBnlwPNnWEIOiwsXa6zmf1lJj_Mo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KbEu89lPdZeCc55I3X0nz9ZDQak2p4q9F9j8ItMndl0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

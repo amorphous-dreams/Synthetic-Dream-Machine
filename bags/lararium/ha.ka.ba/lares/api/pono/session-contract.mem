@@ -99,17 +99,17 @@ uri-path          = "ha.ka.ba/lares/api/pono/session-contract"
 
 <<~ ahu slot=`#/the-working-layer`>>
 
-!! The working layer ~ one realm working layer per wiki
+!! The working layer ~ one per face and wiki, shared by seat
 
-Every wiki but the daemon's rests its working layer in the wiki's realm: one CRDT per (realm, wiki), its address derived from the realm id and the NFC slug; no binding record or mint race decides it. An unshared wiki stands as a private cabal of one: its realm id derives from the owning face and the slug (`privateCabalRealmId`), so two vessels of one face mounting offline derive one document and merge their writes. The daemon wiki saves in its personal layer, one document across the face's own devices, at the address the face's private name computes (operator ruling 2026-12-27).
+A face's working layer of a wiki stands at an address its private name computes from the slug, so two vessels of one face mounting offline reach one document and merge their writes. No binding record or mint race decides it. The daemon wiki saves in its personal layer, one document across the face's own devices, at an address computed the same way (operator ruling 2026-12-27).
 
-The working layer follows the wiki across recipe recomposition; it never follows the recipe's composition fingerprint. Two faces share a wiki's working layer by seats in its realm, never by a copy: the multitude of one human's faces reads as a private cabal of one, so a face shares with its sibling face through the same cabal grammar it shares with another person (#/rulings). Presence and multiplayer spaces sit above.
+The working layer follows the wiki across recipe recomposition; it never follows the recipe's composition fingerprint. Two faces share a wiki's working layer by seats on the owner's layer, never by a copy: the multitude of one human's faces reads as a private cabal of one, so a face shares with its sibling face through the same cabal grammar it shares with another person (#/rulings). Presence and multiplayer spaces sit above.
 
 A leaf with an admit and no seat writes nothing to the face's wikis, and a vessel that wears no face stands a working layer only as an unlocked veil: its floor key stands, so the layer rests in a floor document of the vessel's own, sealed under the vessel's key (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/the-veil-ladder`>> #/the-base-model). A locked floor and a herm stand none (`no-face`). Join first; the face arrives at the face-proof join (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-proof#/the-chain`>>).
 
-A face the share stops naming loses its seat by Keyhive's convergent revoke, and its later writes refuse `working-layer-not-a-member`. The working layer keeps its address; a hard cut forks the realm, so a new realm id names a new address.
+A face the share stops naming loses its seat by Keyhive's convergent revoke and opens nothing written afterwards by a device that heard of it. The layer keeps its address.
 
-The working kind of every wiki but the daemon's rests in the wiki's REALM WORKING LAYER (#/rulings; <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer`>>). The slot-doc resolver (`packages/lararium-keyhive/src/slot-doc-resolver.ts`) asks its working layer port (`workingLayerRealm`) for the realm the vessel ledger notes for the wiki under the worn face's seat; the wiki's first stand founds a private cabal of one (`standWorkingLayer`, `packages/lararium-keyhive/src/working-layer-realm.ts`), and the slot answers `realmWorkingLayerDocUrl(realm, slug)`, which no member change moves. The working bag rides the realm's Keyhive Document, so the realm's roster and the layer's readers stay one list. A vessel that wears no face stands no wiki working layer and refuses `no-face`; no working document rests at the floor, and the anon-veil lift carries drafts and personal bindings alone. The daemon wiki saves in its personal layer. The resolver that keys bindings by `prefix/fingerprint` through `daemonStore` (`packages/lararium-keyhive/src/resolve-binding.ts`) serves the draft and personal kinds.
+The slot resolver (`packages/lararium-keyhive/src/slot-doc-resolver.ts`) answers the address; which layer a face stands in where another face shared one reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer`>>. The Lift carries a floor's working, draft and personal words into the face's own layers when a seat lands.
 
 <<~/ahu>>
 
@@ -285,7 +285,7 @@ At every ending the session's facets, signer handles, dials, scoped views, route
 * ''A wiki door keyed by wiki alone.'' That door keys its slots by `wikiId`, so two tabs of one wiki fold into one island.
 * ''No shared holder.'' The browser holds no SharedWorker holder and no closed route table (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices, Slice 4): one custodian per origin keeps custody where the keys rest, so the page's leader lock chooses one vessel worker and each follower tab attaches to it by port under its own vessel session (`packages/lararium-browser/src/vessel-sessions.ts`).
 * ''A CLI over the local socket'' with caller-generated request ids and durable outcomes (`packages/lares-cli/src/local-connector.ts`, `packages/lararium-node/src/uds-channel.ts`). The one-shot maintenance frame reads one line and ends its socket. A bound session rides the same socket in line-delimited frames: `session:open` through the explicit `UdsSessionDoor` seam (the face supplier answers the `SessionFace`, the hand's profile and the presenter; a face hint grants nothing; no door means `no-session-door`), then `session:call`, `session:receipt`, `session:cancel` and `session:close`, each checked by `checkBound` and answered in arrival order, and each session ends with its socket. A face's request ids and effect keys rest under its proof subject (#/receipts), and a terminal answer leaves after the disk fence. The node's production door answers `session:open` and `session:switch` (#/the-hands) at the vessel's anchor, its dialed Nexus or its own place; a verb that acts as a face rides a session alone, and a faceless vessel serves the maintenance frame alone.
-* ''A working document in the wiki's realm working layer'' (`realmWorkingLayerDocUrl`, `standWorkingLayer`, the slot-doc resolver's working layer port; #/the-working-layer).
+* ''A working document at the address the face computes'' (`layerDocUrl`, the slot resolver; #/the-working-layer).
 
 ''What stands specified in code.'' Each names a module and its vectors. No production path calls any of them, so none reads as built (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/working-procedures#/wiring-an-unreached-module`>>).
 
@@ -339,6 +339,6 @@ The debts and the history behind this contract: <<~ loulou uri=`lar:///ha.ka.ba/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JsFoioAikLyg7zU0r-VerA-f46bcR_k2T9S5XStPIII`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pfVa1d6XbLbESJ5ZuP1BGrreuFIbm2mP5b_yKPJhKwc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -87,7 +87,9 @@ WHO-axis recurring at the blob layer — carries the ruling law: ''the publicity
   the bag, the key version, the role and the logical reference. Equal bodies share no
   address: convergent sealing leaves the private tier, since any insider could confirm a
   guessed body against a held address and the deduplication it bought ran small. The
-  private tier keeps the ciphertext address, the blind verify and the capability gate.
+  private tier keeps the ciphertext address, the blind verify and the capability gate. The seal
+  stands, and no production path hands it a key
+  (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed`>>).
 * ''System → `@floor`.'' The genesis seed places system records and blob descriptors in the `@floor`
   island, and the CAS supplies the bytes by CID. The floor's frozen seed-derived address and its
   no-writer rule stand owed (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/oracle-governance`>>).
@@ -130,8 +132,7 @@ URL. This resolver keeps them ''three orthogonal gates'', none collapsing into a
 * ''Gate 2 — may-this-identity-resolve-THIS-cid (content-authz).'' A `#has` cap scoped
   `{peer × address}`, validated UCAN-shape (aud==next-iss → sub=holder) against a grow-only
   revocation-CID set (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/orichalcum-capabilities`>>).
-* ''Gate 3 — may-they-read (decrypt).'' The bag's content key, delivered through a lockbox
-  to the bag's key group, ''held SEPARATE'' — the node
+* ''Gate 3 — may-they-read (decrypt).'' The bag's content key, ''held SEPARATE'' — the node
   routes and verifies ciphertext and ''never decrypts''. That IS the
   MLS-Delivery-Service-never-decryptor keel, the node-never-Auth-root law
   (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/convergent-mesh#/contract-key-agreement`>>).
@@ -209,10 +210,7 @@ verify-only public read; ''forkable'' — the fork guards.
 The skinny tiddler carries a ''stable logical handle'' (cap/name) plus a
 ''provider-locality hint'' — never the raw cid as identity. It resolves through an
 ''indirection map (logical name → current address)'' so a key roll survives (WNFS
-private-forest). In the private tier the pointer names the body's plaintext digest, and the
-bag's signed manifests carry the map: an entry locator, keyed under the content key, leads a
-reader from that digest to the sealed value's address, and a holder of no key reads an opaque
-value (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-records`>>). Only the
+private-forest). In the private tier the pointer names the body's plaintext digest. Only the
 bytes ride the `cid/` tier.
 
 <<~/ahu>>
@@ -226,10 +224,10 @@ Revocation runs two modes, matching `convergent-mesh`'s epoch-lease-vs-convergen
 
 * ''authz-revoke'' — drop the `#has` cap + drop the retention tag. Cheap,
   forward-immediate.
-* ''content-revoke'' — the bag's content key rolls to a successor version at the causal
-  removal act; later writes seal under it, and earlier sealed values keep their bytes and
-  their addresses. Forward-only
-  (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/epochs`>>).
+* ''content-revoke'' — the key moves at the causal removal act, and the ended party opens nothing
+  sealed afterwards by a device that heard of it. Forward-only
+  (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/epochs`>>). A successor content key
+  for sealed bodies stands unbuilt.
 
 ''Already-fetched bytes stand UNRECALLABLE by construction.'' The design assumes it:
 deletion across caches ''cannot exist'' in no-global-now, so the model never pretends to
@@ -270,9 +268,8 @@ Four choices rode ahead of the build; ① and ② stand settled, ③ stands as t
   carries the migration in-band (old ids stay parseable, new bodies hash `BLAKE3(ciphertext)`
   for range-verify); #46 closed it.
 * ''② Private body keys — SETTLED.'' A private body seals under its bag's random, versioned
-  content key, and a lockbox carries that key to the bag's readers
-  (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/keys`>>). No convergence secret
-  derives a body key.
+  content key (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-sealed-value`>>).
+  No convergence secret derives a body key, and no road delivers a body key to readers today.
 * ''③ Indirection-map placement — a delegated lean.'' Controller's delegated house lean (2026-10-22, under the operator's
   standing confidence: //"go with your new leans if confident"//): the logical-name→cid map rides the Automerge doc of the
   bag that owns those names (one owner per registry), the docs/blobs split applied to the map. Unratified; the operator may
@@ -302,6 +299,6 @@ fork ④ stays open: the operator's priors decide it, and wave-3 may reopen any.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7C47QX4_QfobDD0tymKx5QvU1nNNtXvHVdzZoQaqIQI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-lpxNdpfNys3v2XXDXPNS6hdypN4FEHovtZCuH-5cd8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

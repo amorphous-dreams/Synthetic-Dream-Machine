@@ -6,8 +6,8 @@
 ```toml meta
 cacheable  = true
 namespace  = "&#x0950; &#x0901;"
-role       = "the personal-slot recipe slot (one face's view-state and what it keeps for itself over the wiki's shared working layer, PersonaGroup × recipe-fingerprint scoped, crossing that face's own devices alone) and its admin-doc-stored binding map — one ledger"
-status-why = "the personal-slot slot stands; S7.7 cross-device remains"
+role       = "the personal-slot recipe slot (one face's view-state and what it keeps for itself over the wiki's shared working layer, one document per face and wiki at a computed address, crossing that face's own devices alone) and the faceless floor's own layers — one ledger"
+status-why = "the personal-slot slot stands"
 tags       = ["lar:///ha.ka.ba/lares/api/lararium/wiki-recipe", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lararium/api/personal-slot"
 type       = "text/memetic-wikitext+tiddlywiki"
@@ -19,7 +19,7 @@ uri-shape  = "lar:///ha.ka.ba/wikis/{slug}/personal"
 
 <<~ ahu slot=`#/problem`>>
 
-! The personal-slot slot — slot grammar + binding storage (approved canon)
+! The personal-slot slot — slot grammar + where its document stands (approved canon)
 
 !! The tension that asked for the slot
 
@@ -67,7 +67,7 @@ Keyhive already names a `PersonaGroup`.
 1. wikis/{slug}/temp      volatile per-island, no CRDT
 2. wikis/{slug}/draft     drafts, CRDT, recipe-scoped
 3. wikis/{slug}/personal  one face's view-state and what it keeps for itself, CRDT, PersonaGroup-scoped + recipe-scoped
-4. wikis/{slug}/working   the wiki's realm working layer, CRDT, realm-scoped
+4. wikis/{slug}/working   the saved live write layer, one face's own or one another face shared
 5. bags/{slug}            the wiki's canon, CRDT, mesh-shared (read-only)
 6. libraryBags[]           optional content libraries, CRDT, mesh-shared
 7. lares                  personality, CRDT, mesh-shared
@@ -76,9 +76,9 @@ Keyhive already names a `PersonaGroup`.
 
 Slot URI: `lar:///ha.ka.ba/wikis/{slug}/personal` — a per-wiki live layer rooted
 at the wiki's identity (`wikis/{slug}`), one per wiki. The `BagResolver` binds the
-DOC per `(PersonaGroup × recipe-fingerprint)`; the URI carries the address.
+document per face; the URI carries the slot.
 
-''Personal holds what a face keeps for itself'' (operator ruling 2026-11-11: //"Personal can absorb the new caps."//). The recipe reads canon → working layer → personal → draft → temp. Every wiki but the daemon's rests its `working` layer in the wiki's realm working layer, shared by every face the realm seats (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer`>>); `personal` carries what one face keeps for itself over that shared layer: its view-state (`$:/StoryList`, `$:/state/folded/*`, `$:/palette`) and the content it shadows privately. In the daemon wiki the personal layer holds the face's memory whole and takes every save (operator ruling 2026-12-27). It crosses that face's own devices alone and projects in the face's root to `faces/<pet name>/personal/{slug}/`, the daemon wiki's to `faces/<pet name>/wikis/daemon/` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/personal`>>).
+''Personal holds what a face keeps for itself'' (operator ruling 2026-11-11: //"Personal can absorb the new caps."//). The recipe reads canon → working layer → personal → draft → temp. Every wiki but the daemon's saves into its `working` layer: the face's own, at an address it computes, or one another face shared with it (`layerStanding`, `packages/lararium-keyhive/src/layer-standing.ts`); `personal` carries what one face keeps for itself over that shared layer: its view-state (`$:/StoryList`, `$:/state/folded/*`, `$:/palette`) and the content it shadows privately. In the daemon wiki the personal layer holds the face's memory whole and takes every save (operator ruling 2026-12-27). It crosses that face's own devices alone and projects in the face's root to `faces/<pet name>/personal/{slug}/`, the daemon wiki's to `faces/<pet name>/wikis/daemon/` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/personal`>>).
 
 <<~/ahu>>
 
@@ -103,49 +103,37 @@ The recipe carries a Tai Chi symmetry around the wiki's canon (`bags/{slug}`):
               lararium      ┘  is structured canon, mesh-shared, read-stable
 ```
 
-''The per-wiki live layers ABOVE the canon'' split by key. `draft` and `personal` key by
-`(PersonaGroup × recipe-fingerprint)`, where the fingerprint covers the entire below-canon
-stack, so two devices of one face share them ONLY when their recipe-fingerprints match.
-`working` keys by the wiki's realm and slug alone, so it follows the wiki across recipe
-recomposition and reaches every face the realm seats.
+''The per-wiki live layers ABOVE the canon.'' A seated face holds `draft`, `personal` and `working`
+each at an address its private name computes from the wiki's slug and the layer's name, so each
+follows the wiki across recipe recomposition. `draft` and `personal` belong to one face; a share
+seats other faces on the owner's `working` layer.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/scoping-mechanism`>>
 
-!! Scoping mechanism — the resolver binds, the URI doesn't
+!! Scoping mechanism — the address computes, the URI names the slot
 
-The slot URI is per-wiki and fixed for a wiki: `lar:///ha.ka.ba/wikis/{slug}/personal`.
-The recipe-fingerprint binding lives in the ''`BagResolver` map'' carried in the island
-manifest, not in the URI — so the SAME slot URI resolves to DIFFERENT docs as the wiki's
-below-canon recipe (its libraryBags) changes the fingerprint.
+The slot URI stays fixed for a wiki: `lar:///ha.ka.ba/wikis/{slug}/personal`. The document behind it
+comes from the slot resolver (`makeSlotDocResolver`, `packages/lararium-keyhive/src/slot-doc-resolver.ts`),
+and the mount carries that URL to the island as a grant.
 
-```typescript
-// synthetic-dream-machine, Recipe A (sdm + ftls canon):
-resolver["lar:///ha.ka.ba/wikis/synthetic-dream-machine/personal"] = "automerge:abc..."  // doc α
+For a seated face the resolver computes the address (`layerDocUrl`,
+`packages/lararium-mesh/src/layer-address.ts`):
 
-// synthetic-dream-machine, Recipe B (sdm + ftls + elyncia canon, same operator):
-resolver["lar:///ha.ka.ba/wikis/synthetic-dream-machine/personal"] = "automerge:def..."  // doc β (different)
-
-// Recipe A again, different device, same operator's PersonaGroup:
-resolver["lar:///ha.ka.ba/wikis/synthetic-dream-machine/personal"] = "automerge:abc..."  // doc α (shared)
+```
+face's private name  ->  one wiki's key  ->  one layer's address
 ```
 
-The slot URI is the ''address''. The Automerge doc the resolver hands you
-is the ''house at that address right now in this recipe''. Different
-recipes deliver to different houses; same recipe across the operator's
-device cabal delivers to one shared house.
+Each step runs one way. The private name grows from the face card and never rotates, so every device of
+the face reaches the one document, and a paper card alone brings the address back. A relay that carries
+the document learns nothing from its address. The recipe fingerprint takes no part.
 
-Same mechanism applies to `wikis/{slug}/draft`:
+`wikis/{slug}/draft` follows the same road. `wikis/{slug}/temp` stays per-island in memory, with no CRDT
+and no document.
 
-```typescript
-resolver["lar:///ha.ka.ba/wikis/{slug}/draft"] = <recipe-A-draft-doc>   // device A
-resolver["lar:///ha.ka.ba/wikis/{slug}/draft"] = <recipe-A-draft-doc>   // device B, same recipe
-resolver["lar:///ha.ka.ba/wikis/{slug}/draft"] = <recipe-B-draft-doc>   // device C, different recipe
-```
-
-`wikis/{slug}/temp` stays per-island (no CRDT, no resolver entry needed — the slot URI
-resolves to a fresh MemoryTiddlerStore at boot).
+A face whose home holds no private name refuses by name (`face-name-absent`); the resolver never guesses
+an address.
 
 <<~/ahu>>
 
@@ -171,9 +159,14 @@ own slots at boot — so a rule never hardcodes a wiki's identity:
 [lar.kind[route]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]
 [prefix[$:/state/]then{lar:///ha.ka.ba/lararium/config/current-wiki-temp}]
 [is[draft]then{lar:///ha.ka.ba/lararium/config/current-wiki-draft}]
+[prefix[lar:///ha.ka.ba/herm/]then{lar:///ha.ka.ba/lararium/config/current-wiki-herm}]
 [prefix[lar:]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]
 [regexp[.]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]
 ```
+
+The daemon wiki saves into its own personal layer (`defaultWriteKind`), and reads its working layer as a
+layer that takes no write. A face that holds no writer's seat in a wiki's working layer saves into
+`personal` too.
 
 The personal layer takes what `lar.kind[route]` calls `personal` (the cross-device viewing state: the face layout's `$:/lares/story/face` and `$:/lares/history/face`, `$:/state/folded/*`, `$:/state/tab-*`, `$:/palette`; TW5's own `$:/StoryList` belongs to the local layout and rests in temp); a draft routes by TW5's `draft.of` field (`is[draft]`), never its title; the `[regexp[.]]` catch-all lands anything else at the write layer, and only the two named empty-operand rules withhold.
 
@@ -189,56 +182,56 @@ model these entries hold as ''first-write defaults'', not authoritative routing 
 
 !! Working document address
 
-The working document's address follows the wiki's realm and slug (`realmWorkingLayerDocUrl`), as stated at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/session-contract#/the-working-layer`>>. A recipe fingerprint and a replicated daemon binding record do not choose that address.
+A face's own working layer stands at the address its private name computes from the wiki's slug, like
+`draft` and `personal`. A layer another face shared stands in for it only where the hive seats this face
+and the face's own layer holds no word; two such shares refuse `working-layer-two-realms`. A recipe
+fingerprint and a daemon binding record do not choose that address.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/why-admin-doc`>>
 
-!! Why admin-doc-as-storage
+!! Why the address computes
 
-Five forces converge here. Each one rules out a parallel storage option.
-
-''1. PersonaGroup scoping comes free.'' The admin doc carries `cap=admin` for the operator's PersonaGroup. Any device admitted to the PersonaGroup MAY read and write the admin doc; non-member vessels cannot. The `(PersonaGroup × fingerprint)` keying matches admin-doc semantics 1:1 — different PersonaGroup = different admin doc = no shared bindings.
-
-''2. Cross-device convergence comes free.'' When device A mints a fresh `@personal` doc for recipe-fingerprint F and writes the binding tiddler, the admin doc CRDT replicates the write to device B on next sync. Device B reads the same tiddler at boot, finds the same docUrl, mounts the same `@personal` document. No coordination required.
-
-''3. Local-first / causal-island pono holds.'' No web2 storage layer (no central service, no operator-private filesystem cache that needs syncing). The admin doc IS the operator's sovereign Automerge bag; the bindings tiddlers ride its existing CRDT history.
-
-''4. No new dependency, no new abstraction.'' A filesystem cache would force per-vessel persistence + a sync layer. An IndexedDB cache would split node/browser code paths. A dedicated Automerge bag (`@personal-registry`) would add a slot to every recipe + a sync gate to the manifest. The admin doc already carries the right shape; reusing it costs nothing and adds nothing to the slot grammar.
-
-''5. Lifecycle stories collapse.'' PersonaGroup revocation, device admit, device-leaves-the-cabal — each already handled by the admin-doc + Keyhive layer. The bindings inherit these stories without per-binding reinvention.
+* Two devices of one face begin the same layer apart and reach one document, with no record to replicate first.
+* A share hands over one wiki's key: its holder computes that wiki's layers, and neither the private name nor any other wiki's address.
+* A device that leaves keeps the addresses it could compute and opens nothing written since.
+* The address grants nothing: a key document guards what rests there.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/data-model`>>
 
-!! Data model
+!! Data model ~ where a layer stands
 
-!!! Binding tiddler shape
+|!the vessel |!`personal` |!`draft` |
+|wears a seated face |computed address |computed address |
+|wears no face, floor rest key stands |floor document, `floor/slot/<slug>/personal` |floor document, `floor/slot/<slug>/draft` |
+|wears no face, no floor rest key |binding record in the daemon document |catalog entry keyed by the vessel DID |
+
+The daemon wiki with no face and no floor rest key refuses instead, and the island holds the layer in
+memory. The herm's three layers stand in floor documents, whoever wears the vessel.
+
+!!! Binding record shape
 
 ```toml
-title:        lar:///ha.ka.ba/bags/daemon/personal-bindings/${group}/${fingerprintHex}   # a seated face's binding record
-text:         "automerge:abcdef..."   # the personal-slot doc URL
+title:        <personal-bindings prefix>/${fingerprintHex}
+text:         "automerge:abcdef..."   # the layer's document URL
 kind:         "personal-binding"
 fingerprint:  "${fingerprintHex}"
-recipe-trace: { wikiDocId, libraryBagDocIds }  # optional audit field, for diff/inspection
+recipe-trace: { wikiDocId, libraryBagDocIds }  # audit field
 minted-by:    "<vesselIndividualHex>"
-face-reach:   "vessel-only" | "face"
-keyhive-doc-id: "<Keyhive DocumentId>"
+face-reach:   "vessel-only"
 ```
 
-''One binding record for each face.'' The daemon document serves every face a vessel holds, and two faces that read one canon compute one fingerprint. A seated face's binding record therefore carries its PersonaGroup in the title (`slotBindingKey`: `personal-bindings/${group}/${fingerprintHex}`), and each face mounts the document it minted, sealed under its own key. A binding record with no group in its title (`personal-bindings/${fingerprintHex}`) names a document the faceless floor minted; a seated face that holds no binding record of its own reads that binding record, and the Lift moves the document under the face's own binding record and removes the floor's.
+A binding lands only after its document rests durably in storage (`resolve-binding.ts`). No wall clock
+decides anything a binding carries.
 
-The text field carries the authoritative docUrl. The `kind` field tags the tiddler for filter queries (`[kind[personal-binding]]` returns all). The `fingerprint` field duplicates the title suffix for filter convenience. The `recipe-trace` field stores the inputs that produced the fingerprint — operator-facing diagnostic when a binding's recipe context needs inspection. The `minted-by` field names the device that first instantiated the binding. A mint writes no moment into the record: no wall clock decides anything a binding carries. `face-reach` records `vessel-only` or `face`. `keyhive-doc-id` holds the Keyhive DocumentId; a later process restores the provider's bag-to-document registration from this value before reusing the binding. A re-grant by a stand that holds no hand in that document (a document minted by a stand whose Archive nobody kept, as a vessel at the floor mints one) mints a fresh Keyhive document for the same docUrl and writes its DocumentId here: cap events carry a document's membership and never its creator's key agreement state, and a `vessel-only` binding gave nobody else reach through the document it replaces.
+!!! The Lift
 
-!!! Per-fingerprint pair, not per-bag
-
-One fingerprint produces TWO bindings (one for `@personal`, one for `@draft`) under parallel prefixes. They share lifecycle: mint together, delegate together, never independently retire.
-
-!!! Tiddler vs Automerge document
-
-The bindings TIDDLERS live inside the admin doc. The `@personal` and `@draft` AUTOMERGE DOCUMENTS the bindings point to live as separate Automerge docs in the same Repo. The admin doc carries names; the named docs carry the face's actual view state and what it keeps for itself.
+When a seat lands, the Lift (`anon-lift.ts`) moves the floor's words into the face's own layers: a new
+document takes the tiddlers, and a later stand burns the floor's document. A title both sides hold
+differently stays at the floor, named, and no lift overwrites the face's entry.
 
 <<~/ahu>>
 
@@ -246,106 +239,17 @@ The bindings TIDDLERS live inside the admin doc. The `@personal` and `@draft` AU
 
 !! Vessel boot flow
 
-''Layering law (corrected 2026-06-01 after three research spirits converged on (A)).'' Binding-resolution — compute fingerprint → look up → mint-on-absent → Keyhive-delegate → write binding tiddler — MUST run at the ''host / composition layer'' (`open-node-vessel.ts`), NOT inside `VesselIslandPool`. The pool stays envelope-only per its design law (vessel-island-pool.ts header); it holds no `repo`/`composite`/`keyhive`/admin-doc references and MUST NOT gain them. The host resolves the `@personal`/`@draft` doc URLs and passes them ''through'' `WikiBootContext` into the pool, which merely adds them to the manifest `resolver` map.
+''Layering law.'' Slot resolution runs at the ''host / composition layer'', never inside `VesselIslandPool`.
+The pool stays envelope-only: it holds no repo, store or key reference.
 
-Three convergent justifications:
+The host and the island mount spec make one call, `resolveSlotDocs`
+(`packages/lararium-tw5/src/vessel-steps.ts`), and bind one document per slot. The mount spec carries the
+personal, draft and working URLs to the island as typed grants. A document materializes in the face's home
+and rests before its slot answers. A read that mints nothing answers null for a layer this device never
+began.
 
-* ''Composition Root'' (Seemann) — side-effectful object-graph wiring belongs at the entry point that already holds the deps; pushing it into a leaf inverts the pattern.
-* ''Service-Locator anti-pattern'' — injecting Keyhive + composite + admin-doc into the thin pool turns its honest message-passing API into a dishonest one with hidden infra preconditions. Passing already-resolved handles through the existing context IS plain DI, and is fine.
-* ''Object-capability "only a holder may delegate"'' (Miller, //Capability Myths Demolished//) + ''POLA'' + Keyhive's own `keyhive_core`(authority) / `beelay-core`(sync) split — delegation lives where the PersonaGroup admin capability already is. Granting a transport pool minting/delegation authority it never needs to move bytes is a least-authority violation.
-
-''Established repo grain (codebase spirit):'' draft-doc minting already happens inline at the host layer (`open-node-vessel.ts:696`); sentinel/binding tiddlers are written via `composite.put(record, origin, { bag: ADMIN_BAG_ID })` (`wiki-mint-handlers.ts:137`) or `adminHandle.change()` (`ceremony-core.ts:151-164`); the boot's own `registerBag` sweep (`:586-594`) is the precedent for minting a Keyhive Document before delegating. The new helper follows that grain exactly.
-
-!!! Primary-wiki path (the live path)
-
-''Post-S11.5 the primary wiki mounts via the unified `vmManager.mountWiki(activeWikiId, ctx, { pinned: true })` call (`open-node-vessel.ts:782`)'' — `mountPrimaryWorker` aliases through it (`vessel-island-pool.ts:208`). The same boot reorder moved `await adminVm.workerEa` (`open-node-vessel.ts:770`) to run ''before'' that mount, so the admin VM is already live when bindings resolve. Sprint 7 wires binding-resolution for the ''primary wiki only'', host-inline, ''between `:770` and `:782`'', mirroring the existing draft-mint site (`:696`):
-
-```typescript
-// open-node-vessel.ts — host composition layer, AFTER `await adminVm.workerEa` (:770),
-// BEFORE mountWiki (:782). keyhive, composite, repo, identity all in scope here.
-
-const fingerprint = await computeRecipeFingerprint({
-  wikiDocId:      wikiHandle.url,
-  libraryBagDocIds: canonHandles.map((h) => h.url),  // @lares/@lararium excluded per Q4
-});
-
-const { url: personalUrl } = await resolveOrMintBinding({
-  kind: "personal-binding", prefix: PERSONAL_BINDINGS_PREFIX,
-  fingerprint, repo, composite, keyhive,
-});
-// Q11 = slice (a): personal-slot + draft-slot bind TOGETHER per-fingerprint. This draft-slot
-// REPLACES the boot's ad-hoc draft (:696) — that mint site rewires through the same
-// helper, so both slots converge across the operator's devices. Neither retires alone.
-const { url: draftUrl } = await resolveOrMintBinding({
-  kind: "draft-binding", prefix: DRAFT_BINDINGS_PREFIX,
-  fingerprint, repo, composite, keyhive,
-});
-
-await vmManager.mountWiki(activeWikiId, {
-  docHandle: wikiHandle, coreHash, diskMirrors,
-  personalDocUrl: personalUrl,   // NEW — WikiBootContext pass-through
-  draftDocUrl:    draftUrl,      // NEW
-}, { pinned: true });
-```
-
-`resolveOrMintBinding` (new shared helper, node-side):
-
-```typescript
-// reads the worn face's PersonaGroup off its own mount entry, computes the binding key,
-// returns existing url, or mints + registers + delegates + writes the binding tiddler.
-const key = `${prefix}/${fingerprint}`;
-const existing = await composite.get(key, { bag: ADMIN_BAG_ID });
-if (existing?.text) return { url: existing.text };
-
-const handle = repo.create<LarDoc>(emptyLarDoc());
-
-// The audience is the PersonaGroup's id: a Keyhive GROUP's id names its agent too, so one value serves as
-// the membership target and as the audience a bag delegates to.
-const personaGroupId = (await readFaceMount(vault))?.personaGroupId;
-if (!personaGroupId) throw new Error("[binding] founding ceremony incomplete — no PersonaGroup");
-
-// delegate() throws unless the bag's Keyhive Document already exists, so registerBag mints it first.
-// Each face's founding rests its mount entry in its own anchors, so at this call site a founded PersonaGroup stands.
-await keyhive.registerBag(handle.url);
-await keyhive.delegate({ bagUrl: handle.url, audience: personaGroupId, access: "admin" });
-// The DELEGATED event lands in the EventStore (keyhive-provider.ts:168-173) and federates
-// to the operator's other devices via the admin-doc keyhive layer — no manual byte-shipping.
-
-await composite.put(mutableLarRecord(key, {
-  text: handle.url, kind, fingerprint,
-  "recipe-trace": canonicalJson({ wikiDocId, libraryBagDocIds }),  // Q5 keep — audit-only, never parsed back
-  "minted-by": await keyhive.vesselIdentifierHex(),
-}, "personal-bindings"), { bag: ADMIN_BAG_ID });
-return { url: handle.url };
-```
-
-Then `_mountWorker` only adds the pass-through URLs to the resolver — no logic, no new deps. The live resolver (`vessel-island-pool.ts:366`) carries `LARARIUM_BAG` + `wikiBagUri` today; S7.5c adds `@personal` and `@draft` conditionally, and `WikiBootContext` gains `personalDocUrl?` + `draftDocUrl?`:
-
-```typescript
-const resolver: Record<string, string | null> = {
-  [LARARIUM_BAG]:         this._laraiumDocUrl,
-  [wikiBagUri(wikiSlug)]: rawDocUrl,
-  ...(ctx.personalDocUrl ? { [wikiSlotUri(wikiSlug, "personal")]: ctx.personalDocUrl } : {}),
-  ...(ctx.draftDocUrl    ? { [wikiSlotUri(wikiSlug, "draft")]:    ctx.draftDocUrl    } : {}),
-};
-```
-
-`expandRecipe` lays the per-wiki live slots (`wikis/{slug}/{temp,draft,personal,working}`) above the wiki's `bags/{slug}` canon, so the personal slot walks at the right priority the moment the resolver carries its URL; absent the URL it resolves to nothing and the recipe skips it cleanly.
-
-!!! Audience and grain — golden principles (research-verified 2026-06-03)
-
-Three research spirits (Keyhive/BeeKEM · object-capability theory · MLS/TreeKEM lineage) converged on the delegation shape:
-
-* ''Document-as-group is the //intended// Keyhive shape, not a workaround smell.'' A Keyhive Document //is// a Group plus CGKA; every principal carries a stable signing-key `Identifier`; delegation records over those stable ids in an operation graph ''orthogonal to BeeKEM key rotation''. Representing the PersonaGroup as a sentinel Document and delegating to its agent-id uses Keyhive as designed. Two invariants it imposes — both already honored: ''bind to the stable agent-id'' (never rotating key material), and ''keep that id stable for the group's whole lifetime'' (the sentinel mints once at founding). Sources: Ink & Switch Keyhive notebook, BeeKEM (notebook/02), DeepWiki keyhive_core.
-* ''Group-as-audience is object-capability-idiomatic.'' Delegating to the PersonaGroup (one shared facet) rather than enumerating each device gives a single attenuation/revocation point — sound precisely because group membership is itself capability-gated. Source: Miller, //Capability Myths Demolished//.
-* ''Access cascades transitively and retroactively'' through the membership graph: every transitive member device of the PersonaGroup gains the delegated access, including devices admitted //after// the delegation, with no per-document re-grant.
-* ''Grain debt (POLA).'' `admin` over-grants: the POLA-correct grain for co-edited view-state a principal should NOT re-delegate is `edit`. The live Keyhive gate exposes only `read | admin` (`keyhive-provider.ts:150`), so `edit`-intent rounds ''up'' to `admin` as documented interim debt — acceptable because every PersonaGroup device already holds `admin` on `@daemon` (marginal authority ≈ 0). Adopt `edit` at this call site the moment `CapabilityVerifier.verify` accepts it. Debt homed in the access-ladder canon: [[causal-islands|lar:///ha.ka.ba/lares/api/pono/causal-islands]].
-
-!!! Session-wiki path (deferred — additional hot-tier mounts)
-
-`mountWiki` serves as the ''one'' mount path: the primary rides it pinned (`{ pinned: true }`), future session wikis ride it unpinned. `await adminVm.workerEa` (`:770`) precedes the mount (`:782`), so the admin VM stands live for every mount. The primary path therefore resolves ''host-inline'' (composition-root, per the ocap ruling above). A future multiplexed session-mount path MAY instead route resolution through the ''admin-VM delegate-verb'' shore (`adminVm.mountMainVerbs(jobRegistry, keyhive)` + `AdminMsg_DelegateVerb` → `runLocalVerb`) if it needs to resolve off the host thread. `resolveOrMintBinding` stays callable from both.
-
-''First delegate() call site.'' S7.6's `keyhive.delegate(...)` is the first active call to that method in the repo (the method exists; no caller yet). This binding flow establishes the delegation call pattern; the ocap research above governs where it lives.
+`expandRecipe` lays the per-wiki live slots above the wiki's `bags/{slug}` canon, top first: `temp`,
+`draft`, `personal`, `working`.
 
 <<~/ahu>>
 
@@ -353,23 +257,16 @@ Three research spirits (Keyhive/BeeKEM · object-capability theory · MLS/TreeKE
 
 !! Lifecycle
 
-''Mint-on-absent.'' First device to boot a vessel into a recipe-fingerprint mints fresh `@personal` and `@draft` Automerge docs, delegates each to the operator's PersonaGroup, writes the bindings.
+''One address, begun once.'' A device stands the layer at the computed address on first ask and reuses it after.
 
-''Reuse-on-present.'' Subsequent boots read the binding tiddlers and mount the existing Automerge docs. When a vessel-only binding finds a seated face, reuse restores its Keyhive registration from `keyhive-doc-id`, re-delegates it to the face and rewrites `face-reach` to `face`. If that re-grant lacks `keyhive-doc-id`, `BindingRegistrationRefusal` refuses the boot and tells the operator to "perform a fresh start by hand because no compatibility reader can guess its document identity".
-
-''The grant that seats a later joiner.'' A vessel that joins a PersonaGroup after its founding holds bindings minted on its own vessel key. The founder writes a signed face-join grant record on the PersonaGroup plane; the joinee's own kit reads and verifies that record, takes the seat, and re-grants its vessel-only bindings on reuse. Verification checks the persona KEL's genesis against the pinned root, then the founder's edge against the KEL head and the current lease epoch; reading never re-cuts (`packages/lararium-keyhive/src/face-grant-record.ts`, witnessed in `tests/e2e/meme-two-vessel-bag.test.ts`).
+''A device that joins the face'' takes the face's address secret with its joining, so it computes the
+same addresses. The founder writes a signed face-join grant record on the PersonaGroup plane; the joinee's
+own kit reads and verifies that record and takes the seat
+(`packages/lararium-keyhive/src/face-grant-record.ts`).
 
 ''Ruled'' (operator, 2026-09-11, "Approve all, OODA-HA forwards"; one clause of the moʻolelo first told at `scale-stories-basket-one#/exit`), quote license: "the later grant lands as a record on the PersonaGroup doc and the joinee's own kit takes the seat against the published seal, reading never re-cuts".
 
-''Never-delete.'' Operator view state carries durability — the face layout's `$:/lares/story/face`, `$:/state/folded/*`, `$:/state/tab-*`, and `$:/palette` represent the operator's actual viewing history per recipe. Bindings persist indefinitely; the operator's view state across all recipes they have ever opened stays recoverable.
-
-''Cap-rotation on PersonaGroup membership change.'' When the operator admits a new device, the founding ceremony already grants the new device admin access to the admin doc. The new device reads the admin doc, sees existing binding tiddlers, mounts the same `@personal`/`@draft` docs. Keyhive's CRDT-of-capabilities means the new device also gains access to the underlying `@personal`/`@draft` docs (each carries a delegation to the PersonaGroup, and the new device joined the PersonaGroup) — no per-binding re-grant required. //(Verified 2026-06-03: access is membership-graph reachability, so the new edge covers every doc the group can reach, retroactively.)//
-
-''Authorized-but-undecryptable window (eventual consistency).'' Access is //granted// by membership-graph reachability, but Keyhive sync is two-phase: the membership op AND the BeeKEM rekey ops must both reach a device before it can //decrypt//. Automerge heads ride outside the encryption envelope, so a device MAY see a binding's docUrl and the doc's existence before it holds the key. Therefore `resolveOrMintBinding` reuse-on-present MUST mount-when-ready and MUST NOT block boot on a binding whose doc is not yet decryptable on this device; the UI reads "current as of last sync" (causal-islands doctrine). On concurrent device churn BeeKEM MAY blank the group root, requiring a member's Update-Key before readers decrypt — outer delegations survive; readers wait. S7.7 wants a test: //binding present, doc not-yet-decryptable → boot proceeds, mounts on sync.//
-
-''Cap-rotation on PersonaGroup contraction.'' When the operator removes a device from the PersonaGroup, Keyhive's revocation propagates to the admin doc + all PersonaGroup-delegated bags. The removed device loses access to `@personal`/`@draft` at the same time it loses access to the admin doc — atomic by construction.
-
-''Long-term garbage collection.'' Not in scope for Sprint 7. A future sprint MAY add operator-facing inspection of binding tiddlers (`wiki personal --list`, not yet a door) and explicit revocation (`wiki personal --forget <fingerprint>`). For now, bindings accumulate forever and that reads as the correct default.
+''Never-delete.'' Operator view state carries durability — the face layout's `$:/lares/story/face`, `$:/state/folded/*`, `$:/state/tab-*`, and `$:/palette` represent the operator's actual viewing history, and the personal layer keeps them.
 
 <<~/ahu>>
 
@@ -400,17 +297,18 @@ a handoff; treat intermittent leaves (phone, closed tab) as ''pull / mailbox''
 consumers that drain work when they wake, never push targets. Discovery names a
 candidate; a live broker or a direct probe confirms it lives before a handoff lands.
 
-This composes with the personal-slot slot: the binding map already lives admin-doc-
-stored and PersonaGroup-scoped; pre-delegation extends the same owned-namespace
+This composes with the personal-slot slot: each face's layers already stand at addresses
+its own private name computes; pre-delegation extends the same owned-namespace
 authority graph from //viewing state// to //task-execution authority//.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/browser-deferral`>>
 
-!! Browser-side deferral
+!! Browser vessel
 
-The handoff names "S9 / lararium-browser S4 real boot" as still in flight (IndexedDB + WebCrypto + Keyhive founding ceremony in the browser vessel). The node-side enactment lands cleanly today; the browser-side mirror waits until S9-S4 settles so the wire-in builds on a settled foundation rather than shifting ground. The data model and lifecycle stay platform-agnostic — when the browser vessel reaches real-boot, the same host-layer `resolveOrMintBinding` + `WikiBootContext` pass-through applies via the equivalent composition path in `browser-sovereign-island-model.ts`. The browser pool stays envelope-only too.
+The node and browser vessels share the one slot resolver through the daemon island; the pool stays
+envelope-only in both.
 
 <<~/ahu>>
 
@@ -418,10 +316,10 @@ The handoff names "S9 / lararium-browser S4 real boot" as still in flight (Index
 
 !! Reconciliation with the Residency Model
 
-The approved [[residency-model|lar:///ha.ka.ba/lararium/api/residency-model]] coordinate-space architecture governs how the recipe walks bag manifestations for any title. This slot + its bindings sit BELOW it: they govern how the resolver builds the bag-URL map that feeds the recipe in the first place. The slot URI, the `(PersonaGroup × recipe-fingerprint)` keying, and the Yang/Yin/Chao position above the `bags/{slug}` canon all survive the residency model intact. Three layers compose, one operator gesture:
+The approved [[residency-model|lar:///ha.ka.ba/lararium/api/residency-model]] coordinate-space architecture governs how the recipe walks bag manifestations for any title. This slot sits BELOW it: they govern how the resolver builds the bag-URL map that feeds the recipe in the first place. The slot URI and the Yang/Yin/Chao position above the `bags/{slug}` canon all survive the residency model intact. Three layers compose, one operator gesture:
 
 * The cascade tiddler (`lar:///ha.ka.ba/lararium/config/bag-paths`) routes the face layout's `$:/lares/story/face` writes to the personal layer (via `current-wiki-personal`) as a ''first-write default'', not authoritative routing. Under the residency model a title MAY have residency in `wikis/{slug}/personal` AND `bags/{slug}` AND a canon library simultaneously; the recipe walks priority and surfaces the topmost Manifestation. The cascade decides where a write goes unless a layer above its choice already holds the title: that title stays where it lives, and a title only a lower layer holds copies up into the cascade's layer.
-* The binding tiddler in the admin doc names which Automerge document THIS device, in THIS recipe, mounts at the `wikis/{slug}/personal` URI.
+* The slot resolver names which Automerge document the worn face mounts at the `wikis/{slug}/personal` URI.
 * The residency model surfaces `$:/lares/story/face` as the topmost manifestation in the resolver-defined priority order.
 
 Open the wiki in the face layout; the face story syncs to your other devices because each layer holds its piece. In the local layout the story stays on the vessel that holds it. This enactment lands as the personal-slot slot's coordination with the residency model (#/migration below), not as an independent migration.
@@ -430,24 +328,16 @@ Open the wiki in the face layout; the face story syncs to your other devices bec
 
 <<~ ahu slot=`#/migration`>>
 
-!! Migration sketch
+!! Witnesses to hold
 
-# `wiki-recipe.ts` mints the per-wiki personal slot via `wikiSlotUri(slug, "personal")` (`lar:///ha.ka.ba/wikis/{slug}/personal`).
-# `expandRecipe()` lays `personal` among the per-wiki live slots above the wiki's `bags/{slug}` canon.
-# Update default cascade tiddler (`lar-bag-paths.tid`) with personal-slot rules.
-# Wire vessel boot to compute the recipe fingerprint + resolve/create per-pair `@personal` and `@draft` doc URLs (host-inline, per #vessel-boot-flow).
-# Inject the resolved URLs into `BagResolver` at manifest time.
-# Keyhive PersonaGroup grant + capability check on the `@personal` and `@draft` bags.
 # Tests:
 *** ''Single-bag residency (original 7):''
 '''' Two devices, same recipe, same PersonaGroup → write `$:/lares/story/face` on device A, observe on device B (`face-story.test.ts` pairs a browser glass with a node page).
-'''' Two devices, different recipe, same PersonaGroup → write `$:/lares/story/face` on device A, device B sees nothing.
-'''' Two devices, same recipe, different PersonaGroup → no cross-talk.
+'''' Two devices, different face → no cross-talk.
 *** ''Multi-bag residency (+2, from residency-model reconciliation):''
 '''' ''Test 8 (multi-bag overlay):'' write `$:/lares/story/face` in `wikis/{slug}/personal`, then `lares lar:///carriage.record.adds title=$:/lares/story/face from=wikis/{slug}/personal to=bags/{slug}`. Assert resolveAll returns both bags; resolveTopmost picks the personal layer per recipe priority; `lar.bag[]` answers `wikis/{slug}/personal`; the `bags/{slug}` Manifestation remains visible to `lares lar:///engine.residency.resolves title=$:/lares/story/face`.
 '''' ''Test 9 (transfer effect record):'' `lares lar:///carriage.bag.moves title=MyNote from=wikis/{slug}/personal to=bags/{slug}` produces one `transfer` effect record pairing accession (`bags/{slug}`) + deaccession (`wikis/{slug}/personal`); the deaccession log persists in `wikis/{slug}/personal/log/residency/` after the tiddler leaves.
-*** ''Eventual-consistency (S7.7):'' binding present, doc not-yet-decryptable → boot proceeds, mounts on sync.
-# Update memory-store.md personal-slot references.
+*** ''Eventual-consistency:'' layer addressed, document not yet arrived → boot proceeds, mounts on sync.
 
 <<~/ahu>>
 
@@ -506,6 +396,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;atOo-E9g4URAM8QCUNeFCPAxR4Y69ivqWvnZp3MBlJM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-xO7Jn6Y4t3mDfMlyD5jVPEQfP8K53DX-5wnZ8LtsMo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
