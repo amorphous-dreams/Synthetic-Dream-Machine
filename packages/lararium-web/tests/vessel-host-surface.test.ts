@@ -475,7 +475,7 @@ describe("surface traffic reaches each session over its own port", () => {
     expect(v.order.filter((o) => o.startsWith("bind-a")), "nothing lands on an island that stands down").toEqual([]);
     wake();
     await until("the write lands", () => v.order.includes("bind-a port:write"));
-    expect(v.order.filter((o) => !o.startsWith("bind-b"))).toEqual(["wake lares", "bind-a port:open", "bind-a port:write"]);
+    expect(v.order.filter((o) => !o.startsWith("bind-b"))).toEqual(["wake lararium", "bind-a port:open", "bind-a port:write"]);
     expect(a.heard.filter((m) => m.t === "port:refused")).toEqual([]);
 
     a.send({ t: "port:place", surface: "retired", binding: "bind-c", msg: { type: "port:open", portId: "bind-c" } });
