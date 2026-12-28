@@ -16,9 +16,7 @@ uri-path  = "library.shelf.lists"
 
 ! library.shelf.lists ~ the shelves the library realm holds
 
-`lares library list` reads the library realm (`<root>/realms/library`) and names each shelf by its `library:<custody>/<content>` reference, its body count and its bytes. Bodies a human did not author rest on `shelves/<custody>/<content>/<name>`, off every tracked SDM tree; each shelf's index carrier rests in the realm's bag folder. A realm holding no shelf says so and names its home.
-
-Past the terminal (a seat, a page, the one call) the library wiki answers off its shelf pages: each shelf's `library:` reference, body count and bytes, marked `catalogue not read` where the wiki laid none of its entries.
+The library wiki answers off its shelf pages, on every surface alike: each shelf's `library:<custody>/<content>` reference, its body count and its bytes, marked `catalogue not read` where the wiki laid none of its entries. Bodies a human did not author rest on `shelves/<custody>/<content>/<name>` in the library realm, off every tracked SDM tree; each shelf's index carrier rests in the realm's bag folder. A wiki holding no shelf says so.
 
 <<~/ahu>>
 
@@ -49,7 +47,7 @@ Past the terminal (a seat, a page, the one call) the library wiki answers off it
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the library wiki as the caller's face may read it; the terminal reads this host's own library realm; it writes nothing`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the library wiki as the caller's face may read it; it writes nothing`>>
 ```
 
 <<~/ahu>>
@@ -59,7 +57,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 fields/[[home shelves]] ~ each shelf with entries, bytes and ref`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[page human]] ~ each shelf's reference, body count and bytes, as the page draws them`>>
 ```
 
 <<~/ahu>>
@@ -90,7 +88,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares library list
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares library list]] ~ the terminal, which reads the realm on its own disk`>>
+<<has entity=`skin` name=`cli` params=`handler/registry reads/lar:///library.shelf.lists#/draws spells/[[lares library list]] ~ the terminal; the library wiki answers`>>
 ```
 
 <<~/ahu>>
@@ -136,6 +134,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9c8l5iEpSUX8_7TvMHVPvbJUH6lx4o-EQrYxig7bDmM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QL2T6-xm-Z24YuMXYNfhMSJdqm9J7V0ZxrjZMyzUXsg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -344,6 +344,20 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; out.mockRestore(); err.mockRestore(); }
   });
 
+  test("★ `library list` and `library show` cross whole to their cards, and print the page the library wiki drew ★", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {});
+    h.replyFor = () => ({ has: "<<~ has name=`lar:///library.shelf.lists`>>", page: "lar:///library.shelf.lists#/draws", human: "library:oracles/doa · 69 bodies" });
+    try {
+      for (const line of [["library", "list"], ["library", "show", "oracles/doa"]]) {
+        h.calls.length = 0;
+        expect(await dispatch(line), line.join(" ")).toBe(0);
+        expect(h.calls, line.join(" ")).toHaveLength(1);
+        expect(JSON.stringify(h.calls[0]), line.join(" ")).toContain(line[line.length - 1]!);
+      }
+      expect([...out.mock.calls, ...log.mock.calls].flat().join(" ")).toContain("library:oracles/doa · 69 bodies");
+    } finally { h.replyFor = null; out.mockRestore(); log.mockRestore(); }
+  });
+
   test("★ whether a host door previews is a fact of its code: a layer that claims dry/walks for the repack or the draft pull makes the dry call refuse mu-cell-empty before anything runs ★", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never);

@@ -46,7 +46,7 @@ describe.skipIf(wikiSkip)(`the library's reading acts${skipNote}`, () => {
   const said = async (word: string, params: Record<string, unknown> = {}, surface = "mcp"): Promise<string> => String((await r.on(surface, word, params))["human"]);
 
   test("the shelves list with their bodies, bytes and refs, and an unread catalogue says so", async () => {
-    for (const surface of ["mcp", "console", "tw5"]) {
+    for (const surface of ["cli", "mcp", "console", "tw5"]) {
       const text = await said("library.shelf.lists", {}, surface);
       expect(text).toContain("library:glyphs/game-icons · 1 body · 7 bytes");
       expect(text).toContain("library:oracles/doa · 1 body · 7 bytes");
