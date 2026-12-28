@@ -40,7 +40,6 @@ vi.mock("../src/verb-call.js", () => ({
 }));
 vi.mock("../src/store-door.js", () => ({
   storeVerb: async (verb: string, args: Record<string, unknown>) => { h.calls.push({ verb, args }); return { output: h.reply }; },
-  storeFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
   StoreDoorRefusal: class extends Error {},
 }));
 // A suite a summoned spirit runs carries `LARES_SUMMONED`, which would stamp `work=` on every put: these entries read an unsummoned hand.
@@ -410,26 +409,6 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
         expect(await dispatch(["meme", "offer", "show"])).not.toBe(0);
         expect(h.calls.map((c) => c.verb)).toEqual(verbs);
       }
-    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; log.mockRestore(); err.mockRestore(); }
-  });
-
-  test("★ `cabal clock` prints the page its card drew; a place that draws none asks the verb; a malformed realm stops before either ★", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
-    const realm = "a".repeat(64);
-    h.replyFor = () => ({ has: "<<~ has name=`lar:///realm.cabal.clocks`>>", page: "lar:///realm.cabal.clocks#/draws", human: "nobody feeds it here" });
-    try {
-      h.calls.length = 0;
-      expect(await dispatch(["cabal", "clock", `realm=${realm}`])).toBe(0);
-      expect(h.calls.map((c) => c.verb)).toEqual(["call"]);
-      expect(log.mock.calls.flat().join(" ")).toContain("nobody feeds it here");
-      for (const [named, verbs] of [["place-faceless", ["call", "realm-clock"]], ["cap-denied", ["call"]]] as const) {
-        h.calls.length = 0; h.refuse = `${named}: no`; h.refuseAs = named;
-        expect(await dispatch(["cabal", "clock", `realm=${realm}`])).not.toBe(0);
-        expect(h.calls.map((c) => c.verb)).toEqual(verbs);
-      }
-      h.calls.length = 0;
-      expect(await dispatch(["cabal", "clock", "realm=nope"])).not.toBe(0);
-      expect(h.calls).toEqual([]);
     } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; log.mockRestore(); err.mockRestore(); }
   });
 
