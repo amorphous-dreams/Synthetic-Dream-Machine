@@ -302,10 +302,9 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     return entry && isHouseCanonBag(bag) ? recipeUri("catalog", entry.slug) : null;
   };
   /**
-   * A NAMED OWNER of a house canon wiki: the face the entry names as its owner, else the face
-   * whose open catalog half minted the canon's entry (a hand-over carries the recipe entry alone, so no grantee ever holds the
-   * canon's), else, where neither stands, a face the entry names neither reader nor writer (the lander of a wiki no face stood).
-   * A grantee whose own wear lifted the recipe entry never reads as the owner here: it hands the entry nowhere and founds nothing.
+   * WHETHER THE LANDER OWNS a house canon wiki whose recipe no open half holds unmarked: the face the entry names as its owner,
+   * else the face whose open half minted the canon's entry, else a face the entry names neither reader nor writer (the lander of
+   * a wiki no face stood). A grantee's replay of the landing reads as none of these.
    */
   const namedHouseOwner = (bag: string, face: number): boolean => {
     const named = namedOwner(bag);
@@ -315,12 +314,9 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     const answer = resolveShare({ bag, entries: entries, faces: deps.faces });
     return !answer.read.includes(face) && !answer.write.includes(face);
   };
-  // THE FACE THAT STOOD THE WIKI holds its recipe entry, and only a named owner hands it on (`namedHouseOwner`), so a grantee
-  // whose own wear lifted the entry never hands it back to the owner or onward.
-  const holderOf = (bag: string, recipe: string): number | null => {
-    const holder = ownerOf(bag, recipe);
-    return holder !== null && namedHouseOwner(bag, holder) ? holder : null;
-  };
+  // THE FACE THAT STOOD THE WIKI holds its recipe entry unmarked, so `ownerOf` names it, a reader or a writer of its own share
+  // included. A grantee's copy carries the hand-over's mark, so a grantee never hands the entry back to the owner or onward.
+  const holderOf = (bag: string, recipe: string): number | null => ownerOf(bag, recipe);
   const handOvers: OwedGrant[] = [];
   for (const entry of entries) {
     const bag = shareEntryBag(entry), recipe = houseRecipe(bag);

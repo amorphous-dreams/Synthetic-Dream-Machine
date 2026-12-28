@@ -19,9 +19,10 @@ import { describe, expect, test } from "vitest";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
+import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
-import { applyShares, handedLocks, type ShareLitFace } from "../src/share-apply.js";
+import { applyShares, handedEntry, handedLocks, type ShareLitFace } from "../src/share-apply.js";
 
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
 const half = (entries: Record<string, string> = {}) => {
@@ -282,7 +283,7 @@ describe("the share config lands", () => {
     ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry(); });
     // The grantee's own wear already lifted the recipe entry: its half names the recipe and never the canon's entry.
     const granteeHalf = half();
-    granteeHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry(); });
+    granteeHalf.change((d) => { d.tiddlers[RECIPE] = storedRecord(handedEntry(plainRecordOrNull(recipeEntry())!)) as never; });
     const carried = new Map<string, { group: string; bag: string; entry: unknown }>();
     const carry = {
       put: async (group: string, bag: string, entry: unknown) => { carried.set(`${group}\n${bag}`, { group, bag, entry }); },
@@ -320,6 +321,32 @@ describe("the share config lands", () => {
       expect(await r.run(0)).toMatchObject({ granted: 2, carried: 2 });
       expect([...r.carried.values()].map((c) => `${c.group} ${c.bag}`).sort()).toEqual([`g1 ${r.RECIPE}`, `g2 ${r.RECIPE}`]);
       expect(r.founded).toEqual([0]);
+    } finally { seatHouseCanon([]); }
+  });
+
+  test("RED SA10b — the face that stood a house canon wiki owns it by its own unmarked recipe entry, though no half holds the canon's entry and the share names that face a reader; CONTROL: a face that holds the recipe by a hand-over owns nothing", async () => {
+    seatHouseCanon(["referee"]);
+    try {
+      const RECIPE = recipeUri("catalog", "referee");
+      const recipeEntry = storedLarRecord(RECIPE, { text: "{\"bags\":[]}", kind: "recipe" }, "test");
+      const holding = (entry: unknown) => { const h = half(); h.change((d) => { d.tiddlers[RECIPE] = entry as never; }); return h; };
+      const run = async (ownerHalf: ReturnType<typeof half>) => {
+        const founded: number[] = [];
+        const landed = await applyShares({
+          entries: async () => [{ slug: "referee", kind: "wiki", read: "owner referee", write: "referee" }], salt: "salt",
+          faces: [
+            { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf },
+            { handleIndex: 2, petname: "referee", group: "g2", catalog: async () => null },
+          ],
+          carry: { put: async () => {}, list: async () => [], clear: async () => {} },
+          grant: async () => ({ fresh: true }), lander: 0,
+          workingLayer: async (entry, owner) => { founded.push(owner.handleIndex); return { slug: entry.slug, members: 1, removed: [] }; },
+          flag: { set: async () => {}, clear: async () => {} },
+        });
+        return { granted: landed.granted, carried: landed.carried, founded };
+      };
+      expect(await run(holding(recipeEntry))).toEqual({ granted: 1, carried: 1, founded: [0] });
+      expect(await run(holding(storedRecord(handedEntry(plainRecordOrNull(recipeEntry)!))))).toEqual({ granted: 0, carried: 0, founded: [] });
     } finally { seatHouseCanon([]); }
   });
 
