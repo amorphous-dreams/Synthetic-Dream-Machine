@@ -56,6 +56,13 @@ describe.skipIf(wikiSkip)(`the intent pages${skipNote}`, () => {
     expect(await page(INTENTS, { target: "no-such" })).not.toContain(id);
   });
 
+  test("I2b — the terminal's own words bind: `intent show <id>` and `intent delegations`", async () => {
+    const words = async (...line: string[]): Promise<string> => String((await r.ask({ verb: line.join(" "), words: line, params: {}, surface: "cli" }))["human"]);
+    expect(await words("intent", "show", id)).toContain("words nobody landed");
+    expect(await words("intent", "show")).toContain(id);
+    expect(await words("intent", "delegations")).toContain("grant-1 standing");
+  });
+
   test("I3 — the delegations card keeps the grants alone", async () => {
     expect((await page(GRANTS)).trim()).toBe(`grant-1 standing agent=${GRANT.agent} prefix=tiddler- revoked-by=none`);
   });

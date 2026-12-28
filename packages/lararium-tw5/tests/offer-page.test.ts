@@ -45,6 +45,12 @@ describe.skipIf(wikiSkip)(`the offer page${skipNote}`, () => {
     expect(said).toContain('    text: (absent) → "two\\nlines"');
   });
 
+  test("O2b — the terminal's own words bind: `meme offer show` bare and with a cid", async () => {
+    const words = async (...line: string[]): Promise<string> => String((await r.ask({ verb: line.join(" "), words: line, params: {}, surface: "cli" }))["human"]);
+    expect(await words("meme", "offer", "show")).toContain("offerer");
+    expect(await words("meme", "offer", "show", CID)).toContain(`offer ${CID} →`);
+  });
+
   test("O3 — refusals cross by name", async () => {
     expect((await refusalOf(page({ cid: "c".repeat(64) }))).reason).toBe("offer-unknown");
     expect((await refusalOf(page({ cid: CID, all: "true" }))).reason).toBe("usage");
