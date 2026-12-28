@@ -44,7 +44,7 @@ let loadFault: unknown = null;
 beforeAll(async () => { try { loaded = await import(/* @vite-ignore */ INGEST_SCAN) as IngestScan; } catch (e) { loadFault = e; } });
 const is = new Proxy({} as IngestScan, { get: (_t, k) => { if (loaded === null) throw loadFault; return loaded[k as keyof IngestScan]; } });
 
-const WORKING = "lar:///ha.ka.ba/wikis/daemon/personal";
+const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
 const CANON = "lar:///ha.ka.ba/bags/daemon-11111111-1111-4111-8111-111111111111";
 
 let house: string;

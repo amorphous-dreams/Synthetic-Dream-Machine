@@ -590,8 +590,8 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
 });
 
 describe("R13 (#433 cold read) — the home is the face's own slot, every retire leaves its outcome, and nothing orphans silently", () => {
-  const BAG = wikiSlotUri("daemon", "personal");
-  const FACE_SLOT = "automerge:face-own-personal";
+  const BAG = wikiSlotUri("daemon", "working");
+  const FACE_SLOT = "automerge:face-own-working";
   const store = { get: async () => null, put: async () => {} };
   const io = (over: Partial<Parameters<typeof daemonRetiredHome>[0]> = {}): Parameters<typeof daemonRetiredHome>[0] => ({
     wikiSlug: "daemon", hasBag: () => true, store: () => store as never, handleUrl: () => FACE_SLOT, ownUrl: () => FACE_SLOT, ...over,

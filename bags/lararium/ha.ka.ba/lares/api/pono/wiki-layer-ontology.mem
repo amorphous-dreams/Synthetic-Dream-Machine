@@ -200,11 +200,11 @@ The write layer marks the write boundary. From a consuming wiki's vantage, every
 
 ''`@daemon` HOLDS THE WORKING-MEMORY STAGE'': the surface an operator and an agent share, belonging to ''no other composed knowledge domain''. Every other wiki concerns something; this one holds the place two minds leave things for each other before either knows where they belong. That explains why an exemption would cost rather than merely look untidy — ''the one place work crosses between hands must land on disk to read, diff or commit''.
 
-''The daemon carries working memory alone'' (operator, 2026-10-20). The face's pins rest in the face's custody and `@persona`; verb summonses and their answers travel on the face's own intent plane, `@intents-<tag>`; the daemon bag beneath keeps only the vessel's own records. The daemon wiki saves in its personal layer, one document across the face's own devices; every other wiki, the ones resting in a face's own root among them, saves in its working layer (operator ruling 2026-12-27). The daemon wiki shows the intent plane through a read-only view pane, never as its pipe (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-intent-plane`>> #/the-split).
+''The daemon carries working memory alone'' (operator, 2026-10-20). The face's pins rest in the face's custody and `@persona`; verb summonses and their answers travel on the face's own intent plane, `@intents-<tag>`; the daemon bag beneath keeps only the vessel's own records. Every wiki saves in its working layer (operator ruling 2026-12-28); the daemon wiki's rests in one document across the face's own devices. The daemon wiki shows the intent plane through a read-only view pane, never as its pipe (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-intent-plane`>> #/the-split).
 
 !!! How it stands
 
-The daemon recipe expands the ordinary slots, then `attachDaemonLayers` resolves, registers and attaches its personal, working and draft layers, the personal layer its default writable (`packages/lararium-keyhive/src/operator-daemon-behavior.ts`; `defaultWritableSlot`, `packages/lararium-mesh/src/wiki-recipe.ts`). An attachment failure throws `WorkingLayerAttachRefusal` and stops that boot path. The daemon wiki's personal layer projects to `wikis/daemon/` (`open-daemon-vm.ts`, `node-daemon-island.ts`); `bags/daemon` remains distinct from that writable layer (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/as-mounted`>>). A hand's delete of a canon-landed title writes an ordinary title-only tombstone into the layer the wiki saves in. Without that layer, `UnroutedSaveRefusal` reaches the alert rail; the title remains owed and the wiki stays as the hand left it (`packages/lararium-tw5/src/island-adaptor.ts` `_tombstoneBag`).
+The daemon recipe expands the ordinary slots, then `attachDaemonLayers` resolves, registers and attaches its working, personal and draft layers, the working layer its default writable (`packages/lararium-keyhive/src/operator-daemon-behavior.ts`; `defaultWritableSlot`, `packages/lararium-mesh/src/wiki-recipe.ts`). An attachment failure throws `WorkingLayerAttachRefusal` and stops that boot path. The daemon wiki's working layer projects to `wikis/daemon/` (`open-daemon-vm.ts`, `node-daemon-island.ts`); `bags/daemon` remains distinct from that writable layer (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/as-mounted`>>). A hand's delete of a canon-landed title writes an ordinary title-only tombstone into the layer the wiki saves in. Without that layer, `UnroutedSaveRefusal` reaches the alert rail; the title remains owed and the wiki stays as the hand left it (`packages/lararium-tw5/src/island-adaptor.ts` `_tombstoneBag`).
 
 !!! The vessel key binds; a face composes onto it (operator ruling, 2026-09-03)
 
@@ -277,6 +277,6 @@ Every boundary a lararium holds reads as a ''causal-island shore'' (`causal-isla
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y3BWvLZW4Rfo6LTPhrc_KvU9S_qHCpdvlkld3Bm_8Vs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4D-hgXWYEcWTfLoCUIxy8ibr_hggQNU6ee3p_DdVd1I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

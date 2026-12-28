@@ -14,7 +14,7 @@ import { ensureRealmLabel, faceRoot, kapaeShadowBody, syncedTreeKey } from "@lar
 import { cmdSurface, LIVE_SURFACE_DOORS, SURFACE_EDITOR_FILE, SURFACE_EDITOR_TITLE } from "../src/commands/surface.js";
 import { git, openSurfaceRig, plant, stubLaresOnPath, surfaceArgs, type SurfaceRig } from "./support/surface-rig.js";
 
-const BAG = "lar:///ha.ka.ba/wikis/daemon/personal";
+const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
 let rig: SurfaceRig;
 let heron: string;
 let stub: ReturnType<typeof stubLaresOnPath>;

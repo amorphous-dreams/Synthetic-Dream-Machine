@@ -336,14 +336,13 @@ describe("⑦ the daemon wiki, held to the laws every other wiki obeys", () => {
     expect(slots).toContain(mesh.wikiBagUri("daemon"));
   });
 
-  test("the daemon wiki saves in its personal layer, every other wiki in its working one — temp never", () => {
-    expect(mesh.defaultWritableSlot("daemon")).toBe(mesh.wikiSlotUri("daemon", "personal"));
+  test("every wiki saves in its working layer, the daemon wiki among them, and its private layer takes a write by name — temp never", () => {
+    expect(mesh.defaultWritableSlot("daemon")).toBe(mesh.wikiSlotUri("daemon", "working"));
     expect(mesh.defaultWritableSlot("garden")).toBe(mesh.wikiSlotUri("garden", "working"));
-    expect(mesh.slotLayerFlags(mesh.wikiSlotUri("daemon", "personal"), "daemon")).toEqual({ writable: true, defaultWritable: true });
-    // The daemon's working layer mounts and takes no write, so no word rests where no folder carries it.
-    expect(mesh.slotLayerFlags(mesh.wikiSlotUri("daemon", "working"), "daemon")).toEqual({ writable: false, defaultWritable: false });
-    expect([mesh.wikiSavingIn(mesh.wikiSlotUri("daemon", "personal")), mesh.wikiSavingIn(mesh.wikiSlotUri("garden", "working"))]).toEqual(["daemon", "garden"]);
-    for (const none of [mesh.wikiSlotUri("daemon", "working"), mesh.wikiSlotUri("garden", "personal"), mesh.wikiSlotUri("garden", "draft")]) expect(mesh.wikiSavingIn(none), none).toBeNull();
+    expect(mesh.slotLayerFlags(mesh.wikiSlotUri("daemon", "working"), "daemon")).toEqual({ writable: true, defaultWritable: true });
+    expect(mesh.slotLayerFlags(mesh.wikiSlotUri("daemon", "personal"), "daemon")).toEqual({ writable: true, defaultWritable: false });
+    expect([mesh.wikiSavingIn(mesh.wikiSlotUri("daemon", "working")), mesh.wikiSavingIn(mesh.wikiSlotUri("garden", "working"))]).toEqual(["daemon", "garden"]);
+    for (const none of [mesh.wikiSlotUri("daemon", "personal"), mesh.wikiSlotUri("garden", "personal"), mesh.wikiSlotUri("garden", "draft")]) expect(mesh.wikiSavingIn(none), none).toBeNull();
     expect(mesh.slotLayerFlags(mesh.wikiSlotUri("daemon", "temp"), "daemon").defaultWritable).toBe(false);
   });
 

@@ -5179,7 +5179,8 @@ async function prepareNodeBootOn(
       };
       // THE WORN FACE'S PERSONAL LAYERS ride its pool's watch: `<realm>/wikis/<slug>/personal/` pours into that wiki's personal layer, in the
       // wiki's own island, where the vessel grants the worn face's root that mirror (the `personal` grant names it alone).
-      const personal = (slug: string) => ({
+      // The daemon wiki's own private layers pour through the daemon island, which holds them.
+      const personal = (slug: string) => slug === "daemon" ? { submit, sense, base } : ({
         submit: islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act"))),
         sense: (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) }),
         base: (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced),
