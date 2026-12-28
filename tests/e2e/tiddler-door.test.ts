@@ -191,7 +191,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("CLI wiki status", dataOf(cli));
     expect(cli.code, cli.stderr).toBe(0);
     const status = dataOf(cli) as { working: string; layers: Array<{ bag: string; read: boolean; write: boolean; working?: boolean }> };
-    expect(status.working).toBe("lar:///ha.ka.ba/wikis/daemon/personal");
+    expect(status.working).toBe("lar:///ha.ka.ba/wikis/daemon/working");
     expect(status.layers.find((l) => l.working)).toMatchObject({ bag: status.working, read: true, write: true });
     const seat = payload((await speak(entry, [{ name: "act", arguments: { address: "lar:///engine.layer.reads", args: { title: "lar:///" } } }])).results[0]);
     say("MCP act lar:///engine.layer.reads", seat);
@@ -364,7 +364,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const put = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "done" })}`, "tag-add=reviewed", `base=${before.base}`, "json=true"]);
     say("CLI put (field + tag patch)", dataOf(put));
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
-    expect(dataOf(put)).toMatchObject({ decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/personal", textHash: before.textHash, position: "root" });
+    expect(dataOf(put)).toMatchObject({ decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working", textHash: before.textHash, position: "root" });
     const after = dataOf(await lar.cli(["get", `title=${uriOf(5)}`, "json=true"]))["tiddler"] as { hash: string; textHash: string; fields: Record<string, string> };
     say("CLI get after the patch", { hash: after.hash, textHash: after.textHash, status: after.fields["status"], tags: after.fields["tags"] });
     expect(after.fields).toMatchObject({ status: "done", tags: "memory feedback reviewed" });

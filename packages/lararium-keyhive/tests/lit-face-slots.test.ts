@@ -29,7 +29,7 @@ import { ownFaceLayer, ownFaceLayerUrl, ownLayer, ownLayerUrl } from "./own-laye
 import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "../src/lit-face-target.js";
 import { slotAnnouncer } from "../src/slot-announcer.js";
 
-const SAVES = wikiSlotUri("daemon", "personal");
+const SAVES = wikiSlotUri("daemon", "working");
 /** Each lit face's own daemon layers, at the addresses its private name computes: h0 holds name 1, h1 name 2, h2 name 3. */
 const layer = (face: number, kind: "working" | "draft" | "personal"): string => (kind === "working" ? ownLayerUrl("daemon", face + 1) : ownFaceLayerUrl("daemon", kind, face + 1));
 const R0 = "11111111-1111-4111-8111-111111111110", R1 = "11111111-1111-4111-8111-111111111111";
@@ -82,7 +82,7 @@ describe("every lit face resolves its own slots", () => {
     const { repo, control } = stand();
     const worn: LitFace = { handleIndex: 0, group: "group-h0", relation: R0 };
     const sib: LitFace = { handleIndex: 1, group: "group-h1", relation: R1 };
-    const wornHandle = await materializeSharedLarDoc(repo, layer(0, "personal") as never, "board:layer");
+    const wornHandle = await materializeSharedLarDoc(repo, layer(0, "working") as never, "board:layer");
     const kept = new Set<string>();   // the layers a sibling's home on this device keeps
     const wornStore = new AutomergeDocStore(wornHandle, SAVES);
     const target = makeLitFaceTarget({
@@ -143,7 +143,7 @@ describe("every lit face resolves its own slots", () => {
     expect(notices, "neither wave posts a slot notice").toEqual([]);
     // CONTROL: the worn face's own resolver names its slot unmarked.
     notices.length = 0;
-    const own = await wornNotices.announcing(faceSlots(repo, control, "group-h0", 1)).slotDoc("daemon", "personal");
+    const own = await wornNotices.announcing(faceSlots(repo, control, "group-h0", 1)).slotDoc("daemon", "working");
     expect(notices.length).toBeGreaterThan(0);
     for (const n of notices) { expect(n.bagId).toBe(SAVES); expect(n.sibling, "the worn face's slot rides unmarked").toBeUndefined(); }
     expect(notices.some((n) => `automerge:${n.documentId}` === own!.url)).toBe(true);
@@ -188,8 +188,8 @@ describe("every lit face resolves its own slots", () => {
 
   test("L6 — a sibling's daemon layer its home here keeps opens as its own; a kind it keeps no word of resolves nothing and mints nothing", async () => {
     const r = await targetRig();
-    const own = await materializeSharedLarDoc(r.repo, layer(1, "personal") as never, "board:layer");
-    r.kept.add(layer(1, "personal"));
+    const own = await materializeSharedLarDoc(r.repo, layer(1, "working") as never, "board:layer");
+    r.kept.add(layer(1, "working"));
     const out = await r.target(1, SAVES);
     expect((out!.store as unknown as { documentId: string }).documentId).toBe(own.documentId);
     expect(out!.owner, "its owner reads as the sibling").toBe(1);

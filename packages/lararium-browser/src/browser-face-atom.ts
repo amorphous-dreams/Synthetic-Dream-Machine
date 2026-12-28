@@ -19,6 +19,7 @@ import {
   standFaceAtomSeed,
   type FaceAtomRecords,
 } from "@lararium/mesh/face-atom-custody";
+import { faceAtomRecord } from "./face-atom-record.js";
 import { constantTimeBytesEqual } from "@lararium/mesh/crypto";
 import { vesselFaceTagFields, type VesselFaceTagDoor } from "@lararium/mesh/vessel-face-tag";
 import { wardKeyPopImage } from "@lararium/mesh/ward-answer";
@@ -27,11 +28,7 @@ import { browserWardBindRoute, browserWardKeyMint, browserWardKeyOf, browserWard
 import type { WardRoute } from "./ward-core.js";
 import type { BrowserWardRoute } from "./browser-ward-cosign.js";
 
-/** The custody record that keeps one face's atom seed. */
-export const faceAtomRecord = (personaGroup: string): string => {
-  if (personaGroup.length === 0) throw new Error("[browser-face-atom] an atom names its PersonaGroup");
-  return `face-atom/${personaGroup}`;
-};
+export { faceAtomRecord };
 
 /** This browser's record store for one face atom custody contract. */
 export function browserFaceAtomRecords(idbName: string): FaceAtomRecords {

@@ -295,7 +295,7 @@ describe("an own-fleet joinee dials on what the answer carried", () => {
       const logs: string[] = [];
       const dial = maybeStartNexusClientDial({
         hives: joinee.hives, syncUrl: choice.syncUrl, pins, hearth: hearthNameOf(choice.syncUrl!), nexus: choice.pin!.nexus,
-        homes: [{ home: "place", seed: joinee.seed, backend: joinee.hives.place.backend, presentation: composed.presentation }],
+        homes: [{ home: "place", key: wireKey(joinee.seed), backend: joinee.hives.place.backend, presentation: composed.presentation }],
         onLog: (l) => logs.push(l),
       });
       expect(dial, logs.join("\n")).not.toBeNull();

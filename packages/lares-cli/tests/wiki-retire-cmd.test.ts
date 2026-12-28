@@ -108,7 +108,7 @@ test("--force --count rides as the typed confirmation; --count without --force a
 });
 
 test("RED (referee walk #5, the record of leaving stays) --dry-run and the landed retire name the house's effect records apart from the authored ones, and where they go", async () => {
-  const where = { title: "lar:///ha.ka.ba/lararium/shell-leavings/elyncia-referee", bag: "lar:///ha.ka.ba/wikis/daemon/personal" };
+  const where = { title: "lar:///ha.ka.ba/lararium/shell-leavings/elyncia-referee", bag: "lar:///ha.ka.ba/wikis/daemon/working" };
   answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogEntries: ["a"], records: { working: 0, draft: 0, personal: 0, effects: 1 }, total: 0, carryTo: where } };
   expect(await run("dry-run=true")).toBe(0);
   expect(text).toMatch(/authored records: 0 \(working 0, draft 0, personal 0\)/);

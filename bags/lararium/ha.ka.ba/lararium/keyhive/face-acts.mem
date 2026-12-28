@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the closed set of acts a lit face's key answers, for whoever keeps that key"
 source-file   = "packages/lararium-keyhive/src/face-acts.ts"
-source-sha256 = "sha256:06abcccd97ae8a1d17900dbccb9a7afe2088770b6bbe82f60c89a3543c113d5e"
+source-sha256 = "sha256:f4f14b2e24f601ea0ccfbe5fa3de62cf7e908ac66ca2bcb7aa426b8f99d449e3"
 title         = "lar:///ha.ka.ba/lararium/keyhive/face-acts"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/face-acts"
@@ -15,7 +15,7 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-acts"
 
 <<~ ahu slot=`#/contract`>>
 
-''No wiki's engine holds a face's key.'' The daemon wiki acts as every lit face, so it asks: an act by name, a record as plain data (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/named-act`>>). The table reads the record at its own shape and against the face it answers for, builds that kind's image, and only then opens the seed. The copy zeroes as the act returns.
+''No wiki's engine holds a face's key.'' The daemon wiki acts as every lit face, and the vessel beside it signs for them too, so each asks: an act by name, a record as plain data (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/named-act`>>). The table reads the record at its own shape and against the face it answers for, builds that kind's image, and only then opens the seed. The copy zeroes as the act returns.
 
 |! act |! the record it reads |! what must match |! what comes back |
 | `intent-entry` | an entry on the face's intent plane | the plane's circle; an intent's issuer | a signature |
@@ -26,13 +26,18 @@ uri-path      = "ha.ka.ba/lararium/keyhive/face-acts"
 | `offer-key` | a Nexus | a named Nexus | a public key |
 | `operation-seal` | a face-join's own record | its own shape | sealed text |
 | `operation-open` | that sealed text | a face-join's record inside | the record |
+| `atom-key` | nothing | an empty record | this face's public key |
+| `place-session` | a place session's terms | the face's own key | a signature |
+| `promote-act` | a prepare, a raise or a drop on the promote board | the circle; never a lower | a signature |
+| `seat-duties-ask` | the vessel's proof beside its own ask | its own shape | a signature |
+| `hand-store` | what a vessel witnesses of a lei: a return, a rite's halves, a set-down | the circle; never the lei itself | a signature |
 
 ''A refusal says its name:'' `face-act-unknown`, `face-act-shape`, `face-act-foreign`, `face-act-key`; at the port, `face-act-unheld` where a home shows no face, and `hive-dark` where the face stands dark.
 
-''The table names no vessel, thread or port,'' so whoever holds the seed can answer it. Proof: `packages/lararium-keyhive/tests/face-acts.test.ts`.
+''The table names no vessel, thread or port,'' so whoever holds the seed can answer it: a keeper across its wire (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/keeper-acts`>>), or a vessel that keeps its own custody (`keptFaceActs`). Proof: `packages/lararium-keyhive/tests/face-acts.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;w3aDxcPFQz7HWeBZZKbxhAMQRv3LPjOIE721FYXCBQw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7vrVTzskZ6NqjBciCmRZzCNndTSODbiHs-WGFzp5R_4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

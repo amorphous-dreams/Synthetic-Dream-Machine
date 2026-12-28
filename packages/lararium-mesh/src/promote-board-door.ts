@@ -1,3 +1,4 @@
+import type { ActSigner } from "./named-act.js";
 import { assertKapaeHand, KapaeRefused } from "./promote-kapae.js";
 import { kapaeLowerHead, promoteBoardMint, promoteDropKey, readPromoteAct, readPromoteBoard, signPromoteDrop, signPromoteKapae, signPromotePrepare, type PromoteFace, type SignedPromoteAct } from "./promote-board.js";
 import type { PromotionTombstone, PromoteWho } from "./promote.js";
@@ -6,7 +7,7 @@ import { WARD_GATE_DECIDED } from "./ward-door-decided.js";
 import { WardRefused } from "./ward-slots.js";
 export { kapaeLowerHead } from "./promote-board.js";
 
-type Signer = { readonly key: string; sign(bytes: Uint8Array): Promise<string> };
+type Signer = { readonly key: string; readonly sign: ActSigner };
 export type PromoteBoardDoorPorts = {
   /** The face the door signs under; its board reads compose the co-sign witness from `cosign` at each act. */
   group: string; face: Omit<PromoteFace, "ward">; atom: Signer; epoch(): number; rootSigner(ward?: unknown): Promise<Signer>;

@@ -16,13 +16,12 @@
 import type { Repo } from "@automerge/automerge-repo";
 import { fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { fleetEdgeAuthority, deviceEdgeId } from "@lararium/mesh/dyad";
-import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { raisesSeenThrough, raisesMarkedAnswered, landRaisesRolled } from "@lararium/mesh/edge-ledger";
 import { verifiedSeatRoll, type SignedSeatRoll } from "@lararium/mesh/seat-duties";
 import { type EdgeKapae } from "@lararium/mesh/edge-kapae";
 import { listPersonaRoots, loadPersonaGroupRootVerifyingKey } from "../node-vessel-identity.js";
 import { loadIdentityAnchors } from "../identity-anchors.js";
-import { loadFaceAtomOfGroup } from "../face-atom-store.js";
+import { faceKeyOf } from "../face-keeper.js";
 import { readVesselEdgeBoard } from "../edge-board.js";
 
 export class EdgeSeatError extends Error {}
@@ -78,9 +77,9 @@ async function atomKeyForFleet(fleetRoot: string): Promise<string> {
   for (const index of await listPersonaRoots()) {
     if (bare((await loadPersonaGroupRootVerifyingKey(index)) ?? "") !== fleetRoot) continue;
     const anchors = await loadIdentityAnchors(index);
-    const seed = anchors ? await loadFaceAtomOfGroup(anchors.personaGroupId) : null;
-    if (!anchors || !seed) throw new EdgeSeatError("this face holds no atom; re-found or re-admit it");
-    return faceAtomKeyFromSeed(seed, anchors.personaGroupId).key;
+    const key = anchors ? await faceKeyOf(anchors.personaGroupId) : null;
+    if (key === null) throw new EdgeSeatError("this face holds no atom; re-found or re-admit it");
+    return key;
   }
   throw new EdgeSeatError("this vessel holds no face under that fleet root");
 }

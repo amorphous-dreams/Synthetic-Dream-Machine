@@ -1,4 +1,5 @@
 /** Two faces lit on one vessel dial one gate apart: two wire keys, and darkening a face closes its dial alone. */
+import { wireKey } from "@lararium/mesh/proven-wire";
 import { expect, test } from "vitest";
 import { standVesselHives, type HiveRests, type HomeLit } from "@lararium/keyhive/vessel-hives";
 import { faceGateRig } from "../../lararium-mesh/tests/gate-dial-fixture.js";
@@ -25,7 +26,7 @@ test("each lit home dials under its own key, and a darkened face's dial closes a
   /** Light a face, stand its dial, and answer it at the gate: the gate's own link says which key proved. */
   const face = async (seed: number) => {
     const home = await hives.light(`face-${seed}`, lit(seed));
-    dials.stand(`face-${seed}`, { seed: new Uint8Array(32).fill(seed), backend: home.backend, presentation })!.connect();
+    dials.stand(`face-${seed}`, { key: wireKey(new Uint8Array(32).fill(seed)), backend: home.backend, presentation })!.connect();
     const channel = await rig.nextChannel(), gateEnd = rig.answer(channel);
     await expect.poll(() => gateEnd.peer).not.toBeNull();
     await expect.poll(() => dials.dial(`face-${seed}`)!.state.state).toBe("connected");

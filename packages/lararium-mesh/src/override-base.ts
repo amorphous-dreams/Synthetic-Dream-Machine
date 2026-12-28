@@ -32,7 +32,7 @@ export const OVERRIDE_BASE_META = "overrideBase";
 
 const CANON_BAG = /^lar:\/\/\/ha\.ka\.ba\/bags\/([^/]+)$/;
 
-/** Whether `bag` names the layer a wiki saves in (`wikiSavingIn`): its working layer, or the daemon wiki's personal one. */
+/** Whether `bag` names the layer a wiki saves in (`wikiSavingIn`). */
 export function isWorkingLayerBag(bag: string): boolean {
   return wikiSavingIn(bag) !== null;
 }

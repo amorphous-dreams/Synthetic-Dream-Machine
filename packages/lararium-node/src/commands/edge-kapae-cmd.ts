@@ -51,13 +51,12 @@ import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { readLedgeredVouches } from "@lararium/mesh/edge-ledger";
 import { withdrawForRemoval, type DeviceCertificateHeld, type DeviceWithdrawalReport } from "@lararium/mesh/device-removal";
 import { vouchEdgeId } from "@lararium/mesh/vouch-board";
-import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { type FaceWithdrawal } from "@lararium/mesh/face-proof-subjects";
 import {
   listPersonaRoots, loadPersonaGroupRootVerifyingKey,
 } from "../node-vessel-identity.js";
 import { loadIdentityAnchors } from "../identity-anchors.js";
-import { loadFaceAtomOfGroup } from "../face-atom-store.js";
+import { faceKeyOf } from "../face-keeper.js";
 import { selectHeldQuorumSigners } from "../held-quorum.js";
 import { actingRealmNexus, noteVesselRealm, readVesselEdgeBoard, vesselEdgeCharter } from "../edge-board.js";
 import { faceNexusLeaf } from "../nexus-leaf.js";
@@ -177,9 +176,8 @@ export async function runEdgeKapae(opts: EdgeKapaeOptions): Promise<EdgeKapaeRes
 
   const faceIndex = realm !== undefined ? await resolveFace(opts.face) : await resolveFace(opts.handleIndex);
   const anchors = faceIndex === undefined ? null : await loadIdentityAnchors(faceIndex);
-  const atomSeed = anchors ? await loadFaceAtomOfGroup(anchors.personaGroupId) : null;
-  if (!anchors || !atomSeed) throw new EdgeKapaeError("this face holds no atom; re-found or re-admit it");
-  const vesselKey = faceAtomKeyFromSeed(atomSeed!, anchors!.personaGroupId).key;
+  const vesselKey = anchors ? await faceKeyOf(anchors.personaGroupId) : null;
+  if (!anchors || vesselKey === null) throw new EdgeKapaeError("this face holds no atom; re-found or re-admit it");
   if (realm !== undefined && opts.handleIndex !== undefined) {
     throw new EdgeKapaeError("a realm's holder hand signs with the key the acting face presents at the realm's Nexus (face=N) — `as=` names a fleet root, on a fleet's board alone.");
   }

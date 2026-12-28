@@ -1,6 +1,6 @@
 /** Each face's atom rests in an identity record named by its PersonaGroup digest. */
 import { createHash } from "node:crypto";
-import { keepFaceAtomSeed, readFaceAtom, standFaceAtomSeed, type FaceAtomRecords } from "@lararium/mesh/face-atom-custody";
+import { keepFaceAtomSeed, standFaceAtomSeed, type FaceAtomRecords } from "@lararium/mesh/face-atom-custody";
 import { mintFaceAtomSeed } from "@lararium/mesh/face-atom";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { type StoredLarRecord } from "@lararium/mesh/stored-value";
@@ -11,7 +11,6 @@ import { FaceLocked } from "./custody-holder.js";
 import { ensureFaceCustodyOfAsk } from "./face-route.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 
-import { resolveFace } from "./face-selector.js";
 export const FACE_ATOM_GROUP_FILE = /^face-atom-g([0-9a-f]{64})\.bin$/;
 export const FACE_ATOM_ASK_FILE = /^face-atom-ask-([0-9a-f]{64})\.bin$/;
 
@@ -215,14 +214,4 @@ export async function recoverFoundingGroup(
   }
   for (const [group, seed] of matched) return { seed, group };
   return null;
-}
-
-/** The acting face's atom key (`face`, else the one face standing open) names its local realm and edge ledgers. */
-export async function loadFaceAtomKey(face?: number): Promise<string> {
-  const index = await resolveFace(face);
-  const anchors = await loadIdentityAnchors(index);
-  if (!anchors) throw new Error("this face holds no atom; re-found or re-admit it");
-  const atom = await readFaceAtom(nodeFaceAtomRecords, anchors.personaGroupId);
-  if (!atom) throw new Error("this face holds no atom; re-found or re-admit it");
-  return atom.key;
 }

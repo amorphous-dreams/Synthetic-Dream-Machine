@@ -8,6 +8,7 @@
  *
  * Gate: lar:///ha.ka.ba/lararium/node/nexus-client-dial
  */
+import { wireKey } from "@lararium/mesh/proven-wire";
 import { afterEach, describe, expect, test } from "vitest";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import type { FacePresentation } from "@lararium/mesh/gate-dial";
@@ -28,7 +29,7 @@ async function stood() {
   const input: NexusClientDialInput = {
     syncUrl: far.url, pins, hearth: "hearth-far", nexus: far.pin.nexus, aud: AUDIENCE,
     hives: { darken: async () => {} }, onLog: (line) => said.push(line),
-    homes: [{ home: "face", seed: new Uint8Array(32).fill(62), backend: near, presentation: { certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history } }],
+    homes: [{ home: "face", key: wireKey(new Uint8Array(32).fill(62)), backend: near, presentation: { certificate: p.certificate, signer: p.signer, arm: p.arm, history: p.history } }],
   };
   return { far, near, said, input };
 }

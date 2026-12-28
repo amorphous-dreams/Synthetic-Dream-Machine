@@ -17,9 +17,8 @@ import {
   type IntentSigner,
 } from "@lararium/mesh/intent-issue";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
-import { docAtRest, faceCardOn, lightFaceOn } from "@lararium/keyhive/repo-homes";
+import { docAtRest, faceCardOn } from "@lararium/keyhive/repo-homes";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { faceIntentVerbs, intentIdTakenAdvice } from "@lararium/mesh/intent-verbs";
 import { faceRecordsOf, readFace } from "@lararium/mesh/face-reading";
 import {
@@ -57,7 +56,7 @@ import { bootFacePlanes } from "../boot-face-planes.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "../identity-anchors.js";
 import { faceJoinNonce, ownSummonsOf, witnessed, watchHandles, type AuthorityAcquisition } from "@lararium/keyhive";
 import { loadFaceAnchorOfGroup } from "../face-anchor-store.js";
-import { loadFaceAtomOfGroup } from "../face-atom-store.js";
+import { standFaceOn } from "../face-keeper.js";
 import { loadPersonaGroupRootSeed } from "../node-vessel-identity.js";
 import { fleetFaceChainForVessel } from "../fleet-lineage.js";
 import { FaceNotNamed } from "../face-selector.js";
@@ -191,10 +190,8 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
   // reads, so a door deciding later reads a rotation, a raise or a frontier merged after this load.
   const { face, board: kelBoard, prefix: kelPrefix } = faceSource;
   const kelChain = (): readonly PersonaKelEvent[] | null => personaKelChainForPrefix(kelBoard.doc(), kelPrefix);
-  const atomSeed = await loadFaceAtomOfGroup(group);
-  if (!atomSeed) throw new IntentRefused("face-atom-absent");
-  const atom = faceAtomKeyFromSeed(atomSeed, group);
-  await lightFaceOn(repo, atom.key, atomSeed, group);   // the plane rests in the face's own home, dark until somebody lights it
+  const atom = await standFaceOn(repo, group);   // the plane rests in the face's own home, dark until somebody lights it
+  if (!atom) throw new IntentRefused("face-atom-absent");
   // THE FACE'S PROOF ANSWERS WHAT THE PLANE ENTRY ANSWERED (sealed-store#/owed, U1): a face's plane entries rest in its own
   // catalog, sealed, which a door with no vessel standing never opens. The persona plane reads off the lit catalog's entry
   // where one stands, else off the bootstrap the founding wrote; either way its records verify against the face's KEL
@@ -205,7 +202,7 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
     : await findOrThrow(repo, personaUrl, "the face's persona plane").catch(() => null);
   const projection = face.project(faceRecordsOf([persona?.doc()], group), group);
   if (!projection.founded || projection.fork) throw new IntentRefused("face-log-unreadable");
-  const signer = { key: atom.key, sign: atom.sign };
+  const signer = atom;
   const verbs = faceIntentVerbs();
   const fleetRoot = groupRoot(anchors);
   const fleetRead = async (): Promise<{ readonly standing: (key: string) => "stands" | "aside" | "unknown"; readonly heldFrontiers: ReadonlySet<string>;
@@ -242,7 +239,7 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
   const stoodAt = (key: string, at: string): boolean => fleet?.now()?.stoodAt(key, at) ?? false;
   const acquisition = fleet?.acquisition;
   if ("group" in selector && group !== selector.group) throw new IntentRefused("face-not-held");
-  return { repo, group, index, anchors, anchor, face, kelChain, projection, catalog, personaPlane: persona, standing, heldFrontiers, frontier, stoodAt, acquisition, verbs, atom, atomSeed, signer };
+  return { repo, group, index, anchors, anchor, face, kelChain, projection, catalog, personaPlane: persona, standing, heldFrontiers, frontier, stoodAt, acquisition, verbs, atom, signer };
 }
 export type FaceFold = Awaited<ReturnType<typeof loadFaceFold>>;
 
@@ -314,7 +311,7 @@ export async function runKeeperCosign(opts: { readonly repo: Repo; readonly cata
 }
 
 export async function runIntentCommand(opts: IntentCommandOptions): Promise<Record<string, unknown>> {
-  const { group, index, anchors, face, projection, plane, standing, heldFrontiers, frontier, verbs, atom, atomSeed, signer } = await loadIntentFace(opts.repo, opts.catalogUrl, { index: opts.face });
+  const { group, index, anchors, face, projection, plane, standing, heldFrontiers, frontier, verbs, atom, signer } = await loadIntentFace(opts.repo, opts.catalogUrl, { index: opts.face });
   const records = intentEntryRecordsOfGroup(plane.doc(), group);
   const view = () => readIntentPlane({
     group, records, verbs, heldFrontiers: heldFrontiers(), admissions: intentAdmissionRecordsOfGroup(plane.doc(), group),
@@ -363,7 +360,7 @@ export async function runIntentCommand(opts: IntentCommandOptions): Promise<Reco
             const standing = ownSummonsOf(view(), atom.key, audience.mode === "pinned" ? audience.atom : undefined);
             if (standing) return { id: standing.id, replayed: true };
             // The summons presents the card of the face's own hive, whose archive holds that card's prekey secret.
-            const contactCard = Buffer.from(await faceCardOn(opts.repo, atom.key, atomSeed, group)).toString("base64");
+            const contactCard = Buffer.from(await faceCardOn(opts.repo, atom.key)).toString("base64");
             args = { summons: { contactCard, deviceEdge: anchors.deviceEdge } };
           }
           nonce ??= faceJoinNonce(atom.key, audience);

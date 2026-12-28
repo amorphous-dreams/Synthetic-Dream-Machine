@@ -199,7 +199,7 @@ export function planSeatDuties(input: SeatDutyInput): SeatDuty[] {
  * through the store door). A verb's requester field names whoever the caller says, and an invocation reaches a
  * daemon island from a wiki island's surface, a session island or a peer's summons as easily as from the main
  * thread. So the asker signs: the vessel key over this image, which binds one request id and the facts handed in.
- * No island but the daemon's, and no peer, holds that key.
+ * No peer holds that key, and of the islands only the daemon's reaches a door that signs under it (`hive-port`).
  */
 export function seatDutiesAskBytes(parts: { readonly requestId: string; readonly facts: unknown }): Uint8Array {
   return canonicalJsonBytes({ domain: SEAT_DUTIES_ASK_DOMAIN, requestId: parts.requestId, facts: sha256HexSync(canonicalJson(parts.facts)) });
@@ -207,9 +207,10 @@ export function seatDutiesAskBytes(parts: { readonly requestId: string; readonly
 
 /** Sign one ask as the vessel: the proof the `seat-duties` verb reads before it does anything. */
 export async function signSeatDutiesAsk(parts: {
-  readonly requestId: string; readonly facts: unknown; readonly sign: (bytes: Uint8Array) => Promise<string>;
+  readonly requestId: string; readonly facts: unknown; readonly sign: ActSigner;
 }): Promise<{ readonly sig: string }> {
-  return { sig: await parts.sign(seatDutiesAskBytes(parts)) };
+  const { requestId, facts } = parts;
+  return { sig: await parts.sign(seatDutiesAskBytes(parts), { act: "seat-duties-ask", record: { requestId, facts } }) };
 }
 
 /** Why an ask may not run; null when the vessel's own key signed exactly this request id over exactly these facts. */

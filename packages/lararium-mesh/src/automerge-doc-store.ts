@@ -33,7 +33,7 @@ import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
-import { parallelDraftTitle, unseenDraftTitle, conflictWords, readParallelDrafts, readsParallelDrafts, wordsOf, type ParallelDraftsChange } from "./parallel-drafts.js";
+import { parallelDraftTitle, unseenDraftTitle, conflictWords, readParallelDrafts, readsParallelDrafts, readsRestsBeneath, type RestsBeneath, wordsOf, type ParallelDraftsChange } from "./parallel-drafts.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainRecordOrNull, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
@@ -109,6 +109,16 @@ function _markDeleted(tiddlers: Record<string, MutableLarTiddlerRecord>, title: 
   }
 }
 
+/**
+ * TAKE THE MARK OFF WHEREVER IT STANDS, for a hand that read it. Two hands may each have made the page's `meta`, or the page itself, and a
+ * key taken off the copy that shows leaves the mark standing in the other. Each copy sheds its own, and no copy goes: a mark somebody
+ * raises at the same moment, never having met this one, still stands where they raised it.
+ */
+function _lowerMarks(tiddlers: Record<string, MutableLarTiddlerRecord>, title: string): void {
+  const copies = <T>(holder: object, key: string, shown: T): T[] => Object.values((getConflicts(holder as never, key as never) as Record<string, T> | undefined) ?? { shown });
+  for (const page of copies(tiddlers, title, ownEntry(tiddlers, title))) for (const meta of page ? copies(page, "meta", page.meta) : []) if (meta && hasOwnEntry(meta, "deleted")) delete meta.deleted;
+}
+
 /** Whether a stored record carries a field beside its title: what a bare tombstone sheds. */
 function _carriesBody(record: StoredLarRecord | null | undefined): boolean {
   const tiddler = (record as { tiddler?: Record<string, unknown> } | null | undefined)?.tiddler;
@@ -144,6 +154,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    *  origin, marked a redelivery. Undefined outside the store's own change: the event then carries a remote or sync merge. */
   private _applying: ChangeOrigin | undefined;
   private readonly _draftListeners = new Set<(change: ParallelDraftsChange) => void | Promise<void>>();
+  private readonly _beneathListeners = new Set<(change: RestsBeneath) => void>();
   constructor(handle: DocHandle<LarDoc>, bagId?: string) {
     this.handle  = handle;
     this.bagId   = bagId;
@@ -169,7 +180,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       void this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
       // This store's own delete sat over everything it held, so it asks no history.
-      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 ? [String(p.path[0])] : []), patchInfo.before);
+      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) ? [String(p.path[0])] : []), patchInfo.before);
     };
     handle.on("change", this._onChange);
   }
@@ -200,6 +211,12 @@ export class AutomergeDocStore implements LarTiddlerStore {
   onParallelDrafts(fn: (change: ParallelDraftsChange) => void | Promise<void>): () => void {
     this._draftListeners.add(fn);
     return () => { this._draftListeners.delete(fn); };
+  }
+
+  /** Listen for words that rest beneath a mark whose hand never saw them. Returns the unsubscribe. */
+  onRestsBeneath(fn: (change: RestsBeneath) => void): () => void {
+    this._beneathListeners.add(fn);
+    return () => { this._beneathListeners.delete(fn); };
   }
 
   /**
@@ -267,7 +284,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    */
   private _surfaceUnseen(titles: readonly string[], before: LarDoc): void {
     const after = this.handle.doc();
-    if (this._draftListeners.size === 0 || !after) return;
+    if (this._draftListeners.size + this._beneathListeners.size === 0 || !after) return;
     const left = new Set(titles.filter((title) => hasOwnEntry(before.tiddlers, title)));
     if (left.size > 0) this._raiseUnseen(lostSince(after, getHeads(before), left, _wordsOf));
   }
@@ -277,9 +294,11 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * a second delete that arrives later finds the same draft, and a page made anew takes a draft of its own.
    */
   private _raiseUnseen(lost: readonly UnseenWords[]): void {
-    for (const { title, page, record, actor } of lost) {
+    for (const { title, page, record, actor, marked } of lost) {
       const fields = plainRecord(record as unknown as StoredLarRecord).tiddler as Record<string, unknown>;
       const words = conflictWords([page], fields);
+      // A MARK MAKES NO DRAFT: the words rest beneath it, and whoever listens says so.
+      if (marked) { for (const fn of this._beneathListeners) fn({ title, bag: this.bagId, words }); continue; }
       const draft = Object.freeze({ tiddler: Object.freeze({
         ...fields,
         title: unseenDraftTitle(title, words.slice(0, 8)),
@@ -302,7 +321,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    */
   surfaceLost(): void {
     const doc = this.handle.doc();
-    if (this._draftListeners.size === 0 || !doc) return;
+    if (this._draftListeners.size + this._beneathListeners.size === 0 || !doc) return;
     const { unseen, apart } = lostInHistory(doc, _wordsOf);
     this._raiseUnseen(unseen);
     this._surfaceDrafts(apart);
@@ -312,9 +331,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
    *  surfacings too, under the same unsubscribe. */
   addProjection(p: MemeProjection): () => void {
     const off = this.provider.addProjection(p);
-    if (!readsParallelDrafts(p)) return off;
-    const offDrafts = this.onParallelDrafts((change) => p.onParallelDrafts(change));
-    return () => { off(); offDrafts(); };
+    const offs = [off, ...(readsParallelDrafts(p) ? [this.onParallelDrafts((change) => p.onParallelDrafts(change))] : []), ...(readsRestsBeneath(p) ? [this.onRestsBeneath((change) => p.onRestsBeneath(change))] : [])];
+    return () => { for (const leave of offs) leave(); };
   }
 
   markSyncComplete(): void {
@@ -673,7 +691,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
         const existing = based && !hasOwnEntry(docNow?.tiddlers, title) ? undefined : ownEntry(tiddlers, title);
         if (existing) {
           const seen = requestedBase === undefined ? undefined : ownEntry(current, title);
-          mergeRecord(existing, record, requestedBase !== undefined, requestedBase === undefined || seen === undefined || _gone(seen));
+          const lowers = requestedBase === undefined || seen === undefined || _standing(current as LarDoc["tiddlers"] | undefined, title)?.meta?.deleted === true;
+          if (lowers && record.meta?.deleted !== true) _lowerMarks(tiddlers, title);
+          mergeRecord(existing, record, requestedBase !== undefined, lowers);
         } else tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: record.meta } : {}) }) as unknown as MutableLarTiddlerRecord;
       }
       for (const title of movedTombstones) _markDeleted(tiddlers, title, bare);

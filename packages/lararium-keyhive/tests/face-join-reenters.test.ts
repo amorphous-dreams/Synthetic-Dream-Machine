@@ -3,6 +3,8 @@
  * before the publish (or after the publish and before the completion record) re-enters to one seat, one seal and one
  * grant record on the face's own plane.
  */
+import { faceHand } from "../src/face-hand.js";
+import { keptFaces } from "./kept-face.js";
 import { describe, expect, test } from "vitest";
 import { buildDeviceDelegation } from "@lararium/mesh/device-delegation";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -57,11 +59,14 @@ async function stand() {
   const founderProof = { personaKel: await founderLineage(), dyad: (_key: string) => "clear" as const };
   const operations = memoryStore();
   const plane = memoryStore();
+  // THE FOUNDER SIGNS AND SEALS ACROSS ITS KEEPER'S WIRE, so a re-entry compares bytes that crossed it.
+  const kept = (await keptFaces([{ group: group.groupId, seed: seedOf(7) }])).of(group.groupId);
+  const hand = faceHand(founderEdge.deviceVerifyingKey, async () => kept);
   const input = {
     provider: founder, summons, ctx, founderEdge, founderProof,
     fence: { intentId: "join-106", pinnedAtom: founderEdge.deviceVerifyingKey, ownAtom: founderEdge.deviceVerifyingKey },
-    signGrant: async (bytes: Uint8Array) => (await import("@lararium/mesh/face-atom")).faceAtomKeyFromSeed(seedOf(7), group.groupId).sign(bytes),
-    operationSeal: operationSealOf(seedOf(7)),
+    signGrant: hand.sign,
+    operationSeal: hand.operationSeal,
     operationStore: operations.store,
     grantPlane: { store: plane.store, heads: () => [String(plane.records.size)] },
   };

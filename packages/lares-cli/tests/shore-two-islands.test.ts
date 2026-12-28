@@ -52,7 +52,7 @@ function settleIsland(kindOf: (uri: string) => "settled" | "elsewhere" | "supers
 }
 
 const wikiTiddler = { bagId: "lar:///ha.ka.ba/bags/lararium", uri: "lar:///a/w", path: "/m/w.mem" };
-const daemonEntry = { bagId: "lar:///ha.ka.ba/wikis/daemon/personal", uri: "lar:///a/d", path: "/m/d.mem" };
+const daemonEntry = { bagId: "lar:///ha.ka.ba/wikis/daemon/working", uri: "lar:///a/d", path: "/m/d.mem" };
 
 describe("the list reads both islands as one shore", () => {
   test("a pending removal the daemon island holds lists beside a wiki's, each naming its island", async () => {

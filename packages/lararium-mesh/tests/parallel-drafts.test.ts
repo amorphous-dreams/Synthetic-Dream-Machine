@@ -13,7 +13,8 @@ import type { DocHandle } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
-import { draftsOffLive, type ParallelDraftsChange } from "../src/parallel-drafts.js";
+import { draftsOffLive, type ParallelDraftsChange, type RestsBeneath } from "../src/parallel-drafts.js";
+import { save as automergeSave } from "@automerge/automerge";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -187,6 +188,52 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect(live).toBeNull();
     expect(draftsOffLive(raised)).toHaveLength(1);
     expect(raised[0]!.tiddler).toMatchObject({ text: "from Alice", modifier: "Alice", "draft.of": TITLE, "draft.title": TITLE, "lar-conflict-fields": "*" });
+  });
+
+  test("RED: a mark over words its hand never saw makes no draft and names them; a mark that saw them, and one lifted since, name nothing", async () => {
+    const mark: Act = (store) => store.tombstone(TITLE, origin);
+    const lostOn = (store: AutomergeDocStore): unknown[] => { const said: unknown[] = [], offs = [store.onParallelDrafts((c) => { said.push(...c.drafts); }), store.onRestsBeneath((c) => { said.push(c); })]; store.surfaceLost(); for (const off of offs) off(); return said; };
+    const heard: RestsBeneath[] = [];
+    const apart = await meet([(store) => { store.onRestsBeneath((c) => { heard.push(c); }); return Promise.resolve(); }, save("from Alice")], [mark]);
+    expect([apart.raised, heard.map((c) => c.title), (await apart.a.get(TITLE))?.meta?.deleted, (await apart.a.get(TITLE))?.tiddler.text]).toEqual([[], [TITLE], true, "from Alice"]);
+    const arrived = [...heard];
+    apart.hb.merge(apart.ha);
+    expect([lostOn(apart.a), lostOn(apart.b)], "both devices read one answer, the same as arrived").toEqual([arrived, arrived]);
+    const saw = await meet([save("from Alice")], [mark], true);
+    expect([saw.raised, lostOn(saw.a)]).toEqual([[], []]);
+    await apart.ha.change((doc) => { delete (doc.tiddlers[TITLE] as { meta?: unknown }).meta; });
+    expect(lostOn(apart.a)).toEqual([]);
+  });
+
+  test("RED: a page marked beside an edit comes back when somebody who read the mark writes it again; a mark raised at that moment by a hand that never met the first still holds", async () => {
+    const mark: Act = (store) => store.tombstone(TITLE, origin);
+    const reads = async (store: AutomergeDocStore): Promise<unknown> => { const held = await store.get(TITLE); return [held?.tiddler.text, held?.meta?.deleted]; };
+    // Over bytes, as a device hears: a clone in memory shares its source's list of conflicts.
+    const clone = async (of: DocHandle<LarDoc>) => { const handle = await openRepo({ backend: new MemoryBackend() }).import<LarDoc>(automergeSave(of.doc()!)); return { handle, store: new AutomergeDocStore(handle, "bag-a") }; };
+    const forked = async () => {
+      const { a, b, ha, hb } = await twoPeers();
+      await a.put(rec("base", "Root"), origin); hb.merge(ha);
+      await save("from Alice")(a, ha); const third = await clone(ha);
+      await mark(b, hb); ha.merge(hb);
+      return { a, b, ha, hb, third };
+    };
+    const madeApart = async () => {
+      const { a, b, ha, hb } = await twoPeers();
+      await save("mine")(a, ha); const third = await clone(ha);
+      await save("theirs", "Bob")(b, hb); await mark(b, hb); ha.merge(hb);
+      return { a, b, ha, hb, third };
+    };
+    // Which copy shows falls by the devices' random names, so each case stands a few times.
+    for (const [name, stand] of [["an edit beside a mark", forked], ["two makings", madeApart]] as const) for (const road of ["plain", "at its heads"] as const) for (let pass = 0; pass < 4; pass++) {
+      const at = await stand(), says = `${name}, ${road}`;
+      expect((await reads(at.a) as unknown[])[1], `${says}: marked`).toBe(true);
+      await mark(at.third.store, at.third.handle);
+      await at.a.writeFamily([rec("written again", "Alice", "20261005000000009")], [], origin, road === "plain" ? {} : { base: at.a.headsNow()! });
+      at.hb.merge(at.ha);
+      expect([says, await reads(at.a), await reads(at.b)]).toEqual([says, ["written again", undefined], ["written again", undefined]]);
+      at.third.handle.merge(at.ha); at.ha.merge(at.third.handle);
+      expect([says, await reads(at.a), await reads(at.third.store)]).toEqual([says, ["written again", true], ["written again", true]]);
+    }
   });
 
   test("raises them too where the deleter wrote the page anew, or two hands deleted it", async () => {

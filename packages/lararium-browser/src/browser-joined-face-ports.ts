@@ -13,12 +13,13 @@ import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { siblingFaceProof, type SiblingProof } from "@lararium/mesh/sibling-proof";
 import type { JoinedFaceAuthPorts } from "@lararium/mesh/joined-face-auth";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
-import { faceAtomPublicKey } from "@lararium/mesh/face-atom";
 import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { faceCustodyHeld, faceGroupDigest, onFaceSeat, readFaceIndexEntries } from "./browser-face-custody.js";
-import { readBrowserFaceAddressSecret, requireBrowserFaceAtomSeed } from "./browser-face-atom.js";
+import { faceKeyFrom } from "@lararium/mesh/named-act";
+import { readBrowserFaceAddressSecret } from "./browser-face-atom.js";
+import { browserFaceKeeping } from "./browser-face-keeper.js";
 import { loadBrowserFaceAnchor } from "./browser-face-anchor.js";
 
 /** The pins one face's overlay in the boot record carries, which its gate input reads. */
@@ -48,7 +49,7 @@ export interface BrowserJoinedFaceSeat {
   readonly current: (ordinal: number) => boolean;
   readonly log: (line: string) => void;
   /** Light the face's own home, where its planes rest; a plane asked for before that reads as absent. */
-  readonly light: (atomKey: string, atomSeed: Uint8Array, group: string) => Promise<unknown>;
+  readonly light: (atomKey: string, group: string) => Promise<unknown>;
   /** The documents that carry a joined face's acts until its plane syncs (the secret home). */
   readonly carried?: () => readonly (LarDoc | null | undefined)[];
 }
@@ -59,8 +60,7 @@ async function proveBrowserSibling(seat: BrowserJoinedFaceSeat, group: string, o
   if (!personaUrl || !intentsUrl || !personaKelPrefix) return null;
   const [anchor, chain] = [await loadBrowserFaceAnchor(seat.idbName, group), await chainOf(personaKelPrefix)];
   if (!anchor || !chain?.length) return null;
-  const atomSeed = await requireBrowserFaceAtomSeed(seat.idbName, group);
-  try { await seat.light(faceAtomPublicKey(atomSeed), atomSeed, group); } finally { atomSeed.fill(0); }
+  await seat.light(await faceKeyFrom(browserFaceKeeping(seat.idbName).acts(group)), group);
   let shut = false;
   const unhear = onFaceSeat(seat.idbName, () => { if (!faceCustodyHeld(seat.idbName, group)) shut = true; });
   try {
@@ -129,8 +129,8 @@ export async function browserJoinedFacePorts(seat: BrowserJoinedFaceSeat): Promi
       const intents = (await proofOf(group))?.planes?.intents, persona = seat.overlays[group]?.personaUrl;
       return intents && persona ? { persona, intents } : null;
     },
-    // A face whose atom record stands absent refuses by name (`requireBrowserFaceAtomSeed`), and the log carries that name.
-    atomKey: async (group) => { const seed = await requireBrowserFaceAtomSeed(seat.idbName, group); try { return faceAtomPublicKey(seed); } finally { seed.fill(0); } },
+    // A face whose atom record stands absent refuses by name (`FaceAtomMissing`), and the log carries that name.
+    atomKey: (group) => faceKeyFrom(browserFaceKeeping(seat.idbName).acts(group)),
     addressSecret: (group) => readBrowserFaceAddressSecret(seat.idbName, group),
     log: seat.log,
   };

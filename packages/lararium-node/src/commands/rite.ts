@@ -284,7 +284,7 @@ export async function riteFaceOf(repo: Repo, catalogUrl: string | undefined, ord
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", `h${ordinal}: ${e.message}`); throw e; }
   const vesselKey = fold.signer.key.toLowerCase();
   const trust: HandStoreTrust = { hand: (key) => fold.face.currentSigner(key), vessel: (key) => key === vesselKey };
-  const vessel: HandStoreSignerPort = { key: fold.signer.key, sign: (bytes) => fold.signer.sign(bytes) };
+  const vessel: HandStoreSignerPort = fold.signer;
   noteCallStep(`reads face h${ordinal}'s ward witness`);
   try { return { group: fold.group, trust, vessel, ward: cosignPortWitness(await nodeWardCosignPortOf(repo, fold)), devices: fold.projection.devices.length }; }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", `h${ordinal}: ${e.message}`); throw e; }
@@ -383,7 +383,7 @@ export async function runRiteVerb(opts: {
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
   const { group, face, signer } = loaded;
   const vesselKey = signer.key.toLowerCase();
-  const vessel: HandStoreSignerPort = { key: signer.key, sign: (bytes) => signer.sign(bytes) };
+  const vessel: HandStoreSignerPort = signer;
   const trust: HandStoreTrust = { hand: (key) => face.currentSigner(key), vessel: (key) => key === vesselKey };
   if (opts.action === "receipts") return { receipts: await riteReceipts(opts.wiki, trust, group), conferre: await conferre(opts.wiki, trust, group) };
   if (opts.action === "land") {

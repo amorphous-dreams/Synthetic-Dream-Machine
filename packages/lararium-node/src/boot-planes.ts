@@ -6,14 +6,13 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/node/boot-planes
  */
-import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { realmDocUrl } from "@lararium/mesh/realm-bag";
-import { homesOf, lightFaceOn } from "@lararium/keyhive/repo-homes";
+import { homesOf } from "@lararium/keyhive/repo-homes";
 import { bootFacePlanes } from "./boot-face-planes.js";
 import { CustodyLocked } from "./custody-holder.js";
-import { loadFaceAtomOfGroup } from "./face-atom-store.js";
+import { standFaceOn } from "./face-keeper.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { readBootTiddlers } from "./vessel-private.js";
 
@@ -41,11 +40,7 @@ export const bootPlanes = (path: string) => async (group: string): Promise<reado
 
 /** The founding face takes its realm's register into its own home before the first registration lands, since a document stays where it began. */
 export async function realmBeginsWithFace(repo: Repo, group: string, realmId: string): Promise<void> {
-  const seed = await loadFaceAtomOfGroup(group);
-  if (!seed) throw new Error("face-atom-absent: the founding face holds no atom, so its realm's register has no home");
-  try {
-    const { key } = faceAtomKeyFromSeed(seed, group);
-    await lightFaceOn(repo, key, seed, group);
-    await homesOf(repo).hives.begins(parseAutomergeUrl(realmDocUrl(realmId) as AutomergeUrl).documentId, key);
-  } finally { seed.fill(0); }
+  const atom = await standFaceOn(repo, group);
+  if (!atom) throw new Error("face-atom-absent: the founding face holds no atom, so its realm's register has no home");
+  await homesOf(repo).hives.begins(parseAutomergeUrl(realmDocUrl(realmId) as AutomergeUrl).documentId, atom.key);
 }

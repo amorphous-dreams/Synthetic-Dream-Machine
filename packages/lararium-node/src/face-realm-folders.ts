@@ -9,7 +9,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACES_PROJECTION_DIR, facePrivateFolders, facePrivateRel, faceSegmentRefusal, TEMP_LAYER_DIR, type FacePrivatePlace } from "./bag-paths.js";
+import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, FACES_PROJECTION_DIR, facePrivateFolders, facePrivateRel, faceSegmentRefusal, TEMP_LAYER_DIR, type FacePrivatePlace } from "./bag-paths.js";
 import { commitFaceMoves } from "./pool-tree.js";
 import { realmPlacement } from "./realm-labels.js";
 import type { SyncedTree } from "./synced-tree.js";
@@ -29,9 +29,6 @@ export interface FaceSettle {
   readonly held: readonly string[];
 }
 
-/** The folders a face root laid before its private layers named a realm: `personal/<slug>`, `recovery/<slug>`, `temp/<slug>`. */
-const UNNAMED = { personal: "personal", recovery: "draft", temp: TEMP_LAYER_DIR } as const;
-
 const isDir = (p: string): boolean => { try { return statSync(p).isDirectory(); } catch { return false; } };
 const dirs = (p: string): string[] => { try { return readdirSync(p, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort(); } catch { return []; } };
 /** Drops a folder that holds no file, its empty folders with it; one that holds a file keeps the folders that lead to it. */
@@ -40,9 +37,9 @@ const dropEmpty = (p: string): boolean => {
   try { rmdirSync(p); return true; } catch { return false; }
 };
 
-/** The agreements at or below `dir` whose file stands on disk. */
-const standingBases = (tree: SyncedTree, dir: string): number =>
-  [...tree.entries(), ...tree.shadows().entries()].filter(({ base }) => (base.path === dir || base.path.startsWith(`${dir}/`)) && existsSync(base.path)).length;
+/** The agreements at or below `dir` whose file stands on disk, or stands at the same place below `files`. */
+const standingBases = (tree: SyncedTree, dir: string, files = dir): number =>
+  [...tree.entries(), ...tree.shadows().entries()].filter(({ base }) => (base.path === dir || base.path.startsWith(`${dir}/`)) && existsSync(files + base.path.slice(dir.length))).length;
 
 /**
  * THE QUIET POINT'S MOVES inside every face root: a private layer's folder standing anywhere but under its wiki's realm moves there
@@ -59,7 +56,7 @@ export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf
     if (faceSegmentRefusal(face) !== null) continue;
     const root = join(faces, face), pairs: Array<{ from: string; to: string }> = [];
     const standing: Array<{ rel: string; slug: string; layer: FacePrivatePlace["layer"] }> = [
-      ...Object.entries(UNNAMED).flatMap(([was, layer]) => dirs(join(root, was)).map((slug) => ({ rel: `${was}/${slug}`, slug, layer }))),
+      ...Object.entries(FACE_UNNAMED_SHELVES).flatMap(([was, layer]) => dirs(join(root, was)).map((slug) => ({ rel: `${was}/${slug}`, slug, layer }))),
       ...facePrivateFolders(root).map((at) => ({ rel: facePrivateRel(at), slug: at.slug, layer: at.layer })),
     ];
     for (const { rel, slug, layer } of standing) {
@@ -71,7 +68,8 @@ export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf
       if (to === rel) continue;
       const at = join(root, to);
       if (isDir(at) && !dropEmpty(at)) { held.push(`${from}: ${at} already stands, and one folder answers a layer; move one aside by hand`); continue; }
-      const before = standingBases(tree, from);
+      // A settle that stopped between its two moves leaves agreements naming the place ahead while their files stand here.
+      const before = standingBases(tree, from) + standingBases(tree, at, from);
       const bases = tree.movePaths(from, at);
       let why: string | null = null;
       try {
@@ -84,7 +82,7 @@ export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf
       moved.push({ from, to: at, bases });
       if (layer !== TEMP_LAYER_DIR) pairs.push({ from: rel, to });
     }
-    for (const was of Object.keys(UNNAMED)) dropEmpty(join(root, was));
+    for (const was of Object.keys(FACE_UNNAMED_SHELVES)) dropEmpty(join(root, was));
     for (const realm of dirs(root)) if (!FACE_ROOT_SHELVES.includes(realm)) dropEmpty(join(root, realm));
     try { commitFaceMoves(root, pairs); }
     catch (e) { held.push(`${root}: the moves stand on disk, and its tree took no commit (${e instanceof Error ? e.message : String(e)})`); }

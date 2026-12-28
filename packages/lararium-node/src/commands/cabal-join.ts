@@ -39,7 +39,7 @@ import { ownEntry } from "@lararium/mesh/stored-value";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { admitOnLineage, type LineageAdmission } from "../realm-admission.js";
 import { larBootstrapPath } from "../vessel-paths.js";
-import { loadFaceAtomKey } from "../face-atom-store.js";
+import { loadFaceAtomKey } from "../face-keeper.js";
 import { readVesselEdgeBoard, readRealmNexus, vesselEdgeCharter } from "../edge-board.js";
 import { leaseLineageOfNexus } from "../lease-charter.js";
 import { openVesselSecretHome } from "../secret-home-store.js";

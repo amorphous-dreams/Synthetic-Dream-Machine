@@ -57,7 +57,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, defaultWritableSlot, defaultWriteKind, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
@@ -525,7 +525,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const { leftKey: _claimed, ...asked } = input.args as Record<string, unknown>;
     const lineage = callingFace(input.ctx as { presenter?: string })?.personaKel?.prefix;
     const base: Record<string, unknown> = { ...asked, because: "sibling-lane", ...(lineage ? { leftKey: trailKeyOf(lineage) } : {}), ...(input.vower !== null ? { leftBy: input.vower } : {}) };
-    // A leave lands where the wiki's own saves land: a face's daemon wiki in its personal layer, every other wiki in its working one.
+    // A leave lands where the wiki's own saves land: its working layer.
     const bag = defaultWritableSlot(input.wiki ?? DAEMON_WIKI_SLUG);
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
     const act = leaveAct(input.face, input.ctx);
@@ -1043,7 +1043,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
   /**
    * THE DAEMON WIKI'S THREE LAYERS, each at the address the worn face's private name computes (`SlotDocResolver`), or the floor's own
-   * with no face. The daemon island mounts them over its composition once custody stands: the personal layer its saves land in
+   * with no face. The daemon island mounts them over its composition once custody stands: the working layer its saves land in
    * (`defaultWritableSlot`) first, so a stand that fails names the layer the words need. TW5's own routing writes each `Draft of …` to the draft layer and
    * the face layout's story list to the personal one (`current-wiki-draft`, `current-wiki-personal`).
    *
@@ -1053,7 +1053,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    */
   const attachDaemonLayers = async (ctx: IslandContext): Promise<void> => {
     const slug = ctx.recipe.wikiSlug;
-    for (const kind of ["personal", "working", "draft"] as const) {
+    for (const kind of ["working", "personal", "draft"] as const) {
       const bag = wikiSlotUri(slug, kind);
       try {
         if (ctx.composite.hasBag(bag)) continue;
@@ -2045,7 +2045,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               hasBag: (bag) => ctx.composite.hasBag(bag),
               store: (bag) => ctx.composite.storeForBag(bag),
               handleUrl: (bag) => ctx.handles.get(bag)?.url,
-              ownUrl: () => typeof daemonAuth.handleIndex === "number" ? daemonLayerOf(ctx)(daemonAuth.handleIndex, defaultWriteKind(DAEMON_WIKI_SLUG)) : null,
+              ownUrl: () => typeof daemonAuth.handleIndex === "number" ? daemonLayerOf(ctx)(daemonAuth.handleIndex, "working") : null,
             }),
           }),
         }) : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog entries and its slot bindings) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });

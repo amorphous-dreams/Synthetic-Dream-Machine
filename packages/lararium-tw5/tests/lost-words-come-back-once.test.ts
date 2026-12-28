@@ -16,6 +16,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { layIslandComposition, mountIslandShore, seedDrained, standLayersOf } from "../src/island-recipe.js";
 import { readIslandSeed } from "../src/island-seed.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { shore } from "./wiki-shore-rig.js";
 
 const SLUG = "apart", WORKING = wikiSlotUri(SLUG, "working"), DRAFT = wikiSlotUri(SLUG, "draft"), PAGE = "lar:///t/page", HEARD = "lar:///t/heard";
 const origin = { kind: "tw-local", instanceId: "a-hand" } as const;
@@ -105,6 +106,31 @@ describe.skipIf(wikiSkip)(`lost words come back once${skipNote}`, () => {
     expect([desk.working.heads(), desk.draft.heads()]).toEqual(heads);
   });
 
+  test("RED: words beneath a mark their hand never saw stand as one line; closed on either device, it stays closed; a page written again takes it away", async () => {
+    const home = openRepo({ backend: new MemoryBackend() }), away = openRepo({ backend: new MemoryBackend() });
+    const desk = { working: await home.create<LarDoc>(emptyLarDoc()), draft: await home.create<LarDoc>(emptyLarDoc()) };
+    await save(desk, "old words");
+    const phone = { working: await away.clone(desk.working), draft: await away.clone(desk.draft) };
+    await save(desk, "written at the desk"); await store(phone, "working").tombstone(PAGE, origin);
+    const lines = async (docs: Docs): Promise<unknown[]> => { const at = store(docs, "draft"); return Promise.all((await at.listVisible()).map(async (title) => { const { page, bag, tags } = (await at.get(title))!.tiddler; return [title.startsWith("$:/lares/rests-beneath/"), page, bag, tags]; })); };
+    const said = [[true, PAGE, WORKING, ["$:/tags/Alert"]]];
+    // Each device opens over the page's history alone, then their draft layers meet: one line, not two.
+    await desk.working.merge(phone.working); await phone.working.merge(desk.working);
+    await opens(desk); await opens(phone);
+    await hears(desk, phone); await hears(phone, desk);
+    expect([await lines(desk), await lines(phone), (await store(desk, "working").get(PAGE))!.meta?.deleted]).toEqual([said, said, true]);
+    const heads = desk.draft.heads(); await opens(desk);
+    expect(desk.draft.heads(), "opening again writes nothing").toEqual(heads);
+    const kept = { working: await away.clone(desk.working), draft: await away.clone(desk.draft) };
+    // Closed apart on both, then met: still closed, and an opening stands nothing.
+    await close(desk); await close(phone); await hears(desk, phone); await hears(phone, desk);
+    await opens(desk); await opens(phone);
+    expect([await lines(desk), await lines(phone)]).toEqual([[], []]);
+    // Where nobody closed it, the page written again while the wiki stood shut takes the line with it.
+    await store(kept, "working").remove(PAGE, origin); await save(kept, "written again"); await opens(kept);
+    expect(await lines(kept)).toEqual([]);
+  });
+
   test("a clash of one line closed once stays closed over a restart", async () => {
     const { desk, phone } = await apart();
     await save(phone, "a page made anew");
@@ -117,4 +143,14 @@ describe.skipIf(wikiSkip)(`lost words come back once${skipNote}`, () => {
     await close(desk); await opens(desk);
     expect(await standing(desk)).toEqual([]);
   });
+});
+
+test.skipIf(wikiSkip)("RED: a mark arrives over words typed here: one line stands at once, no draft; writing the page again lifts the mark and takes the line", async () => {
+  const s = await shore({ working: [{ title: PAGE, text: "old words" }] });
+  await s.peer("working", (theirs) => theirs.tombstone(PAGE, origin), async () => { s.type(PAGE, "typed here"); await s.rest(); });
+  const lines = (): unknown[] => s.alerts().map((title) => [title.startsWith("$:/lares/rests-beneath/"), s.fields(title)["page"]]);
+  expect([s.says(PAGE), s.beneath("working", PAGE), lines(), s.kept(PAGE)]).toEqual([null, "typed here", [[true, PAGE]], []]);
+  s.lay({ title: PAGE, text: "written again" }); await s.rest(); await s.rest();
+  expect([s.held("working", PAGE), lines()]).toEqual(["written again", []]);
+  await s.stop();
 });

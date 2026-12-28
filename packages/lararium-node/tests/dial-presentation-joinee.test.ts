@@ -17,6 +17,7 @@
  *       it refuses `face-unworn` and presents nothing, never falling to the joinee branch. CONTROL: the same vessel
  *       holding no root reads as the joinee and presents.
  */
+import { wireKey } from "@lararium/mesh/proven-wire";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createPrivateKey, createPublicKey } from "node:crypto";
@@ -188,7 +189,7 @@ describe("an own-fleet joinee composes its dial", () => {
     const near = heardBackend(), logs: string[] = [];
     const dial: NexusClientDial | null = maybeStartNexusClientDial({
       syncUrl: hearth.url, pins, hearth: "hearth-one", nexus: j.bundle.pin.nexus, hives: { darken: async () => {} },
-      homes: [{ home: "face", seed: new Uint8Array(32).fill(62), backend: near, presentation: composed.presentation }],
+      homes: [{ home: "face", key: wireKey(new Uint8Array(32).fill(62)), backend: near, presentation: composed.presentation }],
       onLog: (l) => logs.push(l),
     });
     expect(dial, logs.join("\n")).not.toBeNull();

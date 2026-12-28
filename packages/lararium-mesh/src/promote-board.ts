@@ -9,6 +9,9 @@ import { getHistory, type Doc } from "@automerge/automerge";
 import type { LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
+import type { ActSigner } from "./named-act.js";
+import { isPromoteDigest, promoteActBytes, promoteActShape, type PromoteActBody, type PromoteDropBody, type PromoteKapaeBody, type PromotePrepareBody } from "./promote-act.js";
+export type { PromoteActBody, PromoteDropBody, PromoteKapaeBody, PromotePrepareBody } from "./promote-act.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { PROMOTE_ACT_DOMAIN } from "./domains.js";
 import { verifyEd25519 } from "./ed25519-door.js";
@@ -23,17 +26,8 @@ export { promoteEdgeKey } from "./promote.js";
 export const PROMOTE_ACT_PREFIX = "lar:///ha.ka.ba/dreamnet/promote-act/";
 const PROMOTE_BOARD_URI = "lar:///ha.ka.ba/bags/promote-board";
 export function promoteBoardDocUrl(group: string): AutomergeUrl { return privateDocUrl(`${PROMOTE_BOARD_URI}/${group.trim().toLowerCase()}`); }
-interface Base { readonly kind: typeof PROMOTE_ACT_DOMAIN; readonly group: string; readonly epoch: number; readonly wiki: string; readonly digest: string }
-export interface PromotePrepareBody extends Base { readonly act: "prepare"; readonly title: string; readonly classes: readonly string[]; readonly why: string; readonly intent?: "promote" | "kapae" }
-export interface PromoteKapaeBody extends Base { readonly act: "kapae"; readonly raised: boolean; readonly parents: readonly string[] }
-/**
- * A bound entry that left its device's ledger: names the very (wiki, digest, seq) its ward signature covers, and the signer names the
- * ledger (the device atom the ward bytes bind as owner). No act lifts it; a fresh commit lands at a seq no drop of that edge names.
- */
-export interface PromoteDropBody extends Base { readonly act: "drop"; readonly seq: number }
-export type PromoteActBody = PromotePrepareBody | PromoteKapaeBody | PromoteDropBody;
 export interface SignedPromoteAct { readonly body: PromoteActBody; readonly signer: string; readonly sig: string }
-type Signer = { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
+type Signer = { readonly key: string; readonly sign: ActSigner };
 /**
  * The face a board reads under. `ward` holds every reader to the co-sign: a lower releases a brake, so on a face of two devices it
  * stands only beside its spent co-sign (seat-harness#/the-hand-store-slices), and one the root signed outside the door refuses
@@ -41,26 +35,18 @@ type Signer = { readonly key: string; readonly sign: (bytes: Uint8Array) => Prom
  */
 export interface PromoteFace { readonly group: string; readonly grant: (key: string) => boolean; readonly device: (key: string) => boolean; readonly ward: WardActWitness }
 export type PromoteActRefusal = "shape" | "domain" | "group" | "signature" | "grant" | "device" | WardActRefusal;
-const object = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const str = (x: unknown): x is string => typeof x === "string";
-const hex = (x: unknown): x is string => str(x) && /^[0-9a-f]{64}$/.test(x);
-function shape(b: Record<string, unknown>): boolean {
- if (!str(b.group) || !Number.isSafeInteger(b.epoch) || (b.epoch as number) < 0 || !str(b.wiki) || !b.wiki.length || !hex(b.digest)) return false;
- if (b.act === "prepare") return (b.intent === undefined || b.intent === "promote" || b.intent === "kapae") && str(b.title) && b.title.length > 0 && str(b.why) && b.why.trim().length > 0 && Array.isArray(b.classes) && b.classes.every(str);
- if (b.act === "kapae") return typeof b.raised === "boolean" && Array.isArray(b.parents) && b.parents.every(hex) && new Set(b.parents).size === b.parents.length;
- if (b.act === "drop") return Number.isSafeInteger(b.seq) && (b.seq as number) >= 0;
- return false;
-}
+const object = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 export function promoteActCid(act: { readonly body: PromoteActBody; readonly signer: string }): string { return sha256HexBytesSync(canonicalJsonBytes({ body: act.body, signer: act.signer })); }
-async function sign(body: PromoteActBody, signer: Signer): Promise<SignedPromoteAct> { if (!shape(body as unknown as Record<string, unknown>)) throw new Error("promote-act: shape"); return { body, signer: signer.key.toLowerCase(), sig: await signer.sign(canonicalJsonBytes(body)) }; }
+async function sign(body: PromoteActBody, signer: Signer): Promise<SignedPromoteAct> { if (!promoteActShape(body as unknown as Record<string, unknown>)) throw new Error("promote-act: shape"); return { body, signer: signer.key.toLowerCase(), sig: await signer.sign(promoteActBytes(body), { act: "promote-act", record: body }) }; }
 export function signPromotePrepare(parts: Omit<PromotePrepareBody, "kind" | "act">, signer: Signer): Promise<SignedPromoteAct> { return sign({ ...parts, classes: Array.isArray(parts.classes) ? [...parts.classes] : parts.classes, kind: PROMOTE_ACT_DOMAIN, act: "prepare" }, signer); }
 export function signPromoteDrop(parts: Omit<PromoteDropBody, "kind" | "act">, signer: Signer): Promise<SignedPromoteAct> { return sign({ ...parts, kind: PROMOTE_ACT_DOMAIN, act: "drop" }, signer); }
 export function signPromoteKapae(parts: Omit<PromoteKapaeBody, "kind" | "act">, signer: Signer): Promise<SignedPromoteAct> { return sign({ ...parts, parents: Array.isArray(parts.parents) ? [...parts.parents] : parts.parents, kind: PROMOTE_ACT_DOMAIN, act: "kapae" }, signer); }
 export function readPromoteAct(raw: unknown, face: PromoteFace): { ok: true; act: SignedPromoteAct; cid: string } | { ok: false; refusal: PromoteActRefusal } {
- if (!object(raw) || !object(raw.body) || !hex(raw.signer) || !str(raw.sig) || !shape(raw.body)) return { ok: false, refusal: "shape" };
+ if (!object(raw) || !object(raw.body) || !isPromoteDigest(raw.signer) || typeof raw.sig !== "string" || !promoteActShape(raw.body)) return { ok: false, refusal: "shape" };
  if (raw.body.kind !== PROMOTE_ACT_DOMAIN) return { ok: false, refusal: "domain" };
  if (raw.body.group !== face.group) return { ok: false, refusal: "group" };
- try { if (!verifyEd25519(raw.sig, canonicalJsonBytes(raw.body), raw.signer)) return { ok: false, refusal: "signature" }; } catch { return { ok: false, refusal: "signature" }; }
+ try { if (!verifyEd25519(raw.sig, promoteActBytes(raw.body as unknown as PromoteActBody), raw.signer)) return { ok: false, refusal: "signature" }; } catch { return { ok: false, refusal: "signature" }; }
  // A RAISE ONLY ADDS A BRAKE, so an enrolled device's atom may sign one (it fails safe); a LOWER releases one, and only the grant signs it.
  if (raw.body.act === "kapae" && !(face.grant(raw.signer) || (raw.body.raised && face.device(raw.signer)))) return { ok: false, refusal: "grant" };
  // A DROP ONLY ADDS A BRAKE, and only to its signer's own ledger (the reader counts the drops its own atom signed), so no enrolment

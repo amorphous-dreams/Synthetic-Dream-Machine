@@ -1,0 +1,28 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/promote-act`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: the record a device signs on a face's promote board, and the bytes that signature covers"
+source-file   = "packages/lararium-mesh/src/promote-act.ts"
+source-sha256 = "sha256:300a23c4320464ff85398863b8f9f06dee0aea54a610164874707ae47f47b125"
+title         = "lar:///ha.ka.ba/lararium/mesh/promote-act"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/promote-act"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''Five bodies, one shape reader.'' A prepare, a raise, a lower, a drop and a floor each read here at their exact shape, so the board that lands one and the keeper that signs one judge it by the same words.
+
+''A device's key signs a prepare, a raise and a drop'' for its own circle. A lower asks the face's root, so `promoteActBytes` answers no bytes for it and the keeper refuses.
+
+The keeper's table: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-acts`>>. The board: `packages/lararium-mesh/src/promote-board.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xyWB3IwDlAUKjP67YwjCBJlLiz3y74aZt3fiO8Muq3A`>>
+
+<<^ code=`&#x0004;` to=`?`>>

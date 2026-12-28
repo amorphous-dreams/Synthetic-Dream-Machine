@@ -20,7 +20,7 @@
  *              place's daemon document, the-veil-ladder#/the-base-model), its rest key gating every write; where it does
  *              not stand (a locked floor, a herm that derives none) no working layer stands and a mint refuses `no-face`. A seat that lands lifts the
  *              floor's entries into the working layer (`liftFloor`). The daemon wiki stands its three
- *              layers by the same law, and its saves land in `personal` (`defaultWriteKind`).
+ *              layers by the same law, and its saves land in `working`.
  *              THE CROSSROADS' working layer the PLACE holds too: the Nexus's document, which the catalog names on every vessel class.
  *              THE HERM WIKI's working layer the PLACE holds (`isPlaceWiki`): the floor's own document
  *              (`floor/slot/herm/working`) under every face and under none, as a daemon face stands its own. It rests clear
@@ -40,7 +40,6 @@ import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import {
   computeRecipeFingerprint,
   DAEMON_WIKI_SLUG,
-  defaultWriteKind,
   CROSSROADS_BAG,
   isHermWiki,
   isPlaceWiki,
@@ -290,8 +289,8 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     return binding("personal", fingerprint, recipeTrace);
   };
 
-  /** A seated face's write layer: the wiki's own default, and `personal` where the working layer it stands in only lets it read. */
-  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => (await args.workingLayer!(slug)).writes ? defaultWriteKind(slug) : "personal";
+  /** A seated face's write layer: `working`, and `personal` where the working layer it stands in only lets it read. */
+  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => (await args.workingLayer!(slug)).writes ? "working" : "personal";
 
   const draftDoc = async (slug: string): Promise<SlotDoc> =>
     resolveSlotDoc({
@@ -390,7 +389,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const urlOf = async (kind: "personal" | "draft" | "working"): Promise<string | null> => (await slotDoc(slug, kind, { mint: false }))?.url ?? null;
     const personalUrl = await urlOf("personal"), draftUrl = await urlOf("draft"), workingUrl = await urlOf("working");
     const byRealm = !isPlaceWiki(slug) && !!args.personaGroupId && !!args.workingLayer && await seated();
-    const writeSlot = byRealm ? await seatedWriteSlot(slug) : defaultWriteKind(slug);
+    const writeSlot = byRealm ? await seatedWriteSlot(slug) : "working";
     return { personalUrl, draftUrl, workingUrl, ...(writeSlot === "personal" ? { writeSlot } : {}) };
   };
 
@@ -423,7 +422,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       if (isHermWiki(slug)) return floorRegistry.refusalFor(floorSlotTitle(slug, "working")) === null ? "working" : null;
       await args.seatSettled?.();
       if (isPlaceWiki(slug)) return (await placeWorking(slug, false)) ? "working" : null;
-      if (!args.personaGroupId || !args.workingLayer || !(await seated())) return floorStands() ? defaultWriteKind(slug) : null;
+      if (!args.personaGroupId || !args.workingLayer || !(await seated())) return floorStands() ? "working" : null;
       return seatedWriteSlot(slug);
     },
     slotDoc,

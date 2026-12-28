@@ -31,7 +31,7 @@
  */
 import type { DeviceDelegationTiddler } from "./device-delegation.js";
 import type { FaceAnchor } from "./face-anchor.js";
-import type { FaceAtomKey } from "./face-atom.js";
+import type { ActSigner } from "./named-act.js";
 import type { ProvenFacePlanes } from "./face-boot-proof.js";
 import type { PersonaProjection } from "./persona-act.js";
 import type { PersonaKelEvent } from "./persona-kel.js";
@@ -71,13 +71,16 @@ export interface HatSession {
   readonly place: string | null;
 }
 
+/** The worn face's atom as a vessel wears it: its public key, and whoever signs under it by named act. No seed rides a hat. */
+export interface HatAtom { readonly key: string; readonly sign: ActSigner }
+
 export interface LitHat {
   /** h<N>. */
   readonly ordinal:   number;
   /** Its PersonaGroup, from sealed custody alone. */
   readonly group:     string;
   readonly mount:     FaceMount;
-  readonly atom:      FaceAtomKey | null;
+  readonly atom:      HatAtom | null;
   /** The device edge its opening read; the fleet root reads off it (`fleetRootOf`). */
   readonly edge:      DeviceDelegationTiddler | null;
   /** The anchor it stands on: the latest one this vessel kept, raised only on verified evidence. */

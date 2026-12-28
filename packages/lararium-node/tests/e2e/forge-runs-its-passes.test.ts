@@ -40,7 +40,7 @@ import * as ed from "@noble/ed25519";
 import { daemonDocUrlFromBootstrap } from "../../dist/src/commands/cabal-join.js";
 import { runPromoteVerb } from "../../dist/src/commands/promote.js";
 import { nodeNexusIsland } from "../../dist/src/nexus-standing.js";
-import { loadFaceAtomKey } from "../../dist/src/face-atom-store.js";
+import { loadFaceAtomKey } from "../../dist/src/face-keeper.js";
 import { makeCatalogAccessor } from "@lararium/tw5";
 import { ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import type { PortIslandToVesselMsg, PortMsg_Answer } from "@lararium/mesh/record-port";

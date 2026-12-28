@@ -87,6 +87,7 @@ class FakeTW5Engine {
     },
     deleteTiddler:   (title: string): void => { this.deleteTiddlerCalls.push(title); },
     getTiddler:      (_title: string) => undefined,
+    getTiddlersWithTag: (): string[] => [],
     getTiddlerText:  (title: string, fallback?: string): string =>
       this.tiddlerTexts.get(title) ?? fallback ?? "",
     filterTiddlers:  (filter: string, _widget: unknown, source: unknown): string[] => {

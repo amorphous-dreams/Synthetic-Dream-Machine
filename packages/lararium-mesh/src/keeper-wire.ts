@@ -55,6 +55,7 @@ export const KEEPER_PROTOCOL_TABLE = {
     "the hello comes first and once; it names its protocol, and a keeper reading another name refuses protocol-skew",
     "a refusal rides a res frame by its class name and its own fields",
     "no frame carries a key or a credential",
+    "face.enacts names a lit face by its PersonaGroup, an act and its record; the record and the answer ride as JSON text, their key order kept",
   ],
 } as const;
 
@@ -64,7 +65,7 @@ export function keeperProtocolAddressOf(table: unknown): string {
 }
 
 /** THIS BUILD'S KEEPER PROTOCOL: `keeperProtocolAddressOf(KEEPER_PROTOCOL_TABLE)`, pinned. */
-export const KEEPER_PROTOCOL = "86246981f86018099cf288beceda092bfc060f78c06d758be2a4e1738c787f4a";
+export const KEEPER_PROTOCOL = "8990828f44332caf9dbdd0c147549a225ac08db78fb2140f9ab4770d89e95488";
 
 /** The refusal a keeper gives a hello that names another protocol. */
 export const KEEPER_PROTOCOL_SKEW = "protocol-skew";

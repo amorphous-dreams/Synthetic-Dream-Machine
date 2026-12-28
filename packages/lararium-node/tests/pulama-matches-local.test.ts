@@ -1,10 +1,13 @@
 /**
  * pulama-matches-local — a vessel that seats a `PulamaHolder` reads the same answers the in-process holder gives over the same
- * store, across the surface a session serves: hot records, face records, the two claims, the read of a cold record the scope names,
+ * store, across the surface a session serves: hot records, face records, a lit face's named acts, the two claims, the read of a cold record the scope names,
  * derivations and a face's standing.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO, PERSONA_SCOPE_INFO } from "@lararium/mesh/domains";
+import { faceAtomPublicKey, signAsFaceAtom } from "@lararium/mesh/face-atom";
+import { actSignerOf, faceKeyFrom } from "@lararium/mesh/named-act";
+import { signSeatRoll, verifiedSeatRoll } from "@lararium/mesh/seat-duties";
 import { CustodyLocked, CustodyRecordUnavailable, CustodyRecordUnknown, FaceLocked, type CustodyHolder } from "../src/custody-holder.js";
 import { faceAtomGroupFile } from "../src/face-atom-store.js";
 import { faceProofKeyFile } from "../src/face-key-custody.js";
@@ -64,6 +67,24 @@ describe("RED remote-holder-matches-local: the vessel's side of a pūlama answer
     // A record no carrier names, and a cold record at a hot door, refuse by the holder's own name on both sides.
     expect((await both((h) => h.readRecord("identity", "no-such-record.bin")) as { refused: string }).refused).toBe(new CustodyRecordUnknown("identity", "x").name);
     expect((await both((h) => h.readRecord("identity", "intent-relay-key.bin")) as { refused: string }).refused).toBe("CustodyRecordUnknown");
+  });
+
+  test("a lit face signs at the pūlama as its own atom does, and a face with no atom or outside the session's faces refuses by name", async () => {
+    const { remote } = await stand(), seed = new Uint8Array(32).fill(0x5a), key = faceAtomPublicKey(seed);
+    await remote.writeRecord("identity", faceAtomGroupFile(GROUP), seed.slice());
+    const acts = remote.faceActs(GROUP), roll = { kind: "seat-roll", scope: "scope", edgeId: "edge", raiseCids: ["cid"], how: "revoked" } as const;
+    expect(await faceKeyFrom(acts)).toBe(key);
+    const far = await signSeatRoll(roll, actSignerOf(acts));
+    expect(far).toEqual(await signSeatRoll(roll, (image) => signAsFaceAtom(seed, image)));
+    expect(verifiedSeatRoll(far, key)).toEqual(roll);
+    const second = await fx!.local.foundFace({ group: personaGroupDigest("group-unlit"), ordinal: 1, slots: fixtureSlots });
+    expect(second.custodyId).toBeTruthy();
+    await expect(faceKeyFrom(remote.faceActs("group-unlit"))).rejects.toMatchObject({ name: "PulamaRefused" });
+    expect(remote.awaited()).toBeNull();
+  });
+  test("a lit face whose atom never rested reads as absent", async () => {
+    const { remote } = await stand();
+    await expect(faceKeyFrom(remote.faceActs(GROUP))).rejects.toMatchObject({ name: "FaceAtomMissing" });
   });
 
   test("face records, a record move and the records claim answer alike", async () => {
