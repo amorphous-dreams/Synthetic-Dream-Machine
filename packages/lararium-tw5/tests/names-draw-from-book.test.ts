@@ -5,7 +5,7 @@ import { bootTestWiki, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js"
 import { isPersonalTitle } from "../src/filters/lar-kind.js";
 
 const body = (file: string) => readFileSync(new URL(`../tiddlers-lararium/${file}.tid`, import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
-const prefix = "$:/state/folded/lares-names/";
+const prefix = "$:/lares/names/";
 
 describe.skipIf(wikiSkip)(`names draw from the private book${skipNote}`, () => {
   test("the book shadows keys as names change and leaves old words intact", async () => {

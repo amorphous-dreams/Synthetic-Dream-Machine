@@ -55,6 +55,8 @@ export const PERSONAL_TITLE_PREFIXES: readonly string[] = [
   // The ewer's marks (`$:/lares/ewer/pour`): what each stream last heard outlives a seat's restart and the island's, and never
   // reaches disk (the ProjectionFilter withholds `$:/state/`).
   "$:/state/lares/ewer/",
+  // The reader's own names for the people whose keys pages carry (`lar.who`): one tiddler a key, and never a shared layer's.
+  "$:/lares/names/",
 ];
 
 export function isPersonalTitle(title: string): boolean {
