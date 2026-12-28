@@ -60,7 +60,7 @@ describe("buildPronaosProjection — explicit prepared roots", () => {
 
   test("RED serves each envelope a genesis record index names beside the seed's own blobs, as the browser's genesis fetch asks", () => {
     const f = fixture();
-    const cut = cutFloorBag({ "a note": { tiddler: { title: "a note", text: "its body" } } } as never);
+    const cut = cutFloorBag({ "a note": { tiddler: { title: "a note", text: "its body" } }, "a second": { tiddler: { title: "a second", text: "its own" } } } as never);
     const seedPath = join(f.genesis, "seed.json");
     const seed = JSON.parse(readFileSync(seedPath, "utf8")) as { blobs: Record<string, unknown> };
     seed.blobs["floor-notes.index"] = { id: "floor-notes.index", version: "1", sha256: cut.index.cid, mimeType: FLOOR_INDEX_MIME };
@@ -71,9 +71,16 @@ describe("buildPronaosProjection — explicit prepared roots", () => {
     expect([...projection.cas.keys()].sort()).toEqual([f.cid, cut.index.cid, ...cut.envelopes.map((e) => e.cid)].sort());
     expect(projection.routeInventory.routes).toEqual(expect.arrayContaining(cut.envelopes.map((e) =>
       expect.objectContaining({ kind: "genesis-member", path: `/genesis/cas/${e.cid}`, cache: "immutable" }))));
-    // CONTROL: an envelope the index names and the bundle lacks refuses the projection by name.
+    // A page the index names and the bundle lacks stays out, and the rest serve.
     rmSync(join(f.genesis, "cas", cut.envelopes[0]!.cid));
-    expect(() => buildPronaosProjection({ webArtifactRoot: f.web, genesisBundleRoot: f.genesis, artifactRecord: artifact(f) })).toThrow(cut.envelopes[0]!.cid);
+    const short = buildPronaosProjection({ webArtifactRoot: f.web, genesisBundleRoot: f.genesis, artifactRecord: artifact(f) });
+    expect([...short.cas.keys()].sort()).toEqual([f.cid, cut.index.cid, ...cut.envelopes.slice(1).map((e) => e.cid)].sort());
+    // CONTROLS: a page whose bytes changed refuses, and so does an absent index.
+    writeFileSync(join(f.genesis, "cas", cut.envelopes[1]!.cid), "changed");
+    expect(() => buildPronaosProjection({ webArtifactRoot: f.web, genesisBundleRoot: f.genesis, artifactRecord: artifact(f) })).toThrow(cut.envelopes[1]!.cid);
+    writeFileSync(join(f.genesis, "cas", cut.envelopes[1]!.cid), cut.envelopes[1]!.bytes);
+    rmSync(join(f.genesis, "cas", cut.index.cid));
+    expect(() => buildPronaosProjection({ webArtifactRoot: f.web, genesisBundleRoot: f.genesis, artifactRecord: artifact(f) })).toThrow(cut.index.cid);
   });
 
   test("rejects missing files, mismatched CAS bytes, traversal, and private routes", () => {

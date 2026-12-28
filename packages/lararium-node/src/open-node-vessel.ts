@@ -5783,6 +5783,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     const porch = mountFloorPorch({
       ...(opts.httpServer ? { httpServer: opts.httpServer } : {}), ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), repo: p.repo,
       nexusPubkey: p.nexusPubkey, read: p.readBody, serveCas: true,
+      seeded: () => { const names = genesisProtectSet(opts.genesisDir); return names === "unreadable" ? new Set() : names; },
       bases: async () => (await hermEditBases(p.repo, (await p.repo.find<LarDoc>(p.daemonDocUrl() as AutomergeUrl)).doc())) ?? new Map<string, string>(),
       onLog: (line) => console.log(`[lararium] ${line}`),
     });

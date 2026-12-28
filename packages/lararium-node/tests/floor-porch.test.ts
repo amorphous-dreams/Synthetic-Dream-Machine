@@ -34,7 +34,7 @@ afterEach(async () => {
 });
 
 /** `inGit`: every page rests outside the clear folder, where the vessel's own reader still finds it. */
-async function rig(opts: { serveCas?: boolean; inGit?: boolean } = {}) {
+async function rig(opts: { serveCas?: boolean; inGit?: boolean; seeded?: boolean } = {}) {
   const c = await seatedCharter({ seats: 3, threshold: 1 });
   const repo = openRepo({ backend: new MemoryBackend() });
   const casDir = mkdtempSync(join(tmpdir(), "floor-porch-")); dirs.push(casDir);
@@ -72,7 +72,7 @@ async function rig(opts: { serveCas?: boolean; inGit?: boolean } = {}) {
   const crossroads = await materializeSharedLarDoc(repo, crossroadsDocUrl(c.aid), "board:crossroads");
   const server = createServer(); servers.push(server);
   const dispatcher = mountHttpFaceDispatcher(server);
-  const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, read, serveCas: opts.serveCas ?? true, bases: async () => named });
+  const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, read, serveCas: opts.serveCas ?? true, bases: async () => named, ...(opts.seeded ? { seeded: () => new Set([ledger!.envelopes[0]!.cid]) } : {}) });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   return { c, named, board, crossroads, release, read, origin, porch, ids: { ledger: ledger!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, ledgerEnvelope: ledger!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
@@ -106,6 +106,13 @@ describe("the porch answers for the Nexus's floor", () => {
     expect(page.status).toBe(200);
     expect(sha256HexBytesSync(new Uint8Array(await page.arrayBuffer()))).toBe(r.ids.ledgerEnvelope);
     expect((await fetch(`${r.origin}/cas/${r.ids.secret}`)).status).toBe(404);
+  });
+
+  test("a house that never released serves the pages its shipped seed names, and no other page of the floor it holds", async () => {
+    const r = await rig({ inGit: true, seeded: true });
+    const ask = async (cid: string) => (await fetch(`${r.origin}/cas/${cid}`)).status;
+    expect(await ask(r.ids.ledgerEnvelope)).toBe(200);
+    expect(await Promise.all([r.ids.ledger, r.ids.lararium, r.ids.sdm, r.ids.manifest, r.ids.secret].map(ask))).toEqual([404, 404, 404, 404, 404]);
   });
 
   test("CONTROLS: another AID, a wrong method, a private blob, an unclaimed path all draw the SAME closed door", async () => {

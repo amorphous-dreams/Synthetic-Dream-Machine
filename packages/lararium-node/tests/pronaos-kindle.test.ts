@@ -16,6 +16,7 @@ import { type Repo } from "@automerge/automerge-repo";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { buildGenesisDoc, type GenesisInputs } from "@lararium/mesh/genesis-doc";
+import { cutFloorBag, FLOOR_INDEX_MIME } from "@lararium/mesh/floor-manifest";
 import { didKeyFromVerifyingKey } from "@lararium/mesh/cold-boot-ceremony";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
@@ -111,5 +112,19 @@ describe("the first arrival — kindle from the lararium's own Pronaos", () => {
       getBytes: (path) => real.getBytes(path),
     };
     await expect(pullArrival(widened)).rejects.toThrow(/seed-derived/);
+  });
+
+  test("a house whose seed names canon's pages and holds only some hands over its seed all the same; without the index that names them it refuses", async () => {
+    const prepared = housePronaos();
+    const cut = cutFloorBag({ "a note": { tiddler: { title: "a note", text: "its body" } }, "a second": { tiddler: { title: "a second", text: "its own" } } } as never);
+    const seed = JSON.parse(new TextDecoder().decode(prepared.genesisSeed.bytes)) as { blobs: Record<string, unknown> };
+    seed.blobs["floor-notes.index"] = { id: "floor-notes.index", version: "1", sha256: cut.index.cid, mimeType: FLOOR_INDEX_MIME };
+    const holding = (...members: readonly { readonly cid: string; readonly bytes: Uint8Array }[]): PronaosPreparedProjection => ({
+      ...prepared, genesisSeed: file(utf8Bytes(JSON.stringify(seed)), "application/json"),
+      cas: new Map([...prepared.cas, ...members.map((m) => [m.cid, file(m.bytes, "application/octet-stream")] as const)]),
+    });
+    const fire = await pullArrival(httpBulbTransport(await serveHouse(holding(cut.index, cut.envelopes[0]!))));
+    expect(fire.casEntries.map((e) => e.cid).sort()).toEqual([...prepared.cas.keys(), cut.index.cid].sort());
+    await expect(pullArrival(httpBulbTransport(await serveHouse(holding(cut.envelopes[0]!))))).rejects.toThrow(/seed-derived/);
   });
 });

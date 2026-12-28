@@ -277,9 +277,10 @@ export function buildPronaosProjection(
   };
   for (const cid of cids) serve(cid, "seed-derived inventory");
   // THE FLOOR'S ENVELOPES: each envelope a genesis record index names rides genesis/cas by its own CID, and the browser's
-  // genesis fetch asks for it there (browser-genesis.ts), as the node CAS mirror copies it.
+  // genesis fetch asks for it there (browser-genesis.ts), as the node CAS mirror copies it. A seed may ship its indexes without every page:
+  // a page this folder lacks draws a 404 here, stays travelling in the browser, and the island that opens it asks the house's `/cas` door.
   for (const index of indexes) {
-    for (const envelope of floorIndexEnvelopeCids(cas.get(index)!.bytes, index)) if (!cas.has(envelope)) serve(envelope, "record-index envelope");
+    for (const envelope of floorIndexEnvelopeCids(cas.get(index)!.bytes, index)) if (!cas.has(envelope) && existsSync(join(genesisRoot, "cas", envelope))) serve(envelope, "record-index envelope");
   }
 
   const prepared = {

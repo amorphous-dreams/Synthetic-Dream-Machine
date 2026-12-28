@@ -5,12 +5,13 @@
  *   GET /floor/<Nexus AID>   → the porch answer (`floor-answer`): the release entries this vessel's publication board carries,
  *                              each with the charter's epoch lineage riding its record. Public by construction: the
  *                              answer holds signatures and public keys, and a reader verifies every step itself.
- *   GET /cas/<cid>           → a floor blob the chain's HEAD release names (its manifest and each snapshot it names) and
- *                              nothing else, re-hashed on the way out (a hearth mounts this route; a herm already
- *                              carries `/cas` in its bulb face and lends it the same lane through `publicCasShore`).
+ *   GET /cas/<cid>           → a floor blob the chain's HEAD release names (its manifest and each snapshot it names), or a member or
+ *                              page the vessel's own shipped seed names (`seeded`), and nothing else, re-hashed on the way out (a
+ *                              hearth mounts this route; a herm already carries `/cas` in its bulb face and lends it the released
+ *                              lane through `publicCasShore`).
  *
  * THE SILENT RUNG (pronaos#/the-rung-ladder). Every other path, an AID this vessel does not answer for, a wrong method and a
- * cid the head release does not name draw the one CLOSED DOOR, byte-identical to the dispatcher's terminal refusal. A herm
+ * cid neither the head release nor the shipped seed names draw the one CLOSED DOOR, byte-identical to the dispatcher's terminal refusal. A herm
  * carries and presents the answer and signs nothing: the porch holds no key.
  *
  * A BOARD ENTRY NAMES NO BLOB UNTIL IT VERIFIES. The set of servable cids derives, once per board state, from the verified chain (lineage,
@@ -90,10 +91,18 @@ export function mountFloorPorch(args: {
    * base here. A name on an edit proves nothing, so only bytes that open as that page's own canon envelope serve.
    */
   readonly bases?:      () => Promise<ReadonlyMap<string, string>>;
+  /**
+   * What the seed this vessel ships names: public already, since the seed itself serves and names each by CID. A seed may ship its record
+   * indexes without every page, so a browser that opens such a page asks here. NEVER the floor a checkout cuts: that may hold canon
+   * nobody released.
+   */
+  readonly seeded?:     () => ReadonlySet<string>;
   readonly onLog?:      (line: string) => void;
 }): { readonly dispose: () => void } {
   const { httpServer, dispatcher, repo, nexusPubkey, read, serveCas } = args;
   const answers = NEXUS_AID_PATTERN.test(nexusPubkey);
+  let seedNames: ReadonlySet<string> | null = null;   // a seed stands for the vessel's whole run, so its names fold once
+  const inSeed = (cid: string): boolean => (seedNames ??= args.seeded?.() ?? new Set()).has(cid);
   let board: Promise<{ doc(): LarDoc | undefined }> | null = null;
   const boardOf = () => (board ??= materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
   // THE SERVABLE SET FOLDS ONCE PER BOARD STATE: a reader resolving a floor fetches every envelope its indexes name (thousands), and a
@@ -130,7 +139,7 @@ export function mountFloorPorch(args: {
     const cid = cas[1]!;
     void boardOf().then(async (b) => {
       const named = await servableOf(b.doc());
-      const page = named.has(cid) ? null : (await args.bases?.())?.get(cid);
+      const page = named.has(cid) || inSeed(cid) ? null : (await args.bases?.())?.get(cid);
       const held = page === undefined ? null : read(cid);
       const bytes = held !== null && (page === null || opensAsPage(held, cid, page!)) ? held : null;
       if (!bytes) { answerClosedDoor(res); return; }

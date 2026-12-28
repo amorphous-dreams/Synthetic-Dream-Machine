@@ -109,15 +109,15 @@ export async function pullArrival(transport: BulbPullTransport): Promise<BulbArt
     casEntries.push({ cid, bytes: contentAddressed(await transport.getBytes(route.path), cid, "member") });
   }
   // THE FLOOR'S ENVELOPES ride as members beside the seed's own blobs (the Pronaos serves each envelope a genesis record index
-  // names, pronaos-projection): the verified index bytes name them, so the members still equal ONE derived set exactly, the
-  // seed's inventory and its indexes' envelopes, and nothing else. The kindle fetches the seed's blobs alone.
+  // names and it holds, pronaos-projection): the verified index bytes name them, so every member stands in ONE derived set, the
+  // seed's inventory (whole, above) and its indexes' envelopes. A page the house lacks travels later; a member the seed never named refuses. The kindle fetches the seed's blobs alone.
   const derived = new Set(inventory);
   for (const blob of blobs) {
     if (blob.mimeType !== FLOOR_INDEX_MIME) continue;
     const bytes = casEntries.find((entry) => entry.cid === blob.cid)!.bytes;
     for (const envelope of floorIndexEnvelopeCids(bytes, blob.cid)) derived.add(envelope);
   }
-  if (named.size !== derived.size || [...named].some((cid) => !derived.has(cid))) {
+  if ([...named].some((cid) => !derived.has(cid))) {
     throw arrivalRefusal("members differ from the seed-derived inventory");
   }
   return { seedBytes, casEntries };
