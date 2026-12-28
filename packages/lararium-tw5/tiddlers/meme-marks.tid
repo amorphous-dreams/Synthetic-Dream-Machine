@@ -92,27 +92,23 @@ type: text/vnd.tiddlywiki
 <%endif%>
 \end
 
-<!-- THE ADDRESS MARK: the one small picture that leads a page's address, at the head of the view's trail and before a draft's
-     title editor. TiddlyWiki's own icon cascade (`$:/tags/TiddlerIconFilter`) answers first, so a page that names an icon
-     wears it here as beside its title. Where the cascade answers nothing the mark draws the glyph the wiki names as its soft
-     default (`$:/config/lares/AddressIcon`), and where this wiki holds no drawing for that glyph, the core's permalink image.
-     The mark asks only whether the drawing already stands (`has[text]`): it never sends for one. A caller whose frame already
-     draws the page's own icon (the view frame, beside the title) passes `own="no"`, and the mark draws only where the page names none. -->
-\procedure lar-address-mark(says:"the address this page rests at" own:"yes")
+<!-- THE ADDRESS MARK: the one small picture before a draft's title editor. TiddlyWiki's own icon cascade
+     (`$:/tags/TiddlerIconFilter`) answers first, so a page that names an icon wears it here; where the cascade answers nothing
+     the mark draws the core's permalink image. The view's trail carries no mark: there the wiki's crumb leads. -->
+\procedure lar-address-mark(says:"the address this page rests at")
 \whitespace trim
-<$let _native={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] }}}
-	_soft={{{ [[$:/config/lares/AddressIcon]get[text]trim[]] }}}
-	_stands={{{ [<_soft>!is[blank]has[text]then[yes]] }}}>
-<%if [<_native>is[blank]] [<own>match[yes]] +[limit[1]] %>
+<$let _native={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] }}}>
 <span class="lar-address-mark" title=<<says>> aria-label=<<says>>>
 <%if [<_native>!is[blank]] %>
 <$transclude $tiddler=<<_native>> $mode="inline"/>
-<%elseif [<_stands>match[yes]] %>
-<$transclude $variable="glyph" of=<<_soft>> size="1em"/>
 <%else%>
 {{$:/core/images/permalink-button}}
 <%endif%>
 </span>
-<%endif%>
 </$let>
 \end
+
+<!-- THE TRAIL'S TWO SHAPES, global so a glyph rule under `$:/tags/lares/TrailGlyphFilter` may ask them: a crumb that names a
+     wiki, and the crumb that names the home bearing. -->
+\function lar.trail.home.shape() "^(?:[a-z0-9-]+:)?lar://[^/]*/ha\.ka\.ba$"
+\function lar.trail.wiki.shape() "^(?:[a-z0-9-]+:)?lar://[^/]*/$"

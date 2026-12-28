@@ -1,0 +1,5 @@
+title: $:/config/lares/TrailGlyphFilters/home
+tags: $:/tags/lares/TrailGlyphFilter
+type: text/vnd.tiddlywiki
+
+[regexp<lar.trail.home.shape>then[$:/core/images/home-button]]

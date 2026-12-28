@@ -1,0 +1,5 @@
+title: $:/config/lares/TrailGlyphFilters/wiki-default
+tags: $:/tags/lares/TrailGlyphFilter
+type: text/vnd.tiddlywiki
+
+[regexp<lar.trail.wiki.shape>then[$:/config/lares/WikiIcon]get[text]trim[]has[text]]
