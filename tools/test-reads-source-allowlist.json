@@ -108,7 +108,6 @@
   "packages/lares-cli/tests/vessel-surfaces.test.ts",
   "packages/tree-sitter-memetic-wikitext/host-py/test_fold_specimens.py",
   "tests/e2e/smoke.test.ts",
-  "tools/browser-weld-witness.test.mjs",
   "tools/compose-surface-root.test.mjs",
   "tools/e2e-harness-law.test.mjs",
   "tools/forge-launch.test.mjs",

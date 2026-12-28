@@ -52,7 +52,7 @@ Read with it, in order: the boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api
 * ''After a machine restart'' the session scratchpad empties and every worktree under it vanishes. Durable state lives in git and in the session folder; a resumed lane re-reads its resume sheet, provisions a fresh worktree at HEAD, and rebuilds.
 * ''O-takiage'' closes every lane and every settle as `mixed-model-swarm#/the-otakiage` names it.
 * ''Fetch before you act, and again before you push.'' Another lane can merge into the work branch between two turns; a lane that pushes past it, or reasons from a stale origin, cures the wrong tree.
-* ''Two witnesses ride CI alone.'' `tools/tree-clean-witness.sh` and `browser-weld-witness` drive e2e boots, so a lane brief names them as CI's and no lane runs either locally.
+* ''One witness rides CI alone.'' `tools/tree-clean-witness.sh` drives e2e boots, so a lane brief names it as CI's and no lane runs it locally.
 * ''A local green proves the tree it read.'' A worktree whose `node_modules` link into another checkout tests that checkout's build; every vitest config refuses a stale or foreign `dist` (`tools/vitest-dist-guard.mjs`). Provision lane worktrees with `tools/provision-worktree.mjs <empty-dir>`, and run the heavy battery on the floor, admitted by measured headroom (`mixed-model-swarm#/the-battery`).
 * ''One red in CI masks every package after it.'' `pnpm test` runs the packages in order and stops at the first red, so a cured red can reveal the next. Before pushing a cure, run the packages that come after it, or read the next CI run whole.
 * ''Read the containers' own logs before naming a cause.'' A held-out cell uploads each container's log as an artifact (`gh run download <run> -n <cell>`); tallying each container's own lines split the carriage red where the witness's verdict could not. An in-process reproduction holds one Repo, so it cannot show a defect that lives between a CLI process and a running daemon.
@@ -138,7 +138,7 @@ As of the night of 2026-11-15, origin holds `a40f3dc06` (pushed on the operator'
 * ''Standing orders'' (operator, 2026-11-14): //"You have my full confidence, enact all & launch parallel spirits (relaunching them when needed) in flowstate once the Wright lands its work."// It covers no push before a passing cold rehearsal, no `lares reset`, `found` or `up` on the real hearth (the operator's terminal), nothing in `~/.lares`, and no port 4321. The TiddlyWiki caps ride as a priority lane (`L17`), phased: //"I want maybe 1 or 2 more full parallel waves of work done before I refound & we dogfood directly from inside the lararium again."//
 * ''Briefs say where a worktree starts'': the harness seats an agent's worktree on `main`, so every brief names the head to branch from first. A brief asks for no shell wait-loop: a spirit runs each command in the foreground and waits on its exit.
 * ''The operator's hands'': the re-founding's walk on an attached TTY (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/the-three-face-rite`>>), the merge to `main` and the branch move to `develop`; before `M3`, the household domain and its DNS-01 credentials.
-* ''Recurring faults to watch'': `browser-weld-witness` C4.2's reload on a cold dev cache; a browser vessel's 40 to 50 s boot to `live`, which CI's walk bounds must carry; the tw5 `carrier-shape` load timeout under the whole suite.
+* ''Recurring faults to watch'': a browser vessel's 40 to 50 s boot to `live`, which CI's walk bounds must carry; the tw5 `carrier-shape` load timeout under the whole suite.
 * ''The sensorium rests'' until the fully founded Lararium proof (operator ruling, 2026-10-27).
 * ''Planning lives in canon'': a ruling lands in the road's `#/rulings`, an owed item in the road's #/the-leaps or its stride, a lane's design in its pono carrier and session state in this section; scratch keeps transient machine output and a lane's live state while it runs (operator, 2026-11-05, and 2026-11-12: //"While we have been working from a scratch dir with md files recently, this all belongs in the DreamNet and DreamDom design memes and roadmap/backlog memes. Find pono places to update/add this talked out context."//). About ninety feedback memories wait for a retirement o-takiage after standing.
 * ''The operator's own keeper founding'' runs after the road's work lands, by hand, on a TTY; no spirit founds it, and no spirit stands a hearth.
@@ -160,6 +160,6 @@ A session can close and a fresh one boot from carriers; a ''live'' handoff lets 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p5kj7fG7V2LK4DJFU87PyaIEE3Of5zYGp4q6LrY7f9Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9RR77NYUj9jJ03Jx1bMrOxzypyZrPm2m1LGNDlQvjQU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

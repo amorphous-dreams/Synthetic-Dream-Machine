@@ -16,8 +16,8 @@ cd "$(dirname "$0")/.." || exit 1
 # neither from a file; seat-harness#/the-ward).
 export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import=file://$PWD/tools/test-ward-route.mjs"
 
-# Witnesses that stand real containers or drive a real browser. They are entry points of their own
-# (`tools/civic-witness.sh`, `tools/browser-weld-witness.sh`) because they need a runtime this script
+# Witnesses that stand real containers. They are entry points of their own
+# (`tools/civic-witness.sh`) because they need a runtime this script
 # must not assume — not because they matter less.
 declare -A HELD_OUT=(
   [civic-witness]="stands containerized vessels — run it directly"
@@ -26,7 +26,6 @@ declare -A HELD_OUT=(
   [herm-mesh-witness]="stands the docker-compose relay mesh"
   [herm-mesh-roll-witness]="stands the docker-compose relay mesh and rolls A's charter between its joins"
   [mesh-scenarios]="stands the docker-compose mesh on the product image, scenario by scenario — needs docker"
-  [browser-weld-witness]="drives a real browser against a standing web surface"
   [shows-press-witness]="founds a scratch vessel and presses every carrier's #/shows example through \`lares -\` — a floor command: node tools/bench-run.mjs --holder shows-press -- tools/shows-press-witness.sh"
   [tree-clean-witness]="the e2e set runs through the CI shards; a local run stages vessels and reads any write into the tracked tree as red"
   [witness-all]="this script"

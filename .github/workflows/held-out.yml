@@ -1,7 +1,6 @@
 name: Held-out witnesses
 
-# The drivers that prove TRANSPORT across real containers and vessels (the browser weld stands dim: tools/ci-cells.mjs
-# BROWSER_DIM): the civic families, the crossing matrix, the Herm mesh across three hops, every mesh scenario, and the
+# The drivers that prove TRANSPORT across real containers and vessels : the civic families, the crossing matrix, the Herm mesh across three hops, every mesh scenario, and the
 # contract witness (a two-vessel Nexus handshake between operators who share no key). The per-push CI fleet names
 # these witnesses but cannot raise their substrates, or would spend six minutes a push on them, so they ride here.
 #
@@ -129,8 +128,7 @@ jobs:
       - name: Render the TW5 core blob
         run: pnpm --filter @lararium/tw5 build:tw5-vendor
       # The node containers run the product image the image job built. This build serves the host side: the
-      # witness readers and the tools import the built packages, and the browser weld imports the workspace's
-      # Playwright package from this install. The mesh's two Playwright runners read the compiled browser probe
+      # witness readers and the tools import the built packages. The mesh's two Playwright runners read the compiled browser probe
       # from the product image.
       - name: Build the tree the host-side readers import
         run: pnpm -r build
