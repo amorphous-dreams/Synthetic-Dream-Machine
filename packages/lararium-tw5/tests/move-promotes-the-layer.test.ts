@@ -74,6 +74,39 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     expect(fields).not.toHaveProperty("modifier");
     if (verb === "COPY") expect((await r.stores.get(personal)!.get(TWO))!.tiddler).toMatchObject({ creator: "mara", modifier: "steward" });
   });
+
+  test("a whole private layer leaves each writer name behind and retracts its source", async () => {
+    const personal = "lar:///ha.ka.ba/wikis/probe/personal";
+    const titles = ["lar:///ha.ka.ba/probe/docs/one", TWO];
+    const r = await rig(titles, personal);
+    for (const title of titles) {
+      await r.stores.get(personal)!.put({ tiddler: { title, text: `private ${title}`, creator: "mara", modifier: "steward" } }, hand);
+    }
+    expect(await r.run({})).toMatchObject({ moved: 2 });
+    for (const title of titles) {
+      const landed = (await r.stores.get(canonBag)!.get(title))!.tiddler;
+      expect(landed.text).toBe(`private ${title}`);
+      expect(landed).not.toHaveProperty("creator");
+      expect(landed).not.toHaveProperty("modifier");
+      expect(await r.stores.get(personal)!.get(title)).toBeNull();
+    }
+  });
+
+  test("a private layer move keeps a newer source edit after the destination lands", async () => {
+    const personal = "lar:///ha.ka.ba/wikis/probe/personal";
+    const r = await rig([TWO], personal);
+    const source = r.stores.get(personal)!, target = r.stores.get(canonBag)!;
+    await source.put({ tiddler: { title: TWO, text: "first", creator: "mara", modifier: "steward" } }, hand);
+    const put = target.put.bind(target);
+    (target as unknown as { put: typeof put }).put = async (record, origin) => {
+      await put(record, origin);
+      if (record.tiddler.title === TWO) await source.put({ tiddler: { title: TWO, text: "newer", creator: "mara", modifier: "steward" } }, hand);
+    };
+    expect(await r.run({})).toMatchObject({ moved: 0, kept: 1 });
+    expect((await source.get(TWO))?.tiddler).toMatchObject({ text: "newer", creator: "mara", modifier: "steward" });
+    expect((await target.get(TWO))?.tiddler).toMatchObject({ text: "first" });
+    expect((await target.get(TWO))?.tiddler).not.toHaveProperty("modifier");
+  });
   test("L1 — every live title moves into canon in one act, and the layer holds none after", async () => {
     const r = await rig();
     const result = await r.run({});
