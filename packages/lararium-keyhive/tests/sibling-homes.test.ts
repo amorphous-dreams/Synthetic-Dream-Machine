@@ -49,7 +49,7 @@ test("RED: a word one lit face writes into a shared document reads back at the o
   await theirs.change((d) => { d["salt"] = "the engineer's"; });
   await worn.flush(); await worn.shutdown();
   const both = { bread: "the steward's", salt: "the engineer's" };
-  await expect.poll(async () => ({ ...await readAtRest(own.backend, at) }), "the owner's home holds both").toMatchObject(both);
+  await expect.poll(async () => ({ ...await readAtRest(own.backend, at) })).toMatchObject(both);
   await rest(first);
 
   for (const face of [["steward", steward], ["engineer", engineer]] as const) {
