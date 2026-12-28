@@ -23,6 +23,7 @@
  */
 
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { findTopLevelAhuBlocks, scanAhu, type AhuBlock } from "./meme-ast/ahu-scan.js";
 import { byteLength, carrierSlots, allCarrierSlots, hasLine, param, blockSpan, type CarrierSlot } from "./has-line.js";
 import { isApertureFault, reachesWhole, readAperture, type ApertureRank } from "./modules/aperture.js";
@@ -149,14 +150,8 @@ export function pagePlaneEntries<T>(entries: readonly T[], after?: string | null
 
 /** A record's own tags as stack tokens, in the order the record writes them (TiddlyWiki's bracketed list). */
 export function tagTokens(tags: string | undefined): string[] {
-  if (typeof tags !== "string" || tags.trim() === "") return [];
-  const out: string[] = [];
-  const re = /\[\[([^\]]*)\]\]|(\S+)/g;
-  for (let m = re.exec(tags); m; m = re.exec(tags)) {
-    const tag = m[1] ?? m[2] ?? "";
-    if (tag !== "") out.push(/\s/.test(tag) ? `[[${tag}]]` : tag);
-  }
-  return out;
+  if (typeof tags !== "string") return [];
+  return (parseTitleList(tags) ?? []).map((tag) => (/\s/.test(tag) ? `[[${tag}]]` : tag));
 }
 
 // ── the carrier's slots ──────────────────────────────────────────────────────────────────────────────

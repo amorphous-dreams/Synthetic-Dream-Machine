@@ -54,6 +54,7 @@ import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
 import { houseCanonIsHousehold } from "./house-canon.js";
 import { readQualifiedLar } from "./realm-prefix.js";
+import { parseTitleList } from "./field-form.js";
 
 /** A slot URI in the lar:///ha.ka.ba/{bags,wikis}/@<name> namespace. */
 export type SlotUri = string;
@@ -586,7 +587,7 @@ export const unnamedFloorPlugins = (slug: string): readonly string[] =>
 
 function parseFloorPlugins(raw: unknown): string[] {
   if (typeof raw !== "string") return parsePluginOfferings(raw);
-  return Array.from(raw.matchAll(/\[\[([^\]]*)\]\]|([^\s]+)/g), (match) => match[1] ?? match[2]!);
+  return [...(parseTitleList(raw) ?? [])];
 }
 
 export function parsePluginOfferings(raw: unknown): string[] {

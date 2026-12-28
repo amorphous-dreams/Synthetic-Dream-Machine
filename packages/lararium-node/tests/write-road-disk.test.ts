@@ -12,7 +12,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { carrierPour, makeTw5Deserializer } from "@lararium/tw5";
 import { captureWikiOf, diskCapture } from "../src/disk-capture.js";
-import { nativeCarrierLanding } from "../src/native-landing.js";
+import { executableField, nativeCarrierLanding } from "../src/native-landing.js";
 import { stopShores, turns, workingBag } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { house } from "../../lararium-tw5/tests/write-road-rig.js";
 
@@ -33,6 +33,10 @@ const captureOver = (h: House, notices: string[] = []) => {
 const drawnAs = (h: House, fields: Record<string, unknown>): string => { const { body, metaBody } = makeTw5Deserializer(h.s.engine).renderCarrier(String(fields["title"]), fields); return carrierHash(body, metaBody); };
 
 describe("the write road, from the disk", () => {
+  test("a tag holding a single ] stays one title, so the words inside it make nothing act", () => {
+    expect(executableField({ tags: "[[a] $:/tags/StartupAction b]]" })).toBeNull();
+  });
+
   test.each(["the disk first", "the page first"])("story 12: a file edited on disk while a page edits another field of it, %s", async (order) => {
     const h = await house({ working: [standing] }), p = await h.page("p");
     const path = join(mkdtempSync(join(tmpdir(), "write-road-")), "Page.tid"), body = `title: ${X}\ncaption: base\ntags: a b\n\nfrom the disk`;

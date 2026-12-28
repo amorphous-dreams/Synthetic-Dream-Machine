@@ -29,6 +29,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
+import { parseTitleList } from "@lararium/mesh/field-form";
 
 /** The shared schema record, shipped in the house skin. */
 export const MEMORY_SCHEMA = "lar:///ha.ka.ba/lararium/tw5/memory-stage/schema";
@@ -237,8 +238,7 @@ export function stageRead(fieldsOf: (title: string) => Fields | undefined, named
   // back to interpreting wikitext as commands when an entry disappears.
   if (fields !== undefined && Object.prototype.hasOwnProperty.call(fields, "list")) {
     const raw = fields["list"];
-    const titles = Array.isArray(raw) ? raw.map(String)
-      : String(raw ?? "").match(/\[\[[^\]]*\]\]|[^\s]+/g)?.map(item => item.startsWith("[[") && item.endsWith("]]") ? item.slice(2, -2) : item) ?? [];
+    const titles = (parseTitleList(Array.isArray(raw) ? raw : String(raw ?? "")) ?? []).map(String);
     return { schema, profile: profileOfEntries(bound, fields, schema, titles.map(title => ({ title, fields: fieldsOf(title) }))) };
   }
   return { schema, profile: profileOf(bound, fields, schema) };
@@ -257,7 +257,7 @@ export function profileOfEntries(title: string, fields: Fields | undefined, sche
   for (const { title: entryTitle, fields: entry } of entries) {
     const bad = (): void => { faults.push({ code: "profile-tiddler-invalid", detail: `${entryTitle} carries a missing or invalid memory tiddler`, cure: `lares get title=${entryTitle} (repair its memory-kind fields and profile tag)` }); };
     if (!entry) { bad(); continue; }
-    const tags = Array.isArray(entry["tags"]) ? entry["tags"].map(String) : String(entry["tags"] ?? "").match(/\[\[[^\]]+\]\]|\S+/g)?.map(t => t.replace(/^\[\[|\]\]$/g, "")) ?? [];
+    const tags = (parseTitleList(Array.isArray(entry["tags"]) ? entry["tags"] : String(entry["tags"] ?? "")) ?? []).map(String);
     if (!tags.includes(title)) { bad(); continue; }
     const entryRule = schema.entries.get(value(entry, "memory-kind"));
     if (schema.entries.size > 0 && (!entryRule || entryRule.some(key => !value(entry, key)))) { bad(); continue; }
