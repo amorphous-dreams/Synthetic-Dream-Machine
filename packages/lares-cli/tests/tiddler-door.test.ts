@@ -358,6 +358,22 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; out.mockRestore(); log.mockRestore(); }
   });
 
+  test("★ `vessel unbound` prints the page its card drew; a place that draws none answers the floor's read; any other refusal stands ★", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.replyFor = () => ({ has: "<<~ has name=`lar:///engine.unbound.lists`>>", page: "lar:///engine.unbound.lists#/draws", human: "no minted document stands outside a binding" });
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["vessel", "unbound"])).toBe(0);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call"]);
+      expect([...out.mock.calls, ...log.mock.calls].flat().join(" ")).toContain("no minted document stands outside a binding");
+      for (const [named, verbs, exit] of [["place-faceless", ["call", "unbound-docs"], 2], ["cap-denied", ["call"], 2]] as const) {
+        h.calls.length = 0; h.refuse = `${named}: no`; h.refuseAs = named;
+        expect(await dispatch(["vessel", "unbound"])).toBe(exit);
+        expect(h.calls.map((c) => c.verb)).toEqual(verbs);
+      }
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+  });
+
   test("★ `vessel fresher` crosses whole to its card, the wiki named in its address, and prints the page that wiki drew ★", async () => {
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {});
     h.replyFor = () => ({ has: "<<~ has name=`lar:///carriage.fresher.reads`>>", page: "lar:///carriage.fresher.reads#/draws", human: "fresher: no working copy here" });

@@ -18,11 +18,11 @@ uri-path  = "oracle.calendar.dates"
 
 The house computes the day in the Discordian calendar with its own isomorphic core, so a machine with no host `ddate` binary (a vessel's container, a bare host) reads it all the same. Five seasons of 73 days (Chaos, Discord, Confusion, Bureaucracy, The Aftermath) run a five-day week (Sweetmorn, Boomtime, Pungenday, Prickle-Prickle, Setting Orange); the YOLD runs the Gregorian year plus 1166; St. Tib's Day falls on February 29 with no season and no weekday; an apostle's holyday falls on day 5 of a season and its season holyday on day 50.
 
-With no date the verb reads today's local day: the command and the seat each read the clock once, at the caller's side of the seam, and hand the day to the core, which reads none. The `day`, `month` and `year` ride together or not at all (a BCE year rides negative), and a date out of range refuses. X-Day (Confusion 40, 9827 YOLD) stands as the Church of the SubGenius's date, moved forward once the first X-Day passed without incident; `%X` counts the days to it.
+With no date the caller reads today's local day once and hands it to the core, which reads no clock. The terminal does so on this computer, so `lares ddate` answers with the house asleep. Every other surface draws this card's page in the wiki it names, where `<<now>>` gives the page its day and a `%.` draws from a door keyed on that day. The `day`, `month` and `year` ride together or not at all (a BCE year rides negative), and a date out of range refuses. X-Day (Confusion 40, 9827 YOLD) stands as the Church of the SubGenius's date, moved forward once the first X-Day passed without incident; `%X` counts the days to it.
 
 Format codes follow ddate(1), with `%E` added: `%A %a` weekday, long and short · `%B %b` season, long and short · `%d` day of the season · `%e` the ordinal (1st, 11th, 21st, 22nd, 23rd) · `%E` the ordinal by its last digit alone (11st, 12nd, 13rd), the first ddate's reading, an easter egg · `%H` the day's holyday, if any · `%N` stop here unless the day holds a holyday · `%Y` the YOLD · `%X` days until X-Day (negative once it passed) · `%n %t` newline, tab · `%.` an exclamation from the platform's entropy door (crypto.getRandomValues) · `%{ %}` the span between them reads "St. Tib's Day" on February 29 and prints plain on every other day.
 
-A bare call answers the default line ("Today is Prickle-Prickle, the 32nd day of The Aftermath in the YOLD 3192"). On a terminal that line prints plain, like ddate(1), and `json=true` answers the envelope the seat always returns: {text, entropy, gregorian, yold, tibs, season, dayOfSeason, weekday, holyday}, where `entropy` names the source a `%.` drew from, else null. The verb runs on the host and needs no vessel; the MCP tool rides the @daemon wire.
+A bare call answers the default line ("Today is Prickle-Prickle, the 32nd day of The Aftermath in the YOLD 3192"). On a terminal that line prints plain, like ddate(1), and `json=true` answers the envelope the seat always returns: {text, entropy, gregorian, yold, tibs, season, dayOfSeason, weekday, holyday}, where `entropy` names the source a `%.` drew from, else null. The terminal runs on the host and needs no vessel.
 
 <<~/ahu>>
 
@@ -42,26 +42,27 @@ A bare call answers the default line ("Today is Prickle-Prickle, the 32nd day of
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ format · day · month · year
+!! takes ~ format · day · month · year · recipe
 
 ```memetic-wikitext
 <<has entity=`arg` name=`format` params=`takes/words seat/1 as/+FORMAT lead/+ ~ the ddate(1) format codes the head lists; absent, the default line`>>
 <<has entity=`arg` name=`day` params=`takes/number seat/2 as/<day> needs/all-of:day,month,year ~ the day of the month; day, month and year ride together or not at all`>>
 <<has entity=`arg` name=`month` params=`takes/number seat/3 as/<month> needs/all-of:day,month,year ~ the month, 1 to 12; rides with day and year`>>
 <<has entity=`arg` name=`year` params=`takes/number seat/4 as/<year> needs/all-of:day,month,year ~ the Gregorian year (a BCE year rides negative); rides with day and month`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki whose page draws the day; the terminal asks none`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ host · clock
+!! gate ~ read · clock
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`host` params=`vessel/none house-root/none key/none ~ runs on the host and needs no vessel, no house root and no key`>>
-<<has entity=`gate` name=`clock` params=`who/caller ~ the caller names the day: with no date the command or the seat reads its own local calendar day once and hands it to the core, which reads no clock`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand key/none ~ the terminal runs on the host with no vessel and no house root; a page reads no record at all`>>
+<<has entity=`gate` name=`clock` params=`who/caller ~ the caller names the day: with no date the command or the page reads its own local calendar day once and hands it to the core, which reads no clock`>>
 ```
 
 <<~/ahu>>
@@ -79,18 +80,30 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ line · envelope
+!! answers ~ line · envelope · page
 
 ```memetic-wikitext
 <<has entity=`band` name=`line` params=`exit/0 ~ the bare line, prose first like ddate(1): the default answer on a terminal or a pipe`>>
-<<has entity=`band` name=`envelope` params=`exit/0 fields/[[text entropy gregorian yold tibs season dayOfSeason weekday holyday]] ~ the body the seat returns and json=true prints; entropy names the door a %. drew from, else null`>>
+<<has entity=`band` name=`page` params=`exit/0 fields/[[page human]] ~ the same words as the page draws them; a line that names no day draws the words the terminal prints for it`>>
+<<has entity=`band` name=`envelope` params=`exit/0 fields/[[text entropy gregorian yold tibs season dayOfSeason weekday holyday]] ~ the body json=true prints on the terminal; entropy names the door a %. drew from, else null`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ today, or the day asked
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+<$let today=<<now "YYYY-0MM-0DD">>><$text text={{{ [<format>!is[blank]addprefix[+]] =[<day>!is[blank]] =[<month>!is[blank]] =[<year>!is[blank]] +[lar.ddate<today>] }}}/></$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli · mcp
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
@@ -107,7 +120,27 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///oracle.calendar.dates
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///oracle.calendar.dates]] ~ the seat; reads the local day once at the call`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///oracle.calendar.dates#/draws handler/registry spells/[[act lar:///oracle.calendar.dates]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///oracle.calendar.dates#/draws handler/registry spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! oracle.calendar.dates
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///oracle.calendar.dates#/draws handler/registry spells/oracle.calendar.dates ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -118,13 +151,13 @@ Testimony: the door checks; this slot grants nothing.
 
 !! edges ~ affordance · oracle · core
 
-The calendar core stands at `@lararium/mesh/ddate` and its chance at `@lararium/mesh/entropy-door`, the one source `%.` draws from.
+The calendar core stands at `@lararium/mesh/ddate`, which a page reads through the `lar.ddate` filter operator, and its chance at `@lararium/mesh/entropy-door`.
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ieLOBnFL82KbKrwyxUK3CW9HHBJtizEqQspdptEAGN0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z5kqpGZoHyD60cmxJnytxmmO-NEdjqlaZpCUGRJYBOo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -49,7 +49,7 @@ test("the herm's verb stands on the floor, and `vessel unbound` names that verb"
   assert.match(queries, /"unbound-docs"/, "unbound-docs answers on the floor");
   assert.doesNotMatch(queries, /"residency"/, "residency stays off the floor, so a herm never answers wiki status");
   const vessel = readFileSync(join(ROOT, "packages/lares-cli/src/commands/vessel.ts"), "utf8");
-  assert.match(vessel, /unbound:[\s\S]{0,200}runVerb\("unbound-docs"/);
+  assert.match(vessel, /unbound:[\s\S]{0,600}runVerb\("unbound-docs"/);
 });
 
 // ── THE HELD WAITS: an event wakes every reading, and no clock ends one ─────────────────────────────────────────

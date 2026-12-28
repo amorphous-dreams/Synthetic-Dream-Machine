@@ -133,7 +133,12 @@ export const VESSEL_CENSUS_ROUTE = (args: ParsedArgs): "docs" | "stop" => (args.
 
 /** The door's map. Every entry names a primitive, a read, or the one composed sub-door. */
 const SUBS: Readonly<Record<(typeof VESSEL_SUBS)[number], { readonly run: Sub }>> = {
-  unbound: { run: async () => {
+  // The daemon wiki draws them off its card's page. A place that draws no page (faceless, or locked) keeps the floor's read.
+  unbound: { run: async (a) => {
+    const { askCard, printAnswer } = await import("./call.js");
+    const page = await askCard(a);
+    if (page.ok) return printAnswer(a, page);
+    if (page.named !== "place-faceless" && page.named !== "vessel-locked") { console.error(`lares vessel unbound: ${page.message}`); return 2; }
     const result = await runVerb("unbound-docs", {}, await vesselDid());
     if (result.status === "error") { console.error(result.errorMessage ?? "daemon refused the read"); return 2; }
     const output = summaryOutput(result);
