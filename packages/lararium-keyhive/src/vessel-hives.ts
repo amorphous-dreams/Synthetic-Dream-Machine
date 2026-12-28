@@ -97,7 +97,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
     darken: (key) => {
       const running = closings.get(key);
       if (running) return running;
-      standing.delete(key);   // from this moment nobody hears the old home as lit
+      standing.delete(key);   // from here on, nobody hears this home as lit
       const closing = (async () => {
         const home = await faces.get(key);
         if (!home) return;
