@@ -15,7 +15,8 @@
  *     re-stamps only the manifest's code fields (`engine`, `plugins`). A canon edit on develop moves no genesis byte.
  *   · THE RELEASE BAKE (`build:genesis-release`, a `main` release's cut) re-cuts the floor from canon as well: `cutGenesisFloor`
  *     reads the checkout's tracked carriers (`bags/lararium` always; every other holding but the public board
- *     `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`).
+ *     `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`). `--doors-alone` ships every index and
+ *     the doors' pages, and leaves the other pages to travel by CID; the develop bake then carries that same short floor.
  *
  * The LIVE house-canon documents stay outside both: they rest in the Kahu realm, a founding mints them, and no seed entry or
  * catalog entry names one. (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases)
@@ -29,7 +30,7 @@
  *
  * Run via:  pnpm --filter @lararium/node build:genesis            (the develop bake: code re-cut, floor carried)
  *           pnpm --filter @lararium/node build:genesis-release    (the release bake: code and floor re-cut)
- * Or via:   tsx scripts/build-genesis-island.ts [--release] [--genesis <dir>]
+ * Or via:   tsx scripts/build-genesis-island.ts [--release [--doors-alone]] [--genesis <dir>]
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from "fs";
@@ -279,7 +280,7 @@ async function main(): Promise<void> {
   const release = releaseBake();
   const floorArgs = { engine: computeEngineCid(coreSha256), plugins: offering.cid };
   const cut = release
-    ? cutGenesisFloor({ repoRoot: REPO_ROOT, ...floorArgs })
+    ? cutGenesisFloor({ repoRoot: REPO_ROOT, ...floorArgs, doorsAlone: process.argv.slice(2).includes("--doors-alone") })
     : carryGenesisFloor({ genesisDir: DEFAULT_GENESIS_DIR, ...floorArgs });
   console.log(release
     ? "[genesis] RELEASE BAKE: the floor re-cuts from the checkout's canon carriers"

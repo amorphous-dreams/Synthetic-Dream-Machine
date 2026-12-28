@@ -14,10 +14,15 @@ import { carrierBaseRelPath, isPrivateProjectionSlug } from "./bag-paths.js";
 import {
   cutFloor,
   floorCarriesTier,
+  floorDoorCids,
   floorIndexBlobId,
+  floorManifestBytes,
+  floorWithDoorsAlone,
   readFloorIndex,
   readFloorManifest,
   FLOOR_REQUIRED_SLUGS,
+  type FloorBagCut,
+  type FloorBlob,
   type FloorCut,
 } from "@lararium/mesh/floor-manifest";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -171,10 +176,11 @@ export function checkoutCanonStands(repoRoot: string, read: Pick<CheckoutCanon, 
   });
 }
 
-/** The release bake's cut: the checkout's canon through the one floor assembly (`cutFloor`), the bake's code fields stamped on. */
-export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string }): FloorCut {
+/** The release bake's cut: the checkout's canon through the one floor assembly (`cutFloor`), the bake's code fields stamped on. `doorsAlone` leaves every page outside a door out of the seed. */
+export function cutGenesisFloor(opts: { repoRoot: string; engine: string; plugins: string; doorsAlone?: boolean }): FloorCut {
   const { bags } = readCheckoutCanon(opts.repoRoot);
-  return cutFloor({ bags: bags as unknown as Record<string, Record<string, LarTiddlerRecord>>, engine: opts.engine, plugins: opts.plugins });
+  const cut = cutFloor({ bags: bags as unknown as Record<string, Record<string, LarTiddlerRecord>>, engine: opts.engine, plugins: opts.plugins });
+  return opts.doorsAlone ? floorWithDoorsAlone(cut) : cut;
 }
 
 /** What a carry refuses: a genesis dir that stands no floor to carry, or a floor entry whose bytes fail their name. */
@@ -184,12 +190,13 @@ function uncarried(reason: string): Error {
 
 /**
  * THE FLOOR RIDES RELEASES. A develop bake carries the floor the standing seed names, byte for byte: each `floor-<slug>.index`
- * reads off `<genesisDir>/cas/<cid>` and must hash to the CID its manifest names, and every envelope it names opens off that CAS
- * by its own CID; no carrier gets read. Only the manifest's code fields move, re-stamped with the engine and plugins offering this
- * bake packs, so the manifest keeps saying which engine and plugins the floor rides beside while its records stand as the last
- * release cut them (`cutGenesisFloor`, the release bake). A genesis dir that stands no floor refuses: a release bake cuts the first one.
+ * reads off `<genesisDir>/cas/<cid>` and must hash to the CID its manifest names, and every envelope resting there opens by its own
+ * CID and matches its entry; no carrier gets read. A page the release left out stays out and its index still names it, while a door's
+ * page that rests nowhere refuses (`floorDoorCids`). Only the manifest's code fields move, re-stamped with the engine and plugins
+ * offering this bake packs, so the records stand as the last release cut them (`cutGenesisFloor`, the release bake). A genesis dir
+ * that stands no floor refuses: a release bake cuts the first one.
  */
-export function carryGenesisFloor(opts: { genesisDir: string; engine: string; plugins: string }): ReturnType<typeof cutGenesisFloor> {
+export function carryGenesisFloor(opts: { genesisDir: string; engine: string; plugins: string }): FloorCut {
   const seed = readGenesisSeed(opts.genesisDir);
   const manifestEntry = seed ? ownEntry(seed.blobs, "floor-manifest") : undefined;
   if (!seed || !manifestEntry || manifestEntry.kind !== "floor") {
@@ -205,25 +212,24 @@ export function carryGenesisFloor(opts: { genesisDir: string; engine: string; pl
   };
   const standing = readFloorManifest(read("floor-manifest", manifestEntry.sha256));
   if ("refusal" in standing) throw uncarried(`floor-manifest reads unread (${standing.refusal}: ${standing.reason})`);
-  // THE CARRY RE-ASSEMBLES THROUGH THE ONE CUT: each standing index opens off its verified bytes, every envelope it names opens
-  // by its CID and matches its entry, and the entries re-cut; an index whose entries re-cut to another CID refuses, and a release
-  // bake re-cuts the floor from canon.
-  const bags: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
+  const bags: Record<string, FloorBagCut> = {};
   for (const [slug, cid] of Object.entries(standing.manifest.records)) {
     const id = floorIndexBlobId(slug);
     if (ownEntry(seed.blobs, id)?.sha256 !== cid) throw uncarried(`floor-manifest names ${id} ${cid} and the seed's ${id} entry names another`);
-    const index = readFloorIndex(read(id, cid), cid);
+    const bytes = read(id, cid);
+    const index = readFloorIndex(bytes, cid);
     if ("refusal" in index) throw uncarried(`${id} reads unread (${index.refusal}: ${index.reason})`);
-    const items: Record<string, LarTiddlerRecord> = {};
+    const doors = floorDoorCids(index.index), envelopes: FloorBlob[] = [];
     for (const [title, entry] of Object.entries(index.index)) {
-      try { items[title] = openIndexedEnvelope(read(`${id} ${title}`, entry.cid), title, entry); }
+      if (!doors.has(entry.cid) && !existsSync(join(casDir, entry.cid))) continue;
+      const envelope = read(`${id} ${title}`, entry.cid);
+      try { openIndexedEnvelope(envelope, title, entry); }
       catch (error) { throw uncarried(`${id} ${title}: ${error instanceof Error ? error.message : String(error)}`); }
+      envelopes.push({ cid: entry.cid, bytes: envelope });
     }
-    bags[slug] = items;
+    bags[slug] = { index: { cid, bytes }, envelopes, entries: Object.keys(index.index).length };
   }
-  const cut = cutFloor({ bags, engine: opts.engine, plugins: opts.plugins });
-  for (const [slug, cid] of Object.entries(standing.manifest.records)) {
-    if (cut.bags[slug]!.index.cid !== cid) throw uncarried(`${floorIndexBlobId(slug)} ${cid} re-cuts to ${cut.bags[slug]!.index.cid}; a release bake re-cuts the floor from canon (pnpm --filter @lararium/node build:genesis-release)`);
-  }
-  return cut;
+  const manifest = { ...standing.manifest, engine: opts.engine, plugins: opts.plugins };
+  const manifestBytes = floorManifestBytes(manifest);
+  return { manifest, manifestBytes, manifestCid: sha256HexBytesSync(manifestBytes), bags, entries: Object.fromEntries(Object.entries(bags).map(([slug, bag]) => [slug, bag.entries])) };
 }

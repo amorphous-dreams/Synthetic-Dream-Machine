@@ -301,6 +301,26 @@ export function floorCutMembers(cut: FloorCut): { readonly mount: readonly Floor
   return { mount, envelopes };
 }
 
+/** The tag a door's card wears: the vessel reads each such meme to spell its verbs. */
+const DOOR_TAG = "lar:///ha.ka.ba/lares/api";
+
+/** The envelopes of every meme that opens a door, its slots with it. A vessel lacking one of these stands and cannot speak that verb. */
+export function floorDoorCids(index: FloorIndex): ReadonlySet<string> {
+  const root = (title: string): string => title.split("#", 1)[0]!;
+  const doors = new Set(Object.entries(index).filter(([title, { fields }]) => title === root(title) && [fields["tags"]].flat().includes(DOOR_TAG)).map(([title]) => title));
+  return new Set(Object.entries(index).filter(([title]) => doors.has(root(title))).map(([, { cid }]) => cid));
+}
+
+/** The same floor with its doors' envelopes alone: every index and the manifest stand byte for byte, so each page left out still reads by name and CID. */
+export function floorWithDoorsAlone(cut: FloorCut): FloorCut {
+  return { ...cut, bags: Object.fromEntries(Object.entries(cut.bags).map(([slug, bag]) => {
+    const read = readFloorIndex(bag.index.bytes, bag.index.cid);
+    if ("refusal" in read) throw new FloorManifestRefusal("floor-bag-malformed", `${slug}: ${read.reason}`);
+    const doors = floorDoorCids(read.index);
+    return [slug, { ...bag, envelopes: bag.envelopes.filter(({ cid }) => doors.has(cid)) }];
+  })) };
+}
+
 /** A `__proto__` key anywhere in a parsed value. */
 function carriesPrototypeKey(value: unknown, depth = 0): boolean {
   if (typeof value !== "object" || value === null || depth > 64) return false;

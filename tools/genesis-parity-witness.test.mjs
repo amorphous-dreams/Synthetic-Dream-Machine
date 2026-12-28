@@ -58,7 +58,8 @@ const OFFERING_MIME = "application/vnd.lararium.plugin-offering+json";
 const INDEX_MIME = "application/vnd.lararium.floor-index+json";
 const envelopeOf = (slug) => `{"tiddler":{"text":"${slug}","title":"lar:///t/${slug}"}}`;
 /** One bag's record index, naming its one envelope by CID: the floor's one inventory for that bag. */
-const indexOf = (slug) => JSON.stringify({ format: "lararium-floor-index", records: { [`lar:///t/${slug}`]: { cid: sha(envelopeOf(slug)), fields: { title: `lar:///t/${slug}` } } } });
+/** `lararium` opens a door, so its envelope ships in a short floor too. */
+const indexOf = (slug) => JSON.stringify({ format: "lararium-floor-index", records: { [`lar:///t/${slug}`]: { cid: sha(envelopeOf(slug)), fields: { ...(slug === "lararium" ? { tags: ["lar:///ha.ka.ba/lares/api"] } : {}), title: `lar:///t/${slug}` } } } });
 const FLOOR_LEDGER = indexOf("ledger");
 const FLOOR_LARARIUM = indexOf("lararium");
 
@@ -105,7 +106,7 @@ function floorPlant({ ledger = sha(FLOOR_LEDGER), witnessCid, omitEntry, omitEnv
     ...(pairKeyed ? {} : { "floor-sdm.index": sha(FLOOR_SDM) }),
   };
   if (omitEntry) delete entries[omitEntry];
-  const envelopes = Object.fromEntries(["ledger", "lararium", "sdm"].filter((slug) => slug !== omitEnvelope)
+  const envelopes = Object.fromEntries(["ledger", "lararium", "sdm"].filter((slug) => ![omitEnvelope].flat().includes(slug))
     .map((slug) => [`genesis/cas/${sha(envelopeOf(slug))}`, envelopeOf(slug)]));
   return {
     "genesis/seed.json": seedFixture({ manifestCid, witnessCid, entries, offeringMime }),
@@ -201,6 +202,12 @@ await test("FLOOR RED: the manifest's ledger CID differs from its index entry", 
     assert.equal(run.status, 1, out);
     assert.match(out, /FLOOR\s+floor-manifest ledger .* differs from floor-ledger\.index entry/);
   });
+});
+
+await test("a short floor with its doors' pages reads green; one that lost a door, or kept a page beside them, reads red", async () => {
+  await withTree(floorPlant({ omitEnvelope: ["ledger", "sdm"] }), (run, out) => assert.equal(run.status, 0, out));
+  await withTree(floorPlant({ omitEnvelope: ["ledger", "lararium", "sdm"] }), (run, out) => { assert.equal(run.status, 1, out); assert.match(out, /holds no envelope .* lar:\/\/\/t\/lararium/); });
+  await withTree(floorPlant({ omitEnvelope: ["ledger"] }), (run, out) => { assert.equal(run.status, 1, out); assert.match(out, /holds no envelope .* lar:\/\/\/t\/ledger/); });
 });
 
 await test("FLOOR RED: an envelope an index names stands absent from genesis/cas", async () => {

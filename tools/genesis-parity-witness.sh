@@ -32,7 +32,9 @@
 # naming `grammar`, `snapshots` or `census` reads red: one inventory per bag, collapse-survey K5). `engine`
 # names the seed's engine region witness; `plugins` names the sha256 of the `floor-plugin-offering` seed
 # entry's bytes, an entry of kind floor carrying the plugin-offering mime; each record index names its
-# `floor-<slug>.index` entry, and every envelope an index names rests in genesis/cas under its own CID. The
+# `floor-<slug>.index` entry, and the envelopes rest in genesis/cas under their own CIDs: every one an index names, or, in a
+# short floor, exactly those of the doors (each meme tagged `lar:///ha.ka.ba/lares/api`, its slots with it). A floor that lacks
+# some other set lost pages and reads red. The
 # seed's floor witness names the manifest entry. A carrier edit cannot move this floor; only a release cuts
 # and names another index. CAS and git checks cover its files (envelopes included) as every blob.
 #
@@ -182,6 +184,7 @@ FLOOR_REQUIRED = ("lararium",)
 FLOOR_INDEX_MIME = "application/vnd.lararium.floor-index+json"
 FLOOR_INDEX_FORMAT = "lararium-floor-index"
 WITNESS_PREFIX = "lar:///ha.ka.ba/bags/floor/genesis-cid-"
+DOOR_TAG = "lar:///ha.ka.ba/lares/api"
 manifest_entry = seed["blobs"].get(FLOOR_MANIFEST)
 floor_witness = seed.get("tiddlers", {}).get(WITNESS_PREFIX + "floor")
 named_indexes = set()
@@ -212,6 +215,7 @@ if floor_ids or floor_witness is not None:
             except Exception as e:
                 reds.append(f"FLOOR  floor-manifest does not read as canonical {FLOOR_FORMAT}: {e}")
             else:
+                doors, lacking = set(), []
                 # ONE INVENTORY PER BAG: each index the manifest names stands as its own `floor-<slug>.index` entry, and every
                 # envelope it names rests in genesis/cas under that CID.
                 for slug, cid in records.items():
@@ -237,14 +241,21 @@ if floor_ids or floor_witness is not None:
                     except Exception as e:
                         reds.append(f"FLOOR  {bid} does not read as a {FLOOR_INDEX_FORMAT}: {e}")
                         continue
+                    tags_of = lambda e: (lambda t: t if isinstance(t, list) else [t])((e.get("fields") or {}).get("tags"))
+                    opens = {t for t, e in entries.items() if "#" not in t and DOOR_TAG in tags_of(e)}
+                    doors |= {e["cid"] for t, e in entries.items() if t.split("#", 1)[0] in opens}
                     for title, entry in sorted(entries.items()):
                         envelope = entry["cid"]
                         floor_envelopes.add(envelope)
                         member = cas_dir / envelope
                         if not member.is_file():
-                            reds.append(f"FLOOR  genesis/cas holds no envelope {envelope} that {bid} names for {title}")
+                            lacking.append((envelope, bid, title))
                         elif sha(member) != envelope:
                             reds.append(f"FLOOR  genesis/cas/{envelope} ({title}) does not hash to its own name")
+                # A FLOOR SHIPS WHOLE OR WITH ITS DOORS ALONE: between the two, pages went missing.
+                if lacking and not (doors and {e for e, _, _ in lacking} == floor_envelopes - doors):
+                    for envelope, bid, title in lacking:
+                        reds.append(f"FLOOR  genesis/cas holds no envelope {envelope} that {bid} names for {title}")
                 title = WITNESS_PREFIX + "engine"
                 witness = seed.get("tiddlers", {}).get(title)
                 cid = witness.get("tiddler", {}).get("cid") if isinstance(witness, dict) else None

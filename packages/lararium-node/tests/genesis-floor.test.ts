@@ -11,7 +11,7 @@ vi.mock("@lararium/tw5", async (importOriginal) => {
 import { forgetCarrierFiles } from "@lararium/tw5";
 // The one placement function every INGEST door lays through (the tw5 barrel keeps it host-internal).
 import { carryGenesisFloor, cutGenesisFloor } from "../src/genesis-floor.js";
-import { readFloorIndex, type FloorBagCut } from "@lararium/mesh/floor-manifest";
+import { readFloorIndex, type FloorBagCut, type FloorIndex } from "@lararium/mesh/floor-manifest";
 
 /** The titles one bag's record index names, off its verified bytes. */
 function titlesOf(bag: FloorBagCut): string[] {
@@ -230,6 +230,20 @@ describe("genesis floor carry", () => {
     expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*floor-lararium\.index lar:/);
     rmSync(join(dir, "seed.json"));
     expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*build:genesis-release/);
+  });
+
+  test("a floor shipped with its doors alone carries on short, index for index; a door that rests nowhere refuses", () => {
+    fixture([realA, realC, readFileSync(join(REPO, "bags/lararium/carriage.bag.clears.mem"), "utf8")]);
+    const whole = cutGenesisFloor(opts(root)), short = cutGenesisFloor({ ...opts(root), doorsAlone: true });
+    expect([short.manifestCid, short.entries]).toEqual([whole.manifestCid, whole.entries]);
+    const kept = new Set(short.bags["lararium"]!.envelopes.map((e) => e.cid));
+    const index = readFloorIndex(whole.bags["lararium"]!.index.bytes, whole.bags["lararium"]!.index.cid) as { index: FloorIndex };
+    expect(kept.size).toBeGreaterThan(0);
+    for (const [title, { cid }] of Object.entries(index.index)) expect(kept.has(cid), title).toBe(title.startsWith("lar:///carriage.bag.clears"));
+    const dir = standGenesis(short);
+    expect(carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toEqual(short);
+    rmSync(join(dir, "cas", short.bags["lararium"]!.envelopes[0]!.cid));
+    expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*holds no such member/);
   });
 
   test("the checkout's tracked genesis carries the floor its seed names", () => {
