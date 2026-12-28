@@ -546,7 +546,7 @@ function makeCapturingBagAccess(real: BagAccess): { access: BagAccess; captured:
     write: async (bag) => {
       const realStore = await real.write(bag).catch(() => null);
       const capturing: LarTiddlerStore = {
-        listVisible: () => (realStore ? realStore.listVisible() : Promise.resolve([])),
+        listVisible: (under) => (realStore ? realStore.listVisible(under) : Promise.resolve([])),
         get: (title) => (realStore ? realStore.get(title) : Promise.resolve(null)),
         put: async (record) => { puts.push({ bag, title: String(record.tiddler.title) }); },
         tombstone: async (title) => { tombstones.push({ bag, title }); },
@@ -2227,8 +2227,8 @@ function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: Change
     return own !== null ? own.tiddler as unknown as TiddlerFields : fromFloor(title);
   };
   return {
-    titles: async () => {
-      const live = await listLiveTitlesInBag(access, bag);
+    titles: async (under) => {
+      const live = await listLiveTitlesInBag(access, bag, under);
       if (!floor) return live;
       const seen = new Set(live);
       const beneath: string[] = [];
@@ -2343,13 +2343,13 @@ async function executeCopy(action: CopyAction, access: BagAccess): Promise<Recor
 /**
  * A FAMILY IN ONE BAG, read by the one family law (`@lararium/mesh/family`): a carrier rests as a root and
  * the component slots its parent edges and `kahea` calls name. Residency acts that touch a carrier carry
- * the whole family, so a slot never orphans from its root. The view names every live title of the bag and
+ * the whole family, so a slot never orphans from its root. The view names the live titles under the root address and
  * reads the records the address grammar lets a component hold: the title, its root address, and each
  * `<root>#…` title. A `<root>/path` title stands as its own meme and never joins.
  */
 async function familyViewInBag(access: BagAccess, bag: string, title: string, titles?: readonly string[]): Promise<FamilyView> {
-  const live = (titles ?? await listLiveTitlesInBag(access, bag)).filter((t) => !isEffectRecordUri(t));
   const address = rootAddressOf(title);
+  const live = (titles ?? await listLiveTitlesInBag(access, bag, address)).filter((t) => !isEffectRecordUri(t));
   const prefix = `${address}#`;
   const records = new Map<string, Record<string, unknown>>();
   for (const t of live) {
@@ -2550,8 +2550,9 @@ async function executeDrop(action: DropAction, access: BagAccess): Promise<Recor
 
 /** Enumerate live tiddler titles residing in `bag` — read from the bag's OWN
  *  store (its Manifestations), independent of any cascade shadowing. Empty when
- *  the bag is unreachable. */
-async function listLiveTitlesInBag(access: BagAccess, bag: string): Promise<string[]> {
+ *  the bag is unreachable. `under` asks for the titles beginning so: a landing that asked for every title at each
+ *  carrier would weigh the whole bag once per page. */
+async function listLiveTitlesInBag(access: BagAccess, bag: string, under?: string): Promise<string[]> {
   const store = await access.read(bag);
-  return store ? store.listVisible() : [];
+  return store ? store.listVisible(under) : [];
 }
