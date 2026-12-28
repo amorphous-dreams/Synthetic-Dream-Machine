@@ -426,3 +426,29 @@ nodeOnly("RED: after the wiki stands, a `face-not-worn` end raises an alert whos
   expect([p.face(), p.reload.mock.calls.length]).toEqual([null, 1]);
   vi.unstubAllGlobals();
 });
+
+const UNSEALED = "This browser holds no sealed copy of this tab's face.";
+
+nodeOnly("RED: an ended boot coded `no-custody-slot` says this browser holds no sealed copy, and offers the same one press", async () => {
+  const p = await pageOverFakeBoot();
+  p.emit({ kind: "ended", stage: "open", why: "words the page never matches", refusal: "no-custody-slot" });
+  expect([p.line.textContent, p.tryAgain.textContent, p.tryAgain.hidden]).toEqual([UNSEALED, FORGET_PRESS, false]);
+  expect([p.face() !== null, p.reload.mock.calls.length], "nothing turns by itself").toEqual([true, 0]);
+  p.tryAgain.press();
+  expect([p.face(), p.reload.mock.calls.length, p.again.mock.calls.length]).toEqual([null, 1, 0]);
+  vi.unstubAllGlobals();
+});
+
+nodeOnly("RED: after the wiki stands, a `no-custody-slot` end raises its own sentence with the forget press", async () => {
+  const p = await pageOverFakeBoot();
+  p.emit(stood(() => Promise.resolve({ coreCid: "c", pluginCids: [] })));
+  await p.house.lares!.painted;
+  p.emit({ kind: "ended", stage: "open", why: "refused in words", refusal: "no-custody-slot" });
+  const alert = p.alerts.get("vessel")!;
+  expect(alert).toContain(UNSEALED);
+  expect(alert).not.toContain(FACE_GONE);
+  expect(alert).toContain(`<$button message="tm-lares-forget-face">${FORGET_PRESS}</$button>`);
+  p.presses.get("tm-lares-forget-face")!();
+  expect([p.face(), p.reload.mock.calls.length]).toEqual([null, 1]);
+  vi.unstubAllGlobals();
+});

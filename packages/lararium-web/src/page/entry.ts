@@ -14,9 +14,11 @@
  * stays shut, a seeding peer that stays away from a vessel that dialed it before (`seeding-peer.ts`). Before that, the
  * splash's own line says it, with the splash's two buttons (try again, start without the house).
  *
- * A TAB WHOSE FACE STANDS WORN NO MORE. Where the vessel refuses by the code `face-not-worn`, the page says so in plain words
- * and offers one press that forgets this tab's face selection and loads again: on the splash its first button carries that
- * press, and over a standing wiki the alert does. The person presses; nothing turns by itself. No words name a face id.
+ * A TAB WHOSE OWN FACE THE VESSEL REFUSES. Two codes read so, each with a plain sentence of its own: `face-not-worn` (the face
+ * stands worn no more) and `no-custody-slot` (this browser holds no sealed copy of it: burned from here, or never sealed
+ * here). The page offers one press that forgets this tab's face selection and loads again: on the splash its first button
+ * carries that press, and over a standing wiki the alert does. The person presses; nothing turns by itself. No words name a
+ * face id.
  *
  * THE WAITING BUILD, FOR THE OFFER THAT MOVES CANON (`kept-build.ts`). The vessel boots from its own kept code, always; a newer
  * build from the seeding peer rests beside it and waits. The page shows it as one tiddler, `$:/temp/lares/build/waiting` (fields
@@ -95,8 +97,11 @@ const say = (text: string, tone: "info" | "err" = "info"): void => {
 };
 /** Show or hide one of the splash's own buttons (the shell tiddler carries them; the page builds none). */
 const offer = (name: "again" | "local", shown: boolean): void => { const button = splash<HTMLButtonElement>(`[data-lar-boot-${name}]`); if (button) button.hidden = !shown; };
-const FACE_NOT_WORN = "face-not-worn";
-const FACE_GONE_WORDS = "This tab's face no longer stands worn in this browser.";
+/** The codes that refuse this tab's own face, each with the sentence a person reads; null where the code names another thing. */
+const faceWordsOf = (refusal: unknown): string | null =>
+  refusal === "face-not-worn" ? "This tab's face no longer stands worn in this browser."
+    : refusal === "no-custody-slot" ? "This browser holds no sealed copy of this tab's face."
+      : null;
 const FORGET_PRESS_WORDS = "Forget this tab's face and load again";
 const forgetAndReload = (): void => { forgetTabFace(); location.reload(); };
 /** True while the splash's first button carries the forget press. */
@@ -254,7 +259,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     ((made.tw as unknown as { lares: Record<string, unknown> }).lares)["trailKey"] = () => vessel?.trailKey ?? null;
     readings.seat(made.tw as never);
     canon.seat(made.tw as never);
-    // The alert's forget press (`face-not-worn`): the root widget hears it.
+    // The alert's forget press (a refusal of this tab's face): the root widget hears it.
     (made.tw as unknown as { rootWidget?: { addEventListener(type: string, listener: () => boolean): void } }).rootWidget
       ?.addEventListener("tm-lares-forget-face", () => { forgetAndReload(); return true; });
     // A vessel that dialed its seeding peer before, and finds it away: one plain line. One that never dialed says nothing.
@@ -278,7 +283,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     const why = error instanceof Error ? error.message : String(error);
     console.error(`[page] the wiki did not stand: ${why}`);
     readings.fault(wiki ?? "this page's wiki", why);
-    if ((error as { refusal?: unknown } | null)?.refusal === FACE_NOT_WORN) { say(FACE_GONE_WORDS, "err"); offerAgain(true); }
+    const faceWords = faceWordsOf((error as { refusal?: unknown } | null)?.refusal);
+    if (faceWords !== null) { say(faceWords, "err"); offerAgain(true); }
     else { say(`the wiki did not stand: ${why}`, "err"); offer("again", false); }
   } finally { if (run === standRun) standing = null; }
 };
@@ -294,11 +300,11 @@ boot.on((event) => {
   else if (event.kind === "build") showBuild();
   else if (event.kind === "ended") {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
-    const faceGone = event.refusal === FACE_NOT_WORN;
-    say(faceGone ? FACE_GONE_WORDS : event.why, "err");
-    offerAgain(faceGone);
-    const head = faceGone ? FACE_GONE_WORDS : `This tab's vessel ended (${event.stage}): ${event.why}`;
-    const press = faceGone ? `<$button message="tm-lares-forget-face">${FORGET_PRESS_WORDS}</$button>` : RELOAD;
+    const faceWords = faceWordsOf(event.refusal);
+    say(faceWords ?? event.why, "err");
+    offerAgain(faceWords !== null);
+    const head = faceWords ?? `This tab's vessel ended (${event.stage}): ${event.why}`;
+    const press = faceWords !== null ? `<$button message="tm-lares-forget-face">${FORGET_PRESS_WORDS}</$button>` : RELOAD;
     page?.alert("vessel", `${head}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${press}`);
   }
   else if (event.kind === "ask") {
