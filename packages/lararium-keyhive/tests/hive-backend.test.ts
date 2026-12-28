@@ -378,7 +378,7 @@ async function damaged(at: number): Promise<{ laptop: Vessel; url: AutomergeUrl;
   await laptop.repo.flush();
   for (const key of ["a", "b", "c", "d"]) await write(laptop, made, key, key);
   // Repo folds older changes into one more piece at a change whose hash begins with a zero byte (one in 256); this asks for small pieces alone.
-  if (getAllChanges(made.doc()).some((change) => decodeChange(change).hash.startsWith("00"))) {
+  if (getAllChanges(made.doc()!).some((change) => decodeChange(change).hash.startsWith("00"))) {
     await laptop.repo.shutdown(); await laptop.backend.close(); await laptop.hive.close();
     return damaged(at);
   }
