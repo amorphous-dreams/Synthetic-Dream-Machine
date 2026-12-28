@@ -3975,6 +3975,20 @@ export const makeWikiStatusReactor = everyWiki("wiki-status", false, (opts: Tidd
  * whole walk; a put's `slot` folds into its title, `<root>#/x`).
  */
 export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freeze({
+  // Realm acts inherit the wiki from their address (`recipe rides/inside`) and reuse the daemon's registered promotion doors.
+  "lar:///realm.kapae.flags": { verb: "kapae-flag" },
+  "lar:///realm.kapae.lowers": { verb: "kapae-lower" },
+  "lar:///realm.kapae.raises": { verb: "kapae-raise" },
+  "lar:///realm.offer.commits": { verb: "promote-commit" },
+  "lar:///realm.offer.drops": { verb: "promote-drop" },
+  "lar:///realm.offer.orphans": { verb: "promote-orphan" },
+  "lar:///realm.offer.prepares": { verb: "promote-prepare" },
+  "lar:///realm.offer.reads": { verb: "promote-list" },
+  // Sharing remains a hand act; this seat routes to the same hand-gated store door as `lares wiki share`.
+  "lar:///realm.wiki.shares": {
+    verb: "share-set",
+    fold: ({ recipe, ...args }) => ({ ...args, ...(recipe !== undefined ? { slug: recipe } : {}), kind: "wiki" }),
+  },
   "lar:///engine.record.reads": {
     verb: "tiddler-get",
     // THE RANGE (the keyword head): the plan's `aperture` rank rides into the read, which takes the seed's own dial; the call

@@ -13,7 +13,7 @@ vi.mock("../src/env.js", async (orig) => ({
   vesselDid: async () => "0x" + "ab".repeat(32),
 }));
 
-import { cmdAct } from "../src/commands/act.js";
+import { actHostDoor, cmdAct, promotionHostArgsOf, wikiShareHostArgsOf } from "../src/commands/act.js";
 import { isCallWord, type ParsedArgs } from "../src/parse-args.js";
 import { recordCall } from "../src/host-bridge.js";
 
@@ -27,6 +27,31 @@ const said = (): string => vi.mocked(process.stdout.write).mock.calls.map((c) =>
 afterEach(() => { calls.length = 0; vi.restoreAllMocks(); });
 
 describe("the wiki an act's own address names (the runner's `wiki`, bound from lar://<wiki>/<act>)", () => {
+  test("the realm promotion host door runs its address-bound wiki without a wiki= argument", () => {
+    const digest = "a".repeat(64);
+    const routes = [
+      ["realm.kapae.flags", "kapae", "flag"], ["realm.kapae.lowers", "kapae", "lower"], ["realm.kapae.raises", "kapae", "raise"],
+      ["realm.offer.commits", "trust", "commit"], ["realm.offer.drops", "trust", "drop"], ["realm.offer.orphans", "trust", "orphan"],
+      ["realm.offer.prepares", "trust", "prepare"], ["realm.offer.reads", "trust", "list"],
+    ] as const;
+    for (const [root, command, action] of routes) {
+      const address = `lar:///${root}`;
+      expect(actHostDoor(address), address).not.toBeNull();
+      const routed = promotionHostArgsOf(address, { command: "act", positional: [], options: {}, flags: {} } as ParsedArgs,
+        { recipe: "garden", digest, why: "because" }, null)!;
+      expect(routed.command, address).toBe(command);
+      expect(routed.args.positional, address).toEqual(action === "list" ? [action, `lar://garden/${root}`] : [action, digest, `lar://garden/${root}`]);
+      expect(routed.args.options, address).toMatchObject({ why: "because" });
+      expect(routed.args.options, address).not.toHaveProperty("wiki");
+    }
+    const blank = promotionHostArgsOf("lar:///realm.offer.reads", { command: "act", positional: [], options: {}, flags: {} } as ParsedArgs, {}, null)!;
+    expect(blank.args.positional).toEqual(["list"]);
+    expect(actHostDoor("lar:///realm.wiki.shares")).not.toBeNull();
+    expect(wikiShareHostArgsOf({ command: "act", positional: [], options: {}, flags: {} } as ParsedArgs,
+      { recipe: "garden", read: "alice", note: "shared" }, null)).toMatchObject({ positional: ["garden"], options: { read: "alice", note: "shared" } });
+    expect(wikiShareHostArgsOf({ command: "act", positional: [], options: {}, flags: {} } as ParsedArgs, {}, null).positional).toEqual([]);
+  });
+
   test("wraps a canon LOAD and a canon CLEAR for the wiki it names", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});

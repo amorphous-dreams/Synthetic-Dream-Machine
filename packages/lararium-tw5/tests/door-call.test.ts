@@ -12,7 +12,7 @@ import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { SHELL_WORD_MAX, AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
 import { skinLines } from "../src/affordance-read.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
-import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, type MacroCallParse } from "../src/modules/call.js";
+import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, wikiRidesInside, type MacroCallParse } from "../src/modules/call.js";
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
@@ -173,6 +173,17 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     expect(cards.filter((card) => skinLines(reader.textOf, card).some((entry) => entry.params["reads"] !== undefined) && carrierPageOf(reader, card) === null)).toEqual([]);
     expect(Object.keys(seats).filter((address) => !held.has(address))).toEqual([]);
   });
+
+  test("RED: each realm act takes its wiki from its own address; CONTROL: no card offers wiki=", async () => {
+    const names = ["realm.kapae.flags", "realm.kapae.lowers", "realm.kapae.raises", "realm.offer.commits", "realm.offer.drops", "realm.offer.orphans", "realm.offer.prepares", "realm.offer.reads", "realm.wiki.shares"];
+    for (const name of names) {
+      const source = readFileSync(new URL(`../../../bags/lararium/${name}.mem`, import.meta.url), "utf8");
+      const takes = source.slice(source.indexOf("!! takes"), source.indexOf("<<~/ahu>>", source.indexOf("!! takes")));
+      expect(takes, name).toContain("name=`recipe`");
+      expect(takes, name).toContain("rides/inside");
+      expect(takes, name).not.toContain("name=`wiki`");
+    }
+  });
 });
 
 describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
@@ -218,6 +229,18 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
     expect(slip.reason).toBe("param-unknown");
     expect(await r.sigil(slip.cure!), "the printed cure runs as pasted, in the wiki the caller named").toMatchObject({ params: { wick: "long", recipe: "shelf" } });
     await expect(r.call("lar://shelf/lantern.wick.trims", { wick: "long", recipe: "default" })).rejects.toMatchObject({ reason: expect.stringMatching(/^(recipe-unspoken|address-wikis-crossed)$/) });
+  });
+
+  test("realm act addresses reach their registry seat on MCP with the wiki folded from the address", async () => {
+    const shelf = await rig({ as: "shelf" }), herm = await rig({ as: "herm" });
+    r = await callRig({ wikis: { shelf, herm } });
+    await r.seatCanon(herm, "lar:///realm.offer.reads");
+    expect(herm.wiki.getTiddler("lar:///realm.offer.reads#/takes")?.fields.text).toContain("rides/inside");
+    expect(wikiRidesInside(callReaderOf(herm.wiki as never), "lar:///realm.offer.reads", {})).toBe(true);
+    const doorSource = tiddlerCallSource(r.opts);
+    expect(wikiRidesInside(await doorSource.readerOf(ctx(everywhere), {}), "lar:///realm.offer.reads", {})).toBe(true);
+    const answer = await r.on("mcp", "lar://shelf/realm.offer.reads", {}, everywhere);
+    expect(answer).toMatchObject({ handler: "seat", address: "lar:///realm.offer.reads", params: { recipe: "shelf" } });
   });
 
   test("a rename and a delete work there; one across two wikis refuses, and an address that reaches none lands nothing", async () => {

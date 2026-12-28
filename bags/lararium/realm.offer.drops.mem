@@ -16,7 +16,7 @@ uri-path  = "realm.offer.drops"
 
 ! realm.offer.drops ~ the hand takes a promoted item back out
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki) under the worn face, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides in the act address (`lares lar://<wiki>/realm.offer.drops …`); a blank keeps the herm wiki, and every answer prints as JSON.
 
 `trust drop <digest>` unpromotes the item the digest names. A person runs it at a real terminal.
 
@@ -38,7 +38,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 ```memetic-wikitext
 <<has entity=`arg` name=`digest` params=`takes/hex64 needs/required seat/1 as/<digest> ~ the promotion's digest, 64 lowercase hex`>>
-<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the act address names the promotion wiki; absent, the herm wiki`>>
 ```
 
 <<~/ahu>>
@@ -90,6 +90,16 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act(address=`lar://<wiki>/realm.offer.drops`)
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar://<wiki>/realm.offer.drops]] ~ MCP routes the folded wiki through the island door`>>
+```
+
+<<~/ahu>>
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -101,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t4gof0rJu4YAj3jVodqhXWRmunUC9J2qE75A211ZzLA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XyLdEJyUBznVmIw8SDxyKq2gsD2YloMqTRdXwKTuNtM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

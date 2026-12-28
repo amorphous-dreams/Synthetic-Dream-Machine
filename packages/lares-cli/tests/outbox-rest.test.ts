@@ -10,6 +10,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const door = vi.hoisted(() => ({ sent: [] as Array<{ verb: unknown; requestId: string | undefined; resting: unknown[]; face?: number }>, answer: null as null | ((requestId: string) => unknown) }));
+const child = vi.hoisted(() => ({ heard: [] as Array<readonly string[]>, says: null as null | { exit: number; out: string } }));
+vi.mock("node:child_process", async (orig) => {
+  const real = await orig<typeof import("node:child_process")>();
+  const { EventEmitter } = await import("node:events");
+  return { ...real, spawn: (...call: Parameters<typeof real.spawn>) => {
+    if (child.says === null) return real.spawn(...call);
+    const { exit, out } = child.says;
+    child.heard.push(call[1] as readonly string[]);
+    const planted = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), stdin: { end: () => {} } });
+    setImmediate(() => { planted.stdout.emit("data", Buffer.from(out)); planted.emit("close", exit); });
+    return planted;
+  } };
+});
 vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => "did:key:ztest" }));
 vi.mock("../src/verb-call.js", async (orig) => ({
   ...(await orig<typeof import("../src/verb-call.js")>()),
@@ -243,6 +256,26 @@ describe("a word kept in the dark belongs to the hat it was written under", () =
     expect((await liveSend(entry!)).state).toBe("landed");
     expect(door.sent.map((s) => s.face)).toEqual([1, 1, undefined]);
     seatHouseAsk(null);
+  });
+
+  it("RED: a line written under h1 goes home to h1's face by its pet name under another hat, and names none under its own", async () => {
+    const config = join(dir, "config");
+    wearing(1);
+    const { entry } = enqueue({ kind: "line", argv: ["spirit", "hum", "ahi-nalu"], stdin: "words" }, { hand: "cli", why: "w" });
+    expect(entry.intent).toMatchObject({ worn: 1 });
+    const { liveSend } = await import("../src/outbox-live.js");
+    const homes = () => child.heard.map((argv) => argv.filter((word) => word.startsWith("home=")));
+    try {
+      child.says = { exit: 0, out: "" }; child.heard.length = 0;
+      wearing(0);
+      expect((await liveSend(entry)).state).toBe("waiting");   // no label names h1 yet: the words wait, never the wrong face
+      expect(child.heard).toEqual([]);
+      mkdirSync(join(config, "face-labels"), { recursive: true });
+      writeFileSync(join(config, "face-labels", "f.json"), JSON.stringify({ petname: "trial-heron", handleIndex: 1 }));
+      expect((await liveSend(entry)).state).toBe("landed");
+      wearing(1); expect((await liveSend(entry)).state).toBe("landed");
+      expect(homes()).toEqual([["home=trial-heron"], []]);
+    } finally { child.says = null; }
   });
 
   it("RED: a newer save of a page under one hat holds no older save of that page under another", async () => {

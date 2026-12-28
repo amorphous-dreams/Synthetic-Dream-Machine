@@ -36,7 +36,7 @@ describe("the request shapes", () => {
     expect(await promoteCommand({ action: "list" }, a.d)).toMatchObject({ waiting: [{ digest: D }] });
     expect(a.calls[0]).toEqual(["list", "herm"]);
     const b = deps(HAND);
-    await promoteCommand({ action: "list", wiki: "garden" }, b.d);
+    await promoteCommand({ action: "list", recipe: "garden" }, b.d);
     expect(b.calls[0]).toEqual(["list", "garden"]);
   });
 
@@ -60,8 +60,8 @@ describe("the request shapes", () => {
 
   test("RED: raise and lower reach the board door for (wiki, digest), and a seat's raise refuses `kapae-needs-hand`; CONTROL: a seat flags with a reason", async () => {
     const hand = deps(HAND);
-    await promoteCommand({ action: "raise", wiki: "garden", digest: D }, hand.d);
-    await promoteCommand({ action: "lower", wiki: "garden", digest: D }, hand.d);
+    await promoteCommand({ action: "raise", recipe: "garden", digest: D }, hand.d);
+    await promoteCommand({ action: "lower", recipe: "garden", digest: D }, hand.d);
     expect(hand.calls.filter((c) => c[0] === "kapae").map((c) => c[1])).toEqual([{ action: "raise", wiki: "garden", digest: D, who: HAND }, { action: "lower", wiki: "garden", digest: D, who: HAND }]);
     const seat = deps(SEAT);
     await expect(promoteCommand({ action: "raise", digest: D }, seat.d)).rejects.toMatchObject({ code: "kapae-needs-hand" });

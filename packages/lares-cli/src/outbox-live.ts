@@ -12,7 +12,8 @@ import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFault, readRefusal } from "./house-reading.js";
 import { OutcomeUnknown } from "./local-connector.js";
-import { callPourAnswer, outboxDir, owesPour, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+import { LEFT_AT_HOME } from "./commands/spirit/door.js";
+import { callPourAnswer, outboxDir, owesPour, petnameOf, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
 import { pour } from "./outbox-pour.js";
 import { MSG_HEADS } from "./summoned-stream.js";
 
@@ -33,18 +34,21 @@ export function replayAnswer(exit: number | null, stdout: string, said: string):
   }
   if (error === undefined) return { state: "owed", message: said.trim().split("\n").slice(-3).join(" · ") || `exit ${exit}` };
   const { code = "", message = `exit ${exit}`, dark } = error;
+  // The house holds every word for a locked face: a second send would leave a second copy there.
+  if (code === LEFT_AT_HOME) return { state: "landed" };
   if (code === "owed" || code.startsWith("outcome-")) return { state: "owed", message };
   if (code === "queued" || code === "daemon-unreachable" || code === "house-down" || dark === true) return { state: "silent", message };
   return { state: readRefusal(message) === "refused" ? "refused" : "waiting", message };
 }
 
-/** Replay one CLI line in a child `lares`, asking for its envelope. */
-export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" }>, env: NodeJS.ProcessEnv = process.env): Promise<PourAnswer> {
+/** Replay one CLI line in a child `lares`, asking for its envelope; `home` names the face it goes to, where the house wears
+ *  another than its writer's. */
+export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" }>, env: NodeJS.ProcessEnv = process.env, home?: string): Promise<PourAnswer> {
   return new Promise((resolve) => {
     // The line replays under the summons it ran under, never the pouring hand's own.
     const { LARES_SUMMONED: _pourer, ...rest } = env;
     const summons = entry.summoned !== undefined ? { LARES_SUMMONED: entry.summoned } : {};
-    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv, "json=true"], { env: { ...rest, ...summons, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv, ...(home !== undefined ? [`home=${home}`] : []), "json=true"], { env: { ...rest, ...summons, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "", said = "";
     child.stdout.on("data", (b: Buffer) => { stdout += b.toString("utf8"); said += b.toString("utf8"); });
     child.stderr.on("data", (b: Buffer) => { said += b.toString("utf8"); });
@@ -82,14 +86,17 @@ export function pouredIntent(intent: OutboxEntry["intent"]): OutboxEntry["intent
 /** The live sender: one entry through the house door (or a replayed line). */
 export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
   const intent = pouredIntent(entry.intent);
-  if (intent.kind === "line") return replayLine(intent);
+  // ANOTHER HAT NEVER TAKES THE WORD: where the house wears a different face now, the entry goes as its writer's, and waits
+  // while that face stands shut.
+  const writer = (intent.kind === "line" || intent.face === undefined) && intent.worn !== undefined && intent.worn !== wornFace() ? intent.worn : undefined;
+  if (intent.kind === "line") {
+    if (writer === undefined || intent.argv.some((word) => word.startsWith("home="))) return replayLine(intent);
+    const home = petnameOf(writer);
+    return home === null ? { state: "waiting", message: `no label names the face at h${writer}, which wrote these words` } : replayLine(intent, process.env, home);
+  }
   const { readVerbOutcome } = await import("./verb-result.js");
   try {
     let result;
-    // ANOTHER HAT NEVER TAKES THE WORD: where the house wears a different face now, the entry goes as its writer's, and waits
-    // while that face stands shut.
-    const now = wornFace();
-    const writer = intent.face === undefined && intent.worn !== undefined && intent.worn !== now ? intent.worn : undefined;
     const face = intent.face ?? writer;
     // The door opens first either way: on a host it seats the relay a face's session rides.
     const { houseAsk } = await import("./house-door.js");

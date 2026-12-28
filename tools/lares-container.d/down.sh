@@ -101,7 +101,7 @@ drop_dead_reports() { [ -z "$HOUSE" ] || rm -f -- "$HOUSE"/config/standing-repor
 
 # THE OPERATOR'S DOWN NAMES WHAT STILL STANDS (kīnā down-leaves-the-house-by-halves): a lit pūlama keeps the forge up beside it, and
 # the porch keeper runs on the host outside the project, so a `down` alone can leave three things burning. Its last line names each,
-# and the acts that stop the rest. A raise's own down says nothing here. A read that fails names itself unknown, never absent.
+# and the acts that stop the rest: the porch keeper first, or it raises the house again. A raise's own down says nothing here. A read that fails names itself unknown, never absent.
 name_what_stands() {
   ws_all=""; ws_acts=""
   for ws_svc in pulama pulama-b forge-node; do
@@ -111,7 +111,7 @@ name_what_stands() {
   done
   ws_pid=""
   if [ -n "$HOUSE" ] && [ -f "$HERE/porch-keeper.mjs" ] && command -v node >/dev/null 2>&1; then ws_pid=$(LAR_ROOT="$HOUSE" node "$HERE/porch-keeper.mjs" standing </dev/null 2>/dev/null) || ws_pid=""; fi
-  if [ -n "$ws_pid" ]; then ws_all="$ws_all${ws_all:+, }the porch keeper (host pid $ws_pid)"; ws_acts="$ws_acts${ws_acts:+, then }\`kill $ws_pid\`"; fi
+  if [ -n "$ws_pid" ]; then ws_all="$ws_all${ws_all:+, }the porch keeper (host pid $ws_pid)"; ws_acts="\`kill $ws_pid\`${ws_acts:+, then }$ws_acts"; fi
   if [ -z "$ws_all" ]; then printf '%s\n' 'lares-container: the whole house stands down' >&2
   else printf 'lares-container: still standing after this down: %s; to stop the rest: %s\n' "$ws_all" "$ws_acts" >&2; fi
 }

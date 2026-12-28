@@ -111,7 +111,7 @@ function KeeperSettle {
     if (-not $os.Contains('"lit":true') -and $script:KeeperTo) { return }
     [Console]::Error.WriteLine("lares-container: two keepers stand and no vest passed the fire; the successor ($other) stops and $hold keeps it")
     & docker compose @Base --profile pulama stop $other | Out-Null
-    if ($LASTEXITCODE -ne 0) { Die "the successor keeper ($other) did not stop; ``lares pulama down``, then ``lares rite kukulu`` on a terminal" }
+    if ($LASTEXITCODE -ne 0) { Die "the successor keeper ($other) did not stop; stop that one container with ``docker stop``, then ``lares rite kukulu`` on a terminal" }
     return
   }
   $one = if ($a) { 'pulama' } elseif ($b) { 'pulama-b' } else { '' }

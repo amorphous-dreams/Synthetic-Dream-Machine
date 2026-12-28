@@ -26,7 +26,7 @@ which ruling settled it and when, what got measured, and which earlier readings 
 
 !! Design Intent
 
-The `lar:` URI names the bearing a Lares node exchange takes — a shared navigational address. ''The three letters read as a mnemonic'' ~ ''Latent Attention Relation''. It names a RELATION rather than a location; its referent stands LATENT until a local resolver acts on it, because a `lar:` URI names and never fetches; and its path carries ATTENTION as bearing — where regard points. That third term reaches further than the scheme: the same faculty the `Aperture` gauge reads the GRAIN of, and the one a Voice drives when it takes a turn. A reader who learns to steer attention here has learned the dial the whole house turns. The //lar// names the same posture in an older register ~ the household spirit bound to a place, never to a family. In live use the `aim` / `yield` vectors carry it as the turn's bearing; the sigil panel beside it carries per-turn signal. In persistence it functions as a structured record string suitable for logs, validation, agent module, and registry metadata.
+The `lar:` URI names the bearing a Lares node exchange takes — a shared navigational address. ''The three letters read as a mnemonic, twice over'' ~ ''Loci of Attention and Relation, Latent At Rest''. It names a LOCUS, a place regard can turn to, never a network location; the RELATION held there gives the place its meaning; its referent stands LATENT, AT REST, until a local resolver acts on it, because a `lar:` URI names and never fetches; and its path carries ATTENTION as bearing — where regard points. Attention reaches further than the scheme: the same faculty the `Aperture` gauge reads the GRAIN of, and the one a Voice drives when it takes a turn. A reader who learns to steer attention here has learned the dial the whole house turns. The //lar// names the same posture in an older register ~ the household spirit bound to a place, never to a family. In live use the `aim` / `yield` vectors carry it as the turn's bearing; the sigil panel beside it carries per-turn signal. In persistence it functions as a structured record string suitable for logs, validation, agent module, and registry metadata.
 
 Each URI component carries a distinct, non-overlapping concern across three semantic layers:
 
@@ -304,6 +304,6 @@ The books rest at `lar:///ha.ka.ba/wtf/books/vastlands-guidebook` and `lar:///ha
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6tj5-WGqXdOVSPi7HHuGS8zqrV3_dS6S4ySlK_klnZk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yII7sBhFB0dzWHZCGXRKDNqRXNgn-FasR02OU72xfYg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

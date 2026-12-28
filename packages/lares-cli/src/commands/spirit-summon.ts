@@ -18,7 +18,7 @@ import {
 import { SHRINE_KIND_FIELDS, SPIRIT_PREFIX, streamAhsFilterOf, streamWordsOf, streamsFilterAt } from "@lararium/mesh/spirit-stack";
 import { AH_LANDED, ahPutOf } from "./spirit/slots.js";
 import { landedEcho } from "./spirit/words.js";
-import { OwedHome } from "./spirit/door.js";
+import { LEFT_AT_HOME, OwedHome } from "./spirit/door.js";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
@@ -251,7 +251,7 @@ async function queueMark(ctx: Pick<SummonCtx, "soft">, at: StreamRef & { readonl
     return new SpiritRefusal("owed", `owed: the home face answered the end mark's put with ${String(mark.output["decision"] ?? "an answer")}; ${own}, and the stream's end mark may already stand.`, 6);
   } catch (e) {
     if (!(e instanceof OwedHome)) throw e;
-    return new SpiritRefusal("owed", `owed: the home face stands locked, and the hum waits there unlanded. ${own}, and the stream's end mark (breath hum, returned) under ${e.id}; both cross when that face lights.`, 6);
+    return new SpiritRefusal(LEFT_AT_HOME, `owed: the home face stands locked, and the hum waits there unlanded. ${own}, and the stream's end mark (breath hum, returned) under ${e.id}; both cross when that face lights.`, 6);
   }
 }
 

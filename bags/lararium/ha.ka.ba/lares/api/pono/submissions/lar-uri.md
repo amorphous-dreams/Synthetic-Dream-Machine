@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;gsmY8YWaJn1AXNduaEi_Ey3t4axceg90-haYgDaa3Zo"
+source-check: "ni:///sha-256;e47G7MkGGYni0NoXKdzf1-FmUkauHahIxYf6xAFmg1o"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -70,7 +70,7 @@ This document holds **submission-draft** maturity. The scheme law, path taxonomy
 
 **Precedent.** The naming-not-fetching posture follows `tag:` (RFC 4151). The syntax builds on the generic URI grammar (RFC 3986). Scheme registration follows RFC 7595.
 
-**Name.** The three letters read as a mnemonic for properties this document then specifies, and carry no normative weight of their own: a `lar:` URI names a **relation** in a meme graph rather than a location; it does not dereference, so the referent it names stands **latent** until a local resolver acts on it (#/resolution); and its path carries **attention** — where regard points — as bearing, never as a level or a coordinate (#/signal-law). **Latent Attention Relation**. The name also carries the *lar*, the household spirit bound to a place rather than to a family, which names the same posture in an older register.
+**Name.** The three letters read as a mnemonic for properties this document then specifies, and carry no normative weight of their own: a `lar:` URI names a **locus** in a meme graph, a place regard can turn to, never a network location; its path carries **attention** — where regard points — as bearing, never as a level or a coordinate (#/signal-law); what it names there holds a **relation**; and it does not dereference, so the referent stands **latent**, **at rest**, until a local resolver acts on it (#/resolution). The letters unfold twice: **Loci of Attention and Relation, Latent At Rest**. The name also carries the *lar*, the household spirit bound to a place rather than to a family, which names the same posture in an older register.
 
 **Audience.** Implementers of parsers and resolvers; authors and registry maintainers; peers federating CRDT bags.
 

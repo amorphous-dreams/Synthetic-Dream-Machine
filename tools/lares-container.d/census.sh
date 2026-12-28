@@ -61,7 +61,8 @@ census_before_stop() {
   if printf '%s\n' "$census_err" | grep -q '^census: vessel locked'; then
     # A KEY THAT OPENED AND SHUT AGAIN (or a vessel too old to say): what its memory holds reads UNREAD, never assumed lost or clean.
     printf '%s\n' 'lares-container: what the locked vessel holds reads unread (its key opened in this life, or its image predates the locked census); a vessel locked since it booted stops with no ask' >&2
-    die "down refuses: vessel locked: run tools/lares-container.sh wear, then down"
+    cb_face=$(last_worn_face)
+    die "down refuses: vessel locked: open it on the face it wears, \`lares wear${cb_face:+ $cb_face}\`, then run \`lares down\` again"
   fi
   # A VESSEL THAT ANSWERS NO CENSUS (a hung main thread, a census exec that ends in status 2) restarts on its own image where the
   # seat holds a lei: custody and image stay as they stand, the lei already licensed this down at its entry, and one retry of the

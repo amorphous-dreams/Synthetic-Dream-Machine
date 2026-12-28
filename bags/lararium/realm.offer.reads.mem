@@ -16,7 +16,7 @@ uri-path  = "realm.offer.reads"
 
 ! realm.offer.reads ~ what waits, and what the wiki already carries
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki) under the worn face, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides in the act address (`lares lar://<wiki>/realm.offer.reads …`); a blank keeps the herm wiki, and every answer prints as JSON.
 
 `trust list` reads the wiki's promotions: the items waiting for a decision and the entries already carried. It writes nothing.
 
@@ -28,7 +28,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 ```memetic-wikitext
 <<has entity=`example` name=`the-herm-wiki` params=`~ list the herm wiki's promotions`>>
-<<has entity=`example` name=`one-wiki` params=`wiki/garden ~ list one wiki's promotions`>>
+<<has entity=`example` name=`one-wiki` params=`address/lar://garden/realm.offer.reads ~ list one wiki's promotions`>>
 ```
 
 <<~/ahu>>
@@ -38,7 +38,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 !! takes ~ wiki
 
 ```memetic-wikitext
-<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the act address names the promotion wiki; absent, the herm wiki`>>
 ```
 
 <<~/ahu>>
@@ -79,6 +79,16 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act(address=`lar://<wiki>/realm.offer.reads`)
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar://<wiki>/realm.offer.reads]] ~ MCP routes the folded wiki through the island door`>>
+```
+
+<<~/ahu>>
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -90,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9br_eCKk5BCELWelyhuw8UQ6ANHLlaMWSJKsDlYBI7U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r5bXd3Or1Am32jTiPK0lNSOOGO26LxVvC-U5Hpqn198`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -16,10 +16,20 @@ const h = vi.hoisted(() => ({
   faces: [] as Array<{ handleIndex: number; petname: string; relation: string; mounted?: boolean }>,
 }));
 vi.mock("../src/vessel-faces.js", () => ({ liveFaces: async () => h.faces }));
+/**
+ * THE FRONT DOOR READS WHOSE WIKI AN ADDRESS NAMES, the side door never does: a `call` of the put carrier reads here as the put it runs, and a
+ * bare `tiddler-put` whose title opens on a face's name throws, since the vessel would keep the whole address as a title on the worn face.
+ */
+const heard = (verb: string, args: Record<string, unknown>): { verb: string; args: Record<string, unknown> } => {
+  if (verb === "call" && args["verb"] === "lar:///engine.record.puts") return { verb: "tiddler-put", args: { recipe: "default", ...(args["params"] as Record<string, unknown>) } };
+  if (verb === "tiddler-put" && /^[a-z0-9-]+:lar:/.test(String(args["title"]))) throw new Error(`a bare tiddler-put takes ${String(args["title"])} for a title on the worn face`);
+  return { verb, args };
+};
 vi.mock("../src/verb-call.js", () => ({
   DaemonUnreachable: class extends Error {},
   verbFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
-  runVerb: async (verb: string, args: Record<string, unknown>) => {
+  runVerb: async (sent: string, given: Record<string, unknown>) => {
+    const { verb, args } = heard(sent, given);
     h.calls.push({ verb, args });
     let output: Record<string, unknown>;
     // A verb that throws (the real reactor's refusal) crosses as the vessel sends it: its code leads the message.
@@ -258,7 +268,7 @@ describe("a breath returns to its named home face", () => {
     };
     try {
       const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "the report" });
-      expect(error(r).code).toBe("owed");
+      expect(error(r).code).toBe("owed-at-home");
       expect(error(r).message).toContain("votum-123");
       expect(error(r).message).not.toContain("nothing landed");
     } finally { vi.unstubAllEnvs(); }
@@ -273,7 +283,7 @@ describe("a breath returns to its named home face", () => {
     };
     try {
       const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "a report" });
-      expect(error(r).code).toBe("owed");
+      expect(error(r).code).toBe("owed-at-home");
       expect(error(r).message).toContain("votum-locked");
     } finally { vi.unstubAllEnvs(); }
   });
@@ -289,7 +299,7 @@ describe("a breath returns to its named home face", () => {
     };
     try {
       const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
-      expect(error(r).code).toBe("owed");
+      expect(error(r).code).toBe("owed-at-home");
       expect(error(r).message).toContain("votum-hum");
     } finally { vi.unstubAllEnvs(); }
   });
@@ -306,7 +316,7 @@ describe("a breath returns to its named home face", () => {
     };
     try {
       const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
-      expect(error(r).code).toBe("owed");
+      expect(error(r).code).toBe("owed-at-home");
       expect(error(r).message).toContain("votum-1");
       expect(error(r).message).toContain("votum-2");
       expect(error(r).message).not.toMatch(/lost/);

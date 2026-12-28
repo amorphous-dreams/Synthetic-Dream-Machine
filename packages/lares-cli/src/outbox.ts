@@ -50,8 +50,8 @@ import { readRefusal } from "./house-reading.js";
 export type OutboxIntent =
   /** `face`: the face the call named. `worn`: the face its writer wore, where the call named none (`wornFace`). */
   | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly worn?: number; readonly delivery?: string; readonly notify?: string }
-  /** `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
-  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly summoned?: string };
+  /** `worn`: as a call's. `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
+  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly worn?: number; readonly summoned?: string };
 
 export interface OutboxEntry {
   readonly id: string;
@@ -114,23 +114,40 @@ export function outboxDir(env: NodeJS.ProcessEnv = process.env): string | null {
   return null;
 }
 
+/** The house roots this process can read plain config under, in the order it asks them. */
+const configRoots = (env: NodeJS.ProcessEnv): string[] =>
+  ["LARES_HOUSE", "LAR_ROOT"].map((name) => (env[name] ?? "").trim()).filter((root) => root.startsWith("/")).map((root) => join(root, "config"));
+
 /**
  * The face this house last wore (`config/last-worn-face`, which the host shim writes at each wear), readable while the house
  * sleeps; null where this process sees no such file. A forge body names none, and its writes pour as the worn face.
  */
 export function wornFace(env: NodeJS.ProcessEnv = process.env): number | null {
-  for (const name of ["LARES_HOUSE", "LAR_ROOT"]) {
-    const root = (env[name] ?? "").trim();
-    if (!root.startsWith("/")) continue;
-    try { const word = readFileSync(join(root, "config", "last-worn-face"), "utf8").trim(); if (/^(0|[1-9]\d*)$/.test(word)) return Number(word); }
+  for (const config of configRoots(env)) {
+    try { const word = readFileSync(join(config, "last-worn-face"), "utf8").trim(); if (/^(0|[1-9]\d*)$/.test(word)) return Number(word); }
     catch { /* no face rests remembered there */ }
   }
   return null;
 }
 
-/** A WORD BELONGS TO THE HAT IT WAS WRITTEN UNDER: a call that names no face takes the one its writer wears. */
+/** The pet name the house's own label gives the face at `ordinal` (`config/face-labels`), readable while the house sleeps; null where none does. */
+export function petnameOf(ordinal: number, env: NodeJS.ProcessEnv = process.env): string | null {
+  for (const config of configRoots(env)) {
+    let files: string[];
+    try { files = readdirSync(join(config, "face-labels")).filter((name) => name.endsWith(".json") && !name.endsWith(".bases.json")); } catch { continue; }
+    for (const file of files) {
+      try {
+        const label = JSON.parse(readFileSync(join(config, "face-labels", file), "utf8")) as { petname?: unknown; handleIndex?: unknown };
+        if (label.handleIndex === ordinal && typeof label.petname === "string" && label.petname !== "") return label.petname;
+      } catch { /* a label that reads as none */ }
+    }
+  }
+  return null;
+}
+
+/** A WORD BELONGS TO THE HAT IT WAS WRITTEN UNDER: a call that names no face, and every line, takes the one its writer wears. */
 function underItsHat(intent: OutboxIntent): OutboxIntent {
-  if (intent.kind !== "call" || intent.face !== undefined || intent.worn !== undefined) return intent;
+  if ((intent.kind === "call" && intent.face !== undefined) || intent.worn !== undefined) return intent;
   const worn = wornFace();
   return worn === null ? intent : { ...intent, worn };
 }

@@ -92,6 +92,22 @@ tags: $:/tags/Stylesheet
 	display: none;
 }
 
+/* THE BEAT'S LINE STANDS UNDER ITS NAME. The core pads a link inside a dropdown (14px, and 10px in the search dropdown) and
+   pads nothing else there, so the line takes the same pad and both share one left edge. */
+.tc-block-dropdown .lar-list-said {
+	padding: 0 14px;
+}
+
+.tc-block-dropdown.tc-search-drop-down .lar-list-said {
+	padding: 0 10px;
+}
+
+/* A SECTION INSIDE A LIST (templates/grain/list-beat): the page's name leads and the section follows in quieter ink. The
+   ink thins by opacity, so the core's hover colours carry through. */
+.lar-list-slot {
+	opacity: 0.6;
+}
+
 .lar-witness-says {
 	margin-bottom: 0.4em;
 	font-size: 0.75em;
@@ -167,4 +183,61 @@ a.tc-tiddlylink.lar-link-unread {
 	text-decoration: underline dotted;
 	text-underline-offset: 0.2em;
 	opacity: 0.8;
+}
+
+/* A WAITING DRAFT WEARS QUIET INK (the core's drafts list, $:/core/ui/PageTemplate/drafts). A section edited in place holds
+   its draft outside the river, so its tab stands while the editor does; the rubric's ground, ink and rule say the house acts
+   here, where the core's red read as a fault. A pointer swaps ground and ink. */
+div.tc-drafts-list a {
+	background: <<colour rubric-background>>;
+	color: <<colour rubric-foreground>>;
+	fill: <<colour rubric-foreground>>;
+	border-color: <<colour rubric-rule>>;
+}
+
+div.tc-drafts-list a:hover {
+	background: <<colour rubric-foreground>>;
+	color: <<colour rubric-background>>;
+	fill: <<colour rubric-background>>;
+}
+
+/* A PAGE WITH NO TRAIL HANGS ITS DATE AT THE RIGHT. A plain title draws no trail line, so the core's own subtitle line
+   carries its date; it takes the right edge and the weight the trail's date wears on every neighbour. */
+.tc-tiddler-view-frame .tc-subtitle {
+	text-align: right;
+	font-size: 0.85em;
+	font-weight: 300;
+}
+
+/* A RESULT FOLDS ITS SECTIONS (the house's search result list): every entry keeps a gutter at its left, and the count of a
+   page's matching sections stands there in the pill's dashed outline; an open fold draws solid, and its sections step in
+   under their page. */
+.lar-result {
+	position: relative;
+	padding-left: 1.9em;
+}
+
+.lar-result-more {
+	position: absolute;
+	left: 0;
+	top: 0.2em;
+	min-width: 2.1em;
+	padding: 0 0.25em;
+	font-size: 0.75em;
+	line-height: 1.5;
+	text-align: center;
+	border: 1px dashed <<colour muted-foreground>>;
+	border-radius: 1em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-result-more:hover,
+.lar-result-more:focus-visible,
+.lar-result-more.lar-result-open {
+	border-style: solid;
+	color: <<colour foreground>>;
+}
+
+.lar-result-slots {
+	border-left: 1px solid <<colour rubric-rule>>;
 }
