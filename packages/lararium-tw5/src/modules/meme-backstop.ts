@@ -159,7 +159,7 @@ export function armBackstop(tw: TwBackstop, options: BackstopOptions = {}): void
   // else exactly as the live sink reads it — lets the grader run over "what if THIS child were
   // fenced" without writing anything until a candidate actually heals the composition.
   const overrideOneChild = (child: string, fencedFields: Record<string, unknown>): Pick<MemeSink, "titles" | "read"> => ({
-    titles: () => sink.titles(),
+    titles: (under) => sink.titles(under),
     read: (t) => (t === child ? (fencedFields as never) : sink.read(t)),
   });
 
