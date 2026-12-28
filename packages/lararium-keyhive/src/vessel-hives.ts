@@ -39,8 +39,10 @@ export interface VesselHives {
   read(documentId: string): Promise<LarDoc | null>;
   /** Light a face; answers its home. A face already lit answers the home that stands. */
   light(key: string, lit: HomeLit): Promise<LitHome>;
-  /** Close a face's hive and its rests. */
+  /** Close a face's hive and its rests. A second call while it closes answers with the same closing. */
   darken(key: string): Promise<void>;
+  /** Answers once no closing of this face still runs, so whoever opens its rests again finds them free. */
+  dark(key: string): Promise<void>;
   /** Hear each face as it goes dark, before its hive closes. Answers the stop. */
   onDark(hear: (key: string) => void): () => void;
   /** Say whose document this address is, before the first word goes into it. `null` names the place. Several faces may name one, a realm's register say: the newest name leads, and whichever of them holds it answers. One already open moves to the home it names. */
@@ -78,7 +80,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
     }));
   };
   const leave = async (key: string): Promise<void> => { for (const part of [...parts.get(key) ?? []]) await part(); parts.delete(key); };
-  const darkeners = new Set<(key: string) => void>();
+  const darkeners = new Set<(key: string) => void>(), closings = new Map<string, Promise<void>>();
   return {
     place: own,
     backend: homesBackend(() => [own.backend, ...[...standing.values()].map((home) => home.backend)], (id) => named(id).map((home) => home.backend), (hear) => { moved = hear; }, fault),
@@ -92,14 +94,22 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
       }
       return home;
     },
-    darken: async (key) => {
-      const home = await faces.get(key);
-      if (!home) return;
-      standing.delete(key);
-      for (const hear of darkeners) hear(key);
-      for (const [id, whose] of begun) { const left = whose.filter((one) => one !== key); if (left.length > 0) begun.set(id, left); else begun.delete(id); }
-      await leave(key); await end(home); faces.delete(key);
+    darken: (key) => {
+      const running = closings.get(key);
+      if (running) return running;
+      standing.delete(key);   // from this moment nobody hears the old home as lit
+      const closing = (async () => {
+        const home = await faces.get(key);
+        if (!home) return;
+        standing.delete(key);
+        for (const hear of darkeners) hear(key);
+        for (const [id, whose] of begun) { const left = whose.filter((one) => one !== key); if (left.length > 0) begun.set(id, left); else begun.delete(id); }
+        try { await leave(key); await end(home); } finally { faces.delete(key); }
+      })().finally(() => { closings.delete(key); });
+      closings.set(key, closing);
+      return closing;
     },
+    dark: async (key) => { await closings.get(key)?.catch(() => {}); },
     onDark: (hear) => { darkeners.add(hear); return () => { darkeners.delete(hear); }; },
     begins: async (documentId, key) => { const at = addressOfDocument(documentId); begun.set(at, [key, ...(begun.get(at) ?? []).filter((one) => one !== key)]); await moved(at).catch((error: unknown) => { fault(at, error); }); },
     close: async () => { for (const key of [...parts.keys()]) await leave(key); await Promise.all([...faces.values()].map(async (home) => { await end(await home); })); faces.clear(); standing.clear(); await end(own); },
