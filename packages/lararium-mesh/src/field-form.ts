@@ -20,8 +20,8 @@
  * only its engine-free sibling `field-form-structure.ts`: the read door, the wiki's packed modules and every node door load it where no engine runs.
  */
 
-import { isContainer, renderStructure, structureKind, structureText } from "./field-form-structure.js";
-export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.js";
+import { isContainer, renderStructure, structureKind, structureText } from "./field-form-structure.ts";
+export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.ts";
 
 /** The four forms a field rests in. */
 export type FieldForm = "register" | "instant" | "members" | "structure";
