@@ -2058,6 +2058,8 @@ interface PutSeat {
   readonly places?: () => boolean;
   /** The record under a title, its fields as strings, or null where none stands; a record this face may not read refuses. */
   read(title: string): Promise<Record<string, string> | null>;
+  /** What the wiki shows of a title this layer holds no copy of, from the layers beneath: where a page's first copy above begins. */
+  beneath?(title: string): Promise<Record<string, string> | null>;
   /** True where `create` finds a record standing. */
   exists(title: string): Promise<boolean>;
   place(title: string): Promise<Place>;
@@ -2231,6 +2233,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   return {
     answered: because === null ? {} : { because },
     landing: { bag, ...(layer ? { layer } : {}) },
+    ...(because === null && !opts.faceLane && layer ? { beneath: async (title: string) => (await standsBeneath(opts, bag, title, ctx))?.fields ?? null } : {}),
     calls: (title) => `${calledIn(container.recipe ?? "default", title)} bag=${container.bag!}`,
     root: `${rootIn(container.recipe ?? "default")} bag=${container.bag!}`,
     lists: `${wholeIn(container.recipe ?? "default")} bag=${container.bag!}`,
@@ -2270,13 +2273,13 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, container: Return
   throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes beneath the wiki's own layers, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki by its address (\`lar://<wiki>/<path>\`, or \`lar:///<path>\` for the daemon wiki), or into one of its own layers (${OWN_LAYER_WORDS.map((word) => `bag=${word}`).join(", ")}); move a tiddler between bags with \`lares lar:///carriage.bag.moves title=<title> from=<bag> to=<bag>\`. A house write that must stand there names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
-/** The layer whose copy of `title` a page in `bag` covers, where the asker may read that layer: null where nothing stands beneath. */
-async function coveredBy(opts: TiddlerVerbOptions, bag: string, title: string, ctx: VerbContext): Promise<string | null> {
+/** The copy of `title` that shows once `bag`'s own leaves, and its layer, where the asker may read that layer: null where nothing stands beneath. */
+async function standsBeneath(opts: TiddlerVerbOptions, bag: string, title: string, ctx: VerbContext): Promise<{ readonly bag: string; readonly fields: Record<string, string> } | null> {
   const { composite } = opts;
   for (const under of composite.layerIds.slice(0, Math.max(0, composite.layerIndexOf(bag))).reverse()) {
     const held = await composite.storeForBag(under)?.get(title) ?? null;
     if (held === null) continue;
-    return held.meta?.deleted === true || !(openToAll(opts, under) || (await ctx.cap("read", under)).ok) ? null : under;
+    return held.meta?.deleted === true || !(openToAll(opts, under) || (await ctx.cap("read", under)).ok) ? null : { bag: under, fields: stringsOf(held.tiddler as Record<string, unknown>) };
   }
   return null;
 }
@@ -2286,12 +2289,17 @@ const leaveMark = (args: Readonly<Record<string, unknown>>): string | undefined 
   typeof args["leftId"] === "string" && args["leftId"] !== "" ? `votum:${args["leftId"]}` : undefined;
 
 const CURRENT_WIKI_DRAFT = "lar:///ha.ka.ba/lararium/config/current-wiki-draft";
-/** The layer a put's versions read from: the wiki's own draft layer where the title holds (or this put makes) a draft, else the write layer. */
+/**
+ * The layer a put lands in and reads its versions from: the wiki's own draft layer where the title holds (or this put makes) a draft; a
+ * layer above the write layer where the page rests there, since the shore keeps an edit where its page lives; else the write layer.
+ */
 function draftLaneOf(opts: TiddlerVerbOptions, anchor: Anchor, args: Readonly<Record<string, unknown>>): string {
   const { wiki } = anchor.engine;
   const drafts = wiki.getTiddler(String(args["title"] ?? ""))?.fields["draft.of"] ?? patchArg(args["fields"])["draft.of"];
   const layer = drafts === undefined ? "" : String(wiki.getTiddler(CURRENT_WIKI_DRAFT)?.fields["text"] ?? "").trim();
-  return layer !== "" && opts.composite.storeForBag(layer) ? layer : anchor.bag;
+  if (layer !== "" && opts.composite.storeForBag(layer)) return layer;
+  const { composite } = opts, rests = bagsOf(wiki, composite)(String(args["title"] ?? "")) ?? null;
+  return rests !== null && composite.layerIndexOf(rests) > composite.layerIndexOf(anchor.bag) && composite.hasWritableBag(rests) ? rests : anchor.bag;
 }
 
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
@@ -2471,7 +2479,9 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const section = place.position !== "plain" && isFragmentTitle(title) && typeof args["text"] === "string" ? sectionWords(args["text"]) : null;
     const patch = { ...(section === null ? {} : stringsOf(section.fields)), ...patchArg(args["fields"]) };
     if (patch["title"] !== undefined && patch["title"] !== title) throw new VerbRefusal("fields-malformed", "fields-malformed: a put never re-titles; `fields.title` must match args.title or stay absent.");
-    const next: Record<string, string> = { ...(basis ?? before ?? {}), ...patch, title };
+    // A PAGE'S FIRST COPY IN A LAYER ABOVE BEGINS AS THE PAGE SHOWS, so a patch of one field covers the shared page with all its words.
+    const shown = before === null && basis === undefined && !lifts ? await seat.beneath?.(title) ?? null : null;
+    const next: Record<string, string> = { ...(basis ?? before ?? shown ?? {}), ...patch, title };
     if (isBenchSlot(title) && patch["state"] === "ready") {
       if (!patch["build"] && !patch["staged"] && next["tree"]) {
         next["build"] = "landing";
@@ -2886,7 +2896,7 @@ function tiddlerPut(opts: TiddlerVerbOptions): VerbReactor {
     const dry = dryOf(args), waits = container.bag === null ? await putWaits(opts, seat, title, args, ctx, dry) : null;
     if (waits !== null) return waits;
     const answer = dry === null ? await restedPut(seat, title, await putThrough(opts, seat, title, args, ctx)) : await dryPut(opts, seat, title, args, ctx, dry);
-    const covers = seat.landing["layer"] === "personal" && !opts.faceLane ? await coveredBy(opts, String(seat.landing["bag"]), title, ctx) : null;
+    const covers = seat.landing["layer"] === "personal" && !opts.faceLane ? (await standsBeneath(opts, String(seat.landing["bag"]), title, ctx))?.bag ?? null : null;
     return covers === null ? answer : { ...answer, covers };
   };
 }
