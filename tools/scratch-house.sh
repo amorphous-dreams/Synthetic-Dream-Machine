@@ -59,7 +59,7 @@ PULAMA_CLOSURE_FORMAT='{{ index .Config.Labels "lares.pulama.closure" }}'
 
 [ "$#" -gt 0 ] || die "usage: scratch-house.sh guard|seat|check|build|up|read|stage|found|witness|down|prove home=<dir> [...]"
 verb=$1; shift
-home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; faces=rehearsal-heron,rehearsal-egret; phase=after; workspace=$ROOT
+home=""; house=""; port=4391; project=lares-scratch; build=""; pet=rehearsal; faces=rehearsal-heron,rehearsal-egret; phase=after; round=1; workspace=$ROOT
 for a in "$@"; do
   case "$a" in
     home=*) home=${a#home=} ;;
@@ -70,10 +70,12 @@ for a in "$@"; do
     pet=*) pet=${a#pet=} ;;
     faces=*) faces=${a#faces=} ;;
     phase=*) phase=${a#phase=} ;;
+    round=*) round=${a#round=} ;;
     workspace=*) workspace=${a#workspace=} ;;
-    *) die "$verb takes home=, house=, port=, project=, build=, pet=, faces=, phase= and workspace=, and \"$a\" names none of them" ;;
+    *) die "$verb takes home=, house=, port=, project=, build=, pet=, faces=, phase=, round= and workspace=, and \"$a\" names none of them" ;;
   esac
 done
+case "$round" in ''|*[!0-9]*|0) die "round= wants the founding's number over this house, from 1" ;; esac
 [ -n "$home" ] || die "$verb wants home=<dir>: the scratch HOME"
 case "$home" in /*) ;; *) die "home= wants an absolute path, and \"$home\" reads relative" ;; esac
 
@@ -350,8 +352,16 @@ witness_scene() {
   if docker logs "$vid" 2>&1 | grep -F '[vessel-identity] no key file' >/dev/null; then die "witness: the vessel's log names a missing identity key file"; fi
   wit "vessel log names no missing key" ok
   # THE WIKI: a put by the staged face reads back by get (the recipe a bare put lands in stands unread here; a red names it).
-  wtitle="lar:///rehearsal.surface.stands/$(env_value COMPOSE_PROJECT_NAME "$env_file")"
-  wtext="rehearsal-$(env_value COMPOSE_PROJECT_NAME "$env_file")"
+  wproject=$(env_value COMPOSE_PROJECT_NAME "$env_file")
+  # THE EARLIER HOUSES' WORDS: a founding over folders an earlier house wrote reads back what each of them put, before it writes its own.
+  n=1
+  while [ "$n" -lt "$round" ]; do
+    dc exec -T lares node "$CLI" get title="lar:///rehearsal.surface.stands/$wproject-$n" json=true </dev/null | grep -F "rehearsal-$wproject-$n" >/dev/null || die "witness: the words founding $n wrote never crossed into founding $round"
+    wit "founding $n's words read here" ok
+    n=$((n + 1))
+  done
+  wtitle="lar:///rehearsal.surface.stands/$wproject-$round"
+  wtext="rehearsal-$wproject-$round"
   dc exec -T lares node "$CLI" put title="$wtitle" text="$wtext" json=true </dev/null >/dev/null || die "witness: put refused"
   dc exec -T lares node "$CLI" get title="$wtitle" json=true </dev/null | grep -F "$wtext" >/dev/null || die "witness: get read back no $wtext"
   wit "wiki put then get" ok

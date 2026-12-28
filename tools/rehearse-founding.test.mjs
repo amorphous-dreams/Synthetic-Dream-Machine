@@ -2,7 +2,7 @@
 // only by hand of the AI seat (`CYCLES=2 tools/rehearse-founding.sh surface home=<dir>`), never here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
 // THE ACCOUNT'S HOME as the guard reads it (getent passwd), never $HOME: a seat may name its own home away from the account's (the forge does).
 const homedir = () => userInfo().homedir;
@@ -107,4 +107,21 @@ test('a run leaves no image of its own: the plan names the end removal, the text
   // cleanup (the EXIT trap) carries the removal, so a failed or interrupted run leaves none either.
   const cleanup = live.slice(live.indexOf('cleanup() {'), live.indexOf('trap cleanup EXIT'));
   assert.match(cleanup, /SURFACE_IMAGES_OWNED" = yes \]; then surface_images_remove/);
+});
+
+test("a later cycle founds over the last house's folders: the hearth and its identity-bound config go, and every other folder stays", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'rehearse-refound-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const text = readFileSync(tool, 'utf8'), body = (name) => text.match(new RegExp(`^${name}\\(\\) \\{\\n[\\s\\S]*?^\\}$`, 'm'))[0];
+  const house = join(dir, 'deep', 'er', 'house'), run = () => spawnSync('bash', ['-c', `set -euo pipefail; die() { echo "$*" >&2; exit 2; }; house=${house}; ${body('guard_house')}\n${body('clear_hearth')}\nclear_hearth`], { encoding: 'utf8' });
+  const lay = (path) => { mkdirSync(join(house, path, '..'), { recursive: true }); writeFileSync(join(house, path), 'x'); };
+  const stay = ['faces/a/wikis/daemon/x.tid', 'realms/notes/wikis/notes/y.tid', 'config/share.tid'], go = ['hearth/identity/k', 'config/last-worn-face', 'config/face-labels/a.json', 'config/standing-report.1'];
+  for (const path of [...stay, ...go]) lay(path);
+  assert.notEqual(run().status, 0, 'a house with no scratch marker keeps everything');
+  assert.ok(existsSync(join(house, go[0])));
+  lay('.lar-test-scratch');
+  const cleared = run();
+  assert.equal(cleared.status, 0, cleared.stderr);
+  assert.deepEqual(stay.filter((path) => !existsSync(join(house, path))), []);
+  assert.deepEqual(go.filter((path) => existsSync(join(house, path))), []);
 });

@@ -47,6 +47,8 @@
 #   · WIKI       a put read back by get; a stream wakes (om) and ends (hum) for the rehearsal pet.
 #   · ROAD       found -> up alone: every face the founding sealed stands labelled (config/face-labels, its pet-name at its
 #                ordinal), the `up`'s own lines name each face poured whole, and the vessel rests on h0; no `persona new`.
+#   · REFOUND    each cycle past the first clears the hearth alone and founds over the faces, realms and config the last house left,
+#                and what every earlier founding wrote reads back in the new house.
 #   · BURN       compose down -v takes the project's containers and volumes (read 0 of each); the house clears under its marker.
 #   · OPERATOR   the operator's lares-surface containers read identical before and after the run.
 #
@@ -132,6 +134,7 @@ print_plan() {
     else
       say "     once     seat (scratch HOME, stand-ins, stage compose) → build (heavy lock)"
     fi
+    say "     refound  each cycle past the first clears the hearth alone, founds over the last house's folders, and reads its words back"
     say "     cycle    burn → stage (marker, keeper dark, image report) → witness before (control)"
     say "              → found inside the keeper (no terminal, faces=) → up over the lit keeper (pours every face) → read"
     say "              → witness after (keeper, vessel, forge, wiki, om/hum, each face labelled and poured) → down -v → read 0 containers, 0 volumes"
@@ -191,9 +194,7 @@ operator_ids() { docker ps -aq --filter "label=com.docker.compose.project=lares-
 
 # The house clears under its own guard: the scratch marker stands there, the path runs deep, and it names neither the account's
 # home nor the operator's house. A house with no marker stands untouched.
-clear_house() {
-  [ -d "$house" ] || return 0
-  [ -f "$house/.lar-test-scratch" ] || return 0
+guard_house() {
   local real acct op_env op_house
   real=$(realpath -m -- "$house")
   acct=$(getent passwd "$(id -u)" | cut -d: -f6)
@@ -204,13 +205,27 @@ clear_house() {
   op_house=""
   if [ -f "$op_env" ]; then op_house=$(sed -n 's/^[[:space:]]*LARES_HOUSE=//p' "$op_env" | tail -n 1); fi
   if [ -n "$op_house" ] && [ "$real" = "$(realpath -m -- "$op_house")" ]; then die "house names the operator's house; it stays"; fi
-  find "$real" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+}
+clear_house() {
+  [ -d "$house" ] || return 0
+  [ -f "$house/.lar-test-scratch" ] || return 0
+  guard_house
+  find "$(realpath -m -- "$house")" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 }
 
-surface_burn() {
-  if [ "$SURFACE_SEATED" = yes ]; then bash tools/scratch-house.sh down home="$home" >/dev/null 2>&1 || true; fi
-  clear_house
+surface_lower() { if [ "$SURFACE_SEATED" = yes ]; then bash tools/scratch-house.sh down home="$home" >/dev/null 2>&1 || true; fi; }
+surface_burn() { surface_lower; clear_house; }
+
+# THE RE-FOUNDING'S CLEAR (founding-runbook#/fresh-state): the hearth goes with its identity, and so does the config bound to that
+# identity. The faces, the realms and the rest of the config stay as the last house left them, and the next founding stands over them.
+clear_hearth() {
+  [ -f "$house/.lar-test-scratch" ] || { echo "no scratch marker at $house; nothing clears" >&2; return 1; }
+  [ -d "$house/faces" ] && [ -d "$house/realms" ] || { echo "the last house left no faces or realms at $house, so this cycle would found over nothing" >&2; return 1; }
+  guard_house
+  rm -rf -- "$house/hearth" "$house/lock" "$house/run" "$house/cache" "$house/config/last-worn-face" "$house/config/kukulu-permanent.json" "$house/config/face-labels" &&
+    find "$house/config" -maxdepth 1 -name 'standing-report.*' -delete
 }
+surface_refound() { surface_lower; clear_hearth; }
 
 # The project's containers and volumes read zero once the burn lands.
 surface_left() {
@@ -256,11 +271,13 @@ surface_images_remove() {
 
 surface_cycle() { # $1 = cycle number
   local r=0
-  step "surface burn (void start)" "surface-burn-$1" surface_burn || r=1
-  step "surface prove (stage→found→up→witness→down)" "surface-prove-$1" bash tools/scratch-house.sh prove home="$home" port="$port" || r=1
+  # The first cycle founds from void; each later one founds over the folders the last house wrote.
+  if [ "$1" -eq 1 ]; then step "surface burn (void start)" "surface-burn-$1" surface_burn || r=1
+  else step "surface hearth clears (folders stay)" "surface-burn-$1" surface_refound || r=1; fi
+  step "surface prove (stage→found→up→witness→down)" "surface-prove-$1" bash tools/scratch-house.sh prove home="$home" port="$port" round="$1" || r=1
   show_witness "surface-prove-$1"
   step "surface burn reads zero left" "surface-left-$1" surface_left || r=1
-  step "surface house clears" "surface-clear-$1" clear_house || r=1
+  if [ "$1" -eq "$CYCLES" ]; then step "surface house clears" "surface-clear-$1" clear_house || r=1; fi
   return "$r"
 }
 
