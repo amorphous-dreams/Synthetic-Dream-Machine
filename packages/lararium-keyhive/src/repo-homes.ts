@@ -11,8 +11,8 @@ import { addressOfDocument, openRepo, parseAutomergeUrl, type AutomergeUrl, type
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { withBoards } from "@lararium/mesh/board-link";
 import type { LinkHome } from "@lararium/mesh/gate-link";
+import type { FaceActs } from "@lararium/mesh/named-act";
 import { wireKey } from "@lararium/mesh/proven-wire";
-import { faceActs } from "./face-acts.js";
 import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "./face-home.js";
 import { seatHiveArchive } from "./hive.js";
 import { standVesselHives, type HiveRests, type HomeLit, type LitHome, type VesselHives } from "./vessel-hives.js";
@@ -25,6 +25,8 @@ type FacePlanes = readonly (string | null | undefined)[];
 export interface RepoHomesPorts {
   readonly place: KeyedHome;
   readonly rests: (key: string) => Promise<HiveRests>;
+  /** Whoever keeps the seed of the face `group` and answers its named acts: this vessel's keeper. A lit home signs nothing itself. */
+  readonly acts: (group: string) => FaceActs;
   /** The documents a face's planes rest in, as this vessel's boot record names them; none where it names none yet. */
   readonly planes?: (group: string) => FacePlanes | Promise<FacePlanes>;
   /**
@@ -65,11 +67,17 @@ export function homesOf(repo: Repo): RepoHomes {
 /** Light a face's home on whatever Repo an act runs on; a Repo this module never stood keeps one home, already lit. */
 export async function lightFaceOn(repo: Repo, key: string, atomSeed: Uint8Array, group: string): Promise<void> { await STOOD.get(repo)?.light(key, atomSeed, group); }
 
+/** Whether a face's home needs no lighting on `repo`: it stands lit, or the Repo keeps one home. */
+export async function faceStandsOn(repo: Repo, key: string): Promise<boolean> {
+  const homes = STOOD.get(repo);
+  return homes === undefined || (await homes.standing(key)) !== null;
+}
+
 /** The card of a face's own hive, read from the home that stands: its files open once, so a second opening beside it refuses. */
-export async function faceCardOn(repo: Repo, key: string, atomSeed: Uint8Array, group: string): Promise<Uint8Array> {
-  const homes = homesOf(repo);
-  await homes.light(key, atomSeed, group);
-  return homes.hives.face(key)!.hive.card();
+export async function faceCardOn(repo: Repo, key: string): Promise<Uint8Array> {
+  const home = await homesOf(repo).standing(key);
+  if (!home) throw new Error("hive-dark: that face's home stands unlit here, so it shows no card");
+  return home.hive.card();
 }
 
 /** What rests of a document, read once: the Repo holds nothing for it afterwards. A Repo this module never stood finds it. */
@@ -84,7 +92,7 @@ export function beginsAtPlace(repo: Repo, documentId: string): void { void STOOD
 
 const NONE: ReadonlySet<string> = new Set();
 
-export async function standRepoHomes({ place: { key: placeKey, ...place }, rests, planes = () => [], boards = () => NONE, aside, lit, fault }: RepoHomesPorts): Promise<RepoHomes> {
+export async function standRepoHomes({ place: { key: placeKey, ...place }, rests, acts, planes = () => [], boards = () => NONE, aside, lit, fault }: RepoHomesPorts): Promise<RepoHomes> {
   const wireOf = async (seed: () => Promise<Uint8Array>): Promise<LinkHome["key"]> => { const held = await seed(); try { return wireKey(held); } finally { held.fill(0); } };
   const placeWire = await wireOf(place.seed);
   const hives = await standVesselHives({ ...place, rests: await rests(placeKey) }, fault);
@@ -93,10 +101,15 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
   const stand = async (key: string, atomSeed: Uint8Array, group: string, archive?: Uint8Array): Promise<LitHome> => {
     await hives.dark(key);   // a face lit again while its last life still closes waits for its files
     nameFaceDocuments(hives, key, group, await planes(group));   // named before the home lights, so no open document passes through the place
-    const held = atomSeed.slice(), seed = async (): Promise<Uint8Array> => held.slice(), rest = await rests(key);
-    if (archive) { try { await seatHiveArchive(held, rest.archive, archive); } catch (error) { await rest.close(); throw error; } }
-    const home = await hives.light(key, { seed, circle: group, rests: rest, acts: faceActs({ key, group, seed }), ...(aside ? { aside } : {}) });
-    const wire = await wireOf(seed);
+    // THE SEED STANDS THE HOME AND LEAVES: the hive opens on one copy, the wire key grows from another, and none stays while the face stands lit.
+    const held = atomSeed.slice(), seed = async (): Promise<Uint8Array> => held.slice();
+    let home: LitHome, wire: LinkHome["key"];
+    try {
+      const rest = await rests(key);
+      if (archive) { try { await seatHiveArchive(held, rest.archive, archive); } catch (error) { await rest.close(); throw error; } }
+      wire = await wireOf(seed);
+      home = await hives.light(key, { seed, circle: group, rests: rest, acts: acts(group), ...(aside ? { aside } : {}) });
+    } finally { held.fill(0); }
     const linked = (end: "caller" | "answerer"): LinkHome => ({ key: wire, backend: withBoards(wire.id, home.backend, hives.place.backend, () => boards(group, end)) });
     wires.set(key, { caller: linked("caller"), answerer: linked("answerer") });
     lit?.(key);

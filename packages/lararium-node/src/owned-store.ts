@@ -29,6 +29,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
  */
 
+import { faceActsOf } from "./face-keeper.js";
 import { createConnection, type Socket } from "node:net";
 import type { Repo } from "@lararium/mesh/automerge-repo";
 import { join } from "node:path";
@@ -379,7 +380,7 @@ export async function ownedStore<T>(
   const claim = await claimStore(storageDir);
   try {
     const { fault, ...home } = place;
-    const { repo, hives } = await standRepoHomes({ place: home, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: bootPlanes(join(storageDir, "social-bootstrap.json")), fault });
+    const { repo, hives } = await standRepoHomes({ place: home, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), acts: faceActsOf, planes: bootPlanes(join(storageDir, "social-bootstrap.json")), fault });
     try {
       try { return await act(repo); }
       finally { await repo.shutdown(); }

@@ -80,6 +80,8 @@ export interface RigOptions {
   readonly canonId?: string;
   /** Mount the personal layer (above working) and the temp layer (on top), as a recipe's composition does. */
   readonly upperSlots?: boolean;
+  /** The face holds no writer's seat: the shared layers read only, and its `personal` layer takes the saves, as `slotLayerFlags` lays them. Needs `upperSlots`. */
+  readonly seatless?: boolean;
   /** Leave the working layer unmounted, though the recipe pointers still name it. */
   readonly noWorking?: boolean;
   /** Leave the draft layer unmounted, as the daemon wiki stands (one writable top), though the draft pointer still names it. */
@@ -103,7 +105,7 @@ export async function shoreRig(opts: RigOptions = {}) {
     addEventListener(type: "change", fn: (changes: unknown) => void): void;
   };
   const Tiddler = (engine.$tw as unknown as { Tiddler: new (...f: Array<Record<string, unknown>>) => unknown }).Tiddler;
-  for (const [name, value] of [["bag", workingBag], ["temp", wikiSlotUri("shore-road", "temp")], ["draft", draftBag], ["personal", wikiSlotUri("shore-road", "personal")]]) {
+  for (const [name, value] of [["bag", opts.seatless === true ? personalBag : workingBag], ["temp", wikiSlotUri("shore-road", "temp")], ["draft", draftBag], ["personal", wikiSlotUri("shore-road", "personal")]]) {
     wiki.addTiddler(new Tiddler({ title: `lar:///ha.ka.ba/lararium/config/current-wiki-${name}`, text: opts.pointers?.[name!] ?? value }));
   }
   const repo = openRepo({ backend: new MemoryBackend() });
@@ -119,8 +121,8 @@ export async function shoreRig(opts: RigOptions = {}) {
   const temp = new MemoryTiddlerStore();
   const composite = new CompositeStore();
   composite.addLayer({ bagId: opts.canonId ?? canonBag, store: canon, writable: opts.canonWritable === true, defaultWritable: false });
-  if (opts.noWorking !== true) composite.addLayer({ bagId: workingBag, store: working, writable: true });
-  if (opts.upperSlots === true) composite.addLayer({ bagId: personalBag, store: personal, writable: true, defaultWritable: false });
+  if (opts.noWorking !== true) composite.addLayer({ bagId: workingBag, store: working, writable: opts.seatless !== true, defaultWritable: opts.seatless !== true });
+  if (opts.upperSlots === true) composite.addLayer({ bagId: personalBag, store: personal, writable: true, defaultWritable: opts.seatless === true });
   if (opts.noDraft !== true) composite.addLayer({ bagId: draftBag, store: draft, writable: true, defaultWritable: false });
   if (opts.upperSlots === true) composite.addLayer({ bagId: tempBag, store: temp, writable: true, defaultWritable: false });
 

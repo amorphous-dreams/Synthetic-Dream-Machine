@@ -26,7 +26,6 @@ import { interpretAsDocumentId, type AutomergeUrl, type Repo } from "@lararium/m
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { privateDocUrl } from "@lararium/mesh/layer-address";
-import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { kahuCabalStanding, kahuCabalActsFromBoard } from "@lararium/mesh/kahu-cabal-admission";
 import { kahuRealmGroup, houseCanonBagsSeated, houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { canonicalJson } from "@lararium/mesh/crypto";
@@ -55,7 +54,7 @@ import { nexusKeyPublicOf, readNexusKeys } from "./face-key-custody.js";
 import { CustodyLocked } from "./custody-holder.js";
 import { keyLineAt } from "./nexus-carriage.js";
 import { NexusCabalError, cabalCore } from "./commands/nexus-cabal.js";
-import { loadFaceAtomOfGroup } from "./face-atom-store.js";
+import { faceKeyOf } from "./face-keeper.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { nexusCharterDocPath, readNexusDoc } from "./nexus-doc.js";
 
@@ -378,9 +377,8 @@ export async function admitCanonDocs(
   stand: (opts: { readonly repo: Repo; readonly sealHome: string; readonly vesselKey: string; readonly personaGroupId: string | null }) => Promise<KahuCanonDocs> = standKahuCanon,
 ): Promise<Readonly<Record<string, string>>> {
   if (personaGroupId === null) return {};
-  const seed = await loadFaceAtomOfGroup(personaGroupId).catch(() => null);
-  if (!seed) return {};
-  const vesselKey = faceAtomKeyFromSeed(seed, personaGroupId).key;
+  const vesselKey = await faceKeyOf(personaGroupId).catch(() => null);
+  if (vesselKey === null) return {};
   const docs = await stand({ repo, sealHome, vesselKey, personaGroupId });
   return { ...(docs.bags ?? {}), ...(docs.lararium ? { [LARARIUM_DOC_URI]: docs.lararium } : {}) };
 }

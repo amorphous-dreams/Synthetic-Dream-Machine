@@ -10,7 +10,7 @@ import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { addressOfDocument, openRepo, parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { crossroadsDocUrl, kapaeAntigenDocUrl, whoBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import type { LinkBackend, LinkHome } from "@lararium/mesh/gate-link";
+import type { LinkHome } from "@lararium/mesh/gate-link";
 import { circleSeeks } from "@lararium/mesh/home-dials";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { AUDIENCE, presenter, world } from "../../lararium-mesh/tests/face-gate-fixture.js";
@@ -37,7 +37,7 @@ async function vessel(placeByte: number, faceByte: number) {
 }
 
 /** One home calls a gate that answers from `homes`, over a real local socket. */
-async function called({ homes, hives, home, seeks }: { homes: () => readonly LinkHome[]; hives: { darken(key: string): Promise<void> }; home: { seed: Uint8Array; backend: LinkBackend }; seeks: () => Promise<readonly string[]> }) {
+async function called({ homes, hives, home, seeks }: { homes: () => readonly LinkHome[]; hives: { darken(key: string): Promise<void> }; home: LinkHome; seeks: () => Promise<readonly string[]> }) {
   const gateSync = gateSyncServer({ homes, fault });
   const registry = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
   const w = await world({ sessions: registry.table });
@@ -70,7 +70,7 @@ test("two vessels link their hives over a local socket and one change crosses", 
   nearFace = await near.light(circle); farFace = await far.light(circle);
 
   const homes = () => [{ key: wireKey(seedOf(far.placeByte)), backend: far.hives.place.backend }, { key: wireKey(seedOf(far.faceByte)), backend: farFace.backend }];
-  const { dial, gateSync } = await called({ homes, hives: near.hives, home: { seed: seedOf(near.faceByte), backend: nearFace.backend }, seeks: () => circleSeeks(nearFace.hive, circle) });
+  const { dial, gateSync } = await called({ homes, hives: near.hives, home: { key: wireKey(seedOf(near.faceByte)), backend: nearFace.backend }, seeks: () => circleSeeks(nearFace.hive, circle) });
   await expect.poll(() => dial.dials.dial("face")!.state, { timeout: 15_000 }).toMatchObject({ state: "connected", peer: farFace.hive.id });
   await expect.poll(() => gateSync.links().map((link) => link.peer)).toEqual([nearFace.hive.id]);
 
@@ -96,7 +96,7 @@ test("two vessels link their hives over a local socket and one change crosses", 
 async function house(placeByte: number, faceByte: number, boards: () => ReadonlySet<string>) {
   const dir = await mkdtemp(join(tmpdir(), "lar-gate-boards-"));
   downs.push(() => rm(dir, { recursive: true, force: true }));
-  const homes = await standRepoHomes({ place: { key: "place", seed: async () => seedOf(placeByte) }, rests: (key) => openHiveFiles(join(dir, key)), boards, fault });
+  const homes = await standRepoHomes({ place: { key: "place", seed: async () => seedOf(placeByte) }, rests: (key) => openHiveFiles(join(dir, key)), acts: () => ({ enacts: async () => { throw new Error("no act asked here"); } }), boards, fault });
   downs.push(() => homes.hives.close());
   const own = homes.hives.place.hive, circle = await own.circleBorn(own.id);
   return { ...homes, home: await homes.light("face", seedOf(faceByte), circle) };
@@ -116,7 +116,7 @@ test("a face's link carries the boards it names to the far place, and names none
   await says(far.repo, deny, "before");
   for (const url of [deny, late, alone]) await heard(near.repo, url);
   const asked: string[] = [], tap = near.linkOf("face")!.backend;
-  const { dial } = await called({ homes: far.links, hives: near.hives, seeks: async () => [far.home.hive.id], home: { seed: seedOf(0x82), backend: {
+  const { dial } = await called({ homes: far.links, hives: near.hives, seeks: async () => [far.home.hive.id], home: { key: wireKey(seedOf(0x82)), backend: {
     link: (link) => { const send = link.send; Object.assign(link, { send: (message: Uint8Array) => { asked.push(new TextDecoder().decode(message)); send(message); } }); return tap.link(link); },
     unlink: tap.unlink, trade: tap.trade } } });
   await expect.poll(() => dial.dials.dial("face")!.state, { timeout: 15_000 }).toMatchObject({ state: "connected", peer: far.home.hive.id });

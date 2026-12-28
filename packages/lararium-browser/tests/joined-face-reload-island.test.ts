@@ -17,6 +17,7 @@
  * crossing decision every boot makes with it (`hearthCrossingOf`), and the gate's read (`personaKelChainForPrefix` over
  * `personaKelBoardDocUrl(island)`) runs over this browser's own store once the boot has stood down.
  */
+import { browserFaceKeeping } from "../src/browser-face-keeper.js";
 import { describe, expect, test, vi } from "vitest";
 import type { Repo } from "@automerge/automerge-repo";
 import * as ed from "@noble/ed25519";
@@ -67,7 +68,7 @@ const halted = (extra: Partial<BrowserVesselOptions>): BrowserVesselOptions =>
   ({ onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); }, ...extra }) as BrowserVesselOptions;
 /** The gate's read, over this browser's own store: how many KEL events stand for `prefix` on `island`'s board (null: none). */
 async function chainOn(idbName: string, island: string, prefix: string): Promise<number | null> {
-  const { repo, hives } = await standRepoHomes({ place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) },
+  const { repo, hives } = await standRepoHomes({ place: { key: "place", seed: () => loadBrowserSigningSeed(idbName) }, acts: browserFaceKeeping(idbName).acts,
     rests: (key) => openHiveIdb(browserHiveName(idbName, key)), fault: (where, error) => { throw new Error(where, { cause: error }); } });
   try { return personaKelChainForPrefix((await materializeSharedLarDoc(repo, personaKelBoardDocUrl(island), "board:persona-kel")).doc(), prefix)?.length ?? null; }
   finally { await repo.shutdown(); await hives.close(); }

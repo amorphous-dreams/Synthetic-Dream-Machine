@@ -36,6 +36,7 @@
  * Canon: lar:///ha.ka.ba/lares/api/pono/session-contract#/what-a-session-carries
  */
 import type { PresentedAdmitVerdict } from "./carriage-registry.js";
+import type { ActSigner } from "./named-act.js";
 import {
   checkVesselChain, isVerifiedVesselChain,
   type FaceChainRefusal, type VerifiedVesselChain, type VesselFaceKeyCustody, type WithdrawalMemory,
@@ -317,7 +318,7 @@ export interface PlaceFaceTarget {
 /** The preflight half of a place session: the face supplied, and the atom's certificate held for the mint. */
 export function preparePlaceFace(args: {
   personaGroup: unknown; atomKey: unknown; place: unknown;
-  signAsAtom: (image: Uint8Array) => Promise<string>; random?: RandomProvider;
+  signAsAtom: ActSigner; random?: RandomProvider;
   /** Where the place's head stands now: the signer reads it at each signature against the head this face bound. */
   anchorHead?: () => Promise<string>;
 }): PlaceFaceTarget | { readonly refusal: PlaceFaceRefusalName } {

@@ -33,6 +33,7 @@
 import * as ed25519 from "@noble/ed25519";
 import { defaultCryptoProvider, hex, type RandomProvider } from "./crypto.js";
 import type { VesselFaceKeyCustody } from "./face-authority.js";
+import type { ActSigner } from "./named-act.js";
 import {
   faceProofSubjectRef, isPlaceSigningPurpose, isSessionSigningPurpose, own, placeProofSubjectRef, placeSessionCertificateImage,
   placeSessionSignatureImage, profileSigns, readCertificate, readPlaceScope, readPlaceSessionCertificate, readPlaceSessionSignature,
@@ -332,7 +333,7 @@ export class PlaceSessionSigner {
  */
 export async function mintPlaceSessionSigner(args: {
   table: SessionTable; binding: SessionBinding; session: unknown; scope: unknown;
-  signAsAtom: (image: Uint8Array) => Promise<string>; random?: RandomProvider;
+  signAsAtom: ActSigner; random?: RandomProvider;
   /** The head the session bound and how to read the place's head now: each signature reads it (`anchor-moved`). */
   anchor?: PlaceAnchorWatch;
 }): Promise<{ readonly signer: PlaceSessionSigner } | SessionSignerRefusal> {
@@ -357,7 +358,8 @@ export async function mintPlaceSessionSigner(args: {
   let kept = false;
   try {
     const sessionKey = hex(await ed25519.getPublicKeyAsync(secret)) as SessionKey;
-    const signed = await args.signAsAtom(placeSessionCertificateImage(scope.read, sessionKey, record.profile));
+    const signed = await args.signAsAtom(placeSessionCertificateImage(scope.read, sessionKey, record.profile),
+      { act: "place-session", record: { scope: scope.read, sessionKey, profile: record.profile } });
     const certificate = readPlaceSessionCertificate({ scope: scope.read, sessionKey, profile: record.profile, signature: typeof signed === "string" ? signed : "" });
     if (!own(certificate, "read")) {
       return { refusal: certificate.refusal === "signature-refused" ? "custody-astray" : "certificate-refused", cause: certificate };

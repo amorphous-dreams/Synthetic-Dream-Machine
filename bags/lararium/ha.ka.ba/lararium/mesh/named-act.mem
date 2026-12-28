@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: a signature gets asked for by the act it serves, with the record beside it, never over loose bytes"
 source-file   = "packages/lararium-mesh/src/named-act.ts"
-source-sha256 = "sha256:566e19a654e5b0f7a9bb822d1e661d48fe16a501f23c3ec8bbbbe6bb7513cb7b"
+source-sha256 = "sha256:31aa37d14cb32cdc9ef948ad66c8a416717fdca3964410443be06c13d888dcff"
 title         = "lar:///ha.ka.ba/lararium/mesh/named-act"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/named-act"
@@ -23,6 +23,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/named-act"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G8Ta6yHHAIaq27TcTMjD6PEIPmVk9TKqEKNp2dmlZvs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ldTWd2BF5Up_GeJ22WmfWnRCgVWBddht4h9fpwnrYkE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

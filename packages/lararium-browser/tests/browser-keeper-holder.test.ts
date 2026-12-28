@@ -4,6 +4,7 @@
  * `outside-the-lei`, a warded record refuses `needs-the-human`, a face closes in two phases (the `closing` frame, then the vessel's
  * `face.closed` locks its key), and the whole lock drops the place unlock. Chromium (IndexedDB, Web Locks).
  */
+import { keptFaceActs } from "@lararium/keyhive/face-acts";
 import { describe, expect, it } from "vitest";
 import { KEEPER_PROTOCOL, keeperChannelPair, type KeeperFrame } from "@lararium/mesh/keeper-wire";
 import { serveKeeper } from "@lararium/mesh/keeper-serve";
@@ -51,7 +52,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     const custodyIdA = index[0]!.custodyId, custodyIdB = index[1]!.custodyId;
 
     const holder = await browserKeeperHolder(idb);
-    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, derives: [] });
+    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, acts: keptFaceActs, derives: [] });
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);
@@ -99,7 +100,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     await bindSyntheticBrowserCustodySlot(idb, "group-a");
     const holder = await browserKeeperHolder(idb);
     await holder.lock();
-    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, derives: [] });
+    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, acts: keptFaceActs, derives: [] });
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);
@@ -118,7 +119,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     // listener, so the keeper never lit and the founding vessel waited forever on its first keystore read.
     const idb = `keeper-holder-${crypto.randomUUID()}`;
     const holder = await browserKeeperHolder(idb);
-    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, derives: [] });
+    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, acts: keptFaceActs, derives: [] });
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);
@@ -140,7 +141,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     await bindSyntheticBrowserCustodySlot(idb, "group-a");
     await unlockBrowserCustody(idb, [{ kind: "passphrase", passphrase: "browser fixture custody slot" }]);
     const holder = await browserKeeperHolder(idb);
-    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, derives: [] });
+    const server = serveKeeper({ holder, gate: { admit: async () => ({ ok: true, scope: { faces: lit(0), coldReads: [] } }) }, acts: keptFaceActs, derives: [] });
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);

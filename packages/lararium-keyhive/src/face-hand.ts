@@ -9,7 +9,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/face-hand
  */
 import type { OfferSigner } from "@lararium/mesh/canon-offer";
-import type { ActSigner, FaceActName, FaceActs } from "@lararium/mesh/named-act";
+import { actSignerOf, enactWord, type ActSigner, type FaceActs } from "@lararium/mesh/named-act";
 import type { OperationSeal } from "./face-operation-record.js";
 
 export interface FaceHand {
@@ -24,16 +24,11 @@ export interface FaceHand {
 
 /** One face's hand over its door. `door` answers the door that stands now, or refuses where the face stands dark. */
 export function faceHand(key: string, door: () => Promise<FaceActs>): FaceHand {
-  const ask = async (act: FaceActName, record: unknown): Promise<unknown> => (await door()).enacts({ act, record: JSON.parse(JSON.stringify(record)) });
-  const words = async (act: FaceActName, record: unknown): Promise<string> => {
-    const answer = await ask(act, record);
-    if (typeof answer !== "string") throw new Error(`face-act-unanswered: ${act} came back with no word`);
-    return answer;
-  };
-  const sign: ActSigner = (_image, { act, record }) => words(act, record);
+  const acts: FaceActs = { enacts: async ({ act, record }) => (await door()).enacts({ act, record: JSON.parse(JSON.stringify(record)) }) };
+  const sign = actSignerOf(acts);
   return {
     key, sign,
-    offers: async (nexus) => ({ key: await words("offer-key", { nexus }), sign }),
-    operationSeal: { seal: (operation) => words("operation-seal", operation), open: (text) => ask("operation-open", text) },
+    offers: async (nexus) => ({ key: await enactWord(acts, { act: "offer-key", record: { nexus } }), sign }),
+    operationSeal: { seal: (operation) => enactWord(acts, { act: "operation-seal", record: operation }), open: (text) => acts.enacts({ act: "operation-open", record: text }) },
   };
 }

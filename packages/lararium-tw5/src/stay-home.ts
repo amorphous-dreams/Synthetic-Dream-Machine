@@ -53,6 +53,8 @@ export const ALERT_READS: Readonly<Record<string, { readonly fields: readonly st
   "meme-orphan":    { fields: ["orphans"], names: (_rest, f) => titleList(f["orphans"]) },
   "unsaved":        { fields: [], names: (rest) => [rest] },
   "landing-failed": { fields: [], names: (rest) => [rest] },
+  // A save that waits for a shared layer names its page, which its reader must read (`closed-layer.ts`).
+  "waiting-draft":  { fields: ["page", "draft", "waits-for"], names: (_rest, f) => [String(f["page"] ?? "")] },
   "engine-waiting": { fields: ["cause"], names: () => [] },
   "reboot-pending": { fields: ["cause"], names: () => [] },
   // A boot fault's own words (an error's stack, a parse error quoting the record it choked on, from any bag) never leave: the

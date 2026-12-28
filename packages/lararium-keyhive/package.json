@@ -33,6 +33,10 @@
       "import": "./dist/src/face-acts.js",
       "types": "./dist/src/face-acts.d.ts"
     },
+    "./face-keeping": {
+      "import": "./dist/src/face-keeping.js",
+      "types": "./dist/src/face-keeping.d.ts"
+    },
     "./face-hand": {
       "import": "./dist/src/face-hand.js",
       "types": "./dist/src/face-hand.d.ts"

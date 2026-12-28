@@ -50,6 +50,10 @@
  *                  `closing` named, once its face actor stopped serving that face. The pūlama locks the key when every
  *                  session it told has answered. The answer names nothing: a face outside the lit set, an unknown id, a face
  *                  not closing and a stale opening all answer `null` alike.
+ *   `face.enacts`  THE KEEPER SIGNS AS A LIT FACE, BY NAMED ACT (`keeper-acts`): the frame names the face by its PersonaGroup, the act
+ *                  and its record as JSON text, and nothing beside them. The keeper reads the record at that act's own shape,
+ *                  opens the face's seed for the one act, zeroes it, and answers as JSON text. The face's own atom record stands
+ *                  under the same guard as any face record, so a face outside the lit set, closing or dark refuses by name.
  *   everything else (an unlock, a proof for a backup, an adoption, a founding, a ward act, a lock) holds no
  *                  operation here and refuses `needs-the-human`
  *
@@ -77,6 +81,9 @@
 import { faceWho } from "./face-who.js";
 import { encodeFaceBundle, faceBundleBodyBytes, readFaceBundleBody, sealFaceBundleBody } from "./face-bundle.js";
 import { hex } from "./crypto.js";
+import { FaceAtomMissing } from "./face-atom-custody.js";
+import { FACE_ENACTS } from "./keeper-acts.js";
+import type { FaceActName, FaceActs } from "./named-act.js";
 import type { SlotTree } from "./keyslot-door.js";
 import {
   PulamaRefused, base64ToBytes, bytesToBase64, copyReading, keeperProtocolSkew, packRefusal, readingOf, sameBytes, sameReading,
@@ -139,6 +146,8 @@ export interface KeeperHolder {
   lock(): Promise<void>;
   /** Whether a home name names one this holder's records rest in. */
   isHome(home: string): boolean;
+  /** Where the atom seed of the face `group` rests. */
+  faceAtom(group: string): { readonly home: string; readonly file: string };
   /** Which carrier record a `(home, file)` names. */
   classify(home: string, file: string): KeeperRecordClass;
   /** The custody id the face index names at each ordinal, null where an ordinal names none (retired, unnamed). */
@@ -232,12 +241,14 @@ interface Drop { readonly life: LifeName | null; readonly told: boolean }
 export function serveKeeper(a: {
   readonly holder: KeeperHolder;
   readonly gate: KeeperGate;
+  /** The closed table of a lit face's acts over the seed this keeper holds (`face-acts`): `seed` opens a copy, and the act zeroes it. */
+  readonly acts: (face: { readonly group: string; readonly seed: () => Promise<Uint8Array> }) => FaceActs;
   /** The registered domains a session's children derive under. */
   readonly derives: readonly string[];
   /** THE HOME OF THE FACE LAST WORN beside this keeper's memory (the browser keeper's device-local record; node keeps the same
    *  in the shim's config file, which the vessel reads itself): `read` names the face it keeps, `write` keeps the face a wear
    *  door names. Memory outranks it, since memory heard the later wear; the lock clears memory and leaves the home. */
-  readonly wornHome?: { read(): number | undefined; write(ordinal: number): void };
+  readonly wornHome?: { read(): number | undefined; write(ordinal: number): void | Promise<void> };
   readonly onLog?: (line: string) => void;
 }): KeeperServer {
   const { holder } = a;
@@ -547,6 +558,23 @@ export function serveKeeper(a: {
           return bytesToBase64(bundle);
         } finally { whole.fill(0); forgetBackup(found.custodyId); }
       }
+      case FACE_ENACTS: {
+        const { face, act, record } = args;
+        if (Object.keys(args).some((k) => k !== "face" && k !== "act" && k !== "record") || typeof face !== "string" || face === "" || typeof act !== "string" || typeof record !== "string") {
+          throw new PulamaRefused("pulama-frame-malformed", "a face's act names the face by its PersonaGroup, the act, and the record as JSON text, and nothing beside them");
+        }
+        let read: unknown;
+        try { read = JSON.parse(record); } catch { throw new PulamaRefused("pulama-frame-malformed", "a face's act carries its record as JSON text"); }
+        const { home, file } = holder.faceAtom(face);
+        await guard(s, home, file, "hot");
+        const seed = async (): Promise<Uint8Array> => {
+          const held = await holder.readRecord(home, file);
+          if (held.reading === "opens") return held.plaintext;
+          if (held.reading === "absent") throw new FaceAtomMissing(face);
+          throw new PulamaRefused(held.reading === "locked" ? "face-locked" : "face-atom-unread", held.reading === "locked" ? "that face rests locked here, so its key signs nothing" : held.why);
+        };
+        return JSON.stringify(await a.acts({ group: face, seed }).enacts({ act: act as FaceActName, record: read }) ?? null);
+      }
       case "face.worn": {
         const ordinal = args["ordinal"];
         if (Object.keys(args).some((k) => k !== "ordinal") || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0) {
@@ -554,7 +582,8 @@ export function serveKeeper(a: {
         }
         if (!inLitSet(s.scope.faces, ordinal as number)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; ${faceWho(Number(ordinal))} stands outside it`);
         worn = ordinal as number;
-        a.wornHome?.write(worn);
+        // The answer waits for the record to rest, so a keeper that reloads right after a wear still names the face.
+        await a.wornHome?.write(worn);
         log(`worn: ${faceWho(worn)}`);
         return null;
       }

@@ -16,11 +16,11 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store · lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { preparePlaceFace } from "@lararium/mesh/session-face";
-import { signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { type BookedSessionSigner } from "@lararium/mesh/session-sign-book";
 import { loadBrowserPlaceKel } from "./browser-vessel-identity.js";
-import { requireBrowserFaceAtomSeed } from "./browser-face-atom.js";
+import { actSignerOf } from "@lararium/mesh/named-act";
+import { browserFaceKeeping } from "./browser-face-keeper.js";
 import type { BrowserUnlockedSession } from "./browser-island-caps.js";
 
 /** What decides whether a browser's worn face lifts at its own place. */
@@ -66,10 +66,7 @@ export async function mintBrowserPlaceSession(args: { readonly idbName: string; 
     place: { place: kel.aid, seq: kel.seq, head: kel.headDigest },
     // The signer reads the place's head at each signature against the head this face bound: a rotation drops it.
     anchorHead: async () => (await readHead()).headDigest,
-    signAsAtom: async (image) => {
-      const seed = await requireBrowserFaceAtomSeed(args.idbName, args.personaGroup);
-      try { return await signAsFaceAtom(seed, image); } finally { seed.fill(0); }
-    },
+    signAsAtom: actSignerOf(browserFaceKeeping(args.idbName).acts(args.personaGroup)),
   });
   if (!("face" in target)) return { refusal: target.refusal };
   const table = new SessionTable(`browser-place-${globalThis.crypto.randomUUID()}`);

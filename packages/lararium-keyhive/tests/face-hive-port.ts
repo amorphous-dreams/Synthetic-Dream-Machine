@@ -1,7 +1,7 @@
 /** A vessel's side of the hive port for tests: one real hive per face, grown from that face's atom seed, served to one island. */
 import { Hive } from "../src/hive.js";
 import { serveHives } from "../src/hive-port.js";
-import { faceActs } from "../src/face-acts.js";
+import { keptFaces } from "./kept-face.js";
 import { hiveRestKey, sealHiveArchive } from "@lararium/mesh/hive-rest";
 
 const hex = (h: string): Uint8Array => Uint8Array.from(h.match(/../g)!.map((b) => parseInt(b, 16)));
@@ -18,7 +18,8 @@ export async function faceHivePort(...faces: FaceOfPort[]): Promise<{ port: Mess
   const hives = new Map<string, Hive>();
   for (const face of faces) hives.set(face.atom.key, await Hive.open({ seed: async () => hex(face.atom.seed), rest: restOf(face) as never }));
   const holds = new Map(faces.map((face) => [face.atom.key, face.holds ?? ((address: string) => /^[0-9a-f]{64}$/.test(address))]));
-  const acts = new Map(faces.map(({ atom, group = "" }) => [atom.key, faceActs({ key: atom.key, group, seed: async () => hex(atom.seed) })]));
+  // Each face's acts cross a keeper's own wire, as they do behind a standing vessel.
+  const acts = new Map(await Promise.all(faces.map(async ({ atom, group = "unnamed" }) => [atom.key, (await keptFaces([{ group, seed: hex(atom.seed) }])).of(group)] as const)));
   const homeOf = (hive: Hive, key: string) => ({ hive, acts: acts.get(key)!, backend: { locks: async () => [], holds: async (address: string) => holds.get(key)!(address), news: async () => {}, handed: async () => {} } });
   const { port1, port2 } = new MessageChannel();
   const place = { ...homeOf([...hives.values()][0]!, faces[0]!.atom.key), acts: null };

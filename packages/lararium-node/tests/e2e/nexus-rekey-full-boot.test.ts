@@ -16,7 +16,7 @@ import { TEST_CUSTODY, TEST_SLOT } from "../found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, readNexusDoc, writeNexusDoc,
   carriedCharterHome, seatFaceCard, seatFaceRoute, seatWardGatherer } from "../../dist/src/index.js";
 import { loadVesselVerifyingKey } from "../../dist/src/node-vessel-identity.js";
-import { loadFaceAtomKey } from "../../dist/src/face-atom-store.js";
+import { loadFaceAtomKey } from "../../dist/src/face-keeper.js";
 import { noteVesselRealm } from "../../dist/src/edge-board.js";
 import { askIslandVerb } from "../../dist/src/island-verb-ask.js";
 import { seatedCustody } from "../../dist/src/custody-seat.js";

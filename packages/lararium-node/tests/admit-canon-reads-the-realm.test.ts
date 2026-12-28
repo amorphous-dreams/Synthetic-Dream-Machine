@@ -14,12 +14,8 @@ import { describe, expect, test, vi } from "vitest";
 
 const seam = vi.hoisted(() => ({ standing: {} as { lararium?: string }, asked: [] as unknown[], atom: true }));
 vi.mock("../src/commands/nexus-cabal.js", () => ({ NexusCabalError: class extends Error {}, cabalCore: () => ({}), kahuCabalBoardReader: () => async () => null }));
-vi.mock("../src/face-atom-store.js", () => ({ loadFaceAtomOfGroup: async () => (seam.atom ? new Uint8Array(32).fill(7) : null) }));
+vi.mock("../src/face-keeper.js", () => ({ faceKeyOf: async () => (seam.atom ? "atom-key" : null) }));
 vi.mock("../src/nexus-leaf.js", () => ({ mintNexusLeaf: async () => ({ verifyingKey: "k", seed: new Uint8Array(32) }) }));
-vi.mock("@lararium/mesh/face-atom", async (importActual) => ({
-  ...(await importActual<Record<string, unknown>>()),
-  faceAtomKeyFromSeed: () => ({ key: "atom-key" }),
-}));
 
 import * as realm from "../src/kahu-realm.js";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";

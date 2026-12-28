@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/face-keeping`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: whoever keeps a face's seed for a vessel, asked by named act, on node and in a browser alike"
+source-file   = "packages/lararium-keyhive/src/face-keeping.ts"
+source-sha256 = "sha256:6d5b22c50e77e952acb3d3acea239cae4010f95021c0fe4cb527542e6910b038"
+title         = "lar:///ha.ka.ba/lararium/keyhive/face-keeping"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/keyhive/face-keeping"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''A vessel brings two ports:'' the keeper that serves it, and its own custody. Where a keeper stands, each ask crosses to it over <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/keeper-acts`>>, and no seed enters the vessel for a signature. Where none does, the seed opens here for the one act and zeroes. An asker reads the same answer from both.
+
+''Four asks:'' `acts` answers a face's named acts; `key` names its public key, and null says nobody here keeps that face; `hat` hands a wearer the key beside a signer; `stand` lights the face's own home.
+
+''Lighting still reads the seed,'' since a hive opens on it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/hive-port`>>). A home that already stands opens none.
+
+The ports: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/face-keeper`>> · <<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/browser-face-keeper`>>. Proof: `packages/lararium-keyhive/tests/keeper-signs-by-act.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;a7qlhKw7dFI3jYGFNhCKR4yz8OtVxPvcI-URR6FgI9o`>>
+
+<<^ code=`&#x0004;` to=`?`>>

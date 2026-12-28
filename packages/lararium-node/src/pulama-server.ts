@@ -47,6 +47,8 @@
  *                  `closing` named, once its face actor stopped serving that face. The pūlama locks the key when every
  *                  session it told has answered. The answer names nothing: a face outside the lit set, an unknown id, a face
  *                  not closing and a stale opening all answer `null` alike.
+ *   `face.enacts`  THE PŪLAMA SIGNS AS A LIT FACE, by named act alone (`@lararium/mesh/keeper-acts`): the seed opens here for the one
+ *                  act and zeroes, and the vessel hears the signature.
  *   everything else (an unlock, a proof for a backup, an adoption, a founding, a ward act, a lock) holds no
  *                  operation here and refuses `needs-the-human`
  *
@@ -74,7 +76,9 @@
 import {
   serveKeeper, type KeeperBackupGrant, type KeeperGate, type KeeperHolder, type KeeperRecordClass, type KeeperScope, type KeeperServer,
 } from "@lararium/mesh/keeper-serve";
+import { keptFaceActs } from "@lararium/keyhive/face-acts";
 import type { CustodyHolder } from "./custody-holder.js";
+import { faceAtomGroupFile } from "./face-atom-store.js";
 import { readFaceIndexSync } from "./face-index.js";
 import { carrierTable, type CustodyHome } from "./vault-carriers.js";
 import { isVesselLife, readVesselLife } from "./vessel-life.js";
@@ -134,6 +138,7 @@ export function nodeKeeperHolder(holder: CustodyHolder): KeeperHolder {
     lockFace: (custodyId) => holder.lockFace(custodyId),
     lock: () => holder.lock(),
     isHome: (h) => HOMES.has(h),
+    faceAtom: (group) => ({ home: "identity", file: faceAtomGroupFile(group) }),
     classify,
     faceIds: () => readFaceIndexSync(holder.homes.identity).faces.map((f) => ("custodyId" in f ? f.custodyId : null)),
     hearthLife: () => readVesselLife(holder.homes.storage),
@@ -149,5 +154,5 @@ export function servePulama(a: {
   readonly derives: readonly string[];
   readonly onLog?: (line: string) => void;
 }): PulamaServer {
-  return serveKeeper({ holder: nodeKeeperHolder(a.holder), gate: a.gate, derives: a.derives, ...(a.onLog ? { onLog: a.onLog } : {}) });
+  return serveKeeper({ holder: nodeKeeperHolder(a.holder), gate: a.gate, acts: keptFaceActs, derives: a.derives, ...(a.onLog ? { onLog: a.onLog } : {}) });
 }

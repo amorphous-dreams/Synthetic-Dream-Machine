@@ -1,0 +1,32 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/keeper-acts`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: a vessel asks its keeper to act as a lit face; the seed stays with the keeper"
+source-file   = "packages/lararium-mesh/src/keeper-acts.ts"
+source-sha256 = "sha256:fad2a5ffe192e0d112f381eede51ea4c6136c5a8072dc53f342283258aaa7bce"
+title         = "lar:///ha.ka.ba/lararium/mesh/keeper-acts"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/keeper-acts"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''One op, `face.enacts`,'' on the keeper's served table. It carries a face's circle, an act's name and that act's record, and answers what the act yields. The keeper checks the face against the session's lit set, reads the seed at its own side, acts, and zeroes the copy: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-acts`>>.
+
+''The record crosses as JSON text.'' Its key order then arrives as it left, which a face-join's sealed record needs, since a re-entry compares bytes. A record that holds the wire's own byte mark (`$b`) also stays a record.
+
+''No clock ends an ask.'' A keeper that never answers leaves the ask waiting, and `awaited` names each act still out (`keeper-unanswered: seat-roll`). A session that drops refuses what waited on it, and the asker says it again on the next one.
+
+''A face outside the lit set'' refuses `outside-the-lei`; a dark one, `face-locked`; one this house keeps no atom for, `FaceAtomMissing`.
+
+Node and browser speak it alike: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/face-keeper`>> · <<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/browser-face-keeper`>>. Proof: `packages/lararium-keyhive/tests/keeper-signs-by-act.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dMA8ZNrHkmW3iApBWrXPJ9voz1180kbwESWvE2OwwSo`>>
+
+<<^ code=`&#x0004;` to=`?`>>

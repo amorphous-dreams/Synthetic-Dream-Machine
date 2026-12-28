@@ -41,6 +41,8 @@
  * The holder names no host: `dial` hands it a channel.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { keeperActs } from "@lararium/mesh/keeper-acts";
+import type { FaceActs } from "@lararium/mesh/named-act";
 import { litFacesOf, type LitFaces } from "@lararium/mesh/lit-faces";
 import {
   CustodyLocked, CustodyRecordUnavailable, UNLOCK_ATTEMPTS_PER_BOOT,
@@ -68,6 +70,8 @@ export interface PulamaStanding {
 export interface PulamaSessionScope { readonly faces: LitFaces }
 
 export interface PulamaHolder extends CustodyHolder {
+  /** A lit face's named acts, signed at the pūlama (`face.enacts`). */
+  faceActs(group: string): FaceActs;
   /** Hear the session drop (the channel closed, the pūlama locked, this side left). Returns the unsubscribe. */
   onClosed(listener: () => void): () => void;
   /** The ordinals the standing session's lit set names, lit or waiting; empty with no session. */
@@ -90,6 +94,8 @@ export interface PulamaHolder extends CustodyHolder {
   /** Spend the recard grant the pūlama's hand door rested for the lit face at `ordinal`: true once, false where none stands.
    *  The custody door's recard alone calls it, with the ordinal alone. */
   takeRecard(ordinal: number): Promise<boolean>;
+  /** The acts the pūlama has not answered yet, by name (`keeper-unanswered: …`); null where none waits. */
+  awaited(): string | null;
   /** Hand the pūlama the body this vessel cut for the face at `ordinal` (base64, the root's seed a placeholder): it answers the
    *  whole bundle (base64) once and spends the grant, or null where none stands. The custody door's backup alone calls it. */
   backupSeal(ordinal: number, body: string): Promise<string | null>;
@@ -174,6 +180,8 @@ export function makePulamaHolder(a: {
       s.channel.send({ t: "req", id, op, a: args });
     });
   };
+
+  const signing = keeperActs(call);
 
   const onFrame = (s: Session, f: PulamaFrame): void => {
     if (f.t === "res" && typeof f["id"] === "number") {
@@ -325,6 +333,8 @@ export function makePulamaHolder(a: {
     onPending(listener) { pendingListeners.add(listener); return () => { pendingListeners.delete(listener); }; },
     worn: () => session?.standing.worn,
     async tellWorn(ordinal) { await call("face.worn", { ordinal }); },
+    faceActs: (group) => signing.of(group),
+    awaited: () => signing.awaited(),
     async takeRecard(ordinal) { return (await call("face.recard", { ordinal })) === true; },
     async backupSeal(ordinal, body) { const b = await call("face.backup-seal", { ordinal, body }); return typeof b === "string" ? b : null; },
     async goodbye() {

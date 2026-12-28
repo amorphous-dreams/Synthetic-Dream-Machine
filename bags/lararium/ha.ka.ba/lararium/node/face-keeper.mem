@@ -1,0 +1,24 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/node/face-keeper`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: a node vessel's two ports for a face's keeping"
+source-file   = "packages/lararium-node/src/face-keeper.ts"
+source-sha256 = "sha256:06dd452dcd0ef1d3b5d65b57a1abf6b82e72d444ebb12d7da6571f61c69cae12"
+title         = "lar:///ha.ka.ba/lararium/node/face-keeper"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/node/face-keeper"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''The pūlama where one serves, this process's own custody elsewhere'' (a founding, a scratch house, a hand's act). What a keeping answers lives in <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-keeping`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pkOmKDzUUe4lcFd19EOs0qMGBkyMYS0Y90ywn7FZOxs`>>
+
+<<^ code=`&#x0004;` to=`?`>>

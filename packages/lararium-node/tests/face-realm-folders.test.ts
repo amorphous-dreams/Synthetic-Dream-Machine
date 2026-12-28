@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core";
+import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { faceRealmOf, settleFaceFolders } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, nameRealm, placeInRealm, settleRealmMoves } from "../src/realm-labels.js";
