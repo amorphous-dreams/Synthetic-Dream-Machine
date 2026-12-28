@@ -107,12 +107,15 @@ describe("the dry read", () => {
     expect(readFileSync(path, "utf8")).toBe("{broken");
   });
 
-  test("RMP11: no named house root makes staging unreachable and holds every write", async () => {
+  test("RMP11: no named house root makes staging unreachable and stops the staged seed alone", async () => {
     const p = ports({ env: { HOME: home, PATH: process.env["PATH"] ?? "" }, fetchModel: () => ({ ok: true, detail: "" }) });
     const done = await writeGuest(p);
-    expect(done.entries.find((e) => e.id === "seed")?.state).toBe("unreachable");
-    expect(done.wrote).toBe(0);
-    expect(existsSync(join(home, ".mempalace"))).toBe(false);
+    const state = (id: string): string | undefined => done.entries.find((e) => e.id === id)?.state;
+    expect(state("seed")).toBe("unreachable");
+    expect(state("settings")).toBe("wrote");
+    expect(state("names")).toBe("wrote");
+    expect(done.wrote).toBeGreaterThan(0);
+    expect(existsSync(guestConfigPath(home))).toBe(true);
   });
 
   test("RMP1: declared hooks resting on an absent guest file do not refuse the dry read", async () => {
