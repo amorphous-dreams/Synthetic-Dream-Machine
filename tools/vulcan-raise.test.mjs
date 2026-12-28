@@ -11,6 +11,7 @@ import { keptHeads, keptRun, raiseRunDir } from './kept-run.mjs';
 import { riteOf } from './rite-running.mjs';
 import { RAISE_DIR, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
+import { containerOf } from './vulcan-hands.mjs';
 import { memoryWiki, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 import { HOUSE_REPO, NODE_FORGE, forgeRepoTitle, trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
 
@@ -20,6 +21,16 @@ const TRUNK_FACT = trunkFactTitle(SEAT);
 
 const short10 = (r) => String(r ?? '').slice(0, 10);
 const HEAD = '1a2b3c4d5e6f708192a3b4c5d6e7f80912345678', OLD = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
+
+test('a trial house standing beside this one never answers for it', async () => {
+  const running = [{ id: 'trial', project: 'lares-scratch-pages', service: 'lares' }, { id: 'ours', project: 'house-x', service: 'lares' }];
+  const sh = async (_cmd, args) => running.filter((c) => args.every((a) => !a.startsWith('label=com.docker.compose.') || a === `label=com.docker.compose.project=${c.project}` || a === `label=com.docker.compose.service=${c.service}`)).map((c) => `${c.id}\n`).join('');
+  const env = { COMPOSE_PROJECT_NAME: 'house-x' };
+  assert.equal(await containerOf('lares', '/nowhere', { env, sh }), 'ours');
+  running.pop();
+  assert.equal(await containerOf('lares', '/nowhere', { env, sh }), null, 'while our house rests, the trial house stays unread');
+  assert.equal(await containerOf('lares', '/nowhere', { env: {}, sh }), null, 'a home that names no house reads none');
+});
 
 test('the gates read in order: the house on the head answers, a rite holds, and no body in the forge holds a raise', () => {
   assert.equal(raiseGate({ head: HEAD, house: HEAD.slice(0, 10), rite: 'pid 7' }).act, 'answer');

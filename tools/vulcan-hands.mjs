@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { abandonArgs, landArgs } from '../packages/lararium-tw5/src/raise/raise-halves.ts';
 import { shortRev as short } from '../packages/lararium-tw5/src/raise/raise-revision.ts';
 import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
+import { houseProject } from '../packages/lares-cli/src/surface-env.ts';
 import { markPathOf, readMarkAt, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeRecord, readForgeTrunk, seatOf } from './forge-config.mjs';
 import { keptHeads, keptRun } from './kept-run.mjs';
@@ -17,7 +18,16 @@ import { containsOver, foldHands, forgeRuns, trunkFolds } from './talos-land.mjs
 export const PORCH_RAISING = 'PORCH_RAISING';
 
 export const run = (cmd, args, opts = {}) => new Promise((ok, no) => execFile(cmd, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...opts }, (error, stdout, stderr) => (error ? no(Object.assign(error, { stdout, stderr })) : ok(String(stdout)))));
-export const containerOf = async (service) => (await run('docker', ['ps', '-q', '--filter', `label=com.docker.compose.service=${service}`, '--filter', 'status=running'])).trim().split('\n')[0] || null;
+/**
+ * The running container of one service in THIS home's house, or null. A trial house beside it answers the same service name, so the
+ * compose project decides, read as the shim reads it (`houseProject`); a home that names no project answers null.
+ */
+export async function containerOf(service, checkout, { env = process.env, sh = run } = {}) {
+  const project = houseProject(env.LARES_COMPOSE_FILE?.trim() || join(checkout, 'docker-compose.surface.yml'), env);
+  if (!project) return null;
+  const labels = [`project=${project}`, `service=${service}`].flatMap((label) => ['--filter', `label=com.docker.compose.${label}`]);
+  return (await sh('docker', ['ps', '-q', ...labels, '--filter', 'status=running'])).trim().split('\n')[0] || null;
+}
 const labelOf = async (ref, label, kind = 'inspect') => (await run('docker', [kind === 'image' ? 'image' : 'inspect', ...(kind === 'image' ? ['inspect'] : []), '--format', `{{ index .Config.Labels "${label}" }}`, ref])).trim();
 
 /** The host's hands over its checkout and docker; the door through `lares` on PATH (or `LARES_BIN`). */
@@ -28,7 +38,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
   // THE TRUNK READS THE HOUSE REPO'S ENTRY: the forge wiki's `$:/config/lares/forge/node/repo/<repo>` for the repo the checkout's
   // origin names, at each use so an edit needs no restart.
   const seat = () => seatOf(checkout);
-  const standingRevision = async () => { const id = await containerOf('lares'); return id ? (await labelOf(id, 'org.opencontainers.image.revision')) || null : null; };
+  const standingRevision = async () => { const id = await containerOf('lares', checkout, { env }); return id ? (await labelOf(id, 'org.opencontainers.image.revision')) || null : null; };
   const trunkName = async () => readForgeTrunk(await seatOf(checkout), (title) => forgeRecord(title, laresCmd));
   // One reader per use, so each reads a fresh fetch of the trunk.
   const carriedIn = () => containsOver(checkout, async () => run('git', ['-C', checkout, 'fetch', '-q', 'origin', await trunkName()]));
@@ -57,7 +67,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     mark: async (m) => { if (!house) throw new Error('no house root names the mark\'s file'); writeMarkAt(markPathOf(house), m); },
     // THE FORGE IMAGE MOVES where the head's forge closure differs from the label the running forge's image carries.
     forgeMoves: async (head) => {
-      const id = await containerOf('forge-node');
+      const id = await containerOf('forge-node', checkout, { env });
       if (!id) return false;
       const image = (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim();
       const label = await labelOf(image, 'lares.forge.closure', 'image');
@@ -71,7 +81,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
       } finally { await rm(tree, { recursive: true, force: true }); }
     },
     bodies: async () => {
-      const id = await containerOf('forge-node');
+      const id = await containerOf('forge-node', checkout, { env });
       if (!id) return [];
       const reader = await readFile(join(checkout, 'tools', 'forge-bodies.mjs'), 'utf8');
       const out = await new Promise((ok, no) => { const c = execFile('docker', ['exec', '-i', id, 'node', '--input-type=module', '-'], { encoding: 'utf8' }, (e, so, se) => (e ? no(Object.assign(e, { stderr: se })) : ok(so))); c.stdin.end(reader); });
@@ -108,6 +118,6 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     foldLanded: async (at, head) => trunkFolds(at, head, { runs: forgeRuns, contains: carriedIn(), folds: foldHands(house ? { house } : {}) }),
     contains: (rev, head) => carriedIn()(rev, head),
     // THE DIGEST THE VESSEL RUNS: the running lares container's own image, never the tag's.
-    ranImage: async () => { const id = await containerOf('lares'); return id ? (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim() || null : null; },
+    ranImage: async () => { const id = await containerOf('lares', checkout, { env }); return id ? (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim() || null : null; },
   };
 }
