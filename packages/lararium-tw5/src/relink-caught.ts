@@ -20,6 +20,8 @@ export interface RelinkingWiki<T extends CaughtTiddler = CaughtTiddler> {
 
 /** The forwarder's text: a transclusion of the new title, so an old road renders what the new one holds. */
 export const forwarderText = (to: string): string => `<$transclude $tiddler=\`\`\`${to}\`\`\` mode="block"/>`;
+/** The forwarder a rename leaves at `title`: the door and the page's own check mark lay this one record. */
+export const forwarderAt = (title: string, to: string) => ({ title, type: "text/vnd.tiddlywiki", text: forwarderText(to), "forward-to": to });
 
 /** Whether a record's own fields say `title` anywhere: the count a worker takes where no wiki of its own knows the page. */
 export const says = (fields: Fields, title: string): boolean =>

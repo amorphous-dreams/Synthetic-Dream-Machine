@@ -161,8 +161,8 @@ LarWikiWidget.prototype["drawUnder"] = function (this: LarWiki, address: string,
     const draft = wiki.getTiddler(String(event.param ?? event.tiddlerTitle ?? ""));
     const named = String(draft?.fields["draft.title"] ?? title);
     const answer = save(event);
-    // A save under another title moved the tiddler's address: the face's story follows it.
-    if (named !== title && !stands() && wiki.tiddlerExists(named)) { up({ type: "tm-navigate", navigateTo: addressIn(word, named), navigateFromTitle: address }); close(); }
+    // A save under another title moved the tiddler's address: the face's story follows it, past the forwarder a ticked rename leaves.
+    if (named !== title && (!stands() || wiki.getTiddler(title)?.fields["forward-to"] === named) && wiki.tiddlerExists(named)) { up({ type: "tm-navigate", navigateTo: addressIn(word, named), navigateFromTitle: address }); close(); }
     return answer;
   };
   navigator["handleNewTiddlerEvent"] = (event) => {

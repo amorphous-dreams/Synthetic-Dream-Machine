@@ -101,7 +101,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
-import { forwarderText, namedByAny, relinkCaught } from "./relink-caught.js";
+import { forwarderAt, forwarderText, namedByAny, relinkCaught } from "./relink-caught.js";
 import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
@@ -3488,7 +3488,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
             ...members.map((member) => ({ title: target(member), fields: landing(member, { ...retitled(standsAs(member), target(member)), ...(member === title ? { modified: moment } : {}) }) })),
             ...relinks.map((name) => ({ title: name, fields: landing(name, { ...standsAs(name), modified: moment }) })),
             // WHO LEFT IT: a rename another face left keeps its sender's trail key on the forwarder, in the house's writer field.
-            { title, fields: landing(title, { title, type: WIKITEXT, text: forwarderText(to), "forward-to": to, created: moment, modified: moment, ...(typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey) ? { modifier: leftKey } : {}) }) },
+            { title, fields: landing(title, { ...forwarderAt(title, to), created: moment, modified: moment, ...(typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey) ? { modifier: leftKey } : {}) }) },
           ],
           leaves: members.filter((member) => member !== title),
           members, relinkedMembers: members.filter((member) => captured.has(member)), relinks, root: read.position === "root", skipped, answers,
