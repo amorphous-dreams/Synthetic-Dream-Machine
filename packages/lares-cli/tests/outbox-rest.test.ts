@@ -234,14 +234,18 @@ describe("a not-yet waits, and old words never land over new", () => {
 describe("a word kept in the dark belongs to the hat it was written under", () => {
   const house = process.env["LARES_HOUSE"];
   const wearing = (face: number): void => { mkdirSync(join(dir, "config"), { recursive: true }); writeFileSync(join(dir, "config", "last-worn-face"), `${face}\n`); };
+  const named = (names: readonly string[]): void => {
+    mkdirSync(join(dir, "config", "face-labels"), { recursive: true });
+    names.forEach((petname, handleIndex) => writeFileSync(join(dir, "config", "face-labels", `${handleIndex}.json`), JSON.stringify({ petname, handleIndex })));
+  };
   const dark = (): never => { throw new DaemonUnreachable("/planted"); };
-  beforeEach(() => { process.env["LARES_HOUSE"] = dir; });
+  beforeEach(() => { process.env["LARES_HOUSE"] = dir; named(["trial-wren", "trial-heron"]); });
   afterEach(() => { if (house === undefined) delete process.env["LARES_HOUSE"]; else process.env["LARES_HOUSE"] = house; });
 
   it("RED: written under h1 and poured under h0, it goes as h1; a shut h1 keeps it waiting; CONTROL: the same hat pours as the worn face", async () => {
     wearing(1); door.answer = dark;
     await put();
-    expect(listOutbox()).toMatchObject([{ intent: { worn: 1 } }]);
+    expect(listOutbox()).toMatchObject([{ intent: { who: "trial-heron" } }]);
     const [entry] = listOutbox();
     const { liveSend } = await import("../src/outbox-live.js");
     door.sent.length = 0;
@@ -259,23 +263,38 @@ describe("a word kept in the dark belongs to the hat it was written under", () =
   });
 
   it("RED: a line written under h1 goes home to h1's face by its pet name under another hat, and names none under its own", async () => {
-    const config = join(dir, "config");
     wearing(1);
     const { entry } = enqueue({ kind: "line", argv: ["spirit", "hum", "ahi-nalu"], stdin: "words" }, { hand: "cli", why: "w" });
-    expect(entry.intent).toMatchObject({ worn: 1 });
+    expect(entry.intent).toMatchObject({ who: "trial-heron" });
     const { liveSend } = await import("../src/outbox-live.js");
     const homes = () => child.heard.map((argv) => argv.filter((word) => word.startsWith("home=")));
     try {
       child.says = { exit: 0, out: "" }; child.heard.length = 0;
       wearing(0);
-      expect((await liveSend(entry)).state).toBe("waiting");   // no label names h1 yet: the words wait, never the wrong face
+      named(["trial-wren", "trial-stork"]);
+      expect((await liveSend(entry)).state).toBe("waiting");   // no face here goes by the writer's name: the words wait, never the wrong face
       expect(child.heard).toEqual([]);
-      mkdirSync(join(config, "face-labels"), { recursive: true });
-      writeFileSync(join(config, "face-labels", "f.json"), JSON.stringify({ petname: "trial-heron", handleIndex: 1 }));
+      named(["trial-wren", "trial-heron"]);
       expect((await liveSend(entry)).state).toBe("landed");
       wearing(1); expect((await liveSend(entry)).state).toBe("landed");
       expect(homes()).toEqual([["home=trial-heron"], []]);
     } finally { child.says = null; }
+  });
+
+  it("RED: a founding that deals the seats anew sends the word to the face of that name, never to the old number", async () => {
+    wearing(1); door.answer = dark;
+    await put();
+    const [entry] = listOutbox();
+    const { liveSend } = await import("../src/outbox-live.js");
+    const { seatHouseAsk } = await import("../src/house-door.js");
+    const { runVerb } = await import("../src/verb-call.js");
+    seatHouseAsk(async (verb, args, opts) => runVerb(verb, args, "did:key:ztest", opts));
+    try {
+      named(["trial-heron", "trial-wren"]);
+      door.sent.length = 0; door.answer = done({ decision: "put" });
+      expect((await liveSend(entry!)).state).toBe("landed");
+      expect(door.sent.map((s) => s.face)).toEqual([0]);
+    } finally { seatHouseAsk(null); }
   });
 
   it("RED: a newer save of a page under one hat holds no older save of that page under another", async () => {

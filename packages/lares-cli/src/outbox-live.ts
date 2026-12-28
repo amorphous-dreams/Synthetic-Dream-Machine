@@ -13,7 +13,7 @@ import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFault, readRefusal } from "./house-reading.js";
 import { OutcomeUnknown } from "./local-connector.js";
 import { LEFT_AT_HOME } from "./commands/spirit/door.js";
-import { callPourAnswer, outboxDir, owesPour, petnameOf, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+import { callPourAnswer, outboxDir, ordinalOf, owesPour, POURING_ENV, wornPetname, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
 import { pour } from "./outbox-pour.js";
 import { MSG_HEADS } from "./summoned-stream.js";
 
@@ -88,16 +88,15 @@ export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
   const intent = pouredIntent(entry.intent);
   // ANOTHER HAT NEVER TAKES THE WORD: where the house wears a different face now, the entry goes as its writer's, and waits
   // while that face stands shut.
-  const writer = (intent.kind === "line" || intent.face === undefined) && intent.worn !== undefined && intent.worn !== wornFace() ? intent.worn : undefined;
-  if (intent.kind === "line") {
-    if (writer === undefined || intent.argv.some((word) => word.startsWith("home="))) return replayLine(intent);
-    const home = petnameOf(writer);
-    return home === null ? { state: "waiting", message: `no label names the face at h${writer}, which wrote these words` } : replayLine(intent, process.env, home);
-  }
+  const writer = (intent.kind === "line" || intent.face === undefined) && intent.who !== undefined && intent.who !== wornPetname() ? intent.who : undefined;
+  if (intent.kind === "line" && (writer === undefined || intent.argv.some((word) => word.startsWith("home=")))) return replayLine(intent);
+  const seat = writer === undefined ? undefined : ordinalOf(writer);
+  if (seat === null) return { state: "waiting", message: `no face here goes by ${writer}, which wrote these words` };
+  if (intent.kind === "line") return replayLine(intent, process.env, writer);
   const { readVerbOutcome } = await import("./verb-result.js");
   try {
     let result;
-    const face = intent.face ?? writer;
+    const face = intent.face ?? seat;
     // The door opens first either way: on a host it seats the relay a face's session rides.
     const { houseAsk } = await import("./house-door.js");
     const ask = await houseAsk();
