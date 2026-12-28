@@ -254,7 +254,7 @@ export { makeAddBagReactor, makeRemoveBagReactor } from "./wiki-compose-handlers
 export type {
   WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, PruneStaleOptions, WikiComposeOptions, DraftHandlerOptions,
 } from "./wiki-handler-options.js";
-export { earlierCanonUri, standNextCanon, type CanonHome } from "./canon-home.js";
+export { earlierCanonUri, joinCanonChains, standNextCanon, type CanonHome } from "./canon-home.js";
 export { makeRotateRecipeReactor } from "./rotate-recipe.js";
 export { makeBagCensusReactor, censusDocUrl, CENSUS_UNRESOLVED, CENSUS_UNOPENED, type BagCensusAnswer, type BagCensusOptions } from "./bag-census-handler.js";
 export { makeRestampBagTierReactor } from "./bag-tier-restamp.js";

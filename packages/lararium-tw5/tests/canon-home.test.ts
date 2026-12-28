@@ -3,7 +3,7 @@
  * behind never comes back as a new one.
  */
 import { describe, expect, test } from "vitest";
-import { automergeLoad, automergeSave } from "@lararium/mesh/automerge";
+import { automergeLoad, automergeSave, getHeads } from "@lararium/mesh/automerge";
 import { openRepo, type AutomergeUrl, type DocHandle, type DocumentId } from "@lararium/mesh/automerge-repo";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -12,14 +12,17 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { faceCatalogDocUrl, openFaceCatalog } from "@lararium/mesh/catalog-view";
 import { canonDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
-import { ownEntry } from "@lararium/mesh/stored-value";
+import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
+import { recipeUri } from "@lararium/mesh/lar-uris";
+import { ownEntry, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
-import { earlierCanonUri } from "../src/canon-home.js";
+import { earlierCanonUri, joinCanonChains } from "../src/canon-home.js";
 import { makeCatalogAccessor } from "../src/catalog-accessor.js";
 import { makeRotateRecipeReactor } from "../src/rotate-recipe.js";
+import { makeAddBagReactor, makeRemoveBagReactor } from "../src/wiki-compose-handlers.js";
 import { makeInitWikiReactor, makeRetireWikiReactor } from "../src/wiki-mint-handlers.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { tw5 } from "./test-tw5.js";
@@ -48,7 +51,10 @@ async function device(name = NAME, faced = true) {
   const act = (verb: "CREATE" | "DROP") => (bag: string) => makeActionReactorFor(verb, { tw5, composite: new CompositeStore(), reach: { repo, catalogUrl: floor.url, faceCatalogUrl: face.url, floorUrl: null, ...home } })({ bag }, ctx());
   const none = { working: 0, draft: 0, personal: 0, effects: 0 };
   return {
-    repo, face,
+    repo, face, held,
+    open: (url: string) => (url === face.url ? Promise.resolve(face) : canonHome.stand(url, emptyLarDoc())),
+    removeBag: (bagUrl: string) => makeRemoveBagReactor({ catalog, floor: null, post: () => {} } as never)({ slug: SLUG, bagUrl }, ctx()),
+    addBag: (bagUrl: string) => makeAddBagReactor({ catalog, floor: null, post: () => {} } as never)({ slug: SLUG, bagUrl }, ctx()),
     init: async () => (await makeInitWikiReactor({ repo, catalog, rootDir: "", vesselDid: () => "did:key:v", ...home, resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "face" as const }) })({ slug: SLUG }, ctx()))["wikiDocUrl"] as string,
     rotate: async () => (await makeRotateRecipeReactor({ repo, catalog, post: () => {}, ...home })({ slug: SLUG }, ctx()))["newCanonDocUrl"] as string,
     retire: () => makeRetireWikiReactor({ catalog, shell: { shared: async () => ({ seats: [], shares: [] }), contents: async () => none, effects: async () => [], carry: async () => { throw new Error("nothing to carry"); }, carryHome: async () => null, clear: async () => {}, unbindSlots: async () => [], released: async () => {} } })({ slug: SLUG }, ctx()),
@@ -60,6 +66,19 @@ async function device(name = NAME, faced = true) {
   };
 }
 type Device = Awaited<ReturnType<typeof device>>;
+/** The two devices meet: each takes in what the other holds, of the catalog and of every canon either has opened. */
+const meet = async (a: Device, b: Device): Promise<void> => {
+  const urls = new Set([a.face.url, ...a.held, ...b.held]);
+  for (const url of urls) {
+    const [atA, atB] = [await a.open(url), await b.open(url)];
+    const docId = documentIdOfUrl(url) as DocumentId, [fromA, fromB] = [atA, atB].map((at) => automergeSave(at.doc() as never));
+    await a.repo.import<LarDoc>(fromB!, { docId }); await b.repo.import<LarDoc>(fromA!, { docId });
+  }
+};
+/** They meet, and each daemon joins the chains it then holds; what the two write meets again. */
+const settle = async (a: Device, b: Device): Promise<void> => {
+  await meet(a, b); await joinCanonChains(a.face); await joinCanonChains(b.face); await meet(a, b);
+};
 /** What both devices hold of one document once they meet: both histories, read as one. */
 const met = async (a: Device, b: Device, url: string): Promise<LarDoc> => {
   const saves = await Promise.all([a, b].map(async (d) => automergeSave((await d.repo.find<LarDoc>(url as AutomergeUrl)).doc() as never)));
@@ -101,6 +120,56 @@ describe("two devices of one face, apart", () => {
   test("one makes the wiki and the other the bag under its canon's title: one document", async () => {
     const [a, b] = [await device(), await device()];
     expect(await b.create(GARDEN)).toBe(await a.init());
+  });
+});
+
+/** Every page a device reads in the garden once a recipe lays its canons: the standing document, and each earlier one its recipe names. */
+const reads = async (d: Device): Promise<string[]> => {
+  const stack = bagStackFromRec(plainRecordOrNull(d.entry(recipeUri("catalog", SLUG)))!).filter((bag) => bag === GARDEN || bag.startsWith(`${GARDEN}/canon/`));
+  return (await Promise.all(stack.map((bag) => d.pages(tiddlerText(d.entry(bag))!)))).flat().sort();
+};
+/** Two devices holding one garden and one page of it; `ahead` first writes the catalog enough to win every tie on it. */
+const shared = async (ahead: "a" | "b") => {
+  const [a, b] = [await device(), await device()];
+  const first = await a.init(); await b.init();
+  await a.write(first, "first page"); await meet(a, b);
+  for (let i = 0; i < 40; i++) await (ahead === "a" ? a : b).face.change((d) => { d.tiddlers["tie"] = storedLarRecord("tie", { text: `${i}` }, "test"); });
+  return { a, b, first };
+};
+
+describe("two devices of one face rotate unevenly, then meet", () => {
+  for (const ahead of ["a", "b"] as const) {
+    test(`one rotates twice and the other once, ${ahead} ahead: every page of every canon still reads on both`, async () => {
+      const { a, b } = await shared(ahead);
+      const second = await a.rotate(); await a.write(second, "second page of a");
+      await a.write(await a.rotate(), "third page");
+      await b.write(await b.rotate(), "second page of b");
+      await settle(a, b);
+      for (const d of [a, b]) expect(await reads(d)).toEqual(["first page", "second page of a", "second page of b", "third page"]);
+    });
+
+    test(`one rotates while the other writes on and adds a bag, ${ahead} ahead: every page still reads on both`, async () => {
+      const { a, b, first } = await shared(ahead);
+      await a.write(await a.rotate(), "second page");
+      await b.write(first, "late first page"); await b.addBag(SATCHEL);
+      await settle(a, b);
+      for (const d of [a, b]) expect(await reads(d)).toEqual(["first page", "late first page", "second page"]);
+    });
+  }
+
+  test("a chain that stands whole takes no write, and an earlier canon a person took out stays out through a meeting", async () => {
+    const { a, b, first } = await shared("a");
+    await a.rotate(); await a.write(await a.rotate(), "third page"); await b.rotate();
+    await settle(a, b);
+    const heads = getHeads(a.face.doc()!);
+    await joinCanonChains(a.face);
+    expect(getHeads(a.face.doc()!)).toEqual(heads);
+    await b.removeBag(earlierCanonUri(GARDEN, first)); await a.rotate();
+    await settle(a, b);
+    for (const d of [a, b]) expect(await reads(d)).toEqual(["third page"]);
+    await b.addBag(earlierCanonUri(GARDEN, first));
+    await settle(a, b);
+    for (const d of [a, b]) expect(await reads(d)).toEqual(["first page", "third page"]);
   });
 });
 

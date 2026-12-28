@@ -180,6 +180,7 @@ The working layer law rests on the operator rulings kept at #/rulings: the faces
 * ''The catalog entry of a bag that stands wins.'' Only an act that makes a canon computes an address: `wiki init`, `wiki rotate-recipe`, and a CREATE on the catalog plane.
 * ''A later canon follows the one before it.'' Its address grows from that document's own id, so two devices that rotate one canon apart, or make one retired bag again apart, reach one successor.
 * ''No canon left behind comes back as a new one.'' Each act that leaves a canon names it in the face's catalog as `<bag>/canon/<document id>`, and the next canon steps past every one named so (`standNextCanon`, `packages/lararium-tw5/src/canon-home.ts`).
+* ''Two devices that rotate unevenly meet on the longest chain.'' Each canon left behind also names the one that followed it (`rotated-to`). At every change of the face's catalog the daemon turns the wiki's entry to the end of its chain and lays each earlier canon beneath it in the recipe (`joinCanonChains`). The links alone decide, so every device writes the same. An earlier canon a person took out with `wiki remove-bag` stays out.
 * ''A canon no face makes begins at random.'' The veil floor's wikis, a wiki the floor holds, and a bag on the floor plane take a random address. House canon begins none.
 
 * ''A wiki stands as a private cabal of one until its owner shares it.'' No founding act, no announce and no ledger entry marks that: the owner's hive holds the layer's locks, and nobody else holds a seat.
@@ -369,6 +370,6 @@ The measurements, walks and owed roads behind these laws: <<~ loulou uri=`lar://
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/multi-fractal`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/carry-contract`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mmdnkqeFpIZQ8H_v227skWvBnbdovmpAN-KIMExYs2w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SnMgC4sc_jmXrYXTj8LfHmisf8sxJuY5WDVtomGjUSU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

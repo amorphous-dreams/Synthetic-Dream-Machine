@@ -6,6 +6,7 @@
  *   G2  each makes a bag called "satchel" alone and moves a page into it: one document answers on both, holding both pages
  *   G3  each rotates the garden's canon alone and moves a page into the fresh one: both devices name one successor, both pages
  *       read there, and the pages of the canon before it still read beneath
+ *   G4  A rotates the garden's canon twice while B rotates it once: every page of every canon reads on both
  *
  * The device that writes second wakes while the first stands down, so neither hears the other before it writes.
  */
@@ -127,6 +128,26 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
       expect(fresh.A).toMatch(/^automerge:/);
       expect(fresh.B).toBe(fresh.A);
       await bothRead(["canon-page", "rotated-page"]);
+    });
+  });
+
+  describe("A rotates the garden's canon twice while B rotates it once", () => {
+    beforeAll(async () => {
+      await alone(async (side) => {
+        for (const name of side === "A" ? ["uneven-page", "far-page"] : ["uneven-page"]) {
+          const turned = await house(side).cli(["wiki", "rotate-recipe", SLUG]);
+          expect(turned.code, said(turned)).toBe(0);
+          await writeInto(side, CANON, name);
+        }
+      });
+      await stop("B"); await wake("B");
+    });
+
+    test("G4: every page of every canon reads on both devices", async () => {
+      await bothRead(["canon-page", "rotated-page", "uneven-page"]);
+      const far = async (): Promise<unknown> => ({ A: await page("A", uri("A", "far-page")), B: await page("B", uri("A", "far-page")) });
+      const want = { A: words("A", "far-page"), B: words("A", "far-page") };
+      expect(await meet(far, (at) => JSON.stringify(at) === JSON.stringify(want))).toEqual(want);
     });
   });
 });

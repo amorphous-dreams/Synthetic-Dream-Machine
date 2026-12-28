@@ -8,6 +8,8 @@ import { mkDaemonWikiAlert } from "@lararium/mesh/island-protocol";
 import { effectiveRecipeOf, type RecipePlane } from "./recipe-planes.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
+import { earlierCanonAside } from "./canon-home.js";
+import type { WikiComposeOptions } from "./wiki-handler-options.js";
 
 /**
  * Read a recipe-verb's {slug, bagUrl} from the structured args — ONE contract for the
@@ -20,7 +22,6 @@ function recipeArgs(args: Readonly<Record<string, unknown>>): { slug: string; ba
     bagUrl: stringArg(args, "bagUrl"),
   };
 }
-import type { WikiComposeOptions } from "./wiki-handler-options.js";
 
 /** The recipe doors' one clock read: it stamps when a hand moved the record and decides nothing. */
 const stampedAt = (): string => new Date().toISOString();
@@ -90,7 +91,7 @@ export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
       },
     };
     const catalogHandle = await opts.catalog.handle();
-    await landRecords(catalogHandle, { [recipeTitle]: storedRecord(updated) });
+    await landRecords(catalogHandle, { [recipeTitle]: storedRecord(updated), ...earlierCanonAside(catalogHandle.doc(), bagUrl, false) });
 
     // Pono: no live-layer mount. The recipe change syncs; each island mounts the bag
     // when it reconciles its own stack; the bag's residency derives from the islands that reference it.
@@ -153,7 +154,7 @@ export function makeRemoveBagReactor(opts: WikiComposeOptions): VerbReactor {
       },
     };
     const catalogHandle = await opts.catalog.handle();
-    await landRecords(catalogHandle, { [recipeTitle]: storedRecord(updated) });
+    await landRecords(catalogHandle, { [recipeTitle]: storedRecord(updated), ...earlierCanonAside(catalogHandle.doc(), bagUrl, true) });
 
     // Pono: no live-layer unmount from daemon. The recipe change syncs; each island
     // drops the bag itself (recipe-watch).

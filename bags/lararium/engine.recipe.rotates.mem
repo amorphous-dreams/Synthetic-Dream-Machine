@@ -16,7 +16,7 @@ uri-path  = "engine.recipe.rotates"
 
 ! engine.recipe.rotates ~ nix-style generations for a wiki's canon
 
-`lares wiki rotate-recipe <slug>` asks the daemon to mint a fresh canonical bag for the wiki and retain the old one as a previous-canon underlay, naming the stack after. The fresh bag's address grows from the one it follows, so two devices of one face that rotate the same canon apart fill one bag.
+`lares wiki rotate-recipe <slug>` asks the daemon to mint a fresh canonical bag for the wiki and retain the old one as a previous-canon underlay, naming the stack after. The fresh bag's address grows from the one it follows, so two devices of one face that rotate the same canon apart fill one bag. Where one of them rotated further, the wiki stands on the furthest canon once they meet, with every earlier one beneath it.
 
 <<~/ahu>>
 
@@ -98,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8f0VrEBe7_RD9ZnmOdM9bIj1EXUeVD_V4blTIXy56_Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ydorKY9Zy4uxkH8fauLl47x0BEZDvQxAiK5RT4WX0Fk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

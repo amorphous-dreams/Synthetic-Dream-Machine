@@ -94,7 +94,7 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
         tiddler: { ...(existingWiki?.tiddler ?? { title: wikiKey }), title: wikiKey, text: newHandle.url, "rotated-at": now, "rotated-prev": oldDocUrl, "rotated-from": previousCanonUri },
         meta: { ...(existingWiki?.meta ?? {}), authority: existingWiki?.meta?.authority ?? "lares-cli:rotate-recipe" },
       }),
-      [previousCanonUri]: storedLarRecord(previousCanonUri, { text: oldDocUrl, kind: "previous-canon", ...(followed ? { "rotated-from": followed } : {}), "frozen-at": now }, "lares-cli:rotate-recipe"),
+      [previousCanonUri]: storedLarRecord(previousCanonUri, { text: oldDocUrl, kind: "previous-canon", "rotated-to": newHandle.url, ...(followed ? { "rotated-from": followed } : {}), "frozen-at": now }, "lares-cli:rotate-recipe"),
       [recipeTitle]: storedRecord({
         tiddler: { ...recipeRec.tiddler, title: recipeTitle, "bag-stack": nextStack.join(" "), "updated-at": now, "rotated-from": previousCanonUri },
         meta: { ...(recipeRec.meta ?? {}), authority: recipeRec.meta?.authority ?? "lares-cli:rotate-recipe" },

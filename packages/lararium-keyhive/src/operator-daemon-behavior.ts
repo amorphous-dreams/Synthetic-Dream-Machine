@@ -25,7 +25,7 @@ import {
   makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS, coveredMsgOf,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
   makeWardAlertReactor, makeIngestAlertRail,
-  makeAddBagReactor, makeRemoveBagReactor, makeRotateRecipeReactor, makeRestampBagTierReactor,
+  makeAddBagReactor, makeRemoveBagReactor, makeRotateRecipeReactor, joinCanonChains, makeRestampBagTierReactor,
   makeBagCensusReactor,
   makeSwitcherStateReactor, makePromoteStateReactor,
   makePersonaStateReactor,
@@ -2049,6 +2049,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.answer("lar:///face.delegation.reads", "intent-view");
         registry.answer("lar:///realm.offer.shows", OFFER_SHOWS_SEAT);
         registry.answer("lar:///realm.cabal.clocks", "realm-clock");
+        // A meeting with the face's other device joins each wiki's canons into one chain (`joinCanonChains`), now and at every catalog change.
+        void catalog.handle().then((handle) => {
+          const join = (): void => { void joinCanonChains(handle).catch((error: unknown) => { console.warn(`[canon] a wiki's canon chain waits: ${String(error)}`); }); };
+          handle.on("change", join);
+          stops.push(() => { handle.off("change", join); });
+          join();
+        }).catch((error: unknown) => { console.warn(`[canon] the catalog opened for no canon chain: ${String(error)}`); });
         registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post, ...wornCanonHome(ctx) }));
         // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
