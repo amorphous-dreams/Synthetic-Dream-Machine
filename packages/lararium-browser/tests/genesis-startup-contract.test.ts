@@ -99,7 +99,10 @@ describe("the browser's store fills from its house", () => {
     h.serves.set("pack", new Uint8Array([casPackHeader(kept), ...kept.map(([, bytes]) => bytes)].flatMap((part) => [...part])));
     await h.visit();
     expect(h.asked.filter((cid) => !h.members.includes(cid))).toEqual(["pack"]);
+    // The store's folder names every page a house ever sent it, so a read of a page nobody holds asks by name and lists nothing.
+    const listings = vi.spyOn(FileSystemDirectoryHandle.prototype as unknown as { keys(): AsyncIterable<string> }, "keys");
     for (const cid of h.envelopes) expect(await readCasBlobFromOpfs(cid) === null, cid).toBe(lacking.has(cid));
+    expect(listings).toHaveBeenCalledTimes(0);
     await h.visit();
     expect(h.asked).toEqual([]);
   });
@@ -114,8 +117,7 @@ describe("the browser's store fills from its house", () => {
     const h = house();
     h.serves.set(h.envelopes[0]!, new Promise<never>(() => {}));
     void h.visit();
-    // Thirty-nine single files land while one stays silent: the wait ends on their landing, with room for a loaded engine.
-    await vi.waitFor(async () => { for (const cid of h.envelopes.slice(1)) expect(await readCasBlobFromOpfs(cid)).not.toBeNull(); }, { timeout: 15_000 });
+    await vi.waitFor(async () => { for (const cid of h.envelopes.slice(1)) expect(await readCasBlobFromOpfs(cid)).not.toBeNull(); });
     expect(await readCasBlobFromOpfs(h.envelopes[0]!)).toBeNull();
   });
 });

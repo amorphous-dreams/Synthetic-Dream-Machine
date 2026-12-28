@@ -174,6 +174,7 @@ export async function fetchGenesisCasToOpfs(
       }
       const name = `${PACK_PREFIX}${mark}`;
       await writeCasFile(await cas.getFileHandle(name, { create: true }), bytes);
+      await namePack(cas, name);
       packBytes.delete(name);
       written += index.size;
       // The pack holds every page the house holds, so what it leaves out travels.
@@ -211,10 +212,25 @@ async function packWhole(cas: FileSystemDirectoryHandle, name: string): Promise<
   return bytes;
 }
 
+/** The file that names every pack the store holds, one a line. A reader asks for it by name, so a miss never lists the folder. */
+const PACK_LIST = "packs";
+async function packNames(cas: FileSystemDirectoryHandle): Promise<string[]> {
+  const fileH = await cas.getFileHandle(PACK_LIST).catch((err: unknown) => { if ((err as Error).name === "NotFoundError") return null; throw err; });
+  return fileH ? new TextDecoder().decode(await readCasFileBytes(fileH)).split("\n").filter((name) => name !== "") : [];
+}
+
+/** Add `name` to the pack list, once its pack rests whole. One writer at a time across every realm of the origin. */
+async function namePack(cas: FileSystemDirectoryHandle, name: string): Promise<void> {
+  await navigator.locks.request("lares:cas-packs", async () => {
+    const names = new Set(await packNames(cas)).add(name);
+    await writeCasFile(await cas.getFileHandle(PACK_LIST, { create: true }), new TextEncoder().encode([...names].join("\n")));
+  });
+}
+
 /** Every member of every pack the store holds; a pack this realm has not met opens now. */
 async function packsHeld(cas: FileSystemDirectoryHandle): Promise<ReadonlyMap<string, HeldPack>> {
-  for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) {
-    if (!name.startsWith(PACK_PREFIX) || packBytes.has(name)) continue;
+  for (const name of await packNames(cas)) {
+    if (packBytes.has(name)) continue;
     for (const [cid, [start, end]] of casPackIndex(await packWhole(cas, name)) ?? []) packIndex.set(cid, { name, start, end });
   }
   return packIndex;
