@@ -83,7 +83,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares intent delegations
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares intent delegations]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares intent delegations]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4RjbqaiwbTA7ayVOS9gYVjXRmjun-rT2xK46bydoGmA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fT6tcTBrdemm7siVQRKCopgr1-JdR8DV5BvBN0HO-rQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

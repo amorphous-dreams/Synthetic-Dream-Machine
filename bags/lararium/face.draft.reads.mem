@@ -89,7 +89,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares kahua get
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares kahua get]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares kahua get]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -115,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TIJWED7o-xz8spHFQMnfoYnkSkLRIpaZ3pa3Ym1Lz1Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OG-sct9c_5xup6gzT0OH0HBsM5hoL03bqvya2wIOGsI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

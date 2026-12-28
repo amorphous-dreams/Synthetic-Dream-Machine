@@ -84,7 +84,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares sensorium query
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares sensorium query]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares sensorium query]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b-DiY2RulddiJyN58OrJ6adY01uGgkjDvYCXfCLOZtU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hi9xjv7vble0Md7-Vdg6hQvxeB8K1z34iMPt8_ZTxnk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

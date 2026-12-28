@@ -74,7 +74,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares trust list
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares trust list]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares trust list]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wXGBjnHCsoKuYEzFv8jMQKqrwsFIGeL-CVuwyYBbEn0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A8ahiU1feyPWEpqQBlz3MZ6eM-0_x9qo24XghPPbYKs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
