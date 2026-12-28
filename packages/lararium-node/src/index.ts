@@ -420,9 +420,9 @@ export { VerbDispatcher, VerbTable } from "@lararium/tw5";
 export type { VerbReactor, VerbContext, VerbDispatcherOptions } from "@lararium/tw5";
 export { runLocalVerb, makeCapVerify } from "@lararium/tw5";
 
-// The where + resolve reactors live in @lararium/tw5 (worker-data-verbs) and run in the daemon worker
-// (sovereign-worker, verify-then-delegate); a node caller reads them through this barrel.
-export { makeWhereReactor, makeResolveReactor } from "@lararium/tw5";
+// The `where` reactor lives in @lararium/tw5 (worker-data-verbs) and runs in the daemon worker
+// (sovereign-worker, verify-then-delegate); a node caller reads it through this barrel.
+export { makeWhereReactor } from "@lararium/tw5";
 
 // The verb-plane reactors live at their pono home @lararium/tw5 (composite/repo-only, not
 // node-specific; both vessels hold them); a node caller reads them through this barrel.
