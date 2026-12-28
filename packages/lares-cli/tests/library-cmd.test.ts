@@ -1,5 +1,5 @@
 /**
- * `lares library` reads and writes the library REALM: acquire → verify → path by pet-name and by cid → list, on a
+ * `lares library` reads and writes the library REALM: acquire → verify → path by pet-name and by cid, on a
  * scratch LAR_ROOT.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -110,7 +110,7 @@ describe("lares library reads the realm", () => {
     expect(existsSync(join(root, "realms", "library", "shelves"))).toBe(false);
   });
 
-  test("★ acquire → verify → path by name and by cid → list ★", async () => {
+  test("★ acquire → verify → path by name and by cid ★", async () => {
     mkdirSync(join(root, "in"));
     const file = join(root, "in", "kumulipo-beckwith.mem");
     writeFileSync(file, "the chant", "utf8");
@@ -127,7 +127,6 @@ describe("lares library reads the realm", () => {
     expect((await run(["library", "path", "chants/kumulipo/kumulipo-beckwith.mem"])).out).toBe(body);
     expect((await run(["library", "path", `library:chants/kumulipo/${cid}`])).out).toBe(body);
     expect((await run(["library", "path", "chants/kumulipo"])).out).toBe(join(root, "realms", "library", "shelves", "chants", "kumulipo"));
-    expect((await run(["library", "list"])).out).toContain("library:chants/kumulipo");
   });
 
   test("an acquire keeps its source when the page put refuses", async () => {
@@ -341,7 +340,7 @@ describe("lares library reads the realm", () => {
     const acq = await run(["library", "acquire", join(root, "in"), "to=glyphs/game-icons", `manifest=${manifest}`, "keep=true", "json=true"]);
     expect(acq.code, acq.err).toBe(0);
     expect(JSON.parse(acq.out).data).toMatchObject({ ref: "library:glyphs/game-icons", acquired: 2, held: 0, unnamed: ["README.md"] });
-    expect((await run(["library", "show", "glyphs/game-icons"])).out).toContain("licence: CC-BY-3.0");
+    expect(readFileSync(join(root, "realms", "library", "catalogues", "glyphs", "game-icons.json"), "utf8")).toContain("CC-BY-3.0");
     // `index <shelf> manifest=` folds a manifest's own words into the entries that already stand.
     const told = await run(["library", "index", "glyphs/game-icons", `manifest=${manifest}`]);
     expect(told.code, told.err).toBe(0);
@@ -354,9 +353,7 @@ describe("lares library reads the realm", () => {
     expect([...bag.keys()].sort()).toEqual(["art/icons", "lorc/bows"].map(titleOf));
     expect(existsSync(pageAt(titleOf("glyphs/game-icons")))).toBe(false);
     expect(git("status", "--porcelain")).toBe("");
-    const list = (await run(["library", "list"])).out;
-    for (const ref of ["library:art/icons", "library:lorc/bows"]) expect(list).toContain(ref);
-    expect(list).not.toContain("game-icons");
+    for (const [shelf, stands] of [["art/icons", true], ["lorc/bows", true], ["glyphs/game-icons", false]] as const) expect(existsSync(join(root, "realms", "library", "catalogues", `${shelf}.json`)), shelf).toBe(stands);
     expect((await run(["library", "verify"])).code).toBe(0);
   });
 
@@ -383,11 +380,6 @@ describe("lares library reads the realm", () => {
     expect(await codeOf(["library", "move", "nope", "to=x/y"])).toBe("library-shelf-absent");
   });
 
-  test("an empty realm lists no shelf", async () => {
-    const list = await run(["library", "list"]);
-    expect(list.code).toBe(0);
-    expect(list.out).toContain("holds no shelf");
-  });
 });
 
 describe("the library page crosses the door", () => {
