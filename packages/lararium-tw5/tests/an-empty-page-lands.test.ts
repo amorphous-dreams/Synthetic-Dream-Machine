@@ -48,3 +48,14 @@ test.each(["INGEST", "LOAD"])("RED: %s lands an empty page, a full page and a JS
   expect((await composite.get("Listed Room"))?.tiddler).toMatchObject({ text: `{"n":1,"title":"Not A Page"}`, type: "application/json" });
   expect(await composite.get("Not A Page")).toBeNull();
 });
+
+const CARRIER = "text/memetic-wikitext+tiddlywiki";
+test.each([["", "section first"], ["", "page first"], [CARRIER, "section first"]])("RED: a plain page's file leaves the section it calls standing (type '%s', %s)", async (type, order) => {
+  const { composite, send } = house();
+  const page = "lar:///ha.ka.ba/probe/ruling", part = `${page}#/entry`;
+  const root = file(page, ".tid", `title: ${page}\n${type === "" ? "" : `type: ${type}\n`}\nwords\n\n<<~ kahea ahu slot=\`#/entry\`>>\n`);
+  const section = file(part, ".tid", `title: ${part}\ntype: ${CARRIER}\n\nthe whole ruling`);
+  await send("INGEST", order === "page first" ? [root, section] : [section, root]);
+  expect((await composite.getLive(page))?.tiddler["text"], "control: the page landed").toContain("words");
+  expect((await composite.getLive(part))?.tiddler["text"]).toBe("the whole ruling");
+});
