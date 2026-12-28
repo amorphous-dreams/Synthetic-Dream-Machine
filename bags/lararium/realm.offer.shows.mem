@@ -16,9 +16,9 @@ uri-path  = "realm.offer.shows"
 
 ! realm.offer.shows ~ read the offer table
 
-With no `cid`, the read lists the offers; with one, it answers that offer's field diff against canon. `bag` narrows to one bag; `all` lists every offer.
+With no `cid`, the read lists the offers; with one, it answers that offer's field diff against canon. `bag` narrows to one bag; `all` lists every offer. The call awaits `offer-list` or `offer-show`, and the card's page (`#/draws`) draws that one answer, so the terminal, the seat, a page and the console read one text. A door's refusal refuses the call under its own name. Where no page draws (a faceless or locked place), the terminal asks the verb itself and prints its answer as data.
 
-The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///realm.offer.shows", args={…})`).
+The address stands ''candidate'' until the operator reads the landing's list.
 
 <<~/ahu>>
 
@@ -44,21 +44,75 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a read of the Nexus's offer table; it writes nothing`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · offer-unknown · offer-no-nexus · offer-foreign-nexus
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`~ a cid reads one offer and takes no list filter`>>
+<<has entity=`refusal` name=`offer-unknown` params=`cure/[[realm.offer.shows]] ~ no offer on this table carries the cid; list what waits`>>
+<<has entity=`refusal` name=`offer-no-nexus` params=`~ this vessel stands in no Nexus charter and the call named none`>>
+<<has entity=`refusal` name=`offer-foreign-nexus` params=`~ the named Nexus differs from the charter this vessel stands in`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the open offers, or one offer's field diff
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function offer.short(cid) [<cid>split[]first[16]join[]addsuffix[…]]
+\function offer.word(record) [<record>jsonget[freshness]match[canon-is-fresher]then[⚠ canon is fresher]] ~[<record>jsonget[freshness]]
+\function offer.side(key) [<field>jsonextract<key>match[null]then[(absent)]] ~[<field>jsonget<key>split[]first[80]join[]jsonstringify[]addprefix["]addsuffix["]]
+<$let grain={{{ [<answer>jsonget[grain]] }}} has={{{ [<answer>jsonget[has]] }}}>
+<$lar.line text=<<has>>/>
+<$list filter="[<grain>match[list]]" variable="list">
+<$let offers={{{ [<answer>jsonextract[offers]] }}}>
+<$list filter="[<offers>jsonindexes[]count[]match[0]]" variable="none"><$lar.line text="offer show: no open offer on this Nexus's table"/></$list>
+<$list filter="[<offers>jsonindexes[]]" variable="at"><$let entry={{{ [<offers>jsonextract<at>] }}}><$let records={{{ [<entry>jsonextract[records]] }}}>
+<$lar.line text=```${ [<entry>jsonget[cid]] }$  ${ [<entry>jsonget[bag]] }$  offerer ${ [<entry>jsonget[offerer]] :map[function[offer.short],<currentTiddler>] }$${ [<entry>jsonget[carried]match[true]then[  (carried)]] }$${ [<entry>jsonget[fresher]match[true]then[  ⚠ canon is fresher]] }$```/>
+<$list filter="[<records>jsonindexes[]]" variable="r"><$let record={{{ [<records>jsonextract<r>] }}}>
+<$lar.line text=```  ${ [function[offer.word],<record>] }$  ${ [<record>jsonget[title]] }$```/>
+</$let></$list>
+</$let></$let></$list>
+<$list filter="[<answer>jsonget[next]!match[null]]" variable="next"><$lar.line text=```more: after=$(next)$```/></$list>
+</$let>
+</$list>
+<$list filter="[<grain>match[item]]" variable="item">
+<$let diffs={{{ [<answer>jsonextract[diffs]] }}} records={{{ [<answer>jsonextract[records]] }}}>
+<$lar.line text=```offer ${ [<answer>jsonget[cid]] }$ → ${ [<answer>jsonget[bag]] }$${ [<answer>jsonget[carried]match[true]then[ (carried)]] }$```/>
+<$list filter="[<diffs>jsonindexes[]]" variable="at"><$let diff={{{ [<diffs>jsonextract<at>] }}}><$let title={{{ [<diff>jsonget[title]] }}} fields={{{ [<diff>jsonextract[fields]] }}}>
+<$let record={{{ [<records>jsonindexes[]] :map[<records>jsonextract<currentTiddler>] :filter[jsonget[title]match<title>] }}}>
+<$lar.line text=```  $(title)$  ${ [function[offer.word],<record>] }$```/>
+</$let>
+<$list filter="[<fields>jsonindexes[]]" variable="f"><$let field={{{ [<fields>jsonextract<f>] }}}>
+<$lar.line text=```    ${ [<field>jsonget[field]] }$: ${ [function[offer.side],[canon]] }$ → ${ [function[offer.side],[offered]] }$```/>
+</$let></$list>
+</$let></$let></$list>
+</$let>
+</$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli · mcp
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares meme offer show
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares meme offer show]] ~ the terminal; bare lists the open offers, a cid reads one`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///realm.offer.shows#/draws spells/[[lares meme offer show]] ~ the terminal; bare lists the open offers, a cid reads one`>>
 ```
 
 <<~/ahu>>
@@ -68,7 +122,27 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///realm.offer.shows
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///realm.offer.shows]] ~ the seat runs it in its own process`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///realm.offer.shows#/draws handler/registry spells/[[act lar:///realm.offer.shows]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///realm.offer.shows#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! realm.offer.shows
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///realm.offer.shows#/draws spells/realm.offer.shows ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -84,6 +158,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6W7TtlI3OmELYZMLRVcwiSfp12ChIqAe38ndnDwTBLI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-ztODswt4CbjmdVVdXcx2zq0qXnN98qrCYoh4ljRH2Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

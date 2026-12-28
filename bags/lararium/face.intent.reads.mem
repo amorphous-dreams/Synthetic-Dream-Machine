@@ -16,7 +16,9 @@ uri-path  = "face.intent.reads"
 
 ! face.intent.reads ~ show ~ the intent pane
 
-`lares intent show [<id>]` reads the face's intent plane: each intent's status, winner, duplicates, void-after-act and outcome count, then the standing, stray answers and refusals, and each delegation. An id narrows the entries to one. `json=true` prints the fold as data.
+`lares intent show [<id>]` reads the face's intent plane: each intent's status, winner, duplicates, void-after-act and outcome count, then the standing, stray answers and refusals, and each delegation. An id narrows the entries to one and adds what that intent holds.
+
+The call awaits `intent-view`, which holds the worn face's plane, and the card's page (`#/draws`) draws that one answer, so the terminal, the seat, a page and the console read one text. The terminal reads the plane off the store door itself where the line names `face=` or `json=true`, and where no page draws: a faceless place, a locked vessel, a house standing down, or a face whose intent door has not attached.
 
 <<~/ahu>>
 
@@ -48,19 +50,22 @@ uri-path  = "face.intent.reads"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand key/face-atom ~ signs under the face's own atom key through the store door`>>
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a read: the face's read cap on its intents bag decides it`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · face-malformed · face-not-held
+!! refuses ~ usage · face-malformed · face-not-held · face-not-worn · intent-view-no-capability · cap-denied
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`~ an unknown sub-verb, or no sub-verb named`>>
 <<has entity=`refusal` name=`face-malformed` params=`~ face= names a whole persona index from 0`>>
 <<has entity=`refusal` name=`face-not-held` params=`~ this vessel holds no such face`>>
+<<has entity=`refusal` name=`face-not-worn` params=`cure/[[lares intent show face=<n>]] ~ a page reads the worn face's plane; the terminal reads another`>>
+<<has entity=`refusal` name=`intent-view-no-capability` params=`~ the asking face holds no read on its intents bag`>>
+<<has entity=`refusal` name=`cap-denied` params=`~ the asking face holds no read here`>>
 ```
 
 <<~/ahu>>
@@ -70,21 +75,74 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ pane
 
 ```memetic-wikitext
-<<has entity=`band` name=`pane` params=`exit/0 fields/[[entries outcomes strayAnswers refused standing delegations devices]] ~ the pane, one line per intent`>>
+<<has entity=`band` name=`pane` params=`exit/0 fields/[[page human title entries outcomes strayAnswers refused standing delegations devices]] ~ human reads one line per intent`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ one line per intent, what a named one holds, then the standing and the delegations
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function intent.of(key) [<entry>jsonget<key>!match[null]] ~none
+<$let entries={{{ [<answer>jsonextract[entries]] }}} grants={{{ [<answer>jsonextract[delegations]] }}}>
+<$list filter="[<entries>jsonindexes[]]" variable="at"><$let entry={{{ [<entries>jsonextract<at>] }}}>
+<$lar.line text=```${ [<entry>jsonget[id]] }$ ${ [<entry>jsonget[status]] }$ verb=${ [function[intent.of],[verb]] }$ winner=${ [function[intent.of],[winner]] }$ duplicates=${ [<entry>jsonextract[duplicates]] }$ void-after-act=${ [<entry>jsonextract[voidAfterAct]] }$ outcomes=${ [<entry>jsonget[outcomeCount]] }$```/>
+</$let></$list>
+<$list filter="[<entries>jsonindexes[]]" variable="at"><$let entry={{{ [<entries>jsonextract<at>] }}}>
+<$list filter="[<entry>jsonextract[args]!match[null]]" variable="held"><$lar.line text={{{ [<held>format:json[2]] }}}/></$list>
+</$let></$list>
+<$lar.line text=```standing=${ [<answer>jsonget[standing]] }$ stray-answers=${ [<answer>jsonextract[strayAnswers]] }$ refused=${ [<answer>jsonextract[refused]] }$```/>
+<$list filter="[<grants>jsonindexes[]]" variable="at"><$let entry={{{ [<grants>jsonextract<at>] }}}>
+<$lar.line text=```delegation ${ [<entry>jsonget[cid]] }$ ${ [<entry>jsonget[status]] }$ agent=${ [function[intent.of],[agent]] }$ prefix=${ [function[intent.of],[prefix]] }$```/>
+</$let></$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares intent show
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares intent show]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///face.intent.reads#/draws spells/[[lares intent show]] ~ the terminal; the page lands on stdout`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///face.intent.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///face.intent.reads#/draws spells/[[act lar:///face.intent.reads]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///face.intent.reads#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! face.intent.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///face.intent.reads#/draws spells/face.intent.reads ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +158,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;DoRvn1g8jzgFl2H86LaucojIbaw1wVqZZYoVWduGqf4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B5ZfhyYjQw0SGIdpH8_vA2ZskVEiOS-sKC5OzLWcMBo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

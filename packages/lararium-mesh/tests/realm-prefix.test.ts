@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  carriedRef, ownerPetnameRefusal, qualifiedLarOf, qualifiedLarText, placelessTitle, readQualifiedLar, realmOfRecord,
+  carriedRef, ownerPetnameRefusal, qualifiedLarOf, qualifiedLarText, placelessTitle, readQualifiedLar, realmOfRecord, wikiWordOf,
 } from "../src/realm-prefix.js";
 import * as mesh from "../src/index.js";
 
@@ -110,6 +110,11 @@ describe("the carriage", () => {
     expect(carriedRef("lar:///ha.ka.ba/x", forge, forge)).toBe("lar:///ha.ka.ba/x");
     expect(carriedRef("https://example.org", forge, { realm: "kahu", wiki: null })).toBe("https://example.org");
   });
+});
+
+test("a word that names a wiki reads the same by its address and bare; an address that names anything else says why", () => {
+  expect([wikiWordOf("notes"), wikiWordOf("lar://notes/")]).toEqual([{ word: "notes" }, { word: "notes" }]);
+  for (const other of ["lar://notes/ha.ka.ba/x", "lar:///", "kahu:lar://notes/", "lar://iris@notes/", "lar://a.b/"]) expect(wikiWordOf(other), other).toHaveProperty("why");
 });
 
 test("the mesh index carries the parser (the wiki VM and Node share one read)", () => {

@@ -258,7 +258,7 @@ async function queueMark(ctx: Pick<SummonCtx, "soft">, at: StreamRef & { readonl
 /** THE WAKE ON A STREAM (`lares spirit om <pet> stream=<address>`), or null where the line names none. `mu=pentacle` lands nothing. */
 export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string, env: Readonly<Record<string, string | undefined>> = process.env): Promise<Awaited<ReturnType<typeof streamWake>> | null> {
   const stream = wordOf(args.options["stream"]);
-  return stream === null ? null : await streamWake(ctx, pet, stream, env, wordOf(args.options["mu"]) === "pentacle");
+  return stream === null ? null : await streamWake(ctx, pet, stream, env, wordOf(args.options["mu"]) === "pentacle", wordOf(args.options["bench"]));
 }
 
 /**
@@ -267,7 +267,7 @@ export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" |
  * sibling stream standing at om), each wired to its `pour`; the hum lays the field blank, so a wire lives one breath. Soft: a wire
  * the door refuses leaves the ewer dry, never the wake refused. Writes only what lacks.
  */
-async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe: string, body: boolean = false, initial?: Awaited<ReturnType<typeof fieldsAt>>, siblings?: Record<string, unknown>): Promise<void> {
+async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe: string, body: boolean = false, initial?: Awaited<ReturnType<typeof fieldsAt>>, siblings?: Record<string, unknown>, bench: string | null = null): Promise<void> {
   try {
     // The siblings a breath hears: every child holding words (never an entry or a msg; the ewer composes each stream's entries in).
     const page = siblings ?? await ctx.door("om", "wiki-filter", { recipe, filter: streamsFilterAt(stream.shrine), fields: [...SHRINE_KIND_FIELDS] });
@@ -276,8 +276,10 @@ async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe:
     if (live.hash === null) return;
     const reopens = live.fields["breath"] === "hum";
     const breath = body || reopens ? omLands(live.fields) : {};
-    if (live.fields[WIRES_FIELD] === laid && Object.keys(breath).length === 0) return;
-    await streamNotes(ctx, "om", stream.title, { [WIRES_FIELD]: laid, ...breath }, recipe, live, reopens ? endMarksOn(live.fields).unset : []);
+    // THE BENCH THE STREAM WORKS IN (`bench=<dir>`): the forge's reaper keeps it while this stream breathes (tools/forge-reap.mjs).
+    const works = bench === null || live.fields["bench"] === bench ? {} : { bench };
+    if (live.fields[WIRES_FIELD] === laid && Object.keys(breath).length === 0 && Object.keys(works).length === 0) return;
+    await streamNotes(ctx, "om", stream.title, { [WIRES_FIELD]: laid, ...breath, ...works }, recipe, live, reopens ? endMarksOn(live.fields).unset : []);
   } catch (e) {
     if (!(e instanceof SpiritRefusal) && !(e instanceof DoorUsage)) throw e;
   }
@@ -299,7 +301,7 @@ export const omLands = (fields: Readonly<Record<string, string>>): Record<string
  * names its own shrine, which reads live; the stream reads where its address says it rests and hands its
  * model and its words. The session key derives from the pet and the stream's title.
  */
-async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string, env: Readonly<Record<string, string | undefined>> = process.env, preview = false): Promise<{ tag: StreamTag; shrine: string; stream: WakingStream; shrineRead: Record<string, unknown> }> {
+async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string, env: Readonly<Record<string, string | undefined>> = process.env, preview = false, bench: string | null = null): Promise<{ tag: StreamTag; shrine: string; stream: WakingStream; shrineRead: Record<string, unknown> }> {
   const stream = streamRefOf(word);
   if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler, absolute where it crosses: \`lares spirit om ${pet} stream=lar://[<island>]/ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
   const shrineRead = await ctx.door("om", "tiddler-get", { recipe: RECIPE, title: stream.shrine, meme: true, aperture: "arc" });
@@ -321,6 +323,6 @@ async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, wo
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.name) };
   const body = summonedStreamRef(env)?.title === stream.title;
   // A mu=pentacle preview lands nothing: no wires, no om mark (a mind's re-read; the opener's om lays them).
-  if (!preview && read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, space, body, snapshot ?? undefined, siblings);
+  if (!preview && read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, space, body, snapshot ?? undefined, siblings, bench);
   return { tag, shrine: stream.shrine, stream: streamWaking(stream, read, stream.island), shrineRead };
 }

@@ -43,7 +43,7 @@ const PARTS: Readonly<Record<string, (lar: QualifiedLar | null, title: string) =
 
 export function larUri(source: TW5FilterSource, operator: TW5FilterOperator): string[] {
   const part = (operator.suffix ?? "").trim(), read = Object.hasOwn(PARTS, part) ? PARTS[part] : undefined;
-  if (read === undefined) throw new Error(`[lar-uri] no such part "${part}" — this operator reads ${Object.keys(PARTS).join(", ")}`);
+  if (read === undefined) throw new Error(`lar.uri:${part}[] names no such part; write ${Object.keys(PARTS).map((word) => `lar.uri:${word}[]`).join(", ")}`);
   const results: string[] = [];
   source((_tiddler, title: string) => { results.push(...read(qualifiedLarOf(title), title)); });
   return results;

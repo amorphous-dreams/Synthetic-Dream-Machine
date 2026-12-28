@@ -40,6 +40,7 @@ vi.mock("../src/verb-call.js", () => ({
 }));
 vi.mock("../src/store-door.js", () => ({
   storeVerb: async (verb: string, args: Record<string, unknown>) => { h.calls.push({ verb, args }); return { output: h.reply }; },
+  storeFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
   StoreDoorRefusal: class extends Error {},
 }));
 // A suite a summoned spirit runs carries `LARES_SUMMONED`, which would stamp `work=` on every put: these entries read an unsummoned hand.
@@ -64,6 +65,7 @@ import { parseArgs, isCallWord, type ParsedArgs } from "../src/parse-args.js";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 
 interface Entry {
+  readonly cliWire?: { verb: string; args: Record<string, unknown> };
   tool: string;
   cli: { command: string; positional: string[]; options: Record<string, string>; flags: Record<string, boolean> };
   call?: { verb: string; params: Record<string, string> };
@@ -149,7 +151,8 @@ describe("verb-table-parity — the CLI half of the tiddler door's one table", (
       const options = Object.fromEntries(Object.entries(entry.cli.options).map(([key, value]) => [key, fixture(value)]));
       const positional = entry.call ? entry.cli.positional.map((tok) => tok.replace(/^([a-z][a-z0-9-]*=)(@fixture\/.*)$/, (_m, head: string, value: string) => head + fixture(value))) : entry.cli.positional;
       const { exit, printed } = await run(argv(entry.cli.command, positional, options, entry.cli.flags));
-      expect(h.calls).toEqual([entry.call ? call(entry.call.verb, entry.call.params) : entry.wire]);
+      // `cliWire`: a door whose terminal line reads a card sends the call there, while the MCP tool keeps `wire`.
+      expect(h.calls).toEqual([entry.cliWire ?? (entry.call ? call(entry.call.verb, entry.call.params) : entry.wire)]);
       expect(exit).toBe(0);
       expect(printed).toMatchObject({ ok: true });
       expect(printed["data"]).toEqual(entry.output);
@@ -392,6 +395,42 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
       await dispatch(["shore", "list"]);
       expect(h.calls.map((c) => c.verb)).toEqual(["call", "shore-islands"]);
     } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+    });
+
+  test("★ `meme offer show` prints the page its card drew; a place that draws none asks the verb; any other refusal stands ★", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.replyFor = () => ({ has: "<<~ has name=`lar:///realm.offer.shows`>>", page: "lar:///realm.offer.shows#/draws", human: "offer show: no open offer" });
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["meme", "offer", "show"])).toBe(0);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call"]);
+      expect(log.mock.calls.flat().join(" ")).toContain("offer show: no open offer");
+      for (const [named, verbs] of [["place-faceless", ["call", "offer-list"]], ["offer-no-nexus", ["call"]]] as const) {
+        h.calls.length = 0; h.refuse = `${named}: no`; h.refuseAs = named;
+        expect(await dispatch(["meme", "offer", "show"])).not.toBe(0);
+        expect(h.calls.map((c) => c.verb)).toEqual(verbs);
+      }
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; log.mockRestore(); err.mockRestore(); }
+  });
+
+  test("★ `cabal clock` prints the page its card drew; a place that draws none asks the verb; a malformed realm stops before either ★", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const realm = "a".repeat(64);
+    h.replyFor = () => ({ has: "<<~ has name=`lar:///realm.cabal.clocks`>>", page: "lar:///realm.cabal.clocks#/draws", human: "nobody feeds it here" });
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["cabal", "clock", `realm=${realm}`])).toBe(0);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call"]);
+      expect(log.mock.calls.flat().join(" ")).toContain("nobody feeds it here");
+      for (const [named, verbs] of [["place-faceless", ["call", "realm-clock"]], ["cap-denied", ["call"]]] as const) {
+        h.calls.length = 0; h.refuse = `${named}: no`; h.refuseAs = named;
+        expect(await dispatch(["cabal", "clock", `realm=${realm}`])).not.toBe(0);
+        expect(h.calls.map((c) => c.verb)).toEqual(verbs);
+      }
+      h.calls.length = 0;
+      expect(await dispatch(["cabal", "clock", "realm=nope"])).not.toBe(0);
+      expect(h.calls).toEqual([]);
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; log.mockRestore(); err.mockRestore(); }
   });
 
   test("★ `wiki parse` crosses whole to its card and prints the page it drew; a refusal prints its words ★", async () => {
@@ -570,8 +609,11 @@ describe("wiki hold and switch wire", () => {
     ["release", "wiki-release", { slug: "works" }],
   ])("wiki %s sends %s", async (sub, verb, wireArgs) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    await cmdWiki(argv("wiki", [sub, "works"], {}, {}));
-    expect(h.calls).toEqual([{ verb, args: wireArgs }]);
+    for (const said of ["works", "lar://works/"]) await cmdWiki(argv("wiki", [sub, said], {}, {}));
+    expect(h.calls).toEqual([{ verb, args: wireArgs }, { verb, args: wireArgs }]);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await cmdWiki(argv("wiki", [sub, "lar://works/ha.ka.ba/x"], {}, {}))).toBe(2);
+    expect(h.calls).toHaveLength(2);
     vi.restoreAllMocks();
   });
   test.each([[{}, "wiki-switch", { slug: "works", remount: true }]])(

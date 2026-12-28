@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { askHouse, houseExec, unanswered } from './house-ask.mjs';
 import { homedir } from 'node:os';
 import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
-import { resolve, relative, isAbsolute } from 'node:path';
+import { basename, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stopIfIdle } from './forge-lifecycle.mjs';
 import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
@@ -20,6 +20,11 @@ export { bodyEvidence, readBench, liveBodies } from "./forge-bodies.mjs";
 // THE SUMMONED STREAMS HOLD THE BENCHES (wake.burns.into-the-stream): each stream tiddler a summons or kilo landed carries the msg
 // fields (`subscribable: om`) and, once its keeper answered, the `bench` its body stands in and the `returned` its hum wrote.
 const STREAM_FILTER = `[prefix[${STREAMS}]field:subscribable[om]!field:breath[refused]]`;
+// THE BENCH A STREAM BREATHES IN OUTLIVES ITS BRANCH'S LANDING (kīnā a-bench-in-use-gets-swept): a familiar's stream rests in the
+// HOME wiki and no summons lays a bench on it, so it names its own (`lares spirit om <pet> stream=<address> bench=<dir>`). It holds
+// that bench until it hums. No clock decides: its breath alone says whether it still works there.
+const HOME_FILTER = `[prefix[${STREAMS}]has[bench]!field:breath[refused]]`;
+const HOME_RECIPE = 'default';
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
 export function parseWorktrees(text) {
   return text.split('\0\0').filter(Boolean).map(entry => Object.fromEntries(entry.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
@@ -77,17 +82,29 @@ async function house(args, cwd, recipe = 'forge') {
   if (!answer?.ok) throw unanswered('house refused record');
   return answer.data;
 }
-async function readEdges(cwd) {
-  const page = await house([`filter=${STREAM_FILTER}`, 'all=true'], cwd);
-  if (!Array.isArray(page.titles) || page.next) throw new Error('stream list incomplete');
+export async function readEdges(cwd, ask = (args, recipe) => house(args, cwd, recipe)) {
   const edges = [];
-  for (const title of page.titles) {
-    const fields = (await house([`title=${title}`, 'aperture=arc'], cwd)).tiddler?.fields;
-    if (!fields) throw new Error(`stream unreadable: ${title}`);
-    // An unlocated open stream could hold any bench: the pass keeps every bench while it stands, never guessing it away.
-    edges.push({ title, dir: fields.bench, returned: fields.returned, breath: fields.breath });
-  }
+  const read = async (filter, recipe, edgeOf) => {
+    const page = await ask([`filter=${filter}`, 'all=true'], recipe);
+    if (!Array.isArray(page.titles) || page.next) throw new Error('stream list incomplete');
+    for (const title of page.titles) {
+      const fields = (await ask([`title=${title}`, 'aperture=arc'], recipe)).tiddler?.fields;
+      if (!fields) throw new Error(`stream unreadable: ${title}`);
+      edges.push(edgeOf(title, { dir: fields.bench, returned: fields.returned, breath: fields.breath }));
+    }
+  };
+  // An unlocated open stream could hold any bench: the pass keeps every bench while it stands, never guessing it away.
+  await read(STREAM_FILTER, 'forge', (title, edge) => ({ title, ...edge }));
+  // One spirit may stand in both wikis under one title, so a home edge takes its own.
+  await read(HOME_FILTER, HOME_RECIPE, (title, edge) => ({ title: `${title}@home`, ...edge, home: true }));
   return edges;
+}
+/**
+ * A HOME STREAM NAMES ITS BENCH BY ITS DIRECTORY: a familiar writes the host's path, the forge's, or the name alone, and each names
+ * the same bench, so the last part picks it from the trees listed here. A name no listed tree bears holds nothing. Pure.
+ */
+function placeHomeEdges(records, trees) {
+  return records.flatMap((edge) => (edge.home ? trees.filter((tree) => basename(tree) === basename(String(edge.dir ?? ''))).map((dir) => ({ ...edge, dir })) : [edge]));
 }
 // VULCAN'S RECORDS IN THE FORGE WIKI (lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): the hand reads them once a sweep into a
 // snapshot and writes each change through its doors, so the pass (kilo's, or this hand's where no pointer names it) reads one
@@ -253,6 +270,7 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
   let records;
   try { records = await edges(); }
   catch (e) { out(`wake records unread (${e.message.replace(/\s+/g, ' ')}); every bench kept`); return 0; }
+  records = placeHomeEdges(records, [...startsAtOpen.keys()]);
   // THE HAND READS, THE PASS DECIDES, THE HAND ACTS: each bench's host facts land as one record in the forge wiki beside the wake
   // streams, and Vulcan's one rule (`proposalOf`, pure over the fact and the wakes) says reap or keep. The hand runs that rule on the
   // reads it just took; the pass writes the same answer into the wiki for people to read. Waiting for that copy kept every bench: it
@@ -339,7 +357,7 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
     let crested = null;
     if (arm && !entry.onTrunkChain(entry.tree.HEAD)) {
       const key = `${arm.branch}@${entry.tree.HEAD}`;
-      crested = asks.get(key) ?? new Promise((done) => done(crest({ ...arm, sha: entry.tree.HEAD, wakes: wakesCut(records, entry.tree.worktree) })));
+      crested = asks.get(key) ?? new Promise((done) => done(crest({ ...arm, sha: entry.tree.HEAD, wakes: wakesCut(records.filter((edge) => !edge.home), entry.tree.worktree) })));
       asks.set(key, crested);
     }
     return { ...entry, proposal, crested, arm };

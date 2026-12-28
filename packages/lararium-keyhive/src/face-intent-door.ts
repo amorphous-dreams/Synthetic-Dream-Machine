@@ -13,7 +13,7 @@ import { isShoreVotumVerb, readShoreVotum, vowShoreVotum, type ShoreVotumVerb } 
 import { isVerbRefusal, VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { choreReceiptMark, choreReceiptMarkOf } from "@lararium/mesh/chore-ask";
 import { intentEntryCid, intentEntryRecordsOfGroup, intentId, landIntent } from "@lararium/mesh/intent-entry";
-import { intentPaneModel } from "@lararium/mesh/intent-view";
+import { intentPaneModel, intentShowModel } from "@lararium/mesh/intent-view";
 import { mayAct, readIntentPlane } from "@lararium/mesh/intent-read";
 import { readFace } from "@lararium/mesh/face-reading";
 import {
@@ -420,6 +420,14 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     const view = await read();
     return { view, pane: intentPaneModel(view), answered: new Map(answered) };
   };
+  /** The whole `intent show` answer off the live plane (`intentShowModel`), the asking atom's standing acquired with the rest. */
+  const show = async (target?: string): Promise<Record<string, unknown>> => {
+    const atom = ports.atom.key.toLowerCase();
+    if (ports.acquisition) await ports.acquisition.acquire(new Set([...standingAtoms(ports, faceNow(ports)), atom]));
+    const { view, records } = readIntentNow(ports);
+    const devices = faceNow(ports).project(ports.personaRecords(), ports.group).devices.length;
+    return intentShowModel({ view, records, group: ports.group, standing: ports.standing(atom), devices, ...(target ? { target } : {}) });
+  };
   /**
    * THE OUTCOME OF ONE VOTUM, read off the drain and never off a clock: the door drains the plane once, then answers by what its
    * pass left. `landed` where the plane holds the outcome the receiving face's own hand signed; `refused` with the refusal's words
@@ -452,7 +460,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     const waiting = settling.get(id) ?? new Set<() => void>(); waiting.add(wake); settling.set(id, waiting);
     void outcomeNow(id).then((now) => { if (now.status !== "owed" && !(now.status === "refused" && now.open)) { settling.get(id)?.delete(wake); queueMicrotask(wake); } });
   };
-  return { heed, attach, describe, outcomeOf, outcomeNow, onSettled };
+  return { heed, attach, describe, show, outcomeOf, outcomeNow, onSettled };
 }
 
 /**
