@@ -2289,6 +2289,17 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, container: Return
   throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes beneath the wiki's own layers, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki by its address (\`lar://<wiki>/<path>\`, or \`lar:///<path>\` for the daemon wiki), or into one of its own layers (${OWN_LAYER_WORDS.map((word) => `bag=${word}`).join(", ")}); move a tiddler between bags with \`lares lar:///carriage.bag.moves title=<title> from=<bag> to=<bag>\`. A house write that must stand there names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
+/** The layer whose copy of `title` a page in `bag` covers, where the asker may read that layer: null where nothing stands beneath. */
+async function coveredBy(opts: TiddlerVerbOptions, bag: string, title: string, ctx: VerbContext): Promise<string | null> {
+  const { composite } = opts;
+  for (const under of composite.layerIds.slice(0, Math.max(0, composite.layerIndexOf(bag))).reverse()) {
+    const held = await composite.storeForBag(under)?.get(title) ?? null;
+    if (held === null) continue;
+    return held.meta?.deleted === true || !(openToAll(opts, under) || (await ctx.cap("read", under)).ok) ? null : under;
+  }
+  return null;
+}
+
 /** THE MARK A LEAVE RIDES (lar:///ha.ka.ba/memory/forge/design/the-mark-rides-the-change): the votum's id, the change's own message. */
 const leaveMark = (args: Readonly<Record<string, unknown>>): string | undefined =>
   typeof args["leftId"] === "string" && args["leftId"] !== "" ? `votum:${args["leftId"]}` : undefined;
@@ -2928,7 +2939,9 @@ function tiddlerPut(opts: TiddlerVerbOptions): VerbReactor {
     const seat = await putSeatOf(opts, args, ctx);
     const dry = dryOf(args), waits = container.bag === null ? await putWaits(opts, seat, title, args, ctx, dry) : null;
     if (waits !== null) return waits;
-    return dry === null ? restedPut(seat, title, await putThrough(opts, seat, title, args, ctx)) : dryPut(opts, seat, title, args, ctx, dry);
+    const answer = dry === null ? await restedPut(seat, title, await putThrough(opts, seat, title, args, ctx)) : await dryPut(opts, seat, title, args, ctx, dry);
+    const covers = seat.landing["layer"] === "personal" && !opts.faceLane ? await coveredBy(opts, String(seat.landing["bag"]), title, ctx) : null;
+    return covers === null ? answer : { ...answer, covers };
   };
 }
 

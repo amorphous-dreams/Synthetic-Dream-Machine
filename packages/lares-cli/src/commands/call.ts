@@ -776,6 +776,8 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       if (typeof receipt["bag"] === "string" && decision === "put") console.log(receipt["layer"] === "personal"
         ? `  in ${receipt["bag"]}${landedFace(receipt)} (your personal layer, which no other face reads; \`lares meme offer\` carries a page from here)`
         : `  in ${receipt["bag"]}${landedFace(receipt)}`);
+      // A private page over a shared one hides its newer words from this face, so the answer names what it covers.
+      if (typeof receipt["covers"] === "string") console.log(`  covers the page in ${receipt["covers"]}: this face sees your copy until you delete it`);
       // THE ANSWER NAMES ITS REST: `rested` once the vessel's store holds the put on disk; otherwise the vessel's reason.
       if (decision === "put" && receipt["rested"] === true) {
         // "ON DISK" COMES FROM WHAT THE PROJECTOR DID: a file stands (`filed`), or the answer names the title that got none and why.
