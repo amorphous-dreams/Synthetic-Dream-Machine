@@ -308,7 +308,7 @@ boot.on((event) => {
     page?.alert("vessel", `${head}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${press}`);
   }
   else if (event.kind === "ask") {
-    paintCeremonyAsk(document, event.ask, { broker: event.broker, port: event.port, refused: event.refused });
+    paintCeremonyAsk(document, { ...event.ask, takeover: event.takeover }, { broker: event.broker, port: event.port, refused: event.refused });
     dressAsk(document, event.ask.askId);
   }
   else if (event.kind === "ask-settled") settleCeremonyAsk(document, event.askId);

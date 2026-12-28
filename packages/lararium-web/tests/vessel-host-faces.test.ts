@@ -36,6 +36,7 @@ describe("the host reads each session's face from its hello", () => {
     const t = hostOver(idbName, fakeVessel(log))({ face });
     await until("an ask", () => t.asks().length > 0);
     expect(t.asks()[0], "the session's first ask names the face its hello named").toMatchObject({ kind: "unlock", face });
+    expect((t.asks()[0] as { words?: string }).words, "the words lead with the face's short form, its index ordinal here").toMatch(/^face h0 — attempt 1 of /);
     // barrier: the face's provider lit, the far side of the admission
     await until("the face lit", () => log.includes(`lit ${face}`));
     expect(t.heard.some((m) => m.t === "ended"), "the face's own unlock admitted the session").toBe(false);
