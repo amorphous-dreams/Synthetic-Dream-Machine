@@ -208,3 +208,36 @@ div.tc-drafts-list a:hover {
 	font-size: 0.85em;
 	font-weight: 300;
 }
+
+/* A RESULT FOLDS ITS SECTIONS (the house's search result list): every entry keeps a gutter at its left, and the count of a
+   page's matching sections stands there in the pill's dashed outline; an open fold draws solid, and its sections step in
+   under their page. */
+.lar-result {
+	position: relative;
+	padding-left: 1.9em;
+}
+
+.lar-result-more {
+	position: absolute;
+	left: 0;
+	top: 0.2em;
+	min-width: 2.1em;
+	padding: 0 0.25em;
+	font-size: 0.75em;
+	line-height: 1.5;
+	text-align: center;
+	border: 1px dashed <<colour muted-foreground>>;
+	border-radius: 1em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-result-more:hover,
+.lar-result-more:focus-visible,
+.lar-result-more.lar-result-open {
+	border-style: solid;
+	color: <<colour foreground>>;
+}
+
+.lar-result-slots {
+	border-left: 1px solid <<colour rubric-rule>>;
+}
