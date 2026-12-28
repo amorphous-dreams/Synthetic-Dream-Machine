@@ -5,12 +5,11 @@ import type { Repo } from "@automerge/automerge-repo";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { promoteBoardRecords, promotePlaneUrl, readPromoteBoard, writePromoteAct, landPromoteAct } from "@lararium/mesh/promote-board";
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
-import { promoteCommand, type PromoteCommandRequest } from "@lararium/mesh/promote-command";
+import { promoteCommand, promoteWikiOf, type PromoteCommandRequest } from "@lararium/mesh/promote-command";
 import { promotions } from "@lararium/mesh/promote-door";
 import { docAtRest } from "@lararium/keyhive/repo-homes";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
 import { PromoteRefused } from "@lararium/mesh/promote";
-import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { cosignPortWitness } from "@lararium/mesh/ward-cosign-gate";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from "./intent.js";
@@ -27,6 +26,7 @@ export async function runPromoteVerb(opts: {
   /** The face's ward route for this act: a herm commit and a kāpae-lower sign under it alone (seat-harness#/the-ward). */
   ward?: WardCredential;
 }): Promise<Record<string, unknown>> {
+  const wiki = promoteWikiOf(opts.args);
   // The fold alone: the co-sign gate loads the intents plane at the act, and a one-device face lowers without one.
   let loaded: FaceFold;
   try { loaded = await loadFaceFold(opts.repo, opts.catalogUrl, { index: opts.face }); }
@@ -58,7 +58,6 @@ export async function runPromoteVerb(opts: {
     landDrops: (tombstones) => boardDoor.drop(tombstones), owner: signer.key,
   });
   const value = (key: string) => typeof opts.args[key] === "string" ? opts.args[key] as string : undefined;
-  const wiki = value("recipe") ?? HERM_WIKI_SLUG;
   const digest = value("digest"), why = value("why"), decision = value("decision");
   const result = await promoteCommand({ action: opts.action, recipe: wiki, ...(digest !== undefined && { digest }), ...(why !== undefined && { why }), ...(decision !== undefined && { decision }) }, { who, promotionsFor, boardDoor });
   if (opts.restartWiki && (opts.action === "commit" || opts.action === "drop" || (opts.action === "orphan" && value("decision") === "drop"))) {

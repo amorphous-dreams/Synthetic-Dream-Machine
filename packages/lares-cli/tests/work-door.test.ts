@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { liveWorkPorts } from "../src/work-door-live.js";
-import { askOf, readWork, WORK_ARGS, type WorkPorts } from "../src/work-door.js";
+import { readFileSync } from "node:fs";
+import { askOf, readWork, type WorkPorts } from "../src/work-door.js";
 
 interface Rig { ports: WorkPorts; gits: string[][] }
 function rig(opts: { mirror?: string | null; answers?: Record<string, string> } = {}): Rig {
@@ -39,9 +40,13 @@ describe("the ask reads only read-shaped args", () => {
       expect(r.gits).toEqual([]);
     }
   });
-  test("an arg the door does not take refuses unknown, and the takes list names the read args", () => {
+  test("an arg the door does not take refuses unknown; CONTROL: every word the carrier's takes names passes", () => {
     expect(() => askOf({ branch: "bench/ferry/ferry.crosses.east", color: "red" })).toThrow(/work-door-arg-unknown/);
-    expect([...WORK_ARGS].sort()).toEqual(["against", "branch", "max-bytes", "path", "repo"]);
+    const card = readFileSync(new URL("../../../bags/lararium/engine.work.reads.mem", import.meta.url), "utf8");
+    const takes = card.slice(card.indexOf("!! takes"), card.indexOf("<<~/ahu>>", card.indexOf("!! takes")));
+    const names = [...takes.matchAll(/entity=`arg` name=`([a-z-]+)`/g)].map((m) => m[1]!);
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) expect(() => askOf({ branch: "b", [name]: "1" }), name).not.toThrow();
   });
   test("a seat names no subject: the branch alone does", () => {
     expect(() => askOf({})).toThrow(/work-door-subject-unnamed/);

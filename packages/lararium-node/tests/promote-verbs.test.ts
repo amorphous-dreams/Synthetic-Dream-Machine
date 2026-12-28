@@ -5,6 +5,7 @@
  */
 import { expect, test } from "vitest";
 import { PROMOTE_HAND_CODES, STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS } from "../src/store-door-verbs.js";
+import { runPromoteVerb } from "../src/commands/promote.js";
 
 const ENTRIES = ["promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag"] as const;
 
@@ -22,4 +23,8 @@ test("RED: the hand-only entries carry `promote-needs-hand` or `kapae-needs-hand
     "kapae-raise": "kapae-needs-hand", "kapae-lower": "kapae-needs-hand",
   });
   for (const open of ["promote-prepare", "kapae-flag", "promote-list", "nexus-approve-check"]) expect(PROMOTE_HAND_CODES.has(open)).toBe(false);
+});
+
+test("RED: an entry placed with wiki= refuses by name before it reads anything", async () => {
+  await expect(runPromoteVerb({ repo: undefined as never, action: "commit", args: { wiki: "garden" }, casDir: "" })).rejects.toMatchObject({ code: "param-unknown" });
 });

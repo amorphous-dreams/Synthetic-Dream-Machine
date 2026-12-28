@@ -38,7 +38,7 @@ export async function standNextCanon(home: CanonHome, catalog: LarDoc | undefine
 interface CanonLink { readonly bag: string; readonly title: string; readonly url: string; readonly to: string; readonly aside: boolean }
 
 /** Every rotation the catalog records: the canon it left, and the one that followed (`rotated-to`). */
-function canonLinks(tiddlers: LarDoc["tiddlers"]): CanonLink[] {
+function canonLinks(tiddlers: Readonly<Record<string, StoredLarRecord>>): CanonLink[] {
   return Object.keys(tiddlers).filter((title) => title.includes("/canon/")).flatMap((title) => {
     const left = ownEntry(tiddlers, title), url = plainField(left, "text"), to = plainField(left, "rotated-to");
     return typeof url === "string" && typeof to === "string" ? [{ bag: title.slice(0, title.indexOf("/canon/")), title, url, to, aside: plainField(left, SET_ASIDE) === "yes" }] : [];

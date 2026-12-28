@@ -7,6 +7,13 @@ import type { promoteBoardDoor } from "./promote-board-door.js";
 export type PromoteCommandDeps = { who: PromoteWho; promotionsFor: (wiki: string, ward?: unknown) => ReturnType<typeof promotions>; boardDoor: ReturnType<typeof promoteBoardDoor> };
 export type PromoteCommandRequest = { action: "list" | "prepare" | "commit" | "drop" | "orphan" | "raise" | "lower" | "flag"; recipe?: string; digest?: string; why?: string; decision?: string; ward?: unknown };
 
+/** The wiki a promotion verb placed by NAME acts in: such an ask meets no carrier bind, so the one slipped word refuses here. */
+export function promoteWikiOf(args: Readonly<Record<string, unknown>>): string {
+  if (args["wiki"] !== undefined) throw new PromoteRefused("param-unknown", "a promotion verb takes no wiki; the nearest: recipe");
+  const recipe = args["recipe"];
+  return typeof recipe === "string" && recipe.trim() ? recipe : HERM_WIKI_SLUG;
+}
+
 export async function promoteCommand(request: PromoteCommandRequest, deps: PromoteCommandDeps) {
   const { action } = request, wiki = request.recipe ?? HERM_WIKI_SLUG;
   if (!["list", "prepare", "commit", "drop", "orphan", "raise", "lower", "flag"].includes(action)) throw new PromoteRefused("promote-action-unknown", "unknown action");

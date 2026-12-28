@@ -340,8 +340,8 @@ export const STEPS = Object.freeze([
   { id: "unlock-all", prose: STAND, via: SC, needs: ["up"], expect: "wears 1", run: wear(1, true) },
   { id: "wear-steward", prose: "wearing the steward (`lares wear 0`)", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
   { id: "share-lares", fence: "lares wiki share lararium write=joshua-fontany-engineer read=joshua-fontany-referee", needs: ["wear-steward"],
-    expect: "working layer: wiki lararium rides realm … (2 member face(s))", quoted: ["working layer: wiki lararium rides realm … (2 member face(s))"],
-    run: cli(["wiki", "share", "lararium", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["working layer: wiki lararium rides realm", "(2 member face(s))"]) },
+    expect: "working layer: wiki lararium shares its owner's layer with 2 member face(s)", quoted: ["working layer: wiki lararium shares its owner's layer with 2 member face(s)"],
+    run: cli(["wiki", "share", "lararium", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], "working layer: wiki lararium shares its owner's layer with 2 member face(s)") },
 
   // Memory, the engineer's word, another face.
   { id: "memory", prose: "''Memory.''", via: "seat-stdio", needs: ["wear-steward"], expect: "put lands a stage meme; get(aperture=arc) reads it back",
@@ -371,8 +371,8 @@ export const STEPS = Object.freeze([
   // A shared working layer.
   { id: "notes-init", fence: "lares wiki init notes", needs: ["unlock-all"], expect: "status: minted",
     run: async (ctx) => { await ctx.wear(0); return await cli(["wiki", "init", "notes", "json=false"], "minted")(ctx); } },
-  { id: "notes-share", fence: "lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0'", needs: ["notes-init"], expect: "working layer: wiki notes rides realm",
-    run: cli(["wiki", "share", "notes", `write=${FACES.engineer}`, `read=${FACES.referee} h0`, "json=false"], "working layer: wiki notes rides realm") },
+  { id: "notes-share", fence: "lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0'", needs: ["notes-init"], expect: "working layer: wiki notes shares its owner's layer",
+    run: cli(["wiki", "share", "notes", `write=${FACES.engineer}`, `read=${FACES.referee} h0`, "json=false"], "working layer: wiki notes shares its owner's layer") },
   { id: "notes-list", fence: "lares wiki share notes list=true", needs: ["notes-share"], expect: "wiki notes:", run: cli(["wiki", "share", "notes", "list=true", "json=false"], "wiki notes:") },
   { id: "two-face-put", prose: "Write from two faces and watch one merged working layer", via: SC, needs: ["notes-share"],
     expect: "layer: working · layer: personal", quoted: ["`layer: working` for a seated writer", "`layer: personal` for the referee"],

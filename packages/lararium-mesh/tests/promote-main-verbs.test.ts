@@ -33,6 +33,14 @@ describe("the verb names", () => {
 });
 
 describe("the handlers", () => {
+  test("RED: a panel verb carrying wiki= refuses by name and reaches no act; CONTROL: recipe= names the wiki", async () => {
+    const s = stand();
+    for (const verb of PROMOTE_PANEL_VERBS) await expect(s.verbs[verb]!({ wiki: "garden", digest: D })).rejects.toMatchObject({ code: "param-unknown" });
+    expect([s.calls, s.pushed]).toEqual([[], []]);
+    await s.verbs["promote-commit"]!({ recipe: "garden", digest: D });
+    expect(s.calls).toEqual([`commit garden ${D}`]);
+  });
+
   test("RED: each verb reaches the api with the wiki and digest, then pushes the fresh snapshot; CONTROL: refresh pushes without acting", async () => {
     const s = stand();
     await s.verbs["promote-commit"]!({ recipe: "garden", digest: D });
