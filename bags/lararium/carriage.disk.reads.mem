@@ -18,11 +18,11 @@ uri-path  = "carriage.disk.reads"
 
 The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every entry the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each entry naming its island (`wiki:<slug>`, the mirrors of each open wiki the vessel names; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.
 
-`target=N` reads a LIT SIBLING's shore by handle index (`2` or `h2`): its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. Every answer that settles an entry acts as the worn face (`lares wear N` turns it). `bag=` narrows to one bag. The list refuses to state a shore nobody measured: entries with no count, a page with no mark, a cursor that stands still, or entries short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the entry names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.
+`target=N` reads a LIT SIBLING's shore by handle index (`2` or `h2`): its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. Every answer that settles an entry acts as the worn face (`lares wear N` turns it). `bag=` narrows to one bag. The house takes the whole walk and awaits it, and the page (`#/draws`) draws that one answer for that one caller. The page shows the first 200 entries and counts the rest; a terminal's `json=true` carries every entry. The list refuses to state a shore nobody measured: entries with no count, a page with no mark, a cursor that stands still, or entries short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the entry names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.
 
 Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.
 
-A seat reads the shore through `shore`; the answers that settle an entry stay a person's hand at a terminal, so a seat names the command for the operator.
+A seat reads this same page; the answers that settle an entry stay a person's hand at a terminal, so a seat names the command for the operator.
 
 <<~/ahu>>
 
@@ -56,7 +56,7 @@ A seat reads the shore through `shore`; the answers that settle an entry stay a 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: the vessel looks at the disk and names what stands; it writes nothing`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read: the vessel looks at the disk and names what stands; it writes nothing. Each island's ask meets the caller's own caps`>>
 ```
 
 <<~/ahu>>
@@ -79,21 +79,55 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 fields/[[pending pendingCount face]] ~ every entry, each naming its island; a pending removal names the commit that took its file, where one did`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[page human pending pendingCount bags face]] ~ every entry, each naming its island; a pending removal names the commit that took its file, where one did`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ how to settle, the count in each bag, then each entry and the commit that took its file
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function shore.nl() [charcode[10]]
+\function shore.of(key) [<entry>jsonget<key>]
+\function shore.island() [<entry>jsonget[island]match[daemon]then[ (daemon island)]]
+\function shore.why() [<entry>jsonget[settlement],[reason]] ~[[evidence-unread]]
+\function shore.pr() [<entry>jsonget[retiredBy],[pr]addprefix[ (PR #]addsuffix[)]]
+<$let count={{{ [<answer>jsonget[pendingCount]] }}} pending={{{ [<answer>jsonextract[pending]] }}} bags={{{ [<answer>jsonextract[bags]] }}}>
+<$list filter="[<count>match[0]]" variable="none">the disk shore holds nothing for a hand</$list>
+<$list filter="[<count>!match[0]]" variable="n">
+<$text text=```  settle: `lares shore settle` previews every entry, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions
+$(n)$ pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones```/><$text text=<<shore.nl>>/>
+<$list filter="[<bags>jsonindexes[]]" variable="at"><$let entry={{{ [<bags>jsonextract<at>] }}}>
+<$text text=```  ${ [function[shore.of],[bag]] }$ · ${ [function[shore.of],[count]] }$ pending```/><$text text=<<shore.nl>>/>
+</$let></$list>
+<$list filter="[<pending>jsonindexes[]limit[200]]" variable="at"><$let entry={{{ [<pending>jsonextract<at>] }}}>
+<$text text=```  ${ [function[shore.of],[uri]] }$  bag ${ [function[shore.of],[bagId]] }$${ [function[shore.island]] }$  ${ [function[shore.of],[path]] }$ · ${ [function[shore.why]] }$```/><$text text=<<shore.nl>>/>
+<$list filter="[<entry>jsonget[retiredBy],[sha]]" variable="sha"><$text text=```      retired by $(sha)$ "${ [<entry>jsonget[retiredBy],[subject]] }$"${ [function[shore.pr]] }$; ashes at ${ [<entry>jsonget[retiredBy],[ashes]] }$```/><$text text=<<shore.nl>>/></$list>
+</$let></$list>
+<$list filter="[<n>subtract[200]compare:number:gt[0]]" variable="more"><$text text=```  $(more)$ more stand unshown: name one bag (bag=)```/><$text text=<<shore.nl>>/></$list>
+<$text text="  steps: `lares shore restore <uri>` · `lares shore remove <uri>`"/><$text text=<<shore.nl>>/>
+<$list filter="[<bags>jsonindexes[]]" variable="at"><$let entry={{{ [<bags>jsonextract<at>] }}}>
+<$text text={{{ [[  bag steps: `lares shore restore all=true count=]] [function[shore.of],[count]] [[ bag=]] [function[shore.of],[bag]] [[` · `lares shore remove all=true count=]] =[function[shore.of],[count]] =[[ bag=]] =[function[shore.of],[bag]] =[[`]] +[join[]] }}}/><$text text=<<shore.nl>>/>
+</$let></$list>
+</$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli · mcp
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares shore list
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares shore list]] ~ the terminal; bare lares shore reads the same list`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///carriage.disk.reads#/draws spells/[[lares shore list]] ~ the terminal; bare lares shore reads the same list`>>
 ```
 
 <<~/ahu>>
@@ -103,7 +137,27 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///carriage.disk.reads
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///carriage.disk.reads]] ~ the seat; the settling answers hold no tool here`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///carriage.disk.reads#/draws spells/[[act lar:///carriage.disk.reads]] ~ the seat; the settling answers hold no tool here`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///carriage.disk.reads#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! carriage.disk.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///carriage.disk.reads#/draws spells/carriage.disk.reads ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +172,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xAM11DUJsZ-Wsuav55YKdrA60--Cf0OxrWdU2uE-B-k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-M3rUAQ5GLEgro0LOUg5anFUxNCfqvFVWnbWTjJ4fcY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

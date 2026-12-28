@@ -372,6 +372,28 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
   });
 
+  test("★ `lares shore list` prints the page its card drew; a place that draws none, and `json=true`, read each island's pages ★", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const entry = { uri: "lar:///t/x", bagId: "lar:///b", path: "/nowhere/x" };
+    h.replyFor = (args) => "words" in args ? { page: "lar:///carriage.disk.reads#/draws", human: "1 pending removal(s)" }
+      : args["op"] === "list" ? { ok: true, op: "list", pending: [entry], pendingCount: 1, mark: "m", next: null } : { islands: ["daemon"], hats: {} };
+    try {
+      expect(await dispatch(["shore", "list"])).toBe(0);
+      expect(h.calls).toEqual([{ verb: "call", args: { verb: "shore list", params: {}, words: ["shore", "list"], surface: "cli" } }]);
+      expect([...out.mock.calls, ...log.mock.calls].flat().join(" ")).toContain("1 pending removal(s)");
+      h.calls.length = 0; out.mockClear();
+      expect(await dispatch(["shore", "list", "json=true"])).toBe(0);
+      expect(h.calls.map((c) => c.verb)).toEqual(["shore-islands", "shore"]);
+      expect(JSON.parse(String(out.mock.calls.at(-1)![0]))).toMatchObject({ ok: true, data: { pending: [{ ...entry, island: "daemon" }], pendingCount: 1 } });
+      h.refuse = "face-unprojected: that face stands no projection"; h.refuseAs = "face-unprojected"; h.calls.length = 0;
+      expect(await dispatch(["shore", "list"])).toBe(4);
+      expect(err.mock.calls.flat().join(" ")).toContain("stands no projection");
+      h.refuseAs = "place-faceless"; h.calls.length = 0;
+      await dispatch(["shore", "list"]);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call", "shore-islands"]);
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+  });
+
   test("★ `wiki parse` crosses whole to its card and prints the page it drew; a refusal prints its words ★", async () => {
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
     h.replyFor = () => ({ has: "<<~ has name=`lar:///engine.wiki.parses`>>", page: "lar:///engine.wiki.parses#/draws", human: "{ \"aperture\": \"arc\" }" });

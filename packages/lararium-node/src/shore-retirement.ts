@@ -8,14 +8,14 @@
  * commit's message says the substance went. A direct push names no PR, whatever its own subject carries.
  * A receipt, never a gate: it changes no answer and refuses nothing.
  *
- * THE SEAM: git reads where this process reads the entry's path. The CLI runs where the island's paths name files it
- * can see: on the host beside the checkout, or inside the vessel (the host shim runs this CLI there by `compose exec`),
- * where the serve image carries git and `/workspace` binds the checkout. Either way the path the island names stands in
+ * THE SEAM: git reads where this process reads the entry's path: in the vessel's daemon island for the list's page, and in
+ * the terminal for its own answers (on the host beside the checkout, or inside the vessel, where the serve image carries git
+ * and `/workspace` binds the checkout). Either way the path the island names stands in
  * this process's own view of the disk, so no path maps between two views. A checkout git cannot read from here (no git
  * binary, a worktree whose link points outside the vessel's view, no `.git` above the path) answers nothing.
  *
  * A CHECKOUT THE HOUSE NAMES, AND NO OTHER. A git top-level reads only where it stands at or under a root the house
- * already names: the canon source's checkout (`LAR_BAGS`'s parent), `/workspace`, or the repo this CLI runs from. The
+ * already names: the canon source's checkout (`LAR_BAGS`'s parent), `/workspace`, or the repo this code runs from. The
  * search for `.git` never climbs past that root, and a path under no such root reads nothing, silently.
  *
  * WALLED: a repository's own config still loads, so every run sets each key that can name a program to a value that
@@ -26,9 +26,10 @@
  * they did with no receipt. One history walk per checkout answers every path in it.
  */
 
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { promisify } from "node:util";
 import { repoRoot } from "@lararium/mesh/node";
 
 /** What one deleting commit names for one carrier. */
@@ -54,7 +55,7 @@ const SUBJECT_CHARS = 96;
 /** How many paths ride one history walk's pathspec. */
 const PATHS_PER_WALK = 400;
 
-type Run = (args: readonly string[], cwd: string) => { readonly ok: boolean; readonly stdout: string };
+type Run = (args: readonly string[], cwd: string) => Promise<{ readonly ok: boolean; readonly stdout: string }>;
 
 /** Every config key that can name a program a read runs, set to run none; command-line `-c` outranks the repo's own. */
 const WALLED_KEYS = [
@@ -64,20 +65,19 @@ const WALLED_KEYS = [
 
 /** A walled git run in the one top-level `top`, answering on its own exit, or failing. */
 function walledGit(top: string): Run {
-  return (args, cwd) => {
+  return async (args, cwd) => {
     const env: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith("GIT_")) env[k] = v;
     env["GIT_CONFIG_GLOBAL"] = "/dev/null";
     env["GIT_CONFIG_NOSYSTEM"] = "1";
     const walls = [...WALLED_KEYS, `safe.directory=${top}`].flatMap((kv) => ["-c", kv]);
-    const r = spawnSync("git", ["--no-pager", ...walls, ...args], {
-      cwd, env, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"],
-    });
-    return { ok: r.status === 0 && r.error === undefined, stdout: r.stdout ?? "" };
+    // The vessel's daemon island runs this too, so no run holds its thread.
+    try { return { ok: true, stdout: (await promisify(execFile)("git", ["--no-pager", ...walls, ...args], { cwd, env, encoding: "utf8", maxBuffer: 1 << 26 })).stdout }; }
+    catch { return { ok: false, stdout: "" }; }
   };
 }
 
-/** The roots the house already names: the canon source's checkout, `/workspace`, and the repo this CLI runs from. */
+/** The roots the house already names: the canon source's checkout, `/workspace`, and the repo this code runs from. */
 export function houseRoots(): string[] {
   const bags = process.env["LAR_BAGS"];
   return [...(bags ? [dirname(resolve(bags))] : []), "/workspace", repoRoot];
@@ -132,8 +132,8 @@ const trimSubject = (s: string): string => (s.length <= SUBJECT_CHARS ? s : `${s
  * direct push, which every later merge's first parent already holds, names none. One walk reads every commit on the
  * ancestry path with its parents, so the descent checks read that set, never another git run.
  */
-function prFor(sha: string, top: string, git: Run): number | undefined {
-  const walk = git(["log", "--ancestry-path", "--topo-order", "--reverse", "--format=%H%x1f%P%x1f%s", `${sha}..HEAD`], top);
+async function prFor(sha: string, top: string, git: Run): Promise<number | undefined> {
+  const walk = await git(["log", "--ancestry-path", "--topo-order", "--reverse", "--format=%H%x1f%P%x1f%s", `${sha}..HEAD`], top);
   if (!walk.ok) return undefined;
   const entries = walk.stdout.split("\n").filter((l) => l !== "").map((l) => l.split("\x1f"));
   const descends = new Set<string>([sha, ...entries.map(([h]) => h ?? "")]);
@@ -149,7 +149,7 @@ function prFor(sha: string, top: string, git: Run): number | undefined {
  * The deleting commit for each path a checkout holds, keyed by the path as given. A path no checkout holds or no deleting
  * commit names rides absent. Never throws.
  */
-export function retirementsFor(paths: readonly string[], options: ReceiptOptions = {}): Map<string, Retirement> {
+export async function retirementsFor(paths: readonly string[], options: ReceiptOptions = {}): Promise<Map<string, Retirement>> {
   const found = new Map<string, Retirement>();
   try {
     const roots = [...new Set((options.roots ?? houseRoots()).map(real).filter((r): r is string => r !== null))];
@@ -171,7 +171,7 @@ export function retirementsFor(paths: readonly string[], options: ReceiptOptions
       const git = walledGit(top);
       const all = [...rels.keys()];
       for (let i = 0; i < all.length; i += PATHS_PER_WALK) {
-        const walk = git(["--literal-pathspecs", "log", "--no-show-signature", "--no-ext-diff", "--no-textconv", "--diff-filter=D", "--name-only", "--format=%x1e%H%x1f%h%x1f%s%x1f%B%x1d", "--", ...all.slice(i, i + PATHS_PER_WALK)], top);
+        const walk = await git(["--literal-pathspecs", "log", "--no-show-signature", "--no-ext-diff", "--no-textconv", "--diff-filter=D", "--name-only", "--format=%x1e%H%x1f%h%x1f%s%x1f%B%x1d", "--", ...all.slice(i, i + PATHS_PER_WALK)], top);
         if (!walk.ok) continue;
         for (const record of walk.stdout.split("\x1e")) {
           const [full, sha, subject, rest] = record.split("\x1f");
@@ -180,7 +180,7 @@ export function retirementsFor(paths: readonly string[], options: ReceiptOptions
           for (const rel of (names ?? "").split("\n").map((n) => n.trim()).filter((n) => n !== "")) {
             const given = rels.get(rel);
             if (given === undefined || found.has(given)) continue; // newest first: the first deletion named holds
-            if (!prs.has(sha)) prs.set(sha, prFor(full, top, git));
+            if (!prs.has(sha)) prs.set(sha, await prFor(full, top, git));
             const pr = prs.get(sha);
             const destination = destinationIn(message ?? "");
             found.set(given, { sha, subject: trimSubject(subject), ...(pr !== undefined ? { pr } : {}), ashes: `${sha}^:${rel}`, ...(destination !== undefined ? { destination } : {}) });
@@ -194,7 +194,7 @@ export function retirementsFor(paths: readonly string[], options: ReceiptOptions
 
 /** One path's deleting commit, or undefined. */
 export async function retirementFor(path: string, options: ReceiptOptions = {}): Promise<Retirement | undefined> {
-  return retirementsFor([path], options).get(path);
+  return (await retirementsFor([path], options)).get(path);
 }
 
 /** The receipt line a person reads beside a pending removal. */
@@ -218,7 +218,7 @@ export function withRetiredBy(entries: ReadonlyArray<Record<string, unknown>>, r
 }
 
 /** The pending entries' receipts, read once. */
-export function pendingReceipts(entries: ReadonlyArray<Record<string, unknown>>, options: ReceiptOptions = {}): Map<string, Retirement> {
+export async function pendingReceipts(entries: ReadonlyArray<Record<string, unknown>>, options: ReceiptOptions = {}): Promise<Map<string, Retirement>> {
   const paths = entries.map((entry) => entry["path"]).filter((p): p is string => typeof p === "string" && p !== "");
   return paths.length === 0 ? new Map() : retirementsFor(paths, options);
 }

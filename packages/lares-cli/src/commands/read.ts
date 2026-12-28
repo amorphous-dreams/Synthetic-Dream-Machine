@@ -25,7 +25,7 @@ import { sendCustodyFrame } from "../custody-door.js";
 import { floorShadowLine } from "@lararium/mesh/floor-shadow";
 import { read as readIntent, Ledger } from "../reality-tunnel/engine.js";
 import { CARRIER, homeItems } from "../reality-tunnel/catalog.js";
-import { houseRoots } from "../shore-retirement.js";
+import { houseRoots } from "@lararium/node";
 import { resolveHomes } from "../reality-tunnel/homes.js";
 import { homeLedgerDir } from "../reality-tunnel/places.js";
 import { emit } from "../render.js";
