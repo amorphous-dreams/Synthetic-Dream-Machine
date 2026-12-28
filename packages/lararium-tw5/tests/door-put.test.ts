@@ -168,7 +168,9 @@ describe.skipIf(wikiSkip)(`a put into a layer of the wiki's own${skipNote}`, () 
   test("bag=personal asks no reason: the words land in the private layer alone, read back there, and leave by the same word", async () => {
     await r.seat(DAEMON, { title: WORDS, text: "shared" });
     const put = await r.put({ bag: "personal", title: WORDS, text: "kept close" }, everywhere);
-    expect(put).toMatchObject({ decision: "put", bag: PERSONAL, layer: "personal" });
+    expect(put, "a private page over a shared one says what it covers").toMatchObject({ decision: "put", bag: PERSONAL, layer: "personal", covers: DAEMON });
+    expect(await r.put({ bag: "personal", title: `${WORDS} alone`, text: "nobody shared this", create: true }, everywhere)).not.toHaveProperty("covers");
+    expect(await r.put({ bag: DAEMON, because: "genesis", title: WORDS, text: "shared" }, everywhere)).not.toHaveProperty("covers");
     expect(put).not.toHaveProperty("because");
     expect([await r.layer(PERSONAL, WORDS), await r.layer(DAEMON, WORDS)]).toEqual(["kept close", "shared"]);
     expect((await r.get({ bag: "personal", title: WORDS }, everywhere))["tiddler"].fields).toMatchObject({ text: "kept close" });
