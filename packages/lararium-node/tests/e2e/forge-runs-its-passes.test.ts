@@ -37,6 +37,7 @@ import { benchTitleOf, seatWordOf, trunkFactTitle } from "@lararium/mesh/config-
 import { heardTitleOf } from "../../../lararium-tw5/src/talos-pass.js";
 import { ORACLE_SPREAD_PARAM, oracleShelfTitle } from "@lararium/mesh/oracle-cast";
 import * as ed from "@noble/ed25519";
+import { daemonDocUrlFromBootstrap } from "../../dist/src/commands/cabal-join.js";
 import { runPromoteVerb } from "../../dist/src/commands/promote.js";
 import { nodeNexusIsland } from "../../dist/src/nexus-standing.js";
 import { loadFaceAtomKey } from "../../dist/src/face-atom-store.js";
@@ -212,16 +213,18 @@ function roads(at: Staged, vessel: NodeVesselResult, answered: Answered): { byDo
 async function promoteModule(at: Staged, vessel: NodeVesselResult, slug: string, title: string, fields: Record<string, string>): Promise<void> {
   const canonUrl = tiddlerText((await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle()).doc()?.tiddlers[wikiBagUri(slug)]);
   const canon = await vessel.repo.find<LarDoc>(canonUrl as never);
-  canon.change((d) => { d.tiddlers[title] = storedLarRecord(title, { type: "application/javascript", ...fields }, "probe"); });
+  await canon.change((d) => { d.tiddlers[title] = storedLarRecord(title, { type: "application/javascript", ...fields }, "probe"); });
+  await vessel.repo.flush(); // the promote door reads what rests
   // The store door hands a face's session this same command; the test stands in the vessel's own process and runs it there.
   const promote = (action: "list" | "commit", args: Record<string, unknown> = {}) => runPromoteVerb({
-    repo: vessel.repo, catalogUrl: vessel.catalogHandleUrl, action, args: { wiki: slug, ...args }, casDir: casDirForStorage(at.storageDir), restartWiki: vessel.restartWiki });
+    repo: vessel.repo, catalogUrl: vessel.catalogHandleUrl, action, args: { recipe: slug, ...args }, casDir: casDirForStorage(at.storageDir), restartWiki: vessel.restartWiki,
+    place: async () => (await vessel.repo.find<LarDoc>(daemonDocUrlFromBootstrap() as never)).doc() });
   const list = await promote("list") as { waiting: Array<{ title: string; digest: string }> };
   const digest = list.waiting.find((w) => w.title === title)?.digest;
   expect(digest, `the module waits for promotion: ${JSON.stringify(list).slice(0, 400)}`).toBeDefined();
   // barrier: the commit verb answered with the promoted digest, so the wiki's reload has resolved
   expect(await promote("commit", { digest }), `${slug} reloads on the commit`).not.toHaveProperty("restart");
-  canon.change((d) => { delete d.tiddlers[title]; });
+  await canon.change((d) => { delete d.tiddlers[title]; });
 }
 
 describe("the forge wiki's own engine runs the passes its pointer names, on a real vessel", () => {

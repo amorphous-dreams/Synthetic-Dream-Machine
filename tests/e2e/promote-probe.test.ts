@@ -156,9 +156,9 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     const seat = await openLocalSession({ faceRef: "h0", hand: "seat", dataDir: join(hearth!.root, "hearth/vessel") });
     try {
       const digest = digestOf(listing, "rites/probe-module");
-      const refused = await seat.act("promote-commit", { digest, wiki: HERM }).catch((e: Error) => ({ refused: e.message }));
+      const refused = await seat.act("promote-commit", { digest, recipe: HERM }).catch((e: Error) => ({ refused: e.message }));
       expect(JSON.stringify(refused)).toContain("promote-needs-hand");
-      const prepared = await seat.act("promote-prepare", { digest, wiki: HERM, why: "the probe wants its startup module" });
+      const prepared = await seat.act("promote-prepare", { digest, recipe: HERM, why: "the probe wants its startup module" });
       expect(prepared, JSON.stringify(prepared)).not.toHaveProperty("refused");
       // A verb summoned over a session (origin `channel`, the seat's or the CLI hand's) never commits: only the page's own control path does.
       for (const verb of ["promote-commit", "kapae-raise"]) {
