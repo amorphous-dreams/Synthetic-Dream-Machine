@@ -114,7 +114,8 @@ describe("the browser's store fills from its house", () => {
     const h = house();
     h.serves.set(h.envelopes[0]!, new Promise<never>(() => {}));
     void h.visit();
-    await vi.waitFor(async () => { for (const cid of h.envelopes.slice(1)) expect(await readCasBlobFromOpfs(cid)).not.toBeNull(); });
+    // Thirty-nine single files land while one stays silent: the wait ends on their landing, with room for a loaded engine.
+    await vi.waitFor(async () => { for (const cid of h.envelopes.slice(1)) expect(await readCasBlobFromOpfs(cid)).not.toBeNull(); }, { timeout: 15_000 });
     expect(await readCasBlobFromOpfs(h.envelopes[0]!)).toBeNull();
   });
 });

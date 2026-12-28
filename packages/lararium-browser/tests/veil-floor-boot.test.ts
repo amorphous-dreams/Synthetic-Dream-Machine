@@ -20,9 +20,10 @@ import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog }
 import { openBrowserVessel, readBrowserVesselFaces, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
 import { fleetJoinRecords } from "../src/browser-fleet-join.js";
 import { openVesselIdb, idbCommit, idbGet, idbKeys, loadBrowserPlaceKel, makeBrowserPersonaPetnameStore } from "../src/browser-vessel-identity.js";
-import { readBrowserCustody } from "../src/browser-custody.js";
+import { readBrowserCustody, writeKeystoreRecord } from "../src/browser-custody.js";
 import { clearFaceCustody, lockFaceCustody } from "../src/browser-face-custody.js";
 import { verifyVeilLift, type VeilLiftRecord } from "@lararium/mesh/veil-lift";
+import { mintJoiningHive } from "@lararium/keyhive";
 import { keepBrowserVeilLift, readBrowserVeilLift } from "../src/browser-veil-lift.js";
 import { readBrowserFaceAtom, standBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
@@ -150,8 +151,15 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     met.length = 0;
     const first = admitNaming("cd".repeat(32), {});
     await bindSyntheticFace(idbName, first.personaGroupId);
+    // A join that waits, as the fleet-join door keeps it: the waiting word in the clear, and the pending record under the face's key.
+    // The boot that lands the admit reads the hive the join minted back out of that record, so the record holds a real one.
+    const atomSeed = await standBrowserFaceAtomSeed(idbName, first.personaGroupId);
+    const { archive } = await mintJoiningHive(atomSeed).finally(() => { atomSeed.fill(0); });
+    await writeKeystoreRecord(idbName, `fleet-join-pending/${first.personaGroupId}`, { offer: { kind: "fleet-join-offer" }, request: { kind: "fleet-join-request" }, sealSecret: "ab".repeat(32), archive });
     const join = await fleetJoinRecords(idbName, first.personaGroupId), db = await openVesselIdb(idbName);
-    await idbCommit(db, { puts: join.map(([store, key]) => [store, key, new Uint8Array(1)] as const) });
+    const [waits] = join;
+    await idbCommit(db, { puts: [[waits![0], waits![1], { face: first.personaGroupId, waitsOn: "boot" }]] });
+    expect((await Promise.all(join.map(([store, key]) => idbGet(db, store, key)))).every((v) => v !== undefined), "the setup took: both join records stand").toBe(true);
     await boot({ idbName, admit: first });
     expect(await Promise.all(join.map(([store, key]) => idbGet(db, store, key))), "RED the record's own write ends the join").toEqual([undefined, undefined]);
     db.close();

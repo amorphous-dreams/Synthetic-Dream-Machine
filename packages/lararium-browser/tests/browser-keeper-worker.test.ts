@@ -520,8 +520,9 @@ describe("the browser keeper worker", () => {
     const session = await first.session();
     expect(session, "the unlocked keeper serves a session").not.toBeNull();
     await session!.ask("face.worn", { ordinal: 0 });
-    const kept = await readBrowserWornRecord(idbName);
-    expect(kept, "the wear rests in the keeper's own database").toEqual({ ordinal: 0, group: await faceGroupDigest("group-a") });
+    // The keeper answers the ask and then writes, so the record reads once that write commits.
+    const worn = { ordinal: 0, group: await faceGroupDigest("group-a") };
+    await expect.poll(() => readBrowserWornRecord(idbName), { message: "the wear rests in the keeper's own database", timeout: 15_000 }).toEqual(worn);
     first.dispose();
 
     // THE PAGE RELOADED: a fresh keeper worker, its place locked, answers the vessel's open with the face last worn.
