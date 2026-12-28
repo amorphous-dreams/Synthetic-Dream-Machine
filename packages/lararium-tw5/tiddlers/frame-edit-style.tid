@@ -28,7 +28,26 @@ tags: $:/tags/Stylesheet
 }
 
 .lar-trail > .lar-address-mark {
-	margin-right: 0.35em;
+	margin-right: 0.6em;
+}
+
+/* The glyphs that open a trail stand a little taller than its words, each with air after it, so three in a line read apart. */
+.lar-trail .lar-trail-glyph svg,
+.lar-trail .lar-address-mark svg {
+	width: 1.25em;
+	height: 1.25em;
+	vertical-align: -0.25em;
+}
+
+.lar-trail .lar-trail-glyph {
+	display: inline-block;
+	min-width: 1.25em;
+	text-align: center;
+}
+
+.lar-trail .lar-trail-glyph .lar-glyph-character {
+	font-size: 1.25em;
+	line-height: 1;
 }
 
 .lar-rests-at > .lar-rests-at-mark {
@@ -37,8 +56,8 @@ tags: $:/tags/Stylesheet
 }
 
 .lar-trail-section {
-	opacity: 0.6;
-	margin-right: 0.1em;
+	color: <<colour rubric-foreground>>;
+	margin-right: 0.15em;
 }
 
 .lar-trail-glyph svg,
