@@ -66,6 +66,8 @@ import { surfaceOf } from "./affordance-read.js";
 import { projectOntoSurface } from "./verb-surface.js";
 
 export interface VerbContext {
+  /** A message's destination and the receiving face's existing leave door. */
+  readonly messageLeave?: { readonly to: string; readonly fromRealm: string | null; readonly fromWiki: string; readonly address: (title: string) => string; readonly send: (args: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>> };
   readonly daemon: CompositeStore;
   readonly invocation: Verb;
   readonly signal?: AbortSignal;
@@ -485,7 +487,21 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       const receipt = reader.receiptOf(plan.carrier);
       if (plan.host) return await voicedAnswer(hostAnswer(plan, receipt), reader, source.voice);
       // A WIKI THIS ISLAND HOLDS NO DOOR TO KEEPS THE CALL AS SPOKEN: a seat that rests a record elsewhere falls back to its own road.
-      const ran = await runPlan(table, plan, ctx).catch((fault: unknown) => {
+      let runCtx = ctx;
+      if (plan.address === "lar:///engine.msg.lands" && reach && typeof plan.params["to"] === "string") {
+        const spoken = String(plan.params["to"]);
+        const dest = foldAddressParams({ title: spoken }, reach.book, { ...reach, leaving: true });
+        if (dest.refusal === undefined && dest.visit !== undefined && typeof dest.params["title"] === "string") {
+          if (!source.leave) throw new CallRefusal("msg-face-unreached", `the house cannot leave a message for ${dest.visit} on this road; nothing landed`);
+          const face = dest.visit, dark = dest.dark === true, target = dest.params["target"], wiki = dest.params["recipe"], realm = Object.keys(reach.faces ?? {})[0] ?? null;
+          runCtx = { ...ctx, messageLeave: { to: dest.params["title"], fromRealm: realm, fromWiki: typeof plan.params["recipe"] === "string" ? plan.params["recipe"] : "default", address: (title) => addressOf(title, typeof wiki === "string" && wiki !== "" ? wiki : "default", reach, face) ?? `${face}:${title}`, send: async (putArgs) => {
+            const answer = await source.leave!({ ctx, verb: "tiddler-put", face, ordinal: typeof target === "string" && /^h\d+$/.test(target) ? Number(target.slice(1)) : null,
+              dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: putArgs, address: spoken });
+            return leftAnswer({ means: "leave", toAddress: null, input: { verb: "tiddler-put", face, ordinal: null, dark, vower: realm, wiki: typeof wiki === "string" && wiki !== "default" ? wiki : null, args: putArgs, address: spoken } }, answer);
+          } } };
+        }
+      }
+      const ran = await runPlan(table, plan, runCtx).catch((fault: unknown) => {
         if (meant.unrested === undefined || !(fault instanceof VerbRefusal) || fault.reason !== "wiki-unreached") throw fault;
         plan = meant.unrested;
         return runPlan(table, plan, ctx);
@@ -564,6 +580,9 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
   const read = foldAddressParams(params, reach.book, reach);
   const folded = renames ? foldRenameTarget(params, read, reach.book, reach) : read;
+  if ((verb === "msg" || verb.endsWith("/engine.msg.lands")) && params["mu"] === "00" && folded.refusal === undefined && folded.visit !== undefined) {
+    throw new CallRefusal("msg-withdraw-cross-face", `a withdrawal cannot inspect replies in ${folded.visit}'s wiki; wear that face to withdraw the message. Nothing moved`);
+  }
   if (folded.refusal !== undefined) {
     const { reason, detail, cure } = folded.refusal;
     // The cure keeps every word the caller said and moves the address alone; a crossed `recipe=` or `target=` leaves, since the title names the wiki.

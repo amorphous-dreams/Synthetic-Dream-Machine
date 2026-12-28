@@ -1,0 +1,55 @@
+/**
+ * A MEME CUTS AT ARRIVAL. A memetic page that reaches a wiki through TiddlyWiki's import (a JSON file, a paste, a drag from
+ * another wiki) may carry its sections inside its text. The frame draws a section from the section's own tiddler, so such a
+ * page drew empty brackets, and a section's save landed beside words the page still held
+ * (lar:///ha.ka.ba/kina/an-uncut-meme-draws-empty-sections). The import's own hook (`th-importing-tiddler`) hands the page
+ * to the cutter the check mark uses: each section lands as its own tiddler and the page keeps a call to it.
+ */
+import { beforeAll, describe, expect, test } from "vitest";
+import type { TW5Engine } from "../src/tw5-vm.js";
+import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+
+const TYPE = "text/memetic-wikitext+tiddlywiki", PAGE = "lar:///ha.ka.ba/garden/notes/arrived";
+const ahu = (slot: string, words: string): string => `<<~ ahu slot=\`${slot}\`>>\n\n${words}\n\n<<~/ahu>>`;
+type Fields = Record<string, unknown>;
+interface Tw { hooks: { invokeHook(name: string, next: unknown): { fields: Fields } }; Tiddler: new (...parts: unknown[]) => { fields: Fields } }
+
+describe.skipIf(wikiSkip).each(["grammar", "house"] as const)(`a meme cuts at arrival, on the %s plugin${skipNote}`, (skins) => {
+  let e: TW5Engine, tw: Tw;
+  const get = (title: string): Fields | undefined => (e.wiki.getTiddler(title) as { fields: Fields } | undefined)?.fields;
+  /** One tiddler through the import, as the navigator lands it: the hook, then the store. */
+  const arrive = (fields: Fields): Fields => { const said = tw.hooks.invokeHook("th-importing-tiddler", new tw.Tiddler(fields)); e.wiki.addTiddler(said); return said.fields; };
+
+  beforeAll(async () => { e = await bootTestWiki({ skins }); tw = e.$tw as unknown as Tw; });
+
+  test("an imported memetic page lands as a page and one tiddler per section, each with its words", () => {
+    const landed = arrive({ title: PAGE, type: TYPE, text: `! Arrived\n\n${ahu("#/one", "First words.")}\n\n${ahu("#/two", "Second words.")}` });
+    expect(get(`${PAGE}#/one`)?.["text"]).toContain("First words.");
+    expect(get(`${PAGE}#/two`)?.["text"]).toContain("Second words.");
+    expect(String(landed["text"])).not.toContain("First words.");
+    expect(String(get(PAGE)?.["text"])).toContain("#/one");
+  });
+
+  test("the arrived page draws its sections' words", () => {
+    e.setTiddler({ title: "$:/temp/test/draws", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}\n<$tiddler tiddler="${PAGE}"><$transclude $tiddler="$:/core/ui/ViewTemplate/body" $mode="block"/></$tiddler>` });
+    const html = e.wiki.renderTiddler("text/html", "$:/temp/test/draws");
+    expect(html).toContain("First words.");
+    expect(html).toContain("Second words.");
+  });
+
+  test("a page of another type, a draft and a page with no section arrive as sent", () => {
+    const plain = `! Plain\n\n${ahu("#/one", "Stays inline.")}`;
+    expect(arrive({ title: "Plain arrival", type: "text/vnd.tiddlywiki", text: plain })["text"]).toBe(plain);
+    expect(arrive({ title: "Draft of 'x'", "draft.of": "x", type: TYPE, text: plain })["text"]).toBe(plain);
+    expect(arrive({ title: "lar:///ha.ka.ba/garden/notes/bare", type: TYPE, text: "No sections here." })["text"]).toBe("No sections here.");
+    expect(get("Plain arrival#/one")).toBeUndefined();
+  });
+
+  test("a section that already stands takes the arriving words and keeps its other fields", () => {
+    e.setTiddler({ title: `${PAGE}#/one`, type: TYPE, text: "Old words.", keeper: "kept" });
+    arrive({ title: PAGE, type: TYPE, text: `! Arrived\n\n${ahu("#/one", "Newer words.")}` });
+    expect(get(`${PAGE}#/one`)?.["text"]).toContain("Newer words.");
+    expect(get(`${PAGE}#/one`)?.["keeper"]).toBe("kept");
+    expect(get(`${PAGE}#/two`)?.["text"]).toContain("Second words.");
+  });
+});

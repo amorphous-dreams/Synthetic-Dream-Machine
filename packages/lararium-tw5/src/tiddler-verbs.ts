@@ -2549,6 +2549,10 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (standing && (changed.length === 0 || !Object.keys({ ...before, ...next }).some(moved)) && cut.length === 0) return answer("noop", { ...unmoved, ...(pointer ? { pointer } : {}) });
 
     const leaver = typeof args["leftBy"] === "string" && args["leftBy"] !== "" ? args["leftBy"] : null;
+    // A PAGE WITH NO NAME SPEAKS FOR ITS OWN FACE: its owner's save drops the name a visitor left, unless the save writes one. A whole
+    // carrier names its own fields.
+    const speaksWhole = familyWrite && title === (place.family ?? title) && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
+    if (leaver === null && patch["modifier"] === undefined && !speaksWhole) delete next["modifier"];
     // The heads before this write: they hold whatever words it may cross.
     const stoodAt = basisHeads !== undefined ? seat.sink.headsNow?.() ?? null : null;
 
@@ -2561,12 +2565,11 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // `$preamble` and `$postamble` carriage stays, since the recompose reads every record the put did not name.
     if (familyWrite) {
       const root = place.family ?? title;
-      const whole = title === root && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
       let carrier: { text: string; baseHash: string | null } | null = null;
       // THE FAMILY AS THE WRITER READ IT: the split compares against that version, and only the sections this write moved land, there.
       const crossed: Crossing[] = [];
       const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads, async (moves) => { crossed.push(...await crossingsOf(seat.sink, basisHeads!, moves, leaver)); }) : seat.sink;
-      if (whole) {
+      if (speaksWhole) {
         // An unset beside a whole carrier refuses as a field beside it does, even one naming a field no record carries.
         const beside = [...new Set([...changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds)), ...unsetNames(args["unset"]).map((name) => `unset ${name}`)])];
         if (beside.length > 0) throw new VerbRefusal("carrier-speaks-whole", `carrier-speaks-whole: this text frames a whole carrier, which names its fields in its own meta block, and the put also moves ${beside.map((n) => `\`${n}\``).join(", ")}. Send the carrier alone, or write those fields into its \`toml meta\` block; a field patch lands as its own put. Nothing moved.`);

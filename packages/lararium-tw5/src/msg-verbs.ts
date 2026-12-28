@@ -32,7 +32,7 @@
  * leaves from that person's trail; where no face speaks it refuses `speaker-unknown`. No face writes or withdraws as another.
  *
  * THE ONE ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape). The door writes a msg directly at the addressee's shrine;
- * for a place on another vessel or in another face's realm it writes the entry carrying `from` beside `to`, and kilo's `wire` pass reads it as a one-shot wire (`msg-wire.ts`), landing the msg shape at the addressee's shrine
+ * for another face it leaves that one tiddler through the receiving face's put door. For a place on another vessel it writes the entry carrying `from` beside `to`, and kilo's `wire` pass reads it as a one-shot wire (`msg-wire.ts`), landing the msg shape at the addressee's shrine
  * (`<shrine>/msg/hear/<slug>`: `msg-to`, `msg-from`, `caused-by` the entry, `listenable` `msg`, `subscribable` `hear`, the note,
  * `about` and the chiasmus keys as fields) by the road every papalohe firing lands by. The answer names that address as
  * `delivers`. A `to` naming a place on another island lands the msg here carrying `place`, and the pass crosses it to the space the
@@ -327,18 +327,29 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const note = noteLineOf(given);
   const whole = note === given ? null : given;
   // A SESSION ANSWERS TO THE NAME ITS TITLE WEARS (lar:///ha.ka.ba/kina/a-house-letter-shows-no-hearer): the entry keeps the stream's address.
-  const said = textArg(args, "to"), session = said === null ? null : readSessionName(said);
+  const said = ctx.messageLeave?.to ?? textArg(args, "to"), session = said === null ? null : readSessionName(said);
   const to = session === null ? said : `${shrineOfPet(session.pet)}/${session.bearing}`;
   if (to !== null && !isAddress(to)) {
     throw new CallRefusal("to-malformed", `"${to}" reads no address: to names a Spirit by its pet (lares-alpha; ${PET_NAME_LAW}), a place by its lar: address (lar://<space>/<root>/…, <realm>:lar://<space>/…, or lar:///<root>/… here) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
   }
-  const about = lineOf(args, "about", "about");
+  let about = lineOf(args, "about", "about");
   // CAUSED-BY, THE ONE BACKWARD EDGE (msg-papalohe-one-model): what this msg answers, one cause or a braid's several, as a TW5
   // list in canonical order, so a braid keys by its causes and never by the order a hand named them.
-  const causedBy = canonicalCauses(listArg(args["causedBy"]));
+  let causedBy = canonicalCauses(listArg(args["causedBy"]));
   const sender = senderOf(args, stream);
-  const from = sender ?? shrineOfPet(stream);
+  const localFrom = sender ?? shrineOfPet(stream);
+  const homeAddress = (ref: string): string => `${ctx.messageLeave!.fromRealm}:lar://${ctx.messageLeave!.fromWiki === "default" ? "" : ctx.messageLeave!.fromWiki}/${ref.slice("lar:///".length)}`;
+  const from = ctx.messageLeave?.fromRealm && localFrom.startsWith("lar:///") && stream !== PERSON ? homeAddress(localFrom) : localFrom;
   const { recipe, wiki } = await readerViewOf(opts, args, ctx, "msg");
+  // A pointer to a record in the sender's wiki must still name that wiki from the receiving face.
+  if (ctx.messageLeave?.fromRealm) {
+    const qualify = (ref: string): string => {
+      const title = ref.replace(/@(?:heads:|sha256-).*$/, "");
+      return title.startsWith("lar:///") && wiki.getTiddler(title) ? homeAddress(ref) : ref;
+    };
+    causedBy = canonicalCauses(causedBy.map(qualify));
+    if (about !== null) about = qualify(about);
+  }
   // THE ISLAND BOOK READS `to` IN THE VESSEL: a place on another island crosses only where this wiki's own label records bind its
   // word to a space; a word they bind none to refuses before any entry lands, rather than landing an `unreached` drop.
   const target = to === null ? null : msgTargetOf(to);
@@ -361,7 +372,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (local) Object.assign(fields, { text: given, "msg-to": target!, "msg-from": from, listenable: "msg", subscribable: "hear" });
   if (causedBy.length > 0) fields[CAUSED_BY] = stringifyList(causedBy);
   if (to !== null) fields["to"] = to;
-  if (sender !== null) fields["from"] = sender;
+  if (sender !== null) fields["from"] = from;
   if (about !== null) fields["about"] = about;
   Object.assign(fields, Object.fromEntries(passage));
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
@@ -373,6 +384,10 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     recipe, stream, title, ...extra,
   });
   if (dry !== null) return answer(await put({ ...container, title, fields, create: true, dry }, ctx));
+  if (ctx.messageLeave) {
+    const addressed = ctx.messageLeave.address(title);
+    return answer(await ctx.messageLeave.send({ title, fields, create: true }), { title: addressed, delivers: addressed });
+  }
   const landed = await put({ ...container, title, fields, create: true }, ctx);
   const stands = String(landed["decision"] ?? "") === "put";
   // The local title uses the same virtual entry key the wire used. A crossing still rides the wire pass.
