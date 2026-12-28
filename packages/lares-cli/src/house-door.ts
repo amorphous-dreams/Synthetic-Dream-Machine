@@ -23,7 +23,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { locateShim } from "./shim-locate.js";
-import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "./surface-env.js";
+import { envValue, VESSEL_IMAGE_ENV, houseProject, surfaceEnvPath } from "./surface-env.js";
+export { composeProject, houseProject } from "./surface-env.js";
 import { udsSocketPresent } from "./local-connector.js";
 import { vesselDid } from "./env.js";
 import { runVerb } from "./verb-call.js";
@@ -34,22 +35,6 @@ import { relayReached, relaySocket, seatDial, seatRelay, earlySpawn, RELAY_SOURC
 
 /** The names the relay hands into the vessel by `-e NAME`: display, debug and the seat marks the door reads. */
 export const RELAY_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"];
-
-/** The compose project a compose file names (`name:` at its top level), or null where it names none. */
-export function composeProject(text: string): string | null {
-  const m = /^name:\s*["']?([A-Za-z0-9_.-]+)["']?\s*$/m.exec(text);
-  return m ? m[1]! : null;
-}
-
-/**
- * THE HOUSE THIS HOME NAMES: the compose project as docker compose and the shim read it, `COMPOSE_PROJECT_NAME` in the environment first,
- * then the home's own env file, then the compose file's `name:`. A scratch home names its own project there, so its lines
- * never reach the operator's house. Null where none answers.
- */
-export function houseProject(composeFile: string, env: NodeJS.ProcessEnv): string | null {
-  const read = (path: string | null): string | null => { try { return path === null ? null : readFileSync(path, "utf8"); } catch { return null; } };
-  return envValue("COMPOSE_PROJECT_NAME", env, read(surfaceEnvPath(env))) || composeProject(read(composeFile) ?? "");
-}
 
 /** The islands a container house stands, by the word each answers to. */
 export type IslandWord = "house" | "forge" | "pulama";

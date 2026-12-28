@@ -161,7 +161,7 @@ if (process.argv[1] && resolve(process.argv[1]) === SELF) {
   await takeLook({
     say,
     record: recordAt(join(raiseRunDir(house), LOOK_RECORD)),
-    stand: async () => { const id = await containerOf('lares'); return id ? standOf(JSON.parse(await run('docker', ['inspect', id]))[0]) : null; },
+    stand: async () => { const id = await containerOf('lares', checkout); return id ? standOf(JSON.parse(await run('docker', ['inspect', id]))[0]) : null; },
     walk: (url) => walkPage(url, { ended: leaving.signal }),
     landed: (from, to) => landedBetween((args) => run('git', args), checkout, from, to),
     ring: ringStream,
