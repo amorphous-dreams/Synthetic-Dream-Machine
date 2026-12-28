@@ -8,7 +8,7 @@ from trial_intake import _read_connection
 
 
 def summon(state_root: Path | str, cid: str) -> dict:
-    """Return the exact stored words and their ledger provenance for one block."""
+    """Return the stored words and their ledger provenance for one block, and whether the capture composed them."""
     conn = _read_connection(state_root)
     if conn is None:
         raise ValueError("custody store not found")
@@ -48,6 +48,10 @@ def summon(state_root: Path | str, cid: str) -> dict:
             "conflict": [c for c in (meta.get("lar_conflict") or "").split(",") if c],
             "reason": meta.get("lar_reason") or None,
             "arrived_empty": bool(meta.get("lar_arrived_empty")),
+            # A tool call or a tool result holds words the capture composed from the file's
+            # fields (`capture_sources._render_tool_use`, `_render_tool_result`); every other
+            # block holds one string as the file gave it.
+            "words": "composed" if meta.get("lar_block_type") in ("tool_use", "tool_result") else "as-filed",
         }
     finally:
         conn.close()
