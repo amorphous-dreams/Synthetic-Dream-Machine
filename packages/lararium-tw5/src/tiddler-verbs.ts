@@ -125,7 +125,7 @@ import { STAMP_FIELDS, datedWords, formOf, parseTitleList, stringifyDate, string
 import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, partOwnerOf, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
-import { anchorBagOf, bagUriOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagOf, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
+import { anchorBagOf, bagUriOf, OWN_LAYER_WORDS, ownLayerOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagOf, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, placeMeme, readMeme, leaveBy, leavingOf, removeMeme, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { retitled } from "./ingest-gate.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
@@ -2270,19 +2270,22 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
 
 
 /**
- * THE REASONS A PUT STANDS BELOW THE ENGINE. A `bag=` put into a hot layer this wiki shows enters the wiki and lands in that
- * layer (`shownLayerSink`); any other writes the bag's store past every wiki, where no engine hook sees it. The door lets either
- * stand only where the call names why (`because=`), and the receipt echoes the reason. Any other write names its wiki in the title (`lar://<wiki>/<path>`) and rides that wiki's engine.
+ * THE REASONS A PUT STANDS BELOW THE ENGINE. A wiki's own layers (`bag=personal`, `bag=draft`, `bag=working`) take any hand its gates
+ * let in, and ask no reason: the write enters the wiki and lands in that layer (`shownLayerSink`). Beneath them a tiddler moves by
+ * the residency verbs, and a `bag=` write stands only where the call names why (`because=`); the receipt echoes the reason.
  */
 const BAG_PUT_REASONS: readonly string[] = ["genesis", "custody", "canon-copy-up", "realm-book", "sibling-lane"];
 
-/** The reason a bag put names, or a refusal that names the cure. */
-function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb: "put" | "delete" = "put"): string {
-  const named = args["because"];
+/** The reason a bag put names, null for a wiki's own layer that names none, or a refusal that names the cure. */
+function bagPutReason(args: Readonly<Record<string, unknown>>, container: ReturnType<typeof readContainer>, verb: "put" | "delete" = "put"): string | null {
+  const bag = container.bag!, named = args["because"], layer = ownLayerOf(container);
+  if (layer === "temp") throw new VerbRefusal("layer-in-one-engine", `layer-in-one-engine: the temp layer lives in one running wiki and leaves with it, so no ${verb} reaches it from outside; ${OWN_LAYER_WORDS.map((word) => `bag=${word}`).join(", ")} stand open. Nothing moved.`);
   if (typeof named === "string" && BAG_PUT_REASONS.includes(named.trim())) return named.trim();
-  const said = typeof named === "string" && named.trim() !== "" ? `because="${named.trim()}" names none of them` : "the call names no reason";
+  const unread = typeof named === "string" && named.trim() !== "";
+  if (layer !== null && !unread) return null;
+  const said = unread ? `because="${String(named).trim()}" names none of them` : "the call names no reason";
   const refusal = `bag-${verb}-unreasoned`;
-  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine by its address (\`lar://<wiki>/<path>\`, or \`lar:///<path>\` for the daemon wiki) instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
+  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes beneath the wiki's own layers, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki by its address (\`lar://<wiki>/<path>\`, or \`lar:///<path>\` for the daemon wiki), or into one of its own layers (${OWN_LAYER_WORDS.map((word) => `bag=${word}`).join(", ")}); move a tiddler between bags with \`lares lar:///carriage.bag.moves title=<title> from=<bag> to=<bag>\`. A house write that must stand there names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
 /** THE MARK A LEAVE RIDES (lar:///ha.ka.ba/memory/forge/design/the-mark-rides-the-change): the votum's id, the change's own message. */
@@ -2301,7 +2304,14 @@ function draftLaneOf(opts: TiddlerVerbOptions, anchor: Anchor, args: Readonly<Re
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
 async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<PutSeat> {
   const container = readContainer(args, "tiddler-put");
-  if (container.bag !== null) return bagSeat(opts, container, "tiddler put", ctx, bagPutReason(args, container.bag));
+  if (container.bag !== null) {
+    const because = bagPutReason(args, container);
+    // The daemon wiki always runs here, so a layer it does not lay would take the words where no page shows them.
+    if (because === null && !opts.faceLane && container.recipe === "default" && opts.composite.storeForBag(bagUriOf(container.bag)) === null) {
+      throw new VerbRefusal("layer-unlaid", `layer-unlaid: the daemon wiki lays no ${ownLayerOf(container)} layer here, so no page would show these words; put with no bag= and they rest in its working layer. Nothing moved.`);
+    }
+    return bagSeat(opts, container, "tiddler put", ctx, because);
+  }
   const anchor = anchorOf(opts, args, "tiddler-put", true);
   await requireWrite(opts, anchor, ctx.cap, "tiddler put", ctx.asker);
   return wikiSeat(opts, anchor, ctx, draftLaneOf(opts, anchor, args));
@@ -3686,7 +3696,7 @@ function coveredAnswer(title: string, by: string | null, heads: readonly string[
  * bag; a meme root answers `refused` (`tiddler-delete-in-a-family`) unless the call names the family act (`family: true`),
  * which removes the root and its slots through the store as ONE change (`removeMeme`); a slot leaves by the explicit cut
  * (`cutSlot`). A sink that knows its layers raises a kāpae only where a lower layer would surface and retracts plainly
- * elsewhere; any other bag's store takes a tombstone. `base` reads the record's hash, or on a family the carrier's
+ * elsewhere; any other bag's store takes a tombstone. Out of a wiki's own layer, no reason named, the copy leaves plainly and one beneath shows again. `base` reads the record's hash, or on a family the carrier's
  * canonical hash; a stale one raises the kāpae over the newer edit and the answer names it (`covered`). A bag holds one layer, so a `mode` refuses `delete-mode-unread`.
  */
 async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
@@ -3696,9 +3706,11 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   if (staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; delete it with no bag, and the daemon wiki takes it.`);
   refuseEffectLedgerWrite(title, "tiddler-delete");
   const mode = optionalStringArg(args, "mode");
-  const because = bagPutReason(args, container.bag!, "delete");
-  const seat = await bagSeat(opts, container, "tiddler delete", ctx, because);
-  const from = { ...seat.landing, because };
+  const because = bagPutReason(args, container, "delete");
+  const held = await bagSeat(opts, container, "tiddler delete", ctx, because);
+  // A PLAIN DELETE TAKES YOUR COPY (operator ruling 2026-12-25): out of a wiki's own layer the copy leaves plainly, and one beneath shows again.
+  const seat: PutSeat = because === null ? { ...held, sink: { ...held.sink, beneath: async () => false } } : held;
+  const from = { ...seat.landing, ...seat.answered };
   const mark = leaveMark(args);
   if (mark !== undefined && await seat.sink.carriesMessage?.(mark)) return { ...from, title, decision: "absent", tombstoned: [], retracted: [], already: mark };
   const before = await seat.read(title);
