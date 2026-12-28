@@ -10,10 +10,11 @@ import type { IntentRelayRefusal } from "./intent-relay-door.js";
 import { storedLarRecord } from "./stored-record.js";
 
 export interface SignedIntentAdmission { readonly body: { readonly kind: typeof INTENT_ADMISSION_DOMAIN; readonly group: string; readonly relay: string; readonly entry: string; readonly delegation: string; readonly heads: readonly string[] }; readonly sig: string }
-type Signer = { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
+/** The relay service signs a receipt with a key of its own, held where it runs: no face's key, so no act names it. */
+export type RelaySigner = { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
 const hex = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-export async function signIntentAdmission(parts: { readonly group: string; readonly entry: string; readonly delegation: string; readonly heads: readonly string[] }, signer: Signer): Promise<SignedIntentAdmission> {
+export async function signIntentAdmission(parts: { readonly group: string; readonly entry: string; readonly delegation: string; readonly heads: readonly string[] }, signer: RelaySigner): Promise<SignedIntentAdmission> {
   const body = { kind: INTENT_ADMISSION_DOMAIN, group: parts.group, relay: signer.key.toLowerCase(), entry: parts.entry, delegation: parts.delegation, heads: [...new Set(parts.heads)].sort() };
   return { body, sig: await signer.sign(canonicalJsonBytes(body)) };
 }

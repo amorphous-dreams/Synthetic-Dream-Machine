@@ -14,7 +14,8 @@ import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { keepCarriedSeatGrant, seatGrantsReader, type FleetSeatGrant } from "../src/carried-seat.js";
-import { faceGrantTitle, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { faceGrantTitle } from "../src/face-grant-record.js";
+import type { FaceGrantRecord } from "../src/face-grant-image.js";
 import { makeFaceSeat } from "../src/face-seat.js";
 
 const GROUP = "0xb7f1c2a9d4e60381";

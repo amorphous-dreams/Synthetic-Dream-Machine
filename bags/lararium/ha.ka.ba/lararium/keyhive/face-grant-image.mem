@@ -1,0 +1,24 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/face-grant-image`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: a join grant's own shape, and the exact bytes its founder's signature covers"
+source-file   = "packages/lararium-keyhive/src/face-grant-image.ts"
+source-sha256 = "sha256:8f6a50778912ad4f29ebff4128c4732a1ccac5881688941fdca71dd04c7a752e"
+title         = "lar:///ha.ka.ba/lararium/keyhive/face-grant-image"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/keyhive/face-grant-image"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''Whoever writes, signs or verifies a grant builds its bytes here'' (`faceGrantImage`): the domain, a zero byte, then the record's canonical JSON without its signature. `readUnsignedFaceGrant` reads a grant before its signature at a closed shape, so a field beside the shape refuses. The signer that asks for it: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-acts`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lZ0jU3xzz8NxNKime6BlfDdeMopuKHKAfBtVYlvG_Dw`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { FACE_GRANT_PREFIX, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { FACE_GRANT_PREFIX } from "../src/face-grant-record.js";
+import type { FaceGrantRecord } from "../src/face-grant-image.js";
 import { makeFaceSeat, makeGroupDocListener, type GroupDocHandle } from "../src/face-seat.js";
 
 const group = "group";

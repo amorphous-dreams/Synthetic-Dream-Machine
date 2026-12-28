@@ -31,6 +31,7 @@
 import { SEAT_DUTIES_ASK_DOMAIN, SEAT_ROLL_DOMAIN } from "./domains.js";
 import { canonicalJson, canonicalJsonBytes, sha256HexSync } from "./crypto.js";
 import { verifyEd25519 } from "./ed25519-door.js";
+import type { ActSigner } from "./named-act.js";
 
 /** One seat in one key group: the group's own id and the member's agent id, both as the key shore names them. */
 export interface SeatRef {
@@ -126,23 +127,29 @@ export function seatRollBytes(roll: SeatRoll): Uint8Array {
   });
 }
 
-export async function signSeatRoll(roll: SeatRoll, sign: (bytes: Uint8Array) => Promise<string>): Promise<SignedSeatRoll> {
-  return { ...roll, receipt: await sign(seatRollBytes(roll)) };
+export async function signSeatRoll(roll: SeatRoll, sign: ActSigner): Promise<SignedSeatRoll> {
+  return { ...roll, receipt: await sign(seatRollBytes(roll), { act: "seat-roll", record: roll }) };
 }
 
-/** Read a roll a verb carried as plain data, and verify its receipt under one vessel key. Null where either fails. */
-export function verifiedSeatRoll(raw: unknown, vesselKey: string): SeatRoll | null {
+/** A roll read at its own shape, any receipt left unread; null where it holds none. */
+export function readSeatRoll(raw: unknown): SeatRoll | null {
   const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   const how = r["how"] === "revoked" || r["how"] === "gone" || r["how"] === "no-authority" ? r["how"] : null;
-  if (how === null || typeof r["scope"] !== "string" || typeof r["edgeId"] !== "string" || typeof r["receipt"] !== "string") return null;
+  if (how === null || typeof r["scope"] !== "string" || typeof r["edgeId"] !== "string") return null;
   if (!Array.isArray(r["raiseCids"]) || r["raiseCids"].length === 0 || r["raiseCids"].some((c) => typeof c !== "string")) return null;
   const seatRaw = r["seat"] as Record<string, unknown> | undefined;
   const seat = seatRaw && typeof seatRaw["group"] === "string" && typeof seatRaw["member"] === "string"
     ? { group: seatRaw["group"], member: seatRaw["member"] } : undefined;
   if (r["seat"] !== undefined && seat === undefined) return null;
-  const roll: SeatRoll = { kind: "seat-roll", scope: r["scope"], edgeId: r["edgeId"], ...(seat ? { seat } : {}), raiseCids: r["raiseCids"] as string[], how };
+  return { kind: "seat-roll", scope: r["scope"], edgeId: r["edgeId"], ...(seat ? { seat } : {}), raiseCids: r["raiseCids"] as string[], how };
+}
+
+/** Read a roll a verb carried as plain data, and verify its receipt under one vessel key. Null where either fails. */
+export function verifiedSeatRoll(raw: unknown, vesselKey: string): SeatRoll | null {
+  const roll = readSeatRoll(raw), receipt = (raw as { readonly receipt?: unknown } | null)?.receipt;
+  if (roll === null || typeof receipt !== "string") return null;
   let ok = false;
-  try { ok = verifyEd25519(r["receipt"], seatRollBytes(roll), vesselKey.trim().toLowerCase().replace(/^0x/, "")); } catch { ok = false; }
+  try { ok = verifyEd25519(receipt, seatRollBytes(roll), vesselKey.trim().toLowerCase().replace(/^0x/, "")); } catch { ok = false; }
   return ok ? roll : null;
 }
 

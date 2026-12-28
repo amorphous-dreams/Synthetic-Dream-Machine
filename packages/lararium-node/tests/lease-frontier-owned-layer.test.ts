@@ -28,7 +28,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
-import { hex, hexToBytes } from "@lararium/mesh/crypto";
+import { hex } from "@lararium/mesh/crypto";
 import { leaseEpochSlotUri } from "@lararium/mesh/epoch-lease";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
@@ -110,7 +110,7 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
     ...(stateHandle ? { vesselState: vesselStateStoreOf(stateHandle) } : {}),
   } as never;
   const daemonAuth = {
-    atom: { seed: hex(cer.atomSeed), key: cer.founderEdge.deviceVerifyingKey },
+    atom: { key: cer.founderEdge.deviceVerifyingKey },
     seed: FOUNDER_SEED, placeVerifyingKey: key, faceAddressSecret: hex(new Uint8Array(32).fill(74)),
     personaGroupId: cer.personaGroupId,
     meshCabalDocIdHex: cer.meshCabalDocIdHex, registerBags: [DAEMON_BAG_ID], signerDid: cer.signerDid,
@@ -127,14 +127,16 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
     { resource: cer.personaGroupId, epoch },
     { key: cer.founderEdge.personaRootDid.replace(/^0x/, ""), sign: ed25519SignerFromSeed(FOUNDER_SEED) }));
   const writeUnsignedSlot = writeSlotText;
-  return { ctx, daemonAuth, daemonHandle, stateHandle, writeSlot, writeUnsignedSlot, chain };
+  held.set(daemonAuth.atom.key, hex(cer.atomSeed));
+  return { ctx, daemonAuth, atomSeed: cer.atomSeed, daemonHandle, stateHandle, writeSlot, writeUnsignedSlot, chain };
 }
 
-const cer0AtomSeed = (auth: { atom: { seed: string } }): Uint8Array => hexToBytes(auth.atom.seed);
+/** Each founded atom's seed by its key, as a vessel holds it. No manifest carries one. */
+const held = new Map<string, string>();
 const boot = async (daemonAuth: unknown, ctx: unknown) => {
   // The worn face's own hive stands at the vessel, grown from its atom seed.
-  const { atom } = daemonAuth as { atom: { seed: string; key: string } };
-  const opts = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", hivePort: await hivePortFor([atom]) });
+  const { atom: { key }, personaGroupId: group } = daemonAuth as { atom: { key: string }; personaGroupId: string };
+  const opts = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear", hivePort: await hivePortFor([{ key, group, seed: held.get(key)! }]) });
   const kh = await opts.verifierFactory!(ctx as never);
   await (kh as { dispose?: () => Promise<void> }).dispose?.();
 };
@@ -161,7 +163,7 @@ describe("the lease frontier reads off the island's own daemon layer", () => {
   });
 
   test("V3 — realm-feed and realm-clock reach the composite's daemon layer", async () => {
-    const { ctx, daemonAuth, daemonHandle, stateHandle } = await standIsland();
+    const { ctx, daemonAuth, atomSeed, daemonHandle, stateHandle } = await standIsland();
     const registry = new VerbTable();
     operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" }).wireWorkerVerbs!(registry, ctx as never);
     const realm = "ab".repeat(32);
@@ -169,11 +171,11 @@ describe("the lease frontier reads off the island's own daemon layer", () => {
     const leafSeed = new Uint8Array(32).fill(91);
     const writer = faceAtomPublicKey(leafSeed);
     const bond = await signFaceLeafBond({ atom: daemonAuth.atom.key, leaf: writer, nexusAid: "bafy-lease-nexus", realm },
-      { atom: (b) => signAsFaceAtom(cer0AtomSeed(daemonAuth), b), leaf: (b) => signAsFaceAtom(leafSeed, b) });
+      { atom: (b) => signAsFaceAtom(atomSeed, b), leaf: (b) => signAsFaceAtom(leafSeed, b) });
     const call = (verb: string, args: Record<string, unknown>) =>
       (registry as unknown as { get(n: string): ((a: Record<string, unknown>, c: unknown) => Promise<Record<string, unknown>>) | undefined })
         .get(verb)!(args, { presenter: `0x${daemonAuth.atom.key}`, local: true, invocation: { requestId: "v3-feed" } });
-    const askSig = await signAsFaceAtom(cer0AtomSeed(daemonAuth), realmFeedAskImage({ requestId: "v3-feed", realm, writer }));
+    const askSig = await signAsFaceAtom(atomSeed, realmFeedAskImage({ requestId: "v3-feed", realm, writer }));
     const fed = await call("realm-feed", { realm, writer, bond, askSig });
     expect(fed["fed"]).toBe(true);
     expect([...Object.keys(daemonHandle.doc()!.tiddlers), ...Object.keys(stateHandle!.doc()!.tiddlers)].some((t) => t.includes(realm))).toBe(true);
@@ -188,7 +190,8 @@ describe("the lease frontier reads off the island's own daemon layer", () => {
 
   test("C2 — an edge for a different atom refuses", async () => {
     const { ctx, daemonAuth } = await standIsland();
-    const other = { ...daemonAuth, atom: { seed: hex(OTHER_SEED), key: await pubOf(OTHER_SEED) } };
+    const other = { ...daemonAuth, atom: { key: await pubOf(OTHER_SEED) } };
+    held.set(other.atom.key, hex(OTHER_SEED));
     await expect(boot(other, ctx)).rejects.toThrow(/Binding Gate/);
   });
 

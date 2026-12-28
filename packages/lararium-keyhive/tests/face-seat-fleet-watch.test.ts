@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { makeFaceSeat, watchFaceSeatFleet } from "../src/face-seat.js";
-import { FACE_GRANT_PREFIX, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { FACE_GRANT_PREFIX } from "../src/face-grant-record.js";
+import type { FaceGrantRecord } from "../src/face-grant-image.js";
 
 describe("the face seat follows its local fleet board", () => {
   test("a retry requested during a failed open attaches once; later retries do nothing", async () => {

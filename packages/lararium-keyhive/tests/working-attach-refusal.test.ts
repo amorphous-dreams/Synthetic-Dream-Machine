@@ -23,7 +23,7 @@ import { faceHivePort } from "./face-hive-port.js";
 const saves = wikiSlotUri("daemon", "personal");
 const daemonBag = wikiBagUri("daemon");
 const manifest = {
-  daemonAuth: { atom: { seed: "00".repeat(32), key: "b".repeat(64) }, placeVerifyingKey: "a".repeat(64), registerBags: [], archiveOpens: false },
+  daemonAuth: { atom: { key: "b".repeat(64) }, placeVerifyingKey: "a".repeat(64), registerBags: [], archiveOpens: false },
 } as never;
 
 /** The worn face's own hive, behind the port a vessel hands its island. */

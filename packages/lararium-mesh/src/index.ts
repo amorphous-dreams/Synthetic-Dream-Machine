@@ -739,6 +739,7 @@ export * from "./engine-serving.js";
 // These doors keep each public subpath aligned with the barrel.
 export * from "./island-breath-verdict-door.js";
 export * from "./shore-votum-door.js";
+export * from "./named-act.js";
 export * from "./replica-rebuild.js";
 export * from "./stage-roots.js";
 

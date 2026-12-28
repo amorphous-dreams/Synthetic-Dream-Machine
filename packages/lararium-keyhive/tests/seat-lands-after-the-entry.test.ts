@@ -32,7 +32,7 @@ test("the catalog names a shared layer first and the seat lands later, as news f
   const lock = await owner.device.storeBorn(owner.circle);
   // The guest's island reaches its hive through the port, as a daemon island does.
   const { port1, port2 } = new MessageChannel(); ports.push(port1, port2);
-  serveHive({ hive: guest.device, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } }, port1 as never, () => {});
+  serveHive({ hive: guest.device, acts: null, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } }, port1 as never, () => {});
   const door = await hiveOverPort(port2 as never);
   // The catalog entry lands first: it names the owner's layer and its lock, and no seat stands yet.
   const doc = emptyLarDoc() as LarDoc;
@@ -58,7 +58,7 @@ test("the catalog names a shared layer first and the seat lands later, as news f
 test("a port that closed tells nobody, and a hive that moved nothing says nothing", async () => {
   const one = await face(0x31);
   const { port1, port2 } = new MessageChannel(); ports.push(port1, port2);
-  const stop = serveHive({ hive: one.device, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } }, port1 as never, () => {});
+  const stop = serveHive({ hive: one.device, acts: null, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } }, port1 as never, () => {});
   const door = await hiveOverPort(port2 as never);
   let told = 0;
   const unhear = door.onSeatsMoved(() => { told++; });

@@ -13,7 +13,7 @@ import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { siblingFaceProof, type SiblingProof } from "@lararium/mesh/sibling-proof";
 import type { JoinedFaceAuthPorts } from "@lararium/mesh/joined-face-auth";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
-import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
+import { faceAtomPublicKey } from "@lararium/mesh/face-atom";
 import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -60,7 +60,7 @@ async function proveBrowserSibling(seat: BrowserJoinedFaceSeat, group: string, o
   const [anchor, chain] = [await loadBrowserFaceAnchor(seat.idbName, group), await chainOf(personaKelPrefix)];
   if (!anchor || !chain?.length) return null;
   const atomSeed = await requireBrowserFaceAtomSeed(seat.idbName, group);
-  try { await seat.light(faceAtomKeyFromSeed(atomSeed, group).key, atomSeed, group); } finally { atomSeed.fill(0); }
+  try { await seat.light(faceAtomPublicKey(atomSeed), atomSeed, group); } finally { atomSeed.fill(0); }
   let shut = false;
   const unhear = onFaceSeat(seat.idbName, () => { if (!faceCustodyHeld(seat.idbName, group)) shut = true; });
   try {
@@ -130,8 +130,7 @@ export async function browserJoinedFacePorts(seat: BrowserJoinedFaceSeat): Promi
       return intents && persona ? { persona, intents } : null;
     },
     // A face whose atom record stands absent refuses by name (`requireBrowserFaceAtomSeed`), and the log carries that name.
-    atomSeed: (group) => requireBrowserFaceAtomSeed(seat.idbName, group),
-    atomKey: (seed, group) => faceAtomKeyFromSeed(seed, group).key,
+    atomKey: async (group) => { const seed = await requireBrowserFaceAtomSeed(seat.idbName, group); try { return faceAtomPublicKey(seed); } finally { seed.fill(0); } },
     addressSecret: (group) => readBrowserFaceAddressSecret(seat.idbName, group),
     log: seat.log,
   };

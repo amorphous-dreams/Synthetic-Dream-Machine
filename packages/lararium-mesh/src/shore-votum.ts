@@ -37,10 +37,24 @@ export function shoreVotumBytes(holder: string, verb: string, args: Readonly<Rec
   return canonicalJsonBytes({ domain: SHORE_VOTUM_DOMAIN, holder, verb, args: rest, vower: { face: vower.face, key: vower.key.toLowerCase() } });
 }
 
+/** What a vower signs, as one record: the holder, the verb, the arguments and the vower's own face and key. */
+export interface ShoreVow { readonly holder: string; readonly verb: ShoreVotumVerb; readonly args: Readonly<Record<string, unknown>>; readonly vower: { readonly face: string | null; readonly key: string } }
+/** A vow read at its own shape, or null. */
+export function readShoreVow(raw: unknown): ShoreVow | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { holder, verb, args, vower } = raw as Partial<Record<keyof ShoreVow, unknown>>;
+  if (typeof holder !== "string" || holder === "" || !isShoreVotumVerb(verb)) return null;
+  if (typeof args !== "object" || args === null || Array.isArray(args) || typeof vower !== "object" || vower === null) return null;
+  const { face, key } = vower as { face?: unknown; key?: unknown };
+  if (!(face === null || typeof face === "string") || typeof key !== "string") return null;
+  return { holder, verb, args: args as Record<string, unknown>, vower: { face, key } };
+}
+
 /** The arguments a votum carries, the vower's proof joined: the vower's atom signs the holder, the verb and the arguments. */
 export async function vowShoreVotum(signer: IntentSigner, face: string | null, holder: string, verb: string, args: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> {
   const { vower: _stale, ...rest } = args;
-  const sig = await signer.sign(shoreVotumBytes(holder, verb, rest, { face, key: signer.key }));
+  const vower = { face, key: signer.key };
+  const sig = await signer.sign(shoreVotumBytes(holder, verb, rest, vower), { act: "shore-vow", record: { holder, verb, args: rest, vower } });
   return { ...rest, vower: { face, key: signer.key.toLowerCase(), sig } satisfies ShoreVowerProof };
 }
 

@@ -12,6 +12,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { withBoards } from "@lararium/mesh/board-link";
 import type { LinkHome } from "@lararium/mesh/gate-link";
 import { wireKey } from "@lararium/mesh/proven-wire";
+import { faceActs } from "./face-acts.js";
 import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "./face-home.js";
 import { seatHiveArchive } from "./hive.js";
 import { standVesselHives, type HiveRests, type HomeLit, type LitHome, type VesselHives } from "./vessel-hives.js";
@@ -43,6 +44,8 @@ export interface RepoHomes {
   readonly hives: VesselHives;
   /** Light a face's home; one already lit answers as it stands, and two asks at once light it once. */
   light(key: string, atomSeed: Uint8Array, group: string): Promise<LitHome>;
+  /** A face's home where it stands lit or lights now; null where nothing here lights it. It reads no seed. */
+  standing(key: string): Promise<LitHome> | null;
   /** A ceremony's road to the home of the face it just made. */
   readonly found: LightFaceHome;
   /** Each home that answers a gate, under the wire key it proves: the place first, then every lit face. */
@@ -92,7 +95,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     nameFaceDocuments(hives, key, group, await planes(group));   // named before the home lights, so no open document passes through the place
     const held = atomSeed.slice(), seed = async (): Promise<Uint8Array> => held.slice(), rest = await rests(key);
     if (archive) { try { await seatHiveArchive(held, rest.archive, archive); } catch (error) { await rest.close(); throw error; } }
-    const home = await hives.light(key, { seed, circle: group, rests: rest, ...(aside ? { aside } : {}) });
+    const home = await hives.light(key, { seed, circle: group, rests: rest, acts: faceActs({ key, group, seed }), ...(aside ? { aside } : {}) });
     const wire = await wireOf(seed);
     const linked = (end: "caller" | "answerer"): LinkHome => ({ key: wire, backend: withBoards(wire.id, home.backend, hives.place.backend, () => boards(group, end)) });
     wires.set(key, { caller: linked("caller"), answerer: linked("answerer") });
@@ -110,6 +113,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
   };
   const homes: RepoHomes = {
     repo, hives, light: (key, atomSeed, group) => light(key, atomSeed, group),
+    standing: (key) => { const stood = hives.face(key); return lighting.get(key) ?? (stood && Promise.resolve(stood)); },
     found: async ({ key, group, atomSeed, archive }) => {
       const { backend } = await light(key, atomSeed, group, archive);
       return faceHomeOver(repo, { begins: (id) => hives.begins(id, key), holds: (id) => backend.holds(addressOfDocument(id)) });

@@ -12,6 +12,7 @@
  *   V2  the documents A's vessel holds keep the same heads across the visit, and A's own wiki still misses the title: nothing copied
  *   V3  once B locks, the same get refuses by the lock's own name (`face-not-open`), where before it answered
  *   V4  the get answers B's meme/tiddler in a named wiki by address, through the vessel's map
+ *   V5  no message the vessel posts to any worker carries either face's seed: each island learns public keys alone
  *
  * Each case reads the one walk.
  *
@@ -22,7 +23,8 @@ import { commands } from "vitest/browser";
 import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { openBrowserVessel, type BrowserVesselOptions, type BrowserVesselResult } from "../src/open-browser-vessel.js";
-import { browserFaceAtom } from "../src/browser-face-atom.js";
+import { keySightings, watchWorkerPosts } from "../../../tests/harness/key-sightings.js";
+import { browserFaceAtom, requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 import { lockFaceCustody } from "../src/browser-face-custody.js";
 import { makeBrowserPersonaPetnameStore } from "../src/browser-vessel-identity.js";
 import { readBrowserFaceLabels } from "../src/browser-face-labels.js";
@@ -70,6 +72,7 @@ const carries = (r: Asked | undefined): boolean => JSON.stringify(r?.out ?? null
 const misses = (r: Asked | undefined): boolean => r?.out !== undefined && r.out["tiddler"] === null && r.out["miss"] !== undefined;
 
 const walk: Record<string, Asked> = {};
+let sightings: { manifests: number; lights: number; paths: string[] } | null = null;
 let heads: { held: number; moved: string[]; arrived: string[]; arrivedOfB: string[] } | null = null;
 
 beforeAll(async () => {
@@ -92,7 +95,8 @@ beforeAll(async () => {
     daemonWorkerUrl: new URL("./fixtures/two-faces-daemon.worker.ts", import.meta.url),
     workerScriptUrl: new URL("./fixtures/two-faces-wiki.worker.ts", import.meta.url),
   } as unknown as BrowserVesselOptions);
-  const unserve = serveGenesis();
+  const unserve = serveGenesis(), posts = watchWorkerPosts(Worker);
+  const seeds = [await requireBrowserFaceAtomSeed(idbName, a), await requireBrowserFaceAtomSeed(idbName, b)].map((seed) => seed.slice());
   const bDocs = new Set<string>();
   try {
     // B's own wear names its daemon slots, and B leaves one meme/tiddler in its own daemon wiki.
@@ -124,7 +128,10 @@ beforeAll(async () => {
       walk["v3"] = await askAs(v, A, "tiddler-get", { title: ADDRESS });
 
     } finally { await v.close(); }
-  } finally { unserve(); }
+  } finally { unserve(); posts.stop(); }
+  sightings = { manifests: posts.sent.filter((m) => (m as { daemonAuth?: { atom?: { key?: string } } }).daemonAuth?.atom?.key !== undefined).length,
+    lights: posts.sent.filter((m) => (m as { type?: string }).type === "daemon:face-lit").length,
+    paths: [...new Set(seeds.flatMap((seed) => posts.sent.flatMap((m) => keySightings(m, seed))))] };
   for (const [what, r] of Object.entries(walk)) console.log(`[two-faces] ${what} → ${said(r)}`);
   console.log(`[two-faces] heads → ${JSON.stringify(heads)}`);
   console.log(`[two-faces] labels → ${JSON.stringify(await readBrowserFaceLabels())}`);
@@ -158,5 +165,10 @@ describe("two lit faces in one Chromium vessel: a visit by address", () => {
   test("V3: once B locks, the same get refuses by the lock's own name, where before it answered", () => {
     expect(carries(walk["v1"]), `before the lock the get answered: ${said(walk["v1"])}`).toBe(true);
     expect(walk["v3"]?.reason, said(walk["v3"])).toBe("face-not-open");
+  });
+
+  test("V5: no message to any worker carries a face's seed", () => {
+    expect([sightings?.manifests, sightings?.lights].every((n) => (n ?? 0) > 0), "the worn face's manifest and B's light both crossed").toBe(true);
+    expect(sightings?.paths, "each seed stays with the vessel").toEqual([]);
   });
 });

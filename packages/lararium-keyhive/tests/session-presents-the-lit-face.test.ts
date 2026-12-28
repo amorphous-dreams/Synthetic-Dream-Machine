@@ -10,7 +10,7 @@ import { presenterFor } from "../src/operator-daemon-behavior.js";
 const PLACE = "ab".repeat(32);
 const ATOM = "cd".repeat(32);
 const SIBLING = "ef".repeat(32);
-const lit = { placeVerifyingKey: PLACE, atom: { seed: "00".repeat(32), key: ATOM }, personaGroupId: "group-x", deviceEdge: {} as never };
+const lit = { placeVerifyingKey: PLACE, atom: { key: ATOM }, personaGroupId: "group-x", deviceEdge: {} as never };
 const floor = { placeVerifyingKey: PLACE };
 const ask = (requestedBy: string, args: Record<string, unknown> = {}, face?: string) => ({ requestedBy, args, ...(face !== undefined ? { face } : {}) });
 

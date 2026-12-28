@@ -35,6 +35,7 @@ import {
   type SeatStanding,
   type SeatlessRaises,
 } from "@lararium/mesh/seat-duties";
+import type { ActSigner } from "@lararium/mesh/named-act";
 import { hiveSeatShore, runSeatDuties, type SeatDutyOutcome } from "./seat-duty-executor.js";
 import type { HiveDoor } from "./hive-port.js";
 
@@ -73,7 +74,7 @@ export async function answerFleetSeatDuties(input: {
   readonly ownIdentifiers: readonly string[];
   readonly sink:           SeatRollSink;
   /** Signs a roll receipt with the face atom. */
-  readonly signReceipt:    (bytes: Uint8Array) => Promise<string>;
+  readonly signReceipt:    ActSigner;
 }): Promise<FleetSeatAnswer> {
   const fleetRoot = bare(input.wornFleetRoot);
   if (!HEX64.test(fleetRoot) || bare(input.facts.fleetRoot) !== fleetRoot) {

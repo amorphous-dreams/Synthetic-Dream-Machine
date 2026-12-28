@@ -134,7 +134,7 @@ import { crystallize } from "@lararium/mesh/crystallization";
 import { nexusIdentity, nexusScopeOrThrow, nexusIslandsBelow, type NexusIdentityAt } from "@lararium/mesh/nexus-identity";
 import { nexusAidOf, foundingRoster } from "@lararium/mesh/nexus-seal-seed";
 import { climbNexusBoards } from "@lararium/mesh/nexus-board-climb";
-import { faceAtomKeyFromSeed, type FaceAtomKey } from "@lararium/mesh/face-atom";
+import { faceAtomKeyFromSeed, faceAtomPublicKey, type FaceAtomKey } from "@lararium/mesh/face-atom";
 import { faceRelationOf } from "@lararium/mesh/face-relation";
 import type { FaceAnchor } from "@lararium/mesh/face-anchor";
 import { hatTurn, type HatTurnAnswer } from "@lararium/mesh/hat-turn";
@@ -1315,7 +1315,7 @@ async function prepareNodeBootOn(
   const { fault, ...placeHome } = place;
   // THE DEVICES SET ASIDE from a fleet served here: the edge shadow ring lands each board, and every face's home asks.
   const asideDevices = new AsideDevices();
-  const { repo, hives, light: lightHome, links: answeringHomes, linkOf } = await standRepoHomes({
+  const { repo, hives, light: lightHome, standing: homeStanding, links: answeringHomes, linkOf } = await standRepoHomes({
     place: placeHome, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: (group) => bootPlanes(larBootstrapPath())(group), lit: () => homeLit(), fault,
     boards: (group, end) => boardsOfLink(group, end), aside: (device) => asideDevices.holds(device),
   });
@@ -1323,9 +1323,11 @@ async function prepareNodeBootOn(
   const lightHomeOf = async (group: string): Promise<FaceAtomKey | null> => {
     const seed = await loadFaceAtomOfGroup(group);
     if (!seed) return null;
-    const atom = faceAtomKeyFromSeed(seed, group);
-    await lightHome(atom.key, seed, group);
-    return atom;
+    try {
+      const atom = faceAtomKeyFromSeed(seed, group);
+      await lightHome(atom.key, seed, group);
+      return atom;
+    } finally { seed.fill(0); }
   };
   /** THE FLOOR STANDS KEYED BY THE PLACE'S OWN HIVE, which opens with no face; a place asked to stand as a herm registers no floor wiki. */
   const floorKeyGrant = opts.askedHerm ? "floor-unkeyed" as const : "stands" as const;
@@ -2943,10 +2945,8 @@ async function prepareNodeBootOn(
     // persona caps at all.
     const deviceEdge: DeviceDelegationTiddler | undefined = bootMount?.deviceEdge;
     const mountedFace = bootMount?.handleIndex ?? 0;
-    const atomSeed = sovereign && deviceEdge && personaGroupId ? await loadFaceAtomOfGroup(personaGroupId) : null;
-    if (sovereign && deviceEdge && !atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
-    const hatAtom: FaceAtomKey | null = atomSeed && personaGroupId ? faceAtomKeyFromSeed(atomSeed, personaGroupId) : null;
-    if (hatAtom && atomSeed && personaGroupId) await lightHome(hatAtom.key, atomSeed, personaGroupId);
+    const hatAtom: FaceAtomKey | null = sovereign && deviceEdge && personaGroupId ? await lightHomeOf(personaGroupId) : null;
+    if (sovereign && deviceEdge && !hatAtom) throw new Error("this face holds no atom; re-found or re-admit it");
     if (!first && hats.worn() !== null && hatAtom === null) throw new Error("face-not-open: this face's key does not open here; light it, then wear it");
     const dress = (fields: HatDress): void => { if (personaGroupId) hats.dress(personaGroupId, fields); };
     const dressDocs = (fields: Partial<HatDocs>): void => {
@@ -2960,7 +2960,7 @@ async function prepareNodeBootOn(
     // THE WORKING SLOT'S TWO READINGS, from main-thread custody: the mounted face's address secret (minted at its
     // founding; a face standing without one re-founds, and its working slot refuses by name) and the floor's own anchor, a
     // node's place KEL prefix, by which a faceless floor keys its working documents.
-    const addressSecretBytes = atomSeed && personaGroupId ? await readFaceAddressSecret(personaGroupId) : null;
+    const addressSecretBytes = hatAtom && personaGroupId ? await readFaceAddressSecret(personaGroupId) : null;
     const faceAddressSecret = addressSecretBytes ? Buffer.from(addressSecretBytes).toString("hex") : null;
     addressSecretBytes?.fill(0);
     // THE SECRET HOME OPENS WITH THE FACE'S CUSTODY (placement over patterns): its address rests in this vessel's custody,
@@ -2968,7 +2968,7 @@ async function prepareNodeBootOn(
     // the daemon island reaches it by its own sync, never through a recipe. A vessel whose custody names none boots with
     // every Keyhive secret write refusing `secret-home-unavailable`, by name.
     secretHome = null;
-    if (atomSeed) {
+    if (hatAtom) {
       try { secretHome = await openVesselSecretHome(repo); }
       catch (e) { if (!(e instanceof SecretHomeUnavailable)) throw e; console.warn(`[secret-home] ${e.message}`); }
     }
@@ -3489,7 +3489,7 @@ async function prepareNodeBootOn(
       const raised = raiseAnchorFromSlots(standing, leaseSlotTexts((await readStateDoc()).doc(), personaGroupId), personaKelChain);
       if (raised !== standing) { await keepFaceAnchorOfGroup(raised); dress({ anchor: raised }); }
     }
-    const faceLit = hatAtom !== null && atomSeed !== null;
+    const faceLit = hatAtom !== null;
     // THE DAEMON WIKI'S CANON FOLLOWS THE WORN FACE (`daemonFaceCanonBag`): `bags/daemon-<F>`, the document the vessel
     // state names, minted at the face's first lit stand. A face that stands unlit or unproven, and the floor, read no canon.
     const wornRelation = wornFaceProved && wornFaceProjection && personaGroupId ? faceRelationOf(wornFaceProjection) : null;
@@ -3546,7 +3546,7 @@ async function prepareNodeBootOn(
       unlocked: async (ordinal) => (await standingCustody()?.faceStanding({ ordinal }))?.unlocked === true,
       anchors: loadIdentityAnchors, anchor: loadFaceAnchorOfGroup,
       chain: async (prefix) => { await siblingKel.ready; return siblingKel.chainForPrefix(prefix); },
-      atomSeed: loadFaceAtomOfGroup, atomKey: (seed, group) => faceAtomKeyFromSeed(seed, group).key,
+      atomKey: async (group) => { const seed = await loadFaceAtomOfGroup(group); try { return seed && faceAtomPublicKey(seed); } finally { seed?.fill(0); } },
       addressSecret: readFaceAddressSecret,
       relation: (group: string) => siblingRelationOf(group),
       planes: (group: string) => siblingPlanesOf(group),
@@ -3579,8 +3579,8 @@ async function prepareNodeBootOn(
       }
       const mine = held;
       const current = (): boolean => live() && siblingFaces.get(group) === mine;
-      const atomSeed = Uint8Array.from(Buffer.from(entry.atom.seed, "hex"));
-      try { await lightHome(entry.atom.key, atomSeed, group); } finally { atomSeed.fill(0); }
+      // A HOME ALREADY LIT READS NO CUSTODY, so a restart of the island re-lights every face from what stands here.
+      if (!await homeStanding(entry.atom.key) && !await lightHomeOf(group)) throw new Error("this face holds no atom; re-found or re-admit it");
       if (!current()) return;
       try { await standSiblingSession({ group, atomKey: entry.atom.key }, current, entry.deviceEdge.personaRootDid); }
       catch (error) { if (current()) removeSibling(group, mine); throw error; }
@@ -3795,7 +3795,7 @@ async function prepareNodeBootOn(
       wikisAtHome: true as const,   // every composition stands the pool, so the herm answers from its own island and boots nowhere else
       stand: floorBoot,
       archiveOpens:         opens,
-      ...(hatAtom && atomSeed ? { atom: { seed: Buffer.from(atomSeed).toString("hex"), key: hatAtom.key } } : {}),
+      ...(hatAtom ? { atom: { key: hatAtom.key } } : {}),
       // The face pins ride CONDITIONALLY — a place at the floor carries none, and writing them as
       // explicit `undefined` would read as a torn face rather than an unlit one.
       // A face rides lit only through its atom: at the floor the atom's entry rests under the vessel key, so the floor

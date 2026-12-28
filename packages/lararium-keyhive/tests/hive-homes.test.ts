@@ -17,13 +17,13 @@ type Note = { word: string };
 const hives: Hive[] = [], ports: MessagePort[] = [];
 afterEach(async () => { for (const port of ports.splice(0)) port.close(); for (const hive of hives.splice(0)) await hive.close(); });
 
-async function home(seed: number): Promise<{ hive: Hive; backend: HiveBackend; pieces: Map<string, Map<string, Uint8Array>> }> {
+async function home(seed: number): Promise<{ hive: Hive; backend: HiveBackend; acts: null; pieces: Map<string, Map<string, Uint8Array>> }> {
   let archive: Uint8Array | null = null;
   const hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(seed), rest: { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); } } });
   hives.push(hive);
   const pieces = new Map<string, Map<string, Uint8Array>>(), at = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
   const rest: PieceRest = { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); } };
-  return { hive, pieces, backend: new HiveBackend({ hive, rest, folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [], add: async () => {} }, fault: (_where, error) => { throw error; } }) };
+  return { hive, pieces, acts: null, backend: new HiveBackend({ hive, rest, folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [], add: async () => {} }, fault: (_where, error) => { throw error; } }) };
 }
 const channel = (): [MessagePort, MessagePort] => { const { port1, port2 } = new MessageChannel(); ports.push(port1 as never, port2 as never); return [port1 as never, port2 as never]; };
 const stands = async (hive: Hive): Promise<string> => hive.storeBorn();
@@ -31,7 +31,7 @@ const stands = async (hive: Hive): Promise<string> => hive.storeBorn();
 test("an island seats, reads and unseats through the port; news follows each act before it answers", async () => {
   const mine = await home(0x11), guest = await home(0x12), [vessel, island] = channel();
   let news = 0;
-  serveHive({ hive: mine.hive, backend: { locks: (id) => mine.backend.locks(id), holds: (id) => mine.backend.holds(id), news: async () => { news += 1; }, handed: async () => {} } }, vessel, () => {});
+  serveHive({ hive: mine.hive, acts: null, backend: { locks: (id) => mine.backend.locks(id), holds: (id) => mine.backend.holds(id), news: async () => { news += 1; }, handed: async () => {} } }, vessel, () => {});
   const door = await hiveOverPort(island), store = await stands(mine.hive);
   expect(await door.knows(guest.hive.id)).toBe(false);
   const id = await door.meet(await guest.hive.card());

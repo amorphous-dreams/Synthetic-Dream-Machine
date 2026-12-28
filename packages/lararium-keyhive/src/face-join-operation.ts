@@ -10,16 +10,12 @@
 import { serialLanes } from "@lararium/mesh/nalu";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import type { EdgeStanding } from "@lararium/mesh/edge-kapae";
+import type { ActSigner } from "@lararium/mesh/named-act";
 import type { LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { faceGrantRecordCid, faceGrantTitle, signFaceGrantRecord, verifyFaceGrantRecord, verifyFounderAuthority, type FaceGrantRecord, type FounderLineage } from "./face-grant-record.js";
-import { runFaceJoin, type FaceJoinContext, type FaceJoinOutcome, type FaceJoinProvider, type FaceJoinSummons } from "./face-join.js";
-import { readFaceOperation, writeFaceOperation } from "./face-operation-record.js";
-
-type IssuedJoin = Extract<FaceJoinOutcome, { ok: true }>;
-
-type JoinOperation =
-  | { readonly state: "issued"; readonly outcome: IssuedJoin; readonly grantRecord: FaceGrantRecord; readonly grantTitle: string }
-  | { readonly state: "complete"; readonly output: Record<string, unknown> };
+import { faceGrantRecordCid, faceGrantTitle, signFaceGrantRecord, verifyFaceGrantRecord, verifyFounderAuthority, type FounderLineage } from "./face-grant-record.js";
+import type { FaceGrantRecord } from "./face-grant-image.js";
+import { runFaceJoin, type FaceJoinContext, type FaceJoinProvider, type FaceJoinSummons } from "./face-join.js";
+import { readFaceOperation, writeFaceOperation, type JoinOperation, type OperationSeal } from "./face-operation-record.js";
 
 /** Where the grant record lands: the face's PersonaGroup plane, as a store and the heads its history stands at. */
 export interface GrantPlane {
@@ -39,8 +35,9 @@ export interface FaceJoinOperationInput {
    *  dyad: its anchor-pinned persona-KEL and its remove-wins reading of the founder's device-face dyad. */
   readonly founderProof: { readonly personaKel: FounderLineage; readonly dyad: (deviceVerifyingKey: string) => EdgeStanding };
   /** Signs as the acting face's atom. */
-  readonly signGrant: (bytes: Uint8Array) => Promise<string>;
-  readonly atomSeed: Uint8Array;
+  readonly signGrant: ActSigner;
+  /** Seals each operation record under the acting face's atom, and opens it again. */
+  readonly operationSeal: OperationSeal;
   /** Holds the operation records. */
   readonly operationStore: LarTiddlerStore;
   readonly grantPlane: GrantPlane;
@@ -54,7 +51,7 @@ export function runFaceJoinOperation(input: FaceJoinOperationInput): Promise<Rec
 }
 
 async function runOne(input: FaceJoinOperationInput): Promise<Record<string, unknown>> {
-  const { provider, summons, ctx, founderEdge, signGrant, atomSeed, operationStore, grantPlane, fence } = input;
+  const { provider, summons, ctx, founderEdge, signGrant, operationSeal, operationStore, grantPlane, fence } = input;
   if (fence.ownAtom.toLowerCase() !== fence.pinnedAtom.toLowerCase()) throw new Error("face-join-fence: not-the-pinned-hearth");
   const signedInput = new TextEncoder().encode(fence.intentId);
 
@@ -98,11 +95,11 @@ async function runOne(input: FaceJoinOperationInput): Promise<Record<string, unk
       recordTitle: issued.grantTitle, recordCid: faceGrantRecordCid(issued.grantRecord),
       recordHeads: [...grantPlane.heads()],
     };
-    await writeFaceOperation(operationStore, atomSeed, signedInput, { state: "complete", output } satisfies JoinOperation);
+    await writeFaceOperation(operationStore, operationSeal, signedInput, { state: "complete", output } satisfies JoinOperation);
     return output;
   };
 
-  const prior = await readFaceOperation<JoinOperation>(operationStore, atomSeed, signedInput);
+  const prior = await readFaceOperation<JoinOperation>(operationStore, operationSeal, signedInput);
   if (prior?.state === "complete") return prior.output;
   // THE FOUNDER STANDS BEFORE ANYTHING MOVES: no seat, no record and no publish under a founder whose own
   // lineage or dyad this vessel cannot prove, or whose dyad reads set aside. A completed operation only answers its record.
@@ -118,6 +115,6 @@ async function runOne(input: FaceJoinOperationInput): Promise<Record<string, unk
   const serial = (await standingSerial(grantTitle, outcome.grant.joineeAgentIdHex)).serial + 1;
   const grantRecord = await signFaceGrantRecord({ kind: "face-join-grant", groupId: ctx.personaGroupId, ...grantBody, serial, founderEdge }, signGrant);
   const issued = { state: "issued", outcome, grantRecord, grantTitle } satisfies JoinOperation;
-  await writeFaceOperation(operationStore, atomSeed, signedInput, issued);
+  await writeFaceOperation(operationStore, operationSeal, signedInput, issued);
   return publish(issued);
 }

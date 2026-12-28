@@ -9,6 +9,7 @@ import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tidd
 import { InMemoryEventStore, KeyhiveProvider, faceOperationTitle, readFaceOperation, runFaceJoin, runFaceJoinOperation } from "../src/index.js";
 import type { FaceJoinContext } from "../src/index.js";
 import { testFaceCard } from "./test-face-card.js";
+import { operationSealOf } from "../src/face-operation-record.js";
 
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const ROOT = seedOf(200);
@@ -60,7 +61,7 @@ async function stand() {
     provider: founder, summons, ctx, founderEdge, founderProof,
     fence: { intentId: "join-106", pinnedAtom: founderEdge.deviceVerifyingKey, ownAtom: founderEdge.deviceVerifyingKey },
     signGrant: async (bytes: Uint8Array) => (await import("@lararium/mesh/face-atom")).faceAtomKeyFromSeed(seedOf(7), group.groupId).sign(bytes),
-    atomSeed: seedOf(7),
+    operationSeal: operationSealOf(seedOf(7)),
     operationStore: operations.store,
     grantPlane: { store: plane.store, heads: () => [String(plane.records.size)] },
   };
@@ -121,7 +122,7 @@ describe("a face-join re-enters to one seat, one seal and one grant", () => {
     // The plane store holds the grant; the operation store holds the record. Cut the grant publication once.
     await expect(runFaceJoinOperation(t.input)).rejects.toThrow(/cut at put 1/);
     expect(grantTitles(t.plane.records)).toEqual([]);
-    const issued = await readFaceOperation<{ state: string; grantRecord: unknown }>(t.operations.store, seedOf(7), new TextEncoder().encode(t.input.fence.intentId));
+    const issued = await readFaceOperation<{ state: string; grantRecord: unknown }>(t.operations.store, operationSealOf(seedOf(7)), new TextEncoder().encode(t.input.fence.intentId));
     expect(issued?.state).toBe("issued");
     const eventsAtCrash = (await t.founder.eventsForPeer(t.summons.deviceEdge.deviceDid)).length;
 

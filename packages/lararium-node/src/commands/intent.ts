@@ -205,7 +205,7 @@ export async function loadFaceFold(repo: Repo, catalogUrl: string | undefined, s
     : await findOrThrow(repo, personaUrl, "the face's persona plane").catch(() => null);
   const projection = face.project(faceRecordsOf([persona?.doc()], group), group);
   if (!projection.founded || projection.fork) throw new IntentRefused("face-log-unreadable");
-  const signer: IntentSigner = { key: atom.key, sign: atom.sign };
+  const signer = { key: atom.key, sign: atom.sign };
   const verbs = faceIntentVerbs();
   const fleetRoot = groupRoot(anchors);
   const fleetRead = async (): Promise<{ readonly standing: (key: string) => "stands" | "aside" | "unknown"; readonly heldFrontiers: ReadonlySet<string>;

@@ -27,6 +27,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer
  */
+import type { ActSigner } from "./named-act.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -129,8 +130,8 @@ const OFFER_BODY_FIELDS: readonly string[] = ["kind", "nexus", "bag", "offerer",
 
 export interface CanonOffer { readonly body: CanonOfferBody; readonly cid: string; readonly sig: string }
 
-/** A signer the door hands in: an ed25519 verifying key (hex) and its signature over bytes (hex). */
-export interface OfferSigner { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> }
+/** The face's offer hand at one Nexus: its offer key (hex) and the signature it answers (hex), asked by the act (`named-act`). */
+export interface OfferSigner { readonly key: string; readonly sign: ActSigner }
 
 // ── THE TITLE LAW ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -198,8 +199,8 @@ export function canonOfferBodyBytes(body: CanonOfferBody): Uint8Array {
  * THE OFFER KEY A FACE HOLDS AT ONE NEXUS: an ed25519 key derived from the face's atom seed and the Nexus, under its own
  * name (`CANON_OFFER_KEY_DOMAIN`). The same face at the same Nexus derives the same key on every vessel that holds its atom,
  * so the steward reads its offers there as one offerer; at another Nexus it derives an unrelated key, and no reader without
- * the seed relates the two or reaches the atom key from either. The island that makes the offer already holds the seed (it
- * signs as the face); it derives, signs and keeps nothing.
+ * the seed relates the two or reaches the atom key from either. Whoever keeps the seed derives here, signs and keeps nothing; an
+ * island asks that keeper by named act (`offer-key`, then `canon-offer`).
  */
 export function nexusOfferSigner(atomSeed: Uint8Array, nexus: string): OfferSigner {
   if (atomSeed.length !== 32) throw new Error("canon-offer: an atom seed is 32 bytes");
@@ -254,7 +255,7 @@ export function openCanonOffer(parts: {
 
 export async function signCanonOffer(body: CanonOfferBody, signer: OfferSigner): Promise<CanonOffer> {
   if (signer.key !== body.offerer) throw new Error("canon-offer: the signer's key differs from the body's offerer");
-  return { body, cid: canonOfferCid(body), sig: await signer.sign(canonOfferBodyBytes(body)) };
+  return { body, cid: canonOfferCid(body), sig: await signer.sign(canonOfferBodyBytes(body), { act: "canon-offer", record: body }) };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -271,20 +272,34 @@ function readOfferedRecord(v: unknown): CanonOfferedRecord | null {
   return { title: v["title"], fields, digest: v["digest"], base: v["base"] as string | null };
 }
 
-/** Coerce a value into an offer at its exact shape, or null. Verifies nothing. */
-export function readCanonOffer(value: unknown): CanonOffer | null {
-  if (!isRecord(value) || !isRecord(value["body"]) || typeof value["cid"] !== "string" || typeof value["sig"] !== "string") return null;
-  const b = value["body"];
+/** Coerce a value into an offer's body at its exact shape, or null. */
+export function readCanonOfferBody(b: unknown): CanonOfferBody | null {
+  if (!isRecord(b)) return null;
   if (b["kind"] !== CANON_OFFER_DOMAIN) return null;
   if (Object.keys(b).some((k) => !OFFER_BODY_FIELDS.includes(k))) return null;
   for (const k of ["nexus", "bag", "offerer"] as const) if (typeof b[k] !== "string") return null;
   if (!Array.isArray(b["records"])) return null;
   const records: CanonOfferedRecord[] = [];
   for (const r of b["records"]) { const read = readOfferedRecord(r); if (read === null) return null; records.push(read); }
-  return {
-    body: { kind: CANON_OFFER_DOMAIN, nexus: b["nexus"] as string, bag: b["bag"] as string, offerer: b["offerer"] as string, records },
-    cid: value["cid"], sig: value["sig"],
-  };
+  return { kind: CANON_OFFER_DOMAIN, nexus: b["nexus"] as string, bag: b["bag"] as string, offerer: b["offerer"] as string, records };
+}
+
+/** Coerce a value into an offer at its exact shape, or null. Verifies nothing. */
+export function readCanonOffer(value: unknown): CanonOffer | null {
+  if (!isRecord(value) || typeof value["cid"] !== "string" || typeof value["sig"] !== "string") return null;
+  const body = readCanonOfferBody(value["body"]);
+  return body && { body, cid: value["cid"], sig: value["sig"] };
+}
+
+/** What a reader finds wrong in a body before it reads any signature: a bag outside canon, a title that stays home, a record its digest does not name; null where nothing. */
+export function canonOfferBodyFault(body: CanonOfferBody): "not-canon" | "withheld-title" | "title-differs" | "digest-differs" | null {
+  if (!isHouseCanonBag(body.bag)) return "not-canon";
+  for (const r of body.records) {
+    if (offerWithheldTitle(r.title)) return "withheld-title";
+    if (r.fields["title"] !== r.title) return "title-differs";
+    if (carrierHashOf(r.fields) !== r.digest) return "digest-differs";
+  }
+  return null;
 }
 
 export type CanonOfferVerdict =
@@ -302,12 +317,8 @@ export function verifyCanonOffer(args: { readonly record: unknown; readonly keye
     const cid = canonOfferCid(offer.body);
     if (cid !== offer.cid || (args.keyedBy !== undefined && args.keyedBy !== cid)) return { ok: false, reason: "cid-differs" };
     if (args.nexus !== undefined && offer.body.nexus !== args.nexus) return { ok: false, reason: "foreign-nexus" };
-    if (!isHouseCanonBag(offer.body.bag)) return { ok: false, reason: "not-canon" };
-    for (const r of offer.body.records) {
-      if (offerWithheldTitle(r.title)) return { ok: false, reason: "withheld-title" };
-      if (r.fields["title"] !== r.title) return { ok: false, reason: "title-differs" };
-      if (carrierHashOf(r.fields) !== r.digest) return { ok: false, reason: "digest-differs" };
-    }
+    const fault = canonOfferBodyFault(offer.body);
+    if (fault !== null) return { ok: false, reason: fault };
     if (!verifyEd25519(offer.sig, canonOfferBodyBytes(offer.body), offer.body.offerer)) return { ok: false, reason: "sig-fails" };
     return { ok: true, offer };
   } catch {

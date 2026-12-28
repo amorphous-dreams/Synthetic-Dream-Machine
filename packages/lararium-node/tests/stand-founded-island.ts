@@ -19,6 +19,7 @@ import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { hex, hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { hiveRestKey, sealHiveArchive } from "@lararium/mesh/hive-rest";
 import { Hive } from "@lararium/keyhive/hive";
+import { faceActs } from "@lararium/keyhive/face-acts";
 import { serveHives } from "@lararium/keyhive/hive-port";
 import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
@@ -100,7 +101,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
   // where its island must restore it, as the founding ceremony lands it there.
   const veil = { atom: { seed: hex(cer.atomSeed), key: atom.key }, archive: cer.veilArchive };
   const daemonAuth = {
-    atom: veil.atom,
+    atom: { key: atom.key },
     placeVerifyingKey: key,
     // The place's KEL prefix and the face's address secret, as the opener reads them from main-thread custody.
     faceAddressSecret: hex(seed(73)),
@@ -110,12 +111,12 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
     faceAnchor: mintFaceAnchor({ personaGroup: cer.personaGroupId, personaKelPrefix: cer.personaKelPrefix,
       personaRootDid: cer.founderEdge.personaRootDid, edge: cer.founderEdge, leaseEpoch: 0 }),
   };
-  founded.set(daemonAuth.atom.key, { seed: daemonAuth.atom.seed, archive: veil.archive });
+  founded.set(atom.key, { seed: veil.atom.seed, group: cer.personaGroupId, archive: veil.archive });
   return { ctx, daemonAuth, daemonHandle, secretHandle: secret.secretHandle, vesselRepo, veil, placeSeed: Uint8Array.from(founderSeed) };
 }
 
 /** Every face founded in this file's run, by atom key: its seed and the Archive its founding left. */
-const founded = new Map<string, { readonly seed: string; readonly archive: Uint8Array }>();
+const founded = new Map<string, { readonly seed: string; readonly group: string; readonly archive: Uint8Array }>();
 
 /**
  * THE VESSEL'S SIDE OF THE HIVE PORT: one real hive per founded face, grown from its atom seed over the Archive its founding
@@ -124,15 +125,16 @@ const founded = new Map<string, { readonly seed: string; readonly archive: Uint8
 export const foundedHivePort = (): Promise<MessagePort> => hivePortFor([...founded].map(([key, face]) => ({ key, ...face })));
 
 /** The same port over the faces named: each hive grows from its atom seed, over its founding's Archive where one comes along. */
-export async function hivePortFor(faces: ReadonlyArray<{ readonly key: string; readonly seed: string; readonly archive?: Uint8Array }>): Promise<MessagePort> {
+export async function hivePortFor(faces: ReadonlyArray<{ readonly key: string; readonly seed: string; readonly group: string; readonly archive?: Uint8Array }>): Promise<MessagePort> {
   const hives = new Map<string, Hive>();
   for (const face of faces) {
     let sealed: Uint8Array | null = null;
     if (face.archive) { const rest = hiveRestKey(meshHexToBytes(face.seed)); try { sealed = sealHiveArchive(rest, face.archive); } finally { rest.fill(0); } }
     hives.set(face.key, await Hive.open({ seed: async () => meshHexToBytes(face.seed), rest: { read: async () => sealed, swap: async (next: Uint8Array) => { sealed = next; } } } as never));
   }
-  const homeOf = (hive: Hive) => ({ hive, backend: { locks: async () => [], holds: async (address: string) => /^[0-9a-f]{64}$/.test(address), news: async () => {}, handed: async () => {} } });
+  const acts = new Map(faces.map(({ key, group, seed: held }) => [key, faceActs({ key, group, seed: async () => meshHexToBytes(held) })]));
+  const homeOf = (hive: Hive, key: string | null) => ({ hive, acts: key === null ? null : acts.get(key)!, backend: { locks: async () => [], holds: async (address: string) => /^[0-9a-f]{64}$/.test(address), news: async () => {}, handed: async () => {} } });
   const { port1, port2 } = new MessageChannel();
-  serveHives({ place: homeOf([...hives.values()][0]!), face: (key: string) => { const hive = hives.get(key); return hive ? homeOf(hive) : null; }, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
+  serveHives({ place: homeOf([...hives.values()][0]!, null), face: (key: string) => { const hive = hives.get(key); return hive ? homeOf(hive, key) : null; }, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
   return port2 as unknown as MessagePort;
 }

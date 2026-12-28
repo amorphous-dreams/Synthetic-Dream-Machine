@@ -3,7 +3,7 @@ import { groupSecretOpenerFromSeed } from "@lararium/mesh/persona-group-secret";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { runDeviceAdmitEdge } from "../src/ceremony-core.js";
 import { frontierFromFoundingSeed } from "./admit-acts.js";
-import { faceOperationTitle, readFaceOperation } from "../src/face-operation-record.js";
+import { faceOperationTitle, operationSealOf, readFaceOperation } from "../src/face-operation-record.js";
 
 describe("a face operation record", () => {
   test("an issued seal survives a throw after the record write and re-enters byte for byte", async () => {
@@ -29,7 +29,7 @@ describe("a face operation record", () => {
       operation: { store, atomSeed, signedInput },
     };
     await expect(runDeviceAdmitEdge(input)).rejects.toThrow("cut after operation record");
-    const issued = await readFaceOperation(store, atomSeed, signedInput);
+    const issued = await readFaceOperation(store, operationSealOf(atomSeed), signedInput);
     expect(issued).toBeTruthy();
     const replay = await runDeviceAdmitEdge(input);
     expect(replay).toEqual(issued);

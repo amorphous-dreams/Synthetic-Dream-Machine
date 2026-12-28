@@ -33,7 +33,7 @@ The page's main thread paints the DOM and asks the person; the browser vessel ru
 * the Automerge `Repo` with its IndexedDB adapter (`open-browser-vessel.ts`), the relay WebSocket (`LarWSClientAdapter`), the fed gate and the share policy;
 * `runFoundingCeremony` and `runApplyAdmitPayload`, the face proof and the verb registry;
 * the persona-root seed: `loadBrowserPersonaRootSeed(…, wardRoute)` opens the ward on the page at founding;
-* the atom seed (hex into `daemonAuth`), the fleet-join mints (`browser-fleet-join.ts`, also driven straight from `main.ts`);
+* the atom seed (it stays with the vessel; `daemonAuth` carries the public key), the fleet-join mints (`browser-fleet-join.ts`, also driven straight from `main.ts`);
 * the unlocked custody tree key, in a module-level `Map` in `browser-custody.ts`;
 * the IndexedDB keystore handles (`openVesselIdb` in `browser-vessel-identity.ts`).
 
@@ -263,6 +263,6 @@ Gone already (2026-12-09, Slice 4's `?holder` cut): `?holder`, `holder-routes`' 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;B2rFnSlgtm53Z6yuqyx9nUTk-3RFBNUv0G47HpUGqBI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LQ1bWGdomzos8xHuOKqMVLwGzISbxwscwz5SCNVlMz4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

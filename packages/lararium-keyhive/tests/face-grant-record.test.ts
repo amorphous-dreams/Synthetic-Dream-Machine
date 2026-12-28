@@ -24,7 +24,8 @@ import {
   type PersonaKelEvent,
 } from "@lararium/mesh/persona-kel";
 import { DEVICE_DELEGATION_DOMAIN, DEVICE_ATOM_COUNTERSIGN_DOMAIN } from "@lararium/mesh/domains";
-import { faceGrantTitle, faceGrantRecordCid, signFaceGrantRecord, verifyFaceGrantRecord, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { faceGrantTitle, faceGrantRecordCid, signFaceGrantRecord, verifyFaceGrantRecord } from "../src/face-grant-record.js";
+import type { FaceGrantRecord } from "../src/face-grant-image.js";
 import { testFaceCard } from "./test-face-card.js";
 
 const ROOT_SEED    = new Uint8Array(32).fill(7);

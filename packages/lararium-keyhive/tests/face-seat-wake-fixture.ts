@@ -44,7 +44,7 @@ function recordingHivePort(kh: RecordingKeyhive, key: string): MessagePort {
     hear: async () => { kh.ingests++; kh.duringIngest?.(); kh.known = true; },
     onMoved: () => () => {},
   };
-  const home = { hive, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } };
+  const home = { hive, acts: null, backend: { locks: async () => [], holds: async () => false, news: async () => {}, handed: async () => {} } };
   const { port1, port2 } = new MessageChannel();
   const stop = serveHives({ place: home, face: (asked: string) => asked === key ? home : null, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
   kh.disposers.push(() => { stop(); port1.close(); });
@@ -105,7 +105,7 @@ export async function standJoineeSeat(input: {
   const ctx = { composite, repo, recipe, handles, standLayers: standLayersOf(layIslandComposition({ composite, recipe, ready: [] }), handles), post: () => {}, catalogUrl: String(catalog.url), faceCatalogUrl: null };
   const daemonAuth = {
     placeVerifyingKey: "ab".repeat(32), registerBags: [DAEMON_BAG_ID], archiveOpens: false,
-    personaGroupId: group, faceAddressSecret: "49".repeat(32), atom: { seed: "00".repeat(32), key: joinee },
+    personaGroupId: group, faceAddressSecret: "49".repeat(32), atom: { key: joinee },
     deviceEdge: { personaRootDid: root, deviceVerifyingKey: joinee },
     personaKel: { prefix: fx.prefix, chain: fx.chain },
   };

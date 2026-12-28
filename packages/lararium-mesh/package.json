@@ -892,6 +892,10 @@
       "import": "./dist/intent-verbs.js",
       "types": "./dist/intent-verbs.d.ts"
     },
+    "./named-act": {
+      "import": "./dist/named-act.js",
+      "types": "./dist/named-act.d.ts"
+    },
     "./shore-votum": {
       "import": "./dist/shore-votum-door.js",
       "types": "./dist/shore-votum-door.d.ts"

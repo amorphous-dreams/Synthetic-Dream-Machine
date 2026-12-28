@@ -10,6 +10,7 @@ import { hasOwnEntry } from "./stored-value.js";
 import { identitySlug } from "./lar-uris.js";
 import { personaBagIdFor, personaSiblingBagIds } from "./persona-scope.js";
 import { landOn, type Landing } from "./land-on.js";
+import type { ActSigner } from "./named-act.js";
 
 export type IntentEntryKind = "intent" | "outcome" | "asks" | "answer" | "claim" | "release" | "takeover" | "supersede" | "cancel" | "delegate" | "delegate-revoke";
 export type IntentAudience = { readonly mode: "pinned"; readonly atom: string } | { readonly mode: "prefer"; readonly atoms: readonly string[] } | { readonly mode: "class"; readonly capability: string } | { readonly mode: "every" } | { readonly mode: "asks" };
@@ -24,7 +25,7 @@ export interface IntentEntryBody {
 }
 export interface SignedIntentEntry { readonly body: IntentEntryBody; readonly signer: string; readonly sig: string }
 export type IntentEntryRefusal = "shape" | "domain" | "group" | "signature" | "unauthorized" | "unknown-entry";
-type Signer = { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
+type Signer = { readonly key: string; readonly sign: ActSigner };
 const object = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const string = (x: unknown): x is string => typeof x === "string";
 const atom = (x: unknown): x is string => string(x) && /^[0-9a-f]+$/.test(x) && x.length === 64;
@@ -43,11 +44,18 @@ export function intentId(parts: { readonly issuer: string; readonly verb: string
 /** The CID names the signed entry: the body and its signer, so two devices that sign one body stay two entries. */
 export function intentEntryCid(entry: { readonly body: IntentEntryBody; readonly signer: string }): string { return sha256HexBytesSync(canonicalJsonBytes({ body: entry.body, signer: entry.signer.toLowerCase() })); }
 
+/** The domain an entry's body names: a delegation stands under its own. */
+const domainOf = (entry: unknown): string => (entry === "delegate" ? INTENT_DELEGATION_DOMAIN : INTENT_ENTRY_DOMAIN);
+/** The bytes an entry's signature covers, or null where the body holds no entry's shape. */
+export function intentEntryImage(body: unknown): Uint8Array | null {
+  return object(body) && body.kind === domainOf(body.entry) && validBody(body) ? canonicalJsonBytes(body) : null;
+}
 /** The caller supplies the face and all entry fields; refs receive canonical set ordering. */
 export async function signIntentEntry(parts: Omit<IntentEntryBody, "kind">, signer: Signer): Promise<SignedIntentEntry> {
-  const body = { ...parts, kind: parts.entry === "delegate" ? INTENT_DELEGATION_DOMAIN : INTENT_ENTRY_DOMAIN, refs: [...new Set(parts.refs as readonly string[])].sort() } as unknown as IntentEntryBody;
-  if (!validBody(body)) throw new Error("intent-entry: shape");
-  return { body, signer: signer.key.toLowerCase(), sig: await signer.sign(canonicalJsonBytes(body)) };
+  const body = { ...parts, kind: domainOf(parts.entry), refs: [...new Set(parts.refs as readonly string[])].sort() } as unknown as IntentEntryBody;
+  const image = intentEntryImage(body);
+  if (image === null) throw new Error("intent-entry: shape");
+  return { body, signer: signer.key.toLowerCase(), sig: await signer.sign(image, { act: "intent-entry", record: body }) };
 }
 
 function validBody(b: Record<string, unknown>): boolean {
@@ -79,7 +87,7 @@ export function readIntentEntry(raw: unknown, opts: { readonly group: string; re
   if (body.group !== opts.group) return { ok: false, refusal: "group" };
   if (!string(body.entry)) return { ok: false, refusal: "shape" };
   if (!["intent", "outcome", "asks", "answer", "claim", "release", "takeover", "supersede", "cancel", "delegate", "delegate-revoke"].includes(body.entry)) return { ok: false, refusal: "unknown-entry" };
-  if (body.kind !== (body.entry === "delegate" ? INTENT_DELEGATION_DOMAIN : INTENT_ENTRY_DOMAIN)) return { ok: false, refusal: "domain" };
+  if (body.kind !== domainOf(body.entry)) return { ok: false, refusal: "domain" };
   if (!validBody(body)) return { ok: false, refusal: "shape" };
   const entry: SignedIntentEntry = { body: body as unknown as IntentEntryBody, signer: raw.signer.toLowerCase(), sig: raw.sig };
   try { if (!verifyEd25519(entry.sig, canonicalJsonBytes(body), entry.signer)) return { ok: false, refusal: "signature" }; }

@@ -125,16 +125,13 @@ export interface IslandMsg_Manifest {
    * (isomorphic-vessel epic, Stage 1). The daemon worker's `onEa` calls
    * `bootDaemonKeyhive` with this + its daemon CompositeStore (the cap-event
    * EventStore backing). Populated ONLY by openDaemonVm / openBrowserDaemonVm;
-   * wiki manifests leave it absent, so the operator seed never reaches a wiki
-   * worker. The seed crossing the worker boundary is the deliberate custody
-   * boundary (operator-confirmed): the daemon island is the authn/z home.
+   * wiki manifests leave it absent. NO FACE'S SEED CROSSES (lar:///ha.ka.ba/memory/rulings/the-vessel-holds-a-faces-keys):
+   * the island learns each lit face's public key, and asks the vessel to sign by named act (`named-act`) over its hive's port.
    */
   daemonAuth?: {
     joinedFaces?: readonly JoinedFaceAuth[];
-    /** The mounted face's random atom seed and its verifying key. */
-    atom?: { readonly seed: string; readonly key: string };
-    // NO VEIL ARCHIVE RIDES HERE (custody follows the keys): the island reads each face's archive from its own rest grant,
-    // sealed under the key the face's atom seed derives inside the island (`@lararium/mesh/veil-rest`).
+    /** The mounted face's atom, by its verifying key alone: the seed behind it stays with the vessel. */
+    atom?: { readonly key: string };
     /** Public place key for place checks; the face's atom supplies Keyhive identity. */
     placeVerifyingKey:     string;
     /** THIS VESSEL STANDS A WIKI'S OWN ISLAND, so a verb asked of a wiki at the door runs there. A locked vessel and a relay
@@ -146,7 +143,7 @@ export interface IslandMsg_Manifest {
     /** THE MOUNTED FACE'S ADDRESS SECRET, hex, read from main-thread custody at the manifest's build (the node's
      *  `face-address-secret` record, the browser's keystore record): the face's own catalog derives its address from it
      *  (`faceCatalogDocUrl`). A wiki's working layer derives from no face secret: it rests in the wiki's realm working layer
-     *  (cabal-realm#/the-working-layer). It crosses the worker boundary beside the atom seed, and only with a face lit. */
+     *  (cabal-realm#/the-working-layer). It names addresses and signs nothing, and crosses the worker boundary only with a face lit. */
     faceAddressSecret?:    string;
     /** THE VESSEL'S SECRET HOME, read from main-thread custody at the manifest's build (`secret-home-store`): the document
      *  group-secret seals, dyads and Keyhive cap events rest in. Only its url crosses; the island reaches it by its own sync

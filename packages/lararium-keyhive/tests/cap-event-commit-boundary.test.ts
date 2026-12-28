@@ -12,7 +12,8 @@ import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { runFaceJoin, type FaceJoinContext } from "../src/face-join.js";
 import { absorbCapEvents, type CapEventSink } from "../src/daemon-event-store.js";
 import { makeFaceSeat } from "../src/face-seat.js";
-import { FACE_GRANT_PREFIX, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { FACE_GRANT_PREFIX } from "../src/face-grant-record.js";
+import type { FaceGrantRecord } from "../src/face-grant-image.js";
 import type { EventRecord, EventStore } from "../src/event-store.js";
 
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
