@@ -16,7 +16,7 @@ uri-path  = "engine.residency.resolves"
 
 ! engine.residency.resolves ~ residency inspection: every manifestation and the bag that wins
 
-The card draws the layers this reader may see in the wiki it names, highest priority first. It marks the layer that answers and every kāpae, including marks above and below live copies. A layer the reader cannot access stays out; if that layer answers, no visible layer claims the win.
+The card draws the layers this reader may see in the wiki it names, highest priority first. It marks the layer that answers and every kāpae, including marks above and below live copies. A layer the reader cannot access stays out; if that layer answers, no visible layer claims the win. A layer that cannot answer now carries an unknown mark, and no layer beneath it claims the win.
 
 <<~/ahu>>
 
@@ -91,7 +91,7 @@ Testimony: the door checks; this slot grants nothing.
 </$list>
 <$list filter="[<stack>jsonindexes[]]" variable="i">
 <$let bag={{{ [<stack>jsonget<i>,[bag]] }}} state={{{ [<stack>jsonget<i>,[state]] }}} answers={{{ [<stack>jsonget<i>,[answers]] }}} change={{{ [<stack>jsonget<i>,[changeId]] }}}>
-<$text text={{{ [<answers>match[true]then[  → ]else[    ]] }}}/><$text text=<<bag>>/><$text text={{{ [<state>match[kapae]then[  (kāpae)]] }}}/><$list filter="[<change>!is[blank]]" variable="_"><$text text="  [change-id: "/><$text text=<<change>>/><$text text="]"/></$list><$text text="
+<$text text={{{ [<answers>match[true]then[  → ]else[    ]] }}}/><$text text=<<bag>>/><$text text={{{ [<state>match[kapae]then[  (kāpae)]] [<state>match[unknown]then[  (unknown: layer gave no answer)]] }}}/><$list filter="[<change>!is[blank]]" variable="_"><$text text="  [change-id: "/><$text text=<<change>>/><$text text="]"/></$list><$text text="
 "/>
 <$list filter="[<answers>match[true]then<state>match[kapae]]" variable="_"><$text text="A kāpae answers; lower it to reveal what rests beneath.
 "/></$list>
@@ -157,6 +157,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6YSeAszqZfNM48UVhBM1WX2uUwPAol_471s3F_jKXQQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SpK_uB2Wr6-vc764A4jHyXVVswG9vFhJKFzFQW38nL0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,9 +1,9 @@
 /** lar:///engine.residency.resolves lets each reader inspect the wiki's ordered layers. */
 import { describe, expect, test } from "vitest";
-import { CANON, DAEMON, callRig, only, rig } from "./door-rig.js";
+import { CANON, DAEMON, callRig, only, reader, restCarrier, rig } from "./door-rig.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { skipNote, wikiSkip } from "./test-wiki.js";
+import { houseCarrier, skipNote, wikiSkip } from "./test-wiki.js";
 
 describe.skipIf(wikiSkip)(`residency layers${skipNote}`, () => {
   test("the reader sees priority and kāpae, and cannot see a layer outside its grant", async () => {
@@ -31,6 +31,8 @@ describe.skipIf(wikiSkip)(`residency layers${skipNote}`, () => {
     await r.seat(DAEMON, { title: "Room", text: "upper" });
     const answer = await r.call("lar:///engine.residency.resolves", { title: "Room" });
     expect(answer.human).toContain("Residency for Room");
+    const readOnly = await r.call("lar:///engine.residency.resolves", { title: "Room" }, reader);
+    expect(readOnly.human).toContain(DAEMON);
     expect(answer.human).toContain(DAEMON);
     expect(answer.human).toContain(CANON);
     expect(answer.human.indexOf(DAEMON)).toBeLessThan(answer.human.indexOf(CANON));
@@ -55,6 +57,24 @@ describe.skipIf(wikiSkip)(`residency layers${skipNote}`, () => {
     expect(answer.human).toContain(DAEMON);
     const addressed = await r.call("lar://shelf/engine.residency.resolves", { title: "Shelf Room" });
     expect(addressed.human).toContain(DAEMON);
+  });
+
+  test("a silent upper layer names itself and leaves the lower winner uncertain", async () => {
+    const r = await callRig({ cards: ["lar:///engine.residency.resolves"] });
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
+    await r.seat(DAEMON, { title: "Room", text: "lower" });
+    const silent = "lar:///ha.ka.ba/bags/silent";
+    const store = new MemoryTiddlerStore(silent);
+    Object.defineProperty(store, "readNow", { value: undefined });
+    r.composite.addLayer({ bagId: silent, store, writable: false });
+    const upper = "lar:///ha.ka.ba/bags/upper";
+    r.composite.addLayer({ bagId: upper, store: new MemoryTiddlerStore(upper), writable: false });
+    const card = "lar:///engine.residency.resolves";
+    await restCarrier(r, upper, card, houseCarrier(card));
+    const answer = await r.call("lar:///engine.residency.resolves", { title: "Room" });
+    expect(answer.human).toContain(`${silent}  (unknown: layer gave no answer)`);
+    expect(answer.human).toContain(DAEMON);
+    expect(answer.human).not.toContain(`→ ${DAEMON}`);
   });
 
 });

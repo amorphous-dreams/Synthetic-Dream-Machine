@@ -97,8 +97,9 @@ export async function weighReach(wiki: object, home: string, mayRead: (bag: stri
       const stack = stores.residencyNow?.(title);
       if (stack === undefined) return undefined;
       return JSON.stringify(stack.flatMap(({ bagId, record }, index) => open.has(bagId) ? [{
-        bag: bagId, state: record.meta?.deleted ? "kapae" : "live", answers: index === 0,
-        ...(record.meta?.changeId !== undefined ? { changeId: record.meta.changeId } : {}),
+        bag: bagId, state: record === undefined ? "unknown" : record.meta?.deleted ? "kapae" : "live",
+        answers: index === 0 && record !== undefined,
+        ...(record?.meta?.changeId !== undefined ? { changeId: record.meta.changeId } : {}),
       }] : []));
     },
     bagOf: (title) => bagOf(title) ?? null,

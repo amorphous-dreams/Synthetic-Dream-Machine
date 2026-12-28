@@ -758,23 +758,26 @@ export class CompositeStore implements LarTiddlerStore {
    * offers no synchronous read, so the caller keeps what it holds rather than guess.
    */
   standsNow(title: string): { bagId: string; record: LarTiddlerRecord } | null | undefined {
-    const readers = this.layers.map((layer) => (layer.store as LarTiddlerStore & { readNow?: (title: string) => LayerReading }).readNow?.bind(layer.store));
-    if (readers.includes(undefined)) return undefined;
+    // lar:///engine.residency.resolves keeps a lower silent layer from hiding a record that already answered above it.
     for (let i = this.layers.length - 1; i >= 0; i--) {
-      const { record } = readers[i]!(title);
-      if (record !== null) return { bagId: this.layers[i]!.bagId, record };
+      const layer = this.layers[i]!;
+      const read = (layer.store as LarTiddlerStore & { readNow?: (title: string) => LayerReading }).readNow;
+      if (read === undefined) return undefined;
+      const { record } = read.call(layer.store, title);
+      if (record !== null) return { bagId: layer.bagId, record };
     }
     return null;
   }
 
-  /** lar:///engine.residency.resolves reads every layer in priority order, including kāpae; an unavailable layer leaves the answer unknown. */
-  residencyNow(title: string): Array<{ bagId: string; record: LarTiddlerRecord }> | undefined {
-    const readers = this.layers.map((layer) => (layer.store as LarTiddlerStore & { readNow?: (title: string) => LayerReading }).readNow?.bind(layer.store));
-    if (readers.includes(undefined)) return undefined;
-    const held: Array<{ bagId: string; record: LarTiddlerRecord }> = [];
+  /** lar:///engine.residency.resolves reads each layer in priority order and names one that cannot answer now. */
+  residencyNow(title: string): Array<{ bagId: string; record: LarTiddlerRecord | undefined }> {
+    const held: Array<{ bagId: string; record: LarTiddlerRecord | undefined }> = [];
     for (let i = this.layers.length - 1; i >= 0; i--) {
-      const { record } = readers[i]!(title);
-      if (record !== null) held.push({ bagId: this.layers[i]!.bagId, record });
+      const layer = this.layers[i]!;
+      const read = (layer.store as LarTiddlerStore & { readNow?: (title: string) => LayerReading }).readNow;
+      if (read === undefined) { held.push({ bagId: layer.bagId, record: undefined }); continue; }
+      const { record } = read.call(layer.store, title);
+      if (record !== null) held.push({ bagId: layer.bagId, record });
     }
     return held;
   }

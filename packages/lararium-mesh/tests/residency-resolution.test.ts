@@ -27,17 +27,22 @@ test.each<[Holds, Holds, Holds, string | null, string[], string[]]>([
   expect(await store.listBagsHolding("T")).toEqual(live);
   expect(await store.listKapaeBags("T")).toEqual(hiding);
   // lar:///engine.residency.resolves reads the ordered stack, including kāpae, inside the wiki.
-  expect(store.residencyNow("T")?.filter((entry) => !entry.record.meta?.deleted).map((entry) => entry.bagId)).toEqual(live);
-  expect(store.residencyNow("T")?.filter((entry) => entry.record.meta?.deleted).map((entry) => entry.bagId)).toEqual(hiding);
+  expect(store.residencyNow("T")?.filter((entry) => entry.record !== undefined && !entry.record?.meta?.deleted).map((entry) => entry.bagId)).toEqual(live);
+  expect(store.residencyNow("T")?.filter((entry) => entry.record?.meta?.deleted).map((entry) => entry.bagId)).toEqual(hiding);
 });
 
 // lar:///engine.residency.resolves keeps an incomplete layer stack unknown rather than naming a false winner.
-test("an unreadable synchronous layer leaves the stack unknown", () => {
+test("a silent layer remains named, and an upper answer still stands", async () => {
   const store = new CompositeStore();
   const layer = new MemoryTiddlerStore();
   Object.defineProperty(layer, "readNow", { value: undefined });
   store.addLayer({ bagId: "unavailable", store: layer, writable: false });
-  expect(store.residencyNow("T")).toBeUndefined();
+  expect(store.residencyNow("T")).toEqual([{ bagId: "unavailable", record: undefined }]);
+  const upper = new MemoryTiddlerStore();
+  await upper.put({ tiddler: { title: "T", text: "answer" } }, { kind: "crdt-remote", edgeIsland: "upper" });
+  store.addLayer({ bagId: "upper", store: upper, writable: true });
+  expect(store.standsNow("T")?.bagId).toBe("upper");
+  expect(store.residencyNow("T").map((entry) => entry.bagId)).toEqual(["upper", "unavailable"]);
 });
 
 test("heads compare as a set", () => {
