@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
+import { wornKey } from "./writer-key.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
@@ -96,6 +97,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     const moved = `the engineer moved the page ${PID}`;
     say("h1 moves the page", await own("m1", moved, false));
     await wear(0);
+    const key = await wornKey((args) => lar.cli(args));
     const words = `the steward's words on a moved page ${PID}`;
     const put = await leaveStale("m1", words, read);
     say("h0 leaves with the stale base", put);
@@ -113,7 +115,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     const both = said(found) + said(page);
     expect(both, "the leaver's words stand").toContain(words);
     expect(both, "the engineer's newer words stand").toContain(moved);
-    expect(said(page), "the page names who left it").toContain("steward");
+    expect(both, "the leaver's key stands with its words").toContain(key);
     await wear(0);
   });
 

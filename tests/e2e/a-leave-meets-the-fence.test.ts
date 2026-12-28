@@ -12,6 +12,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
+import { wornKey } from "./writer-key.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
@@ -57,6 +58,7 @@ describe.skipIf(gaps.length > 0)("a leave for a lit, unmounted face passes the c
   test("worn h1 leaves for lit, unmounted h2; h2 reads it and its modifier names h1", async () => {
     const page = `ha.ka.ba/probe/fence-${PID}`, words = `left across the fence ${PID}`;
     await wear(0); await wear(2); await wear(1);
+    const key = await wornKey((args) => lar.cli(args));
     const put = await lar.cli(["put", `title=referee:lar:///${page}`, `text=${words}`, "create=true", "json=false"]);
     say("h1 puts for h2", put);
     expect(put.code, said(put)).toBe(0);
@@ -66,7 +68,7 @@ describe.skipIf(gaps.length > 0)("a leave for a lit, unmounted face passes the c
     for (let tries = 0; tries < 40 && !said(back).includes(words); tries++) { await new Promise<void>((r) => setTimeout(r, 500)); back = await lar.cli(["get", `title=lar:///${page}`, "json=false"]); }
     say("h2 reads the page", back);
     expect(said(back)).toContain(words);
-    expect(said(back), "the page names who left it").toContain("modifier: engineer");
+    expect(said(back), "the page keeps the key of who left it").toContain(`modifier: ${key}`);
   });
 
   test("a face the caller has not lit stays shut: the put answers owed, a read of it refuses face-not-open, and the fence passes nothing for it", async () => {

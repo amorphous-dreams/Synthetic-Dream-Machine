@@ -2377,12 +2377,20 @@ export interface CoveredWords { readonly named: readonly { readonly title: strin
 /** A meme or tiddler where a write met another hand's words: whose they read, and each field both moved with the writer's own value. */
 interface Crossing { readonly title: string; readonly by: string; readonly mine: Readonly<Record<string, string>> }
 
+/** The word an answer speaks for the hand a page's `modifier` keeps, as `crossingsOf` says. */
+function spokenHand(hand: string, before: string, writer: { readonly key: string | null; readonly spoken: string | null }): string {
+  const own = hand !== "" && (hand === writer.key || hand === writer.spoken);
+  if (hand === "" || (own && before === hand)) return "another hand";
+  return own ? writer.spoken ?? hand.slice(0, 8) : /^[0-9a-f]{12}$/.test(hand) ? hand.slice(0, 8) : hand;
+}
+
 /**
  * WHERE A WRITE AT OLDER HEADS CROSSES ANOTHER HAND: each field both sides moved from the version the writer read, to different
  * values. Stamps lose no act, and a list or structure merges by its members, so neither counts. A `modifier` that held still since the read
  * and names this writer proves nothing: a hand that writes none leaves whichever name it met, so those words read as another hand's.
+ * The page keeps a key; the answer speaks this writer's own by the pet name the leave carries, and any other key short.
  */
-async function crossingsOf(sink: Pick<MemeSink, "readAt" | "headsNow" | "below">, base: readonly string[], landing: readonly Record<string, unknown>[], writer: string | null): Promise<Crossing[]> {
+async function crossingsOf(sink: Pick<MemeSink, "readAt" | "headsNow" | "below">, base: readonly string[], landing: readonly Record<string, unknown>[], writer: { readonly key: string | null; readonly spoken: string | null }): Promise<Crossing[]> {
   const now = sink.headsNow?.() ?? null;
   if (now === null) return [];
   return (await Promise.all(landing.map(async (record): Promise<Crossing[]> => {
@@ -2391,7 +2399,7 @@ async function crossingsOf(sink: Pick<MemeSink, "readAt" | "headsNow" | "below">
     const was = stringsOf(await stoodFor(sink, title, base) ?? {}), theirs = stringsOf(stands), mine = stringsOf(record);
     const both = Object.keys(theirs).filter((name) => !STAMP_FIELDS.has(name) && theirs[name] !== was[name] && mine[name] !== was[name] && mine[name] !== theirs[name]
       && !["members", "structure"].includes(formOf(stands, name)));
-    return both.length === 0 ? [] : [{ title, by: !theirs["modifier"] || (theirs["modifier"] === writer && was["modifier"] === writer) ? "another hand" : theirs["modifier"], mine: Object.fromEntries(both.map((name) => [name, mine[name] ?? ""])) }];
+    return both.length === 0 ? [] : [{ title, by: spokenHand(theirs["modifier"] ?? "", was["modifier"] ?? "", writer), mine: Object.fromEntries(both.map((name) => [name, mine[name] ?? ""])) }];
   }))).flat();
 }
 
@@ -2558,12 +2566,12 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const changed = movedHere();
     if (standing && (changed.length === 0 || !Object.keys({ ...before, ...next }).some(moved)) && cut.length === 0) return answer("noop", { ...unmoved, ...(pointer ? { pointer } : {}) });
 
-    const leaver = typeof args["leftBy"] === "string" && args["leftBy"] !== "" ? args["leftBy"] : null;
+    const leaver = typeof args["leftBy"] === "string" && args["leftBy"] !== "" ? args["leftBy"] : null, writerKey = writerKeyForPlace(opts, seat, ctx, args);
+    const writer = { key: writerKey, spoken: leaver };
     // A whole carrier names its own fields. A stamp follows an actual edit, never a no-op.
     const speaksWhole = familyWrite && title === (place.family ?? title) && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
     if (patch["modifier"] === undefined && !unsetNames(args["unset"]).includes("modifier") && !speaksWhole) {
-      const key = writerKeyForPlace(opts, seat, ctx, args);
-      if (key === null) delete next["modifier"]; else next["modifier"] = key;
+      if (writerKey === null) delete next["modifier"]; else next["modifier"] = writerKey;
     }
     // The heads before this write: they hold whatever words it may cross.
     const stoodAt = basisHeads !== undefined ? seat.sink.headsNow?.() ?? null : null;
@@ -2580,7 +2588,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       let carrier: { text: string; baseHash: string | null } | null = null;
       // THE FAMILY AS THE WRITER READ IT: the split compares against that version, and only the sections this write moved land, there.
       const crossed: Crossing[] = [];
-      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads, async (moves) => { crossed.push(...await crossingsOf(seat.sink, basisHeads!, moves, leaver)); }) : seat.sink;
+      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads, async (moves) => { crossed.push(...await crossingsOf(seat.sink, basisHeads!, moves, writer)); }) : seat.sink;
       if (speaksWhole) {
         // An unset beside a whole carrier refuses as a field beside it does, even one naming a field no record carries.
         const beside = [...new Set([...changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds)), ...unsetNames(args["unset"]).map((name) => `unset ${name}`)])];
@@ -2624,7 +2632,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         };
       }
     }
-    const crossed = basisHeads !== undefined ? await crossingsOf(seat.sink, basisHeads, [next], leaver) : [];
+    const crossed = basisHeads !== undefined ? await crossingsOf(seat.sink, basisHeads, [next], writer) : [];
     // THE SWAP: the record lands only where it still stands as this round read it.
     const dated = seat.moment === undefined ? next : datedWords(standing || basis ? from : null, next, seat.moment);
     if (!(await seat.swap(title, liveHash, dated, basisHeads, mark))) continue;
