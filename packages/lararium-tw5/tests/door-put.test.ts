@@ -203,6 +203,25 @@ describe("a put at an older version", () => {
     expect(msg(second), "nobody hears of the saver's own words").toBeNull();
   });
 
+  test("saved again by its owner drops the visitor's name, on a page and on a section; a name the owner writes stands, and an unmoved save writes nothing", async () => {
+    const h = historyRig({ engine: (await rig()).engine }), name = async (t: string): Promise<unknown> => ((await h.store.get(t))?.tiddler as Record<string, unknown> | undefined)?.["modifier"];
+    await h.put({ title, text: "read", create: true });
+    await h.put({ title, text: "left here", leftBy: "steward" });
+    expect(await name(title)).toBe("steward");
+    const settled = h.heads();
+    expect(await h.put({ title, text: "left here" })).toMatchObject({ decision: "noop" });
+    expect([await name(title), h.heads()]).toEqual(["steward", settled]);
+    expect(await h.put({ title, text: "mine again" })).toMatchObject({ decision: "put", changed: ["text"] });
+    expect(await name(title)).toBeUndefined();
+    await h.put({ title, text: "signed", fields: { modifier: "mara" } });
+    expect(await name(title)).toBe("mara");
+    await h.put({ title: MEME, text: memeText(["a", "b"]) });
+    await h.put({ title: A_SLOT, text: "a left here", leftBy: "steward" });
+    expect(await name(A_SLOT)).toBe("steward");
+    await h.put({ title: A_SLOT, text: "a mine again" });
+    expect([await name(A_SLOT), (await h.held(A_SLOT))?.["text"]]).toEqual([undefined, "a mine again"]);
+  });
+
   test("a structured page merges section by section: only a section both hands moved leaves a draft", async () => {
     const h = await historyRig({ engine: (await rig()).engine }), page = (a: string, b: string): string => memeText(["a", "b"], (s) => s === "a" ? a : b);
     const read = async (more: Record<string, unknown> = {}): Promise<string> => (await h.get({ title: MEME, meme: true, ...more }))["meme"].base;

@@ -2388,12 +2388,13 @@ test(`${name}: RED shim-wears-turn-over-the-shore: the post-dial wears carry yes
   const shut = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' } });
   assert.equal(shut.status, 0, shut.stderr);
   assert.match(shut.calls, /-T lares node \S+ wear\n[\s\S]*-T lares node \S+ wear 2 yes=true$/m);
-  for (const env of [
-    { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON },
-    { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' },
+  // A vessel holding its key pours each face, and `up` answers 6 where a pour did not land whole; one without its key pours none.
+  for (const [code, env] of [
+    [6, { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: KEY_HELD, FAKE_CENSUS_JSON: NONE_WORN_JSON }],
+    [0, { FAKE_RUNNING_ID: "cid", FAKE_CUSTODY_OUTPUT: '{"data":{"door":{"unlocked":false}}}' }],
   ]) {
     const r = await run(shim, ["up"], { envFile: PULAMA_ENV, wornFace: 2, env: { ...env, FAKE_WEAR_OUT: SHORE_UNWRITTEN, FAKE_WEAR_RC: "1" } });
-    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.status, code, r.stderr);
     assert.match(r.stderr, /h2 did not turn: the shore's flush left records unwritten/);
     assert.match(r.stderr, /shore: wiki:sdm wrote 0 owed carrier\(s\); 1 left unwritten: failed lar:\/\/\/a\.b\.c\/stuck/);
     assert.doesNotMatch(r.stderr, /stands dark at the pūlama/);
