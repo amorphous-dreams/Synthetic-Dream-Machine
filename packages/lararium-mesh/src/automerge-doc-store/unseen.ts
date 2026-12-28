@@ -1,8 +1,7 @@
 /**
  * unseen — WHAT A DOCUMENT'S OWN HISTORY SAYS WAS LOST: the words no delete of their page ever saw, and the pages two hands moved apart.
  *
- * A plain delete takes a page's key and every word beneath it, and a drop leaves the page under a delete mark. An edit made beside either
- * leaves no conflict to read. The history still
+ * A plain delete takes a page's key and every word beneath it, and an edit made beside it leaves no conflict to read. The history still
  * holds both. So for each page a delete took, the words the page would hold had no delete of it happened stand against the words each
  * delete saw: where one of them read the same, that hand let these very words go; where none did, the words come back.
  *
@@ -55,28 +54,6 @@ export function forks(history: readonly Meta[]): Meta[][] {
 function dropsIn(changes: readonly Decoded[], tiddlers: string): Drop[] {
   return changes.flatMap(({ hash, deps, ops }) => ops.flatMap((op) => op.obj === tiddlers ? (op.pred ?? []).map((page) => ({ title: String(op.key), page, hash, deps })) : []));
 }
-
-/**
- * The deletes that only MARK their page: the page rests with its fields, and an edit made beside the mark rests beneath it, unread. A mark
- * somebody has lifted since took nothing: those words read live on their page.
- * The path reads at the mark's own change: where two hands each opened the page's `meta`, the later reading names only one of them.
- */
-function marksIn(doc: LarDoc, changes: readonly Decoded[], tiddlers: string): Drop[] {
-  const backend = getBackend(doc), now = getHeads(doc) as string[];
-  return changes.flatMap(({ hash, deps, ops }) => ops.flatMap((op) => {
-    if (op.key !== "deleted" || op.value !== true) return [];
-    let path: readonly unknown[] | undefined;
-    try { path = backend.objInfo(op.obj, [hash]).path; } catch { return []; }
-    if (path?.length !== 3 || path[0] !== "tiddlers" || path[2] !== "meta") return [];
-    const title = String(path[1]);
-    const page = backend.getAll(tiddlers, title, now).map(([, held]) => held as string)
-      .find((held) => backend.getAll(held, "meta", now).some(([, meta]) => meta === op.obj));
-    return page !== undefined && recordAt(doc, page, now).meta?.deleted === true ? [{ title, page, hash, deps }] : [];
-  }));
-}
-
-/** Every delete `changes` made, by either form. */
-const lettingGo = (doc: LarDoc, changes: readonly Decoded[], tiddlers: string): Drop[] => [...dropsIn(changes, tiddlers), ...marksIn(doc, changes, tiddlers)];
 
 /** One stretch as the judge walks it: who follows whom, and each change's ops, read once and only where some page's words come back. */
 class Stretch {
@@ -149,7 +126,7 @@ export function lostInHistory(doc: LarDoc, wordsOf: (record: LarTiddlerRecord) =
   const backend = getBackend(doc), unseen: UnseenWords[] = [], apart = new Set<string>(), titleOf = new Map<string, string | null>();
   for (const stretch of forks(getChangesMetaSince(doc, []))) {
     const changes = stretch.flatMap(({ hash }) => { const change = inspectChange(doc, hash) as Decoded | null; return change ? [change] : []; });
-    unseen.push(...judge(doc, lettingGo(doc, changes, tiddlers), new Stretch(stretch, () => changes), wordsOf));
+    unseen.push(...judge(doc, dropsIn(changes, tiddlers), new Stretch(stretch, () => changes), wordsOf));
     // Two hands crossed only where both wrote in one object; one hand's own changes follow each other.
     const hands = new Map<string, Set<string>>();
     for (const { ops, actor } of changes) for (const { obj, key } of ops) {
@@ -173,7 +150,7 @@ export function lostInHistory(doc: LarDoc, wordsOf: (record: LarTiddlerRecord) =
 export function lostSince(doc: LarDoc, heads: readonly string[], titles: ReadonlySet<string>, wordsOf: (record: LarTiddlerRecord) => string): readonly UnseenWords[] {
   const tiddlers = getObjectId(doc.tiddlers);
   if (!tiddlers || titles.size === 0) return [];
-  const drops = lettingGo(doc, getChangesSince(doc, heads as string[]).map((bytes) => decodeChange(bytes) as Decoded), tiddlers).filter(({ title }) => titles.has(title));
+  const drops = dropsIn(getChangesSince(doc, heads as string[]).map((bytes) => decodeChange(bytes) as Decoded), tiddlers).filter(({ title }) => titles.has(title));
   const beside = new Map<string, Meta>();
   for (const key of new Set(drops.map(({ deps }) => deps.join(" ")))) for (const change of getChangesMetaSince(doc, key === "" ? [] : key.split(" "))) beside.set(change.hash, change);
   const changes = [...beside.values()];

@@ -7,6 +7,7 @@
  *   G3  each rotates the garden's canon alone and moves a page into the fresh one: both devices name one successor, both pages
  *       read there, and the pages of the canon before it still read beneath
  *   G4  A rotates the garden's canon twice while B rotates it once: every page of every canon reads on both
+ *   G5  A retires the garden while B writes a page in its working layer: the garden stands on both, and the page reads
  *
  * The device that writes second wakes while the first stands down, so neither hears the other before it writes.
  */
@@ -148,6 +149,25 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
       const far = async (): Promise<unknown> => ({ A: await page("A", uri("A", "far-page")), B: await page("B", uri("A", "far-page")) });
       const want = { A: words("A", "far-page"), B: words("A", "far-page") };
       expect(await meet(far, (at) => JSON.stringify(at) === JSON.stringify(want))).toEqual(want);
+    });
+  });
+
+  describe("A retires the garden while B writes in its working layer", () => {
+    const at = "lar:///t.begun.apart/late-page";
+    beforeAll(async () => {
+      await alone(async (side) => {
+        if (side === "B") { await act(side, "put", `title=${wikiTitle(SLUG, at)}`, "text=late words", "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`); return; }
+        const { records } = await act(side, "wiki", "retire", SLUG, "dry-run=true") as { records: Record<string, number> };
+        const total = Number(records["working"]) + Number(records["draft"]) + Number(records["personal"]);
+        const gone = await act(side, "wiki", "retire", SLUG, ...(total > 0 ? ["force=true", `count=${total}`] : []));
+        expect(gone["status"], "CONTROL: A retired the garden").toBe("retired");
+      });
+    });
+
+    test("G5: the garden stands again on both devices, and the page reads", async () => {
+      const read = async (): Promise<unknown> => ({ A: await page("A", at), B: await page("B", at) });
+      const want = { A: "late words", B: "late words" };
+      expect(await meet(read, (now) => JSON.stringify(now) === JSON.stringify(want))).toEqual(want);
     });
   });
 });
