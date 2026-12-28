@@ -2219,7 +2219,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             }
             const sameCircle = (a: string, b: string): boolean => a.replace(/^0x/i, "").toLowerCase() === b.replace(/^0x/i, "").toLowerCase();
             const landed = await landSharedLayer({
-              slug: entry.slug, url: ownLayerUrl(own.secret, entry.slug), owner: { circle: own.group, door: await doorOf(own.key) }, guests, unheard,
+              slug: entry.slug, handedAs: owner.handedAs, url: ownLayerUrl(own.secret, entry.slug), owner: { circle: own.group, door: await doorOf(own.key) }, guests, unheard,
               catalogOf: async (circle) => { const face = faces.find((f) => f.group !== null && sameCircle(f.group, circle)); return face ? catalogOfFace(ctx, litFaceOf(ctx, face.handleIndex)).catch(() => null) : null; },
               ...(landsUnderAHand(context) ? {} : { handless: `\`lares wiki share ${entry.slug}\`` }),
             });

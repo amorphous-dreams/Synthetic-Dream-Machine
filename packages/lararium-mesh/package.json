@@ -892,6 +892,10 @@
       "import": "./dist/intent-verbs.js",
       "types": "./dist/intent-verbs.d.ts"
     },
+    "./handed-wiki": {
+      "import": "./dist/handed-wiki.js",
+      "types": "./dist/handed-wiki.d.ts"
+    },
     "./name-for": {
       "import": "./dist/name-for.js",
       "types": "./dist/name-for.d.ts"
