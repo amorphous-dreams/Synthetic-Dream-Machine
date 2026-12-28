@@ -18,6 +18,8 @@
  *                                   the carry it inherits by hash and first words, a precompact reads the card's #/kulana
  *                                   to the outgoing instance. `instance=<id>` names the waking instance: its own carry
  *                                   chain answers, and om hands back the base a whole write names.
+ *                                   `bench=<dir>` beside `stream=` or `bearing=` names the forge bench the stream works in, so the
+ *                                   reaper keeps it past a branch's landing until the stream hums (tools/forge-reap.mjs).
  *   ah        (true, Discord ⏿)     replace one slot (`file=<path|->` · `text=<words>`) or add one line (`add=<line>`),
  *                                   base-checked; only the waking slots (#/intent, #/kulana) hold a cap; `span=` names the scale the write speaks at and rides back in the answer
  *   hum       (what remains after the fold, Confusion ◇)   measure each slot; `fold=<slot>` lists one slot's lines and its
