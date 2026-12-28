@@ -427,6 +427,10 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
   const namePathChildren = (root: string): void => {
     for (const title of pathChildren(tracked, root)) leaves.push({ title, why: "path-child-stands-as-its-own-meme" });
   };
+  /** A title beneath this one that no text calls stays as its own tiddler, and the hand hears its name. */
+  const nameLoose = (root: string): void => {
+    for (const title of looseUnder(tracked, root)) leaves.push({ title, why: "loose-title-stands-alone" });
+  };
   const nameDanglers = (members: readonly string[]): void => {
     for (const ref of inboundReferences(tracked, members)) leaves.push({ title: ref.title, why: `reference-dangles:${ref.kind}` });
   };
@@ -464,6 +468,7 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
           for (const member of reading.members) leaveAct(member);
         }
         namePathChildren(act.title);
+        nameLoose(act.title);
         nameDanglers(bare ? [act.title] : reading.members);
       } else if (reading.position === "slot") {
         const subtree = subtreeOf(act.title);
@@ -483,6 +488,7 @@ export function consequence(view: FamilyView, act: FamilyAct): Consequence {
         nameDanglers(bare ? [act.title] : subtree);
       } else {
         leaveAct(act.title);
+        nameLoose(act.title);
         nameDanglers([act.title]);
       }
       break;

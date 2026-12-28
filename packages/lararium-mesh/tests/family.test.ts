@@ -149,6 +149,14 @@ describe("consequence — what follows, named before the act", () => {
     expect(c).toMatchObject({ position: "plain", family: null, acts: [{ title: "Plain Note", act: "tombstone", bag: null }], leaves: [], orphans: [], refusals: [] });
   });
 
+  test("a delete names each title beneath that no text calls, and leaves it standing", () => {
+    const stale = { title: `${R}#/stale`, why: "loose-title-stands-alone" };
+    expect(consequence(viewOf(fixture()), { kind: "delete", title: R }).leaves).toContainEqual(stale);
+    const plain = consequence(viewOf({ Room: { text: "no call" }, "Room#/bench": { text: "x" } }), { kind: "delete", title: "Room" });
+    expect(tombstonesOf(plain)).toEqual(["Room"]);
+    expect(plain.leaves).toEqual([{ title: "Room#/bench", why: "loose-title-stands-alone" }]);
+  });
+
   test("a bare delete of a root names every child it orphans", () => {
     const c = consequence(viewOf(fixture()), { kind: "delete", title: R, bare: true });
     expect(tombstonesOf(c)).toEqual([R]);
