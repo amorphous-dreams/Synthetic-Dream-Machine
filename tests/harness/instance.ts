@@ -442,6 +442,7 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
   let log = "";
   let partial = "";
   const phases: BootPhase[] = [];
+  let stepAt = performance.now();
   const capture = (d: unknown): void => {
     const text = String(d);
     log += text;
@@ -450,6 +451,7 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     for (const line of lines) {
       const m = /phase → (\S+)/.exec(line);
       if (m) phases.push({ phase: m[1]!, ms: since() });
+      if (line.trim() !== "" && !line.includes("still awaits")) stepAt = performance.now();
     }
   };
   const standDaemon = async (atPort: number): Promise<ChildProcess> => {
@@ -461,13 +463,14 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     });
     child.stdout?.on("data", capture);
     child.stderr?.on("data", capture);
-    const liveBy = performance.now() + 120_000;
+    // A waking house that still takes steps keeps its wait: only two minutes with no new step (a "still awaits" line tells of none) ends it.
+    stepAt = performance.now();
     try {
       await new Promise<void>((resolve, reject) => {
         const poll = setInterval(() => {
           if (log.includes("phase → live")) { clearInterval(poll); resolve(); }
           else if (child.exitCode !== null) { clearInterval(poll); reject(new Error(`staged daemon exited ${child.exitCode} before live:\n${log.slice(-6000)}`)); }
-          else if (performance.now() > liveBy) { clearInterval(poll); reject(new Error(`staged daemon never reached live (120s):\n${log.slice(-800)}`)); }
+          else if (performance.now() - stepAt > 120_000) { clearInterval(poll); reject(new Error(`staged daemon took no new step for 120s before live:\n${log.slice(-800)}`)); }
         }, 250);
       });
     } catch (error) { await stopChild(child); throw error; }
@@ -936,6 +939,24 @@ async function laresDocAt(instance: LarInstance): Promise<string> {
   const wl = await invokeLocal("list-wikis", {}, place, { dataDir: vesselStorageDir(instance) }) as
     { results?: { summary?: { output?: { wikis?: Array<{ slug: string; automergeUrl: string | null }> } } } };
   return wl.results?.summary?.output?.wikis?.find((w) => w.slug === "lararium")?.automergeUrl ?? "";
+}
+
+/** Another device joins the face `A` founded, by the three files, and boots dialing A. The caller stops it. */
+export async function joinAnotherDevice(A: LarInstance, tag: string): Promise<LarInstance> {
+  const port = await freePort(), root = mkdtempSync(join(stageDir(), `lares-staged-${tag}-`));
+  stageGenesis(root);
+  markTestScratch(root);
+  cpSync(join(A.root, "genesis"), join(root, "genesis"), { recursive: true });
+  const did = async (who: string, run: Promise<CliResult>): Promise<void> => { const { code, stderr } = await run; if (code !== 0) throw new Error(`${tag}: ${who} failed (${code})\n${stderr.slice(-2500)}`); };
+  const cli = cliFor({ LAR_ROOT: root, LAR_PORT: String(port), LAR_GENESIS: join(root, "genesis") }), file = (name: string): string => join(root, `fleet-${name}.json`);
+  const place = await openStaged({ tag, root, port, found: () => did("found", cli(["found", "skip-build=true"])) });
+  try {
+    await did("offer", A.cli(["fleet", "join", "offer", `out=${file("offer")}`]));
+    await did("request", cli(["fleet", "join", "request", file("offer"), `out=${file("request")}`]));
+    await did("answer", A.cli(["fleet", "join", "answer", file("request"), `sync-url=ws://127.0.0.1:${A.port}/ws`, `out=${file("answer")}`]));
+    await did("land", cli(["fleet", "join", "land", file("answer")]));
+  } finally { await place.stopDaemonOnly(); }
+  return openStaged({ tag, root, port, found: async () => {} });
 }
 
 export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<StagedJoinee> {

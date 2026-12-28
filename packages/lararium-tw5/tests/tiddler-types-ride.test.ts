@@ -147,6 +147,19 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     expect(await r.put({ ...A, title: "Words", fields: { type: "text/plain", _canonical_uri: ni, _integrity: ni } }, ctx())).toMatchObject({ decision: "noop" });
   });
 
+  test("words put over a standing pointer make it a plain page again: no mark of the pointer stays to hide them", async () => {
+    const r = await rig(new Map([[hex, body]]));
+    await r.put({ ...A, title: "Turned", create: true, fields: { type: "text/plain", caption: "stays", _canonical_uri: ni, _integrity: ni } }, ctx());
+    expect(await r.put({ ...A, title: "Turned", text: "my own words" }, ctx())).toMatchObject({ decision: "put" });
+    const fields = r.engine.wiki.getTiddler("Turned")!.getFieldStrings();
+    expect(fields).toMatchObject({ text: "my own words", caption: "stays", type: "text/plain" });
+    for (const name of ["_is_skinny", "textCid", "_canonical_uri", "_integrity", "size"]) expect(fields[name], name).toBeUndefined();
+    expect(fieldsOf(await r.get({ ...A, title: "Turned", aperture: "arc" }, ctx()))["text"]).toBe("my own words");
+    await r.put({ ...A, title: "Pictured", create: true, fields: { type: "image/png", _canonical_uri: "https://example.org/a.png" } }, ctx());
+    await r.put({ ...A, title: "Pictured", text: "beside it" }, ctx());
+    expect(r.engine.wiki.getTiddler("Pictured")!.fields["_canonical_uri"], "a web address belongs to its author").toBe("https://example.org/a.png");
+  });
+
   test("RED: every content-address spelling names the same bytes: ni, cid:, cid:sha256:, and the house's lar cid name; `_integrity` may ride alone beside `textCid`", async () => {
     const r = await rig(new Map([[hex, body]]));
     const spellings = [ni, `cid:${hex}`, `cid:sha256:${hex.toUpperCase()}`, cidUri(hex)];

@@ -1,0 +1,31 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/face-devices`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "a face's devices by the names a person gave them, and the circle key as the card last closed it"
+source-file   = "packages/lararium-mesh/src/face-devices.ts"
+source-sha256 = "sha256:1e9158ba3da2b3f54394918c4fbda3b64b7614c20a565bbd3817a71ebc24f607"
+title         = "lar:///ha.ka.ba/lararium/mesh/face-devices"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/face-devices"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! What a face's devices tell each other about themselves
+
+Two things rest in the face's own sealed record, the one that also names its selves. Every device of the face reads it, and nobody else does.
+
+# ''A name a person gave a device.'' It finds a key and decides nothing. Two devices never share one.
+# ''The circle key, closed.'' Each act of the card changes that file: a restore seats a device, the end of a seat turns the keys. The act writes the file here, so every device, the next joiner and the next backup carry it as it closed last.
+
+''A thief gains nothing.'' The archive opens under the card's circle key alone. A stolen device could write rubbish here before it stood aside, so each device also keeps the file its founding or its join handed it, and the card tries that one next.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pU2QFx9JKd40ij-WCz_C6CJWoZV72ETNa7Q8DMWfjPQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

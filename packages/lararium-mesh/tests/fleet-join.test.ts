@@ -4,7 +4,7 @@ import { x25519 } from "@noble/curves/ed25519.js";
 import { describe, expect, test } from "vitest";
 import * as ed25519 from "@noble/ed25519";
 import {
-  composeFleetJoinRequest, fleetJoinSealPair,
+  composeFleetJoinRequest, FLEET_JOIN_EDGE_BOUND, fleetJoinSealPair,
   faceKeyGrantImage, fleetJoinAnswerImage, fleetJoinOffer, fleetJoinRequestImage, readFaceKeyGrant,
   readFleetJoinAnswer, readFleetJoinOffer, readFleetJoinRequest, sealAddressSecret,
   type FleetJoinAnswer, type FleetJoinOffer, type FleetJoinRequest,
@@ -298,9 +298,14 @@ describe("the fleet-join door's files", () => {
     if ("refusal" in verified) throw new Error(verified.refusal);
     expect(verified.answer.edge).toEqual({ kind: "device-admit", deviceEdge: "synthetic", hearthTrueName: HEARTH_NEXUS });
     expect(Object.isFrozen(verified.answer.edge)).toBe(true);
-    expect(read(w, await resigned(w, { edge: { blob: "x".repeat(70000) } }))).toEqual({ refusal: "answer-malformed" });
+    expect(read(w, await resigned(w, { edge: { blob: "x".repeat(FLEET_JOIN_EDGE_BOUND + 1) } }))).toEqual({ refusal: "answer-malformed" });
   });
 
+  test("AN EDGE CARRIES EVERY STORE OF A FACE: the seat's events for a person with hundreds of wikis still read", async () => {
+    // A founded house measures about seven thousand letters of events for each store the joining device takes a seat in.
+    const w = await world(), edge = { ...(w.answer.edge as object), capEvents: Array.from({ length: 500 }, () => "A".repeat(7000)) };
+    expect("answer" in read(w, await resigned(w, { edge }))).toBe(true);
+  });
   test("NONSENSE CONTROLS: nulls, arrays, strings, extra or hidden fields and throwing getters refuse by name", async () => {
     const w = await world();
     for (const junk of [null, [], "fleet", 7]) {

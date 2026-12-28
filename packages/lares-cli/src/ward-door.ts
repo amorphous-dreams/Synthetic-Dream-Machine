@@ -10,7 +10,7 @@
  * Meme: lar:///ha.ka.ba/lares/cli/vessel-door
  */
 import type { Credential } from "@lararium/mesh/keyslot-door";
-import { seatWardGatherer, gatherSeatedWardRoute, parkWardTicket, wardBindDigest, wardCredential, wardGathererSeated, storeVerbNeedsWard, type WardCredential } from "@lararium/node";
+import { seatWardGatherer, gatherSeatedWardRoute, parkWardTicket, wardBindDigest, wardCredential, wardGathererSeated, storeVerbNeedsWard, type WardCardKeys, type WardCredential } from "@lararium/node";
 import { readWardPassphrase } from "./prompt-secret.js";
 
 /** One ward act's route, as this process asks it: the gatherer the process seated (the binary seats `ttyWardRoute`). */
@@ -40,14 +40,15 @@ export async function gatherWard(verb: string, face?: number): Promise<WardCrede
  * parks in this process, where the direct entry takes it. A caller that already gathered the person's route in this same act
  * hands it in as `route`, and nothing asks again.
  */
-export async function wardTicketFor(verb: string, args: Readonly<Record<string, unknown>>, daemonUp: boolean, handed?: readonly Credential[]): Promise<Record<string, unknown>> {
+export async function wardTicketFor(verb: string, args: Readonly<Record<string, unknown>>, daemonUp: boolean, handed?: readonly Credential[] | WardCardKeys): Promise<Record<string, unknown>> {
   if (!storeVerbNeedsWard(verb, args)) return {};
   // The act names its face where the entry carries one; else the prompt asks the worn face's route.
   const face = typeof args["face"] === "number" ? args["face"] : undefined;
-  const route = handed !== undefined ? [...handed] : await gatherWardRoute(`lares ${verb}`, face);
+  const card = handed !== undefined && "circleSeed" in handed ? handed : null;
+  const route = card ? [] : handed !== undefined ? [...handed as readonly Credential[]] : await gatherWardRoute(`lares ${verb}`, face);
   if (!daemonUp) return { wardRef: parkWardTicket(wardCredential(route), { verb, args }) };
   const { sendCustodyFrame } = await import("./custody-door.js");
-  const answer = await sendCustodyFrame({ op: "ward", credentials: route, verb, argsDigest: wardBindDigest({ verb, args }) });
+  const answer = await sendCustodyFrame({ op: "ward", ...(card ? { card } : { credentials: route }), verb, argsDigest: wardBindDigest({ verb, args }) });
   const ticket = answer && typeof (answer as { ref?: unknown }).ref === "string" ? (answer as { ref: string }).ref : null;
   if (ticket === null) {
     const { RoutedVerbRefused } = await import("./store-door.js");

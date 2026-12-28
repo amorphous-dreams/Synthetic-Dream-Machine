@@ -17,7 +17,7 @@ import { VesselUnavailable, VESSEL_LOCKED, PLACE_FACELESS } from "@lararium/mesh
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { type Credential } from "@lararium/mesh/keyslot-door";
 import { type SessionReceipt } from "@lararium/mesh/session-receipt";
-import { storeDoorDirect, storeVerbFace, storeVerbGatesFirst, StoreHeld, STORE_DOOR_FACE_VERBS, type StoreDoorVerb } from "@lararium/node";
+import { storeDoorDirect, storeVerbFace, storeVerbGatesFirst, StoreHeld, STORE_DOOR_FACE_VERBS, type StoreDoorVerb, type WardCardKeys } from "@lararium/node";
 import { openLocalSession, SessionRefused } from "./session-connector.js";
 import { sealedAct } from "./sealed-act-door.js";
 import { vesselStanding, type VesselStanding } from "./custody-door.js";
@@ -501,7 +501,7 @@ export async function storeVerb(
   /** The custody reading a caller already took this command: the door probes ONCE per command. */
   standing?: VesselStanding,
   /** The route this same act already gathered, handed to a ward act so nothing asks again. */
-  wardRoute?: readonly Credential[],
+  wardRoute?: readonly Credential[] | WardCardKeys,
 ): Promise<{ readonly output: Record<string, unknown>; readonly via: StoreDoorVia }> {
   const daemonUp = await udsAlive();
   // A LOCKED, COMPOSING OR SILENT VESSEL REFUSES BY NAME BEFORE THE DOOR PARKS, for the entries that act as a face or found one: the key

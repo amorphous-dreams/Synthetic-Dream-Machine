@@ -32,6 +32,14 @@ export function moduleBodyDigest(content: string, moduleRef: string): string | n
   return formatDigest(SHA256_ALGO, sha256HexSync(record.text));
 }
 
+/** Seat a new field where the house draws it, by name among its neighbours: a field at the tail reads as a carrier off its rendered bytes. */
+function seatedByName(body: string, field: string): string {
+  const name = field.split(" ")[0]!, lines = body.split("\n");
+  const after = lines.findIndex((line) => (/^([\w-]+)\s*=/.exec(line)?.[1] ?? "") > name || line.startsWith("["));
+  lines.splice(after < 0 ? lines.length : after, 0, field);
+  return lines.join("\n");
+}
+
 /**
  * Write `source-sha256` into the anchor's ROOT meta — the first meta block of the body, found by the
  * one span reader — then re-stamp the anchor's check over the body that moved.
@@ -44,7 +52,7 @@ export function applySourceSha256Patch(content: string, digest: string): string 
   const SHA_FIELD = /^source-sha256\s*=\s*"[^"]*"/m;
   const next = SHA_FIELD.test(body)
     ? body.replace(SHA_FIELD, `source-sha256 = "${tagged}"`)
-    : `${body}\nsource-sha256 = "${tagged}"`;
+    : seatedByName(body, `source-sha256 = "${tagged}"`);
   // The column law holds after the patch, so the anchor stays canonical under `meme check`.
   return stampCarrier(content.slice(0, bodyStart) + alignMetaTomlColumns(next) + content.slice(bodyEnd));
 }

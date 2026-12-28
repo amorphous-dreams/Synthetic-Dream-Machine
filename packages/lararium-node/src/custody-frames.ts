@@ -55,7 +55,7 @@ import { faceTurn } from "./face-turn.js";
 import { wearMarked } from "./pour-mount.js";
 import type { PourOutcome } from "./founding-pour.js";
 export { faceTurn } from "./face-turn.js";
-import { dropWardTickets, parkWardTicket, wardCredential, type WardCredential } from "./ward-credential.js";
+import { dropWardTickets, parkWardTicket, wardCardCredential, wardCredential, type WardCredential } from "./ward-credential.js";
 import type { Socket } from "node:net";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
@@ -291,7 +291,7 @@ const RECARD_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "fa
 export const STALE_LIGHT = /\bFaceHoldsNoPrekeySecret:|\bFaceRecardRefused:[^\n]*\brecard refused \(archive-un(?:routed|rested)\)/;
 /** The keys a `wear` frame may carry: a face, and the seat's mark; no route ever rides a wear. */
 const WEAR_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "face", "seat", "yes", "settle", "returns"]);
-const WARD_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "verb", "argsDigest"]);
+const WARD_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "card", "verb", "argsDigest"]);
 /** The keys a `face-route` frame may carry. */
 const FACE_ROUTE_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "slots", "purpose", "argsDigest", "card"]);
 /** The keys a `backup` frame may carry. */
@@ -809,14 +809,16 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       act = runAct(frame["act"], frame["args"]);
     } else if (op === "ward") {
       const frame = parsed as Record<string, unknown>;
-      const credentials = credentialsOf(frame["credentials"]);
+      const credentials = credentialsOf(frame["credentials"]), byCard = frame["card"] !== undefined, endsSeat = frame["verb"] === "edge-seat-end";
+      // A typed route stands behind a ward act, or the two keys a person's own process grew off the face's card, for the one act a card ends a seat by; never both.
+      const route = byCard ? endsSeat && frame["credentials"] === undefined ? wardCardCredential(frame["card"]) : null : credentials ? wardCredential(credentials) : null;
       const verb = frame["verb"], argsDigest = frame["argsDigest"];
-      if (Object.keys(frame).some((k) => !WARD_FRAME_KEYS.has(k)) || !credentials || typeof verb !== "string" || !verb || typeof argsDigest !== "string" || !/^[0-9a-f]{64}$/.test(argsDigest)) {
-        answer(sock, { op, status: "error", errorMessage: "a ward frame carries `op`, `credentials` (a passphrase or paper sheets), the `verb` it binds and its `argsDigest`, and nothing beside them", refusal: { reason: "bad-custody-frame" } });
+      if (Object.keys(frame).some((k) => !WARD_FRAME_KEYS.has(k)) || !route || typeof verb !== "string" || !verb || typeof argsDigest !== "string" || !/^[0-9a-f]{64}$/.test(argsDigest)) {
+        answer(sock, { op, status: "error", errorMessage: "a ward frame carries `op`, `credentials` (a passphrase or paper sheets) or the `card`'s two keys, the `verb` it binds and its `argsDigest`, and nothing beside them", refusal: { reason: "bad-custody-frame" } });
         return true;
       }
       // THE ROUTE RIDES THIS FRAME AND NO VERB: the door parks it under a one-use ref bound to the act it names (verb, arguments).
-      act = async () => { deps.onLog("ward: a route parked for one act"); return { op: "ward", ref: parkWardTicket(wardCredential(credentials), { verb, digest: argsDigest }) }; };
+      act = async () => { deps.onLog("ward: a route parked for one act"); return { op: "ward", ref: parkWardTicket(route, { verb, digest: argsDigest }) }; };
     } else if (op === "face-route") {
       const frame = parsed as Record<string, unknown>;
       const stray = Object.keys(frame).find((k) => !FACE_ROUTE_FRAME_KEYS.has(k));

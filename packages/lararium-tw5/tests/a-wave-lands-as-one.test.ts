@@ -8,6 +8,7 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor, makeTw5Deserializer } from "../src/action-handler.js";
 import { heldWave, landsByStore, landsInLayer } from "../src/layer-landing.js";
 import { seatShore } from "../src/island-recipe.js";
+import { COVERED_WORDS_ALERT_PREFIX, islandSays } from "../src/record-port-projection.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
 
@@ -98,6 +99,23 @@ describe("a wave of files", () => {
     for (const title of ["First", "Second"]) await s.working.put({ tiddler: { ...(await s.working.get(title))!.tiddler, caption: "typed" } }, { kind: "lares-verb", requestId: "hand" });
     await put("First", "file two"); await put("Second", "file two"); await wave.land();
     for (const title of ["First", "Second"]) expect((await s.working.get(title))!.tiddler).toMatchObject({ text: "file two", caption: "typed" });
+  });
+
+  test("words that land under a copy above say so on the alert rail: one alert a layer, a page leaving its list once the copy goes", async () => {
+    const s = await house({ personal: [{ title: "Page 4", text: "cover" }, { title: "Page 2", text: "words 2" }, { title: "Two words", text: "mine" }] });
+    await pour(s, { ...five, "Two words": page("Two words", "shared") });
+    const alerts = (): string[] => s.wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]field:alert-kind[covered-words]]");
+    expect(alerts()).toEqual([COVERED_WORDS_ALERT_PREFIX + workingBag]);
+    expect(islandSays(alerts()[0]!)).toBe(true);
+    const listed = (): string[] => s.wiki.filterTiddlers(`[list[${alerts()[0]!}]sort[]]`);
+    expect(listed(), "Page 2's copy says the very words that landed").toEqual(["Page 4", "Two words"]);
+    const drawn = (): string => (s.wiki as unknown as { renderTiddler(type: string, title: string, options: object): string }).renderTiddler("text/plain", alerts()[0]!, { variables: { currentTiddler: alerts()[0]! } });
+    expect(drawn()).toMatch(/under pages this wiki shows from a copy above.*Page 4.*Two words/s);
+    await pour(s, { "Page 4": page("Page 4", "words again") });
+    expect(listed(), "a later wave adds to the same list").toEqual(["Page 4", "Two words"]);
+    await s.personal.remove("Page 4", { kind: "lares-verb", requestId: "let-go" }); await turns(4);
+    expect(drawn()).not.toContain("Page 4");
+    expect(drawn()).toContain("Two words");
   });
 
   test("a page a layer above covers leaves by the shore in the wave's one change: the wiki keeps the page above, whose next save stays in its own layer", async () => {

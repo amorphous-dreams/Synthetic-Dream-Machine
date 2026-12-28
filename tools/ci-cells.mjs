@@ -85,6 +85,59 @@ export const BROWSER_LIT = Object.freeze([
   "tests/browser-storage-continuity.test.ts",
   "tests/joined-face-reload-island.test.ts",
   "tests/hive-workers.test.ts",
+  // a passkey never stands as the only way in, and an unlock stays in the tab that asked for it
+  "tests/browser-custody-passkey.test.ts",
+  "tests/browser-tab-custody.test.ts",
+  // a private name stays off the public board, and a browser's own place lifts only while its face stands unlocked
+  "tests/browser-persona-petname.test.ts",
+  "tests/browser-place-kel.test.ts",
+  "tests/browser-place-lift.test.ts",
+  "tests/browser-island-dyad-ask.test.ts",
+  // bytes this origin cannot vouch for never join a wiki
+  "tests/browser-island-pool-plugin-resolution.test.ts",
+  // the engine's own seams: a failed boot gives its lock back, a wiki worker opens its document and ends in order
+  "tests/open-vessel-lock-release.test.ts",
+  "tests/vessel-worker-seams.test.ts",
+  "tests/browser-repo-in-island.test.ts",
+  "tests/worker-lifecycle.test.ts",
+  "tests/wiki-sense-supervision.test.ts",
+  "tests/window-lend-reads.test.ts",
+  // a fresh browser asks nobody, asks before any secret rests, and proves a passphrase without opening anything
+  "tests/veil-floor-boot.test.ts",
+  "tests/browser-boot-custody.test.ts",
+  "tests/browser-custody-proof.test.ts",
+  // a face signs for its own device only
+  "tests/browser-device-edge.test.ts",
+]);
+/**
+ * The vessel suites the held-out run takes in Chromium (`LAR_BROWSER=held`): every kept browser suite that stands in neither
+ * the node run nor BROWSER_LIT, because the per-push step holds to about eight minutes. A person dispatches that run.
+ */
+export const BROWSER_HELD = Object.freeze([
+  "tests/browser-custody.test.ts",
+  "tests/browser-face-anchor.test.ts",
+  "tests/browser-face-atom.test.ts",
+  "tests/browser-face-custody.test.ts",
+  "tests/browser-fleet-join.test.ts",
+  "tests/browser-fleet-root.test.ts",
+  "tests/browser-handle-publish.test.ts",
+  "tests/browser-handle-verbs.test.ts",
+  "tests/browser-joined-face-ports.test.ts",
+  "tests/browser-persona-panel.test.ts",
+  "tests/browser-persona-vault.test.ts",
+  "tests/browser-promoted-store.test.ts",
+  "tests/browser-seed-zero.test.ts",
+  "tests/browser-walk.test.ts",
+  "tests/browser-ward-answer.test.ts",
+  "tests/browser-ward-face-owner.test.ts",
+  "tests/browser-ward-key.test.ts",
+  "tests/browser-ward-retype.test.ts",
+  "tests/browser-ward-root.test.ts",
+  "tests/genesis-startup-contract.test.ts",
+  "tests/promote-browser-founding.test.ts",
+  "tests/ward-cosign-gate-browser.test.ts",
+  "tests/ward-worker.test.ts",
+  "tests/wire-admit-system-plane.test.ts",
 ]);
 export const BROWSER_DIM = Object.freeze({
   ruling: "operator, 2026-11-20: \"disable all browser tests for now, while we move quickly to settle the road\"",
@@ -100,7 +153,7 @@ export const BROWSER_DIM = Object.freeze({
       "glass-tabs.e2e.test.ts and mirror-boot-makes-no-request.e2e.test.ts: initial setup failed on missing CLI found.js; after building, both founding setups refused FoundingResumeRefused, leaving 1 and 2 cases skipped respectively",
     ]),
   }),
-  lit: "BROWSER_LIT as a step of the cli-mesh cell; packages/lararium-web/tests/e2e/page-stands.e2e.test.ts, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens",
+  lit: "BROWSER_LIT as a step of the cli-mesh cell; packages/lararium-web/tests/vessel-host-face-fence.test.ts and vessel-host-which-tab.test.ts, on Chromium, as a step of the web-tw5 cell; packages/lararium-web/tests/e2e/page-stands.e2e.test.ts, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens",
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its three e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files, and the one Chromium describe of meme-routes.e2e (skips loudly on the bare runner)",
