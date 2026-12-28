@@ -84,6 +84,24 @@ describe.skipIf(wikiSkip).each(["grammar", "house"] as const)(`the trail's glyph
     expect(trail(PAGE)).not.toContain("✺");
   });
 
+  test("a crumb whose own page names an icon wears it by TiddlyWiki's icon cascade, ahead of every trail rule, and keeps its word", () => {
+    e.setTiddler({ title: "lar:///ha.ka.ba/garden", icon: "$:/core/images/star-filled", text: "the garden's own page" });
+    const garden = trail(PAGE).match(/<span[^>]*class="lar-trail-glyph lar-trail-bearing"[^>]*title="garden"[^>]*>[\s\S]*?<\/span>/)?.[0] ?? "";
+    expect(garden).toContain("tc-image-star-filled");
+    expect(trail(PAGE)).toContain("garden</button>");
+    expect(trail(PAGE)).toMatch(/lar-trail-home[^>]*title="ha\.ka\.ba"[^>]*><svg[^>]*tc-image-home-button/);
+    e.wiki.deleteTiddler("lar:///ha.ka.ba/garden");
+    expect(trail(PAGE)).not.toContain("tc-image-star-filled");
+  });
+
+  test("a wiki names its glyph by giving its home page an icon", () => {
+    e.setTiddler({ title: "lar:///ha.ka.ba", icon: "$:/core/images/star-filled", text: "the home page" });
+    expect(trail(PAGE)).toMatch(/lar-trail-home[^>]*title="ha\.ka\.ba"[^>]*>[\s\S]*?tc-image-star-filled/);
+    expect(trail(PAGE)).not.toContain("tc-image-home-button");
+    expect(trail(PAGE)).not.toContain(">ha.ka.ba<");
+    e.wiki.deleteTiddler("lar:///ha.ka.ba");
+  });
+
   test("a section's crumb leads with § in place of its #/", () => {
     e.setTiddler({ title: `${PAGE}#/entry`, text: "a section" });
     expect(trail(`${PAGE}#/entry`)).toMatch(/<span[^>]*class="lar-trail-section"[^>]*>§<\/span>/);
