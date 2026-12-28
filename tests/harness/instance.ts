@@ -442,6 +442,7 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
   let log = "";
   let partial = "";
   const phases: BootPhase[] = [];
+  let stepAt = performance.now();
   const capture = (d: unknown): void => {
     const text = String(d);
     log += text;
@@ -450,6 +451,7 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     for (const line of lines) {
       const m = /phase → (\S+)/.exec(line);
       if (m) phases.push({ phase: m[1]!, ms: since() });
+      if (line.trim() !== "" && !line.includes("still awaits")) stepAt = performance.now();
     }
   };
   const standDaemon = async (atPort: number): Promise<ChildProcess> => {
@@ -461,13 +463,14 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     });
     child.stdout?.on("data", capture);
     child.stderr?.on("data", capture);
-    const liveBy = performance.now() + 120_000;
+    // A waking house that still takes steps keeps its wait: only two minutes with no new step (a "still awaits" line tells of none) ends it.
+    stepAt = performance.now();
     try {
       await new Promise<void>((resolve, reject) => {
         const poll = setInterval(() => {
           if (log.includes("phase → live")) { clearInterval(poll); resolve(); }
           else if (child.exitCode !== null) { clearInterval(poll); reject(new Error(`staged daemon exited ${child.exitCode} before live:\n${log.slice(-6000)}`)); }
-          else if (performance.now() > liveBy) { clearInterval(poll); reject(new Error(`staged daemon never reached live (120s):\n${log.slice(-800)}`)); }
+          else if (performance.now() - stepAt > 120_000) { clearInterval(poll); reject(new Error(`staged daemon took no new step for 120s before live:\n${log.slice(-800)}`)); }
         }, 250);
       });
     } catch (error) { await stopChild(child); throw error; }

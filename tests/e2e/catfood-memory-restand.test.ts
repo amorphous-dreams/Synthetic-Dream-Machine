@@ -6,7 +6,7 @@
  * re-pours an exported projection byte for byte. The projection aligns its meta, so the fields read by name, never by spacing.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { daemonWikiDir, openStaged, stageDir, type LarInstance } from "../harness/instance.js";
 import { expectEntry } from "../harness/journal-expect.js";
@@ -122,5 +122,25 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     expect(JSON.stringify(refused.json?.["error"])).toContain("stage-path-shape");
     const kept = await restored!.cli(["get", `title=${titleFor(TIDDLER.stagePath)}`, "meme=true", "mu=!0", "json=true"]);
     expect(field(String(((kept.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]), "uri-path")).toBe(pathFor(titleFor(TIDDLER.stagePath)));
+  });
+
+  test("RED: the private layer keeps its own folder both ways: a name the door writes rests there as a file, and a private file on the disk comes home", async () => {
+    const house = restored!, PERSONAL = "lar:///ha.ka.ba/wikis/daemon/personal", BOOK = "$:/lares/names/ab12", LAID = "Laid by hand";
+    const dir = join(daemonWikiDir(freshRoot), "..", "..", "daemon", "wikis", "daemon", "personal");
+    const bagOf = async (title: string): Promise<unknown> => {
+      const got = await house.cli(["get", `title=${title}`, "json=true"]);
+      return ((got.json?.["data"] as Record<string, unknown> | undefined)?.["tiddler"] as Record<string, unknown> | undefined)?.["bag"] ?? null;
+    };
+    const named = await house.cli(["put", `title=${BOOK}`, "text=Mara", "json=true"]);
+    expect(named.json?.["ok"], `${named.stdout}\n${named.stderr}`).toBe(true);
+    expect(await bagOf(BOOK)).toBe(PERSONAL);
+    // A layer the call names takes the write, with no reason asked, and a plain read shows it.
+    const aside = await house.cli(["put", "title=Said aside", "text=words for myself", "bag=personal", "json=true"]);
+    expect(aside.json?.["ok"], `${aside.stdout}\n${aside.stderr}`).toBe(true);
+    expect(await bagOf("Said aside")).toBe(PERSONAL);
+    const files = (): string[] => existsSync(dir) ? readdirSync(dir, { recursive: true }).map(String) : [];
+    await expect.poll(files, { timeout: 60_000, message: `${dir} holds the name's file` }).toContainEqual(expect.stringContaining("lares_names_ab12"));   // LIVENESS
+    writeFileSync(join(dir, `${LAID}.tid`), `title: ${LAID}\n\nwords from the disk`);
+    await expect.poll(() => bagOf(LAID), { timeout: 60_000, interval: 2_000, message: "the laid file reads home" }).toBe(PERSONAL);   // LIVENESS
   });
 });

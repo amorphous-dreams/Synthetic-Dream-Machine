@@ -185,7 +185,7 @@ describe.skipIf(wikiSkip)(`a put into a layer of the wiki's own${skipNote}`, () 
   });
 
   test("the gates still stand: a reader lands nothing, an unread word names the layers, and temp answers that no door reaches it", async () => {
-    await expect(r.put({ bag: "personal", title: WORDS, text: "x" }, reader)).rejects.toThrow(/cap-denied: admin/);
+    await expect(r.put({ bag: "personal", title: WORDS, text: "x" }, reader)).rejects.toThrow(/cap-denied: edit/);
     await expect(r.put({ bag: "private", title: WORDS, text: "x" })).rejects.toThrow(/wiki-layer-unstacked.*bag=personal, bag=draft, bag=working/);
     const TEMP = "lar:///ha.ka.ba/wikis/daemon/temp";
     r.composite.addLayer({ bagId: TEMP, store: new MemoryTiddlerStore(TEMP), writable: true, defaultWritable: false });
