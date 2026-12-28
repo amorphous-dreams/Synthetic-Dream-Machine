@@ -63,7 +63,7 @@ export function isHouseEffectRecord(bags: readonly string[], title: string, reco
  * The bags whose ledger a layer of `slug` may hold: the layer's own slot bag, and the wiki's canon bag (a gated ingest into
  * canon lands its residency entry beside the layer's records, `bags/<slug>/ledger/residency/*`, as the referee walk met it).
  */
-const ledgerBagsOf = (slug: string, kind: "working" | "draft" | "personal"): readonly string[] => [wikiSlotUri(slug, kind), wikiBagUri(slug)];
+export const ledgerBagsOf = (slug: string, kind: "working" | "draft" | "personal"): readonly string[] => [wikiSlotUri(slug, kind), wikiBagUri(slug)];
 
 /** A layer's live records, split: the authored ones and the house's effect records for that layer's slot bag. */
 export function liveRecordSplit(doc: LarDoc | undefined | null, bags: readonly string[]): { readonly authored: number; readonly effects: number } {

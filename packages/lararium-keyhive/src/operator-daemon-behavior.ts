@@ -51,6 +51,7 @@ import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { hiveVerifier } from "./hive-verifier.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
+import { watchLateWords } from "./late-words.js";
 import { requireWorkingLayerShareable, WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
@@ -1992,6 +1993,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const url = ownLayerUrl(secret, slug);
           return await restsWith(faceAtom().key)(url) ? url : null;
         };
+        // A PAGE ANOTHER DEVICE WROTE BESIDE A RETIRE stands its wiki again (`late-words`).
+        if (faceStands) void catalog.handle().then((handle) => {
+          const late = watchLateWords({
+            catalog: handle,
+            layer: async (slug) => { const url = await ownWorking(slug); return url ? await findOrThrow(ctx.repo, url, `${wikiSlotUri(slug, "working")} (a retired wiki's own layer)`) as DocHandle<LarDoc> : null; },
+            fault: (slug, error) => { console.warn(`[late-words] the retired wiki "${slug}" waits: ${String(error)}`); },
+          });
+          stops.push(late.stop);
+          return late.read();
+        }).catch((error: unknown) => { console.warn(`[late-words] the catalog opened for no retired wiki: ${String(error)}`); });
         registry.register("retire-wiki", faceStands ? makeRetireWikiReactor({
           catalog,
           shell: wikiShellPorts({

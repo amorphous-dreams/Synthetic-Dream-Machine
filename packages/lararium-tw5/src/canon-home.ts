@@ -9,7 +9,7 @@
  * canon behind records it in the catalog as `<bag>/canon/<document id>` (`earlierCanonUri`), in the change that turns or drops the
  * bag's entry. The walk steps past every canon recorded so.
  */
-import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
+import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
 import { catalogSidesOf } from "@lararium/mesh/catalog-view";
 import type { DocHandle } from "@lararium/mesh/automerge";
@@ -110,4 +110,30 @@ export async function joinCanonChains(catalog: DocHandle<LarDoc>): Promise<void>
     puts[recipeTitle] = storedRecord({ ...recipe, tiddler: { ...recipe.tiddler, "bag-stack": next.join(" ") } });
   }
   if (Object.keys(puts).length) await landRecords(catalog, puts);
+}
+
+/** A wiki the catalog names only as left behind, and the canon it left last. */
+export interface RetiredWiki { readonly slug: string; readonly bag: string; readonly canon: string }
+
+/**
+ * Every wiki some device retired and none made again: neither its bag nor its recipe stands, and nothing followed its last canon.
+ * A bag dropped from under a standing recipe reads as no retirement.
+ */
+export function retiredWikis(catalog: DocHandle<LarDoc>): RetiredWiki[] {
+  const tiddlers = catalog.doc()?.tiddlers ?? {}, wikis = wikiBagUri(""), out = new Map<string, RetiredWiki>();
+  for (const title of Object.keys(tiddlers).filter((one) => one.startsWith(wikis) && one.includes("/canon/")).sort()) {
+    const bag = title.slice(0, title.indexOf("/canon/")), canon = tiddlerText(ownEntry(tiddlers, title));
+    const slug = bag.slice(wikis.length), stands = [bag, recipeUri("catalog", slug)].some((one) => ownEntry(tiddlers, one) !== undefined);
+    if (canon && !stands && canonLinkAt(catalog, title) === null) out.set(bag, { slug, bag, canon });
+  }
+  return [...out.values()];
+}
+
+/** Stand a retired wiki again on the canon it left: its entry and its recipe, as a first making writes them. */
+export async function standRetiredWiki(catalog: DocHandle<LarDoc>, { slug, bag, canon }: RetiredWiki): Promise<void> {
+  const recipe = recipeUri("catalog", slug);
+  await landRecords(catalog, {
+    [bag]: storedRecord(catalogEntryFor(null, bag, canon, { kind: "registry", "path-filter": "lar-bag-path[wiki-shadow]" }, "lares-cli:wiki-init")!),
+    [recipe]: storedRecord(mutableLarRecord(recipe, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init")),
+  });
 }
