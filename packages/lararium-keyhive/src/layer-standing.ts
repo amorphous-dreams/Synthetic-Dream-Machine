@@ -7,6 +7,9 @@
  * A LAYER ANOTHER FACE SHARED COUNTS ONLY WHERE THE HIVE SEATS THIS FACE. The catalog names it; the hive answers for it. It
  * stands in for the face's own layer only while that own layer holds no word.
  *
+ * A WIKI THIS FACE MADE STANDS ON ITS OWN LAYER, empty or not (`madeItsOwn`): two makers may choose one word, and a guest's words
+ * never land in another maker's wiki because its own holds none yet.
+ *
  * NOTHING GETS HIDDEN UNSEEN. Where the face's own layer holds words, it stands, and each share under the same name reads in
  * `aside`. Two shares under one name with no own words refuse `working-layer-two-realms`: a tie never picks.
  *
@@ -17,6 +20,7 @@ import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import type { HiveDoor } from "./hive-port.js";
+import { madeItsOwn } from "./share-apply.js";
 
 /** One layer as a face holds it. `owner` names the circle that shared it; the face's own layer carries none. */
 export interface HeldLayer { readonly url: string; readonly owner: string | null; readonly writes: boolean }
@@ -48,7 +52,7 @@ export async function sharedLayers({ hive, catalog }: Pick<LayerStandingPorts, "
 export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
   const shared = await sharedLayers({ hive, catalog }, slug);
   const mine: HeldLayer = { url: own(slug), owner: null, writes: true };
-  if (shared.length === 0 || await begun(mine.url)) return { stands: mine, aside: shared };
+  if (shared.length === 0 || madeItsOwn(catalog ?? undefined, slug) || await begun(mine.url)) return { stands: mine, aside: shared };
   if (shared.length > 1) {
     throw new WorkingLayerRefusal("working-layer-two-realms", `${shared.length} shared layers reach this face under the name "${slug}"; leave one before the wiki opens on another's words`);
   }

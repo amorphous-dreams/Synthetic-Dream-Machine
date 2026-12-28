@@ -9,6 +9,10 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { Hive } from "../src/hive.js";
 import { landLayerSeats } from "../src/layer-seats.js";
 import { layerStanding } from "../src/layer-standing.js";
+import { handedEntry } from "../src/share-apply.js";
+import { bagUri } from "@lararium/mesh/lar-uris";
+import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
+import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 
 const hives: Hive[] = [];
 afterEach(async () => { for (const hive of hives.splice(0)) await hive.close(); });
@@ -55,6 +59,12 @@ test("a face stands in its own layer with nothing founded; a share stands in onl
   words = true;
   expect(await stands()).toEqual({ stands: mine, aside: [{ url: layerOf(6), owner: owner.circle, writes: true }] });
   words = false;
+  // A wiki the guest made itself keeps its own layer while that layer stands empty, so its first word never lands in the owner's.
+  const BAG = bagUri("recipes");
+  await landRecords(catalog, { [BAG]: storedLarRecord(BAG, { text: "automerge:mine", kind: "registry" }, "test") as never });
+  expect((await stands()).stands, "the guest's own wiki of that word").toEqual(mine);
+  await landRecords(catalog, { [BAG]: storedRecord(handedEntry(plainRecordOrNull(storedLarRecord(BAG, { text: "automerge:theirs", kind: "registry" }, "test") as never)!)) as never });
+  expect((await stands()).stands.owner, "CONTROL: a wiki that came by the share stands on the owner's layer").toBe(owner.circle);
   await share(second, 7, "read");
   await expect(stands()).rejects.toMatchObject({ reason: "working-layer-two-realms" });
   await repo.shutdown();

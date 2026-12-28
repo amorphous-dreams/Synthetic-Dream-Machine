@@ -30,7 +30,6 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { randomBytes } from "node:crypto";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { HERM_WIKI_SLUG, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { atomicWriteFileSync } from "./fs-atomic.js";
@@ -220,6 +219,13 @@ export function markWikiFounded(projections: string, slug: string, owner: string
   return true;
 }
 
+/** The founder's name leaves a wiki's label once that face retired it, so the next face to make the word founds it. */
+export function unmarkWikiFounder(projections: string, slug: string, owner: string): void {
+  for (const label of readRealmLabels(projections)) {
+    if (label.realms.some((r) => r.slug === slug && r.owner === owner)) writeRealmLabel(projections, { ...label, realms: label.realms.map((r) => r.slug === slug && r.owner === owner ? realmEntry(slug) : r) });
+  }
+}
+
 /** Every label that names one pet name as a wiki's founder names the other instead. */
 export function renameWikiOwner(projections: string, from: string, to: string): void {
   if (from === "" || to === "" || from === to) return;
@@ -328,26 +334,6 @@ export async function healOwnWikis(
     } catch (err) { lines.push(`${pet}: the mint of its own-named wiki refused (${err instanceof Error ? err.message : String(err)})`); }
   }
   return { minted, lines };
-}
-
-/**
- * A RETIRED WIKI'S FOLDER STEPS ASIDE (`lares wiki retire`): the workspace mirror folder the realm labels place for `slug`
- * (`<root>/realms/<pet>/wikis/<slug>/`) moves BY RENAME to `<slug>.retired-<hex>` beside it, never deleted, so the next
- * owner's working layer lays into a fresh folder and its catch-up ingests none of the retired shell's files. A folder that holds
- * nothing, or none at all, stays as it is (null). A folder beside a canon source (a checkout-sourced slug's) never rests under
- * the realms and never moves here.
- */
-export function setAsideRetiredWiki(projections: string, slug: string, tag: string = randomBytes(4).toString("hex")): { readonly from: string; readonly to: string } | null {
-  if (!WIKI_WORD.test(slug)) return null;
-  const base = realmPlacement(projections).wikisBase(slug);
-  if (base === null) return null;
-  const from = join(base, slug);
-  let entries: string[];
-  try { entries = readdirSync(from); } catch { return null; }
-  if (entries.length === 0) return null;
-  const to = `${from}.retired-${tag}`;
-  renameSync(from, to);
-  return { from, to };
 }
 
 /** Where a slug's folders rest by the labels and the disk, read once: the base its working layer and its canon bag lay under. */

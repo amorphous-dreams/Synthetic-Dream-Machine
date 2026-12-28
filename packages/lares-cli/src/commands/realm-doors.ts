@@ -81,9 +81,9 @@ export async function placeWikiInRealm(doors: RealmDoors, slug: string, petName:
   return placeInRealm(projections, petName, { slug });
 }
 
-/** THE RETIRED FOLDER STEPS ASIDE: the slug's workspace mirror folder under its realm moves by rename, never deleted (null: nothing to move). */
-export function setAsideWikiFolder(doors: RealmDoors, slug: string): { readonly from: string; readonly to: string } | null {
-  return setAsideRetiredWiki(doors.projections(), slug);
+/** THE RETIRED FOLDER STEPS ASIDE: the workspace mirror folder of the wiki the worn face meant moves by rename, never deleted (null: nothing to move). */
+export function setAsideWikiFolder(doors: RealmDoors, slug: string, worn: string | null): { readonly from: string; readonly to: string } | null {
+  return setAsideRetiredWiki(doors.projections(), slug, worn);
 }
 
 /** THE DEFAULT AT MINT: a wiki minted with no `realm=` takes its own realm label under its slug (or the collision rule's name);

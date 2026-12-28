@@ -58,7 +58,7 @@ export function leafPourOf(leaf: string, slug: string | undefined, caught: Catch
  * new house's catalog names no wiki yet, so the entry's owner carries that word across a founding. The leaf then takes no watch and counts apart, never torn.
  */
 export function realmLeafOutside(leaf: string, slug: string, entry: ShareEntry | undefined, face: ShareFace, owns: boolean): LeafPour | null {
-  if (entry === undefined || owns || (entry.owner !== undefined && entry.owner === face.petname)) return null;
+  if (entry === undefined || owns || (entry.owner !== undefined && entry.owner === face.key)) return null;
   if (resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces: [face] }).read.includes(face.handleIndex)) return null;
   return { leaf, slug, outside: `the share entry for "${slug}" (config/share.tid) narrows it and names this face nowhere` };
 }
@@ -76,7 +76,7 @@ export interface DeclaredLeaf {
   readonly ownedElsewhere?: boolean;
 }
 
-/** The face a wiki belongs to: the one its share entry names, else the founder its realm label carries. */
+/** The face a wiki belongs to, by pet name: the owner its share entry names (the pour reads that key back to its name), else the founder its realm label carries. */
 export const leafOwner = (entry: ShareEntry | undefined, founder: string | undefined): string | undefined => entry?.owner ?? founder;
 
 /** Whether a wiki belongs to a face other than `petname`: that face founds the wiki when it is worn. */

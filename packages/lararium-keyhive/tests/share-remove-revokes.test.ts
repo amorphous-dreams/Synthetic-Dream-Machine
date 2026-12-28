@@ -27,8 +27,8 @@ function landing(granteeLit: boolean) {
   const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
   const granted: string[] = [], revoked: string[] = [];
   const faces: ShareLitFace[] = [
-    { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf },
-    { handleIndex: 1, petname: "reader", group: granteeLit ? "g1" : null, catalog: async () => (granteeLit ? half({}) : null) },
+    { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+    { handleIndex: 1, key: "reader", petname: "the reader", group: granteeLit ? "g1" : null, catalog: async () => (granteeLit ? half({}) : null) },
   ];
   const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "reader", write: "" }];
   const run = (unshare?: readonly string[]) => applyShares({
@@ -71,8 +71,8 @@ describe("RED (#428 F2) — a name a share line takes out loses its landed grant
     const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
     const granted: string[] = [], revoked: string[] = [];
     const faces: ShareLitFace[] = [
-      { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf },
-      { handleIndex: 1, petname: "reader", group: granteeLit ? "g1" : null, catalog: async () => (granteeLit ? half({}) : null) },
+      { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+      { handleIndex: 1, key: "reader", petname: "the reader", group: granteeLit ? "g1" : null, catalog: async () => (granteeLit ? half({}) : null) },
     ];
     const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: write, write }];
     const run = () => applyShares({
@@ -97,8 +97,8 @@ describe("RED (#428 F2) — a name a share line takes out loses its landed grant
     const out = await applyShares({
       entries: async () => entries, salt: "salt", retract: [{ slug: "notes", grantee: 1 }],
       faces: [
-        { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) },
-        { handleIndex: 1, petname: "reader", group: "g1", catalog: async () => half({}) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => half({}) },
       ],
       grant: async (g) => { r.granted.push(`${g.ownerGroup}->${g.granteeGroup}:${g.access}`); },
       revoke: async (g) => { r.revoked.push(`${g.ownerGroup}->${g.granteeGroup}`); },

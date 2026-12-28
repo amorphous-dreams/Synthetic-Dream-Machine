@@ -37,7 +37,7 @@ describe("the share entries in the control document", () => {
     await expect(refused).rejects.toMatchObject({ reason: "share-kind-standing" });
     await expect(set({ slug: "cold-shelf", kind: "bag", read: "x", write: "" }, ctx(control))).rejects.toThrow(/stands shared as a wiki entry.*unshare it first/);
     expect((await list({}, ctx(control)))["entries"], "the wiki tiddler stands whole").toEqual([{ slug: "cold-shelf", kind: "wiki", read: "referee", write: "", owner: "steward" }]);
-    await set({ slug: "cold-shelf", remove: true }, ctx(control));
+    await set({ slug: "cold-shelf", owner: "steward", remove: true }, ctx(control));
     await set({ slug: "cold-shelf", kind: "bag", read: "engineer", write: "" }, ctx(control));
     expect((await list({}, ctx(control)))["entries"]).toEqual([{ slug: "cold-shelf", kind: "bag", read: "engineer", write: "" }]);
   });
@@ -48,7 +48,14 @@ describe("the share entries in the control document", () => {
     const set = makeShareSetReactor({ state: () => control }), list = makeShareListReactor({ state: () => control });
     expect(await set({ slug: "notes", kind: "wiki", read: "referee", write: "engineer", owner: " steward " }, ctx(control))).toMatchObject({ entry: { owner: "steward" } });
     expect((await list({}, ctx(control)))["entries"]).toEqual([{ slug: "notes", kind: "wiki", read: "referee", write: "engineer", owner: "steward" }]);
-    await set({ slug: "notes", kind: "wiki", read: "referee", write: "engineer", owner: "" }, ctx(control));
-    expect((await list({}, ctx(control)))["entries"], "CONTROL: a blank owner sets none").toEqual([{ slug: "notes", kind: "wiki", read: "referee", write: "engineer" }]);
+    await set({ slug: "garden", kind: "wiki", read: "referee", write: "engineer", owner: "" }, ctx(control));
+    const garden = async () => ((await list({}, ctx(control)))["entries"] as Array<{ slug: string }>).filter((r) => r.slug === "garden");
+    expect(await garden(), "CONTROL: a blank owner sets none").toEqual([{ slug: "garden", kind: "wiki", read: "referee", write: "engineer" }]);
+    await set({ slug: "garden", kind: "wiki", read: "referee", write: "", owner: "steward" }, ctx(control));
+    expect(await garden(), "the entry no owner claimed turns into its owner's").toEqual([{ slug: "garden", kind: "wiki", read: "referee", write: "", owner: "steward" }]);
+    await set({ slug: "garden", kind: "bag", read: "steward", write: "", owner: "engineer" }, ctx(control));
+    expect(await garden(), "another face shares its own beside it").toHaveLength(2);
+    await set({ slug: "garden", owner: "engineer", remove: true }, ctx(control));
+    expect(await garden(), "one leaves and the other stands").toEqual([{ slug: "garden", kind: "wiki", read: "referee", write: "", owner: "steward" }]);
   });
 });
