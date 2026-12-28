@@ -385,8 +385,8 @@ export function parse(this: RuleInstance): ParseTreeNode[] {
 
   // Compound sigil: <<~ WORD1 [child-slot WORD2] ARGS>>
   // Live wiki parent tiddlers hold <<~ kahea ahu #slot>> (space form, HUD-readable).
-  // Deserializer splits block bodies into child tiddlers before TW5 parses carrier
-  // text — block body drops here without data loss.
+  // The deserializer cuts a carrier's block bodies into section tiddlers; a page nobody cut still
+  // holds them in its own text, so an `ahu` body rides on to its widget, which draws it.
   if ("__compound__" in attrs) {
     const dispatchName = attrs["__compound__"]!;
     const verbatim     = attrs["__verbatim__"] ?? "";
@@ -427,13 +427,13 @@ export function parse(this: RuleInstance): ParseTreeNode[] {
       "args":      { type: "string", value: run },
       "src":       { type: "string", value: verbatim },
     };
-    // ── HANA CARRIES A BODY; NO OTHER COMPOUND SIGIL DOES ─────────────────────────────────────────
-    // Every other closer-bearing compound sigil (ahu, kumu, …) splits its block body into child
-    // tiddlers upstream (deserializer), so `__body__` never survives to this rule for them. hana (and
-    // its English alias `task`, which this rule's own compound matcher reports by its literal name) is
-    // the one sigil whose block body is a FOREIGN grammar the host must hand forward untouched
-    // (guest-grammar.mem #/hana-worksite): the `~hana` widget reads it as `body`, beside `grammar`.
-    if ((dispatchName === "hana" || dispatchName === "task") && body !== undefined) {
+    // ── TWO SIGILS CARRY A BODY ───────────────────────────────────────────────────────────────────
+    // hana (and its English alias `task`, which this rule's own compound matcher reports by its
+    // literal name) holds a FOREIGN grammar the host hands forward untouched (guest-grammar.mem
+    // #/hana-worksite): the `~hana` widget reads it as `body`, beside `grammar`. A section's words
+    // rest in its own tiddler once the deserializer cut the carrier; a page nobody cut hands them to
+    // the `~ahu` widget the same way, which draws them where no section tiddler stands.
+    if ((dispatchName === "hana" || dispatchName === "task" || dispatchName === "ahu") && body !== undefined && body.trim() !== "") {
       macroAttrs["body"] = { type: "string", value: body };
     }
     // A NAME WINS ITS OWN SLOT. Written last, so a call carrying `args=` or `src=` reaches the
