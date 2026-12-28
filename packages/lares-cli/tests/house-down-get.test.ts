@@ -146,6 +146,18 @@ describe("a read the engine alone answers awaits, naming the command", () => {
 });
 
 describe("the printed answer", () => {
+  it("RED: form=text puts no path and no await on stdout, names the file on stderr, and exits owed; CONTROL: the plain line answers the path", () => {
+    const file = plant("realms/b/bags/b/ha.ka.ba/memory/state/held-thoughts.tid");
+    const said: string[] = [], beside: string[] = [];
+    const ask = (...words: string[]) => answerHouseDown(["get", ...words, "form=text"], house, null, (t) => said.push(t), (t) => beside.push(t));
+    expect(ask(`title=${TITLE}`)).toBe(6);
+    expect(beside.pop()).toContain(file);
+    expect(ask("filter=[tag[x]]")).toBe(6);
+    expect(beside.pop()).toContain("house-down await");
+    expect(said).toEqual([]);
+    expect(answerHouseDown(["get", `title=${TITLE}`], house, null, (t) => said.push(t))).toBe(0);
+    expect(said).toEqual([`${file}\n`]);
+  });
   it("is the bare path on one line, the envelope under json=true", () => {
     const file = plant("realms/b/bags/b/ha.ka.ba/memory/state/held-thoughts.tid");
     const said: string[] = [];
