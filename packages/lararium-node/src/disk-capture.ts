@@ -44,6 +44,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { isOversizedBody, mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { handAt, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
 import { structureText } from "@lararium/mesh/field-form";
+import { renderedFromOf, renderedRungOf, renderedRungWarning } from "@lararium/mesh/rendered-derives";
 import { carrierCasFlagged, declaredType } from "./ingest-scan.js";
 import type { MovedFile, CaptureOutcome } from "./disk-projector/entries.js";
 
@@ -163,6 +164,16 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
     return { kind: "drafted", drafts };
   }
   const records = landed.records.filter((r): r is Fields & { title: string } => typeof r["title"] === "string");
+  // ONLY THE RENDERER WRITES A RENDER (`rendered-derives`): the file's words land nowhere, as at the pour. Where a render stands, the
+  // house draws it over the file again; where none stands, the file waits for its renderer.
+  const render = records.find((r) => renderedFromOf(heldOf(r.title)) !== null || renderedFromOf(r) !== null);
+  if (render !== undefined) {
+    const standing = renderedFromOf(heldOf(render.title)), source = standing ?? renderedFromOf(render)!;
+    const word = renderedRungWarning(renderedRungOf(standing !== null, heldOf(source) !== undefined), render.title, source);
+    if (standing === null) return refused(word ?? `"${render.title}" waits for its renderer`);
+    deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${word}`);
+    return { kind: "landed" };
+  }
   const said = new Set(records.map((r) => r.title));
   // A file whose every record equals what the house holds reads floor-equal: no field moved, no draft stands, nothing writes
   // (kīnā capture-unlinks-floor-twins).

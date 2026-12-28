@@ -133,3 +133,35 @@ describe("a floor twin dropped into a realm bag leaf of a scratch house", () => 
     expect(tree().bases(syncedTreeKey(BAG, URI))).toEqual([]);
   });
 });
+
+describe("a rendered page takes no words from its file", () => {
+  const SOURCE = "lar:///ha.ka.ba/lares/docs/road";
+  const old = { title: "road.html", type: "text/html", "rendered-from": SOURCE, text: "<p>the page as an older house drew it</p>" };
+  const captured = async (standing: Fields | null): Promise<{ outcome: unknown; writes: Fields[]; notices: string[] }> => {
+    dir = mkdtempSync(join(tmpdir(), "lar-render-"));
+    const path = join(dir, "road.html");
+    writeFileSync(path, old.text, "utf8");
+    const { tw, writes } = islandWiki();
+    if (standing !== null) tw.wiki.addTiddler({ fields: standing });
+    writes.length = 0;
+    const notices: string[] = [];
+    const capture = diskCapture({
+      wiki: captureWikiOf(tw), land: () => ({ why: "no memetic carrier here" }), landNative: () => ({ records: [{ ...old }] }),
+      saveBag: () => BAG, grants: () => true, notice: (line) => notices.push(line),
+    });
+    return { outcome: await capture({ bagId: BAG, uri: "road.html", path, disk: carrierHash(old.text), records: null, base: null }), writes, notices };
+  };
+
+  it("where the render stands: nothing writes, no draft stands, and the answer names the source to edit", async () => {
+    const { outcome, writes, notices } = await captured({ ...old, text: "<p>the page as this house draws it</p>" });
+    expect(outcome).toEqual({ kind: "landed" });
+    expect(writes).toEqual([]);
+    expect(notices.join("\n")).toContain(`edit "${SOURCE}"`);
+  });
+
+  it("where no render stands: the file waits as it lies", async () => {
+    const { outcome, writes } = await captured(null);
+    expect(outcome).toMatchObject({ kind: "refused" });
+    expect(writes).toEqual([]);
+  });
+});

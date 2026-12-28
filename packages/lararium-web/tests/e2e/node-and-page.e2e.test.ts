@@ -101,8 +101,8 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     const r = await ask("get", `title=${at(word)}`, "mu=!0"), tiddler = data(r)["tiddler"] as { text?: unknown; fields?: { text?: unknown } } | null | undefined;
     if (r.code !== 0 || !tiddler) expect(said(r), `the node reads ${at(word)}`).toContain("not-found");
     const held = await act("get", `title=${wiki}`, `filter=[has[draft.of]] :filter[get[draft.of]match[lar:///${word}]]`, "fields=title,text,draft.of", "all=true");
-    const rows = (data(held)["entries"] ?? []) as Array<{ fields?: { text?: unknown } }>;
-    return { page: r.code === 0 && tiddler ? String(tiddler.text ?? tiddler.fields?.text ?? "") : null, drafts: rows.map((row) => String(row.fields?.text)).sort() };
+    const entries = (data(held)["entries"] ?? []) as Array<{ fields?: { text?: unknown } }>;
+    return { page: r.code === 0 && tiddler ? String(tiddler.text ?? tiddler.fields?.text ?? "") : null, drafts: entries.map((entry) => String(entry.fields?.text)).sort() };
   };
   const pageReads = ({ word: wiki }: Layer, word: string): Promise<Standing> => page.evaluate(([w, t]) => {
     const { $tw } = window as unknown as Tw, store = w === "daemon" ? $tw.wiki : $tw.lares.wikis.get(w).wiki;
