@@ -67,6 +67,17 @@ async function run(fields: Fields, grant: ReadonlySet<string>, preloaded = new S
 }
 
 describe("local module grants", () => {
+  test("a granted tags string holds a [[two words]] tag whole, so one naming the component inside admits nothing", async () => {
+    const gate = async (tags: string) => {
+      const fake = fakeTw({ [title]: moduleMeme({ tags: [] }) });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try { await bootTrustedModules(fake.tw, new Set([title]), new Map([[title, moduleMeme({ tags })]])); }
+      finally { warn.mockRestore(); }
+      return fake.defined.length;
+    };
+    expect(await gate(`[[two words]] ${MODULE_COMPONENT}`)).toBe(1);
+    expect(await gate(`[[two ${MODULE_COMPONENT} words]]`)).toBe(0);
+  });
   test("admits captured granted bytes when the live title holds a replacement", async () => {
     const replacement = "exports.probe = 2;";
     const fake = fakeTw({ [title]: moduleMeme({ text: replacement, "source-sha256": `sha256:${sha256(replacement)}` }) });
