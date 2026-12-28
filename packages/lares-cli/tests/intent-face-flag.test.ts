@@ -9,6 +9,12 @@ vi.mock("../src/store-door.js", () => ({
   StoreDoorRefusal: class extends Error {},
 }));
 
+const card = vi.hoisted(() => ({ asked: [] as string[][], answer: { ok: true } as Record<string, unknown> }));
+vi.mock("../src/commands/call.js", () => ({
+  askCard: async (args: { positional: string[] }) => { card.asked.push(args.positional); return card.answer; },
+  printAnswer: () => 0,
+}));
+
 import { cmdIntent } from "../src/commands/intent.js";
 import { cmdIntentRelay } from "../src/commands/intent-relay.js";
 import { parseArgs } from "../src/parse-args.js";
@@ -16,7 +22,30 @@ import { parseArgs } from "../src/parse-args.js";
 const run = (...argv: string[]) => cmdIntent(parseArgs(["intent", ...argv]));
 
 describe("intent CLI face", () => {
-  beforeEach(() => { seam.calls = []; seam.output = { id: "intent-1", entries: [] }; vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
+  beforeEach(() => { seam.calls = []; card.asked = []; card.answer = { ok: false, named: "affordance-unhandled", message: "no seat" }; seam.output = { id: "intent-1", entries: [], delegations: [] }; vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
+
+  test("the worn face's reads ask their card; face= and json=true read the store door alone", async () => {
+    card.answer = { ok: true };
+    expect(await run("show", "one")).toBe(0);
+    expect(await run("delegations")).toBe(0);
+    expect(card.asked).toEqual([["show", "one"], ["delegations"]]);
+    expect(seam.calls).toEqual([]);
+    expect(await run("show", "face=0")).toBe(0);
+    expect(await run("show", "json=true")).toBe(0);
+    expect(card.asked).toHaveLength(2);
+    expect(seam.calls.map(([verb]) => verb)).toEqual(["intent-show", "intent-show"]);
+  });
+
+  test("a place that draws no page reads the store door; any other refusal stops", async () => {
+    for (const answer of [{ named: "place-faceless" }, { named: "vessel-locked" }, { named: "affordance-unhandled" }, { named: null, dark: true }]) {
+      card.answer = { ok: false, message: "no page", ...answer };
+      expect(await run("show")).toBe(0);
+    }
+    expect(seam.calls).toHaveLength(4);
+    card.answer = { ok: false, named: "intent-view-no-capability", message: "intent-view-no-capability" };
+    expect(await run("show")).toBe(1);
+    expect(seam.calls).toHaveLength(4);
+  });
 
   test("control: explicit h1 reaches issue; absent face reaches resolver for a sole-face positive", async () => {
     expect(await run("issue", "face-join", "face=1", `to=${"a".repeat(64)}`)).toBe(0);
