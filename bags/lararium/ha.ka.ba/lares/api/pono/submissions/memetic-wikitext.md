@@ -6,7 +6,7 @@ docname: "draft-fontany-memetic-wikitext-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext"
-source-check: "ni:///sha-256;BVSsxk7MuXOwuaQ5yqb3LARbjCEpEcyqL48F4yMgFoI"
+source-check: "ni:///sha-256;41a_XpJPUfB-kQIRB75g9FkfBjQMWm8N9J_By5s9JHU"
 title: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -44,7 +44,7 @@ This document holds **submission-draft** maturity. The lexical structure, dual-l
 
 **One face, not two.** This carrier is the **specification face** of `memetic-wikitext`, and the only face: it states the language in full, while per-sigil semantics live at each sigil's own `api/pono` meme. **NO FACE RUNS THE GRAMMAR** — the SharktoothSigil tiddlers do, one per word, and the spec describes what those tiddlers already say.
 
-**Relation to the `lar:` URI specification.** Memetic-wikitext addresses content by `lar:` URIs. The `lar:` scheme — its anatomy, path arity, and resolution discipline — forms a **separate, sibling submission**: `lar:///ha.ka.ba/lares/api/pono/lar-uri` (Normative Reference [LAR-URI]). This document treats a `lar:` URI as an opaque content identity (see `URI-ref`, #grammar) and defers its internal structure to [LAR-URI]. That scheme's name reads as a mnemonic — **Latent Attention Relation** — for the naming-not-fetching posture this document keeps with it.
+**Relation to the `lar:` URI specification.** Memetic-wikitext addresses content by `lar:` URIs. The `lar:` scheme — its anatomy, path arity, and resolution discipline — forms a **separate, sibling submission**: `lar:///ha.ka.ba/lares/api/pono/lar-uri` (Normative Reference [LAR-URI]). This document treats a `lar:` URI as an opaque content identity (see `URI-ref`, #grammar) and defers its internal structure to [LAR-URI]. That scheme's name reads as a mnemonic — **Loci of Attention and Relation, Latent At Rest** — for the naming-not-fetching posture this document keeps with it.
 
 **Relation to the framing specification.** A document travels as a **carrier**: wrapped in the
 transmission frame — declaration, control marks, block check — defined by the sibling submission
