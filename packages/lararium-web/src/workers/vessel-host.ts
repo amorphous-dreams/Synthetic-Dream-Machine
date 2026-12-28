@@ -240,6 +240,14 @@ export function standVesselHost(env: VesselHostEnv = {}) {
 
   const wordsOf = (question: CustodyAsk | HouseAsk | { readonly kind: "clear" }): string =>
     question.kind === "unlock" ? `attempt ${String(question.attempt)} of ${String(question.of)}${question.notes.length ? ` — ${question.notes.join("; ")}` : ""}${question.warning ? ` — ${question.warning}` : ""}` : "";
+  /** One unlock, ward or hand ask through a session's ceremony door. Where it names a face the index holds, its words lead with
+   *  that face's short form (`face h<N>`, its ordinal here): the ceremony paints that and never the PersonaGroup. A first bind
+   *  and a clear keep their words. */
+  const askNamed = async (conn: Conn, spec: Parameters<Conn["door"]["ask"]>[0]) => {
+    if (!spec.face || (spec.kind !== "unlock" && spec.kind !== "ward" && spec.kind !== "hand")) return conn.door.ask(spec);
+    const at = (await indexDigests()).indexOf(await faceGroupDigest(spec.face));
+    return conn.door.ask(at < 0 ? spec : { ...spec, words: spec.words ? `face h${String(at)} — ${spec.words}` : `face h${String(at)}` });
+  };
   /** A custody ask through one session's ceremony door: the ceremony offers a passkey route beside the passphrase wherever a passkey pin stands. */
   const askCustodyOf = (conn: Conn, act: string) => async (question: HouseAsk | CustodyAsk | { readonly kind: "clear" }): Promise<CustodyAnswer> => {
     // A house ask names its face; the vessel's own custody asks (its boot, the fleet join) speak for the session's face.
@@ -247,12 +255,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const newFace = question.kind === "bind-first" && !("face" in question) && typeof foundings.get(conn)?.foundFace === "object";
     const face = "face" in question ? question.face : newFace ? null : conn.session?.face ?? null;
     const passkeys = question.kind === "bind-first" ? [] : face === null ? await readBrowserCustodyPasskeys(idbName) : await readFaceCustodyPasskeys(idbName, face);
-    return conn.door.ask({ kind: question.kind, act, words: newFace ? NEW_FACE_WORDS : wordsOf(question), face, passkeys });
+    return askNamed(conn, { kind: question.kind, act, words: newFace ? NEW_FACE_WORDS : wordsOf(question), face, passkeys });
   };
   /** A ward ask: a passphrase alone, for one act, its words named by the ask's kind (`open`, `bind`, `retype`). A declined ask
    *  answers empty, and the ward then refuses `ward-needs-fresh-unlock`. */
   const askWardOf = (conn: Conn) => async (act: string, wardKind: WardAskKind = "open"): Promise<WardRoute> => {
-    const route = await conn.door.ask({ kind: "ward", act, words: wardAskWords(act, wardKind), face: conn.session?.face ?? null });
+    const route = await askNamed(conn, { kind: "ward", act, words: wardAskWords(act, wardKind), face: conn.session?.face ?? null });
     // A keeper's ticket rides as the route; it opens at the keeper alone.
     return route === null ? "" : isKeeperRoute(route) ? route : route.kind === "passphrase" ? route.passphrase : "";
   };
@@ -266,7 +274,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   const handPassOf = (conn: Conn) => async (act: string): Promise<HandPass> => {
     const keeper = keeperSeatOf(idbName);
     if (!keeper) throw new ConsoleRefused("hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here");
-    const route = await conn.door.ask({ kind: "hand", act, face: conn.session?.face ?? null,
+    const route = await askNamed(conn, { kind: "hand", act, face: conn.session?.face ?? null,
       words: `Enter your passphrase to run one hand act: ${act}. It runs this act alone. A browser that binds no passphrase yet confirms by typing the act's words: ${act}` });
     if (route === null) throw new ConsoleRefused("hand-declined", `the person declined ${act}; nothing ran`);
     if (!isKeeperRoute(route)) throw new ConsoleRefused("hand-needs-keeper", "the ceremony's answer decoded on this thread: a hand act proves its password at the keeper alone");
@@ -332,7 +340,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const keeper = keeperSeatOf(idbName);
     if (!keeper) throw new ConsoleRefused("hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here");
     const ask = async (words: string): Promise<KeeperRoute> => {
-      const route = await conn.door.ask({ kind: "hand", act: VAULT_REKEY_ACT, face: conn.session?.face ?? null, words });
+      const route = await askNamed(conn, { kind: "hand", act: VAULT_REKEY_ACT, face: conn.session?.face ?? null, words });
       if (route === null) throw new ConsoleRefused("hand-declined", `the person declined ${VAULT_REKEY_ACT}; nothing moved`);
       if (!isKeeperRoute(route)) throw new ConsoleRefused("hand-needs-keeper", "the ceremony's answer decoded on this thread: a rekey proves its passwords at the keeper alone");
       return route;

@@ -10,7 +10,7 @@
  * This module imports nothing; the reach witness (`tools/ceremony-entry-witness.mjs`) holds the document's graph to its own
  * directory and the protocol's types.
  */
-import type { CeremonyAnswer, CeremonyPasskey, CeremonyToVessel } from "../ceremony-protocol.js";
+import type { CeremonyAnswer, CeremonyAsk, CeremonyPasskey, CeremonyToVessel } from "../ceremony-protocol.js";
 
 export interface CeremonyEnv {
   readonly isSecureContext: boolean;
@@ -41,6 +41,16 @@ export function evalRuns(): boolean {
 export function askIdOf(hash: string): string | null {
   const id = new URLSearchParams(hash.replace(/^#/, "")).get("ask");
   return id && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+/**
+ * The words the card's face line paints. An ask that names a face reads the short form its words lead with (`face h<N>`, the
+ * vessel's host writes it), else "a face of this browser": the line never paints the PersonaGroup. An ask that names none reads
+ * this browser, or the new face a first bind words.
+ */
+export function faceLineWords(ask: Pick<CeremonyAsk, "kind" | "face" | "words">): string {
+  if (!ask.face) return ask.kind === "bind-first" && ask.words ? "your new face" : "this browser";
+  return /^face h\d+(?= |$)/.exec(ask.words)?.[0] ?? "a face of this browser";
 }
 
 /** The reset ask id the page's navigation names (`#reset=<id>`), or null: the ceremony then stands as a reset ceremony. */
