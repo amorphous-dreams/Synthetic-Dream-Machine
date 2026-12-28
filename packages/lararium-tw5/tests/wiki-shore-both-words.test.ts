@@ -4,12 +4,13 @@
  */
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
-import { wikiSkip, skipNote } from "./test-wiki.js";
+import { GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 import { afterDispatch, remote, shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
 
 /** The badge as its source file says it. */
 const source = (name: string): string => readFileSync(new URL(`../tiddlers-lararium/${name}.tid`, import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
-const BADGE = source("parallel-drafts-badge");
+/** A page draws its templates under the global functions, the one that names a writer among them. */
+const BADGE = GLOBAL_IMPORT + source("parallel-drafts-badge");
 /** The sidebar's list, for a copy whose page left takes its badge along. */
 const COPIES = source("kept-copies");
 const X = "lar:///t/both/x", Y = "lar:///t/both/y";
