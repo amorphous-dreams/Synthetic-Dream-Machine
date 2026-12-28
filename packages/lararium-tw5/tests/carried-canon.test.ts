@@ -125,6 +125,19 @@ describe.skipIf(wikiSkip)(`the house's red ink and starting story${skipNote}`, (
     const filter = e.wiki.getTiddlerText("$:/DefaultTiddlers")!;
     const story = e.wiki.filterTiddlers(filter);
     expect(story[0]).toBe("lar:///ha.ka.ba/lares/docs/welcome");
-    expect(story[1]).toBe("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry");
+    // This rig holds no seed, so the entry opens where it rests, in the herm; a wiki that holds it opens its own.
+    expect(story[1]).toBe("lar://herm/ha.ka.ba/lares/api/noosphere-boot#/entry");
+    e.setTiddler({ title: "lar:///ha.ka.ba/lares/api/noosphere-boot#/entry", text: "the entry, held here" });
+    expect(e.wiki.filterTiddlers(filter)[1]).toBe("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry");
+  });
+
+  test("a wiki that lacks the seed's entry opens it where it rests, in the herm", async () => {
+    const house = await bootTestWiki({});
+    const filter = house.wiki.getTiddlerText("$:/DefaultTiddlers")!;
+    const bare = await bootTestWiki({ skins: "grammar" });
+    expect(bare.wiki.tiddlerExists("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry") || bare.wiki.isShadowTiddler("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry")).toBe(false);
+    const story = bare.wiki.filterTiddlers(filter);
+    expect(story).toContain("lar://herm/ha.ka.ba/lares/api/noosphere-boot#/entry");
+    expect(story).not.toContain("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry");
   });
 });
