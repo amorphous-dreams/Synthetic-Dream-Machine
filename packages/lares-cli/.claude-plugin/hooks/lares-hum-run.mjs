@@ -37,14 +37,14 @@ const cli = (argv) => (process.env.LARES_BIN ? [process.execPath, [process.env.L
 /** The live deps for `humSummoned`; `label` names the log. */
 export function summonedHumDeps(label) {
   return {
-    fields: (title, recipe) => {
-      const [bin, argv] = cli(["get", `title=${recipe ? title.replace(/^lar:\/\/\//, `lar://${recipe}/`) : title}`, "json=true"]);
+    fields: (address) => {
+      const [bin, argv] = cli(["get", `title=${address}`, "json=true"]);
       const out = spawnSync(bin, argv, { encoding: "utf8" });
       if (out.status !== 0) return null;
       try { const a = JSON.parse(out.stdout); return a?.ok === true ? (a.data?.tiddler?.fields ?? a.data?.fields ?? null) : null; } catch { return null; }
     },
-    steps: (title, recipe) => {
-      const [bin, argv] = cli(["get", `title=lar://${recipe || ""}/`, `filter=[prefix[${title}/ah/]]`, "all=true", "json=true"]);
+    steps: ({ title, recipe }) => {
+      const [bin, argv] = cli(["get", `title=lar://${recipe ?? ""}/`, `filter=[prefix[${title}/ah/]]`, "all=true", "json=true"]);
       const out = spawnSync(bin, argv, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
       if (out.status !== 0) return null;
       try { const a = JSON.parse(out.stdout); return a?.ok === true && Array.isArray(a.data?.titles) ? stepLeaves(title, a.data.titles) : null; } catch { return null; }
