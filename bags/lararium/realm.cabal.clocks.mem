@@ -82,7 +82,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares cabal clock
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares cabal clock]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares cabal clock]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -98,6 +98,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kM8PW7Fq1-1VB6-MIq7TH8uxePMWPt2C9jT4JZtSK2U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Tl0KXbMhBEdCjiGc_YpHgIP5dAJoYSeaNOKW4u4tl3Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -97,7 +97,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares ddate
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares ddate]] ~ the terminal; reads the local day once; the format rides as +FORMAT and the date as day month year`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares ddate]] ~ the terminal; reads the local day once; the format rides as +FORMAT and the date as day month year`>>
 ```
 
 <<~/ahu>>
@@ -125,6 +125,6 @@ The calendar core stands at `@lararium/mesh/ddate` and its chance at `@lararium/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ieLOBnFL82KbKrwyxUK3CW9HHBJtizEqQspdptEAGN0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;25a6puFU1n4ZRASiZ5X2zrpSpJwsvvK2h4JC01IaCC4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -85,7 +85,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares vessel census
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel census]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares vessel census]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -101,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EBFa_QZ0tLlsS68GYhq1dAIw9sQ81sB8eQsJg-LVd_M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r9UtaAYmaRlYIjlyB3ZTtLHLCqDzyEbCVibGw4xCmCQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

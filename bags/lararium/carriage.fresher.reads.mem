@@ -83,7 +83,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares vessel fresher
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel fresher]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares vessel fresher]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;M5Tm-ECDqRcGkdtngMOGk3i_6mis6lUO3nhrQUGBQ9o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CQT2YWkdN52Inra5VS1c5rKK5lFsizzG_O5vS_RU8fg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

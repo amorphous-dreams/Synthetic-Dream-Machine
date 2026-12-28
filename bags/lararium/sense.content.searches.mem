@@ -93,7 +93,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares sense search
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares sense search]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares sense search]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lHet-RskWMea0PFiXD1wCKJdxHKCLi8A6Jw5Y-u1yTM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oLN_KVzzDnvtEwFHSzkD2UL3aTg5Gy6yXY0qDBS41cQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

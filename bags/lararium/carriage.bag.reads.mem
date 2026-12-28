@@ -89,7 +89,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares bag show
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares bag show]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares bag show]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;h8OAGeDU-hgJ9TM4EKFoQJ7puwqIVgpsH8sUpGHayIc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vy0D2WpzDirfnRWsbn-vKCnRo7Fgi2GeAuflenOsEig`>>
 
 <<^ code=`&#x0004;` to=`?`>>

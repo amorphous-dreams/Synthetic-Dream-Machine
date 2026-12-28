@@ -75,7 +75,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares wiki parse
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki parse]] ~ the terminal; the cut lands on stdout as JSON`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares wiki parse]] ~ the terminal; the cut lands on stdout as JSON`>>
 ```
 
 <<~/ahu>>
@@ -91,6 +91,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3aI4mptfAIUYbRSktVVUasc65hKPuZPASrlS28HB96k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ai4rWBTQm1xRbtBUNPFL-UhrHm9ft3_QuRNjAZgIeg8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
