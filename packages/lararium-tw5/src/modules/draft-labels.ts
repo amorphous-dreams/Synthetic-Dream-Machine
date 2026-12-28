@@ -7,15 +7,25 @@ module-type: startup
  * draft-labels: WHAT A DRAFT SAYS ABOUT TWO VERSIONS LEAVES WITH THE DRAFT. The house marks a parallel draft with `lar-conflict-*` fields (who
  * wrote it, which fields differ, why the house turned it down). TiddlyWiki's save copies every field but its own two, and hands the page
  * to `th-saving-tiddler` first, so one hook drops the marks before the page lands, in every wiki the page holds.
+ *
+ * A WAITING VERSION NEVER ANSWERS AS THE HAND'S OWN DRAFT. TiddlyWiki's pencil asks `findDraft` for a page's draft and opens the one it
+ * hears, so another hand's version would open as if the page itself did, and the check mark would put it over the page unasked. Here
+ * `findDraft` passes over every draft that carries the mark; the badge opens those by name.
  */
 interface Saved { readonly fields: Readonly<Record<string, unknown>> }
-declare const $tw: { readonly hooks: { addHook(name: "th-saving-tiddler", hear: (next: Saved) => Saved): void }; readonly Tiddler: new (...parts: unknown[]) => Saved };
+interface Drafts { each(see: (tiddler: Saved, title: string) => void): void; findDraft(target: string): string | undefined }
+declare const $tw: { readonly Wiki: { readonly prototype: Drafts }; readonly hooks: { addHook(name: "th-saving-tiddler", hear: (next: Saved) => Saved): void }; readonly Tiddler: new (...parts: unknown[]) => Saved };
 
 export const name = "lararium-draft-labels";
 export const after = ["load-modules"];
 export const synchronous = true;
 
 export function startup(): void {
+  $tw.Wiki.prototype.findDraft = function (target) {
+    let own: string | undefined;
+    this.each(({ fields }, title) => { if (fields["draft.title"] && fields["draft.of"] === target && !fields["lar-conflict-actor"]) own = title; });
+    return own;
+  };
   $tw.hooks.addHook("th-saving-tiddler", (next) => {
     const marks = Object.keys(next.fields).filter((field) => field.startsWith("lar-conflict-"));
     return marks.length === 0 ? next : new $tw.Tiddler(next, Object.fromEntries(marks.map((field) => [field, undefined])));

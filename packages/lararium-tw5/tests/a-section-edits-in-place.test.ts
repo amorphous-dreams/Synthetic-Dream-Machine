@@ -46,6 +46,19 @@ describe.skipIf(wikiSkip)(`a section and its draft${skipNote}`, () => {
     expect(press).not.toContain("action-navigate");
   });
 
+  test("another hand's waiting version opens nothing: the words and the pencil stand, and the pencil makes a draft of its own", () => {
+    const theirs = `${DRAFT} by heron`, find = (): string | undefined => (e.wiki as unknown as { findDraft(title: string): string | undefined }).findDraft(SECTION);
+    e.setTiddler({ title: theirs, "draft.of": SECTION, "draft.title": SECTION, "lar-conflict-actor": "heron", text: "Heron's words." });
+    const html = section(SECTION);
+    expect(html).toContain("The entry's words.");
+    expect(html).toContain("lar-mark-pencil");
+    expect(html).not.toContain("<textarea");
+    expect(find()).toBeUndefined();
+    e.setTiddler({ title: DRAFT, "draft.of": SECTION, "draft.title": SECTION, text: "Mine." });
+    expect(find()).toBe(DRAFT);
+    drop(DRAFT); drop(theirs);
+  });
+
   test("a section whose draft waits draws that draft's editor in place of its words, and its neighbour stays readable", () => {
     e.setTiddler({ title: DRAFT, "draft.of": SECTION, "draft.title": SECTION, text: "The entry's words, mended." });
     const html = section(SECTION);
@@ -108,7 +121,7 @@ describe.skipIf(wikiSkip)(`a section and its draft${skipNote}`, () => {
 
   test("COST: the section asks the field index one question and walks no store", () => {
     const text = e.wiki.getTiddlerText(SECTION_TEMPLATE)!;
-    expect(text).toContain("[field:draft.of<currentTiddler>limit[1]]");
+    expect(text).toContain("{{{ [field:draft.of<currentTiddler>");
     const all = e.wiki.each as unknown as { byField?: (name: string, value: string) => string[] | null };
     if (!all.byField) return;
     const own = all.byField, asked: string[][] = [];
