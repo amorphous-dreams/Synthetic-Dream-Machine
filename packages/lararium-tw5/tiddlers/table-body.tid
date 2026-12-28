@@ -1,0 +1,29 @@
+title: lar:///ha.ka.ba/lararium/templates/table/body
+type: text/vnd.tiddlywiki
+
+<!-- A TABLE OF DEALT SECTIONS (provisional). A tiddler tagged `$:/tags/lares/Table` keeps section addresses in its `list`
+     field, in order, and draws each as a card (templates/table/card). The table holds addresses alone: every card draws and
+     saves its section's own record, so one record stands on many tables.
+
+     The cards reorder by the core's own list drag (`list-links-draggable`), and a title dropped on a card or on the table's
+     foot joins the list, a section's mark among them.
+
+     FACE UP, FACE DOWN. A card draws face down where its section's lens reads pulse (`lar.lens`), so the river dial turns a
+     whole table. The table's own two presses write each listed section's stop alone, and a press on a back turns that one card
+     up. The table's words stand above the cards. -->
+\whitespace trim
+\procedure lar-table-turn()
+<$list filter="[list<table>]" variable="dealt">
+<$action-setfield $tiddler={{{ [<dealt>addprefix[/]addprefix<story>addprefix[$:/temp/lares/aperture-card/]] }}} text=<<rank>>/>
+</$list>
+\end
+<$let table=<<currentTiddler>> story={{{ [<tv-story-list>!is[blank]] ~[[$:/StoryList]] }}}>
+<$transclude $field="text" $mode="block"/>
+<div class="lar-table">
+<div class="lar-table-dial" role="group" aria-label="turn every card">
+<$let rank="pulse"><$button class="tc-btn-invisible lar-table-down" actions=<<lar-table-turn>> data-lar-grain="pulse">face down</$button></$let>
+<$let rank="arc"><$button class="tc-btn-invisible lar-table-up" actions=<<lar-table-turn>> data-lar-grain="arc">face up</$button></$let>
+</div>
+<$macrocall $name="list-links-draggable" field="list" type="div" subtype="div" class="lar-table-cards" itemTemplate="lar:///ha.ka.ba/lararium/templates/table/card" emptyMessage="Drag a section's mark here."/>
+</div>
+</$let>

@@ -10,6 +10,8 @@ type: text/vnd.tiddlywiki
        sigil    the literal sigil for the hover; blank draws the word alone
        unfolds  the title whose info panel a press unfolds; blank draws a mark that presses nothing
 
+     A pressing mark serves as its record's handle too: a drag of it carries the title, the core's own drag of titles.
+
      A static export (`tv-config-static`) draws the word and the sigil alone: no press, no panel, no pencil.
 
      lar-mark-info — THE PANEL A PRESS UNFOLDS. The file's meta fence stands on the page as TiddlyWiki's own info panel, with all
@@ -42,7 +44,7 @@ type: text/vnd.tiddlywiki
 \whitespace trim
 <span class="lar-mark">
 <%if [<unfolds>!is[blank]] :filter[<tv-config-static>!match[yes]] %>
-<$button tag="a" class="lar-mark-word" actions=<<lar-mark-press>>><$text text=<<word>>/></$button>
+<$draggable tiddler=<<unfolds>> tag="span"><$button tag="a" class="lar-mark-word" actions=<<lar-mark-press>>><$text text=<<word>>/></$button></$draggable>
 <%else%>
 <span class="lar-mark-word"><$text text=<<word>>/></span>
 <%endif%>
