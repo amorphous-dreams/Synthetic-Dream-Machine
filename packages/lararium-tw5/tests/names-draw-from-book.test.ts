@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { rig } from "./door-rig.js";
-import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import { CANON, DAEMON, PERSONAL, rig } from "./door-rig.js";
+import { wikiSkip, skipNote } from "./test-wiki.js";
 import { isPersonalTitle } from "../src/filters/lar-kind.js";
 
 const body = (file: string) => readFileSync(new URL(`../tiddlers-lararium/${file}.tid`, import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
@@ -36,8 +36,9 @@ describe.skipIf(wikiSkip)(`names draw from the private book${skipNote}`, () => {
     expect(draftTitle).toBe("Draft of 'Page'");
   });
   test("the naming button creates a book entry and opens its editor", async () => {
-    const engine = await bootTestWiki();
-    const tw = engine.$tw as any;
+    const house = await rig({ as: "names-button", personal: true, shore: true });
+    const tw = house.engine.$tw as any;
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "lar:///ha.ka.ba/lararium/config/current-wiki-temp", text: DAEMON }));
     const key = "123456789abc", book = prefix + key;
     tw.wiki.addTiddler(new tw.Tiddler({ title: "Page", modifier: key, text: "words" }));
     const source = `${body("who")}\n<$navigator story="$:/StoryList" history="$:/HistoryList"><$tiddler tiddler="Page">${body("subtitle-modifier")}</$tiddler></$navigator>`;
@@ -54,6 +55,11 @@ describe.skipIf(wikiSkip)(`names draw from the private book${skipNote}`, () => {
     tw.wiki.addTiddler(new tw.Tiddler(tw.wiki.getTiddler(drafts[0]), { text: "Friend" }));
     button.dispatchEvent({ type: "tm-save-tiddler", param: drafts[0], tiddlerTitle: drafts[0] });
     expect(tw.wiki.getTiddlerText(book)).toBe("Friend");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await house.landed();
+    expect(await house.layer(PERSONAL, book)).toBe("Friend");
+    expect(await house.layer(DAEMON, book)).toBeNull();
+    expect(await house.layer(CANON, book)).toBeNull();
   });
 
 });
