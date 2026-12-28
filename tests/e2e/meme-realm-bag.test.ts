@@ -50,17 +50,18 @@
 
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
-import { openRepo } from "../../packages/lararium-mesh/src/automerge-repo.js";
+import { openRepo, type Repo } from "../../packages/lararium-mesh/src/automerge-repo.js";
 import { standVesselHives } from "../../packages/lararium-keyhive/src/vessel-hives.js";
 import { openHiveFiles } from "../../packages/lararium-node/src/hive-files.js";
 import { startNexusClientDial } from "../../packages/lararium-node/src/nexus-client-dial.js";
+import { wireKey } from "../../packages/lararium-mesh/src/proven-wire.js";
 import { edgeLedgerDocUrl, storedLarRecord, type GateBundlePin, type LarDoc } from "../../packages/lararium-mesh/src/index.js";
 import { hearthPinIndex, DAEMON_BAG_ID, strangerFace } from "../../packages/lararium-node/probes/crossing-synthetic-world.js";
 import {
-  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, vesselStoreRepo, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, faceDeviceEdge,
+  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, readStagedAtRest, writeStagedAtRest, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, faceDeviceEdge,
   type LarInstance, type CliResult,
 } from "../harness/instance.js";
 import { CROSSING_OPEN, CROSSING_REFUSED } from "../harness/crossing.js";
@@ -143,37 +144,8 @@ let bPut = false;
 const errorOf = (text: string): string =>
   JSON.stringify((JSON.parse(text.split("\n").find((l) => l.startsWith("{")) ?? "{}") as Record<string, unknown>)["error"] ?? null);
 
-/**
- * A COHERENT COPY of a store whose daemon still runs, or a loud failure. The automerge store compacts `incremental` chunks
- * while the walk reads the tree, so a copy can lose a file mid-walk (`ENOENT`, CI run 42102707425) or finish with a chunk set
- * that holds no whole document. A copy that finished proves nothing about its content, and the absence check below reads
- * "(unavailable)" as absence, so an incoherent copy would pass it vacuously. Each attempt therefore copies onto a clean target and
- * then proves the copy by opening it and reading `mustHold`, a document the vessel certainly keeps, as a non-empty document. Only a
- * copy that answers that known positive returns; six attempts that do not throw. The copy opens as the vessel rests it, by
- * fate (`vesselStoreRepo`): a bare NodeFS adapter over a fate store reads no document, and every attempt read alike.
- */
-async function copyLiveStore(from: string, to: string, mustHold: string): Promise<void> {
-  let last = "no attempt ran";
-  for (let attempt = 1; attempt <= 6; attempt++) {
-    rmSync(to, { recursive: true, force: true });
-    try { cpSync(from, to, { recursive: true }); }
-    catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-      last = `attempt ${attempt}: a file left the store mid-copy`;
-      continue;
-    }
-    const probe = await vesselStoreRepo(to);
-    try {
-      const held = await Promise.race([
-        probe.find<LarDoc>(mustHold as AutomergeUrl).then((h) => JSON.stringify(h.doc() ?? {}), () => ""),
-        new Promise<string>((res) => setTimeout(() => res(""), 10_000)),
-      ]);
-      if (held.length > 2) return;
-      last = `attempt ${attempt}: the copy holds no readable ${mustHold}`;
-    } finally { await probe.rest().catch(() => undefined); }
-  }
-  throw new Error(`copyLiveStore: no coherent copy of ${from} in six attempts (${last})`);
-}
+/** What a repo at rest holds of one document, as text; `(unavailable)` where no home of that vessel holds it. */
+const heldText = async (repo: Repo, url: string): Promise<string> => { try { return JSON.stringify((await repo.find<LarDoc>(url as AutomergeUrl)).doc() ?? {}); } catch { return "(unavailable)"; } };
 
 describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relation ★", () => {
   beforeAll(async () => {
@@ -456,7 +428,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const cRepo = openRepo({ backend: hives.backend });
     const dial = startNexusClientDial({
       syncUrl: `ws://127.0.0.1:${portAOuter}${gatePinA!.route}`, pins, hearth: "hearth-a", nexus: gatePinA!.nexus, aud: DAEMON_BAG_ID, hives,
-      homes: [{ home: "place", seed: spySeed.slice(), backend: hives.place.backend,
+      homes: [{ home: "place", key: wireKey(spySeed), backend: hives.place.backend,
         presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history } }],
     });
     try {
@@ -695,21 +667,9 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // A's atom key, off her face's anchored device edge; her own ledger reads from a COPY of her store (her daemon keeps running).
     const daemonUrl = bootDocUrl(A!, "daemon");
     expect(daemonUrl, "A's boot names her daemon document").toBeTruthy();
-    const copyA = mkdtempSync(join(stageDir(), "lares-ledger-copyA-"));
-    await copyLiveStore(vesselStorageDir(A!), copyA, daemonUrl!);
-    const repoCopy = await vesselStoreRepo(copyA);
-    let atomKeyA = "";
-    let ownLedgerA = "";
-    try {
-      atomKeyA = (await faceDeviceEdge(A!)).deviceVerifyingKey.replace(/^0x/i, "").toLowerCase();
-      // CONTROL for the store check below: A's own ledger holds entries under the ledger's prefix, so their absence on B reads.
-      if (atomKeyA) {
-        ownLedgerA = await Promise.race([
-          repoCopy.find<LarDoc>(edgeLedgerDocUrl(atomKeyA)).then((h) => JSON.stringify(h.doc() ?? {}), () => "(unavailable)"),
-          new Promise<string>((res) => setTimeout(() => res("(unavailable)"), 10_000)),
-        ]);
-      }
-    } finally { await repoCopy.rest().catch(() => {}); rmSync(copyA, { recursive: true, force: true }); }
+    const atomKeyA = (await faceDeviceEdge(A!)).deviceVerifyingKey.replace(/^0x/i, "").toLowerCase();
+    // CONTROL for the store check below: A's own ledger holds entries under the ledger's prefix, so their absence on B reads.
+    const ownLedgerA = await readStagedAtRest(A!, (repo) => heldText(repo, edgeLedgerDocUrl(atomKeyA)), 0);
     expect(atomKeyA, "A's device edge names her atom key").toMatch(/^[0-9a-f]{64}$/);
     expect(ownLedgerA.includes("dreamnet/edge-ledger/"), `CONTROL — A's own store holds entries of her ledger: ${ownLedgerA.slice(0, 200)}`).toBe(true);
     const ledgerUrlA = edgeLedgerDocUrl(atomKeyA);
@@ -720,12 +680,11 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(catalogUrlB, "B's boot names her catalog").toBeTruthy();
     const portB = B!.port;
     await B!.stopDaemonOnly();
-    const repoB = await vesselStoreRepo(vesselStorageDir(B!));
-    try {
-      const catalog = await repoB.find<LarDoc>(catalogUrlB as AutomergeUrl);
-      catalog.change((d) => { d.tiddlers[ALIAS] = storedLarRecord(ALIAS, { text: ledgerUrlA }, "alias"); });
-      await repoB.flush();
-    } finally { await repoB.rest().catch(() => {}); }
+    await writeStagedAtRest(B!, async (repo) => {
+      const catalog = await repo.find<LarDoc>(catalogUrlB as AutomergeUrl);
+      await catalog.change((d) => { d.tiddlers[ALIAS] = storedLarRecord(ALIAS, { text: ledgerUrlA }, "alias"); });
+      await repo.flush();
+    }, 0);
     B = await openStaged({ tag: "B", root: rootB, port: portB, found: async () => {}, daemonEnv: { LAR_WIRE_LOG: "1" } });
     expect(await awaitRendezvous(B), `B stands again:\n${B.bootLog().slice(-800)}`).toBe(true);
     const back = await pollB(90_000);
@@ -746,17 +705,10 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
     // B's own store, read from a COPY (her daemon keeps running for the steps after): no entry of A's ledger stands there.
-    const copyB = mkdtempSync(join(stageDir(), "lares-ledger-copyB-"));
-    await copyLiveStore(vesselStorageDir(B), copyB, catalogUrlB!);
-    const repoCopyB = await vesselStoreRepo(copyB);
-    try {
-      const body = await Promise.race([
-        repoCopyB.find<LarDoc>(ledgerUrlA as AutomergeUrl).then((h) => JSON.stringify(h.doc() ?? {}), () => "(unavailable)"),
-        new Promise<string>((res) => setTimeout(() => res("(unavailable)"), 10_000)),
-      ]);
-      console.error(`meme-realm-bag ⑮b MEASURE B's store for A's ledger: ${body.slice(0, 160)}`);
-      expect(body.includes("dreamnet/edge-ledger/"), `B's store holds A's edge ledger: ${body.slice(0, 200)}`).toBe(false);
-    } finally { await repoCopyB.rest().catch(() => {}); rmSync(copyB, { recursive: true, force: true }); }
+    const [catalogB, body] = await readStagedAtRest(B, async (repo) => [await heldText(repo, catalogUrlB!), await heldText(repo, ledgerUrlA)] as const, 0);
+    expect(catalogB, "CONTROL — the reader opens B's store: her catalog names the alias").toContain(ALIAS);
+    console.error(`meme-realm-bag ⑮b MEASURE B's store for A's ledger: ${body.slice(0, 160)}`);
+    expect(body.includes("dreamnet/edge-ledger/"), `B's store holds A's edge ledger: ${body.slice(0, 200)}`).toBe(false);
   });
 
   // ── ⑬ THE MEASURE: WHERE THE RETURN LANE STOPS ──────────────────────────────────────────────────
@@ -821,22 +773,23 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     let aRealmTitles: string[] = [];
     let bRealmTitles: string[] = [];
     try {
-      const repo = await vesselStoreRepo(vesselStorageDir(A!));
-      if (catalogUrl) {
-        const isle = await repo.find(catalogUrl as never);
-        pointer = String((isle.doc() as { tiddlers?: Record<string, { tiddler?: { text?: string } }> })?.tiddlers?.[USER_BAG]?.tiddler?.text ?? "");
-      }
-      if (realmDoc) {
-        const rd = await repo.find(realmDoc as never);
-        aRealmTitles = Object.keys((rd.doc() as { tiddlers?: Record<string, unknown> })?.tiddlers ?? {});
-      }
-      if (registered) {
-        const held = await repo.find(registered as never);
-        const rec = (held.doc() as { tiddlers?: Record<string, { tiddler?: { text?: string } }> })?.tiddlers?.[URI];
-        const text = String(rec?.tiddler?.text ?? "");
-        replicaHasB = String(text.includes("#/b") || JSON.stringify((held.doc() as object) ?? {}).includes("#/b"));
-        replicaHasMarker = String(JSON.stringify((held.doc() as object) ?? {}).includes("#/a-marker"));
-      }
+      await readStagedAtRest(A!, async (repo) => {
+        if (catalogUrl) {
+          const isle = await repo.find(catalogUrl as never);
+          pointer = String((isle.doc() as { tiddlers?: Record<string, { tiddler?: { text?: string } }> })?.tiddlers?.[USER_BAG]?.tiddler?.text ?? "");
+        }
+        if (realmDoc) {
+          const rd = await repo.find(realmDoc as never);
+          aRealmTitles = Object.keys((rd.doc() as { tiddlers?: Record<string, unknown> })?.tiddlers ?? {});
+        }
+        if (registered) {
+          const held = await repo.find(registered as never);
+          const rec = (held.doc() as { tiddlers?: Record<string, { tiddler?: { text?: string } }> })?.tiddlers?.[URI];
+          const text = String(rec?.tiddler?.text ?? "");
+          replicaHasB = String(text.includes("#/b") || JSON.stringify((held.doc() as object) ?? {}).includes("#/b"));
+          replicaHasMarker = String(JSON.stringify((held.doc() as object) ?? {}).includes("#/a-marker"));
+        }
+      }, 0);
     } catch (err) {
       lines.push(`(i) the replica read threw: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -850,17 +803,18 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     let bReplicaHasB = "unmeasured";
     let bReplicaHasMarker = "unmeasured";
     try {
-      const repoB = await vesselStoreRepo(vesselStorageDir(B!));
-      if (realmDoc) {
-        const rdB = await repoB.find(realmDoc as never);
-        bRealmTitles = Object.keys((rdB.doc() as { tiddlers?: Record<string, unknown> })?.tiddlers ?? {});
-      }
-      if (registered) {
-        const heldB = await repoB.find(registered as never);
-        const body = JSON.stringify((heldB.doc() as object) ?? {});
-        bReplicaHasB = String(body.includes("#/b"));
-        bReplicaHasMarker = String(body.includes("#/a-marker"));
-      }
+      await readStagedAtRest(B!, async (repoB) => {
+        if (realmDoc) {
+          const rdB = await repoB.find(realmDoc as never);
+          bRealmTitles = Object.keys((rdB.doc() as { tiddlers?: Record<string, unknown> })?.tiddlers ?? {});
+        }
+        if (registered) {
+          const heldB = await repoB.find(registered as never);
+          const body = JSON.stringify((heldB.doc() as object) ?? {});
+          bReplicaHasB = String(body.includes("#/b"));
+          bReplicaHasMarker = String(body.includes("#/a-marker"));
+        }
+      }, 0);
     } catch (err) {
       lines.push(`(iv) B's replica read threw: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -884,16 +838,14 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test.skipIf(seatLaunched)("⑭b B's own store holds neither A's live Kahu document, nor her daemon document or catalog (⑮)", async () => {
     expect(kahuDocs.lararium, "⑭ named the document").toBeTruthy();
     try { await B!.stopDaemonOnly(); } catch { /* ⑬ already stopped it */ }
-    const repoB = await vesselStoreRepo(vesselStorageDir(B!));
-    try {
+    const catalogB = bootDocUrl(B!, "catalog");
+    await readStagedAtRest(B!, async (repo) => {
+      expect(await heldText(repo, catalogB!), "CONTROL — the reader opens B's store: her catalog reads").toContain("tiddlers");
       for (const [bag, url] of [...Object.entries(kahuDocs), ...Object.entries(privateDocsA).filter(([, u]) => u !== "")]) {
-        const body = await Promise.race([
-          repoB.find(url as never).then((h) => JSON.stringify((h.doc() as object) ?? {}), () => "(unavailable)"),
-          new Promise<string>((res) => setTimeout(() => res("(unavailable)"), 10_000)),
-        ]);
+        const body = await heldText(repo, url);
         console.error(`meme-realm-bag ⑭b MEASURE B's store for ${bag} (${url}): ${body.slice(0, 160)}`);
         expect(body.includes("p26.kahu.walk") || body.includes("tiddlers\":{\"lar:"), `B's store holds A's ${bag}: ${body.slice(0, 200)}`).toBe(false);
       }
-    } finally { await repoB.rest().catch(() => {}); }
+    }, 0);
   });
 });
