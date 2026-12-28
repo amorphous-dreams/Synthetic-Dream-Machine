@@ -122,10 +122,10 @@ export async function tendReport(ports: TendPorts, o: TendOpts): Promise<TendRep
       if (at >= 0) entries[at] = failed; else entries.push(failed);
     }
     // Entries that drifted before and read aligned now are the ones this run wrote.
-    const wroteIds = new Set(res.wrote.map((w) => /\(([^)]+)\)$/.exec(w)?.[1]).filter((x): x is string => x !== undefined));
+    const wroteIds = new Set(res.changed);
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i]!;
-      if (entry.radius === radius && entry.state === "aligned" && (wroteIds.has(entry.id) || res.wrote.includes(entry.path))) entries[i] = { ...entry, state: "wrote" };
+      if (entry.radius === radius && entry.state === "aligned" && wroteIds.has(entry.id)) entries[i] = { ...entry, state: "wrote" };
     }
   }
   const refused = entries.filter((r) => r.state === "refused"), unreachable = entries.filter((r) => r.state === "unreachable");

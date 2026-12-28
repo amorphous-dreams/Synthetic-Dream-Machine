@@ -60,6 +60,22 @@ describe("lares rite tend", () => {
     expect(second.entries.every((x) => x.state === "aligned" || x.state === "absent")).toBe(true);
   });
 
+  it("marks only entries that drifted before a shared target was written", async () => {
+    const w = world();
+    mkdirSync(join(w.homes.native, ".claude"), { recursive: true });
+    await tendReport(w, { yes: true, force: false, radius: "home" });
+    const path = join(w.homes.native, ".claude", "settings.json");
+    const config = JSON.parse(readFileSync(path, "utf8"));
+    delete config.hooks.Stop;
+    writeFileSync(path, JSON.stringify(config));
+    const before = await tendReport(w, { yes: false, force: false, radius: "home" });
+    const after = await tendReport(w, { yes: true, force: false, radius: "home" });
+    const drifted = before.entries.filter((e) => e.path === path && e.state === "would-write").map((e) => e.id).sort();
+    expect(drifted.length).toBeGreaterThan(0);
+    expect(after.entries.filter((e) => e.path === path && e.state === "wrote").map((e) => e.id).sort()).toEqual(drifted);
+    expect(after.entries.some((e) => e.path === path && e.state === "aligned")).toBe(true);
+  });
+
   it("the git guard seats in both radii: the checkout's own settings for every session it hosts, and the home beside it", async () => {
     const w = world();
     await tendReport(w, { yes: true, force: false, radius: "repo" });
