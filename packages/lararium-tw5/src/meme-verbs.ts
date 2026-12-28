@@ -55,7 +55,7 @@ import { isHouseCanonBag, requireKahuReach, type KahuReachSource } from "@larari
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { designatedBagOf } from "@lararium/mesh/recipe";
-import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, wikiSlotUri, type WikiSlotKind, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
 import {
   CABAL_REALM_RE,
   REALM_ID_TIDDLER,
@@ -308,15 +308,28 @@ function unmarked(slug: string | null): string | null {
   return slug.replace(/^@/, "") || null;
 }
 
+/** The wiki a container's `recipe` names: the worn face's daemon wiki where it reads `default`. */
+const slugOfRecipe = (recipe: string | null): string => recipe === null || recipe === "default" ? DAEMON_WIKI_SLUG : recipe;
+
+/** The layers of a wiki a hand may write by their own word. `temp` lives in one engine and no door reaches it. */
+export const OWN_LAYER_WORDS = ["personal", "draft", "working"] as const satisfies readonly WikiSlotKind[];
+const isOwnLayerWord = (word: string): word is typeof OWN_LAYER_WORDS[number] => (OWN_LAYER_WORDS as readonly string[]).includes(word);
+
+/** Which layer of its own wiki a container's bag names, or null where it names a layer beneath them. */
+export function ownLayerOf(target: { readonly recipe: string | null; readonly bag: string | null }): WikiSlotKind | null {
+  return target.bag === null ? null : wikiSlotKindOf(slugOfRecipe(target.recipe), bagUriOf(target.bag));
+}
+
 /**
  * THE ADDRESS CONTRACT, for every record call at this door: the call names a wiki (`args.recipe`), and naming none reads the
  * worn face's daemon wiki, `recipe: "default"`; the answer names it. A bag alone names a layer of that default wiki, never a
  * store of its own: `args.bag` picks one layer inside the recipe's stack (`refuseUnstackedLayer` proves the membership).
+ * `personal`, `draft` and `working` name that wiki's own layer of the word; a full address passes as written.
  */
 export function readContainer(args: Readonly<Record<string, unknown>>, _verb: string): Omit<MemeArgs, "uri"> {
   const recipe = unmarked(optionalStringArg(args, "recipe")) ?? "default";
   const bag = unmarked(optionalStringArg(args, "bag"));
-  return { recipe, bag: bag ?? null };
+  return { recipe, bag: bag !== null && isOwnLayerWord(bag) ? wikiSlotUri(slugOfRecipe(recipe), bag) : bag };
 }
 
 /**
@@ -338,7 +351,7 @@ export async function refuseUnstackedLayer(opts: Pick<MemeVerbOptions, "composit
   if (stack.includes(bag)) return;
   const others = ((await opts.recipesStacking?.(bag)) ?? []).filter((s) => s !== slug);
   const named = others.length > 0 ? `the wikis whose recipes stack it: ${others.map((s) => `lar://${s}/`).join(" · ")}` : "no wiki's recipe stacks it that this face reads";
-  throw new VerbRefusal("wiki-layer-unstacked", `wiki-layer-unstacked: ${verb} wiki "${target.recipe}" holds no layer "${bag}" in its stack; ${named}.${stack.length > 0 ? ` This wiki stacks: ${stack.join(" · ")}.` : ""} Nothing moved.`);
+  throw new VerbRefusal("wiki-layer-unstacked", `wiki-layer-unstacked: ${verb} wiki "${target.recipe}" holds no layer "${bag}" in its stack; ${named}.${stack.length > 0 ? ` This wiki stacks: ${stack.join(" · ")}.` : ""} Its own layers read bag=${OWN_LAYER_WORDS.join(", bag=")}. Nothing moved.`);
 }
 
 /** A bag's own store, by the three reaches in order: a mounted layer (writable for a put), an

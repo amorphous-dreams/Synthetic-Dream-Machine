@@ -2,8 +2,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { verifyBcc } from "@lararium/memetic-frame";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { evaluateMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
-import { CANON, DAEMON, MEME, SECRET, historyRig, memeText, reader, rig, type Answer, type Rig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, PERSONAL, SECRET, historyRig, memeText, reader, rig, type Answer, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { doorOver, everywhere } from "./door-rig.js";
 import { seatShore } from "../src/island-recipe.js";
@@ -157,6 +158,41 @@ describe.skipIf(wikiSkip)(`a put into one bag's own store${skipNote}`, () => {
     const read: Answer = await r.get({ bag: "daemon", title: MEME, meme: true, aperture: "arc" });
     expect(read["meme"].text).toMatch(/bare[\s\S]*a in the bag/);
     expect(read["meme"].text).not.toContain("body of b");
+  });
+});
+
+describe.skipIf(wikiSkip)(`a put into a layer of the wiki's own${skipNote}`, () => {
+  const WORDS = "lar:///t/aside";
+  beforeEach(async () => { r = await rig({ personal: true }); });
+
+  test("bag=personal asks no reason: the words land in the private layer alone, read back there, and leave by the same word", async () => {
+    await r.seat(DAEMON, { title: WORDS, text: "shared" });
+    const put = await r.put({ bag: "personal", title: WORDS, text: "kept close" }, everywhere);
+    expect(put).toMatchObject({ decision: "put", bag: PERSONAL, layer: "personal" });
+    expect(put).not.toHaveProperty("because");
+    expect([await r.layer(PERSONAL, WORDS), await r.layer(DAEMON, WORDS)]).toEqual(["kept close", "shared"]);
+    expect((await r.get({ bag: "personal", title: WORDS }, everywhere))["tiddler"].fields).toMatchObject({ text: "kept close" });
+    expect(await r.del({ bag: "personal", title: WORDS }, everywhere)).toMatchObject({ decision: "removed", bag: PERSONAL });
+    expect(await r.layer(DAEMON, WORDS)).toBe("shared");
+    expect(await r.layer(PERSONAL, WORDS)).toBeNull();
+  });
+
+  test("a wiki that lays no private layer says so, and nothing lands", async () => {
+    r = await rig();
+    await refuses(r.put({ bag: "personal", title: WORDS, text: "x" }, everywhere), "wiki-layer-unstacked");
+    (r.opts as { recipeOf?: unknown }).recipeOf = async () => ({ tiddler: { title: "lar:///ha.ka.ba/recipes/daemon" } });
+    await refuses(r.put({ bag: "personal", title: WORDS, text: "x" }, everywhere), "layer-unlaid");
+  });
+
+  test("the gates still stand: a reader lands nothing, an unread word names the layers, and temp answers that no door reaches it", async () => {
+    await expect(r.put({ bag: "personal", title: WORDS, text: "x" }, reader)).rejects.toThrow(/cap-denied: admin/);
+    await expect(r.put({ bag: "private", title: WORDS, text: "x" })).rejects.toThrow(/wiki-layer-unstacked.*bag=personal, bag=draft, bag=working/);
+    const TEMP = "lar:///ha.ka.ba/wikis/daemon/temp";
+    r.composite.addLayer({ bagId: TEMP, store: new MemoryTiddlerStore(TEMP), writable: true, defaultWritable: false });
+    await refuses(r.put({ bag: TEMP, title: WORDS, text: "x" }), "layer-in-one-engine");
+    await refuses(r.put({ bag: "personal", because: "whim", title: WORDS, text: "x" }), "bag-put-unreasoned");
+    await expect(r.put({ bag: "daemon", title: WORDS, text: "x" })).rejects.toThrow(/bag-put-unreasoned.*carriage\.bag\.moves/);
+    expect(await r.layer(PERSONAL, WORDS)).toBeNull();
   });
 });
 

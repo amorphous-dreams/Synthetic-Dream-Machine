@@ -58,7 +58,7 @@ The fences refuse by name: a family's `type` derives from its text (`family-carr
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record written, any right-intent string; a slot title <root>#/x names one slot`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
-<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the named wiki's own stack, beside because=; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
+<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the named wiki's own stack: personal, draft and working name its own layers and ask no reason; a layer beneath them wants because=, or a move by lar:///carriage.bag.moves; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the new text: on a root the whole carrier, on a slot its body`>>
 <<has entity=`arg` name=`file` params=`takes/host-path skins/cli ~ the new text from a host file, or - for stdin; a pointer kind stages its bytes and lands as a pointer`>>
 <<has entity=`arg` name=`fields` params=`takes/json ~ field names to string values; a list rides as TiddlyWiki writes it`>>
@@ -67,7 +67,7 @@ The fences refuse by name: a family's `type` derives from its text (`family-carr
 <<has entity=`arg` name=`tag-remove` params=`takes/list ~ tags to remove`>>
 <<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>
 <<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>
-<<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this put writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag put naming none refuses bag-put-unreasoned (cure: title=lar://<wiki>/<root>)`>>
+<<has entity=`arg` name=`because` params=`takes/word ~ with a bag= beneath the wiki's own layers: why this put writes there (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag put naming none refuses bag-put-unreasoned (cure: title=lar://<wiki>/<root>)`>>
 <<has entity=`arg` name=`base` params=`takes/heads ~ the base last read, handed back as it came; the put lands there and merges, a family's section by section`>>
 <<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>
 ```
@@ -175,6 +175,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4ln1DIqBwhF8XN8Pdb0hFdt_vR_LTuvBG06ESD19Q7I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oCGM5xqbDEqXOJttJ3a3CTtsjjZzBTeN1GS1FiyeVGI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
