@@ -16,7 +16,7 @@ uri-path  = "realm.member.reads"
 
 ! realm.member.reads ~ the public record of admits, granting nothing
 
-`lares nexus members list=true [nexus=<aid>]` folds one Nexus's members board, the public record of the admits its kahu signed, as this replica last synced it. It grants nothing.
+`lares nexus members list=true [nexus=<aid>]` folds one Nexus's members board, the public record of the admits its kahu signed, as this replica last synced it. It grants nothing. The call awaits `nexus-members-list` at the house and the card's page (`#/draws`) draws that one answer, so the terminal, the seat, a page and the console read one text. A house that draws no page (dark, locked or faceless) leaves the terminal to ask the store and print its answer as data.
 
 <<~/ahu>>
 
@@ -72,21 +72,75 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 ~ the members as last synced`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[page human aid island sealEpochCid threshold seatedKeys members entries]] ~ the members as last synced`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the board: its seating, its members and its entries
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+<$let members={{{ [<answer>jsonextract[members]] }}} entries={{{ [<answer>jsonextract[entries]] }}}>
+<$lar.line text="nexus members — the carriage-contracts board, a public record of admits (never authority):"/>
+<$lar.line text={{{ [<answer>jsontype[aid]match[string]then<answer>jsonget[aid]] ~[[(no charter — a private nexus of one)]] +[addprefix[  nexus:      ]] }}}/>
+<$lar.line text=```  island:     ${ [<answer>jsonget[island]] }$```/>
+<$lar.line text={{{ [<answer>jsonget[sealEpochCid]!is[blank]] ~[[(unseated — the registry stays inert)]] +[addprefix[  epoch:      ]] }}}/>
+<$lar.line text=```  quorum:     ${ [<answer>jsonget[threshold]] }$-of-N · seated keys: ${ [<answer>jsonget[seatedKeys]] }$```/>
+<$lar.line text=```  members (${ [<members>jsonindexes[]count[]] }$ as of last sync):```/>
+<$list filter="[<members>jsonindexes[]]" variable="at"><$lar.line text={{{ [<members>jsonget<at>addprefix[    ]] }}}/></$list>
+<$list filter="[<members>jsonindexes[]count[]match[0]]" variable="none"><$lar.line text="    (none this replica has synced — a peer may hold members; the seated kahu remain the floor)"/></$list>
+<$lar.line text=```  board entries (${ [<entries>jsonindexes[]count[]] }$):```/>
+<$list filter="[<entries>jsonindexes[]]" variable="at"><$let entry={{{ [<entries>jsonextract<at>] }}}>
+<$lar.line text=```    ${ [<entry>jsonget[action]pad:suffix[6],[ ]] }$ ${ [<entry>jsonget[evidenceCid]split[]first[16]join[]] }$…  ${ [<entry>jsonget[nym]split[]first[16]join[]] }$…  (${ [<entry>jsonextract[parents]jsonindexes[]count[]] }$ parent(s), ${ [<entry>jsonget[signers]] }$ sig${ [<entry>jsonget[contractIn]match[true]then[, contract-in]] }$)```/>
+</$let></$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares nexus members
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares nexus members]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///realm.member.reads#/draws spells/[[lares nexus members]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///realm.member.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///realm.member.reads#/draws spells/[[act lar:///realm.member.reads]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///realm.member.reads#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! realm.member.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///realm.member.reads#/draws spells/realm.member.reads ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +156,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CQY1Cv0Lyd4EgZVq-cqz5tMjbW2Gs96daB9MQfqQKes`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6EyJde7sLzJPtFsPJdvZEpIEmYdjoK7Bj9OIJR2k3ZQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

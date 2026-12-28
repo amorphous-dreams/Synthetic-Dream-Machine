@@ -781,20 +781,6 @@ def test_analyze_lens_reads_weld_to_the_cli_table():
     assert {k: sorted(v) for k, v in ANALYZE_LENS_READS.items()} == {k: sorted(v) for k, v in inv["analyze_lens_reads"].items()}
 
 
-def test_the_wiki_acts_switch_hold_and_release_by_slug(monkeypatch):
-    from lares_mcp import SeatArgumentRefused
-    mcp, _, calls = _routed_tools(monkeypatch)
-    acts = (("lar:///engine.wiki.switches", "wiki-switch"), ("lar:///engine.wiki.holds", "wiki-hold"),
-            ("lar:///engine.wiki.releases", "wiki-release"))
-    for address, verb in acts:
-        mcp.seat_acts[address](slug="w")
-        assert calls.pop() == (verb, {"slug": "w"})
-    for address, _ in acts:
-        with pytest.raises(SeatArgumentRefused, match="slug"):
-            mcp.seat_acts[address](slug="")
-    assert calls == []
-
-
 # ── THE ONE CALL (comms-ux-enacts landing 11): five tools, each forwarding {verb, params} to the vessel's `call`; an act
 #    whose handler rests in the seat comes back `handler/seat` with its bound args, and the seat runs it. ──
 

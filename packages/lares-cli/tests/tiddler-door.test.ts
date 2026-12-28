@@ -326,25 +326,41 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.refuse = ""; h.replyFor = null; out.mockRestore(); err.mockRestore(); }
   });
 
-  test("★ one runner serves a card that names its verb: it sends the verb, answers its landing, and refuses an unmet want under the answer's own cause ★", async () => {
-    const HOLDS = "lar:///engine.wiki.holds";
-    let landed: Record<string, unknown> = { verb: "wiki-hold", slug: "works", held: true };
-    let mu: Record<string, unknown> = {};
-    h.replyFor = () => (h.calls.length === 1 ? { has: "<<~ has name=`" + HOLDS + "`>>", handler: "host", address: HOLDS, params: { slug: "works" }, asks: { verb: "wiki-hold", wants: "held" }, ...mu } : landed);
-    const out = vi.spyOn(console, "log").mockImplementation(() => {});
-    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+  test("★ `wiki hold|release|switch` cross whole to their cards and print the receipt; an act the house did not land exits 5; only a switch names remount ★", async () => {
+    const out = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    let unmet: Record<string, unknown> = {};
+    h.replyFor = () => ({ page: "lar:///engine.wiki.holds#/draws", human: "held → works", ...unmet });
     try {
-      expect(await dispatch([HOLDS, "slug=works"])).toBe(0);
-      expect(h.calls[1]).toEqual({ verb: "wiki-hold", args: { slug: "works" } });
+      for (const [word, params] of [["hold", {}], ["release", {}], ["switch", { remount: "true" }]] as const) {
+        h.calls.length = 0;
+        expect(await dispatch(["wiki", word, "works"]), word).toBe(0);
+        expect(h.calls, word).toHaveLength(1);
+        expect(h.calls[0], word).toMatchObject({ verb: "call", args: { words: ["wiki", word, "works"], params } });
+      }
+      expect(out.mock.calls.flat().join(" ")).toContain("held → works");
+      unmet = { unmet: "hold-full" };
+      expect(await dispatch(["wiki", "hold", "works"])).toBe(5);
       h.calls.length = 0;
-      landed = { verb: "wiki-hold", slug: "works", held: false, cause: "hold-full", detail: "ten of ten stand held" };
-      expect(await dispatch([HOLDS, "slug=works"])).toBe(5);
-      expect(err.mock.calls.flat().join(" ")).toContain("hold-full: ten of ten stand held");
-      h.calls.length = 0;
-      mu = { mu: { asked: "pentacle", carry: "_0" } };
-      expect(await dispatch([HOLDS, "slug=works", "mu=pentacle"])).not.toBe(0);
-      expect(h.calls, "a preview sends no hold").toHaveLength(1);
+      expect(await dispatch(["wiki", "hold"])).toBe(2);
+      expect(h.calls).toEqual([]);
     } finally { h.replyFor = null; out.mockRestore(); err.mockRestore(); }
+  });
+
+  test("★ `nexus members` prints the page its card drew; a place that draws none asks the store; a missing list= stops before either ★", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.replyFor = (args) => "words" in args ? { page: "lar:///realm.member.reads#/draws", human: "nexus members — drawn" } : { members: [] };
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["nexus", "members", "list=true", "nexus=a1"])).toBe(0);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call"]);
+      expect(log.mock.calls.flat().join(" ")).toContain("nexus members — drawn");
+      h.refuse = "place-faceless: no"; h.refuseAs = "place-faceless"; h.calls.length = 0;
+      await dispatch(["nexus", "members", "list=true"]);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call", "nexus-members-list"]);
+      h.calls.length = 0;
+      expect(await dispatch(["nexus", "members"])).toBe(2);
+      expect(h.calls).toEqual([]);
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; log.mockRestore(); err.mockRestore(); }
   });
 
   test("★ `library list` and `library show` cross whole to their cards, and print the page the library wiki drew ★", async () => {
@@ -604,25 +620,15 @@ describe("a bag names one store and no wiki", () => {
 });
 
 describe("wiki hold and switch wire", () => {
-  test.each([
-    ["hold", "wiki-hold", { slug: "works" }],
-    ["release", "wiki-release", { slug: "works" }],
-  ])("wiki %s sends %s", async (sub, verb, wireArgs) => {
+  test.each(["hold", "release", "switch"])("wiki %s takes a bare word or a wiki's address to its card; a record's address refuses", async (sub) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     for (const said of ["works", "lar://works/"]) await cmdWiki(argv("wiki", [sub, said], {}, {}));
-    expect(h.calls).toEqual([{ verb, args: wireArgs }, { verb, args: wireArgs }]);
+    expect(h.calls.map((c) => c.args["words"])).toEqual([["wiki", sub, "works"], ["wiki", sub, "works"]]);
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await cmdWiki(argv("wiki", [sub, "lar://works/ha.ka.ba/x"], {}, {}))).toBe(2);
     expect(h.calls).toHaveLength(2);
     vi.restoreAllMocks();
   });
-  test.each([[{}, "wiki-switch", { slug: "works", remount: true }]])(
-    "switch flags %j send %s", async (flags, verb, wireArgs) => {
-      vi.spyOn(console, "log").mockImplementation(() => {});
-      await cmdWiki(argv("wiki", ["switch", "works"], {}, flags));
-      expect(h.calls).toEqual([{ verb, args: wireArgs }]);
-      vi.restoreAllMocks();
-    });
   test("status prints the page its card drew; a place that draws none reads the verb's own answer; any other refusal stands", async () => {
     h.replyFor = () => ({ page: "lar:///engine.layer.reads#/draws", human: "wikis (0):" });
     const seen = async (...line: string[]) => { h.calls.length = 0; await run(argv("wiki", ["status", ...line])); return h.calls.map(({ verb, args }) => (verb === "call" ? ["call", args["verb"], args["words"], args["params"]] : [verb, args])); };
