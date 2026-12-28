@@ -670,11 +670,41 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
     expect(left).toEqual([]);
   });
 
-  test("one that stands dark, unknown or crossed refuses by name; a face renamed answers under its new name at the next call", async () => {
-    for (const [title, more, reason] of [[`quiet:${T}`, {}, "face-not-open"], [`nowhere:${T}`, {}, "address-owner-unknown"], [`lar://stranger@default/${T.slice(7)}`, {}, "address-who-unknown"], [THERE, { target: "h2" }, "address-target-crossed"], [`mara:${T}`, { target: "h1" }, "address-target-crossed"]] as const) await expect(get(title, more), title).rejects.toMatchObject({ reason });
+  test("one that stands dark or unknown refuses by name; a face renamed answers under its new name at the next call", async () => {
+    for (const [title, more, reason] of [[`quiet:${T}`, {}, "face-not-open"], [`nowhere:${T}`, {}, "address-owner-unknown"], [`lar://stranger@default/${T.slice(7)}`, {}, "address-who-unknown"]] as const) await expect(get(title, more), title).rejects.toMatchObject({ reason });
     own = { iris: "default" };
     await expect(get(`mara:${T}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
     expect(await get(`iris:${T}`)).toMatchObject({ recipe: "default" });
+  });
+
+  test("six reads reach another face by the address alone: a vessel's read carries the visit, a terminal's keeps the address whole, and a shut face refuses each", async () => {
+    const FACE = "ahi-nalu:lar:///", filter = "[tag[memory]]", asked: Array<[string, Answer]> = [];
+    const table = new VerbTable();
+    for (const verb of ["tiddler-get", "wiki-filter", "wiki-parse", "wiki-status", "wiki-survey"]) table.register(verb, async (args) => { asked.push([verb, args]); return { face: 1, visit: true, recipe: "default", titles: [], layers: [] }; });
+    for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) table.answer(address, seat);
+    table.answer("lar:///engine.wiki.parses", { verb: "wiki-parse" });
+    const call = makeCallReactor(table, tiddlerCallSource({ ...r.opts, faceRealms: () => own, visits: () => visits }, () => null));
+    const ask = (args: Record<string, unknown>) => call({ surface: "cli", ...args }, ctx()) as Promise<Answer>;
+    for (const [verb, params, reads, heard] of [
+      ["lar:///engine.record.reads", { title: THERE }, "tiddler-get", { title: T, target: "h1" }],
+      ["lar:///engine.filter.pages", { title: FACE, filter }, "wiki-filter", { filter, target: "h1" }],
+      ["lar:///engine.wiki.parses", { title: THERE }, "wiki-parse", { title: T, target: "h1" }],
+      ["lar:///engine.wiki.parses", { title: FACE, text: "''x''" }, "wiki-parse", { text: "''x''", target: "h1" }],
+      ["lar:///engine.layer.reads", { title: FACE }, "wiki-status", { target: "h1" }],
+    ] as const) {
+      await ask({ verb, params });
+      expect(asked.at(-1), verb).toEqual([reads, expect.objectContaining(heard)]);
+      await expect(ask({ verb, params: { ...params, title: params.title.replace("ahi-nalu", "quiet") } }), verb).rejects.toMatchObject({ reason: "face-not-open" });
+      await expect(ask({ verb, params: { ...params, title: params.title.replace("ahi-nalu", "nowhere") } }), verb).rejects.toMatchObject({ reason: "address-owner-unknown" });
+    }
+    const ran = asked.length;
+    for (const [words, params] of [[["wiki", "render"], { title: THERE }], [["wiki", "render"], { title: FACE, text: "x" }], [["meme", "project"], { title: THERE, to: "md" }]] as const) {
+      const bound = await ask({ bind: true, words, params });
+      expect(bound, words.join(" ")).toMatchObject({ bound: true, params });
+      for (const word of ["target", "recipe"]) expect(bound["params"]).not.toHaveProperty(word);
+      await expect(ask({ bind: true, words, params: { ...params, title: `quiet:${T}` } })).rejects.toMatchObject({ reason: "face-not-open" });
+    }
+    expect(asked).toHaveLength(ran);
   });
 
   test("a rename left there refuses while canon in the herm links the title, the herm gives no answer or its canon still arrives, lit or dark, and nothing leaves", async () => {
