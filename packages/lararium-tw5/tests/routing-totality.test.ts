@@ -119,6 +119,7 @@ describe.skipIf(wikiSkip)(`routing totality — the cascade routes, it does not 
     expect(route("$:/temp/x")).toBe("SLOT/temp");
     expect(route("$:/state/y")).toBe("SLOT/temp");
     expect(route("$:/state/folded/x")).toBe("SLOT/personal");
+    expect(route("$:/lares/names/123456789abc")).toBe("SLOT/personal");
     expect(route("lar:///ha.ka.ba/x/y")).toBe("SLOT/working");
   });
 
