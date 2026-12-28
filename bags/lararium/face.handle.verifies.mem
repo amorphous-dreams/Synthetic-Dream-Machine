@@ -86,7 +86,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares handle verify-attestation
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares handle verify-attestation]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares handle verify-attestation]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GQYzuTGdhNdmjGWb9PARsWyLZRT9b5CyA7_RPRYG_bM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i7YO7w3EdxsVHs6zuVHuI18GOfchYoUbpP54SjBZmIE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

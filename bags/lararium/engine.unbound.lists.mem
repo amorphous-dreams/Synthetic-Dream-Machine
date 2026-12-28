@@ -78,7 +78,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares vessel unbound
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares vessel unbound]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel unbound]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -94,6 +94,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jMOOx_NVDCS72fm1H8-g1MbE3SdeBnTqTIB3MbqyKPs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;92hmfE4IFhgCMigvxGq8ehEHDT6uHE5k4sV8H8W_QkI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

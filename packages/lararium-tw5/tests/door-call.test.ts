@@ -239,11 +239,6 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
     expect((await r.on("cli", "lar:///engine.wiki.releases", { slug: "works" }, everywhere))["asks"]).toEqual({ verb: "wiki-release" });
     expect((await r.on("cli", "lar:///engine.wiki.switches", { slug: "works" }, everywhere))["asks"], "a card that names none carries none").toBeUndefined();
     expect((await r.on("mcp", "lar:///engine.wiki.holds", { slug: "works" }, everywhere))["asks"], "the seat runs its own").toBeUndefined();
-    for (const reads of ["lar:///oracle.calendar.dates", "lar:///sense.content.searches"]) await r.seatCanon(herm, reads);
-    const line = async (door: string, args: Record<string, unknown>): Promise<unknown> => (await r.on("cli", door, args, everywhere))["line"];
-    expect(await line("lar:///oracle.calendar.dates", { year: "2026", day: "14", month: "12", format: "%A" }), "seated params ride in seat order, led as the card says").toEqual(["ddate", "+%A", "14", "12", "2026"]);
-    expect(await line("lar:///sense.content.searches", { query: "two words", "not-root": "a" }), "named params ride by name, and no default joins").toEqual(["sense", "search", "two words", "not-root=a"]);
-    expect(await line("lar:///engine.wiki.switches", { slug: "works" }), "an act hands over no line").toBeUndefined();
   });
 
   test("realm act addresses reach their registry seat on MCP with the wiki folded from the address", async () => {

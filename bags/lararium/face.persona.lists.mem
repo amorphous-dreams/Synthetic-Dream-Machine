@@ -80,7 +80,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares persona list
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares persona list]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares persona list]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -96,6 +96,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;56QPIWtrjVHQxF0PqVbrtjZmoQOYWygaSLz3nABaCM8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JZGD_gU319M9uWxwnj6DU0CC8dCaee17Ow5gZvUR2Fg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
