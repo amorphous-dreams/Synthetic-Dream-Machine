@@ -2552,7 +2552,7 @@ async function prepareNodeBootOn(
     const held = Object.entries(state.doc()?.tiddlers ?? {}).map(([, r]) => shareEntryOf((plainRecordOrNull(r as never)?.tiddler ?? {}) as Record<string, unknown>)).filter((r): r is ShareEntry => r !== null);
     const { put, remove } = reconcileShareEntries(file, held);
     if (put.length + remove.length === 0) return;
-    await landRecords(state, Object.fromEntries(put.map((entry) => { const { title: _t, ...fields } = shareEntryFields(entry); const title = shareEntryTitle(entry.slug); return [title, storedLarRecord(title, fields, "share-config")]; })), remove);
+    await landRecords(state, Object.fromEntries(put.map((entry) => { const { title: _t, ...fields } = shareEntryFields(entry); const title = shareEntryTitle(entry.slug, entry.kind, entry.owner); return [title, storedLarRecord(title, fields, "share-config")]; })), remove);
     console.log(`[share] the share config's file reconciled into the vessel state: ${put.length} entry(s) written, ${remove.length} removed`);
   };
   // THE LIT FACE'S BASES SIDECAR (`face-labels`): kept true off the face's own working slots while it stands.

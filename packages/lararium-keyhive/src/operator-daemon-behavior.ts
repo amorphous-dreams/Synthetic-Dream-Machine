@@ -42,7 +42,7 @@ import {
   askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
-import { applyShares, liftCarriedShares, wasHanded } from "./share-apply.js";
+import { applyShares, liftCarriedShares, madeItsOwn, wasHanded } from "./share-apply.js";
 import { seatGrantee, unseatGrantee, type SharedSeat } from "./share-seat.js";
 import { followHandedBags } from "./handed-bags.js";
 import { DocumentUnavailableRefusal } from "@lararium/mesh/find-or-throw";
@@ -2007,7 +2007,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             face: daemonAuth.personaGroupId!,
             hive: () => doorOf(wornHand().key),
             ownLayer: ownWorking,
-            shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug).map((r) => `${r.kind}:${r.slug}`),
+            shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug && (!r.owner || !daemonAuth.faceRelation || r.owner === daemonAuth.faceRelation)).map((r) => `${r.kind}:${r.slug}`),
             // EVERY LOOKUP FAULT THROWS: only a slot no document stands for reads as no layer (never a zero for a fault). A draft or
             // personal slot reads only where the face's OWN binding entry names it (`faceOwnSlot`): the floor's fallback reads none.
             layers: async (slug) => {
@@ -2086,8 +2086,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }
       // THE SHARE CONFIG (sealed-store#/the-share-config): its entries rest in the vessel's fixed-title state, which no face reads;
       // the operator's CLI door writes them (and the file beside them), and no agent surface reaches them.
-      registry.register("share-set", makeShareSetReactor({ state: () => vesselStateOf(ctx) }), { summary: "Write or remove one share entry ($:/config/lares/share/<slug>): who reads and writes a bag, by face key.", surfaces: [VERB_SURFACE.cli] });
-      registry.register("share-list", makeShareListReactor({ state: () => vesselStateOf(ctx) }), { summary: "List the share entries the vessel's fixed-title state holds.", surfaces: [VERB_SURFACE.cli] });
+      registry.register("share-set", makeShareSetReactor({ state: () => vesselStateOf(ctx) }), { summary: "Write or remove one share entry ($:/config/lares/share/<owner>/<slug>): who reads and writes a bag, by face key.", surfaces: [VERB_SURFACE.cli] });
+      const listShares = makeShareListReactor({ state: () => vesselStateOf(ctx) });
+      registry.register("share-list", async (args, context) => {
+        // `slug` asks one more thing: whether the worn face made a bag or wiki of that word itself, so a share line names the right owner.
+        const slug = typeof args["slug"] === "string" ? args["slug"].trim() : "", key = daemonAuth.faceRelation;
+        const half = slug !== "" && key && ctx.faceCatalogUrl && !isHouseCanonBag(meshBagUri(slug)) ? (await findOrThrow(ctx.repo, ctx.faceCatalogUrl, "the worn face's catalog half") as DocHandle<LarDoc>).doc() : null;
+        return { ...await listShares(args, context) as object, ...(half && (madeItsOwn(half, slug) || mintedWiki(half, slug)) ? { maker: key } : {}) };
+      }, { summary: "List the share entries the vessel's fixed-title state holds; a slug asks whether the worn face made it.", surfaces: [VERB_SURFACE.cli] });
       // SHARING BY A SEAT, NEVER A COPY: the owner face's hive seats the grantee face's circle on the bag's document, both lit in
       // this island, and the grantee's hive hears of it. An owner or grantee that stands shut refuses by name, and the vessel keeps
       // the grant owed behind an opaque flag until both stand lit.

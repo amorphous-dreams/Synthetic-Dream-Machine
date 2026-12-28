@@ -58,7 +58,7 @@ describe("the share config lands", () => {
     const out = await r.run(true);
     expect(out).toMatchObject({ granted: 1, pending: 0 });
     expect(JSON.stringify(r.granteeHalf.doc().tiddlers[NOTES])).toContain("automerge:notesDoc");
-    expect(r.grants).toEqual([{ bag: NOTES, owner: 0, grantee: 1, access: "read", ownerGroup: "g0", granteeGroup: "g1" }]);
+    expect(r.grants).toEqual([{ share: "notes", bag: NOTES, owner: 0, grantee: 1, access: "read", ownerGroup: "g0", granteeGroup: "g1" }]);
     expect(r.flags.size).toBe(0);
   });
 
@@ -97,7 +97,7 @@ describe("the share config lands", () => {
     });
     // The owner worn: the delegation lands and the entry carries; nothing waits behind a shut face, for none stands shut.
     expect(await run(0)).toMatchObject({ granted: 1, pending: 0, carried: 1, lifted: 0 });
-    expect(grants).toEqual([{ bag: NOTES, owner: 0, grantee: 1, access: "edit", ownerGroup: "g0", granteeGroup: "g1" }]);
+    expect(grants).toEqual([{ share: "notes", bag: NOTES, owner: 0, grantee: 1, access: "edit", ownerGroup: "g0", granteeGroup: "g1" }]);
     expect(flags.size).toBe(0);
     expect(granteeHalf.doc().tiddlers[NOTES], "no byte of the grantee's sealed half moved while another face stood worn").toBeUndefined();
     expect([...carried.values()].map((c) => `${c.group} ${c.bag}`)).toEqual([`g1 ${NOTES}`]);
@@ -576,5 +576,35 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
       expect(free.text, "CONTROL").toContain("automerge:theirNotes");
       expect(free.out.sameWord, "CONTROL").toBeUndefined();
     }
+  });
+
+  test("RED SA16 — two faces each share a `notes` of their own: each landing grants its maker's document, a reader of both keeps the first whole and hears of the second, and one unshare leaves the other", async () => {
+    const halves = [half({ [NOTES]: "automerge:zero" }), half({ [NOTES]: "automerge:one" }), half({}), half({})];
+    const NAMES = ["zero", "one", "two", "three"];
+    const entries: ShareEntry[] = [
+      { slug: "notes", kind: "bag", read: "two", write: "", owner: "zero" },
+      { slug: "notes", kind: "bag", read: "two three", write: "", owner: "one" },
+    ];
+    const granted: string[] = [], revoked: string[] = [];
+    const land = (standing: ShareEntry[], unshare?: string[]) => applyShares({
+      entries: async () => standing, salt: "salt",
+      faces: NAMES.map((key, handleIndex) => ({ handleIndex, key, petname: key, group: `g${handleIndex}`, catalog: async () => halves[handleIndex]! })),
+      grant: async (g) => { granted.push(`${g.owner}>${g.grantee}`); return { fresh: true, locks: [] }; },
+      revoke: async (g) => { revoked.push(`${g.owner}>${g.grantee}`); },
+      flag: { set: async () => {}, clear: async () => {} },
+      ...(unshare ? { unshare } : {}),
+    });
+    const textAt = (at: number) => String((halves[at]!.doc().tiddlers[NOTES] as { tiddler: { text: unknown } } | undefined)?.tiddler.text);
+    const out = await land(entries);
+    expect(granted.sort()).toEqual(["0>2", "1>3"]);
+    expect([0, 1, 2, 3].map(textAt)).toEqual(["automerge:zero", "automerge:one", "automerge:zero", "automerge:one"]);
+    expect(out.sameWord).toEqual([{ slug: "notes", grantee: 2, maker: 1 }]);
+    await land(entries);
+    expect(textAt(2), "a replay moves nothing").toBe("automerge:zero");
+
+    await land(entries, ["zero/notes"]);
+    expect(revoked, "one entry leaves and the other's grants stand").toEqual(["0>2"]);
+    await land([entries[1]!]);
+    expect(textAt(2), "with the first share gone, the second arrives").toBe("automerge:one");
   });
 });

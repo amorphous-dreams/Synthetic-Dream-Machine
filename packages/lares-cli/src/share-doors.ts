@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
-import { SHARE_CONFIG_FILE, keyedShareEntry, parseShareFile, serializeShareFile, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { SHARE_CONFIG_FILE, keyedShareEntry, parseShareFile, serializeShareFile, shareEntryKey, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -31,6 +31,8 @@ export interface ShareDoors {
   readonly err: (line: string) => void;
   /** How a share reads the hand behind this run: the house gate over the command's own branch. Absent: the gate reads it. */
   readonly hand?: () => HandReading;
+  /** The worn face's key where that face made the bag or wiki of this word itself; null where it did not, or no vessel answers. */
+  readonly maker?: (slug: string) => Promise<string | null>;
   /** The house's projections home, where a founded working layer's realm id reaches its realm label (`realm-labels/<pet>.json`). */
   readonly projections: () => string;
 }
@@ -43,6 +45,13 @@ export function shareSetArgs(entry: ShareEntry): Record<string, unknown> {
     slug: entry.slug, kind: entry.kind, read: entry.read, write: entry.write,
     ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.note ? { note: entry.note } : {}),
   };
+}
+
+/** Lay one entry in the vessel; an entry whose owner turned leaves the title its former owner named (`share-set` itself takes the title no owner claimed). Null where no vessel answers. */
+export async function layShareEntry(doors: Pick<ShareDoors, "verb">, entry: ShareEntry, prior?: ShareEntry): Promise<Record<string, unknown> | null> {
+  const set = await doors.verb("share-set", shareSetArgs(entry));
+  if (set !== null && prior?.owner && shareEntryKey(prior) !== shareEntryKey(entry)) await doors.verb("share-set", { slug: prior.slug, owner: prior.owner, remove: true });
+  return set;
 }
 
 /** What the read-back reaches: the vessel's receipt by request id. */
@@ -148,6 +157,10 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
       throw e;
     }
   },
+  maker: async (slug) => {
+    const said = await LIVE_SHARE_DOORS.verb("share-list", { slug });
+    return typeof said?.["maker"] === "string" ? said["maker"] : null;
+  },
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 };
@@ -187,9 +200,8 @@ export async function keyTheShares(doors: Pick<ShareDoors, "verb" | "projections
   let entries: ShareEntry[];
   try { entries = parseShareFile(text); } catch { return; }
   const keyed = entries.map((entry) => keyedShareEntry(entry, faces, formerFace(doors)));
-  const turned = keyed.filter((entry, i) => entry !== entries[i]);
-  if (turned.length === 0) return;
-  for (const entry of turned) await doors.verb("share-set", shareSetArgs(entry));
+  if (keyed.every((entry, i) => entry === entries[i])) return;
+  for (const [i, entry] of keyed.entries()) if (entry !== entries[i]) await layShareEntry(doors, entry, entries[i]);
   doors.file.write(serializeShareFile(keyed));
 }
 

@@ -150,8 +150,8 @@ describe("the share door", () => {
     expect(await cmdShare("wiki", f.doors)(args(["cold-shelf"], {}, { remove: true }))).toBe(0);
     expect(parseShareFile(f.file()!)).toEqual([]);
     expect(f.verbs.map((v) => v.name), "the landed grants revoke first, with the entry still standing; then the entry leaves").toEqual(["share-apply", "share-set"]);
-    expect(f.verbs[0]!.args["unshare"]).toEqual(["cold-shelf"]);
-    expect(f.verbs[1]).toEqual({ name: "share-set", args: { slug: "cold-shelf", remove: true } });
+    expect(f.verbs[0]!.args["unshare"]).toEqual([`${HUMAN}/cold-shelf`]);
+    expect(f.verbs[1]).toEqual({ name: "share-set", args: { slug: "cold-shelf", owner: HUMAN, remove: true } });
     f.verbs.length = 0;
     expect(await cmdShare("bag", f.doors)(args(["cold-shelf"], { read: "h1 h2" }))).toBe(0);
     expect(parseShareFile(f.file()!)).toEqual([{ slug: "cold-shelf", kind: "bag", read: `${ENGINEER} ${REFEREE}`, write: "" }]);
@@ -182,7 +182,7 @@ describe("the share door", () => {
 
   test("a non-owner landing names the owner whose wear can hand on the share", async () => {
     const file = serializeShareFile([{ slug: "elyncia-referee", kind: "wiki", read: REFEREE, write: "", owner: HUMAN }]);
-    const f = fake({ file, applied: { granted: 0, pending: 0, unowned: ["elyncia-referee"] } });
+    const f = fake({ file, applied: { granted: 0, pending: 0, unowned: [`${HUMAN}/elyncia-referee`] } });
     expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "h1" }))).toBe(0);
     expect(f.out.join("\n")).toMatch(/joshua-fontany@daemon owns elyncia-referee; run `lares wear 0`, then this share/);
   });
@@ -332,6 +332,35 @@ describe("a share names a face by its key, never by the word it wears today", ()
     h.name(2, "joshua-fontany-engineer");
     await landShares(h.doors, h.faces());
     expect(reads(), "the old word on another face opens nothing").toMatchObject({ read: [1], waiting: [] });
+  });
+
+  test("RED SH17 — two faces each share a `notes` of their own: both entries stand, a line means the worn face's own, and a line that could mean either asks", async () => {
+    const h = house();
+    let maker: string | null = ENGINEER;
+    const doors: ShareDoors = { ...h.doors, maker: async () => maker };
+    
+    expect(await cmdShare("wiki", doors)(args(["notes"], { read: "h2" }))).toBe(0);
+    maker = HUMAN;
+    expect(await cmdShare("wiki", doors)(args(["notes"], { write: "h2" }))).toBe(0);
+    const held = () => parseShareFile(h.file()!).map((r) => [r.owner, r.read, r.write]);
+    const both = [[HUMAN, "", REFEREE], [ENGINEER, REFEREE, ""]];
+    expect(held()).toEqual(expect.arrayContaining(both));
+    expect(held()).toHaveLength(2);
+
+    maker = null;
+    h.verbs.length = 0;
+    expect(await cmdShare("wiki", doors)(args(["notes"], {}, { remove: true }))).toBe(2);
+    expect(h.err.join("\n")).toMatch(/2 faces each share a "notes" of their own .*owner=<face>/);
+    expect(h.verbs, "nothing moved").toEqual([]);
+    expect(await cmdShare("wiki", doors)(args(["notes"], { owner: "h1" }, { remove: true }))).toBe(0);
+    expect(h.verbs.find((v) => v.name === "share-apply")!.args["unshare"]).toEqual([`${ENGINEER}/notes`]);
+    expect(held(), "the other face's share stands").toEqual([both[0]]);
+  });
+
+  test("an entry no owner claimed turns into its maker's at the maker's next line, and never into a second one", async () => {
+    const h = house({ file: serializeShareFile([{ slug: "notes", kind: "wiki", read: REFEREE, write: "" }]) });
+    expect(await cmdShare("wiki", { ...h.doors, maker: async () => ENGINEER })(args(["notes"], { note: "why" }))).toBe(0);
+    expect(parseShareFile(h.file()!)).toEqual([{ slug: "notes", kind: "wiki", read: REFEREE, write: "", owner: ENGINEER, note: "why" }]);
   });
 
   test("a word waits for a face; the landing after one begins to wear it writes that face's key, once and for good", async () => {

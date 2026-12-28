@@ -51,9 +51,24 @@ describe("the share config", () => {
     ];
     const grants = owedGrants({ entries, faces: FACES, ownerOf: (b) => (b === bagUri("notes") ? 1 : 0), houseCanon: (b) => b === bagUri("sdm") });
     expect(grants).toEqual([
-      { bag: bagUri("notes"), owner: 1, grantee: 0, access: "edit" },
-      { bag: bagUri("notes"), owner: 1, grantee: 2, access: "read" },
+      { share: "notes", bag: bagUri("notes"), owner: 1, grantee: 0, access: "edit" },
+      { share: "notes", bag: bagUri("notes"), owner: 1, grantee: 2, access: "read" },
     ]);
+  });
+
+  test("RED SC7 — two faces each share a wiki of one word: two titles, two entries through the file, each owner's own answer", () => {
+    const mine: ShareEntry = { slug: "notes", kind: "wiki", read: "key-referee", write: "", owner: "key-human" };
+    const theirs: ShareEntry = { slug: "notes", kind: "wiki", read: "", write: "key-referee", owner: "key-engineer" };
+    const file = parseShareFile(serializeShareFile([mine, theirs]));
+    expect(file).toEqual([theirs, mine]);
+    expect(new Set(file.map((r) => shareEntryTitle(r.slug, r.kind, r.owner))).size).toBe(2);
+    expect(reconcileShareEntries(file, [mine, theirs]), "the vessel holds both already").toEqual({ put: [], remove: [] });
+    expect(resolveShare({ bag: bagUri("notes"), entries: file, faces: FACES, owner: 0 })).toMatchObject({ read: [0, 2], write: [0] });
+    expect(resolveShare({ bag: bagUri("notes"), entries: file, faces: FACES, owner: 1 })).toMatchObject({ read: [1, 2], write: [1, 2] });
+    const bare: ShareEntry = { slug: "notes", kind: "wiki", read: "key-referee", write: "" };
+    expect(reconcileShareEntries([mine], [bare]), "an entry that found its owner leaves its bare title").toEqual({ put: [mine], remove: [shareEntryTitle("notes")] });
+    expect(householdShareEntries([theirs], ["notes"], () => "key-human").map((r) => r.owner), "another face's own entry narrows nothing of mine").toEqual(["key-engineer", "key-human"]);
+    expect(householdShareEntries([mine], ["notes"], () => "key-human"), "CONTROL").toEqual([mine]);
   });
 
   test("SC4 — the pending flag names nothing", () => {
