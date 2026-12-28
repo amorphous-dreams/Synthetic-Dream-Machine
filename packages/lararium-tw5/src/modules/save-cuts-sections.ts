@@ -8,6 +8,11 @@ module-type: startup
  * per section; a memetic page typed in the editor landed whole. Here the check mark's hook hands the page to the deserializer's
  * own cutter (`splitBodyTiddler`): each section lands as its own tiddler, and the page keeps a call to it.
  *
+ * AT ARRIVAL TOO. TiddlyWiki's import (a JSON file, a paste, a drag from another wiki) lands each tiddler through
+ * `th-importing-tiddler` and never through the check mark; the same cutter hears that hook, so a memetic page that arrives with
+ * its sections inside its text lands cut (lar:///ha.ka.ba/kina/an-uncut-meme-draws-empty-sections). A bare `addTiddler` from
+ * code passes neither hook and lands as written.
+ *
  * WHAT IT LEAVES ALONE. A draft; a page of another type; a page whose text holds no section outside a code fence (the cutter
  * answers no children, and the page lands as typed). A section the new text omits stays: only its own delete removes it. A
  * section whose words read the same takes no write. A section that already stands takes the new words and keeps its other fields.
@@ -29,7 +34,7 @@ interface Store { getTiddler(title: string): Saved | undefined; addTiddler(tiddl
 declare const $tw: {
   readonly wiki: Store;
   readonly lares?: { readonly wikis?: { list(): ReadonlyArray<{ readonly wiki: Store }> } };
-  readonly hooks: { addHook(name: "th-saving-tiddler", hear: (next: Saved, draft?: Saved) => Saved): void };
+  readonly hooks: { addHook(name: "th-saving-tiddler" | "th-importing-tiddler", hear: (next: Saved, draft?: Saved) => Saved): void };
   readonly Tiddler: new (...parts: unknown[]) => Saved;
 };
 
@@ -38,7 +43,7 @@ export const after = ["load-modules"];
 export const synchronous = true;
 
 export function startup(): void {
-  $tw.hooks.addHook("th-saving-tiddler", (next, draft) => {
+  const cut = (next: Saved, draft?: Saved): Saved => {
     const title = String(next.fields["title"] ?? ""), text = next.fields["text"];
     if (next.fields["type"] !== CARRIER_TYPE || typeof text !== "string" || next.fields["draft.of"] !== undefined || title === "") return next;
     const mark = title.indexOf("#"), root = mark < 0 ? title : title.slice(0, mark);
@@ -57,5 +62,8 @@ export function startup(): void {
       if (moves) wiki.deleteTiddler(left);
     }
     return new $tw.Tiddler(next, { text: parent["text"] });
-  });
+  };
+  $tw.hooks.addHook("th-saving-tiddler", cut);
+  // An import lands each tiddler through its own hook and names no draft: the page arrives in the page's own store.
+  $tw.hooks.addHook("th-importing-tiddler", (next) => cut(next));
 }
