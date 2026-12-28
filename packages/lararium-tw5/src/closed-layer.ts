@@ -12,6 +12,7 @@
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { isFragmentTitle, rootAddressOf } from "@lararium/mesh/family";
+import { DAEMON_WIKI_SLUG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { routeBag, type CascadeWiki } from "./bag-cascade.js";
 import { withoutDraftBase } from "./draft-book.js";
 import { WAITING_DRAFT_ALERT_PREFIX } from "./record-port-projection.js";
@@ -24,8 +25,11 @@ export interface Closed { readonly waitsFor: string; readonly rests: string }
 const PRIVATE = /^(.+\/wikis\/[^/]+)\/personal$/;
 const WRITE_POINTER = "{lar:///ha.ka.ba/lararium/config/current-wiki-bag}";
 
-/** True where this composition's saves fall to a private layer: the one wiki any of this asks about. */
-export const savesPrivate = (layers: Pick<CompositeStore, "defaultWritableBagId">): boolean => PRIVATE.test(layers.defaultWritableBagId() ?? "");
+/** True where a shared wiki's saves fall to a private layer: the one case any of this asks about. A face's daemon wiki has no sharers, so it saves in private for its own reasons and nothing there waits. */
+export const savesPrivate = (layers: Pick<CompositeStore, "defaultWritableBagId">): boolean => {
+  const own = layers.defaultWritableBagId() ?? "";
+  return PRIVATE.test(own) && own !== wikiSlotUri(DAEMON_WIKI_SLUG, "personal");
+};
 
 /** The shared layer a save of `title` means and cannot reach, for a page resting in `rests`; null where the save may land. */
 export function closedLayer(layers: Layers, wiki: CascadeWiki, title: string, rests: string | undefined): string | null {

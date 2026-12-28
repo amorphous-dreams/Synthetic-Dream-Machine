@@ -4,6 +4,8 @@
  * the shared words stay in sight. A title nobody shared still saves in private. The put door's half stands in `wiki-engine.test.ts`.
  */
 import { afterEach, describe, expect, test } from "vitest";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { savesPrivate } from "../src/closed-layer.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { afterDispatch, personalBag, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 import { house } from "./write-road-rig.js";
@@ -135,4 +137,9 @@ describe.skipIf(!!wikiSkip)(`a page of the wiki, with no writer's seat${skipNote
     h.s.failures.family = null;
     await h.close();
   });
+});
+
+test("RED: a face's daemon wiki that saves in private waits for nobody", () => {
+  const saves = (slug: string, kind: "working" | "personal") => savesPrivate({ defaultWritableBagId: () => wikiSlotUri(slug, kind) });
+  expect([saves("kitchen", "personal"), saves("kitchen", "working"), saves("daemon", "personal"), saves("daemon", "working")]).toEqual([true, false, false, false]);
 });
