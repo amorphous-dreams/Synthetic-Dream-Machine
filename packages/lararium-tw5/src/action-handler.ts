@@ -122,7 +122,10 @@ import { familyViewOf, framedRootOf, placeMeme, saysTheSame } from "./place-meme
 import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { snapshotUnderOverrides, fresherAfterChange, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
-import { forwarderText, renameBeside, says, type Move } from "./rename-beside.js";
+import { caughtByMoves, forwarderText, says, withCaught, type Caught, type Move, type RelinkingWiki } from "./relink-caught.js";
+import { retitled } from "./ingest-gate.js";
+import { wikiHandsLeave, wikiHoldsHand, wikiLandsWaves } from "./island-recipe.js";
+import { staysHome } from "./stay-home.js";
 import type { IngestOps } from "./ingest-gate.js";
 import { pairRenames } from "./delete-gate.js";
 
@@ -148,8 +151,12 @@ const renderHash = (text: string): string => carrierHash(text);
  * (for hosts without a booted $tw, e.g. unit fakes).
  */
 export interface Tw5Deserializer {
-  /** The engine's own rename, run in a small wiki of its own (`rename-beside`). */
-  renameBeside(records: readonly Record<string, unknown>[], moves: readonly Move[]): ReturnType<typeof renameBeside>;
+  /**
+   * What the wiki's own engine rewrites as these titles move, caught and never landed (`relink-caught`). `heard` resolves once the
+   * wave's layer has told the wiki its changes; the wiki lands them, and each page a hand still holds leaves first. `waiting` names
+   * the pages whose hand could not leave.
+   */
+  relinks(moves: readonly Move[], heard: () => Promise<void>): Promise<{ readonly caught: ReadonlyMap<string, Caught>; readonly waiting: ReadonlySet<string> }>;
   /** Run TW5's registered deserializer over `text`. `typeOrExt` may be a content-type
    *  ("application/json") OR a file extension (".tid") — TW5 resolves an extension
    *  through its own fileExtensionInfo → contentTypeInfo chain, falling back to
@@ -188,6 +195,9 @@ export interface Tw5Deserializer {
    *  cache that holds no wiki. */
   memeticOps(): IngestOps<TiddlerFields>;
 }
+
+/** How many times a disk rename lets waiting hands leave before it reads the wiki as it stands. */
+const RELINK_SETTLE_ROUNDS = 4;
 
 /** The library tiddler that carries the placement, and with it the gate's memetic ops, inside the engine. */
 const PLACE_MEME_MODULE = "lar:///ha.ka.ba/lararium/tw5/modules/place-meme";
@@ -257,7 +267,18 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
       const info = cfg.fileExtensionInfo?.[ext.charAt(0) === "." ? ext : "." + ext];
       return info?.type;
     },
-    renameBeside: (records, moves) => renameBeside(engine.$tw, records, moves),
+    relinks: async (moves, heard) => {
+      for (let round = 0; ; round++) {
+        // RELINK FINDS ITS PAGES BY AN INDEX OF WHAT THE WIKI HOLDS, so the wiki takes in the whole wave before it answers.
+        await heard();
+        await wikiLandsWaves(engine);
+        const caught = caughtByMoves(engine.$tw.wiki as unknown as RelinkingWiki, moves);
+        const waiting = [...new Set([...caught.keys(), ...moves.flatMap((move) => move.family)])].filter((title) => wikiHoldsHand(engine, title));
+        if (waiting.length === 0 || round >= RELINK_SETTLE_ROUNDS) return { caught, waiting: new Set(waiting) };
+        // A hand whose save refuses stays waiting, and the next rounds read it so.
+        await wikiHandsLeave(engine, waiting).catch(() => undefined);
+      }
+    },
     memeticOps: () => (engine.$tw.modules.execute(PLACE_MEME_MODULE) as { memeticIngestOps: IngestOps<TiddlerFields> }).memeticIngestOps,
   };
 }
@@ -1910,43 +1931,61 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   // ONE CHANGE LANDS EVERY MOVE OF THE WAVE: each family under its new titles with each record's change-id preserved (the re-link, never a
   // fresh create), every link this bag holds, and the forwarders. A section's old title RETRACTS TO ABSENT and raises no kāpae, so a lower
   // copy there falls through. A record another layer holds stays as it stands and counts, and the forwarder answers it.
+  //
+  // THE RENAME RUNS IN THE WIKI THAT HOLDS THE PAGE. Where this worker's wiki mounts the bag, its own engine reads the links and this
+  // hand lands them. A bag reached by access alone (another face's layer, a bag no layer here mounts) shows its pages to no wiki in this
+  // worker, so its records move under their new titles, every other link keeps its words, and `unfollowed` counts the records that still say an old title.
   if (renames.length > 0) {
-    const family = new Map<string, LarTiddlerRecord>();
     const moves: Move[] = [];
-    for (const { fromUri, toUri } of renames) {
-      const titles: string[] = [];
-      for (const title of familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri)) {
-        const record = await readFromBag(access, action.toBag, title);
-        if (record) { titles.push(title); family.set(title, record); }
-      }
-      moves.push({ from: fromUri, to: toUri, family: titles });
-    }
-    const naming = new Map<string, { record: LarTiddlerRecord; bag: string }>();
-    for (const title of await opts.composite.listVisible()) {
-      if (family.has(title)) continue;
-      const found = await opts.composite.resolveTopmost(title), fields = found?.record.tiddler as Record<string, unknown> | undefined;
-      if (!found || !fields || found.record.meta?.deleted || fields["plugin-type"] !== undefined) continue;
-      if (moves.some((move) => says(fields, move.from))) naming.set(title, { record: found.record, bag: found.bagId });
-    }
+    for (const { fromUri, toUri } of renames) moves.push({ from: fromUri, to: toUri, family: familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri) });
+    const layer = opts.composite.storeForBag(action.toBag);
+    const mounted = layer !== null && (action.face === undefined || (await access.read(action.toBag)) === layer);
+    const { caught, waiting } = mounted ? await tw5.relinks(moves, async () => { await layer.deliveriesQuiet?.(); })
+      : { caught: new Map<string, Caught>(), waiting: new Set<string>() };
     const plain = (record: LarTiddlerRecord): Record<string, unknown> => structuredClone(record.tiddler) as Record<string, unknown>;
-    const { moved, relinked } = tw5.renameBeside([...family.values(), ...[...naming.values()].map((held) => held.record)].map(plain), moves);
     const put = (fields: Record<string, unknown>, meta: NonNullable<LarTiddlerRecord["meta"]> = {}): LarTiddlerRecord =>
       ({ tiddler: fields as LarTiddlerRecord["tiddler"], meta: structuredClone(meta) });
-    const here = (title: string): boolean => naming.get(title)!.bag === action.toBag;
+
+    // THE WIKI SHOWS THE TOPMOST COPY, so the engine's words land only where this bag holds that copy; any other keeps its own.
+    const family = new Set<string>();
+    const moved: LarTiddlerRecord[] = [];
+    for (const { from, to, family: titles } of moves) for (const title of titles) {
+      const record = await readFromBag(access, action.toBag, title);
+      if (!record) continue;
+      const change = caught.get(title), shown = change !== undefined && !waiting.has(title) && (await opts.composite.resolveTopmost(title))?.bagId === action.toBag;
+      family.add(title);
+      moved.push(put(retitled(shown ? withCaught(plain(record), change, ["modified", "modifier"]) : plain(record), to + title.slice(from.length)), record.meta));
+    }
+    const relinked = new Map<string, LarTiddlerRecord>();
+    const links = new Map<Move, number>(), unreachable = new Map<Move, number>();
+    for (const [title, change] of caught) {
+      if (family.has(title) || staysHome(title)) continue;
+      const found = await opts.composite.resolveTopmost(title);
+      if (!found || found.record.meta?.deleted || found.record.tiddler["plugin-type"] !== undefined) continue;
+      const here = found.bagId === action.toBag && !waiting.has(title);
+      if (here) relinked.set(title, put(withCaught(plain(found.record), change, ["modifier"]), found.record.meta));
+      const count = here ? links : unreachable;
+      for (const move of change.by) count.set(move, (count.get(move) ?? 0) + 1);
+    }
     // A title one move leaves and another takes holds the arriving record, and no forwarder.
-    const taken = new Set([...moved.values()].map((fields) => String(fields["title"])));
+    const taken = new Set(moved.map((record) => String(record.tiddler.title)));
     const puts = [
-      ...[...moved].map(([title, fields]) => put(fields, family.get(title)!.meta)),
-      ...[...relinked].filter(([title]) => here(title)).map(([title, fields]) => put(fields, naming.get(title)!.record.meta)),
+      ...moved, ...relinked.values(),
       ...moves.filter((move) => family.has(move.from) && !taken.has(move.from))
         .map(({ from, to }) => put({ title: from, type: "text/vnd.tiddlywiki", text: forwarderText(to), "forward-to": to })),
     ];
     const landed = new Set(puts.map((record) => String(record.tiddler.title)));
-    await writeFamilyIn(access, action.toBag, puts, o, [...family.keys()].filter((title) => !landed.has(title)));
-    for (const { from, to, family: titles } of moves) {
-      const named = [...relinked.keys()].filter((title) => says(naming.get(title)!.record.tiddler as Record<string, unknown>, from));
-      const links = named.filter(here).length, unreachable = named.length - links;
-      results.push({ uri: to, decision: "rename", from, relinked: titles.length, ...(links > 0 ? { links } : {}), ...(unreachable > 0 ? { unreachable } : {}) });
+    await writeFamilyIn(access, action.toBag, puts, o, [...family].filter((title) => !landed.has(title)));
+    // The pages no wiki here reads, moved ones included, each by its own fields.
+    const unread: Record<string, unknown>[] = mounted ? [] : moved.map((record) => ({ ...record.tiddler, title: "" }));
+    if (!mounted) for (const title of await listLiveTitlesInBag(access, action.toBag)) {
+      const record = family.has(title) || landed.has(title) || isEffectRecordUri(title) ? null : await readFromBag(access, action.toBag, title);
+      if (record) unread.push({ ...record.tiddler, title: "" });
+    }
+    for (const move of moves) {
+      const unfollowed = unread.filter((fields) => says(fields, move.from)).length;
+      results.push({ uri: move.to, decision: "rename", from: move.from, relinked: move.family.filter((title) => family.has(title)).length,
+        ...(links.has(move) ? { links: links.get(move) } : {}), ...(unreachable.has(move) ? { unreachable: unreachable.get(move) } : {}), ...(unfollowed > 0 ? { unfollowed } : {}) });
     }
   }
 

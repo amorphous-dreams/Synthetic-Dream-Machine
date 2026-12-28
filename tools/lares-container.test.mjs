@@ -366,6 +366,19 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
 const haveScript = spawnSync("script", ["--version"]).status === 0;
 
 for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
+  test(`${name}: RED a reader's up answers what stands and starts nothing`, { skip }, async () => {
+    for (const [running, stands] of [["vessel", /the vessel stands running/], [undefined, /no vessel stands running/]]) {
+      for (const argv of [["up"], ["up", "forge"]]) {
+        const r = await run(shim, argv, { env: { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", LARES_WORK: "read", ...(running ? { FAKE_RUNNING_ID: running } : {}) } });
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(r.stdout, /this stream reads only, so it starts nothing/);
+        assert.match(r.stdout, stands);
+        assert.doesNotMatch(r.calls, / (up -d|down|stop|start|restart|build|exec|run)( |$)/m, r.calls);
+      }
+    }
+  });
+}
+for (const [name, shim, skip] of [["sh", SH, false], ["ps1", PS1, !havePwsh]]) {
   test(`${name}: a record call refuses by name before docker: it rides the house door from the host CLI`, { skip }, async () => {
     const standing = { LARES_HOUSE: "@HOUSE@", LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "vessel" };
     for (const wire of [["put", "title=T", "file=@HOST_FILE@"], ["get", "title=T"], ["msg", "note=x"], ["watch", "filter=[[x]]"], ["delete", "title=T"], ["rename", "title=T", "to=U"], ["-"]]) {

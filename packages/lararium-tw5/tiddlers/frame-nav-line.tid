@@ -23,6 +23,10 @@ type: text/vnd.tiddlywiki
 
      A wiki booted without the house's own plugin seats no `lar.bag`, and the core then answers the title itself: `bag` drops it.
 
+     A PAGE'S OWN ICON LEADS. A crumb whose page stands here and names an icon wears it, through TiddlyWiki's own icon cascade
+     (`$:/tags/TiddlerIconFilter`), as that page's title does; so a person gives the home page or a wiki's root page an icon
+     and every trail through it wears that icon. Only a crumb with no such icon asks the trail's own rules below.
+
      A CASCADE NAMES EACH CRUMB'S GLYPH. A crumb asks the filters under `$:/tags/lares/TrailGlyphFilter`, TiddlyWiki's own
      cascade shape, and the first answer wins: an image tiddler, a glyph's address, or a character. The house ships three: a
      wiki's declared glyph (`$:/config/lares/WikiGlyphs`, a dictionary by the wiki's word), a wiki's soft default
@@ -39,15 +43,18 @@ type: text/vnd.tiddlywiki
 \function lar.trail.system() =[<page>prefix[$:/]split[/]] :map[<page>split[/]first<lar.trail.nth>join[/]] :filter[split[/]last[]!is[blank]]
 \procedure lar-trail-word()
 \whitespace trim
-<$let trail-glyph={{{ [<at>] :cascade[all[shadows+tiddlers]tag[$:/tags/lares/TrailGlyphFilter]!is[draft]get[text]] }}}
+<$let page-icon={{{ [<at>is[tiddler]] [<at>is[shadow]] +[limit[1]] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] }}}
+	trail-glyph={{{ [<page-icon>is[blank]then<at>] :cascade[all[shadows+tiddlers]tag[$:/tags/lares/TrailGlyphFilter]!is[draft]get[text]] }}}
 	kind={{{ [<at>regexp<lar.trail.wiki.shape>then[lar-trail-wiki]] ~[<at>regexp<lar.trail.home.shape>then[lar-trail-home]] ~[[lar-trail-bearing]] }}}
 	says={{{ [<word>!is[blank]] ~[[here]] }}}>
-<%if [<trail-glyph>!is[blank]] %>
+<%if [<page-icon>!is[blank]] %>
+<span class=`lar-trail-glyph $(kind)$` title=<<says>> aria-label=<<says>>><$tiddler tiddler=<<at>>><$transclude $tiddler=<<page-icon>> $mode="inline"/></$tiddler></span>
+<%elseif [<trail-glyph>!is[blank]] %>
 <span class=`lar-trail-glyph $(kind)$` title=<<says>> aria-label=<<says>>>
 <%if [<trail-glyph>prefix[$:/]] %><$transclude $tiddler=<<trail-glyph>> $mode="inline"/><%else%><$transclude $variable="glyph" of=<<trail-glyph>> size="1.25em"/><%endif%>
 </span>
 <%endif%>
-<%if [<trail-glyph>is[blank]then[yes]] [<kind>match[lar-trail-bearing]then[yes]] +[limit[1]] %>
+<%if [<page-icon>addsuffix<trail-glyph>is[blank]then[yes]] [<kind>match[lar-trail-bearing]then[yes]] +[limit[1]] %>
 <%if [<at>lar.uri:fragment[]] %>
 <span class="lar-trail-section" aria-hidden="true">§</span><$text text={{{ [<word>removeprefix[#/]] ~[<word>removeprefix[#]] ~[<word>] }}}/>
 <%else%>

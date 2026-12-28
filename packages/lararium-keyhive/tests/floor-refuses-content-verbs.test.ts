@@ -1,6 +1,6 @@
 /**
  * The waking floor holds no face, so it refuses every content verb by naming the lift, BEFORE the cap
- * check, the mint or any registry write. Carrying and serving stay: `where`, `resolve`, the readers.
+ * check, the mint or any registry write. Carrying and serving stay: `where`, the readers.
  *
  *   V1 — every ACTION verb refuses on the floor, and `ctx.cap` is never reached
  *   V2 — REPACK and the wiki-minting and composing verbs refuse the same way
@@ -109,30 +109,29 @@ describe("the faceless floor refuses content verbs by name", () => {
 
   test("carrying and serving stay registered on the floor", () => {
     const registry = wire(false);
-    for (const v of ["where", "resolve", "list-wikis", "tiddler-get"]) {
+    for (const v of ["where", "list-wikis", "tiddler-get"]) {
       expect(registry.get(v), v).toBeTypeOf("function");
     }
     // The boot pointer burned whole (pin migration step 1): no `open-wiki` verb stands on any seat.
     expect(registry.get("open-wiki"), "open-wiki burned").toBeUndefined();
   });
 
-  test("a public resolve read runs at the floor without asking Keyhive", async () => {
+  test("a public `where` read runs at the floor without asking Keyhive", async () => {
     const registry = new VerbTable();
     const ctx = {
       repo: {} as never, catalogUrl: "automerge:fakeCatalog", floorUrl: "automerge:fakeFloor",
       tw5: {} as never, post: () => {}, answers: {} as never,
       composite: {
-        resolveAll: async () => [],
-        listKapaeBags: async () => [],
-        resolveLayered: async () => null,
+        listBagsHolding: async () => [],
+        hasBag: () => false,
       },
     } as never;
     operatorDaemonOptions(manifest(false)).wireWorkerVerbs?.(registry, ctx);
-    const read = await registry.get("resolve")!({ tiddler: "lar:///public" }, {
+    const read = await registry.get("where")!({ tiddler: "lar:///public" }, {
       ...verbCtx(),
       cap: async () => { throw new Error("public read asked Keyhive"); },
     } as never);
-    expect(read).toMatchObject({ tiddler: "lar:///public", manifestations: [], winningBag: null });
+    expect(read).toMatchObject({ tiddler: "lar:///public", bags: [], primaryBag: null });
   });
 
   test("control — with a face, CREATE is the real reactor, not the floor's refusal", async () => {

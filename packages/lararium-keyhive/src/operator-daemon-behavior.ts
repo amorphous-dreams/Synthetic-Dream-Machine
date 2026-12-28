@@ -16,7 +16,7 @@
 import { repoReach } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
-  makeDaemonBehavior, makeWhereReactor, makeResolveReactor, makeListWikisReactor,
+  makeDaemonBehavior, makeWhereReactor, makeListWikisReactor,
   registerActionReactors, makeOverrideBasesReactor, makeTw5Deserializer,
   makeCatalogAccessor, findOrThrow,
   makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
@@ -1316,7 +1316,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const folded = await foldedDoorArgs({ tw5: ctx.tw5, ...(realmLabels === undefined ? {} : { realmLabels }) }, "where", { title }, vctx);
         return { ...args, tiddler: String(folded["title"] ?? title) };
       }));
-      registry.register("resolve",    makeResolveReactor(ctx.composite));
       registry.register("canon-layer", makeCanonLayerReactor(ctx.composite));
       // THE DAEMON FOLLOWS ITS FLOOR ENTRY TOO (floor-design §4, §14 Q2): the house's floor moved, so this island mounts it,
       // adoption reads each moved title, and every named wiki engine it composed re-reads its floor on the same event
@@ -2023,8 +2022,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const kind = wikiSlotKindOf(DAEMON_WIKI_SLUG, bagUrl);
           return kind === null || kind === "temp" ? null : (await slotDocsOf(ctx).slotDoc(DAEMON_WIKI_SLUG, kind, { mint: false }))?.url ?? null;
         };
-        // THE CENSUS: which records hold the bag's history, ranked by the load they cost. Read-only.
+        // THE CENSUS: which records hold the bag's history, ranked by the load they cost. Read-only; it
+        // resolves a daemon layer at its face's computed address and every other bag through the catalog.
         registry.register("bag-census", makeBagCensusReactor({ repo: ctx.repo, catalog, slotUrl }), { summary: "Rank the records whose history one bag's document holds, by the load bytes a boot pays for them: per title the changes, ops, body versions, history characters and last writer. Read-only.", surfaces: [VERB_SURFACE.cli] });
+        registry.answer("lar:///carriage.bag.ranks", "bag-census");
         registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post }));
         // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.

@@ -16,19 +16,19 @@ uri-path  = "carriage.bag.ranks"
 
 ! carriage.bag.ranks ~ the census of one bag's history: which records a load pays for
 
-`census <bag-url>` reads the bag's own document, resolved as `compact` resolves it (a device slot through the vessel state under the face that owns it, every other bag through the catalog), and bills each op of its change graph to the record it lands in. The heavy-load meter counts ops, and an op that assigns a whole scalar counts once whatever its size, so a body grown by scalar rewrites never shows there; the census counts each version whole (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17).
+The census reads the bag's own document, resolved as `compact` resolves it (a device slot through the vessel state under the face that owns it, every other bag through the catalog), and bills each op of its change graph to the record it lands in. The heavy-load meter counts ops, and an op that assigns a whole scalar counts once whatever its size, so a body grown by scalar rewrites never shows there; the census counts each version whole (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17).
 
-Per title the answer names the changes that touched it, its ops, its body versions, the characters its scalar versions and its text history held, the load bytes those cost at the two measured rates (about 5 B per scalar character of every version, about 124 B per text character ever inserted), the body's present length, and its last writer: the actor and time of the last change, and the writer fields its record names. No change carries a door's tag, so the actor and the record's own fields stand as the writer's only marks. It writes nothing and cuts nothing: read it before granting a `compact`.
+Per title the answer names the changes that touched it, its ops, its body versions, the characters its scalar versions and its text history held, the load bytes those cost at the two measured rates (about 5 B per scalar character of every version, about 124 B per text character ever inserted), the body's present length, and its last writer: the actor and time of the last change, and the writer fields its record names. No change carries a door's tag, so the actor and the record's own fields stand as the writer's only marks. It writes nothing and cuts nothing, and no wiki keeps the answer: the call waits for the document, and the page (`#/draws`) draws that one answer for that one caller. Read it before granting a `compact`.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ census
+!! shows ~ census · census-more
 
 ```memetic-wikitext
-<<has entity=`example` name=`census` params=`bag-url/<bag-url> ~ the heaviest 40 titles`>>
-<<has entity=`example` name=`census-all` params=`bag-url/<bag-url> top/all json/true ~ every title, as JSON`>>
+<<has entity=`example` name=`census` params=`bag-url/<bag-url> ~ the heaviest 32 titles`>>
+<<has entity=`example` name=`census-more` params=`bag-url/<bag-url> top/100 ~ the heaviest hundred`>>
 ```
 
 <<~/ahu>>
@@ -39,9 +39,10 @@ Per title the answer names the changes that touched it, its ops, its body versio
 
 ```memetic-wikitext
 <<has entity=`arg` name=`bag-url` params=`takes/bag-url needs/required seat/1 as/<bag-url> ~ the bag to read`>>
-<<has entity=`arg` name=`top` params=`takes/top needs/optional as/top=<n|all> ~ the ranking's cut; 40 by default`>>
-<<has entity=`arg` name=`json` params=`takes/json needs/optional as/json=true ~ the whole answer as JSON`>>
+<<has entity=`arg` name=`top` params=`takes/count default/32 ~ the ranking's cut, 200 at most; the page says how many titles it left`>>
 ```
+
+<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/json`>>
 
 <<~/ahu>>
 
@@ -52,17 +53,18 @@ Per title the answer names the changes that touched it, its ops, its body versio
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`read` params=`who/hand ~ reads the mounted face's documents, so it stands behind the daemon's content fence`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ reads the mounted face's documents, so it stands behind the daemon's content fence; a seat shows a read cap on the bag`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · bag-census-unresolved · bag-census-unopened
+!! refuses ~ param-needed · cap-denied · bag-census-unresolved · bag-census-unopened
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[carriage.bag.ranks bag-url/<bag-url>]] ~ the bag's URL stands required`>>
+<<has entity=`refusal` name=`param-needed` params=`cure/[[carriage.bag.ranks bag-url/<bag-url>]] ~ the bag's URL stands required`>>
+<<has entity=`refusal` name=`cap-denied` params=`~ the asking face holds no read on the bag`>>
 <<has entity=`refusal` name=`bag-census-unresolved` params=`~ no catalog entry or vessel-state slot names a document for the bag`>>
 <<has entity=`refusal` name=`bag-census-unopened` params=`~ the bag's document did not open on this island`>>
 ```
@@ -71,24 +73,85 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ ranked
+!! answers ~ ranked · refused
 
 ```memetic-wikitext
-<<has entity=`band` name=`ranked` params=`exit/0 fields/[[bagUrl docUrl rates changes ops titles scalarChars textChars loadBytes ranked actors]] ~ the titles heaviest first, then the actors`>>
+<<has entity=`band` name=`ranked` params=`exit/0 fields/[[page human bagUrl docUrl rates changes ops titles unranked scalarChars textChars loadBytes ranked actors]] ~ the titles heaviest first, then the actors`>>
+<<has entity=`band` name=`refused` params=`exit/4 ~ the refusal's own words on stderr; a missing cap exits 5`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the totals, each title by its load, then the writers
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function ranks.nl() [charcode[10]]
+\function ranks.of(key) [<entry>jsonget<key>] ~[[-]]
+\function ranks.mb(bytes) [<bytes>divide[1048576]fixed[1]addsuffix[MB]]
+\function ranks.when() [<entry>jsonget[lastTime]!match[0]multiply[1000]format:timestamp<minute>] ~[[-]]
+\function ranks.writer() [<entry>jsonindexes[lastWriter]] :map[<entry>jsonget[lastWriter],<currentTiddler>addprefix[=]addprefix<currentTiddler>] +[join[,]] ~[[-]]
+<$let entry=<<answer>> minute="[UTC]YYYY-0MM-0DDT0hh:0mm" ranked={{{ [<answer>jsonextract[ranked]] }}} actors={{{ [<answer>jsonextract[actors]] }}}>
+<$text text=```bag census: ${ [function[ranks.of],[bagUrl]] }$
+  doc:      ${ [function[ranks.of],[docUrl]] }$
+  totals:   ${ [function[ranks.of],[titles]] }$ titles · ${ [function[ranks.of],[changes]] }$ changes · ${ [function[ranks.of],[ops]] }$ ops · scalar ${ [function[ranks.of],[scalarChars]] }$ chars · text ${ [function[ranks.of],[textChars]] }$ chars · load ~${ [<entry>jsonget[loadBytes]] :map[function[ranks.mb],<currentTiddler>] }$
+  rank  load      versions  history-chars  changes  ops  body  last-actor  last-writer  title
+```/>
+<$list filter="[<ranked>jsonindexes[]]" variable="at"><$let entry={{{ [<ranked>jsonextract<at>] }}}><$let load={{{ [<entry>jsonget[loadBytes]] }}} text-chars={{{ [<entry>jsonget[textChars]] }}}>
+<$text text=```  ${ [<at>add[1]pad[4],[ ]] }$  ${ [function[ranks.mb],<load>pad[8],[ ]] }$  ${ [function[ranks.of],[textVersions]pad[8],[ ]] }$  ${ [<entry>jsonget[scalarChars]add<text-chars>pad[13],[ ]] }$  ${ [function[ranks.of],[changes]pad[7],[ ]] }$  ${ [function[ranks.of],[ops]pad[3],[ ]] }$  ${ [function[ranks.of],[bodyChars]pad[4],[ ]] }$  ${ [<entry>jsonget[lastActor]split[]first[8]join[]] }$@${ [function[ranks.when]] }$  ${ [function[ranks.writer]] }$  ${ [function[ranks.of],[title]] }$```/><$text text=<<ranks.nl>>/>
+</$let></$let></$list>
+<$list filter="[<answer>jsonget[unranked]!match[0]]" variable="more"><$text text=```  $(more)$ more title(s) stand unshown: name a larger top, 200 at most```/><$text text=<<ranks.nl>>/></$list>
+<$let writers={{{ [<actors>jsonindexes[]count[]] }}}><$list filter="[<writers>!match[0]]" variable="n"><$text text=```  actors${ [<n>compare:number:gt[32]addprefix[ (32 of ]addsuffix[)]] }$:```/><$text text=<<ranks.nl>>/></$list></$let>
+<$list filter="[<actors>jsonindexes[]limit[32]]" variable="at"><$let entry={{{ [<actors>jsonextract<at>] }}}><$let load={{{ [<entry>jsonget[loadBytes]] }}}>
+<$text text=```    ${ [<entry>jsonget[actor]split[]first[16]join[]] }$  ${ [function[ranks.mb],<load>pad[8],[ ]] }$  ${ [function[ranks.of],[changes]] }$ changes  ${ [function[ranks.of],[ops]] }$ ops```/><$text text=<<ranks.nl>>/>
+</$let></$let></$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares bag census
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares bag census]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///carriage.bag.ranks#/draws spells/[[lares bag census]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///carriage.bag.ranks
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///carriage.bag.ranks#/draws spells/[[act lar:///carriage.bag.ranks]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///carriage.bag.ranks#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! carriage.bag.ranks
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///carriage.bag.ranks#/draws spells/carriage.bag.ranks ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -103,6 +166,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tUuBXretJYQXBYYDTfuTYXYsGU1UEAcnmVkVoMzz5dM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;p60Q-0ojppytt2Fx_ezzu0yH8cunHuLEqSVFbYbfAWw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

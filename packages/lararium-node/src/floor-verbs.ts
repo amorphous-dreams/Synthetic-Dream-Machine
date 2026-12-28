@@ -16,7 +16,7 @@
 import { STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS } from "./store-door-verbs.js";
 
 /** The read-only queries a floor answers: each reads the catalog and the bags it registers, and writes nothing. */
-export const FLOOR_QUERY_VERBS: readonly string[] = ["where", "resolve", "unbound-docs"];
+export const FLOOR_QUERY_VERBS: readonly string[] = ["where", "unbound-docs"];
 
 /** Every verb the verb door runs while the control document stands as a stand-in. */
 export const FLOOR_VERBS: ReadonlySet<string> = new Set<string>([

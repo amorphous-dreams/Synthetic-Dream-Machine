@@ -196,7 +196,7 @@ export type {
 export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";
 export {
-  makeWhereReactor, makeResolveReactor, makeListWikisReactor,
+  makeWhereReactor, makeListWikisReactor,
   makeWardAlertReactor, fileWardRefusal, makeIngestAlertRail,
 } from "./worker-data-verbs.js";
 export type { ResidencyOpPost } from "./worker-data-verbs.js";
@@ -254,7 +254,7 @@ export type {
   WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, PruneStaleOptions, WikiComposeOptions, DraftHandlerOptions,
 } from "./wiki-handler-options.js";
 export { makeRotateRecipeReactor } from "./rotate-recipe.js";
-export { makeBagCensusReactor, censusDocUrl, censusTop, CENSUS_TOP, CENSUS_UNRESOLVED, CENSUS_UNOPENED, type BagCensusAnswer, type BagCensusOptions } from "./bag-census-handler.js";
+export { makeBagCensusReactor, censusDocUrl, CENSUS_UNRESOLVED, CENSUS_UNOPENED, type BagCensusAnswer, type BagCensusOptions } from "./bag-census-handler.js";
 export { makeRestampBagTierReactor } from "./bag-tier-restamp.js";
 export type { RestampBagTierOptions } from "./bag-tier-restamp.js";
 export type { RotateRecipeOptions } from "./rotate-recipe.js";

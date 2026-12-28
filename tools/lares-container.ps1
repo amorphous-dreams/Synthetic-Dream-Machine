@@ -1623,8 +1623,16 @@ function KeepOwedVerb([string[]]$kargs) {
   [Console]::Error.WriteLine("lares-container: keep: $($script:KeepSaid)")
 }
 
+# A READER STARTS NOTHING (lar:///ha.ka.ba/kina/a-reader-cannot-leave-words-in-the-dark): a lanai body carries LARES_WORK=read
+# (tools/body-wake.mjs `bodyEnvOf`), and its `up` answers what stands: no vessel, keeper, forge or face moves.
+function UpReading {
+  $ids = ((& docker compose @Base ps -q --status running lares 2>$null) -join '').Trim()
+  $stands = if ($LASTEXITCODE -ne 0) { 'whether a vessel stands reads unknown' } elseif ($ids) { 'the vessel stands running' } else { 'no vessel stands running' }
+  [Console]::Out.WriteLine("lares-container: up: this stream reads only, so it starts nothing; $stands. A dark house is a writing stream's or a hand's to stand")
+}
+
 switch ($verb) {
-  'up' { UpVerb $rest; if ($script:PourTorn) { exit 6 } }
+  'up' { if ($env:LARES_WORK -ceq 'read') { UpReading } else { UpVerb $rest; if ($script:PourTorn) { exit 6 } } }
   'rebuild' { RebuildVerb $rest }
   'keep-owed' { KeepOwedVerb $rest }
   'keeper-stand' {

@@ -1420,9 +1420,18 @@ keep_owed_verb() {
   printf 'lares-container: keep: %s\n' "$KEEP_SAID" >&2
 }
 
+# A READER STARTS NOTHING (lar:///ha.ka.ba/kina/a-reader-cannot-leave-words-in-the-dark): a lanai body carries LARES_WORK=read
+# (tools/body-wake.mjs `bodyEnvOf`), and its `up` answers what stands: no vessel, keeper, forge or face moves.
+up_reading() {
+  if ur_ids=$(compose ps -q --status running lares 2>/dev/null); then
+    if [ -n "$ur_ids" ]; then ur_stands='the vessel stands running'; else ur_stands='no vessel stands running'; fi
+  else ur_stands='whether a vessel stands reads unknown'; fi
+  printf 'lares-container: up: this stream reads only, so it starts nothing; %s. A dark house is a writing stream'"'"'s or a hand'"'"'s to stand\n' "$ur_stands"
+}
+
 case "$verb" in
   # `up forge` stands no vessel and touches no custody, so no kukulu lei gates it (custody lives at the doors alone).
-  up) [ "${1:-}" = forge ] || ai_restand_gate up; up_verb "$@" || exit $?; [ -z "$POUR_TORN" ] || exit 6 ;;
+  up) if [ "${LARES_WORK:-}" = read ]; then up_reading; else [ "${1:-}" = forge ] || ai_restand_gate up; up_verb "$@" || exit $?; [ -z "$POUR_TORN" ] || exit 6; fi ;;
   rebuild) rebuild_verb "$@" ;;
   keep-owed) keep_owed_verb "$@" ;;
   keeper-stand)

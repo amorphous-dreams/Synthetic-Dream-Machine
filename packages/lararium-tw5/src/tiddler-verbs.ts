@@ -101,7 +101,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
-import { forwarderText } from "./rename-beside.js";
+import { forwarderText, namedByAny, relinkCaught } from "./relink-caught.js";
 import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
@@ -3267,30 +3267,6 @@ function refuseSystemTitleRename(named: string, title: string, to: string, recip
   throw new VerbRefusal("rename-system-title", `rename-system-title: "${named}" names a system title, and a rename leaves a forwarder at the title it moves from and relinks every tag and list onto the new one: the engine would read the forwarder as the setting, or hang every tagged record on a system tag. Land the record under its new title with \`lares put ${calledIn(recipe, to)}\`, then clear the standing one with \`lares delete ${calledIn(recipe, title)}\`. Nothing moved.`);
 }
 
-/** Whether a record names `title`, by Relink's index; true where the wiki carries no Relink, whose own relinker then looks for itself. */
-function namedByAny(wiki: EngineWiki, title: string): boolean {
-  const index = (wiki as unknown as { getTiddlerRelinkBackreferences?: (title: string) => Record<string, unknown> });
-  return typeof index.getTiddlerRelinkBackreferences !== "function" || Object.keys(index.getTiddlerRelinkBackreferences(title)).length > 0;
-}
-
-/**
- * LEND THE ENGINE A DRY PLANE: writes land in `captured` (a record handed back as it stood lands none), and a read answers the captured record over the standing one, so relink passes
- * run one after another and land nothing. The answer gives the wiki its own methods back exactly as it held them.
- */
-function lendEngine(wiki: EngineWiki, captured: Map<string, EngineTiddler>): () => void {
-  const whole = wiki as unknown as Record<string, (...args: never[]) => unknown>;
-  const names = ["addTiddler", "getTiddler", "each"] as const;
-  const own = names.map((name) => Object.getOwnPropertyDescriptor(whole, name));
-  const get = wiki.getTiddler.bind(wiki), each = wiki.each.bind(wiki);
-  const lent = {
-    addTiddler: (record: unknown) => { const next = record as EngineTiddler, name = String(next.fields["title"]); if (next !== lent.getTiddler(name)) captured.set(name, next); },
-    getTiddler: (name: string) => captured.get(name) ?? get(name),
-    each: (visit: (record: EngineTiddler, name: string) => void) => each((record, name) => visit(captured.get(name) ?? record, name)),
-  };
-  for (const name of names) Object.defineProperty(whole, name, { value: lent[name], configurable: true, writable: true, enumerable: true });
-  return () => names.forEach((name, at) => { const held = own[at]; if (held) Object.defineProperty(whole, name, held); else delete whole[name]; });
-}
-
 /** The titles Relink's report marks impossible for a rename, or none when the offering stands absent from the wiki. */
 function relinkImpossibles(wiki: EngineWiki, tw: unknown, from: string, to: string): string[] {
   const UTILS = "$:/plugins/flibbles/relink/js/utils.js";
@@ -3463,12 +3439,10 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
 
         // DRY RUN: the engine's relinkers run with every write captured, so each record they would rewrite is known before
         // anything moves. The wiki takes its own `addTiddler` back exactly as it held it.
-        const captured = new Map<string, EngineTiddler>();
         // EVERY TITLE THAT MOVES CARRIES ITS OWN REFERENCES: the root's pass, then one for each section something names. A pass reads
         // what the passes before it wrote, so a record naming the root and a section keeps both changes.
         const moving = [title, ...members.filter((member) => member !== title && namedByAny(wiki, member))];
-        const lent = lendEngine(wiki, captured);
-        try { for (const member of moving) wiki.relinkTiddler(member, target(member)); } finally { lent(); }
+        const captured = relinkCaught<EngineTiddler>(wiki, moving.map((member) => [member, target(member)] as const));
         // A REFERRER THAT STAYS HOME takes no write here (the door writes none of its plane): it keeps its fields and counts.
         let skipped = 0;
         for (const name of [...captured.keys()]) if (staysHome(name)) { captured.delete(name); skipped++; }

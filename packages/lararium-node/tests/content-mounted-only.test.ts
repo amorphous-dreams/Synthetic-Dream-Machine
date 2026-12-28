@@ -166,6 +166,7 @@ test("a content verb refuses a presenter that is not the mounted face, by name",
   // Silent-zero guard: this fixture lights a face with a catalog and an oracle, so EVERY named verb stands.
   expect(KEY_VERBS.filter((verb) => registry.has(verb))).toEqual(KEY_VERBS);
   expect(MOUNTED_MATERIAL.filter((verb) => registry.has(verb))).toEqual(MOUNTED_MATERIAL);
+  expect(registry.seatOf("lar:///carriage.bag.ranks")).toEqual({ verb: "bag-census" }); // the card reaches the fenced verb, never a road past it
   const cases = [["CREATE", args.create], ["init-wiki", args.wiki], ...KEY_VERBS.map((v) => [v, args.keys] as const), ...MOUNTED_MATERIAL.map((v) => [v, args.bag] as const)] as const;
   for (const [verb, a2] of cases) {
     expect(await call(verb, sibling, a2), verb).toMatchObject({ reason: "content-mounted-only" });

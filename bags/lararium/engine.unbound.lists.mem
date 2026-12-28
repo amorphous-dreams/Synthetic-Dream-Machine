@@ -16,7 +16,9 @@ uri-path  = "engine.unbound.lists"
 
 ! engine.unbound.lists ~ the documents a mint left unbound, named and kept
 
-`lares vessel unbound` asks the standing vessel's `unbound-docs` verb for every minted document no binding names and prints the list as JSON. It removes nothing.
+The daemon wiki records each mint beside each binding, so this card's page holds a filter and a template and no code: every mint record whose kind, fingerprint and document no binding record repeats, one line each. `limit=` cuts the lines and the page says how many it left. It removes nothing.
+
+A faceless place or a locked hearth draws no page. There `lares vessel unbound` reads the same records through the floor's `unbound-docs` verb and prints them as JSON.
 
 <<~/ahu>>
 
@@ -32,27 +34,33 @@ uri-path  = "engine.unbound.lists"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ none
+!! takes ~ recipe · limit
+
+```memetic-wikitext
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/home ~ the worn face's daemon wiki, where the mint records rest; no caller speaks it`>>
+<<has entity=`arg` name=`limit` params=`takes/count default/100 ~ the most documents one page draws`>>
+```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ local
+!! gate ~ read
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ runs on this host's own vessel root; this handler checks no ocap`>>
+<<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the daemon wiki as the caller's face may read it; it writes nothing`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ verb-refused
+!! refuses ~ recipe-unspoken · verb-refused
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.unbound.lists]] ~ the daemon wiki alone holds the records; no caller names a wiki`>>
 <<has entity=`refusal` name=`verb-refused` params=`cure/[[engine.unbound.lists]] ~ the daemon refused the read, or no vessel answers; stand it and read again`>>
 ```
 
@@ -60,25 +68,77 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ listed · refused
+!! answers ~ page · refused
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 ~ the unbound documents as a JSON array`>>
+<<has entity=`band` name=`page` params=`exit/0 fields/[[page human]] ~ one line per unbound document: its kind, fingerprint and address`>>
 <<has entity=`band` name=`refused` params=`exit/2 ~ the daemon's refusal on stderr`>>
 ```
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the mints no binding names
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function unbound.here() [all[current]lar.bag[]match[lar:///ha.ka.ba/bags/daemon]]
+\function unbound.bound() [all[tiddlers]field:kind{!!binding-kind}field:fingerprint{!!fingerprint}field:text{!!text}] :filter[!search:title:literal[-minted/]] :filter[function[unbound.here]]
+\function unbound.mints() [all[tiddlers]field:kind[binding-mint]] :filter[get[binding-kind]regexp[^(personal|draft)-binding$]] :filter[function[unbound.here]] :filter[function[unbound.bound]count[]match[0]] +[sort[]]
+\function unbound.nl() [charcode[10]]
+<$let loose={{{ [function[unbound.mints]format:titlelist[]join[ ]] }}} total={{{ [enlist<loose>count[]] }}}>
+<$list filter="[<total>match[0]]" variable="none"><$text text="no minted document stands outside a binding"/></$list>
+<$list filter="[<total>!match[0]]" variable="n"><$text text=```$(n)$ minted document(s) no binding names:```/><$text text=<<unbound.nl>>/></$list>
+<$list filter="[enlist<loose>limit<limit>]">
+<$text text=```  ${ [{!!binding-kind}] }$  ${ [{!!fingerprint}] }$  ${ [{!!text}] }$```/><$text text=<<unbound.nl>>/>
+</$list>
+<$list filter="[<total>subtract<limit>compare:number:gt[0]]" variable="more"><$text text=```$(more)$ more stand unshown: name a larger limit```/></$list>
+</$let>
+````
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares vessel unbound
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel unbound]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.unbound.lists#/draws spells/[[lares vessel unbound]] ~ the terminal; the daemon wiki answers`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.unbound.lists
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.unbound.lists#/draws spells/[[act lar:///engine.unbound.lists]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///engine.unbound.lists#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! engine.unbound.lists
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.unbound.lists#/draws spells/engine.unbound.lists ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -94,6 +154,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;92hmfE4IFhgCMigvxGq8ehEHDT6uHE5k4sV8H8W_QkI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RE5KgEHmVoSvuLt8rJfrssgs4RZk1_DjV2U-qD8A8lk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
