@@ -79,9 +79,9 @@ describe.skipIf(wikiSkip).each(["grammar", "house"] as const)(`the address mark,
 
   test("a page that names an icon wears it by TiddlyWiki's own cascade, ahead of the soft default", () => {
     page({ icon: "$:/core/images/star-filled" }); e.setTiddler({ title: SOFT, text: HELD });
-    for (const [frame, html] of [["view", view()], ["edit", edit()]] as const) {
-      expect(html, frame).toContain("tc-image-star-filled");
-      expect(html, frame).not.toContain(`viewBox="0 0 512 512"`);
-    }
+    expect(edit()).toContain("tc-image-star-filled");
+    expect(edit()).not.toContain(`viewBox="0 0 512 512"`);
+    // In view the title wears the page's icon, so the trail draws no second one (tests/the-frame-tightens.test.ts).
+    expect(draws(PAGE, "$:/core/ui/ViewTemplate").split(`<div class="lar-trail`)[1]).not.toContain("lar-address-mark");
   });
 });
