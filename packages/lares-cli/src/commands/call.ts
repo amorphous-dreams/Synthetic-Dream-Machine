@@ -458,8 +458,8 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources, sent?: { rea
       const address = String(ran.output["address"] ?? "");
       const { actHostDoor } = await import("./act.js");
       // THE ONE SEAM (jalan.ts): the vessel named a door this terminal runs, so the dispatcher loads and seats its doors.
-      if (actHostDoor(address) === null) await import("../bin/lares.js");
-      const door = actHostDoor(address) ?? askedDoor(ran.output["asks"], address);
+      const bin = await import("../bin/lares.js");
+      const door = actHostDoor(address) ?? askedDoor(ran.output["asks"], address) ?? lineDoor(ran.output["line"], address, bin.dispatch);
       const mu = ran.output["mu"] as { carry?: unknown } | undefined;
       const carry = typeof mu?.carry === "string" ? mu.carry : null;
       if (door !== null && carry !== null && carry.includes("_") && !door.dry) {
@@ -483,6 +483,25 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources, sent?: { rea
       default: return printAnswer(prose, ran);
     }
   }
+}
+
+/** The addresses whose line runs now: a line that comes back to its own address refuses there, so no card calls itself round. */
+const RUNNING = new Set<string>();
+
+/**
+ * ONE RUNNER SERVES EVERY READING CARD (`runs/line`): the vessel hands over the words the card spells, and this terminal runs them as the
+ * typed line does, `json=true` beside them where the caller asked it.
+ */
+function lineDoor(line: unknown, address: string, dispatch: (argv: readonly string[]) => Promise<number>): HostDoor | null {
+  if (!Array.isArray(line) || line.length === 0 || !line.every((word) => typeof word === "string") || RUNNING.has(address)) return null;
+  return {
+    dry: false,
+    run: async (args) => {
+      RUNNING.add(address);
+      try { return await dispatch([...line, ...(args.flags["json"] === true ? ["json=true"] : [])]); }
+      finally { RUNNING.delete(address); }
+    },
+  };
 }
 
 /**

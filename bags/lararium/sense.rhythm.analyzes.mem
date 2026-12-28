@@ -80,7 +80,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares sense analyze
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares sense analyze]] ~ the terminal; lens= names the instrument`>>
+<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares sense analyze]] ~ the terminal; lens= names the instrument`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2FTYngyPGTpiUAFREBH1CktCti5B_xl5penPg3hDDx8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QPLm0D7dRh7lF8gb3uyDjeFlJuZcAshwTmQxpkZJUU4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
