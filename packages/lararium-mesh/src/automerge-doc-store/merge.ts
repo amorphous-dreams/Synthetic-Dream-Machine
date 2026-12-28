@@ -69,7 +69,7 @@ export function sameValue(name: string | undefined, stored: unknown, next: unkno
  * instant as a timestamp, and a MEMBERS field (`tags`, `list`) edits its list in place, member by
  * member, where the writer named a base (`based`), and assigns whole where it named none.
  */
-export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord, based: boolean, lowers = true, split = false): void {
+export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord, based: boolean, lowers = true): void {
   const nextMeta = record.meta ?? {};
   // A `__proto__` KEY REFUSES BY NAME, before the merge touches the document: a parsed
   // record's own `__proto__` field or meta key would reach the change proxy, where automerge 3.5.0 throws a
@@ -92,9 +92,6 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
 
   // THE `meta` MAP STAYS ONCE MADE: a hand that raised the mark at an older version writes into this map, and a write that dropped an
   // emptied map would take that mark with it.
-  // WHERE TWO HANDS EACH MADE ONE (`split`), a key taken off reaches the map that shows and leaves the mark standing in the other, so a
-  // write that lowers it lays one map over both.
-  if (lowers && split && nextMeta.deleted !== true) { const { deleted: _mark, ...kept } = JSON.parse(JSON.stringify(target.meta ?? {})) as Record<string, unknown>; target.meta = kept as NonNullable<typeof target.meta>; }
   const m = target.meta ?? ((target.meta = {}), target.meta);
   for (const [key, value] of Object.entries(nextMeta)) {
     if (key === "deleted" || value === undefined) continue;
