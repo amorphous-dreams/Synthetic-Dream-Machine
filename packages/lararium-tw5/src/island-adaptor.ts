@@ -62,7 +62,7 @@
  */
 
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
+import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader } from "@lararium/mesh/parallel-drafts";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
@@ -261,6 +261,8 @@ export interface WholeAct {
   readonly fence?: WriteFence | undefined;
   readonly bag: string;
   readonly puts: readonly Readonly<Record<string, string>>[];
+  /** What a record carries beside its fields, by title: the store keeps it, and the wiki never shows it. */
+  readonly metas?: ReadonlyMap<string, LarTiddlerMeta> | undefined;
   readonly leaves: readonly string[];
   /** The leaving titles a named mode takes to absent, the others to a kāpae; unnamed, the shore reads the layers beneath and chooses. */
   readonly retracts?: readonly string[] | undefined;
@@ -1731,7 +1733,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         // A draft's base rests in its store record alone, so the act carries it past the wiki.
         const kept = whole.kept.get(title) ?? {};
         const draftBase = Object.fromEntries([DRAFT_BASE_BAG, DRAFT_BASE_HEADS].flatMap((name) => kept[name] === undefined ? [] : [[name, kept[name]]]));
-        puts.push(toLarTiddlerRecord({ ...fields, ...draftBase, title }));
+        puts.push(toLarTiddlerRecord({ ...fields, ...draftBase, title }, whole.metas?.get(title)));
         if (collecting) after.set(title, shoreRecordHash(fields));
       }
       const gone = titles.filter((title) => states.get(title) === null);

@@ -119,6 +119,7 @@ import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { landsInLayer, type LayerChange } from "./layer-landing.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { STAMP_FIELDS, datedWords, formOf, parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
@@ -2184,27 +2185,18 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
  * lands as the layer's own. A hand still waiting on its save leaves first, and this write stands on the heads before it, so both merge.
  */
 function shownLayerSink(opts: TiddlerVerbOptions, bag: string, layered: MemeSink, act: string, worn: ReturnType<typeof wornOrigin>): MemeSink {
-  const at = opts.composite.layerIndexOf(bag);
-  const shown = async (titles: readonly string[]): Promise<boolean> => {
-    for (const title of titles) {
-      const top = await opts.composite.resolveLayered(title);
-      if (top && opts.composite.layerIndexOf(top.bagId) > at) return false;
-    }
-    return true;
-  };
-  const enter = async (records: readonly TiddlerFields[], leaves: readonly string[], change: { readonly retracts?: readonly string[] | undefined; readonly base?: readonly string[] | undefined; readonly message?: string | undefined }, below: () => unknown): Promise<void> => {
-    const puts = records.map((fields) => stringsOf(fields as Record<string, unknown>)), titles = [...puts.map((put) => put["title"] ?? ""), ...leaves];
-    if (!(await shown(titles))) { await below(); return; }
-    const base = change.base ?? layered.headsNow?.() ?? undefined, waiting = titles.filter((title) => wikiHoldsHand(opts.tw5, title));
-    if (waiting.length > 0) await wikiHandsLeave(opts.tw5, waiting);
-    await wikiLandsWhole(opts.tw5, { act, ...worn, bag, puts, leaves, ...change, base });
-  };
+  const fieldsOf = (covered: LayerChange): TiddlerFields[] => covered.puts.map((record) => record.tiddler as unknown as TiddlerFields);
+  const enter = (records: readonly TiddlerFields[], leaves: readonly string[], change: { readonly retracts?: readonly string[] | undefined; readonly base?: readonly string[] | undefined; readonly message?: string | undefined }, below: (covered: LayerChange) => unknown): Promise<void> =>
+    landsInLayer(opts.tw5, opts.composite, {
+      act, ...worn, bag, puts: records.map((fields) => ({ tiddler: fields as unknown as LarTiddlerRecord["tiddler"] })), leaves, retracts: [], ...change,
+      base: change.base ?? layered.headsNow?.() ?? undefined,
+    } as LayerChange, below);
   return {
     ...layered,
     land: (fields, base, message) => enter([fields], [], { base, message }, () => layered.land(fields, base, message)),
     tombstone: (title, message, base) => enter([], [title], { retracts: [], base, message }, () => layered.tombstone(title, message, base)),
-    landFamily: (records, leaving, message, base) => enter(records, leaving, { retracts: [], base, message }, () => layered.landFamily!(records, leaving, message, base)),
-    leaveFamily: (tombstones, retracts, change) => enter([], [...tombstones, ...retracts], { retracts, base: change?.base, message: change?.message }, () => layered.leaveFamily!(tombstones, retracts, change)),
+    landFamily: (records, leaving, message, base) => enter(records, leaving, { retracts: [], base, message }, (covered) => layered.landFamily!(fieldsOf(covered), covered.leaves, message, base)),
+    leaveFamily: (tombstones, retracts, change) => enter([], [...tombstones, ...retracts], { retracts, base: change?.base, message: change?.message }, (covered) => layered.leaveFamily!(covered.leaves.filter((title) => !covered.retracts.includes(title)), covered.retracts, change)),
   };
 }
 
