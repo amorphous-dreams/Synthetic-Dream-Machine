@@ -177,7 +177,7 @@ describe.skipIf(wikiSkip)(`a put into a layer of the wiki's own${skipNote}`, () 
     expect(await r.layer(PERSONAL, WORDS)).toBeNull();
   });
 
-  test("a wiki that lays no private layer says so, and nothing lands", async () => {
+  test("a daemon wiki still waiting for its private layer says so, and nothing lands", async () => {
     r = await rig();
     await refuses(r.put({ bag: "personal", title: WORDS, text: "x" }, everywhere), "wiki-layer-unstacked");
     (r.opts as { recipeOf?: unknown }).recipeOf = async () => ({ tiddler: { title: "lar:///ha.ka.ba/recipes/daemon" } });
