@@ -18,7 +18,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/field-form-structure
  */
 
-import { holdsLines, textOfLines } from "./line-text.js";
+import { holdsLines, textOfLines } from "./line-text.ts";
 
 /** The type marks that choose the structure form, and the container each rests as. */
 export const STRUCTURE_TYPES: Readonly<Record<string, "json" | "dictionary">> = Object.freeze({

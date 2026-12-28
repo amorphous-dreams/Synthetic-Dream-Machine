@@ -20,10 +20,10 @@
  * only its engine-free sibling `field-form-structure.ts`: the read door, the wiki's packed modules and every node door load it where no engine runs.
  */
 
-import { holdsLines, textOfLines } from "./line-text.js";
-import { TW5_FILE_TYPES } from "./file-types.js";
-import { isContainer, plainText, restedText, structureKind, structureText } from "./field-form-structure.js";
-export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.js";
+import { holdsLines, textOfLines } from "./line-text.ts";
+import { TW5_FILE_TYPES } from "./file-types.ts";
+import { isContainer, plainText, restedText, structureKind, structureText } from "./field-form-structure.ts";
+export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.ts";
 
 /** The four forms a field rests in. */
 export type FieldForm = "register" | "instant" | "members" | "structure" | "lines";
