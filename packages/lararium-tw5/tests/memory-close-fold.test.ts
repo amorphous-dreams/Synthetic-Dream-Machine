@@ -41,6 +41,11 @@ describe("a bare hum folds the lane by class", () => {
     expect(f.lines).toContain(`* ferry · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
     expect(f.lines.find((l) => l.startsWith("* ferry traces"))).toContain("seat/1");
   });
+  test("a [[two words]] tag naming ash-ready inside it leaves the trace unmarked, so it still folds", () => {
+    const h = house();
+    h.store.get(s("11111111", "claim"))!["tags"] = "[[two ash-ready words]]";
+    expect(fold(h).ashReady).toContain(s("11111111", "claim"));
+  });
   test("RED: the answered finding keeps its own line, with its answer, in the work record's #/findings; a second hum folds nothing", () => {
     const h = house();
     const f = fold(h);

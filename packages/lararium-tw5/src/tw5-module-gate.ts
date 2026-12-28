@@ -1,4 +1,5 @@
 import { digestsEqual, formatDigest, SHA256_ALGO } from "@lararium/mesh/agile-digest";
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { hex } from "@lararium/mesh/crypto";
 import type { TW5Instance } from "./types/tiddlywiki.js";
 import { stackOf } from "./has-stack.js";
@@ -16,7 +17,7 @@ export async function bootTrustedModules(tw: TW5Instance, preloaded: ReadonlySet
     const titles = new Set(wiki.filterTiddlers(`[all[tiddlers]stack:has[${MODULE_COMPONENT_URI}]]`) ?? []);
     for (const [title, record] of granted) {
       const rawTags = record["tags"];
-      const tags = Array.isArray(rawTags) ? rawTags.filter((tag): tag is string => typeof tag === "string") : typeof rawTags === "string" ? rawTags.split(" ").filter(Boolean) : [];
+      const tags = Array.isArray(rawTags) ? rawTags.filter((tag): tag is string => typeof tag === "string") : typeof rawTags === "string" ? [...(parseTitleList(rawTags) ?? [])] : [];
       if (stackOf(tags).some(entry => entry.uri === MODULE_COMPONENT_URI)) titles.add(title);
     }
     for (const title of titles) {
@@ -34,7 +35,7 @@ export async function bootTrustedModules(tw: TW5Instance, preloaded: ReadonlySet
         console.warn(`[module-gate] ignored a replacement at ${title}: only the granted bytes admit`);
       }
       const rawTags = f["tags"] as unknown;
-      const tags = Array.isArray(rawTags) ? rawTags.filter((tag): tag is string => typeof tag === "string") : typeof rawTags === "string" ? rawTags.split(" ").filter(Boolean) : [];
+      const tags = Array.isArray(rawTags) ? rawTags.filter((tag): tag is string => typeof tag === "string") : typeof rawTags === "string" ? [...(parseTitleList(rawTags) ?? [])] : [];
       if (!stackOf(tags).some(entry => entry.uri === MODULE_COMPONENT_URI)) continue;
 
       const body = f["text"] ?? "";

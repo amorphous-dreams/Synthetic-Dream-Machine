@@ -100,6 +100,12 @@ describe("the final hum lifts, then burns under the landed git head (one receipt
     expect(String(h.store.get(`${M}finding/ferry#/findings`)?.["text"])).toContain("* 99999999 · an old finding the work record held");
   });
 
+  test("a [[two words]] tag naming ash-ready inside it marks no trace for the burn", async () => {
+    put(`${S}88888888-return`, { stream: "ferry", note: "return: shas and tests", tags: "[[two ash-ready words]]" });
+    await hum();
+    expect(h.store.has(`${S}88888888-return`)).toBe(true);
+  });
+
   test("RED: an entry the house's retain law still reaches holds, named; the rest burn", async () => {
     h.retain.add(`${S}11111111-claim`);
     const out = await hum();
