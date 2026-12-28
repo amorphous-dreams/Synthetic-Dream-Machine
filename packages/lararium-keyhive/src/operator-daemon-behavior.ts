@@ -74,7 +74,7 @@ import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
-import { faceWho } from "@lararium/mesh/face-who";
+import { faceWho, trailKeyOf } from "@lararium/mesh/face-who";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
@@ -779,7 +779,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * THE FACE WHOSE SESSION PLACED A CALL, read off the session's presenter as the face lanes read it: no presenter or the mount's key is
    * the worn face, a lit sibling's key is that sibling, and any other key names no face this island can tell (null).
    */
-  const callingFace = (at: { readonly presenter?: string }): { readonly handleIndex?: number | null; readonly personaGroupId?: string | null } | null => {
+  const callingFace = (at: { readonly presenter?: string }): { readonly handleIndex?: number | null; readonly personaGroupId?: string | null; readonly personaKel?: { readonly prefix: string } | null } | null => {
     const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
     const presenter = at.presenter === undefined ? null : bare(at.presenter);
     if (presenter === null || (daemonAuth.atom?.key !== undefined && presenter === bare(daemonAuth.atom.key))) return daemonAuth;
@@ -800,8 +800,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (input.verb === "tiddler-rename" && input.wiki !== null && input.wiki !== DAEMON_WIKI_SLUG) {
       return { status: "refused", reason: "cross-face-write-refused", detail: `cross-face-write-refused: ${input.address} stands in the wiki ${input.wiki} of the face ${input.face}; a rename left for another face runs in that face's own daemon wiki, so nothing left. \`lares wear\` that face, then rename it there` };
     }
-    // The record names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`).
-    const base: Record<string, unknown> = { ...input.args, because: "sibling-lane", ...(input.vower !== null ? { leftBy: input.vower } : {}) };
+    // WHO LEFT IT, for two readers: a page keeps the sender's trail key (`leftKey`), and a line a person reads speaks their pet name
+    // (`leftBy`). Both come from the calling face; a key the caller's own args bring in drops.
+    const { leftKey: _claimed, ...asked } = input.args as Record<string, unknown>;
+    const lineage = callingFace(input.ctx as { presenter?: string })?.personaKel?.prefix;
+    const base: Record<string, unknown> = { ...asked, because: "sibling-lane", ...(lineage ? { leftKey: trailKeyOf(lineage) } : {}), ...(input.vower !== null ? { leftBy: input.vower } : {}) };
     const bag = wikiSlotUri(input.wiki ?? DAEMON_WIKI_SLUG, "working");
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
     const act = leaveAct(input.face, input.ctx);
