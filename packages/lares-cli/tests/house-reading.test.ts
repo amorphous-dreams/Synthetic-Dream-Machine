@@ -41,6 +41,8 @@ describe("a replayed line reads its exit and envelope, never its prose", () => {
     [3, envelope({ code: "daemon-unreachable", message: "no lares daemon", dark: true }), "silent"],
     [6, envelope({ code: "queued", message: "queued" }), "silent"],
     [6, envelope({ code: "owed", message: "owed: the write landed" }), "owed"],
+    // RED: a breath the house holds whole for a locked face leaves the tray, so no later pour leaves it there twice.
+    [6, envelope({ code: "owed-at-home", message: "owed: the home face has the write queued under votum-1" }), "landed"],
     [3, envelope({ code: "wiki-unreached", message: "wiki-unreached: put" }), "waiting"],
     [5, envelope({ code: "cap-denied", message: "cap-denied: no" }), "refused"],
     [0, "", "landed"],

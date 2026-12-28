@@ -73,7 +73,7 @@ import { omOf } from "./spirit/om.js";
 import { ahOf, type Hearing } from "./spirit/ah.js";
 import { humOf } from "./spirit/hum.js";
 import { otakiageOf } from "./spirit/otakiage.js";
-import { door, homeArgs, homeReceipt, Printed, faceAnswered, forgetFace } from "./spirit/door.js";
+import { door, homePlan, homeReceipt, Printed, faceAnswered, forgetFace } from "./spirit/door.js";
 import { summons, shrineCarrier } from "./spirit/summon.js";
 export { shrineCarrier } from "./spirit/summon.js";
 
@@ -91,8 +91,7 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 import { closeEdge, returnStreamOf, streamSaid, summonedStream, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
-import { readFileSync } from "node:fs";
-import { composeProject, runningVessel } from "../house-door.js";
+import { houseProject, runningVessel } from "../house-door.js";
 import { parseArgs } from "../parse-args.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
 import { readFault } from "../house-reading.js";
@@ -207,7 +206,7 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   home: args.options["home"] ?? null,
   door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: faceAnswered, hand: () => handHolds(ctx), now: ctx.now,
   soft: async (verb, verbArgs) => {
-    const result = await tryDoor(args, { verb, args: homeArgs(args, verb, verbArgs) });
+    const result = await tryDoor(args, homePlan(args, verb, verbArgs));
     return result.ok ? { ...result, output: homeReceipt(result.output) } : result;
   }, summoned: ctx.summoned,
 });
@@ -342,8 +341,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
  * secret-shaped or missing word, no outbox named): the line then goes on to the shim, which answers it.
  */
 export async function restDarkBreath(argv: readonly string[], composeFile: string): Promise<number | null> {
-  let project: string | null = null;
-  try { project = composeProject(readFileSync(composeFile, "utf8")); } catch { return null; }
+  const project = houseProject(composeFile, process.env);
   if (project === null || runningVessel(project) !== null) return null;
   const args = parseArgs(argv);
   const verb = args.positional[0];

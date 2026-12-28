@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { invokeLocal, UdsUnreachable } from "../src/local-connector.js";
 import { relayedPlaceDid, relayReached, relaySocket, RELAY_SOURCE, releaseRelays, seatDial, seatRelay, type RelaySpawn } from "../src/vessel-dial.js";
-import { composeProject, doorRoad, houseAsk, relayFault, relaySpawnFor, runningVessel, seatHouseAsk, seatHouseDoor, standingIslands } from "../src/house-door.js";
+import { composeProject, houseProject, doorRoad, houseAsk, relayFault, relaySpawnFor, runningVessel, seatHouseAsk, seatHouseDoor, standingIslands } from "../src/house-door.js";
 import { renderSpan } from "../src/command-help.js";
 import { writeFileSync } from "node:fs";
 import { decideRoute, forwardEnvFor, recordCall } from "../src/host-bridge.js";
@@ -115,6 +115,14 @@ describe("one house, one engine, one door", () => {
     expect(composeProject("services: {}\n")).toBeNull();
     const how = relaySpawnFor("abc123", { CLAUDECODE: "1", TERM: "xterm", SECRET: "no" });
     expect(how.args).toEqual(["exec", "-i", "-e", "TERM", "-e", "CLAUDECODE", "abc123", "node", "-e", RELAY_SOURCE]);
+  });
+
+  it("RED: a home that names its own project opens that house's door, never the one the compose file names", () => {
+    const home = mkdtempSync(join(tmpdir(), "scratch-home-"));
+    expect(houseProject(compose(), { HOME: home })).toBe("house-x");
+    mkdirSync(join(home, ".lares")); writeFileSync(join(home, ".lares", "lares-surface.env"), "COMPOSE_PROJECT_NAME=lares-scratch-x\n");
+    expect(houseProject(compose(), { HOME: home })).toBe("lares-scratch-x");
+    expect(houseProject(compose(), { HOME: home, COMPOSE_PROJECT_NAME: "lares-scratch-y" })).toBe("lares-scratch-y");
   });
 
 

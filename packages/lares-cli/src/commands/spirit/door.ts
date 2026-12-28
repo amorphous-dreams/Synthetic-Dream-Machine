@@ -1,14 +1,19 @@
 // DAM: imports the door call; holds the command's owed span and answered face.
 import type { HouseReading } from "../../house-reading.js";
-import { runDoor } from "../door-call.js";
+import { runDoor, type DoorPlan } from "../door-call.js";
 import { owedLine } from "../../verb-result.js";
 import type { ParsedArgs } from "../../parse-args.js";
 import { DoorUsage } from "../door-call.js";
 import { SpiritRefusal } from "@lararium/mesh/spirit-shrine";
 
+/**
+ * The code of a breath that rests WHOLE with a locked home face: the house's store holds every word of it (`restLeave` answers only then) and
+ * lands it when that face lights, so nobody sends it again. A breath that left only part of itself answers plain `owed`.
+ */
+export const LEFT_AT_HOME = "owed-at-home";
 /** An owed answer from a locked home face, carrying the id the house queued the write under. */
 export class OwedHome extends SpiritRefusal {
-  constructor(readonly id: string) { super("owed", `owed: the home face has the write queued under ${id}; it will cross when that face lights.`, 6); }
+  constructor(readonly id: string) { super(LEFT_AT_HOME, `owed: the home face has the write queued under ${id}; it will cross when that face lights.`, 6); }
 }
 
 /** A face leave has its own receipt shape; preserve its id and never report an owed leave as lost. */
@@ -32,9 +37,20 @@ export function homeArgs(args: ParsedArgs, verb: string, value: Record<string, u
   return value;
 }
 
+/**
+ * A WRITE FOR ANOTHER FACE GOES BY THE FRONT DOOR: `call` alone reads whose wiki an address names, and leaves the words there (or owed,
+ * while that face stands locked). A bare `tiddler-put` takes the whole address for a title and lands on the worn face.
+ */
+export function homePlan(args: ParsedArgs, verb: string, value: Record<string, unknown>): DoorPlan {
+  const homed = homeArgs(args, verb, value);
+  if (verb !== "tiddler-put" || homed === value) return { verb, args: homed };
+  const { recipe: _here, ...params } = homed;
+  return { verb: "call", args: { verb: "lar:///engine.record.puts", surface: "cli", params } };
+}
+
 /** One door call; a refusal the door already printed rides out as its exit. */
 export async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const ran = await runDoor(args, `spirit ${label}`, { verb, args: homeArgs(args, verb, verbArgs) }, { carryOwed: owedCarry !== null });
+  const ran = await runDoor(args, `spirit ${label}`, homePlan(args, verb, verbArgs), { carryOwed: owedCarry !== null });
   if (!ran.ok) throw new Printed(ran.exit, ran.house);
   if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
   const owed = owedCarry !== null ? owedLine(ran.output) : null;

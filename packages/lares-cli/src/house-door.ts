@@ -41,6 +41,16 @@ export function composeProject(text: string): string | null {
   return m ? m[1]! : null;
 }
 
+/**
+ * THE HOUSE THIS HOME NAMES: the compose project as docker compose and the shim read it, `COMPOSE_PROJECT_NAME` in the environment first,
+ * then the home's own env file, then the compose file's `name:`. A scratch home names its own project there, so its lines
+ * never reach the operator's house. Null where none answers.
+ */
+export function houseProject(composeFile: string, env: NodeJS.ProcessEnv): string | null {
+  const read = (path: string | null): string | null => { try { return path === null ? null : readFileSync(path, "utf8"); } catch { return null; } };
+  return envValue("COMPOSE_PROJECT_NAME", env, read(surfaceEnvPath(env))) || composeProject(read(composeFile) ?? "");
+}
+
 /** The islands a container house stands, by the word each answers to. */
 export type IslandWord = "house" | "forge" | "pulama";
 /** The island a compose service belongs to (`forge-<name>`, and the keeper's two alternating seats `pulama-<a|b>`), or null for a helper. Pure. */
@@ -138,8 +148,7 @@ export interface OpenDoor { readonly how: RelaySpawn; readonly probe: RelaySocke
  */
 export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise<{ readonly door: OpenDoor } | DoorRefused> {
   const verb = `lares ${input.argv[0] ?? ""}`;
-  let project: string | null = null;
-  try { project = composeProject(readFileSync(input.composeFile, "utf8")); } catch { project = null; }
+  const project = houseProject(input.composeFile, input.env);
   if (project === null || !input.house.startsWith("/")) {
     return { refused: `${verb}: no-house: the compose file ${input.composeFile} names no project, or LARES_HOUSE names no absolute root; cure: run lares from the checkout that stands the house (or set LARES_COMPOSE_FILE), then \`lares up\`` };
   }
