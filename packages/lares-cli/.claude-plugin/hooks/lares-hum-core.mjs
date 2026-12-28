@@ -169,8 +169,8 @@ export function humSummoned(input, env, event, deps) {
   const exit = HUM_ENDS[event] === "exit";
   let stream = null, steps = null, pending = 0, summary = null, said = null, report = null;
   if (exit) {
-    try { stream = deps.fields(at.title, at.recipe); } catch { stream = null; }
-    if (typeof stream?.[STOOD_FIELD] === "string") try { steps = deps.steps?.(at.title, at.recipe) ?? null; } catch { steps = null; }
+    try { stream = deps.fields(at.address); } catch { stream = null; }
+    if (typeof stream?.[STOOD_FIELD] === "string") try { steps = deps.steps?.(at) ?? null; } catch { steps = null; }
     try { pending = deps.pending?.(at) ?? 0; } catch { pending = 0; }
     if (event === "SubagentStop") try { report = deps.report?.(input) ?? null; } catch { report = null; }
     // A wake that landed nothing hums its body's last words: read only then, off the transcript the end names.
