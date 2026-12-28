@@ -10,6 +10,7 @@
 import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
 import { offerWithheldTitle } from "@lararium/mesh/canon-offer";
 import { redactSecretShapes } from "@lararium/mesh/secret-shapes";
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { localFilter } from "./record-port-projection.js";
 
 /**
@@ -61,11 +62,7 @@ export const ALERT_READS: Readonly<Record<string, { readonly fields: readonly st
 
 /** A TiddlyWiki title list (`a [[b c]] d`) read into its titles. */
 function titleList(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  if (typeof value !== "string") return [];
-  const out: string[] = [];
-  for (const m of value.matchAll(/\[\[([^\]]*)\]\]|(\S+)/g)) out.push(m[1] ?? m[2]!);
-  return out;
+  return (parseTitleList(value) ?? []).map(String);
 }
 
 /**

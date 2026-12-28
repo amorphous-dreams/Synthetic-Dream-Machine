@@ -106,3 +106,8 @@ test("nested slots appear indented on the card and read by their full path", asy
   expect(slotHasLines(card.slots).map((s) => s.match(/^ */)?.[0].length)).toEqual([0, 2, 4]);
   expect(memeGradient(meme, { aperture: "arc", slot: "#/a/b/c" }).text).toBe('<<~ ahu slot=`#/a/b/c`>>\nGrandchild\n<<~/ahu>>\n');
 });
+
+test("a tag holding a single ] stays one token", async () => {
+  const { tagTokens } = await import("../src/read-gradient.js");
+  expect(tagTokens("[[a ] b]] c")).toEqual(["[[a ] b]]", "c"]);
+});

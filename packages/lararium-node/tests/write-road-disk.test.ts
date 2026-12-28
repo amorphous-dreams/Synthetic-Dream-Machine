@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { diskCapture } from "../src/disk-capture.js";
+import { executableField } from "../src/native-landing.js";
 import { stopShores, turns, workingBag } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { house } from "../../lararium-tw5/tests/write-road-rig.js";
 
@@ -18,6 +19,10 @@ const X = "Page", standing = { title: X, text: "base", caption: "base", tags: "a
 afterEach(stopShores);
 
 describe("the write road, from the disk", () => {
+  test("a tag holding a single ] stays one title, so the words inside it make nothing act", () => {
+    expect(executableField({ tags: "[[a] $:/tags/StartupAction b]]" })).toBeNull();
+  });
+
   test.each(["the disk first", "the page first"])("story 12: a file edited on disk while a page edits another field of it, %s", async (order) => {
     const h = await house({ working: [standing] }), p = await h.page("p"), wiki = h.s.engine.$tw.wiki as any, Tiddler = h.s.engine.$tw.Tiddler as any;
     const path = join(mkdtempSync(join(tmpdir(), "write-road-")), "Page.tid"), body = `title: ${X}\ncaption: base\ntags: a b\n\nfrom the disk`, before = carrierHash("before");

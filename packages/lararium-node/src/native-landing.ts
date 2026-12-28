@@ -7,6 +7,7 @@
  */
 
 import type { Tw5Deserializer } from "@lararium/tw5";
+import { parseTitleList } from "@lararium/mesh/field-form";
 
 /**
  * THE RECORD A NATIVE CARRIER'S DISK BYTES SAY, for a landing that takes the file whole (the capture door's, where only the
@@ -58,7 +59,7 @@ export function executableField(fields: Readonly<Record<string, unknown>>): stri
   if (fields["plugin-type"] !== undefined) return "plugin-type";
   if (typeof fields["type"] === "string" && /javascript/i.test(fields["type"] as string)) return `type ${String(fields["type"])}`;
   const tags = fields["tags"];
-  const list = Array.isArray(tags) ? tags.map(String) : typeof tags === "string" ? (tags.match(/\[\[[^\]]*\]\]|\S+/g) ?? []).map((t) => t.replace(/^\[\[|\]\]$/g, "")) : [];
+  const list = (parseTitleList(tags) ?? []).map(String);
   const acting = list.find((tag) => ACTING_TAGS.some((root) => tag === root || tag.startsWith(`${root}/`)));
   return acting !== undefined ? `the tag ${acting}` : null;
 }

@@ -111,6 +111,8 @@ test("floor plugin titles round-trip as a TW5 list and torn fields refuse select
   expect(recipeFromRecord(record, "sdm").floorPlugins).toEqual(titles);
   const torn = { tiddler: { title: recipeUri("catalog", "sdm"), ...fields, "floor-plugins": 42 } } as never;
   expect(recipeFromRecord(torn, "sdm").floorPluginsFault).toBeTruthy();
+  const odd = { tiddler: { title: recipeUri("catalog", "sdm"), ...fields, "floor-plugins": "[[a ] b]] c" } } as never;
+  expect(recipeFromRecord(odd, "sdm").floorPlugins).toEqual(["a ] b", "c"]);
 });
 
 test("an unnamed recipe takes the shelf plugins, and the forge's its own plugin ahead of them", () => {
