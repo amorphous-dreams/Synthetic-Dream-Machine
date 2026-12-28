@@ -92,6 +92,22 @@ tags: $:/tags/Stylesheet
 	display: none;
 }
 
+/* THE BEAT'S LINE STANDS UNDER ITS NAME. The core pads a link inside a dropdown (14px, and 10px in the search dropdown) and
+   pads nothing else there, so the line takes the same pad and both share one left edge. */
+.tc-block-dropdown .lar-list-said {
+	padding: 0 14px;
+}
+
+.tc-block-dropdown.tc-search-drop-down .lar-list-said {
+	padding: 0 10px;
+}
+
+/* A SECTION INSIDE A LIST (templates/grain/list-beat): the page's name leads and the section follows in quieter ink. The
+   ink thins by opacity, so the core's hover colours carry through. */
+.lar-list-slot {
+	opacity: 0.6;
+}
+
 .lar-witness-says {
 	margin-bottom: 0.4em;
 	font-size: 0.75em;

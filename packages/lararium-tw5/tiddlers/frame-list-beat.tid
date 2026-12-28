@@ -8,9 +8,17 @@ type: text/vnd.tiddlywiki
      A list of hundreds draws this for every entry, so the card's fallback to a first block of words (templates/grain/beat)
      stays out of lists: that fallback recomposes a page from its records.
 
-     COST. Two field reads for each entry. -->
+     A SECTION reads as its page's name with its section after it, in a span of its own: the page leads, and the two together
+     say the name the frame's headline says. The address reader decides what counts as a section (`lar.uri:fragment`), and a
+     section that declares a name of its own draws that name whole.
+
+     COST. Two field reads and one pass of the address reader for each entry; a section asks the reader twice more. -->
 \whitespace trim
+<%if [<currentTiddler>!has[lar-name]lar.uri:fragment[]] %>
+<$link><$text text={{{ [<currentTiddler>lar.uri:bare[]lar.name[]] }}}/><span class="lar-list-slot"><$text text={{{ [<currentTiddler>lar.uri:fragment[]] }}}/></span></$link>
+<%else%>
 <$link/>
+<%endif%>
 <$list filter="[<currentTiddler>get[description]!is[blank]] ~[<currentTiddler>get[role]!is[blank]]" variable="said">
 <span class="lar-list-said"><$text text=<<said>>/></span>
 </$list>
