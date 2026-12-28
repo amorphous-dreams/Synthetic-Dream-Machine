@@ -63,10 +63,10 @@
 
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
-import type { ParallelDraftsChange, ParallelDraftsReader } from "@lararium/mesh/parallel-drafts";
+import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
-import { headsEqual } from "@lararium/mesh/wiki-recipe";
+import { headsEqual, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
@@ -113,6 +113,9 @@ const TW5_ALERT_TAG = "$:/tags/Alert";
 export function parallelDraftAlertTitle(draftTitle: string): string {
   return `$:/temp/lares/alert/parallel-draft/${draftTitle}`;
 }
+
+/** The line that says words rest beneath a mark whose hand never saw them: one per page and words, in the wiki's draft layer. */
+export const RESTS_BENEATH_PREFIX = "$:/lares/rests-beneath/";
 
 /** The alert a hand whose store write was refused raises — one per title, cleared when a later write lands. */
 export function unsavedHandAlertTitle(title: string): string {
@@ -350,7 +353,7 @@ export function shoreRecordHash(fields: Readonly<Record<string, string>> | null)
 // IslandAdaptor
 // ---------------------------------------------------------------------------
 
-export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
+export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, RestsBeneathReader {
   readonly name = "lararium-island";
   readonly ledger = new LandedLedger();
   /**
@@ -1158,6 +1161,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   onUriChanged(change: LarTiddlerChange): void {
     this.installLandingQueue();
     this._noteOwnWrite(change);
+    this._trueBeneath(change.title);
     this._enqueue(change);
   }
 
@@ -1184,7 +1188,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    */
   onChangeset(changes: readonly LarTiddlerChange[]): void {
     this.installLandingQueue();
-    for (const change of changes) this._noteOwnWrite(change);
+    for (const change of changes) { this._noteOwnWrite(change); this._trueBeneath(change.title); }
     this.landing!.enqueueFamily(changes);
   }
 
@@ -1221,6 +1225,39 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // The answer settles once the drafts stand kept (or refused onto the alert rail): a store that
     // surfaces before it writes waits on it.
     return this._track(this.surfacings, this._persistParallelDrafts(change).then(() => undefined), true);
+  }
+
+  /**
+   * WORDS REST BENEATH A MARK WHOSE HAND NEVER SAW THEM (`unseen.ts`). A mark makes no draft (ruling: a write never refuses a moved page), so
+   * a line says it: a plain alert in the wiki's draft layer. Its title and its `lar-conflict-words` name the very words, so a line somebody
+   * closed never stands again, here or on another of their devices, as a closed draft never does. Everybody who may write the layer reads
+   * it: a device takes a new actor name at each opening, so nothing in the history tells the writer's own device from the rest.
+   */
+  onRestsBeneath({ title: page, bag, words }: RestsBeneath): void {
+    if (this.store.defaultWritableBagId() === null || bag === undefined || (this.store as { writableStoreForBag?: (bag: string) => unknown }).writableStoreForBag?.(bag) === null) return;
+    const layer = wikiSlotUri(this.instanceId, "draft"), title = RESTS_BENEATH_PREFIX + words;
+    if (!this._storeFor(layer) || layer === bag || (this._storeFor(layer) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words)) return;
+    const line = { title, page, bag, "lar-conflict-words": words, tags: TW5_ALERT_TAG, component: "A page set aside", type: "text/vnd.tiddlywiki",
+      text: "<$link to={{!!page}}/> was set aside by somebody who had not seen its newest words. The words rest beneath the mark, and writing to the page again lifts it." };
+    // An earlier line for this page speaks of older words.
+    const older = this._beneathLines(page).filter((held) => held.fields["bag"] === bag && held.fields["title"] !== title).map((held) => String(held.fields["title"]));
+    void this._track(this.surfacings, this.store.writeFamily([{ tiddler: line } as LarTiddlerRecord], [], { kind: "crdt-remote", edgeIsland: bag }, { bag: layer, born: true, ...(older.length > 0 ? { retracts: older } : {}) }).then(() => undefined), true);
+  }
+
+  /** The lines standing, for one page or for all. */
+  private _beneathLines(page?: string): Array<{ readonly fields: Record<string, unknown> }> {
+    const wiki = this.tw5.$tw.wiki;
+    return wiki.getTiddlersWithTag(TW5_ALERT_TAG).filter((title) => title.startsWith(RESTS_BENEATH_PREFIX))
+      .flatMap((title) => { const line = wiki.getTiddler(title); return line && (page === undefined || line.fields["page"] === page) ? [line] : []; });
+  }
+
+  /** A line leaves once no mark covers its page's words in the layer it names: a hand wrote there again, or the page left whole. */
+  private _trueBeneath(page?: string): void {
+    for (const { fields } of this._beneathLines(page)) {
+      const held = this._storeFor(String(fields["bag"])) as { readNow?: (title: string) => { record: LarTiddlerRecord | null } } | null;
+      if (held?.readNow && held.readNow(String(fields["page"])).record?.meta?.deleted !== true)
+        void this._track(this.surfacings, this.store.writeFamily([], [], { kind: "crdt-remote", edgeIsland: String(fields["bag"]) }, { bag: wikiSlotUri(this.instanceId, "draft"), retracts: [String(fields["title"])] }).then(() => undefined));
+    }
   }
 
   /** Track a task until it settles; the landing queue's seed checkpoint waits on it when asked. */
@@ -1320,6 +1357,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     } else {
       this._unsubscribe = this.store.subscribe((change) => this.onUriChanged(change));
     }
+    // A page written again while this wiki stood shut leaves its line behind.
+    this._trueBeneath();
     return () => this.stop();
   }
 

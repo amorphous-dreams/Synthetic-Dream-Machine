@@ -4890,7 +4890,7 @@ async function prepareNodeBootOn(
       for (const h of f.held) console.warn(`[faces] held: ${h}`);
     };
     settleFaces();
-    faceRealmAt = (slug) => faceRealmOf(projectionRoot, slug);
+    faceRealmAt = (slug) => faceRealmOf(projectionRoot, slug) ?? (sourced.includes(slug) ? "daemon" : null);
     settleRealmFolders = (): void => { settleRealms(); settleFaces(); };
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a

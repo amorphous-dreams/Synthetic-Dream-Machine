@@ -34,7 +34,7 @@ import { randomBytes } from "node:crypto";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { HERM_WIKI_SLUG, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { atomicWriteFileSync } from "./fs-atomic.js";
-import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
+import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
 
 /** The folder, under the house's `config/`, the realm labels rest in. */
@@ -123,7 +123,7 @@ function writeRealmLabel(projections: string, label: RealmLabel): void {
 }
 
 /** The words a face root spells for itself, where a realm's folder of private layers would stand (`face-realm-folders.ts`). */
-const RESERVED_REALM_NAMES: ReadonlySet<string> = new Set([...FACE_ROOT_SHELVES, DAEMON_SHELF_SLUG]);
+const RESERVED_REALM_NAMES: ReadonlySet<string> = new Set([...FACE_ROOT_SHELVES, ...Object.keys(FACE_UNNAMED_SHELVES), DAEMON_SHELF_SLUG]);
 
 /**
  * THE REALM PET-NAME RULE: why a pet name makes no realm folder, or null where it makes one. The face segment rule, by realm
@@ -258,7 +258,9 @@ export interface RealmEnsured { readonly label: RealmLabel; readonly minted: boo
  * EVERY REALM CARRIES A PET NAME (operator ruling 2026-11-19: nothing waits, no plaintext mirror goes dark). The label that
  * holds `slug`, else one minted now under the DEFAULT PET NAME, the slug itself (canon stands each wiki as its own realm, so its
  * folder reads `realms/<slug>/wikis/<slug>/`), written once. A default that meets another realm's pet name (compared without
- * case) takes the slug plus the shortest counter (`-2`, `-3`, …) that names it apart, and the line says so. A wiki the place holds beside the herm (`isPlaceWiki`) joins the herm's realm.
+ * case) takes the slug plus the shortest counter (`-2`, `-3`, …) that names it apart, and the line says so. A FOLDER THAT ALREADY HOLDS
+ * THE WIKI ANSWERS FIRST: one realm folder with `wikis/<slug>` in it takes the wiki under its own name, so a house that lost its labels
+ * never moves a wiki out of its realm. A wiki the place holds beside the herm (`isPlaceWiki`) joins the herm's realm.
  */
 export function ensureRealmLabel(projections: string, slug: string): RealmEnsured {
   const labels = readRealmLabels(projections);
@@ -269,6 +271,11 @@ export function ensureRealmLabel(projections: string, slug: string): RealmEnsure
   if (isPlaceWiki(slug) && !isHermWiki(slug)) {
     const label = placeInRealm(projections, ensureRealmLabel(projections, HERM_WIKI_SLUG).label.petName, { slug });
     return { label, minted: true, line: `${slug}: the realm "${label.petName}" holds it (its folder: realms/${label.petName}/${REALM_PLANES.wikis}/${slug}/)` };
+  }
+  const holding = standingRealmFolders(projections).filter((f) => isDir(join(projections, REALMS_PROJECTION_DIR, f, REALM_PLANES.wikis, slug)));
+  if (holding.length === 1 && fold(holding[0]!) !== fold(slug) && (labels.some((l) => l.petName === holding[0]!.normalize("NFC")) || realmPetNameRefusal(holding[0]!, labels.map((l) => l.petName)) === null)) {
+    const label = placeInRealm(projections, nameRealm(projections, holding[0]!).label.petName, { slug });
+    return { label, minted: true, line: `${slug}: placed in the realm ${label.petName}, whose folder holds it` };
   }
   const taken = new Set([...RESERVED_REALM_NAMES, ...labels.map((l) => fold(l.petName))]);
   let petName = slug;
