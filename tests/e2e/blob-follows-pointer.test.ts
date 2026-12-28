@@ -79,14 +79,14 @@ function projectedPointer(root: string): { file: string; fields: Record<string, 
   return { file: f, fields: fieldsOf(readFileSync(f, "utf8")) };
 }
 
-/** Poll `wiki which <title>` until the bag answers — the CRDT read, never the projection. */
+/** Poll the title's layers until the bag answers — the CRDT read, never the projection. */
 async function awaitWhich(v: LarInstance, timeoutMs: number): Promise<string> {
   const deadline = Date.now() + timeoutMs;
   let last = "";
   for (;;) {
-    const r = await v.cli(["wiki", "which", TITLE, "json=false"]);
+    const r = await v.cli(["lar://lararium/engine.residency.resolves", `title=${TITLE}`, "json=false"]);
     last = r.stdout;
-    if (last.includes(`  ${WORKING_LARES}`)) return last;
+    if (last.includes(WORKING_LARES)) return last;
     if (Date.now() > deadline) return last;
     await new Promise((res) => setTimeout(res, 1000));
   }
@@ -122,8 +122,8 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
         writeFileSync(join(earlyDir, "photo.png"), PNG_BYTES);
         writeFileSync(join(earlyDir, "photo.png.meta"), "type: image/png\n");
         const early = await a.cli(["lar:///carriage.bag.loads", `source-uri=${earlyDir}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
-        const earlyWhich = await a.cli(["wiki", "which", `lar:///${LOCI_EARLY}/photo`, "json=false"]);
-        console.error(`blob-follows-pointer MEASURE A (before B stands): LOAD ${early.json?.["ok"]} → wiki which: ${/primary:\s+(\S+)/.exec(earlyWhich.stdout)?.[1]}`);
+        const earlyWhich = await a.cli(["lar://lararium/engine.residency.resolves", `title=lar:///${LOCI_EARLY}/photo`, "json=false"]);
+        console.error(`blob-follows-pointer MEASURE A (before B stands): LOAD ${early.json?.["ok"]} → the layer that answers: ${/→ (\S+)/.exec(earlyWhich.stdout)?.[1]}`);
       },
     });
     A = pair.A; B = pair.B; admitted = pair.admitted; joinGate = pair.joinGate ?? "";
@@ -149,15 +149,15 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     const casA = listCas(A!);
     cid = casA.includes(CID_RAW) ? CID_RAW : casA.includes(CID_BASE64) ? CID_BASE64 : "";
     console.error(`blob-follows-pointer MEASURE A: LOAD → ${said(ld).trim().slice(0, 600)}\n  A cache (${casDirOf(A!)}): ${casA.length} blobs; raw-cid ${casA.includes(CID_RAW)} · base64-cid ${casA.includes(CID_BASE64)}`);
-    const earlyWhich = await A!.cli(["wiki", "which", `lar:///${LOCI_EARLY}/photo`, "json=false"]);
-    console.error(`blob-follows-pointer MEASURE A (after B stood): the early pointer → wiki which: ${/primary:\s+(\S+)/.exec(earlyWhich.stdout)?.[1]}`);
+    const earlyWhich = await A!.cli(["lar://lararium/engine.residency.resolves", `title=lar:///${LOCI_EARLY}/photo`, "json=false"]);
+    console.error(`blob-follows-pointer MEASURE A (after B stood): the early pointer → the layer that answers: ${/→ (\S+)/.exec(earlyWhich.stdout)?.[1]}`);
     expect(cid, `A's CAS cache holds neither sha256(raw) ${CID_RAW.slice(0, 12)} nor sha256(base64) ${CID_BASE64.slice(0, 12)}; it holds ${listCas(A!).map((c) => c.slice(0, 12)).join(",")}`).not.toBe("");
     // The body rests in A's git before the LOAD answers (`stageBodyToCas` → `refs/offered/<cid>`), so the cache may drop whole.
     expect(offeredOn(A!, cid), `A's realms hold no offering for ${cid.slice(0, 12)}`).toBe(true);
     // The CRDT read first: the bag holds the title.
     const which = await awaitWhich(A!, 30_000);
-    console.error(`blob-follows-pointer MEASURE A: wiki which ${TITLE}\n${which.trim()}`);
-    expect(which).toContain(`  ${WORKING_LARES}`);
+    console.error(`blob-follows-pointer MEASURE A: the layers of ${TITLE}\n${which.trim()}`);
+    expect(which).toContain(WORKING_LARES);
     // The projector writes the record as it stands in the CRDT — the handle, never a body: the shape the projector writes is the sibling's to
     // choose; the FIELDS are the law's.
     const deadline = Date.now() + 30_000;
@@ -178,10 +178,10 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
 
   test("★ ⑦ A's pointer reads on B: one face's two devices hold one working layer ★", async () => {
     const deadline = performance.now() + 90_000;
-    let which = await B!.cli(["wiki", "which", TITLE, "json=false"]);
+    let which = await B!.cli(["lar://lararium/engine.residency.resolves", `title=${TITLE}`, "json=false"]);
     while (!which.stdout.includes(WORKING_LARES) && performance.now() < deadline) {
       await new Promise((r) => setTimeout(r, 1000));
-      which = await B!.cli(["wiki", "which", TITLE, "json=false"]);
+      which = await B!.cli(["lar://lararium/engine.residency.resolves", `title=${TITLE}`, "json=false"]);
     }
     expect(which.stdout, which.stdout).toContain(WORKING_LARES);
   });
