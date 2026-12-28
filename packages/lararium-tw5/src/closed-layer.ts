@@ -71,7 +71,7 @@ const mark = (words: string): string => sha256HexBytesSync(new TextEncoder().enc
  * The draft an earlier save of `page` waits in, as that save left it: the page's alert names it and marks its words. Null where none
  * waits, and where a person wrote on in it since: that draft is theirs, and a later save stands beside it.
  */
-export async function filedDraft(layers: Pick<CompositeStore, "get">, tw5: TW5Engine, page: string): Promise<{ readonly title: string; readonly fields: Record<string, string> } | null> {
+export async function filedDraft(layers: Pick<CompositeStore, "get">, tw5: Pick<TW5Engine, "$tw">, page: string): Promise<{ readonly title: string; readonly fields: Record<string, string> } | null> {
   const alert = (await layers.get(WAITING_DRAFT_ALERT_PREFIX + page))?.tiddler as Record<string, unknown> | undefined, title = String(alert?.["draft"] ?? "");
   const draft = title === "" ? undefined : (tw5.$tw.wiki as unknown as DraftWiki).getTiddler(title);
   if (!draft || draft.fields["draft.of"] !== page) return null;
@@ -80,7 +80,7 @@ export async function filedDraft(layers: Pick<CompositeStore, "get">, tw5: TW5En
 }
 
 /** The draft these words wait in: a standing draft that holds them, else the one the page's last waiting save left, else TiddlyWiki's next free draft title. */
-export async function waitingDraft(layers: Pick<CompositeStore, "get">, tw5: TW5Engine, page: string, fields: Readonly<Record<string, string>>): Promise<Waiting> {
+export async function waitingDraft(layers: Pick<CompositeStore, "get">, tw5: Pick<TW5Engine, "$tw">, page: string, fields: Readonly<Record<string, string>>): Promise<Waiting> {
   const filed = await filedDraft(layers, tw5, page), wiki = tw5.$tw.wiki as unknown as DraftWiki, words = wordsOf(fields);
   const stood = wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").find((title) => { const draft = wiki.getTiddler(title)!; return draft.fields["draft.of"] === page && wordsOf(draft.getFieldStrings()) === words; });
   const title = stood ?? filed?.title ?? wiki.generateDraftTitle(page);
