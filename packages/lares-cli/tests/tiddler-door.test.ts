@@ -56,7 +56,7 @@ import { cmdCall, callPlan, type CallSources } from "../src/commands/call.js";
 import { actArgsOf } from "../src/commands/act.js";
 import { surfaceCommitHostDoor } from "../src/host-doors.js";
 import { DoorUsage } from "../src/commands/door-call.js";
-import { cmdWiki, wikiParsePlan, wikiRenderPlan } from "../src/commands/wiki.js";
+import { cmdWiki, wikiRenderPlan } from "../src/commands/wiki.js";
 import { cmdKahua } from "../src/commands/kahua.js";
 import { cmdMeme } from "../src/commands/meme.js";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
@@ -372,6 +372,20 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
   });
 
+  test("★ `wiki parse` crosses whole to its card and prints the page it drew; a refusal prints its words ★", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.replyFor = () => ({ has: "<<~ has name=`lar:///engine.wiki.parses`>>", page: "lar:///engine.wiki.parses#/draws", human: "{ \"aperture\": \"arc\" }" });
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["wiki", "parse", "T", "aperture=arc", "max-bytes=4096"])).toBe(0);
+      expect(h.calls).toEqual([{ verb: "call", args: { verb: "wiki parse T", params: { aperture: "arc", "max-bytes": "4096" }, words: ["wiki", "parse", "T"], surface: "cli" } }]);
+      expect([...out.mock.calls, ...log.mock.calls].flat().join(" ")).toContain("\"aperture\": \"arc\"");
+      h.refuse = "tiddler-absent: no tiddler stands"; h.refuseAs = "tiddler-absent";
+      expect(await dispatch(["wiki", "parse", "T"])).not.toBe(0);
+      expect(err.mock.calls.flat().join(" ")).toContain("no tiddler stands");
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+  });
+
   test("★ `vessel unbound` prints the page its card drew; a place that draws none answers the floor's read; any other refusal stands ★", async () => {
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
     h.replyFor = () => ({ has: "<<~ has name=`lar:///engine.unbound.lists`>>", page: "lar:///engine.unbound.lists#/draws", human: "no minted document stands outside a binding" });
@@ -501,7 +515,6 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
   });
   test("RED: a span and a survey name their wiki whole; a workspace filter rides its own word", async () => {
     expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/", text: "{{T}}" })).args).toEqual({ title: "lar://notes/", text: "{{T}}" });
-    expect(wikiParsePlan(argv("wiki", [], { title: "lar:///", text: "{{T}}" })).args).toEqual({ title: "lar:///", text: "{{T}}" });
     expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/#T" })).args).toEqual({ title: "lar://notes/#T" });
     expect(() => wikiRenderPlan(argv("wiki", [], { title: "lar://notes/a.b.c/x", text: "{{T}}" }))).toThrow(/one source/);
     expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/", filter: "[tag[x]]", output: "workspace" })))
@@ -513,12 +526,6 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
   test("a render names one source", () => {
     expect(() => wikiRenderPlan(argv("wiki", ["T"], { recipe: "default", text: "span" }))).toThrow(/one source/);
     expect(() => wikiRenderPlan(argv("wiki", [], { recipe: "default" }))).toThrow(/one source/);
-  });
-  test("wiki parse rides wiki-parse with its aperture and cap, and names one source; CONTROL: no aperture rides none", () => {
-    expect(wikiParsePlan(argv("wiki", ["T"], { aperture: "arc", "max-bytes": "4096" }))).toEqual({ verb: "wiki-parse", args: { recipe: "default", title: "T", aperture: "arc", maxBytes: 4096 } });
-    expect(wikiParsePlan(argv("wiki", [], { recipe: "notes", text: "{{T}}" }))).toEqual({ verb: "wiki-parse", args: { recipe: "notes", text: "{{T}}" } });
-    expect(() => wikiParsePlan(argv("wiki", ["T"], { text: "span" }))).toThrow(/one source/);
-    expect(() => wikiParsePlan(argv("wiki", []))).toThrow(/one source/);
   });
 });
 
