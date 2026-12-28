@@ -58,11 +58,26 @@ let seated = false;
 export function dropFaceCard(): void {
   held?.fill(0);
   held = null;
+  afterEarlierRun = false;
   if (seated) { seatFaceCard(null); seated = false; }
+}
+
+/** Whether this founding runs where an earlier run already began: that run may have printed papers no key stands behind. */
+let afterEarlierRun = false;
+export function noteEarlierRun(stands: boolean): void { afterEarlierRun = stands; }
+
+/**
+ * A PAPER THAT OPENS NOTHING GETS NAMED BEFORE ITS REPLACEMENT PRINTS. A paper prints and reads back before its key lands, so a
+ * run that stopped between the two left a paper no key answers. Two papers in one drawer look alike; these words part them.
+ */
+export function sayPaperReplaced(args: ParsedArgs, paper: string, keep = ""): void {
+  if (!afterEarlierRun || args.flags["json"] === true) return;
+  process.stdout.write(`An earlier run began here. If it gave you ${paper}, throw that one away: it opens nothing, and the one that prints next takes its place.\n${keep}`);
 }
 
 /** Mint a card, print it and read it back. The printed facts land in `printed` for the command's own answer. */
 async function showNewCard(args: ParsedArgs, printed: Array<Record<string, string>>): Promise<Uint8Array> {
+  sayPaperReplaced(args, "a face card or recovery sheets", "To use the ones you already wrote down, stop here (Ctrl-C) and run the same command again with card=true.\n");
   const cold = await mintColdKey();
   try {
     printed.push(...await (await cardReader()).readBack(args, [{ chair: CARD_NAME, purpose: PURPOSE, seed: new Uint8Array(cold.seed), digest: cold.digest }], 0, "", args.flags["whole-card"] !== true));

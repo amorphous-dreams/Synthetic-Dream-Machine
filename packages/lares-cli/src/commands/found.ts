@@ -65,7 +65,7 @@ import { CredentialTtyRefusal, gatherCredentials, gatherFoundingRoute } from "..
 import { restoreLines, type RestoreLanded } from "../vault-restore.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
-import { dropFaceCard, readFaceCardCode, seatFaceCardPrompt } from "../face-card-prompt.js";
+import { dropFaceCard, noteEarlierRun, readFaceCardCode, sayPaperReplaced, seatFaceCardPrompt } from "../face-card-prompt.js";
 import { noteFoundingRoute, seatNewFaceRoute } from "../face-route-prompt.js";
 import { faceWho } from "@lararium/mesh/face-who";
 
@@ -264,6 +264,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     // A standing tree needs no new route and no census; otherwise the store's shape is read FIRST, the route second.
     let slots: readonly SlotSpec[] = [];
     const stands = await custodyTreeStands(io, homes);
+    noteEarlierRun(stands);
     if (late !== null) {
       if (!stands) throw new HearthFoundingRefused(`face=${late.handleIndex} founds a face on a founded hearth, and no custody stands here: found it first (\`found hearth=true name='<label>'\`). Nothing landed on disk.`);
       seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), (holder) => openStoppedFounding(holder, { io, homes }));
@@ -298,6 +299,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     const founding: Parameters<typeof foundingPlace>[0] = {
       storageDir, genesisDir, custody: { slots },
       placeFoundingCard: { readBack: async (card, fingerprint, generation) => {
+        sayPaperReplaced(args, "a place card");
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
       ...(args.flags["force"] ? { force: true } : {}),
@@ -401,12 +403,13 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
         if (args.flags["json"] !== true) process.stdout.write(`Cold-key papers print next: first PLACE, then your face ${args.flags["whole-card"] === true ? "card" : "recovery sheets"}, which grow every face of yours, then the chair ${chair || "you named"}.\n`
           + (args.flags["whole-card"] === true ? "Write the whole face card on paper.\n" : "Write the recovery sheets on paper and keep them in three different places; use whole-card=true to print the whole face card.\n")
           + "The confirm words on a whole card let two people compare it; never type those words here.\n");
+        sayPaperReplaced(args, "a place card");
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
     };
     founded = await ownedStore(at.storageDir, await foundingPlace(founding), async (repo) => { const zero = await runFoundHearth({
       repo, ...founding,
-      readBack: async (cards, fingerprint) => { printed = await readBack(args, cards, 1, fingerprint); },
+      readBack: async (cards, fingerprint) => { sayPaperReplaced(args, "a chair card"); printed = await readBack(args, cards, 1, fingerprint); },
     });
     // THE FACES BESIDE PERSONA ZERO found in this same act, `face=1` onward, each under the route this founding read (its own tree, its
     // own key). A face that stood from an earlier run stands as it stood; its label (relation -> pet-name) lands as an aid.
