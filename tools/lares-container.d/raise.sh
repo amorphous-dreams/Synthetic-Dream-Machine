@@ -121,12 +121,15 @@ pour_host_outbox() {
 # THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears
 # each lit face settled once, writes its label off the pet-name its founding sealed, and rests on the face worn (else face 0), so
 # the founding road reads found -> up -> census and no `persona new` walks a face the founding sealed. The pour runs idempotently;
-# a pour that did not land whole names its face, and the vessel stands either way.
+# a pour that did not land whole names its face, and the vessel stands either way. The `up` a hand types then answers 6: the house
+# stands, and a face still waits for its files.
+POUR_TORN=""
 pour_lit_faces() {
   key_held || return 0
   # shellcheck disable=SC2046
   if waited_exec $(pass_env) -T lares node "$CLI" wear pour=true </dev/null; then return 0; fi
   printf '%s\n' 'lares-container: the stand'"'"'s pour did not land whole (the lines above name each face); `lares wear N pour=true` pours one again, and the vessel stands' >&2
+  POUR_TORN=yes
 }
 
 # THE STAND LANDS THE FORGE SHARDS (forge.shards.land): a founding clears the hearth, and the shard records rest in no mirror, so

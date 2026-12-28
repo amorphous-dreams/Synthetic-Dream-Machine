@@ -1418,7 +1418,7 @@ keep_owed_verb() {
 
 case "$verb" in
   # `up forge` stands no vessel and touches no custody, so no kukulu lei gates it (custody lives at the doors alone).
-  up) [ "${1:-}" = forge ] || ai_restand_gate up; up_verb "$@" ;;
+  up) [ "${1:-}" = forge ] || ai_restand_gate up; up_verb "$@" || exit $?; [ -z "$POUR_TORN" ] || exit 6 ;;
   rebuild) rebuild_verb "$@" ;;
   keep-owed) keep_owed_verb "$@" ;;
   keeper-stand)

@@ -1256,11 +1256,14 @@ function UpVerb([string[]]$upArgs) {
 # THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears
 # each lit face settled once, writes its label off the pet-name its founding sealed, and rests on the face worn (else face 0), so
 # the founding road reads found -> up -> census and no `persona new` walks a face the founding sealed. The pour runs idempotently;
-# a pour that did not land whole names its face, and the vessel stands either way.
+# a pour that did not land whole names its face, and the vessel stands either way. The `up` a hand types then answers 6: the house
+# stands, and a face still waits for its files.
+$script:PourTorn = $false
 function PourLitFaces {
   if (-not (KeyHeld)) { return }
   if ((DetachedWear @('pour=true')) -ne 0) {
     [Console]::Error.WriteLine("lares-container: the stand's pour did not land whole (the lines above name each face); ``lares wear N pour=true`` pours one again, and the vessel stands")
+    $script:PourTorn = $true
   }
 }
 
@@ -1621,7 +1624,7 @@ function KeepOwedVerb([string[]]$kargs) {
 }
 
 switch ($verb) {
-  'up' { UpVerb $rest }
+  'up' { UpVerb $rest; if ($script:PourTorn) { exit 6 } }
   'rebuild' { RebuildVerb $rest }
   'keep-owed' { KeepOwedVerb $rest }
   'keeper-stand' {
