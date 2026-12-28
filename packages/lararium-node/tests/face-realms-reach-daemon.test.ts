@@ -48,7 +48,7 @@ describe("faceRealmsOf: the caller's realm folds to its wiki, another lit face's
 describe("the island's call verb folds a face's realm through the real wiring", () => {
   /** The daemon island's own options (`operatorDaemonOptions`) wiring the verbs as the vessel does, over a sparse composition. */
   function wired(lit: { sibling: boolean }) {
-    const manifest = { daemonAuth: { handleIndex: 0, faceRelation: WORN, atom: { seed: "00".repeat(32), key: ATOM }, placeVerifyingKey: "a".repeat(64), registerBags: [] } } as never;
+    const manifest = { daemonAuth: { handleIndex: 0, faceRelation: WORN, atom: { key: ATOM }, placeVerifyingKey: "a".repeat(64), registerBags: [] } } as never;
     const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms });
     const registry = new VerbTable();
     return { opts, registry, lit };

@@ -71,7 +71,7 @@ beforeAll(async () => {
 afterAll(async () => { if (repo) await repo.shutdown(); });
 
 /** The worn face's hive as its founding left it, behind a vessel's port. */
-const wornHive = (holds?: (address: string) => boolean) => faceHivePort({ ...(holds ? { holds } : {}), atom: { seed: Buffer.from(ceremony.atomSeed).toString("hex"), key: ceremony.founderEdge.deviceVerifyingKey }, archive: ceremony.veilArchive });
+const wornHive = (holds?: (address: string) => boolean) => faceHivePort({ ...(holds ? { holds } : {}), atom: { seed: Buffer.from(ceremony.atomSeed).toString("hex"), key: ceremony.founderEdge.deviceVerifyingKey }, group: ceremony.personaGroupId, archive: ceremony.veilArchive });
 
 async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: boolean; hivePort?: MessagePort } = {}) {
   const composite = new CompositeStore();
@@ -101,7 +101,7 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
       signerDid: ceremony.signerDid, personaKel: kel, deviceEdge: ceremony.founderEdge,
       faceAnchor: mintFaceAnchor({ personaGroup: ceremony.personaGroupId, personaKelPrefix: ceremony.personaKelPrefix,
         personaRootDid: ceremony.founderEdge.personaRootDid, edge: ceremony.founderEdge, leaseEpoch: 0 }),
-      atom: { seed: Buffer.from(ceremony.atomSeed).toString("hex"), key: ceremony.founderEdge.deviceVerifyingKey },
+      atom: { key: ceremony.founderEdge.deviceVerifyingKey },
       veilArchiveBytes: ceremony.veilArchive,
     }),
   };

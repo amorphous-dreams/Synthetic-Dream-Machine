@@ -14,6 +14,7 @@ import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tidd
 import { InMemoryEventStore, KeyhiveProvider, runFaceJoinOperation, verifyFaceGrantRecord } from "../src/index.js";
 import type { FaceJoinContext } from "../src/index.js";
 import { testFaceCard } from "./test-face-card.js";
+import { operationSealOf } from "../src/face-operation-record.js";
 
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const ROOT = seedOf(200);
@@ -65,7 +66,7 @@ async function stand() {
     provider: founder, summons: s, ctx, founderEdge, founderProof,
     fence: { intentId: JSON.stringify(s), pinnedAtom: founderEdge.deviceVerifyingKey, ownAtom: founderEdge.deviceVerifyingKey },
     signGrant: (bytes: Uint8Array) => faceAtomKeyFromSeed(seedOf(7), group.groupId).sign(bytes),
-    atomSeed: seedOf(7),
+    operationSeal: operationSealOf(seedOf(7)),
     operationStore: operations.store,
     grantPlane: { store: plane.store, heads: () => [String(plane.records.size)] },
   });

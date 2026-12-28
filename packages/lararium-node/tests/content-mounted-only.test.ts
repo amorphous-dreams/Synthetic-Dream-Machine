@@ -36,17 +36,18 @@ async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Prom
   const call = (verb: string, presenter: string | undefined, args: Record<string, unknown>, local = false, bound = false) =>
     Promise.resolve().then(() => registry.get(verb)!(args, ctxOf(presenter, local, bound))).then(() => null, (e: { reason?: string }) => e);
   // Each face's bond for its leaf at a realm: its atom signs from the fixture's own seed, a fresh leaf signs beside it.
-  const bondOf = async (auth: any, realm: string) => {
+  const bondOf = async ({ daemonAuth: auth, veil }: Awaited<ReturnType<typeof standFoundedIsland>>, realm: string) => {
+    const atomSeed = hexToBytes(veil.atom.seed);
     const leafSeed = ed25519.utils.randomSecretKey();
     const leaf = hex(await ed25519.getPublicKeyAsync(leafSeed));
     const bond = await signFaceLeafBond({ atom: auth.atom.key, leaf, nexusAid: "bafy-fence-nexus", realm },
-      { atom: (bytes) => signAsFaceAtom(hexToBytes(auth.atom.seed), bytes), leaf: async (bytes) => hex(await ed25519.signAsync(bytes, leafSeed)) });
+      { atom: (bytes) => signAsFaceAtom(atomSeed, bytes), leaf: async (bytes) => hex(await ed25519.signAsync(bytes, leafSeed)) });
     // The fixture's calls all ride request "r1": the atom signs its ask over that request.
-    const askSig = await signAsFaceAtom(hexToBytes(auth.atom.seed), realmFeedAskImage({ requestId: "r1", realm, writer: leaf }));
+    const askSig = await signAsFaceAtom(atomSeed, realmFeedAskImage({ requestId: "r1", realm, writer: leaf }));
     return { leaf, bond, askSig };
   };
   return { opts, kh, ctx: a.ctx as any, registry, call, ctxOf, composite: (a.ctx as any).composite, sibling: `0x${b.daemonAuth.atom.key}`, mounted: `0x${a.daemonAuth.atom.key}`,
-    siblingBond: (realm: string) => bondOf(b.daemonAuth, realm), mountedBond: (realm: string) => bondOf(a.daemonAuth, realm) };
+    siblingBond: (realm: string) => bondOf(b, realm), mountedBond: (realm: string) => bondOf(a, realm) };
 }
 
 test("a routed wiki-act crosses the same presenter fence before routing", async () => {

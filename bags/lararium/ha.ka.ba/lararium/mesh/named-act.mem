@@ -1,0 +1,28 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/named-act`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: a signature gets asked for by the act it serves, with the record beside it, never over loose bytes"
+source-file   = "packages/lararium-mesh/src/named-act.ts"
+source-sha256 = "sha256:566e19a654e5b0f7a9bb822d1e661d48fe16a501f23c3ec8bbbbe6bb7513cb7b"
+title         = "lar:///ha.ka.ba/lararium/mesh/named-act"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/named-act"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''The signer hears two things.'' `ActSigner` takes the image to sign and a `NamedAct`: the act's name, and the record the image came from. A hand that holds the key signs the image. A hand that holds none sends the act on, and whoever keeps the key reads the record and builds the image again. Both write the same signature.
+
+''The names stand closed'' (`FaceActName`). A new record that a face signs takes a name here, and its own reader in the keeper's table: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-acts`>>.
+
+''Whoever answers stays unnamed'' (`FaceActs.enacts`). An asker cannot tell a vessel from a keeper behind it, and builds nothing on the difference: <<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/the-vessel-holds-a-faces-keys`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;G8Ta6yHHAIaq27TcTMjD6PEIPmVk9TKqEKNp2dmlZvs`>>
+
+<<^ code=`&#x0004;` to=`?`>>

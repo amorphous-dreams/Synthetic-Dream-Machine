@@ -76,7 +76,7 @@ async function rig() {
     composite, tw5, floorCanon: (bag) => (bag === CANON ? floor : null), ...(reach ? { kahuReach: reach } : {}),
     nexus: async () => shore,
     board: async () => ({ doc: () => boardHandle.doc(), change: (fn) => { boardHandle.change(fn); } }),
-    signer: () => (face ? () => face : null),
+    signer: () => (face ? async () => face : null),
   });
   return { repo, composite, canon, working, opts };
 }

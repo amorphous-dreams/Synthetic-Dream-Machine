@@ -58,7 +58,7 @@ import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-a
 import type { HatIslands } from "@lararium/tw5";
 import { materializeGenesisIsland, genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
-import { sha256HexBytesSync, hex, hexToBytes } from "@lararium/mesh/crypto";
+import { sha256HexBytesSync, hex } from "@lararium/mesh/crypto";
 import { whoFaceCap } from "@lararium/mesh/who-face-cap";
 import {
   materializeSharedLarDoc,
@@ -1744,7 +1744,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           throw new Error("this face's atom differs from its device edge; re-found or re-admit it");
         }
         const hiveSeed = wornAtomSeed.slice();
-        await lightHome(wornAtom.key, wornAtomSeed, wornGroup);
+        try { await lightHome(wornAtom.key, wornAtomSeed, wornGroup); } finally { wornAtomSeed.fill(0); }
         held.stood.push({ what: "face hive seed", down: () => { hiveSeed.fill(0); } });
         if (social.contactCard && facePresentation !== null) {
           const home = hives.face(wornAtom.key)!;
@@ -1950,12 +1950,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             held.stood.push({ what: "the face documents join", down: () => joining.stop() });
           }
         }
-        return { wornMount, wornGroup, wornEdge, wornAtomSeed, wornAtom, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenPromoteUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
+        return { wornMount, wornGroup, wornEdge, wornAtom, wornAddressSecret, placeKel, faceAnchor, personaKelPrefix, personaKelChain, provenWornPlaneUrl, provenPromoteUrl, provenPlanes, wornFaceProjection, wornRelation, daemonCanon };
       })(bootFace);
       const wornMount = faced?.wornMount ?? null;
       const wornGroup = faced?.wornGroup ?? null;
       const wornEdge = faced?.wornEdge ?? null;
-      const wornAtomSeed = faced?.wornAtomSeed ?? null;
       const wornAtom = faced?.wornAtom ?? null;
       const wornAddressSecret = faced?.wornAddressSecret ?? null;
       const placeKel = faced?.placeKel ?? null;
@@ -1977,11 +1976,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // A BROWSER VESSEL HOLDS NO SEALED IDENTITY HOME, so no seal stands that could hold the archive-write door shut.
         // The field rides REQUIRED so a populator that answers nothing fails at the compiler rather than at review.
         archiveOpens: true,
-        // THE ATOM rides to the island as the face's own Individual: hex seed and its key. The island holds it for
-        // the boot and the seed leaves this closure with the manifest.
+        // THE ATOM rides to the island by its public key alone; the island asks this vessel to sign, by named act, over its hive's port.
         // THE VEIL FLOOR RIDES NONE OF THE FACE PINS (the node's floor shape, `daemonAuthNow`): no atom, no group, no anchor,
         // no KEL and no edge. The island then boots faceless on the place key, and its floor verbs gate on the control document.
-        ...(wornAtomSeed && wornAtom ? { atom: { seed: hex(wornAtomSeed), key: wornAtom.key } } : {}),
+        ...(wornAtom ? { atom: { key: wornAtom.key } } : {}),
         ...(wornAddressSecret ? { faceAddressSecret: wornAddressSecret } : {}),
         ...(secretHome ? { secretUrl: secretHome.url } : {}),
         ...(wornGroup ? { personaGroupId: wornGroup } : {}),
@@ -2011,7 +2009,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(personaKelPrefix && personaKelChain ? { personaKel: { prefix: personaKelPrefix, chain: personaKelChain, board: personaKelBoardDocUrl(nexusPubkey) } } : {}),
         ...(wornEdge ? { deviceEdge: wornEdge } : {}),
       };
-      wornAtomSeed?.fill(0);   // the manifest carries the seed's hex; the byte copy leaves this closure
       const resolveDaemonPlugins = async () => {
         const verdict = await recipePlugins({ wikiSlug: "daemon" });
         if (!verdict.ok) throw new Error(`[openBrowserVessel] the daemon island's plugin resolution refused: ${verdict.error}`);
@@ -2215,19 +2212,20 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const prior = siblingSeats.get(group);
               if (prior && prior.atomKey === atomKey) return;
               if (prior) { siblingSeats.delete(group); prior.close(); await homeDials.darken(prior.atomKey); }
-              await lightHome(atomKey, hexToBytes(entry.atom.seed), group);
-              if (!live()) { await homeDials.darken(atomKey); return; }
-              // THE SIBLING'S OWN DIAL presents the sibling's own face; a face that presents nothing here dials nothing.
-              if (gateHeld) {
-                const shown = await composeBrowserFacePresentation({ idbName, pin: relayHeld!, personaGroup: group });
-                if ("refusal" in shown) console.log(`[lararium-browser] face ${group.slice(0, 12)}…'s dial stands not (${shown.refusal})`);
-                else if (live()) {
-                  const seed = hexToBytes(entry.atom.seed);
-                  const home = hives.face(atomKey)!;
-                  homeDials.stand(atomKey, { seed, backend: linkOf(atomKey)!.backend, presentation: shown.presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) })?.connect();
-                  seed.fill(0);
+              const seed = await requireBrowserFaceAtomSeed(idbName, group);
+              try {
+                await lightHome(atomKey, seed, group);
+                if (!live()) { await homeDials.darken(atomKey); return; }
+                // THE SIBLING'S OWN DIAL presents the sibling's own face; a face that presents nothing here dials nothing.
+                if (gateHeld) {
+                  const shown = await composeBrowserFacePresentation({ idbName, pin: relayHeld!, personaGroup: group });
+                  if ("refusal" in shown) console.log(`[lararium-browser] face ${group.slice(0, 12)}…'s dial stands not (${shown.refusal})`);
+                  else if (live()) {
+                    const home = hives.face(atomKey)!;
+                    homeDials.stand(atomKey, { seed, backend: linkOf(atomKey)!.backend, presentation: shown.presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) })?.connect();
+                  }
                 }
-              }
+              } finally { seed.fill(0); }
               const minted = await mintBrowserPlaceSession({ idbName, personaGroup: group, atomKey: entry.atom.key });
               if ("refusal" in minted) {
                 console.log(`[lift] face ${group.slice(0, 12)}…'s place session stands not (${minted.refusal}): it signs nothing`);

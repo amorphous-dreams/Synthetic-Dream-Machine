@@ -107,30 +107,8 @@ import { InMemoryEventStore } from "./event-store.js";
 import { capEventTitle, absorbCapEvents } from "./daemon-event-store.js";
 import type { DeviceAdmitPayload } from "./index.js";
 import { DEVICE_ADMIT_KIND } from "./device-admit-kind.js";
-import { readFaceOperation, writeFaceOperation } from "./face-operation-record.js";
-
-async function checkpointKey(seed: Uint8Array, domain: string): Promise<CryptoKey> {
-  const material = await crypto.subtle.importKey("raw", Uint8Array.from(seed), "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: new TextEncoder().encode(domain) },
-    material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"],
-  );
-}
-
-export async function sealCheckpoint(value: unknown, seed: Uint8Array, domain: string = FACE_CHECKPOINT_INFO): Promise<string> {
-  const nonce = crypto.getRandomValues(new Uint8Array(12));
-  const plaintext = new TextEncoder().encode(JSON.stringify(value));
-  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, additionalData: new TextEncoder().encode(domain) }, await checkpointKey(seed, domain), plaintext));
-  return JSON.stringify({ nonce: bytesToBase64(nonce), data: bytesToBase64(data) });
-}
-
-export async function openCheckpoint<T>(text: string, seed: Uint8Array, domain: string = FACE_CHECKPOINT_INFO): Promise<T> {
-  try {
-    const sealed = JSON.parse(text) as { nonce: string; data: string };
-    const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: Uint8Array.from(base64ToBytes(sealed.nonce)), additionalData: new TextEncoder().encode(domain) }, await checkpointKey(seed, domain), Uint8Array.from(base64ToBytes(sealed.data)));
-    return JSON.parse(new TextDecoder().decode(plaintext)) as T;
-  } catch { throw new Error("[ceremony] checkpoint does not open for this atom"); }
-}
+import { operationSealOf, readFaceOperation, writeFaceOperation } from "./face-operation-record.js";
+import { openCheckpoint, sealCheckpoint } from "./checkpoint-seal.js";
 
 async function checkpointId(seed: Uint8Array): Promise<string> {
   const material = await crypto.subtle.importKey("raw", Uint8Array.from(seed), "HKDF", false, ["deriveBits"]);
@@ -820,7 +798,7 @@ export async function runDeviceAdmitEdge(
   input: DeviceAdmitEdgeInput,
 ): Promise<DeviceAdmitPayload> {
   if (input.operation) {
-    const prior = await readFaceOperation<DeviceAdmitPayload>(input.operation.store, input.operation.atomSeed, input.operation.signedInput);
+    const prior = await readFaceOperation<DeviceAdmitPayload>(input.operation.store, operationSealOf(input.operation.atomSeed), input.operation.signedInput);
     if (prior) return prior;
   }
   if (!/^[0-9a-f]{64}$/.test(input.joineeVerifyingKey)) {
@@ -875,7 +853,7 @@ export async function runDeviceAdmitEdge(
     ...(input.circle ? { circle: input.circle } : {}),
     ...(input.capEvents ? { capEvents: input.capEvents } : {}),
   };
-  if (input.operation) await writeFaceOperation(input.operation.store, input.operation.atomSeed, input.operation.signedInput, issued);
+  if (input.operation) await writeFaceOperation(input.operation.store, operationSealOf(input.operation.atomSeed), input.operation.signedInput, issued);
   return issued;
 }
 

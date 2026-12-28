@@ -5,8 +5,9 @@ import { intentEntryCid, signIntentEntry, type IntentAudience, type IntentBound,
 import { argsWithinPolicy, validDelegateBody, verbInPrefix, type DelegationBound, type DelegationPolicy } from "./intent-delegation.js";
 import { INTENT_DELEGATION_DOMAIN } from "./domains.js";
 import { issueArgsCheck, issueCheck, type IntentVerbRegistry } from "./intent-verbs.js";
+import type { ActSigner } from "./named-act.js";
 
-export type IntentSigner = { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
+export type IntentSigner = { readonly key: string; readonly sign: ActSigner };
 export class IntentRefusal extends Error {
   override readonly name: string;
   constructor(name: string) { super(`intent issue: ${name}`); this.name = name; }

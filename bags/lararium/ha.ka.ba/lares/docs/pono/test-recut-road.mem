@@ -65,7 +65,7 @@ The scout reports behind this table rest outside the memegraph, in the controlle
 
 `prepareNodeBootOn` fuses two jobs. Its first half (R1 to R19) stands the cap-stack stages: the Repo, the face-gates, the share verdict, the membership, antigen and edge-shadow holders, the dials and the relays. Its second half (R22 to R35) builds the `VesselOrchestration` record (keel, wiki slot, daemon open, verb wiring, the pool, after-live). `composeCoreVessel` (`lararium-tw5/src/core-caps.ts`) already sequences that record for both vessel kinds, so the seam already stands.
 
-The substrate: a vessel's host binding hands `composeCoreVessel` its ports; `openDaemonVmCore` starts the daemon island on a worker (`runSovereignKernel` → `TW5Engine.boot`), which holds the face-atom seed, Keyhive and the sealed store and asks its host for rest, cas, dyad and custody writes over its port. `VesselIslandPool` starts one worker per wiki. The browser vessel's worker runs the same kernel over IDB and OPFS. The page boots one guarded DreamDOM Engine with no syncer, fed by the port alone and holding no truth.
+The substrate: a vessel's host binding hands `composeCoreVessel` its ports; `openDaemonVmCore` starts the daemon island on a worker (`runSovereignKernel` → `TW5Engine.boot`), which holds no key: it asks its host for each face's hive, for signatures by named act, and for rest, cas, dyad and custody writes over its port. `VesselIslandPool` starts one worker per wiki. The browser vessel's worker runs the same kernel over IDB and OPFS. The page boots one guarded DreamDOM Engine with no syncer, fed by the port alone and holding no truth.
 
 Six lift targets, each item in #/the-items naming its own:
 
@@ -179,6 +179,6 @@ Train T's complete items move to the road's own #/o-takiage at each land. This k
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tiRF1QMt0o8tLC3bI3WWBEHO0KS53mWuFyNExkJwFCA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;v6cjKQxGBoFWlURkZexTHHLetFdzIfoglDBzncKJExc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

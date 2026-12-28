@@ -81,7 +81,7 @@ describe("the browser's joined-face ports", () => {
     const [one] = entries;
     expect(one!.handleIndex).toBe(b);
     expect(one!.atom.key).toBe(overlays["group-b"].deviceEdge!.deviceVerifyingKey);
-    expect(one!.atom.seed).toMatch(/^[0-9a-f]{64}$/);
+    expect(one!.atom, "the entry carries the public key alone").toEqual({ key: one!.atom.key });
     expect(one!.faceAddressSecret).toMatch(/^[0-9a-f]{64}$/);
     expect(one!.personaKel.prefix).toBe(overlays["group-b"].personaKelPrefix);
     expect(one!.personaKel.chain).toHaveLength(1);

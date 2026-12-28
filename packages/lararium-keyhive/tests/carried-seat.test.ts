@@ -11,7 +11,8 @@ import { type DocHandle } from "@lararium/mesh/automerge";
 import {
   carriedSeatGrants, composeSeatRequest, keepCarriedSeatGrant, placeSeatRequest, readSeatGrant, readSeatRequest, seatGrantAnswering, seatGrantOnPlane, seatRequestDevice,
 } from "../src/carried-seat.js";
-import { faceGrantRecordCid, faceGrantTitle, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { faceGrantRecordCid, faceGrantTitle } from "../src/face-grant-record.js";
+import type { FaceGrantRecord } from "../src/face-grant-image.js";
 
 const GROUP = "0xb7f1c2a9d4e60381";
 const seed = (n: number) => new Uint8Array(32).fill(n);

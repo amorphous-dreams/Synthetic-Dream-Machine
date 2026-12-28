@@ -4,6 +4,7 @@
  *   H1  RED: a hat worn once wakes beside another worn face, its island awake after the start with nobody having asked. Its put and its reads answer in its own wiki and name it, its file lands
  *       in its own folder, its shore reads by its number, and the worn face sees none of it. A hat that closes refuses, its last put
  *       stands on disk and at rest, and it reads that page once it lights again.
+ *   H2  RED: no message this vessel posts to any worker carries either lit face's seed: the island learns each face's public key.
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
@@ -12,10 +13,12 @@ import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createConnection } from "node:net";
+import { Worker } from "node:worker_threads";
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
+import { keySightings, watchWorkerPosts } from "../../../../tests/harness/key-sightings.js";
 import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import {
@@ -26,6 +29,7 @@ import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
+import { loadFaceAtom } from "../../dist/src/face-atom-store.js";
 import { houseFaceCard } from "../support/test-face-card.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
@@ -151,6 +155,8 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect([third!.includes(register), second!.includes(register)], "one home alone keeps the register: the founding face's").toEqual([true, false]);
     expect(second!.length, "a worn face adds its wiki's layers to its own six").toBeGreaterThan(6);
 
+    const posts = watchWorkerPosts(Worker);
+    leaving.push(async () => { posts.stop(); });
     const { vessel, down } = await composeLit(at, 0);
     const read = async (title: string, hat?: number) => JSON.stringify(await askVerb(at, vessel, "call", say("get", { title }), hat));
     // A HAT LIT WITH THE COMPOSITION WAKES ITS OWN ISLAND, with nobody having asked for it: the system's thread list names it.
@@ -193,6 +199,15 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     vessel.releaseFace(1);
     expect(await vessel.lightFace(1)).toBe("lit");
     expect(await read(NOTE, 1)).toContain("written by the unworn hat");
+    // H2: the manifest each island opened from, and the light that came after it, name both faces by public key alone.
+    const manifests = posts.sent.filter((m) => (m as { daemonAuth?: unknown }).daemonAuth !== undefined);
+    expect(JSON.stringify(manifests.map((m) => (m as { daemonAuth: { atom?: unknown } }).daemonAuth.atom)), "the worn face rides by its key").toContain('"key"');
+    expect(posts.sent.some((m) => (m as { type?: unknown }).type === "daemon:face-lit"), "the relight crossed").toBe(true);
+    for (const face of [0, 1]) {
+      const seed = await withLarRoot(at.root, () => loadFaceAtom(face));
+      expect(seed?.length, `face ${face}'s own seed reads from custody`).toBe(32);
+      expect([...new Set(posts.sent.flatMap((m) => keySightings(m, seed!)))], `face ${face}'s seed stays with the vessel`).toEqual([]);
+    }
     await down();
     expect(documentsHeld(at).slice(1).every((held) => held.length > 0), "each face keeps its own documents").toBe(true);
   });

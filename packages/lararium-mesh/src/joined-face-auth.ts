@@ -16,8 +16,8 @@ export interface JoinedFaceAuthPorts {
   readonly anchors: (ordinal: number) => Promise<IdentityAnchors | null>;
   readonly anchor: (group: string) => Promise<FaceAnchor | null>;
   readonly chain: (prefix: string) => Promise<Chain | null>;
-  readonly atomSeed: (group: string) => Promise<Uint8Array | null>;
-  readonly atomKey: (seed: Uint8Array, group: string) => string;
+  /** The public key of the atom this vessel keeps for the face, read off its custody record; null where it keeps none. */
+  readonly atomKey: (group: string) => Promise<string | null>;
   readonly addressSecret: (group: string) => Promise<Uint8Array | null>;
   /** THE LIT SET: the face's relation, read off its own proved log (`faceRelationOf`); null where no proof names one. */
   readonly relation?: (group: string) => Promise<string | null>;
@@ -59,7 +59,6 @@ function mountAfterLastCheck(ports: JoinedFaceAuthPorts, group: string, facePlan
 /** One sibling's gate input, or null where it stands shut, moved, or reads torn (the log names it). */
 async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promise<JoinedFaceAuth | null> {
   {
-    let seed: Uint8Array | null = null;
     let secret: Uint8Array | null = null;
     try {
       if (!ports.current(ordinal)) return null;
@@ -72,10 +71,9 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
       if (!ports.current(ordinal)) return null;
       const chain = await ports.chain(pins.personaKelPrefix);
       if (!ports.current(ordinal)) return null;
-      seed = await ports.atomSeed(group);
+      const key = await ports.atomKey(group);
       if (!ports.current(ordinal)) return null;
-      if (!anchor || !chain?.length || !seed) throw new Error("face anchor, KEL chain, or atom missing");
-      const key = ports.atomKey(seed, group);
+      if (!anchor || !chain?.length || !key) throw new Error("face anchor, KEL chain, or atom missing");
       if (key !== pins.deviceEdge.deviceVerifyingKey) throw new Error("atom differs from device edge");
       secret = await ports.addressSecret(group);
       if (!ports.current(ordinal)) return null;
@@ -83,7 +81,7 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
       if (!ports.current(ordinal)) return null;
       const facePlanes = (await ports.planes?.(group)) ?? null;
       if (!ports.current(ordinal)) return null;
-      return { atom: { seed: hex(seed), key }, personaGroupId: group, faceAnchor: anchor, handleIndex: ordinal,
+      return { atom: { key }, personaGroupId: group, faceAnchor: anchor, handleIndex: ordinal,
         ...(relation ? { faceRelation: relation } : {}), ...(facePlanes ? { facePlanes } : {}),
         personaKel: { prefix: pins.personaKelPrefix, chain }, deviceEdge: pins.deviceEdge, signerDid: pins.signerDid,
         ...(pins.meshCabalDocIdHex ? { meshCabalDocIdHex: pins.meshCabalDocIdHex } : {}),
@@ -93,7 +91,7 @@ async function oneJoinedFace(ports: JoinedFaceAuthPorts, ordinal: number): Promi
           ...(facePlanes ? [personaScopedBagIds(group).persona, personaScopedBagIds(group).intents] : [])] }) };
     } catch (e) {
       ports.log(`joined face h${ordinal} skipped: ${e instanceof Error ? e.message : String(e)}`);
-    } finally { seed?.fill(0); secret?.fill(0); }
+    } finally { secret?.fill(0); }
   }
   return null;
 }

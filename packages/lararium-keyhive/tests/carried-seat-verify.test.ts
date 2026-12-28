@@ -15,7 +15,8 @@ import { intentId } from "@lararium/mesh/intent-entry";
 import { mintPersonaInception } from "@lararium/mesh/persona-kel";
 import { sealKeySetHash } from "@lararium/mesh/wax-stamp";
 import { composeSeatRequest, verifyCarriedSeatGrant, type FleetSeatGrant, type FleetSeatRequest } from "../src/carried-seat.js";
-import { faceGrantRecordCid, faceGrantTitle, signFaceGrantRecord, type FaceGrantRecord } from "../src/face-grant-record.js";
+import { faceGrantRecordCid, faceGrantTitle, signFaceGrantRecord } from "../src/face-grant-record.js";
+import type { FaceGrantRecord } from "../src/face-grant-image.js";
 import { testFaceCard } from "./test-face-card.js";
 
 const ROOT_SEED = new Uint8Array(32).fill(7), FOUNDER_SEED = new Uint8Array(32).fill(21), FORGER_SEED = new Uint8Array(32).fill(23);

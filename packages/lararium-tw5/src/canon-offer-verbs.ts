@@ -46,8 +46,8 @@ export interface CanonOfferVerbOptions extends ActionHandlerOptions {
   readonly nexus:  () => Promise<string | null>;
   /** The Nexus's offer table. */
   readonly board:  (nexus: string) => Promise<CanonOfferBoard>;
-  /** The lit face's offer key at a Nexus (`nexusOfferSigner` over the face's atom seed); null at a faceless floor. */
-  readonly signer: () => ((nexus: string) => OfferSigner) | null;
+  /** The lit face's offer key at a Nexus and its signature under it, asked of whoever keeps the face's seed; null at a faceless floor. */
+  readonly signer: () => ((nexus: string) => Promise<OfferSigner>) | null;
 }
 
 /** A page named by its wiki's address (`lar://herm/<address>`) reads as the title that wiki's working layer holds it under. */
@@ -147,7 +147,7 @@ export function makeOfferMakeReactor(opts: CanonOfferVerbOptions): VerbReactor {
       if (reached.denied) throw new VerbRefusal("cap-denied", `cap-denied: read on ${working} required (${reached.denied})`);
       throw new CanonOfferRefused("offer-not-in-source", `${working} reaches no working layer here, and this face holds no personal layer of the wiki`);
     }
-    const out = await offerCanonRecords({ ...ports, source: reached.source, signer: face(ports.nexus) }, { bag, titles });
+    const out = await offerCanonRecords({ ...ports, source: reached.source, signer: await face(ports.nexus) }, { bag, titles });
     return { cid: out.offer.cid, landed: out.landed, bag, source: reached.bags, nexus: ports.nexus, records: out.offer.body.records.map((r) => ({ title: r.title, digest: r.digest, base: r.base })) };
   });
 }

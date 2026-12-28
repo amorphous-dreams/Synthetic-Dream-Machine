@@ -183,8 +183,7 @@ import { onStoresNamed, sharedWikiSlugs } from "@lararium/mesh/wiki-stores";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { hivesOverPort, type HiveDoor } from "./hive-port.js";
 import { layerStanding, sharedLayers, type HeldLayer } from "./layer-standing.js";
-import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { nexusOfferSigner } from "@lararium/mesh/canon-offer";
+import { faceHand, type FaceHand } from "./face-hand.js";
 import { editsCanon, holdsKahuReach, isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 import { CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS } from "@lararium/mesh/cross-face-reach";
@@ -211,7 +210,7 @@ import { SHORE_VOTUM_VERBS, type ShoreVotumVerb } from "@lararium/mesh/shore-vot
 import { faceDoors } from "./face-doors.js";
 import { readSiblingFacePlanes, recheckSiblingPlanes } from "@lararium/mesh/sibling-plane-mount";
 import { intentPlaneSelf, landIntent } from "@lararium/mesh/intent-entry";
-import { buildIntent } from "@lararium/mesh/intent-issue";
+import { buildIntent, type IntentSigner } from "@lararium/mesh/intent-issue";
 import { mkDaemonFaceSettled, mkDaemonWikiSeatsMoved } from "@lararium/mesh/island-protocol";
 import { type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
@@ -379,12 +378,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     verify: async ({ bagUrl, channel }) => channel === "local" && (ownBags.has(bagUrl) || isVesselGround(bagUrl) || PLACE_HELD_BAGS.has(bagUrl))
       ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
   };
-  const faceAtom = () => {
+  // EACH LIT FACE ACTS THROUGH ITS OWN DOOR AT THE VESSEL: this island knows the face's public key alone, and asks by named act.
+  const handOf = (key: string): FaceHand => faceHand(key, () => doorOf(key));
+  const wornHand = (): FaceHand => {
     if (!daemonAuth.atom || !daemonAuth.personaGroupId || !daemonAuth.deviceEdge) throw new Error("[daemon] face atom absent");
-    const atom = faceAtomKeyFromSeed(meshHexToBytes(daemonAuth.atom.seed), daemonAuth.personaGroupId);
-    if (atom.key !== daemonAuth.atom.key) throw new Error("[daemon] face atom key differs from its seed");
-    if (atom.key !== daemonAuth.deviceEdge.deviceVerifyingKey) throw new Error("[daemon] face atom differs from the device edge");
-    return atom;
+    if (daemonAuth.atom.key !== daemonAuth.deviceEdge.deviceVerifyingKey) throw new Error("[daemon] face atom differs from the device edge");
+    return handOf(daemonAuth.atom.key);
   };
   // A faceless floor labels the documents it binds with the PUBLIC place key; a lit face labels its own.
   let mintedByHex = daemonAuth.placeVerifyingKey;
@@ -556,7 +555,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * declared votum as that face: the verb presents as the face's own atom, so a lit sibling's cast lands in its own engine.
    */
   const faceIntentDoorOver = async (ctx: IslandContext, face: {
-    readonly group: string; readonly atom: { readonly key: string; readonly sign: (bytes: Uint8Array) => Promise<string> };
+    readonly group: string; readonly atom: IntentSigner;
     readonly ownKey: string; readonly plane: DocHandle<LarDoc>; readonly personaPlane: DocHandle<LarDoc>; readonly kelBoard: DocHandle<LarDoc>;
     readonly kelPrefix: string; readonly anchor: FaceAnchor | null; readonly fleetRoot: string; readonly ledger: DocHandle<LarDoc>;
     readonly acting: number | null;
@@ -655,7 +654,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /**
    * A LIT SIBLING'S OWN DOOR, stood at its light: the pair its own signed log named when the vessel proved it (`facePlanes`)
    * re-reads here against that log and the verified KEL before either plane is read for a votum; the plane must name itself
-   * for this face; the door signs with the face's own atom and pays under its own hive. A pair that does not prove, or names
+   * for this face; the door signs through the face's own door at the vessel and pays under its own hive. A pair that does not prove, or names
    * any other slot kind, mounts nothing, and the face stands no door.
    */
   const standSiblingDoor = async (face: JoinedFaceAuth, ctx: IslandContext): Promise<void> => {
@@ -683,8 +682,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const plane = await own(read.planes.intents, "the sibling's intents plane");
       const self = intentPlaneSelf(plane.doc()), ownBag = personaSiblingBagIds(personaBagIdFor(group))?.intents ?? null;
       if (self !== null && self !== ownBag) return refuse(`intent-plane-misfiled: the plane names itself ${self}`);
-      const atom = faceAtomKeyFromSeed(meshHexToBytes(face.atom.seed), group);
-      if (atom.key !== face.atom.key) return refuse("its atom differs from its seed");
+      const atom = handOf(face.atom.key);
       const provider = litLives.get(key)?.life;
       if (!provider) return refuse("its hive no longer stands here");
       const ledger = await materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(atom.key), "ledger:edge");
@@ -1378,8 +1376,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         });
         // THE OFFERING DOOR (offering#/the-canon-offer): a face offers working records toward house canon on the Nexus's offer
         // table, and the steward carries what it keeps into canon by the checkout. The same three reactors stand on node and
-        // browser; the Nexus reads off the shore's cabal board, and the signer derives the lit face's offer key at that Nexus from
-        // its atom seed (the offer names no PersonaGroup and no atom key).
+        // browser; the Nexus reads off the shore's cabal board, and the vessel derives the lit face's offer key at that Nexus from
+        // its atom seed and signs under it (the offer names no PersonaGroup and no atom key).
         registerCanonOfferVerbs(registry, {
           composite: ctx.composite, reach, tw5,
           ...(kahuReach ? { kahuReach } : {}),
@@ -1389,7 +1387,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const handle = await materializeSharedLarDoc(ctx.repo, canonOfferDocUrl(nexus), "board:canon-offer");
             return { doc: () => handle.doc(), change: (fn) => handle.change(fn) };
           },
-          signer: () => { try { faceAtom(); const seed = daemonAuth.atom!.seed; return (nexus) => nexusOfferSigner(meshHexToBytes(seed), nexus); } catch { return null; } },
+          signer: () => { try { return wornHand().offers; } catch { return null; } },
         }, VERB_SURFACE);
       } else {
         for (const v of [...ACTION_VERBS, "REPACK", ...CANON_OFFER_VERBS]) registry.register(v, lightAFace(v));
@@ -1721,7 +1719,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const circleReactors = daemonAuth.personaGroupId && daemonAuth.atom ? makeCircleReactors({
           resolveStore: resolveCirclesStore,
           tw5: ctx.tw5,
-          replica: didFromVerifyingKey(faceAtom().key),
+          replica: didFromVerifyingKey(wornHand().key),
         }) : null;
 
         // A FACE'S OWN NAMES ANSWER NO VERB. The private pet-name and the declared Handle ride the persona plane, and
@@ -1792,7 +1790,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // they name. The check runs before any read of the facts.
           registry.register("seat-duties", async (args, context) => {
             const unlicensed = seatDutiesAskRefusal({
-              requestId: context.invocation.requestId, facts: args["facts"], ask: args["ask"], vesselVerifyingKey: faceAtom().key,
+              requestId: context.invocation.requestId, facts: args["facts"], ask: args["ask"], vesselVerifyingKey: wornHand().key,
             });
             if (unlicensed) throw new Error(`[daemon] seat-duties: ${unlicensed}`);
             const ownEdge = daemonAuth.deviceEdge;
@@ -1802,14 +1800,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               throw new Error("[daemon] seat-duties: no facts in args — carry {fleetRoot, acts, rolled}.");
             }
             // THE WORN FACE'S OWN HIVE answers: this device's seat reads there, and no other face's hive gets asked.
-            const hive = await doorOf(faceAtom().key);
+            const hive = await doorOf(wornHand().key);
             const answered = await answerFleetSeatDuties({
               hive, facts,
               wornFleetRoot: ownEdge.personaRootDid,
               groupId: faceGroup(),
-              ownIdentifiers: [hive.id, faceAtom().key],
+              ownIdentifiers: [hive.id, wornHand().key],
               sink: announceSeatRoll,
-              signReceipt: faceAtom().sign,
+              signReceipt: wornHand().sign,
             });
             return { verb: "seat-duties", ran: true, ...answered };
           });
@@ -1852,7 +1850,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
             // THE WORN FACE'S OWN HIVE INVITES: it meets the joinee's card, seats it with `edit` in the circle, and hands over
             // what the joinee may hold. It ends nobody's seat; a face not lit has no door, and the ask refuses by that name.
-            const hive = await doorOf(faceAtom().key);
+            const hive = await doorOf(wornHand().key);
             const joinProvider = {
               receiveContactCard: async (bytes: Uint8Array) => ({ id: await hive.meet(bytes) }),
               verifyGroupMembership:    async (a: string, g: string) => ({ ok: (await hive.seats(g)).has(bareKey(a)) }),
@@ -1886,11 +1884,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
                 leaseEpoch:             lease.n,
                 dyad:                   () => joineeDyad,
               },
-              founderEdge: ownEdge, signGrant: faceAtom().sign, atomSeed: meshHexToBytes(daemonAuth.atom!.seed),
+              founderEdge: ownEdge, signGrant: wornHand().sign, operationSeal: wornHand().operationSeal,
               founderProof: { personaKel: founderKel, dyad: (key) => key.toLowerCase() === ownEdge.deviceVerifyingKey.toLowerCase() ? founderDyad : "unknown" },
               operationStore,
               grantPlane: { store: new AutomergeDocStore(planeHandle, personaBagIdFor(faceGroup())), heads: () => planeHandle.heads() },
-              fence: { intentId: at.intentId, pinnedAtom: at.pinnedAtom, ownAtom: faceAtom().key },
+              fence: { intentId: at.intentId, pinnedAtom: at.pinnedAtom, ownAtom: wornHand().key },
             });
           };
         } else {
@@ -1944,7 +1942,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           catalog,
           ...(sysPlane ? { floor: sysPlane } : {}),
           rootDir:     "",
-          vesselDid: async () => didFromVerifyingKey(faceAtom().key),
+          vesselDid: async () => didFromVerifyingKey(wornHand().key),
           resolveDraftDoc: (slug: string) => slotDocsOf(ctx).draft(slug),
         };
         // The wiki-minting and composing verbs write under the face's reach, so a floor refuses them by
@@ -1991,7 +1989,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const secret = daemonAuth.faceAddressSecret;
           if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for the worn face, so its layer of "${slug}" has no address`);
           const url = ownLayerUrl(secret, slug);
-          return await restsWith(faceAtom().key)(url) ? url : null;
+          return await restsWith(wornHand().key)(url) ? url : null;
         };
         // A PAGE ANOTHER DEVICE WROTE BESIDE A RETIRE stands its wiki again (`late-words`).
         if (faceStands) void catalog.handle().then((handle) => {
@@ -2007,7 +2005,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           catalog,
           shell: wikiShellPorts({
             face: daemonAuth.personaGroupId!,
-            hive: () => doorOf(faceAtom().key),
+            hive: () => doorOf(wornHand().key),
             ownLayer: ownWorking,
             shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug).map((r) => `${r.kind}:${r.slug}`),
             // EVERY LOOKUP FAULT THROWS: only a slot no document stands for reads as no layer (never a zero for a fault). A draft or
@@ -2412,7 +2410,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const plane = await waitHandle<LarDoc>(ctx.repo, intentsUrl);
             const personaPlane = await waitHandle<LarDoc>(ctx.repo, personaUrl);
             const kelBoard = await waitHandle<LarDoc>(ctx.repo, kel.board);
-            const atom = faceAtom();
+            const atom = wornHand();
             const ownKey = daemonAuth.atom?.key ?? atom.key;
             const ledger = await materializeSharedLarDoc(ctx.repo, edgeLedgerDocUrl(ownKey), "ledger:edge");
             const door = await faceIntentDoorOver(ctx, { group, atom: { key: atom.key, sign: atom.sign }, ownKey, plane, personaPlane, kelBoard,

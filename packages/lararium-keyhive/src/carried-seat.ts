@@ -39,7 +39,8 @@ import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { faceJoinNonce } from "./face-intent-door.js";
-import { FACE_GRANT_PREFIX, faceGrantRecordCid, faceGrantTitle, verifyFaceGrantRecord, type FaceGrantRecord, type FaceGrantVerdict, type FaceGrantVerifyContext } from "./face-grant-record.js";
+import { FACE_GRANT_PREFIX, faceGrantRecordCid, faceGrantTitle, verifyFaceGrantRecord, type FaceGrantVerdict, type FaceGrantVerifyContext } from "./face-grant-record.js";
+import type { FaceGrantRecord } from "./face-grant-image.js";
 import type { FaceJoinSummons } from "./face-join.js";
 
 export interface FleetSeatRequest { readonly kind: "fleet-seat-request"; readonly personaGroup: string; readonly entry: SignedIntentEntry }

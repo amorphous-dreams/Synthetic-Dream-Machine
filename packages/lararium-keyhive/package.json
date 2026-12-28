@@ -29,6 +29,14 @@
       "import": "./dist/src/homes-backend.js",
       "types": "./dist/src/homes-backend.d.ts"
     },
+    "./face-acts": {
+      "import": "./dist/src/face-acts.js",
+      "types": "./dist/src/face-acts.d.ts"
+    },
+    "./face-hand": {
+      "import": "./dist/src/face-hand.js",
+      "types": "./dist/src/face-hand.d.ts"
+    },
     "./hive-port": {
       "import": "./dist/src/hive-port.js",
       "types": "./dist/src/hive-port.d.ts"

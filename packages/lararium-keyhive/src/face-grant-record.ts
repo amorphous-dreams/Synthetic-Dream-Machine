@@ -19,42 +19,18 @@
  * Meme: lar:///ha.ka.ba/lararium/api/personal-slot
  */
 
-import { canonicalJsonBytes, utf8Bytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { ed25519VerifyHex } from "@lararium/mesh/ed25519-door";
 import { formatDigest } from "@lararium/mesh/agile-digest";
 import { verifyEdgeAgainstPersonaKel, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
-import { FACE_GRANT_DOMAIN } from "@lararium/mesh/domains";
+import type { ActSigner } from "@lararium/mesh/named-act";
 import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
+import { faceGrantImage, type FaceGrantRecord, type UnsignedFaceGrantRecord } from "./face-grant-image.js";
 import { standingOfReading } from "./face-seat-summons.js";
 
 /** The title prefix under which grant records land on the PersonaGroup plane. */
 export const FACE_GRANT_PREFIX = "$:/lares/face-grant/";
-
-/**
- * The record as it lands on the plane — the grant plus the seal's two halves (edge + signature). It carries no
- * wall-clock stamp: the plane's causal history orders it, and a re-join overwrites it at its own title.
- */
-export interface FaceGrantRecord {
-  readonly kind: "face-join-grant";
-  /** The PersonaGroup (a Keyhive group's id) this seat lands in. */
-  readonly groupId: string;
-  /** The joinee's agent id (its card-derived identifier — ends in its vessel verifying key). */
-  readonly joineeAgentIdHex: string;
-  /** base64 of the founder's ContactCard. */
-  readonly founderCard: string;
-  readonly capEvents: readonly string[];
-  readonly reKeyed: boolean;
-  /** The grant's order at its title: one more than the serial standing there when the issue was made. A fresh issue
-   *  supersedes the standing grant; a replay of an older issue never rolls a later one back. */
-  readonly serial: number;
-  /** The founder's OWN device-delegation edge — root-signed; the joinee verifies it under the root it pinned. */
-  readonly founderEdge: DeviceDelegationTiddler;
-  /** Hex Ed25519 signature under `founderEdge.deviceVerifyingKey` over `signedBytes(record)`. */
-  readonly sig: string;
-}
-
-export type UnsignedFaceGrantRecord = Omit<FaceGrantRecord, "sig">;
 
 /** The record's title on the plane — one per (group, joinee); a re-join overwrites its own. */
 export function faceGrantTitle(groupId: string, joineeAgentIdHex: string): string {
@@ -70,23 +46,12 @@ export function faceGrantRecordCid(rec: FaceGrantRecord): string {
   return formatDigest("sha256", sha256HexBytesSync(canonicalJsonBytes(rec)));
 }
 
-/** The bytes the signature covers: the domain, then the canonical JSON of the record without its `sig`. */
-function signedBytes(rec: UnsignedFaceGrantRecord): Uint8Array {
-  const { sig: _drop, ...body } = rec as FaceGrantRecord;
-  void _drop;
-  const domain = utf8Bytes(FACE_GRANT_DOMAIN);
-  const json = canonicalJsonBytes(body);
-  const out = new Uint8Array(domain.length + 1 + json.length);
-  out.set(domain, 0); out[domain.length] = 0; out.set(json, domain.length + 1);
-  return out;
-}
-
 /** Sign a grant record under the founder's face atom. */
 export async function signFaceGrantRecord(
   rec: UnsignedFaceGrantRecord,
-  sign: (bytes: Uint8Array) => Promise<string>,
+  sign: ActSigner,
 ): Promise<FaceGrantRecord> {
-  return { ...rec, sig: await sign(signedBytes(rec)) };
+  return { ...rec, sig: await sign(faceGrantImage(rec), { act: "face-grant", record: rec }) };
 }
 
 /** The founder's persona lineage, pinned by the face's anchor: the chain must incept at the pinned root under its prefix. */
@@ -175,7 +140,7 @@ export async function verifyFaceGrantRecord(rec: unknown, ctx: FaceGrantVerifyCo
   if (founderKey.toLowerCase() === ctx.selfVerifyingKey.toLowerCase()) {
     return { ok: false, reason: "the record's founder is this vessel — a hearth never seats itself", ...said() };
   }
-  const sigOk = await ed25519VerifyHex(r.sig, signedBytes(r as FaceGrantRecord), founderKey);
+  const sigOk = await ed25519VerifyHex(r.sig, faceGrantImage(r as FaceGrantRecord), founderKey);
   if (!sigOk) return { ok: false, reason: "the record's signature fails under the founder's licensed key", ...said() };
   return { ok: true, ...said() };
 }

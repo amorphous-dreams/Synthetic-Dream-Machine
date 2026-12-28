@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/checkpoint-seal`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: a value sealed under a key grown from one face's atom seed, for one named purpose"
+source-file   = "packages/lararium-keyhive/src/checkpoint-seal.ts"
+source-sha256 = "sha256:da8b6afebe681104ce104d750e02f3650821147ebdefc489d618572bb3956850"
+title         = "lar:///ha.ka.ba/lararium/keyhive/checkpoint-seal"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/keyhive/checkpoint-seal"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''The purpose enters the key and the sealed bytes'' (HKDF, then AES-GCM), so what one purpose sealed opens for no other. A founding and an admit keep their checkpoints this way, and a face-join's record rests this way on the face's own plane.
+
+It needs the seed at hand. An island without one asks by named act: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-acts`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VlUlbK5yClHFaciyrRb4xeDz9tJAcjVQr56xvB-FT9Q`>>
+
+<<^ code=`&#x0004;` to=`?`>>

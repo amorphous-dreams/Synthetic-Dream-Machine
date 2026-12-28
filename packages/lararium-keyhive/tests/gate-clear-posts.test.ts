@@ -93,7 +93,7 @@ async function island(options: { floor?: boolean; epoch?: number; dyad?: "clear"
       signerDid: ceremony.signerDid, personaKel: kel, deviceEdge: ceremony.founderEdge,
       faceAnchor: mintFaceAnchor({ personaGroup: ceremony.personaGroupId, personaKelPrefix: ceremony.personaKelPrefix,
         personaRootDid: ceremony.founderEdge.personaRootDid, edge: ceremony.founderEdge, leaseEpoch: 0 }),
-      atom: { seed: Buffer.from(ceremony.atomSeed).toString("hex"), key: ceremony.founderEdge.deviceVerifyingKey },
+      atom: { key: ceremony.founderEdge.deviceVerifyingKey },
       veilArchiveBytes: ceremony.veilArchive,
     }),
   };

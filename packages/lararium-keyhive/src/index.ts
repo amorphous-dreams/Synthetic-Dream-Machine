@@ -23,7 +23,8 @@ export { packPersonaCrossing, applyPersonaCrossing } from "./persona-crossing.js
 export type { PersonaCrossingBundle, CrossingContent, CrossingPlaintext } from "./persona-crossing.js";
 export { runFaceJoin, gateFaceJoin } from "./face-join.js";
 export { faceGrantRecordCid, faceGrantTitle, signFaceGrantRecord, verifyFaceGrantRecord, FACE_GRANT_PREFIX } from "./face-grant-record.js";
-export type { FaceGrantRecord, UnsignedFaceGrantRecord, FaceGrantVerifyContext, FaceGrantVerdict, FounderLineage } from "./face-grant-record.js";
+export type { FaceGrantRecord, UnsignedFaceGrantRecord } from "./face-grant-image.js";
+export type { FaceGrantVerifyContext, FaceGrantVerdict, FounderLineage } from "./face-grant-record.js";
 // THE ONE assembly of the PersonaGroup identity-slot ring — node and browser both call it; only the proof source differs.
 export { assemblePersonaGroupRing } from "./persona-group-ring-assembly.js";
 export type { PersonaGroupRingInput } from "./persona-group-ring-assembly.js";
@@ -65,13 +66,16 @@ export type { SlotDocResolver, SlotDocResolverArgs, SlotDoc, SlotDocRepo } from 
 
 export {
   foundThePlace, foundTheFace, runFoundingCeremony, runDeviceAdmitEdge, runApplyAdmitPayload,
-  replayCapEvents, retireFaceCheckpoint, retireApplyCheckpoint, sealCheckpoint, openCheckpoint,
+  replayCapEvents, retireFaceCheckpoint, retireApplyCheckpoint,
 } from "./ceremony-core.js";
+export { sealCheckpoint, openCheckpoint } from "./checkpoint-seal.js";
 export type {
   PlaceFoundingInput, PlaceFoundingResult, FaceFoundingInput, FaceFoundingResult,
 } from "./ceremony-core.js";
 export { runReadmitEdge, type ReadmitEdgeInput } from "./recovery-core.js";
-export { faceOperationTitle, readFaceOperation, writeFaceOperation } from "./face-operation-record.js";
+export { faceOperationTitle, operationSealOf, readFaceOperation, writeFaceOperation, type OperationSeal } from "./face-operation-record.js";
+export { faceActs, FACE_ACTS, FaceActRefused, type FaceActSeat } from "./face-acts.js";
+export { faceHand, type FaceHand } from "./face-hand.js";
 export { runFaceJoinOperation } from "./face-join-operation.js";
 export { faceDoors, type FaceDoors, type FaceDoorHandle } from "./face-doors.js";
 export { makeFaceIntentDoor, requestFaceJoin, faceJoinNonce, makeFaceIntentReader, admitAgentEntry, witnessed, witnessedStandings, watchHandles, settledRunsOf, faceShoreVow, VotumWaits } from "./face-intent-door.js";

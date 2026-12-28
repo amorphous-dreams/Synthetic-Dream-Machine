@@ -1,0 +1,28 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/face-hand`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: how an island acts as a face whose key it never holds"
+source-file   = "packages/lararium-keyhive/src/face-hand.ts"
+source-sha256 = "sha256:e949a9d57c98ef8d40314a082b8fdd379241cd6ae9a57612a640f5779fdf9981"
+title         = "lar:///ha.ka.ba/lararium/keyhive/face-hand"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/keyhive/face-hand"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''One hand for each lit face, over that face's door.'' It carries the public key, signs by named act, answers the face's key at a Nexus's offer table, and seals or opens a face-join's record. Each ask goes to the door that stands now, so a face gone dark refuses.
+
+''A record crosses with its key order kept.'' A face-join compares its record text byte for byte when it enters again, and a reordered record would read as another one.
+
+The other end: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-acts`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yUO0Wx7wtoJckwv2Rm2nV5KFWZjHUYunfJ9dPZ2c15E`>>
+
+<<^ code=`&#x0004;` to=`?`>>

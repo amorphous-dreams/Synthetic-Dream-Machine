@@ -50,7 +50,7 @@ const manifestWithKey = (seedHex: string) => ({
     placeVerifyingKey: "aa".repeat(32),
     registerBags: [],
     personaGroupId: GROUP,
-    atom: { seed: seedHex, key: atomKey(seedHex) },
+    atom: { key: atomKey(seedHex) },
     deviceEdge: { deviceVerifyingKey: atomKey(seedHex) },
   },
 }) as never;

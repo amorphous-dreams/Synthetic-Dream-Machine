@@ -21,6 +21,7 @@ import {
   intentAdmissionRecordsOfGroup,
   readIntentAdmission,
   signIntentAdmission,
+  type RelaySigner,
   landIntentAdmission,
   localIntentHeads,
   decideAdmission,
@@ -195,7 +196,7 @@ export function makeFaceIntentReader(ports: FaceIntentAdmissionPorts) {
 /** One plane's key across handles: its document id where the handle names one, so two handles over one document share one queue and one fence. */
 const planeKey = (plane: DocHandle<LarDoc>): unknown => (plane as { readonly documentId?: unknown }).documentId ?? plane;
 const admissionQueues = new Map<unknown, Promise<void>>();
-export async function admitAgentEntry(ports: FaceIntentAdmissionPorts, raw: unknown, relay: IntentSigner): Promise<IntentRelayResult> {
+export async function admitAgentEntry(ports: FaceIntentAdmissionPorts, raw: unknown, relay: RelaySigner): Promise<IntentRelayResult> {
   const key = planeKey(ports.plane);
   const prior = admissionQueues.get(key) ?? Promise.resolve();
   const task = prior.then(async (): Promise<IntentRelayResult> => {

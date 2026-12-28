@@ -19,6 +19,7 @@ import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { readAtRest } from "@lararium/mesh/rest-read";
 import type { DocumentBackend } from "@lararium/mesh/document-backend";
+import type { FaceActs } from "@lararium/mesh/named-act";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
 import { Hive, type HiveRest } from "./hive.js";
 import { HiveBackend, type FoldNotes, type HiveBackendPorts, type LockNotes } from "./hive-backend.js";
@@ -26,8 +27,12 @@ import { homesBackend } from "./homes-backend.js";
 
 /** Where one hive rests: its archive, its sealed pieces and its notes. */
 export interface HiveRests { readonly archive: HiveRest; readonly pieces: PieceRest; readonly folds: FoldNotes; readonly locks: LockNotes; close(): void | Promise<void> }
-export interface HomeLit extends Pick<HiveBackendPorts, "circle" | "aside"> { readonly seed: () => Promise<Uint8Array>; readonly rests: HiveRests }
-export interface LitHome { readonly hive: Hive; readonly backend: HiveBackend }
+export interface HomeLit extends Pick<HiveBackendPorts, "circle" | "aside"> {
+  readonly seed: () => Promise<Uint8Array>; readonly rests: HiveRests;
+  /** Whoever answers this face's named acts (`face-acts`). The place shows no face and names none. */
+  readonly acts?: FaceActs;
+}
+export interface LitHome { readonly hive: Hive; readonly backend: HiveBackend; readonly acts: FaceActs | null }
 
 export interface VesselHives {
   /** The one backend beneath the vessel's Repo. */
@@ -62,8 +67,8 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   type Home = LitHome & { readonly rests: HiveRests };
   let moved: (id?: string) => Promise<void> = async () => {};
   const stand = async (lit: HomeLit): Promise<Home> => {
-    const { seed, rests, ...ports } = lit;
-    try { const hive = await Hive.open({ seed, rest: rests.archive }); return { hive, rests, backend: new HiveBackend({ ...ports, hive, rest: rests.pieces, folds: rests.folds, locks: rests.locks, held: (store) => { void moved(store).catch((error: unknown) => { fault(store, error); }); }, fault }) }; }
+    const { seed, rests, acts = null, ...ports } = lit;
+    try { const hive = await Hive.open({ seed, rest: rests.archive }); return { hive, rests, acts, backend: new HiveBackend({ ...ports, hive, rest: rests.pieces, folds: rests.folds, locks: rests.locks, held: (store) => { void moved(store).catch((error: unknown) => { fault(store, error); }); }, fault }) }; }
     catch (error) { await rests.close(); throw error; }
   };
   const end = async ({ hive, backend, rests }: Home): Promise<void> => { await backend.close(); await hive.close(); await rests.close(); };

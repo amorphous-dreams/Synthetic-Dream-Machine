@@ -18,6 +18,7 @@ import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tidd
 import { InMemoryEventStore, KeyhiveProvider, runFaceJoinOperation, type FaceJoinContext } from "../src/index.js";
 import { makeFaceIntentDoor, requestFaceJoin } from "../src/face-intent-door.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { operationSealOf } from "../src/face-operation-record.js";
 
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const ROOT = seedOf(200);
@@ -54,7 +55,7 @@ describe("a face-join request rides the intents plane to the pinned hearth", () 
     const effectFor = (own: string, ops: ReturnType<typeof memoryStore>) => async (args: unknown, at: { intentId: string; pinnedAtom: string }) =>
       runFaceJoinOperation({ provider: hearth, summons: (args as { summons: never }).summons, ctx, founderEdge,
         founderProof: { personaKel: { prefix: inception.prefix, chain: [inception] }, dyad: () => "clear" }, fence: { intentId: at.intentId, pinnedAtom: at.pinnedAtom, ownAtom: own },
-        signGrant: async (bytes) => h1.sign(bytes), atomSeed: seedOf(7), operationStore: ops.store, grantPlane: { store: grants.store, heads: () => [String(grants.records.size)] } });
+        signGrant: h1.sign, operationSeal: operationSealOf(seedOf(7)), operationStore: ops.store, grantPlane: { store: grants.store, heads: () => [String(grants.records.size)] } });
     const base = { group: group.groupId, plane: shared.handle, personaRecords: () => log, kelChain: () => [inception], standing: () => "stands" as const, verbs, log: () => {} };
     const ops1 = memoryStore(), ops2 = memoryStore();
     const door1 = makeFaceIntentDoor({ ...base, atom: h1, effects: new Map([["face-join", effectFor(h1.key, ops1)]]) });
