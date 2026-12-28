@@ -32,7 +32,8 @@ type: text/vnd.tiddlywiki
      word. A page here, on a wiki with no word, leads with the wiki's glyph where one stands. A section's crumb leads with §
      in place of its `#/`.
 
-     On a narrow screen the leading crumbs fold behind an … (styles/frame); a press unfolds them, one state per page. -->
+     On a narrow screen the leading crumbs fold behind an … (styles/frame); a press unfolds them, one state per page. The …
+     follows the first crumb, and the fold spares a crumb that wears the wiki's glyph, so that glyph still leads a folded trail. -->
 \whitespace trim
 \function lar.trail.nth() [<index>add[1]]
 \function lar.trail.system() =[<page>prefix[$:/]split[/]] :map[<page>split[/]first<lar.trail.nth>join[/]] :filter[split[/]last[]!is[blank]]
@@ -43,7 +44,7 @@ type: text/vnd.tiddlywiki
 	says={{{ [<word>!is[blank]] ~[[here]] }}}>
 <%if [<trail-glyph>!is[blank]] %>
 <span class=`lar-trail-glyph $(kind)$` title=<<says>> aria-label=<<says>>>
-<%if [<trail-glyph>prefix[$:/]] %><$transclude $tiddler=<<trail-glyph>> $mode="inline"/><%else%><$transclude $variable="glyph" of=<<trail-glyph>> size="1em"/><%endif%>
+<%if [<trail-glyph>prefix[$:/]] %><$transclude $tiddler=<<trail-glyph>> $mode="inline"/><%else%><$transclude $variable="glyph" of=<<trail-glyph>> size="1.25em"/><%endif%>
 </span>
 <%endif%>
 <%if [<trail-glyph>is[blank]then[yes]] [<kind>match[lar-trail-bearing]then[yes]] +[limit[1]] %>
@@ -85,14 +86,14 @@ type: text/vnd.tiddlywiki
 <div class={{{ [<fold>get[text]match[open]then[lar-trail lar-trail-open]] ~[[lar-trail]] }}} title=<<page>>>
 <span class="lar-trail-when"><$list filter="[all[shadows+tiddlers]tag[$:/tags/ViewTemplate/Subtitle]!has[draft.of]]" variable="subtitleTiddler"><$transclude tiddler=<<subtitleTiddler>> mode="inline"/></$list></span>
 <%if [<rests-glyph>!is[blank]] %><span class="lar-trail-rests" title=<<rests>>><$text text=<<rests-glyph>>/></span><%endif%>
-<%if [enlist<steps>count[]compare:number:gt[3]] :filter[<tv-config-static>!match[yes]] %>
-<$button class="tc-btn-invisible lar-trail-more" set=<<fold>> setTo={{{ [<fold>get[text]match[open]then[shut]] ~[[open]] }}} aria-label="the whole address">…</$button>
-<%endif%>
 <$list filter="[enlist<steps>]" variable="at" counter="n">
 <span class="lar-trail-crumb">
 <%if [<n-first>!match[yes]] %><span class="lar-trail-joint" aria-hidden="true">›</span><%endif%>
 <<lar-trail-crumb>>
 </span>
+<%if [<n-first>match[yes]] :filter[enlist<steps>count[]compare:number:gt[3]] :filter[<tv-config-static>!match[yes]] %>
+<$button class="tc-btn-invisible lar-trail-more" set=<<fold>> setTo={{{ [<fold>get[text]match[open]then[shut]] ~[[open]] }}} aria-label="the whole address">…</$button>
+<%endif%>
 </$list>
 </div>
 </$reveal>
