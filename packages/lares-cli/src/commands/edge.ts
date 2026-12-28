@@ -22,11 +22,13 @@
  */
 
 import { readFileSync } from "node:fs";
-import { EdgeKapaeError, EdgeSeatError, EdgeCosignError, type EdgeKapaeResult, type EdgeSeatFacts, type EdgePartialResult, type EdgeCosignResult } from "@lararium/node";
+import { EdgeKapaeError, EdgeSeatError, EdgeCosignError, type EdgeKapaeResult, type EdgeSeatFacts, type EdgePartialResult, type EdgeCosignResult, EdgeDeviceError, handRefusalOf, readOwnHand, type FaceDevice, type FaceDevices, type SeatEnded } from "@lararium/node";
 import type { ParsedArgs } from "../parse-args.js";
 import { storeVerb } from "../store-door.js";
 import { refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
+import { FaceCardUnread, withFaceOnCard } from "../face-card-prompt.js";
+import { hex } from "@lararium/mesh/crypto";
 
 function usage(args: ParsedArgs, detail?: string): number {
   return refuseUsage(args, "edge", helpLines("edge"), detail);
@@ -43,7 +45,7 @@ interface SeatAnswer {
 const SEAT_LINES: Readonly<Record<string, string>> = {
   "gone":         "GONE — the seat had left already; the raise reads as answered",
   "settled":      "SETTLED — no seat stood; the raise reads as answered",
-  "needs-the-card": "NEEDS THE CARD — the seat still stands, and no device ends a seat; the face's card ends it, and the raise stays owed until then",
+  "needs-the-card": "NEEDS YOUR CARD — this device stands set aside, and it still holds its seat until your recovery card ends it",
   "seated":       "SEATED AFRESH — a fresh seat at a fresh key epoch",
   "unseated":     "STANDING, NO SEAT — the party holds standing and no key until its own fresh crossing",
   "forked":       "FORK — a shadow stands over THIS vessel's own edge; it performs no key act here",
@@ -80,6 +82,7 @@ async function cmdSettle(args: ParsedArgs): Promise<number> {
         if ((o.duty?.raiseCids ?? []).length > 0) console.log(`    raises: ${(o.duty!.raiseCids!).join(", ")}`);
         if (o.fresh === "seated") console.log("    then:   SEATED AFRESH — the lift stood, so a fresh seat followed the revocation");
         if (o.fresh === "unseated") console.log("    then:   standing holds and no seat landed here — the party takes one by its own fresh crossing");
+        if (did === "needs-the-card" && o.duty?.seat?.member) console.log(`    next:   \`${endLine(o.duty.seat.member.replace(/^0x/, ""))}\``);
         if (o.said) console.log(`    said:   ${o.said}`);
         if (did === "needs-the-card" || did === "undelivered" || did === "forked") owed++;
       }
@@ -181,10 +184,72 @@ async function cmdCosign(args: ParsedArgs): Promise<number> {
 }
 
 
+const endLine = (device: string): string => `lares edge kapae device=${/^[\w-]+$/.test(device) ? device : `'${device}'`} for-good=true`;
+const calls = (d: FaceDevice): string => d.name ?? `${d.key.slice(0, 16)}…`;
+
+/** `lares edge devices [name=<name> [device=<name|key>]]` — list the worn face's devices as a person names them, or give one its name. */
+async function cmdDevices(args: ParsedArgs): Promise<number> {
+  const { name, device } = args.options;
+  if (device !== undefined && name === undefined) return usage(args, "device= says which one takes the name: add name=");
+  try {
+    if (name !== undefined) {
+      const { device: at } = (await storeVerb("edge-device-name", { name, ...(device !== undefined ? { device } : {}) }, EdgeDeviceError)).output as unknown as { device: FaceDevice };
+      console.log(`${at.here ? "This device" : "That device"} goes by "${at.name}" now, on every device of yours.`);
+      return 0;
+    }
+    const { devices } = (await storeVerb("edge-devices", {}, EdgeDeviceError)).output as unknown as FaceDevices;
+    console.log("Your devices:");
+    for (const d of devices) console.log(`  ${d.name ?? "(no name yet)"}${d.here ? "  — this device" : ""}${d.seated ? d.aside ? "  — set aside" : "" : "  — ended for good"}\n    ${d.key}`);
+    if (devices.some((d) => d.name === undefined)) console.log("Name one, so you can find it the day you lose it: lares edge devices name='kitchen laptop' device=<its key>");
+    return 0;
+  } catch (err) {
+    if (err instanceof EdgeDeviceError) { console.error(`refused: ${err.message}`); return 1; }
+    throw err;
+  }
+}
+
+/**
+ * `lares edge kapae device=<name|key> for-good=true` — the lost device's seat ends, by the face's recovery card. The card gets typed
+ * here and its words stay here: two keys grown off it cross to the vessel, behind a ticket for this act alone. An act that stopped
+ * partway runs again; an act that finished asks for no card.
+ */
+async function cmdEndSeat(word: string): Promise<number> {
+  const line = endLine(word);
+  try {
+    const { prefix, device } = (await storeVerb("edge-device", { device: word }, EdgeDeviceError)).output as unknown as { prefix: string; device: FaceDevice };
+    if (device.here) { console.error("refused: that names the device you type on. Run this on a device you still hold."); return 1; }
+    let r: SeatEnded;
+    if (!device.seated) r = { device, did: "already-ended", stays: [] };
+    else {
+      const hand = readHandOfEnd();
+      if ("refusal" in hand) { console.error(`refused: ${handRefusalOf(hand.refusal, { act: "ending a device's seat", reads: "branch", line }).message}`); return 1; }
+      console.log(`This ends "${calls(device)}" for good.\n  its key: ${device.key}\n  It reads nothing you write from now on. What it already holds stays readable on it: nothing here reaches into that device.`);
+      console.log("Your recovery card ends it: type the whole card, or two of its three sheets.");
+      r = (await withFaceOnCard(line, prefix, (face) =>
+        storeVerb("edge-seat-end", { device: device.key }, EdgeDeviceError, undefined, { rootSeed: hex(face.root.seed), circleSeed: hex(face.circle.seed) }))).output as unknown as SeatEnded;
+    }
+    console.log(r.did === "ended" ? `Done. "${calls(r.device)}" lost its seat for good.` : `"${calls(r.device)}" lost its seat already; nothing was left to do.`);
+    const others = r.stays.filter((d) => !d.here);
+    if (r.did === "ended") {
+      if (others.length > 0) console.log(`  ${others.map(calls).join(", ")}: each hears of it the next time it connects. Turn each one on once, so it stops writing words the lost one could open.`);
+      console.log("  Make a new backup now: `lares vault backup face=<N> out=<file>`. An older one still counts the lost device in.");
+      console.log("  The old words stay on the lost device. Change any password you kept in them.");
+    }
+    return 0;
+  } catch (err) {
+    if (err instanceof EdgeDeviceError || err instanceof FaceCardUnread) { console.error(`refused: ${err.message}\n  To try again: ${line}`); return 1; }
+    throw err;
+  }
+}
+/** Whose hand types the card: this command's own branch, read before the prompt, so no card word lands on a terminal an AI drives. A test installs its own reading. */
+let readHandOfEnd: () => ReturnType<typeof readOwnHand> = () => readOwnHand({ proveRoute: false });
+export function setEndSeatHand(read: typeof readHandOfEnd): void { readHandOfEnd = read; }
+
 export async function cmdEdge(args: ParsedArgs): Promise<number> {
   const verb = args.positional[0];
   if (verb === "settle") return cmdSettle(args);
   if (verb === "cosign") return cmdCosign(args);
+  if (verb === "devices") return cmdDevices(args);
   if ((verb === "kapae" || verb === "un-kapae") && args.flags["partial"] === true) {
     if (args.flags["quorum"] !== true) return usage(args, "partial= serves the quorum hand: add quorum=true");
     return cmdPartial(args, verb === "kapae");
@@ -195,6 +260,10 @@ export async function cmdEdge(args: ParsedArgs): Promise<number> {
   const member = args.options["member"], device = args.options["device"], realm = args.options["realm"];
   if ([edgeId, member, device].filter((v) => v !== undefined).length !== 1) return usage(args, "name one relationship: an edge id, member= or device=");
   const quorum = args.flags["quorum"] === true;
+  if (args.flags["for-good"] === true) {
+    if (verb !== "kapae" || device === undefined || quorum || realm !== undefined) return usage(args, "for-good=true ends one device's seat: lares edge kapae device=<name or key> for-good=true");
+    return cmdEndSeat(device);
+  }
 
   const asRaw = args.options["as"];
   const handleIndex = asRaw === undefined ? undefined : Number(asRaw);

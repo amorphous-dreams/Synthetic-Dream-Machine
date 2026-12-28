@@ -38,6 +38,11 @@ const storageOverride = process.argv.some((x) => x.startsWith("storage="));
 if (cli && !storageOverride && root && existsSync(join(root, ".lar-test-scratch"))) {
   seatHarnessRoutes(await import(new URL("../packages/lararium-node/dist/src/index.js", import.meta.url).href));
   seatFoundingRoutes(await import(new URL("../packages/lares-cli/dist/src/commands/found.js", import.meta.url).href));
+  // The card a person types back: this house's own, or the one `LAR_TEST_CARD_OF` names by the identity folder of the house that
+  // founded the face, where the act runs on another device of that face. It answers the card's words, never whose hand types them.
+  const { setFaceCardPrompt } = await import(new URL("../packages/lares-cli/dist/src/face-card-prompt.js", import.meta.url).href);
+  const { coldKeyCode } = await import(new URL("../packages/lararium-mesh/dist/cold-key-card.js", import.meta.url).href);
+  setFaceCardPrompt(async () => coldKeyCode(houseCardSeed(process.env.LAR_TEST_CARD_OF ?? join(root, "hearth", "identity"))));
 }
 
 /**

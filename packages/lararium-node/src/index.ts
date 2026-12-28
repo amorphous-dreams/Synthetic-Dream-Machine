@@ -302,6 +302,8 @@ export { runCabalVouch, CabalVouchError } from "./commands/cabal-vouch.js";
 export { runCabalJoin, CabalJoinError } from "./commands/cabal-join.js";
 export { runCabalFace, CabalFaceError, type CabalFaceResult } from "./commands/cabal-face.js";
 export { runEdgeKapae, EdgeKapaeError } from "./commands/edge-kapae-cmd.js";
+export { runFaceDevices, runFaceDevice, runNameDevice, runEndDeviceSeat, EdgeDeviceError, type FaceDevice, type FaceDevices, type SeatEnded } from "./commands/edge-devices.js";
+export { type WardCardKeys } from "./ward-credential.js";
 export type { EdgeKapaeOptions, EdgeKapaeResult } from "./commands/edge-kapae-cmd.js";
 export { runEdgeRollAnchors, rollAnchorFace, EdgeRollAnchorError, type EdgeRollAnchorLanded, type EdgeRollAnchorUnanchored, type EdgeRollAnchorOutcome } from "./commands/edge-roll-anchor.js";
 export { readVesselEdgeBoard, vesselEdgeCharter, type VesselEdgeBoardRead } from "./edge-board.js";

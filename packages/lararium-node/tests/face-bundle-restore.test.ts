@@ -63,6 +63,8 @@ import { mintBundleKey, openFaceBundleBody, readFaceBundleBody, sealFaceBundleBo
 import { mintHandleInception, type HandleKelEvent } from "@lararium/mesh/handle-kel";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { signHandleCard, type HandleCard } from "@lararium/mesh/handle-card";
+import { closedCircleOf } from "@lararium/mesh/face-devices";
+import { faceDevicesRecord } from "../src/face-devices-record.js";
 import * as init from "../src/commands/init.js";
 import * as rejoin from "../src/face-rejoin.js";
 import { facePlaneUrl, loadFaceFold } from "../src/commands/intent.js";
@@ -344,6 +346,8 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     const back = (await loadIdentityAnchors(1))!;
     expect(back.personaGroupId).toBe(anchors.personaGroupId);
     expect(back.circle, "the closed circle key rests on the new device, so its next backup carries it on").toMatchObject({ key: anchors.circle!.key });
+    const kept = await withRepo(async (repo) => { await hiveHere(repo, 1); return closedCircleOf((await faceDevicesRecord(repo, anchors.personaGroupId)).doc()); });
+    expect(kept, "and in the face's own record, so no older copy speaks before it").toEqual(back.circle);
     expect(await withRepo(async (repo) => new TextDecoder().decode((await (await hiveHere(repo, 1)).hive.open(word.store, word.sealed))!.plain))).toBe("before the backup");
     expect(await planeAt(1), "the persona plane came back as the document it was, so a device that returns merges with it").toEqual(plane);
     // CONTROL: another face of the same place opens nothing of it.

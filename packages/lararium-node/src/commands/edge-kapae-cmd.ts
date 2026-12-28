@@ -31,7 +31,7 @@
  */
 
 import { wardRootSession } from "../ward-signer.js";
-import type { WardCredential } from "../ward-credential.js";
+import { wardCardOf, type WardCredential } from "../ward-credential.js";
 import type { Repo } from "@automerge/automerge-repo";
 import {
   signEdgeKapae,
@@ -228,7 +228,7 @@ export async function runEdgeKapae(opts: EdgeKapaeOptions): Promise<EdgeKapaeRes
     // A holder act names no epoch: its hand holds no roster (kapae#/rolls).
     epochCid = undefined;
   } else {
-    const held = await listPersonaRoots();
+    const byCard = wardCardOf(opts.ward) !== null, held = byCard ? [faceIndex] : await listPersonaRoots();
     if (held.length === 0) {
       throw new EdgeKapaeError("no persona root held on this vessel — an act carries a signature, and this vessel signs with none.");
     }
@@ -236,13 +236,15 @@ export async function runEdgeKapae(opts: EdgeKapaeOptions): Promise<EdgeKapaeRes
     if (!held.includes(handleIndex)) {
       throw new EdgeKapaeError(`persona root ${handleIndex} is not held here (held: ${held.join(", ")}).`);
     }
-    const signerDid = (await loadPersonaGroupRootVerifyingKey(handleIndex))?.toLowerCase();
+    // The card grows the root on a device that keeps none; the face's own anchors name the key it must derive.
+    const signerDid = (byCard ? anchors.signerDid : await loadPersonaGroupRootVerifyingKey(handleIndex))?.toLowerCase();
     if (!signerDid) {
       throw new EdgeKapaeError(`persona root ${handleIndex} surfaces no usable verifying key — nothing to sign with.`);
     }
     // The holder's root signs this one act under the ward, its seed opened fresh for the signature and zeroed after it.
     const root = await wardRootSession(handleIndex, opts.ward, "a holder's edge kāpae");
     closeRoot = () => root.close();
+    if (byCard && bareKey(root.key) !== bareKey(signerDid)) throw new EdgeKapaeError("REFUSED: this card grows another root than the one this face signs by; nothing was written.");
     signers = [{ signer: signerDid, sign: (bytes: Uint8Array) => root.sign(bytes) }];
     authority = { holder: signerDid };
     if (device !== undefined) edgeId = deviceEdgeId(signerDid, device);   // the fleet root and the device key name it

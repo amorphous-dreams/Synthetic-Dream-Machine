@@ -964,6 +964,14 @@
       "import": "./dist/aside-devices.js",
       "types": "./dist/aside-devices.d.ts"
     },
+    "./face-devices": {
+      "import": "./dist/face-devices.js",
+      "types": "./dist/face-devices.d.ts"
+    },
+    "./land-on": {
+      "import": "./dist/land-on.js",
+      "types": "./dist/land-on.d.ts"
+    },
     "./board-link": {
       "import": "./dist/board-link.js",
       "types": "./dist/board-link.d.ts"
