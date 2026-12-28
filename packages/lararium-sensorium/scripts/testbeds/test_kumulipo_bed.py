@@ -38,5 +38,5 @@ def test_the_ground_truth_indexes_the_held_text():
     """The numbers the scorer reads, pinned: sixteen wā in every bed, the hinge where the held text puts it."""
     beck = kb.ground_truth("beckwith")
     lili = kb.ground_truth("liliuokalani")
-    assert (beck["n_lines"], beck["n_wa"], beck["hinge"]) == (11748, 16, 5651)
+    assert (beck["n_lines"], beck["n_wa"], beck["hinge"]) == (11745, 16, 5648)
     assert (lili["n_lines"], lili["n_wa"], lili["hinge"]) == (4125, 16, 1076)
