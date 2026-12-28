@@ -6,6 +6,8 @@ import { storeVerb, StoreDoorRefusal } from "../store-door.js";
 import { INTENT_VERBS } from "../door-verbs.js";
 
 const acts: ReadonlySet<string> = new Set(INTENT_VERBS);
+/** The refusals that say no page drew here, so the store door answers instead. */
+const CARDLESS: ReadonlySet<string> = new Set(["place-faceless", "vessel-locked", "affordance-unhandled"]);
 function faceOf(args: ParsedArgs): { face?: number } {
   const raw = args.options["face"];
   if (args.flags["face"] !== undefined) throw new Error("face-malformed: face= needs a whole persona index");
@@ -57,6 +59,14 @@ export async function cmdIntent(args: ParsedArgs): Promise<number> {
       ...(args.flags["every"] === true ? { every: true } : {}),
       ...(args.flags["deny"] === true ? { deny: true } : {}),
     };
+    // THE CARD DRAWS BOTH READS for the worn face. `face=` and `json=true` read the store door, and so does a house whose
+    // page does not draw: a faceless or locked place, a house standing down, an intent door not yet attached.
+    if ((act === "show" || act === "delegations") && args.options["face"] === undefined && args.flags["json"] !== true) {
+      const { askCard, printAnswer } = await import("./call.js");
+      const page = await askCard(args);
+      if (page.ok) return printAnswer(args, page);
+      if (page.dark !== true && !CARDLESS.has(page.named ?? "")) { console.error(`[lares intent] refused: ${page.message}`); return 1; }
+    }
     const { output } = await storeVerb(door as Parameters<typeof storeVerb>[0], payload);
     if (act === "show" || act === "delegations") {
       if (args.flags["json"] === true) console.log(JSON.stringify(output));

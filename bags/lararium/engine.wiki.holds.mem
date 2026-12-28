@@ -27,7 +27,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 !! takes ~ slug
 
 ```memetic-wikitext
-<<has entity=`arg` name=`slug` params=`takes/word needs/required seat/1 as/<slug> ~ the wiki by slug`>>
+<<has entity=`arg` name=`slug` params=`takes/wiki needs/required seat/1 as/lar://<wiki>/ ~ the wiki, by its address or its bare word`>>
 ```
 
 <<~/ahu>>
@@ -79,6 +79,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C3qOTApQEI0lEiIHjrQqDnRQqmDgw9HJBapeAkDZRXs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NqXjBUvJr5W5xpGdBT67z2zu9fFw_cVEUj_jY6lEzIg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

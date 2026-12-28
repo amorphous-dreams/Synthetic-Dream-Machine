@@ -32,6 +32,7 @@ import {
   realmFeedSlotValue,
   cabalRealmMaintenanceProvenance,
 } from "@lararium/mesh/cabal-realm-clock";
+import { realmStanding } from "@lararium/mesh/realm-standing";
 import { readFaceLeafBond, readRealmFeedAsk } from "@lararium/mesh/face-leaf-bond";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { type LarTiddlerStore, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -53,7 +54,7 @@ const REALM_RE = /^[0-9a-f]{64}$/;
 function realmArg(args: Record<string, unknown>, verb: string): string {
   const raw = typeof args["realm"] === "string" ? (args["realm"] as string).trim().toLowerCase() : "";
   if (!REALM_RE.test(raw)) {
-    throw new Error(`${verb}: \`realm\` must read as a 64-hex cabal-realm doc id`);
+    throw new VerbRefusal("usage", `usage: ${verb}: \`realm\` must read as a 64-hex cabal-realm doc id`);
   }
   return raw;
 }
@@ -129,7 +130,9 @@ export function makeRealmClockReactor(opts: CabalRealmVerbOptions): VerbReactor 
     const realm = realmArg(args, "realm-clock");
     const store = await opts.resolveStore();
     const provenance = cabalRealmMaintenanceProvenance(realm, await leaseSlotsOf(store, realm));
-    return { verb: "realm-clock", realm, ...provenance, federated: false };
+    // THE STANDING RIDES BESIDE THE CLOCK, its own key: a count of faces that fed, deciding nothing about capture.
+    const standing = realmStanding(provenance.maintainers.map((m) => ({ writer: m.writerId, epoch: m.epoch })));
+    return { verb: "realm-clock", realm, ...provenance, standing: { ...standing }, federated: false };
   };
 }
 

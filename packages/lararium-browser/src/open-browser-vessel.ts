@@ -221,6 +221,7 @@ import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
 
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
+import { VesselSessionRefused } from "./vessel-sessions.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords, CUSTODY_TREE_RECORD } from "./browser-custody.js";
 import { browserJoiningArchive, fleetJoinRecords } from "./browser-fleet-join.js";
 import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
@@ -1036,7 +1037,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // THE JOINEE'S ATOM: the random seed this browser holds for the face it joins (minted here, or the one a fleet-join
     // request already sealed in the face's own record). The edge the root signed delegates to its key, and the atom
     // countersigns its own half; this browser's device seed signs none of it.
-    if (opts.face && opts.face !== admit.personaGroupId) throw new Error(`face-not-worn: the session wears another face than the one this admit joins`);
+    if (opts.face && opts.face !== admit.personaGroupId) throw new VesselSessionRefused("face-not-worn", "this admit joins another face");
     wearFaceOfVessel(idbName, admit.personaGroupId);
     const atomSeed = await standBrowserFaceAtomSeed(idbName, admit.personaGroupId);
     let a: Awaited<ReturnType<typeof runApplyAdmitPayload>>;
@@ -1240,7 +1241,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // same floor; the record at rest stays as it stood. A face it holds none for still refuses by name below.
   const named = opts.face && opts.face !== bootstrap.personaGroupId ? bootstrap.faces?.[opts.face] : undefined;
   const social: BrowserBootstrap = named ? { ...named, ...(bootstrap.floor ? { floor: bootstrap.floor } : {}), ...(bootstrap.faces ? { faces: bootstrap.faces } : {}) } : bootstrap;
-  if (opts.face && opts.face !== social.personaGroupId) throw new Error("face-not-worn: the session wears another face than the one this vessel's store names");
+  if (opts.face && opts.face !== social.personaGroupId) throw new VesselSessionRefused("face-not-worn", "this vessel's store names another face");
   // The veil floor wears no face: nothing to name on this thread until an admit overlays one.
   if (social.personaGroupId) wearFaceOfVessel(idbName, social.personaGroupId);
   // A pin chooses which gate to knock; the selected face atom's card supplies face peer proof. Name the missing

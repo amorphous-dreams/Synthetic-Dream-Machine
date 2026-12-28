@@ -66,7 +66,7 @@ module-type: startup
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
-import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { readQualifiedLar, wikiWordOf } from "@lararium/mesh/realm-prefix";
 import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -865,6 +865,14 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
       near ? cureSaid(speak, word, shortWords({ ...rest, [near]: params[key] })) : undefined);
   }
   const bound: Record<string, unknown> = surface === "cli" ? cliValuesOf(address, word, params, lines, speak) : { ...params };
+  // AN ACT WHOSE OBJECT STANDS AS A WIKI reads its address on every surface (`takes/wiki`), and the verb behind it hears the wiki's word.
+  for (const line of lines) {
+    const said = bound[line.name];
+    if (line.params["takes"] !== "wiki" || typeof said !== "string") continue;
+    const read = wikiWordOf(said);
+    if ("why" in read) throw new CallRefusal("param-malformed", `${bare(address)} reads ${line.name} as ${read.why} (got ${JSON.stringify(said)})`, cureSaid(speak, word, { ...params, [line.name]: "lar://<wiki>/" }));
+    bound[line.name] = read.word;
+  }
   const present = (n: string): boolean => bound[n] !== undefined;
   for (const line of lines) {
     const fallback = line.params["default"];

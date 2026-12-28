@@ -18,6 +18,8 @@ uri-path  = "face.delegation.reads"
 
 `lares intent delegations` lists each delegation the face's root signed: its cid, status, agent, prefix and the revocation that ended it.
 
+The call awaits `intent-view`, the same answer `lar:///face.intent.reads` draws, and the card's page (`#/draws`) keeps the delegations alone. The terminal reads the plane off the store door itself where the line names `face=` or `json=true`, and where no page draws: a faceless place, a locked vessel, a house standing down, or a face whose intent door has not attached.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
@@ -47,19 +49,22 @@ uri-path  = "face.delegation.reads"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand key/face-atom ~ signs under the face's own atom key through the store door`>>
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ a read: the face's read cap on its intents bag decides it`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · face-malformed · face-not-held
+!! refuses ~ usage · face-malformed · face-not-held · face-not-worn · intent-view-no-capability · cap-denied
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`~ an unknown sub-verb, or no sub-verb named`>>
 <<has entity=`refusal` name=`face-malformed` params=`~ face= names a whole persona index from 0`>>
 <<has entity=`refusal` name=`face-not-held` params=`~ this vessel holds no such face`>>
+<<has entity=`refusal` name=`face-not-worn` params=`cure/[[lares intent delegations face=<n>]] ~ a page reads the worn face's plane; the terminal reads another`>>
+<<has entity=`refusal` name=`intent-view-no-capability` params=`~ the asking face holds no read on its intents bag`>>
+<<has entity=`refusal` name=`cap-denied` params=`~ the asking face holds no read here`>>
 ```
 
 <<~/ahu>>
@@ -69,21 +74,68 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ delegations
 
 ```memetic-wikitext
-<<has entity=`band` name=`delegations` params=`exit/0 fields/[[delegations]] ~ one line per grant`>>
+<<has entity=`band` name=`delegations` params=`exit/0 fields/[[page human title delegations]] ~ human reads one line per grant`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ one line per grant
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function grant.nl() [charcode[10]]
+\function grant.of(key) [<entry>jsonget<key>!match[null]] ~none
+<$let grants={{{ [<answer>jsonextract[delegations]] }}}>
+<$list filter="[<grants>jsonindexes[]]" variable="at"><$let entry={{{ [<grants>jsonextract<at>] }}}>
+<$text text=```${ [<entry>jsonget[cid]] }$ ${ [<entry>jsonget[status]] }$ agent=${ [function[grant.of],[agent]] }$ prefix=${ [function[grant.of],[prefix]] }$ revoked-by=${ [function[grant.of],[revokedBy]] }$```/><$text text=<<grant.nl>>/>
+</$let></$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares intent delegations
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares intent delegations]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///face.delegation.reads#/draws spells/[[lares intent delegations]] ~ the terminal; the page lands on stdout`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///face.delegation.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///face.delegation.reads#/draws spells/[[act lar:///face.delegation.reads]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///face.delegation.reads#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! face.delegation.reads
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///face.delegation.reads#/draws spells/face.delegation.reads ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +151,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4RjbqaiwbTA7ayVOS9gYVjXRmjun-rT2xK46bydoGmA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;m8Px7UEtgBvJN_mf87_kYepQ7YjD3Z6b2rhdkxPMjSE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

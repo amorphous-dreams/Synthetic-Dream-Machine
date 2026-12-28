@@ -86,4 +86,21 @@ describe("a rename", () => {
     retitleSlotsInWiki({ allTitles: () => [...held.keys()], getTiddler: (t) => held.has(t) ? { fields: held.get(t) } : undefined, addTiddler: put, deleteTiddler: (t) => { held.delete(t); } }, PAGE, to);
     expect(Object.fromEntries([...held].map(([t, f]) => [t, f["text"]]))).toEqual(Object.fromEntries([[to, call(`${to}#/a`)], [`${to}#/a`, call(`${to}#/a/b`)], [`${to}#/a/b`, "deep"]]));
   });
+
+  test("the other page holds a section of that name: theirs stands, ours waits beside it as a draft that names the page it left, and equal words wait nowhere", () => {
+    const to = "lar:///a.b.c/standing", held = new Map<string, Record<string, unknown>>();
+    const put = (f: Record<string, unknown>): void => { held.set(String(f["title"]), f); };
+    const wiki = { allTitles: () => [...held.keys()], getTiddler: (t: string) => held.has(t) ? { fields: held.get(t) } : undefined, addTiddler: put, deleteTiddler: (t: string) => { held.delete(t); } };
+    put({ title: to, text: `${call(`${PAGE}#/a`)} ${call(`${PAGE}#/b`)}` });
+    put({ title: `${PAGE}#/a`, text: "ours" }); put({ title: `${to}#/a`, text: "theirs" });
+    put({ title: `${PAGE}#/b`, text: "alike" }); put({ title: `${to}#/b`, text: "alike" });
+    const earlier = `Draft of '${to}#/a' by ${PAGE}`;
+    put({ title: earlier, text: "an earlier wait" });
+    expect(retitleSlotsInWiki(wiki, PAGE, to).sort()).toEqual([`${to}#/a`, `${to}#/b`]);
+    expect([...held.keys()].filter((t) => t.startsWith(`${PAGE}#`))).toEqual([]);
+    expect(held.get(`${to}#/a`)!["text"]).toBe("theirs");
+    expect(held.get(earlier)!["text"]).toBe("an earlier wait");
+    const drafts = [...held.values()].filter((f) => f["draft.of"] !== undefined);
+    expect(drafts).toEqual([expect.objectContaining({ title: `Draft of '${to}#/a' by ${PAGE} (2)`, "draft.of": `${to}#/a`, "draft.title": `${to}#/a`, "lar-conflict-actor": PAGE, text: "ours" })]);
+  });
 });

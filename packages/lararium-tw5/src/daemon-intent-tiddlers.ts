@@ -1,6 +1,7 @@
 /** Read-only daemon face intent surface and its volatile, capability-gated state. */
 import { LARES_DISPATCH_FIELD } from "@lararium/mesh/lar-uris";
 import type { IntentPaneModel } from "@lararium/mesh/intent-view";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { LARES_SURFACE_STATE, LARES_SURFACE_TAG, seedShadows } from "./daemon-ui-tiddlers.js";
@@ -55,14 +56,18 @@ export function seedDaemonIntentTiddlers(tw5: TW5Engine): void {
 }
 
 /** Only a verifier-approved read fills the local state slot; a denial removes stale data. */
-export function makeIntentViewReactor(tw5: TW5Engine, intentBag: string, describe: () => Promise<IntentPaneModel>): VerbReactor {
-  return async (_args, context) => {
+export function makeIntentViewReactor(tw5: TW5Engine, intentBag: string, describe: () => Promise<IntentPaneModel>,
+  seat: { readonly show: (target?: string) => Promise<Record<string, unknown>>; readonly face: () => number | null } | null = null): VerbReactor {
+  return async (args, context) => {
     const proof = await context.cap("read", intentBag);
     if (!proof.ok) {
       tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "0" });
       tw5.setTiddler({ title: INTENT_STATE_TITLE, text: "", list: "", strays: "", refused: "" });
       throw new Error("intent-view-no-capability");
     }
+    // `face=` names the face whose plane the store holder reads; this verb holds the worn face's plane alone.
+    if (args["face"] !== undefined && Number(args["face"]) !== seat?.face())
+      throw new VerbRefusal("face-not-worn", `face-not-worn: this house reads the worn face's intent plane; \`lares intent show face=${String(args["face"])}\` reads another from the terminal`);
     const pane = await describe();
     const fields: Record<string, string> = {
       title: INTENT_STATE_TITLE, list: pane.entries.map((_, n) => String(n)).join(" "),
@@ -81,6 +86,8 @@ export function makeIntentViewReactor(tw5: TW5Engine, intentBag: string, describ
     });
     tw5.setTiddler(fields);
     tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "1" });
-    return { title: INTENT_STATE_TITLE, entries: pane.entries.length };
+    // THE ANSWER A CARD'S PAGE DRAWS: the whole fold, narrowed to `target` where the call names one.
+    const target = typeof args["target"] === "string" && args["target"] !== "" ? args["target"] : undefined;
+    return { title: INTENT_STATE_TITLE, ...(seat ? await seat.show(target) : { entries: pane.entries }) };
   };
 }

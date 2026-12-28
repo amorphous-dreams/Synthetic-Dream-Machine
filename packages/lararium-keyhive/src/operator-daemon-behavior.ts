@@ -34,7 +34,7 @@ import {
   makeCabalRealmReactors,
   makeIntentViewReactor, runLocalVerb, INTENT_VIEW_CAP, vesselStateOf, MemoryTiddlerStore,
   makeShareSetReactor, makeShareListReactor, readShareEntries,
-  registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor,
+  registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor, OFFER_SHOWS_SEAT,
   composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
@@ -2031,6 +2031,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         registry.register("bag-census", makeBagCensusReactor({ repo: ctx.repo, catalog, slotUrl }), { summary: "Rank the records whose history one bag's document holds, by the load bytes a boot pays for them: per title the changes, ops, body versions, history characters and last writer. Read-only.", surfaces: [VERB_SURFACE.cli] });
         registry.answer("lar:///carriage.bag.ranks", "bag-census");
         registry.answer("lar:///engine.wiki.parses", "wiki-parse");
+        // The intent door registers `intent-view` once its plane resolves; until then these two answer `affordance-unhandled`.
+        registry.answer("lar:///face.intent.reads", "intent-view");
+        registry.answer("lar:///face.delegation.reads", "intent-view");
+        registry.answer("lar:///realm.offer.shows", OFFER_SHOWS_SEAT);
+        registry.answer("lar:///realm.cabal.clocks", "realm-clock");
         registry.register("rotate-recipe", makeRotateRecipeReactor({ repo: ctx.repo, catalog, post: ctx.post }));
         // The declare act (`lares bag declare tier=`) writes meta.mem alone; this verb re-stamps the standing catalog entry at once,
         // so a bag re-declared public -> private leaves the floor catalog without waiting for the next registration.
@@ -2379,7 +2384,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             void flushOwedLeaves();
             registerIntentView = () => {
               if (intentRegistry && !intentRegistry.has("intent-view"))
-                intentRegistry.register("intent-view", makeIntentViewReactor(ctx.tw5, intentsBag, async () => (await door.describe()).pane));
+                intentRegistry.register("intent-view", makeIntentViewReactor(ctx.tw5, intentsBag, async () => (await door.describe()).pane,
+                  { show: door.show, face: () => (typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null) }));
               if (intentVerifier) void intentVerifier.verify({ presenter: atom.key, bagUrl: intentsBag, access: "read", channel: "local" })
                 .then((proof) => ctx.tw5.setTiddler({ title: INTENT_VIEW_CAP, text: proof.ok ? "1" : "0" }))
                 .catch(() => ctx.tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "0" }));

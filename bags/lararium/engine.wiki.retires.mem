@@ -36,7 +36,7 @@ uri-path  = "engine.wiki.retires"
 !! takes ~ slug · dry-run · force · count
 
 ```memetic-wikitext
-<<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>
+<<has entity=`arg` name=`slug` params=`takes/wiki needs/required seat/1 as/lar://<wiki>/ ~ the wiki, by its address or its bare word`>>
 <<has entity=`arg` name=`dry-run` params=`kind/switch ~ read the counts and write nothing`>>
 <<has entity=`arg` name=`force` params=`kind/switch needs/all-of:force,count ~ retire a shell holding authored records`>>
 <<has entity=`arg` name=`count` params=`takes/count needs/all-of:force,count ~ the authored record count the dry run read`>>
@@ -117,6 +117,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;T14g3GeiKmnfofAmFTzG2AYOjTHNazI0RmOvsjIlQYA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lJU6LyDmVZGG7DsL5XP7J2Xj3d4lEY-hG69GMb4bCpI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

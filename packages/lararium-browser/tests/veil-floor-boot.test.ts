@@ -180,7 +180,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     await boot({ idbName, face: first.personaGroupId });
     await boot({ idbName, face: second.personaGroupId });
     expect(await recordOf(idbName)).toEqual(two);
-    await expect(openBrowserVessel(halted({ idbName, face: "c3".repeat(16) }))).rejects.toThrow(/face-not-worn/);
+    await expect(openBrowserVessel(halted({ idbName, face: "c3".repeat(16) }))).rejects.toMatchObject({ refusal: "face-not-worn" });
   });
 
   test("VF5 THE BURN'S FALL BACK: a face whose custody left this browser severs forward, and the vessel boots at its floor", async () => {
@@ -213,7 +213,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(after?.faces?.[first.personaGroupId]).toEqual(both!.faces![first.personaGroupId]);
     // A hello that names the face still standing boots under it; the burned face refuses by name.
     await boot({ idbName, face: first.personaGroupId });
-    await expect(openBrowserVessel(halted({ idbName, face: second.personaGroupId }))).rejects.toThrow(/face-not-worn/);
+    await expect(openBrowserVessel(halted({ idbName, face: second.personaGroupId }))).rejects.toMatchObject({ refusal: "face-not-worn" });
     // A REPLAY FALLS NOWHERE FURTHER.
     await boot({ idbName });
     expect(await recordOf(idbName)).toEqual(after);

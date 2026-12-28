@@ -34,7 +34,8 @@ import {
   type SignedIntentEntry,
 } from "@lararium/mesh/intent-entry";
 import { intentAdmissionRecordsOfGroup } from "@lararium/mesh/intent-admission";
-import { intentPaneModel } from "@lararium/mesh/intent-view";
+import { intentShowModel } from "@lararium/mesh/intent-view";
+export { intentHolds } from "@lararium/mesh/intent-view";
 import { intentIdTakenBy, readIntentPlane } from "@lararium/mesh/intent-read";
 import { deviceEdgeId, fleetEdgeAuthority } from "@lararium/mesh/dyad";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc, edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -312,15 +313,6 @@ export async function runKeeperCosign(opts: { readonly repo: Repo; readonly cata
   return { cosign: await keeperCosignGate(port, { ordinal: fold.index, next: opts.next, prev: opts.prev, nonce: opts.nonce }) };
 }
 
-/** What one signed intent holds: its arguments, read back whole. A save the house refused keeps its words here alone. */
-export function intentHolds(records: readonly unknown[], group: string, cid: string): unknown {
-  for (const raw of records) {
-    const read = readIntentEntry(raw, { group, authorize: () => true });
-    if (read.ok && read.cid === cid) return read.entry.body["args"] ?? null;
-  }
-  return null;
-}
-
 export async function runIntentCommand(opts: IntentCommandOptions): Promise<Record<string, unknown>> {
   const { group, index, anchors, face, projection, plane, standing, heldFrontiers, frontier, verbs, atom, atomSeed, signer } = await loadIntentFace(opts.repo, opts.catalogUrl, { index: opts.face });
   const records = intentEntryRecordsOfGroup(plane.doc(), group);
@@ -331,15 +323,10 @@ export async function runIntentCommand(opts: IntentCommandOptions): Promise<Reco
     standing,
   });
   if (opts.action === "show" || opts.action === "delegations") {
-    const reading = view(), pane = intentPaneModel(reading);
+    const reading = view();
     if (opts.action === "delegations") return { delegations: reading.delegations };
-    return { entries: opts.target ? pane.entries.filter((r) => r.id === opts.target).map((r) => ({ ...r, args: intentHolds(records, group, reading.intents.find((state) => state.id === r.id)!.cid) })) : pane.entries,
-      outcomes: reading.intents.flatMap((state) => state.slots.flatMap((slot) => [slot.winner, ...slot.duplicates].filter((r) => r !== null)
-        .map((r) => ({ cause: state.id, signer: r!.entry.signer, winner: slot.winner === r, result: r!.entry.body["result"] })))),
-      strayAnswers: reading.strayAnswers.map((r) => r.cid), refused: reading.refused,
-      standing: standing(atom.key), delegations: reading.delegations,
-      // THE FACE'S DEVICE COUNT, off its signed admission fold: the keeper tally's commit carries it (a vest fails closed past one).
-      devices: projection.devices.length };
+    return intentShowModel({ view: reading, records, group, standing: standing(atom.key), devices: projection.devices.length,
+      ...(opts.target ? { target: opts.target } : {}) });
   }
   const target = opts.target;
   const intentNamedBy = (name: string): string => {
