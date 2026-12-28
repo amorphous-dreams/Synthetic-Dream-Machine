@@ -311,3 +311,18 @@ test("BL1 RED: every lit browser suite stands in the tree once, and one step of 
   const cell = TEST_CELLS.find((c) => c.packages.some((p) => p.name === "@lararium/browser")).cell;
   assert.ok(steps[0].includes(`matrix.cell == '${cell}'`), "the step rides the cell that carries the package");
 });
+
+test("BL2 RED: one step of the cell that carries the web package runs the two vessel host fences in Chromium, and each file it names stands", () => {
+  const steps = code(ci()).split(/\n {6}- /).filter((s) => /--project "vessel-host \(chromium\)"/.test(s));
+  assert.equal(steps.length, 1);
+  assert.match(steps[0], /pw-container\.sh /);
+  assert.match(steps[0], /LAR_BROWSER: '1'/);
+  assert.match(steps[0], /PW_ENV: LAR_BROWSER\b/);
+  const named = steps[0].match(/tests\/[\w.-]+\.test\.ts/g) ?? [];
+  assert.deepEqual(named, ["tests/vessel-host-face-fence.test.ts", "tests/vessel-host-which-tab.test.ts"]);
+  // A name that matches no file runs nothing and reads green, so each one has to stand.
+  assert.deepEqual(named.filter((f) => !existsSync(join(ROOT, "packages/lararium-web", f))), []);
+  const cell = TEST_CELLS.find((c) => c.packages.some((p) => p.name === "@lararium/web")).cell;
+  assert.ok(steps[0].includes(`matrix.cell == '${cell}'`), "the step rides the cell that carries the package");
+  assert.ok(steps[0].includes("steps.build.outcome == 'success'"), "the step runs over a built tree");
+});
