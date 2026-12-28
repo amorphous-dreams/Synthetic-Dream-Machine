@@ -25,7 +25,7 @@ module-type: route
  */
 
 import { isMemeRoot, removeMeme, wikiMemeSink } from "../place-meme.js";
-import { baseHashOf, digestHeaders } from "./plain-server.js";
+import { digestHeaders } from "./plain-server.js";
 import type { TiddlerFields } from "../deserializer.js";
 import type { TW5Wiki } from "../types/tiddlywiki.js";
 import { baseHashOf } from "../entity-tag.js";

@@ -38,7 +38,7 @@ module-type: route
  */
 
 import { placeMeme, readMeme, wikiMemeSink, MEME_PATH, memeUriOfParams } from "../place-meme.js";
-import { baseHashOf, containerRefusal, digestHeaders, refuseContainer } from "./plain-server.js";
+import { containerRefusal, digestHeaders, refuseContainer } from "./plain-server.js";
 import type { TW5Wiki } from "../types/tiddlywiki.js";
 import { baseHashOf } from "../entity-tag.js";
 
