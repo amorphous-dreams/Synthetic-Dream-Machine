@@ -5,11 +5,31 @@ type: text/vnd.tiddlywiki
 <!-- WHERE A DRAFT RESTS, ONE SMALL LINE UNDER ITS WORDS (frame/rests-at). This tiddler stands over the core's title segment and
      draws the core's own editor inside one line, read out of the core plugin by `$subtiddler`: a rename still warns of a held
      address and still offers to relink, and a change to the core's editor arrives here with no copy to tend. No word stands
-     before the editor, as TiddlyWiki sets none before a title: the core's own permalink image leads the line, small, and its hover
-     says what the line holds. The styles
+     before the editor, as TiddlyWiki sets none before a title: the address mark leads the line (`lar-address-mark`: the page's own
+     icon, else the wiki's soft default glyph, else the core's permalink image), and its hover says what the line holds. A press on
+     the mark unfolds what rests beside the address (`frame/place-list`, the list a trail crumb opens), so a person renaming
+     sees the neighbours; a page held in another wiki or in a plugin wears the trail's residency glyph beside the mark. The styles
      (styles/frame-edit) shrink the editor to the line; `$:/tags/EditTemplate` seats the line beneath the words. -->
 \whitespace trim
 <div class="lar-rests-at">
-<span class="lar-rests-at-mark" title="the address this page rests at: change it to move or rename the page" aria-label="the address this page rests at">{{$:/core/images/permalink-button}}</span>
+<$let page={{{ [<currentTiddler>get[draft.title]] ~[<currentTiddler>] }}}
+	at={{{ [<page>lar.uri:trail[]butlast[]last[]] ~[<page>prefix[$:/]split[/]butlast[]join[/]] }}}
+	word={{{ [<at>lar.uri:name[]] ~[<at>split[/]last[]] }}}
+	held={{{ [<currentTiddler>get[draft.of]] }}}
+	elsewhere={{{ [<held>lar.uri:trail[]first[]lar.uri:name[]] }}}
+	plugin={{{ [<held>is[shadow]!is[tiddler]shadowsource[]] }}}
+	rests-glyph={{{ [<elsewhere>!is[blank]then[⇄]] ~[<plugin>!is[blank]then[◇]] }}}
+	state=<<qualify "$:/state/popup/lar-address">>
+	place-state=`$:/temp/lares/place/$(state)$`>
+<span class="lar-rests-at-mark">
+<%if [<tv-config-static>match[yes]] [<at>is[blank]] +[limit[1]] %>
+<$transclude $variable="lar-address-mark" says="the address this page rests at: change it to move or rename the page"/>
+<%else%>
+<$button popup=<<state>> class="tc-btn-invisible lar-address-press"><$action-deletetiddler $tiddler=<<place-state>>/><$transclude $variable="lar-address-mark" says="the address this page rests at: press to see what rests beside it"/></$button>
+<$reveal tag="div" type="popup" state=<<state>> position="below" class="tc-drop-down lar-trail-popup lar-place-popup"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/place-list" $mode="block"/></$reveal>
+<%endif%>
+<%if [<rests-glyph>!is[blank]] %><span class="lar-trail-rests" title={{{ [<elsewhere>!is[blank]] ~[<plugin>] }}}><$text text=<<rests-glyph>>/></span><%endif%>
+</span>
+</$let>
 <$transclude $tiddler="$:/core" $subtiddler="$:/core/ui/EditTemplate/title" $mode="block"/>
 </div>

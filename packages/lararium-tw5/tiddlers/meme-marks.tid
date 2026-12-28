@@ -91,3 +91,25 @@ type: text/vnd.tiddlywiki
 </$let>
 <%endif%>
 \end
+
+<!-- THE ADDRESS MARK: the one small picture that leads a page's address, at the head of the view's trail and before a draft's
+     title editor. TiddlyWiki's own icon cascade (`$:/tags/TiddlerIconFilter`) answers first, so a page that names an icon
+     wears it here as beside its title. Where the cascade answers nothing the mark draws the glyph the wiki names as its soft
+     default (`$:/config/lares/AddressIcon`), and where this wiki holds no drawing for that glyph, the core's permalink image.
+     The mark asks only whether the drawing already stands (`has[text]`): it never sends for one. -->
+\procedure lar-address-mark(says:"the address this page rests at")
+\whitespace trim
+<$let _native={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] }}}
+	_soft={{{ [[$:/config/lares/AddressIcon]get[text]trim[]] }}}
+	_stands={{{ [<_soft>!is[blank]has[text]then[yes]] }}}>
+<span class="lar-address-mark" title=<<says>> aria-label=<<says>>>
+<%if [<_native>!is[blank]] %>
+<$transclude $tiddler=<<_native>> $mode="inline"/>
+<%elseif [<_stands>match[yes]] %>
+<$transclude $variable="glyph" of=<<_soft>> size="1em"/>
+<%else%>
+{{$:/core/images/permalink-button}}
+<%endif%>
+</span>
+</$let>
+\end

@@ -3,7 +3,7 @@ tags: $:/tags/ViewTemplate
 list-after: $:/core/ui/ViewTemplate/title
 type: text/vnd.tiddlywiki
 
-<!-- WHERE A PAGE RESTS, ONE QUIET LINE UNDER ITS NAME: the address as a trail of segments, a residency glyph ahead of it where
+<!-- WHERE A PAGE RESTS, ONE QUIET LINE UNDER ITS NAME: the address mark (`lar-address-mark`), then the address as a trail of segments, a residency glyph ahead of it where
      the page rests somewhere other than here, and the date and author at the line's right end. A `lar:` address
      reads through the one address reader (`lar.uri`), a `$:/` title splits on its slashes as the core reads it, and a plain title
      draws nothing. The literal address stands on the hover.
@@ -23,18 +23,40 @@ type: text/vnd.tiddlywiki
 
      A wiki booted without the house's own plugin seats no `lar.bag`, and the core then answers the title itself: `bag` drops it.
 
+     THREE CRUMBS WEAR A GLYPH. The home bearing `ha.ka.ba` draws as the core's home image; a section's crumb leads with § in place of its `#/`;
+     the wiki's crumb draws the glyph the wiki's word names in `$:/config/lares/WikiGlyphs` (a dictionary: a character or a
+     glyph's address beside each wiki's word). Each keeps its words on the hover, and a wiki with no entry keeps its word.
+
      On a narrow screen the leading crumbs fold behind an … (styles/frame); a press unfolds them, one state per page. -->
 \whitespace trim
 \function lar.trail.nth() [<index>add[1]]
 \function lar.trail.system() =[<page>prefix[$:/]split[/]] :map[<page>split[/]first<lar.trail.nth>join[/]] :filter[split[/]last[]!is[blank]]
+\function lar.trail.home.shape() "^(?:[a-z0-9-]+:)?lar://[^/]*/ha\.ka\.ba$"
+\function lar.trail.wiki.shape() "^(?:[a-z0-9-]+:)?lar://[^/]*/$"
+\procedure lar-trail-word()
+\whitespace trim
+<$let wiki-glyph={{{ [<at>regexp<lar.trail.wiki.shape>then[$:/config/lares/WikiGlyphs]getindex<word>trim[]] }}}>
+<%if [<at>regexp<lar.trail.home.shape>] %>
+<span class="lar-trail-glyph lar-trail-home" title=<<word>> aria-label=<<word>>>{{$:/core/images/home-button}}</span>
+<%elseif [<wiki-glyph>!is[blank]] %>
+<span class="lar-trail-glyph lar-trail-wiki" title=<<word>> aria-label=<<word>>><$transclude $variable="glyph" of=<<wiki-glyph>> size="1em"/></span>
+<%else%>
+<%if [<at>lar.uri:fragment[]] %>
+<span class="lar-trail-section" aria-hidden="true">§</span><$text text={{{ [<word>removeprefix[#/]] ~[<word>removeprefix[#]] ~[<word>] }}}/>
+<%else%>
+<$text text=<<word>>/>
+<%endif%>
+<%endif%>
+</$let>
+\end
 \procedure lar-trail-crumb()
 \whitespace trim
 <$let word={{{ [<at>lar.uri:fragment[]] ~[<at>lar.uri:name[]] ~[<at>prefix[$:]split[/]last[]] ~[<here>] }}} stroke={{{ [<at>lar.uri:fragment[]then[lar-trail-step lar-trail-fragment]] ~[[lar-trail-step]] }}}>
 <%if [<tv-config-static>match[yes]] %>
-<span class=<<stroke>>><$text text=<<word>>/></span>
+<span class=<<stroke>>><<lar-trail-word>></span>
 <%else%>
 <$let state=`$(trail-popup)$/$(at)$` place-state=`$:/temp/lares/place/$(state)$`>
-<$button popup=<<state>> class=`tc-btn-invisible $(stroke)$`><$action-deletetiddler $tiddler=<<place-state>>/><$text text=<<word>>/></$button>
+<$button popup=<<state>> class=`tc-btn-invisible $(stroke)$`><$action-deletetiddler $tiddler=<<place-state>>/><<lar-trail-word>></$button>
 <$reveal tag="div" type="popup" state=<<state>> position="below" clamp="right" class="tc-drop-down lar-trail-popup lar-place-popup"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/place-list" $mode="block"/></$reveal>
 </$let>
 <%endif%>
@@ -49,13 +71,14 @@ type: text/vnd.tiddlywiki
 	plugin={{{ [<page>is[shadow]!is[tiddler]shadowsource[]] }}}
 	bag={{{ [<page>lar.bag[]!match<page>] }}}
 	rests={{{ [<elsewhere>!is[blank]] ~[<plugin>!is[blank]] ~[<bag>!is[blank]] ~[[here]] }}}
-	glyph={{{ [<elsewhere>!is[blank]then[⇄]] ~[<plugin>!is[blank]then[◇]] ~[<bag>lar.uri:trail[]nth[3]lar.uri:name[]!match[wikis]then[▤]] }}}
+	rests-glyph={{{ [<elsewhere>!is[blank]then[⇄]] ~[<plugin>!is[blank]then[◇]] ~[<bag>lar.uri:trail[]nth[3]lar.uri:name[]!match[wikis]then[▤]] }}}
 	trail-popup=<<qualify "$:/state/popup/lar-trail">>
 	fold={{{ [<page>addprefix[$:/temp/lares/trail/]] }}}>
 <$reveal type="nomatch" stateTitle=<<folded-state>> text="hide" tag="div" retain="yes" animate="yes">
 <div class={{{ [<fold>get[text]match[open]then[lar-trail lar-trail-open]] ~[[lar-trail]] }}} title=<<page>>>
 <span class="lar-trail-when"><$list filter="[all[shadows+tiddlers]tag[$:/tags/ViewTemplate/Subtitle]!has[draft.of]]" variable="subtitleTiddler"><$transclude tiddler=<<subtitleTiddler>> mode="inline"/></$list></span>
-<%if [<glyph>!is[blank]] %><span class="lar-trail-rests" title=<<rests>>><$text text=<<glyph>>/></span><%endif%>
+<<lar-address-mark>>
+<%if [<rests-glyph>!is[blank]] %><span class="lar-trail-rests" title=<<rests>>><$text text=<<rests-glyph>>/></span><%endif%>
 <%if [enlist<steps>count[]compare:number:gt[3]] :filter[<tv-config-static>!match[yes]] %>
 <$button class="tc-btn-invisible lar-trail-more" set=<<fold>> setTo={{{ [<fold>get[text]match[open]then[shut]] ~[[open]] }}} aria-label="the whole address">…</$button>
 <%endif%>
