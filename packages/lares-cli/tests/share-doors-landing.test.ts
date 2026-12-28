@@ -55,7 +55,7 @@ describe("landOnFaceSession", () => {
     expect(shut).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
     const other = await landOnFaceSession(async () => { throw new SessionRefused("share-needs-hand"); }, "share-apply", {}, 2);
     expect(other).toMatchObject({ status: "error", refusal: { reason: "share-needs-hand" } });
-    expect(other.errorMessage).toMatch(/^share-needs-hand:/);
+    expect(other.errorMessage).toMatch(/^share-needs-hand:.*`lares wear 2`/);
   });
 
   test("a refusal on the call keeps its name and still closes the session", async () => {

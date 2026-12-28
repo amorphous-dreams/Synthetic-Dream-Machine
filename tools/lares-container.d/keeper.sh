@@ -74,7 +74,7 @@ keeper_settle() {
     # A SUCCESSOR THE RITE STOOD FOR THIS RUN'S MOVE waits unlit for its vest; any other second keeper stops.
     if [ -z "$se_olit" ] && [ -n "$R_KEEPER_TO" ]; then return 0; fi
     printf 'lares-container: two keepers stand and no vest passed the fire; the successor (%s) stops and %s keeps it\n' "$se_other" "$se_hold" >&2
-    compose --profile pulama stop "$se_other" >/dev/null || die "the successor keeper ($se_other) did not stop; \`lares pulama down\`, then \`lares rite kukulu\` on a terminal"
+    compose --profile pulama stop "$se_other" >/dev/null || die "the successor keeper ($se_other) did not stop; stop that one container with \`docker stop\`, then \`lares rite kukulu\` on a terminal"
     return 0
   fi
   se_one=""; [ -n "$se_a" ] && se_one=pulama; [ -n "$se_b" ] && se_one=pulama-b
