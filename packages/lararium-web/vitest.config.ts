@@ -167,6 +167,18 @@ const launched: NamedProject[] = [
         },
       },
       {
+        // One tab, one name: a preview serves the built page, and Chromium and Firefox each reload and duplicate a tab. Each
+        // walk waits on the page's hello alone.
+        plugins: [stillRunning()],
+        test: {
+          name: "a-tab-keeps-its-name-e2e",
+          include: ["tests/e2e/a-tab-keeps-its-name.e2e.test.ts"],
+          fileParallelism: false,
+          environment: "node",
+          browser: { enabled: false },
+        },
+      },
+      {
         // The reload walk: a preview serves the built page, and a real Chromium writes and ends the page in one turn.
         plugins: [stillRunning()],
         test: {
