@@ -24,7 +24,7 @@
  *   mints under B's root when B founds as a place, before its fleet-join request names it.
  *
  *   THE SYSTEM-BAG WRITE DOOR. `recipe=lararium` writes the recipe's designated bag — the wiki's WORKING
- *   layer (`wikis/lararium/working`, `wiki which` says so below), the doc the running wiki island mounts as
+ *   layer (`wikis/lararium/working`, `engine.residency.resolves` says so below), the doc the running wiki island mounts as
  *   its default writable, so the placement SURFACES in that wiki (its working layer projects to
  *   `wikis/lararium/` on disk); `recipe=lararium` READS the whole stack top-down (working shadows canon, canon
  *   answers when working holds nothing), and `recipe=lararium bag=lararium` reads the canon layer alone. A bare `bag=lararium` names
@@ -84,6 +84,8 @@ let A: LarInstance | null = null;
 let B: LarInstance | null = null;
 let rootB = "";
 let admitted: CliResult | null = null;
+/** The door that names which layers hold a title in the lararium wiki. */
+const LAYERS = ["lar://lararium/engine.residency.resolves"];
 /** Why B never stood — the daemon's own words; empty when B stands. */
 let joinGate = "";
 let draftA = "";
@@ -120,9 +122,9 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
   });
 
   test("⑤ on A: the recipe seat lands the meme in the wiki's WORKING layer — the live write layer its island mounts", async () => {
-    const r = await A!.cli(["wiki", "which", URI, "json=false"]);
+    const r = await A!.cli([...LAYERS, `title=${URI}`, "json=false"]);
     expect(r.code, said(r)).toBe(0);
-    draftA = /primary:\s+(\S+)/.exec(r.stdout)?.[1] ?? "";
+    draftA = /→ (\S+)/.exec(r.stdout)?.[1] ?? "";
     expect(draftA).toBe(WORKING_LARES);
   });
 
@@ -148,15 +150,15 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     expect(A!.bootLog()).toContain("[daemon] working layer attached: lar:///ha.ka.ba/wikis/daemon/working");
     // MEASURED: the explicit `recipe=default` places through the live `$tw.wiki`, and the same
     // `change` listener every other wiki edit rides (`outbound-bridge.ts`, wired in `sovereign-kernel.ts`)
-    // carries it OUT to `IslandAdaptor.saveTiddler`. `wiki which` below reads where it landed.
+    // carries it OUT to `IslandAdaptor.saveTiddler`. `engine.residency.resolves` below reads where it landed.
     const anchorUri = "lar:///t.witness.npc/anchor";
     const f = join(A!.root, "anchor.mem");
     writeFileSync(f, meme(["a"]).replaceAll(URI, anchorUri).replace(`uri-path = "${PATH}"`, `uri-path = "t.witness.npc/anchor"`));
     const put = await A!.cli(["put", `title=${anchorUri}`, `file=${f}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     await new Promise((r) => setTimeout(r, 1500));
-    const which = await A!.cli(["wiki", "which", anchorUri, "json=false"]);
-    console.error(`meme-two-vessel-bag MEASURE A: anchor put → wiki which ${anchorUri}\n${which.stdout.trim()}`);
+    const which = await A!.cli(["lar:///engine.residency.resolves", `title=${anchorUri}`, "json=false"]);
+    console.error(`meme-two-vessel-bag MEASURE A: anchor put → the layers of ${anchorUri}\n${which.stdout.trim()}`);
   });
 
   test("⑥ B stands, dialing A — the founder's persona doc resolved over the crossing", () => {
@@ -167,12 +169,12 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
 
   test("⑥ MEASURE: what each vessel mounts writable, and where the recipe seat writes", async () => {
     // Laid flat for the operator, never ruled here: the recipe record designates `wikis/lararium/working`
-    // (genesis-doc.ts `systemRecipe`); `wiki which` reads the working doc the ONE resolver names; the
+    // (genesis-doc.ts `systemRecipe`); `engine.residency.resolves` reads the working doc the ONE resolver names; the
     // daemon's `bag stats` names what each vessel holds resident.
     for (const [tag, v] of [["A", A!], ["B", B!]] as const) {
       const stats = await v.cli(["wiki", "status", "json=false"]);
-      const which = await v.cli(["wiki", "which", URI, "json=false"]);
-      console.error(`meme-two-vessel-bag MEASURE ${tag}: bag stats\n${stats.stdout.trim()}\nwiki which ${URI}\n${which.stdout.trim()}`);
+      const which = await v.cli([...LAYERS, `title=${URI}`, "json=false"]);
+      console.error(`meme-two-vessel-bag MEASURE ${tag}: bag stats\n${stats.stdout.trim()}\nthe layers of ${URI}\n${which.stdout.trim()}`);
     }
     // CONTROL for the projection witness below: nothing sits on B's disk.
     expect(existsSync(join(B!.root, "bags/lararium", `${PATH}.mem`))).toBe(false);
@@ -185,10 +187,12 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     // W24/W27 owns the same-face BOOK crossing. B's lares book does not carry A's live system record.
     const bag = await B!.cli(["get", `title=${wikiTitle("lararium", URI)}`, "bag=lararium", "meme=true", "mu=!0", "json=true"]);
     const wiki = await B!.cli(["get", `title=${wikiTitle("lararium", URI)}`, "meme=true", "mu=!0", "json=true"]);
-    const which = await B!.cli(["wiki", "which", URI, "json=false"]);
+    const which = await B!.cli([...LAYERS, `title=${URI}`, "json=false"]);
     console.error(`meme-two-vessel-bag MEASURE B: bag → ${said(bag).trim().slice(0, 240)}; wiki → ${said(wiki).trim().slice(0, 240)}`);
     expect(String((((bag.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("<<~ ahu slot=`#/a`>>");
     expect(String((((wiki.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("<<~ ahu slot=`#/a`>>");
+    expect(which.code, said(which)).toBe(0);
+    expect(which.stdout).toContain("Residency for");
     expect(which.stdout).not.toContain(`  ${CANON_BAG}`);
     expect(existsSync(join(B!.root, "bags/lararium", `${PATH}.mem`))).toBe(false);
   });

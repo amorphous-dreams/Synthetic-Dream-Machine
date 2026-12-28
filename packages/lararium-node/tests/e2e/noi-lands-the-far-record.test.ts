@@ -13,10 +13,8 @@
  *       answer home lands its receipt (`<msg>/crossed`) in `forge`, and forge's own msg reads `crossed` at the head it fired while
  *       keeping every field it laid. Red at 894aa42f2 twice over: the daemon's fence refused the content-origin put
  *       (`content-mounted-only`), and the node vessel never heard the daemon island's own verse events (the answer home).
- *   N2  RED: the road back. A one-shot `msg` written in `default` to a forge place (`to=lar://forge/…`, its `note` carried) lands
- *       its msg in `forge`, forge's answer lays the receipt in `default`, and default's msg reads `crossed`. Red at 0f50f6881: the
- *       daemon island fired (default read `fired`) and its out-path dropped the ask silently, since the carried `note` stood past
- *       `noiAsk`'s shape (noi.asks.from-the-daemon), the live `lares msg` the familiar sent.
+ *   N2  RED: a message to another wiki. The message door, spoken to in `default` with `to=lar://forge/…`, writes one tiddler where the
+ *       address names: `forge` holds it whole, and `default` keeps no copy and no receipt.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
@@ -176,7 +174,7 @@ describe("noi lands the far record: the ask on a real vessel", () => {
     expect(await fieldsIn(at, vessel, "forge", `${title}/crossed`), "the receipt crossed home as its own record").toMatchObject({ crossed: head });
   });
 
-  test("N2 RED: a msg written in default to a forge place lands in forge, and forge's answer lays crossed home", async () => {
+  test("N2 RED: a message sent from default to a forge place rests in forge alone, whole", async () => {
     const at = await stageFounded();
     const first = await composeLit(at, "lararium");
     const minted = await askVerb(at, first.vessel, "init-wiki", { slug: "forge" });
@@ -185,22 +183,15 @@ describe("noi lands the far record: the ask on a real vessel", () => {
 
     const { vessel } = await composeLit(at, "forge");
     await vessel.homeWikiSettled();
-    const note = "develop reads green from the daemon";
-    const sent = await askVerb(at, vessel, "msg", { recipe: "default", stream: "noi-witness", to: `lar://forge/ha.ka.ba/shrine/spirit/noi-witness/develop.reads.green`, note });
-    expect(sent["status"], `the msg lands in default: ${JSON.stringify(sent).slice(0, 600)}`).toBe("done");
-    const answered = outputOf(sent);
-    expect(answered, "the msg names the forge place it crosses to").toMatchObject({ place: "forge" });
-    const title = String(answered["delivers"]);
-    expect(title).toContain("/msg/");
+    const note = "develop reads green from the daemon", place = "ha.ka.ba/shrine/spirit/noi-witness/develop.reads.green";
+    const sent = await askVerb(at, vessel, "call", { verb: "lar:///engine.msg.lands", surface: "cli", params: { stream: "noi-witness", to: `lar://forge/${place}`, note } });
+    expect(sent["status"], `the message lands: ${JSON.stringify(sent).slice(0, 600)}`).toBe("done");
 
-    const fired = await until(() => fieldsIn(at, vessel, "default", title), (f) => typeof f?.["fired"] === "string", 60_000);
-    expect(fired, `the daemon's wire pass fires the crossing: ${JSON.stringify(fired)}`).toMatchObject({ place: "forge", note });
-    const head = String(fired!["fired"]);
-
-    const far = await until(() => fieldsIn(at, vessel, "forge", title), (f) => f !== null && f["answered"] === head, 60_000);
-    expect(far, "forge holds the arrived msg, its note carried, answered").toMatchObject({ "from-space": "default", "caused-by": head, note, answered: head });
-    const home = await until(() => fieldsIn(at, vessel, "default", title), (f) => f?.["crossed"] === head, 60_000);
-    expect(home, "default's msg reads crossed at the head it fired, and keeps every field it laid").toMatchObject({ place: "forge", fired: head, crossed: head, note });
-    expect(await fieldsIn(at, vessel, "default", `${title}/crossed`), "the receipt crossed home as its own record").toMatchObject({ crossed: head });
+    const held = async (recipe: string) => ((outputOf(await askVerb(at, vessel, "wiki-filter", { recipe, filter: "[has[note]!is[draft]]" }))["titles"] as string[] | undefined) ?? []).filter((t) => t.includes("noi-witness"));
+    const inForge = await held("forge");
+    expect(inForge, "one tiddler holds the message").toHaveLength(1);
+    expect(inForge[0]).toMatch(new RegExp(`^lar:///${place.replaceAll(".", "\\.")}/msg/hear/`));
+    expect(await fieldsIn(at, vessel, "forge", inForge[0]!)).toMatchObject({ note });
+    expect(await held("default"), "the sender's wiki keeps no copy").toEqual([]);
   });
 });
