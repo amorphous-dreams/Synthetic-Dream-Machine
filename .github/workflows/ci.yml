@@ -1,6 +1,6 @@
 name: CI
 
-# Every job pins Node 24 (package.json `engines.node`). One step, `Open the built page`, runs inside the pinned Playwright image
+# Every job pins Node 24 (package.json `engines.node`). The browser steps run inside the pinned Playwright image
 # through tools/pw-container.sh, under that image's own Node 26, over the tree the runner built.
 
 # Golden-principle gates for the Lararium monorepo, mapped to the project's
@@ -471,9 +471,19 @@ jobs:
           LAR_BROWSER: lit
           PW_ENV: LAR_BROWSER
         run: ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project chromium --maxWorkers=2
+      # THE TWO VESSEL HOST FENCES RUN IN A REAL CHROMIUM (operator, 2026-12-28): a tab writes only its own face, and an
+      # answer reaches the tab that asked (lar:///ha.ka.ba/lares/api/pono/session-contract#/rulings).
+      - name: Run the vessel host suites
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'web-tw5' && (needs.scope.outputs.packages == 'all' || needs.scope.outputs.packages == '' || contains(needs.scope.outputs.packages, '@lararium/web')) }}
+        timeout-minutes: 20
+        working-directory: packages/lararium-web
+        env:
+          LAR_BROWSER: '1'
+          PW_ENV: LAR_BROWSER
+        run: ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project "vessel-host (chromium)" --maxWorkers=1 tests/vessel-host-face-fence.test.ts tests/vessel-host-which-tab.test.ts
       # THE BUILT PAGE OPENS ONCE IN A REAL CHROMIUM: one page walk (page-stands) rides the web-tw5 cell while the rest stay dim
       # (tools/ci-cells.mjs BROWSER_DIM `lit`). It reads whether a person who follows an invite meets a page or a blank screen.
-      # Both browser steps enter the pinned Playwright image (tools/pw-container.sh pulls it and mounts the workspace). The image
+      # Every browser step enters the pinned Playwright image (tools/pw-container.sh pulls it and mounts the workspace). The image
       # holds no pnpm, so node runs vitest; the walk's house root rides in as a mount the runner's user made first.
       - name: Open the built page
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'web-tw5' }}

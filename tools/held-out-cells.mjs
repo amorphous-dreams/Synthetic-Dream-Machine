@@ -51,6 +51,9 @@ export const DRIVERS = [
   // Two devices of one face on the runner itself, no container: both rounds and every case (`LAR_E2E_WHOLE_WALK`). The seconds stand
   // estimated off a loaded desk until a hosted run records its own.
   { driver: "two-devices", seconds: 700 },
+  // The browser suites the per-push step leaves out (tools/ci-cells.mjs BROWSER_HELD), in Chromium inside the pinned image.
+  // The seconds stand estimated off a loaded desk until a hosted run records its own.
+  { driver: "browser-held", seconds: 900 },
 ];
 
 /**

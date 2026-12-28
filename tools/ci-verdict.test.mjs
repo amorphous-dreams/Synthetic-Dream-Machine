@@ -126,6 +126,7 @@ const unfolded = (over = {}) => ({ jobs: [
   { name: "Held-out · mesh-scenarios-meme", status: "completed", conclusion: "success" },
   { name: "Held-out · contract-witness", status: "completed", conclusion: "success" },
   { name: "Held-out · two-devices", status: "completed", conclusion: "success" },
+  { name: "Held-out · browser-held", status: "completed", conclusion: "success" },
   { name: "Merge the cells", status: "completed", conclusion: "success" },
 ].map((j) => ({ ...j, ...(over[j.name] ?? {}) })) });
 const heldRun = (over = {}) => [{ databaseId: 7, headSha: "c".repeat(40), status: "completed", conclusion: "success", url: "https://example.invalid/7", ...over }];
@@ -151,7 +152,7 @@ test("RED: the recorded held-out run reads red for its own head and names each d
   assert.deepEqual(Object.fromEntries(h.drivers.map((d) => [d.driver, d.result])),
     // The recorded run holds no roll cell, so that driver answered no job there.
     // Nor any contract-witness cell (that driver joined held-out at collapse K6), nor any two-devices cell.
-    { civic: "success", crossing: "success", "herm-mesh": "failure", "herm-mesh-roll": "unread", "mesh-scenarios": "success", "contract-witness": "unread", "two-devices": "unread" });
+    { civic: "success", crossing: "success", "herm-mesh": "failure", "herm-mesh-roll": "unread", "mesh-scenarios": "success", "contract-witness": "unread", "two-devices": "unread", "browser-held": "unread" });
   const text = renderHeldOut(h).join("\n");
   assert.match(text, /^held-out: RED for cb8a1a9a8 — run 38491127984 reads failure: herm-mesh, Held-out · browser-weld failed/);
   assert.match(text, /herm-mesh: failure — red: herm-mesh/);
