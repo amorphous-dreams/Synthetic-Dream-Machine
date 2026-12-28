@@ -679,9 +679,9 @@
             {
               "title": "Room 4",
               "act": "retract",
-              "bag": "lar:///ha.ka.ba/wikis/daemon/personal",
+              "bag": "lar:///ha.ka.ba/wikis/daemon/working",
               "holds": [
-                "lar:///ha.ka.ba/wikis/daemon/personal",
+                "lar:///ha.ka.ba/wikis/daemon/working",
                 "lar:///ha.ka.ba/wikis/daemon/working"
               ],
               "reveals": "lar:///ha.ka.ba/wikis/daemon/working"

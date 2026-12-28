@@ -5,7 +5,7 @@
  * stay its own, and the read answers from a CROSS-FACE VIEW of the target, never the target's own engine. Certain bags stand
  * PRIVATE and refuse every cross-face reach: the draft layer of every wiki (`wikis/<slug>/draft`, a face's unsaved edits), and
  * the personal layer of every wiki but the daemon's (`wikis/<slug>/personal`, what one face keeps for itself). THE DAEMON WIKI'S
- * PERSONAL LAYER holds a face's own pages, and one person's lit faces read it and leave pages there (operator ruling 2026-12-27);
+ * PERSONAL LAYER opens to one person's own lit faces, who read it (operator ruling 2026-12-27) and leave pages in the working layer above canon;
  * another person's face never stands among them, so it reaches none. A write naming another
  * face refuses; a put leaves its record through the address of the face's own realm, under its pet name (`<realm>:lar:///x`), and a delete waits.
  *

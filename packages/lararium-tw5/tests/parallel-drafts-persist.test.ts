@@ -54,6 +54,7 @@ function fakeTw5() {
   }
   const wiki = {
     getTiddler: (_t: string) => undefined,
+    getTiddlersWithTag: (): string[] => [],
     getTiddlerText: (t: string, fallback?: string) => texts.get(t) ?? fallback ?? "",
     filterTiddlers: (filter: string, _w: unknown, source: unknown): string[] => {
       const m = /^\[(is|prefix|regexp)\[([^\]]*)\]then\{([^}]+)\}\]$/.exec(filter);

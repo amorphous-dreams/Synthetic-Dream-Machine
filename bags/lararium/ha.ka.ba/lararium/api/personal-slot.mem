@@ -78,7 +78,7 @@ Slot URI: `lar:///ha.ka.ba/wikis/{slug}/personal` — a per-wiki live layer root
 at the wiki's identity (`wikis/{slug}`), one per wiki. The `BagResolver` binds the
 document per face; the URI carries the slot.
 
-''Personal holds what a face keeps for itself'' (operator ruling 2026-11-11: //"Personal can absorb the new caps."//). The recipe reads canon → working layer → personal → draft → temp. Every wiki but the daemon's saves into its `working` layer: the face's own, at an address it computes, or one another face shared with it (`layerStanding`, `packages/lararium-keyhive/src/layer-standing.ts`); `personal` carries what one face keeps for itself over that shared layer: its view-state (`$:/StoryList`, `$:/state/folded/*`, `$:/palette`) and the content it shadows privately. In the daemon wiki the personal layer holds the face's memory whole and takes every save (operator ruling 2026-12-27). It crosses that face's own devices alone and projects in the face's root to `faces/<pet name>/<realm>/wikis/{slug}/personal/`, the daemon wiki's to `faces/<pet name>/wikis/daemon/` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/personal`>>).
+''Personal holds what a face keeps for itself'' (operator ruling 2026-11-11: //"Personal can absorb the new caps."//). The recipe reads canon → working layer → personal → draft → temp. Every wiki saves into its `working` layer: the face's own, at an address it computes, or one another face shared with it (`layerStanding`, `packages/lararium-keyhive/src/layer-standing.ts`); `personal` carries what one face keeps for itself over that shared layer: its view-state (`$:/StoryList`, `$:/state/folded/*`, `$:/palette`) and the content it shadows privately. A hand that wants the private layer names it, in any wiki its face reaches (operator ruling 2026-12-28). It crosses that face's own devices alone and projects in the face's root to `faces/<pet name>/<realm>/wikis/{slug}/personal/`, the daemon wiki's among them, under the realm word `daemon` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/personal`>>).
 
 <<~/ahu>>
 
@@ -164,9 +164,9 @@ own slots at boot — so a rule never hardcodes a wiki's identity:
 [regexp[.]then{lar:///ha.ka.ba/lararium/config/current-wiki-bag}]
 ```
 
-The daemon wiki saves into its own personal layer (`defaultWriteKind`), and reads its working layer as a
-layer that takes no write. A face that holds no writer's seat in a wiki's working layer saves into
-`personal` too.
+Every wiki saves into its own working layer, the daemon wiki among them. A write that wants
+`personal` names it. A face that holds no writer's seat in a wiki's working layer saves into
+`personal` by default.
 
 The personal layer takes what `lar.kind[route]` calls `personal` (the cross-device viewing state: the face layout's `$:/lares/story/face` and `$:/lares/history/face`, `$:/state/folded/*`, `$:/state/tab-*`, `$:/palette`; TW5's own `$:/StoryList` belongs to the local layout and rests in temp); a draft routes by TW5's `draft.of` field (`is[draft]`), never its title; the `[regexp[.]]` catch-all lands anything else at the write layer, and only the two named empty-operand rules withhold.
 
@@ -396,6 +396,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SLAjh1C_tlcuDWbIwyBpu4HZwDPX2VwmeRHmwtcZLWw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9bvLfItoME402rDr95FC34KlSnUUBuj8Jl7TWTpHlBA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

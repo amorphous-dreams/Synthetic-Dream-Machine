@@ -592,7 +592,7 @@ export async function admitShoreVotum(holder: string, verb: string, args: Readon
   const sibling = roster !== undefined ? await roster.siblingOf(read.vower.key, read.vower.face) : false;
   if (sibling === "waits") throw new VotumWaits(`the vower's face stands locked, so its atom reads again when it lights; the put waits for it`);
   if (sibling) {
-    // THE LAYER A WIKI SAVES IN takes what a sibling face leaves: the daemon wiki's personal layer among them.
+    // THE LAYER A WIKI SAVES IN takes what a sibling face leaves.
     if (wikiSavingIn(bag) !== null) return read.args;
     if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the face's own daemon wiki, under its pet name (\`<realm>:lar:///<path>\`), nothing paid.`);
   }

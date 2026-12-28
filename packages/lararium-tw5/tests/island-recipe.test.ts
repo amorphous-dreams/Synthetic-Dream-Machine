@@ -48,6 +48,7 @@ function fakeTw5(): TW5Engine {
       wiki: {
         getTiddlerText:      () => "",
         getTiddler:          () => undefined,
+        getTiddlersWithTag:  () => [],
         filterTiddlers:      () => [],
         addEventListener:    () => {},
         removeEventListener: () => {},

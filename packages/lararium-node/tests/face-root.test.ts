@@ -29,7 +29,7 @@ import { wikiSlotUri } from "../../lararium-mesh/src/wiki-recipe.js";
 import { daemonFaceCanonBag } from "../../lararium-mesh/src/index.js";
 import {
   daemonWikiMirror, daemonCanonMirror, daemonTempMirror, daemonDiskMirrors, faceRoot, faceSegment,
-  faceSegmentRefusal, FaceSegmentRefused, FACES_PROJECTION_DIR, siteFileToTitle, type FaceSite,
+  facePrivatePlaceOf, faceSegmentRefusal, FaceSegmentRefused, FACES_PROJECTION_DIR, siteFileToTitle, type FaceSite,
 } from "../src/bag-paths.js";
 import { faceLabelsDir, writeFaceLabel, faceSiteOf } from "../src/face-labels.js";
 
@@ -49,8 +49,13 @@ describe("R1 — every per-face mirror sites under faces/<pet name>/", () => {
 
   test("the daemon VM's one list: each private mirror under the face root; no face worn, none", () => {
     const list = daemonDiskMirrors({ projectionRoot: P, face: heron, canon: true, temp: true });
-    expect(list.map((m) => m.mirrorRoot).sort()).toEqual([`${P}/faces/Heron/bags/daemon`, `${P}/faces/Heron/wikis/daemon`, `${P}/faces/Heron/wikis/daemon/temp`]);
-    for (const m of list) expect(m.mirrorRoot).not.toMatch(/daemon-|\/personal\//);
+    expect(list.map((m) => m.mirrorRoot).sort()).toEqual([`${P}/faces/Heron/bags/daemon`, `${P}/faces/Heron/daemon/wikis/daemon/draft`, `${P}/faces/Heron/daemon/wikis/daemon/personal`, `${P}/faces/Heron/wikis/daemon`, `${P}/faces/Heron/wikis/daemon/temp`]);
+    for (const m of list) expect(m.mirrorRoot).not.toMatch(/daemon-/);
+    // Each layer answers one folder, and the place read back off that folder names the same layer.
+    for (const layer of ["personal", "draft"] as const) {
+      const at = list.find((m) => m.bagId === wikiSlotUri("daemon", layer))!.mirrorRoot.slice(`${P}/faces/Heron/`.length);
+      expect(facePrivatePlaceOf(`${at}/ha.ka.ba/x.tid`)).toEqual({ realm: "daemon", slug: "daemon", layer });
+    }
     expect(daemonDiskMirrors({ projectionRoot: P, face: null })).toEqual([]);
   });
 });

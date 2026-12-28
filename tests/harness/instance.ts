@@ -332,7 +332,7 @@ export function stagedFaceRoot(root: string): string {
   return faceRoot(root, label.petname);
 }
 
-/** Where a staged hearth's daemon wiki (bag `wikis/daemon/personal`) projects on disk: the face
+/** Where a staged hearth's daemon wiki (bag `wikis/daemon/working`) projects on disk: the face
  *  root's `wikis/daemon/`, `<root>/faces/<pet name>/wikis/daemon`. */
 export function daemonWikiDir(root: string): string {
   return join(stagedFaceRoot(root), FACE_PLANES.wiki);

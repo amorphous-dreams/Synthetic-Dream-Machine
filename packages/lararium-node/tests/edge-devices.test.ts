@@ -83,7 +83,7 @@ test("D1 — a name finds its device, and what no one device answers to refuses 
     expect(await refusal(runNameDevice({ repo, name: "BLUE PHONE", device: tablet.id }))).toContain("another device goes by");
     expect(await refusal(runNameDevice({ repo, name: "cd".repeat(32) }))).toContain("never as a key");
   });
-}, 120_000);
+});
 
 test("D2 — the card ends the lost phone's seat, and the tablet that slept hears it later", async () => {
   await household(async ({ repo, laptop, phone, tablet, group, store, card }) => {
@@ -110,7 +110,7 @@ test("D2 — the card ends the lost phone's seat, and the tablet that slept hear
     const backup = await readFaceCircle(repo, 0, (await hiveHere(repo, 0)).key);
     expect("lacks" in backup ? backup.lacks : backup.archive).toBe(kept.archive);
   });
-}, 120_000);
+});
 
 test("D3 — cut after any step, the same act finishes, and a finished one asks for no card", async () => {
   await household(async ({ repo, laptop, phone, tablet, group, card }) => {
@@ -129,7 +129,7 @@ test("D3 — cut after any step, the same act finishes, and a finished one asks 
     expect((await laptop.seats(group)).has(tablet.id)).toBe(true);
     expect((await runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id })).did).toBe("already-ended");
   });
-}, 120_000);
+});
 
 test("D4 — neither a typed route nor another person's card moves anything", async () => {
   await household(async ({ repo, laptop, phone, group }) => {
@@ -142,4 +142,4 @@ test("D4 — neither a typed route nor another person's card moves anything", as
     expect((await laptop.seats(group)).has(phone.id)).toBe(true);
     expect(wardCardCredential({ rootSeed: "ab".repeat(32), circleSeed: "cd".repeat(32), words: "x" }), "a card's keys and nothing beside them").toBeNull();
   });
-}, 120_000);
+});

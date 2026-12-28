@@ -59,7 +59,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
       kind: "bag-projected",
       match: (event) => {
         const data = event.data as Record<string, unknown>;
-        return data["bagId"] === "lar:///ha.ka.ba/wikis/daemon/personal" && data["path"] === daemonWikiDir(originalRoot);
+        return data["bagId"] === "lar:///ha.ka.ba/wikis/daemon/working" && data["path"] === daemonWikiDir(originalRoot);
       },
     }, { budgetMs: 60_000 }); // LIVENESS: fail on the missing projection event; the bound never decides content equality.
 
@@ -94,7 +94,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
       kind: "bag-projected",
       match: (event) => {
         const eventData = event.data as Record<string, unknown>;
-        return eventData["bagId"] === "lar:///ha.ka.ba/wikis/daemon/personal" && eventData["path"] === daemonWikiDir(freshRoot);
+        return eventData["bagId"] === "lar:///ha.ka.ba/wikis/daemon/working" && eventData["path"] === daemonWikiDir(freshRoot);
       },
     }, { budgetMs: 60_000 }); // LIVENESS: projection is event-gated; timeout reports a stalled projector.
     expect(readFileSync(newProjection, "utf8")).toBe(priorWiki);
