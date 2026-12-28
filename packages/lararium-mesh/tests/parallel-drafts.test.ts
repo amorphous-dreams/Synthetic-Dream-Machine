@@ -8,6 +8,7 @@
  * to the actor that wrote it — the live value stays live, the losers stay reachable, nothing decides.
  */
 import { describe, test, expect } from "vitest";
+import { getChangesMetaSince } from "@automerge/automerge";
 import type { DocHandle } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
@@ -226,47 +227,92 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     }
   });
 
-  test("met while nobody listened reads the same from the heads last stood at; a span that drops nothing, or heads never held, raise nothing", async () => {
+  /** What a store that opens over `handle` hears of the history. */
+  const opened = (handle: DocHandle<LarDoc>): LarTiddlerRecord[] => {
+    const raised: LarTiddlerRecord[] = [], store = new AutomergeDocStore(handle, "bag-a");
+    store.onParallelDrafts((change) => { raised.push(...draftsOffLive(change.drafts)); });
+    store.surfaceLost(); store.dispose();
+    return raised;
+  };
+  const texts = (raised: readonly LarTiddlerRecord[]): unknown[] => raised.map((d) => d.tiddler.text);
+
+  test("met while no store stood reads the same at each opening, on either device; a history that lost nothing raises nothing", async () => {
     const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("base", "Root"), origin); hb.merge(ha);
     await a.put(rec("from Alice", "Alice"), origin);
-    const slept = (await a.getHeads())!;
     await b.put({ tiddler: { title: "other", text: "a wave that drops nothing" } }, origin); ha.merge(hb);
-    const raised: LarTiddlerRecord[] = [];
-    a.onParallelDrafts((change) => { raised.push(...change.drafts); });
-    a.surfaceUnseenSince(slept);
-    expect(raised).toEqual([]);
-    await del(b, hb);
-    const woken = new AutomergeDocStore(ha, "bag-a");
-    ha.merge(hb); raised.length = 0;
-    woken.onParallelDrafts((change) => { raised.push(...change.drafts); });
-    woken.surfaceUnseenSince(["0".repeat(64)]);
-    expect(raised).toEqual([]);
-    woken.surfaceUnseenSince([...slept, "0".repeat(64)]);
-    expect(raised.map((d) => d.tiddler.text)).toEqual(["from Alice"]);
+    expect(opened(ha)).toEqual([]);
+    a.dispose();
+    await del(b, hb); ha.merge(hb); hb.merge(ha);
+    expect(texts(opened(ha))).toEqual(["from Alice"]);
+    expect(opened(ha)).toEqual(opened(hb));
   });
 
-  test("saves that crossed while no store stood raise their draft at the next opening, once: a crossing already met, or a later edit to another field, raises nothing", async () => {
+  test("a page deleted, made anew and deleted again answers for each making apart", async () => {
+    const { a, b, ha, hb } = await twoPeers();
+    a.dispose();
+    await a.put(rec("base", "Root"), origin); await a.remove(TITLE, origin); await a.put(rec("made anew", "Root"), origin); hb.merge(ha);
+    await a.put(rec("from Alice", "Alice"), origin);
+    await del(b, hb); ha.merge(hb);
+    expect(texts(opened(ha))).toEqual(["from Alice"]);
+  });
+
+  test("a second delete that arrives later finds the same draft", async () => {
+    for (let round = 0; round < 8; round++) {
+      const { a, b, ha, hb } = await twoPeers();
+      a.dispose();
+      await a.put(rec("base", "Root"), origin); hb.merge(ha);
+      const hc = await openRepo({ backend: new MemoryBackend() }).clone(ha);
+      await a.put(rec("from Alice", "Alice"), origin);
+      await del(b, hb); await del(new AutomergeDocStore(hc, "bag-a"), hc);
+      ha.merge(hb); const first = opened(ha);
+      ha.merge(hc); const second = opened(ha);
+      expect(first).toHaveLength(1);
+      expect(second.map((d) => d.tiddler.title), `round ${round}`).toEqual(first.map((d) => d.tiddler.title));
+    }
+  });
+
+  test("two edits no delete saw come back as one page holding both", async () => {
+    const { a, b, ha, hb } = await twoPeers();
+    a.dispose();
+    await a.put(rec("one\ntwo\nthree", "Root"), origin); hb.merge(ha);
+    const hc = await openRepo({ backend: new MemoryBackend() }).clone(ha);
+    await a.put(rec("ONE\ntwo\nthree", "Alice"), origin);
+    await new AutomergeDocStore(hc, "bag-a").put(rec("one\ntwo\nTHREE", "Cleo"), origin);
+    await del(b, hb); ha.merge(hb); ha.merge(hc);
+    expect(texts(opened(ha))).toEqual(["ONE\ntwo\nTHREE"]);
+  });
+
+  test("saves that crossed while no store stood raise their draft at an opening, under words a later edit to another field leaves alone", async () => {
     for (let round = 0; round < 8; round++) {
       const { a, b, ha, hb } = await twoPeers();
       await a.put(rec("base", "Root"), origin); hb.merge(ha);
       await a.put(rec("from Alice", "Alice"), origin);
-      const slept = a.headsNow()!;
       a.dispose();
       await b.put(rec("from Bob", "Bob"), origin); ha.merge(hb);
-      const raised: LarTiddlerRecord[] = [];
-      const woken = new AutomergeDocStore(ha, "bag-a");
-      woken.onParallelDrafts((change) => { raised.push(...draftsOffLive(change.drafts)); });
-      woken.surfaceUnseenSince(slept);
-      const live = (await woken.get(TITLE))!.tiddler.text;
-      expect([live, ...raised.map((d) => d.tiddler.text)].sort(), `round ${round}`).toEqual(["from Alice", "from Bob"]);
-      raised.length = 0;
-      const met = woken.headsNow()!;
-      woken.surfaceUnseenSince(met);
-      await woken.put({ tiddler: { ...(await woken.get(TITLE))!.tiddler, caption: "later" } }, origin);
-      woken.surfaceUnseenSince(met);
-      expect(raised, `round ${round}`).toEqual([]);
+      const raised = opened(ha), woken = new AutomergeDocStore(ha, "bag-a"), live = (await woken.get(TITLE))!.tiddler;
+      expect([live.text, ...texts(raised)].sort(), `round ${round}`).toEqual(["from Alice", "from Bob"]);
+      await woken.put({ tiddler: { ...live, caption: "later" } }, origin);
+      expect(opened(ha).map((d) => d.tiddler["lar-conflict-words"])).toEqual(raised.map((d) => d.tiddler["lar-conflict-words"]));
     }
+  });
+
+  test("two devices that rescue the same words make one record, and a hand that closes it on one closes it on both", async () => {
+    const { a, b, ha, hb } = await twoPeers();
+    const draft = { tiddler: { title: "Draft of 'x' #1", text: "rescued", "draft.of": "x", "lar-conflict-words": "w1", modified: new Date(0) } } as unknown as LarTiddlerRecord;
+    const before = getChangesMetaSince(ha.doc()!, []).length;
+    await a.writeFamily([draft], [], origin, { born: true });
+    expect(getChangesMetaSince(ha.doc()!, []).length - before, "one write, one change").toBe(1);
+    expect(a.everHeldWords("w1")).toBe(true);
+    await a.remove(draft.tiddler.title, origin);
+    expect(a.everHeldWords("w1")).toBe(true);
+    await b.writeFamily([draft], [], origin, { born: true });
+    expect((await b.get(draft.tiddler.title))?.tiddler.text).toBe("rescued");
+    ha.merge(hb); hb.merge(ha);
+    expect([await a.get(draft.tiddler.title), await b.get(draft.tiddler.title)]).toEqual([null, null]);
+    // A title that stood before takes a plain write, so words brought back on purpose stand.
+    await a.writeFamily([draft], [], origin, { born: true });
+    expect((await a.get(draft.tiddler.title))?.tiddler.text).toBe("rescued");
   });
 
   test("ten devices that hold the same words write one title with the same record", async () => {

@@ -128,6 +128,11 @@ export interface LarWriteOptions {
   readonly retracts?: readonly string[];
   /** The change's own message, written in the same atomic change as the words (`carriesMessage` reads it back). */
   readonly message?: string;
+  /**
+   * The words name the change: two devices that each write this one record where its title never stood make one change between them, so a
+   * hand that lets it go on either lets it go on both. A title that stood before takes a plain write.
+   */
+  readonly born?: true;
 }
 
 /** WHAT A WRITE MEETS AS IT ENTERS A LAYER, in this process alone: it never crosses a port. */

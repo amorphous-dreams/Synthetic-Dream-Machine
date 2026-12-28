@@ -448,40 +448,6 @@ test("the mount projects the draft bag's own fields despite a shadow, and keeps 
   } finally { await stop(); }
 });
 
-test("a wiki that slept through a delete its hand never saw wakes to the words as a draft, once", async () => {
-  const { CompositeStore } = await import("@lararium/mesh/composite-store");
-  const { AutomergeDocStore } = await import("@lararium/mesh/automerge-doc-store");
-  const { emptyLarDoc } = await import("@lararium/mesh/base-doc");
-  const { TW5Engine } = await import("../../lararium-tw5/src/tw5-vm.js");
-  const { mountDiskProjection, mountedDiskProjector } = await import("../src/island-behaviors.js");
-  root = mkdtempSync(join(tmpdir(), "lar-slept-"));
-  const origin = { kind: "operator-import", sessionId: "test" } as const;
-  const repo = openRepo({ backend: new MemoryBackend() }), laptop = await repo.create(emptyLarDoc());
-  await new AutomergeDocStore(laptop, "working").writeFamily(["Note", "Heard", "Other"].map((title) => ({ tiddler: { title, text: `old ${title}` } })), [], origin);
-  const phone = await openRepo({ backend: new MemoryBackend() }).clone(laptop);
-  const raised: string[] = [];
-  /** One waking of the wiki, from its mount to its close. */
-  const awake = async (act: (store: InstanceType<typeof AutomergeDocStore>) => Promise<void> = async () => {}): Promise<void> => {
-    const store = new AutomergeDocStore(laptop, "working");
-    store.onParallelDrafts((change) => { raised.push(...change.drafts.map((d) => `${change.title}: ${String(d.tiddler.text)}`)); });
-    await act(store);
-    const composite = new CompositeStore();
-    composite.addLayer({ bagId: "working", store, writable: true });
-    const engine = new TW5Engine();
-    await engine.boot(vendoredCore());
-    for (const title of await store.listVisible()) engine.$tw.wiki.addTiddler(new engine.$tw.Tiddler({ ...(await store.get(title))!.tiddler, "rig-bag": "working" }));
-    const stop = mountDiskProjection({ diskMirrors: [{ bagId: "working", mirrorRoot: join(root, "working"), scope: "working" }] } as never, { tw5: engine, composite, repo, post: () => {}, wikiUri: "test" } as never)!;
-    await mountedDiskProjector()!.idle();
-    await stop();
-    store.dispose();
-  };
-  await awake(async (store) => { await store.put({ tiddler: { title: "Note", text: "written on the laptop" } }, origin); });
-  await new AutomergeDocStore(phone, "working").writeFamily([], [], origin, { retracts: ["Note", "Heard"] } as never);
-  await laptop.merge(phone);
-  await awake();
-  expect(raised).toEqual(["Note: written on the laptop"]);
-});
-
 test("a restart removes a tombstoned draft's file even when a different bag shadows its title", async () => {
   const { MemoryTiddlerStore } = await import("../../lararium-tw5/src/memory-store.js");
   root = mkdtempSync(join(tmpdir(), "lar-draft-tombstone-restart-"));

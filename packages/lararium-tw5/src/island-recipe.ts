@@ -291,7 +291,27 @@ export function standLayersOf(laid: LaidComposition, handles: Map<string, DocHan
     for (const [title, text] of Object.entries(layerPointersOf(laid.recipe.wikiSlug, laid))) {
       if ((tiddlerText(await tempStore?.get(title) ?? null) ?? "") !== text) await tempStore?.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "layers-stand" });
     }
+    readLostWords(laid);
   };
+}
+
+/** Each composition whose shore reads drafts, and the layers it asked. */
+const askedLayers = new WeakMap<LaidComposition, WeakSet<LarTiddlerStore>>();
+
+/**
+ * A WIKI THAT OPENS ASKS EACH LAYER IT WRITES WHAT ITS HISTORY LOST (`AutomergeDocStore.surfaceLost`), on every vessel alike and whether or
+ * not a folder mirrors the layer. The ask waits for the draft layer, which takes the answers and remembers the ones a hand closed; a layer
+ * that joins later gets asked as it joins. The draft layer itself never does: a draft of a draft keeps nothing.
+ */
+function readLostWords(laid: LaidComposition): void {
+  const { composite, recipe } = laid, asked = askedLayers.get(laid), draft = wikiSlotUri(recipe.wikiSlug, "draft");
+  if (!asked || !composite.hasWritableBag(draft)) return;
+  for (const bagId of composite.layerIds) {
+    const store = bagId === draft ? null : composite.writableStoreForBag(bagId) as (LarTiddlerStore & { surfaceLost?: () => void }) | null;
+    if (!store?.surfaceLost || asked.has(store)) continue;
+    asked.add(store);
+    try { store.surfaceLost(); } catch (error) { console.warn(`[island-recipe] ${bagId} answered nothing of what its history lost: ${error instanceof Error ? error.message : String(error)}`); }
+  }
 }
 
 /**
@@ -378,6 +398,8 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
       if (ranAtBoot.has(title) || seed.held.has(title)) continue;
       tw.rootWidget.invokeActionString(tw.wiki.getTiddlerText(title) ?? "", tw.rootWidget, undefined, {});
     }
+    askedLayers.set(laid, new WeakSet());
+    readLostWords(laid);
   });
   seedCheckpoints.set(tw5, checkpoint);
   seatShore(tw5, adaptor);

@@ -1238,15 +1238,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // A draft with no bag to land in already stands refused on the alert rail; the next draft still gets its turn.
       try { bag = this._draftDestination(draft); } catch (err) { if (err instanceof UnroutedSaveRefusal) { unheld.push(draft); continue; } throw err; }
       if (bag === null || bag === change.bag) { unheld.push(draft); continue; }
-      // Another device stood these words already, and a person may have written on in that draft, or closed it.
-      if (change.namesWords && (this._storeFor(bag) as { everHeld?: (title: string) => boolean } | null)?.everHeld?.(draft.tiddler.title)) continue;
+      // These words stood in the draft layer once, here or on another device: a person may have written on in that draft, or closed it.
+      const words = draft.tiddler["lar-conflict-words"];
+      if (typeof words === "string" && (this._storeFor(bag) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words)) continue;
       const of = String(draft.tiddler["draft.of"] ?? "");
       const draftFace = this._receiptFace(of);
       const draftAct = this.handActs.get(of) ?? PARALLEL_DRAFT_ACT;
       try {
         // CUSTODY HOLDS FOR A SURFACED DRAFT TOO: a draft bag another face holds takes it as a votum there, never as the worn face.
         if (this.caps.custody && await this._rodeAsVotum(draft.tiddler.title, bag, fieldStringsOf(draft.tiddler as never), draftFace, draftAct)) continue;
-        await this.store.writeFamily([draft], [], origin, { bag });
+        await this.store.writeFamily([draft], [], origin, { bag, born: true });
         // A PARALLEL DRAFT THE SHORE PERSISTS STAMPS ITS RECEIPT: the hand it keeps, under the act that hand crossed with.
         if (this._collecting(draftAct)) this._stamp({ kind: "save", title: draft.tiddler.title, face: draftFace, before: null, after: shoreRecordHash(fieldStringsOf(draft.tiddler as never)), bag, act: draftAct });
       } catch (err: unknown) { this._surfaceUnkeptDraft(draft, bag, err); }

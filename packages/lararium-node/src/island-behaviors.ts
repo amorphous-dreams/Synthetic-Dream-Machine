@@ -174,15 +174,6 @@ export function mountDiskProjection(
   // THE BASE PINS ONLY WHAT RESTS: a pin that names a document and its heads waits until this island's flush of that document ends;
   // a refused flush leaves it pending, and the projector's next settle asks again.
   const syncedTree = new SyncedTree(syncedTreeDir(larProjectionCheckpointDir()), { rests: async (doc) => { await ctx.repo.flush([doc as never]); return "rested"; } });   // runtime → <root>/hearth/checkpoints
-  // THE WIKI WAKES: the bases name the heads each document last stood at here, so a delete that arrived while no island stood gives back
-  // the words it never saw. This reads before the projector's first pass forgets the dropped carriers' bases.
-  const bases = syncedTree.entries();
-  const surfaceUnseen = (bagId: string): void => {
-    const store = ctx.composite.storeForBag(bagId) as { readonly documentId?: string; surfaceUnseenSince?: (heads: readonly string[]) => void } | null;
-    if (!store?.documentId || !store.surfaceUnseenSince) return;
-    store.surfaceUnseenSince([...new Set(bases.filter((entry) => entry.bagId === bagId && entry.base.doc === store.documentId).flatMap((entry) => entry.base.heads ?? []))]);
-  };
-  for (const { bagId } of mirrors) surfaceUnseen(bagId);
   const projector = new LarDiskProjector({
   mirrors,
   // THE ROAD'S WAVE leaves through the island's own port, which names it by the wiki; the herm stands none. A mount that
@@ -323,9 +314,7 @@ export function mountDiskProjection(
   // A LAYER THAT JOINS THE STANDING WIKI reaches its mirror as one laid at the mount does.
   const standAgain = ctx.standAgain;
   if (standAgain) ctx.standAgain = async (widened) => {
-    const absent = mirrors.map(({ bagId }) => bagId).filter((bagId) => ctx.composite.storeForBag(bagId) === null);
     await standAgain(widened);
-    for (const bagId of absent) surfaceUnseen(bagId);
     projector.hearBags();
   };
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.

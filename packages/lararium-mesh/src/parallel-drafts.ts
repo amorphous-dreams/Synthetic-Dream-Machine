@@ -38,7 +38,9 @@
  * set leaves no conflict op, so the store raises the hand's record without the field as one draft whose
  * `lar-conflict-removed` names the removed fields; none of them reads live.
  * WORDS A DELETE NEVER SAW surface beside these too (`AutomergeDocStore`, `_surfaceUnseen`): the whole record as
- * `Draft of '<title>' #<digest>`, the digest of the delete that took it and its words, so every device that held them names one draft.
+ * `Draft of '<title>' #<digest>`, the digest of the page's own object and its words, so every device that holds the history names one draft.
+ * `lar-conflict-words` on every draft digests what clashed and whose it was: the draft layer's history then answers whether these very
+ * words stood there once, closed since or not (`AutomergeDocStore.everHeldWords`).
  * `<who>` reads the actor's own `modifier` value when it wrote one, else the actor id; colliding names
  * gain actor and operation identity so titles remain unique even for one actor.
  */
@@ -47,7 +49,9 @@ import { getChangesMetaSince, getConflicts, view } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import type { LarDoc } from "./base-doc.js";
 import { ownEntry, plainRecord, plainValue } from "./stored-value.js";
-import { STAMP_FIELDS, formOf, isContainer } from "./field-form.js";
+import { STAMP_FIELDS, compareValue, formOf, isContainer } from "./field-form.js";
+import { canonicalJson } from "./field-form-structure.js";
+import { sha256HexSync } from "./crypto.js";
 import { foldsByIntent } from "./automerge-doc-store/fold.js";
 import { holdsLines, lineSides, textOfLines } from "./line-text.js";
 import { parallelDraftTitle } from "./draft-title.js";
@@ -57,8 +61,6 @@ export interface ParallelDraftsChange {
   readonly title:  string;
   readonly bag:    string | undefined;
   readonly drafts: readonly LarTiddlerRecord[];
-  /** The drafts' titles name their words and the delete that took them, so a draft that already stands under one, closed ones included, holds them: a reader leaves it as it is. */
-  readonly namesWords?: true;
 }
 
 /**
@@ -90,6 +92,15 @@ export function draftsOffLive(drafts: readonly LarTiddlerRecord[]): LarTiddlerRe
 }
 
 export { handAt, parallelDraftTitle, unseenDraftTitle } from "./draft-title.js";
+
+/** Fields as two sides compare them: each in the VM's form, the stamps aside; `only` names the fields that count, every one where it stands unnamed. */
+export function wordsOf(fields: Record<string, unknown>, only?: readonly string[]): string {
+  const plain = plainValue(fields) as Record<string, unknown>;
+  return canonicalJson(Object.fromEntries(Object.entries(plain).filter(([key]) => !STAMP_FIELDS.has(key) && (only === undefined || only.includes(key))).map(([key, value]) => [key, compareValue(key, value, plain)])));
+}
+
+/** What a draft's words hash to: the operations that wrote them, and the fields that clashed (every field where a whole record did). */
+export const conflictWords = (ops: readonly string[], fields: Record<string, unknown>, only?: readonly string[]): string => sha256HexSync(`${ops.join(" ")}\n${wordsOf(fields, only)}`).slice(0, 32);
 
 /** The modifier a draft's own side read, kept by title and first op (an op id names one change for good), so a repeat surfacing builds no second view. */
 const MODIFIER_SEEN = new Map<string, string | null>();
@@ -272,6 +283,7 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
         "lar-conflict-ops": opIds.join(" "),
         "lar-conflict-fields": d.conflicted.join(" "),
         "lar-conflict-live": d.live.join(" "),
+        "lar-conflict-words": conflictWords(opIds, d.fields, d.conflicted.includes("*") ? undefined : d.conflicted),
       }),
     });
   });

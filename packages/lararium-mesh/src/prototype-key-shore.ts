@@ -203,17 +203,20 @@ export function assertNoPrototypeKeys(doc: unknown, where: string): void {
   if (fault) throw new VerbRefusal(PROTOTYPE_KEY_CODE, `${PROTOTYPE_KEY_CODE}: ${where}: ${fault} — a by-key map never holds one; the bytes refuse`);
 }
 
-interface MergeHandle { doc(): unknown; merge(other: never): void }
+interface MergeHandle { doc(): unknown; merge(other: never): unknown }
 /**
  * A DIRECT HANDLE MERGE, GUARDED. The sync shore cuts hostile bytes at the wire and the storage shore at rest; a handle merging
  * another handle (a late remote into a fallback, a live genesis handle taking the incoming one) crosses neither. The SOURCE
  * reads through the operations door before the merge, so the target never takes the bytes, and the MERGED result reads again
- * after, since a merge result's view can hide the key. Refuses by name (`prototype-key`).
+ * after, since a merge result's view can hide the key. Refuses by name (`prototype-key`). The merge applies at the call; the answer
+ * resolves once it rests.
  */
-export function mergeGuarded(target: MergeHandle, source: MergeHandle, where: string): void {
+export function mergeGuarded(target: MergeHandle, source: MergeHandle, where: string): Promise<unknown> {
   assertNoPrototypeKeys(source.doc(), `${where}: incoming document`);
-  target.merge(source as never);
+  const rested = Promise.resolve(target.merge(source as never));
+  rested.catch(() => {});   // the caller's await reads it, where one does
   assertNoPrototypeKeys(target.doc(), `${where}: merged document`);
+  return rested;
 }
 
 /** One message the shore dropped. */
