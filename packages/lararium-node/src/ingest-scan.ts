@@ -1855,15 +1855,20 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
       if (r.vanishedNow) look = true;
       pour = joinPours(pour, r.pour);
     }
-    for (const { at, files: list } of byPlace.values()) {
-      const r = await privateWave(at, list);
-      const wikiSense = o.personal!(at.slug).sense;
-      if (whole || r.vanishedNow) await wikiSense();
-      else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
-      pour = joinPours(pour, r.pour);
+    // One wiki that will not open holds back its own folder alone: the rest pour, and the wave answers for each that did not.
+    const waiting: string[] = [];
+    for (const [key, { at, files: list }] of byPlace) {
+      try {
+        const r = await privateWave(at, list);
+        const wikiSense = o.personal!(at.slug).sense;
+        if (whole || r.vanishedNow) await wikiSense();
+        else if (r.sense.length > 0) await wikiSense([...new Set(r.sense)]);
+        pour = joinPours(pour, r.pour);
+      } catch (e) { waiting.push(`${key}/: ${e instanceof Error ? e.message : String(e)}`); }
     }
     if (look) await o.sense();
     else if (shoreTitles.size > 0) await o.sense([...shoreTitles]);
+    if (waiting.length > 0) throw new Error(`${waiting.length} private folder(s) wait for their wiki: ${waiting.join("; ")}`);
     return pour;
   };
 
