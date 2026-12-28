@@ -110,6 +110,8 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  stays fs-blind. Absent (a browser vessel) → the verb never registers. The asker the vessel's door read rides along, so
    *  the acts that settle a shore entry answer a person's hand alone. */
   shore?: (args: Record<string, unknown>, asker?: Hand) => Promise<Record<string, unknown>>;
+  /** `shoreList` — every island's disk shore read as one list (`shore-list`), each ask riding the caller's own reach. */
+  shoreList?: (args: Record<string, unknown>, ask: (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>) => Promise<Record<string, unknown>>;
   /** `events` — the vessel journal read door (`lares events`). Absent → no journal verb stands. */
   events?: (args: Record<string, unknown>, signal?: AbortSignal) => Promise<Record<string, unknown>>;
   /** `journalAppend` — daemon-owned vessel journal writes from non-daemon islands; the invocation names who placed it. */
@@ -358,7 +360,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
   const {
-    routesVeilArchive, shore, events, journalAppend, faceRealms, realmLabels,
+    routesVeilArchive, shore, shoreList, events, journalAppend, faceRealms, realmLabels,
     bagTier, askReceipt, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
@@ -1796,7 +1798,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // Sovereign-worker data-plane: register the read-only reactors in-worker over the
     // IslandContext composite (verify-then-delegate gate inherited); the residency
     // ACTION reactors register alongside them below.
-    wireWorkerVerbs: (registry, ctx: IslandContext, cross) => {
+    wireWorkerVerbs: (registry, ctx: IslandContext, cross, house) => {
       intentRegistry = registry;
       registerIntentView?.();
       const kahuReach = kahuReachOf(ctx);
@@ -2652,6 +2654,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
       // A person's answers at this island's own disk shore (the daemon wiki's working layer, crossroads).
       if (shore) registry.register("shore", async (args, context) => shore(args as Record<string, unknown>, context.asker));
+      if (house) {
+        // This island's own verb answers off this table, under its own fence; any other runs at the house.
+        const asks = (vctx: VerbContext) => async (verb: string, inner: Record<string, unknown> = {}) => await (registry.get(verb)?.(inner, vctx) ?? house(verb, inner, vctx));
+        // THE SURVEY `lar:///engine.layer.reads` draws where a call names no wiki: the catalog here, the live wikis and the grains at the house.
+        registry.register("wiki-survey", async (_args, vctx) => {
+          const ask = asks(vctx); // one after the other: the house answers one ask of a call at a time
+          return { catalog: await ask("list-wikis"), activation: await ask("wiki-active"), residency: { scope: "vessel", ...await ask("residency") } };
+        }, { summary: "Read the wiki catalog, the live wikis under the hold budget and the grains the vessel holds, as one answer. Read-only.", surfaces: [VERB_SURFACE.cli] });
+        if (shoreList) registry.register("shore-list", (args, vctx) => shoreList(args, asks(vctx)), { summary: "Look at the disk, then list each pending removal at every island's shore, a page at a time, as one list. Read-only.", surfaces: [VERB_SURFACE.cli] });
+        if (shoreList) registry.answer("lar:///carriage.disk.reads", "shore-list");
+      }
       if (events) {
         registry.register("events", async (args, context) => events(args as Record<string, unknown>, context.signal));
         registry.answer("lar:///engine.status.follows", { verb: "events" });

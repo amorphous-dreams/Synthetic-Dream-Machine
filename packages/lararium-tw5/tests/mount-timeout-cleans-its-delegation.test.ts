@@ -32,6 +32,14 @@ describe("the delegation book", () => {
     expect(book.size()).toBe(0);
   });
 
+  test("RED: a second ask under a standing id refuses by name, and the first still gets its answer", async () => {
+    const book = makeDelegationBook(() => {});
+    const first = book.route(verb("a4"));
+    await expect(book.route(verb("a4"))).rejects.toMatchObject({ reason: "delegation-standing" });
+    book.answer("a4", { result: { ok: true } });
+    await expect(first).resolves.toEqual({ ok: true });
+  });
+
   test("CONTROL: an answered ask settles and leaves the book empty", async () => {
     const book = makeDelegationBook(() => {});
     const asked = book.route(verb("a2"), new AbortController().signal);

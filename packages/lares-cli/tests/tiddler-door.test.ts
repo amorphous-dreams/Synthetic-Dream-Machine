@@ -129,7 +129,7 @@ afterEach(() => { h.calls.length = 0; h.refuse = ""; h.replyFor = null; h.reply 
 
 describe("verb-table-parity — the CLI half of the tiddler door's one table", () => {
   test("the table names all its tools, and every door it names stands in the command table", () => {
-    expect(new Set(TABLE.entries.map((r) => r.tool))).toEqual(new Set(["act", "get", "put", "delete", "wiki_render", "wiki_status", "kahua_get", "meme_offer_show"]));
+    expect(new Set(TABLE.entries.map((r) => r.tool))).toEqual(new Set(["act", "get", "put", "delete", "wiki_render", "kahua_get", "meme_offer_show"]));
     const names = new Set(COMMANDS.map((c) => c.name));
     for (const entry of TABLE.entries) expect(names.has(entry.cli.command) || isCallWord(entry.cli.command), entry.cli.command).toBe(true);
   });
@@ -375,6 +375,28 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
   });
 
+  test("★ `lares shore list` prints the page its card drew; a place that draws none, and `json=true`, read each island's pages ★", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const entry = { uri: "lar:///t/x", bagId: "lar:///b", path: "/nowhere/x" };
+    h.replyFor = (args) => "words" in args ? { page: "lar:///carriage.disk.reads#/draws", human: "1 pending removal(s)" }
+      : args["op"] === "list" ? { ok: true, op: "list", pending: [entry], pendingCount: 1, mark: "m", next: null } : { islands: ["daemon"], hats: {} };
+    try {
+      expect(await dispatch(["shore", "list"])).toBe(0);
+      expect(h.calls).toEqual([{ verb: "call", args: { verb: "shore list", params: {}, words: ["shore", "list"], surface: "cli" } }]);
+      expect([...out.mock.calls, ...log.mock.calls].flat().join(" ")).toContain("1 pending removal(s)");
+      h.calls.length = 0; out.mockClear();
+      expect(await dispatch(["shore", "list", "json=true"])).toBe(0);
+      expect(h.calls.map((c) => c.verb)).toEqual(["shore-islands", "shore"]);
+      expect(JSON.parse(String(out.mock.calls.at(-1)![0]))).toMatchObject({ ok: true, data: { pending: [{ ...entry, island: "daemon" }], pendingCount: 1 } });
+      h.refuse = "face-unprojected: that face stands no projection"; h.refuseAs = "face-unprojected"; h.calls.length = 0;
+      expect(await dispatch(["shore", "list"])).toBe(4);
+      expect(err.mock.calls.flat().join(" ")).toContain("stands no projection");
+      h.refuseAs = "place-faceless"; h.calls.length = 0;
+      await dispatch(["shore", "list"]);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call", "shore-islands"]);
+    } finally { h.replyFor = null; h.refuse = ""; h.refuseAs = null; out.mockRestore(); log.mockRestore(); err.mockRestore(); }
+    });
+
   test("★ `meme offer show` prints the page its card drew; a place that draws none asks the verb; any other refusal stands ★", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {}), err = vi.spyOn(console, "error").mockImplementation(() => {});
     h.replyFor = () => ({ has: "<<~ has name=`lar:///realm.offer.shows`>>", page: "lar:///realm.offer.shows#/draws", human: "offer show: no open offer" });
@@ -558,9 +580,6 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
     expect(() => wikiRenderPlan(argv("wiki", [], { title: "lar://notes/a.b.c/x", text: "{{T}}" }))).toThrow(/one source/);
     expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/", filter: "[tag[x]]", output: "workspace" })))
       .toEqual({ verb: "wiki-render-out", args: { title: "lar://notes/", filter: "[tag[x]]", output: "workspace" } });
-    h.reply = { recipe: "notes", working: null, layers: [] };
-    await run(argv("wiki", ["status"], { title: "lar://notes/" }));
-    expect(h.calls).toEqual([{ verb: "wiki-status", args: { title: "lar://notes/" } }]);
   });
   test("a render names one source", () => {
     expect(() => wikiRenderPlan(argv("wiki", ["T"], { recipe: "default", text: "span" }))).toThrow(/one source/);
@@ -569,8 +588,8 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
 });
 
 describe("a bag names one store and no wiki", () => {
-  test("RED: the engine verbs refuse bag= before the wire and name the call that reads a bag; CONTROL: get, put and delete bag= ride the call", async () => {
-    for (const positional of [["render", "T"], ["status"]]) {
+  test("RED: a render refuses bag= before the wire and name the call that reads a bag; CONTROL: get, put and delete bag= ride the call", async () => {
+    for (const positional of [["render", "T"]]) {
       const r = await run(argv("wiki", [...positional], { bag: "lararium" }));
       expect(r.exit).toBe(2);
       expect(r.printed).toMatchObject({ ok: false, error: { code: "wiki-not-anchored", message: expect.stringMatching(/runs in a wiki's own engine.*lares get title=<title> bag=<slug>.*aperture=arc.*lares get meme=true bag=<slug>.*recipe=<slug>/s) } });
@@ -604,31 +623,16 @@ describe("wiki hold and switch wire", () => {
       expect(h.calls).toEqual([{ verb, args: wireArgs }]);
       vi.restoreAllMocks();
     });
-  test("status refuses a target without a recipe and a recipe without a value before the wire", async () => {
-    for (const [options, flags, code] of [
-      [{ target: "h1" }, {}, "usage"], [{}, { recipe: true }, "no-container"],
-      [{ recipe: "default", bag: "x" }, {}, "wiki-not-anchored"],
-    ] as const) {
-      const r = await run(argv("wiki", ["status"], options, flags));
-      expect(r.exit).toBe(2);
-      expect(r.printed).toMatchObject({ ok: false, error: { code } });
-      expect(h.calls).toEqual([]);
-    }
-  });
-  test("status renders the three human views", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(await cmdWiki(argv("wiki", ["status"], {}, { json: false }))).toBe(0);
-    expect(h.calls.map(c => c.verb)).toEqual(["list-wikis", "wiki-active", "residency"]);
-    expect(log.mock.calls.flat().join(" ")).toContain("wela wikis");
-    expect(log.mock.calls.flat().join(" ")).toContain("held (");
-    log.mockRestore();
-  });
-  test("status surveys the vessel or reads the named engine", async () => {
-    await run(argv("wiki", ["status"]));
-    expect(h.calls).toEqual(["list-wikis", "wiki-active", "residency"].map(verb => ({ verb, args: {} })));
-    h.calls.length = 0;
-    await run(argv("wiki", ["status"], { recipe: "works" }));
-    expect(h.calls).toEqual([{ verb: "wiki-status", args: { recipe: "works" } }]);
+  test("status prints the page its card drew; a place that draws none reads the verb's own answer; any other refusal stands", async () => {
+    h.replyFor = () => ({ page: "lar:///engine.layer.reads#/draws", human: "wikis (0):" });
+    const seen = async (...line: string[]) => { h.calls.length = 0; await run(argv("wiki", ["status", ...line])); return h.calls.map(({ verb, args }) => (verb === "call" ? ["call", args["verb"], args["words"], args["params"]] : [verb, args])); };
+    expect(await seen()).toEqual([["call", "wiki status", ["wiki", "status"], {}]]);
+    expect(await seen("lar://notes/")).toHaveLength(1);
+    h.refuse = "place-faceless: no"; h.refuseAs = "place-faceless";
+    expect((await seen()).slice(1)).toEqual([["wiki-survey", {}]]);
+    expect((await seen("lar://notes/")).slice(1)).toEqual([["wiki-status", { title: "lar://notes/" }]]);
+    h.refuse = "cap-denied: no"; h.refuseAs = "cap-denied";
+    try { expect(await seen()).toHaveLength(1); } finally { h.refuseAs = null; }
   });
 });
 
