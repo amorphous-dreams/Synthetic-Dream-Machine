@@ -443,9 +443,6 @@ export type LeaveAnswer =
 /** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
 export const callHostNow = (): string => new Date().toISOString();
 
-/** The host's seat of the registry inside a wiki VM (`$tw.lares.callDoor`): each plan runs under one context. */
-export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPlan): Promise<Record<string, unknown>> => runPlan(table, plan, ctx);
-
 /**
  * THE DAEMON VERB `call` (comms-ux-enacts landing 4): `{verb, params, surface?}`. The verb word, skin spelling or address
  * resolves through the live routes the reader's stack spells, the params bind against the live `#/takes` (`planCall`), and

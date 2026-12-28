@@ -1,18 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { laneFoldSlot } from "../src/commands/spirit/hum.js";
-import { landAh, summonedStreamOf } from "../src/commands/spirit/slots.js";
+import { ahHomeOf, landAh } from "../src/commands/spirit/slots.js";
 import { parseArgs } from "../src/parse-args.js";
 
 describe("a stream appends to its own shrine tiddler", () => {
   test("reads the stream tiddler its summons address names (wake.burns.into-the-stream), in the recipe its realm binds", () => {
     const shrine = "lar:///ha.ka.ba/shrine/spirit/kahakaha";
     const title = `${shrine}/streams.wire.the-verbs`;
-    expect(summonedStreamOf("kahakaha", { LARES_SUMMONED: `kahakaha@lar://forge/ha.ka.ba/shrine/spirit/kahakaha/streams.wire.the-verbs` })).toEqual({ title, recipe: "forge", address: "lar://forge/ha.ka.ba/shrine/spirit/kahakaha/streams.wire.the-verbs" });
-    expect(summonedStreamOf("kahakaha", { LARES_SUMMONED: `kahakaha@${title}` })).toEqual({ title, recipe: "default", address: title });
-    expect(() => summonedStreamOf("another", { LARES_SUMMONED: `kahakaha@${title}` })).toThrow("spirit-stream-unidentified");
-    expect(() => summonedStreamOf("kahakaha", { LARES_SUMMONED: "kahakaha" })).toThrow("spirit-stream-unidentified");
-    expect(() => summonedStreamOf("kahakaha", { LARES_SUMMONED: "kahakaha@lar:///ha.ka.ba/memory/wake/0123456789abcdef" })).toThrow("spirit-stream-unidentified");
-    expect(() => summonedStreamOf("kahakaha", { LARES_SUMMONED: `kahakaha@${shrine}#/intent` })).toThrow("spirit-stream-unidentified");
+    const at = (summons: string) => ahHomeOf("kahakaha", { LARES_SUMMONED: summons });
+    expect(at("kahakaha@lar://forge/ha.ka.ba/shrine/spirit/kahakaha/streams.wire.the-verbs")).toMatchObject({ title, recipe: "forge", root: false });
+    expect(at(`kahakaha@${title}`)).toEqual({ title, recipe: "default", address: title, root: false });
+    for (const elsewhere of ["kahakaha", "kahakaha@lar:///ha.ka.ba/memory/wake/0123456789abcdef", `kahakaha@${shrine}#/intent`]) expect(at(elsewhere)).toMatchObject({ title: shrine, root: true });
+    expect(ahHomeOf("another", { LARES_SUMMONED: `kahakaha@${title}` })).toMatchObject({ title: "lar:///ha.ka.ba/shrine/spirit/another", root: true });
   });
   test("each breath lands as its own entry, create-only, and the stream's head never takes a put", async () => {
     const calls: Record<string, unknown>[] = [];

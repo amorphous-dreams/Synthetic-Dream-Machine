@@ -202,8 +202,8 @@ export interface Tw5Deserializer {
   memeticOps(): IngestOps<TiddlerFields>;
   /** Whether a write of `store`, this wiki's layer `bag`, enters the wiki on its way (`layerEntersWiki`). */
   enters(composite: CompositeStore, bag: string, store: LarTiddlerStore): boolean;
-  /** Land one change in a layer of this engine's wiki (`landsInLayer`). */
-  lands(composite: CompositeStore, change: LayerChange, beneath: (covered: LayerChange) => unknown): Promise<void>;
+  /** Land one change in a layer of this engine's wiki, and answer how many of its titles lie beneath a page above (`landsInLayer`). */
+  lands(composite: CompositeStore, change: LayerChange): Promise<number>;
 }
 
 /** How many times a disk rename lets waiting hands leave before it reads the wiki as it stands. */
@@ -291,7 +291,7 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
     },
     memeticOps: () => (engine.$tw.modules.execute(PLACE_MEME_MODULE) as { memeticIngestOps: IngestOps<TiddlerFields> }).memeticIngestOps,
     enters: (composite, bag, store) => layerEntersWiki(engine, composite, bag, store),
-    lands: (composite, change, beneath) => landsInLayer(engine, composite, change, beneath),
+    lands: (composite, change) => landsInLayer(engine, composite, change),
   };
 }
 
@@ -1389,24 +1389,22 @@ async function landedHeads(access: BagAccess, bag: string): Promise<{ heads?: st
   return heads !== null && heads !== undefined && heads.length > 0 ? { heads: [...heads] } : {};
 }
 
-/** How many tiddlers of a wave took each road: into the wiki, or by the layer's store, where no wiki here shows the layer or one above covers the page; and in how many changes. */
-interface WaveRoads { changes: number; wiki: number; storeUnshown: number; storeCovered: number }
+/** How a wave's tiddlers landed: `wiki` entered the wiki, `beneath` left by its shore under a page a layer above covers, `store` by the store of a layer no wiki here shows; and in how many changes. */
+interface WaveRoads { changes: number; wiki: number; beneath: number; store: number }
 
 /** The access one wave of files lands through: its own bag stands held (`heldWave`), every other bag as it stood. */
 async function waveOver(access: BagAccess, action: IngestAction, opts: ActionHandlerOptions, o: ChangeOrigin): Promise<{ readonly access: BagAccess; readonly over: LarTiddlerStore | null; readonly roads: WaveRoads; readonly held: Pick<HeldWave, "waits" | "land" | "ends"> }> {
   const bag = action.toBag, store = await access.write(bag);
-  const roads: WaveRoads = { changes: 0, wiki: 0, storeUnshown: 0, storeCovered: 0 }, sizeOf = (change: Pick<LayerChange, "puts" | "leaves">): number => change.puts.length + change.leaves.length;
+  const roads: WaveRoads = { changes: 0, wiki: 0, beneath: 0, store: 0 }, sizeOf = (change: Pick<LayerChange, "puts" | "leaves">): number => change.puts.length + change.leaves.length;
   if (!store) return { access, over: null, roads, held: { waits: () => false, land: async () => {}, ends: () => {} } };
   const wave = heldWave(store, async (writes) => {
     const change: LayerChange = { act: `INGEST#${action.requestId}`, bag, ...writes };
     if (opts.tw5.enters(opts.composite, bag, store)) {
-      let covered = 0;
-      await opts.tw5.lands(opts.composite, change, (part) => { covered = sizeOf(part); return landsByStore(store, part, o); });
-      const entered = sizeOf(change) - covered;
-      roads.storeCovered += covered;
-      roads.wiki += entered;
-      roads.changes += Number(covered > 0) + Number(entered > 0);
-    } else { await landsByStore(store, change, o); roads.storeUnshown += sizeOf(change); roads.changes++; }
+      const beneath = await opts.tw5.lands(opts.composite, change);
+      roads.beneath += beneath;
+      roads.wiki += sizeOf(change) - beneath;
+    } else { await landsByStore(store, change, o); roads.store += sizeOf(change); }
+    roads.changes++;
   });
   return {
     access: { read: async (other) => other === bag ? wave.store : access.read(other), write: async (other) => other === bag ? wave.store : access.write(other), causesOf: (other) => access.causesOf(other) },

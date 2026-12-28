@@ -159,7 +159,7 @@ export type { IslandCap, CapTeardown } from "./island-caps.js";
 export { hasCapture, TELEMETRY_FRAME } from "./capture/has-capture.js";
 export type { CaptureCapOptions } from "./capture/has-capture.js";
 export { VERB_SURFACE, projectOntoSurface, type SurfaceDeclared } from "./verb-surface.js";
-export { VerbDispatcher, VerbTable, makeCallReactor, runPlan, callDoorOf, type CallSource } from "./verb-dispatcher.js";
+export { VerbDispatcher, VerbTable, makeCallReactor, runPlan, type CallSource } from "./verb-dispatcher.js";
 // The one call (comms-ux-enacts landing 4): a verb and named params, resolved, bound and dispatched by one rule.
 export { planCall, resolveCall, bindCall, stampAnswer, callReaderOf, callOfSigil, callTreeFromSigil, callTreeToSigil, callTreeFromJson, callTreeToJson, callTreeFromArgv, callTreeToArgv, type CallNode, type CallJsonValue, evaluatorOf, cureCall, CallRefusal, type CallPlan, type CallReader, type CallReceipt, type CallSeat, type MacroCallParse, type CallEvaluator, type EvaluatorWiki } from "./modules/call.js";
 // The two dials (the keyword head): mu names the lens (the seed's tool-carries), aperture the range (N/rank).
@@ -317,6 +317,7 @@ export {
 export type { CarrierDeclaration, CarrierDeclarationForm, CarrierFile as DeclaredCarrierFile } from "./carrier-files.js";
 // The carrier reader the genesis floor cut shares with every door that reads a carrier (`genesis-floor.ts`).
 export { deserializeCarrier, type CarrierReading } from "./deserializer.js";
+export { canonBodyReader, type CanonFileAt } from "./canon-from-files.js";
 // THE ONE READER of WHICH HEADS THE GRAMMAR KNOWS. Four readers rebuilt it from four artifacts, two
 // of them off filenames — and a filename names a tiddler, never a head a call can wear. The VM answers
 // wherever a wiki holds the grammar; ONE fallback reads the packed plugin for a reader whose wiki does

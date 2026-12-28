@@ -117,7 +117,7 @@ function memeticRegistry(): Tw5Deserializer {
     memeticOps: () => engineTw5.memeticOps(),
     relinks: (moves, heard) => engineTw5.relinks(moves, heard),
     enters: () => false,
-    lands: (composite, change, beneath) => engineTw5.lands(composite, change, beneath),
+    lands: (composite, change) => engineTw5.lands(composite, change),
     contentTypeFromExt: () => CARRIER,
   };
 }

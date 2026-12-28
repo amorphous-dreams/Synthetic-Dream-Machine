@@ -47,12 +47,6 @@ export function withoutDraftBase<T extends Record<string, unknown>>(fields: T): 
   return rest as T;
 }
 
-/** True when two head sets name the same heads. */
-export function sameHeads(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
-  if (a === undefined || b === undefined) return a === b;
-  return a.length === b.length && a.every((head, index) => head === b[index]);
-}
-
 /**
  * The content of a record as the wiki sees it: its tiddler fields and whether it reads live or deleted.
  * `meta` ceremony keys never take part. Two records with the same key hold the same content.
