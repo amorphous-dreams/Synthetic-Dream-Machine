@@ -110,7 +110,7 @@ import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
 import { isPrivateBag, VISIT_UNSEARCHED } from "@lararium/mesh/cross-face-reach";
 import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
-import { ridesAsPointer } from "@lararium/mesh/content-handle";
+import { HANDLE_ONLY_FIELDS, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, readPointerAddress } from "@lararium/mesh/pointer-address";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
@@ -2537,6 +2537,10 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (add.length > 0 || remove.size > 0) {
       tags = [...tags.filter((tag) => !remove.has(tag)), ...add.filter((tag) => !tags.includes(tag) && !remove.has(tag))];
       if (tags.length > 0) next["tags"] = stringifyList(tags); else delete next["tags"];
+    }
+    // WORDS PUT OVER A POINTER TAKE ITS PLACE: the page holds its own text again, so no mark naming other bytes stays to hide it.
+    if (typeof args["text"] === "string" && readPointerAddress(before ?? {}).kind === "address" && !POINTER_ADDRESS_FIELDS.some((name) => patch[name] !== undefined)) {
+      for (const name of [...HANDLE_ONLY_FIELDS, ...(patch["size"] === undefined ? ["size"] : [])]) delete next[name];
     }
     // A POINTER SEATS BEFORE ANYTHING COMPARES: the record that lands reads as the house pointer, verified or owed.
     const pointer = await seatPointer(title, before, next, opts.resolveByCid);
