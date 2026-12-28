@@ -189,12 +189,14 @@ import { hermLandings } from "./herm-landings.js";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import {
   SHARE_CONFIG_FILE,
+  keyedShareEntry,
   parseShareFile,
   shareEntryOf,
   shareEntryFields,
   reconcileShareEntries,
   shareEntryTitle,
   type ShareEntry,
+  type ShareFace,
 } from "@lararium/mesh/share-config";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import type { ShareVerdictSink } from "@lararium/mesh/federation-gate";
@@ -5281,15 +5283,21 @@ async function prepareNodeBootOn(
             (a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; },
             (e: unknown) => { console.warn(`[faces] the catalog read before the mints answered no list (${e instanceof Error ? e.message : String(e)}); each leaf's mint reads its own answer`); return []; }));
           // THE EXCEPTIONS the share config's file names (`$LAR_ROOT/config/share.tid`, the file wins at each boot): only an entry narrows.
-          const exceptions = (() => {
-            const path = join(larConfigHome(), SHARE_CONFIG_FILE);
-            try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")).filter((r) => r.kind === "wiki") : []; }
-            catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
-          })();
+          // A word a person typed there reads as the worn face's key where this face wears it (`keyedShareEntry`).
           const handleIndex = poolHat.ordinal;
           const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? poolFolder;
+          const wornFace: ShareFace = { handleIndex, petname, key: poolHat.proof?.relation ?? null };
+          const exceptions = (() => {
+            const path = join(larConfigHome(), SHARE_CONFIG_FILE);
+            try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")).filter((r) => r.kind === "wiki").map((r) => keyedShareEntry(r, [wornFace], (key) => readFaceLabel(key, houseRoot))) : []; }
+            catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
+          })();
           const entryOf = (slug: string): ShareEntry | undefined => exceptions.find((r) => r.slug === slug);
-          const ownerOf = (slug: string): string | undefined => leafOwner(entryOf(slug), wikiOwnerOf(houseRoot, slug));
+          const nameOfKey = (key: string): string => key === wornFace.key ? petname : readFaceLabel(key, houseRoot)?.petname ?? key;
+          const ownerOf = (slug: string): string | undefined => {
+            const entry = entryOf(slug);
+            return leafOwner(entry?.owner ? { ...entry, owner: nameOfKey(entry.owner) } : entry, wikiOwnerOf(houseRoot, slug));
+          };
           for (const leaf of [...leaves, ...bagOnly]) {
             if (downed) return;
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;
@@ -5318,7 +5326,7 @@ async function prepareNodeBootOn(
           const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
           const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isPlaceWiki(leaf.slug) ? null
             : !listed.has(leaf.slug) && ownedElsewhere(ownerOf(leaf.slug), petname) ? { leaf: leafOf(leaf.dir), slug: leaf.slug, outside: `"${leaf.slug}" waits for its owner ${ownerOf(leaf.slug)} to be worn; that wear founds the wiki and pours this folder` }
-            : realmLeafOutside(leafOf(leaf.dir), leaf.slug, entryOf(leaf.slug), { handleIndex, petname },
+            : realmLeafOutside(leafOf(leaf.dir), leaf.slug, entryOf(leaf.slug), wornFace,
               // The worn face's own catalog says whether it holds the wiki (`list-wikis`): a face that does pours its own leaf.
               poolHat.session !== null && listed.has(leaf.slug));
           // EACH REALM BAG LEAF POURS where the vessel grants its realm's `bags/` shelf the slug's canon mirror (the realm label

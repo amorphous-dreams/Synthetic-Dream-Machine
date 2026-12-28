@@ -54,7 +54,7 @@ import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 
-/** A face of the vessel as the share door reads it: its handle index, its pet-name, and, while lit, its group and catalog half. */
+/** A face of the vessel as the share door reads it: its handle index, its key and pet-name, and, while lit, its group and catalog half. */
 export interface ShareLitFace extends ShareFace {
   readonly group: string | null;
   /** The face's own catalog half, or null while it stands shut. */
@@ -138,7 +138,7 @@ export interface ShareApplied {
   readonly carried: number;
   /** How many carried entries this landing lifted into a half that opens here (the worn face's). */
   readonly lifted: number;
-  /** Each pet-name an entry names that no face here carries. */
+  /** Each word or key an entry names that no face here carries. */
   readonly waiting: readonly string[];
   /** Each wiki entry's working layer the landing reached. */
   readonly workingLayers: readonly ShareWorkingLayerLanded[];
@@ -274,13 +274,12 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     if (face.group && own && deps.carry) lifted += await liftCarriedShares({ group: face.group, handleIndex: face.handleIndex, half: own, carry: deps.carry, kept: (t) => kept.add(t), ...(deps.log ? { log: deps.log } : {}) });
   }
   // THE ENTRY'S OWN OWNER WINS: a grantee's half names a shared bag too (by reference), so under the grantee's wear its half
-  // alone opens and would read as the owner's. Where an entry names its owner by pet-name, only that face owns the bag here: a
+  // alone opens and would read as the owner's. Where an entry names its owner, only that face owns the bag here: a
   // reader never delegates the bag onward, and the grant waits for its owner's wear, unnamed and unflagged.
   const namedOwner = (bag: string): number | null | undefined => {
-    const pet = entries.find((r) => shareEntryBag(r) === bag && typeof r.owner === "string" && r.owner !== "")?.owner;
-    if (pet === undefined) return undefined;
-    const named = deps.faces.filter((f) => f.petname === pet);
-    return named.length === 1 ? named[0]!.handleIndex : null;
+    const key = entries.find((r) => shareEntryBag(r) === bag && typeof r.owner === "string" && r.owner !== "")?.owner;
+    if (key === undefined) return undefined;
+    return deps.faces.find((f) => f.key === key)?.handleIndex ?? null;
   };
   // The face that holds `title` (the bag's own entry, or a house canon wiki's recipe entry) in an open half, the entry's named owner winning.
   const ownerOf = (bag: string, title: string = bag): number | null => {

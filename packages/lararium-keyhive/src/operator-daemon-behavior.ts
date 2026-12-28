@@ -2086,7 +2086,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }
       // THE SHARE CONFIG (sealed-store#/the-share-config): its entries rest in the vessel's fixed-title state, which no face reads;
       // the operator's CLI door writes them (and the file beside them), and no agent surface reaches them.
-      registry.register("share-set", makeShareSetReactor({ state: () => vesselStateOf(ctx) }), { summary: "Write or remove one share entry ($:/config/lares/share/<slug>): who reads and writes a bag, by face pet-name.", surfaces: [VERB_SURFACE.cli] });
+      registry.register("share-set", makeShareSetReactor({ state: () => vesselStateOf(ctx) }), { summary: "Write or remove one share entry ($:/config/lares/share/<slug>): who reads and writes a bag, by face key.", surfaces: [VERB_SURFACE.cli] });
       registry.register("share-list", makeShareListReactor({ state: () => vesselStateOf(ctx) }), { summary: "List the share entries the vessel's fixed-title state holds.", surfaces: [VERB_SURFACE.cli] });
       // SHARING BY A SEAT, NEVER A COPY: the owner face's hive seats the grantee face's circle on the bag's document, both lit in
       // this island, and the grantee's hive hears of it. An owner or grantee that stands shut refuses by name, and the vessel keeps
@@ -2145,8 +2145,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           if (lifted > 0) console.log(`[share-apply] the wear lifted ${lifted} granted bag(s) into this face's catalog`);
         })().catch((e: unknown) => console.warn(`[share-apply] the carried entries stay in the vessel state until the next landing: ${e instanceof Error ? e.message : String(e)}`));
       }
-      // The operator's hand names each face's handle index and pet-name (the CLI reads them off custody); the island adds what
-      // it holds lit: each lit face's group and its own catalog half (the worn face's, and each sibling's by its own secret).
+      // The operator's hand names each face's handle index, key and pet-name; the island adds what it holds lit, and a lit face's
+      // own proved log names its key: each lit face's group and its own catalog half (the worn face's, and each sibling's by its own secret).
       registry.register("share-apply", async (args, context) => {
         // THE LANDING COUNTS ITS LIT FACES ONCE EVERY LIGHT ENDS: a wear replays it while the siblings still wake, and a face
         // counted before its light takes no seat.
@@ -2155,17 +2155,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // A FACE'S CATALOG HALF OPENS ONLY WHILE THAT FACE STANDS WORN (it rests sealed under the face's own content key, and
         // this island's holder carries the worn face's): the worn face names its half, a lit sibling names none, and the
         // landing carries a sibling's entry in the vessel state until that sibling's own wear lifts it (`applyShares`).
-        const litByIndex = new Map<number, { group: string; catalogUrl: string | null }>();
-        if (typeof daemonAuth.handleIndex === "number" && daemonAuth.personaGroupId) litByIndex.set(daemonAuth.handleIndex, { group: daemonAuth.personaGroupId, catalogUrl: ctx.faceCatalogUrl ?? null });
+        const litByIndex = new Map<number, { group: string; key: string | null; catalogUrl: string | null }>();
+        if (typeof daemonAuth.handleIndex === "number" && daemonAuth.personaGroupId) litByIndex.set(daemonAuth.handleIndex, { group: daemonAuth.personaGroupId, key: daemonAuth.faceRelation ?? null, catalogUrl: ctx.faceCatalogUrl ?? null });
         for (const entry of litSiblings.values()) {
           if (typeof entry.handleIndex !== "number") continue;
-          litByIndex.set(entry.handleIndex, { group: entry.personaGroupId, catalogUrl: null });
+          litByIndex.set(entry.handleIndex, { group: entry.personaGroupId, key: entry.faceRelation ?? null, catalogUrl: null });
         }
         const faces = named.filter((f) => typeof f["handleIndex"] === "number").map((f) => {
           const handleIndex = f["handleIndex"] as number;
           const lit = litByIndex.get(handleIndex) ?? null;
           return {
-            handleIndex, petname: typeof f["petname"] === "string" ? f["petname"] : null, group: lit?.group ?? null,
+            handleIndex, key: lit?.key ?? (typeof f["key"] === "string" ? f["key"] : null), petname: typeof f["petname"] === "string" ? f["petname"] : null, group: lit?.group ?? null,
             catalog: async () => lit?.catalogUrl ? await findOrThrow(ctx.repo, lit.catalogUrl, `the catalog half of ${faceWho(handleIndex)}`) as never : null,
           };
         });
@@ -2184,9 +2184,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // face whose own realm the ledger binds the slug to; with that face shut the wiki waits for a landing under its light.
         const household = Array.isArray(args["household"]) ? (args["household"] as unknown[]).filter((s): s is string => typeof s === "string") : [];
         const householdOwner = async (): Promise<(slug: string) => string | null> => {
-          const minted: Array<{ petname: string; catalog: LarDoc | null }> = [];
-          for (const f of faces) if (f.group !== null && f.petname !== null) minted.push({ petname: f.petname, catalog: (await catalogOfFace(ctx, litFaceOf(ctx, f.handleIndex)).catch(() => null))?.doc() ?? null });
-          return (slug) => minted.find((face) => mintedWiki(face.catalog, slug))?.petname ?? null;
+          const minted: Array<{ key: string; catalog: LarDoc | null }> = [];
+          for (const f of faces) if (f.group !== null && f.key !== null) minted.push({ key: f.key, catalog: (await catalogOfFace(ctx, litFaceOf(ctx, f.handleIndex)).catch(() => null))?.doc() ?? null });
+          return (slug) => minted.find((face) => mintedWiki(face.catalog, slug))?.key ?? null;
         };
         const applied = await seatWatchOf(ctx).during(() => applyShares({
           entries: async () => householdShareEntries(await readShareEntries(state), household, await householdOwner()), faces,

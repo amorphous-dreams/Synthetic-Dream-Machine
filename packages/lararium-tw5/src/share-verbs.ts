@@ -1,7 +1,7 @@
 /**
  * share-verbs — the daemon's two share doors over the vessel's fixed-title state (its secret home) (the share config, `share-config.ts`).
  *
- *   share-set   writes (or removes) one entry `$:/config/lares/share/<slug>`; its filters read as a title list of face pet-names,
+ *   share-set   writes (or removes) one entry `$:/config/lares/share/<slug>`; its filters read as a title list of faces,
  *               a wiki tiddler may name a `workspace`, the daemon wiki refuses `share-face-private`, and an entry of the other
  *               kind standing for the slug refuses `share-kind-standing` (unshare it first)
  *   share-list  answers every entry the vessel state holds
@@ -61,7 +61,7 @@ export function makeShareSetReactor(opts: { readonly state: () => CompositeStore
       try { parseShareFilter(f); } catch (e) { throw new VerbRefusal("share-filter-unsupported", e instanceof Error ? e.message : String(e)); }
     }
     const workspace = typeof args["workspace"] === "string" ? args["workspace"].trim() : "";
-    // THE ENTRY KEEPS ITS OWNER, by pet-name, as the file's entry does: `ownerOf` reads it, so a reader whose half names the bag by
+    // THE ENTRY KEEPS ITS OWNER, by key, as the file's entry does: `ownerOf` reads it, so a reader whose half names the bag by
     // reference never reads as the owner and delegates the bag onward.
     const owner = typeof args["owner"] === "string" ? args["owner"].trim() : "";
     const held = await control.get(title);

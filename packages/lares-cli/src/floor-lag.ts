@@ -9,10 +9,10 @@
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { parseShareFile, type ShareEntry } from "@lararium/mesh/share-config";
+import { keyedShareEntry, parseShareFile, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { daemonBagsDir, liveLay, mirrorFiles, TEMP_LAYER_DIR, type MirrorLaid, type MirrorWave } from "@lararium/node";
 import { liveFaces, mountFaceOf, type VesselFace } from "./vessel-faces.js";
-import { LIVE_SHARE_DOORS } from "./share-doors.js";
+import { LIVE_SHARE_DOORS, formerFace, sharedWord } from "./share-doors.js";
 import { runVerb } from "./verb-call.js";
 import { submitIngest } from "./ingest-core.js";
 import { summaryOutput } from "./verb-result.js";
@@ -67,9 +67,16 @@ export async function readHouseLag(doors: LagDoors = LIVE_LAG_DOORS): Promise<Ho
   if (dir === null || !existsSync(dir)) return { wikis: null, benches: [], benchLag: 0 };
   const slugs = folders(dir).filter((n) => doors.sourced(n) && mirrorFiles(join(dir, n), SKIP).length > 0);
   const shareEntries = doors.shareEntries();
-  const ownerOf = (slug: string): string | null => shareEntries.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
-  let worn: { readonly lit: boolean; readonly petname: string | null } | null = null;
-  try { const m = mountFaceOf(await doors.faces()); worn = { lit: m !== null, petname: m?.petname ?? null }; } catch { worn = null; }
+  let worn: { readonly lit: boolean; readonly key: string | null } | null = null, faces: ShareFace[] = [];
+  try {
+    const held = await doors.faces(), m = mountFaceOf(held);
+    faces = held.map((f) => ({ handleIndex: f.handleIndex, petname: f.petname, key: f.relation }));
+    worn = { lit: m !== null, key: m?.relation ?? null };
+  } catch { worn = null; }
+  const ownerOf = (slug: string): string | null => {
+    const entry = shareEntries.find((r) => r.kind === "wiki" && r.slug === slug);
+    return entry === undefined ? null : keyedShareEntry(entry, faces, formerFace(LIVE_SHARE_DOORS)).owner ?? null;
+  };
   const benches: BenchLag[] = [];
   for (const slug of slugs) {
     const toBag = wikiSlotUri(slug, "working");
@@ -77,12 +84,13 @@ export async function readHouseLag(doors: LagDoors = LIVE_LAG_DOORS): Promise<Ho
     let seat: { writeSlot: "working" | "personal" | null; bound: boolean } | null;
     try { seat = await doors.benchSeat(slug); } catch { seat = null; }
     const owner = ownerOf(slug);
-    const ownerWaits = seat !== null && !seat.bound && owner !== null && worn?.lit === true && worn.petname !== owner;
+    const ownerName = owner === null ? null : faces.find((f) => f.key === owner)?.petname ?? sharedWord(LIVE_SHARE_DOORS, owner);
+    const ownerWaits = seat !== null && !seat.bound && owner !== null && worn?.lit === true && worn.key !== owner;
     const ownerUnread = seat !== null && !seat.bound && owner !== null && worn === null;
     const mounts = seat === null || ownerUnread ? null : ownerWaits ? false : !seat.bound || seat.writeSlot === "working";
     const why = seat === null ? "its seat read nowhere"
-      : ownerUnread ? `its share entry names ${owner} as owner, and the worn face read nowhere`
-      : ownerWaits ? `its share entry names ${owner} as owner; the wiki re-stands at ${owner}'s wear`
+      : ownerUnread ? `its share entry names ${ownerName} as owner, and the worn face read nowhere`
+      : ownerWaits ? `its share entry names ${ownerName} as owner; the wiki re-stands at ${ownerName}'s wear`
       : mounts ? undefined
       : seat.writeSlot === "personal" ? "the worn face holds no writer's seat there; its own page of the wiki rides its personal layer"
       : "the worn face holds no writer's seat there (a working layer sealed under another face waits for that face's wear)";

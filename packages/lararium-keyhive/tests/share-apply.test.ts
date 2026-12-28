@@ -5,7 +5,7 @@
  *         hive delegates (edit for a writer), and no flag stands
  *   SA2 — the grantee stands shut: nothing lifts, an opaque flag stands (it names no face, no bag), and the next light lands it
  *         and clears the flag
- *   SA3 — a house canon bag owes no grant (it rests in the Kahu realm); a pet-name no face carries waits, named
+ *   SA3 — a house canon bag owes no grant (it rests in the Kahu realm); a word no face answers to waits, named
  *   SA9 — a HOUSE CANON wiki's entry delegates no canon, yet hands each grantee the wiki's recipe entry by the one carry and lift
  *         a bag entry rides, so the grantee reaches the wiki (the referee walk's `wiki-unreached` under a written share); a
  *         shut grantee waits behind its flag, a replay moves nothing, and an unshare takes the carry back
@@ -37,8 +37,8 @@ function rig(opts: { granteeLit: boolean }) {
   const flags = new Set<string>();
   const grants: Array<Record<string, unknown>> = [];
   const faces = (granteeLit: boolean): ShareLitFace[] => [
-    { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf },
-    { handleIndex: 1, petname: "reader", group: granteeLit ? "g1" : null, catalog: async () => (granteeLit ? granteeHalf : null) },
+    { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+    { handleIndex: 1, key: "reader", petname: "the reader", group: granteeLit ? "g1" : null, catalog: async () => (granteeLit ? granteeHalf : null) },
   ];
   const entries: ShareEntry[] = [
     { slug: "notes", kind: "bag", read: "reader nobody", write: "" },
@@ -89,8 +89,8 @@ describe("the share config lands", () => {
     const run = (worn: 0 | 1) => applyShares({
       entries: async () => entries, salt: "salt", carry,
       faces: [
-        { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-        { handleIndex: 1, petname: "reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
       ],
       grant: async (g) => { grants.push({ ...g }); },
       flag: { set: async (t) => { flags.add(t); }, clear: async (t) => { flags.delete(t); } },
@@ -127,8 +127,8 @@ describe("the share config lands", () => {
     const run = (worn: 0 | 1) => applyShares({
       entries: async () => entries, salt: "salt", carry,
       faces: [
-        { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-        { handleIndex: 1, petname: "reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
       ],
       grant: async () => {},
       flag: { set: async () => {}, clear: async () => {} },
@@ -142,7 +142,7 @@ describe("the share config lands", () => {
     const direct = half();
     await applyShares({
       entries: async () => entries, salt: "salt",
-      faces: [{ handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 1, petname: "reader", group: "g1", catalog: async () => direct }],
+      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => direct }],
       grant: async () => {}, flag: { set: async () => {}, clear: async () => {} },
     });
     expect(Object.keys(direct.doc().tiddlers).sort()).toEqual([NOTES, RECIPE].sort());
@@ -152,7 +152,7 @@ describe("the share config lands", () => {
     const entries: ShareEntry[] = [{ slug: "ghost", kind: "wiki", read: "reader", write: "" }];
     const out = await applyShares({
       entries: async () => entries, salt: "salt",
-      faces: [{ handleIndex: 0, petname: "owner", group: "g0", catalog: async () => half() }, { handleIndex: 1, petname: "reader", group: "g1", catalog: async () => null }],
+      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => half() }, { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => null }],
       grant: async () => { throw new Error("nothing delegates"); }, flag: { set: async () => {}, clear: async () => {} },
     });
     expect(out).toMatchObject({ granted: 0, pending: 0, unowned: ["ghost"] });
@@ -161,7 +161,7 @@ describe("the share config lands", () => {
     expect((await r.run(true)).unowned, "the owned entry reads owned; the rig's other entry names a bag no half holds").toEqual(["sdm"]);
   });
 
-  test("SA3 — house canon owes nothing; a pet-name no face carries waits named", async () => {
+  test("SA3 — house canon owes nothing; a word no face answers to waits named", async () => {
     // The checkout carries sdm and the crossroads board: sdm seats as house canon, the board never does.
     seatHouseCanon(["crossroads", "sdm"]);
     const r = rig({ granteeLit: true });
@@ -178,7 +178,7 @@ describe("the share config lands", () => {
     const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "reader", write: "" }];
     const run = (granteeLit = true) => applyShares({
       entries: async () => entries, salt: "salt",
-      faces: [{ handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 1, petname: "reader", group: granteeLit ? "g1" : null, catalog: async () => (granteeLit ? granteeHalf : null) }],
+      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 1, key: "reader", petname: "the reader", group: granteeLit ? "g1" : null, catalog: async () => (granteeLit ? granteeHalf : null) }],
       // The owner's hive answers whether the delegation stood already (the roster's own read).
       grant: async (g) => { const key = `${g.bag}\n${g.granteeGroup}\n${g.access}`; const fresh = !roster.has(key); roster.add(key); return { fresh }; },
       flag: { set: async (t) => { flags.add(t); }, clear: async (t) => { flags.delete(t); }, has: async (t) => flags.has(t) },
@@ -199,9 +199,9 @@ describe("the share config lands", () => {
       entries: async () => entries, salt: "salt",
       carry: { put: async () => {}, list: async () => [], clear: async () => {} },
       faces: [
-        { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-        { handleIndex: 1, petname: "reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
-        { handleIndex: 2, petname: "other", group: "g2", catalog: async () => null },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
+        { handleIndex: 2, key: "other", petname: "the other", group: "g2", catalog: async () => null },
       ],
       grant: async (g) => { grants.push([g.owner, g.grantee]); return { fresh: true }; },
       flag: { set: async () => {}, clear: async () => {} },
@@ -231,8 +231,8 @@ describe("the share config lands", () => {
       const run = (worn: 0 | 2, opts: { granteeLit?: boolean; unshare?: string[] } = {}) => applyShares({
         entries: async () => entries, salt: "salt", carry,
         faces: [
-          { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-          { handleIndex: 2, petname: "referee", group: opts.granteeLit === false ? null : "g2", catalog: async () => (worn === 2 && opts.granteeLit !== false ? granteeHalf : null) },
+          { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
+          { handleIndex: 2, key: "referee", petname: "the referee", group: opts.granteeLit === false ? null : "g2", catalog: async () => (worn === 2 && opts.granteeLit !== false ? granteeHalf : null) },
         ],
         grant: async (g) => { grants.push({ ...g }); return { fresh: true }; },
         revoke: async () => {},
@@ -261,7 +261,7 @@ describe("the share config lands", () => {
       const direct = half();
       const both = () => applyShares({
         entries: async () => entries, salt: "salt",
-        faces: [{ handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 2, petname: "referee", group: "g2", catalog: async () => direct }],
+        faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 2, key: "referee", petname: "the referee", group: "g2", catalog: async () => direct }],
         grant: async () => ({ fresh: true }), flag: { set: async () => {}, clear: async () => {} },
       });
       expect(await both()).toMatchObject({ granted: 1, moved: 1 });
@@ -295,9 +295,9 @@ describe("the share config lands", () => {
     const run = (worn: 0 | 1 | 2 | null, opts: { unshare?: string[] } = {}) => applyShares({
       entries: async () => entries, salt: "salt", carry,
       faces: [
-        { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-        { handleIndex: 1, petname: "other", group: "g1", catalog: async () => null },
-        { handleIndex: 2, petname: "referee", group: "g2", catalog: async () => (worn === 2 ? granteeHalf : null) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
+        { handleIndex: 1, key: "other", petname: "the other", group: "g1", catalog: async () => null },
+        { handleIndex: 2, key: "referee", petname: "the referee", group: "g2", catalog: async () => (worn === 2 ? granteeHalf : null) },
       ],
       grant: async () => ({ fresh: true }), revoke: async () => {},
       ...(opts.unshare ? { unshare: opts.unshare } : {}),
@@ -335,8 +335,8 @@ describe("the share config lands", () => {
         const landed = await applyShares({
           entries: async () => [{ slug: "referee", kind: "wiki", read: "owner referee", write: "referee" }], salt: "salt",
           faces: [
-            { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf },
-            { handleIndex: 2, petname: "referee", group: "g2", catalog: async () => null },
+            { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+            { handleIndex: 2, key: "referee", petname: "the referee", group: "g2", catalog: async () => null },
           ],
           carry: { put: async () => {}, list: async () => [], clear: async () => {} },
           grant: async () => ({ fresh: true }), lander: 0,
@@ -378,8 +378,8 @@ describe("the share config lands", () => {
     const run = (worn: 0 | 1 | "both") => applyShares({
       entries: async () => entries, salt: "salt", ...(worn === "both" ? {} : { carry }),
       faces: [
-        { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
-        { handleIndex: 1, petname: "reader", group: "g1", catalog: async () => (worn !== 0 ? granteeHalf : null) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn !== 0 ? granteeHalf : null) },
       ],
       grant: async () => ({ fresh: false }),
       flag: { set: async () => {}, clear: async () => {} },
@@ -416,8 +416,8 @@ describe("the share config lands", () => {
     const run = (worn: 0 | 1 | "both") => applyShares({
       entries: async () => entries, salt: "salt", ...(worn === "both" ? {} : { carry }),
       faces: [
-        { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
-        { handleIndex: 1, petname: "reader", group: "g1", catalog: async () => (worn !== 0 ? granteeHalf : null) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn !== 0 ? granteeHalf : null) },
       ],
       grant: async () => ({ fresh: false }),
       flag: { set: async () => {}, clear: async () => {} },
@@ -447,7 +447,7 @@ describe("the share config lands", () => {
     const land = (lit: boolean) => applyShares({
       entries: async () => [{ slug: "notes", kind: "wiki", read: "*", write: "*", owner: "owner" }], salt: "salt",
       flag: { set: async () => {}, clear: async () => {} }, grant: async () => {},
-      faces: [{ handleIndex: 0, petname: "owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) }, { handleIndex: 1, petname: "second", group: lit ? "g1" : null, catalog: async () => null }],
+      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) }, { handleIndex: 1, key: "second", petname: "the second", group: lit ? "g1" : null, catalog: async () => null }],
       workingLayer: async (entry, _owner, members, unheard) => { said.push([members.length, unheard]); return { slug: entry.slug, members: members.length, seated: 0, removed: [], demoted: [], realmId: "r", founded: false }; },
     });
     await land(false); await land(true);
@@ -457,8 +457,8 @@ describe("the share config lands", () => {
 
 describe("a bag's grant rests its locks in the grantee's entry, and only the owner gives a seat", () => {
   const twoFaces = (ownerHalf: ReturnType<typeof half> | null, granteeHalf: ReturnType<typeof half> | null): ShareLitFace[] => [
-    { handleIndex: 0, petname: "owner", group: "g0", catalog: async () => ownerHalf },
-    { handleIndex: 1, petname: "writer", group: "g1", catalog: async () => granteeHalf },
+    { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+    { handleIndex: 1, key: "writer", petname: "the writer", group: "g1", catalog: async () => granteeHalf },
   ];
   const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "writer", write: "writer" }];
   const flag = { set: async () => {}, clear: async () => {} };
@@ -497,7 +497,7 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     const onward: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "writer third", write: "writer" }];
     const out = await applyShares({
       entries: async () => onward, salt: "salt", flag,
-      faces: [...twoFaces(null, granteeHalf), { handleIndex: 2, petname: "third", group: "g2", catalog: async () => half() }],
+      faces: [...twoFaces(null, granteeHalf), { handleIndex: 2, key: "third", petname: "the third", group: "g2", catalog: async () => half() }],
       grant: async (g) => { asked.push(g.owner); },
     });
     expect(out).toMatchObject({ granted: 0, notTheOwner: ["notes"], unowned: [] });
@@ -508,10 +508,26 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     const said: Array<[number, boolean]> = [];
     const land = (lit: boolean, unshare?: readonly string[]) => applyShares({
       entries: async () => [{ slug: "notes", kind: "wiki", read: "*", write: "*", owner: "owner" }], salt: "salt", flag, grant: async () => {}, ...(unshare ? { unshare } : {}),
-      faces: [{ handleIndex: 0, petname: "owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) }, { handleIndex: 1, petname: "second", group: lit ? "g1" : null, catalog: async () => null }],
+      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => half({ [NOTES]: "automerge:notesDoc" }) }, { handleIndex: 1, key: "second", petname: "the second", group: lit ? "g1" : null, catalog: async () => null }],
       workingLayer: async (entry, _owner, members, unheard) => { said.push([members.length, unheard]); return { slug: entry.slug, members: members.length, seated: 0, removed: [], demoted: [] }; },
     });
     await land(false); await land(true); await land(false, ["notes"]);
     expect(said).toEqual([[0, true], [1, false], [0, false]]);
+  });
+
+  test("RED SA15 — the landing grants the face whose key the entry names, whatever word it wears today, and never the face that took its old word", async () => {
+    const [HERON, MOTH] = ["1b1b1b1b-0000-4000-8000-000000000001", "2c2c2c2c-0000-4000-8000-000000000002"];
+    const ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), grants: number[] = [];
+    const out = await applyShares({
+      entries: async () => [{ slug: "notes", kind: "bag", read: HERON, write: "" }], salt: "salt", flag,
+      faces: [
+        { handleIndex: 0, key: "owner", petname: "owner", group: "g0", catalog: async () => ownerHalf },
+        { handleIndex: 1, key: HERON, petname: "crane", group: "g1", catalog: async () => half() },
+        { handleIndex: 2, key: MOTH, petname: "heron", group: "g2", catalog: async () => half() },
+      ],
+      grant: async (g) => { grants.push(g.grantee); },
+    });
+    expect(grants).toEqual([1]);
+    expect(out.waiting).toEqual([]);
   });
 });

@@ -1,9 +1,9 @@
 /**
- * share-config — who may read and write a bag, in ONE place: TW5-native entries over face pet-names, one resolver, the file wins.
+ * share-config — who may read and write a bag, in ONE place: TW5-native entries over face keys, one resolver, the file wins.
  *
  *   SC1 — a filter reads as a title list: bare names, [[bracketed]] names, `*`; any filter operator refuses by name
  *   SC2 — the one resolver: house canon reads the floor for every face and takes no write by an entry; a custom bag with no entry stays its owner's; an entry
- *         reads and writes for the faces it names (the owner always, a writer reads), and a name matching no face waits named
+ *         reads and writes for the faces it names (the owner always, a writer reads), and a word matching no face waits named
  *   SC3 — the grants an entry owes: owner -> each other face it names, `edit` for a writer; a house canon bag owes none
  *   SC4 — the opaque flag names no face, no bag and no access
  *   SC5 — share.tid round-trips, a person's hand edit reads, a torn record refuses by its place
@@ -13,15 +13,15 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  ShareConfigRefusal, householdShareEntries, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
+  ShareConfigRefusal, faceKeyOf, householdShareEntries, keyedShareEntry, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
   shareEntryBag, shareEntryOf, shareEntryFields, shareEntryTitle, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
 } from "../src/share-config.js";
 import { bagUri } from "../src/lar-uris.js";
 
 const FACES: ShareFace[] = [
-  { handleIndex: 0, petname: "joshua-fontany" },
-  { handleIndex: 1, petname: "joshua-fontany-engineer" },
-  { handleIndex: 2, petname: "joshua fontany referee" },
+  { handleIndex: 0, key: "key-human", petname: "joshua-fontany" },
+  { handleIndex: 1, key: "key-engineer", petname: "joshua-fontany-engineer" },
+  { handleIndex: 2, key: "key-referee", petname: "joshua fontany referee" },
 ];
 
 describe("the share config", () => {
@@ -38,7 +38,7 @@ describe("the share config", () => {
     expect(resolveShare({ bag: sdm, entries: [], faces: FACES, houseCanon: true })).toMatchObject({ read: [0, 1, 2], write: [], source: "house-canon" });
     expect(resolveShare({ bag: sdm, entries: [{ slug: "sdm", kind: "bag", read: "*", write: "*" }], faces: FACES, owner: 1, houseCanon: true })).toMatchObject({ write: [], source: "house-canon" });
     expect(resolveShare({ bag: garden, entries: [], faces: FACES, owner: 1 })).toMatchObject({ read: [1], write: [1], source: "private" });
-    const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "[[joshua fontany referee]] nobody-here", write: "joshua-fontany" }];
+    const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "key-referee nobody-here", write: "key-human" }];
     const answer = resolveShare({ bag: notes, entries, faces: FACES, owner: 1 });
     expect(answer).toMatchObject({ read: [0, 1, 2], write: [0, 1], waiting: ["nobody-here"], source: "entry" });
     expect(shareEntryBag(entries[0]!)).toBe(notes);
@@ -46,7 +46,7 @@ describe("the share config", () => {
 
   test("SC3 — the grants an entry owes; house canon owes none", () => {
     const entries: ShareEntry[] = [
-      { slug: "notes", kind: "bag", read: "[[joshua fontany referee]]", write: "joshua-fontany" },
+      { slug: "notes", kind: "bag", read: "key-referee", write: "key-human" },
       { slug: "sdm", kind: "bag", read: "*", write: "" },
     ];
     const grants = owedGrants({ entries, faces: FACES, ownerOf: (b) => (b === bagUri("notes") ? 1 : 0), houseCanon: (b) => b === bagUri("sdm") });
@@ -83,11 +83,33 @@ describe("the share config", () => {
     expect(r.put.map((x) => x.slug).sort()).toEqual(["new", "notes"]);
     expect(r.remove).toEqual(["$:/config/lares/share/old"]);
     expect(reconcileShareEntries(null, control)).toEqual({ put: [], remove: [] });
+    const owned = [{ ...control[0]!, owner: "key-human" }];
+    expect(reconcileShareEntries(owned, [control[0]!]).put, "RED: an owner alone in the file reaches the vessel state").toEqual(owned);
+  });
+
+  test("SC7 — a door turns a word into the key of the face that wears it; a key stands; a word no face wears, or two wear, waits", () => {
+    const entry: ShareEntry = { slug: "notes", kind: "wiki", read: "* [[joshua fontany referee]] nobody", write: "key-engineer", owner: "joshua-fontany" };
+    const keyed = keyedShareEntry(entry, FACES);
+    expect(keyed).toEqual({ ...entry, read: "* key-referee nobody", owner: "key-human" });
+    expect(keyedShareEntry(keyed, FACES), "a keyed entry comes back untouched").toBe(keyed);
+    const twins: ShareFace[] = [...FACES, { handleIndex: 3, key: "key-twin", petname: "joshua-fontany" }];
+    expect(faceKeyOf("joshua-fontany", twins)).toBeNull();
+    expect(faceKeyOf("joshua-fontany", [{ handleIndex: 0, key: null, petname: "joshua-fontany" }])).toBeNull();
+  });
+
+  test("SC8 — a key a former house left reads as the face its label names, where the word and the handle both agree", () => {
+    const old = "3d3d3d3d-0000-4000-8000-000000000003";
+    const at = (handleIndex: number) => faceKeyOf(old, FACES, () => ({ petname: "joshua-fontany", handleIndex }));
+    expect(at(0)).toBe("key-human");
+    expect(at(2), "another handle's label names another face").toBeNull();
+    expect(faceKeyOf(old, FACES), "a key with no label waits").toBeNull();
+    const held: ShareFace[] = [...FACES, { handleIndex: 4, key: old, petname: "moth" }];
+    expect(faceKeyOf(old, held, () => ({ petname: "joshua-fontany", handleIndex: 0 })), "a face that carries the key wins over a label").toBe(old);
   });
 });
 
 describe("household scope by default (operator ruling 2026-12-09): every face of the one human seats in every household realm", () => {
-  const faces: ShareFace[] = [{ handleIndex: 0, petname: "hearth" }, { handleIndex: 1, petname: "second" }, { handleIndex: 2, petname: "third" }];
+  const faces: ShareFace[] = [{ handleIndex: 0, key: "hearth", petname: "a" }, { handleIndex: 1, key: "second", petname: "b" }, { handleIndex: 2, key: "third", petname: "c" }];
   test("RED: a realm wiki no entry names takes the default entry, and the landing owes every sibling face a writer's grant", () => {
     const entries = householdShareEntries([], ["kahu", "forge"], () => "hearth");
     expect(entries.map((r) => [r.slug, r.kind, r.read, r.write, r.owner])).toEqual([["forge", "wiki", "*", "*", "hearth"], ["kahu", "wiki", "*", "*", "hearth"]]);
