@@ -79,15 +79,14 @@ Testimony: the door checks; this slot grants nothing.
 \function log.asked() [all[tiddlers]prefix[$:/lares/shore/log/event/]] :filter[<kind>!is[blank]else{!!kind}match{!!kind}] :filter[<boot>!is[blank]else{!!boot}match{!!boot}]
 \function log.waits() [{!!ack}!is[blank]else[0]compare:number:lt{!!last-seq}]
 \function log.kept() [function[log.asked]] :filter[<held>match[true]then<log.waits>else[all]!is[blank]]
-\function log.nl() [charcode[10]]
 <$let kept={{{ [function[log.kept]!nsort[last-seq]sort[boot]] +[format:titlelist[]join[ ]] }}} total={{{ [enlist<kept>count[]] }}}>
 <$list filter="[<total>match[0]]" variable="none"><$text text="no record answers this query"/></$list>
 <$list filter="[<kind>is[blank]then<kept>enlist-input[]each[kind]get[kind]sort[]] :sort:number:reverse[enlist<kept>field:kind<currentTiddler>get[count]sum[]]" variable="one">
-<$text text=```${ [enlist<kept>field:kind<one>get[count]sum[]pad[7],[ ]] }$ line(s) ${ [enlist<kept>field:kind<one>count[]pad[4],[ ]] }$ record(s)  $(one)$```/><$text text=<<log.nl>>/>
+<$lar.line text=```${ [enlist<kept>field:kind<one>get[count]sum[]pad[7],[ ]] }$ line(s) ${ [enlist<kept>field:kind<one>count[]pad[4],[ ]] }$ record(s)  $(one)$```/>
 </$list>
 <$list filter="[enlist<kept>limit<limit>]">
-<$text text=```${ [{!!severity}pad:suffix[5],[ ]] }$ ${ [{!!kind}] }$${ [{!!subject}!is[blank]addprefix[ ]] }$ ×${ [{!!count}] }$ seq ${ [{!!first-seq}] }$..${ [{!!last-seq}] }$ boot ${ [{!!boot}] }$${ [<log.waits>!is[blank]then[ held]] }$```/><$text text=<<log.nl>>/>
-<$text text=```      ${ [{!!text}] }$```/><$text text=<<log.nl>>/>
+<$lar.line text=```${ [{!!severity}pad:suffix[5],[ ]] }$ ${ [{!!kind}] }$${ [{!!subject}!is[blank]addprefix[ ]] }$ ×${ [{!!count}] }$ seq ${ [{!!first-seq}] }$..${ [{!!last-seq}] }$ boot ${ [{!!boot}] }$${ [<log.waits>!is[blank]then[ held]] }$```/>
+<$lar.line text=```      ${ [{!!text}] }$```/>
 </$list>
 <$list filter="[<total>subtract<limit>compare:number:gt[0]]" variable="more"><$text text=```$(more)$ more record(s) stand unshown: name a kind, or a larger limit```/></$list>
 </$let>
@@ -149,6 +148,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iOs6C8Bly5iJHSZbLA5FnOOKcpwlfut9RQoRdiChYvg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GGEuP7AKSa8R7tEpj1aBP8T_sKPQ_Knj3IXNFAAEX-k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

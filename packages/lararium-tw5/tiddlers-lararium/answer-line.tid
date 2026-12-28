@@ -1,0 +1,9 @@
+title: lar:///ha.ka.ba/lararium/functions/answer-line
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+\widget $lar.line(text)
+\whitespace trim
+<$text text=<<text>>/><$text text={{{ [charcode[10]] }}}/>
+\end
+<!-- One line of an answer a card draws as plain text: its words, then the line's end. -->

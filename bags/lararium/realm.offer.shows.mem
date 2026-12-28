@@ -68,33 +68,32 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\function offer.nl() [charcode[10]]
 \function offer.short(cid) [<cid>split[]first[16]join[]addsuffix[…]]
 \function offer.word(record) [<record>jsonget[freshness]match[canon-is-fresher]then[⚠ canon is fresher]] ~[<record>jsonget[freshness]]
 \function offer.side(key) [<field>jsonextract<key>match[null]then[(absent)]] ~[<field>jsonget<key>split[]first[80]join[]jsonstringify[]addprefix["]addsuffix["]]
 <$let grain={{{ [<answer>jsonget[grain]] }}} has={{{ [<answer>jsonget[has]] }}}>
-<$text text=<<has>>/><$text text=<<offer.nl>>/>
+<$lar.line text=<<has>>/>
 <$list filter="[<grain>match[list]]" variable="list">
 <$let offers={{{ [<answer>jsonextract[offers]] }}}>
-<$list filter="[<offers>jsonindexes[]count[]match[0]]" variable="none"><$text text="offer show: no open offer on this Nexus's table"/><$text text=<<offer.nl>>/></$list>
+<$list filter="[<offers>jsonindexes[]count[]match[0]]" variable="none"><$lar.line text="offer show: no open offer on this Nexus's table"/></$list>
 <$list filter="[<offers>jsonindexes[]]" variable="at"><$let entry={{{ [<offers>jsonextract<at>] }}}><$let records={{{ [<entry>jsonextract[records]] }}}>
-<$text text=```${ [<entry>jsonget[cid]] }$  ${ [<entry>jsonget[bag]] }$  offerer ${ [<entry>jsonget[offerer]] :map[function[offer.short],<currentTiddler>] }$${ [<entry>jsonget[carried]match[true]then[  (carried)]] }$${ [<entry>jsonget[fresher]match[true]then[  ⚠ canon is fresher]] }$```/><$text text=<<offer.nl>>/>
+<$lar.line text=```${ [<entry>jsonget[cid]] }$  ${ [<entry>jsonget[bag]] }$  offerer ${ [<entry>jsonget[offerer]] :map[function[offer.short],<currentTiddler>] }$${ [<entry>jsonget[carried]match[true]then[  (carried)]] }$${ [<entry>jsonget[fresher]match[true]then[  ⚠ canon is fresher]] }$```/>
 <$list filter="[<records>jsonindexes[]]" variable="r"><$let record={{{ [<records>jsonextract<r>] }}}>
-<$text text=```  ${ [function[offer.word],<record>] }$  ${ [<record>jsonget[title]] }$```/><$text text=<<offer.nl>>/>
+<$lar.line text=```  ${ [function[offer.word],<record>] }$  ${ [<record>jsonget[title]] }$```/>
 </$let></$list>
 </$let></$let></$list>
-<$list filter="[<answer>jsonget[next]!match[null]]" variable="next"><$text text=```more: after=$(next)$```/><$text text=<<offer.nl>>/></$list>
+<$list filter="[<answer>jsonget[next]!match[null]]" variable="next"><$lar.line text=```more: after=$(next)$```/></$list>
 </$let>
 </$list>
 <$list filter="[<grain>match[item]]" variable="item">
 <$let diffs={{{ [<answer>jsonextract[diffs]] }}} records={{{ [<answer>jsonextract[records]] }}}>
-<$text text=```offer ${ [<answer>jsonget[cid]] }$ → ${ [<answer>jsonget[bag]] }$${ [<answer>jsonget[carried]match[true]then[ (carried)]] }$```/><$text text=<<offer.nl>>/>
+<$lar.line text=```offer ${ [<answer>jsonget[cid]] }$ → ${ [<answer>jsonget[bag]] }$${ [<answer>jsonget[carried]match[true]then[ (carried)]] }$```/>
 <$list filter="[<diffs>jsonindexes[]]" variable="at"><$let diff={{{ [<diffs>jsonextract<at>] }}}><$let title={{{ [<diff>jsonget[title]] }}} fields={{{ [<diff>jsonextract[fields]] }}}>
 <$let record={{{ [<records>jsonindexes[]] :map[<records>jsonextract<currentTiddler>] :filter[jsonget[title]match<title>] }}}>
-<$text text=```  $(title)$  ${ [function[offer.word],<record>] }$```/><$text text=<<offer.nl>>/>
+<$lar.line text=```  $(title)$  ${ [function[offer.word],<record>] }$```/>
 </$let>
 <$list filter="[<fields>jsonindexes[]]" variable="f"><$let field={{{ [<fields>jsonextract<f>] }}}>
-<$text text=```    ${ [<field>jsonget[field]] }$: ${ [function[offer.side],[canon]] }$ → ${ [function[offer.side],[offered]] }$```/><$text text=<<offer.nl>>/>
+<$lar.line text=```    ${ [<field>jsonget[field]] }$: ${ [function[offer.side],[canon]] }$ → ${ [function[offer.side],[offered]] }$```/>
 </$let></$list>
 </$let></$let></$list>
 </$let>
@@ -159,6 +158,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z6ID0Lp94Vtit4HCKN5BYJ9qjjyh3TzIpyO69ZQUW6k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-ztODswt4CbjmdVVdXcx2zq0qXnN98qrCYoh4ljRH2Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

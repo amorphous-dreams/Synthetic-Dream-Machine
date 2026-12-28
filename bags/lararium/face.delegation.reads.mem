@@ -85,11 +85,10 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\function grant.nl() [charcode[10]]
 \function grant.of(key) [<entry>jsonget<key>!match[null]] ~none
 <$let grants={{{ [<answer>jsonextract[delegations]] }}}>
 <$list filter="[<grants>jsonindexes[]]" variable="at"><$let entry={{{ [<grants>jsonextract<at>] }}}>
-<$text text=```${ [<entry>jsonget[cid]] }$ ${ [<entry>jsonget[status]] }$ agent=${ [function[grant.of],[agent]] }$ prefix=${ [function[grant.of],[prefix]] }$ revoked-by=${ [function[grant.of],[revokedBy]] }$```/><$text text=<<grant.nl>>/>
+<$lar.line text=```${ [<entry>jsonget[cid]] }$ ${ [<entry>jsonget[status]] }$ agent=${ [function[grant.of],[agent]] }$ prefix=${ [function[grant.of],[prefix]] }$ revoked-by=${ [function[grant.of],[revokedBy]] }$```/>
 </$let></$list>
 </$let>
 ````
@@ -151,6 +150,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;m8Px7UEtgBvJN_mf87_kYepQ7YjD3Z6b2rhdkxPMjSE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rTMejM8Dmy2jYmKDy9bxHS4UNWlc9RTL5LsRwRccBig`>>
 
 <<^ code=`&#x0004;` to=`?`>>
