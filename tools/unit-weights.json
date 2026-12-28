@@ -983,7 +983,6 @@
   "tests/vessel-census-live-door.test.ts": 0,
   "tests/vessel-census.test.ts": 0,
   "tests/vessel-condition.test.ts": 0,
-  "tests/vessel-fresher.test.ts": 0,
   "tests/vessel-read-catalog-absent.test.ts": 0,
   "tests/vessel-read-engine-meter.test.ts": 0.1,
   "tests/vessel-read-falls.test.ts": 0.1,

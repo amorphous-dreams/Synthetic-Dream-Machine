@@ -17,7 +17,7 @@ import { repoReach, wearOf } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
   makeDaemonBehavior, makeWhereReactor, makeResolveReactor, makeListWikisReactor,
-  registerActionReactors, makeFresherCanonReactor, makeOverrideBasesReactor, makeTw5Deserializer,
+  registerActionReactors, makeOverrideBasesReactor, makeTw5Deserializer,
   makeCatalogAccessor, findOrThrow,
   makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
   makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
@@ -1860,9 +1860,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // The daemon island's engine as its deserializer registry, read lazily through its live $tw at action time: every
         // reactor below stands beside it, and LOAD and INGEST parse each carrier inside it.
         const tw5 = makeTw5Deserializer(ctx.tw5);
-        // THE FRESHER-CANON READ: the working copies that shadow a canon record fresher than the one they forked from
-        // (`override-bases.ts`), reached by the same access the action verbs reach a deep bag by. It reads alone.
-        registry.register("fresher-canon", makeFresherCanonReactor({ composite: ctx.composite, reach, tw5 }), { summary: "Read the working copies of one wiki that shadow a canon record fresher than the one each forked from; nothing writes.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
         registry.register("override-bases", makeOverrideBasesReactor({ composite: ctx.composite, reach, tw5 }), { summary: "Read the override base each working copy of one layer names, by title, so an export carries it; nothing writes.", surfaces: [VERB_SURFACE.cli] });
         registerActionReactors(registry, {
           composite: ctx.composite,
