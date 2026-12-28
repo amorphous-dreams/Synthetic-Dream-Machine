@@ -13,6 +13,10 @@ module-type: startup
  * its sections inside its text lands cut (lar:///ha.ka.ba/kina/an-uncut-meme-draws-empty-sections). A bare `addTiddler` from
  * code passes neither hook and lands as written.
  *
+ * A WHOLE FILE SAVES AS THE PAGE IT DESCRIBES. A raw draft holds a file's own text, its declaration, header and closing marks
+ * included. Where that text's frame reads whole, the deserializer that reads files answers the page, its fields and its sections.
+ * The title the save names stands over the header's. A torn frame saves as typed.
+ *
  * WHAT IT LEAVES ALONE. A draft; a page of another type; a page whose text holds no section outside a code fence (the cutter
  * answers no children, and the page lands as typed). A section the new text omits stays: only its own delete removes it. A
  * section whose words read the same takes no write. A section that already stands takes the new words and keeps its other fields.
@@ -25,7 +29,8 @@ module-type: startup
  * DAM: no clock, no state. The hook names no wiki, so the draft itself says which store holds it.
  */
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
-import { splitBodyTiddler } from "../deserializer.js";
+import { frameShape } from "@lararium/memetic-frame";
+import { deserializeCarrier, splitBodyTiddler } from "../deserializer.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 interface Saved { readonly fields: Fields }
@@ -47,8 +52,10 @@ export function startup(): void {
     const title = String(next.fields["title"] ?? ""), text = next.fields["text"];
     if (next.fields["type"] !== CARRIER_TYPE || typeof text !== "string" || next.fields["draft.of"] !== undefined || title === "") return next;
     const mark = title.indexOf("#"), root = mark < 0 ? title : title.slice(0, mark);
-    const { parent, children } = splitBodyTiddler(root, mark < 0 ? "" : title.slice(mark), text, next.fields as Record<string, string>);
-    if (children.length === 0) return next;
+    const whole = mark < 0 && frameShape(text).kind === "framed" ? deserializeCarrier(text, { title }).records : undefined;
+    const { parent, children } = whole ? { parent: whole[0]!, children: whole.slice(1) }
+      : splitBodyTiddler(root, mark < 0 ? "" : title.slice(mark), text, next.fields as Record<string, string>);
+    if (whole === undefined && children.length === 0) return next;
     const wiki = draft === undefined ? $tw.wiki
       : [$tw.wiki, ...($tw.lares?.wikis?.list() ?? []).map((one) => one.wiki)].find((one) => one.getTiddler(String(draft.fields["title"])) === draft) ?? $tw.wiki;
     // A rename rides this save: a section the typed text holds leaves the name the page leaves, with its fields, for the name it takes.
@@ -61,7 +68,7 @@ export function startup(): void {
       wiki.addTiddler(new $tw.Tiddler(stands ?? child, { title: at, text: child["text"] }, moves && typeof stands["uri-path"] === "string" && at.startsWith("lar:///") ? { "uri-path": at.slice("lar:///".length) } : {}));
       if (moves) wiki.deleteTiddler(left);
     }
-    return new $tw.Tiddler(next, { text: parent["text"] });
+    return new $tw.Tiddler(next, whole ? parent : { text: parent["text"] }, { title });
   };
   $tw.hooks.addHook("th-saving-tiddler", cut);
   // An import lands each tiddler through its own hook and names no draft: the page arrives in the page's own store.

@@ -77,6 +77,32 @@ for (const skins of ["grammar", "house"] as const) {
       expect(get(`${P}#/a`)?.["kept"]).toBe("yes");
     });
 
+    /** A file's own text, as a raw draft holds it. The seal names other words: a hand mended the file since. */
+    const file = (page: string, body: string, close = "<<^ code=`&#x0003;` bcc=`ni:///sha-256;50Z-w7sZ7A-Jilaq1LLXJNXx7hrTMzcSyhC4mdMxnx0`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n"): string =>
+      "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>\n\n"
+      + `<<^ code=\`&#x0001;\` namespace=\`x\` from=\`?\` to=\`${page}\`>>\n<<^ code=\`&#x0002;\`>>\n\n`
+      + `\`\`\`toml meta\ncaption = "From the file"\ntitle = "${page}"\ntype = "${TYPE}"\n\`\`\`\n\n${body}\n\n${close}`;
+
+    test("a whole file saves as the page it describes: its body, its header's fields, its sections", () => {
+      const P = "lar:///ha.ka.ba/garden/typed/file", Q = "lar:///ha.ka.ba/garden/typed/file-moved";
+      save(P, ahu("#/a", "Old words."));
+      const page = save(P, file(P, `! Top\n\n${ahu("#/a", "Mended words.")}`));
+      expect([page["title"], page["caption"], page["type"]]).toEqual([P, "From the file", TYPE]);
+      expect(String(page["text"]).trim()).toBe(`! Top\n\n<<~ kahea ahu slot=\`${P}#/a\`>>`);
+      expect(String(get(`${P}#/a`)?.["text"]).trim()).toBe("Mended words.");
+      // No section inside, and another title typed for the page: the body still lands bare, under the title the hand gave.
+      const moved = save(P, file(P, "Only words."), Q);
+      expect([moved["title"], moved["caption"], String(moved["text"]).trim()]).toEqual([Q, "From the file", "Only words."]);
+    });
+
+    test("CONTROL: a torn file saves as typed, and a page of another type keeps a file's text whole", () => {
+      const P = "lar:///ha.ka.ba/garden/typed/torn", torn = file(P, "Words.", "");
+      expect(save(P, torn)["text"]).toBe(torn);
+      const text = file(P, ahu("#/x", "Shown.")), plain = tw.hooks.invokeHook("th-saving-tiddler", new tw.Tiddler({ title: P, type: "text/plain", text }));
+      expect(plain.fields["text"]).toBe(text);
+      expect(get(`${P}#/x`)).toBeUndefined();
+    });
+
     test("a draft cuts nothing", () => {
       const P = "lar:///ha.ka.ba/garden/typed/five";
       const said = tw.hooks.invokeHook("th-saving-tiddler", new tw.Tiddler({ title: `Draft of '${P}'`, "draft.of": P, type: TYPE, text: ahu("#/a", "Words.") }));
