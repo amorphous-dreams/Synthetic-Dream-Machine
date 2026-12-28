@@ -344,25 +344,6 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; out.mockRestore(); err.mockRestore(); }
   });
 
-  test("★ a reading card runs the line it spells, with the caller's json beside it, and a line that comes back to its own card refuses once ★", async () => {
-    const address = "lar:///oracle.calendar.dates";
-    let line = ["ddate", "14", "12", "2026"];
-    h.replyFor = () => ({ has: "<<~ has name=`" + address + "`>>", handler: "host", address, params: {}, line });
-    const out = vi.spyOn(console, "log").mockImplementation(() => {}), wrote = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never);
-    const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    const said = (): string => [...out.mock.calls, ...wrote.mock.calls].flat().join(" ");
-    try {
-      expect(await dispatch([address, "day=14", "month=12", "year=2026"])).toBe(0);
-      expect(said()).toMatch(/YOLD/);
-      expect(h.calls, "the vessel's call alone").toHaveLength(1);
-      line = [address];
-      h.calls.length = 0;
-      expect(await dispatch([address, "json=true"])).not.toBe(0);
-      expect(said()).toContain("host-door-unseated");
-      expect(h.calls).toHaveLength(2);
-    } finally { h.replyFor = null; out.mockRestore(); wrote.mockRestore(); err.mockRestore(); }
-  });
-
   test("★ whether a host door previews is a fact of its code: a layer that claims dry/walks for the repack or the draft pull makes the dry call refuse mu-cell-empty before anything runs ★", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never);

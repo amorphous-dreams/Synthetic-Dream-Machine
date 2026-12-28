@@ -72,7 +72,7 @@ import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
-import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, kaheaTitles, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, seatsOf, skinOmits, skinLine } from "../affordance-lines.js";
+import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, kaheaTitles, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, heedChanges } from "../wiki-changes.js";
 import { argOnSurface, answersWhole, boundInside, carrierOf, carrierRootsIn, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
@@ -136,8 +136,6 @@ export interface CallPlan {
   readonly dryWalks?: boolean | undefined;
   /** The house verb a host line names (`asks/<verb>`), with the answer key that must read true where one stands (`wants/<key>`). */
   readonly asks?: { readonly verb: string; readonly wants?: string } | undefined;
-  /** The words the terminal runs where a host line reads `runs/line`: the card's own spelling, its bound params in their seats. */
-  readonly line?: readonly string[] | undefined;
   /** The lens a `mu` param asked and the cell that answers it (landing 6); absent where the call names no `mu`. */
   readonly mu?: MuCall | undefined;
   /** The range an `aperture` param asked, read to its band (the keyword head); absent where the call names none. */
@@ -1013,21 +1011,6 @@ export function asksOf(reader: CallReader, carrier: string, surface: AffordSurfa
   return verb === "" ? null : { verb, ...(wants === "" ? {} : { wants }) };
 }
 
-/**
- * THE LINE A READING CARD RUNS (`runs/line`): the words its terminal line spells, then each param the caller named, a seated one by its
- * place and every other as `name=value`. The card says it once and seats no function. An act keeps its own typed line, so a card carries
- * the mark only where its door reads. Null where the card's terminal line carries none.
- */
-export function lineOf(reader: CallReader, carrier: string, bound: Readonly<Record<string, unknown>>, named: ReadonlySet<string>): readonly string[] | null {
-  const own = skinLine(skinLines(reader.textOf, carrier), "cli");
-  const spells = (own?.params["spells"] ?? "").trim().split(/\s+/).filter(Boolean);
-  if (own?.params["handler"] !== "host" || own.params["runs"] !== "line" || spells.length === 0) return null;
-  const seats = seatsOf(takesLines(reader.textOf, carrier));
-  const args = Object.entries(bound).filter(([name, value]) => named.has(name) && value !== undefined && value !== null && value !== false);
-  const seated = args.filter(([name]) => seats.has(name)).sort(([a], [b]) => seats.get(a)!.seat - seats.get(b)!.seat).map(([name, value]) => `${seats.get(name)!.lead}${String(sigilArg(value))}`);
-  return [...(spells[0] === "lares" ? spells.slice(1) : spells), ...seated, ...args.filter(([name]) => !seats.has(name)).map(([name, value]) => `${spellArg("cli", name, own)}=${String(sigilArg(value))}`)];
-}
-
 /** True where the door that runs the carrier on this surface says it walks a dry path (`dry/walks` on its skin line). */
 export function walksDry(reader: CallReader, carrier: string, surface: AffordSurface): boolean {
   const lines = skinLines(reader.textOf, carrier);
@@ -1090,14 +1073,12 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
   // THE RANGE RIDES AS ASKED: a caller who named its number keeps it (`16/arc`, the seed's N/rank: a msg's panel lands it whole);
   // a lone rank word rides as the rank. A door that reads a band takes the rank after the slash.
   if (aperture !== undefined) shaped["aperture"] = /\d/.test(aperture.asked) ? `${aperture.n}/${aperture.rank}` : aperture.rank;
-  const line = handler === "host" && surface === "cli" ? lineOf(reader, carrier, shaped, new Set(Object.keys(params))) : null;
   return {
     address, carrier, surface, params: shaped, said: speak(params),
     host: handler !== null, seat: handler === "seat", dryWalks: handler !== null && walksDry(reader, carrier, surface),
     ...(mu !== undefined ? { mu, muDefaulted: params["mu"] === undefined } : {}),
     ...(aperture !== undefined ? { aperture } : {}),
     ...(asks !== null ? { asks } : {}),
-    ...(line !== null ? { line } : {}),
     ...(act !== null ? { act } : {}),
     ...(page !== null ? { page } : {}),
     ...(checks !== null ? { checks } : {}),
@@ -1236,7 +1217,7 @@ export function hostAnswer(plan: CallPlan, receipt: CallReceipt): Record<string,
   // otherwise, before the host sees a plan.
   if (isDryPlan(plan) && plan.dryWalks !== true) throw dryUnwalked(plan);
   const seat: VoiceSeat = plan.seat === true ? "seat" : "host";
-  return muAnswer(stampAnswer({ handler: seat, address: plan.address, params: plan.params, ...(plan.asks === undefined ? {} : { asks: plan.asks }), ...(plan.line === undefined ? {} : { line: plan.line }) }, plan.address, receipt, seat), plan);
+  return muAnswer(stampAnswer({ handler: seat, address: plan.address, params: plan.params, ...(plan.asks === undefined ? {} : { asks: plan.asks }) }, plan.address, receipt, seat), plan);
 }
 
 /** Iris-Sprite's shrine: the machina's deterministic voice, its templates read through the caller's stack (landing 21). */

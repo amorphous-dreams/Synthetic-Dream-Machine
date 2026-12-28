@@ -81,7 +81,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares nexus realm-bags
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares nexus realm-bags]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares nexus realm-bags]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -97,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5mIFYTeJBjO9Ietq-3hSTtWSWrm0ohuUs0QPjygDnNk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ckkEL8plfhB0DIX22vMioEfKB8Za1BrfhcyQIJJte8M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

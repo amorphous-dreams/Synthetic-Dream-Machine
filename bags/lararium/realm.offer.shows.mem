@@ -58,7 +58,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares meme offer show
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares meme offer show]] ~ the terminal; bare lists the open offers, a cid reads one`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares meme offer show]] ~ the terminal; bare lists the open offers, a cid reads one`>>
 ```
 
 <<~/ahu>>
@@ -84,6 +84,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ghATaF336xhHxkuCxwxStIpndTM29Fh5tLXAvGVUuas`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6W7TtlI3OmELYZMLRVcwiSfp12ChIqAe38ndnDwTBLI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -81,7 +81,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares realm list
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host runs/line spells/[[lares realm list]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares realm list]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -97,6 +97,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gelBUE1AGjGOIqsWvy06kdTvcQoBXU9FH0s-VJMvg0Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;e4NN2-QxHfn3da6kEnFg0UzV8gpGee4dLeaOMysAoK4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
