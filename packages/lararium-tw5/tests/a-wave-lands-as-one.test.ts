@@ -113,8 +113,8 @@ describe("a wave of files", () => {
       return carriers[0]!;
     };
     /** The file lands, the two agree there, and a hand then edits the page. */
-    const agreed = async (title: string, ext: string, body: string, edit: Record<string, string>) => {
-      const s = await house(), first = await lands(s, title, ext, body), heads = [...s.working.headsNow()!], at = edit["title"]!;
+    const agreed = async (title: string, ext: string, body: string, edit: Record<string, string>, layers: Parameters<typeof shore>[0] = {}) => {
+      const s = await house(layers), first = await lands(s, title, ext, body), heads = [...s.working.headsNow()!], at = edit["title"]!;
       s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(at)!, edit)); await turns(4); await s.rest();
       return { s, base: { hash: first["canonicalHash"] as string, heads } };
     };
@@ -137,6 +137,14 @@ describe("a wave of files", () => {
       expect(await lands(s, uri, ".mem", meme("one", null), base)).toMatchObject({ decision: "ingest", merged: true });
       expect(await text(s, `${uri}#/two`)).toBeNull();
       expect(s.wiki.allTitles().map((title) => s.wiki.getTiddler(title)?.fields).filter((fields) => fields?.["draft.of"] === `${uri}#/two`).map((fields) => fields!["text"])).toEqual(["typed"]);
+    });
+
+    test("a section a lower layer still holds leaves under a mark: the typed words rest beneath it, no draft rises, and the answer says so", async () => {
+      const slot = `${uri}#/two`, { s, base } = await agreed(uri, ".mem", meme("one", "two"), { title: slot, text: "typed" }, { canon: [{ title: slot, text: "canon's" }] });
+      const { warnings } = await lands(s, uri, ".mem", meme("one", null), base);
+      expect(warnings).toEqual([expect.stringContaining(`${slot}: the file cut this section`)]);
+      expect([(await s.working.get(slot))!.meta?.deleted, (await s.working.get(slot))!.tiddler["text"], s.wiki.getTiddler(slot)]).toEqual([true, "typed", undefined]);
+      expect(s.wiki.allTitles().filter((title) => title.startsWith("Draft of"))).toEqual([]);
     });
 
     test("CONTROL: a base that names no heads still waits for a person", async () => {

@@ -39,7 +39,10 @@ export function familyAt(sink: MemeSink, heads: readonly string[], landing?: (mo
     landFamily: async (records, leaving, message) => {
       const kept = await Promise.all(records.map(same)), moves = records.filter((_, i) => !kept[i]);
       await landing?.(moves);
-      if (sink.landFamily) return sink.landFamily(moves, leaving, message, heads);
+      // A CUT SECTION GOES TO ABSENT where no lower layer holds it, and the store hands back words its cutter never saw. A kāpae rises only
+      // over a lower copy, and such words rest beneath it.
+      const lower = await Promise.all(leaving.map((title) => sink.beneath?.(title) ?? true)), retracts = leaving.filter((_, i) => !lower[i]);
+      if (sink.landFamily) return sink.landFamily(moves, leaving, message, heads, retracts);
       for (const fields of moves) await sink.land(fields, heads, message);
       for (const title of leaving) await sink.tombstone(title, message, heads);
     },

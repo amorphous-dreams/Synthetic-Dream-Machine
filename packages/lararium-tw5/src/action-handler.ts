@@ -125,6 +125,7 @@ import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyV
 import { snapshotUnderOverrides, fresherAfterChange, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
 import { familyAt } from "./family-at.js";
+import { restsBeneath } from "./meme-sinks.js";
 import { caughtByMoves, forwarderText, says, withCaught, type Caught, type Move, type RelinkingWiki } from "./relink-caught.js";
 import { retitled } from "./ingest-gate.js";
 import { wikiHandsLeave, wikiHoldsHand, wikiLandsWaves } from "./island-recipe.js";
@@ -1391,13 +1392,14 @@ async function waveOver(access: BagAccess, action: IngestAction, opts: ActionHan
  * THE PAGE A FILE WAS DRAWN FROM: the heads the shore's last agreement on it names, where the layer still holds them. Null where the
  * carrier names none, where the layer keeps no history or lacks that version, and where no page stands: a deleted page waits for a hand.
  */
-async function drawnFrom(access: BagAccess, bag: string, carrier: IngestAction["carriers"][number]): Promise<{ readonly heads: readonly string[]; readonly readAt: (title: string, heads: readonly string[]) => Record<string, unknown> | null; readonly headsNow: () => readonly string[] | null } | null> {
+async function drawnFrom(access: BagAccess, bag: string, carrier: IngestAction["carriers"][number]): Promise<{ readonly heads: readonly string[]; readonly readAt: (title: string, heads: readonly string[]) => Record<string, unknown> | null; readonly headsNow: () => readonly string[] | null; readonly editedSince: (title: string) => boolean } | null> {
   const heads = carrier.syncedHeads, store = heads === undefined ? null : await access.read(bag);
   if (heads === undefined || !store?.getAt || store.holdsHeads?.(heads) !== true || !(await holdsRecord(access, bag, carrier.uri))) return null;
   return {
     heads,
     readAt: (title, at) => { const stood = store.getAt!(title, at); return stood && stood.meta?.deleted !== true ? stood.tiddler as unknown as Record<string, unknown> : null; },
     headsNow: () => store.headsNow?.() ?? null,
+    editedSince: (title) => store.editedSince?.(title, heads) != null,
   };
 }
 
@@ -1628,8 +1630,16 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // merges it with what the page says now. The page's own render then parts from the file's, so the entry names no render.
       const merges = placed.decision === "conflict" && placed.reason === "both-moved" ? await drawnFrom(access, action.toBag, carrier) : null;
       if (merges !== null) {
-        const at = await placeMeme(said, familyAt({ ...sink, readAt: merges.readAt, headsNow: merges.headsNow }, merges.heads));
-        if (at.decision !== "conflict") placed = at;
+        const { composite } = opts, floor = opts.floorCanon?.(action.toBag) ?? null, lower = composite.layerIndexOf(action.toBag) < 0 ? null : restsBeneath(composite, action.toBag);
+        // WORDS THAT REST UNDER A MARK SPEAK (a-write-never-refuses-a-moved-page): the file cut a section a lower layer still holds.
+        const covered: string[] = [];
+        const beneath = async (title: string): Promise<boolean> => {
+          const holds = lower === null || Boolean(floor?.read(title)) || await lower(title);
+          if (holds && merges.editedSince(title)) covered.push(`${title}: the file cut this section, and words written into it since rest beneath the mark; lower the mark to bring them back`);
+          return holds;
+        };
+        const at = await placeMeme(said, familyAt({ ...sink, readAt: merges.readAt, headsNow: merges.headsNow, beneath }, merges.heads));
+        if (at.decision !== "conflict") placed = { ...at, warnings: [...at.warnings, ...covered] };
       }
       const side = (hash: string | undefined): Record<string, unknown> => merges === null ? recordsSide(hash) : { merged: true };
       // An `ingest` receipt carries the placement's warnings — the quoteblock floor's account of a fence
@@ -2305,11 +2315,11 @@ function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: Change
     tombstoneFamily: (titles) => tombstoneFamilyIn(access, bag, titles, o),
     // A FILE LANDS AS ONE CHANGE, so an island that hears its page finds its sections standing too. A member the file never moved
     // stays out of the change: a second write of the same words would drop the stamp that names the bag the member answers from.
-    landFamily: async (records, leaving, _message, base) => {
+    landFamily: async (records, leaving, _message, base, retracts = []) => {
       // Records that name a base come compared against it (`familyAt`).
       const stood = base ? [] : await Promise.all(records.map((fields) => read(String(fields.title))));
       const moving = records.filter((fields, at) => base !== undefined || !saysTheSame(stood[at], fields)).map((fields) => ({ tiddler: { ...fields } as LarTiddlerRecord["tiddler"], meta: { changeId } }));
-      if (moving.length > 0 || leaving.length > 0) await writeFamilyIn(access, bag, moving, o, [], leaving, base);
+      if (moving.length > 0 || leaving.length > 0) await writeFamilyIn(access, bag, moving, o, retracts, leaving.filter((title) => !retracts.includes(title)), base);
     },
   };
 }

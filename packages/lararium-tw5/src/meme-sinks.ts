@@ -73,7 +73,7 @@ export function storeMemeSink(
       return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}), ...(message !== undefined ? { message } : {}) });
     },
     tombstone: (title, message, base) => store.tombstone(title, origin, message !== undefined || base !== undefined ? { ...(message !== undefined ? { message } : {}), ...(base !== undefined ? { base } : {}) } : undefined),
-    landFamily: async (records, leaving, message, base) => move(await Promise.all(records.map(recordOf)), leaving, [], { ...(message !== undefined ? { message } : {}), ...(base !== undefined ? { base } : {}) }),
+    landFamily: async (records, leaving, message, base, retracts = []) => move(await Promise.all(records.map(recordOf)), leaving.filter((title) => !retracts.includes(title)), retracts, { ...(message !== undefined ? { message } : {}), ...(base !== undefined ? { base } : {}) }),
     leaveFamily: (tombstones, retracts, change) => move([], tombstones, retracts, change),
     // A SINK THAT KNOWS ITS LAYERS removes in kind: a kāpae where a lower record would surface, a plain retract elsewhere.
     ...(beneath ? { beneath } : {}),
@@ -91,10 +91,14 @@ export function compositeMemeSink(composite: CompositeStore, bag: string, origin
     refuseCanonEdit(bag, "a write");
     throw new Error(`meme: bag "${bag}" holds no writable layer in this island — a placement never shadows up to the default writable`);
   }
+  return storeMemeSink(store, bag, origin, undefined, restsBeneath(composite, bag));
+}
+
+/**
+ * Whether a layer beneath `bag` holds a title. A layer this composite could not read (a skipped recipe slot, a stand-in for an unread
+ * document) counts as holding it: a kāpae, never a plain retract that would let its record surface.
+ */
+export function restsBeneath(composite: CompositeStore, bag: string): (title: string) => Promise<boolean> {
   const at = composite.layerIndexOf(bag);
-  // A layer beneath the bag this composite could not read (a skipped recipe slot, a stand-in for an unread document) counts
-  // as holding the title: a kāpae, never a plain retract that would let its record surface.
-  const beneath = async (title: string): Promise<boolean> =>
-    composite.unknownBeneath(bag) || (await composite.resolveAll(title)).some((entry) => composite.layerIndexOf(entry.bagId) < at);
-  return storeMemeSink(store, bag, origin, undefined, beneath);
+  return async (title) => composite.unknownBeneath(bag) || (await composite.resolveAll(title)).some((entry) => composite.layerIndexOf(entry.bagId) < at);
 }

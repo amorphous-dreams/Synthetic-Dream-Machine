@@ -2189,7 +2189,7 @@ function shownLayerSink(opts: TiddlerVerbOptions, bag: string, layered: MemeSink
     ...layered,
     land: (fields, base, message) => enter([fields], [], { base, message }, () => layered.land(fields, base, message)),
     tombstone: (title, message, base) => enter([], [title], { retracts: [], base, message }, () => layered.tombstone(title, message, base)),
-    landFamily: (records, leaving, message, base) => enter(records, leaving, { retracts: [], base, message }, (covered) => layered.landFamily!(fieldsOf(covered), covered.leaves, message, base)),
+    landFamily: (records, leaving, message, base, retracts = []) => enter(records, leaving, { retracts, base, message }, (covered) => layered.landFamily!(fieldsOf(covered), covered.leaves, message, base, covered.retracts)),
     leaveFamily: (tombstones, retracts, change) => enter([], [...tombstones, ...retracts], { retracts, base: change?.base, message: change?.message }, (covered) => layered.leaveFamily!(covered.leaves.filter((title) => !covered.retracts.includes(title)), covered.retracts, change)),
   };
 }
@@ -2222,7 +2222,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   const layered: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
     ...bare,
     land: (fields, base, message) => stamped([fields], [], () => bare.land(fields, base, message)),
-    landFamily: (records, leaving, message, base) => stamped(records, leaving, () => bare.landFamily!(records, leaving, message, base)),
+    landFamily: (records, leaving, message, base, retracts) => stamped(records, leaving, () => bare.landFamily!(records, leaving, message, base, retracts)),
     leaveFamily: (tombstones, retracts, change) => stamped([], [...tombstones, ...retracts], () => bare.leaveFamily!(tombstones, retracts, change)),
   };
   const sink = opts.faceLane || !layer || !wikiHasShore(opts.tw5) || !opts.composite.hasWritableBag(bag) ? layered : shownLayerSink(opts, bag, layered, act, wornOrigin(ctx.worn));
