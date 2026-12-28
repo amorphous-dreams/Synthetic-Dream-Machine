@@ -307,7 +307,13 @@ test("a guest's own lock over our layer opens and enters nothing, and a guest re
   const home = wire(laptop, phone); await home.open(); await home.settle(); await reads(mine, { a: "ours", b: "ours too" });
   const locks = [...laptop.pieces.keys()];
   for (const lock of locks) await laptop.hive.seat(lock, guest.hive.id, "edit");
+  await guest.hive.hear(await laptop.hive.eventsFor(guest.hive.id));
+  // No link stands yet, so no claim named a lock here: the hand-over alone says which locks guard the layer.
+  expect(await guest.backend.holds(wiki.store), "before the hand-over").toBe(false);
   await guest.backend.handed(wiki.store as never, locks);
+  expect(await guest.backend.holds(wiki.store), "a seat on a handed lock reads the layer").toBe(true);
+  await guest.backend.handed("ab".repeat(16) as never, ["cd".repeat(32)]);
+  expect(await guest.backend.holds("ab".repeat(16)), "CONTROL: a handed lock with no seat on it reads nothing").toBe(false);
   const shared = wire(laptop, guest); await shared.open(); await shared.settle();
   await reads(await guest.repo.find<Note>(wiki.url), { a: "ours", b: "ours too" });
   shared.cut();

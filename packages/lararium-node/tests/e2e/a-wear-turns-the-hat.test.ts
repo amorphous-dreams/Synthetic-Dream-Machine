@@ -267,7 +267,9 @@ describe("a wear turns the hat over a standing vessel", () => {
       return { handles: Object.keys(vessel.repo.handles).length, parts: vessel.standingParts().length };
     };
     const first = ownedBy(0);
-    for (const kind of ["planes", "catalog", "slots"]) expect(first[kind]!.length, `the first face's ${kind} stand named`).toBeGreaterThan(0);
+    // The daemon island opens the face's three layers in its own Repo, so the vessel's Repo never lists them.
+    expect(first["slots"], "the daemon wiki's layers stand in their island alone").toEqual([]);
+    for (const kind of ["planes", "catalog"]) expect(first[kind]!.length, `the first face's ${kind} stand named`).toBeGreaterThan(0);
     expect(held(first).length, "CONTROL: a worn face's documents stand in the Repo").toBeGreaterThan(5);
     let second = { handles: 0, parts: 0 };
     for (let turn = 1; turn <= 4; turn += 1) {
@@ -310,6 +312,10 @@ describe("a wear turns the hat over a standing vessel", () => {
     await expect.poll(() => watches("ebb").length).toBe(1);
     expect(await wear(0)).toEqual({ turned: true });
     await vessel.poolSettled();
-    expect([watches("tide").length, watches("ebb").length], "each folder keeps one watch after another turn").toEqual([1, 1]);
+    // A folder's wiki belongs to the face whose wear founded it: "two" founded tide, "one" founds ebb now, and each folder waits for its owner.
+    expect([watches("tide").length, watches("ebb").length], "worn as one").toEqual([0, 1]);
+    expect(await wear(1)).toEqual({ turned: true });
+    await vessel.poolSettled();
+    expect([watches("tide").length, watches("ebb").length], "worn as two").toEqual([1, 0]);
   });
 });

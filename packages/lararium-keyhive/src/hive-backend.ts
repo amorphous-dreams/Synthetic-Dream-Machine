@@ -229,10 +229,16 @@ export class HiveBackend implements DocumentBackend {
   async unlink(link: PieceLink): Promise<void> { this.trade.shut(link); await this.#endSearches(); }
   /** Hold a document's pieces under each of its locks, those known later too, and answer for them, opening none. */
   async carry(store: string): Promise<void> { this.#carried.add(store); for (const lock of await this.#locksOf(store)) await this.trade.hold(lock); }
-  /** Whether this backend's own hive may read a store, or a public board stands at its address. */
+  /**
+   * Whether this backend's own hive may read a store, or a public board stands at its address. The locks a share handed over count
+   * beside the claimed ones: the claim travels by news, and the seat already opens the document without it.
+   */
   async holds(store: string): Promise<boolean> {
     if (isOpenGround(store)) return true;
-    for (const lock of await this.#locksOf(store)) { const power = await this.ports.hive.power(lock, this.ports.hive.id); if (power !== null && power !== "relay") return true; }
+    for (const lock of new Set([...await this.#locksOf(store), ...this.#handed.get(store) ?? []])) {
+      const power = await this.ports.hive.power(lock, this.ports.hive.id);
+      if (power !== null && power !== "relay") return true;
+    }
     return false;
   }
   /**

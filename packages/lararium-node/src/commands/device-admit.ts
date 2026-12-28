@@ -27,6 +27,7 @@ import { personaKelBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/d
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { buildDeviceDelegationRootHalf } from "@lararium/mesh/device-delegation";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
+import { lightFaceOn } from "@lararium/keyhive/repo-homes";
 import { leaseSlotTexts } from "@lararium/mesh/lease-observation";
 import { readFace } from "@lararium/mesh/face-reading";
 import { seatDeviceInFace, DeviceSeatRefused } from "@lararium/mesh/device-seat";
@@ -378,10 +379,12 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // verifies its records against the face's lineage before any act lands.
   const entryUrl = opts.catalogUrl ? await makeCatalogAccessor(repo, opts.catalogUrl).urlOf(personaBagIdFor(personaGroupId)).catch(() => null) : null;
   if (entryUrl !== null && entryUrl !== personaUrl) throw new Error("[lares fleet join answer] Face proof: the catalog names another persona plane than the founding's bootstrap");
-  const operationStore = new AutomergeDocStore(await repo.find<LarDoc>(personaUrl as AutomergeUrl), personaBagIdFor(personaGroupId));
   const atomSeed = await loadFaceAtomOfGroup(personaGroupId);
   if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
+  const atomKey = faceAtomKeyFromSeed(atomSeed, personaGroupId).key;
+  await lightFaceOn(repo, atomKey, atomSeed, personaGroupId);   // the plane rests in the face's own home, dark until somebody lights it
   const personaHandle = await repo.find<LarDoc>(personaUrl as AutomergeUrl);
+  const operationStore = new AutomergeDocStore(personaHandle, personaBagIdFor(personaGroupId));
   const records = await readFacePersonaRecords(repo, { personaUrl, group: personaGroupId,
     // This face's carried admit acts rest in the vessel's secret home until its plane syncs (never the daemon document).
     extraDocs: [(await openVesselSecretHomeIfNamed(repo))?.handle.doc() as LarDoc | undefined] });
@@ -402,7 +405,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
       const edgeFrontier = fleetFrontierCarriage(fleetBoard.doc(), fleetRoot);
       // THE SEAT CROSSES WITH THE EDGE: every plane of the face rests sealed to its circle, the one a later ask would cross included.
       const capEvents = opts.card === undefined ? undefined
-        : await seatJoiningOn(repo, { key: faceAtomKeyFromSeed(atomSeed, personaGroupId).key, atomSeed, group: personaGroupId }, { card: opts.card, deviceKey });
+        : await seatJoiningOn(repo, { key: atomKey, atomSeed, group: personaGroupId }, { card: opts.card, deviceKey });
       return runDeviceAdmitEdge({
         edgeFrontier,
         operation,
