@@ -162,9 +162,9 @@ export function ordinalOf(petname: string, env: NodeJS.ProcessEnv = process.env)
  * `who` of `<who>@<wiki>` (lar:///ha.ka.ba/memory/rulings/the-prefix-names-the-realm-who-names-the-seat). An ordinal names a place in line, which
  * another founding deals anew; a pet name speaks to this house alone, where the tray stays.
  */
-function underItsHat(intent: OutboxIntent): OutboxIntent {
+function underItsHat(intent: OutboxIntent, env?: NodeJS.ProcessEnv): OutboxIntent {
   if ((intent.kind === "call" && intent.face !== undefined) || intent.who !== undefined) return intent;
-  const who = wornPetname();
+  const who = wornPetname(env);
   return who === null ? intent : { ...intent, who };
 }
 
@@ -202,12 +202,12 @@ export function writeEntry(dir: string, entry: OutboxEntry): void {
 
 /**
  * QUEUE ONE WRITE: its intent rests whole on the body's disk. The same intent queued again keeps the first entry (its request id
- * stands) and answers `fresh: false`.
+ * stands) and answers `fresh: false`. `env` names the house for a hand whose own process names none (a hook): tray and hat read from it alike.
  */
-export function enqueue(asked: OutboxIntent, opts: { readonly hand: string; readonly why: string; readonly dir?: string | null }): { entry: OutboxEntry; path: string; fresh: boolean } {
-  const dir = opts.dir === undefined ? outboxDir() : opts.dir;
+export function enqueue(asked: OutboxIntent, opts: { readonly hand: string; readonly why: string; readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv }): { entry: OutboxEntry; path: string; fresh: boolean } {
+  const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
   if (dir === null) throw new OutboxUnseated();
-  const intent = underItsHat(asked);
+  const intent = underItsHat(asked, opts.env);
   const id = intentId(intent);
   const path = fileOf(dir, id);
   const standing = readEntry(dir, id);
