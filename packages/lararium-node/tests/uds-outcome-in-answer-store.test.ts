@@ -257,7 +257,7 @@ describe("step 2 — the verdict entry stays, the answer rides the ring", () => 
 
   test("RED: a visit's verdict entry carries the flag and no body: once the ring lets go the re-ask reads withheld, never a released hash", async () => {
     const s = stand();
-    const visit = { verb: "get", args: { target: 1 }, requestedBy: "did:key:test-operator", requestId: "diet-visit" };
+    const visit = { verb: "call", args: { verb: "get", params: { title: "ahi-nalu:lar:///ha.ka.ba/x" } }, requestedBy: "did:key:test-operator", requestId: "diet-visit" };
     const door = await doorOver(s, s.control, (o) => { setTimeout(() => { void islandConcludes(s.control, o, { visit: true, face: 1, tiddler: { text: "sibling-secret" } }); }, 20); });
     try {
       expect(JSON.stringify(await send(door.socketPath, visit))).toContain("sibling-secret");

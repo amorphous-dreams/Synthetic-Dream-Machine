@@ -14,7 +14,7 @@ import type { CallTouches } from "@lararium/mesh/call-touches";
 import type { PeerKind } from "../uds-peer.js";
 import type { HearthPlanes } from "../hearth-roster-read.js";
 import type { StoreClaim } from "../owned-store.js";
-import type { FaceLives, VisitTicket, WorkTicket } from "@lararium/mesh/face-lifecycle";
+import type { FaceLives, WorkTicket } from "@lararium/mesh/face-lifecycle";
 import type { SessionSignBook } from "../session-sign-door.js";
 import type { EngineWatch } from "../engine-watch.js";
 import type { SwitchActLog } from "../switch-act-log.js";
@@ -50,7 +50,7 @@ export interface UdsChannelOptions {
    * face closing refuses `face-closing`, a shut one `face-not-open`, and a call naming a face still lighting joins its light (`light`). A visit's reply delivers through the target's actor. Absent:
    * no face gate (a vessel at its floor).
    */
-  readonly faceLife?: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped" | "light">;
+  readonly faceLife?: Pick<FaceLives, "admitWork" | "admitVisit" | "opening" | "lit" | "state" | "known" | "stopped" | "light">;
   /**
    * A face its custody serves that stands dark here because its light refused, or that holds closing after the island's open
    * refused it: the census's own line for it (the cause and the act that clears it), or null. The door's `face-not-open` or
@@ -58,15 +58,6 @@ export interface UdsChannelOptions {
    * shut, and no more.
    */
   readonly faceDark?: (face: number) => string | null;
-  /**
-   * The verbs that VISIT another face when a session call names it as a numeric `target` (the cross-face reads). A visit admits
-   * on the target's actor, its reply rides its own request id (the session reads its next frame meanwhile), and the actor
-   * delivers it or refuses it. Absent: no call visits.
-   */
-  readonly visitVerbs?: ReadonlySet<string>;
-  /** A LIT FACE RECEIVES VISITS (`seat-hand` `crossFaceTargetAtDoor`): the pet names this vessel holds for its faces, read when a
-   *  call names its `target` face by name. Absent: a target names a face by its handle index alone. */
-  readonly petnames?: () => Promise<ReadonlyArray<readonly [number, string]>>;
   /** Where a session switch's acts rest: the vessel's sealed entry (`nodeSwitchActLog`). No log, no switch. */
   readonly switchActs?: SwitchActLog;
   /**
@@ -233,12 +224,11 @@ export interface Invocation {
   chore?: ChoreReceiptMark;
 }
 
-/** A session call's face gate, read at its dispatch (`gateFor`): a visit's ticket or the worn face's work ticket, or a refusal. */
+/** A call's face gate, read at its dispatch: the work ticket of the face it acts as, or a refusal. */
 export interface DoorGate {
-  readonly visit: boolean;
   /** `closing` hears the face close while the work still runs: a held ask hands one, since nothing else would end it. */
-  admit(refuse: (reason: string) => void, closing?: () => void):
-    | { readonly ok: true; readonly work?: WorkTicket; readonly visit?: VisitTicket }
+  admit(closing?: () => void):
+    | { readonly ok: true; readonly work: WorkTicket }
     | { readonly ok: false; readonly refusal: string; readonly message: string };
 }
 

@@ -88,8 +88,7 @@ import { custodyTreeStands } from "./custody-session.js";
 import { vesselCustodyHomes } from "./vault-carriers.js";
 import { rendezvousDir, standingPath, markerIsOurs } from "@lararium/mesh/rendezvous-path";
 import { readVesselDid } from "./door.js";
-import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, makeNodePersonaPetnameStore, mountedFaceOrdinal, setMountedFace } from "./node-vessel-identity.js";
-import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
+import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, mountedFaceOrdinal, setMountedFace } from "./node-vessel-identity.js";
 import { pourReturnsTo } from "./pour-mount.js";
 import { KUKULU_OFFER_ENV, cleanGoodbye, dialOrHeld, lifeCloses, namesPulama, pulamaStandBy, watchPulamaSocket, PULAMA_SOCKET_ENV, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
 import { consumeKukuluOffer } from "./kukulu-offer.js";
@@ -1049,10 +1048,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     // A FACE DARK BECAUSE ITS LIGHT REFUSED ANSWERS BY NAME: the door's `face-not-open` carries the cause and the act that
     // lights it again (a recard, for a face that holds no prekey secret), so no verb or act waits on a face the island never held.
     faceDark:     doorDarkLine(() => result.refusedLights(), namesPulama(), () => result.refusedCloses()),
-    // A LIT FACE RECEIVES VISITS (`seat-hand`): a read naming another face as its `target` (by ordinal, or by the pet name this
-    // vessel holds) admits on that face's actor and delivers through its mailbox; the face the call wears stays worn.
-    visitVerbs:   CROSS_FACE_READ_VERBS,
-    petnames:     async () => (await makeNodePersonaPetnameStore()).entries(),
     siblingFaceOf: (presenter) => result.siblingFaceOf(presenter),
     get signers() { return result.sessionSigns; },   // a wear lifts the next face over a fresh book
     beforeSignerDrops: (signer) => result.sealedRestLock(signer),

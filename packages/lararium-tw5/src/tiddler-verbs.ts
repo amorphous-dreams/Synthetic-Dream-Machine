@@ -4092,10 +4092,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     ...(opts.visits === undefined ? {} : { visits: opts.visits }),
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];
-      // A VISIT TO A LIT FACE (`target`) names the TARGET's wiki, which the visit door composes under that face's own seat
-      // (`crossFaceReactor`): its words of its own never route a caller's command, so the caller's anchor stands in here.
-      const visiting = typeof params["target"] === "string" ? params["target"].trim() !== "" : typeof params["target"] === "number";
-      const recipe = !visiting && typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default";
+      const recipe = typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default";
       const handed = async (slug: string): Promise<CallReader | null> => (await opts.wikis?.carriers?.(slug, ctx)) ?? null;
       // Where the herm runs in this same island (a relay, a rig), its engine hands the same carriers.
       const beside = async (): Promise<CallReader | null> => {

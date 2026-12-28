@@ -37,8 +37,8 @@ export const PRIVATE_SLOT_KINDS: ReadonlySet<WikiSlotKind> = new Set(["personal"
 /** The layers no visit searches, as an answer names them: the private kinds, and the one engine's own `temp`. */
 export const VISIT_UNSEARCHED: readonly WikiSlotKind[] = [...PRIVATE_SLOT_KINDS, "temp"];
 
-/** The read and render verbs a seat may aim at another lit face (`target`); every other verb naming another face refuses. */
-export const CROSS_FACE_READ_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "meme-list"]);
+/** The read and render verbs an address may aim at another lit face; every other verb naming another face refuses. */
+export const CROSS_FACE_READ_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "meme-list", "meme-project"]);
 
 /**
  * The verbs whose `target` names a FACE: the tiddler door and the meme reads. A read among them visits a lit target; a write
@@ -46,7 +46,7 @@ export const CROSS_FACE_READ_VERBS: ReadonlySet<string> = new Set(["tiddler-get"
  * cross-face door reads it.
  */
 export const CROSS_FACE_TARGET_VERBS: ReadonlySet<string> = new Set([
-  ...CROSS_FACE_READ_VERBS, "tiddler-put", "tiddler-delete", "meme-project",
+  ...CROSS_FACE_READ_VERBS, "tiddler-put", "tiddler-delete",
 ]);
 
 /** The refusal a private bag answers at a cross-face door. */

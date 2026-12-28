@@ -46,10 +46,16 @@ export function isCancelQuery(v: unknown): v is CancelQuery {
   return !!v && typeof v === "object" && (v as { op?: unknown }).op === "cancel" && typeof (v as { requestId?: unknown }).requestId === "string";
 }
 
-/** True where an outcome answers a VISIT: its output carries `visit: true` (keyhive `crossFaceReactor`). */
-export function isVisitOutcome(outcome: Record<string, unknown>): boolean {
+/** The output of an outcome that answers a VISIT (it carries `visit: true`, keyhive `crossFaceReactor`), or null. */
+function visitOutputOf(outcome: Record<string, unknown>): Record<string, unknown> | null {
   const output = ((outcome["results"] as Record<string, unknown> | undefined)?.["summary"] as Record<string, unknown> | undefined)?.["output"];
-  return output !== null && typeof output === "object" && (output as Record<string, unknown>)["visit"] === true;
+  return output !== null && typeof output === "object" && (output as Record<string, unknown>)["visit"] === true ? output as Record<string, unknown> : null;
+}
+export const isVisitOutcome = (outcome: Record<string, unknown>): boolean => visitOutputOf(outcome) !== null;
+/** The face a visit read, as its answer names it, or null where the outcome answers no visit. */
+export function visitedFaceOf(outcome: Record<string, unknown>): number | null {
+  const face = visitOutputOf(outcome)?.["face"];
+  return typeof face === "number" ? face : null;
 }
 
 /**

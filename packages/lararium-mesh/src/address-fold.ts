@@ -26,6 +26,8 @@
  * address-owner-unknown, address-who-unknown, face-not-open, address-target-crossed, address-names-a-wiki, address-fragment-colon, address-wikis-crossed. A speaker's session form (`lar://alias:grant@host/…`)
  * rides untouched. Pure: no IO, no clock.
  *
+ * `target` RIDES INSIDE THE HOUSE ALONE: the fold writes it for the cross-face reactor, and no card takes it from a caller.
+ *
  * THE FOLD READS BACKWARDS TOO (Build G): `addressOf` spells a record's local title as the reader would speak it, and
  * `spokenParams` spells a bound call that way for a cure. What either prints, `foldAddressParams` folds back to the same record.
  */
@@ -147,7 +149,6 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // ANOTHER FACE'S REALM IS A VISIT (lar:///ha.ka.ba/memory/forge/design/lit-faces; faces-are-one-human): every face belongs to one human,
   // a lit face answers and a dark one refuses. The fold hands the standing cross-face reactor its own form (`target=h<N>`), whose laws
   // hold unchanged: the face's own engine answers, its personal and draft layers refuse, a write asks that face.
-  const askedTarget = params["target"];
   // WHO@ NAMES THE SEAT (lar:///ha.ka.ba/memory/rulings/the-prefix-names-the-realm-who-names-the-seat): the prefix names a realm and never an
   // asker; who@ names the face whose seat and names the ask uses, and a blank who means the worn face. Naming a seat never grants it: a
   // lit face answers through the standing visit, a dark one refuses, and the house's own check of that seat stands at the door.
@@ -161,8 +162,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // ONE HERM STANDS UNDER EVERY FACE, shared with them all (lar:///ha.ka.ba/memory/rulings/one-herm-per-vessel): no face holds one of its own, so
   // a face's name in front of a wiki the place holds falls away, lit or dark, and the ask reads that one wiki.
   if (slug !== null && isPlaceWiki(slug) && face !== null && (own || ctx.visits?.lit[face] !== undefined || ctx.visits?.dark.includes(face) === true)) {
-    const { target: _target, ...rest } = params;
-    return foldAddressParams({ ...rest, title: said.slice(said.indexOf("lar://")).replace(/^lar:\/\/[^/@]*@/, "lar://") }, book, ctx);
+    return foldAddressParams({ ...params, title: said.slice(said.indexOf("lar://")).replace(/^lar:\/\/[^/@]*@/, "lar://") }, book, ctx);
   }
   // `daemon` PETNAMES A FACE'S OWN WIKI INSIDE ITS REALM, as the disk holds it (`faces/<pet-name>/wikis/daemon`); with no face named, the
   // worn face's. A blank wiki, and `default` in a seat, name that same wiki.
@@ -189,9 +189,6 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
       if (named !== null && !blank(params["recipe"]) && params["recipe"] !== named) {
         return { refusal: { reason: "address-target-crossed", detail: `title=${said} names the wiki ${named} through ${how}, and the call named recipe=${String(params["recipe"])}; drop recipe=, or name the one wiki`, cure: { title: said } } };
       }
-      if (!blank(askedTarget) && ordinalOf(askedTarget) !== ordinal) {
-        return { refusal: { reason: "address-target-crossed", detail: `title=${said} names ${how} (h${ordinal}), and the call named target=${String(askedTarget)}; drop target=, or name the one face`, cure: { title: said } } };
-      }
       const visit = `h${ordinal}`;
       if (whole) {
         const folded = wholeOrFragment(params, said, named ?? undefined, fragment, ctx.whole === true);
@@ -199,10 +196,6 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
       }
       return { params: { ...params, title: hostless, target: visit, ...(named !== null ? { recipe: named } : {}) }, visit: face };
     }
-  }
-  // The caller's own face beside a target that names another face reads two wikis at once, so it refuses by name.
-  if (own && !blank(askedTarget) && ctx.visits !== undefined && ordinalOf(askedTarget) !== ctx.visits.self) {
-    return { refusal: { reason: "address-target-crossed", detail: `title=${said} names the caller's own face ${face}, and the call named target=${String(askedTarget)}, another face; drop target=, or name that face`, cure: { title: said } } };
   }
   if (slug === null) {
     if (who !== null && seat === null) return unknownSeat;
@@ -423,12 +416,6 @@ export function addressedParams(params: Readonly<Record<string, unknown>>, reach
   const title = typeof rest["title"] === "string" ? rest["title"] : "";
   const read = readQualifiedLar(title);
   if (read.ok && (read.lar.owner !== null || read.lar.slug !== null || read.lar.who !== null)) return rest;
-  const visited = faceOfVisit(rest["target"], reach);
-  if (typeof visited === "string") {
-    const { target: _target, title: _title, ...more } = rest;
-    const address = title === "" ? `${visited}:lar://${word === DOOR_SPACE ? "" : word}/` : addressOf(title, word, reach, visited);
-    if (address !== null) return { title: address, ...more };
-  }
   const spoken = spokenParams(params, reach);
   if (!("recipe" in spoken)) return spoken;
   return word === DOOR_SPACE ? rest : { ...rest, title: wikiTitle(word, title) };
