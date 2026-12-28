@@ -91,3 +91,33 @@ describe.skipIf(wikiSkip)(`the island admits a disk wave by placement alone${ski
     }
   });
 });
+
+describe.skipIf(wikiSkip)(`a pointer's file edited by hand${skipNote}`, () => {
+  const BAG = "lar:///ha.ka.ba/wikis/notes/working", TITLE = "lar:///ha.ka.ba/notes/reef", CID = "a".repeat(64);
+  const head = `title: ${TITLE}\ntype: text/plain\ncaption: Reef\n_is_skinny: yes\ntextCid: ${CID}\nsize: 9\n`;
+  test.each([
+    ["a .tid whose headers name the bytes", { text: `${head}\nwords typed under the headers` }],
+    ["a text file whose sidecar names them", { text: "words typed under the headers", ext: ".txt", meta: head }],
+  ])("%s keeps the words typed into it, and no mark of the bytes stays to hide them", async (_name, file) => {
+    const engine = await bootTestWiki(), composite = new CompositeStore(), store = new MemoryTiddlerStore(BAG), table = new VerbTable();
+    composite.addLayer({ bagId: BAG, store, writable: true });
+    registerActionReactors(table, { composite, tw5: makeTw5Deserializer(engine) });
+    const pour = async (carrier: { text: string; ext?: string; meta?: string }): Promise<Record<string, unknown>> => {
+      const args = { "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "reef", carriers: [{ uri: TITLE, file: "/scratch/reef", ext: ".tid", diskHash: carrierHash(carrier.text), syncedHash: null, ...carrier }] };
+      await table.get("INGEST")!(args, ctx(composite, args));
+      return (await store.get(TITLE))!.tiddler as Record<string, unknown>;
+    };
+    const landed = await pour(file);
+    expect(landed).toMatchObject({ text: "words typed under the headers", caption: "Reef" });
+    expect(["_is_skinny", "textCid", "size"].map((name) => landed[name])).toEqual([undefined, undefined, undefined]);
+  });
+
+  test("CONTROL: the pointer's own file, with nothing typed, lands the pointer still", async () => {
+    const engine = await bootTestWiki(), composite = new CompositeStore(), store = new MemoryTiddlerStore(BAG), table = new VerbTable();
+    composite.addLayer({ bagId: BAG, store, writable: true });
+    registerActionReactors(table, { composite, tw5: makeTw5Deserializer(engine) });
+    const args = { "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "reef", carriers: [{ uri: TITLE, file: "/scratch/reef.tid", text: `${head}\n`, ext: ".tid", diskHash: carrierHash(head), syncedHash: null }] };
+    await table.get("INGEST")!(args, ctx(composite, args));
+    expect((await store.get(TITLE))!.tiddler).toMatchObject({ textCid: CID, _is_skinny: "yes" });
+  });
+});
