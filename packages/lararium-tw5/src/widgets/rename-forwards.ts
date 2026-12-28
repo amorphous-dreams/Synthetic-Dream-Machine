@@ -4,9 +4,9 @@ type: application/javascript
 module-type: widget-subclass
 \*/
 /**
- * rename-forwards: A TICKED RENAME LEAVES A FORWARDER. The core's navigator saves a draft under its new title, relinks what names the old
- * one where the relink box stands ticked, and deletes the old page. This reading of the navigator runs that code unchanged, then lays the
- * forwarder the rename door lays (`forwarderAt`) at the address the page left. Unticked, the old address stays empty, as the core leaves it.
+ * rename-forwards: A TICKED RENAME LEAVES A FORWARDER. The core's navigator saves a draft under its new title, relinks what names the former
+ * one where the relink box stands ticked, and deletes the page it came from. This reading of the navigator runs that code unchanged, then lays the
+ * forwarder the rename door lays (`forwarderAt`) at the address the page left. Unticked, that address stays empty, as the core leaves it.
  *
  * Four addresses take none: a page that never stood, a section (its page's forwarder answers), a system title (the engine would read the
  * forwarder as the setting), and one where a plugin's shadow answers. A new title holding three backticks fits no forwarder either.
@@ -45,7 +45,7 @@ const methods: Partial<Navigator> & ThisType<Navigator> = {
     const forwards = from !== to && wiki.tiddlerExists(from) && this.getAttribute("relinkOnRename", "no").toLowerCase().trim() === "yes"
       && !from.startsWith("$:/") && !isFragmentTitle(from) && !to.includes("```");
     const answer = core.handleSaveTiddlerEvent.call(this, event);
-    // A person who declines the overwrite keeps the old page, and a shadow beneath it answers for itself.
+    // A person who declines the overwrite keeps the page as it stood, and a shadow beneath it answers for itself.
     if (forwards && wiki.tiddlerExists(to) && wiki.getTiddler(from) === undefined) {
       wiki.addTiddler({ ...wiki.getCreationFields(), ...wiki.getModificationFields(), ...forwarderAt(from, to) });
     }

@@ -185,9 +185,12 @@ export function namedBagMirror(
  *     wikis/daemon/      the face's daemon working layer (`daemon` the house's reserved slug), its temp layer at `temp/` inside
  *     bags/daemon/       the face's daemon canon (`bags/daemon-<F>`: the BAG keeps its relation, the folder never does)
  *     bags/kahua/        the kahua memory stage (`bags/kahua`)
- *     personal/<slug>/    the face's personal layer over a shared wiki (its overlay layer, never a copy of the working layer)
- *     recovery/<slug>/   the face's unsaved drafts in a shared wiki
- *     temp/<slug>/       a shared wiki's consented temp layer, beside recovery
+ *     <realm>/wikis/<slug>/personal/   the face's personal layer over a wiki that realm holds (an overlay, never a copy of the working layer)
+ *     <realm>/wikis/<slug>/draft/      the face's unsaved drafts there
+ *     <realm>/wikis/<slug>/temp/       that wiki's consented temp layer
+ *
+ * A PRIVATE LAYER NAMES ITS REALM (operator, 2026-12-28): two realms may each hold a wiki of one name, so a face's own layers over a
+ * wiki rest under the pet name of the realm holding it, the layer's word last (`facePrivateDir`, `face-realm-folders.ts`).
  *
  * THE SAME SHELF NAMES ON EVERY ENTITY (operator, 2026-11-20, "Approve model B"): a face, a realm and a workspace each hold one
  * plural shelf per kind of thing they hold, each holding slugs (`ENTITY_SHELVES`), so a face root reads as a realm root does.
@@ -222,27 +225,55 @@ export const FACE_PLANES = {
   wiki: `${ENTITY_SHELVES.wikis}/${DAEMON_SHELF_SLUG}`,
   canon: `${ENTITY_SHELVES.bags}/${DAEMON_SHELF_SLUG}`,
   stage: `${ENTITY_SHELVES.bags}/${KAHUA_SHELF_SLUG}`,
-  personal: ENTITY_SHELVES.personal,
-  recovery: "recovery",
-  temp: TEMP_LAYER_DIR,
 } as const;
-export type FacePlane = keyof typeof FACE_PLANES;
+/** The layers a face keeps for itself over a wiki a realm holds, each the last folder of its path. */
+export const FACE_PRIVATE_LAYERS = ["personal", "draft", TEMP_LAYER_DIR] as const;
+export type FacePrivateLayer = typeof FACE_PRIVATE_LAYERS[number];
+export type FacePlane = keyof typeof FACE_PLANES | FacePrivateLayer;
+
+/** Where one private layer rests: the realm folder, the wiki, the layer. */
+export interface FacePrivatePlace { readonly realm: string; readonly slug: string; readonly layer: FacePrivateLayer }
+
+const posixSegments = (rel: string): string[] => rel.split(/[\\/]/).filter((s) => s !== "" && s !== ".");
+
+/** `<realm>/wikis/<slug>/<layer>`, the place inside a face root one private layer rests at. */
+export function facePrivateRel(at: FacePrivatePlace): string {
+  return `${faceSegment(at.realm)}/${ENTITY_SHELVES.wikis}/${at.slug}/${at.layer}`;
+}
+
+/** The private place a posix path inside a face root rests in (the layer's own folder, or deeper), or null. */
+export function facePrivatePlaceOf(rel: string): FacePrivatePlace | null {
+  const [realm, shelf, slug, layer] = posixSegments(rel);
+  if (realm === undefined || slug === undefined || shelf !== ENTITY_SHELVES.wikis || realm.startsWith(".") || FACE_ROOT_SHELVES.includes(realm)) return null;
+  return (FACE_PRIVATE_LAYERS as readonly (string | undefined)[]).includes(layer) ? { realm, slug, layer: layer as FacePrivateLayer } : null;
+}
+
+/** Every private layer's folder standing under a face root, sorted. */
+export function facePrivateFolders(root: string): FacePrivatePlace[] {
+  const dirs = (at: string): string[] => { try { return readdirSync(at, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort(); } catch { return []; } };
+  return dirs(root).flatMap((realm) => dirs(joinPath(root, realm, ENTITY_SHELVES.wikis)).flatMap((slug) =>
+    dirs(joinPath(root, realm, ENTITY_SHELVES.wikis, slug)).flatMap((layer) => facePrivatePlaceOf(`${realm}/${ENTITY_SHELVES.wikis}/${slug}/${layer}`) ?? [])));
+}
+
+/** The shelves a face root holds itself: no realm folder takes one of these names. */
+export const FACE_ROOT_SHELVES: readonly string[] = [ENTITY_SHELVES.wikis, ENTITY_SHELVES.bags];
 
 /** The face plane a posix path inside a face root rests under (the plane's own folder, or deeper), or null. */
 export function facePlaneOf(rel: string): FacePlane | null {
-  const path = rel.split(/[\\/]/).filter((s) => s !== "" && s !== ".").join("/");
-  for (const [plane, at] of Object.entries(FACE_PLANES) as Array<[FacePlane, string]>) if (path === at || path.startsWith(`${at}/`)) return plane;
-  return null;
+  const path = posixSegments(rel).join("/");
+  for (const [plane, at] of Object.entries(FACE_PLANES) as Array<[keyof typeof FACE_PLANES, string]>) if (path === at || path.startsWith(`${at}/`)) return plane;
+  return facePrivatePlaceOf(rel)?.layer ?? null;
 }
 
 /**
  * The siting plane a face plane's files read back against (`SiteMirror.planeDir`): the SHELF holding the plane's slug folder,
  * so that slug never enters a title, as a realm's `wikis/` and `bags/` read (`<root>/wikis` for the daemon wiki, `<root>/bags` for
- * the daemon canon and the kahua stage, `<root>/personal` for the personal layers).
+ * the daemon canon and the kahua stage). A private layer's files read back against their wiki's folder
+ * (`<root>/<realm>/wikis/<slug>`), so the layer's word stays out of the title.
  */
-export function facePlaneSiteDir(root: string, plane: FacePlane): string {
-  const at = FACE_PLANES[plane];
-  return joinPath(root, at.includes("/") ? at.slice(0, at.indexOf("/")) : at);
+export function facePlaneSiteDir(root: string, at: keyof typeof FACE_PLANES | FacePrivatePlace): string {
+  if (typeof at !== "string") return joinPath(root, facePrivateRel(at), "..");
+  return joinPath(root, FACE_PLANES[at].split("/")[0]!);
 }
 
 /** Why a pet name makes no face segment, by name. */
@@ -313,9 +344,9 @@ export function realmRoot(projectionRoot: string, petName: string): string {
   return joinPath(projectionRoot, REALMS_PROJECTION_DIR, faceSegment(petName));
 }
 
-/** `<root>/faces/<segment>/personal`: the plane a face's personal layers rest under, one folder per wiki slug. */
-export function facePersonalRoot(projectionRoot: string, segment: string): string {
-  return joinPath(faceRoot(projectionRoot, segment), FACE_PLANES.personal);
+/** `<root>/faces/<segment>/<realm>/wikis/<slug>/<layer>`: the one folder of a face's private layer. */
+export function facePrivateDir(projectionRoot: string, segment: string, at: FacePrivatePlace): string {
+  return joinPath(faceRoot(projectionRoot, segment), facePrivateRel(at));
 }
 
 /**
@@ -578,7 +609,7 @@ export const POOL_EXCLUDE_CLOSE = "# <<< lares surface";
 /**
  * THE EXCLUDE RULES, from `HOUSE_IGNORED` alone: each top folder but `.git` (git keeps its own), the
  * atomic writer's temp (`<path>.<pid>[.<uuid>].tmp`), and each view-state name and prefix. The patterns float (no leading `/`),
- * since the mirrors rest below a shelf (`wikis/daemon/`, `bags/daemon/`, `personal/<slug>/`). The pointer carriers (`.meta`, `.kapae`,
+ * since the mirrors rest below a shelf (`wikis/daemon/`, `bags/daemon/`, `<realm>/wikis/<slug>/personal/`). The pointer carriers (`.meta`, `.kapae`,
  * `.mem`, `.tid`) never appear here: the pool commits them.
  */
 export function houseExcludeLines(): string[] {
@@ -593,7 +624,7 @@ export function houseExcludeLines(): string[] {
 
 /**
  * A WORKSPACE'S OWN RULES, beside the house's list: a shared wiki's `recovery/` and `temp/` at the top of its folder (each face's
- * drafts rest in its own root, `faces/<pet name>/recovery/<slug>/`). A workspace the operator binds holds its tree at its own top,
+ * drafts rest in its own root, `faces/<pet name>/<realm>/wikis/<slug>/draft/`). A workspace the operator binds holds its tree at its own top,
  * so the rules anchor there (`WORKSPACE_EXCLUDE_LINES`); a realm's one tree roots at `realms/<pet name>/`, so they anchor under each
  * wiki folder it holds (`REALM_EXCLUDE_LINES`), and the realm's bare mirrors (`repos/`, the forge's) stay out of its history.
  * A realm's lanai (`lanai/<pet>/`, the porch where a doors-only body lives off the workshop) holds each body's harness home,
@@ -603,7 +634,7 @@ export function houseExcludeLines(): string[] {
 export const REALM_MIRRORS_DIR = "repos";
 /** The folder a realm root keeps its lanai porches in (`realms/<pet name>/lanai/<body>/`), never inside the realm's own pool. */
 export const REALM_LANAI_DIR = "lanai";
-export const WORKSPACE_EXCLUDE_LINES: readonly string[] = [`/${FACE_PLANES.recovery}/`, `/${FACE_PLANES.temp}/`, "/rendered/"];
+export const WORKSPACE_EXCLUDE_LINES: readonly string[] = ["/recovery/", `/${TEMP_LAYER_DIR}/`, "/rendered/"];
 export const REALM_EXCLUDE_LINES: readonly string[] = [...WORKSPACE_EXCLUDE_LINES.map((line) => `/${REALM_PLANES.wikis}/*${line}`), `/${REALM_MIRRORS_DIR}/`, `/${REALM_LANAI_DIR}/`];
 
 /** The exclude file with the house's block written in place (or appended), with any extra lines the pool's scale adds; the
@@ -621,7 +652,7 @@ export function withExcludeBlock(text: string, extra: readonly string[] = []): s
 /** One mirror plane a file reads back against. */
 export interface SiteMirror {
   /** The plane dir whose first segment names the holding slot (`<root>/realms/<realm pet name>/wikis`, a face root's shelf
-   *  `<root>/faces/<pet name>/wikis` or `/bags` (`facePlaneSiteDir`), or its `personal`): that segment never enters a title. */
+   *  `<root>/faces/<pet name>/wikis` or `/bags`, or a private layer's wiki folder (`facePlaneSiteDir`)): that segment never enters a title. */
   readonly planeDir: string;
   /** The holding mirror sites a foreign title at its own `/` path (`BagMirrorConfig.titlePaths`, the kahua stage). */
   readonly titlePaths?: boolean;

@@ -13,8 +13,9 @@
  *
  * THE LAYOUT, READ AS THE MIRRORS WRITE IT: a record at `lar:///<root>/<path>` rests at
  * `<holding dir>/<root>/<path>.<ext>`, where the holding dir stands three below the house root's owner dirs (a face's
- * `faces/<face>/wikis/<slug>`, `faces/<face>/bags/<slug>`, a realm's `realms/<realm>/wikis/<slug>`) or one below the canon
- * source (`LAR_BAGS`, one slug dir per bag) where the house names one. The resolver reads those holdings alone, so a root of any
+ * `faces/<face>/wikis/<slug>`, `faces/<face>/bags/<slug>`, a realm's `realms/<realm>/wikis/<slug>`), five for a face's private
+ * layer (`faces/<face>/<realm>/wikis/<slug>/personal`), or one below the canon source (`LAR_BAGS`, one slug dir per bag) where the
+ * house names one. The resolver reads those holdings alone, so a root of any
  * count of terms answers and a folder inside a wiki never reads as a holding.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
@@ -93,6 +94,14 @@ export function projectionHoldings(house: string, title: string, canonBags: stri
       const path = bodyIn(join(root, at), segments);
       if (path !== null) out.push({ holding: `${label}/${at}`, path });
     }
+  }
+  // A face's private layers rest deeper, under the realm that holds their wiki.
+  const faces = join(house, FACES_PROJECTION_DIR);
+  for (const at of dirsAt(faces, 5)) {
+    const [, realm, shelf, , layer] = at.split("/");
+    if (realm === "wikis" || realm === "bags" || shelf !== "wikis" || !["personal", "draft", "temp"].includes(layer!)) continue;
+    const path = bodyIn(join(faces, at), segments);
+    if (path !== null) out.push({ holding: `${FACES_PROJECTION_DIR}/${at}`, path });
   }
   return out;
 }

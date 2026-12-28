@@ -202,7 +202,7 @@ test('the stage seeds a realm wiki leaf, a realm bag leaf and the h0 face\'s per
   const r = seedRun(dir, 'stage_seeds');
   assert.equal(r.status, 0, r.stderr);
   const leaves = [['realms/notes/wikis/notes', 'scratch-seed-realm-wiki'], ['realms/notes/bags/notes', 'scratch-seed-realm-bag'],
-    ['faces/rehearsal/personal/notes', 'scratch-seed-h0-personal']];
+    ['faces/rehearsal/notes/wikis/notes/personal', 'scratch-seed-h0-personal']];
   for (const [leaf, title] of leaves) {
     assert.deepEqual(readdirSync(join(dir, leaf)), [`${title}.tid`], `${leaf} holds one tiddler`);
     const tid = readFileSync(join(dir, leaf, `${title}.tid`), 'utf8');

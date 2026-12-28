@@ -2,7 +2,7 @@
  * `lares surface` — the face pool as a git working tree (face-pools #/shape, research/tideline-surface #/seam).
  *
  * ONE POOL PER FACE, KEYED BY PET NAME. Each face's private planes rest under `faces/<pet name>/`
- * (`faceRoot`, `FACE_PLANES`), and that root holds the face's one git working tree: `.git` inside it (0700), the house's
+ * (`faceRoot`), and that root holds the face's one git working tree: `.git` inside it (0700), the house's
  * one ignore list (`HOUSE_IGNORED`) in `.git/info/exclude` (the vessel's watch keeps that block current at each arm:
  * `tendPoolExclude`), a local author `<pet name> <slug>@face.invalid` with signing off, and a pre-commit hook that runs the pool check. Git always runs here with an empty global config and no system
  * config, so nothing this door writes or reads reaches past the pool.
@@ -43,11 +43,11 @@
  *
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { delimiter, dirname, join, posix, relative, resolve, sep } from "node:path";
 import {
   POOL_PRE_COMMIT, faceEmailSlug, REALM_EMAIL_DOMAIN, initFacePool, initRealmPool, initWorkspacePool, liftNestedTrees, PoolTreeRefused,
-  type PoolInitResult, type LiftedTree, faceRoot, KAPAE_EXT, FACE_LABELS_DIR, FACE_PLANES, SyncedTree, type SyncedBase, syncedTreeDir,
+  type PoolInitResult, type LiftedTree, faceRoot, facePrivateFolders, KAPAE_EXT, FACE_LABELS_DIR, SyncedTree, type SyncedBase, syncedTreeDir,
   labelledRelations, readFaceLabel, realmPlacement,
 } from "@lararium/node";
 import { ownPersonaPetname } from "@lararium/mesh/persona-petname";
@@ -286,18 +286,14 @@ export function surfaceInitWorkspace(root: string, slug: string): SurfaceInitRes
 /**
  * THE REALM ROOTS A FACE REACHES, each named once. A realm root (`realms/<realm pet name>/`, the realm's one git tree)
  * counts where its working layer holds a wiki a realm label groups, where the face keeps a personal layer or a recovery folder for a
- * wiki whose working layer stands (`personal/<slug>/`, `recovery/<slug>/`, empty or not), or where the root holds its own `.git`
+ * wiki whose working layer stands (`<realm>/wikis/<slug>/`, `facePrivateFolders`, empty or not), or where the root holds its own `.git`
  * (a tree the editor's Source Control shows even before a label groups a wiki). A slug whose working layer stands nowhere names no
  * root. Workspace roots stay out: a share entry binds one only where the machine names it, so `surface open` leaves them to the
  * realm commands (`commit realm=`) and shows the realm trees every face reaches.
  */
 export function realmPools(projections: string, root: string): string[] {
   const slugs = new Set<string>();
-  for (const plane of [FACE_PLANES.personal, FACE_PLANES.recovery]) {
-    let names: string[] = [];
-    try { names = readdirSync(join(root, plane)); } catch { /* no such plane yet */ }
-    for (const n of names) { try { if (statSync(join(root, plane, n)).isDirectory()) slugs.add(n); } catch { /* left since the listing */ } }
-  }
+  for (const at of facePrivateFolders(root)) slugs.add(at.slug);
   const at = realmPlacement(projections);
   for (const realm of at.realms()) for (const w of realm.wikis) slugs.add(w.slug);
   const roots = new Set<string>();

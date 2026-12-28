@@ -141,7 +141,7 @@ describe("I3 — a vanished file tombstones nothing", () => {
 
 describe("I4 — a personal layer rides no daemon wave", () => {
   test("with no wiki ports lent, a personal-layer file's title goes to the shore's sense", async () => {
-    const aside = put("personal/elyncia/Aside.tid", tid("Aside"));
+    const aside = put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
     const { waves, submit } = island();
     const { looks, sense } = shore();
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => tree, log: () => {} }).wave([aside]);
@@ -152,8 +152,8 @@ describe("I4 — a personal layer rides no daemon wave", () => {
 
 describe("I11 — the worn face's personal layer pours in its own wiki's island (lay folds into the pour)", () => {
   const PERSONAL = "lar:///ha.ka.ba/wikis/elyncia/personal";
-  test("RED: the catch-up (the pour) and a live wave each land `personal/<slug>/` in that wiki's personal layer, never the daemon's", async () => {
-    const aside = put("personal/elyncia/Aside.tid", tid("Aside"));
+  test("RED: the catch-up (the pour) and a live wave each land `<realm>/wikis/<slug>/personal/` in that wiki's personal layer, never the daemon's", async () => {
+    const aside = put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
     const daemon = island();
     const wiki = island();
     const { looks, sense } = shore();
@@ -165,7 +165,7 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
     await ports.catchUp();
     expect(daemon.waves).toEqual([]);
     expect(wiki.waves.map((w) => [w.toBag, w.wiki, w.candidates.map((c) => c.uri)])).toEqual([[PERSONAL, "elyncia", ["Aside"]]]);
-    expect(wiki.waves[0]!.source).toBe(join(pool, "personal", "elyncia"));
+    expect(wiki.waves[0]!.source).toBe(join(pool, "elyncia", "wikis", "elyncia", "personal"));
     expect(asked).toContain("elyncia");
     expect(tree.baseAt(syncedTreeKey(PERSONAL, "Aside"), aside)?.disk).toBe(carrierHash(readFileSync(aside, "utf8")));
 

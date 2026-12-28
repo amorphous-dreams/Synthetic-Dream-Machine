@@ -251,6 +251,7 @@ import type { VesselLogSink } from "./vessel-log-sink.js";
 import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, healOwnWikis, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { leafPourOf, mintsAtPour, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { ledgerWorkingLayers, ledgerWorkingLayerRealms, privateCabalRealmId, workingLayerSeats } from "@lararium/mesh/working-layer";
@@ -1286,6 +1287,8 @@ async function prepareNodeBootOn(
   let renderWorkspaceOf: (slug: string) => Promise<string | null> = async () => null;
   /** THE QUIET POINT'S REALM MOVES (`settleRealmMoves`), set in makePool: run at the re-stand and at the last workspace watch's lock. */
   let settleRealmFolders: () => void = () => {};
+  /** The realm folder a wiki's private layers rest under inside a face root, set in makePool beside the quiet point's moves. */
+  let faceRealmAt: (slug: string) => string | null = () => null;
   /** THE WATCHES over the workspace folders (`armWorkspaceWatch`): armed at after-live beside the face pool's, downed with it. */
   const workspaceWatches = new Set<FacePoolWatch>();
   /** THE POUR'S SETTLE: resolves once the worn hat's pool and workspace watches armed (or no face is worn); each wear starts one. */
@@ -6112,17 +6115,32 @@ async function prepareNodeBootOn(
     };
     // THE QUIET POINT AT THE RE-STAND: a rename or regroup the operator made while a watch held the folders moves them now, before
     // any mount reads them (`settleRealmMoves`, never half-moved); the last workspace watch's lock settles the same way.
-    settleRealmFolders = (): void => {
+    const settleRealms = (): void => {
       const r = settleRealmMoves(projectionRoot);
       for (const m of r.moved) console.log(`[realms] moved ${m.from} -> ${m.to}`);
       for (const h of r.held) console.warn(`[realms] held: ${h}`);
     };
-    settleRealmFolders();
+    settleRealms();
     // FIRST READ AT BOOT: each realm standing on this house (a working layer the ledger binds, a wiki a share entry names) takes its
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedWikis();
     const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
     for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
+    // The realm folder a face's private layers rest under: the wiki's realm, its default label minted on first read; `daemon` where
+    // the wiki rests beside its canon source and no realm holds it.
+    const faceRealm = (slug: string): string => {
+      if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
+      return faceRealmOf(projectionRoot, slug) ?? "daemon";
+    };
+    // EVERY FACE'S PRIVATE LAYERS STAND UNDER THEIR REALM before any mount reads them, once each realm holds its label.
+    const settleFaces = (): void => {
+      const f = settleFaceFolders(projectionRoot, openSyncedTree(), faceRealm);
+      for (const m of f.moved) console.log(`[faces] moved ${m.from} -> ${m.to} (${m.bases} agreement(s) with it)`);
+      for (const h of f.held) console.warn(`[faces] held: ${h}`);
+    };
+    settleFaces();
+    faceRealmAt = (slug) => faceRealmOf(projectionRoot, slug);
+    settleRealmFolders = (): void => { settleRealms(); settleFaces(); };
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
@@ -6175,14 +6193,14 @@ async function prepareNodeBootOn(
       // THE FACE-ROOTED GRANTS (face-pools #/shape): each holds one face's hand, so each rests in the wearing face's root
       // (`<root>/faces/<pet name>/`), never under the shared `wikis/<slug>/` and never beside a canon source: nothing
       // face-private lands in a checkout or a realm pool. No face worn (or one whose pet name makes no folder): none stands.
-      // A wiki's personal slot holds the daemon mount's own overlay over the working layer: `personal/<slug>`.
-      { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: wornFolder, placeRoot: hermRoot },
-      // A wiki's draft layer projects as a layer of its own, each draft its own file under the face's `recovery/<slug>`: a
+      // A wiki's personal slot holds the daemon mount's own overlay over the working layer: `<realm>/wikis/<slug>/personal`.
+      { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: wornFolder, faceRealm, placeRoot: hermRoot },
+      // A wiki's draft layer projects as a layer of its own, each draft its own file under the face's `<realm>/wikis/<slug>/draft`: a
       // draft holds one face's unsaved hand, and drafts stand apart as their own tiddlers.
-      { bagId: "draft",          mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "draft", wikiSlot: "draft", faceFolder: wornFolder, placeRoot: hermRoot },
+      { bagId: "draft",          mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "draft", wikiSlot: "draft", faceFolder: wornFolder, faceRealm, placeRoot: hermRoot },
       // The USER temp layer projects to `temp/<slug>` beside recovery, and only for a slug the operator's consent entry names
       // (`projection.temp.<slug>`); absent, nothing lands.
-      { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: wornFolder },
+      { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: wornFolder, faceRealm },
       // self-canon = the per-wiki CANON authority: a minted user wiki's own
       // @{slug} bag projects to realms/<realm pet name>/bags/{slug} (both bagId and leaf fill from the
       // slug at mount), in the realm that holds it (its default label minted on first read). The system wiki (lararium) carries literal grants
@@ -6406,14 +6424,14 @@ async function prepareNodeBootOn(
         if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
         return vmManager.placeWikiVerb(slug, { verb, args, requestedBy });
       };
-      // THE WORN FACE'S PERSONAL LAYERS ride its pool's watch: `personal/<slug>/` pours into that wiki's personal layer, in the
+      // THE WORN FACE'S PERSONAL LAYERS ride its pool's watch: `<realm>/wikis/<slug>/personal/` pours into that wiki's personal layer, in the
       // wiki's own island, where the vessel grants the worn face's root that mirror (the `personal` grant names it alone).
       const personal = (slug: string) => ({
         submit: islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act"))),
         sense: (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) }),
         base: (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced),
       });
-      const watch = armFacePoolWatch({ settled: () => settledAtClose, pool, owner: poolFolder, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, log }), floorLanded), log });
+      const watch = armFacePoolWatch({ settled: () => settledAtClose, pool, owner: poolFolder, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, realmOf: (slug) => faceRealmAt(slug), log }), floorLanded), log });
       facePoolWatch = watch;
       // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the face pool's sitting seam`).
       standForHat({ what: "the face pool's watch", phase: "producers", down: () => watch.hush() });
