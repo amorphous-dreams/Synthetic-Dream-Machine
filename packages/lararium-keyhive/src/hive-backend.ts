@@ -68,6 +68,8 @@ export interface HiveBackendPorts {
   readonly circle?: string;
   /** Whether a device stands set aside from this home's fleet. It draws what a stranger draws: no word, no address, no key news. */
   readonly aside?: (device: string) => boolean;
+  /** This home may read a document from now on, by a lock a peer claimed or a share handed over. */
+  held?(store: string): void;
   /** A piece or a peer's message failed. Everything else goes on. */
   fault(where: string, error: unknown): void;
 }
@@ -250,6 +252,7 @@ export class HiveBackend implements DocumentBackend {
     const held = this.#handed.get(store) ?? this.#handed.set(store, new Set()).get(store)!, fresh = locks.filter((lock) => !held.has(lock));
     for (const lock of fresh) held.add(lock);
     if (fresh.length > 0 && this.#shelves.has(store)) await this.#turn(store, () => this.#tryAgain(store));
+    if (fresh.length > 0) this.ports.held?.(store);
   }
   readonly #handed = new Map<string, Set<string>>();
   /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody. */
@@ -574,7 +577,7 @@ export class HiveBackend implements DocumentBackend {
     await this.ports.hive.hear(events);
     for (const [store, lock] of claims) {
       told.add(`${store}/${lock}`);
-      if (!isOpenGround(store) && await this.ports.hive.power(lock, this.ports.hive.id) !== null) await this.#claim(store, lock);
+      if (!isOpenGround(store) && await this.ports.hive.power(lock, this.ports.hive.id) !== null) { await this.#claim(store, lock); this.ports.held?.(store); }
     }
     await this.news();
     for (const store of this.#shelves.keys()) void this.#turn(store, () => this.#tryAgain(store)).catch((error: unknown) => { this.ports.fault(store, error); });

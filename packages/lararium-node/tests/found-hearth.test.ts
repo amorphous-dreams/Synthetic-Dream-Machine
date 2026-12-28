@@ -48,6 +48,7 @@ import { runCabalStanding } from "../src/commands/nexus-cabal.js";
 import { nexusLeafFor } from "../src/nexus-leaf.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
+import { realmBeginsWithFace } from "../src/boot-planes.js";
 import { readNexusDoc, writeNexusDoc } from "../src/nexus-doc.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { fixtureKey } from "./fixture-keys.js";
@@ -179,6 +180,7 @@ describe("the Stable founding act", () => {
     const realm = async () => withLarRoot(a, async () => {
       const aid = readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
       const stood = await ownedStore(larDataDir(), async (repo) => {
+        await realmBeginsWithFace(repo, (await loadIdentityAnchors(0))!.personaGroupId, aid);   // the register rests in persona zero's own home
         const handle = await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm");
         const folded = await foldRealmBags(handle.doc(), aid);
         const docs = new Map<string, boolean>();

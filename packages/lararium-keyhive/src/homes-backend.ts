@@ -9,26 +9,44 @@
  * A HOME HOLDS A DOCUMENT WHERE ITS OWN HIVE MAY READ IT. Where none may yet, the first home searches, since a seat still on its
  * way arrives there. The answer gets asked again at each opening, and stays put while any session stands.
  *
+ * A DOCUMENT THAT MOVES TO A HOME NAMED FOR IT TAKES ITS WORDS ALONG. What somebody wrote while that home stood dark rests at the
+ * home it leaves, where no later opening would look.
+ *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/homes-backend
  */
 import { homedSession } from "./homed-session.js";
-import { type DocumentAddress, type DocumentBackend, type DocumentSession } from "@lararium/mesh/document-backend";
+import { type DocumentAddress, type DocumentBackend, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
 import { RecordSession } from "@lararium/mesh/record-session";
 
 export type Home = DocumentBackend & { holds(store: string): Promise<boolean> };
 
-/** `homes` answers who stands now, first home first. A home that holds a document answers for it; `named` answers only for one no home holds yet. */
-export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => Home | undefined = () => undefined, onMoved: (hear: (id?: string) => Promise<void>) => void = () => {}): DocumentBackend {
+/** `homes` answers who stands now, first home first. A home that holds a document answers for it, those `named` names before any other, in their order; where no home holds it yet, the first named one answers. */
+export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id: string) => readonly Home[] = () => [], onMoved: (hear: (id?: string) => Promise<void>) => void = () => {}, fault: (where: string, error: unknown) => void = (_where, error) => { throw error; }): DocumentBackend {
   const sessions = new Set<RecordSession>();
   const settled = new Map<string, Promise<Home>>(), standing = new Map<string, number>();
   /** Where each document this Repo wrote went, so its flush waits on its own acts alone. */
   const wrote = new Map<string, Home>();
-  /** The home that holds a document, or the one named for it; nothing where nobody answers for it yet. */
-  const answers = async (id: string): Promise<Home | undefined> => { for (const home of homes()) if (await home.holds(id)) return home; return named(id); };
+  /** The first home named for a document that holds it, then any home that does, then the first named; nothing where nobody answers for it yet. */
+  const answers = async (id: string): Promise<Home | undefined> => {
+    const own = named(id);
+    for (const home of [...own, ...homes()]) if (await home.holds(id)) return home;
+    return own[0];
+  };
   const find = async (id: string): Promise<Home> => await answers(id) ?? homes()[0];
   /** Each open session's own ask to look again, once the homes move or somebody names its document's home. Until then it waits at the place. */
   const seekers = new Map<() => Promise<void>, string>();
   onMoved(async (id) => { await Promise.all([...seekers].map(async ([seek, of]) => { if (id === undefined || of === id) await seek(); })); });
+  /** Moves still handing their records over: a flush and a close wait for them. */
+  const carrying = new Set<Promise<void>>();
+  /** Hand a named home every record the document leaves behind; a home keeps one copy of a record it already holds. */
+  const carry = async (id: DocumentAddress, left: Home, home: Home): Promise<void> => {
+    if (!named(id).includes(home) || !homes().includes(left)) return;
+    const reading = left.open(id), records: DocumentRecord[] = [];
+    try { for await (const event of reading.events) { if (event.type === "records") records.push(...event.records); if (event.type === "local-load-complete" || event.type === "failure") break; } }
+    finally { await reading.close(); }
+    if (records.length === 0) return;
+    wrote.set(id, home); await home.store(id, records);
+  };
   const homeOf = (id: string): Promise<Home> => {
     let home = settled.get(id);
     if (!home) { settled.set(id, home = find(id)); home.catch(() => { settled.delete(id); }); }
@@ -47,7 +65,7 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
     open: (id: DocumentAddress): DocumentSession => {
       if (!standing.has(id)) settled.delete(id);
       standing.set(id, (standing.get(id) ?? 0) + 1);
-      const homed = homedSession<Home>(id, { first: homeOf(id), answers: () => answers(id), moved: (home) => { settled.set(id, Promise.resolve(home)); },
+      const homed = homedSession<Home>(id, { first: homeOf(id), answers: () => answers(id), moved: (home, left) => { settled.set(id, Promise.resolve(home)); const act = carry(id, left, home).catch((error: unknown) => { fault(id, error); }).finally(() => { carrying.delete(act); }); carrying.add(act); },
         closed: () => { seekers.delete(homed.seek); sessions.delete(homed.session); leave(id); } });
       sessions.add(homed.session); seekers.set(homed.seek, id);
       return homed.session;
@@ -55,6 +73,7 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
     store: async (id, records) => { const home = await homeOf(id); wrote.set(id, home); await home.store(id, records); },
     deleteLocal: async (id) => { await (await homeOf(id)).deleteLocal(id); settled.delete(id); wrote.delete(id); },
     flush: async (ids) => {
+      await Promise.all(carrying);
       await Promise.all(settled.values());   // a store asked before this flush has reached its home once these settle
       const by = new Map<Home, DocumentAddress[]>();
       for (const id of ids ?? [...wrote.keys()] as DocumentAddress[]) { const home = wrote.get(id) ?? await homeOf(id); by.set(home, [...by.get(home) ?? [], id]); }
@@ -64,6 +83,6 @@ export function homesBackend(homes: () => readonly [Home, ...Home[]], named: (id
       if (failed.length > 0) throw new AggregateError(failed, "Accepted persistence attempts failed");
     },
     // The homes outlive any one Repo over them: whoever opened a home closes it. A Repo that leaves waits for its own sessions.
-    close: async () => { for (const session of [...sessions]) session.end(); settled.clear(); standing.clear(); },
+    close: async () => { await Promise.all(carrying); for (const session of [...sessions]) session.end(); settled.clear(); standing.clear(); },
   };
 }

@@ -202,7 +202,7 @@ test("a document asked for before its home lights reads there once the home stan
 test("RED: a document somebody glanced at before anyone named its home rests at the home named for it, never the place's", async () => {
   const place = await home(0x53), face = await home(0x54), named = new Map<string, HiveBackend>();
   let moved: (id?: string) => Promise<void> = async () => {};
-  const repo = openRepo({ backend: homesBackend(() => [place.backend, face.backend], (id) => named.get(id), (hear) => { moved = hear; }) });
+  const repo = openRepo({ backend: homesBackend(() => [place.backend, face.backend], (id) => { const home = named.get(id); return home ? [home] : []; }, (hear) => { moved = hear; }) });
   const url = privateDocUrl("a glanced layer"), docId = parseAutomergeUrl(url).documentId, at = addressOfDocument(docId);
   await expect(repo.find<Note>(url), "control: nobody holds it yet").rejects.toThrow();
   named.set(at, face.backend);
@@ -211,4 +211,17 @@ test("RED: a document somebody glanced at before anyone named its home rests at 
   await layer.change((d) => { d.word = "the face's own"; });
   await repo.flush();
   expect([face.pieces.size, place.pieces.size]).toEqual([1, 0]);
+});
+
+test("RED: a copy the place began before anyone named the document never answers for the home that holds it by name", async () => {
+  const place = await home(0x51), face = await home(0x52), url = privateDocUrl("a register"), id = parseAutomergeUrl(url).documentId, at = addressOfDocument(id);
+  const bytes = automergeSave(pinnedDoc<Note>({ word: "blank" }));
+  // Two halves of one address: a command with the face dark leaves the pinned first change at the place; the face's home holds the words.
+  const early = openRepo({ backend: homesBackend(() => [place.backend]) });
+  await early.import<Note>(bytes, { docId: id }); await early.flush();
+  const own = openRepo({ backend: face.backend }), held = await own.import<Note>(bytes, { docId: id });
+  await held.change((d) => { d.word = "bread"; }); await own.flush();
+  const homes = (named: boolean) => openRepo({ backend: homesBackend(() => [place.backend, face.backend], (one) => named && one === at ? [face.backend] : []) });
+  expect((await homes(false).find<Note>(url)).doc()?.word, "CONTROL: nobody named it, so the place answers first").toBe("blank");
+  expect((await homes(true).find<Note>(url)).doc()?.word).toBe("bread");
 });

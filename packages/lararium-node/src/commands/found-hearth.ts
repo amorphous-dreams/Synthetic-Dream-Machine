@@ -51,6 +51,7 @@ import {
 import { mintColdKey } from "@lararium/mesh/cold-key-card";
 import { standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
+import { realmBeginsWithFace } from "../boot-planes.js";
 import { aFaceBinds } from "../hearth-aid.js";
 import { RestoreRefused, openRestoreBody, restoreFaceBody, restorePendingRoot, type FaceBundleRestored, type RestoreRefusal } from "../face-bundle-restore.js";
 import { heldSeatKey } from "../seat-key-store.js";
@@ -246,6 +247,8 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
     if (label.length > 0 && face.faceRelation !== null) {
       try { writeFaceLabel({ relation: face.faceRelation, petname: label, handleIndex: 0 }, larHouseRoot()); } catch { /* an aid, never a gate */ }
     }
+    const aid = nexusAidOf(readNexusDoc(larSealHome()));
+    if (aid) await realmBeginsWithFace(opts.repo, face.personaGroupId, aid);
     await landFoundingAdmission({ repo: opts.repo, sealHome: larSealHome(), personaGroupId: face.personaGroupId });
     // THE HOUSE CANON the founding lands: every disk-sourced holding of this checkout but the public board, at contract.
     seatHouseCanonFromCheckout();

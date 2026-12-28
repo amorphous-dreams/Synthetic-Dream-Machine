@@ -14,8 +14,8 @@ export interface HomedSessionPorts<H extends DocumentBackend> {
   readonly first: Promise<H>;
   /** The home that answers for it now, or nothing. */
   readonly answers: () => Promise<H | undefined>;
-  /** The session reads at another home from here on. */
-  readonly moved: (home: H) => void;
+  /** The session leaves one home and reads at another from here on. */
+  readonly moved: (home: H, left: H) => void;
   readonly closed: () => void;
 }
 export interface HomedSession { readonly session: RecordSession; /** Look again; answers once a new home's own copy has loaded. */ seek(): Promise<void> }
@@ -43,7 +43,7 @@ export function homedSession<H extends DocumentBackend>(id: DocumentAddress, por
     const stood = at, home = stood && await ports.answers();
     if (over || !home || home === stood || at !== stood) return;
     const left = inner;
-    ports.moved(home);
+    ports.moved(home, stood);
     await new Promise<void>((loaded) => { read(home, loaded).catch(fell); void left?.close(); });
   } };
 }

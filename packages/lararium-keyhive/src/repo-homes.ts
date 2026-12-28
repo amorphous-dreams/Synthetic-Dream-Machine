@@ -88,13 +88,13 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
   const repo = openRepo({ backend: hives.backend }), wires = new Map<string, Record<"caller" | "answerer", LinkHome>>(), lighting = new Map<string, Promise<LitHome>>();
   hives.onDark((key) => { wires.delete(key); });
   const stand = async (key: string, atomSeed: Uint8Array, group: string, archive?: Uint8Array): Promise<LitHome> => {
+    nameFaceDocuments(hives, key, group, await planes(group));   // named before the home lights, so no open document passes through the place
     const held = atomSeed.slice(), seed = async (): Promise<Uint8Array> => held.slice(), rest = await rests(key);
     if (archive) { try { await seatHiveArchive(held, rest.archive, archive); } catch (error) { await rest.close(); throw error; } }
     const home = await hives.light(key, { seed, circle: group, rests: rest, ...(aside ? { aside } : {}) });
     const wire = await wireOf(seed);
     const linked = (end: "caller" | "answerer"): LinkHome => ({ key: wire, backend: withBoards(wire.id, home.backend, hives.place.backend, () => boards(group, end)) });
     wires.set(key, { caller: linked("caller"), answerer: linked("answerer") });
-    nameFaceDocuments(hives, key, group, await planes(group));
     lit?.(key);
     return home;
   };

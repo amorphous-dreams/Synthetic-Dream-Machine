@@ -39,27 +39,29 @@ export interface VesselHives {
   darken(key: string): Promise<void>;
   /** Hear each face as it goes dark, before its hive closes. Answers the stop. */
   onDark(hear: (key: string) => void): () => void;
-  /** Say whose document this address is, before the first word goes into it. `null` names the place. One already open moves to the home it names. */
+  /** Say whose document this address is, before the first word goes into it. `null` names the place. Several faces may name one, a realm's register say: the newest name leads, and whichever of them holds it answers. One already open moves to the home it names. */
   begins(documentId: string, face: string | null): Promise<void>;
   close(): Promise<void>;
 }
 
 export async function standVesselHives(place: HomeLit, fault: (where: string, error: unknown) => void): Promise<VesselHives> {
   type Home = LitHome & { readonly rests: HiveRests };
+  let moved: (id?: string) => Promise<void> = async () => {};
   const stand = async (lit: HomeLit): Promise<Home> => {
     const { seed, rests, ...ports } = lit;
-    try { const hive = await Hive.open({ seed, rest: rests.archive }); return { hive, rests, backend: new HiveBackend({ ...ports, hive, rest: rests.pieces, folds: rests.folds, locks: rests.locks, fault }) }; }
+    try { const hive = await Hive.open({ seed, rest: rests.archive }); return { hive, rests, backend: new HiveBackend({ ...ports, hive, rest: rests.pieces, folds: rests.folds, locks: rests.locks, held: (store) => { void moved(store).catch((error: unknown) => { fault(store, error); }); }, fault }) }; }
     catch (error) { await rests.close(); throw error; }
   };
   const end = async ({ hive, backend, rests }: Home): Promise<void> => { await backend.close(); await hive.close(); await rests.close(); };
-  const own = await stand(place), faces = new Map<string, Promise<Home>>(), standing = new Map<string, Home>(), begun = new Map<string, string | null>();
-  let moved: (id?: string) => Promise<void> = async () => {};
+  const own = await stand(place), faces = new Map<string, Promise<Home>>(), standing = new Map<string, Home>(), begun = new Map<string, readonly (string | null)[]>();
+  /** The lit homes a document was named for, newest name first. */
+  const named = (id: string): Home[] => (begun.get(id) ?? []).flatMap((key) => key === null ? [own] : standing.get(key) ?? []);
   const darkeners = new Set<(key: string) => void>();
   return {
     place: own,
-    backend: homesBackend(() => [own.backend, ...[...standing.values()].map((home) => home.backend)], (id) => { const key = begun.get(id); return key === undefined ? undefined : key === null ? own.backend : standing.get(key)?.backend; }, (hear) => { moved = hear; }),
+    backend: homesBackend(() => [own.backend, ...[...standing.values()].map((home) => home.backend)], (id) => named(id).map((home) => home.backend), (hear) => { moved = hear; }, fault),
     face: (key) => standing.get(key) ?? null,
-    read: async (documentId) => { const at = addressOfDocument(documentId); for (const home of [own, ...standing.values()]) if (await home.backend.holds(at)) return await readAtRest(home.backend, at); return null; },
+    read: async (documentId) => { const at = addressOfDocument(documentId); for (const home of [...named(at), own, ...standing.values()]) if (await home.backend.holds(at)) return await readAtRest(home.backend, at); return null; },
     light: (key, lit) => {
       let home = faces.get(key);
       if (!home) {
@@ -73,11 +75,11 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
       if (!home) return;
       standing.delete(key);
       for (const hear of darkeners) hear(key);
-      for (const [id, whose] of begun) if (whose === key) begun.delete(id);
+      for (const [id, whose] of begun) { const left = whose.filter((one) => one !== key); if (left.length > 0) begun.set(id, left); else begun.delete(id); }
       await end(home); faces.delete(key);
     },
     onDark: (hear) => { darkeners.add(hear); return () => { darkeners.delete(hear); }; },
-    begins: async (documentId, key) => { const at = addressOfDocument(documentId); begun.set(at, key); await moved(at).catch((error: unknown) => { fault(at, error); }); },
+    begins: async (documentId, key) => { const at = addressOfDocument(documentId); begun.set(at, [key, ...(begun.get(at) ?? []).filter((one) => one !== key)]); await moved(at).catch((error: unknown) => { fault(at, error); }); },
     close: async () => { await Promise.all([...faces.values()].map(async (home) => { await end(await home); })); faces.clear(); standing.clear(); await end(own); },
   };
 }
