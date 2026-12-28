@@ -30,15 +30,14 @@ export const familiarStream = (title) => { const mark = familiarMark(title); ret
 
 /** The names a msg reaches this stream by: the stream (either form), its shrine (either form), its pet. A sibling's own name reaches the sibling alone. */
 export function toNames(at) {
-  const realm = at.recipe === null ? [] : [`lar://${at.recipe}/${at.shrine.slice("lar:///".length)}`];
-  return [...new Set([at.address, at.title, at.shrine, ...realm, at.pet])];
+  return [...new Set([at.address, at.title, at.shrine, at.address.slice(0, -at.bearing.length - 1), at.pet])];
 }
 
 /** The inbox read: every msg whose `msg-to` holds one of those names. */
 export const inboxFilter = (at) => toNames(at).map((n) => `[field:msg-to[${n}]]`).join(" ");
 
 /** The names a body's own stream answers to, as a `msg-from` spells it. */
-const selfNames = (at) => [...new Set([at.title, at.address, ...(at.recipe === null ? [] : [`lar://${at.recipe}/${at.title.slice("lar:///".length)}`])])];
+const selfNames = (at) => [...new Set([at.title, at.address])];
 
 /** What one pour holds, in characters: a few lines; the rest pour at the asks after. */
 export const CUP = 2000;

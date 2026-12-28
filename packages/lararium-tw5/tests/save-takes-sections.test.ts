@@ -59,6 +59,20 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
       .toEqual([[`One. ${call(NEW, "#/one/deep")}`, `${NEW}#/one`, OLD]]);
   });
 
+  test("the question before an overwrite names the sections the standing page holds, and stays the stock one where it holds none", async () => {
+    const asked = async (more: Array<Record<string, string>>): Promise<string> => {
+      const { tw, save } = await page(NEW, [{ title: NEW, type, text: "Theirs." }, { title: `${NEW}er#/far`, type, text: "Another page's." }, ...more]);
+      let question = "";
+      tw.utils.confirm = (words: string) => { question = words; return false; };
+      save("no");
+      return question.trim();
+    };
+    const stock = `Do you wish to overwrite the tiddler "${NEW}"?`;
+    expect(await asked([])).toBe(stock);
+    expect(await asked([{ title: `${NEW}#/two`, type, text: "Two." }, { title: `${NEW}#/one`, type, text: "One." }]))
+      .toBe(`${stock} Its sections stay (/one, /two), and the page draws those your words call. Yours join them; where both hold a section of one name, theirs stands and yours waits beside it.`);
+  });
+
   test("a draft waiting on a section, or on the page, follows it; its own title stays, and a draft titled elsewhere keeps that title", async () => {
     const half = { type, text: "Half typed." };
     const { wiki, save } = await page(NEW, [
