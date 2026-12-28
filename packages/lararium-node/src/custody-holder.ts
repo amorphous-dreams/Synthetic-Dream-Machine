@@ -485,9 +485,8 @@ export function makeCustodyHolder(a: {
     if (!Array.isArray(args.slots) || args.slots.length === 0) {
       throw new Error("[custody-holder] a face founding seals its custody from birth and needs a human route to bind; none was given");
     }
-    // The slot tree derives BEFORE the face's index entry lands: a passphrase pin's derivation runs ~0.3 s off the event
-    // loop, and a writer that reads the index between the entry and `faces.set` finds the face standing yet unopened
-    // (FaceLocked). Deriving first keeps that window to the commit's own writes, and holds no exclusive lock while it derives.
+    // The slot trees derive first, since a passphrase pin's derivation runs ~0.3 s off the event loop, and no exclusive lock waits
+    // on it. The face's files land next, and its index entry last (`appendFaceEntry`).
     // A founding that fails anywhere (a slot that refuses to bind, a KDF refusal, a lost race for the index, a commit
     // that throws) zeroes the face key it minted: nothing else holds it then.
     const fck = mintFaceKey();
@@ -500,12 +499,13 @@ export function makeCustodyHolder(a: {
       const wardTree = await bindWardRoutes(ward, args.slots);
       return await a.io.exclusive(async () => {
         const held = heldPort(a.io);
-        const { ordinal, custodyId } = await appendFaceEntry(held, a.homes.identity, { ask: args.ask ?? null, group: args.group ?? null, ...(args.ordinal !== undefined ? { ordinal: args.ordinal } : {}), ...(args.fillRetired ? { fillRetired: true } : {}) });
-        await commitFaceTree({ io: held, path: faceTreePath(a.homes.identity, custodyId), expected: null, key: fck, tree: tree!, carriers: [] });
-        await commitWardTree({ io: held, path: wardTreePath(a.homes.identity, custodyId), expected: null, key: ward, tree: wardTree, carriers: [] });
-        await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: ownerCarrier(custodyId), plaintext: encodeOwner({ custodyId, group: args.group ?? null }) });
-        // THE WARD KEY'S PUBLIC HALF lands with the ward: the face's admission carries it, and the ward key itself zeroes below.
-        await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: wardKeyCarrier(custodyId), plaintext: await wardKeyBytes(ward) });
+        const { ordinal, custodyId } = await appendFaceEntry(held, a.homes.identity, { ask: args.ask ?? null, group: args.group ?? null, ...(args.ordinal !== undefined ? { ordinal: args.ordinal } : {}), ...(args.fillRetired ? { fillRetired: true } : {}) }, async (custodyId) => {
+          await commitFaceTree({ io: held, path: faceTreePath(a.homes.identity, custodyId), expected: null, key: fck, tree: tree!, carriers: [] });
+          await commitWardTree({ io: held, path: wardTreePath(a.homes.identity, custodyId), expected: null, key: ward, tree: wardTree, carriers: [] });
+          await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: ownerCarrier(custodyId), plaintext: encodeOwner({ custodyId, group: args.group ?? null }) });
+          // THE WARD KEY'S PUBLIC HALF lands with the ward: the face's admission carries it, and the ward key itself zeroes below.
+          await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: wardKeyCarrier(custodyId), plaintext: await wardKeyBytes(ward) });
+        });
         faces.set(custodyId, { fck, slot: null, ordinal, opening: ++openings });
         return { ordinal, custodyId };
       });
@@ -605,11 +605,13 @@ export function makeCustodyHolder(a: {
     if (!seat) throw new FaceLocked(custodyId);
     await a.io.exclusive(async () => {
       const held = heldPort(a.io);
-      await bindFaceGroup(held, a.homes.identity, custodyId, groupDigest);
+      // THE SEALED RECORD TAKES THE GROUP FIRST, the index after: an act that stops between the two leaves an index entry naming no
+      // group beside an owner record that names one, and the next opening completes the entry from that record (`checkFaceKey`).
       await updateFaceCarrier({
         io: held, key: seat.fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: ownerCarrier(custodyId),
         decide: () => ({ plaintext: encodeOwner({ custodyId, group: groupDigest }), value: undefined }),
       });
+      await bindFaceGroup(held, a.homes.identity, custodyId, groupDigest);
     });
   };
   const doUnlockFace = async (by: FaceRef, credentials: readonly Credential[]): Promise<FaceUnlock> => {
@@ -630,7 +632,8 @@ export function makeCustodyHolder(a: {
     owner.plaintext.fill(0);
     if (named === null) return refuse("the face-owner record is malformed");
     if (named.custodyId !== custodyId) return refuse("the face-owner record names another custody id");
-    if (named.group !== found.group) return refuse("the face-owner record names another group than the floor index entry");
+    const unbound = found.group === null && named.group !== null;
+    if (named.group !== found.group && !unbound) return refuse("the face-owner record names another group than the floor index entry");
     // ONCE THE FACE HOLDS ANCHORS, THEY AGREE TOO: the anchors record at the face's own handle index names a group, and that group
     // answers the floor index entry. Either record disagreeing with the index refuses by name before anything seats.
     const anchorsRecord = carrierTable().find((r) => r.record === "anchors");
@@ -640,7 +643,7 @@ export function makeCustodyHolder(a: {
         let group: unknown = null;
         try { group = (JSON.parse(new TextDecoder().decode(anchored.plaintext)) as { personaGroupId?: unknown }).personaGroupId; } catch { /* unreadable */ }
         anchored.plaintext.fill(0);
-        if (typeof group !== "string" || (found.group !== null && createHash("sha256").update(group).digest("hex") !== found.group)) {
+        if (typeof group !== "string" || (named.group !== null && createHash("sha256").update(group).digest("hex") !== named.group)) {
           return refuse("the anchors record names another group than the floor index entry");
         }
       } else if (anchored.reading !== "absent") {
@@ -652,6 +655,8 @@ export function makeCustodyHolder(a: {
     } else if (opts.requireAnchors === true) {
       return refuse("no anchors record stands in the carrier table to prove the handle");
     }
+    // A BIND THAT STOPPED BEFORE THE INDEX finishes here: the face's own sealed record names the group, and the entry names none yet.
+    if (unbound) await a.io.exclusive(() => bindFaceGroup(heldPort(a.io), a.homes.identity, custodyId, named.group!));
     return null;
   };
   /** One face's key opened and checked (budget, `face-owner`, anchors), never seated: unlock seats it, an act holds it alone. */
@@ -676,7 +681,7 @@ export function makeCustodyHolder(a: {
     if (opened.reading === "tree-unreadable") return { reading: "tree-unreadable", custodyId, why: opened.why };
     const refused = await checkFaceKey(found, opened.fck, opts);
     if (refused !== null) return refused;
-    return { reading: "opens", custodyId, ordinal, slot: opened.slot, group: found.group, fck: opened.fck };
+    return { reading: "opens", custodyId, ordinal, slot: opened.slot, group: (await resolveFace({ custodyId }))?.group ?? null, fck: opened.fck };
   };
   const doUnlockFaces = async (credentials: readonly Credential[]): Promise<FaceUnlock[]> => {
     const index = await readFaceIndex(a.io, a.homes.identity);
