@@ -48,7 +48,7 @@ import { signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
-import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
+import { houseCanonIsHousehold, isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { seatNodeCallScope } from "./node-call-scope.js";
 
 /** A summoned panel verb's ward: the ref the CLI parked, spent only on the verb and arguments it was bound to. */
@@ -121,6 +121,8 @@ import {
   catalogViewOf,
   faceCatalogDocUrl,
   facelessWikiWaits,
+  foundedCanonUrl,
+  UnfoundedWikiRefusal,
   FLOOR_WIKI,
   type FloorWikiRefusal,
   faceCatalogUrlOf,
@@ -2871,16 +2873,22 @@ async function prepareNodeBootOn(
     const slug = wikiAwaitsFace ? FLOOR_WIKI : sel.slug;
     activeWikiSource = wikiAwaitsFace ? "floor" : sel.source;
     slotActiveWikiId = slug;
-    // The draft DOC is no facet of the slug — the daemon's slot-doc resolver names it at mount.
-    const facets = recipeHostFacets(slugFromUri(slug));
-    return {
-      activeWikiId: slug,
-      wikiSlug:     facets.wikiSlug,
-      wikiKey:      facets.wikiKey,
-      wikiBagId:    facets.wikiBagId,
-      draftBagId:   facets.draftBagId,
-      workingBagId: facets.workingBagId,
-    };
+    return slotOf(slug);
+  };
+  // The draft DOC is no facet of the slug — the daemon's slot-doc resolver names it at mount.
+  const slotOf = (slug: string): VesselWikiSlot => ({ activeWikiId: slug, ...recipeHostFacets(slugFromUri(slug)) });
+  /** ONE MISSING WIKI NEVER COSTS THE HOUSE: once the worn face's catalog answers, a boot wiki it names nowhere refuses by name, and the
+   *  slot turns to the floor's wiki before anything binds it. The boot's ask stands, so the next whole composition reads it anew. */
+  const standFoundedSlot = (assembly: VesselCoreAssembly, slot: VesselWikiSlot): void => {
+    if (isHouseCanonBag(slot.wikiBagId)) return;
+    try { foundedCanonUrl(assembly.catalogHandle.doc() as LarDoc | undefined, slot); }
+    catch (error) {
+      if (!(error instanceof UnfoundedWikiRefusal)) throw error;
+      console.warn(`[lararium] ${error.message}; the house stands on its floor wiki (${FLOOR_WIKI}) meanwhile`);
+      Object.assign(slot, slotOf(FLOOR_WIKI));
+      slotActiveWikiId = FLOOR_WIKI;
+      activeWikiSource = "floor";
+    }
   };
 
   // Daemon VM — sovereign daemon island + the operator's authn/z home. `slot` ABSENT (herm) →
@@ -3963,6 +3971,7 @@ async function prepareNodeBootOn(
         waits: (open) => bootWait("face-catalog", "the face's own catalog, which opens through the face's home", open, (opened) => `${Object.keys(opened.doc()?.tiddlers ?? {}).length} entry(s)`),
       });
       standForHat({ what: "the face's catalog", down });
+      if (first && slot) standFoundedSlot(assembly, slot);   // ahead of the late bags, which name the slot's own
       const sent = new Set(sentRegisterBags);
       const late = deriveRegisterBags({
         fleets: personaGroupId && wornFaceProved ? [{ personaGroupId, catalogNamed: catalogNamedBags(assembly.catalogHandle.doc()) }] : [],
@@ -3986,6 +3995,7 @@ async function prepareNodeBootOn(
     mountCells.mounted = (bagId) => (assembly.composite.storeForBag(bagId) as { readonly documentId?: string } | null | undefined)?.documentId ?? null;
     composed = { assembly, ...(slot ? { slot } : {}) };
     await openHat({ assembly, ...(slot ? { slot } : {}), first: true });
+    if (slot) standFoundedSlot(assembly, slot);
 
     // ── NESTED verb-plane compose (composable-keel idiom) ─────────────────────────────────────────
     // The four provider-heavy verb groups (recall · lar-telemetry · capture · worldline) lift into a
@@ -5506,8 +5516,8 @@ async function prepareNodeBootOn(
     await turnLift(mount.personaGroupId);
     await openOver();
     holdHatWarm();
-    slotActiveWikiId = wikiId;
-    activeWikiSource = "boot-arg";
+    slotActiveWikiId = composed!.slot?.activeWikiId ?? wikiId;
+    activeWikiSource = slotActiveWikiId === wikiId ? "boot-arg" : "floor";
     liveHat();
     gatesArmed = true;
     await refoldGates();

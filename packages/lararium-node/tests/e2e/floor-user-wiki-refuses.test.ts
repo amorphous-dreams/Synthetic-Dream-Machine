@@ -34,12 +34,12 @@
  *       the custody root derives. The vector asks through a served front (`serveUdsFront` over the composition's own claim,
  *       seated with the veil's verbs), as main.ts serves it; `openNodeVessel` claims the socket and serves none itself.
  *
- *   W5  a LIT FACE asked for a wiki its catalog names nowhere (`--wiki gardn`, a typo) refuses it by name: a boot founds no
- *       wiki, so nothing gets minted or filed, and the next boot stands.
+ *   W5  a LIT FACE asked for a wiki its catalog names nowhere (`--wiki gardn`, a typo) names it with its cure and stands
+ *       whole on the herm: a boot founds no wiki, so nothing gets minted or filed, and the face's other wikis answer.
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b)
  */
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createConnection } from "node:net";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -82,7 +82,7 @@ async function unlockTestCustody(): Promise<void> {
 
 const leaving: Array<() => Promise<void>> = [];
 // Each test leaves a whole vessel standing; its teardown outran the 10s hook default on loaded CI runners (three develop runs, one after another).
-afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); vi.restoreAllMocks(); });
 
 interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
@@ -168,13 +168,37 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect([null, "absent"], "the burned boot pointer names no waiting wiki").toContain(waiting(vessel));
   });
 
-  test("W5 RED: a lit face asked for a wiki nobody founded refuses it by name, and the next boot stands", async () => {
+  test("W5 RED: a lit face asked for a wiki nobody founded stands whole on the herm, its other wikis answering; every stand says so again, and the wiki opens once founded", async () => {
     const at = await stage(true);
-    await expect(compose(at, "gardn", false)).rejects.toMatchObject({ name: "UnfoundedWikiRefusal", reason: "wiki-not-founded", wikiId: "gardn" });
-    const { vessel } = await compose(at, "lararium", false);
-    expect(vessel.activeWikiId).toBe("lararium");
-    const catalog = await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle();
-    expect(Object.keys(catalog.doc()!.tiddlers).filter((title) => title.includes("gardn")), "the refused boot filed nothing").toEqual([]);
+    const requestedBy = await withLarRoot(at.root, async () => `0x${await loadVesselVerifyingKey()}`);
+    let asked = 0;
+    const askOf = (vessel: NodeVesselResult) => (verb: string, args: Record<string, unknown>) => askIslandVerb({ answers: vessel.daemon.answers, verb, args, requestedBy, requestId: `w5-${verb}-${++asked}`,
+      placeVerb: (o) => vessel.daemon.placeVerb({ ...o, origin: "channel" }) }).answer;
+    const page = async (vessel: NodeVesselResult, wiki: string): Promise<void> => {
+      const call = (verb: string, params: Record<string, unknown>) => askOf(vessel)("call", { verb, params, surface: "cli" });
+      const title = `lar://${wiki}/ha.ka.ba/probe/boat-${asked}`, text = `a boat in ${wiki}`;
+      await call("put", { title, text });
+      expect(JSON.stringify(await call("get", { title })), `${wiki} answers`).toContain(text);
+    };
+    const first = await compose(at, "lararium", false);
+    await askOf(first.vessel)("init-wiki", { slug: "notes" });
+    await first.down();
+
+    const warned = vi.spyOn(console, "warn");
+    for (const stand of [1, 2]) {
+      const { vessel, down } = await compose(at, "gardn", false);
+      expect([vessel.activeWikiId, vessel.activeWikiSource, vessel.mountOrdinal()], "the house stands on the herm, its face lit").toEqual([FLOOR_WIKI, "floor", 0]);
+      const said = warned.mock.calls.map((line) => String(line[0])).filter((line) => line.includes("wiki-not-founded"));
+      expect(said, "each stand names the wiki once, with its cure").toHaveLength(stand);
+      expect(said.at(-1)).toContain("lares wiki init gardn");
+      await page(vessel, "notes");
+      const catalog = await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle();
+      expect(Object.keys(catalog.doc()!.tiddlers).filter((title) => title.includes("gardn")), "nothing gets filed").toEqual([]);
+      if (stand === 2) { await askOf(vessel)("init-wiki", { slug: "gardn" }); await page(vessel, "gardn"); }
+      await down();
+    }
+    const { vessel } = await compose(at, "gardn", false);
+    expect(vessel.activeWikiId, "a founded wiki mounts as the boot asked").toBe("gardn");
   });
 
   test("W3 CONTROL: after the unlock, the boot's own ask mounts and nothing waits", async () => {

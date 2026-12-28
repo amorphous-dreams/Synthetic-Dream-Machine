@@ -123,7 +123,7 @@ export class UnfoundedWikiRefusal extends Error {
   override readonly name = "UnfoundedWikiRefusal";
   readonly reason = "wiki-not-founded";
   constructor(readonly wikiId: string) {
-    super(`wiki-not-founded: this vessel's catalog names no wiki ${wikiId}, and a boot founds none: stand with no wiki named, then run lares wiki init ${wikiId}, or wait for the catalog of your other device to arrive`);
+    super(`wiki-not-founded: this vessel's catalog names no wiki ${wikiId}, and a boot founds none: run lares wiki init ${wikiId}, or wait for the catalog of your other device to arrive`);
   }
 }
 
