@@ -5,7 +5,7 @@ type: text/vnd.tiddlywiki
      writes the window's lens (`$:/temp/lares/aperture/<the story list>`) and clears each card's own stop, so every open card
      answers the pressed grain; a card's own dial then moves it alone again. Pulse draws the river as a table of contents.
 
-     The bars light the river's stop. Where a card holds a stop of its own that differs, the dial reads mixed and lights none. -->
+     The word `all` stands before the bars, so the river dial reads apart from a card's own. The bars light the river's stop. Where a card holds a stop of its own that differs, the dial reads mixed and lights none. -->
 \whitespace trim
 \procedure lar-river-turn()
 <$action-setfield $tiddler=<<window>> text=<<rank>>/>
@@ -18,6 +18,7 @@ type: text/vnd.tiddlywiki
 	own={{{ [<tv-story-list>addprefix[$:/temp/lares/aperture-card/]addsuffix[/]] }}}
 	lens={{{ [<tv-story-list>lar.lens[window]] }}}>
 <$let now={{{ [prefix<own>] :filter[get[text]!match<lens>] +[count[]match[0]then<lens>] ~[[mixed]] }}}>
+<span class="lar-river-all" aria-hidden="true">all</span>
 <span class="lar-dial lar-river-dial" role="group" aria-label="how much of every page shows" data-lar-grain=<<now>>>
 <<lar-river-stop rank="pulse" says="every page at pulse: a table of contents">>
 <<lar-river-stop rank="beat" says="every page as a card">>

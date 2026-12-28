@@ -28,9 +28,13 @@ tags: $:/tags/Stylesheet
 	font-weight: normal;
 }
 
-/* The dial and its word end the line. */
+/* The word `all`, the dial and the stop's name end the line. */
+.lar-river-all {
+	margin: 0 -0.5em 0 auto;
+}
+
 .lar-river-line .lar-river-dial {
-	margin: 0 0 0 auto;
+	margin: 0;
 	height: 1.25em;
 }
 

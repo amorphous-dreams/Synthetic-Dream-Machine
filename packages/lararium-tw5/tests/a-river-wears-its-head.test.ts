@@ -136,6 +136,14 @@ describe.skipIf(wikiSkip)(`a river wears its head${skipNote}`, () => {
     expect(card(PLAIN)).toContain("lar-at-arc");
   });
 
+  test("the river dial says `all`, so it reads apart from a card's own dial", () => {
+    for (const titles of [[NOTE, PLAIN], [CH[0]!], [TURNS[0]!.title!]]) {
+      open(...titles);
+      expect(head()).toMatch(/<span[^>]*class="lar-river-all"[^>]*>all<\/span>\s*<span[^>]*class="lar-dial lar-river-dial"/);
+    }
+    expect(card(NOTE)).not.toContain("lar-river-all");
+  });
+
   test("the river dial sets every open card, and a card's own dial still moves after", () => {
     cardPress(NOTE, "beat");
     riverPress("pulse");
