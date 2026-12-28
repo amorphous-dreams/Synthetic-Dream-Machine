@@ -246,6 +246,26 @@ describe.each(["a", "b"] as const)("one device retires or drops a bag the other 
   });
 });
 
+/** A drop marks each page deleted, and the history gives back what no drop saw. */
+describe("words a drop never saw come back on both devices", () => {
+  const hand = { kind: "tw-local", instanceId: "a-hand" } as const, PAGE = "lar:///t/page";
+
+  test("one drops the satchel while the other edits a page there: the edited words read as a draft", async () => {
+    const [a, b] = [await device(), await device()], url = await a.create(SATCHEL); await b.create(SATCHEL);
+    const store = async (d: Device) => new AutomergeDocStore(await d.repo.find<LarDoc>(url as AutomergeUrl), SATCHEL);
+    const save = async (d: Device, text: string): Promise<void> => (await store(d)).put({ tiddler: { title: PAGE, text } }, hand);
+    await save(a, "old words"); await meet(a, b);
+    await a.drop(SATCHEL); await save(b, "edited words");
+    await settle(a, b);
+    for (const d of [a, b]) {
+      const drafts: unknown[] = [], at = await store(d);
+      at.onParallelDrafts((change) => { drafts.push(...change.drafts.map((draft) => draft.tiddler.text)); });
+      at.surfaceLost();
+      expect(drafts).toEqual(["edited words"]);
+    }
+  });
+});
+
 describe("a canon left behind never comes back as a new one", () => {
   test("a garden retired and made again opens empty; the retired canon keeps its pages and its name", async () => {
     const d = await device(), seen: string[] = [];

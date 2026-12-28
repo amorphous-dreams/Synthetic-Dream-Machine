@@ -189,6 +189,20 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect(raised[0]!.tiddler).toMatchObject({ text: "from Alice", modifier: "Alice", "draft.of": TITLE, "draft.title": TITLE, "lar-conflict-fields": "*" });
   });
 
+  test("a delete that only marks the page gives them back alike, on both devices; one that heard them, and a mark lifted since, give nothing", async () => {
+    const mark: Act = (store) => store.tombstone(TITLE, origin);
+    const apart = await meet([save("from Alice")], [mark]);
+    const gone = async (store: AutomergeDocStore): Promise<unknown> => (await store.get(TITLE))?.meta?.deleted;
+    expect([await gone(apart.a), apart.raised.map((d) => d.tiddler.text)]).toEqual([true, ["from Alice"]]);
+    const lostOn = (store: AutomergeDocStore): unknown[] => { const texts: unknown[] = [], off = store.onParallelDrafts((c) => { texts.push(...c.drafts.map((d) => d.tiddler.text)); }); store.surfaceLost(); off(); return texts; };
+    apart.hb.merge(apart.ha);
+    expect([lostOn(apart.a), lostOn(apart.b)]).toEqual([["from Alice"], ["from Alice"]]);
+    const heard = await meet([save("from Alice")], [mark], true);
+    expect([await gone(heard.a), heard.raised, lostOn(heard.a)]).toEqual([true, [], []]);
+    await apart.ha.change((doc) => { delete (doc.tiddlers[TITLE] as { meta?: unknown }).meta; });
+    expect([await gone(apart.a), (await apart.a.get(TITLE))?.tiddler.text, lostOn(apart.a)]).toEqual([undefined, "from Alice", []]);
+  });
+
   test("raises them too where the deleter wrote the page anew, or two hands deleted it", async () => {
     const anew = await meet([save("from Alice")], [del, save("a new page", "Bob")]);
     expect([anew.live, anew.raised.map((d) => d.tiddler.text)]).toEqual(["a new page", ["from Alice"]]);

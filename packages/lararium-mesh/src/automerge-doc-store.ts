@@ -169,7 +169,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       void this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
       // This store's own delete sat over everything it held, so it asks no history.
-      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 ? [String(p.path[0])] : []), patchInfo.before);
+      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) ? [String(p.path[0])] : []), patchInfo.before);
     };
     handle.on("change", this._onChange);
   }
