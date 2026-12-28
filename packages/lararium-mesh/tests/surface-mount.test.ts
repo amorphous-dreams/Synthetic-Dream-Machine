@@ -726,17 +726,15 @@ describe("the island pool keys by the whole session key", () => {
     const surface = pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe }).then((k) => k, (err: Error) => err);
     const wiki = pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside" }, grants: { islandUrl: v.floor.url } }).then(() => "mounted", (err: Error) => err);
     expect(await until(() => islands.length === 2 && islands.every((i) => i.manifest !== null))).toBe(true);
-    let disposed = false;
-    const disposing = pool.disposeAll().then((r) => { disposed = true; return r; });
-    await quiet(60);
-    expect(disposed).toBe(false);                                                        // the close waits for both mounts
+    const disposing = pool.disposeAll();
     // A closing pool admits no mount at either door, and spawns no island for one.
     await expect(pool.mountSurface({ sessionId: "session-2", generation: 0, surfaceId: "surface-a", recipe })).rejects.toThrow("pool-closing");
     expect(islands.length).toBe(2);
-    for (const island of islands) island.reply(mkEa(island.manifest.wikiUri));
+    // Neither island ever says it woke: it may wait on this very vessel, so the close waits on neither.
+    await disposing;
     expect(String(await surface)).toContain("pool-closing");
     expect(String(await wiki)).toContain("pool-closing");
-    await disposing;
+    for (const island of islands) island.reply(mkEa(island.manifest.wikiUri));   // a word that comes late stands nothing up
     expect(islands.every((i) => i.terminated)).toBe(true);
     expect(pool.stats()).toEqual({ pinned: 0, wela: 0, anu: 0 });
     // A mount that entered while the pool closed could outlast the close behind a slow plugin resolver and land

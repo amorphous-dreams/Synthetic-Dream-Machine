@@ -69,6 +69,16 @@ describe("one island stands for a wiki", () => {
     expect(v.islands).toHaveLength(2);
   });
 
+  test("a closing pool ends an island that never woke, and waits on none", async () => {
+    const faults: string[] = [], v = stand({ held: ["manifest"] }, { onIslandFault: (wikiId) => { faults.push(wikiId); } });
+    const waking = words(v.pool.mountWiki(WIKI, OLD));
+    await turns();
+    expect(v.pool.islandWaits().map((w) => w.waitsOn)).toEqual(["its wake (ready, then ea)"]);
+    expect(await v.pool.disposeAll()).toEqual({ acked: [], cut: [] });
+    expect(await waking).toContain("pool-closing");
+    expect([v.islands[0]!.terminated, v.pool.islandWaits(), faults]).toEqual([1, [], []]);
+  });
+
   test("a body spawned ahead serves its mount, and leaves with a refused mount or a closing pool", async () => {
     const v = stand({ awaitReady: true });
     v.pool.prewarmWiki(WIKI);

@@ -528,6 +528,8 @@ export class VesselIslandPoolCore {
   private readonly _warm = new Map<string, { readonly worker: VesselWorkerHandle; readonly ready: Promise<void> }>();
   // True from `disposeAll` on, for good: a mount that lands meanwhile or later (the herm's own wake runs unawaited) takes no slot.
   private _disposing = false;
+  /** Each island still waking: a closing pool ends these waits, since a waking island may wait on a document only a standing vessel serves. */
+  private readonly _wakes = new Set<AbortController>();
   // OTP intensity bookkeeping — per-wiki consecutive failure COUNT (no clock window); a clean mount or the operator's remount clears it.
   private readonly _mountFailures = new Map<string, number>();
   private readonly _maxMountFailures:     number;
@@ -1142,6 +1144,8 @@ export class VesselIslandPoolCore {
       };
       // A WEDGED MOUNT ENDS BY THE PERSON'S WORD (`endIsland`): the supervisor holds the wait's signal outside the worker.
       const wake = new AbortController();
+      this._wakes.add(wake);
+      if (this._disposing) wake.abort(new SurfaceMountError("pool-closing"));
       this._islandWaits.set(wikiId, { waitsOn: "its wake (ready, then ea)", abort: (why) => wake.abort(why) });
       this._waitsMoved();
       try {
@@ -1169,6 +1173,7 @@ export class VesselIslandPoolCore {
           signal:         wake.signal,
         });
       } finally {
+        this._wakes.delete(wake);
         this._islandWaits.delete(wikiId);
         this._waitsMoved();
       }
@@ -1181,7 +1186,7 @@ export class VesselIslandPoolCore {
       endService(); mainPort.close();
       this._countMountFailure(wikiId);
       // The island never breathed: the vessel hears why on the ready word's road. A listener's own throw never masks the fault.
-      if (!plan.surface) { try { this._onIslandFault?.(wikiId, err instanceof Error ? err.message : String(err)); } catch (heard) { console.error(`[vessel-pool] ${wikiId}: the fault's listener threw`, heard); } }
+      if (!plan.surface && !this._disposing) { try { this._onIslandFault?.(wikiId, err instanceof Error ? err.message : String(err)); } catch (heard) { console.error(`[vessel-pool] ${wikiId}: the fault's listener threw`, heard); } }
       throw err;
     }
 
@@ -1293,8 +1298,10 @@ export class VesselIslandPoolCore {
    *  teardown receipt landed" moments after logging a handshake timeout. */
   async disposeAll(): Promise<{ acked: readonly string[]; cut: readonly string[] }> {
     // A mount still in flight would land after this returned and stand with nobody to dispose it. The pool
-    // marks itself closing, so each such mount refuses where it lands, and waits for every one of them.
+    // marks itself closing, so each such mount refuses where it lands, and waits for every one of them. An island still waking
+    // took no write yet, so its wait ends here by name: left alone, it can wait on the very vessel that waits on it.
     this._disposing = true;
+    for (const wake of this._wakes) wake.abort(new SurfaceMountError("pool-closing"));
     // A body spawned ahead that no mount adopted leaves with the pool.
     for (const warm of this._warm.values()) warm.worker.terminate();
     this._warm.clear();
