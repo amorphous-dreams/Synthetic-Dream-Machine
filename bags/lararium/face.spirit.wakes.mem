@@ -36,7 +36,7 @@ uri-path  = "face.spirit.wakes"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ pet · intent · bearing · aperture · source · instance · held · title · shrine · stream · mu
+!! takes ~ pet · intent · bearing · aperture · source · instance · held · title · shrine · stream · bench · mu
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens; a session's whole name, <pet>:familiar/<bearing>, reads as the pet and its bearing`>>
@@ -48,6 +48,7 @@ uri-path  = "face.spirit.wakes"
 <<has entity=`arg` name=`held` params=`kind/switch ~ the session's own counter holds this instance`>>
 <<has entity=`arg` name=`title` params=`takes/title ~ wake onto another record the shrine names`>>
 <<has entity=`arg` name=`stream` params=`takes/ref ~ the stream the wake serves, as the launcher's one line names it: lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream> or the shrine's #/intent; a stream of another pet's shrine refuses usage`>>
+<<has entity=`arg` name=`bench` params=`takes/words ~ the folder in the forge the stream works in, beside stream= or bearing=: the reaper keeps it while the stream breathes, even once its branch lands`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ with stream=, read the card again and land nothing: no wires, no om; a bearing whose last stream hummed stays rested`>>
 ```
@@ -120,6 +121,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p57RoA4SOmDUfLvF9tYkwZAfrLgKVFVtZRP5yiyGuHA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5_p_80J414q4y4uwM7gt5o0xzkPlrDeDwjsmzdTNta4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -10,7 +10,7 @@
     "context": {},
     "host-bound": false,
     "world": "pono-small",
-    "fault": "Error: [lar-uri] no such part \"bad\" — this operator reads bare, name, fragment, trail"
+    "fault": "Error: lar.uri:bad[] names no such part; write lar.uri:bare[], lar.uri:name[], lar.uri:fragment[], lar.uri:trail[]"
   },
   {
     "id": "fault-002-fault-1",

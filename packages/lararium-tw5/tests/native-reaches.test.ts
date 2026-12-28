@@ -20,7 +20,7 @@ describe.skipIf(wikiSkip)(`lar references through the wiki filter${skipNote}`, (
     engine.wiki.addTiddler({ title, text: "`lar:///x.y.z/inline`\n```text\nlar:///x.y.z/fenced\n```\nSee lar:///x.y.z/a(b). and 'lar:///x.y.z/don't'" });
     expect(engine.wiki.filterTiddlers(`[[${title}]lar.refs:out[]]`)).toEqual(["lar:///x.y.z/a(b)", "lar:///x.y.z/don't"]);
   });
-  test("an unknown suffix refuses", () => {
-    expect(() => engine.wiki.filterTiddlers(`[[${source}]lar.refs:unknown[]]`)).toThrow(/unknown suffix/);
+  test("an unknown part refuses, and shows the calls that work", () => {
+    expect(() => engine.wiki.filterTiddlers(`[[${source}]lar.refs:unknown[]]`)).toThrow(/lar\.refs:in\[\]/);
   });
 });

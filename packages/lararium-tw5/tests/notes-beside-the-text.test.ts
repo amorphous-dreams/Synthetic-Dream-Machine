@@ -347,7 +347,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   test("answers stack under the note they answer, by who answered whom, then by title, and never by a date; one badge stands for all", () => {
     note(SECTION, { text: "holds a stone" });
     answer(`${MSG}b`, N1, { created: "20280101000000000" });
-    answer(`${MSG}c`, N1, { created: "20270101000000000" });
+    answer(`${MSG}c`, N1, { created: "20270101120000000" });
     answer(`${MSG}a`, `${MSG}b`, { created: "20250101000000000" });
     e.setTiddler({ title: `${MSG}d`, stream: "tern", note: "no passage", "caused-by": `${MSG}c` });
     expect(ask(`[[${N1}]lar.note.thread[]]`)).toEqual([`1 ${MSG}b`, `2 ${MSG}a`, `1 ${MSG}c`, `2 ${MSG}d`]);

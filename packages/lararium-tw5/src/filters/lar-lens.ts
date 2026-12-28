@@ -39,7 +39,7 @@ const isRank = (word: unknown): word is ApertureRank => (APERTURE_RANKS as reado
 
 export function larLens(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki; widget?: TW5WidgetInstance }): string[] {
   const part = operator.operand ?? "";
-  if (part !== "" && part !== "folded" && part !== "drawn" && part !== "window") throw new Error(`[lar-lens] no such part "${part}" — this operator answers a grain, folded, drawn, or window`);
+  if (part !== "" && part !== "folded" && part !== "drawn" && part !== "window") throw new Error(`lar.lens[${part}] names no such part; write lar.lens[], lar.lens[folded], lar.lens[drawn] or lar.lens[window]`);
   const field = (title: string, name: string): unknown => (options.wiki.getTiddler(title)?.fields as Record<string, unknown> | undefined)?.[name];
   const story = options.widget?.getVariable("tv-story-list") || "$:/StoryList";
   const history = options.widget?.getVariable("tv-history-list") || "$:/HistoryList";
