@@ -9,12 +9,12 @@ type: text/vnd.tiddlywiki
      foot joins the list, a section's mark among them.
 
      FACE UP, FACE DOWN. A card draws face down where its section's lens reads pulse (`lar.lens`), so the river dial turns a
-     whole table. The table's own two presses write each listed section's stop alone, and a press on a back turns that one card
+     whole table. The table's own two presses write each listed card's face on this table alone, and a press on a back turns that one card
      up. The table's words stand above the cards. -->
 \whitespace trim
 \procedure lar-table-turn()
 <$list filter="[list<table>]" variable="dealt">
-<$action-setfield $tiddler={{{ [<dealt>addprefix[/]addprefix<story>addprefix[$:/temp/lares/aperture-card/]] }}} text=<<rank>>/>
+<$action-setfield $tiddler={{{ [<dealt>addprefix[/]addprefix<table>addprefix[/]addprefix<story>addprefix[$:/temp/lares/aperture-card/]] }}} text=<<rank>>/>
 </$list>
 \end
 <$let table=<<currentTiddler>> story={{{ [<tv-story-list>!is[blank]] ~[[$:/StoryList]] }}}>

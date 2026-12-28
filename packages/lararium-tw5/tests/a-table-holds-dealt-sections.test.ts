@@ -114,6 +114,24 @@ describe.skipIf(wikiSkip)(`a table holds dealt sections${skipNote}`, () => {
     }
   });
 
+  test("a card's face belongs to its table: flipping it leaves the section's own stop, and the page's card, alone", () => {
+    const stop = (): string => { e.setTiddler({ title: "$:/temp/test/asks", type: "text/vnd.tiddlywiki", text: `<$text text={{{ [[${VOMES}]lar.lens[]] }}}/>` }); return e.wiki.renderTiddler("text/plain", "$:/temp/test/asks").trim(); };
+    const states = (): string[] => wiki().filterTiddlers("[prefix[$:/temp/lares/aperture-card/]]");
+    try {
+      press(TABLE, "lar-table-down", "");
+      expect(stop()).toBe("arc");
+      expect(states()).toContain(`$:/temp/lares/aperture-card/$:/StoryList/${TABLE}/${VOMES}`);
+      expect(states()).not.toContain(`$:/temp/lares/aperture-card/$:/StoryList/${VOMES}`);
+      press(TABLE, "lar-card-back", VOMES);
+      expect(draw(TABLE).match(/<section class="lar-ahu /g)).toHaveLength(1);
+      expect(states()).not.toContain(`$:/temp/lares/aperture-card/$:/StoryList/${VOMES}`);
+      e.setTiddler({ title: "$:/temp/lares/aperture/$:/StoryList", text: "pulse" });
+      expect(stop()).toBe("pulse");
+    } finally {
+      for (const t of wiki().filterTiddlers("[prefix[$:/temp/lares/aperture]]")) wiki().deleteTiddler(t);
+    }
+  });
+
   test("the core's list drag reorders the cards, and a section dropped on the table joins the list", () => {
     const list = (): string[] => wiki().filterTiddlers(`[list[${TABLE}]]`);
     const drop = (on: string, title: string): void => {
