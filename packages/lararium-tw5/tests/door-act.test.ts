@@ -148,6 +148,8 @@ describe.skipIf(wikiSkip)(`an act through the one call${skipNote}`, () => {
     c.wiki.addTiddler({ ...gate, text: gate["text"].replace("who/hand", "who/seat") });
     await expect(c.on("mcp", commits, { digest }, everywhere)).rejects.toMatchObject({ reason: "promote-needs-hand" });
     expect(ran).toEqual([]);
+    await expect(c.on("mcp", commits, { digest, wiki: "garden" }, { cap: everywhere, surface: true } as never)).rejects.toMatchObject({ reason: "param-unknown" });
+    expect(ran).toEqual([]);
     expect(await c.on("mcp", commits, { digest }, { cap: everywhere, surface: true } as never)).toMatchObject({ committed: true });
   });
 });
