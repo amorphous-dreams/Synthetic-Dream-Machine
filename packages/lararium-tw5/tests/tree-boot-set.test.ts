@@ -50,7 +50,8 @@ interface Wiki {
 const wikiOf = (engine: TW5Engine): Wiki => engine.$tw.wiki as unknown as Wiki;
 const PALETTE = "lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark";
 const WELCOME = "lar:///ha.ka.ba/lares/docs/welcome";
-const ENTRY = "lar:///ha.ka.ba/lares/api/noosphere-boot#/entry";
+// The island opens its story before any canon lands, so the seed's entry opens where it rests, in the herm (default-tiddlers).
+const ENTRY = "lar://herm/ha.ka.ba/lares/api/noosphere-boot#/entry";
 
 describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
   const engines: TW5Engine[] = [];
