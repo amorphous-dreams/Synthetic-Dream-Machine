@@ -104,6 +104,18 @@ describe("resolveDiskMirrors — authority ∩ designation + per-wiki slug expan
       expect(canonMirrors[0]?.mirrorRoot).toBe("/root/bags/lararium");
     });
 
+    test("several wikis over one bag keep one folder: the wiki the bag is named for writes it, and each keeps a working folder of its own", () => {
+      const grant = [
+        { bagId: "working", mirrorRoot: "/h/wikis", scope: "working", wikiSlot: "working" as const },
+        { bagId: "self", mirrorRoot: "/h/bags", scope: "self", perWikiSlug: true, selfCanon: true },
+      ];
+      const shared = wikiBagUri("shared");
+      const roots = (slug: string) => resolveDiskMirrors(grant, [shared, wikiBagUri(slug), wikiSlotUri(slug, "working")], slug).map((m) => m.mirrorRoot);
+      expect(roots("shared")).toEqual(["/h/wikis/shared", "/h/bags/shared"]);
+      expect(roots("one")).toEqual(["/h/wikis/one", "/h/bags/one"]);
+      expect(roots("two")).toEqual(["/h/wikis/two", "/h/bags/two"]);
+    });
+
     test("self-canon yields nothing unless the recipe designates the own-canon bag", () => {
       // working designated, but NOT the wiki's own canon → no self mirror
       const workingSlot = wikiSlotUri("my-world", "working");
