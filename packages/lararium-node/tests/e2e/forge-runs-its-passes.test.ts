@@ -214,7 +214,7 @@ async function promoteModule(at: Staged, vessel: NodeVesselResult, slug: string,
   canon.change((d) => { d.tiddlers[title] = storedLarRecord(title, { type: "application/javascript", ...fields }, "probe"); });
   // The store door hands a face's session this same command; the test stands in the vessel's own process and runs it there.
   const promote = (action: "list" | "commit", args: Record<string, unknown> = {}) => runPromoteVerb({
-    repo: vessel.repo, catalogUrl: vessel.catalogHandleUrl, action, args: { wiki: slug, ...args }, casDir: casDirForStorage(at.storageDir), restartWiki: vessel.restartWiki });
+    repo: vessel.repo, catalogUrl: vessel.catalogHandleUrl, action, args: { recipe: slug, ...args }, casDir: casDirForStorage(at.storageDir), restartWiki: vessel.restartWiki });
   const list = await promote("list") as { waiting: Array<{ title: string; digest: string }> };
   const digest = list.waiting.find((w) => w.title === title)?.digest;
   expect(digest, `the module waits for promotion: ${JSON.stringify(list).slice(0, 400)}`).toBeDefined();
