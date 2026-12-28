@@ -467,6 +467,28 @@ describe("the home radius", () => {
     return { native, windows };
   }
 
+  it("guest MemPalace hooks rest until the guest config stands, then all three entries tend", async () => {
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    const guestHooks = () => homeItems({ repo: root, homes: { native: h.native, windows: null }, mcp: MCP, claudeCli: false })
+      .filter((item) => item.id.startsWith("claude.mempalace-"));
+    expect(guestHooks()).toHaveLength(3);
+    expect(read(guestHooks(), l).map((entry) => entry.state)).toEqual(["absent", "absent", "absent"]);
+    expect((await tend(guestHooks(), l)).wrote).toEqual([]);
+    expect(existsSync(join(h.native, ".claude/settings.json"))).toBe(false);
+
+    mkdirSync(join(h.native, ".mempalace"));
+    writeFileSync(join(h.native, ".mempalace/config.json"), "{}\n");
+    expect(read(guestHooks(), l).map((entry) => entry.state)).toEqual(["drift", "drift", "drift"]);
+    expect((await tend(guestHooks(), l)).wrote).toHaveLength(1);
+    const hooks = JSON.parse(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).hooks;
+    expect(Object.keys(hooks).sort()).toEqual(["PreCompact", "SessionEnd", "Stop"]);
+    expect(JSON.stringify(hooks)).toContain("lares-mempalace-stop-hook.mjs");
+    expect(JSON.stringify(hooks)).toContain("lares-mempalace-session-end-hook.mjs");
+    expect(JSON.stringify(hooks)).toContain("lares-mempalace-precompact-hook.mjs");
+  });
+
   it("every Claude home carries the memory guard, the Windows profile included", async () => {
     const root = clone();
     const h = homes();
