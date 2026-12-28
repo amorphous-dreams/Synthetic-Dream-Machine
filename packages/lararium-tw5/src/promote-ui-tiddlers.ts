@@ -18,7 +18,7 @@ const PANEL = `\u005cwhitespace trim
 <$let title={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[waiting],<ri>,[title]] }}} digest={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[waiting],<ri>,[digest]] }}} session={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[waiting],<ri>,[origin],[session]] }}}>
 <div><$text text=<<title>>/> <$text text={{{ [<digest>substring[0],[12]] }}}/> <$text text=<<session>>/>
 <$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[waiting],<ri>,[classes]]" variable="ci"><$text text={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[waiting],<ri>,[classes],<ci>] }}}/> </$list>
-<$button data-act="commit" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-commit" verb="promote-commit" lares-dispatch="1" arg-wiki=<<wiki>> arg-digest=<<digest>>/>commit</$button></div>
+<$button data-act="commit" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-commit" verb="promote-commit" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>commit</$button></div>
 </$let></$list>
 <$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[entries]]" variable="ri">
 <$let title={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[entries],<ri>,[title]] }}} digest={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[entries],<ri>,[digest]] }}} state={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[entries],<ri>,[state]] }}} shadowed={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[entries],<ri>,[shadowed]] }}}>
@@ -26,12 +26,12 @@ const PANEL = `\u005cwhitespace trim
 <$list filter="[<state>match[standing]]" variable="_">standing</$list>
 <$list filter="[<state>match[update-waits]]" variable="_">an update waits; promote again?</$list>
 <$list filter="[<state>match[orphaned]]" variable="_">orphaned: its source left the wiki; it keeps running until you decide
-<$button data-act="orphan-keep" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-keep" verb="promote-keep" lares-dispatch="1" arg-wiki=<<wiki>> arg-digest=<<digest>>/>keep</$button>
-<$button data-act="orphan-drop" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-orphan-drop" verb="promote-orphan-drop" lares-dispatch="1" arg-wiki=<<wiki>> arg-digest=<<digest>>/>drop orphan</$button></$list>
+<$button data-act="orphan-keep" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-keep" verb="promote-keep" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>keep</$button>
+<$button data-act="orphan-drop" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-orphan-drop" verb="promote-orphan-drop" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>drop orphan</$button></$list>
 <$list filter="[<state>match[kept]]" variable="_">kept</$list>
-<$button data-act="drop" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-drop" verb="promote-drop" lares-dispatch="1" arg-wiki=<<wiki>> arg-digest=<<digest>>/>drop</$button>
-<$list filter="[<shadowed>match[true]]" variable="_">set aside across the fleet <$button data-act="lower" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-lower" verb="kapae-lower" lares-dispatch="1" arg-wiki=<<wiki>> arg-digest=<<digest>>/>lower</$button></$list>
-<$list filter="[<shadowed>!match[true]]" variable="_"><$button data-act="raise" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-raise" verb="kapae-raise" lares-dispatch="1" arg-wiki=<<wiki>> arg-digest=<<digest>>/>raise</$button></$list>
+<$button data-act="drop" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-drop" verb="promote-drop" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>drop</$button>
+<$list filter="[<shadowed>match[true]]" variable="_">set aside across the fleet <$button data-act="lower" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-lower" verb="kapae-lower" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>lower</$button></$list>
+<$list filter="[<shadowed>!match[true]]" variable="_"><$button data-act="raise" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-raise" verb="kapae-raise" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>raise</$button></$list>
 </div></$let></$list>
 <$list filter="[<error>is[blank]]" variable="_"><$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[waiting]] [{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[entries]]" variable="_" emptyMessage="no rites waiting"/></$list>
 </section></$let></$list></$list>`;

@@ -7,7 +7,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { describe, expect, test } from "vitest";
-import { PROMOTE_PANEL_VERBS } from "@lararium/mesh/promote-main-verbs";
+import { PROMOTE_PANEL_VERBS, promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
 import { PROMOTE_PANEL_TITLE, PROMOTE_STATE_TITLE, makePromoteStateReactor, seedPromoteUiTiddlers } from "../src/promote-ui-tiddlers.js";
 
@@ -75,7 +75,12 @@ describe.skipIf(wikiSkip)(`the promote panel as tiddlers${skipNote}`, () => {
     expect([...verbs].every((v) => (PROMOTE_PANEL_VERBS as readonly string[]).includes(v))).toBe(true);
     expect(verbs).toEqual(new Set(["promote-commit", "promote-drop", "promote-keep", "promote-orphan-drop", "kapae-lower"]));
     const commit = summoned.find((f) => f["verb"] === "promote-commit")!;
-    expect(commit).toMatchObject({ "lares-dispatch": "1", "arg-wiki": "daemon", "arg-digest": D });
+    expect(commit).toMatchObject({ "lares-dispatch": "1", "arg-recipe": "daemon", "arg-digest": D });
+    // Each button's own args, handed to the handler that runs them: the act lands in the wiki its section names, never in the herm.
+    const landed: string[] = [], act = async (wiki: string): Promise<object> => { landed.push(wiki); return {}; };
+    const run = promoteMainVerbs({ api: { snapshot: async () => ({}), commit: act, drop: act, orphan: act, raise: act, lower: act } as never, push: async () => {} });
+    for (const f of summoned) await run[String(f["verb"])]!(Object.fromEntries(Object.entries(f).filter(([k]) => k.startsWith("arg-")).map(([k, v]) => [k.slice(4), v])));
+    expect(landed).toEqual(summoned.map(() => "daemon"));
   });
 
   test("RED: the panel text names the six hand-only verbs and `promote-refresh`, and no other island verb; CONTROL: the six are exactly the mesh's list", async () => {
