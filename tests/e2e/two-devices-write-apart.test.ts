@@ -9,6 +9,7 @@
  *   C2  the same line of one page: one side reads as the page, the other as a draft (`draft.of`), alike on both devices
  *   C3  the same new title each: one side reads as the page, the other as a draft, alike on both devices, in one document
  *   C4  a page one deletes while the other edits it: the delete stands, and the edited words read as a draft
+ *   C5  a person closes that draft on one device: it stays closed on both, after both wake again
  *
  * Every case walks the face's private daemon layer and a named wiki. No clock picks the side that reads as the page, so each case
  * asserts what stands and never whose words won. The last test stops both devices and reads their stores: each title rests in one
@@ -172,6 +173,29 @@ describe.skipIf(!stagedTarget)("two devices of one face write apart, then meet",
         expect(met).toEqual({ A: kept, B: kept });
       });
     });
+  });
+
+  test("C5: a rescued draft a person closes on one device stays closed on both, after both wake again", async () => {
+    const last = ROUNDS.at(-1)!.round, name = "second-deletes";
+    for (const { wiki, at } of LAYERS) {
+      const met = await meet(wiki, at(word(last, name)), word(last, name), (s) => s.page === null && s.drafts.length > 0);
+      expect(met.A.drafts, "CONTROL: a draft stands to close").toHaveLength(1);
+      const r = await act("A", "get", `title=${wiki}`, `filter=[has[draft.of]] :filter[get[draft.of]match[lar:///${word(last, name)}]]`, "fields=title", "all=true");
+      const [draft] = (data(r)["entries"] ?? []) as Array<{ fields?: { title?: unknown } }>;
+      await act("A", "delete", `title=${wiki}#${encodeURIComponent(String(draft?.fields?.title))}`);
+      const closed = await meet(wiki, at(word(last, name)), word(last, name), (s) => s.drafts.length === 0);
+      expect(closed, "the close crosses").toEqual({ A: { page: null, drafts: [] }, B: { page: null, drafts: [] } });
+    }
+    await stop("A"); await stop("B");
+    await wake("A"); await wake("B");
+    for (const { wiki, at } of LAYERS) {
+      // Words written after both woke have crossed, so each device has asked its history and heard the other.
+      for (const [side, other] of [["A", "B"], ["B", "A"]] as const) {
+        await write(side, at(word("after", `from-${side}`)), by(side, "woke"), true);
+        await allRead(other, new Map([[at(word("after", `from-${side}`)), by(side, "woke")]]));
+      }
+      for (const side of ["A", "B"] as const) expect(await standing(side, wiki, at(word(last, name)), word(last, name)), `${side} after its wake`).toEqual({ page: null, drafts: [] });
+    }
   });
 
   test("each title rests in one document, and both devices name the same one", async () => {
