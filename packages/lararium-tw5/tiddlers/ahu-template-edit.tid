@@ -6,19 +6,30 @@ type: text/vnd.tiddlywiki
      began (templates/frame/draft-foot). Done and cancel each ask the navigator to leave the river alone, so the page stays
      where the reader stood; the core's own save and cancel keys work inside the box.
 
-     THE TYPO LAW: pencil, type, done. No press beyond those two stands on the road. -->
+     THE TYPO LAW: pencil, type, done. No press beyond those two stands on the road.
+
+     EDITING FOLLOWS THE DIAL. Up to arc the section draws the box alone. At theme, the dial's widest stop, it draws the core's
+     whole edit frame for the draft (`$:/core/ui/EditTemplate`): the toolbar, the title, the tags, the type, the fields, and
+     every segment a plugin tags there. That frame's own save and cancel ask for navigation, so a catcher hears each and sends
+     the section's done or cancel in its place; delete passes through untouched. -->
 \whitespace trim
 \procedure lar-ahu-done() <$action-sendmessage $message="tm-save-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
 \procedure lar-ahu-cancel() <$action-sendmessage $message="tm-cancel-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
 <$tiddler tiddler=<<_ahu-draft>>>
 <$keyboard key="((save-tiddler))" actions=<<lar-ahu-done>>>
 <$keyboard key="((cancel-edit-tiddler))" actions=<<lar-ahu-cancel>>>
+<%if [<_ahu-draft>lar.lens[window]match[theme]] %>
+<$messagecatcher $tm-save-tiddler=<<lar-ahu-done>> $tm-cancel-tiddler=<<lar-ahu-cancel>>>
+<div class="lar-ahu-edit-whole"><$transclude $tiddler="$:/core/ui/EditTemplate" $mode="block"/></div>
+</$messagecatcher>
+<%else%>
 <$transclude $tiddler="$:/core/ui/EditTemplate/body" $mode="block"/>
 <div class="lar-ahu-edit-foot">
 <$button class="tc-btn-invisible lar-ahu-done" actions=<<lar-ahu-done>> tooltip={{$:/language/Buttons/Save/Hint}} aria-label={{$:/language/Buttons/Save/Caption}}>{{$:/core/images/done-button}}</$button>
 <$button class="tc-btn-invisible lar-ahu-cancel" actions=<<lar-ahu-cancel>> tooltip={{$:/language/Buttons/Cancel/Hint}} aria-label={{$:/language/Buttons/Cancel/Caption}}>{{$:/core/images/cancel-button}}</$button>
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/draft-foot" $mode="inline"/>
 </div>
+<%endif%>
 </$keyboard>
 </$keyboard>
 </$tiddler>

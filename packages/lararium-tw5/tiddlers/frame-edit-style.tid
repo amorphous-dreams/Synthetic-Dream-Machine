@@ -93,6 +93,28 @@ tags: $:/tags/Stylesheet
 	margin: 0.3em 0 0;
 }
 
+/* AT THEME THE SECTION DRAWS THE CORE'S WHOLE EDIT FRAME (templates/ahu/edit). The frame sits inside the section's column,
+   so it sheds the river's card: no margin, pad, border or shadow of its own. */
+.lar-ahu-edit-whole .tc-tiddler-frame {
+	width: auto;
+	margin: 0.3em 0 0.4em;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+	background: none;
+}
+
+/* The view frame's title bar measures itself as a size container (styles/frame-grain), and that rule also catches this
+   frame's toolbar, which sits inside a view frame. A size container takes no width from what it holds, so here it steps out. */
+.lar-ahu-edit-whole .tc-tiddler-edit-title > .tc-tiddler-controls.tc-titlebar {
+	container: none;
+}
+
+/* The section's header already draws its mark, so the draft's own copy of that mark rests. */
+.lar-ahu-edit-whole .lar-marks {
+	display: none;
+}
+
 .lar-ahu-edit-foot {
 	display: flex;
 	flex-wrap: wrap;
