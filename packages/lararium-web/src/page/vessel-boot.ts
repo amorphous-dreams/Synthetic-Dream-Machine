@@ -102,8 +102,9 @@ export type VesselBootEvent =
   | { readonly kind: "ask-settled"; readonly askId: string }
   | { readonly kind: "port-message"; readonly binding: string; readonly islandKey: string; readonly msg: unknown }
   | { readonly kind: "stood"; readonly stood: StoodVessel }
-  /** The boot ended short of a standing vessel, or a standing vessel ended: `stage` names where. `again` boots afresh. */
-  | { readonly kind: "ended"; readonly stage: EndStage; readonly why: string };
+  /** The boot ended short of a standing vessel, or a standing vessel ended: `stage` names where, and `refusal` carries the
+   *  vessel's code where it named one. `again` boots afresh. */
+  | { readonly kind: "ended"; readonly stage: EndStage; readonly why: string; readonly refusal?: string };
 
 /** What one boot note speaks of: the latest note of each kind stands in `state().notes`. */
 export type BootNoteKind = "bundle" | "bundle-floor" | "kept-build" | "anchor" | "crossing" | "floor-card";
@@ -132,7 +133,7 @@ export interface VesselBootState {
   readonly build: BuildReading | null;
   readonly asks: readonly VesselAsk[];
   readonly stood: StoodVessel | null;
-  readonly ended: { readonly stage: EndStage; readonly why: string } | null;
+  readonly ended: { readonly stage: EndStage; readonly why: string; readonly refusal?: string } | null;
 }
 
 export interface VesselBootEnv {
@@ -173,12 +174,16 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   /** The founding act this tab carried across its reload, until a vessel stands on it (a boot retry carries it again). */
   let founding: FoundingAct | null = null;
   const tabStorage = (): Storage | null => { try { return sessionStorage; } catch { return null; } };
-  let endedAs: { stage: EndStage; why: string } | null = null;
+  let endedAs: { stage: EndStage; why: string; refusal?: string } | null = null;
   let settle!: (stood: StoodVessel) => void;
   const stood = new Promise<StoodVessel>((resolve) => { settle = resolve; });
   const emit = (event: VesselBootEvent): void => { for (const listener of listeners) listener(event); };
   const note = (kind: BootNoteKind, tone: "info" | "warn", text: string): void => { (tone === "warn" ? console.warn : console.log)(`[vessel] ${text}`); notes[kind] = { tone, text }; emit({ kind: "note", note: kind, tone, text }); };
-  const end = (stage: EndStage, why: string): void => { endedAs = { stage, why }; console.error(`[vessel] ${why}`); emit({ kind: "ended", stage, why }); };
+  const end = (stage: EndStage, why: string, refusal?: string): void => {
+    endedAs = { stage, why, ...(refusal ? { refusal } : {}) };
+    console.error(`[vessel] ${why}`);
+    emit({ kind: "ended", ...endedAs });
+  };
 
   const daemonWorkerUrl = new URL(daemonWorkerUrlStr, import.meta.url);
   const workerScriptUrl = new URL(wikiWorkerUrlStr, import.meta.url);
@@ -252,9 +257,9 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     if (!port) { keeperBesidePage(); await keeperBundle; vesselStood(); }
     let openedYet = false;
     let opened!: (vessel: NonNullable<VesselStatus["vessel"]>) => void;
-    let ended!: (why: { readonly why: string; readonly stage: "custody" | "open" }) => void;
+    let ended!: (why: { readonly why: string; readonly stage: "custody" | "open"; readonly refusal: string | undefined }) => void;
     const reported = new Promise<NonNullable<VesselStatus["vessel"]>>((resolve) => { opened = resolve; });
-    const stopped = new Promise<{ readonly why: string; readonly stage: "custody" | "open" }>((resolve) => { ended = resolve; });
+    const stopped = new Promise<{ readonly why: string; readonly stage: "custody" | "open"; readonly refusal: string | undefined }>((resolve) => { ended = resolve; });
     const vessel: VesselPort = standVessel({
       onPhase: (phase) => { phases.push(phase); emit({ kind: "phase", phase }); },
       onWaits: (standing) => { waits = standing; emit({ kind: "waits", waits }); },
@@ -274,7 +279,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
         emit({ kind: "ask", ask, broker: ceremonyBroker, port: (ceremonyPort) => vessel.ceremonyPort(ask.askId, ceremonyPort), refused: (refusal) => vessel.ceremonyRefused(ask.askId, refusal) });
       },
       onAskSettled: (askId) => { asks.delete(askId); emit({ kind: "ask-settled", askId }); },
-      onEnded: (why, stage) => { ended({ why, stage }); if (openedYet) end(stage, why); },
+      onEnded: (why, stage, refusal) => { ended({ why, stage, refusal }); if (openedYet) end(stage, why, refusal); },
     }, port);
     vessel.hello({
       idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "herm",
@@ -288,7 +293,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     });
     const outcome = await Promise.race([reported.then((v) => ({ kind: "stood" as const, v })), stopped.then((e) => ({ kind: "ended" as const, e }))]);
     // A leader whose vessel refused to open keeps the lead (no other tab could open the store either); `again` retries.
-    if (outcome.kind === "ended") { end(outcome.e.stage, outcome.e.why); return; }
+    if (outcome.kind === "ended") { end(outcome.e.stage, outcome.e.why, outcome.e.refusal); return; }
     openedYet = true;
     endedAs = null;
     founding = null;
