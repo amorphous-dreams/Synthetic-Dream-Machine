@@ -12,6 +12,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
+import { wornKey } from "./writer-key.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
@@ -65,6 +66,7 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
     say("h1 wiki init mine", init);
     expect(init.code, said(init)).toBe(0);
     await wear(0);
+    const key = await wornKey((args) => lar.cli(args));
     const words = `left in a named wiki ${PID}`;
     const put = await lar.cli(["put", `title=engineer:lar://mine/${page}`, `text=${words}`, "create=true", "json=false"]);
     say("h0 puts at engineer:lar://mine", put);
@@ -74,7 +76,7 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
     const back = await readsWithin(page, words);
     say("h1 reads the page in mine", back);
     expect(said(back)).toContain(words);
-    expect(said(back), "the page names who left it").toContain("modifier: steward");
+    expect(said(back), "the page keeps the key of who left it").toContain(`modifier: ${key}`);
   });
 
   test("a locked engineer takes the same put as owed, and a read of it refuses face-not-open", async () => {
