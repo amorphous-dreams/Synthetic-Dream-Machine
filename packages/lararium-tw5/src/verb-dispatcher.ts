@@ -486,7 +486,6 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     try {
       const receipt = reader.receiptOf(plan.carrier);
       if (plan.host) return await voicedAnswer(hostAnswer(plan, receipt), reader, source.voice);
-      // A WIKI THIS ISLAND HOLDS NO DOOR TO KEEPS THE CALL AS SPOKEN: a seat that rests a record elsewhere falls back to its own road.
       let runCtx = ctx;
       if (plan.address === "lar:///engine.msg.lands" && reach && typeof plan.params["to"] === "string") {
         const spoken = String(plan.params["to"]);
@@ -501,11 +500,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
           } } };
         }
       }
-      const ran = await runPlan(table, plan, runCtx).catch((fault: unknown) => {
-        if (meant.unrested === undefined || !(fault instanceof VerbRefusal) || fault.reason !== "wiki-unreached") throw fault;
-        plan = meant.unrested;
-        return runPlan(table, plan, ctx);
-      });
+      const ran = await runPlan(table, plan, runCtx);
       const answer = muAnswer(stampAnswer(ran, plan.address, receipt), plan);
       return await voicedAnswer(addressedAnswer(answer, plan, reach), reader, source.voice);
     } catch (fault) {
@@ -540,7 +535,7 @@ const NESTED: NonNullable<VerbContext["call"]> = () => Promise.reject(new Error(
 type CallMeaning =
   | { readonly means: "answer"; readonly answer: Record<string, unknown> }
   | { readonly means: "leave"; readonly input: Omit<LeaveInput, "ctx">; readonly toAddress: string | null }
-  | { readonly means: "run"; readonly plan: CallPlan; readonly unrested?: CallPlan; readonly reader: CallReader; readonly reach: AddressReach | null };
+  | { readonly means: "run"; readonly plan: CallPlan; readonly reader: CallReader; readonly reach: AddressReach | null };
 
 /** THE READING OF A CALL, apart from its running (the-herm-stands-first): it folds the address, routes the word and binds the params. */
 async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<CallMeaning> {
@@ -672,7 +667,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   try {
     const plan = planCall(reader, verb, params, surface, source.now, speak, byAddress), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
     const rested = rests === undefined ? plan.params : rests(plan.params, reach);
-    return { means: "run", plan: { ...plan, params: { ...rested } }, ...(rested === plan.params ? {} : { unrested: plan }), reader, reach: atShore ? reach : null };
+    return { means: "run", plan: { ...plan, params: { ...rested } }, reader, reach: atShore ? reach : null };
   }
   catch (fault) {
     // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
