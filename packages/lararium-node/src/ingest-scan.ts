@@ -1851,8 +1851,9 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     const ports = o.personal!(slug);
     const gone = privateGone.get(rel) ?? new Map<string, { syncedHash: string; file: string }>();
     privateGone.set(rel, gone);
+    // The daemon wiki runs in the daemon island, so its wave names no wiki to be carried into.
     return folderWave(
-      { dir: join(o.pool, rel), bag: wikiSlotUri(slug, at.layer), wiki: slug, site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
+      { dir: join(o.pool, rel), bag: wikiSlotUri(slug, at.layer), ...(slug === "daemon" ? {} : { wiki: slug }), site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
       gone, touched, { submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
     );
   };

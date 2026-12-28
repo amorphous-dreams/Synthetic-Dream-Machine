@@ -1740,6 +1740,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const wornGroup = wornMount.personaGroupId, wornEdge = wornMount.deviceEdge;
         const ordinal = await browserFaceOrdinal(idbName, wornGroup);
         if (ordinal === null) throw new Error("[lararium-browser] this browser's face index names no entry for the face its mount names; re-found or re-admit it");
+        // THE ORDINAL READS OFF THIS BROWSER'S FACE INDEX (its join order), never the mount entry's hearth-side handle: a joined h1 can sit at index 0 here.
         hats.stand({ ...hatOfMount(wornMount), ordinal, edge: wornEdge });
         hats.wear(wornGroup);
         const wornAtom = await keeping.hat(wornGroup);
@@ -2164,10 +2165,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           ordinalOf,
           prove: async (ordinal, live) => {
             let litHere: string | null = null;
-            // THE MOUNTED ORDINAL READS OFF THE SAME INDEX the sibling's ordinal reads off: the worn group's place in this
-            // browser's join order, never the mount entry's hearth-side handle (a joined h1 can sit at index 0 here, or h0 at 1).
-            const mountedAt = social.personaGroupId ? await ordinalOf(social.personaGroupId) : null;
-            const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: mountedAt ?? -1,
+            const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: hat.ordinal,
               ownIsland, vesselVerifyingKey, current: () => live(), log: (line) => console.warn(`[lit-set] ${line}`),
               light: async (key, group) => { if (!hives.face(key)) litHere = key; await keeping.stand(repo, group); }, carried: () => [secretHome?.handle.doc()] });
             // A SILENT NULL NAMES ITS CAUSE: the mounted ordinal and a shut custody prove nothing without a log line of their own.
