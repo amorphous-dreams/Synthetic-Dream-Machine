@@ -4,9 +4,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { papaloheMsgTitle, startup as routerStartup } from "../src/modules/reaction-router.js";
-import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { readStanding } from "../src/standing-readers.js";
-import { STREAM_STAGE } from "../src/msg-log.js";
 
 type Fields = Record<string, unknown>;
 const SUMMONS = "lar:///t/button";
@@ -88,21 +86,4 @@ describe("a stored summons", () => {
     expect(glass.fired).toHaveLength(1);
     expect([...store2.keys()]).toEqual(["lar:///lararium.local.vm/verb/MOVE"]);
   });
-});
-
-test("the grant's lending delivers a hand's msg that stood ahead of it, once", () => {
-  const entry = `${STREAM_STAGE}iris-sprite-awakens-0123abcd-a-word`;
-  const store = new Map<string, Fields>([[entry, { title: entry, stream: "iris-sprite-awakens", to: "vulcan-sprite-awakens", note: "a word" }]]);
-  const { wiki, tell } = load(store);
-  let granted = false;
-  const kilo = standKilo(wiki as unknown as KiloTw5Wiki, { triad: () => granted });
-  const msgs = (): string[] => [...store.keys()].filter((t) => t.includes("/msg/hear/"));
-  kilo.readStanding(); tell();
-  expect(msgs()).toEqual([]);
-  granted = true;
-  kilo.deliverAll(); tell();
-  expect(msgs()).toHaveLength(1);
-  const laid = store.get(msgs()[0]!);
-  kilo.deliverAll(); tell();
-  expect(store.get(msgs()[0]!)).toBe(laid);
 });

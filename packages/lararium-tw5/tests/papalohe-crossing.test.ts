@@ -18,12 +18,7 @@ import { islandBookOfWiki, standKilo, type KiloTw5Wiki } from "../src/modules/ki
 import { crossingOf, deliverWires, landReceipts, type WireGraph } from "../src/wire-pass.js";
 import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, unreachedMark, ARRIVAL_LISTENABLE, CROSS_LISTENABLE, type SpaceOf } from "../src/papalohe-cross.js";
 import { parseMemeEdges } from "../src/meme-ast/index.js";
-import { msgWireOf, shrineMsgTitle } from "../src/msg-wire.js";
-import { STREAM_STAGE } from "../src/msg-log.js";
 import { isAddress } from "../src/breath-grammar.js";
-import { owedOf, readerOf } from "../src/shrine-hearing.js";
-// @ts-expect-error The observer is an ESM tool, not a TypeScript package.
-import { vesselNotices } from "../../../tools/vessel-notices.mjs";
 
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/papalohe.flows.live";
 const SHRINE_FAR = "lar://default/ha.ka.ba/shrine/spirit/iris-sprite-awakens";
@@ -270,21 +265,6 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     expect(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE || e["listenable"] === ARRIVAL_LISTENABLE)).toEqual([]);
   });
 
-  test("A ONE-SHOT'S CARRY CROSSES WHOLE: a msg's note and about ride the verb to the far wiki; place and receipts stay home", () => {
-    const entry = "lar:///ha.ka.ba/memory/stream/iris-sprite-awakens-1a2b3c-heard";
-    const store: Store = new Map([[entry, { title: entry, stream: "iris-sprite-awakens", to: "vulcan", note: "heard: the card names the ewer", about: "lar:///ha.ka.ba/lares/templates/waking-card" }]]);
-    const wiki = { fields: (t: string) => store.get(t), put: (f: Record<string, unknown>) => void store.set(f["title"] as string, { ...f }) };
-    const once = { fromUri: STREAM, toUri: SHRINE_FAR, listenable: "msg", subscribable: "hear", once: entry,
-      carry: { note: "heard: the card names the ewer", about: "lar:///ha.ka.ba/lares/templates/waking-card" } };
-    const graph = { bindingsFrom: (u: string) => (u === entry ? [once] : []) };
-    const fired: Array<{ args: { fields: Record<string, string> } }> = [];
-    const [title] = deliverWires(wiki, graph, entry, { spaceOf: (i) => (i === "default" ? "default" : null), here: () => "forge", fire: (_t, e) => void fired.push(e as never) });
-    expect(store.get(title!)).toMatchObject({ place: "default", note: once.carry.note, about: once.carry.about, fired: entry });
-    expect(fired).toHaveLength(1);
-    expect(fired[0]!.args.fields).toEqual({ "msg-from": STREAM, "msg-to": SHRINE, listenable: "msg", subscribable: "hear", "caused-by": entry,
-      note: once.carry.note, about: once.carry.about, "from-space": "forge" });
-  });
-
   test("the crossing carries every carried field and leaves home what stays home", () => {
     const book: SpaceOf = (i) => (i === "default" ? i : null);
     const msg = { title: "lar:///x/msg/hear/1", place: "default", "caused-by": "h", "msg-to": "lar:///x", note: "n", about: "a", text: "t", created: "c", modified: "m", answered: "x", "from-space": "spoofed" };
@@ -315,83 +295,8 @@ test("a changed page no wire leaves asks the graph alone: its words never read, 
   expect(deliverWires(wiki, { bindingsFrom: () => [] }, "lar:///ha.ka.ba/notes/plain")).toEqual([]);
 });
 
-describe("a hand's msg names another island (msg.names.another-island): the one-shot crosses by the road a standing wire crosses by", () => {
-  const ENTRY = `${STREAM_STAGE}iris-sprite-awakens-0badc0de-a-crossing-word`;
-  const FROM = "lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg.names.another-island";
-  const entry = (to: string) => ({ title: ENTRY, stream: "iris-sprite-awakens", to, from: FROM, note: "a word for the far shrine", about: "lar:///ha.ka.ba/lares/templates/waking-card" });
-
-  test("a generated standing notice crosses to the breathing stream", async () => {
-    const stream = "lar:///ha.ka.ba/shrine/spirit/owl/watch.house.waits";
-    const queued: Array<{ args: { params: Record<string, string> } }> = [];
-    const notice = vesselNotices({ records: async () => [{ title: stream, breath: "om" }],
-      enqueue: (intent: { args: { params: Record<string, string> } }) => queued.push(intent), pour: async () => {} });
-    await notice("standing");
-    const params = queued[0]!.args.params;
-    const title = `${STREAM_STAGE}${params["stream"]}-0123abcd-vessel-standing`;
-    const home: Store = new Map([...SHIPPED()]), forge: Store = new Map([...SHIPPED()]);
-    const h = stand(home, "default"), f = stand(forge, "forge");
-    h.wiki.addTiddler({ title, ...params });
-    const at = shrineMsgTitle(params["to"]!, params["from"]!, title);
-    const crossing = h.fired.find(e => e["listenable"] === CROSS_LISTENABLE);
-    expect(crossing).toBeDefined();
-    noiCarries(crossing!, { default: { store: home, change: h.change }, forge: { store: forge, change: f.change } });
-    const owed = owedOf(forge, readerOf(stream)!);
-    expect(owed).toContain(at);
-    expect(forge.get(at)).toMatchObject({ "msg-to": stream, "msg-from": params["from"], note: params["note"], "caused-by": title });
-  });
-
-  test("an entry whose `to` names lar://default/… lands its msg here carrying `place`, fires once, arrives whole in the far wiki and reads `crossed`", () => {
-    const forge: Store = new Map([...SHIPPED()]);
-    const home: Store = new Map([...SHIPPED(), [SHRINE, { title: SHRINE }]]);
-    const h = stand(home, "default");
-    const f = stand(forge, "forge");
-    const wikis = { forge: { store: forge, change: f.change }, default: { store: home, change: h.change } };
-    const one = entry(SHRINE_FAR);
-    f.wiki.addTiddler(one);
-    const at = shrineMsgTitle(SHRINE_FAR, FROM, ENTRY);
-    expect(at.startsWith(`${SHRINE}/msg/hear/`), "the title reads the far shrine's local address").toBe(true);
-    const carried = { "msg-from": FROM, "msg-to": SHRINE, listenable: "msg", subscribable: "hear", "caused-by": ENTRY, note: one.note, about: one.about };
-    expect(forge.get(at)).toEqual({ title: at, ...carried, place: "default", fired: ENTRY });
-    const crossings = f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE);
-    expect(crossings).toHaveLength(1);
-    noiCarries(crossings[0]!, wikis);
-    expect(home.get(at), "ARRIVED in the far shrine with its note and about whole").toEqual({ title: at, ...carried, "from-space": "forge", answered: ENTRY });
-    noiCarries(h.fired.filter((e) => e["listenable"] === ARRIVAL_LISTENABLE)[0]!, wikis);
-    expect(forge.get(at)?.["crossed"], "READS CROSSED").toBe(ENTRY);
-    // the same entry rewritten crosses nothing again: one msg per (msg-from, caused-by, msg-to)
-    f.wiki.addTiddler({ ...one, note: "a word for the far shrine (trued)" });
-    expect(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE)).toHaveLength(1);
-  });
-
-  test("a realm-prefixed `to` reads its owner's label; a word the book binds no space to lays `unreached` aloud; a hostless `to` rests here", () => {
-    const forge: Store = new Map([...SHIPPED(), label("kahu", "notes", "kahu-notes", "kahu-notes")]);
-    const f = stand(forge, "forge");
-    const far = `kahu:lar://notes/ha.ka.ba/shrine/spirit/vulcan-sprite-awakens`;
-    f.wiki.addTiddler(entry(far));
-    const at = shrineMsgTitle(far, FROM, ENTRY);
-    expect(forge.get(at)).toMatchObject({ place: "kahu:notes", "msg-to": "lar:///ha.ka.ba/shrine/spirit/vulcan-sprite-awakens", fired: ENTRY });
-    expect(f.fired[0]).toMatchObject({ args: { recipe: "kahu-notes", title: at } });
-
-    const lost = "lar://nowhere/ha.ka.ba/shrine/spirit/vulcan-sprite-awakens";
-    const other = { ...entry(lost), title: `${ENTRY}-2` };
-    f.wiki.addTiddler(other);
-    expect(forge.get(shrineMsgTitle(lost, FROM, other.title))).toMatchObject({ place: "nowhere", unreached: unreachedMark("nowhere", other.title) });
-    expect(f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE)).toHaveLength(1);
-
-    const here = "lar:///ha.ka.ba/shrine/spirit/vulcan-sprite-awakens";
-    const third = { ...entry(here), title: `${ENTRY}-3` };
-    f.wiki.addTiddler(third);
-    const rests = forge.get(shrineMsgTitle(here, FROM, third.title))!;
-    expect(rests["msg-to"]).toBe(here);
-    expect(rests["place"], "a hostless address crosses nothing").toBeUndefined();
-  });
-
-  test("RED WITHOUT: the one-shot reads an address `to` as its far end; a session form and a word reading no place ride no wire", () => {
-    expect(msgWireOf(ENTRY, { stream: "iris-sprite-awakens", to: SHRINE_FAR })).toMatchObject({ toUri: SHRINE_FAR, once: ENTRY });
-    expect(msgWireOf(ENTRY, { stream: "iris-sprite-awakens", to: "lar://mara:operator@crossroads/operator.weighs.deps" })).toBeNull();
-    expect(msgWireOf(ENTRY, { stream: "iris-sprite-awakens", to: "lar://forge/not-a-root" })).toBeNull();
-    for (const loose of ["lar:///notes/x", "lar://forge/ha.ka/x", "kahu:lar://forge/a.b.c.d/x"]) expect(isAddress(loose), `a msg's end keeps three terms: ${loose}`).toBe(false);
-    expect(isAddress(SHRINE_FAR) && isAddress(`kahu:${SHRINE_FAR}`) && isAddress(SHRINE)).toBe(true);
-    expect(isAddress("lar://mara:operator@crossroads/operator.weighs.deps")).toBe(false);
-  });
+test("a msg's end keeps three terms, and a speaker's session names no wiki", () => {
+  for (const loose of ["lar:///notes/x", "lar://forge/ha.ka/x", "kahu:lar://forge/a.b.c.d/x"]) expect(isAddress(loose), loose).toBe(false);
+  expect(isAddress(SHRINE_FAR) && isAddress(`kahu:${SHRINE_FAR}`) && isAddress(SHRINE)).toBe(true);
+  expect(isAddress("lar://mara:operator@crossroads/operator.weighs.deps")).toBe(false);
 });

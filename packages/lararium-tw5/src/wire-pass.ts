@@ -20,15 +20,8 @@ import { islandWordOf, qualifiedLarOf, realmOfRecord, titleOfLar } from "@larari
 /** The segment that seats a wire's msgs under its target instance's address. */
 export const PAPALOHE_MSG_SEGMENT = "/msg/";
 
-/**
- * One wire as the pass reads it (the mesh's `ReactionBinding`, narrowed to what delivery needs). A ONE-SHOT wire (`msg-wire.ts`, a
- * hand's `lares msg`) names `once`, the drop it carries (its head, so its msg keys by it and lands once, never overwritten by the
- * next drop), and `carry`, fields the msg takes beside the shape (`text` on a one-shot alone).
- */
-export interface WireBinding {
-  readonly fromUri: string; readonly toUri: string; readonly listenable: string; readonly subscribable: string;
-  readonly once?: string; readonly carry?: Readonly<Record<string, string>>;
-}
+/** One standing wire as the pass reads it (the mesh's `ReactionBinding`, narrowed to what delivery needs). */
+export interface WireBinding { readonly fromUri: string; readonly toUri: string; readonly listenable: string; readonly subscribable: string }
 
 /** The router's graph, as the pass reads it: the source index and the whole wire list. */
 export interface WireGraph {
@@ -71,9 +64,10 @@ export function sourceHead(fields: Readonly<Record<string, unknown>>): string {
 
 /**
  * The msg title one wire writes: under the target instance, keyed by the target's INPUT pin and a slug of the source end, so
- * two sources wired into one pin keep two msgs and one wire keeps exactly one (its next head overwrites the read one).
+ * two sources wired into one pin keep two msgs and one wire keeps exactly one (its next head overwrites the read one). A hand's
+ * message names `once`, the title its one key reads, so each message keeps a title of its own (`msg-wire.ts`).
  */
-export function papaloheMsgTitle(b: Pick<WireBinding, "fromUri" | "toUri" | "listenable" | "subscribable" | "once">): string {
+export function papaloheMsgTitle(b: WireBinding & { readonly once?: string }): string {
   return `${b.toUri}${PAPALOHE_MSG_SEGMENT}${b.subscribable}/${hash53(`${b.fromUri}\0${b.once ?? b.listenable}`)}`;
 }
 
@@ -128,14 +122,11 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
     const to = crossing?.local ?? b.toUri;
     const title = papaloheMsgTitle({ ...b, toUri: to });
     if (title === uri) continue;
-    // A one-shot drop's head is the drop itself: one msg per (msg-from, caused-by, msg-to), and a msg standing there stands.
-    const cause = b.once ?? head();
-    const was = wiki.fields(title);
-    if (was?.["caused-by"] === cause || (b.once !== undefined && was !== undefined)) continue;
-    const msg: Record<string, unknown> = { ...(b.carry ?? {}), title, "msg-from": b.fromUri, "msg-to": to, listenable: b.listenable, subscribable: b.subscribable, "caused-by": cause,
+    const cause = head();
+    if (wiki.fields(title)?.["caused-by"] === cause) continue;
+    // A STANDING WIRE CARRIES NO TEXT: a router scans a record's text for wires.
+    const msg: Record<string, unknown> = { title, "msg-from": b.fromUri, "msg-to": to, listenable: b.listenable, subscribable: b.subscribable, "caused-by": cause,
       ...(crossing ? { place: crossing.place } : {}) };
-    // A STANDING WIRE CARRIES NO TEXT (a router scans a record's text for wires); a hand's one-shot msg carries its whole words.
-    if (b.once === undefined) delete msg["text"];
     const ask = crossing && cross ? crossingAsk(title, msg, cross.spaceOf, cross.here?.()) : null;
     if (ask && "unreached" in ask) msg["unreached"] = ask.unreached;
     else if (ask) { cross!.fire(VERSE_EVENT, ask); msg["fired"] = cause; }
