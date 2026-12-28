@@ -351,10 +351,10 @@ def test_every_write_shape_rides_as_named_params_on_the_one_put(daemon):
     assert daemon.wire() == call_line("put", {"title": "Note", "text": "x", "mu": "pentacle"})
 
 
-def test_a_rename_rides_its_title_its_target_and_its_base(daemon):
+def test_a_rename_rides_its_title_and_its_target(daemon):
     daemon.output = {"recipe": "default", "title": "Old", "to": "New", "decision": "renamed"}
-    assert _tools()["rename"](title="Old", to="New", base="heads:1111111111111111111111111111111111111111111111111111111111111111")["decision"] == "renamed"
-    assert daemon.wire() == call_line("rename", {"title": "Old", "to": "New", "base": "heads:1111111111111111111111111111111111111111111111111111111111111111"})
+    assert _tools()["rename"](title="Old", to="New")["decision"] == "renamed"
+    assert daemon.wire() == call_line("rename", {"title": "Old", "to": "New"})
 
 
 def test_put_and_delete_take_no_meme_argument():
@@ -389,7 +389,7 @@ def test_a_record_write_the_vessel_answers_unlanded_raises_by_name(daemon):
         ("delete", {"title": "lar:///t/x#/a"},
          {"has": "<<~ has name=`lar:///t/x#/a` params=`decision/refused`>>", "decision": "refused", "refusal": "tiddler-delete-in-a-family",
           "consequence": {"family": "lar:///t/x", "members": 3}}),
-        ("rename", {"title": "Old", "to": "New", "base": "heads:0000000000000000000000000000000000000000000000000000000000000000"},
+        ("rename", {"title": "Old", "to": "New"},
          {"has": "<<~ has name=`Old` params=`decision/conflict`>>", "decision": "conflict", "hash": "sha256-live"}),
     ):
         daemon.output = receipt
