@@ -46,6 +46,8 @@
 #   lares-container.sh wear [N]                  dial the pūlama where the vessel holds no key (no route rides it), then
 #                                                wear face N inside the lit set; a bare wear dials alone
 #   lares-container.sh vault lock                the standing vessel drops its key and stands at the floor
+#   lares-container.sh rite down               THE RESTING (`lares rite down`): porch keeper, vessel, forge, key keeper, in that
+#                                                order; from any half-closed state; turns no hat, asks no password
 #   lares-container.sh rite hoala             THE WAKING (`lares rite hoala`, hoʻāla): read where the house stands and walk only
 #                                                what that asks, keeper first (below); it builds no image and moves no checkout
 #   lares-container.sh lei kui rite=hoala returns=<n> [yes=true]
@@ -131,7 +133,7 @@ COMPOSE_FILE_PATH="${LARES_COMPOSE_FILE:-$ROOT/docker-compose.surface.yml}"
 ENV_FILE="${HOME:?set HOME to name the operator home that holds .lares/lares-surface.env}/.lares/lares-surface.env"
 CLI="packages/lares-cli/bin/lares.mjs"
 
-die() { printf 'lares-container: %s\n' "$*" >&2; exit 2; }
+die() { [ -z "${DIE_NOTE:-}" ] || printf '%s' "$*" > "$DIE_NOTE"; printf 'lares-container: %s\n' "$*" >&2; exit 2; }
 
 set_in_env_file() { # $1 = name; true when the env file carries a non-empty value for it
   [ -f "$ENV_FILE" ] && grep -Eq "^[[:space:]]*$1=[^[:space:]]" "$ENV_FILE"
@@ -448,6 +450,8 @@ dark_refusal() { # $1 = the verb asked
 . "$HERE/lares-container.d/readers.sh"
 # shellcheck source=tools/lares-container.d/census.sh
 . "$HERE/lares-container.d/census.sh"
+# shellcheck source=tools/lares-container.d/rest.sh
+. "$HERE/lares-container.d/rest.sh"
 
 # Read the terminal NOW: inside `$(tty_flag)` stdout is the substitution's pipe, so a `[ -t 1 ]` there is always false
 # and every founding would lose its TTY.
@@ -1434,14 +1438,14 @@ case "$verb" in
       vi_image=$(docker inspect --format '{{.Image}}' "$vi_id" 2>/dev/null) || die "vessel-image: the running vessel's image reads nowhere (docker inspect failed)"
       printf '%s\n' "$vi_image" | tr -d '\r'
     fi ;;
-  down) ai_restand_gate down; down_vessel "$@"; name_what_stands ;;
+  down) ai_restand_gate down; down_vessel "$@"; point_at_rite ;;
   pulama)
     case "${1:-}" in
       down)
         # THE KEEPER GOES LAST: a vessel locks within seconds of losing its keeper, and a locked vessel refuses the stop.
         pd_vessel=$(compose ps -q --status running lares) || die "pulama down refuses: docker compose ps failed, so whether a vessel stands reads unknown"
-        [ -z "$pd_vessel" ] || die "pulama down refuses: the vessel still stands, and it locks once its keeper leaves; run \`lares down\` first, then \`lares pulama down\`"
-        compose --profile pulama stop pulama pulama-b && compose --profile pulama rm -f pulama pulama-b ;;
+        [ -z "$pd_vessel" ] || die "pulama down refuses: the vessel still stands, and it locks once its keeper leaves; run \`lares rite down\`, which closes the vessel first and the keeper last"
+        stop_keepers ;;
       restand)
         [ "$#" -eq 1 ] || die "pulama restand takes no arguments"
         pulama_restand ;;
@@ -1799,9 +1803,11 @@ case "$verb" in
     fi
     route_cli "$verb" "$@" ;;
   rite)
-    # `rite hoala` is the host's own walk (it stands and wakes containers); every other rite routes as any CLI verb does.
+    # `rite hoala` and `rite down` are the host's own walks (they stand, wake and stop containers); every other rite routes as
+    # any CLI verb does.
     case "${1:-}" in
       hoala|hoʻāla) shift; hoala_verb "$@" ;;
+      down) shift; rite_down "$@" || exit 1 ;;
       *) route_cli "$verb" "$@" ;;
     esac ;;
   wear)

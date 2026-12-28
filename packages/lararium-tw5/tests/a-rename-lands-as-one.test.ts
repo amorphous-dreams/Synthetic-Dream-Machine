@@ -82,9 +82,9 @@ describe("a rename lands as one change", () => {
   test("a rename another face left names its sender, and its votum sent again moves nothing, whatever the holder did since", async () => {
     const { r, boundary } = await stand();
     await save(r, boundary, [{ title: "Old name", text: "first" }]);
-    const left = { title: "Old name", to: "New name", leftBy: "steward", leftId: "v1" };
+    const left = { title: "Old name", to: "New name", leftBy: "steward", leftKey: "123456789abc", leftId: "v1" };
     expect(await rename(r, left)).toMatchObject({ decision: "renamed" });
-    expect(inStore(r, "Old name")).toMatchObject({ "forward-to": "New name", modifier: "steward" });
+    expect(inStore(r, "Old name")).toMatchObject({ "forward-to": "New name", modifier: "123456789abc" });
     // The holder takes the old title back and lets the new one go.
     await save(r, boundary, [{ title: "Old name", text: "the holder's own words" }]);
     r.wiki.deleteTiddler("New name");

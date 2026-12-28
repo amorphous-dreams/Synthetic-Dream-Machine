@@ -1,6 +1,11 @@
 # THE CENSUS BEFORE A STOP waits on its own exec: the census answers, its exec ends, and `wait` reads the status. No count of
 # seconds stands over it. A vessel too wedged to answer holds `down` here until the person interrupts it (the shim's own
 # interrupt ends the exec), and the stop-by-hand line (`refuse_unread_stop`) names the way past a vessel that never answers.
+# THE WORD A REFUSAL HANDS BACK: `lares down`, or `lares rite down` where the rite walks. Every cure here runs as pasted.
+DOWN_AGAIN="lares down"
+compose_line() { # the compose call as a person pastes it
+  if [ -f "$ENV_FILE" ]; then printf "docker compose --env-file '%s' -f '%s' %s" "$ENV_FILE" "$COMPOSE_FILE_PATH" "$*"; else printf "docker compose -f '%s' %s" "$COMPOSE_FILE_PATH" "$*"; fi
+}
 census_out=""; census_err=""; CENSUS_RESTARTED=""; CENSUS_FLUSHED=""
 run_census() { # $1 = json=false (the default: the lines down prints) or json=true (the frame a mount read greps)
   census_fmt=${1:-json=false}
@@ -20,12 +25,13 @@ run_census() { # $1 = json=false (the default: the lines down prints) or json=tr
 # THE WAY TO SETTLE READS THE VESSEL'S STATE: faces open and none worn (the census says so) wear one; a key the vessel holds
 # under a worn face waits alone; a key it does not hold, or a census that never answered, dials the pūlama.
 settle_way() {
+  sw_face=$(last_worn_face)
   if printf '%s\n' "$census_err" | grep -q '^census: no face worn'; then
-    printf '%s' '  - wear a face and let it settle: tools/lares-container.sh wear N (faces stand open and none worn), then tools/lares-container.sh down again'
+    printf '  - wear a face and let it settle (faces stand open and none worn): `lares wear %s`, then `%s` again' "${sw_face:-0}" "$DOWN_AGAIN"
   elif ! printf '%s\n' "$census_err" | grep -q '^census: vessel locked' && key_held; then
-    printf '%s' '  - let it settle: give the vessel a moment, then tools/lares-container.sh down again'
+    printf '  - let it settle: give the vessel a moment, then `%s` again' "$DOWN_AGAIN"
   else
-    printf '%s' '  - dial its pūlama and let it settle: tools/lares-container.sh wear, then tools/lares-container.sh down again'
+    printf '  - dial its pūlama and let it settle: `lares wear`, then `%s` again' "$DOWN_AGAIN"
   fi
 }
 
@@ -39,9 +45,9 @@ refuse_stop() {
 # past its logs stops by hand, outside the census, and what its memory held reads unknown.
 refuse_unread_stop() {
   printf '%s\n' 'lares-container: the vessel stands. The way on:' \
-    '  - read why it does not answer: tools/lares-container.sh logs, then tools/lares-container.sh down again' \
-    '  - restart the vessel container on the same image (custody and image unchanged; docker compose restart lares), then tools/lares-container.sh down again' \
-    '  - a vessel that never answers stops by hand, outside the census: docker stop <its container> (what its memory held reads unknown)' >&2
+    "  - read why it does not answer: \`lares logs\`, then \`$DOWN_AGAIN\` again" \
+    "  - restart the vessel container on the same image (custody and image unchanged): \`$(compose_line restart lares)\`, then \`$DOWN_AGAIN\` again" \
+    "  - a vessel that never answers stops by hand, outside the census (what its memory held reads unknown): \`$(compose_line stop lares)\`" >&2
   die "down refuses: the census could not answer, so what the vessel holds reads unknown"
 }
 
@@ -62,7 +68,7 @@ census_before_stop() {
     # A KEY THAT OPENED AND SHUT AGAIN (or a vessel too old to say): what its memory holds reads UNREAD, never assumed lost or clean.
     printf '%s\n' 'lares-container: what the locked vessel holds reads unread (its key opened in this life, or its image predates the locked census); a vessel locked since it booted stops with no ask' >&2
     cb_face=$(last_worn_face)
-    die "down refuses: vessel locked: open it on the face it wears, \`lares wear${cb_face:+ $cb_face}\`, then run \`lares down\` again"
+    die "down refuses: vessel locked: open it on the face it wears, \`lares wear${cb_face:+ $cb_face}\`, then run \`$DOWN_AGAIN\` again"
   fi
   # A VESSEL THAT ANSWERS NO CENSUS (a hung main thread, a census exec that ends in status 2) restarts on its own image where the
   # seat holds a lei: custody and image stay as they stand, the lei already licensed this down at its entry, and one retry of the

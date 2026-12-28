@@ -202,6 +202,17 @@ describe("a put at an older version", () => {
     expect(second["covered"]).toMatchObject({ stepped: true, named: [{ by: "another hand" }] });
   });
 
+  test("a visitor who saves twice over their own words hears their own name, and rings nobody; another writer's key reads short", async () => {
+    const steward = { leftBy: "steward", leftKey: "123456789abc" }, h = await historyRig({ bag: "lar:///ha.ka.ba/wikis/daemon/working" });
+    const base = (await h.put({ title, text: "read", create: true }))["base"];
+    const first = (await h.put({ title, text: "the visitor's first", base, ...steward }))["base"];
+    const second = await h.put({ title, text: "the visitor's second", base, ...steward });
+    expect(second["covered"]).toMatchObject({ stepped: true, named: [{ by: "steward" }] });
+    expect(coveredMsgOf("steward", "mara", title, second["covered"])).toBeNull();
+    await h.put({ title, text: "a referee's words", base: first, leftBy: "referee", leftKey: "abcdefabcdef" });
+    expect((await h.put({ title, text: "late", base: first, ...steward }))["covered"]).toMatchObject({ named: [{ by: "abcdefab" }] });
+  });
+
   test("a faceless save drops the visitor's name; an explicit name stands and an unmoved save writes nothing", async () => {
     const h = await historyRig({ engine: (await rig()).engine }), name = async (t: string): Promise<unknown> => ((await h.store.get(t))?.tiddler as Record<string, unknown> | undefined)?.["modifier"];
     await h.put({ title, text: "read", create: true });

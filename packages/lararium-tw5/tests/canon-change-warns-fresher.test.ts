@@ -13,9 +13,9 @@
  *   W3  a disk-deleted title with a working copy: the wave tombstones nothing in canon (the removal stands pending at
  *       the shore), and the working copy stays as it stood
  *   W4  an untouched copy (its text still equals its base) shadows too: it stands, and the warning names it
- *   W5  the fresher-canon read lists each copy whose canon moved past its base; it writes nothing
+ *   W5  the layers name each copy whose canon moved past its base (`fresherOfLayers`); the ask writes nothing
  *   W6  CONTROL: an INGEST that moves nothing under a copy raises no warning
- *   W7  the read's second class (`class: "base-unknown"`): each working copy that names no base and whose bytes differ from
+ *   W7  the ask's second word (`base-unknown`): each working copy that names no base and whose bytes differ from
  *       the canon record standing below it, for review (it may hide fresher canon); a copy equal to canon, a copy that names
  *       a base, and a working-only title stay out of it; it writes nothing
  */
@@ -29,7 +29,8 @@ import { type CapabilityAccess, type CapabilityVerifyResult } from "@lararium/me
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { type VerbContext } from "../src/verb-dispatcher.js";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { registerActionReactors, makeFresherCanonReactor } from "../src/action-handler.js";
+import { registerActionReactors } from "../src/action-handler.js";
+import { fresherOfLayers, type FresherWord } from "../src/override-bases.js";
 import { tw5 } from "./test-tw5.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
@@ -69,8 +70,10 @@ async function rig() {
     if (entry["decision"] === "ingest" || entry["decision"] === "noop") synced = entry["canonicalHash"] as string;   // the house draws the file, and both sides agree there
     return out;
   };
-  const fresher = makeFresherCanonReactor({ tw5, composite });
-  const ask = async (args: Record<string, unknown> = {}) => fresher({ bag: CANON, ...args }, ctxOf(composite, "fresher-canon", args)) as Promise<Record<string, unknown>>;
+  const ask = async (state: FresherWord["state"] = "fresher"): Promise<FresherWord[]> => {
+    const of = fresherOfLayers(composite);
+    return (await working.listVisible()).flatMap((title) => of(title) ?? []).filter((word) => word.state === state);
+  };
   const canonTitles = async () => (await canon.listVisible()).filter((t) => t.startsWith(URI));
   return { canon, working, composite, seed, ask, canonTitles };
 }
@@ -138,16 +141,14 @@ describe("a seed's INGEST warns of fresher canon under a working copy, and write
     expect([...(out["fresherCanon"] as { titles: string[] }).titles].sort()).toEqual([...moved].sort());
   });
 
-  test("W5 — the fresher-canon read lists each copy whose canon moved past its base, and writes nothing", async () => {
+  test("W5 — the layers name each copy whose canon moved past its base, and the ask writes nothing", async () => {
     const r = await rig();
     await r.seed(carrier("the first words"));
     const titles = await copyAll(r, (t) => `edit ${t}`);
-    expect((await r.ask())["count"]).toBe(0);
+    expect(await r.ask()).toEqual([]);
     const out = await r.seed(carrier("the disk moved on"));
     const before = await snapshot(r, titles);
-    const read = await r.ask();
-    const entries = read["fresher"] as Array<{ title: string; base: string; canonHash: string }>;
-    expect(read["count"]).toBe(entries.length);
+    const entries = await r.ask();
     expect(entries.map((x) => x.title).sort()).toEqual([...(out["fresherCanon"] as { titles: string[] }).titles].sort());
     for (const entry of entries) expect(entry.canonHash).toBe(carrierHashOf((await r.canon.get(entry.title))!.tiddler));
     expect(await snapshot(r, titles)).toEqual(before);
@@ -160,7 +161,7 @@ describe("a seed's INGEST warns of fresher canon under a working copy, and write
     const out = await r.seed(carrier("the first words"));
     expect(out["fresherCanon"]).toBeUndefined();
     expect((await r.working.get(URI))?.tiddler["text"]).toBe("a hand's words");
-    expect((await r.ask())["count"]).toBe(0);
+    expect(await r.ask()).toEqual([]);
   });
 
   test("W7 — the base-unknown class names each copy with no base whose bytes differ from canon, and nothing else", async () => {
@@ -178,16 +179,11 @@ describe("a seed's INGEST warns of fresher canon under a working copy, and write
     await r.composite.put({ tiddler: { title: based, text: "a based copy" } }, hand);
     await r.working.put({ tiddler: { title: "lar:///t.seed.weighs/working-only", text: "only a hand" }, meta: {} }, hand);
     const before = await snapshot(r, [differs, based]);
-    const read = await r.ask({ class: "base-unknown" });
-    expect(read["ok"]).toBe(true);
-    expect(read["class"]).toBe("base-unknown");
-    const entries = read["unknown"] as Array<{ title: string; base: string | null; canonHash: string | null; copyHash: string }>;
+    const entries = await r.ask("base-unknown");
     expect(entries.map((x) => x.title), "the copy that differs from canon with no base reads for review; nothing else does").toEqual([differs]);
     expect(entries[0]!.base).toBeNull();
     expect(entries[0]!.canonHash).toBe(carrierHashOf((await r.canon.get(differs))!.tiddler));
-    expect(entries[0]!.copyHash).toBe(carrierHashOf((await r.working.get(differs))!.tiddler));
-    expect(read["count"]).toBe(1);
-    expect((await r.ask())["count"], "the fresher class still names none: no copy's canon moved past a base").toBe(0);
+    expect(await r.ask(), "no copy's canon moved past a base").toEqual([]);
     expect(await snapshot(r, [differs, based])).toEqual(before);
   });
 });

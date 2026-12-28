@@ -29,7 +29,7 @@ import { fstatSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
-import { DoorUsage, guardDoor, runDoor, type DoorAnswer, type DoorPlan } from "./door-call.js";
+import { DoorUsage, guardDoor, runDoor, tryDoor, type DoorAnswer, type DoorPlan } from "./door-call.js";
 import { readFault } from "../house-reading.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu, wordRuns } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
@@ -217,8 +217,18 @@ function houseStandsSilent(error: unknown): boolean {
  * and draws it. The terminal keeps no code of the door's own.
  */
 export async function cmdCard(args: ParsedArgs): Promise<number> {
+  return await cmdCall(cardLine(args));
+}
+
+/** A door line as the call its card takes: its words, then its params, whole. */
+function cardLine(args: ParsedArgs): ParsedArgs {
   const switches = Object.entries(args.flags).filter(([name]) => !TERMINAL_PARAMS.includes(name));
-  return await cmdCall({ ...args, positional: [...args.positional, ...[...Object.entries(args.options), ...switches].map(([name, value]) => `${name}=${value}`)] });
+  return { ...args, positional: [...args.positional, ...[...Object.entries(args.options), ...switches].map(([name, value]) => `${name}=${value}`)] };
+}
+
+/** The same call, its answer handed back unprinted: for a door that holds another way to read while the house draws no page. */
+export async function askCard(args: ParsedArgs): Promise<DoorAnswer> {
+  return await tryDoor(args, (await callPlan(cardLine(args), LIVE_SOURCES)).plan);
 }
 
 /**
@@ -517,7 +527,7 @@ type Ran = { readonly requestId: string; readonly output: Record<string, unknown
  * Any other answer: its human line first (Iris-Sprite's answer template rendered it in the VM; the has line where no template
  * rendered), then its data, one key per line, with no speaker header; `json=true` carries it verbatim.
  */
-function printAnswer(args: ParsedArgs, ran: Ran): number {
+export function printAnswer(args: ParsedArgs, ran: Ran): number {
   emit(args, {
     ok: true, requestId: ran.requestId, data: ran.output,
     human: () => {

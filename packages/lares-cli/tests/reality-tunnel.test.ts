@@ -1207,7 +1207,7 @@ describe("json-includes keeps every member of a list at a dotted key path, and e
       "Bash(*/lares reset*)", "Edit(~/.claude/settings.json)", "Write(~/.claude/settings.json)",
     ]) expect(deny, v).toContain(v);
     const ask = valuesOf("claude.host-acts-ask");
-    for (const v of ["Bash(lares home tend force=true*)", "Bash(lares * undo*)", "Bash(lares down*)", "Bash(lares vessel stop*)", "Bash(lares vessel release*)", "Bash(lares rebuild*)"]) {
+    for (const v of ["Bash(lares home tend force=true*)", "Bash(lares * undo*)", "Bash(lares down*)", "Bash(lares rite down*)", "Bash(lares vessel stop*)", "Bash(lares vessel release*)", "Bash(lares rebuild*)"]) {
       expect(ask, v).toContain(v);
     }
     expect(valuesOf("claude.doors-allow")).toEqual(["Bash(lares:*)", "mcp__lares__*"]);

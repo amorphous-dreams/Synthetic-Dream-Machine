@@ -15,7 +15,8 @@
  * never weighs a disk byte. It reads canon under each working copy before and after the gate ran.
  */
 
-import { basesEqual, overrideBaseOf } from "@lararium/mesh/override-base";
+import { basesEqual, canonOfWorkingLayer, overrideBaseOf } from "@lararium/mesh/override-base";
+import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { isEffectRecordUri } from "@lararium/mesh/effect-record";
 import { carrierHashOf } from "@lararium/mesh/carrier-form";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -82,45 +83,50 @@ export async function fresherAfterChange(
   return out;
 }
 
-/** Every working copy in one layer that shadows a canon record fresher than its base, ordered by title. */
-export async function listFresherCanon(bag: string, workingBag: string, working: LarTiddlerStore, canon: LarTiddlerStore): Promise<FresherCanon[]> {
-  const out: FresherCanon[] = [];
-  for (const [title, copy] of await copiesIn(working)) {
-    const fresher = fresherThanBase(bag, workingBag, title, copy, await canon.get(title));
-    if (fresher !== null) out.push(fresher);
-  }
-  return out.sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
+/** One working copy over canon that wants a person's look, as `lar.fresher[]` hands it to a page. */
+export interface FresherWord extends FresherCanon {
+  /** `fresher`: canon moved past the base this copy names. `base-unknown`: it names none and differs from the canon beneath it. `unread`: a layer cannot answer in this breath. */
+  readonly state: "fresher" | "base-unknown" | "unread";
 }
 
-/** One working copy that names no base and differs from the canon record below it: canon may stand fresher, unknown. */
-export interface BaseUnknownCopy {
-  readonly bag: string;
-  readonly working: string;
-  readonly title: string;
-  /** Always null: the copy names no base, so nothing tells whether canon moved past what it forked from. */
-  readonly base: null;
-  /** The carrier identity of the canon record standing now. */
-  readonly canonHash: string;
-  /** The carrier identity of the working copy itself. */
-  readonly copyHash: string;
-}
+/** What a wiki answers of one title's working copy; undefined where canon still says the copy's base, or no copy lies over canon. */
+export type FresherOf = (title: string) => FresherWord | undefined;
 
 /**
- * THE DOUBT A MISSING BASE LEAVES, NAMED. A copy that names no base (one a door wrote straight into the working layer's
- * store, or one a carry brought in so) can never raise the fresher warning, and the true base cannot be recovered after
- * the fact. So the instrument names each such copy whose bytes differ from the live canon record below it, for a person to
- * review: it may hide fresher canon. A copy equal to canon, a copy that names a base (the fresher read weighs it), and a
- * working-only title stay out. Reads alone; ordered by title.
+ * ASKED OF THE LAYERS AS THEY STAND: does this title's working copy shadow a fresher canon record? It reads the two layers and writes nothing.
+ *
+ * A COPY THAT NAMES NO BASE can never raise the fresher warning, and its true base cannot be recovered after the fact (a door wrote it
+ * straight into the layer, or a carry brought it so). Where its bytes differ from live canon it reads `base-unknown`, for a person to
+ * review. A copy equal to canon and a working-only title stay out.
  */
-export async function listBaseUnknown(bag: string, workingBag: string, working: LarTiddlerStore, canon: LarTiddlerStore): Promise<BaseUnknownCopy[]> {
-  const out: BaseUnknownCopy[] = [];
-  for (const [title, copy] of await copiesIn(working)) {
-    if (overrideBaseOf(copy) !== null) continue;
-    const canonHash = carrierOf(await canon.get(title));
-    if (canonHash === null) continue;
-    const copyHash = carrierHashOf(copy.tiddler);
-    if (basesEqual(copyHash, canonHash)) continue;
-    out.push({ bag, working: workingBag, title, base: null, canonHash, copyHash });
-  }
-  return out.sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
+export function fresherOfLayers(layers: Pick<CompositeStore, "storeForBag" | "layerIds">): FresherOf {
+  type Now = { readNow?(title: string): { record: LarTiddlerRecord | null } };
+  const now = (bag: string, title: string): LarTiddlerRecord | null | undefined => {
+    const store = layers.storeForBag(bag) as Now | null;
+    return store === null ? null : store.readNow?.(title).record;
+  };
+  return (title) => {
+    if (isEffectRecordUri(title)) return undefined;
+    for (const working of layers.layerIds) {
+      const bag = canonOfWorkingLayer(working);
+      if (bag === null || !layers.layerIds.includes(bag)) continue;
+      const copy = now(working, title);
+      if (copy !== undefined && !live(copy)) continue;
+      const canon = copy === undefined ? undefined : now(bag, title);
+      if (copy === undefined || canon === undefined) return { bag, working, title, base: null, canonHash: null, state: "unread" };
+      const fresher = fresherThanBase(bag, working, title, copy, canon);
+      if (fresher !== null) return { ...fresher, state: "fresher" };
+      const canonHash = carrierOf(canon);
+      if (overrideBaseOf(copy) !== null || canonHash === null || basesEqual(carrierHashOf(copy.tiddler), canonHash)) continue;
+      return { bag, working, title, base: null, canonHash, state: "base-unknown" };
+    }
+    return undefined;
+  };
+}
+
+/** Seat the answer on the wiki its layers feed; the returned hand takes away this answer alone. */
+export function seatFresher(wiki: object, layers: Parameters<typeof fresherOfLayers>[0]): () => void {
+  const seat = wiki as { fresherOf?: FresherOf }, fresherOf = fresherOfLayers(layers);
+  seat.fresherOf = fresherOf;
+  return () => { if (seat.fresherOf === fresherOf) delete seat.fresherOf; };
 }

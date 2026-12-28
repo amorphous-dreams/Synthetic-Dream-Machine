@@ -43,7 +43,6 @@ import { cmdRotatePlace } from "./rotate-place.js";
 import { cmdRequest } from "./receipt-cmd.js";
 import { cmdCensus } from "./census.js";
 import { cmdDocCensus } from "./doc-census.js";
-import { fresherBagOf, fresherLines, readFresher, type FresherAsk } from "./vessel-fresher.js";
 import { runVesselEnd, type VesselEndAnswer } from "./vessel-end.js";
 import { cmdStandForeground, cmdStandWithWeb, cmdRestart, cmdRiteRebuild, cmdRiteRefresh } from "./scripted.js";
 import { vesselDid } from "../env.js";
@@ -150,29 +149,8 @@ const SUBS: Readonly<Record<(typeof VESSEL_SUBS)[number], { readonly run: Sub }>
   floor: { run: (a) => cmdFloor(under(a)) },
   roster: { run: (a) => cmdHearthRoster(under(a)) },
   census: { run: (a) => (VESSEL_CENSUS_ROUTE(a) === "docs" ? cmdDocCensus(under(a)) : cmdCensus(under(a))) },
-  fresher: { run: async (a) => {
-    const named = a.options["bag"];
-    if (!named) { console.error("lares vessel fresher: bag=<slug|lar:///ha.ka.ba/bags/<slug>> names the canon bag"); return 2; }
-    const bag = fresherBagOf(named);
-    const did = await vesselDid();
-    const ask: FresherAsk = async (args) => {
-      const r = await runVerb("fresher-canon", { ...args }, did);
-      if (r.status === "error") return { ok: false, why: r.errorMessage ?? "the daemon refused the read" };
-      const out = (summaryOutput(r) ?? {}) as { ok?: unknown; why?: unknown; fresher?: unknown; unknown?: unknown; next?: unknown };
-      if (out.ok === false) return { ok: false, why: String(out.why ?? "refused") };
-      const listed = args.class === "base-unknown" ? out.unknown : out.fresher;
-      const fresher = Array.isArray(listed) ? (listed as Array<Record<string, unknown>>).map((f) => ({
-        title: String(f["title"]), base: typeof f["base"] === "string" ? f["base"] : null, canonHash: typeof f["canonHash"] === "string" ? f["canonHash"] : null,
-      })) : [];
-      return { ok: true, fresher, next: typeof out.next === "string" ? out.next : null };
-    };
-    const read = await readFresher(bag, ask);
-    if (!read.ok) { console.error(`lares vessel fresher: ${read.why}`); return 2; }
-    const unknown = await readFresher(bag, ask, "base-unknown");
-    if (!unknown.ok) { console.error(`lares vessel fresher: ${unknown.why}`); return 2; }
-    for (const line of fresherLines(bag, read.entries, unknown.entries)) console.log(line);
-    return 0;
-  } },
+  // Each wiki answers for its own working copies, off its card's page.
+  fresher: { run: async (a) => (await import("./call.js")).cmdCard(a) },
   request: { run: (a) => cmdRequest(under(a)) },
   rite:  { run: runRite },
   // THE ONE END DOOR (lar:///waits.stand-on-one-board): bare, what stands on the vessel's wait board; named, that wait ends.

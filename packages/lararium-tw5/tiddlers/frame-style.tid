@@ -70,14 +70,14 @@ tags: $:/tags/Stylesheet
 	display: none;
 }
 
-/* A narrow screen keeps the glyph and the last three crumbs; the … between them unfolds the rest. */
+/* A narrow screen keeps the wiki's glyph and the last three crumbs; the … between them unfolds the rest. */
 @media (max-width: 600px) {
 	.lar-trail .lar-trail-more {
 		display: inline;
-		margin-right: 0.35em;
+		margin: 0 0.35em;
 	}
 
-	.lar-trail:not(.lar-trail-open) > .lar-trail-crumb:nth-last-child(n+4) {
+	.lar-trail:not(.lar-trail-open) > .lar-trail-crumb:nth-last-child(n+4):not(:has(.lar-trail-wiki)) {
 		display: none;
 	}
 }

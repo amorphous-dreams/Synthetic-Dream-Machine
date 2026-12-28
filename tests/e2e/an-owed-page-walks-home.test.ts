@@ -8,9 +8,9 @@
  * and mounts it, `lock(n)` locks h<n> alone). A staged daemon lights its faces again at its own start, so no restart holds the engineer
  * locked: O2 names that step as skipped, and the restart proves the owed word survives it instead.
  *
- *   O1  both lit: the put answers landed with the address; the engineer reads the words and the steward's name
+ *   O1  both lit: the put answers landed with the address; the engineer reads the words over the steward's key
  *   O2  the engineer locked: the put answers owed; the daemon restarts over the same root; the leave settles on the steward's own plane as
- *       landed, and the page stands once, naming the steward
+ *       landed, and the page stands once, over the steward's key
  *   O3  each leaves one for the other while the other stands locked (h0 locks after its leave rests, the engineer leaves for it); both light, both pages stand
  *   O4  the same words put twice with the page deleted between: the second put lands
  *
@@ -20,6 +20,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
+import { wornKey } from "./writer-key.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
@@ -113,6 +114,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
 
   test("O1: both faces lit, the steward's put answers landed with the address, and the engineer reads the words and the steward's name", async () => {
     await wear(0); await wear(1); await wear(0);
+    const key = await wornKey((args) => lar.cli(args));
     const words = `left while both stand lit ${PID}`;
     const put = await leave("engineer", "o1", words);
     say("h0 put to the engineer", put);
@@ -123,7 +125,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     const back = await readsWithin("o1", words);
     say("h1 reads the page", back);
     expect(said(back)).toContain(words);
-    expect(said(back), "the page names who left it").toContain("steward");
+    expect(said(back), "the page keeps the key of who left it").toContain(`modifier: ${key}`);
     await wear(0);
     const visit = await bound("the steward visits the page", lar.cli(["get", `title=engineer:lar:///${pageOf("o1")}`, "json=false"]), 90_000);
     say("h0 visits the page", visit);
@@ -131,6 +133,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
   });
 
   test("O2: the engineer locked, the put answers owed; the daemon restarts over the same root; the page stands once, naming the steward", async ({ signal }) => {
+    const key = await wornKey((args) => lar.cli(args));
     await lock(1);
     const words = `left while the engineer stood locked ${PID}`;
     const put = await leave("engineer", "o2", words);
@@ -151,7 +154,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     const back = await readsWithin("o2", words);
     say("h1 reads the page", back);
     expect(said(back)).toContain(words);
-    expect(said(back), "the page names who left it").toContain("steward");
+    expect(said(back), "the page keeps the key of who left it").toContain(`modifier: ${key}`);
     const shelf = await bound("list o2", lar.cli(["get", `filter=[prefix[lar:///${pageOf("o2")}]]`, "fields=title", "all=true", "json=false"]), 90_000);
     say("h1 lists the page's title", shelf);
     expect((said(shelf).match(new RegExp(pageOf("o2"), "g")) ?? []).length, "the page stands once").toBeLessThanOrEqual(2);
@@ -169,6 +172,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     await lock(0);
     await wear(1);
     console.log("[walk] h0 locked, h1 mounted");
+    const key = await wornKey((args) => lar.cli(args));
     const toSteward = await leave("steward", "o3b", forSteward);
     say("h1 puts for the locked steward", toSteward);
     expect(said(toSteward)).toMatch(/owed/);
@@ -181,7 +185,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     const stewardReads = await readsWithin("o3b", forSteward);
     say("h0 reads what the engineer left", stewardReads);
     expect(said(stewardReads)).toContain(forSteward);
-    expect(said(stewardReads), "the page names who left it").toContain("engineer");
+    expect(said(stewardReads), "the page keeps the key of who left it").toContain(`modifier: ${key}`);
   });
 
   test("O4: the same words put twice with the page deleted between: the second put lands", async () => {

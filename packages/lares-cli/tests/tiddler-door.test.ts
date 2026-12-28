@@ -357,6 +357,17 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.replyFor = null; out.mockRestore(); log.mockRestore(); }
   });
 
+  test("★ `vessel fresher` crosses whole to its card, the wiki named in its address, and prints the page that wiki drew ★", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never), log = vi.spyOn(console, "log").mockImplementation(() => {});
+    h.replyFor = () => ({ has: "<<~ has name=`lar:///carriage.fresher.reads`>>", page: "lar:///carriage.fresher.reads#/draws", human: "fresher: no working copy here" });
+    try {
+      h.calls.length = 0;
+      expect(await dispatch(["vessel", "fresher", "title=lar://herm/"])).toBe(0);
+      expect(h.calls).toEqual([{ verb: "call", args: { verb: "vessel fresher", params: { title: "lar://herm/" }, words: ["vessel", "fresher"], surface: "cli" } }]);
+      expect([...out.mock.calls, ...log.mock.calls].flat().join(" ")).toContain("fresher: no working copy here");
+    } finally { h.replyFor = null; out.mockRestore(); log.mockRestore(); }
+  });
+
   test("★ whether a host door previews is a fact of its code: a layer that claims dry/walks for the repack or the draft pull makes the dry call refuse mu-cell-empty before anything runs ★", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never);

@@ -10,6 +10,7 @@ module-type: filteroperator
  *   [[lar://herm/#Room%204]lar.place[wiki]]    -> herm         the wiki's word
  *   [[Room 4]lar.beside[]]                     -> lar://herm/#Room%204   each wiki beside that holds the title, by its address
  *   [[Room 4]lar.canon[]]                      -> held | edited          what the herm says the title holds of canon
+ *   [[Room 4]lar.fresher[]]                  -> {"state":"fresher",…}      its working copy, where the canon beneath it moved on
  *   [[Room 4]lar.bag[]]                        -> lar:///ha.ka.ba/wikis/daemon/personal  the bag the title rests in, by its address
  *
  * `lar.place` reads an address through the page's one door (`placeOf`, over the house's one parser), so every form that door
@@ -19,6 +20,7 @@ module-type: filteroperator
  * holds (a shadow read through from the face says nothing). `lar.beside[herm]` asks that one wiki alone.
  */
 import { addressIn } from "../beside-scope.js";
+import type { FresherOf } from "../override-bases.js";
 
 type Source = (callback: (tiddler: unknown, title: string) => void) => void;
 interface Beside { readonly word: string; readonly status: string; readonly wiki: { tiddlerExists(title: string): boolean } }
@@ -82,4 +84,23 @@ function residency(source: Source, _operator: { operand: string }, options: { wi
   return out;
 }
 
-export { place as "lar.place", beside as "lar.beside", canon as "lar.canon", bag as "lar.bag", residency as "lar.residency" };
+/**
+ * lar:///carriage.fresher.reads asks each title for its working copy: JSON where the canon beneath it moved past the copy's base, or the
+ * copy names none and differs, or a layer cannot answer. A reader who may not read both layers hears nothing of either.
+ */
+function fresher(source: Source, _operator: { operand: string }, options: { wiki?: { fresherOf?: FresherOf; residencyOf?(title: string): string | undefined } }): string[] {
+  const out: string[] = [], { wiki } = options;
+  if (!wiki?.fresherOf) return out;
+  source((_tiddler, title) => {
+    const word = wiki.fresherOf!(title);
+    if (word === undefined) return;
+    if (wiki.residencyOf) {
+      const seen = new Set((JSON.parse(wiki.residencyOf(title) ?? "[]") as Array<{ bag: string }>).map((layer) => layer.bag));
+      if (!seen.has(word.working) || (word.canonHash !== null && !seen.has(word.bag))) return;
+    }
+    out.push(JSON.stringify(word));
+  });
+  return out;
+}
+
+export { fresher as "lar.fresher", place as "lar.place", beside as "lar.beside", canon as "lar.canon", bag as "lar.bag", residency as "lar.residency" };

@@ -20,6 +20,8 @@ With no bag, `show` surveys every bag the survey dir holds: its declared cap-tie
 
 The survey reads `dir=` (default the bags dir); with no `dir=`, a bag with no canon source resolves in the house's projected bags, and a shared wiki's canon bag under its realm folder. A bag absent from every place names each place it read. `after=` and `limit=` page the whole survey; naming one bag takes `dir=` alone.
 
+The card draws no page and stays a terminal command: a declaration, the repo that carries it and the folder its bytes sit in all rest as files on this computer, and no wiki holds them for a filter to read.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
@@ -105,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;h8OAGeDU-hgJ9TM4EKFoQJ7puwqIVgpsH8sUpGHayIc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;A_RYG48xmGzFPnZh0NYYVEuWWby2UBne5TNw3cJm898`>>
 
 <<^ code=`&#x0004;` to=`?`>>

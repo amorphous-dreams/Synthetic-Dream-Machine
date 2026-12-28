@@ -35,7 +35,7 @@ fold
 <div class="lar-shore-log">
 
 <p>
-The vessel's log, one record per distinct event, folded at the source. <$text text={{{ [function[shore.log.events]count[]] }}}/> record(s), <$text text={{{ [function[shore.log.held]count[]] }}}/> held. Boot(s): <$list filter="[function[shore.log.events]each[boot]get[boot]sort[]]" variable="boot" join=", "><code><<boot>></code></$list>. A terminal reads the same records with <code>lares shore log [--kind <k>] [--held] [--boot <id>]</code>.
+The vessel's log, one record per distinct event, folded at the source. <$text text={{{ [function[shore.log.events]count[]] }}}/> record(s), <$text text={{{ [function[shore.log.held]count[]] }}}/> held. Boot(s): <$list filter="[function[shore.log.events]each[boot]get[boot]sort[]]" variable="boot" join=", "><code><<boot>></code></$list>. A terminal reads the same records with <code>lares shore log [kind=<k>] [held=true] [boot=<id>]</code>.
 </p>
 
 <$list filter="[<shore.log.kind-state>get[text]!is[blank]]" variable="-" emptyMessage="""

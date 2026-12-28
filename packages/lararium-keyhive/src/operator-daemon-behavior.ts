@@ -17,7 +17,7 @@ import { repoReach } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
   makeDaemonBehavior, makeWhereReactor, makeResolveReactor, makeListWikisReactor,
-  registerActionReactors, makeFresherCanonReactor, makeOverrideBasesReactor, makeTw5Deserializer,
+  registerActionReactors, makeOverrideBasesReactor, makeTw5Deserializer,
   makeCatalogAccessor, findOrThrow,
   makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
   makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
@@ -77,7 +77,7 @@ import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
-import { faceWho } from "@lararium/mesh/face-who";
+import { faceWho, trailKeyOf } from "@lararium/mesh/face-who";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
@@ -499,7 +499,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * THE FACE WHOSE SESSION PLACED A CALL, read off the session's presenter as the face lanes read it: no presenter or the mount's key is
    * the worn face, a lit sibling's key is that sibling, and any other key names no face this island can tell (null).
    */
-  const callingFace = (at: { readonly presenter?: string }): { readonly handleIndex?: number | null; readonly personaGroupId?: string | null } | null => {
+  const callingFace = (at: { readonly presenter?: string }): { readonly handleIndex?: number | null; readonly personaGroupId?: string | null; readonly personaKel?: { readonly prefix: string } | null } | null => {
     const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
     const presenter = at.presenter === undefined ? null : bare(at.presenter);
     if (presenter === null || (daemonAuth.atom?.key !== undefined && presenter === bare(daemonAuth.atom.key))) return daemonAuth;
@@ -516,8 +516,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (input.verb === "tiddler-rename" && input.wiki !== null && input.wiki !== DAEMON_WIKI_SLUG) {
       return { status: "refused", reason: "cross-face-write-refused", detail: `cross-face-write-refused: ${input.address} stands in the wiki ${input.wiki} of the face ${input.face}; a rename left for another face runs in that face's own daemon wiki, so nothing left. \`lares wear\` that face, then rename it there` };
     }
-    // The record names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`).
-    const base: Record<string, unknown> = { ...input.args, because: "sibling-lane", ...(input.vower !== null ? { leftBy: input.vower } : {}) };
+    // WHO LEFT IT, for two readers: a page keeps the sender's trail key (`leftKey`), and a line a person reads speaks their pet name
+    // (`leftBy`). Both come from the calling face; a key the caller's own args bring in drops.
+    const { leftKey: _claimed, ...asked } = input.args as Record<string, unknown>;
+    const lineage = callingFace(input.ctx as { presenter?: string })?.personaKel?.prefix;
+    const base: Record<string, unknown> = { ...asked, because: "sibling-lane", ...(lineage ? { leftKey: trailKeyOf(lineage) } : {}), ...(input.vower !== null ? { leftBy: input.vower } : {}) };
     // A leave lands where the wiki's own saves land: a face's daemon wiki in its personal layer, every other wiki in its working one.
     const bag = defaultWritableSlot(input.wiki ?? DAEMON_WIKI_SLUG);
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
@@ -1341,9 +1344,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // The daemon island's engine as its deserializer registry, read lazily through its live $tw at action time: every
         // reactor below stands beside it, and LOAD and INGEST parse each carrier inside it.
         const tw5 = makeTw5Deserializer(ctx.tw5);
-        // THE FRESHER-CANON READ: the working copies that shadow a canon record fresher than the one they forked from
-        // (`override-bases.ts`), reached by the same access the action verbs reach a deep bag by. It reads alone.
-        registry.register("fresher-canon", makeFresherCanonReactor({ composite: ctx.composite, reach, tw5 }), { summary: "Read the working copies of one wiki that shadow a canon record fresher than the one each forked from; nothing writes.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
         registry.register("override-bases", makeOverrideBasesReactor({ composite: ctx.composite, reach, tw5 }), { summary: "Read the override base each working copy of one layer names, by title, so an export carries it; nothing writes.", surfaces: [VERB_SURFACE.cli] });
         registerActionReactors(registry, {
           composite: ctx.composite,

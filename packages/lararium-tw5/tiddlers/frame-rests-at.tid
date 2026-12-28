@@ -6,7 +6,7 @@ type: text/vnd.tiddlywiki
      draws the core's own editor inside one line, read out of the core plugin by `$subtiddler`: a rename still warns of a held
      address and still offers to relink, and a change to the core's editor arrives here with no copy to tend. No word stands
      before the editor, as TiddlyWiki sets none before a title: the address mark leads the line (`lar-address-mark`: the page's own
-     icon, else the wiki's soft default glyph, else the core's permalink image), and its hover says what the line holds. A press on
+     icon, else the core's permalink image), and its hover says what the line holds. A press on
      the mark unfolds what rests beside the address (`frame/place-list`, the list a trail crumb opens), so a person renaming
      sees the neighbours; a page held in another wiki or in a plugin wears the trail's residency glyph beside the mark. The styles
      (styles/frame-edit) shrink the editor to the line; `$:/tags/EditTemplate` seats the line beneath the words. -->

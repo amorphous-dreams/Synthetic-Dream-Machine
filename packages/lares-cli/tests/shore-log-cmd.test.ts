@@ -1,29 +1,29 @@
 /**
- * `lares shore log` — the vessel's log records through the door, and the flat fallback where no vessel answers.
+ * `lares shore log` — the page the daemon wiki drew, and the flat fallback where the house draws none.
  *
- * Control: the door's filter names the prefix and each field a query names; `--held` keeps the unacknowledged (and the
- * recurred); with the door dark the command reads `run/vessel-live.log` and the month ash, names that it does, and every
+ * Control: the line crosses whole to its card and prints the page; a line the house judged refuses by its own code and reads no file;
+ * with the house dark or the face shut the command reads `run/vessel-live.log` and the month ash, names that it does, and every
  * fallback record reads held; with neither, it exits 3.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ShoreLogRing, shoreLogFields, shoreLogJsonLine } from "@lararium/mesh/shore-log";
+import { ShoreLogRing, shoreLogJsonLine } from "@lararium/mesh/shore-log";
 import type { ParsedArgs } from "../src/parse-args.js";
 
-const door = vi.hoisted(() => ({ answer: null as unknown, throws: null as Error | null }));
+const door = vi.hoisted(() => ({ answer: null as unknown, throws: null as Error | null, asked: [] as unknown[] }));
 vi.mock("../src/commands/door-call.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/commands/door-call.js")>()),
-  tryDoor: async () => { if (door.throws) throw door.throws; return door.answer; },
+  tryDoor: async (_args: unknown, plan: unknown) => { door.asked.push(plan); if (door.throws) throw door.throws; return door.answer; },
 }));
 
-const { cmdShoreLog, readFlatShoreLog, selectShoreLog, shoreLogFilter, shoreLogQuery } = await import("../src/commands/shore-log.js");
+const { cmdShoreLog, readFlatShoreLog, selectShoreLog, shoreLogQuery } = await import("../src/commands/shore-log.js");
 const { shoreArgs } = await import("../src/commands/shore.js");
 const { SHORE_ACTS } = await import("../src/door-verbs.js");
 
 const parsed = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = {}): ParsedArgs =>
-  ({ positional, options, flags }) as unknown as ParsedArgs;
+  ({ command: "shore", positional, options, flags }) as unknown as ParsedArgs;
 
 const ring = new ShoreLogRing({ boot: "b1", now: () => "t" });
 ring.take("[sealed-rest] save-unsealed: 3xYqAbCdEfGh… waits");
@@ -41,7 +41,7 @@ beforeEach(() => {
   out = [];
   vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { out.push(a.join(" ")); });
   vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { out.push(a.join(" ")); });
-  door.answer = null; door.throws = null;
+  door.answer = null; door.throws = null; door.asked.length = 0;
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -53,10 +53,6 @@ describe("the query", () => {
   test("log rides the shore door's acts and reads no hand", () => {
     expect(SHORE_ACTS).toContain("log");
     expect(shoreArgs("log", parsed(["log"]))).toEqual({ args: { op: "log" } });
-  });
-  test("the filter names the prefix, a kind and a boot", () => {
-    expect(shoreLogFilter({ kind: null, held: false, boot: null })).toBe("[prefix[$:/lares/shore/log/event/]]");
-    expect(shoreLogFilter({ kind: "faces/skips", held: true, boot: "b1" })).toBe("[prefix[$:/lares/shore/log/event/]field:kind[faces/skips]field:boot[b1]]");
   });
   test("a kind with a bracket, or a boot that reads no id, refuses as usage", () => {
     expect(shoreLogQuery(parsed(["log"], { kind: "a]b" }))).toHaveProperty("usage");
@@ -71,13 +67,19 @@ describe("the query", () => {
   });
 });
 
-describe("through the door", () => {
-  test("the door's entries read back as records, the counts by kind first", async () => {
-    door.answer = { ok: true, requestId: "r", output: { entries: [{ title: "t1", fields: shoreLogFields(unsealed) }, { title: "t2", fields: { ...shoreLogFields(skips), ack: "3" } }] } };
-    expect(await cmdShoreLog(parsed(["log"], {}, { held: true, json: false }))).toBe(0);
-    expect(out.join("\n")).toMatch(/sealed-rest\/save-unsealed 3xYqAbCdEfGh ×2/);
-    expect(out.join("\n")).not.toMatch(/faces\/skips/);
-    expect(out.join("\n")).not.toMatch(/flat fallback/);
+describe("the daemon wiki's page", () => {
+  test("the line crosses whole to its card, and the page prints as it came", async () => {
+    door.answer = { ok: true, requestId: "r", output: { has: "<<~ has name=`lar:///carriage.disk.logs`>>", page: "lar:///carriage.disk.logs#/draws", human: "the drawn log" } };
+    expect(await cmdShoreLog(parsed(["log"], { kind: "faces/skips" }, { held: true, json: false }))).toBe(0);
+    expect(door.asked).toEqual([{ verb: "call", args: { verb: "shore log", words: ["shore", "log"], params: { kind: "faces/skips", held: "true" }, surface: "cli" } }]);
+    expect(out).toEqual(["the drawn log"]);
+  });
+  test("a line the house judged refuses by its own words, and no file reads in its place", async () => {
+    mkdirSync(join(house, "run"), { recursive: true });
+    writeFileSync(join(house, "run", "vessel-live.log"), `${shoreLogJsonLine(unsealed)}\n`);
+    door.answer = { ok: false, requestId: "r", message: "param-unknown: shore log takes no param \"kin\"", named: "param-unknown" };
+    expect(await cmdShoreLog(parsed(["log"], { kin: "faces" }, { json: false }))).not.toBe(0);
+    expect(out.join("\n")).toBe('lares shore log: param-unknown: shore log takes no param "kin"');
   });
 });
 
@@ -89,7 +91,7 @@ describe("the flat fallback", () => {
     door.throws = Object.assign(new Error("no vessel listens on the sock"), { code: "no-container" });
     expect(await cmdShoreLog(parsed(["log"], {}, { json: false }))).toBe(0);
     const text = out.join("\n");
-    expect(text).toMatch(/no vessel answers \(.*\); reading the flat fallback: .*shore-ash\/2026-11\.jsonl, .*vessel-live\.log/);
+    expect(text).toMatch(/no page drew \(.*\); reading the flat fallback: .*shore-ash\/2026-11\.jsonl, .*vessel-live\.log/);
     expect(text).toMatch(/save-unsealed 3xYqAbCdEfGh ×2 .* held/);
     expect(text).toMatch(/faces\/skips ×1 .*boot b0 held/);
     expect(readFlatShoreLog(join(house, "run")).entries.every((r) => r.ack === null)).toBe(true);
@@ -97,6 +99,6 @@ describe("the flat fallback", () => {
   test("a door refusal (the face shut) falls back too; with no flat log it exits 3", async () => {
     door.answer = { ok: false, requestId: "r", message: "face-not-open: face h1 stands shut", named: "face-not-open" };
     expect(await cmdShoreLog(parsed(["log"], {}, { json: false }))).toBe(3);
-    expect(out.join("\n")).toMatch(/no vessel answers \(face-not-open: face h1 stands shut\), and no flat log stands at/);
+    expect(out.join("\n")).toMatch(/no page drew \(face-not-open: face h1 stands shut\), and no flat log stands at/);
   });
 });

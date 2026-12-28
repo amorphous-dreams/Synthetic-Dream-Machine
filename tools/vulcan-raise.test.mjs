@@ -48,6 +48,8 @@ test('RED THE RAISE ANSWERS ITS HEAD: a rite that ran yet left the house on anot
 test('a running rite reads off the cmdlines, never the hand itself', () => {
   assert.match(riteOf([[11, 'node\0/x/lares.mjs\0rite\0kukulu\0']], 99), /pid 11/);
   assert.match(riteOf([[12, 'bash\0tools/lares-container.sh\0up\0']], 99), /pid 12/);
+  assert.match(riteOf([[16, 'bash\0tools/lares-container.sh\0rite\0hoala\0']], 99), /pid 16/);
+  assert.equal(riteOf([[17, 'bash\0tools/lares-container.sh\0rite\0down\0']], 99), null, 'the resting walk reads itself as no raise');
   assert.equal(riteOf([[13, 'node\0tools/vulcan-raise.mjs\0']], 99), null);
   assert.equal(riteOf([[99, 'node\0lares.mjs\0rite\0kukulu\0']], 99), null);
   // A shell that waits for a rite's log line, or a commit message that names one, carries the words inside one argument and runs none.

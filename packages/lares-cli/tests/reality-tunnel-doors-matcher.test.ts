@@ -108,6 +108,7 @@ const BASH: ReadonlyArray<readonly [string, Verdict]> = [
   ["lares repo undo 2", "ask"],
   ["lares repo json=true undo", "ask"],
   ["lares down", "ask"],
+  ["lares rite down", "ask"],
   ["lares down --volumes", "ask"],
   ["lares vessel stop", "ask"],
   ["lares vessel json=true stop", "ask"],

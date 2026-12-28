@@ -93,7 +93,7 @@ test('only the streams wake the porch, and a shore names the island (the space) 
 });
 
 // ONE KEEPER PER HOUSE (porch.stands.beside-each-raise): the owner record under run/porch, read by the kernel's word; no clock.
-import { claimPorch, porchStanding, standPorch, porchRun, PORCH_OWNER, PORCH_LOG } from './agathodaemon-stand.mjs';
+import { claimPorch, porchStanding, standPorch, stopPorch, porchRun, PORCH_OWNER, PORCH_LOG } from './agathodaemon-stand.mjs';
 import { laresCall } from './porch-launch.mjs';
 import { readFile, symlink } from 'node:fs/promises';
 test('a keeper claims an empty porch, refuses a living other keeper, and replaces a dead one', async () => {
@@ -226,5 +226,19 @@ test('a stand whose keeper dies before claiming reads dark, and names the dead o
     claimPorch(house, { pid: 101, start: '7', host: 'h', probe: () => false });
     const r = await standPorch({ house, keeper: '/k', env: {}, host: 'h', paceMs: 1, probe: () => false, start: () => ({ pid: 303 }) });
     assert.deepEqual([r.gone, r.dark], [101, 'keeper 303 gone before it claimed the porch']);
+  } finally { await rm(house, { recursive: true, force: true }); }
+});
+
+test('stopPorch ends the keeper the owner record names and waits for the kernel to read it gone; with none standing it signals nothing', async () => {
+  const house = await mkdtemp(join(tmpdir(), 'porch-stop-'));
+  try {
+    const killed = [];
+    assert.equal(await stopPorch({ house, kill: pid => killed.push(pid) }), null);
+    await mkdir(porchRun(house), { recursive: true });
+    await writeFile(join(porchRun(house), PORCH_OWNER), JSON.stringify({ pid: 4242, start: '1', host: 'h' }));
+    let alive = 3;
+    const was = await stopPorch({ house, host: 'h', paceMs: 1, probe: () => alive-- > 0, kill: (pid, sig) => killed.push(`${pid} ${sig}`) });
+    assert.equal(was, 4242);
+    assert.deepEqual(killed, ['4242 SIGTERM']);
   } finally { await rm(house, { recursive: true, force: true }); }
 });
