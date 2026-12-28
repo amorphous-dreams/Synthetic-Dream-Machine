@@ -40,6 +40,7 @@
  */
 
 import { readFileSync, existsSync } from "node:fs";
+import { realmStanding } from "@lararium/mesh/realm-standing";
 import {
   CabalVouchError, CabalJoinError, CabalFaceError,
   type CabalVouchResult, type CabalJoinResult, type CabalFaceResult,
@@ -153,18 +154,39 @@ async function cmdFeed(args: ParsedArgs): Promise<number> {
 }
 
 /**
- * `lares cabal clock` — read who feeds the realm, off `lar:///realm.cabal.clocks`'s page. A place that draws no page asks the
- * verb and prints its answer as data.
+ * `lares cabal clock` — read who feeds the realm. It hands back numbers and draws no conclusion: what spread
+ * or concentration counts as capture stays the operator's calibration.
  */
 async function cmdClock(args: ParsedArgs): Promise<number> {
   try {
     const realm = realmOf(args);
-    const { askCard, printAnswer } = await import("./call.js");
-    const page = await askCard(args);
-    if (page.ok) return printAnswer(args, page);
-    if (page.named !== "place-faceless" && page.named !== "vessel-locked" && page.named !== "affordance-unhandled") throw new Error(page.message);
     const out = await realmVerb("realm-clock", { realm });
-    emit(args, { ok: true, data: out, human: () => console.log(JSON.stringify(out, null, 2)) });
+    const maintainers = Array.isArray(out["maintainers"])
+      ? (out["maintainers"] as Array<{ writerId: string; epoch: number }>) : [];
+    // THE STANDING SITS BESIDE THE CLOCK, NEVER INSIDE IT. The clock stays verdict-free by
+    // construction — a verdict baked into that read would become the captured object.
+    //
+    // AND IT STOPS WHERE THE DATA STOPS. The slots carry FACES, not loci: a human feeding from
+    // several of their own faces reads as the Sybil-of-one, which this plane prices socially and
+    // never in crypto. So this names one face as a VISIT and several as MANY-FACES, and never
+    // converts a face count into the mutual hold that constitutes a realm.
+    const standing = realmStanding(maintainers.map((m) => ({ writer: m.writerId, epoch: m.epoch })));
+    emit(args, {
+      ok: true,
+      data: { ...out, standing },
+      human: () => {
+        console.log(`realm ${realm}`);
+        if (maintainers.length === 0) {
+          console.log("  nobody feeds it here — which reads the same as a realm this replica has never synced.");
+          return;
+        }
+        console.log(`  maintainers: ${out["maintainerCount"]}   effective epoch: ${out["effectiveEpoch"]}`);
+        console.log(`  spread:      ${out["spread"]} (leaders ${out["leadingCount"]} at the edge, trailing at ${out["trailingEpoch"]})`);
+        for (const m of maintainers) console.log(`    ${String(m.epoch).padStart(6)}  ${m.writerId}`);
+        console.log(`  standing:    ${standing.standing.toUpperCase()} — ${standing.reading}`);
+        console.log("  no CAPTURE verdict rides here — what these numbers mean stays your calibration.");
+      },
+    });
     return 0;
   } catch (err) {
     return cabalFailure(args, "clock", err);
