@@ -166,8 +166,8 @@ export function pacedKeeper(look, { later = laterHere, say = (line) => console.l
   };
 }
 
-/** Carry one word to a maker through the msg door; the same run, cause and pet name the same msg, so a second send lands nothing new. */
-export async function tell({ pet, cause, note }, { ask = exec } = {}) {
-  const { stdout } = await ask("lares", ["msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${pet}`, `caused-by=${wikiTitle("forge", cause)}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
-  if (JSON.parse(stdout).ok !== true) throw new Error(`the maker's msg refused: ${stdout.slice(0, 300)}`);
+/** Carry one word through the msg door to a pet or a stream (`<pet>/<bearing>`); the same cause, address and words name the same msg, so a second send lands nothing new. */
+export async function tell({ to, cause, note }, { ask = exec } = {}) {
+  const { stdout } = await ask("lares", ["msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${to}`, `caused-by=${wikiTitle("forge", cause)}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  if (JSON.parse(stdout).ok !== true) throw new Error(`the word's msg refused: ${stdout.slice(0, 300)}`);
 }
