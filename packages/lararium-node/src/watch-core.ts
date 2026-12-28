@@ -36,7 +36,7 @@ import { spawnSync } from "node:child_process";
 import { watchFolders, type TreeWatch } from "./folder-watch.js";
 import { randomBytes } from "node:crypto";
 import { isAbsolute, join, resolve, sep } from "node:path";
-import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
+import { FACE_PLANES, facePlaneSiteDir, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
 import { ensurePoolTree, poolTreeLine } from "./pool-tree.js";
 import type { PourReading } from "./ingest-scan.js";
 import { settledAt, settledTrailers, type SettledMark } from "./settled-mark.js";
@@ -191,9 +191,9 @@ export function clearStaleCookies(dir: string, nonce: string = COOKIE_BOOT_NONCE
 // ── the pool's git history ─────────────────────────────────────────────────────────────────────────────────────
 
 /** The planes of a face root the host watches, commits and reads the wake from, each a posix path under the root (`FACE_PLANES`):
- *  the daemon wiki `wikis/daemon`, its canon `bags/daemon`, the kahua stage `bags/kahua`, `personal` and `recovery`. `temp/`
+ *  the daemon wiki `wikis/daemon`, its canon `bags/daemon`, the kahua stage `bags/kahua`, and beside them each private layer standing under a realm folder (`facePrivateFolders`). `temp/`
  *  places back as files, never here. */
-export const WATCHED_PLANES: readonly string[] = [FACE_PLANES.wiki, FACE_PLANES.canon, FACE_PLANES.stage, FACE_PLANES.personal, FACE_PLANES.recovery];
+export const WATCHED_PLANES: readonly string[] = [FACE_PLANES.wiki, FACE_PLANES.canon, FACE_PLANES.stage];
 
 /** The subject every sitting's close commits under: a `lar:` subject that names the close and never a face. */
 export const SITTING_CLOSE_PREFIX = "lar:///pool.closes.the-sitting/";
@@ -216,7 +216,10 @@ export const runGit: GitRun = (args, cwd) => {
 };
 
 const poolHistoryStands = (pool: string): boolean => existsSync(join(pool, ".git"));
-const standingPlanes = (pool: string): string[] => WATCHED_PLANES.filter((p) => existsSync(join(pool, p)));
+const standingPlanes = (pool: string): string[] => [
+  ...WATCHED_PLANES.filter((p) => existsSync(join(pool, p))),
+  ...facePrivateFolders(pool).filter((at) => at.layer !== TEMP_LAYER_DIR).map(facePrivateRel),
+];
 
 /** The marks whose bag rests under `root`. */
 const settledUnder = (root: string, settled: readonly SettledMark[]): SettledMark[] => {
@@ -434,14 +437,17 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
     root: o.pool, ports: o.ports,
     log: o.log ?? ((line: string) => console.log(`[faces] ${line}`)),
     ...(o.watch ? { watch: o.watch } : {}), ...(o.cookie ? { cookie: o.cookie } : {}),
-    accepts: (rel) => { const plane = facePlaneOf(rel); return plane !== null && WATCHED_PLANES.includes(FACE_PLANES[plane]) && rel.length > FACE_PLANES[plane].length; },
+    accepts: (rel) => {
+      const own = facePrivatePlaceOf(rel);
+      return own !== null ? own.layer !== TEMP_LAYER_DIR && rel.length > facePrivateRel(own).length : WATCHED_PLANES.some((at) => rel.startsWith(`${at}/`) && rel.length > at.length + 1);
+    },
     prepare: (log) => {
       if (o.owner !== undefined) { const founded = poolTreeLine(ensurePoolTree(o.pool, { face: o.owner })); if (founded !== null) log(founded); }
       const line = tendingLine("the face pool", tendPoolExclude(o.pool, [], git)); if (line !== null) log(line);
     },
     wake: () => stageEditsSinceSitting(o.pool, git),
     commit: o.ports.commit ?? ((c: SittingClose) => poolCommitSeam(o.pool, c, git, o.settled?.())),
-    covers: WATCHED_PLANES.join(", "),
+    covers: [...WATCHED_PLANES, "<realm>/wikis/<wiki>/{personal,draft}"].join(", "),
   });
 }
 

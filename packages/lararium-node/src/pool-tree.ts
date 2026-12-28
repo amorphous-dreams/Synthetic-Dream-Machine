@@ -3,7 +3,7 @@
  * git trees." and "Approve the new git entity root model."). A nameless entity (a face, a realm, a bound workspace) owns ONE disk
  * root, and that root holds ONE git working tree: a face root `faces/<pet name>/`, a realm root
  * `realms/<realm pet name>/`, a workspace the operator binds. What rests inside a root (a realm's `wikis/<slug>/` and
- * `bags/<slug>/`, a face's `personal/<slug>/`) rides as a capability of that one tree, never a tree of its own. The pools take NO
+ * `bags/<slug>/`, a face's `<realm>/wikis/<slug>/personal/`) rides as a capability of that one tree, never a tree of its own. The pools take NO
  * remote (operator ruling), and nothing here ever rewrites a commit.
  *
  * ONE INIT, THREE SCALES. `initFacePool`, `initRealmPool` and `initWorkspacePool` make a root a pool, changing only what does not
@@ -369,6 +369,18 @@ export function commitRealmMove(root: string, plane: string, slug: string, ends:
   const relay = (index?: string): void => {
     step(root, "pool-move-index-failed", ["rm", "--cached", "-r", "-q", "--ignore-unmatch", "--", prefix], undefined, index);
     if (existsSync(join(root, prefix))) step(root, "pool-move-index-failed", ["add", "-A", "--", prefix], undefined, index);
+  };
+  return houseCommit(root, { code: "pool-move-commit-failed", parents: [], message, fill: (index) => relay(index), sync: () => relay() });
+}
+
+/** THE FACE'S MOVES AS ONE COMMIT: each private layer's folder leaves its former place in the face's tree and stands at its new one
+ *  (`settleFaceFolders`), git reading each as a rename. No tree or no move commits nothing. Answers the commit, or null. */
+export function commitFaceMoves(root: string, pairs: ReadonlyArray<{ readonly from: string; readonly to: string }>): string | null {
+  if (pairs.length === 0 || !existsSync(join(root, ".git"))) return null;
+  const message = ["lar:///private.layers.name-their-realm — each private layer rests under the realm that holds its wiki", "", ...pairs.map((p) => `${p.from} -> ${p.to}`), ""].join("\n");
+  const relay = (index?: string): void => {
+    step(root, "pool-move-index-failed", ["rm", "--cached", "-r", "-q", "--ignore-unmatch", "--", ...pairs.map((p) => p.from)], undefined, index);
+    step(root, "pool-move-index-failed", ["add", "-A", "--", ...pairs.map((p) => p.to)], undefined, index);
   };
   return houseCommit(root, { code: "pool-move-commit-failed", parents: [], message, fill: (index) => relay(index), sync: () => relay() });
 }

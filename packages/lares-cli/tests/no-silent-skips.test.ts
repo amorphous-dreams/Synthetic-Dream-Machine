@@ -71,9 +71,9 @@ describe("no silent skips", () => {
   });
 
   test("S4 — a personal-layer file under an ingest derives its title", () => {
-    const personalLayer = P("faces/hearth-one/personal/notes");
-    const loci = put("faces/hearth-one/personal/notes/ha.ka.ba/notes/heron.mem", "```toml meta\ntitle = \"lar:///ha.ka.ba/notes/heron\"\n```\n");
-    const plain = put("faces/hearth-one/personal/notes/Personal Note.tid", tid("Personal: a note"));
+    const personalLayer = P("faces/hearth-one/notes/wikis/notes/personal");
+    const loci = put("faces/hearth-one/notes/wikis/notes/personal/ha.ka.ba/notes/heron.mem", "```toml meta\ntitle = \"lar:///ha.ka.ba/notes/heron\"\n```\n");
+    const plain = put("faces/hearth-one/notes/wikis/notes/personal/Personal Note.tid", tid("Personal: a note"));
     const site = fileToUriForSource(root, personalLayer, { bags: join(root, "bags"), wikis: join(root, "wikis"), projections: P("") });
     expect(site(root, loci)).toBe("lar:///ha.ka.ba/notes/heron");
     expect(site(root, plain)).toBe("Personal: a note");

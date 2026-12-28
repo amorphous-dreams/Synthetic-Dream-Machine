@@ -32,7 +32,7 @@ A moʻolelo of the talk-story between the operator and the house on 2026-11-14, 
 
 |! document |! held by |! folder |! seeded and carried |
 | a daemon wiki, a kahua stage | one face | the face's root, named by its pet name (`faces/<pet name>/wikis/daemon`, `.../bags/kahua`) | per face, where the root stands |
-| a face's `personal` layer of a wiki | one face | `faces/<pet name>/personal/<slug>` | per face |
+| a face's `personal` layer of a wiki | one face | `faces/<pet name>/<realm>/wikis/<slug>/personal` | per face |
 | a wiki's working layer (`wikis/<slug>/working`) | the realm: its owner and every seated face | one folder for the wiki | once per document, at any seated writer's wear |
 | house canon | the Kahu seat | `bags/<slug>` | at the steward |
 
@@ -176,6 +176,6 @@ On the road (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VYPw0YosVoGoa7uO7mavTalE1jfaCVLqgWkdTamoanU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XyYV0vAHvhIM3mO8XWIZzqG131UF_fpasdHjgphROLw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

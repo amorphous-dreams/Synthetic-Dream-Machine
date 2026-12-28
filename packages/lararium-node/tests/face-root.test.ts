@@ -5,15 +5,15 @@
  *     wiki/              the face's daemon working layer
  *     canon/             the face's daemon canon
  *     stage/             the kahua memory stage
- *     personal/<slug>/    personal layers over shared wikis (the face's overlay, never a copy of the working layer)
- *     recovery/<slug>/   unsaved drafts in shared wikis
+ *     <realm>/wikis/<slug>/personal/  personal layers over shared wikis (the face's overlay, never a copy of the working layer)
+ *     <realm>/wikis/<slug>/draft/  unsaved drafts in shared wikis
  *     temp/<slug>/       a shared wiki's consented temp layer, beside recovery
  *
  * A relation id changes at every re-found, so a relation-keyed folder orphans; the pet name carries across.
  *
  *   R1 every per-face mirror sites under `faces/<pet name>/` (daemon working, canon, stage, temp; the daemon VM's one list)
  *   R2 a shared working layer's `recovery/` and `temp/` move to the writing face's root, never under the shared `wikis/<slug>/`;
- *      the personal grant roots at `faces/<pet name>/personal/<slug>`; no face worn: none of the three
+ *      the personal grant roots at `faces/<pet name>/<realm>/wikis/<slug>/personal`; no face worn: none of the three
  *   R3 the pet-name segment rule: each refusal by name; otherwise the pet name as written (spaces, Unicode, NFC)
  *   R4 a re-minted face under the same pet name sites the SAME folder (the relation never enters a face path)
  *   R5 no index file rests under `faces/`; no two faces share a root
@@ -60,19 +60,19 @@ describe("R1 — every per-face mirror sites under faces/<pet name>/", () => {
 describe("R2 — personal layers, drafts and temp of a shared wiki rest in the writing face's root", () => {
   const grant = (segment: string | null): DiskMirrorGrant => [
     { bagId: "working",  mirrorRoot: `${P}/wikis`, scope: "working",  wikiSlot: "working" },
-    { bagId: "personal", mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => segment },
-    { bagId: "draft",    mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "draft", wikiSlot: "draft", faceFolder: () => segment },
-    { bagId: "temp",     mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "temp", wikiSlot: "temp", consentSlugs: ["notes"], faceFolder: () => segment },
+    { bagId: "personal", mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => segment, faceRealm: () => "Garden" },
+    { bagId: "draft",    mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "draft", wikiSlot: "draft", faceFolder: () => segment, faceRealm: () => "Garden" },
+    { bagId: "temp",     mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "temp", wikiSlot: "temp", consentSlugs: ["notes"], faceFolder: () => segment, faceRealm: () => "Garden" },
   ];
   const designation = ["working", "personal", "draft", "temp"].map((k) => wikiSlotUri("notes", k as "working"));
 
-  test("worn face: personal/<slug>, recovery/<slug>, temp/<slug>; the working layer stays at wikis/<slug>", () => {
+  test("worn face: <realm>/wikis/<slug>/{personal,draft,temp}; the working layer stays at wikis/<slug>", () => {
     const resolved = resolveDiskMirrors(grant("Heron"), designation, "notes");
     const root = (scope: string): string | undefined => resolved.find((m) => m.scope === scope)?.mirrorRoot;
     expect(root("working")).toBe(`${P}/wikis/notes`);
-    expect(root("personal")).toBe(`${P}/faces/Heron/personal/notes`);
-    expect(root("draft")).toBe(`${P}/faces/Heron/recovery/notes`);
-    expect(root("temp")).toBe(`${P}/faces/Heron/temp/notes`);
+    expect(root("personal")).toBe(`${P}/faces/Heron/Garden/wikis/notes/personal`);
+    expect(root("draft")).toBe(`${P}/faces/Heron/Garden/wikis/notes/draft`);
+    expect(root("temp")).toBe(`${P}/faces/Heron/Garden/wikis/notes/temp`);
     for (const m of resolved) expect(m.mirrorRoot.startsWith(`${P}/wikis/notes/`), `${m.scope} never under the shared working layer`).toBe(false);
   });
 
@@ -150,7 +150,7 @@ describe("R6 — one copy: a shared wiki lands one disk copy, outside every face
     let worn: string | null = "Heron";
     const grant: DiskMirrorGrant = [
       { bagId: "working",  mirrorRoot: `${P}/wikis`, scope: "working",  wikiSlot: "working" },
-      { bagId: "personal", mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => worn },
+      { bagId: "personal", mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => worn, faceRealm: () => "Garden" },
     ];
     const designation = [wikiSlotUri("notes", "working"), wikiSlotUri("notes", "personal")];
     const asHeron = resolveDiskMirrors(grant, designation, "notes");
@@ -160,8 +160,8 @@ describe("R6 — one copy: a shared wiki lands one disk copy, outside every face
     expect([...benches]).toEqual([`${P}/wikis/notes`]);
     for (const bench of benches) expect(bench.startsWith(`${P}/${FACES_PROJECTION_DIR}/`)).toBe(false);
     const personalLayer = (r: DiskMirrorGrant) => r.find((m) => m.scope === "personal")!;
-    expect(personalLayer(asHeron)).toMatchObject({ bagId: wikiSlotUri("notes", "personal"), mirrorRoot: `${P}/faces/Heron/personal/notes` });
-    expect(personalLayer(asEgret)).toMatchObject({ bagId: wikiSlotUri("notes", "personal"), mirrorRoot: `${P}/faces/Egret/personal/notes` });
+    expect(personalLayer(asHeron)).toMatchObject({ bagId: wikiSlotUri("notes", "personal"), mirrorRoot: `${P}/faces/Heron/Garden/wikis/notes/personal` });
+    expect(personalLayer(asEgret)).toMatchObject({ bagId: wikiSlotUri("notes", "personal"), mirrorRoot: `${P}/faces/Egret/Garden/wikis/notes/personal` });
     // A personal layer mirrors the overlay layer alone: never the working layer's bag.
     for (const r of [asHeron, asEgret]) expect(r.filter((m) => m.mirrorRoot.startsWith(`${P}/faces/`)).every((m) => m.bagId !== wikiSlotUri("notes", "working"))).toBe(true);
   });
@@ -170,7 +170,7 @@ describe("R6 — one copy: a shared wiki lands one disk copy, outside every face
 describe("R7 — the reverse siting reads each face plane back", () => {
   const made: string[] = [];
   afterEach(() => { for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true }); });
-  test("wiki, canon and stage read against the face root; a personal layer against personal/", () => {
+  test("wiki, canon and stage read against the face root; a personal layer against its wiki's folder", () => {
     const projections = mkdtempSync(join(tmpdir(), "face-root-"));
     made.push(projections);
     const root = faceRoot(projections, "Night Heron");
@@ -178,10 +178,10 @@ describe("R7 — the reverse siting reads each face plane back", () => {
     const working = put("wiki/My Notes.tid", "title: My Notes\n\nbody");
     const canon = put("canon/ha.ka.ba/notes/pond.tid", "title: lar:///ha.ka.ba/notes/pond\n\nbody");
     const stage = put("stage/memory/heron.tid", "title: memory/heron\n\nbody");
-    const personalLayer = put("personal/notes/Aside.tid", "title: Aside\n\nbody");
+    const personalLayer = put("Garden/wikis/notes/personal/Aside.tid", "title: Aside\n\nbody");
     expect(siteFileToTitle({ planeDir: root }, working)).toEqual({ title: "My Notes", by: "in-band" });
     expect(siteFileToTitle({ planeDir: root }, canon)).toEqual({ title: "lar:///ha.ka.ba/notes/pond", by: "loci" });
     expect(siteFileToTitle({ planeDir: root, titlePaths: true }, stage)).toEqual({ title: "memory/heron", by: "title-path" });
-    expect(siteFileToTitle({ planeDir: join(root, "personal") }, personalLayer)).toEqual({ title: "Aside", by: "in-band" });
+    expect(siteFileToTitle({ planeDir: join(root, "Garden", "wikis", "notes") }, personalLayer)).toEqual({ title: "Aside", by: "in-band" });
   });
 });

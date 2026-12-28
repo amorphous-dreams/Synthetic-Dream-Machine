@@ -56,10 +56,10 @@ describe("resolveDiskMirrors — authority ∩ designation + per-wiki slug expan
 
   test("a draft lands under the face that wrote it; the herm's lands under its own realm, whichever face wears and under none", () => {
     for (const wears of ["mara", null]) {
-      const hand: DiskMirrorGrant = [{ bagId: "draft", mirrorRoot: "/root/faces", scope: "draft", wikiSlot: "draft", faceFolder: () => wears, placeRoot: (slug) => slug === "herm" ? "/root/realms/herm" : null }];
+      const hand: DiskMirrorGrant = [{ bagId: "draft", mirrorRoot: "/root/faces", scope: "draft", wikiSlot: "draft", faceFolder: () => wears, faceRealm: () => "garden-realm", placeRoot: (slug) => slug === "herm" ? "/root/realms/herm" : null }];
       const rootOf = (slug: string) => resolveDiskMirrors(hand, [wikiSlotUri(slug, "draft")], slug).map((m) => m.mirrorRoot);
       expect(rootOf("herm")).toEqual(["/root/realms/herm/recovery/herm"]);
-      expect(rootOf("garden")).toEqual(wears === null ? [] : ["/root/faces/mara/recovery/garden"]);
+      expect(rootOf("garden")).toEqual(wears === null ? [] : ["/root/faces/mara/garden-realm/wikis/garden/draft"]);
     }
   });
 
@@ -142,9 +142,9 @@ describe("resolveDiskMirrors — one folder answers a working layer, and nothing
    *  face-private three in the wearing face's root. */
   const grant = (face: string | null, workspaces: Record<string, string> = {}): DiskMirrorGrant => [
     { bagId: "working", mirrorRoot: "/state/wikis", scope: "working", wikiSlot: "working", sourcedRoots: { lararium: "/checkout/wikis" }, workspaceRoots: workspaces },
-    { bagId: "personal", mirrorRoot: "/state/faces", scope: "personal", wikiSlot: "personal", faceFolder: () => face },
-    { bagId: "draft", mirrorRoot: "/state/faces", scope: "draft", wikiSlot: "draft", faceFolder: () => face },
-    { bagId: "temp", mirrorRoot: "/state/faces", scope: "temp", wikiSlot: "temp", consentSlugs: ["lararium", "notes"], faceFolder: () => face },
+    { bagId: "personal", mirrorRoot: "/state/faces", scope: "personal", wikiSlot: "personal", faceFolder: () => face, faceRealm: () => "garden-realm" },
+    { bagId: "draft", mirrorRoot: "/state/faces", scope: "draft", wikiSlot: "draft", faceFolder: () => face, faceRealm: () => "garden-realm" },
+    { bagId: "temp", mirrorRoot: "/state/faces", scope: "temp", wikiSlot: "temp", consentSlugs: ["lararium", "notes"], faceFolder: () => face, faceRealm: () => "garden-realm" },
   ];
   const slots = (slug: string): string[] => (["working", "personal", "draft", "temp"] as const).map((k) => wikiSlotUri(slug, k));
   const rootOf = (g: DiskMirrorGrant, slug: string, kind: "working" | "personal" | "draft" | "temp" = "working"): string | undefined =>
@@ -161,9 +161,9 @@ describe("resolveDiskMirrors — one folder answers a working layer, and nothing
   test("nothing face-private lands beside the canon source: personal, draft and temp of a sourced wiki rest in the wearing face's root, and no checkout path names a face", () => {
     for (const face of [A, B]) {
       const resolved = resolveDiskMirrors(grant(face), slots("lararium"), "lararium");
-      expect(rootOf(grant(face), "lararium", "personal")).toBe(`/state/faces/${face}/personal/lararium`);
-      expect(rootOf(grant(face), "lararium", "draft")).toBe(`/state/faces/${face}/recovery/lararium`);
-      expect(rootOf(grant(face), "lararium", "temp")).toBe(`/state/faces/${face}/temp/lararium`);
+      expect(rootOf(grant(face), "lararium", "personal")).toBe(`/state/faces/${face}/garden-realm/wikis/lararium/personal`);
+      expect(rootOf(grant(face), "lararium", "draft")).toBe(`/state/faces/${face}/garden-realm/wikis/lararium/draft`);
+      expect(rootOf(grant(face), "lararium", "temp")).toBe(`/state/faces/${face}/garden-realm/wikis/lararium/temp`);
       const inCheckout = resolved.filter((m) => m.mirrorRoot.startsWith("/checkout/"));
       expect(inCheckout.map((m) => m.bagId), "the working layer alone rests in the checkout").toEqual([wikiSlotUri("lararium", "working")]);
       for (const m of inCheckout) expect(m.mirrorRoot).not.toContain(face);
@@ -175,7 +175,7 @@ describe("resolveDiskMirrors — one folder answers a working layer, and nothing
     const unseated = resolveDiskMirrors(grant(A), slots("lararium").filter((s) => s !== wikiSlotUri("lararium", "working")), "lararium");
     expect(unseated.some((m) => m.bagId === wikiSlotUri("lararium", "working"))).toBe(false);
     expect(unseated.some((m) => m.mirrorRoot.startsWith("/checkout/"))).toBe(false);
-    expect(unseated.find((m) => m.bagId === wikiSlotUri("lararium", "personal"))?.mirrorRoot).toBe(`/state/faces/${A}/personal/lararium`);
+    expect(unseated.find((m) => m.bagId === wikiSlotUri("lararium", "personal"))?.mirrorRoot).toBe(`/state/faces/${A}/garden-realm/wikis/lararium/personal`);
   });
   test("CONTROL: a shared wiki's working layer under an operator workspace keeps its one folder, and the resolved entry carries none of the grant's resolvers", () => {
     expect(rootOf(grant(A, { notes: "/lar/workspaces/field-notes" }), "notes")).toBe("/lar/workspaces/field-notes");

@@ -240,13 +240,13 @@ stage_dirs() {
 
 # THE SEEDS: one leaf of each kind an operator's house carries beyond the forge's realm wiki, so the founding's pours meet the
 # real house's shape: a second realm's wiki leaf (wikiLeavesOf), that realm's bag leaf, the canon its wiki rides over
-# (bagLeavesOf), and the h0 face's personal leaf (the face pool's `personal/<slug>/` pour). Each line names the wiki slug, the
+# (bagLeavesOf), and the h0 face's personal leaf (the face pool's `<realm>/wikis/<slug>/personal/` pour). Each line names the wiki slug, the
 # leaf under the house root, the one tiddler's title, then the witness's reading for it.
 seed_leaves() {
   printf '%s\n' \
     "notes realms/notes/wikis/notes scratch-seed-realm-wiki realm wiki notes poured" \
     "notes realms/notes/bags/notes scratch-seed-realm-bag realm bag notes poured" \
-    "notes faces/$pet/personal/notes scratch-seed-h0-personal h0 personal notes poured"
+    "notes faces/$pet/notes/wikis/notes/personal scratch-seed-h0-personal h0 personal notes poured"
 }
 # A seed's text names its own title, so a read that echoes back only the asked-for title never matches it.
 seed_text() { printf 'the %s seed rests poured' "$1"; }
