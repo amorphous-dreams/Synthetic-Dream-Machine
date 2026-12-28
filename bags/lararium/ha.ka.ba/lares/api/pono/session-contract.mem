@@ -8,7 +8,7 @@ cacheable         = true
 hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
-role              = "session-contract — the contract a SESSION holds with the vessel it rides: one vessel owns one durable Repo, one store lock, custody and one trusted face-blind daemon; each browser tab or CLI run opens a volatile session that wears exactly one verified face. An owner-minted id ROUTES and nothing more; a binding and worker-held capabilities AUTHORIZE; a generation advances at a switch. The owner persists switch acts and request outcomes and never a roster of sessions. Every interactive surface takes its own island, a session-scoped document view replaces the broad sync port, one function resolves the effective recipe at surface mount, the holder answers the requesting binding alone, and receipts bind to the face's proof subject. Every hand (a tab, a CLI run, the disk watcher, a spirit's seat) opens a session and differs by capability profile, never by key. Carries the five-step switch, how a session ends, what the code holds, and the eleven debts of the build"
+role              = "session-contract — the contract a SESSION holds with the vessel it rides: one vessel owns one durable Repo, one store lock, custody and one trusted face-blind daemon; each browser tab or CLI run opens a volatile session that wears exactly one verified face. An owner-minted id ROUTES and nothing more; a binding and worker-held capabilities AUTHORIZE; a generation advances at a switch. The owner persists switch acts and request outcomes and never a roster of sessions. Every interactive surface takes its own island, a session-scoped document view bounds what a session's port reaches, one function resolves the effective recipe at surface mount, the holder answers the requesting binding alone, and receipts bind to the face's proof subject. Every hand (a tab, a CLI run, the disk watcher, a spirit's seat) opens a session and differs by capability profile, never by key. Carries the five-step switch, how a session ends, what the code holds, and the eleven debts of the build"
 tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/api/pono/session-contract"
 type              = "text/memetic-wikitext+tiddlywiki"
@@ -139,15 +139,15 @@ The slot resolver (`packages/lararium-keyhive/src/slot-doc-resolver.ts`) answers
 
 <<~ ahu slot=`#/the-document-view`>>
 
-!! The session-scoped document view ~ what replaces the broad sync port
+!! The session-scoped document view ~ what a session's port reaches
 
-''A correctly routed holder protects nothing once an island can fetch any document.'' So a session island never receives unrestricted Repo sync. It receives a ''session-scoped document view'', and that view gates five things: document announcements, fetches, writes, catalog resolution, and content-addressed reads.
+''A correctly routed holder protects nothing once an island can fetch any document.'' So a session island's port never reaches the whole vessel. It answers through a ''session-scoped document view'', and that view gates four things: document fetches, writes, catalog resolution, and content-addressed reads.
 
 ''Session islands hold ephemeral replicas; the vessel's owner alone persists.'' No durable per-island store survives a session. A plane address a caller supplies grants nothing: the view answers from the session's own facets.
 
-''The first test of this contract'': ask a session island's sync path for an arbitrary document. One byte of another face's plane, or one catalog name from it, breaks the contract.
+''The first test of this contract'': ask a session island's port for an arbitrary document. One byte of another face's plane, or one catalog name from it, breaks the contract.
 
-''The view rides the carrier.'' A peer names its own id, so a verdict keyed by peer id protects nothing from an island that announces another's. The view mints the island's peer id and judges every message that crosses the island's own port, in both directions; an island that announces any other id loses its channel. A fetch the view refuses answers as absence does, so a refusal tells an island nothing about what stands.
+''The port asks before every act.'' The vessel serves the island's one port and hands each act to the view; the island names no peer and claims no standing. A read the view refuses answers as absence does, so a refusal tells an island nothing about what stands.
 
 > ''Four house readings, marked as such.'' ''A bag reaches a session read-only'': a session writes its wiki's working, personal and draft layers and its face's own planes, and a move into a bag runs as an owner-side verb, never as an island's sync write. ''One table of profile against layer decides a write'': a seat writes the working layer alone, and the watcher writes the working layer and surfaces drafts. ''Content opens by reference'': a session reads the content its recipe names and the content a document it may read references; the owner's store answers, and bytes that fail to recompute to their address never leave. ''An island settles before it goes'': a session island keeps no store, so at an orderly close it names the heads it holds and waits until the owner holds them; a switch or a revocation closes its channel first.
 
@@ -227,7 +227,7 @@ The local socket carries the open, calls, receipt queries, cancel, the switch an
 | Wiki engine | a worker-thread island per interactive surface | the TAB creates a dedicated worker for its surface, then attaches a scoped channel to the holder |
 | Persistence | the owner persists; session islands hold ephemeral replicas | the same |
 
-* ''The shared worker spawns no child worker.'' The holder, the Repo, the lock, the route table and the daemon kernel all run in its own runtime. A tab-created worker launches the wiki engine; the page mints no grant and hands that worker no unrestricted sync port.
+* ''The shared worker spawns no child worker.'' The holder, the Repo, the lock, the route table and the daemon kernel all run in its own runtime. A tab-created worker launches the wiki engine; the page mints no grant and hands that worker no port that reaches past its view.
 * ''Nobody opens a second Repo.'' When the holder dies, every volatile session dies with it. Tabs wait for the lock to release, open a new owner, and ask for fresh sessions; a respawned vessel reissues `ownerEpoch` and fresh session ids, and no tab trusts an earlier greeting.
 * ''Every browser tab carries its own session.'' Where a browser offers no shared worker, the vessel worker's per-tab port, brokered for each tab, admits that tab's own session by its own unlock; a second worker opening a held store refuses `store-owned`, and no tab stands as the single owner while others refuse (slices 3 and 4 of <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift`>> build this).
 
@@ -281,7 +281,7 @@ At every ending the session's facets, signer handles, dials, scoped views, route
 ''What stands in code'':
 
 * ''No vessel-wide selector on the node.'' A command names its face or resolves the one face standing open (`packages/lararium-node/src/face-selector.ts`); the face the unlock names is the composition's mount (`setMountedFace`). The browser opener still keeps its tab's worn pointer (`wearPersona`, `packages/lararium-mesh/src/persona-vault.ts`) until its switch lands under `W4`.
-* ''A broad sync port, on every production mount.'' Every wiki island mounts through the pool's wiki door (`mountWiki`, `packages/lararium-mesh/src/vessel-island-pool-core.ts`) and boots a Repo over a transferred `syncPort`, which carries unrestricted Repo sync.
+* ''A wiki island's port reaches what its mount names.'' Every wiki island mounts through the pool's wiki door (`mountWiki`, `packages/lararium-mesh/src/vessel-island-pool-core.ts`) and boots a Repo over its `docsPort`; the vessel withholds another wiki's layers, the daemon document and a face's planes (`packages/lararium-mesh/src/wiki-island-reach.ts`). The daemon island's port reaches every document of its vessel.
 * ''A wiki door keyed by wiki alone.'' That door keys its slots by `wikiId`, so two tabs of one wiki fold into one island.
 * ''No shared holder.'' The browser holds no SharedWorker holder and no closed route table (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices, Slice 4): one custodian per origin keeps custody where the keys rest, so the page's leader lock chooses one vessel worker and each follower tab attaches to it by port under its own vessel session (`packages/lararium-browser/src/vessel-sessions.ts`).
 * ''A CLI over the local socket'' with caller-generated request ids and durable outcomes (`packages/lares-cli/src/local-connector.ts`, `packages/lararium-node/src/uds-channel.ts`). The one-shot maintenance frame reads one line and ends its socket. A bound session rides the same socket in line-delimited frames: `session:open` through the explicit `UdsSessionDoor` seam (the face supplier answers the `SessionFace`, the hand's profile and the presenter; a face hint grants nothing; no door means `no-session-door`), then `session:call`, `session:receipt`, `session:cancel` and `session:close`, each checked by `checkBound` and answered in arrival order, and each session ends with its socket. A face's request ids and effect keys rest under its proof subject (#/receipts), and a terminal answer leaves after the disk fence. The node's production door answers `session:open` and `session:switch` (#/the-hands) at the vessel's anchor, its dialed Nexus or its own place; a verb that acts as a face rides a session alone, and a faceless vessel serves the maintenance frame alone.
@@ -290,7 +290,7 @@ At every ending the session's facets, signer handles, dials, scoped views, route
 ''What stands specified in code.'' Each names a module and its vectors. No production path calls any of them, so none reads as built (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/working-procedures#/wiring-an-unreached-module`>>).
 
 * ''The hands' profiles.'' `face`, `verb`, `ingest` and `seat` (`packages/lararium-mesh/src/session-contract.ts`). A session carries one from its open to its end, and a switch of face keeps it.
-* ''The scoped document view'' (`packages/lararium-mesh/src/session-document-view.ts` over `gated-sync-leg.ts`). It answers announcements, fetches, writes, catalog names and content reads from the session's own facets.
+* ''The scoped document view'' (`packages/lararium-mesh/src/session-document-view.ts`). It answers fetches, writes, catalog names and content reads from the session's own facets.
 * ''The one recipe resolver'' (`packages/lararium-mesh/src/surface-recipe.ts`). It returns absolute ids and a revision at surface mount.
 * ''The pool's surface door'' (`mountSurface`). It keys an island by the whole session key, opens the view over exactly what the recipe resolved, and hands the island no store, no catalog, no disk mirror and none of the vessel's own doors. A surface island's events take a door of their own and never the one that places vessel verbs. `closeSession` ends a session in good order and `fenceSession` closes its views first; from either, the session mounts nothing again.
 * ''The face a session wears, and its signer'' (`packages/lararium-mesh/src/session-face.ts`, `session-signer.ts`, over `face-authority.ts` and `face-proof-subjects.ts`). One function joins a verified chain, this vessel's own key for the face, the admit's verdict and the PersonaGroup's private grant into the `face` value, and derives the proof subject and the four planes itself; a signer mints for one live session, asks the owner's table before every signature, and drops at a close or a switch. The node's session socket takes the supplier through `UdsSessionDoor`, and the production door (`uds-session-door.ts`) calls it.
@@ -339,6 +339,6 @@ The debts and the history behind this contract: <<~ loulou uri=`lar:///ha.ka.ba/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pfVa1d6XbLbESJ5ZuP1BGrreuFIbm2mP5b_yKPJhKwc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GRP3pcZdMhmWxXbiiKKVrl2mPT1Dq52LtzZl8UKpQ6Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

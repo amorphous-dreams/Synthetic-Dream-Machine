@@ -393,8 +393,8 @@ seat (`packages/lararium-node/src/custody-seat.ts`), which refuses `CustodyLocke
 it. A human's unlock raises the vessel, or under a pūlama the lit keeper's dial does; a keeper gone dark
 with its host wakes by a hoʻāla lei where one holds a return (`packages/lararium-node/src/pulama-hoala.ts`,
 the shim's `keeper_light`). The keyhive archive and each face's anchors rest sealed under the vessel key
-from the founding's first write, and each face's veil archive rests in its island's custody under the key that
-face's atom derives, so no stored passphrase and no unsealed archive lifts a boot; a hoʻāla lei rests the sealed node key, and its device key apart from it.
+from the founding's first write, and each face's hive rests its archive sealed under a key grown from that
+face's atom seed, so no stored passphrase and no unsealed archive lifts a boot; a hoʻāla lei rests the sealed node key, and its device key apart from it.
 
 ''Where the dial stands in the boot'' (`packages/lararium-node/src/pulama-seat.ts`, `standFirstByPulama`). A vessel
 whose environment names a pūlama (`LAR_PULAMA_SOCKET`) still claims its store and stands its custody door first,
@@ -466,6 +466,6 @@ keeps ''the place'' — which is precisely the floor. The myth bore this load be
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uhdgioZ-vb283J9y-KLhDddIy2BOJBLKcNidsSh2SB0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qy4GMwcvj9Q35-uayClL1AkrFdEggGhYMSyNsKSL8qw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -61,7 +61,7 @@ them, it does not re-implement them.
 | 2 | ''Replica'' | Automerge Repo = own log + own storage scope; no global now | [[causal-island|lar:///ha.ka.ba/lararium/mesh/causal-island#/substrate-not-sovereignty]] |
 | 3 | ''Peering'' | NetworkAdapter + inbound-access policy as a ''capability'' | leaf-presentation and ed25519-door; sharePolicy |
 | 4 | ''Recipe + residency'' | CompositeStore bag-cascade + residency tiers | [[causal-island|lar:///ha.ka.ba/lararium/mesh/causal-island]], residency-tiers, disk-projection |
-| 5 | ''Sovereign islands'' | TW5-in-Worker VM pool; syncPort per island | island-protocol |
+| 5 | ''Sovereign islands'' | TW5-in-Worker VM pool; one `docsPort` per island | island-protocol |
 | 6 | ''Admin island'' | authn/z home; keyhive-in-worker; verb dispatch + binding | verify-then-delegate; admin-vm-core |
 | 7 | ''Verb plane'' | verb-tiddler invocation → outcome (UCAN-invocation shape) | verb-tiddler; [[project_asymmetric_peer_handoff]] |
 
@@ -117,9 +117,8 @@ piece absent today reads as not-yet-held, never cannot-hold.
 A node MAY compose a thin leaf keel; a future heavy browser MAY compose relay
 pieces — because role lives in the keel, not the substrate. ''The access piece is''
 ''always present, never a default'': the relay keel carries the V3 gate piece; the
-browser keel carries the `admit same-origin / in-process` piece (its only peers ride
-the MessageChannel to its own island + the same-origin BroadcastChannel — trusted by
-origin, a LEGITIMATE asymmetry, not an open hole). No keel omits the access piece, so
+browser keel carries the `admit same-origin / in-process` piece (trusted by origin, a
+LEGITIMATE asymmetry, not an open hole; its island stands as no peer and reaches documents over one port). No keel omits the access piece, so
 an accidental open-to-all reads as unreachable by construction.
 
 <<~/ahu>>
@@ -162,6 +161,6 @@ argument. What stays open sits one level out: a live-daemon exercise of the full
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;L6zbHLJ4j7ANrpLtPTFmE6C5hHPyZUWBOxRec1D3Omk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vnfPjSh8EvP_pk0PJWCGPdYpqIrKt-GO6AjD7YEpaX8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

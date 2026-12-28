@@ -145,7 +145,7 @@ each a protocol the vessel composes rather than re-implements:
 # ''Peering'' — NetworkAdapter + inbound-access as a CAPABILITY piece (relay: V3 gate;
    browser: admit same-origin/in-process — a legitimate asymmetry, never an open default).
 # ''Recipe + residency'' — CompositeStore bag-cascade + island-owned residency.
-# ''Sovereign islands'' — TW5-in-Worker VM pool; syncPort per island.
+# ''Sovereign islands'' — TW5-in-Worker VM pool; one `docsPort` per island.
 # ''Admin island'' — authn/z home; keyhive-in-worker; verb dispatch + binding.
 # ''Verb plane'' — verb-tiddler invocation → outcome (UCAN-invocation shape).
 
@@ -280,6 +280,6 @@ Read order once held: noosphere-boot → THIS → (open-vessel · causal-island 
 seeded by the boot, enacted per turn, corrected by degree, decaying untended; the memory-palace that
 captures its FORM beside the verbatim CONTENT stands at [[living-grammar-palace|lar:///ha.ka.ba/lararium/api/living-grammar-palace]].
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wx21D3aWP5dOmf3uX2c4s-isydfXSD7q2eoHgiKpJeA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y7fv0sMbdkHzVcVQrC82NVjyA1zzqvPOoLgTux7DsNM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

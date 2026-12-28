@@ -46,14 +46,14 @@ page runs one engine more, the ''DreamDOM Engine'': the vendored TW5 core over t
 It draws the worn face, and it sits on the main thread because that thread alone draws. The record port
 feeds it, each write leaves by that port and settles in the worker, and it holds no truth and no key
 (`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/the-width-dial`). A node vessel's main thread runs no TW5
-engine: it carries the pool, the sync ports, the disk and the doors. Each island boots its own Repo over a transferred port and derives its tiddlers
+engine: it carries the pool, the document ports, the disk and the doors. Each island boots its own Repo over a transferred port and derives its tiddlers
 from its own CRDT doc (`packages/lararium-mesh/src/island-protocol.ts`, the Island Sovereignty Law).
 
 ```
 Vessel (coordinates the pool)
  ├── island pool            ← VesselIslandPoolCore: wela / anu residency + pin, LRU
  │    ├── island[wiki A]    ← a Worker (worker_threads on node, Web Worker in a browser)
- │    │    ├── Repo-in-island        ← CRDT sync over the transferred syncPort
+ │    │    ├── Repo-in-island        ← documents over the transferred docsPort
  │    │    ├── TW5Engine             ← one TW5 wiki — the shared world graph
  │    │    ├── nalu engine           ← applies ONE change, synchronously
  │    │    ├── IslandAdaptor         ← the wiki shore: one landing queue across all bags; outbound writes
@@ -266,6 +266,6 @@ The mesh's Verse web: [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UvMedm0zolYvhcinbr4YmVPRJp424HDTTU5WitDrS90`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WxAS3RnNt9hXAMVywuG7VW7XKfJ2yCnUnSpmp9yq9gI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

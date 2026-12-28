@@ -43,7 +43,7 @@ This meme lifts that protocol out of the alignment-architecture doctrine so oper
 | Map, Set, Array | changeset indexes, event queues |
 | ArrayBuffer //(transferable)// | binary payloads — ''transfer'' moves them zero-copy and neuters the sender's buffer |
 | TypedArray (Uint8Array) | content-addressed bytes (`cas:block`) — cloneable; buffer transferable |
-| MessagePort //(transferable)// | the island's `syncPort` — transferred with the manifest, never cloned; CRDT sync rides it |
+| MessagePort //(transferable)// | the island's `docsPort` — transferred with the manifest, never cloned; every document act rides it |
 | CryptoKey | survives a clone, yet no island message carries one — key material stays in-thread (GP-4) |
 | Error (name + message) | fault signals across the boundary |
 | Date | timestamp fields |
@@ -63,15 +63,15 @@ The envelope's source of truth: `packages/lararium-mesh/src/island-protocol.ts`.
 ```
 No naked payloads, and no version counter: a vessel and its islands run one build, so a frame shape changes once, everywhere, in one commit, and both type guards refuse a frame that names no type.
 
-''GP-2 — Plain-object payloads only.'' No class instances, functions, or DOM. An `event` payload carries only `string | number | boolean` values; a relayed DOM event carries an explicit allowlist of `number | boolean` fields; relayed text rides its own message under one named field and one bound (`DOM_INPUT_MAX_CHARS`). All engine-side class wrappers stay Worker-local. One transferable rides the manifest: the `syncPort`.
+''GP-2 — Plain-object payloads only.'' No class instances, functions, or DOM. An `event` payload carries only `string | number | boolean` values; a relayed DOM event carries an explicit allowlist of `number | boolean` fields; relayed text rides its own message under one named field and one bound (`DOM_INPUT_MAX_CHARS`). All engine-side class wrappers stay Worker-local. The manifest transfers the `docsPort`, and a daemon island's manifest transfers its `hivePort` beside it.
 
-''GP-3 — a changeset never rides an envelope; CRDT sync rides the sync port.'' No message carries a changeset. One whole saved document named by its heads may ride island to vessel (`stood-document`), and reaches truth only when the sync confirms its heads; an island's own stored chunks cross the sync port as storage acts (`lar:rest-ask`, `lar:rest`: <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>). The vessel transfers one `MessagePort` (`syncPort`) with the manifest — `postMessage(msg, [syncPort])`, transferred and never cloned — and the island boots its own Repo over it. CRDT sync through that port stands as the island's sole source of tiddler truth; the vessel delivers no tiddler deltas.
+''GP-3 — a changeset never rides an envelope; documents ride the document port.'' No message carries a changeset. One whole saved document may ride beside a binding answer (`stood-document`), and the vessel lands it at its url before anything reads it. The vessel transfers each island one document port (`docsPort`) with the manifest — `postMessage(msg, [docsPort])`, transferred and never cloned — and the island boots its own Repo over it. What crosses that port stands as the island's sole source of tiddler truth; the vessel delivers no tiddler deltas. The port's law and its `docs:*` messages rest at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>.
 
 ''GP-4 — Key material stays in-thread.'' No `CryptoKey` and no raw key bytes appear on this protocol surface. A proof or a verdict crosses (`daemon:verify-request`, `daemon:verify-result`); a key does not.
 
-''GP-5 — Teardown handshake.'' On eviction the vessel sends `{ type: "teardown" }`. The island completes in-flight reactions, cancels all live handles, and replies `{ type: "teardown:ack" }` once each Repo it holds has shut down and closed its storage. The vessel then terminates the worker. The vessel MUST also close its end of the sync channel (`mainPort.close()`) in the teardown path; a port left open leaks the network adapter silently.
+''GP-5 — Teardown handshake.'' On eviction the vessel sends `{ type: "teardown" }`. The island completes in-flight reactions, cancels all live handles, and replies `{ type: "teardown:ack" }` once each Repo it holds has shut down. The vessel then terminates the worker. The vessel MUST also stop the port's service and close its end (`mainPort.close()`) in the teardown path.
 
-''GP-6 — No direct Worker-to-Worker messages.'' Islands never message each other. An island emits an `event` to the vessel, which routes it; shared state crosses between islands as CRDT sync through each island's own port.
+''GP-6 — No direct Worker-to-Worker messages.'' Islands never message each other. An island emits an `event` to the vessel, which routes it; shared state crosses between islands through the vessel's one backend, each island over its own port.
 
 <<~/ahu>>
 
@@ -90,14 +90,14 @@ No naked payloads, and no version counter: a vessel and its islands run one buil
 
 !! The Co-Location Insight
 
-TW5 and the reaction engine occupy the ''same'' Worker thread (co-located, synchronous reads) precisely to keep the StructuredClone boundary off the hot path. The engine reads tiddlers via `filterTiddlers()` — a synchronous in-memory call, no `postMessage`, no clone. Tiddler state never crosses as a message at all: it arrives by CRDT sync over the island's port (GP-3).
+TW5 and the reaction engine occupy the ''same'' Worker thread (co-located, synchronous reads) precisely to keep the StructuredClone boundary off the hot path. The engine reads tiddlers via `filterTiddlers()` — a synchronous in-memory call, no `postMessage`, no clone. Tiddler state never crosses as a message at all: it arrives as documents over the island's port (GP-3).
 
 !!! The message set — derived, never listed from memory
 
 `packages/lararium-mesh/src/island-protocol.ts` holds the whole set in two unions, `VesselToIslandMsg` and `IslandToVesselMsg`, and its two guards (`isVesselToIslandMsg`, `isIslandToVesselMsg`) name every `type` string a door accepts. The lists below copy those guards; where they differ from the source, the source rules.
 
 ''Vessel → island''
-* ''Lifecycle'': `manifest` (carries the transferred `syncPort`, the recipe, the grants and the core hash) · `hooanu` · `teardown`.
+* ''Lifecycle'': `manifest` (carries the transferred `docsPort`, the recipe, the grants and the core hash) · `hooanu` · `teardown`.
 * ''Daemon island'': `daemon:place-verb` · `telemetry:place-verb` · `structurepalace:kapae` · `daemon:derive-skeleton-request` · `daemon:worldline-compare-request` · `daemon:worldline-trajectory-request` · `daemon:verb-result` · `daemon:verify-request` · `daemon:resolve-binding-request` · `daemon:evict-result` · `daemon:residency-op-result`.
 * ''Wiki island'': `wiki:place-verb` · `lar:control-event` · `lar:resend`.
 * ''Sensorium'': an open namespace, `sensorium:<cap-verb>` (lower-kebab). The wire admits the namespace and each cap owns its own verbs, so a new sensory act edits no central list.
@@ -132,6 +132,6 @@ The browser page draws with its own engine, fed by the record port, and uses nei
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sT5PAAFLoz9SkIxuG8ZEXrIigVEtpegINK6QkDxuLE8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EEyF4IAUU7Etw5R4YDLcE0jys4kjLZlMvLNwVXeA3s0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

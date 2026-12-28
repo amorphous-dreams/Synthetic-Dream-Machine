@@ -98,7 +98,7 @@ Regions ①②③④ co-own the verdict cells: `antigenRing` · `selfSlotFedGate
 
 !! The red that pins the boot order — BEFORE any line moves
 
-''No test pins the WHOLE boot order of this file.'' The file does not export `prepareNodeBoot`. Tests do reach its doors: `wire-daemon-bootstrap.test.ts` runs `openNodeVessel`, `rest-door.test.ts` covers `restInStore`, and `tools/two-phase-boot.test.mjs` runs the built package through the floor and the sovereign phase.
+''No test pins the WHOLE boot order of this file.'' The file does not export `prepareNodeBoot`. Tests do reach its doors: `wire-daemon-bootstrap.test.ts` runs `openNodeVessel`, and `tools/two-phase-boot.test.mjs` runs the built package through the floor and the sovereign phase.
 
 Four orderings bear load. The first three stand unpinned as orderings, and the fourth already throws. A region plan that moves a line before the reds stand amounts to a rewrite with no instrument.
 
@@ -139,6 +139,6 @@ A tasked spirit's walk at this codebase's grain, never a human's; the hours stan
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ewnr3PfyvUrjbUj5xkS7-6MakvJWeqckA_duzntQvcQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KGuSa2lX30MVb_Ubokn5QXwvqhSWn8XjfOUINLq-0GU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

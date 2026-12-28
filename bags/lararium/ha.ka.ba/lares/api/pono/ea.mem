@@ -54,7 +54,7 @@ When all three hold, the island may emit `ea` — the sovereignty declaration th
 Any vessel that implements the manifest/ea handshake follows this shape:
 
 ```text
-courier → island:  manifest  (materials: syncPort, docUrl, coreBlob, …)
+courier → island:  manifest  (materials: docsPort, recipe, grants, coreHash, …)
 island  → courier: breath    (mount progress: phase + monotonic counter, repeating until settle)
 island  → courier: ea        (sovereignty declaration: island breathes, stands ready)
 ```
@@ -117,6 +117,6 @@ The web2 concept of a "heartbeat" (a server-side liveness ping) shares the //liv
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8FdP3kizuGCGAl5qGOQfSt34Wi7DgtPonB8r1Lutv2g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;66FRgsLwEcwqQgKDCfGeccs7Rs4-gUfidUUO0wdBgIk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

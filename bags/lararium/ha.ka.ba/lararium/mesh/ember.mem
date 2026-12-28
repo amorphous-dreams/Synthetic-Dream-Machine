@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 hydrate   = true
-role      = "the ember as law — a household's second device lifts a resting hearth to SERVING and to nothing more: the stories it answers and who holds what in each; the serving tier, the records a gate needs and the records it never opens; the serving key the vessel key wraps and the serving tree that holds it; the ember pin as a blinded exchange that holds no share; the raise, its second signal, its count and its record; the four roads that remove an ember; how each meets the backup bundle, the seat keys, the per-Nexus keys and the sealed store's content keys; what a thief of each medium learns; and what the build owes"
+role      = "the ember as law — a household's second device lifts a resting hearth to SERVING and to nothing more: the stories it answers and who holds what in each; the serving tier, the records a gate needs and the records it never opens; the serving key the vessel key wraps and the serving tree that holds it; the ember pin as a blinded exchange that holds no share; the raise, its second signal, its count and its record; the four roads that remove an ember; how each meets the backup bundle, the seat keys, the per-Nexus keys and each face's document keys; what a thief of each medium learns; and what the build owes"
 title     = "lar:///ha.ka.ba/lararium/mesh/ember"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/mesh/ember"
@@ -102,9 +102,9 @@ The serving tier holds exactly the records the serving gate and blind carriage r
 | a stranger | the posture of the charters this hearth carries | bare by law |
 
 * ''The edge shadow ring reads at SERVING as it reads at the floor'' (`floor-fleet-lanes`): every device reads as set aside, and the one board its own device edge names folds in the clear, so the Binding Gate and the removal of an ember (#/removal) read it.
-* ''The daemon island stands at SERVING as it stands at the floor'': no S key, no Keyhive identity, no content-key holder, and no share of the daemon's own document to any socket. Blind carriage reads the walkers' records through the custody seat on the main thread, which holds SK and nothing more.
+* ''The daemon island stands at SERVING as it stands at the floor'': no S key, no Keyhive identity, no face's hive, and no share of the daemon's own document to any socket. Blind carriage reads the walkers' records through the custody seat on the main thread, which holds SK and nothing more.
 
-''Every other record stays under the S key and stays shut at SERVING'': the custody root, the Keyhive archive (each face's veil archive rests in its island's custody, under its atom's key), the anchors and the anchor roster, the persona roster and every names record, the handle-book, the admit family, the walk records, the hosting state and its spends, the seal ceremony's records, `vessel-face-key`, and every cold record (each persona root, each face proof key, each seat key, the device recovery shares, a restore's pending record).
+''Every other record stays under the S key and stays shut at SERVING'': the custody root, the Keyhive archive (each face's hive rests its own sealed archive, under a key grown from that face's atom seed), the anchors and the anchor roster, the persona roster and every names record, the handle-book, the admit family, the walk records, the hosting state and its spends, the seal ceremony's records, `vessel-face-key`, and every cold record (each persona root, each face proof key, each seat key, the device recovery shares, a restore's pending record).
 
 !!! What SERVING refuses, by name
 
@@ -113,7 +113,7 @@ Each refusal names `serving-standing` and `lares wear`.
 * ''No act's signature.'' The custody root rests shut, so no veil, no Keyhive signer, no hosting key and no seat key stands. No roll, no hosting act, no invite mint, no grant, no dyad act, no quorum signature, no seal act. The serving gate's own bundle holds a handshake signing key, as every gate bundle does: it signs that gate's handshake and no act.
 * ''No admission.'' An invite's redemption mints a grant under the hosting key and burns a spend, so it refuses. A fleet join, add-a-face and every crossing refuse.
 * ''No face on the hearth.'' `vessel-face-key` rests shut, so the hearth opens no session of its own, dials no gate as a face and presents no hand-over. It verifies presentations, hand-overs included, since each stands public and signed.
-* ''No plaintext.'' No content-key holder stands in the daemon island, and no Keyhive identity: the sealed store's rests serve as ciphertext alone. No wiki island stands.
+* ''No plaintext.'' No face's hive stands open, and no Keyhive identity stands in the daemon island: what a face's hive rests serves as ciphertext alone. No wiki island stands.
 * ''No same-operator sort.'' The fleet's roots rest under the S key, so the sorter sorts nobody same-operator, exactly as at the floor. A device of the person's own fleet reaches what its arm earns at the gate; the blind carriage of its own sealed history rides the sealed store's fourth step and stands owed with it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed`>>).
 * ''No key settle.'' A raise counted on the fleet's board while the hearth serves closes its gates at once and settles its keys at the next human unlock (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae#/keys`>>).
 
@@ -217,7 +217,7 @@ Each refusal names `serving-standing` and `lares wear`.
 * ''The seat keys'' rest cold under the S key; SERVING opens no cold record, so the seal door refuses every seat act at SERVING, the cold-key card's rehearsal among them.
 * ''The per-Nexus keys'': a face's proof key rests cold on the root holder, and a vessel's face-scoped key rests hot under the S key, so a serving hearth presents as no face at any Nexus and signs no hand-over. Its gate verifies a hand-over a presenter carries, since that act stands public and signed.
 * ''The gate's tiers'': the floor gates keep deriving from the floor key, and the sovereign gate from the sealed custody root, as ruled. The serving gate stands as the third tier, its bundle derived from SK under its own name, so a dialer that pinned the sovereign tier never mistakes a serving hearth for an unlocked one (#/rulings).
-* ''The sealed store's content keys'' stay in the daemon island's holder, which stands only on an unlocked vessel. SERVING mints, rolls and opens none. A roll a counted raise owes waits for the next human unlock, and the gates close on the shadow at once.
+* ''A face's document keys'' rest in that face's hive, which opens under the face's atom seed, a `face-hot` record. SERVING opens no face's hive, and mints, rolls and opens no key of a face's document. A roll a counted raise owes waits for the next human unlock, and the gates close on the shadow at once.
 * ''The waking floor's rulings'' hold: every boot rests at its floor until a human's unlock or a lit pūlama's dial lifts it, and nothing stored lifts it, since a raise needs a live answer from another device for each boot; the raise's next causal boundary stands as the expiry the waking floor requires.
 
 <<~/ahu>>
@@ -295,6 +295,6 @@ Each stands as a house ruling under the operator's delegation, with the conditio
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F0Cfv_pd5u1jbGmv33WKmvEJOh3GaY31ZBeqg1QqCOU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hfp7LLIOmg8jzvT-xa48NbwN27B_LwsHh7udpBgee6Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>
