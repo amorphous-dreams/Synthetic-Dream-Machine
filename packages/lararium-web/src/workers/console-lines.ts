@@ -84,6 +84,10 @@ export interface VesselConsoleCtx {
   readonly rekey?: () => Promise<unknown>;
   /** The faces this browser's index holds, by ordinal: each stands a `vessel wear h<N>` line. */
   readonly faceOrdinals?: readonly number[];
+  /** Every held face by ordinal, for the asking connection: `{faces: [{h, mine, lit?, worn?, name?}]}`, no id. */
+  readonly faces?: () => Promise<unknown>;
+  /** THE TAB'S CHOICE: tell this connection alone to load again under `h<ordinal>`. */
+  readonly choose?: (ordinal: number) => Promise<unknown>;
   /** THE WEAR (B4): turn the lit vessel's worn face to `h<ordinal>`; `yes` turns over an unwritten shore. */
   readonly wear?: (ordinal: number, yes: boolean) => Promise<unknown>;
 }
@@ -158,6 +162,16 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
         };
       },
     },
+    ...(ctx.faces ? [{
+      path: ["vessel", "faces"],
+      summary: "read every face this browser holds by its short ordinal: which this tab wears, and, once unlocked, which stand lit and which the vessel paints",
+      run: () => ctx.faces!(),
+    }] : []),
+    ...(ctx.choose ? (ctx.faceOrdinals ?? []).map((ordinal): ConsoleVerbLine => ({
+      path: ["vessel", "choose", `h${ordinal}`],
+      summary: `choose h${ordinal} for this tab alone: the page loads again, and that face's own unlock admits it`,
+      run: () => ctx.choose!(ordinal),
+    })) : []),
     // THE WEAR (B4): one line per face this browser holds, plain and `yes=true`; a dark face refuses face-dark with the lit list.
     ...(ctx.wear ? (ctx.faceOrdinals ?? []).flatMap((ordinal): ConsoleVerbLine[] => [false, true].map((yes) => ({
       path: ["vessel", "wear", `h${ordinal}`, ...(yes ? ["yes=true"] : [])],
