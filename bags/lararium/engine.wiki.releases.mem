@@ -18,7 +18,9 @@ uri-path  = "engine.wiki.releases"
 
 `slug` names the wiki the hold list releases; the wiki stays live and becomes a cooling candidate again.
 
-The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.releases", args={…})`).
+The call awaits `wiki-release` at the house and the card's page (`#/draws`) draws that one receipt, so the terminal, the seat, a page and the console read one text.
+
+The address stands ''candidate'' until the operator reads the landing's list.
 
 <<~/ahu>>
 
@@ -39,21 +41,54 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the house verb this card asks checks the face's cap and the asker's hand itself; a hand act refuses a seat by its own code`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ hold-floor-refused
+
+```memetic-wikitext
+<<has entity=`refusal` name=`hold-floor-refused` params=`~ no face is lit, and the anon floor carries no holds; wear a face and ask again`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ released
+
+```memetic-wikitext
+<<has entity=`band` name=`released` params=`exit/0 fields/[[page human slug holds]] ~ the wiki left the hold list`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the released wiki, then the hold list
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function act.list() [<answer>jsonextract[holds]jsonindexes[]] :map[<answer>jsonget[holds],<currentTiddler>] +[join[, ]] ~[[(none)]]
+<$lar.line text=```released ${ [<answer>jsonget[slug]] }$```/>
+<$lar.line text=```  your hold list (${ [<answer>jsonextract[holds]jsonindexes[]count[]] }$): ${ [function[act.list]] }$```/>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli · mcp
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares wiki release
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host asks/wiki-release spells/[[lares wiki release]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.wiki.releases#/draws spells/[[lares wiki release]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -63,7 +98,27 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.wiki.releases
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.releases]] ~ the seat runs it in its own process`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.wiki.releases#/draws spells/[[act lar:///engine.wiki.releases]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///engine.wiki.releases#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! engine.wiki.releases
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.wiki.releases#/draws spells/engine.wiki.releases ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -79,6 +134,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qfAvx0e3dJ6hg92t_x0VBJs6KIh6-xcXotu7FPO-zCA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iEx-YVgbYwvfSiQ1Kgrx35Acjm7J3oR3rcACaL3DS8E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

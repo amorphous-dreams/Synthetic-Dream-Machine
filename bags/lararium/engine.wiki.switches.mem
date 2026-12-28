@@ -18,16 +18,19 @@ uri-path  = "engine.wiki.switches"
 
 `slug` names the wiki the worn face switches to, live.
 
-The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.wiki.switches", args={…})`).
+The call awaits `wiki-switch` at the house and the card's page (`#/draws`) draws that one receipt, so the terminal, the seat, a page and the console read one text.
+
+The address stands ''candidate'' until the operator reads the landing's list.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ slug
+!! takes ~ slug · remount
 
 ```memetic-wikitext
 <<has entity=`arg` name=`slug` params=`takes/wiki needs/required seat/1 as/lar://<wiki>/ ~ the wiki, by its address or its bare word`>>
+<<has entity=`arg` name=`remount` params=`kind/switch ~ a hand's deliberate remount: it forgets the wiki's mount failures first; the terminal names it`>>
 ```
 
 <<~/ahu>>
@@ -39,21 +42,48 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the vessel verbs the seat's handler reaches check the face's cap and the asker's hand themselves; a hand act refuses a seat by its own code`>>
+<<has entity=`gate` name=`seat` params=`who/seat-or-hand ~ the house verb this card asks checks the face's cap and the asker's hand itself; a hand act refuses a seat by its own code`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ live · unmet
+
+```memetic-wikitext
+<<has entity=`band` name=`live` params=`exit/0 fields/[[page human slug active held]] ~ the wiki stands live`>>
+<<has entity=`band` name=`unmet` params=`exit/5 fields/[[unmet cause detail]] ~ parked: an unregistered wiki, or the grant ran out`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ whether the wiki stands live, then what stays held
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function act.list() [<answer>jsonextract[held]jsonindexes[]] :map[<answer>jsonget[held],<currentTiddler>] +[join[, ]] ~[[(none)]]
+<$let slug={{{ [<answer>jsonget[slug]] }}}>
+<$list filter="[<answer>jsonget[active]match[true]]" variable="yes"><$lar.line text=```switched → $(slug)$ (live)```/></$list>
+<$list filter="[<answer>jsonget[active]!match[true]]" variable="no"><$lar.line text=```switch $(slug)$: NOT activatable (unregistered wiki, or grant exhausted) — parked```/></$list>
+<$list filter="[<answer>jsonextract[held]jsonindexes[]count[]!match[0]]" variable="some"><$lar.line text=```  held: ${ [function[act.list]] }$```/></$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli · mcp
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares wiki switch
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki switch]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.wiki.switches#/draws spells/[[lares wiki switch]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -63,7 +93,27 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.wiki.switches
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.wiki.switches]] ~ the seat runs it in its own process`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.wiki.switches#/draws spells/[[act lar:///engine.wiki.switches]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///engine.wiki.switches#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! engine.wiki.switches
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.wiki.switches#/draws spells/engine.wiki.switches ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -79,6 +129,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6IyUZD1SoRkyLO45NT_yRfm29PkoJMPUfkrGMAl6XB0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zj_vpi0gy4kOu6ZSqgdDhlduoSxm2p507Y8XIvQpNOw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
