@@ -72,9 +72,9 @@ import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, c
 import { makeConfigCell } from "./config-cell.js";
 import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
-import { booksBeginAbroad, standNexusHome, trueMemberSeats } from "./nexus-seats.js";
+import { booksBeginAbroad, standHomesAbroad, trueMemberSeats } from "./nexus-seats.js";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
-import type { NexusHome } from "@lararium/keyhive/nexus-home";
+import type { HomeAbroad } from "@lararium/keyhive/nexus-home";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "path";
 import type { Server }                  from "node:http";
@@ -1615,13 +1615,9 @@ async function prepareNodeBootOn(
   let landOwedHostingActs: (() => Promise<void>) | null = null;
   // A FACE'S HOMES AT OTHER PEOPLE'S NEXUSES STAND BEFORE THEIR REALMS DO: the home trusts the keeper's locks, and only then does the
   // register open. Each stands under its Nexus's name; a face that darkens takes its own away.
-  const homesAbroad = async (): Promise<ReadonlyMap<string, NexusHome>> => {
-    const group = hats.worn()?.group ?? null, out = new Map<string, NexusHome>();
-    if (group !== null) for (const charter of readCarriedCharters(sealHome).values()) {
-      const nexus = nexusAidOf(charter), home = nexus && await standNexusHome(repo, sealHome, group, nexus).catch((e: unknown) => { console.warn(`[nexus-join] this face's home at ${nexus.slice(0, 18)}… does not stand: ${e instanceof Error ? e.message : String(e)}`); return null; });
-      if (nexus && home) out.set(nexus, home);
-    }
-    return out;
+  const homesAbroad = async (): Promise<ReadonlyMap<string, HomeAbroad>> => {
+    const group = hats.worn()?.group ?? null;
+    return group === null ? new Map() : await standHomesAbroad(repo, sealHome, group, (nexus, e) => { console.warn(`[nexus-join] this face's home at ${nexus.slice(0, 18)}… does not stand: ${e instanceof Error ? e.message : String(e)}`); });
   };
   const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); } };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads

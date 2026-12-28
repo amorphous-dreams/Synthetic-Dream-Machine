@@ -1,11 +1,12 @@
 /** A face keeps a home of its own at each Nexus: two gates share no word about it, and two people there write one book. */
+import { booksForMembers } from "../src/nexus-seats.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { Hive } from "@lararium/keyhive/hive";
-import { admitGuest, foundNexusCircle, readNexusAdmission, readNexusCard, nexusAdmissionText, nexusCardText, seatMembers, type KeeperHome, type NexusAdmission, type NexusHome } from "@lararium/keyhive/nexus-home";
+import { admitGuest, foundNexusCircle, readNexusAdmission, readNexusCard, nexusAdmissionText, nexusCardText, seatMembers, type KeeperHome, type NexusAdmission, type HomeAbroad } from "@lararium/keyhive/nexus-home";
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
 import { addressOfDocument, parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
@@ -76,7 +77,7 @@ const doc = (repo: Repo, url: AutomergeUrl) => materializeSharedLarDoc(repo, url
 const say = async (repo: Repo, url: AutomergeUrl, word: string): Promise<void> => { await (await doc(repo, url)).change((d) => { d.tiddlers[word] = { title: word } as never; }); await repo.flush(); };
 const words = async (repo: Repo, url: AutomergeUrl): Promise<string[]> => Object.keys((await repo.find<{ tiddlers?: object }>(url)).doc()?.tiddlers ?? {}).sort();
 /** The guest's card and the keeper's answer, each through the text a person carries. */
-const joins = async (keeper: KeeperHome, guest: NexusHome, register: AutomergeUrl): Promise<NexusAdmission> => {
+const joins = async (keeper: KeeperHome, guest: HomeAbroad, register: AutomergeUrl): Promise<NexusAdmission> => {
   const admission = readNexusAdmission(nexusAdmissionText(await admitGuest(keeper, register, readNexusCard(nexusCardText(await guest.card()))!)))!;
   await guest.admitted(register, admission);
   return admission;
@@ -102,7 +103,7 @@ test("one face at two people's gates: nothing either gate holds of it stands at 
     await far.dialled(guest.hives, home.link, home.seeks);
     await say(guest.repo, register, "Guest");
     await expect.poll(() => words(keeper.repo, register), { timeout: 15_000 }).toEqual(["Guest", "Keeper"]);
-    expect(far.peers()).toEqual([home.key]);
+    await expect.poll(far.peers, { timeout: 15_000 }).toEqual([home.key]);
     return { home, register, holds: names([...far.heard, card.card, ...card.records, new TextEncoder().encode(home.key), new TextEncoder().encode(card.circle)]) };
   };
   const first = await crossed(one, NEXUS), second = await crossed(two, OTHER);
@@ -110,13 +111,13 @@ test("one face at two people's gates: nothing either gate holds of it stands at 
   expect([...first.holds].filter((name) => second.holds.has(name)), "a value both gates hold would join the two views of one person").toEqual([]);
   for (const secret of [guest.home.hive.id, guest.circle, guest.hives.place.hive.id]) for (const { holds } of [first, second]) expect(holds.has(secret)).toBe(false);
   expect(guest.links().map(({ key }) => key.id), "a home at another person's Nexus answers at no gate of this vessel").toEqual([guest.hives.place.hive.id, guest.home.hive.id]);
-}, 60_000);
+});
 
 test("CONTROL: one home that dials both gates shows them one key", async () => {
   const guest = await house(0x22), one = await house(0x32), two = await house(0x42), gates = [await gate(one.links), await gate(two.links)];
   for (const far of gates) await far.dialled(guest.hives, guest.linkOf("face")!, async () => []);
-  expect(gates[0]!.peers()).toEqual(gates[1]!.peers());
-}, 60_000);
+  for (const far of gates) await expect.poll(far.peers, { timeout: 15_000 }).toEqual([guest.home.hive.id]);
+});
 
 test("two people keep one book: a member reads it, gains the pen, and both read every word, after each vessel stands again too", async () => {
   const keeper = await house(0x51), guest = await house(0x61), register = realmDocUrl(NEXUS), book = privateDocUrl("the ford ledger");
@@ -149,7 +150,7 @@ test("two people keep one book: a member reads it, gains the pen, and both read 
   await stood.admitted(register, admission); await again.hives.begins(idOf(book), stood.key);
   expect(await words(again.repo, register)).toEqual(["Keeper"]);
   expect(await words(again.repo, book)).toEqual(["Barley", "Rope", "Salt"]);
-}, 60_000);
+});
 
 test("a member who left reads no later word, and whoever stays reads on", async () => {
   const keeper = await house(0x71), leaver = await house(0x81), stays = await house(0x91), register = realmDocUrl(NEXUS), book = privateDocUrl("the ford ledger");
@@ -168,7 +169,7 @@ test("a member who left reads no later word, and whoever stays reads on", async 
   await say(keeper.repo, book, "Later");
   await expect.poll(() => words(stays.repo, book), { timeout: 15_000 }).toEqual(["Later", "Salt"]);
   expect(await words(leaver.repo, book)).toEqual(["Salt"]);
-}, 60_000);
+});
 
 test("a home stands on the circle it founded and refuses one it never sat in, so another face's consent lights nothing", async () => {
   const guest = await house(0xa1), home = await guest.at(NEXUS), again = await guest.at(NEXUS, home.circle);
@@ -177,4 +178,9 @@ test("a home stands on the circle it founded and refuses one it never sat in, so
   expect((await guest.at(OTHER)).circle).not.toBe(home.circle);
   await guest.hives.darken("face");
   await expect(guest.at(NEXUS, home.circle), "a dark face keeps no home elsewhere").rejects.toThrow(/hive-dark/);
-}, 60_000);
+});
+
+test("a realm opens its own books to a member and never the house's live canon", () => {
+  const ford = { bagUri: "lar:///ha.ka.ba/bags/ford" }, canon = { bagUri: "lar:///ha.ka.ba/bags/lararium" };
+  expect(booksForMembers([canon, ford])).toEqual([ford]);
+});

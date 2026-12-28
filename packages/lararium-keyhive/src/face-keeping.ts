@@ -11,7 +11,7 @@ import { FaceAtomMissing } from "@lararium/mesh/face-atom-custody";
 import type { HatAtom } from "@lararium/mesh/lit-hat";
 import { actSignerOf, faceKeyFrom, type FaceActs } from "@lararium/mesh/named-act";
 import { keptFaceActs } from "./face-acts.js";
-import type { NexusHome } from "./nexus-home.js";
+import type { HomeAbroad } from "./nexus-home.js";
 import { faceStandsOn, homesOf, lightFaceOn } from "./repo-homes.js";
 
 export interface FaceKeepingPorts {
@@ -30,7 +30,7 @@ export interface FaceKeeping {
   /** The same, with the face's own home standing on `repo`. A home that stands opens no seed; lighting one reads it, since a hive opens on its seed. */
   stand(repo: Repo, group: string): Promise<HatAtom | null>;
   /** The face's home at a Nexus another hearth founded, its own home lit first; null where nobody here keeps an atom for the face. */
-  nexusHome(repo: Repo, group: string, at: { readonly nexus: string; readonly circle: string | null }): Promise<NexusHome | null>;
+  nexusHome(repo: Repo, group: string, at: { readonly nexus: string; readonly circle: string | null }): Promise<HomeAbroad | null>;
 }
 
 export function faceKeeping(ports: FaceKeepingPorts): FaceKeeping {

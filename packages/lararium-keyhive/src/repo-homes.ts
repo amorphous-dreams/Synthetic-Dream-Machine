@@ -16,7 +16,7 @@ import type { FaceActs } from "@lararium/mesh/named-act";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "./face-home.js";
 import { seatHiveArchive } from "./hive.js";
-import { foundNexusCircle, NexusCircleUnknown, nexusHomeOver, registerCircles, type NexusHome } from "./nexus-home.js";
+import { foundNexusCircle, NexusCircleUnknown, nexusHomeOver, registerCircles, type HomeAbroad } from "./nexus-home.js";
 import { standVesselHives, type HiveRests, type HomeLit, type LitHome, type VesselHives } from "./vessel-hives.js";
 
 /** A home by its key, which names where it rests, and its seed, which opens it. */
@@ -56,7 +56,7 @@ export interface RepoHomes {
    * A lit face's home at a Nexus another hearth founded (`nexus-home`), on the circle it already founded there, or on a new one where
    * `circle` reads null. One that stands answers as it stands. It leaves with the face, and it answers at no gate of this vessel.
    */
-  nexusHome(face: string, ask: { readonly atomSeed: Uint8Array; readonly nexus: string; readonly circle: string | null }): Promise<NexusHome>;
+  nexusHome(face: string, ask: { readonly atomSeed: Uint8Array; readonly nexus: string; readonly circle: string | null }): Promise<HomeAbroad>;
   /** Each home that answers a gate, under the wire key it proves: the place first, then every lit face. */
   links(): readonly LinkHome[];
   /** One lit face's home as its link reads it, for the face's own dial; null where the face stands dark. */
@@ -131,9 +131,9 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     lighting.set(key, home);
     return home;
   };
-  const abroad = new Map<string, { readonly face: string; readonly home: Promise<NexusHome> }>();
+  const abroad = new Map<string, { readonly face: string; readonly home: Promise<HomeAbroad> }>();
   hives.onDark((dark) => { for (const [key, { face }] of abroad) if (key === dark) abroad.delete(key); else if (face === dark) void hives.darken(key).catch((error: unknown) => { fault(key, error); }); });
-  const standAbroad = async (key: string, seed: Uint8Array, wire: LinkHome["key"], nexus: string, held: string | null): Promise<NexusHome> => {
+  const standAbroad = async (key: string, seed: Uint8Array, wire: LinkHome["key"], nexus: string, held: string | null): Promise<HomeAbroad> => {
     try {
       await hives.dark(key);
       const locks = new Set<string>();

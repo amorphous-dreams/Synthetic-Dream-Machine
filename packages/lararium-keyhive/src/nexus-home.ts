@@ -67,7 +67,7 @@ export function readNexusAdmission(text: string): NexusAdmission | null {
 }
 
 /** A face's home at one Nexus. */
-export interface NexusHome extends LitHome {
+export interface HomeAbroad extends LitHome {
   /** The home's own key, which names where it rests and what its link proves. */
   readonly key: string;
   readonly nexus: string;
@@ -93,7 +93,7 @@ export async function registerCircles(hive: Pick<Hive, "seats">, locks: Iterable
 }
 
 /** The parts of a Nexus home that read its hive; `locks` fills as the admission arrives. */
-export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks: Set<string>, begins: (documentId: string) => Promise<void>): Pick<NexusHome, "card" | "admitted" | "seeks"> {
+export function nexusHomeOver({ hive, backend }: LitHome, circle: string, locks: Set<string>, begins: (documentId: string) => Promise<void>): Pick<HomeAbroad, "card" | "admitted" | "seeks"> {
   return {
     card: async () => ({ circle, card: await hive.card(), records: await hive.eventsFor(hive.id) }),
     admitted: async (register, admission) => {
