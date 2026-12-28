@@ -699,7 +699,7 @@ export class CompositeStore implements LarTiddlerStore {
    * Residency Model — return every (bagId, record) pair holding a
    * non-tombstoned manifestation of `title`, ordered highest-priority first.
    *
-   * Surfaces multi-bag residency for operator inspection (lares wiki resolve)
+   * Surfaces multi-bag residency for inspection (lar:///engine.residency.resolves)
    * and for downstream tooling that needs the full set of Manifestations.
    * Pairs with resolveTopmost() which returns only the winning pair.
    *

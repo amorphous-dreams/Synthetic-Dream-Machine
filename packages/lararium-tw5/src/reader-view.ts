@@ -38,6 +38,8 @@ export interface Reach {
   readonly bagOf: (title: string, tiddler: { readonly fields: Readonly<Record<string, unknown>> } | undefined) => string | null;
   /** Whose word opens a page: its own layer, or its plugin's for a shadow; null for the engine's own, undefined where nobody can name one. */
   readonly restsAt: (title: string) => string | null | undefined;
+  /** lar:///engine.residency.resolves reads the ordered layers this face may see. */
+  readonly residencyOf: (title: string) => string | undefined;
 }
 
 /** A wiki made for one call (a visit's shared reading) names itself so: nothing rests on it, since it leaves with its call. */
@@ -65,7 +67,7 @@ function openAlerts(wiki: ViewedWiki): Set<string> {
 // ── the reach ─────────────────────────────────────────────────────────────────────────────
 
 /** What a reach asks of the composition: the layers it mounts, and which one a page rests in. */
-export type Stores = Pick<CompositeStore, "layerIds" | "standsNow">;
+export type Stores = Pick<CompositeStore, "layerIds" | "standsNow"> & Partial<Pick<CompositeStore, "residencyNow">>;
 
 /**
  * WEIGH A READER'S REACH: each layer the wiki mounts answers once, and a page follows the layer it rests in (`wiki.bagOf`). A page no
@@ -90,6 +92,15 @@ export async function weighReach(wiki: object, home: string, mayRead: (bag: stri
   }
   return {
     key: JSON.stringify([[...open].sort(), [...shut].sort()]),
+    residencyOf: (title) => {
+      if (withheldFromReads(title)) return undefined;
+      const stack = stores.residencyNow?.(title);
+      if (stack === undefined) return undefined;
+      return JSON.stringify(stack.flatMap(({ bagId, record }, index) => open.has(bagId) ? [{
+        bag: bagId, state: record.meta?.deleted ? "kapae" : "live", answers: index === 0,
+        ...(record.meta?.changeId !== undefined ? { changeId: record.meta.changeId } : {}),
+      }] : []));
+    },
     bagOf: (title) => bagOf(title) ?? null,
     restsAt,
     visible: (title) => !withheldFromReads(title) && !shut.has(title) && opens(title),
@@ -130,6 +141,7 @@ function makeView(wiki: ViewedWiki, at: { reach: Reach }, house: { text: string;
   view["laresViewBase"] = wiki;
   // A reader that holds a derivation across calls keys it on this.
   view["laresViewKey"] = key;
+  view["residencyOf"] = (title: string) => at.reach.residencyOf(title);
   ownCaches(view);
   const shown = (title: string): boolean => visible(title, wiki.getTiddler(title));
   const read = (title: string, tiddler: Page): Page => (isHouseAlert(title) ? redactedAlert(tiddler) : tiddler);

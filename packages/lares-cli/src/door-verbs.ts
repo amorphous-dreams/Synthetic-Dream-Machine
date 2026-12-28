@@ -66,7 +66,8 @@ export const VAULT_VERBS = ["status", "lock", "bind", "unbind", "backup", "resto
 export const VESSEL_SUBS = ["unbound", "rotate", "stand", "stop", "breath", "read", "release", "floor", "roster", "census", "fresher", "request", "rite", "end"] as const;
 /** Every verb the walk door answers (bare, it reads the walk's state). */
 export const WALK_VERBS = ["take", "invite"] as const;
-export const WIKI_VERBS = ["help", "init", "retire", "share", "switch", "hold", "release", "add-bag", "remove-bag", "rotate-recipe", "prune-stale", "which", "resolve", "render", "parse", "status"] as const;
+/** lar:///engine.residency.resolves draws layer readings outside this whole-wiki verb table. */
+export const WIKI_VERBS = ["help", "init", "retire", "share", "switch", "hold", "release", "add-bag", "remove-bag", "rotate-recipe", "prune-stale", "render", "parse", "status"] as const;
 /** Every verb `lares nexus approve` answers. */
 export const NEXUS_APPROVE_VERBS = ["open", "sign", "check"] as const;
 /** Every verb the nexus door answers; `approve` names its own. */

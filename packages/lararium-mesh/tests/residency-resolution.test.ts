@@ -31,6 +31,15 @@ test.each<[Holds, Holds, Holds, string | null, string[], string[]]>([
   expect(store.residencyNow("T")?.filter((entry) => entry.record.meta?.deleted).map((entry) => entry.bagId)).toEqual(hiding);
 });
 
+// lar:///engine.residency.resolves keeps an incomplete layer stack unknown rather than naming a false winner.
+test("an unreadable synchronous layer leaves the stack unknown", () => {
+  const store = new CompositeStore();
+  const layer = new MemoryTiddlerStore();
+  Object.defineProperty(layer, "readNow", { value: undefined });
+  store.addLayer({ bagId: "unavailable", store: layer, writable: false });
+  expect(store.residencyNow("T")).toBeUndefined();
+});
+
 test("heads compare as a set", () => {
   expect(headsEqual(["a", "b"], ["b", "a"])).toBe(true);
   for (const other of [["a"], ["a", "c"], ["a", "b", "c"]]) expect(headsEqual(["a", "b"], other)).toBe(false);

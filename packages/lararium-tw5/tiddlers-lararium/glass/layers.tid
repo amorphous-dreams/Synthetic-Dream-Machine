@@ -4,14 +4,16 @@ role: Tiddler info tab: the stack for a title, asked of the house's residency do
 tags: $:/tags/TiddlerInfo
 type: text/memetic-wikitext+tiddlywiki
 
+<!-- lar:///engine.residency.resolves draws the layers and names a kāpae that answers. -->
+
 \whitespace trim
 \procedure read-stack()
-<$action-call $word="lar:///engine.residency.resolves" tiddler-uri=<<currentTiddler>> $result=<<state>>/>
+<$action-call $word="lar:///engine.residency.resolves" title=<<currentTiddler>> $result=<<state>>/>
 \end
 \procedure lower-kapae()
 <$action-confirm $message="Lower the kāpae? The copy beneath shows again.">
 <$action-call $word="lar:///engine.record.removes" title=<<currentTiddler>> way="reveal" $result=<<lowered>>/>
-<$action-call $word="lar:///engine.residency.resolves" tiddler-uri=<<currentTiddler>> $result=<<state>>/>
+<$action-call $word="lar:///engine.residency.resolves" title=<<currentTiddler>> $result=<<state>>/>
 </$action-confirm>
 \end
 <$let state={{{ [<currentTiddler>addprefix[$:/temp/lares/glass/layers/]] }}} lowered={{{ [<currentTiddler>addprefix[$:/temp/lares/glass/lowered/]] }}} band={{{ [<state>get[band]] }}} answer={{{ [<state>get[answer]] }}}>
@@ -23,33 +25,11 @@ type: text/memetic-wikitext+tiddlywiki
 ''The house answered:'' <$text text={{{ [<state>get[text]] }}}/>
 
 <% elseif [<answer>!is[blank]] %>
-<$let winner={{{ [<answer>jsontype[winningBag]match[string]then<answer>jsonget[winningBag]] }}} hider={{{ [<answer>jsontype[hiddenBy]match[string]then<answer>jsonget[hiddenBy]] }}}>
-
-<% if [<hider>!is[blank]] %>
-<div class="lar-glass-layer lar-glass-layer-answers">A kāpae in&#32;<code><$text text=<<hider>>/></code>&#32;answers: the title reads gone here.&#32;<$button actions=<<lower-kapae>>>lower it</$button></div>
-<% elseif [<winner>!is[blank]] %>
-<div class="lar-glass-layer lar-glass-layer-answers"><code><$text text=<<winner>>/></code>&#32;answers</div>
-<% else %>
-<div class="lar-glass-layer">No layer holds this title.</div>
-<% endif %>
-
-<$list filter="[<answer>jsonindexes[manifestations]]" variable="i">
-<$let bag={{{ [<answer>jsonget[manifestations],<i>,[bagId]] }}}>
-<$list filter="[<bag>!match<winner>]" variable="_">
-<div class="lar-glass-layer"><code><$text text=<<bag>>/></code>&#32;holds a copy beneath</div>
-</$list>
-</$let>
+<pre class="lar-glass-layer"><$text text={{{ [<state>get[text]] }}}/></pre>
+<$list filter="[<state>get[text]search[A kāpae answers]]" variable="_">
+<$button actions=<<lower-kapae>>>lower the kāpae</$button>
 </$list>
 
-<$list filter="[<answer>jsonindexes[tombstones]]" variable="i">
-<$let bag={{{ [<answer>jsonget[tombstones],<i>,[bagId]] ~[<answer>jsonget[tombstones],<i>] }}}>
-<$list filter="[<bag>!match<hider>]" variable="_">
-<div class="lar-glass-layer"><code><$text text=<<bag>>/></code>&#32;holds a raised kāpae beneath a copy that answers</div>
-</$list>
-</$let>
-</$list>
-
-</$let>
 <% endif %>
 <$list filter="[<lowered>get[band]match[void]]" variable="_">
 

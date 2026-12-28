@@ -16,7 +16,7 @@ uri-path  = "engine.residency.resolves"
 
 ! engine.residency.resolves ~ residency inspection: every manifestation and the bag that wins
 
-`lares wiki resolve <tiddler-uri>` asks the daemon for every manifestation of the tiddler across bags, its change ids and tombstones, and marks the bag that wins by recipe priority and what it hides. Neither manifestation nor tombstone exits 5. Needs a standing vessel.
+The card draws the layers this reader may see in the wiki it names, highest priority first. It marks the layer that answers and every kāpae, including marks above and below live copies. A layer the reader cannot access stays out; if that layer answers, no visible layer claims the win.
 
 <<~/ahu>>
 
@@ -25,17 +25,18 @@ uri-path  = "engine.residency.resolves"
 !! shows ~ resolve
 
 ```memetic-wikitext
-<<has entity=`example` name=`resolve` params=`tiddler-uri/lar:///ha.ka.ba/lares/api/pono/affordance ~ every manifestation of a title`>>
+<<has entity=`example` name=`resolve` params=`title/lar:///ha.ka.ba/lares/api/pono/affordance ~ every manifestation of a title`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ tiddler-uri
+!! takes ~ title · recipe
 
 ```memetic-wikitext
-<<has entity=`arg` name=`tiddler-uri` params=`takes/title needs/required seat/1 as/<tiddler-uri> ~ the tiddler's title`>>
+<<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the tiddler's title`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki named by the address fold`>>
 ```
 
 <<~/ahu>>
@@ -47,43 +48,100 @@ uri-path  = "engine.residency.resolves"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the daemon verb runs under the vessel's own did; this handler checks no ocap of its own`>>
+<<has entity=`gate` name=`vessel` params=`who/seat-or-hand ~ the wiki checks the reader's reach on each layer`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · daemon-refused
+!! refuses ~ param-needed
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[engine.residency.resolves tiddler-uri/lar:///ha.ka.ba/lares/api/pono/affordance]] ~ name the tiddler`>>
-<<has entity=`refusal` name=`daemon-refused` params=`~ the daemon's resolve verb refused; its message rides the line, exit 4`>>
+<<has entity=`refusal` name=`param-needed` params=`cure/[[engine.residency.resolves title/lar:///ha.ka.ba/lares/api/pono/affordance]] ~ name the title`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ resolved · absent
+!! answers ~ page · layer-unknown
 
 ```memetic-wikitext
-<<has entity=`band` name=`resolved` params=`exit/0 fields/[[manifestations tombstones winningBag hiddenBy]] ~ the manifestations and the winner`>>
-<<has entity=`band` name=`absent` params=`exit/5 ~ no bag holds the title, live or tombstoned`>>
+<<has entity=`band` name=`page` params=`exit/0 fields/[[page human]] ~ the ordered visible layers and the layer that answers`>>
+<<has entity=`band` name=`layer-unknown` params=`~ the page says when a layer cannot answer yet`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the ordered layers
+
+```text/vnd.tiddlywiki template
+\whitespace trim
+<$let stack={{{ [<title>lar.residency[]] }}}>
+<$text text="Residency for "/><$text text=<<title>>/><$text text="
+"/>
+<$list filter="[<stack>is[blank]]" variable="_" emptyMessage="">
+<$text text="  The layers cannot answer yet."/>
+</$list>
+<$list filter="[<stack>!is[blank]jsonindexes[]count[]match[0]]" variable="_" emptyMessage="">
+<$text text="  No visible layer holds this title."/>
+</$list>
+<$list filter="[<stack>jsonindexes[]]" variable="i">
+<$let bag={{{ [<stack>jsonget<i>,[bag]] }}} state={{{ [<stack>jsonget<i>,[state]] }}} answers={{{ [<stack>jsonget<i>,[answers]] }}} change={{{ [<stack>jsonget<i>,[changeId]] }}}>
+<$text text={{{ [<answers>match[true]then[  → ]else[    ]] }}}/><$text text=<<bag>>/><$text text={{{ [<state>match[kapae]then[  (kāpae)]] }}}/><$list filter="[<change>!is[blank]]" variable="_"><$text text="  [change-id: "/><$text text=<<change>>/><$text text="]"/></$list><$text text="
+"/>
+<$list filter="[<answers>match[true]then<state>match[kapae]]" variable="_"><$text text="A kāpae answers; lower it to reveal what rests beneath.
+"/></$list>
+</$let>
+</$list>
+</$let>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
-!!! lares wiki resolve
+!!! lares lar:///engine.residency.resolves
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki resolve]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.residency.resolves#/draws spells/[[lares lar:///engine.residency.resolves]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.residency.resolves
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.residency.resolves#/draws spells/[[act lar:///engine.residency.resolves]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///engine.residency.resolves#/draws spells/action-call ~ a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! engine.residency.resolves
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.residency.resolves#/draws spells/engine.residency.resolves ~ the console`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +157,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0N8KC_v-BMmTmzlwrJNPe5NDA4iKDbXRYAMiWGasr9g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6YSeAszqZfNM48UVhBM1WX2uUwPAol_471s3F_jKXQQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

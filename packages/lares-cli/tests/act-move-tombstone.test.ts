@@ -1,7 +1,6 @@
 /**
  * `lares lar:///carriage.bag.moves` carrying a tombstone: the shadow ask reaches the wire as `shadow: true`, a MOVE that
- * names no `--to` prints the bags holding the title as candidates and summons no MOVE, and `wiki resolve`
- * names the bag that hides a title.
+ * names no `--to` prints the bags holding the title as candidates and summons no MOVE (lar:///carriage.bag.moves).
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -22,7 +21,6 @@ vi.mock("../src/env.js", async (orig) => ({
 }));
 
 import { actHostDoor, cmdAct } from "../src/commands/act.js";
-import { cmdWikiResolve } from "../src/commands/wiki.js";
 import { parseArgs } from "../src/parse-args.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -85,21 +83,6 @@ describe("lares lar:///carriage.bag.moves carrying a tombstone", () => {
       expect(h.calls.at(-1)?.args).toMatchObject({ args: { shadow: true } });
       write.mockRestore();
     }
-  });
-
-  test("wiki resolve names the bag that hides a title and prints no winner for it", async () => {
-    h.replies["resolve"] = { tiddler: T, manifestations: [{ bagId: CANON }], tombstones: [WORKING], hiddenBy: WORKING, winningBag: null };
-    const lines: string[] = [];
-    vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
-    await cmdWikiResolve({ command: "wiki", positional: [T], options: {}, flags: {} } as unknown as ParsedArgs);
-    expect(lines.some((line) => line.includes(`Hidden by: ${WORKING}`))).toBe(true);
-    expect(lines.some((line) => line.includes("Winning surface"))).toBe(false);
-    // CONTROL: a plain live title prints its winner and no hiding bag.
-    lines.length = 0;
-    h.replies["resolve"] = { tiddler: T, manifestations: [{ bagId: CANON }], tombstones: [], hiddenBy: null, winningBag: CANON };
-    await cmdWikiResolve({ command: "wiki", positional: [T], options: {}, flags: {} } as unknown as ParsedArgs);
-    expect(lines.some((line) => line.includes(`Winning surface (origin-bag): ${CANON}`))).toBe(true);
-    expect(lines.some((line) => line.includes("Hidden by"))).toBe(false);
   });
 
   test("CONTROL: ADD and COPY naming no --to refuse by usage and touch no wire", async () => {
