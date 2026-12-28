@@ -113,7 +113,7 @@ TW5 and the reaction engine occupy the ''same'' Worker thread (co-located, synch
 
 !!! The camera's two legs
 
-A browser camera renders inside the island and crosses the boundary twice, under the kinds of `lar:///ha.ka.ba/lararium/mesh/lar-camera`. ''Out'': `lar:frame`, the keyed absolute frame of one camera on one surface under one mount epoch, each key whole under its own monotone revision, coalesced newest-wins; `lar:control-result` answers each act `applied`, `stale-target` or `refused` with a named reason; `lar:service` asks the surface to open a host door the manifest names. ''Back'': `lar:control-event` carries one act, sense, write or service answer, addressed to one control by exactly one of a control id, a render id or an affordance id, with the frame revision seen and a WHOLE value bounded at the island's door, never a diff and never a keycode; `lar:resend` asks a whole repaint under a new mount epoch. Each kind reads whole at its door through the contract's own reader, and a malformed one vanishes there as any malformed message does. The pool places a person's act with `placeControlEvent` and asks a whole repaint with `resendProjection`, both fire-and-forget and both dropped by a cooled slot. The island's frames, answers and host-door asks reach the vessel's handler the way an `event` does: an island outside any session reaches `onWorkerEvent`, a session's island reaches its own surface door alone.
+The browser page draws with its own engine, fed by the record port, and uses neither leg. A camera beside a headless engine, for a surface that runs no TiddlyWiki, renders inside the island and crosses the boundary twice, under the kinds of `lar:///ha.ka.ba/lararium/mesh/lar-camera`. ''Out'': `lar:frame`, the keyed absolute frame of one camera on one surface under one mount epoch, each key whole under its own monotone revision, coalesced newest-wins; `lar:control-result` answers each act `applied`, `stale-target` or `refused` with a named reason; `lar:service` asks the surface to open a host door the manifest names. ''Back'': `lar:control-event` carries one act, sense, write or service answer, addressed to one control by exactly one of a control id, a render id or an affordance id, with the frame revision seen and a WHOLE value bounded at the island's door, never a diff and never a keycode; `lar:resend` asks a whole repaint under a new mount epoch. Each kind reads whole at its door through the contract's own reader, and a malformed one vanishes there as any malformed message does. The pool places a person's act with `placeControlEvent` and asks a whole repaint with `resendProjection`, both fire-and-forget and both dropped by a cooled slot. The island's frames, answers and host-door asks reach the vessel's handler the way an `event` does: an island outside any session reaches `onWorkerEvent`, a session's island reaches its own surface door alone.
 
 !!! The thermal signals
 
@@ -132,6 +132,6 @@ A browser camera renders inside the island and crosses the boundary twice, under
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FVs9OuPNQtpm2Ijym4P8Xwz5tK4z0lqKvjNdwh8Chng`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sT5PAAFLoz9SkIxuG8ZEXrIigVEtpegINK6QkDxuLE8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

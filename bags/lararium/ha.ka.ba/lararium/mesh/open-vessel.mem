@@ -61,7 +61,7 @@ them, it does not re-implement them.
 | 2 | ''Replica'' | Automerge Repo = own log + own storage scope; no global now | [[causal-island|lar:///ha.ka.ba/lararium/mesh/causal-island#/substrate-not-sovereignty]] |
 | 3 | ''Peering'' | NetworkAdapter + inbound-access policy as a ''capability'' | leaf-presentation and ed25519-door; sharePolicy |
 | 4 | ''Recipe + residency'' | CompositeStore bag-cascade + residency tiers | [[causal-island|lar:///ha.ka.ba/lararium/mesh/causal-island]], residency-tiers, disk-projection |
-| 5 | ''Sovereign islands'' | TW5-in-Worker VM pool; syncPort per island | [[project_no_vm_on_main_thread]], island-protocol |
+| 5 | ''Sovereign islands'' | TW5-in-Worker VM pool; syncPort per island | island-protocol |
 | 6 | ''Admin island'' | authn/z home; keyhive-in-worker; verb dispatch + binding | verify-then-delegate; admin-vm-core |
 | 7 | ''Verb plane'' | verb-tiddler invocation → outcome (UCAN-invocation shape) | verb-tiddler; [[project_asymmetric_peer_handoff]] |
 
@@ -162,6 +162,6 @@ argument. What stays open sits one level out: a live-daemon exercise of the full
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UpTelAxad5C-6xEKivi8YmLhy1g16PtFMUcEBuDOj_4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Az813UQVstUG6IB2bS2VDo3c6S6uBui3j49gOI5zkGg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

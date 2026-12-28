@@ -76,8 +76,7 @@ share ''mutable state'' or merely a ''substrate''.
 a transport — each vessel its own replica; the loopback WS between two local
 processes counts as a real Tier-3 boundary (the V3 auth gate guards it). ''Island''
 ''↔ island within one vessel'' passes structured-clone messages over a MessagePort —
-Worker threads never share a heap (the no-VM-on-main law,
-[[project_no_vm_on_main_thread]]).
+Worker threads never share a heap.
 
 ''The anti-pattern, named:'' several "vessels" behind one Repo, one heap, or one
 storage dir — a distributed monolith wearing many costumes (fake sovereignty). The
@@ -164,13 +163,13 @@ implication, and no relation borrows another relation's epoch.
 !! Edges
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/mandate-activity-provenance`>>
-Related (project tiddlers): [[project_no_vm_on_main_thread]], [[feedback_isomorphism_by_composition]],
+Related (project tiddlers): [[feedback_isomorphism_by_composition]],
 [[project_asymmetric_peer_handoff]], [[project_relay_access_rings]].
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/operator-peer`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1110Is2pzeN_4KX_ehzLyIeHAbKtDBMtg21yvphXFt0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ykH5HeTTJNNri_L0AdNIjNJlFHnvm07jiiv4f_RrX74`>>
 
 <<^ code=`&#x0004;` to=`?`>>
