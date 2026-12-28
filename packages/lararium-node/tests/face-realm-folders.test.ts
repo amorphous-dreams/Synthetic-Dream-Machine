@@ -91,7 +91,30 @@ describe("the quiet point's moves", () => {
     h.tree.movePaths(join(h.face, "personal/notes"), join(h.face, "notes/wikis/notes/personal"));
     settleFaceFolders(h.at, h.tree);
     const [base] = h.tree.bases(`${NOTES} Aside`);
-    expect(existsSync(base!.path)).toBe(true);
+    expect([base!.path, existsSync(base!.path), existsSync(h.file)]).toEqual([join(h.face, "notes/wikis/notes/personal/Aside.tid"), true, false]);
+  });
+
+  test("RED: a house that lost its labels keeps a wiki in the realm whose folder holds it", () => {
+    const h = house();
+    mkdirSync(join(h.at, "realms/forge/wikis/notes"), { recursive: true });
+    const file = h.put("forge/wikis/notes/personal/Aside.tid");
+    const settled = settleFaceFolders(h.at, h.tree(), (s) => { ensureRealmLabel(h.at, s, null); return faceRealmOf(h.at, s); });
+    expect([settled, existsSync(file), settleRealmMoves(h.at).moved, faceRealmOf(h.at, "notes")]).toEqual([{ moved: [], held: [] }, true, [], "forge"]);
+  });
+
+  test("RED: no realm takes a word an older face root held as a shelf", () => {
+    const h = house();
+    for (const word of ["personal", "Recovery", "temp"]) expect(() => nameRealm(h.at, word), word).toThrow(/every face root holds itself/);
+  });
+
+  test("RED: a wiki that will not open holds back its own folder, and its fault rises once the rest have poured", async () => {
+    const h = house(), sent: string[] = [];
+    h.put("forge/wikis/ajar/personal/Stuck.tid", "title: Stuck\n\nshut"); h.put("forge/wikis/notes/personal/Aside.tid");
+    const ports = poolIngestPorts({ pool: h.face, bags: {}, did: "did:t", sense: async () => null, tree: h.tree, log: () => {},
+      submit: async () => { throw new Error("no daemon wave"); },
+      personal: (slug) => ({ sense: async () => { if (slug === "ajar") throw new Error("ajar stays shut"); return null; }, submit: async (payload) => { sent.push(JSON.stringify(payload)); return { landed: [], conflicts: [], refused: [] } as never; } }) });
+    await expect(ports.catchUp!()).rejects.toThrow(/ajar stays shut/);
+    expect(sent.join()).toContain("Aside");
   });
 
   test("both places stand: nothing moves, and the folder names itself", () => {
