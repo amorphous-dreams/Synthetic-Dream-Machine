@@ -505,6 +505,8 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
         }
       }
       const ran = await runPlan(table, plan, runCtx);
+      // A VISIT SAYS WHOSE FACE IT READ: the vessel's door hands the answer to that face's actor by this mark, so one that lost it goes nowhere.
+      if (meant.visits && ran["visit"] !== true) throw new CallRefusal("visit-face-unknown", `${plan.address} read another face and its answer names none, so nothing it read crossed`);
       const answer = muAnswer(stampAnswer(ran, plan.address, receipt), plan);
       return await voicedAnswer(addressedAnswer(answer, plan, reach), reader, source.voice);
     } catch (fault) {
@@ -539,7 +541,7 @@ const NESTED: NonNullable<VerbContext["call"]> = () => Promise.reject(new Error(
 type CallMeaning =
   | { readonly means: "answer"; readonly answer: Record<string, unknown> }
   | { readonly means: "leave"; readonly input: Omit<LeaveInput, "ctx">; readonly toAddress: string | null }
-  | { readonly means: "run"; readonly plan: CallPlan; readonly reader: CallReader; readonly reach: AddressReach | null };
+  | { readonly means: "run"; readonly plan: CallPlan; readonly reader: CallReader; readonly reach: AddressReach | null; readonly visits: boolean };
 
 /** The reads a terminal or a seat runs at its own door, each by the verb it asks there. */
 const HOST_READS: Readonly<Record<string, string>> = { "lar:///engine.wiki.renders": "wiki-render", "lar:///engine.meme.projects": "meme-project" };
@@ -687,7 +689,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   try {
     const plan = visiting(planCall(reader, verb, params, surface, source.now, speak, byAddress)), rests = atShore ? table.seatOf(plan.address)?.rests : undefined;
     const rested = rests === undefined ? plan.params : rests(plan.params, reach);
-    return { means: "run", plan: { ...plan, params: { ...rested } }, reader, reach: atShore ? reach : null };
+    return { means: "run", plan: { ...plan, params: { ...rested } }, reader, reach: atShore ? reach : null, visits: folded.visit !== undefined };
   }
   catch (fault) {
     throw await voicedRefusal(fault, reader, source.voice, verb);

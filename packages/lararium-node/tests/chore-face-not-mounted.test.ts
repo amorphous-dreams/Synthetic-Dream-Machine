@@ -23,6 +23,7 @@ import { makeUdsSeat, serveUdsFront, type UdsSessionDoor, type UdsSessionSigner 
 import { claimStore } from "../src/owned-store.js";
 import { SessionSignBook, type BookedSession } from "@lararium/mesh/session-sign-book";
 import { faceLives, type FaceLives } from "@lararium/mesh/face-lifecycle";
+import { boundOutcomeOutput } from "@lararium/tw5";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
 const face = (name: string): SessionFace => ({
@@ -388,6 +389,41 @@ test("RED: a visit asked while the visited face's close drains refuses face-clos
   expect(JSON.stringify(refused)).not.toContain(BODY);
   expect(await v.oneShot({ ...OWN, requestedBy: "0xplace", requestId: "own-read" })).toMatchObject({ status: "done" });
   drains[0]!(); await closed;
+});
+
+// EACH ROAD AN ANSWER TAKES meets the visited face's actor: a read whose card draws a page, a sampled answer, a held receipt and a
+// same-id re-ask. The stub's `output` stands for what the island concludes, so `boundOutcomeOutput` samples it as the worker does.
+test("RED: every road a visit's answer takes refuses once the face closed on the way: a drawn page, a sampled list, a receipt and a re-ask hand no body over", async () => {
+  const outs: Record<string, Record<string, unknown>> = {
+    page: { page: "lar:///engine.layer.reads#/page", human: BODY }, sampled: { titles: Array.from({ length: 400 }, () => BODY) }, render: { text: BODY, form: "html", truncated: true },
+  };
+  for (const [road, more] of Object.entries(outs)) {
+    const { lives, drains } = actors(0, 1);
+    const v = await stand({ composed: [1], faceLife: lives, output: () => boundOutcomeOutput({ face: 1, worn: 0, visit: true, ...more }), hold: new Set(["call"]) });
+    const line = await v.connect();
+    line.send({ ...VISIT, requestedBy: "0xplace", requestId: road });
+    await vi.waitFor(() => expect(v.placed).toHaveLength(1));
+    const closed = lives.close(1, "pulama closing");
+    await vi.waitFor(() => expect(drains).toHaveLength(1));
+    drains[0]!(); await closed;
+    v.release();
+    await vi.waitFor(() => expect(line.heard).toHaveLength(1));
+    expect(line.heard[0], road).toMatchObject({ status: "error", refusal: { reason: "face-not-open" } });
+    const later = [line.heard[0], await v.oneShot({ op: "receipt", requestId: road }), await v.oneShot({ ...VISIT, requestedBy: "0xplace", requestId: road })];
+    expect(JSON.stringify(later), road).not.toContain(BODY);
+  }
+});
+
+test("RED: a visit whose answer names no face, or one this vessel holds no actor for, refuses visit-face-unknown on both roads with no body", async () => {
+  const { lives } = actors(0, 1);
+  for (const face of [undefined, "h1", 7]) {
+    const v = await stand({ composed: [1], faceLife: lives, output: () => ({ visit: true, ...(face === undefined ? {} : { face }), text: BODY }) });
+    const env = await v.open("h0");
+    for (const reply of [await v.oneShot({ ...VISIT, requestedBy: "0xplace", requestId: "nameless" }), await v.peer.ask({ op: "session:call", ...env, requestId: "nameless-s", ...VISIT })]) {
+      expect(reply, String(face)).toMatchObject({ status: "error", refusal: { reason: "visit-face-unknown" } });
+      expect(JSON.stringify(reply)).not.toContain(BODY);
+    }
+  }
 });
 
 test("RED XV2 (#407 H4): a one-shot line naming a lit sibling as its presenter refuses presenter-rides-a-session, and nothing places; the worn face's line places", async () => {
