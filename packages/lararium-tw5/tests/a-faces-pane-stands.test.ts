@@ -21,7 +21,7 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
     return e.wiki.renderTiddler("text/html", "$:/temp/test/faces");
   };
   const words = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-  const face = (n: number, fields: Record<string, string>): void => e.setTiddler({ title: `${FACE}h${n}`, short: `face h${n}`, ordinal: String(n), here: "no", stands: "dark", key: "", switch: "no", text: "", ...fields });
+  const face = (n: number, fields: Record<string, string>): void => e.setTiddler({ title: `${FACE}h${n}`, short: `face h${n}`, ordinal: String(n), here: "no", stands: "dark", key: "", text: "", ...fields });
   const line = (html: string, n: number): string => html.split("data-lar-face=").find((part) => part.startsWith(`"h${n}"`)) ?? "";
 
   beforeAll(async () => {
@@ -44,7 +44,7 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
     e.setTiddler({ title: READING, known: "yes", drawn: "here", text: "" });
     e.setTiddler({ title: `$:/lares/names/${KEY}`, text: "gecko" });
     face(0, { here: "yes", stands: "lit", key: KEY });
-    face(1, { stands: "lit", switch: "yes" });
+    face(1, { stands: "lit" });
     face(2, { stands: "dark" });
     const html = draw(PANE);
     expect(line(html, 0)).toContain("face h0");
@@ -52,7 +52,6 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
     expect(line(html, 0)).toMatch(/this tab wears/i);
     expect(line(html, 1)).toMatch(/stands lit/i);
     expect(line(html, 2)).toMatch(/stands dark/i);
-    expect(line(html, 0)).not.toContain("tm-lares-switch-face");
     expect(words(html)).not.toMatch(/persona|group/i);
   });
 
@@ -60,26 +59,32 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
     expect(line(draw(PANE), 1)).not.toContain("gecko");
   });
 
-  test("a switch press stands only where the page can name the target; elsewhere the mark tells what stays owed", () => {
+  test("every held face but the tab's own carries a switch press", () => {
     const html = draw(PANE);
-    expect(line(html, 1)).toMatch(/aria-label="Switch this tab to face h1/);
-    expect(line(html, 2)).not.toMatch(/aria-label="Switch this tab/);
-    expect(line(html, 2)).toContain("lar-faces-owed");
-    expect(e.wiki.getTiddlerText("$:/lares/faces-pane/stub/switch")).toMatch(/h/);
+    expect(line(html, 0)).not.toContain("Switch this tab");
+    for (const n of [1, 2]) expect(line(html, n)).toContain(`aria-label="Switch this tab to face h${n}"`);
+    expect(html).not.toContain("lar-faces-owed");
   });
 
-  test("an unsaid standing draws from its stub's words", () => {
+  test("a standing the vessel left unsaid says so", () => {
     face(2, { stands: "unsaid" });
-    expect(line(draw(PANE), 2)).toContain(String(e.wiki.getTiddlerText("$:/lares/faces-pane/stub/stands")).split("\n")[0]!.trim());
+    expect(line(draw(PANE), 2)).toMatch(/has not said how it stands/i);
+  });
+
+  test("the name field unfolds from the + press", () => {
+    const shut = draw(PANE);
+    expect(shut).toContain('aria-label="Found a face"');
+    expect(shut).not.toContain("<input");
+    e.setTiddler({ title: "$:/temp/lares/faces/naming", text: "yes" });
+    expect(draw(PANE)).toContain("<input");
+    e.setTiddler({ title: "$:/temp/lares/faces/naming", text: "" });
   });
 
   test("the presses ride widget messages the root widget hears", () => {
-    const html = draw(PANE);
     const source = String(e.wiki.getTiddlerText(PANE));
     expect(source).toContain('message="tm-lares-switch-face"');
     expect(source).toContain('message="tm-lares-forget-face"');
     expect(source).toContain('message="tm-lares-found-face"');
-    expect(html).toContain("<input");
   });
 
   test("the quiet mark draws once the page lays a reading, and opens the pane's tab", () => {

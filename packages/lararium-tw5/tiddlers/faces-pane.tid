@@ -23,8 +23,7 @@ type: text/vnd.tiddlywiki
 	kind={{{ [<currentTiddler>get[here]match[yes]then[worn]] ~[<currentTiddler>get[stands]] ~[[unsaid]] }}}
 	mark={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/lares/FaceMarkFilter]!is[draft]get[text]] }}}>
 <$let book={{{ [<key>!is[blank]addprefix[$:/lares/names/]] }}}
-	says={{{ [<kind>match[worn]then[this tab wears this face]] ~[<kind>match[lit]then[stands lit]] ~[<kind>match[dark]then[stands dark]] ~[[$:/lares/faces-pane/stub/stands]get[text]split[
-]first[]] }}}>
+	says={{{ [<kind>match[worn]then[this tab wears this face]] ~[<kind>match[lit]then[stands lit]] ~[<kind>match[dark]then[stands dark]] ~[[the vessel has not said how it stands]] }}}>
 <div class=`lar-face lar-face-$(kind)$` data-lar-face=`h$(ordinal)$`>
 <span class="lar-face-mark" role="img" title=<<says>> aria-label=<<says>>><$transclude $tiddler=<<mark>> $mode="inline"/></span>
 <span class="lar-face-short"><$text text={{!!short}}/></span>
@@ -37,10 +36,8 @@ type: text/vnd.tiddlywiki
 {{$:/core/images/edit-button}}
 </$button>
 <%endif%>
-<%if [<currentTiddler>get[switch]match[yes]] %>
+<%if [<currentTiddler>get[here]!match[yes]] %>
 <$button class="tc-btn-invisible lar-face-press lar-face-switch" message="tm-lares-switch-face" param={{!!ordinal}} tooltip=`Switch this tab to face h$(ordinal)$. The page loads again and that face asks for its unlock.` aria-label=`Switch this tab to face h$(ordinal)$`>{{$:/lares/faces-pane/mark/switch}}</$button>
-<%elseif [<currentTiddler>get[here]!match[yes]] %>
-<span class="lar-face-press lar-faces-owed" title={{$:/lares/faces-pane/stub/switch}} aria-label="no switch from this tab yet">{{$:/lares/faces-pane/mark/switch}}</span>
 <%endif%>
 </div>
 </$let>
@@ -53,9 +50,11 @@ type: text/vnd.tiddlywiki
 <%if [prefix[$:/temp/lares/faces/face/]count[]match[0]] %><p class="lar-faces-note">This browser holds no face yet.</p><%endif%>
 <%if [[$:/temp/lares/faces/reading]get[drawn]match[elsewhere]] %><p class="lar-faces-note">This tab's face stands lit; the vessel draws another.</p><%endif%>
 <div class="lar-faces-found">
-<span class="lar-face-mark">{{$:/core/images/new-button}}</span>
-<$edit-text tiddler="$:/temp/lares/face/name" tag="input" default="" placeholder="found a face: a pet name" class="lar-faces-input"/>
-<$button class="tc-btn-invisible lar-face-press" message="tm-lares-found-face" param={{$:/temp/lares/face/name}} tooltip="Found a face wearing this name. The page loads again and asks what the face needs." aria-label="Found a face">{{$:/core/images/done-button}}</$button>
+<$button class="tc-btn-invisible lar-face-mark lar-faces-unfold" set="$:/temp/lares/faces/naming" setTo={{{ [[$:/temp/lares/faces/naming]get[text]match[yes]then[]] ~[[yes]] }}} tooltip="Found a face" aria-label="Found a face">{{$:/core/images/new-button}}</$button>
+<%if [[$:/temp/lares/faces/naming]get[text]match[yes]] %>
+<$edit-text tiddler="$:/temp/lares/face/name" tag="input" default="" placeholder="a pet name" focus="yes" class="lar-faces-input"/>
+<$button class="tc-btn-invisible lar-face-press lar-faces-make" message="tm-lares-found-face" param={{$:/temp/lares/face/name}} tooltip="Found a face wearing this name. The page loads again and asks what the face needs." aria-label="Found the face with this name">{{$:/core/images/done-button}}</$button>
+<%endif%>
 </div>
 <$list filter="[[$:/temp/lares/face/said]is[tiddler]]"><p class="lar-faces-note"><$text text={{!!text}}/></p></$list>
 <%if [prefix[$:/temp/lares/faces/face/]get[here]match[yes]] %>

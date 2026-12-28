@@ -45,7 +45,7 @@ import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standOnSurface } from "./surface-fallback.js";
 import { standUnsentWrites } from "./unsent-writes.js";
-import { forgetTabFace, selectTabFace } from "../vessel-port.js";
+import { forgetTabFace } from "../vessel-port.js";
 import { makeFacesReading } from "./faces-reading.js";
 import { defaultReadFace } from "../live-status.js";
 
@@ -65,7 +65,7 @@ house["boot"] = boot;
 const readings = makeVesselReadings();
 boot.on(readings.hear);
 /** The faces this browser holds, for the faces pane's `$:/temp` tiddlers (`faces-reading.ts`). */
-const faces = makeFacesReading({ storage: () => { try { return sessionStorage; } catch { return null; } }, readFace: () => defaultReadFace(location) });
+const faces = makeFacesReading({ readFace: () => defaultReadFace(location) });
 boot.on(faces.hear);
 /** What a keeper waits on (`tools/page-walk.mjs`): `{ painted: true }` once the story river paints, or `{ fault }`. */
 house["painted"] = readings.painted();
@@ -270,12 +270,11 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     // The alert's forget press (a refusal of this tab's face): the root widget hears it.
     (made.tw as unknown as { rootWidget?: { addEventListener(type: string, listener: () => boolean): void } }).rootWidget
       ?.addEventListener("tm-lares-forget-face", () => { forgetAndReload(); return true; });
-    // The faces pane's switch press: the tab selects the face by its ordinal and reloads, and that face's own unlock admits it.
+    // The faces pane's switch press: the vessel tells this tab alone which face to wear, the boot reloads under it, and that
+    // face's own unlock admits it.
     (made.tw as unknown as { rootWidget?: { addEventListener(type: string, listener: (event: { param?: string }) => boolean): void } }).rootWidget
       ?.addEventListener("tm-lares-switch-face", (press) => {
-        const target = faces.targetOf(Number(press.param));
-        if (target === null) made.alert("faces", "This tab cannot name that face yet, so it stays on the face it wears.");
-        else { selectTabFace(target); location.reload(); }
+        void faces.choose(Number(press.param)).catch((error: unknown) => made.alert("faces", `This tab stays on the face it wears: ${error instanceof Error ? error.message : String(error)}`));
         return true;
       });
     // A vessel that dialed its seeding peer before, and finds it away: one plain line. One that never dialed says nothing.

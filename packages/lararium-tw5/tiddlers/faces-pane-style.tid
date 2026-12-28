@@ -88,13 +88,22 @@ button.lar-face-press:focus-visible svg {
 	color: <<colour primary>>;
 }
 
-.lar-faces-owed {
-	opacity: 0.3;
-	cursor: help;
+.lar-faces-found button.lar-faces-unfold {
+	min-height: 32px;
+	padding: 0;
+	cursor: pointer;
 }
 
 .lar-faces-found .lar-face-mark svg {
+	width: 1em;
+	height: 1em;
+	margin: 0;
 	fill: <<colour muted-foreground>>;
+}
+
+.lar-faces-found button.lar-faces-unfold:hover svg,
+.lar-faces-found button.lar-faces-unfold:focus-visible svg {
+	fill: <<colour primary>>;
 }
 
 .lar-faces .lar-faces-input {
@@ -102,7 +111,7 @@ button.lar-face-press:focus-visible svg {
 	min-width: 0;
 	padding: 0.2em 0;
 	border: none;
-	border-bottom: 1px dashed <<colour muted-foreground>>;
+	border-bottom: 1px solid <<colour tiddler-border>>;
 	background: transparent;
 	color: <<colour foreground>>;
 	font: inherit;
