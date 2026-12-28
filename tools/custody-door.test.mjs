@@ -63,8 +63,10 @@ async function stand(root) {
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
   const child = spawn(process.execPath, [nodeMain, "--root", root, "--port", String(port)], { cwd: join(repo, "packages/lararium-node"), env });
   let log = "";
-  child.stdout.on("data", (d) => { log += String(d); });
-  child.stderr.on("data", (d) => { log += String(d); });
+  // The daemon's words reach this test's own output as they come, so a walk that stands still names the step it stands at.
+  const hear = (d) => { log += String(d); process.stdout.write(d); };
+  child.stdout.on("data", hear);
+  child.stderr.on("data", hear);
   const lives = () => (log.match(/phase → live/g) ?? []).length;
   await new Promise((resolve, reject) => {
     const poll = setInterval(() => {
