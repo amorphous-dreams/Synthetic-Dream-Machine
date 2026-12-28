@@ -27,7 +27,11 @@ import { homesBackend } from "./homes-backend.js";
 
 /** Where one hive rests: its archive, its sealed pieces and its notes. */
 export interface HiveRests { readonly archive: HiveRest; readonly pieces: PieceRest; readonly folds: FoldNotes; readonly locks: LockNotes; close(): void | Promise<void> }
-export interface HomeLit extends Pick<HiveBackendPorts, "circle" | "aside"> {
+export interface HomeLit extends Pick<HiveBackendPorts, "aside" | "kin"> {
+  /** The circle this home's new locks belong to, or the act that finds it once the hive stands. */
+  readonly circle?: string | ((hive: Hive) => Promise<string>);
+  /** This home links to no sibling here: another home of the same face stands apart from it (`nexus-home`). */
+  readonly alone?: boolean;
   readonly seed: () => Promise<Uint8Array>; readonly rests: HiveRests;
   /** Whoever answers this face's named acts (`face-acts`). The place shows no face and names none. */
   readonly acts?: FaceActs;
@@ -67,8 +71,8 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   type Home = LitHome & { readonly rests: HiveRests };
   let moved: (id?: string) => Promise<void> = async () => {};
   const stand = async (lit: HomeLit): Promise<Home> => {
-    const { seed, rests, acts = null, ...ports } = lit;
-    try { const hive = await Hive.open({ seed, rest: rests.archive }); return { hive, rests, acts, backend: new HiveBackend({ ...ports, hive, rest: rests.pieces, folds: rests.folds, locks: rests.locks, held: (store) => { void moved(store).catch((error: unknown) => { fault(store, error); }); }, fault }) }; }
+    const { seed, rests, acts = null, circle: named, alone: _alone, ...ports } = lit;
+    try { const hive = await Hive.open({ seed, rest: rests.archive }), circle = typeof named === "function" ? await named(hive) : named; return { hive, rests, acts, backend: new HiveBackend({ ...ports, ...(circle === undefined ? {} : { circle }), hive, rest: rests.pieces, folds: rests.folds, locks: rests.locks, held: (store) => { void moved(store).catch((error: unknown) => { fault(store, error); }); }, fault }) }; }
     catch (error) { await rests.close(); throw error; }
   };
   const end = async ({ hive, backend, rests }: Home): Promise<void> => { await backend.close(); await hive.close(); await rests.close(); };
@@ -79,7 +83,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   const parts = new Map<string, Set<() => Promise<void>>>();
   const join = async (key: string, stood: Home): Promise<void> => {
     const mine = new Set<() => Promise<void>>(); parts.set(key, mine);
-    await Promise.all([...standing].filter(([other]) => other !== key).map(async ([other, sibling]) => {
+    await Promise.all([...standing].filter(([other]) => other !== key && parts.has(other)).map(async ([other, sibling]) => {
       const part = await standBeside(stood, sibling), once = async (): Promise<void> => { if (mine.delete(once)) { parts.get(other)?.delete(once); await part(); } };
       mine.add(once); parts.get(other)?.add(once);
     }));
@@ -94,7 +98,7 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
     light: (key, lit) => {
       let home = faces.get(key);
       if (!home) {
-        home = stand(lit).then(async (stood) => { standing.set(key, stood); await join(key, stood); await moved(); return stood; });
+        home = stand(lit).then(async (stood) => { standing.set(key, stood); if (!lit.alone) await join(key, stood); await moved(); return stood; });
         faces.set(key, home); home.catch(() => { faces.delete(key); });
       }
       return home;
