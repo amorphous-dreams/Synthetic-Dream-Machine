@@ -9,7 +9,7 @@ import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js"
 
 const PANE = "lar:///ha.ka.ba/lararium/templates/faces-pane/pane";
 const HEAD = "lar:///ha.ka.ba/lararium/templates/faces-pane/head";
-const DOOR = "lar:///ha.ka.ba/lararium/templates/faces-pane/door";
+const DOOR = "lar:///ha.ka.ba/lararium/templates/hud/panel";
 const FACE = "$:/temp/lares/faces/face/";
 const READING = "$:/temp/lares/faces/reading";
 const KEY = "0123456789ab";
@@ -93,13 +93,13 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
   });
 
   test("the presses ride widget messages the root widget hears", () => {
-    const source = String(e.wiki.getTiddlerText(PANE));
+    const source = `${e.wiki.getTiddlerText(PANE)}${e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/faces-pane/lines")}`;
     expect(source).toContain('message="tm-lares-switch-face"');
     expect(source).toContain('message="tm-lares-forget-face"');
     expect(source).toContain('message="tm-lares-found-face"');
   });
 
-  test("the quiet mark draws once the page lays a reading, and opens the pane's tab", () => {
+  test("the quiet mark draws once the page lays a reading, and the HUD opens the pane's tab", () => {
     expect(e.wiki.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/SideBarSegment]]")).toContain(HEAD);
     expect(draw(HEAD)).toContain("<button");
     expect(String(e.wiki.getTiddlerText(DOOR))).toContain("$:/state/tab-1749438307");
@@ -113,11 +113,11 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
       return e.wiki.renderTiddler("text/html", "$:/temp/test/faces");
     };
     expect(e.wiki.getTiddlerText(SEAT)).toBe("sidebar");
-    expect(draw(HEAD)).toContain('aria-label="Faces"');
-    expect(trail()).not.toContain('aria-label="Faces"');
+    expect(draw(HEAD)).toContain('data-lar-hud="glyph"');
+    expect(trail()).not.toContain('data-lar-hud="glyph"');
     e.setTiddler({ title: SEAT, text: "trail" });
     expect(draw(HEAD)).not.toContain("<button");
-    expect(trail()).toContain('aria-label="Faces"');
+    expect(trail()).toContain('data-lar-hud="glyph"');
     e.setTiddler({ title: SEAT, text: "sidebar" });
   });
 });
