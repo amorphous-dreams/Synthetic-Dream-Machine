@@ -22,9 +22,7 @@
  *   R8 — a refused edit too large for the page's storage still says so after a reload, and that its words left.
  *   R9 — an edit left for a wiki this page has not opened stands on the line, and its press opens that wiki.
  *
- * ONE TAB, ONE NAME (`tab-name.ts`), each walk in Chromium and in Firefox:
- *   T-a — a reload keeps the name the tab's hello sends.
- *   T-b — a tab duplicated while its twin lives takes a fresh name, and the twin keeps its own.
+ * ONE TAB, ONE NAME (`tab-name.ts`), in Chromium and in Firefox (T-a and T-b stand in `a-tab-keeps-its-name.e2e.test.ts`):
  *   T-c — reload after reload, some back to back: no loading document finds the leaving one still holding the name.
  *
  * Every wait reads the page's own word (the story painted, the port adaptor at rest); a timeout only bounds a wait.
@@ -36,6 +34,7 @@ import { chromium, firefox, type BrowserContext, type Page } from "playwright";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { helloName, logged, watchName } from "./tab-name-watch.js";
 
 let baseUrl = "";
 const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
@@ -252,44 +251,6 @@ test("R9: an edit left for a wiki this page has not opened stands on the line, a
 }));
 
 /**
- * Watch one tab's name from outside the page's code: every hello the page posts, every name its tab store takes, and each
- * answer the lock manager gives a document that asks to hold a stored name. The two logs ride the tab's own session store,
- * so they outlast each reload.
- */
-const watchName = (): void => {
-  const hellos: string[] = [];
-  (window as unknown as { __larHellos: string[] }).__larHellos = hellos;
-  for (const proto of [Worker.prototype, MessagePort.prototype] as unknown as { postMessage: (...args: unknown[]) => void }[]) {
-    const post = proto.postMessage;
-    proto.postMessage = function (this: unknown, ...args: unknown[]) {
-      const msg = args[0] as { t?: string; tabSession?: string } | null;
-      if (msg?.t === "hello" && typeof msg.tabSession === "string") hellos.push(msg.tabSession);
-      return post.apply(this, args);
-    };
-  }
-  const set = Storage.prototype.setItem;
-  const log = (key: string, value: string): void => set.call(sessionStorage, key, JSON.stringify([...JSON.parse(sessionStorage.getItem(key) ?? "[]") as string[], value]));
-  Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
-    if (this === sessionStorage && key === "lares:unsent-tab") log("walk:minted", value);
-    set.call(this, key, value);
-  };
-  const request = LockManager.prototype.request as unknown as (...args: unknown[]) => Promise<unknown>;
-  (LockManager.prototype as unknown as { request: unknown }).request = function (this: LockManager, name: string, ...rest: unknown[]) {
-    const [options, callback] = rest as [{ ifAvailable?: boolean }, ((lock: unknown) => unknown) | undefined];
-    if (!name.startsWith("lares:unsent-tab:") || typeof callback !== "function" || !options.ifAvailable) return request.call(this, name, ...rest);
-    return request.call(this, name, options, (lock: unknown) => { log("walk:claims", lock ? "free" : "held"); return callback(lock); });
-  };
-};
-
-/** The name this document's hello sent: the walk waits for the hello itself. */
-const helloName = async (page: Page): Promise<string> => {
-  await page.waitForFunction(() => ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: WAIT });
-  return page.evaluate(() => (window as unknown as { __larHellos: string[] }).__larHellos[0]!);
-};
-const storedName = (page: Page): Promise<string | null> => page.evaluate(() => sessionStorage.getItem("lares:unsent-tab"));
-const logged = (page: Page, key: "walk:minted" | "walk:claims"): Promise<string[]> => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) ?? "[]") as string[], key);
-
-/**
  * A walk of the tab's name waits on the hello, which the page posts while its vessel boots. A full stand takes more than the
  * name asks, and the built page paints no story in this host's headless Firefox; Chromium alone also waits for the story.
  */
@@ -310,24 +271,6 @@ for (const [engine, type] of [["chromium", chromium], ["firefox", firefox]] as c
   };
   /** Reload and wait for the loading document's hello. */
   const reloaded = async (page: Page): Promise<string> => { await page.reload(); return helloName(page); };
-
-  test(`T-a (${engine}): a reload keeps the tab's name in the hello`, () => named("name-reload", async (_context, page) => {
-    const before = await helloName(page);
-    assert.equal(before, await storedName(page), "the hello sends the name the tab stores");
-    assert.equal(await reloaded(page), before, "the page that loads sends the same name");
-  }));
-
-  test(`T-b (${engine}): a duplicate of a living tab takes a fresh name, and the living tab keeps its own`, () => named("name-twin", async (context, page) => {
-    const original = await helloName(page);
-    // `window.open` copies the opener's session store, as a duplicated tab does.
-    const [twin] = await Promise.all([context.waitForEvent("page"), page.evaluate(() => { window.open(location.href); })]);
-    const fresh = await helloName(twin);
-    assert.notEqual(fresh, original, "the duplicate's hello sends a name of its own");
-    assert.equal(await storedName(twin), fresh, "the duplicate stores that name");
-    assert.equal(await storedName(page), original, "the living tab keeps its name");
-    assert.equal(await reloaded(twin), fresh, "the duplicate keeps its own name across a reload");
-    assert.equal(await reloaded(page), original, "the living tab keeps its name across a reload");
-  }));
 
   test(`T-c (${engine}): a run of reloads, some back to back: no document finds the leaving one still holding the name`, () => named("name-run", async (_context, page) => {
     const first = await helloName(page);
