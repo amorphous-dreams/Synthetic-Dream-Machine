@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { CANON, DAEMON, PERSONAL, rig } from "./door-rig.js";
-import { wikiSkip, skipNote } from "./test-wiki.js";
+import { bootTestWiki, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 import { isPersonalTitle } from "../src/filters/lar-kind.js";
 
 const body = (file: string) => readFileSync(new URL(`../tiddlers-lararium/${file}.tid`, import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
@@ -60,6 +60,23 @@ describe.skipIf(wikiSkip)(`names draw from the private book${skipNote}`, () => {
     expect(await house.layer(PERSONAL, book)).toBe("Friend");
     expect(await house.layer(DAEMON, book)).toBeNull();
     expect(await house.layer(CANON, book)).toBeNull();
+  });
+
+  test("the frame draws its subtitle from the book without changing the page", async () => {
+    const engine = await bootTestWiki();
+    const wiki = engine.wiki as any;
+    const key = "123456789abc", title = "lar:///ha.ka.ba/garden/notes";
+    wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/functions/who", tags: "$:/tags/Global", text: body("who") });
+    wiki.addTiddler({ title: "$:/core/ui/ViewTemplate/subtitle/modifier", tags: "$:/tags/ViewTemplate/Subtitle", text: body("subtitle-modifier") });
+    wiki.addTiddler({ title: prefix + key, text: "Friend" });
+    wiki.addTiddler({ title, text: "untouched", modifier: key, modified: "20261103120000000" });
+    const source = `${GLOBAL_IMPORT}<$tiddler tiddler="${title}"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/nav-line"/></$tiddler>`;
+    const draw = () => wiki.renderText("text/html", "text/vnd.tiddlywiki", source);
+    expect(draw()).toContain("Friend");
+    wiki.addTiddler({ title: prefix + key, text: "Neighbour" });
+    expect(draw()).toContain("Neighbour");
+    expect(wiki.getTiddler(title).fields.text).toBe("untouched");
+    expect(wiki.getTiddler(title).fields.modifier).toBe(key);
   });
 
 });
