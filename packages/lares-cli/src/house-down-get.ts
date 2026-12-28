@@ -165,9 +165,13 @@ function recipeUnspokenDown(argv: readonly string[]): string | null {
 /**
  * Print the answer a stood-down house gives a `get` line and return its exit (0: a path and an await both answer; 2: the line named `recipe=`), or null
  * where the line holds no `get` this door answers. `json=true` on the line asks the envelope; any other asks the bare line.
+ *
+ * `form=text` ASKS FOR THE WORDS ALONE, so its stdout carries words or nothing: a path or an await there would land in a caller's file as the page's own
+ * text. The same line goes to stderr, and the exit reads 6, the owed one.
  */
 export function answerHouseDown(argv: readonly string[], house: string | null, canonBags: string | null = process.env["LAR_BAGS"] ?? null,
-  write: (text: string) => void = (text) => { process.stdout.write(text); }): number | null {
+  write: (text: string) => void = (text) => { process.stdout.write(text); },
+  aside: (text: string) => void = (text) => { process.stderr.write(text); }): number | null {
   const json = argv.includes("json=true");
   const unspoken = argv[0] === "get" ? recipeUnspokenDown(argv) : null;
   if (unspoken !== null) {
@@ -176,6 +180,10 @@ export function answerHouseDown(argv: readonly string[], house: string | null, c
   }
   const answer = houseDownGet(argv, house, canonBags);
   if (answer === null) return null;
+  if (!json && argv.includes("form=text")) {
+    aside(answer.kind === "await" ? `${houseDownLine(answer)}\n` : `lares get: owed: the house stands down, and form=text asks for the words. The page rests on disk at:\n${houseDownLine(answer)}\n`);
+    return 6;
+  }
   write(json ? `${JSON.stringify({ ok: true, data: houseDownData(answer) })}\n` : `${houseDownLine(answer)}\n`);
   return 0;
 }
