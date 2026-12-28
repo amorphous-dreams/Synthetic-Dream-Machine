@@ -53,7 +53,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares wiki hold
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki hold]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`handler/host asks/wiki-hold wants/held spells/[[lares wiki hold]] ~ the terminal`>>
 ```
 
 <<~/ahu>>
@@ -79,6 +79,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lkYVQmMVwfkWdUJ0mWVGV-JwQWZTg9MdjaosZDCCXa4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C3qOTApQEI0lEiIHjrQqDnRQqmDgw9HJBapeAkDZRXs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

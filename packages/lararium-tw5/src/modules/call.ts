@@ -134,6 +134,8 @@ export interface CallPlan {
   readonly seat?: boolean | undefined;
   /** True where the host or seat door names `dry/walks`: a `_` carry reaches it, and it lands nothing. */
   readonly dryWalks?: boolean | undefined;
+  /** The house verb a host line names (`asks/<verb>`), with the answer key that must read true where one stands (`wants/<key>`). */
+  readonly asks?: { readonly verb: string; readonly wants?: string } | undefined;
   /** The lens a `mu` param asked and the cell that answers it (landing 6); absent where the call names no `mu`. */
   readonly mu?: MuCall | undefined;
   /** The range an `aperture` param asked, read to its band (the keyword head); absent where the call names none. */
@@ -998,6 +1000,17 @@ export function handlerOf(reader: CallReader, carrier: string, surface: AffordSu
   return lines.some((r) => r.params["handler"] === "host") ? "host" : null;
 }
 
+/**
+ * THE HOUSE VERB A HOST LINE ASKS (`asks/<verb>`): the terminal sends that verb with the bound params, so the card seats no
+ * function of its own there. `wants/<key>` names the answer key that must read true for the act to stand. Null where none stands.
+ */
+export function asksOf(reader: CallReader, carrier: string, surface: AffordSurface): { readonly verb: string; readonly wants?: string } | null {
+  const lines = skinLines(reader.textOf, carrier).filter((r) => r.params["handler"] === "host");
+  const line = lines.find((r) => r.name === surface) ?? lines[0];
+  const verb = (line?.params["asks"] ?? "").trim(), wants = (line?.params["wants"] ?? "").trim();
+  return verb === "" ? null : { verb, ...(wants === "" ? {} : { wants }) };
+}
+
 /** True where the door that runs the carrier on this surface says it walks a dry path (`dry/walks` on its skin line). */
 export function walksDry(reader: CallReader, carrier: string, surface: AffordSurface): boolean {
   const lines = skinLines(reader.textOf, carrier);
@@ -1049,6 +1062,7 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
   const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound, params, speak);
   const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound, params, speak);
   const handler = handlerOf(reader, carrier, surface);
+  const asks = handler === "host" ? asksOf(reader, carrier, surface) : null;
   const shaped: Record<string, unknown> = { ...bound };
   // REST IS THE GROUND: a `00` carry leaves the bound params, so no seat or host door ever reads a lens it never asked. A door
   // that tables its own `00` cell (the msg door's retract, the watch's unask: the seed's Arcana, unask-the-question) answers an
@@ -1064,6 +1078,7 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
     host: handler !== null, seat: handler === "seat", dryWalks: handler !== null && walksDry(reader, carrier, surface),
     ...(mu !== undefined ? { mu, muDefaulted: params["mu"] === undefined } : {}),
     ...(aperture !== undefined ? { aperture } : {}),
+    ...(asks !== null ? { asks } : {}),
     ...(act !== null ? { act } : {}),
     ...(page !== null ? { page } : {}),
     ...(checks !== null ? { checks } : {}),
@@ -1202,7 +1217,7 @@ export function hostAnswer(plan: CallPlan, receipt: CallReceipt): Record<string,
   // otherwise, before the host sees a plan.
   if (isDryPlan(plan) && plan.dryWalks !== true) throw dryUnwalked(plan);
   const seat: VoiceSeat = plan.seat === true ? "seat" : "host";
-  return muAnswer(stampAnswer({ handler: seat, address: plan.address, params: plan.params }, plan.address, receipt, seat), plan);
+  return muAnswer(stampAnswer({ handler: seat, address: plan.address, params: plan.params, ...(plan.asks === undefined ? {} : { asks: plan.asks }) }, plan.address, receipt, seat), plan);
 }
 
 /** Iris-Sprite's shrine: the machina's deterministic voice, its templates read through the caller's stack (landing 21). */

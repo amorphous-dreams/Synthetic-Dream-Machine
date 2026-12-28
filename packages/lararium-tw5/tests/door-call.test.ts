@@ -231,6 +231,16 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
     await expect(r.call("lar://shelf/lantern.wick.trims", { wick: "long", recipe: "default" })).rejects.toMatchObject({ reason: expect.stringMatching(/^(recipe-unspoken|address-wikis-crossed)$/) });
   });
 
+  test("★ a host card names the house verb it asks, and the plan carries it beside the bound params ★", async () => {
+    const herm = await rig({ as: "herm" });
+    r = await callRig({ wikis: { herm } });
+    for (const holds of ["lar:///engine.wiki.holds", "lar:///engine.wiki.releases", "lar:///engine.wiki.switches"]) await r.seatCanon(herm, holds);
+    expect(await r.on("cli", "lar:///engine.wiki.holds", { slug: "works" }, everywhere)).toMatchObject({ handler: "host", params: { slug: "works" }, asks: { verb: "wiki-hold", wants: "held" } });
+    expect((await r.on("cli", "lar:///engine.wiki.releases", { slug: "works" }, everywhere))["asks"]).toEqual({ verb: "wiki-release" });
+    expect((await r.on("cli", "lar:///engine.wiki.switches", { slug: "works" }, everywhere))["asks"], "a card that names none carries none").toBeUndefined();
+    expect((await r.on("mcp", "lar:///engine.wiki.holds", { slug: "works" }, everywhere))["asks"], "the seat runs its own").toBeUndefined();
+  });
+
   test("realm act addresses reach their registry seat on MCP with the wiki folded from the address", async () => {
     const shelf = await rig({ as: "shelf" }), herm = await rig({ as: "herm" });
     r = await callRig({ wikis: { shelf, herm } });

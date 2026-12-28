@@ -323,6 +323,27 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { h.refuse = ""; h.replyFor = null; out.mockRestore(); err.mockRestore(); }
   });
 
+  test("★ one runner serves a card that names its verb: it sends the verb, answers its landing, and refuses an unmet want under the answer's own cause ★", async () => {
+    const HOLDS = "lar:///engine.wiki.holds";
+    let landed: Record<string, unknown> = { verb: "wiki-hold", slug: "works", held: true };
+    let mu: Record<string, unknown> = {};
+    h.replyFor = () => (h.calls.length === 1 ? { has: "<<~ has name=`" + HOLDS + "`>>", handler: "host", address: HOLDS, params: { slug: "works" }, asks: { verb: "wiki-hold", wants: "held" }, ...mu } : landed);
+    const out = vi.spyOn(console, "log").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await dispatch([HOLDS, "slug=works"])).toBe(0);
+      expect(h.calls[1]).toEqual({ verb: "wiki-hold", args: { slug: "works" } });
+      h.calls.length = 0;
+      landed = { verb: "wiki-hold", slug: "works", held: false, cause: "hold-full", detail: "ten of ten stand held" };
+      expect(await dispatch([HOLDS, "slug=works"])).toBe(5);
+      expect(err.mock.calls.flat().join(" ")).toContain("hold-full: ten of ten stand held");
+      h.calls.length = 0;
+      mu = { mu: { asked: "pentacle", carry: "_0" } };
+      expect(await dispatch([HOLDS, "slug=works", "mu=pentacle"])).not.toBe(0);
+      expect(h.calls, "a preview sends no hold").toHaveLength(1);
+    } finally { h.replyFor = null; out.mockRestore(); err.mockRestore(); }
+  });
+
   test("★ whether a host door previews is a fact of its code: a layer that claims dry/walks for the repack or the draft pull makes the dry call refuse mu-cell-empty before anything runs ★", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const out = vi.spyOn(process.stdout, "write").mockImplementation((() => true) as never);
