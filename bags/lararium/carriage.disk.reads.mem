@@ -90,7 +90,6 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\function shore.nl() [charcode[10]]
 \function shore.of(key) [<entry>jsonget<key>]
 \function shore.island() [<entry>jsonget[island]match[daemon]then[ (daemon island)]]
 \function shore.why() [<entry>jsonget[settlement],[reason]] ~[[evidence-unread]]
@@ -98,19 +97,19 @@ Testimony: the door checks; this slot grants nothing.
 <$let count={{{ [<answer>jsonget[pendingCount]] }}} pending={{{ [<answer>jsonextract[pending]] }}} bags={{{ [<answer>jsonextract[bags]] }}}>
 <$list filter="[<count>match[0]]" variable="none">the disk shore holds nothing for a hand</$list>
 <$list filter="[<count>!match[0]]" variable="n">
-<$text text=```  settle: `lares shore settle` previews every entry, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions
-$(n)$ pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones```/><$text text=<<shore.nl>>/>
+<$lar.line text=```  settle: `lares shore settle` previews every entry, then asks one yes; `settle=unobserved` beside yes records your testimony for unwatched deletions
+$(n)$ pending removal(s): the file vanished where a base stands; nothing writes back and nothing tombstones```/>
 <$list filter="[<bags>jsonindexes[]]" variable="at"><$let entry={{{ [<bags>jsonextract<at>] }}}>
-<$text text=```  ${ [function[shore.of],[bag]] }$ · ${ [function[shore.of],[count]] }$ pending```/><$text text=<<shore.nl>>/>
+<$lar.line text=```  ${ [function[shore.of],[bag]] }$ · ${ [function[shore.of],[count]] }$ pending```/>
 </$let></$list>
 <$list filter="[<pending>jsonindexes[]limit[200]]" variable="at"><$let entry={{{ [<pending>jsonextract<at>] }}}>
-<$text text=```  ${ [function[shore.of],[uri]] }$  bag ${ [function[shore.of],[bagId]] }$${ [function[shore.island]] }$  ${ [function[shore.of],[path]] }$ · ${ [function[shore.why]] }$```/><$text text=<<shore.nl>>/>
-<$list filter="[<entry>jsonget[retiredBy],[sha]]" variable="sha"><$text text=```      retired by $(sha)$ "${ [<entry>jsonget[retiredBy],[subject]] }$"${ [function[shore.pr]] }$; ashes at ${ [<entry>jsonget[retiredBy],[ashes]] }$```/><$text text=<<shore.nl>>/></$list>
+<$lar.line text=```  ${ [function[shore.of],[uri]] }$  bag ${ [function[shore.of],[bagId]] }$${ [function[shore.island]] }$  ${ [function[shore.of],[path]] }$ · ${ [function[shore.why]] }$```/>
+<$list filter="[<entry>jsonget[retiredBy],[sha]]" variable="sha"><$lar.line text=```      retired by $(sha)$ "${ [<entry>jsonget[retiredBy],[subject]] }$"${ [function[shore.pr]] }$; ashes at ${ [<entry>jsonget[retiredBy],[ashes]] }$```/></$list>
 </$let></$list>
-<$list filter="[<n>subtract[200]compare:number:gt[0]]" variable="more"><$text text=```  $(more)$ more stand unshown: name one bag (bag=)```/><$text text=<<shore.nl>>/></$list>
-<$text text="  steps: `lares shore restore <uri>` · `lares shore remove <uri>`"/><$text text=<<shore.nl>>/>
+<$list filter="[<n>subtract[200]compare:number:gt[0]]" variable="more"><$lar.line text=```  $(more)$ more stand unshown: name one bag (bag=)```/></$list>
+<$lar.line text="  steps: `lares shore restore <uri>` · `lares shore remove <uri>`"/>
 <$list filter="[<bags>jsonindexes[]]" variable="at"><$let entry={{{ [<bags>jsonextract<at>] }}}>
-<$text text={{{ [[  bag steps: `lares shore restore all=true count=]] [function[shore.of],[count]] [[ bag=]] [function[shore.of],[bag]] [[` · `lares shore remove all=true count=]] =[function[shore.of],[count]] =[[ bag=]] =[function[shore.of],[bag]] =[[`]] +[join[]] }}}/><$text text=<<shore.nl>>/>
+<$lar.line text={{{ [[  bag steps: `lares shore restore all=true count=]] [function[shore.of],[count]] [[ bag=]] [function[shore.of],[bag]] [[` · `lares shore remove all=true count=]] =[function[shore.of],[count]] =[[ bag=]] =[function[shore.of],[bag]] =[[`]] +[join[]] }}}/>
 </$let></$list>
 </$list>
 </$let>
@@ -172,6 +171,6 @@ $(n)$ pending removal(s): the file vanished where a base stands; nothing writes 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-M3rUAQ5GLEgro0LOUg5anFUxNCfqvFVWnbWTjJ4fcY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_3En-Da39-UNYHnk-vl-V3DQ90Jgp_KakXp7c02GAss`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -54,7 +54,6 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\function layer.nl() [charcode[10]]
 \function layer.of(key) [<entry>jsonget<key>]
 \function layer.wiki() [<answer>jsonget[address]] ~[<answer>jsonget[recipe]]
 \function layer.working() [<answer>jsonget[working]!match[null]] ~[[(none attached; no layer takes a write)]]
@@ -76,29 +75,29 @@ Testimony: the door checks; this slot grants nothing.
 \function layer.held() [<live>jsonextract[held]jsonindexes[]] :filter[<live>jsonget[held],<currentTiddler>match<wiki>] +[limit[1]then[📌]] ~[[  ]]
 \function layer.surface() [<live>jsonget[activeSurface]match<wiki>then[ ◀ surface]]
 <$list filter="[<answer>jsonget[recipe]]" variable="recipe">
-<$text text=```wiki: ${ [<layer.wiki>] }$  working layer: ${ [<layer.working>] }$```/><$text text=<<layer.nl>>/>
+<$lar.line text=```wiki: ${ [<layer.wiki>] }$  working layer: ${ [<layer.working>] }$```/>
 <$list filter="[<answer>jsonindexes[layers]]" variable="at"><$let entry={{{ [<answer>jsonextract[layers],<at>] }}}>
-<$text text=```  ${ [<layer.reads>] }$ ${ [function[layer.of],[bag]] }$${ [<layer.lands>] }$${ [<layer.says>] }$```/><$text text=<<layer.nl>>/>
+<$lar.line text=```  ${ [<layer.reads>] }$ ${ [function[layer.of],[bag]] }$${ [<layer.lands>] }$${ [<layer.says>] }$```/>
 </$let></$list>
 </$list>
 <$list filter="[<answer>jsonextract[catalog]]" variable="catalog"><$let live={{{ [<answer>jsonextract[activation]] }}} grains={{{ [<answer>jsonextract[residency]] }}}>
-<$text text=```wikis (${ [<catalog>jsonindexes[wikis]count[]] }$):```/><$text text=<<layer.nl>>/>
+<$lar.line text=```wikis (${ [<catalog>jsonindexes[wikis]count[]] }$):```/>
 <$list filter="[<catalog>jsonindexes[wikis]]" variable="at"><$let entry={{{ [<catalog>jsonextract[wikis],<at>] }}}>
-<$text text=```  ${ [function[layer.of],[slug]] }$${ [<layer.kind>] }$ ${ [function[layer.of],[uri]] }$${ [<layer.stack>] }$${ [<layer.differs>] }$```/><$text text=<<layer.nl>>/>
-<$text text=```    ↳ ${ [<layer.doc>] }$```/><$text text=<<layer.nl>>/>
+<$lar.line text=```  ${ [function[layer.of],[slug]] }$${ [<layer.kind>] }$ ${ [function[layer.of],[uri]] }$${ [<layer.stack>] }$${ [<layer.differs>] }$```/>
+<$lar.line text=```    ↳ ${ [<layer.doc>] }$```/>
 </$let></$list>
-<$text text=```wela wikis (${ [<live>jsonindexes[active]count[]] }$/${ [function[layer.live],[activationCap]] }$; 📌 held, exempt from cooling; each other wiki cools to anu when idle):```/><$text text=<<layer.nl>>/>
+<$lar.line text=```wela wikis (${ [<live>jsonindexes[active]count[]] }$/${ [function[layer.live],[activationCap]] }$; 📌 held, exempt from cooling; each other wiki cools to anu when idle):```/>
 <$list filter="[<live>jsonindexes[active]]" variable="at"><$let wiki={{{ [<live>jsonget[active],<at>] }}}>
-<$text text=```  ${ [<layer.held>] }$ $(wiki)$${ [<layer.surface>] }$```/><$text text=<<layer.nl>>/>
+<$lar.line text=```  ${ [<layer.held>] }$ $(wiki)$${ [<layer.surface>] }$```/>
 </$let></$list>
-<$text text="     daemon  (always live; it holds one slot of the cap and stands outside this list)"/><$text text=<<layer.nl>>/>
-<$text text=```  hold budget: ${ [function[layer.live],[holdBudget]] }$, ${ [<layer.budget>] }$ the herm wiki's $:/config/lares/wiki/hold-budget${ [<layer.note>] }$```/><$text text=<<layer.nl>>/>
-<$text text=```held grains (${ [<grains>jsonindexes[pinned]count[]] }$):```/><$text text=<<layer.nl>>/>
-<$list filter="[<grains>jsonindexes[pinned]limit[40]]" variable="at"><$text text=```  ${ [<grains>jsonget[pinned],<at>] }$```/><$text text=<<layer.nl>>/></$list>
-<$list filter="[<grains>jsonindexes[pinned]count[]subtract[40]compare:number:gt[0]]" variable="more"><$text text=```  $(more)$ more stand unshown```/><$text text=<<layer.nl>>/></$list>
-<$text text=```wela grains (${ [<grains>jsonindexes[wela]count[]] }$/${ [<grains>jsonget[hotCap]] }$):```/><$text text=<<layer.nl>>/>
+<$lar.line text="     daemon  (always live; it holds one slot of the cap and stands outside this list)"/>
+<$lar.line text=```  hold budget: ${ [function[layer.live],[holdBudget]] }$, ${ [<layer.budget>] }$ the herm wiki's $:/config/lares/wiki/hold-budget${ [<layer.note>] }$```/>
+<$lar.line text=```held grains (${ [<grains>jsonindexes[pinned]count[]] }$):```/>
+<$list filter="[<grains>jsonindexes[pinned]limit[40]]" variable="at"><$lar.line text=```  ${ [<grains>jsonget[pinned],<at>] }$```/></$list>
+<$list filter="[<grains>jsonindexes[pinned]count[]subtract[40]compare:number:gt[0]]" variable="more"><$lar.line text=```  $(more)$ more stand unshown```/></$list>
+<$lar.line text=```wela grains (${ [<grains>jsonindexes[wela]count[]] }$/${ [<grains>jsonget[hotCap]] }$):```/>
 <$list filter="[<grains>jsonindexes[wela]]" variable="at"><$let entry={{{ [<grains>jsonextract[wela],<at>] }}}>
-<$text text=```  ${ [function[layer.of],[url]] }$  idle ${ [<layer.idle>] }$```/><$text text=<<layer.nl>>/>
+<$lar.line text=```  ${ [function[layer.of],[url]] }$  idle ${ [<layer.idle>] }$```/>
 </$let></$list>
 <$text text=```anu count: ${ [<grains>jsonget[anuCount]] }$```/>
 </$let></$list>
@@ -161,6 +160,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fSdUjSm_vh5T5oMjByWxFA_vsk_FRjqbSAtfyoysTkw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;avQhtbNDH6hdRFBYyf5bSTO8foO_JBTXdKq3kyBrbmk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
