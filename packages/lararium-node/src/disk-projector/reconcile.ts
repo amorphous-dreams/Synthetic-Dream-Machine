@@ -17,13 +17,6 @@ import { _scheduleUnlinkByTitle } from "./dropped.js";
 import { reconcileOrphans } from "./orphans.js";
 import { _leavePendingExcept } from "./pending.js";
 
-/** Reconcile one carrier root through the queue where it runs, and wait for the queue to drain. */
-export async function reconcileNow(core: ProjectorCore, rootUri: string): Promise<void> {
-  if (core.gate === null) { await core.reconcile(rootUri); return; }
-  core.gate.mark(rootUri);
-  await core.gate.idle();
-}
-
 /**
  * Level-triggered reconcile of ONE carrier root against the settled VM state
  * (the projector's authoritative view, per VM-Primacy). Live (its layer

@@ -12,18 +12,6 @@ type Door = (args: ParsedArgs, label: string, verb: string, verbArgs: Record<str
 type RecordRead = (args: ParsedArgs, label: string, title: string, recipe?: string) => Promise<{ fields: Record<string, string>; hash: string | null }>;
 
 /**
- * THE STREAM THIS BODY SERVES, read off the address its launch carries (wake.burns.into-the-stream:
- * `LARES_SUMMONED=<pet>@<stream address>`), never inferred from the pet alone and never read off a wake record: its title and the
- * recipe of the wiki it rests in. An `#/intent` address names no tiddler a body writes, so it refuses.
- */
-export function summonedStreamOf(pet: string, env: Readonly<Record<string, string | undefined>>): { readonly title: string; readonly recipe: string; readonly address: string } {
-  const ref = summonedStreamRef(env);
-  if (ref === null || summonedStream(env) !== pet) throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: this write needs the stream a summons started this process under (LARES_SUMMONED=<pet>@<stream address>), naming this pet", 2);
-  if (ref.name === "#/intent") throw new SpiritRefusal("spirit-stream-unidentified", "spirit-stream-unidentified: the summons names the #/intent slot, which holds no words of a body's own; land them with a slot write", 2);
-  return { title: ref.title, recipe: ref.recipe, address: ref.address };
-}
-
-/**
  * WHERE AN AH LANDS (ah.lands.everywhere): the stream a summons started this process under, where its mark names this pet and a
  * stream; else the shrine root's own ah group (`<shrine>/ah/<h8>`), the familiar's breath beside its streams. Every ah lands as its
  * own tiddler under the shrine, a bare one included; no ah rides the msg log. Pure over the env.

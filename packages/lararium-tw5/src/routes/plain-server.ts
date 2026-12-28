@@ -20,6 +20,14 @@ import { reprDigestOf } from "@lararium/mesh/agile-digest";
 /** The one container name a plain server resolves. */
 export const HOST_ANCHOR = "default";
 
+/** Strip the entity-tag quotes and any weak marker: `W/"abc"` → `abc`. */
+export function baseHashOf(header: string | string[] | undefined): string | null {
+  const raw = Array.isArray(header) ? header[0] : header;
+  if (!raw) return null;
+  const bare = raw.trim().replace(/^W\//, "").replace(/^"(.*)"$/, "$1");
+  return bare === "" || bare === "*" ? null : bare;
+}
+
 /** The refusal for a container the server cannot name, or null when `default` is named. A skin that
  *  addresses one container kind alone (DELETE writes a BAG, as stock's `delete-tiddler.js` does) names
  *  it in `kinds`; the other kind then reads as a container the skin cannot resolve. */

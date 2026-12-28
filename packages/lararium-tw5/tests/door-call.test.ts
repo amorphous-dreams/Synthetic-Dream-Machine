@@ -16,7 +16,7 @@ import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, wiki
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
-import { VerbTable, callDoorOf, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
+import { VerbTable, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
 import { memeText, CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, restCarrier, restIn, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -34,7 +34,7 @@ describe.skipIf(wikiSkip)(`one shape${skipNote}`, () => {
     const title = "Note 04", asked = await r.call("get", { title });
     expect(asked).toMatchObject({ recipe: "default", tiddler: { fields: { title } }, carrier: { carrier: READS, bag: CANON } });
     const utils = (r.engine.$tw as unknown as { utils: { parseMacroInvocationAsTransclusion: MacroCallParse } }).utils;
-    const face = callFaceOf(r.wiki as never, () => callDoorOf(r.table, ctx()), utils.parseMacroInvocationAsTransclusion.bind(utils));
+    const face = callFaceOf(r.wiki as never, () => (plan) => runPlan(r.table, plan, ctx()), utils.parseMacroInvocationAsTransclusion.bind(utils));
     for (const again of [r.call(READS, { title }), r.call("lares get", { title }), r.on("cli", "get", { title }), r.on("mcp", "get", { title }), r.sigil(`<<~ lares get=\`${title}\`>>`), r.sigil(`<<~ lares get={{{ [[${title}]] }}}>>`), face("get", { title }), face(`<<~ lares get=\`${title}\`>>`)]) {
       expect(await again).toMatchObject({ title, tiddler: asked["tiddler"], carrier: asked["carrier"] });
     }
