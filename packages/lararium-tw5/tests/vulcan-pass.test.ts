@@ -186,6 +186,8 @@ describe("the open ask", () => {
     expect(askOf({ ...ask, tags: "summons" })).toBeNull();
     expect(askOf({ ...ask, place: "herm-lanai" })).toBeNull();
     expect(askOf({ ...ask, tags: "[[wake]] x", "doors-only": "true" })!.ask).toMatchObject({ doorsOnly: true });
+    // One title holding a single ] stays whole, so the word inside it tags nothing.
+    expect(askOf({ ...ask, tags: "[[a] wake ]]" })).toBeNull();
   });
   test("a crest msg asks the land hand; the pass names every open ask its records hold", () => {
     const land = { title: `${CREST}c1`, tags: "crest", breath: "ask", subscribable: "land", "caused-by": "bench/p/x@abc1234", target: "develop" };

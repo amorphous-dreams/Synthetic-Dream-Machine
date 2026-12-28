@@ -26,6 +26,7 @@
  */
 
 import { placelessTitle } from "./realm-prefix.ts";
+import { parseTitleList } from "./field-form.ts";
 
 /** Where every spirit's one record stands. */
 export const SPIRIT_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
@@ -217,13 +218,7 @@ export const sealedOf = (fields: Readonly<Record<string, unknown>>): Set<string>
 
 /** A `tags` field read as TiddlyWiki reads a title list: space-joined, a title holding a space double-bracketed. */
 export function tagsOf(raw: string | undefined): string[] {
-  const out: string[] = [];
-  const re = /\[\[([^\]]+)\]\]|(\S+)/g;
-  for (let m = re.exec(raw ?? ""); m !== null; m = re.exec(raw ?? "")) {
-    const tag = m[1] ?? m[2]!;
-    if (!out.includes(tag)) out.push(tag);
-  }
-  return out;
+  return [...(parseTitleList(raw ?? "") ?? [])];
 }
 /** A title list written back as a `tags` field. */
 export const tagsText = (tags: readonly string[]): string => tags.map((t) => (/\s/.test(t) ? `[[${t}]]` : t)).join(" ");
