@@ -43,7 +43,7 @@ import {
   landFrontierCarry,
 } from "@lararium/mesh/frontier-carry";
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
-import { loadFaceAtomKey } from "../face-atom-store.js";
+import { loadFaceAtomKey } from "../face-keeper.js";
 import { heldSeatSigners as heldSeats } from "../held-quorum.js";
 import { actingRealmNexus, nexusOfEpoch, noteVesselRealm, readVesselEdgeBoard, vesselEdgeCharter } from "../edge-board.js";
 import { leaseCharterOf } from "../lease-charter.js";

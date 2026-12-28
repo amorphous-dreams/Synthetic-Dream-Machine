@@ -16,7 +16,7 @@ import { WardRefused } from "../src/ward-slots.js";
 import { soloCosign } from "./ward-cosign-table.js";
 
 const GROUP = "face-group", BRANCH = "feature/x";
-const keyed = async (n: number): Promise<HandStoreSignerPort> => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
+const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 
 /** A vessel that holds no face root: its own signer refuses every signature, as a vessel under a pūlama does. */
 async function stand(opts: { readonly cosign?: HandStoreDoorDeps["cosign"] } = {}) {

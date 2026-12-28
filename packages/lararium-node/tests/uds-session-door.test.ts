@@ -2,6 +2,8 @@
  * uds-session-door.test — the node's production door verifies a face hint afresh: its anchors, its K15 atom and its
  * proof at the Nexus the vessel dials; the hint grants nothing, and a session's presenter names the face's own atom.
  */
+import { keptFaceActs } from "@lararium/keyhive/face-acts";
+import { FaceAtomMissing } from "@lararium/mesh/face-atom-custody";
 import { describe, expect, test } from "vitest";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { readPlaceSessionCertificate } from "@lararium/mesh/face-proof-subjects";
@@ -31,7 +33,7 @@ function door(over: Partial<Parameters<typeof nodeSessionDoor>[0]> = {}) {
     pin: () => PIN, sealHome: "/scratch/seal", onLog: (line) => logged.push(line),
     placeOf: async () => PLACE,
     groupOfFace: async (n) => (n < 2 ? `group-${n}` : null),
-    atomOfGroup: async (g) => seedOf(Number(g.slice(-1))),
+    actsOfGroup: (g) => keptFaceActs({ group: g, seed: async () => seedOf(Number(g.slice(-1))) }),
     targetOf: async ({ personaGroup, pin }) => {
       asked.push({ personaGroup, pin });
       return { target: { face: face(personaGroup), mint: async ({ session }) => {
@@ -78,8 +80,8 @@ describe("the node session door", () => {
   test("each absence refuses by name: a malformed hint, no face, a locked face, no atom, a proof that refuses", async () => {
     expect(await door().d.open({ faceRef: "proof-a", hand: "cli" })).toEqual({ ok: false, refusal: "face-hint-malformed" });
     expect(await door().d.open({ faceRef: "h7", hand: "cli" })).toEqual({ ok: false, refusal: "face-absent" });
-    expect(await door({ atomOfGroup: async () => { throw new CustodyLocked(); } }).d.open({ faceRef: "h0", hand: "cli" })).toEqual({ ok: false, refusal: "face-locked" });
-    expect(await door({ atomOfGroup: async () => null }).d.open({ faceRef: "h0", hand: "cli" })).toEqual({ ok: false, refusal: "face-atom-absent" });
+    expect(await door({ actsOfGroup: () => ({ enacts: async () => { throw new CustodyLocked(); } }) }).d.open({ faceRef: "h0", hand: "cli" })).toEqual({ ok: false, refusal: "face-locked" });
+    expect(await door({ actsOfGroup: (g) => ({ enacts: async () => { throw new FaceAtomMissing(g); } }) }).d.open({ faceRef: "h0", hand: "cli" })).toEqual({ ok: false, refusal: "face-atom-absent" });
     expect(await door({ targetOf: async () => ({ refusal: "admit-absent" }) }).d.open({ faceRef: "h0", hand: "cli" })).toEqual({ ok: false, refusal: "admit-absent" });
   });
 
@@ -101,7 +103,7 @@ describe("the node session door", () => {
   test("RED: with no dial pin the face opens at the vessel's own place: its atom presents, no Nexus proof reads, and the atom certifies the signer", async () => {
     // A PersonaGroup id as Keyhive spells it: the place face's planes derive from it.
     const group = "0x0a1b2c3d4e5f6071";
-    const { d, asked } = door({ pin: () => null, groupOfFace: async () => group, atomOfGroup: async () => seedOf(0) });
+    const { d, asked } = door({ pin: () => null, groupOfFace: async () => group, actsOfGroup: (g) => keptFaceActs({ group: g, seed: async () => seedOf(0) }) });
     const a = await d.open({ faceRef: "h0", hand: "cli" });
     if (!a.ok) throw new Error(a.refusal);
     const atomKey = faceAtomKeyFromSeed(seedOf(0), group).key;
@@ -122,7 +124,7 @@ describe("the node session door", () => {
   test("RED: the place rotates between a frame's check and the signature: the door's place signer reads the head again and refuses anchor-moved", async () => {
     const group = "0x0a1b2c3d4e5f6071";
     let place = PLACE;
-    const { d } = door({ pin: () => null, groupOfFace: async () => group, atomOfGroup: async () => seedOf(0), placeOf: async () => place });
+    const { d } = door({ pin: () => null, groupOfFace: async () => group, actsOfGroup: (g) => keptFaceActs({ group: g, seed: async () => seedOf(0) }), placeOf: async () => place });
     const a = await d.open({ faceRef: "h0", hand: "cli" });
     if (!a.ok) throw new Error(a.refusal);
     const table = new SessionTable("owner");

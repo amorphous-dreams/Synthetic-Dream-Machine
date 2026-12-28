@@ -21,6 +21,7 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
 import type { Credential } from "@lararium/mesh/keyslot-door";
+import type { FaceActs } from "@lararium/mesh/named-act";
 
 /** What the keeper holds for one store, as ids and names: the place unlock and its slot, and each seated face key by the name
  *  it seats under (a PersonaGroup, or a founding's `unnamed:<custodyId>`) with its custody id. */
@@ -72,6 +73,10 @@ export function isKeeperRoute(v: unknown): v is KeeperRoute {
 export interface KeeperSeat {
   /** The standing session, once any dial in flight settles; null while the keeper holds the hello pending. */
   session(): Promise<KeeperSessionDoor | null>;
+  /** A lit face's named acts, signed at the keeper (`face.enacts`): the seed never crosses. */
+  faceActs(group: string): FaceActs;
+  /** The acts the keeper has not answered yet, by name (`keeper-unanswered: …`), or null where none waits. */
+  awaited(): string | null;
   /** Why the keeper refused this vessel's last hello (its reading and its words), or null where it refused none. */
   refusal(): string | null;
   /** One act at the keeper's act door, by name: its answer, or its refusal raised by class. */

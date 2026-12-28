@@ -19,6 +19,7 @@
  */
 import { islandAskRefusal, type EngineWatch } from "./engine-watch.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
+import type { ActSigner } from "@lararium/mesh/named-act";
 import { signSeatDutiesAsk } from "@lararium/mesh/seat-duties";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { askIslandVerb as askOnIsland, IslandAskAbandoned, type IslandAsk, type PlaceIslandVerb } from "@lararium/mesh/island-verb-ask";
@@ -49,7 +50,7 @@ export function askSeatDuties(opts: {
   readonly facts:        { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] };
   /** The vessel's own key and its signer: the proof the island reads, and the requester it names. */
   readonly vesselKey:    string;
-  readonly sign:         (bytes: Uint8Array) => Promise<string>;
+  readonly sign:         ActSigner;
   /**
    * Book this ask under the session seated now (`SessionSignBook.hold`), released once the ask settles. A roll the verb
    * leaves owed settles under that session's signer inside the same act, as a session's own seal would settle it; with

@@ -1,4 +1,5 @@
 /** The place's dial and a face's dial on one vessel: the words each presents share no key and no face name. */
+import { wireKey } from "@lararium/mesh/proven-wire";
 import { expect, test } from "vitest";
 import * as ed25519 from "@noble/ed25519";
 import { standVesselHives, type HiveRests, type HomeLit } from "@lararium/keyhive/vessel-hives";
@@ -34,7 +35,7 @@ test("the place presents its own key and contract, and nothing of the face the v
   const dials = homeDials(hives, { ...base, dialSocket: () => dialSocketTo(gate).socket });
 
   const stand = async (home: string, seed: Uint8Array, backend: typeof face.backend, shown: Parameters<typeof dials.stand>[1]["presentation"]) => {
-    const dial = dials.stand(home, { seed, backend, presentation: shown })!;
+    const dial = dials.stand(home, { key: wireKey(seed), backend, presentation: shown })!;
     const next = new Promise<GateSessionChannel>((resolve) => { seated = resolve; });
     dial.connect();
     const channel = await next, gateEnd = rig.answer(channel);

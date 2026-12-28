@@ -13,8 +13,6 @@
  * (the daemon island's own key for the face), never its root, so seating a device the root already admitted asks nobody.
  */
 import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
-import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
-import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
 import { type HandLineage } from "@lararium/mesh/hand-lineage";
@@ -23,7 +21,8 @@ import {
   CarriedSeatRefused, boardDyadReader, composeSeatRequest, dropCarriedSeatGrant, keepCarriedSeatGrant, keptSeatGrant, placeSeatRequest, readSeatGrant, readSeatRequest, seatGrantAnswering, verifyCarriedSeatGrant,
   type FaceGrantVerdict, type FleetSeatGrant, type FleetSeatRequest, type FounderLineage,
 } from "@lararium/keyhive";
-import { requireBrowserFaceAtomSeed } from "./browser-face-atom.js";
+import { FaceAtomMissing } from "@lararium/mesh/face-atom-custody";
+import { browserFaceKeeping } from "./browser-face-keeper.js";
 import { browserRootFaces, keptOverlays } from "./browser-fleet-root.js";
 import { openBrowserSecretHome } from "./browser-secret-home.js";
 
@@ -47,12 +46,10 @@ export async function browserSeatRequest(opts: { readonly idbName: string; reado
   const home = await openBrowserSecretHome(opts.idbName, opts.repo);
   const hearthAtom = carriedFoundingAtom(home.handle.doc(), opts.personaGroup);
   if (hearthAtom === null) return refuse("seat-hearth-unread", "the landed join carried no founding admission to pin the seat request to.");
-  const seed = await requireBrowserFaceAtomSeed(opts.idbName, opts.personaGroup);
-  try {
-    const atom = { key: faceAtomKeyFromSeed(seed, opts.personaGroup).key, sign: ed25519SignerFromSeed(seed) };
-    if (atom.key.toLowerCase() === hearthAtom) return refuse("seat-self", "this browser founded that face: it holds the seat it would ask for.");
-    return await composeSeatRequest({ group: opts.personaGroup, atom, hearthAtom, contactCard: overlay.contactCard, deviceEdge: overlay.deviceEdge });
-  } finally { seed.fill(0); }
+  const atom = await browserFaceKeeping(opts.idbName).hat(opts.personaGroup);
+  if (atom === null) throw new FaceAtomMissing(opts.personaGroup);
+  if (atom.key === hearthAtom) return refuse("seat-self", "this browser founded that face: it holds the seat it would ask for.");
+  return await composeSeatRequest({ group: opts.personaGroup, atom, hearthAtom, contactCard: overlay.contactCard, deviceEdge: overlay.deviceEdge });
 }
 
 /** The root holder's grant for one carried seat request, through its own standing intent door. */

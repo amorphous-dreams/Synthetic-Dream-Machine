@@ -39,7 +39,7 @@ import { edgeLedgerDocUrl, realmEdgeBoardDocUrl, materializeSharedLarDoc } from 
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { readNexusDoc } from "../nexus-doc.js";
-import { loadFaceAtomKey } from "../face-atom-store.js";
+import { loadFaceAtomKey } from "../face-keeper.js";
 import { unlockedFaceOrdinals } from "../custody-seat.js";
 import { CustodyLocked } from "../custody-holder.js";
 import { resolveFace } from "../face-selector.js";

@@ -14,7 +14,8 @@
 /** Every act a face's key answers by name. */
 export type FaceActName =
   | "intent-entry" | "shore-vow" | "seat-roll" | "face-grant" | "canon-offer"
-  | "offer-key" | "operation-seal" | "operation-open";
+  | "offer-key" | "operation-seal" | "operation-open" | "atom-key" | "place-session"
+  | "promote-act" | "seat-duties-ask" | "hand-store";
 
 /** One act and the record it serves, as plain data. */
 export interface NamedAct { readonly act: FaceActName; readonly record: unknown }
@@ -24,3 +25,14 @@ export type ActSigner = (image: Uint8Array, by: NamedAct) => Promise<string>;
 
 /** Whoever keeps a face's key, as an asker reaches it: a vessel, or the keeper behind one. Its answer may wait, and it may refuse. */
 export interface FaceActs { enacts(by: NamedAct): Promise<unknown> }
+
+/** One act whose answer reads as a word: a signature, a sealed text, a key. */
+export async function enactWord(acts: FaceActs, by: NamedAct): Promise<string> {
+  const answer = await acts.enacts(by);
+  if (typeof answer !== "string") throw new Error(`face-act-unanswered: ${by.act} came back with no word`);
+  return answer;
+}
+/** The public key a face shows, asked of whoever keeps its seed. */
+export const faceKeyFrom = (acts: FaceActs): Promise<string> => enactWord(acts, { act: "atom-key", record: null });
+/** Signs by named act through whoever keeps the key. The image stays with the asker, and the keeper builds its own. */
+export const actSignerOf = (acts: FaceActs): ActSigner => (_image, by) => enactWord(acts, by);

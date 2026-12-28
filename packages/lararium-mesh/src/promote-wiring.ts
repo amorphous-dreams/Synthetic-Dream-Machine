@@ -1,3 +1,4 @@
+import type { ActSigner } from "./named-act.js";
 import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
 import { promoteBoot, type PromoteBootReport } from "./promote-boot.js";
 import { promoteBoardRecords, readPromoteBoard, writePromoteAct, type PromoteFace } from "./promote-board.js";
@@ -12,7 +13,7 @@ export function promoteWiring(opts: {
   foldFace: () => { readonly grant: (signer: string) => boolean }; boardFace: () => PromoteFace | Promise<PromoteFace>;
   stores: { ledger: PromotionPorts["ledger"]; local: PromotionPorts["local"] };
   /** This device's atom: the ledger's owner the ward bytes bind, and the signer of the drops boot lands when a verb owed them (road `L23`). */
-  atom: { readonly key: string; sign(bytes: Uint8Array): Promise<string> }; epoch: () => number;
+  atom: { readonly key: string; readonly sign: ActSigner }; epoch: () => number;
   cas: PromotionPorts["cas"]; wikiItems: (wiki: string) => Promise<readonly PromoteItem[]>;
   restart: (wiki: string, hit?: readonly string[]) => Promise<void | { pending: Promise<void> }>;
   onArrive?: () => Promise<void>;

@@ -10,16 +10,13 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/home-dials
  */
 import { GateDial, type DialPresentation, type GateDialOptions } from "./gate-dial.js";
-import type { LinkBackend } from "./gate-link.js";
-import { wireKey } from "./proven-wire.js";
+import type { LinkHome } from "./gate-link.js";
 
 /** The one gate every home dials. */
 export type HomeGate = Omit<GateDialOptions, "presentation" | "key" | "backend" | "seeks">;
 
-export interface HomeDialled {
-  /** The home's 32-byte seed. The dial reads its wire key from it at once; the caller keeps and wipes its own copy. */
-  readonly seed: Uint8Array;
-  readonly backend: LinkBackend;
+/** One home to dial from: the wire key and backend its links ride (`repo-homes` `linkOf`), what it presents, and whom it seeks. */
+export interface HomeDialled extends LinkHome {
   readonly presentation: DialPresentation;
   /** Whom this home seeks at the far end, read at each call. */
   readonly seeks?: GateDialOptions["seeks"];
@@ -51,11 +48,11 @@ export function homeDials(hives: { darken(key: string): Promise<void> }, gate: H
     await dial?.disconnect();
   };
   return {
-    stand(home, { seed, backend, presentation, seeks }) {
+    stand(home, { key, backend, presentation, seeks }) {
       if (gate === null) return null;
       let dial = standing.get(home);
       if (!dial) {
-        dial = new GateDial({ ...gate, key: wireKey(seed), backend, presentation, ...(seeks ? { seeks } : {}) });
+        dial = new GateDial({ ...gate, key, backend, presentation, ...(seeks ? { seeks } : {}) });
         standing.set(home, dial);
       }
       return dial;
