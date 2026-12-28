@@ -136,5 +136,6 @@ describe("a dial that stays down", () => {
     dial.connect();
     await down;
     expect(faults.length).toBeGreaterThan(0);
+    await dial.disconnect();
   });
 });

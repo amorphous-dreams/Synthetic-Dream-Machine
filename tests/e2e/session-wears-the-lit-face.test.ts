@@ -68,6 +68,8 @@ describe("e2e/session-wears-the-lit-face", () => {
  *       census reads no `held-save`, since the lit sibling's selves record seals under that sibling's own hive
  *   W6  EACH FACE LIVES ONE LIFE: a lock of the lit sibling closes it through its actor before its key locks; it then
  *       refuses work by name while the worn face keeps writing, and a fresh light serves it again
+ *   W9  BOTH FACES ASK AT THE SAME MOMENT: puts and gets of one title cross together, and each face reads its own words; one question
+ *       issued on both planes at once is answered once on each, by that face's own atom
  *   W7  EACH ARCHIVE NAMES ITS FACE (the 2026-11-20 custody incident): wear face 1 with face 0 lit beside it, stop the
  *       daemon, boot it again on the same root and wear face 1 again: face 1 stands (no `ArchiveIdentityMismatch`), and
  *       neither boot's log names a veil archive the seal refused, so no hive's Archive ever reached another face's record; a
@@ -378,6 +380,44 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const after = await walk.cli(["intent", "show", "face=1", "json=true"]);
     const outcomes = (JSON.parse(after.stdout.trim().split("\n").at(-1)!) as Shown).outcomes ?? [];
     expect(outcomes.filter((o) => o.cause === id)).toHaveLength(1);
+  });
+
+  test("W9 BOTH FACES ASK AT THE SAME MOMENT: each one's words land in its own layer under one shared title, and each one's votum is answered once, by its own door", async () => {
+    const TITLE = "$:/walk/asked-together", ROUNDS = 4, FACES = [0, 1] as const;
+    const words = (face: number, n: number): string => `face ${face} speaks, round ${n}`;
+    const together = await Promise.all(Array.from({ length: ROUNDS }, (_, n) => FACES.map(async (face) => {
+      const put = await asFace(walk, face, ["put", `title=${TITLE}/${n}`, `text=${words(face, n)}`, "create=true", "json=true"]);
+      expect(put.code, out(put)).toBe(0);
+      expect(data(put)["face"], out(put)).toBe(face);
+      return await asFace(walk, face, ["get", `title=${TITLE}/${n}`, "json=true"]);
+    })).flat());
+    together.forEach((back, at) => {
+      const n = Math.floor(at / 2), face = FACES[at % 2]!;
+      expect(back.code, out(back)).toBe(0);
+      expect(out(back), "each face reads its own words").toContain(words(face, n));
+      expect(out(back), "and none of the other's").not.toContain(words(1 - face, n));
+    });
+    // THE SAME QUESTION ON BOTH PLANES AT ONCE: two vota, two doors, one outcome each.
+    const args = `args=${JSON.stringify({ today: { year: 2026, month: 11, day: 22 } })}`;
+    const issued = await Promise.all(FACES.map((face) => walk.cli(["intent", "issue", "ddate", `face=${face}`, "every=true", args])));
+    const ids = issued.map((r) => { expect(r.code, out(r)).toBe(0); return r.stdout.trim().split("\n").at(-1)!.trim(); });
+    type Outcome = { cause: string; signer: string; result: Record<string, unknown> };
+    const answers = async (face: number): Promise<Outcome[]> => {
+      const show = await walk.cli(["intent", "show", `face=${face}`, "json=true"]);
+      const all = show.code === 0 ? (JSON.parse(show.stdout.trim().split("\n").at(-1)!) as { outcomes?: Outcome[] }).outcomes ?? [] : [];
+      return all.filter((o) => ids.includes(o.cause));
+    };
+    let answered: Outcome[][] = [[], []];
+    for (let look = 0; look < 90 && answered.some((a) => a.length === 0); look++) {
+      answered = await Promise.all(FACES.map(answers));
+      if (answered.some((a) => a.length === 0)) await new Promise((r) => setTimeout(r, 1000));
+    }
+    for (const face of FACES) {
+      expect(answered[face]!.map((o) => o.cause), `face ${face}'s plane holds one outcome, for its own votum`).toEqual([ids[face]]);
+      expect(answered[face]![0]!.result).toMatchObject({ status: "done" });
+    }
+    expect(ids[0], "two planes, two vota").not.toBe(ids[1]);
+    expect(answered[0]![0]!.signer, "each face's own atom signs its answer").not.toBe(answered[1]![0]!.signer);
   });
 
   test("W6 EACH FACE LIVES ONE LIFE: a lock of the lit sibling closes it through its actor before its key locks; it then refuses work by name while the worn face keeps writing, and a fresh light serves it again", async () => {

@@ -84,7 +84,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
 
     const wikiHandle = existingWikiUrl
       ? await opts.repo.find<LarDoc>(existingWikiUrl as AutomergeUrl)
-      : await opts.repo.create<LarDoc>(emptyLarDoc());
+      : await (opts.canonHome ?? opts.repo).create(emptyLarDoc());
     // AT THE VEIL FLOOR the canon document files as the vessel's own before its first byte rests (sealed under the vessel's key).
     if (!existingWikiUrl && opts.veilFloor) await opts.veilFloor.nameCanon(slug, wikiHandle.documentId, wikiHandle.url);
 

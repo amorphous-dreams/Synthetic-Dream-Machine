@@ -48,6 +48,22 @@ describe("a fallen link", () => {
     await dial.disconnect();
   });
 
+  it("a first call that meets silence calls again until the far end stands: a device may wake before its peer", async () => {
+    const rig = await faceGateRig(), pauses = heldPauses(), wire = { down: true };
+    const real = rig.dialOptions().dialSocket!;
+    const dial = dialGate(rig.dialOptions({ pause: pauses.pause, dialSocket: () => wire.down ? silent() : real() }));
+    dial.connect();
+    await expect.poll(() => pauses.asked.length).toBe(1);
+    pauses.asked[0]!.go();
+    await expect.poll(() => pauses.asked.length).toBe(2);
+    wire.down = false;
+    const up = turns(dial, "connected");
+    pauses.asked[1]!.go();
+    rig.answer(await rig.nextChannel());
+    await up;
+    await dial.disconnect();
+  });
+
   it("paces each silent try with a growing pause under one cap", async () => {
     const rig = await faceGateRig(), { dial, gate, pauses, wire } = await linked(rig);
     wire.down = true;

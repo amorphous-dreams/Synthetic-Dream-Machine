@@ -16,8 +16,8 @@
  * EDGES CALL AT ONCE: `connect`, a new presentation (`represent`), and `wake`, which a host calls on network-up or resume.
  * An edge that comes mid-call makes one more call after it.
  *
- * A FALLEN LINK CALLS AGAIN BY ITSELF. A link that stood and ended, with nobody asking, calls again at once. Where that call
- * meets silence, the dial paces its next try (`REDIAL_PACE`: a growing pause with jitter, under a cap) and keeps trying until
+ * A FALLEN LINK CALLS AGAIN BY ITSELF. A link that stood and ended, with nobody asking, calls again at once. Where any call
+ * meets silence, a dial's first one too since its peer may wake later, the dial paces its next try (`REDIAL_PACE`: a growing pause with jitter, under a cap) and keeps trying until
  * a link stands, a gate refuses, or `disconnect`. The pause only paces; no clock gives a call up or names a far end dead.
  *
  * EVERY TURN SAYS ITSELF. `onState` hears each state once: `connecting`, `connected`, `disconnected`, `refused`.
@@ -133,8 +133,6 @@ export class GateDial {
   /** An edge came mid-call. */
   #again = false;
   #stopped = true;
-  /** A link stood and ended, and none has stood since: silence now earns a paced try. */
-  #fallen = false;
   #tries = 0;
   #pausing: AbortController | null = null;
   readonly #stateHearers = new Set<(state: GateDialState) => void>();
@@ -191,7 +189,6 @@ export class GateDial {
   disconnect(): Promise<void> {
     this.#stopped = true;
     this.#again = false;
-    this.#fallen = false;
     this.#edge();
     const call = this.#call;
     if (call === null) return Promise.resolve();
@@ -201,8 +198,8 @@ export class GateDial {
 
   /** A fresh start for the pacing: any standing pause ends unheard. */
   #edge(): void { this.#tries = 0; this.#pausing?.abort(); this.#pausing = null; }
-  /** Drop the call and make one more after it. A link the edge cut still counts as fallen until the next one stands. */
-  #recall(call: Call): void { if (call.stood) this.#fallen = true; this.#again = true; this.#drop(call); }
+  /** Drop the call and make one more after it. */
+  #recall(call: Call): void { this.#again = true; this.#drop(call); }
   #place(): void {
     this.#answer = null;
     const call: Call = { cut: () => {}, live: true, stood: false, link: null, done: Promise.resolve() };
@@ -225,13 +222,12 @@ export class GateDial {
     if (this.#call !== call) return;
     this.#call = null; this.#session = null;
     const fell = call.live && ended.state !== "refused";
-    if (call.live && ended.state === "refused") this.#fallen = false;
-    else if (fell && call.stood) { this.#fallen = true; this.#tries = 0; }
+    if (fell && call.stood) this.#tries = 0;
     this.#turn(call.live ? ended : { state: "disconnected" });
     // A hearer of that state may have stopped the dial, or called already.
     if (this.#stopped || this.#call !== null || this.#pausing !== null) return;
     if (this.#again) { this.#again = false; this.#place(); }
-    else if (fell && this.#fallen) { if (call.stood) this.#place(); else this.#pace(); }
+    else if (fell) { if (call.stood) this.#place(); else this.#pace(); }
   }
   #turn(state: GateDialState): void {
     this.#state = state;
@@ -275,7 +271,7 @@ export class GateDial {
     const channel = dialedChannel({ transport: outcome.transport, socket: { send: (f) => { socket.send(f); }, recv: () => socket.recv(), cut: call.cut } });
     call.link = linkOverGate(channel, "caller", {
       key: this.#opts.key, backend: this.#opts.backend, seeks: () => sought,
-      stood: (peer) => { if (!call.live) return; call.stood = true; this.#fallen = false; this.#turn({ state: "connected", peer, gatePubKey }); },
+      stood: (peer) => { if (!call.live) return; call.stood = true; this.#turn({ state: "connected", peer, gatePubKey }); },
       onSession: (msg) => {
         if (!call.live) return;
         if (msg.kind === HEARTH_FLOOR_PINS_SESSION_KIND) this.#fileFloorPins(msg.body);

@@ -1943,7 +1943,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           },
         };
         registry.register("init-wiki",   underFace("init-wiki", async (args, vctx) => {
-          const made = await makeInitWikiReactor(wikiMintOpts)(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
+          const made = await makeInitWikiReactor({
+            ...wikiMintOpts,
+            // A face's canon document begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
+            ...(hiveDoor && daemonAuth.atom ? { canonHome: homeOf(ctx, daemonAuth.atom.key) } : {}),
+          })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
           // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
           if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ctx.post(mkDaemonWikiSeatsMoved([], [], [made.slug]));
           return made;
