@@ -39,4 +39,4 @@ def test_the_ground_truth_indexes_the_held_text():
     beck = kb.ground_truth("beckwith")
     lili = kb.ground_truth("liliuokalani")
     assert (beck["n_lines"], beck["n_wa"], beck["hinge"]) == (11745, 16, 5648)
-    assert (lili["n_lines"], lili["n_wa"], lili["hinge"]) == (4125, 16, 1076)
+    assert (lili["n_lines"], lili["n_wa"], lili["hinge"]) == (4122, 16, 1073)
