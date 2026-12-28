@@ -127,6 +127,10 @@ describe("K5/K6/K8 — stand, land, revoke: no announce, one founding", () => {
     expect(keys.some((k) => k.startsWith(REALM_BAG_ANNOUNCE_PREFIX))).toBe(false);
     expect(tiddlerText(ledger.d.tiddlers[`${EDGE_LEDGER_PREFIX}${first.realmId}/working/notes`] as never)).toBe("notes");
 
+    // A landing that could not hear every named face (one stands shut) revokes nobody: the engineer keeps the pen.
+    expect((await landWorkingLayer({ slug: "notes" }, [], { ...ports, unheard: true })).removed).toEqual([]);
+    expect(await workingLayerFaceHolds(owner, "notes", eng, "write")).toBe(true);
+
     // K8: a landing whose entry stops naming the engineer revokes the seat it noted; the address stands.
     const third = await landWorkingLayer({ slug: "notes" }, [], ports);
     expect(third.removed).toEqual(["joshua-fontany-engineer"]);

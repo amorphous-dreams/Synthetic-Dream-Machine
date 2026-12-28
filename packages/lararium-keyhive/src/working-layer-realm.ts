@@ -303,6 +303,8 @@ export interface LandWorkingLayerPorts {
   readonly ownerFace: string;
   /** True where the wiki's canon stands in the canon source: its one workspace folder rests beside that source and takes no workspace. */
   readonly checkoutSourced?: boolean;
+  /** A face the entry names stands shut, so its circle goes unsaid: an unnamed seat stays until a landing hears them all. */
+  readonly unheard?: boolean;
   /**
    * THE KEY HOLDER (u3, the rest seals for the roster): a face the landing seats reads the working layer's past only from a box a
    * holder of the key hands it. Answers null where the working layer's rest holds no founding yet (the owner's first seal wraps
@@ -358,7 +360,7 @@ export async function landWorkingLayer(
     throw new WorkingLayerRefusal("seat-needs-keyholder", `the working layer of "${entry.slug}" already rests sealed, and no holder of its key stands lit to hand the new seat its lockbox; ${keyholder.cure}`);
   }
   const removed: string[] = [];
-  for (const [face, agentHex] of workingLayerSeats(ports.ledger.doc(), realmId, entry.slug)) {
+  if (!ports.unheard) for (const [face, agentHex] of workingLayerSeats(ports.ledger.doc(), realmId, entry.slug)) {
     if (face === ports.ownerFace || named.has(face)) continue;
     await removeWorkingLayerFace(ports.provider, keyDoc, agentHex);
     removed.push(face);

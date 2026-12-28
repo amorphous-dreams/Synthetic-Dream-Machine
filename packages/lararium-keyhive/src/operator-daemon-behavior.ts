@@ -2964,7 +2964,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           },
           // A WIKI ENTRY'S WORKING LAYER: the owner face stands the wiki's realm, seats each lit member face on the realm's Document,
           // revokes each face the entry stopped naming, and hands each member's hive the seat's events.
-          workingLayer: async (entry, owner, members) => {
+          workingLayer: async (entry, owner, members, unheard) => {
             // A face still lighting stands neither lit nor shut: the share waits on the composition's lights, then reads who stands.
             await facesSettled();
             const ownerHive = holderOf(owner.group);
@@ -2982,6 +2982,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const landed = await landWorkingLayer(entry, seats.map(({ face, agentHex, access }) => ({ face, agentHex, access })), {
               provider: ownerHive, ledger: asLedgerDoc(await workingLayerLedgerOf(ctx)), ownerFace: owner.group,
               checkoutSourced: isHouseCanonBag(meshBagUri(entry.slug)),
+              unheard: unheard || seats.length < members.length,
               // A MEMBER'S CURE NAMES ITS OWN HANDLE: the seat's agent reads back to the member face that took it.
               keyholder: () => realmKeyholder(entry.slug, owner, context, (agentHex) => members.find((m) => m.group === seats.find((one) => one.agentHex === agentHex)?.face)?.handleIndex),
             }).catch(async (error: unknown) => { await tell().catch(() => {}); throw error; });
