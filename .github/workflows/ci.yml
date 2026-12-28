@@ -297,10 +297,6 @@ jobs:
         if: ${{ !cancelled() && steps.wasm.outcome == 'success' }}
         working-directory: packages/tree-sitter-memetic-wikitext
         run: pnpm run gate:fold-ts
-      # ── the browser cells stand dim (operator, 2026-11-20) ──
-      # "disable all browser tests for now, while we move quickly to settle the road": the Chromium pull and the browser floor
-      # crossing (W23: `packages/lararium-web/vitest.crossing.config.ts`, files kept in the tree) rode here and ride no more.
-      # The whole account stands in tools/ci-cells.mjs (BROWSER_DIM) with how to relight.
       # ── pristine upstream (the plugin drops into a PUBLISHED tiddlywiki) ──
       # THE INSTRUMENT AND ITS INVOKER. `meme-routes.e2e` takes `LARES_TW5_JS` and runs the whole contact against any
       # `tiddlywiki.js`; the package suites run it against the FORK. THE SUITE SKIPS LOUDLY WHEN ITS ENGINE IS MISSING, AND A
@@ -466,9 +462,18 @@ jobs:
       - name: Run this cell's package suites
         if: ${{ !cancelled() && steps.holder.outcome == 'success' }}
         run: node tools/ci-cells.mjs run-test "${{ matrix.cell }}" --out "$RUNNER_TEMP/cell" --select "${{ needs.scope.outputs.packages }}"
-      # THE BUILT PAGE OPENS ONCE IN A REAL CHROMIUM: one browser walk (page-stands) rides the web-tw5 cell while the rest stay dim
+      # THE LIT VESSEL SUITES RUN IN A REAL CHROMIUM (operator, 2026-12-28): the short list tools/ci-cells.mjs BROWSER_LIT names.
+      - name: Run the lit browser suites
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'cli-mesh' && (needs.scope.outputs.packages == 'all' || needs.scope.outputs.packages == '' || contains(needs.scope.outputs.packages, '@lararium/browser')) }}
+        timeout-minutes: 20
+        working-directory: packages/lararium-browser
+        env:
+          LAR_BROWSER: lit
+          PW_ENV: LAR_BROWSER
+        run: ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project chromium --maxWorkers=2
+      # THE BUILT PAGE OPENS ONCE IN A REAL CHROMIUM: one page walk (page-stands) rides the web-tw5 cell while the rest stay dim
       # (tools/ci-cells.mjs BROWSER_DIM `lit`). It reads whether a person who follows an invite meets a page or a blank screen.
-      # This step alone enters the pinned Playwright image (tools/pw-container.sh pulls it and mounts the workspace). The image
+      # Both browser steps enter the pinned Playwright image (tools/pw-container.sh pulls it and mounts the workspace). The image
       # holds no pnpm, so node runs vitest; the walk's house root rides in as a mount the runner's user made first.
       - name: Open the built page
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'web-tw5' }}
@@ -540,9 +545,8 @@ jobs:
   # surface-parity) and a BUILT tree — `frame-shape`, `surface-parity`, `rite-commands` and
   # `meme-check-hook` all read dist/ and refuse (or skip) without it.
   #
-  # WHAT IT MUST SKIP, AND WHY: the five hold-outs `witness-all.sh` declares in HELD_OUT — civic ·
-  # crossing · herm-mesh · mesh-scenarios stand docker-compose meshes this runner does not raise,
-  # and browser-weld drives a real browser against a standing app. The script prints each one with
+  # WHAT IT MUST SKIP, AND WHY: the hold-outs `witness-all.sh` declares in HELD_OUT — civic ·
+  # crossing · herm-mesh · mesh-scenarios stand docker-compose meshes this runner does not raise. The script prints each one with
   # its reason under `── held out of this run ──`, so the skip is named IN THIS JOB'S LOG rather
   # than in a comment nobody reads; the step below fails if that roll call is missing, because a
   # skip that stops announcing itself is the silence these witnesses exist to break.

@@ -54,11 +54,10 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
  */
 /**
  * THE BROWSER CELLS STAND DIM IN CI (operator, 2026-11-20: "disable all browser tests for now, while we move quickly to settle
- * the road"). The whole browser side gets a deep Mu from scratch later,
- * and its CI reds had been flaking. One walk opens the built page in Chromium as a step of `web-tw5` (`lit` below), inside the pinned
- * Playwright image; no cell's suites launch a browser: every test cell stands on the bare runner, and the browser vitest projects
- * stand out of the package configs. The test FILES
- * all stay in the tree, untouched, for the browser Mu to relight.
+ * the road"), AND A CHOSEN FEW STAND LIT (operator, 2026-12-28: "Approve turning back on TARGETEED browser CI tests"). `BROWSER_LIT`
+ * names the lit vessel suites, one list the package config and the cloud step both read; `lit` below names the walk that opens the
+ * built page. Each lit set runs as a step of its cell inside the pinned Playwright image, and a red one reds the cell. A suite
+ * joins the list when it guards a promise the founding makes; every other browser file stays in the tree, dark.
  *
  * What still runs from the browser packages is the node-environment slice (isomorphic-by-intent code needs no real browser):
  *   - `@lararium/browser`  `packages/lararium-browser/vitest.config.ts`: project `browser-node`.
@@ -69,6 +68,24 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
  * On the familiar's floor the browser projects run whole under `LAR_BROWSER=1` (each package config joins its browser projects
  * to the run); a red file reads as a finding in that run. BROWSER_DIM below names what CI still keeps dark and how it relights.
  */
+/** The vessel suites the cloud runs in Chromium (`LAR_BROWSER=lit`), from packages/lararium-browser. */
+export const BROWSER_LIT = Object.freeze([
+  // each tab wears its own face, and a face's key stands only while a session holds it
+  "tests/vessel-sessions.test.ts",
+  "tests/vessel-face-sessions.test.ts",
+  "tests/vessel-face-holds.test.ts",
+  "tests/vessel-face-fences.test.ts",
+  "tests/vessel-face-records.test.ts",
+  "tests/browser-two-faces-visit.test.ts",
+  // only a keeper holds the keys, and no secret rests in the clear
+  "tests/browser-keeper-worker.test.ts",
+  "tests/browser-keeper-holder.test.ts",
+  "tests/browser-secret-census.test.ts",
+  // what a person wrote and joined outlives a reload, and a store survives an engine that ends without a word
+  "tests/browser-storage-continuity.test.ts",
+  "tests/joined-face-reload-island.test.ts",
+  "tests/hive-workers.test.ts",
+]);
 export const BROWSER_DIM = Object.freeze({
   ruling: "operator, 2026-11-20: \"disable all browser tests for now, while we move quickly to settle the road\"",
   floor: "LAR_BROWSER=1 pnpm exec vitest run --project <name>, in packages/lararium-browser (chromium) and packages/lararium-web (web-browser and its launched walks)",
@@ -83,14 +100,13 @@ export const BROWSER_DIM = Object.freeze({
       "glass-tabs.e2e.test.ts and mirror-boot-makes-no-request.e2e.test.ts: initial setup failed on missing CLI found.js; after building, both founding setups refused FoundingResumeRefused, leaving 1 and 2 cases skipped respectively",
     ]),
   }),
-  lit: "packages/lararium-web/tests/e2e/page-stands.e2e.test.ts alone, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens",
+  lit: "BROWSER_LIT as a step of the cli-mesh cell; packages/lararium-web/tests/e2e/page-stands.e2e.test.ts, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens",
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its three e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files, and the one Chromium describe of meme-routes.e2e (skips loudly on the bare runner)",
-    ".github/workflows/ci.yml: the Chromium pull, and the browser suites of the web-tw5 and cli-mesh cells",
-    "tools/held-out-cells.mjs: the browser-weld driver",
+    ".github/workflows/ci.yml: the Chromium pull, and every browser suite of the web-tw5 and cli-mesh cells that no lit list names",
   ]),
-  relightCi: "give each relit browser suite a step of its own in ci.yml that enters the image through tools/pw-container.sh, as `Open the built page` does, restore the dropped quick-job steps the same way, and the browser-weld driver in held-out-cells.mjs",
+  relightCi: "add a vessel suite to BROWSER_LIT; give a relit web suite a step of its own in ci.yml that enters the image through tools/pw-container.sh, as `Open the built page` does",
 });
 export const TEST_CELLS = Object.freeze([
   { cell: "node-a", packages: [dealt("@lararium/node", "packages/lararium-node", 1, 2)] },

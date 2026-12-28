@@ -27,7 +27,7 @@ The operator ruled on 2026-10-26 to close open work before the founding bake. Th
 !! Bundle one ~ three tooling items and the burned-name guards
 
 !!! The Playwright engine cache
-* ''A CDN stall once held a runner for 20 minutes and for 48.'' Every job in `.github/workflows` that installs engines (`ci.yml`'s browser-vessel suite, floor crossing and standalone single-file suite; `held-out.yml`'s browser-weld cell) now restores `~/.cache/ms-playwright` keyed on the runner OS, the Playwright version `pnpm exec playwright --version` names, and the engine set. The install step still runs for the system libraries and downloads only on a miss. A version bump re-downloads once.
+* ''A browser step installs nothing.'' It runs through `tools/pw-container.sh`, inside the pinned Playwright image, which carries the engines and their system libraries. A stalled download once held a runner for 48 minutes; the pull now takes three bounded attempts and names itself when it stalls.
 * ''Stays.'' The TiddlyWiki5 submodule's own `bin/ci-test.sh` installs engines for upstream's CI, outside this repository's workflows.
 
 !!! The household witness image
@@ -139,6 +139,6 @@ Operator, 2026-10-28: the old shapes and shape gates are design-time crud that t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;q6AgRvgvLo1lins4_-BAzT5Y3BmiNEgi1vBvfkIAa5o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rbg-6Sry6gfDu82OU_EGhk9yuAtkRFkFv4A1GA74eco`>>
 
 <<^ code=`&#x0004;` to=`?`>>
