@@ -399,8 +399,9 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
         if (typeof uri !== "string" || !uri) return null;
         if (file !== undefined && typeof file !== "string") return null;
         // A verb NEVER inlines a body: a carrier rides EITHER an inline `text` OR a
-        // corpus-CAS `textCid`, never neither. The island resolves the ref before the gate.
-        const hasText = typeof text === "string" && text.length > 0;
+        // corpus-CAS `textCid`, never neither. The island resolves the ref before the gate. An empty `text` states an empty
+        // page: refused here, it would refuse every carrier beside it.
+        const hasText = typeof text === "string";
         const hasCid  = typeof textCid === "string" && textCid.length > 0;
         if (!hasText && !hasCid) return null;
         if (typeof diskHash !== "string" || !diskHash) return null;
@@ -496,7 +497,7 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
       const size    = (c as Record<string, unknown>)["size"];
       const skinny  = (c as Record<string, unknown>)["skinny"];
       // EITHER an inline `text` OR a corpus-CAS `textCid` — never neither.
-      const hasText = typeof text === "string" && text.length > 0;
+      const hasText = typeof text === "string";
       const hasCid  = typeof textCid === "string" && textCid.length > 0;
       if (!hasText && !hasCid) return null;
       if (title !== undefined && typeof title !== "string") return null;
