@@ -187,6 +187,12 @@ describe("the share door", () => {
     expect(f.out.join("\n")).toMatch(/joshua-fontany@daemon owns elyncia-referee; run `lares wear 0`, then this share/);
   });
 
+  test("a landing that meets a face's own wiki of the same word says which face, and that neither wiki changes", async () => {
+    const f = fake({ file: "", applied: { granted: 0, pending: 1, sameWord: [{ slug: "notes", grantee: 2 }] } });
+    expect(await cmdShare("wiki", f.doors)(args(["notes"], { read: "h2" }))).toBe(0);
+    expect(f.out.join("\n")).toMatch(/waits: .*referee.* made its own "notes", so the shared one waits and neither changes/);
+  });
+
   test("SH5 — the entry keeps its owner in the control document as in the file", async () => {
     const prior = fake({ file: serializeShareFile([{ slug: "notes", kind: "wiki", read: "", write: "", owner: HUMAN }]) });
     const seeded = parseShareFile(prior.file()!);
