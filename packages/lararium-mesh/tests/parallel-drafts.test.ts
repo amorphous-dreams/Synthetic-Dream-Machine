@@ -187,6 +187,24 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect(raised[0]!.tiddler).toMatchObject({ text: "from Alice", modifier: "Alice", "draft.of": TITLE, "draft.title": TITLE, "lar-conflict-fields": "*" });
   });
 
+  test("RED: a page marked beside an edit comes back when somebody who read the mark writes it again, on both devices; so does one two hands made apart", async () => {
+    const mark: Act = (store) => store.tombstone(TITLE, origin);
+    const reads = async (store: AutomergeDocStore): Promise<unknown> => { const held = await store.get(TITLE); return [held?.tiddler.text, held?.meta?.deleted]; };
+    const forked = () => meet([save("from Alice")], [mark]);
+    const madeApart = async () => {
+      const { a, b, ha, hb } = await twoPeers();
+      await save("mine")(a, ha); await save("theirs", "Bob")(b, hb); await mark(b, hb); ha.merge(hb);
+      return { a, b, ha, hb };
+    };
+    for (const [name, stand] of [["an edit beside a mark", forked], ["two makings", madeApart]] as const) for (const road of ["plain", "at its heads"] as const) {
+      const at = await stand();
+      expect((await reads(at.a) as unknown[])[1], `${name}: marked`).toBe(true);
+      await at.a.writeFamily([rec("written again", "Alice", "20261005000000009")], [], origin, road === "plain" ? {} : { base: at.a.headsNow()! });
+      at.hb.merge(at.ha);
+      expect([name, road, await reads(at.a), await reads(at.b)]).toEqual([name, road, ["written again", undefined], ["written again", undefined]]);
+    }
+  });
+
   test("raises them too where the deleter wrote the page anew, or two hands deleted it", async () => {
     const anew = await meet([save("from Alice")], [del, save("a new page", "Bob")]);
     expect([anew.live, anew.raised.map((d) => d.tiddler.text)]).toEqual(["a new page", ["from Alice"]]);

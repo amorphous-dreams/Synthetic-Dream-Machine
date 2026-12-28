@@ -810,7 +810,11 @@ export class AutomergeDocStore implements LarTiddlerStore {
         const existing = based && !hasOwnEntry(docNow?.tiddlers, title) ? undefined : ownEntry(tiddlers, title);
         if (existing) {
           const seen = requestedBase === undefined ? undefined : ownEntry(current, title);
-          mergeRecord(existing, record, requestedBase !== undefined, requestedBase === undefined || seen === undefined || _gone(seen));
+          const read = requestedBase === undefined ? docNow?.tiddlers : current as LarDoc["tiddlers"] | undefined;
+          // Two hands made the page apart and one side carries the mark: the record that shows holds none to take off, so the page lands whole.
+          if (record.meta?.deleted !== true && !_gone(ownEntry(read, title)) && _standing(read, title)?.meta?.deleted === true) { tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: record.meta } : {}) }) as unknown as MutableLarTiddlerRecord; continue; }
+          const shown = ownEntry(read, title);
+          mergeRecord(existing, record, requestedBase !== undefined, requestedBase === undefined || seen === undefined || _gone(seen), _gone(shown) && !storedDeleted(shown));
         } else tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: record.meta } : {}) }) as unknown as MutableLarTiddlerRecord;
       }
       for (const title of movedTombstones) _markDeleted(tiddlers, title, bare);
