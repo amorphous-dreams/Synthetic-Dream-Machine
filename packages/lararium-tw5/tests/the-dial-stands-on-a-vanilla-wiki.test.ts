@@ -72,4 +72,38 @@ describe.skipIf(wikiSkip)(`the dial stands on a vanilla wiki${skipNote}`, () => 
   test("a config record draws no dial", () => {
     expect(stops(at(RECORD, null))).toEqual([]);
   });
+
+  // THE REST OF THE FRAME HOLDS TOO. The operator, 2026-12-27: on a vanilla TW5 with our plugins, only the multi-wiki and
+  // multi-realm part of the grammar asks the house; "All the rest holds up."
+  describe("the rest of the frame", () => {
+    const P = "lar:///ha.ka.ba/garden/notes/first-seed";
+    const links = (html: string): Record<string, { cls: string; wiki: string | null }> => Object.fromEntries([...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+      .map((m) => [plain(m[2]!), { cls: m[1]!.match(/class="([^"]*)"/)?.[1] ?? "", wiki: m[1]!.match(/data-lar-wiki="([^"]*)"/)?.[1] ?? null }]));
+    let html = "";
+    beforeAll(() => {
+      e.setTiddler({ title: P, text: "[[here|lar:///ha.ka.ba/garden/notes/second]] [[absent|lar:///ha.ka.ba/garden/notes/never]] [[far|lar://elsewhere/ha.ka.ba/far-page]] [[realm|elyncia:lar:///ha.ka.ba/realm-page]]" });
+      e.setTiddler({ title: "lar:///ha.ka.ba/garden/notes/second", text: "x" });
+      html = at(P, null);
+    });
+
+    test("an addressed page draws its name and its trail", () => {
+      expect(html.match(/<h2[^>]*class="tc-title"[^>]*>([\s\S]*?)<\/h2>/)?.[1]?.replace(/<[^>]*>/g, "").trim()).toBe("first-seed");
+      expect(html).toMatch(/class="lar-trail/);
+    });
+
+    test("a link here resolves, and an address this wiki lacks reads missing, as the core draws both", () => {
+      expect(links(html)["here"]!.cls).toContain("tc-tiddlylink-resolves");
+      expect(links(html)["absent"]!.cls).toContain("tc-tiddlylink-missing");
+    });
+
+    test("a link to another wiki or another realm says nobody looked, never missing", () => {
+      for (const word of ["far", "realm"]) {
+        const link = links(html)[word]!;
+        expect(link.cls, word).toContain("lar-link-far");
+        expect(link.cls, word).toContain("lar-link-unread");
+        expect(link.cls, word).not.toContain("tc-tiddlylink-missing");
+      }
+      expect(links(html)["far"]!.wiki).toBe("elsewhere");
+    });
+  });
 });

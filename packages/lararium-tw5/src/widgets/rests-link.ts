@@ -15,8 +15,10 @@ module-type: widget-subclass
  *
  * THE HOOK. The core's link decides "missing" in one line of `execute`: `!this.wiki.tiddlerExists(this.to)`. This reading of the
  * widget names the core's `link` as its base and, as the link draws, hands the core's verdict to the hook `th-link-rests` as a
- * `LinkRests`, with the widget beside it. A handler answers the value it got, changed or not. With no handler every link draws
- * as the core draws it, so a wiki without wikis beside it pays one hook call per link and nothing else.
+ * `LinkRests`, with the widget beside it. A handler answers the value it got, changed or not. With no handler a link to this
+ * wiki's own pages draws as the core draws it, and a link whose address names another wiki or realm reads `unread`: a wiki
+ * that loads the grammar alone holds no way there, so nobody looked. Such a wiki pays one hook call per link and one pass of
+ * the address reader.
  *
  * A handler names in `watch` the titles whose change should repaint the link (the state tiddler of the wiki it asked), since
  * the core's link repaints only for its own target.
@@ -36,6 +38,8 @@ export interface LinkRests {
   readonly wiki: string;
   readonly watch: readonly string[];
 }
+
+import { namesPlace, placeOfAddress } from "../beside-scope.js";
 
 declare const $tw: { hooks: { invokeHook(name: "th-link-rests", value: LinkRests, widget: unknown): LinkRests | undefined } };
 
@@ -59,7 +63,10 @@ const base = (): Link => Object.getPrototypeOf((RestsLink as unknown as { protot
 const methods: Partial<Link> & ThisType<Link> = {
   renderLink(parent, nextSibling) {
     const core: LinkRests = { to: this.to, rests: !this.isMissing ? "here" : this.isShadow ? "shadow" : "missing", wiki: "", watch: [] };
-    const said = $tw.hooks.invokeHook("th-link-rests", core, this) ?? core;
+    const heard = $tw.hooks.invokeHook("th-link-rests", core, this) ?? core;
+    // NOBODY LOOKED. Where no handler answered and the address names another wiki or realm, the link says so: this wiki
+    // holds no way there, and "missing" would claim a look nobody took.
+    const said: LinkRests = heard === core && namesPlace(core.to) ? { ...core, rests: "unread", wiki: placeOfAddress(core.to)?.word ?? "" } : heard;
     this.larRests = said;
     if (said.rests !== core.rests) {
       this.isMissing = said.rests === "missing" || said.rests === "shadow";
