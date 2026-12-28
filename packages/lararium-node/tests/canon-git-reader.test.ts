@@ -8,7 +8,7 @@ import { forgetCarrierFiles } from "@lararium/tw5";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { canonGitReader } from "../src/canon-git-reader.js";
-import { cutCheckoutFloor } from "../src/checkout-floor.js";
+import { cutCheckoutFloor, readCheckoutFloorCommit, readCheckoutFloorPointer, restampCheckoutFloor } from "../src/checkout-floor.js";
 
 const PAGE = "lar:///ha.ka.ba/lararium/keyhive/event-store";
 const words = (says: string): string => frameCarrier({ head: { uri: PAGE }, body: ["```toml meta", `title = "${PAGE}"`, 'type  = "text/memetic-wikitext+tiddlywiki"', "```", "", "<<~ ahu slot=`#/entry`>>", "", says, "", "<<~/ahu>>"].join("\n") } as Parameters<typeof frameCarrier>[0]);
@@ -48,4 +48,25 @@ test("a floor cut over uncommitted words answers nothing from git, and reads aga
   expect(read(loose.bodies[slot]!)).not.toBeNull();
   commit("said"); const next = cut();
   expect(read(next.bodies[slot]!)).not.toBeNull();
+});
+
+test("RED: each cut writes the commit it stood at beside the floor pointer, and a restamp keeps it", () => {
+  const at = commit("the first words"), floor = cut();
+  expect(readCheckoutFloorPointer(casDir())).toBe(floor.manifestCid);
+  expect(readCheckoutFloorCommit(casDir())).toBe(at);
+  const other = restampCheckoutFloor(floor, { casDir: casDir(), engine: "another", plugins: "c".repeat(64) });
+  expect(readCheckoutFloorPointer(casDir())).toBe(other.manifestCid);
+  expect(readCheckoutFloorCommit(casDir()), "other code, the same canon, the same commit").toBe(at);
+  // The same canon at a later commit: no member moves, and the pointer names where the words rest now.
+  git("commit", "-q", "--allow-empty", "-m", "nothing of canon");
+  const again = cut();
+  expect(again.written).toBe(0);
+  expect(readCheckoutFloorCommit(casDir())).toBe(git("rev-parse", "HEAD"));
+});
+
+test("a checkout with no commit yet cuts its floor and names none", () => {
+  writeFileSync(file(), words("words")); git("add", "bags");
+  const floor = cut();
+  expect(readCheckoutFloorPointer(casDir())).toBe(floor.manifestCid);
+  expect(readCheckoutFloorCommit(casDir())).toBeNull();
 });

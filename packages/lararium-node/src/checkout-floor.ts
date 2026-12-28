@@ -6,9 +6,10 @@
  * genesis floor's code fields (engine, plugins): canon changes and code changes never ride one step.
  *
  * ONE HOME PER MEMBER: the cut rests in the runtime CAS the islands read (`<vessel>/replica/cas`), and one pointer file beside it
- * names the manifest CID the house reads. Both outlive a restart, so a start over unmoved canon writes nothing, and a checkout that
- * refuses a cut finds the last verified floor. The pointer moves whole (one rename), so a reader sees the floor before the move or
- * the floor after it, never a mix.
+ * names the manifest CID the house reads, with the checkout commit that cut stood at beside it (`canon-git-reader` asks that commit
+ * first). Both outlive a restart, so a start over unmoved canon writes no member, and a checkout that refuses a cut finds the last
+ * verified floor. The pointer moves whole (one rename), so a reader sees the floor and its commit before the move or after it, never
+ * a mix. The commit never enters the manifest: a commit that moves no page renames no floor.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,10 +19,24 @@ import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { readVerifiedCasBlobFromFs, layReplicaEntriesFs } from "./node-cas.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { checkoutCanonStands, readCheckoutCanon, type CheckoutCanon } from "./genesis-floor.js";
+import { readGitHead } from "./git-tree-reader.js";
 
-/** The pointer file naming the manifest CID the house reads, beside the CAS its members rest in. */
+/** The pointer file: the manifest CID the house reads, then the commit its cut stood at, beside the CAS its members rest in. */
 const pointerOf = (casDir: string): string => join(dirname(casDir), "checkout-floor");
-const HEX64 = /^[0-9a-f]{64}$/;
+const HEX64 = /^[0-9a-f]{64}$/, COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
+/** Write the pointer where it says anything new. Answers whether it moved to another manifest. */
+function pointAt(casDir: string, manifestCid: string, commit: string | null): boolean {
+  const was = readPointer(casDir);
+  if (was[0] !== manifestCid || was[1] !== commit) atomicWriteFileSync(pointerOf(casDir), `${[manifestCid, ...(commit === null ? [] : [commit])].join(" ")}\n`);
+  return was[0] !== manifestCid;
+}
+function readPointer(casDir: string): readonly [manifestCid: string | null, commit: string | null] {
+  try {
+    const [cid = "", commit = ""] = readFileSync(pointerOf(casDir), "utf8").trim().split(" ");
+    return HEX64.test(cid) ? [cid, COMMIT.test(commit) ? commit : null] : [null, null];
+  } catch { return [null, null]; }
+}
 
 /** One member of a cut: bytes and the CID that names them. */
 export type FloorMember = FloorBlob;
@@ -36,6 +51,8 @@ function readIndexOf(blob: FloorBlob): FloorIndex {
 export interface CheckoutFloorCut {
   readonly manifest: FloorManifest;
   readonly manifestCid: string;
+  /** The commit the checkout's HEAD named as the cut began; null where none stood. A page edited past it rests in no commit yet. */
+  readonly commit: string | null;
   /** The members a mount reads whole: the manifest and each record index. */
   readonly mountMembers: readonly FloorMember[];
   /** Every record's envelope CID by title, across the bags the cut keys. */
@@ -64,12 +81,10 @@ export class CheckoutAheadOfCode extends Error {
 }
 
 /** The manifest CID the pointer names, or null where no cut rests there yet (or the pointer names no CID). */
-export function readCheckoutFloorPointer(casDir: string): string | null {
-  try {
-    const cid = readFileSync(pointerOf(casDir), "utf8").trim();
-    return HEX64.test(cid) ? cid : null;
-  } catch { return null; }
-}
+export const readCheckoutFloorPointer = (casDir: string): string | null => readPointer(casDir)[0];
+
+/** The checkout commit the pointer's cut stood at, or null where the pointer names none. */
+export const readCheckoutFloorCommit = (casDir: string): string | null => readPointer(casDir)[1];
 
 /** One member off the CAS, verified against its CID; null where it rests nowhere or its bytes hash elsewhere. */
 export function readCheckoutFloorMember(casDir: string, cid: string): Uint8Array | null {
@@ -97,6 +112,7 @@ export function cutCheckoutFloor(opts: {
   if (opts.moving?.()) throw new CheckoutMovedMidCut();
   const ahead = opts.ahead?.() ?? [];
   if (ahead.length > 0) throw new CheckoutAheadOfCode(ahead);
+  const commit = readGitHead(opts.repoRoot);
   // ONE READ, CAPTURED: a fresh walk, every carrier's bytes read once; the cut, the staging and the verify all answer to it.
   const canon = readCheckoutCanon(opts.repoRoot, { fresh: true, ...(opts.known ? { known: opts.known } : {}) });
   const { bags } = canon;
@@ -111,9 +127,8 @@ export function cutCheckoutFloor(opts: {
   opts.stage?.([...envelopes, ...mountMembers]);
   // THE SECOND LOOK before publication (§18 G8): the walk and every read file's bytes must stand as the read captured them.
   if (opts.moving?.() || !checkoutCanonStands(opts.repoRoot, canon)) throw new CheckoutMovedMidCut();
-  const moved = readCheckoutFloorPointer(opts.casDir) !== manifestCid;
-  if (moved) atomicWriteFileSync(pointerOf(opts.casDir), `${manifestCid}\n`);
-  return { manifest, manifestCid, mountMembers, bodies, written, moved, paths: canon.paths, canon: { slugs: canon.slugs, paths: canon.paths, digests: canon.digests } };
+  const moved = pointAt(opts.casDir, manifestCid, commit);
+  return { manifest, manifestCid, commit, mountMembers, bodies, written, moved, paths: canon.paths, canon: { slugs: canon.slugs, paths: canon.paths, digests: canon.digests } };
 }
 
 /**
@@ -130,8 +145,7 @@ export function restampCheckoutFloor(cut: CheckoutFloorCut, opts: {
   const mountMembers: FloorMember[] = [{ cid: manifestCid, bytes }, ...cut.mountMembers.filter((m) => m.cid !== cut.manifestCid)];
   const written = layReplicaEntriesFs(mountMembers, opts.casDir);
   opts.stage?.(mountMembers);
-  const moved = readCheckoutFloorPointer(opts.casDir) !== manifestCid;
-  if (moved) atomicWriteFileSync(pointerOf(opts.casDir), `${manifestCid}\n`);
+  const moved = pointAt(opts.casDir, manifestCid, cut.commit);
   return { ...cut, manifest, manifestCid, mountMembers, written, moved };
 }
 
