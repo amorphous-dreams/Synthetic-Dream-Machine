@@ -75,3 +75,15 @@ export const NEXUS_VERBS = {
   "accept-carriage": null, "admit-take": null, "carry-for": null, "carry-take": null, posture: null, rite: null, kahuli: null,
   publish: null, offering: null, approve: NEXUS_APPROVE_VERBS, cabal: null, release: null, "realm-bag": null, "realm-bags": null,
 } as const;
+
+/** Promotion doors the bare CLI call routes through the same host act seam as residency acts. */
+export const PROMOTION_HOST_ACTS: Readonly<Record<string, { readonly command: "trust" | "kapae"; readonly action: string }>> = Object.freeze({
+  "lar:///realm.kapae.flags": { command: "kapae", action: "flag" },
+  "lar:///realm.kapae.lowers": { command: "kapae", action: "lower" },
+  "lar:///realm.kapae.raises": { command: "kapae", action: "raise" },
+  "lar:///realm.offer.commits": { command: "trust", action: "commit" },
+  "lar:///realm.offer.drops": { command: "trust", action: "drop" },
+  "lar:///realm.offer.orphans": { command: "trust", action: "orphan" },
+  "lar:///realm.offer.prepares": { command: "trust", action: "prepare" },
+  "lar:///realm.offer.reads": { command: "trust", action: "list" },
+});

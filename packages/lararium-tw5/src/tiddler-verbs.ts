@@ -3988,7 +3988,7 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
   // Sharing remains a hand act; this seat routes to the same hand-gated store door as `lares wiki share`.
   "lar:///realm.wiki.shares": {
     verb: "share-set",
-    fold: ({ recipe, ...args }) => ({ ...args, slug: recipe ?? "herm", kind: "wiki" }),
+    fold: ({ recipe, ...args }) => ({ ...args, ...(recipe !== undefined ? { slug: recipe } : {}), kind: "wiki" }),
   },
   "lar:///engine.record.reads": {
     verb: "tiddler-get",

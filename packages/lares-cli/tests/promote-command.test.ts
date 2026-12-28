@@ -3,7 +3,7 @@
  *
  * Each act reaches the store door's matching entry (`promote-list|prepare|commit|drop|orphan`, `kapae-raise|lower|flag`) with the arguments
  * the entry reads (a wiki, a digest, a reason) and prints the entry's answer as JSON. A malformed ask refuses before the door. The wiki
- * rides `--wiki` (absent: the daemon wiki). Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
+ * rides the act's address (absent: the herm wiki). Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -27,6 +27,12 @@ describe("lares trust", () => {
     seam.calls = []; seam.output = { ok: true }; lines = [];
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
     vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  test("RED: a typed wiki= refuses and reaches no entry, so no act lands on a wiki the line never meant", async () => {
+    expect(await promote("commit", D, "wiki=garden")).toBe(1);
+    expect(await kapae("raise", D, "wiki=garden")).toBe(1);
+    expect(seam.calls).toEqual([]);
   });
 
   test("RED: list, prepare, commit and drop reach their entries with the wiki, digest and reason, and print the entry's answer as JSON", async () => {
