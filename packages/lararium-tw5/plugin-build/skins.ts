@@ -106,6 +106,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "modules/meme-project", "modules/weave", "filters/project", "filters/bag-path", "modules/import-floor-upgrader",
   // a meme draft's text box: its own section calls read `#/slot`
   "widgets/edit-lar-text",
+  // a typed page cuts its sections at the check mark, as a carrier does when it arrives
+  "modules/save-cuts-sections",
   // one name everywhere: the name a page goes by as one string, and the link that draws it where an author gave no words
   "filters/lar-name", "widgets/name-link",
   // three link states: the link asks one hook where its target rests (the house answers it, modules/link-rests)
