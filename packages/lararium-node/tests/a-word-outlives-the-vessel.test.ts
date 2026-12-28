@@ -50,7 +50,7 @@ test("a word written in the worn face's wiki stands after a restart, and no file
     await direct(runFoundTheFace)({ storageDir, genesisDir });
   });
   leaving.push(async () => { await stop(); held.release(); rmSync(root, { recursive: true, force: true }); });
-  const stand = async (): Promise<NodeVesselResult> => vessel = await openNodeVessel({ hostId: "word-outlives", wikiId: "word-outlives", storageDir, genesisDir });
+  const stand = async (): Promise<NodeVesselResult> => vessel = await openNodeVessel({ hostId: "word-outlives", wikiId: "lararium", storageDir, genesisDir });
 
   const written = await workingOf(await stand());
   await written.change((d) => { d.probe = PROBE; });

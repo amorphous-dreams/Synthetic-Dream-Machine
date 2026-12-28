@@ -18,6 +18,8 @@ uri-path  = "engine.wiki.mints"
 
 `lares wiki init <slug>` asks the daemon to mint the wiki's canonical bag, its per-wiki draft bag and its recipe, holds the mint and lays its working layer at `realms/<slug>/wikis/<slug>/` (the realm's default pet name, the slug). `realm=<pet>` places it in an existing realm first (`lares realm list`). Over a shell a partial init left, it stands what is missing and answers `completed` naming each; run again, it answers `already-exists` and changes nothing.
 
+This act alone founds a wiki; a boot never does. A vessel stood on a wiki its catalog names nowhere (`lares vessel stand foreground=true wiki=<slug>`) refuses it as `wiki-not-founded` and writes nothing: the slug may hold a typo, or the entry may still travel from another device of the face.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
@@ -103,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ak1_zISzITHJaiMTcfhpiCRUe4hWnccgi1Ngi53MZYw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Bh3XHsObg9jvrfuNEeFfs7g_yJ9GV8wvxWnMuqAPYHU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

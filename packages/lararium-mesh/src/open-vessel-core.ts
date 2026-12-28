@@ -22,15 +22,15 @@ import type { LarOpenPhase } from "./lararium-vessel.js";
 import { CompositeStore } from "./composite-store.js";
 import type { LarTiddlerStore } from "./tiddler-store.js";
 import { AutomergeDocStore, markStandIn, releaseStandIn } from "./automerge-doc-store.js";
+import { foundedCanonUrl } from "./catalog-view.js";
 import { findOrThrow, WorkingDocumentUnavailableRefusal } from "./find-or-throw.js";
-import { emptyLarDoc, tiddlerText, type LarDoc } from "./base-doc.js";
+import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { personaSiblingBagIds } from "./persona-scope.js";
 import { BAG_IDS, DAEMON_BAG_ID, FLOOR_DOC_URI } from "./lar-uris.js";
 import type { PersonaPlaneRef } from "./persona-planes.js";
 import { isPlaceWiki, slotLayerFlags, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
 import { resolveBootDoc, isStillJoining } from "./boot-resolver.js";
 import { storedLarRecord } from "./stored-record.js";
-import { resolveCatalogEntry } from "./catalog-entry.js";
 import { floorCanonAddress } from "./house-canon-doc.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { PLANE_LABELS } from "./plane-labels.js";
@@ -151,7 +151,6 @@ function documentIdFromUrl(url: string): string {
   return documentIdOfUrl(url) ?? url;
 }
 
-const blankDoc = (repo: Repo): Promise<DocHandle<LarDoc>> => repo.create<LarDoc>(emptyLarDoc());
 
 /** Canon layer (the lararium bag): writable, defaultWritable:false. */
 function addSubstrateLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>): void {
@@ -341,6 +340,9 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
  * standing document where the vessel holds it (`presetWikiHandle`). Where it holds none, the mount mints no document, lays
  * no canon layer and files no catalog entry: the bag reads through the floor (`@floor`), and the slot bindings key on the
  * bag's floor address (`floorCanonAddress`), one name on every boot. A catalog entry never names house canon.
+ *
+ * A BOOT FOUNDS NO WIKI. Any other wiki mounts the canon document its catalog entry names; with no entry the mount refuses
+ * by name (`UnfoundedWikiRefusal`) and writes nothing.
  */
 export async function mountWikiSlot(
   keel: VesselKeel,
@@ -363,11 +365,8 @@ export async function mountWikiSlot(
   // Resolve the CANON doc by its content key (bags/{slug}) — where the mint
   // writer keys it. The wiki IDENTITY (wikis/{slug}, slot.wikiKey) is a separate
   // registry entry, not the canon-doc lookup.
-  const wikiHandle = presetWikiHandle ?? (isHouseCanonBag(slot.wikiBagId) ? null : await resolveCatalogEntry(
-    catalogHandle, slot.wikiBagId,
-    (url) => url ? waitHandle<LarDoc>(url as AutomergeUrl) : blankDoc(repo),
-    "vessel-boot",
-  ));
+  const wikiHandle = presetWikiHandle ?? (isHouseCanonBag(slot.wikiBagId) ? null
+    : await waitHandle<LarDoc>(foundedCanonUrl(catalogHandle.doc(), slot) as AutomergeUrl));
   // A wiki the place holds reads the house's canon as its own (`canonBagOf`) and holds none under its slug, so its draft and personal layers key on
   // its own floor address, as every unmounted read keys them (`wikiCanonAddress`). Keyed on the bag it reads, it takes that wiki's pair.
   const canonAddress = isPlaceWiki(slot.wikiSlug) ? floorCanonAddress(wikiBagUri(slot.wikiSlug)) : wikiHandle?.url ?? floorCanonAddress(slot.wikiBagId);

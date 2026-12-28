@@ -34,6 +34,9 @@
  *       the custody root derives. The vector asks through a served front (`serveUdsFront` over the composition's own claim,
  *       seated with the veil's verbs), as main.ts serves it; `openNodeVessel` claims the socket and serves none itself.
  *
+ *   W5  a LIT FACE asked for a wiki its catalog names nowhere (`--wiki gardn`, a typo) refuses it by name: a boot founds no
+ *       wiki, so nothing gets minted or filed, and the next boot stands.
+ *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b)
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -42,6 +45,7 @@ import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { makeCatalogAccessor } from "@lararium/tw5";
 import { FLOOR_WIKI } from "@lararium/mesh/catalog-view";
 import { holdLarRoot, withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-built.js";
@@ -162,6 +166,15 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect(vessel.activeWikiId, "the floor mounts its floor wiki").toBe(FLOOR_WIKI);
     expect(phases, "the floor wiki mounted").toContain("wiki-ready");
     expect([null, "absent"], "the burned boot pointer names no waiting wiki").toContain(waiting(vessel));
+  });
+
+  test("W5 RED: a lit face asked for a wiki nobody founded refuses it by name, and the next boot stands", async () => {
+    const at = await stage(true);
+    await expect(compose(at, "gardn", false)).rejects.toMatchObject({ name: "UnfoundedWikiRefusal", reason: "wiki-not-founded", wikiId: "gardn" });
+    const { vessel } = await compose(at, "lararium", false);
+    expect(vessel.activeWikiId).toBe("lararium");
+    const catalog = await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle();
+    expect(Object.keys(catalog.doc()!.tiddlers).filter((title) => title.includes("gardn")), "the refused boot filed nothing").toEqual([]);
   });
 
   test("W3 CONTROL: after the unlock, the boot's own ask mounts and nothing waits", async () => {

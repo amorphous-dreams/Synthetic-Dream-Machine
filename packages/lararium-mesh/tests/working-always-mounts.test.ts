@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { CompositeStore } from "../src/composite-store.js";
-import { emptyLarDoc, tiddlerText, type LarDoc } from "../src/base-doc.js";
+import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { mountWikiSlot } from "../src/open-vessel-core.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { recipeHostFacets, wikiBagUri } from "../src/wiki-recipe.js";
@@ -47,20 +47,24 @@ describe("working layer residency", () => {
    * answer a door for `bags/lararium` beside the realm's standing document. Its slot bindings key on the bag's floor address, one
    * name on every boot.
    */
-  async function mountOf(slug: string) {
+  async function mountingOf(slug: string) {
     const repo = openRepo({ backend: new MemoryBackend() });
     const draftHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
     const keel = { repo, catalogHandle, waitHandle: async <T>(url: string) => repo.find(url as never) as unknown as Promise<T>, tempStore: () => new MemoryTiddlerStore() } as never;
     const keyedOn: string[] = [];
-    const mount = await mountWikiSlot(
+    const mount = () => mountWikiSlot(
       keel, composite,
       recipeHostFacets(slug),
       async (address) => { keyedOn.push(address); return draftHandle.url; },
       async () => null,
     );
-    return { mount, composite, catalogHandle, keyedOn };
+    return { mount, repo, composite, catalogHandle, keyedOn };
+  }
+  async function mountOf(slug: string) {
+    const rig = await mountingOf(slug);
+    return { ...rig, mount: await rig.mount() };
   }
 
   test("the lares wiki mounted with no realm document files no catalog entry for bags/lararium", async () => {
@@ -80,12 +84,23 @@ describe("working layer residency", () => {
     expect((await mountOf("lararium")).keyedOn).not.toEqual(herm.keyedOn);
   });
 
-  test("CONTROL: a user wiki's first stand mints its canon document and files its catalog entry", async () => {
+  test("a boot founds no wiki: a user wiki the catalog names nowhere refuses by name, and nothing gets minted or filed", async () => {
+    const { mount, repo, catalogHandle, composite, keyedOn } = await mountingOf("garden");
+    const held = Object.keys(repo.handles);
+    await expect(mount()).rejects.toMatchObject({ name: "UnfoundedWikiRefusal", reason: "wiki-not-founded", wikiId: "garden" });
+    expect(Object.keys(repo.handles)).toEqual(held);
+    expect(Object.keys(catalogHandle.doc()!.tiddlers)).toEqual([]);
+    expect(composite.layerIds).toEqual([]);
+    expect(keyedOn).toEqual([]);
+  });
+
+  test("a user wiki the catalog names mounts that very document", async () => {
+    const { mount, repo, catalogHandle, composite, keyedOn } = await mountingOf("garden");
     const garden = wikiBagUri("garden");
-    const { mount, composite, catalogHandle, keyedOn } = await mountOf("garden");
-    expect(mount.wikiHandle).not.toBeNull();
-    expect(tiddlerText(catalogHandle.doc()!.tiddlers[garden])).toBe(mount.wikiHandle!.url);
+    const canon = await repo.create<LarDoc>(emptyLarDoc());
+    await catalogHandle.change((d) => { d.tiddlers[garden] = { tiddler: { title: garden, text: canon.url }, meta: { authority: "test" } } as never; });
+    expect((await mount()).wikiHandle!.url).toBe(canon.url);
     expect(composite.hasBag(garden)).toBe(true);
-    expect(keyedOn).toEqual([mount.wikiHandle!.url]);
+    expect(keyedOn).toEqual([canon.url]);
   });
 });

@@ -47,7 +47,7 @@ async function compose(founded: boolean, wikiId: string): Promise<{ root: string
 
 describe("the node lights the proved face", () => {
   test("C1 RED: a sovereign node that dials nothing lights its face", async () => {
-    const { vessel } = await compose(true, "face-cell");
+    const { vessel } = await compose(true, "lararium");
     await vessel.homeWikiSettled();
     expect(vessel.mountOrdinal(), "the founded face stands mounted").toBe(0);
   });

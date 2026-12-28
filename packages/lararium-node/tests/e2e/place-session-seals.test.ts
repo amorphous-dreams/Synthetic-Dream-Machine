@@ -32,12 +32,13 @@ import { TEST_CUSTODY, TEST_SLOT } from "../found-route.js";
 import { runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer } from "../../dist/src/index.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { houseFaceCard } from "../support/test-face-card.js";
+import { computeRecipeFingerprint } from "@lararium/mesh/wiki-recipe";
 
 seatFaceRoute(async () => [TEST_SLOT]);
 seatFaceCard(houseFaceCard);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
 
-const WIKI = "place-seal";
+const WIKI = "lararium";
 const TITLE = "place-seal-note";
 const leaving: Array<() => Promise<void>> = [];
 afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
@@ -75,14 +76,20 @@ async function open(at: { root: string; storageDir: string; genesisDir: string }
 async function down(vessel: NodeVesselResult): Promise<void> {
   try { await vessel.teardown(); } finally { releases.get(vessel)?.(); }
 }
-/** Write one tiddler into the face's own wiki bag (the active wiki's document) and flush the Repo. */
+/** The worn face's daemon working document, as the island resolves it. */
+async function saved(vessel: NodeVesselResult) {
+  const trace = { wikiDocId: vessel.daemon.daemonHandle.url, libraryBagDocIds: [] as readonly string[] };
+  const { workingUrl } = await vessel.daemon.resolveBinding(await computeRecipeFingerprint(trace), trace, "daemon");
+  return vessel.repo.find(workingUrl as never);
+}
+/** Write one tiddler into that document and flush the Repo. */
 async function write(vessel: NodeVesselResult, text: string): Promise<void> {
-  const handle = await vessel.repo.find(vessel.wikiDocUrl as never);
+  const handle = await saved(vessel);
   await handle.change((d: { tiddlers: Record<string, unknown> }) => { d.tiddlers[TITLE] = { tiddler: { title: TITLE, text } }; });
   await vessel.repo.flush();
 }
 async function readBack(vessel: NodeVesselResult): Promise<string | null> {
-  const handle = await vessel.repo.find(vessel.wikiDocUrl as never);
+  const handle = await saved(vessel);
   const record = (handle.doc() as { tiddlers?: Record<string, { tiddler?: { text?: unknown } }> }).tiddlers?.[TITLE];
   return typeof record?.tiddler?.text === "string" ? record.tiddler.text : null;
 }

@@ -17,7 +17,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import { type AutomergeUrl, type DocHandle, type Repo } from "@automerge/automerge-repo";
-import type { LarDoc } from "./base-doc.js";
+import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { FACE_CATALOG_ADDRESS_DOMAIN } from "./domains.js";
 import { materializeSharedLarDoc } from "./deterministic-doc.js";
 import { privateDocUrl } from "./layer-address.js";
@@ -112,6 +112,26 @@ export function facelessWikiWaits(input: {
 }): FloorWikiRefusal | null {
   if (input.faceWorn) return null;
   return catalogEntryHalf(input.wikiBagId, input.catalog?.[input.wikiBagId] ?? null) === "face" ? new FloorWikiRefusal(input.wikiId, input.source) : null;
+}
+
+/**
+ * A BOOT FOUNDS NO WIKI: `wiki init` does. A boot asked for a wiki whose canon bag its catalog names nowhere refuses it here and
+ * mints nothing. The name may hold a typo, or the entry may still travel from the face's other device; a document made here would
+ * then stand as that wiki's rival.
+ */
+export class UnfoundedWikiRefusal extends Error {
+  override readonly name = "UnfoundedWikiRefusal";
+  readonly reason = "wiki-not-founded";
+  constructor(readonly wikiId: string) {
+    super(`wiki-not-founded: this vessel's catalog names no wiki ${wikiId}, and a boot founds none: stand with no wiki named, then run lares wiki init ${wikiId}, or wait for the catalog of your other device to arrive`);
+  }
+}
+
+/** The canon document the catalog names for a wiki, or its refusal by name. */
+export function foundedCanonUrl(catalog: LarDoc | undefined, slot: { readonly wikiSlug: string; readonly wikiBagId: string }): string {
+  const url = tiddlerText(ownEntry(catalog?.tiddlers, slot.wikiBagId));
+  if (!url) throw new UnfoundedWikiRefusal(slot.wikiSlug);
+  return url;
 }
 
 export type FaceCatalogRefusalReason = "secret-malformed" | "face-catalog-foreign";
