@@ -118,7 +118,7 @@ import { CARRIER_TYPE, isCarrierType } from "@lararium/mesh/carrier-type";
 import { SESSION_FORM_TITLE_CODE, assertStorableTitle, storableTitleFault } from "@lararium/mesh/lar-uris";
 import { makeTw5FileInfo, respellCalls } from "./tw5-file-info.js";
 import { conflictWhy, decideIngest } from "./ingest-gate.js";
-import { familyViewOf, framedRootOf, placeMeme } from "./place-meme.js";
+import { familyViewOf, framedRootOf, placeMeme, saysTheSame } from "./place-meme.js";
 import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { snapshotUnderOverrides, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
@@ -2151,13 +2151,14 @@ async function writeIn(access: BagAccess, bag: string, record: LarTiddlerRecord,
 }
 
 /** Write whole families into the target bag's store as ONE change where the store writes atomically
- *  (`writeFamily`), `retracts` leaving to absent beside them; a store that holds no family write takes them one by one, in order. Fails
+ *  (`writeFamily`), `retracts` leaving to absent and `tombstones` to a kāpae hide beside them; a store that holds no family write takes them one by one, in order. Fails
  *  loud when the bag has no writable store. */
-async function writeFamilyIn(access: BagAccess, bag: string, records: readonly LarTiddlerRecord[], o: ChangeOrigin, retracts: readonly string[] = []): Promise<void> {
+async function writeFamilyIn(access: BagAccess, bag: string, records: readonly LarTiddlerRecord[], o: ChangeOrigin, retracts: readonly string[] = [], tombstones: readonly string[] = []): Promise<void> {
   const store = await access.write(bag);
   if (!store) throw new Error(`action-handler: target bag "${bag}" unreachable — no writable store (no silent misroute).`);
-  if (typeof store.writeFamily === "function") { await store.writeFamily(records, [], o, retracts.length > 0 ? { retracts } : undefined); return; }
+  if (typeof store.writeFamily === "function") { await store.writeFamily(records, tombstones, o, retracts.length > 0 ? { retracts } : undefined); return; }
   for (const record of records) await store.put(record, o);
+  for (const title of tombstones) await store.tombstone(title, o);
   for (const title of retracts) await store.remove(title, o);
 }
 
@@ -2196,6 +2197,10 @@ function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: Change
   const ofFamily = (title: string): boolean => over !== undefined && (title === over.uri || title.startsWith(`${over.uri}#`));
   const fromFloor = (title: string): TiddlerFields | undefined =>
     floor && ofFamily(title) ? floor.read(title)?.tiddler as unknown as TiddlerFields | undefined : undefined;
+  const read = async (title: string): Promise<TiddlerFields | undefined> => {
+    const own = await readFromBag(access, bag, title);
+    return own !== null ? own.tiddler as unknown as TiddlerFields : fromFloor(title);
+  };
   return {
     titles: async () => {
       const live = await listLiveTitlesInBag(access, bag);
@@ -2208,13 +2213,17 @@ function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: Change
       }
       return [...live, ...beneath];
     },
-    read: async (title) => {
-      const own = await readFromBag(access, bag, title);
-      return own !== null ? own.tiddler as unknown as TiddlerFields : fromFloor(title);
-    },
+    read,
     land:      (fields) => landInBag(access, bag, { tiddler: fields as LarTiddlerRecord["tiddler"], meta: {} }, changeId, o),
     tombstone: (title) => tombstoneIn(access, bag, title, o),
     tombstoneFamily: (titles) => tombstoneFamilyIn(access, bag, titles, o),
+    // A FILE LANDS AS ONE CHANGE, so an island that hears its page finds its sections standing too. A member the file never moved
+    // stays out of the change: a second write of the same words would drop the stamp that names the bag the member answers from.
+    landFamily: async (records, leaving) => {
+      const stood = await Promise.all(records.map((fields) => read(String(fields.title))));
+      const moving = records.filter((fields, at) => !saysTheSame(stood[at], fields)).map((fields) => ({ tiddler: { ...fields } as LarTiddlerRecord["tiddler"], meta: { changeId } }));
+      if (moving.length > 0 || leaving.length > 0) await writeFamilyIn(access, bag, moving, o, [], leaving);
+    },
   };
 }
 

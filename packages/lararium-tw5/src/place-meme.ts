@@ -648,7 +648,7 @@ function inFamilyTurn<T>(uri: string, act: () => Promise<T>, wait: Pick<PlaceMem
 }
 
 /** Whether a standing tiddler already says what a landing record would, the envelope's own marks aside. */
-function saysTheSame(standing: TiddlerFields | undefined, next: TiddlerFields): boolean {
+export function saysTheSame(standing: TiddlerFields | undefined, next: TiddlerFields): boolean {
   if (standing === undefined) return false;
   const words = (fields: TiddlerFields): string => JSON.stringify(Object.keys(fields)
     .filter((name) => fields[name] !== undefined).sort()

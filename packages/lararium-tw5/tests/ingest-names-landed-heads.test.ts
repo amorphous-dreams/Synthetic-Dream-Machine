@@ -75,6 +75,25 @@ describe("the ingest door binds a disk wave to its resting mirror", () => {
 });
 
 describe("the ingest entry names the heads it landed", () => {
+  test("a file lands as one change: whoever hears its page finds every section standing, and an edit moves its own section alone", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() });
+    const handle = await repo.create(emptyLarDoc()), store = new AutomergeDocStore(handle, BAG);
+    const composite = new CompositeStore();
+    composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
+    const body = (one: string, cut = false): string => `root words\n\n<<~ ahu slot=\`#/one\`>>\n\n${one}\n\n<<~/ahu>>${cut ? "" : "\n\n<<~ ahu slot=`#/two`>>\n\ntwo words\n\n<<~/ahu>>"}`;
+    const standing = (): string[] => Object.entries(handle.doc()!.tiddlers as Record<string, { meta?: { deleted?: unknown } }>).filter(([title, held]) => title.startsWith(URI) && held.meta?.deleted !== true).map(([title]) => title.slice(URI.length)).sort();
+    const heard: Array<{ moved: string; standing: string[] }> = [];
+    store.subscribe((change) => { if ("title" in change && change.title.startsWith(URI)) heard.push({ moved: change.title.slice(URI.length), standing: standing() }); });
+    await ingest(composite, meme(body("one words")));
+    expect(heard.map((h) => h.moved).sort()).toEqual(["", "#/one", "#/two"]);
+    for (const { standing: beside } of heard) expect(beside).toEqual(["", "#/one", "#/two"]);
+    heard.length = 0;
+    await ingest(composite, meme(body("one word moved")));
+    expect(heard.map((h) => h.moved)).toEqual(["#/one"]);
+    await ingest(composite, meme(body("one word moved", true)));
+    expect(standing()).toEqual(["", "#/one"]);
+  });
+
   test("a CRDT-backed bag: the entry names heads the document holds at the carrier's landing, and a second landing moves them", async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const store = new AutomergeDocStore(await repo.create(emptyLarDoc()), BAG);

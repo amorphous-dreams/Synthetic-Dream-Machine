@@ -337,7 +337,7 @@ describe("Vessel B — admitted vessel", () => {
     expect(events.length).toBeGreaterThan(0);
 
     for (const evt of events) {
-      expect(evt.variant).toMatch(/^(PREKEY_ROTATED|CGKA_OPERATION|DELEGATED|REVOKED)$/);
+      expect(evt.variant).toMatch(/^(PREKEYS_EXPANDED|PREKEY_ROTATED|CGKA_OPERATION|DELEGATED|REVOKED)$/);
       expect(evt.bytes.length).toBeGreaterThan(0);
     }
   });
