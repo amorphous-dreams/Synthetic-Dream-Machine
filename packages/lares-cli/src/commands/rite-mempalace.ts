@@ -351,7 +351,7 @@ export async function writeGuest(p: MempalacePorts): Promise<{ entries: GuestEnt
     if (r.ok) { p = { ...p, exe: r.exe ?? p.exe }; before = readGuest(p); installed = before.some((e) => e.id === "library" && e.state === "aligned"); }
     else before = before.map((e) => e.id === "library" ? { ...e, detail: `${e.detail}; the install failed: ${r.detail}` } : e);
   }
-  if (before.some((e) => e.id === "seed" && e.state === "unreachable")) return { entries: before, wrote: 0 };
+  // An unread seed or an unnamed house root stops only the names and the staged seed: the library, settings, model and hooks still stand.
   const gate = before.filter((e) => ["library", "place", "settings"].includes(e.id) && (e.state === "refused" || e.state === "unreachable"));
   if (gate.length > 0) return { entries: before, wrote: 0 };
   const would = new Set(before.filter((e) => e.state === "would-write").map((e) => e.id));

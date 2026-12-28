@@ -20,6 +20,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { laneHeadsNamed, laneLanded } from "./living-lanes.js";
 import { ASH_READY } from "./msg-log.js";
@@ -134,7 +135,7 @@ export function laneBytes(world: FoldWorld, lane: string): number {
 const PROTECTED = new Set(["ruling", "rulings", "story", "stories", "return", "returns", "player", "referee"]);
 const marked = (f: Fields): boolean => text(f["memory-protection"]) === "human" ||
   [...text(f["tags"]).split(/\s+/), text(f["memory-class"]), text(f["memory-kind"])].some((m) => PROTECTED.has(m) || PROTECTED.has(m.split("/").pop()!));
-const tagged = (f: Fields | undefined): boolean => text(f?.["tags"]).split(/\s+/).includes(ASH_READY);
+const tagged = (f: Fields | undefined): boolean => (parseTitleList(f?.["tags"] ?? "") ?? []).includes(ASH_READY);
 
 /** The ladder a fold's lines speak at: the scale of the utterance, never of the read. */
 export const SPAN_RANKS = ["pulse", "beat", "measure", "arc", "theme"] as const;
