@@ -22,9 +22,10 @@ import { FACE_CATALOG_ADDRESS_DOMAIN } from "./domains.js";
 import { materializeSharedLarDoc } from "./deterministic-doc.js";
 import { privateDocUrl } from "./layer-address.js";
 import { CATALOG_CORPUS_PREFIX, CATALOG_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARARIUM_DOC_URI, FLOOR_DOC_URI, bagUri, isBagId, recipeUri, wikiUri } from "./lar-uris.js";
-import { storedRecord } from "./stored-record.js";
+import { storedRecord, storedSidesAt } from "./stored-record.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { ownEntry, plainField, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
+import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mergeRecord, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
 
 /** The half of the split catalog an entry rests on: `floor` (F, public) or `face` (D, the lit face's own). */
@@ -183,6 +184,14 @@ const VIEW = Symbol.for("lararium.catalog-view");
 /** The view parts behind a handle, or null when it reads one document alone. */
 export function catalogViewOf(handle: DocHandle<LarDoc> | null | undefined): CatalogViewParts | null {
   return handle ? ((handle as unknown as Record<symbol, CatalogViewParts | undefined>)[VIEW] ?? null) : null;
+}
+
+/** Every entry the catalog's history holds at one title, on the half that rests it: more than one where two devices each made it apart. */
+export function catalogSidesOf(catalog: DocHandle<LarDoc>, title: string): LarTiddlerRecord[] {
+  const view = catalogViewOf(catalog), docs = view ? [view.faceHandle()?.doc(), view.floorHandle.doc()] : [catalog.doc()];
+  const tiddlers = docs.find((doc) => ownEntry(doc?.tiddlers, title) !== undefined)?.tiddlers ?? catalog.doc()?.tiddlers;
+  const apart = tiddlers ? storedSidesAt(tiddlers, title) : [];
+  return (apart.length > 1 ? apart : [ownEntry(tiddlers, title)]).flatMap((side) => plainRecordOrNull(side) ?? []);
 }
 
 /** The lit face's catalog url behind a handle, or null (a floor view, a plain handle). */

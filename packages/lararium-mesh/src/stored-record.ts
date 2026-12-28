@@ -69,6 +69,9 @@ function vmField(fields: Record<string, unknown>, key: string, raw: unknown): un
 /** The engine's concurrent values at one place; none for a record that rests in no document yet (an entry parked for a face). */
 const opsAt = (holder: object, at: string | number): Record<string, unknown> | undefined => getObjectId(holder as never) ? getConflicts(holder as never, at as never) as Record<string, unknown> | undefined : undefined;
 
+/** Every record a document's history holds at one title: more than one where two devices each made it apart. */
+export const storedSidesAt = (tiddlers: LarDoc["tiddlers"], title: string): StoredLarRecord[] => Object.values(opsAt(tiddlers, title) ?? {}) as StoredLarRecord[];
+
 /** Does a string under this form rest as its lines: every plain field, and a structure's text that parses as no data. */
 const byLines = (form: string): boolean => form === "lines" || form === "structure";
 

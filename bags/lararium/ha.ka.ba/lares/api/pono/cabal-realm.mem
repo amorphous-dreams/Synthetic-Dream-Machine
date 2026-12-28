@@ -181,6 +181,8 @@ The working layer law rests on the operator rulings kept at #/rulings: the faces
 * ''Each canon follows the canon it leaves.'' Its address grows from that document's own id, so two devices that rotate one canon apart, or make one dropped bag again apart, reach one successor.
 * ''No canon left behind comes back as a new one.'' Each act that leaves a canon names it in the face's catalog as `<bag>/canon/<document id>`, and the next canon steps past every one named so (`standNextCanon`, `packages/lararium-tw5/src/canon-home.ts`).
 * ''Two devices that rotate unevenly meet on the longest chain.'' Each canon left behind also names the one that followed it (`rotated-to`). At every change of the face's catalog the daemon turns the wiki's entry to the end of its chain and lays each earlier canon beneath it in the recipe (`joinCanonChains`). The links alone decide, so every device writes the same. An earlier canon a person took out with `wiki remove-bag` stays out.
+* ''A bag made again names its fresh canon where it left the old one'' (`remade-to`), so a device that went on with the old canon turns to the fresh one at the meeting. The recipe never lays the old canon beneath; `wiki add-bag` does.
+* ''A retirement holds over the rotations it saw.'' A wiki one device retires while another rotates it stands again on the rotated canon, its earlier canons beneath: its chain ends on a canon nobody left.
 * ''A canon no face makes begins at random.'' The veil floor's wikis, a wiki the floor holds, and a bag on the floor plane take a random address. House canon begins none.
 
 * ''A wiki stands as a private cabal of one until its owner shares it.'' No founding act, no announce and no ledger entry marks that: the owner's hive holds the layer's locks, and nobody else holds a seat.
@@ -370,6 +372,6 @@ The measurements, walks and owed roads behind these laws: <<~ loulou uri=`lar://
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/multi-fractal`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/carry-contract`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;g_AIjm2g9RG9yW_m_Iy8gKpH9-6nxy-liRgTvCPiMOE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ASp3YSOjQg9aYd0NwpalZYiTR9biVjJStEYc6WlygIE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

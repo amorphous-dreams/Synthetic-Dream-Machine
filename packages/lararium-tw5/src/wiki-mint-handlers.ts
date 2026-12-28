@@ -15,7 +15,7 @@ import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { earlierCanonUri, standNextCanon } from "./canon-home.js";
+import { retiredCanonEntry, standNextCanon } from "./canon-home.js";
 import { effectiveRecipeOf } from "./recipe-planes.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
@@ -83,10 +83,10 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const canonReused: "own" | "floor" | null = !existingWikiUrl ? null
       : half && !Object.hasOwn(half.doc()?.tiddlers ?? {}, canonBag) ? "floor" : "own";
 
+    const next = !existingWikiUrl && opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag) : null;
     const wikiHandle = existingWikiUrl
       ? await opts.repo.find<LarDoc>(existingWikiUrl as AutomergeUrl)
-      : opts.canonHome ? await standNextCanon(opts.canonHome, (await opts.catalog.handle()).doc(), canonBag)
-      : await opts.repo.create<LarDoc>(emptyLarDoc());
+      : next?.canon ?? await opts.repo.create<LarDoc>(emptyLarDoc());
     // AT THE VEIL FLOOR the canon document files as the vessel's own before its first byte rests (sealed under the vessel's key).
     if (!existingWikiUrl && opts.veilFloor) await opts.veilFloor.nameCanon(slug, wikiHandle.documentId, wikiHandle.url);
 
@@ -102,6 +102,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       }, "lares-cli:wiki-init");
       await landRecords(catalogHandle, {
         ...(canonEntry !== null ? { [canonBag]: storedRecord(canonEntry) } : {}),
+        ...(next?.after ? retiredCanonEntry(catalogHandle.doc(), canonBag, next.after, wikiHandle.url, "lares-cli:wiki-init") : {}),
         ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
       });
     }
@@ -289,8 +290,7 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
     const slotBindings = await opts.shell.unbindSlots(slug);
     await opts.shell.released([wikiSlotUri(slug, "working"), wikiSlotUri(slug, "draft"), wikiSlotUri(slug, "personal")]);
     // The canon this shell leaves stays named, so a wiki made again under this slug begins a fresh one (`standNextCanon`).
-    const left = canonDoc !== null && entries.includes(canonBag) ? earlierCanonUri(canonBag, canonDoc) : null;
-    await landRecords(half, left === null ? {} : { [left]: storedLarRecord(left, { text: canonDoc!, kind: "retired-canon" }, "lares-cli:wiki-retire") }, entries);
+    await landRecords(half, canonDoc !== null && entries.includes(canonBag) ? retiredCanonEntry(half.doc(), canonBag, canonDoc, null, "lares-cli:wiki-retire") : {}, entries);
 
     return { slug, status: "retired", catalogEntries: entries, slotBindings, records: counts, forced: total > 0, carried, leftBehind, kept: { canonBag, canonDoc } };
   };
