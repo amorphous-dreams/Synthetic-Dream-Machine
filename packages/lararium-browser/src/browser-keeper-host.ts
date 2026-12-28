@@ -302,12 +302,12 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
         holder, derives: [],
         wornHome: {
           read: () => (wornKept !== null && entries[wornKept.ordinal]?.group === wornKept.group ? wornKept.ordinal : undefined),
-          write: (ordinal) => {
+          write: async (ordinal) => {
             const group = entries[ordinal]?.group;
             if (group === undefined) return;
             wornKept = { ordinal, group };
             queueMicrotask(() => { const mirror = mirrorOf(idbName, keeper); for (const door of keeper.doors) door.postMessage({ t: "mirror", mirror } satisfies KeeperToVessel); });
-            void writeBrowserWornRecord(idbName, wornKept).catch((e: unknown) => console.warn(`[keeper] the worn face did not rest: ${e instanceof Error ? e.message : String(e)}`));
+            return writeBrowserWornRecord(idbName, wornKept);
           },
         },
         gate: {

@@ -50,7 +50,7 @@ import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-ident
 import { placeSeed } from "./browser-place-seed.fixture.js";
 import { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
 import { proveCustodyRoute } from "../src/browser-custody-proof.js";
-import { readBrowserWornRecord, writeBrowserWornRecord } from "../src/browser-worn-home.js";
+import { BROWSER_WORN_HOME_DB, readBrowserWornRecord, writeBrowserWornRecord } from "../src/browser-worn-home.js";
 import { faceGroupDigest } from "../src/browser-face-custody.js";
 
 const ROUTE = { kind: "passphrase", passphrase: "browser fixture custody slot" } as const;
@@ -63,6 +63,20 @@ const keeperWorker = async (): Promise<Worker> => {
   const w = await readyWorker(new URL("./fixtures/keeper.worker.ts", import.meta.url));
   workers.push(w);
   return w;
+};
+/** Hold the worn record's store under one readwrite transaction, so every later write to it waits; the answer releases it. */
+const holdWornStore = async (): Promise<() => void> => {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const open = indexedDB.open(BROWSER_WORN_HOME_DB, 1);
+    open.onupgradeneeded = () => { open.result.createObjectStore("worn"); };
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  let held = true;
+  const store = db.transaction("worn", "readwrite").objectStore("worn");
+  const spin = (): void => { store.get("held").onsuccess = () => { if (held) spin(); }; };
+  spin();
+  return () => { held = false; db.close(); };
 };
 /** The image the keeper worker read for the bundle its vessels run (`browser-bundle-closure.ts`); the fixture takes it per door. */
 const IMAGE = "a".repeat(64);
@@ -519,10 +533,17 @@ describe("the browser keeper worker", () => {
     expect(await unlockBrowserCustody(idbName, [ROUTE])).toMatchObject({ reading: "opens" });
     const session = await first.session();
     expect(session, "the unlocked keeper serves a session").not.toBeNull();
-    await session!.ask("face.worn", { ordinal: 0 });
-    // The keeper answers the ask and then writes, so the record reads once that write commits.
-    const worn = { ordinal: 0, group: await faceGroupDigest("group-a") };
-    await expect.poll(() => readBrowserWornRecord(idbName), { message: "the wear rests in the keeper's own database", timeout: 15_000 }).toEqual(worn);
+    // A RELOAD IN THE GAP: the record's store stands held, so the wear's write waits. An answer ahead of that write would let a
+    // page reload with no worn face kept. The malformed ask behind it answers in order, so an early answer would land first.
+    const release = await holdWornStore();
+    let answered = false;
+    const wear = session!.ask("face.worn", { ordinal: 0 }).then(() => { answered = true; });
+    await expect(session!.ask("face.worn", { ordinal: -1 })).rejects.toThrow();
+    expect(answered, "the wear answers only once its record rests").toBe(false);
+    release();
+    await wear;
+    expect(await readBrowserWornRecord(idbName), "the wear rests in the keeper's own database")
+      .toEqual({ ordinal: 0, group: await faceGroupDigest("group-a") });
     first.dispose();
 
     // THE PAGE RELOADED: a fresh keeper worker, its place locked, answers the vessel's open with the face last worn.
