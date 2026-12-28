@@ -16,7 +16,7 @@ uri-path  = "realm.cabal.clocks"
 
 ! realm.cabal.clocks ~ the capture-clock: who feeds, how deep, no verdict
 
-`lares cabal clock realm=<id>` reads the maintainers this replica has synced, each slot's epoch, the spread and the leading edge, and sets the realm's standing beside it (one face a visit, several many-faces). It draws no capture verdict; a realm nobody here has synced reads the same as an unfed one.
+`lares cabal clock realm=<id>` reads the maintainers this replica has synced, each slot's epoch, the spread and the leading edge, and sets the realm's standing beside it (one face a visit, several many-faces), each under its own key of `realm-clock`'s answer. It draws no capture verdict; a realm nobody here has synced reads the same as an unfed one. The call awaits `realm-clock` and the card's page (`#/draws`) draws that one answer, so the terminal, the seat, a page and the console read one text. Where no page draws (a faceless or locked place), the terminal asks the verb itself and prints its answer as data.
 
 <<~/ahu>>
 
@@ -54,11 +54,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · store-refused
+!! refuses ~ param-needed · usage
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[realm.cabal.clocks realm/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef]] ~ realm= expects a 64-hex cabal-realm doc id`>>
-<<has entity=`refusal` name=`store-refused` params=`~ the store door refused, or no vessel answers; the line names why`>>
+<<has entity=`refusal` name=`param-needed` params=`cure/[[realm.cabal.clocks realm/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef]] ~ realm= stands required`>>
+<<has entity=`refusal` name=`usage` params=`~ realm= expects a 64-hex cabal-realm doc id`>>
 ```
 
 <<~/ahu>>
@@ -68,21 +68,75 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ clock
 
 ```memetic-wikitext
-<<has entity=`band` name=`clock` params=`exit/0 fields/[[maintainers maintainerCount effectiveEpoch spread leadingCount trailingEpoch standing]] ~ the local sighting, numbers alone`>>
+<<has entity=`band` name=`clock` params=`exit/0 fields/[[page human realm maintainers maintainerCount effectiveEpoch spread leadingCount trailingEpoch standing]] ~ the local sighting, numbers alone; human reads them as lines`>>
 ```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ who feeds the realm, how deep, and its standing
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function clock.nl() [charcode[10]]
+<$let fed={{{ [<answer>jsonextract[maintainers]] }}}>
+<$text text=```realm ${ [<answer>jsonget[realm]] }$```/><$text text=<<clock.nl>>/>
+<$list filter="[<fed>jsonindexes[]count[]match[0]]" variable="none"><$text text="  nobody feeds it here — which reads the same as a realm this replica has never synced."/></$list>
+<$list filter="[<fed>jsonindexes[]count[]!match[0]]" variable="some">
+<$text text=```  maintainers: ${ [<answer>jsonget[maintainerCount]] }$   effective epoch: ${ [<answer>jsonget[effectiveEpoch]] }$```/><$text text=<<clock.nl>>/>
+<$text text=```  spread:      ${ [<answer>jsonget[spread]] }$ (leaders ${ [<answer>jsonget[leadingCount]] }$ at the edge, trailing at ${ [<answer>jsonget[trailingEpoch]] }$)```/><$text text=<<clock.nl>>/>
+<$list filter="[<fed>jsonindexes[]]" variable="at"><$let entry={{{ [<fed>jsonextract<at>] }}}>
+<$text text=```    ${ [<entry>jsonget[epoch]pad[6],[ ]] }$  ${ [<entry>jsonget[writerId]] }$```/><$text text=<<clock.nl>>/>
+</$let></$list>
+<$text text=```  standing:    ${ [<answer>jsonget[standing],[standing]uppercase[]] }$ — ${ [<answer>jsonget[standing],[reading]] }$```/><$text text=<<clock.nl>>/>
+<$text text="  no CAPTURE verdict rides here — what these numbers mean stays your calibration."/>
+</$list>
+</$let>
+````
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares cabal clock
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares cabal clock]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///realm.cabal.clocks#/draws spells/[[lares cabal clock]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///realm.cabal.clocks
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///realm.cabal.clocks#/draws spells/[[act lar:///realm.cabal.clocks]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///realm.cabal.clocks#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! realm.cabal.clocks
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///realm.cabal.clocks#/draws spells/realm.cabal.clocks ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -98,6 +152,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kM8PW7Fq1-1VB6-MIq7TH8uxePMWPt2C9jT4JZtSK2U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_q7dY8BkSqn6vSWVuvffiy9hCywuXKFUqBahuvejX4g`>>
 
 <<^ code=`&#x0004;` to=`?`>>
