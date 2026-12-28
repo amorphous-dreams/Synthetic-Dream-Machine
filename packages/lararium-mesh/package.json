@@ -1048,6 +1048,10 @@
       "import": "./dist/pack-provenance.js",
       "types": "./dist/pack-provenance.d.ts"
     },
+    "./draft-title": {
+      "import": "./dist/draft-title.js",
+      "types": "./dist/draft-title.d.ts"
+    },
     "./parallel-drafts": {
       "import": "./dist/parallel-drafts.js",
       "types": "./dist/parallel-drafts.d.ts"

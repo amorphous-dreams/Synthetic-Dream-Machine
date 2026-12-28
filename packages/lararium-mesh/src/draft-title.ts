@@ -1,0 +1,12 @@
+/** draft-title — HOW A WAITING DRAFT GETS ITS NAME. It loads no store engine, so a module packed into a page can carry it. */
+
+/** The draft title TW5 itself mints for a user's draft — the shape canon names for a parallel draft. */
+export function parallelDraftTitle(title: string, who: string): string {
+  return `Draft of '${title}' by ${who}`;
+}
+
+/** Who a hearth's own draft names: the hand, and the hearth it moved at, so two hearths that stood apart never write one title. A place with no face lit holds no draft layer and names the hand alone. */
+export const handAt = (hand: string, hearth: string | undefined): string => hearth ? `${hand} at ${hearth}` : hand;
+
+/** The draft of words a delete never saw: `digest` names that delete and the words, and the writer stands in its `modifier` alone. */
+export const unseenDraftTitle = (title: string, digest: string): string => `Draft of '${title}' #${digest}`;
