@@ -125,8 +125,9 @@ describe("lares rite tend", () => {
 
 /** A guest over a scratch home: a stub console script answering the pinned version, a model fetch that plants two files, and
  *  an install that makes the stub stand. No test reaches a real home, a real pip or the network. */
-function guestWorld(w: TendPorts, standing: boolean): { ports: () => MempalacePorts; installs: () => number } {
+function guestWorld(w: TendPorts, standing: boolean, housed = true): { ports: () => MempalacePorts; installs: () => number } {
   const home = mkdtempSync(join(dir, "guest-home-"));
+  const house = housed ? { LAR_ROOT: mkdtempSync(join(dir, "guest-house-")) } : {};
   mkdirSync(join(w.repo, "mempalace", "mempalace"), { recursive: true });
   writeFileSync(join(w.repo, "mempalace", "pyproject.toml"), '[project.scripts]\nmempalace-light-mcp = "stub:main"\n');
   writeFileSync(join(dir, "mempalace-light-mcp"), "stub");
@@ -137,7 +138,7 @@ function guestWorld(w: TendPorts, standing: boolean): { ports: () => MempalacePo
   let installs = 0;
   const ledger = mkdtempSync(join(dir, "gl-"));
   const ports = (): MempalacePorts => ({
-    home, repo: w.repo, env: { PATH: process.env["PATH"] ?? "", HOME: home }, exe,
+    home, repo: w.repo, env: { PATH: process.env["PATH"] ?? "", HOME: home, ...house }, exe,
     hooks: () => ({ items: [], ledger: new Ledger(ledger) }),
     fetchModel: () => { mkdirSync(modelDir(home), { recursive: true }); for (const f of ["model.onnx", "tokenizer.json"]) writeFileSync(join(modelDir(home), f), "x"); return { ok: true, detail: "" }; },
     install: () => { installs++; plant(); return { ok: true, detail: "", exe }; },
@@ -152,7 +153,7 @@ describe("lares rite tend seats the guest MemPalace", () => {
   it("a dry read lists the guest's entries and writes none of them", async () => {
     const w = world(), g = guestWorld(w, true);
     const r = await tendReport({ ...w, guest: g.ports }, { yes: false, force: false, radius: "guest" });
-    expect(guestStates(r.entries)).toEqual({ "mempalace.library": "aligned", "mempalace.place": "aligned", "mempalace.settings": "would-write", "mempalace.model": "would-write" });
+    expect(guestStates(r.entries)).toEqual({ "mempalace.library": "aligned", "mempalace.place": "aligned", "mempalace.settings": "would-write", "mempalace.names": "would-write", "mempalace.seed": "would-write", "mempalace.model": "would-write" });
     expect(r.code).toBe(1);
     expect(existsSync(guestConfigPath(g.ports().home))).toBe(false);
   });
@@ -167,13 +168,20 @@ describe("lares rite tend seats the guest MemPalace", () => {
   it("a write installs an absent library, stands the settings and the model, and a second run writes nothing", async () => {
     const w = world(), g = guestWorld(w, false);
     const first = await tendReport({ ...w, guest: g.ports }, { yes: true, force: false, radius: "guest" });
-    expect(guestStates(first.entries)).toEqual({ "mempalace.library": "wrote", "mempalace.place": "aligned", "mempalace.settings": "wrote", "mempalace.model": "wrote" });
-    expect(first.wrote).toBe(3);
+    expect(guestStates(first.entries)).toEqual({ "mempalace.library": "wrote", "mempalace.place": "aligned", "mempalace.settings": "wrote", "mempalace.names": "wrote", "mempalace.seed": "wrote", "mempalace.model": "wrote" });
+    expect(first.wrote).toBe(5);
     expect(g.installs()).toBe(1);
     const second = await tendReport({ ...w, guest: g.ports }, { yes: true, force: false, radius: "guest" });
     expect(new Set(Object.values(guestStates(second.entries)))).toEqual(new Set(["aligned"]));
     expect(second.wrote).toBe(0);
     expect(g.installs()).toBe(1);
+  });
+
+  it("a guest with no house root still takes its library, settings, names and model; only the staged seed waits", async () => {
+    const w = world(), g = guestWorld(w, false, false);
+    const r = await tendReport({ ...w, guest: g.ports }, { yes: true, force: false, radius: "guest" });
+    expect(guestStates(r.entries)).toEqual({ "mempalace.library": "wrote", "mempalace.place": "aligned", "mempalace.settings": "wrote", "mempalace.names": "wrote", "mempalace.seed": "unreachable", "mempalace.model": "wrote" });
+    expect(existsSync(guestConfigPath(g.ports().home))).toBe(true);
   });
 
   it("a run that names no guest leaves the guest out", async () => {

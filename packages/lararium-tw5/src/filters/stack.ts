@@ -6,12 +6,13 @@ module-type: filteroperator
 import type { TW5FilterSource, TW5FilterOperator } from "../types/tiddlywiki.js";
 import { stackOf } from "../has-stack.js";
 
+declare const $tw: { utils: { parseStringArray(value: string): string[] | null } };
+
 /** Read a tiddler's tags defensively (TW5 holds an array; raw fields may hold a string). */
 function tagsOf(fields: Record<string, unknown> | undefined): string[] {
   const t = fields?.["tags"];
   if (Array.isArray(t)) return t.filter((x): x is string => typeof x === "string");
-  if (typeof t === "string" && t.length) return t.split(" ").filter(Boolean);
-  return [];
+  return typeof t === "string" ? $tw.utils.parseStringArray(t) ?? [] : [];
 }
 
 /**

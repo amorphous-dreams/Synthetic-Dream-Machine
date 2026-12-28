@@ -965,6 +965,12 @@ describe("otakiage burns the residue and keeps the card", () => {
     expect(puts(LEDGER)).toHaveLength(0);
   });
 
+  test("a [[two words]] tag naming ash-ready inside it lifts nothing", async () => {
+    stage({ titles: [hand], fields: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [hand]: { ...old, tags: "[[two ash-ready words]]" } } });
+    const r = await run(argv(["otakiage", "lares-alpha"]));
+    expect(data(r)["burned"]).toEqual([]);
+  });
+
   test("the distill mark stands on the shrine itself", async () => {
     stage({ titles: [round], fields: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [round]: old } });
     const r = await run(argv(["otakiage", "lares-alpha"]));

@@ -20,7 +20,7 @@
 import { describe, test, expect } from "vitest";
 import {
   ARCHIVAL_VERBS, isArchivalVerb,
-  LARES_EFFECT_RECORD_TAG,
+  LARES_EFFECT_RECORD_TAG, hasEffectRecordKind,
   effectLedgerPrefix, effectRecordUri, isEffectRecordUri,
   newEventId,
   buildEffectRecordTiddler, parseEffectRecord,
@@ -32,6 +32,16 @@ import type { LarTiddlerStore } from "../src/tiddler-store.js";
 import type { ResidencyAction, AddAction, CopyAction, MoveAction, ClearAction, DropAction, LoadAction } from "../src/residency-actions.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { CompositeStore } from "../src/composite-store.js";
+
+describe("hasEffectRecordKind reads tags as a title list", () => {
+  test("the record tag counts only as a whole tag, beside or inside a [[two words]] one", () => {
+    const record = (tags: string) => ({
+      tags, "event-id": "e", "request-id": "r", bag: "b", actor: "a", timestamp: "t", "action-verb": "ADD", "archival-verb": "accession",
+    });
+    expect(hasEffectRecordKind(record(`[[two words]] ${LARES_EFFECT_RECORD_TAG}`))).toBe(true);
+    expect(hasEffectRecordKind(record(`[[two ${LARES_EFFECT_RECORD_TAG} words]]`))).toBe(false);
+  });
+});
 
 // ---------------------------------------------------------------------------
 // ARCHIVAL_VERBS membership

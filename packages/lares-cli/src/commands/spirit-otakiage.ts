@@ -9,6 +9,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/otakiage
  */
+import { parseTitleList } from "@lararium/mesh/field-form";
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { ASH_READY } from "@lararium/tw5/msg-log";
 import { findingsOf, foldedIds, isLaneTrace, laneFold, liftsOf, workFindingsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
@@ -116,7 +117,7 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
     return { lifts, homes, burn: null, refused, floor: await shedFloorLast(door, ask.lane) };
   }
   const marked = new Set([...lifts.map((l) => l.title), ...fold.ashReady]);
-  const titles = ask.world.titles("").filter((t) => marked.has(t) || (isLaneTrace(t, ask.world.get(t), ask.lane) && String(ask.world.get(t)?.["tags"] ?? "").split(/\s+/).includes(ASH_READY))).filter((t) => !t.includes("#"));
+  const titles = ask.world.titles("").filter((t) => marked.has(t) || (isLaneTrace(t, ask.world.get(t), ask.lane) && (parseTitleList(String(ask.world.get(t)?.["tags"] ?? "")) ?? []).includes(ASH_READY))).filter((t) => !t.includes("#"));
   const burn = await burnMarked(door, R, titles, receipt);
   return { lifts, homes, burn, refused: null, floor: await shedFloorLast(door, ask.lane) };
 }
