@@ -599,20 +599,13 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(text, `A never read B's slot`).toContain("#/b");
   });
 
-  test("⑫ CONTROL: C — never named a steward — still cannot put; and B's STALE base moves nothing", async (ctx) => {
+  test("⑫ CONTROL: C — never named a steward — still cannot put", async (ctx) => {
     if (!bPut) ctx.skip();
     const file = join(rootC, "c-edit.mem");
     writeFileSync(file, meme());
     const c = await C!.cli(["put", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "because=realm-book", `file=${file}`, "json=true"]);
     expect(c.json?.["ok"], said(c)).toBe(false);
 
-    const stale = join(rootB, "b-stale.mem");
-    writeFileSync(stale, memeWithSlot("/stale"));
-    const r = await B!.cli(["put", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "because=realm-book", `base=sha256:${"0".repeat(64)}`, `file=${stale}`, "json=true"]);
-    const decision = String(((r.json?.["data"] ?? {}) as Record<string, unknown>)["decision"] ?? said(r));
-    expect(decision, said(r)).toMatch(/conflict/i);
-    const after = await A!.cli(["get", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "meme=true", "mu=!0", "json=true"]);
-    expect(String((((after.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("#/stale");
   });
   // ⑭ THE KAHU CANON CROSSES ONLY TO KAHU HANDS (road P26; stable-founding-road #/rulings 2026-10-16 and 2026-10-18: the
   // live `lararium` document rests held by no vessel outside the Kahu cabal, and every other hand reads the

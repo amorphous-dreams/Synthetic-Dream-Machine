@@ -3537,7 +3537,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
           forwarder: title,
         };
         return dryAnswer({ ...renamed, preview, ...(planned.root ? { moves } : {}), ...answers },
-          dry, { base: headsBase(store?.headsNow?.()) }, dry === "diff" ? changesOf(entries) : null);
+          dry, { base: null }, dry === "diff" ? changesOf(entries) : null);
       }
       // THE ONE CHANGE. A title whose hand still waits on its save lets that hand leave first, so no older save lands over the move.
       const touched = [...puts.map((put) => put.title), ...leaves];
