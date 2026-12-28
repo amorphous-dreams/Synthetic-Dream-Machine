@@ -24,6 +24,8 @@ import { hostLocker, radiusLock } from "../reality-tunnel/lock.js";
 import { homeItems } from "../reality-tunnel/catalog.js";
 import { homeLedgerDir, hostHouseRoot } from "../reality-tunnel/places.js";
 import { quiescePalace } from "./mempalace.js";
+import { installMempalaceIntegration } from "../integration-check.js";
+import { linkMempalaceBins } from "../link-bin.js";
 import { hookPauseState, pauseHooks, resumeHooks } from "../hook-pause.js";
 import { emit } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -54,6 +56,9 @@ export interface MempalacePorts {
   readonly quiet?: () => Promise<{ release: () => void } | { held: string }>;
   /** The clock the backfill's cutoff and the aside's name read. */
   readonly now?: () => Date;
+  /** Install the pinned library from the checkout's submodule; the answer names the console script that stands afterwards. Absent, a
+   *  missing library reads unreachable and the run writes nothing (a suite installs nothing). */
+  readonly install?: () => { ok: boolean; detail: string; exe?: string };
 }
 
 /** The variables that aim upstream at another config or palace; the hook core holds the same list. */
@@ -78,13 +83,25 @@ export const livePorts = (): MempalacePorts => ({
     items: homeItems({ repo: repoRoot, homes: { native: homedir(), windows: null }, claudeCli: false }).filter((i) => i.id.startsWith(GUEST_HOOK_PREFIX)),
     ledger: new Ledger(homeLedgerDir()),
   }),
+  install: liveInstall,
 });
+
+/** `lares mempalace install`'s own steps (submodule, pip, the console links), answered as one verdict. */
+function liveInstall(): { ok: boolean; detail: string; exe?: string } {
+  const steps = installMempalaceIntegration();
+  const failed = steps.filter((s) => s.ran && !s.ok);
+  if (failed.length > 0) return { ok: false, detail: `${failed[0]!.step}: ${failed[0]!.detail}`.slice(0, 200) };
+  const links = linkMempalaceBins().filter((b) => !b.ok);
+  if (links.length > 0) return { ok: false, detail: links[0]!.detail.slice(0, 200) };
+  return { ok: true, detail: "", exe: resolveMempalaceExe() };
+}
 
 export const guestDir = (home: string): string => join(home, ".mempalace");
 export const guestConfigPath = (home: string): string => join(guestDir(home), "config.json");
 export const modelDir = (home: string): string => join(home, ".cache", "chroma", "onnx_models", "all-MiniLM-L6-v2", "onnx");
 
 const CURE_RITE = "lares rite mempalace yes=true";
+const CURE_INSTALL = "lares mempalace install";
 
 /** The version the checkout's submodule pins, or null where it stands unread. */
 export function pinnedVersion(repo: string): string | null {
@@ -98,8 +115,8 @@ function readLibrary(p: MempalacePorts): GuestEntry {
   // clockless: H — a `--version` answer comes from the library's own start; nothing else waits on it.
   const r = spawnSync(p.exe, ["--version"], { encoding: "utf8", env: p.env as NodeJS.ProcessEnv });
   const got = r.status === 0 ? /\d+\.\d+\.\d+[\w.+-]*/.exec(`${r.stdout}${r.stderr}`)?.[0] ?? null : null;
-  if (got === null) return { id: "library", state: "unreachable", detail: `no mempalace answers at ${p.exe}`, cure: "lares mempalace install" };
-  if (got !== pin) return { id: "library", state: "unreachable", detail: `mempalace ${got} answers at ${p.exe}; the checkout pins ${pin}`, cure: "lares mempalace install" };
+  if (got === null) return { id: "library", state: "unreachable", detail: `no mempalace answers at ${p.exe}`, cure: CURE_INSTALL };
+  if (got !== pin) return { id: "library", state: "unreachable", detail: `mempalace ${got} answers at ${p.exe}; the checkout pins ${pin}`, cure: CURE_INSTALL };
   return { id: "library", state: "aligned", detail: `mempalace ${got} at ${p.exe}` };
 }
 
@@ -242,10 +259,18 @@ function writeSettings(home: string): void {
  * the place and the settings holds every write, since each of those decides where the rest would land.
  */
 export async function writeGuest(p: MempalacePorts): Promise<{ entries: GuestEntry[]; wrote: number }> {
-  const before = readGuest(p);
+  let before = readGuest(p);
+  // A library that stands absent or off the pin installs first, from the checkout's own submodule; every later entry reads after it.
+  let installed = false;
+  if (p.install !== undefined && before.some((e) => e.id === "library" && e.state === "unreachable" && e.cure === CURE_INSTALL)) {
+    const r = p.install();
+    if (r.ok) { p = { ...p, exe: r.exe ?? p.exe }; before = readGuest(p); installed = before.some((e) => e.id === "library" && e.state === "aligned"); }
+    else before = before.map((e) => e.id === "library" ? { ...e, detail: `${e.detail}; the install failed: ${r.detail}` } : e);
+  }
   const gate = before.filter((e) => ["library", "place", "settings"].includes(e.id) && (e.state === "refused" || e.state === "unreachable"));
   if (gate.length > 0) return { entries: before, wrote: 0 };
   const would = new Set(before.filter((e) => e.state === "would-write").map((e) => e.id));
+  if (installed) would.add("library");
   const failed = new Map<string, string>();
   if (would.has("settings")) writeSettings(p.home);
   if (would.has("model")) { const r = (p.fetchModel ?? (() => fetchModel(p)))(); if (!r.ok) failed.set("model", r.detail); }
