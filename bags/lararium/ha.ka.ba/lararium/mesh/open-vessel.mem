@@ -59,7 +59,7 @@ them, it does not re-implement them.
 |---|---|---|---|
 | 1 | ''Identity'' | a public place key and floor card; each selected face holds its own atom-keyed Keyhive identity | [[operator-peer|lar:///ha.ka.ba/lararium/mesh/operator-peer#/actor-parity]] (light leaf identity) |
 | 2 | ''Replica'' | Automerge Repo = own log + own storage scope; no global now | [[causal-island|lar:///ha.ka.ba/lararium/mesh/causal-island#/substrate-not-sovereignty]] |
-| 3 | ''Peering'' | NetworkAdapter + inbound-access policy as a ''capability'' | leaf-presentation and ed25519-door; sharePolicy |
+| 3 | ''Peering'' | each home dials a pinned gate and links its hive over the channel; the gate's admission and the hive's seats as the inbound-access ''capability'' | `gate-dial.ts`, `gate-link.ts`, `home-dials.ts`, `piece-trade.ts` |
 | 4 | ''Recipe + residency'' | CompositeStore bag-cascade + residency tiers | [[causal-island|lar:///ha.ka.ba/lararium/mesh/causal-island]], residency-tiers, disk-projection |
 | 5 | ''Sovereign islands'' | TW5-in-Worker VM pool; one `docsPort` per island | island-protocol |
 | 6 | ''Admin island'' | authn/z home; keyhive-in-worker; verb dispatch + binding | verify-then-delegate; admin-vm-core |
@@ -115,11 +115,11 @@ piece absent today reads as not-yet-held, never cannot-hold.
   no-op stub, no `if (platform)`, nothing for the composition to branch on.
 
 A node MAY compose a thin leaf keel; a future heavy browser MAY compose relay
-pieces — because role lives in the keel, not the substrate. ''The access piece is''
-''always present, never a default'': the relay keel carries the V3 gate piece; the
-browser keel carries the `admit same-origin / in-process` piece (trusted by origin, a
-LEGITIMATE asymmetry, not an open hole; its island stands as no peer and reaches documents over one port). No keel omits the access piece, so
-an accidental open-to-all reads as unreachable by construction.
+pieces — because role lives in the keel, not the substrate. ''No keel admits by''
+''default'': the relay keel carries the V3 gate piece; the
+browser keel dials and answers no gate, so it admits no inbound peer (its island stands as
+no peer and reaches documents over one port). An accidental open-to-all reads as
+unreachable by construction.
 
 <<~/ahu>>
 
@@ -161,6 +161,6 @@ argument. What stays open sits one level out: a live-daemon exercise of the full
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vnfPjSh8EvP_pk0PJWCGPdYpqIrKt-GO6AjD7YEpaX8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kagb1Y1FL0EuxFeCwWGvOLR7D3LPPgqXpDrYAkjOAaY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

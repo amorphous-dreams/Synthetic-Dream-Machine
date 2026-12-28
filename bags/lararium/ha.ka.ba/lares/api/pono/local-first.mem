@@ -135,28 +135,26 @@ out on purpose
 The service provider cannot read user data. End-to-end encryption by default.
 Servers hold only encrypted bytes; they see membership info but not document content.
 
-''Lararium:'' PARTIAL. Identity records rest sealed under the vessel key; document content rests in
-cleartext, and the sealed store's later steps seal it
-(<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>).
+''Lararium:'' PARTIAL. Identity records rest sealed under the vessel key, and each document rests
+sealed in a hive; public boards and projected files stand in clear
+(<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-promise`>>).
 
 * ''Stands built:'' the custody slot tree and the custody root seal from birth
-  (`packages/lararium-node/src/custody-root.ts`). The keyhive archive, each face's veil
-  archive and each face's anchors rest sealed under the vessel key from a founding's first
+  (`packages/lararium-node/src/custody-root.ts`). The keyhive archive and each face's anchors rest sealed under the vessel key from a founding's first
   write, and each record reads whole or refuses by name
   (`packages/lararium-node/src/vault-carriers.ts` · `custody-seat.ts`). Sibling
   devices sync through a herm over a sealed channel the herm cannot read
   (`packages/lararium-mesh/src/leaf-peer-proof.ts`). The sealed-box and ciphertext-CAS
   primitives stand (`sealed-box.ts` · `ciphertext-cas.ts`).
-* ''Rests in cleartext:'' Automerge document content in the node store
-  (`DurableNodeFSStorageAdapter`); the vessel key file (a 0o600 JSON file,
+* ''Rests in cleartext:'' public boards and projected files; the vessel key file (a 0o600 JSON file,
   `packages/lararium-node/src/node-vessel-identity.ts`); the browser's persona
   roots in IndexedDB outside the custody tree, and its device seed and Keyhive Archives
   while no custody slot binds them (`packages/lararium-browser/src/browser-custody.ts`);
   and vessel-to-vessel sync on the wire, which rides an auth-gated plain WebSocket (this tree
   binds no TLS).
 * ''OWED:'' the operator's ruling that every surface encrypts from the first write
-  (`lararium-identity#/encrypt-from-start`, a carrier that stands PROPOSED) stays unbuilt
-  for document content. The custody records that rest outside the vessel key, and the order
+  (`lararium-identity#/encrypt-from-start`, a carrier that stands PROPOSED) stays proposed.
+  The custody records that rest outside the vessel key, and the order
   the sealed store's steps land in, read at
   <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/the-road`>>. A WebAuthn-PRF wrap for a browser seed stands as a primitive
   (`packages/lararium-browser/src/seed-wrap-prf.ts`) with no production caller.
@@ -311,6 +309,6 @@ transparent to the meme layer — so Beelay would slot in beneath it, where
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;d6MtJMryoYMWE278Km_FTS1c9hdpdY-62DkPuGZ7k0Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;R2lt_j789fqqrHtxRviVsTwW13fWkH-PAsMixo7h_yk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

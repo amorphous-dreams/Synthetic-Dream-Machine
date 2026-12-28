@@ -364,7 +364,7 @@ Ports this repo already names or nearly names:
 | `KdfPort` (`keyslot.ts`) | scrypt at `SCRYPT` / `REMOTE_SCRYPT` | see 3.2: prefer a kept house over a cheap KDF | same derivation interface, cost handed by the module |
 | Custody I/O (`FsCustodyIo`) | filesystem under a scratch root | in-memory tree | same refusals by name, same atomic-write order |
 | Document backend | the hive backend over its rests | `MemoryBackend` | store/open round-trip, flush, removal, refusals by name |
-| Automerge network | `WebSocketServer` + client adapter | in-process paired adapter | peer announce, sync to quiescence, disconnect |
+| Gate channel | `WebSocketServer` (`face-gate-server.ts`) + `GateDial` over a `ws` client | in-process paired channel | admission, the link stands, pieces trade to quiescence, disconnect |
 | Palace holder (python + chroma) | spawned holder over RPC | recorded-answer fake | request/response shapes, refusal codes, deadline behaviour |
 | TW5 engine | nested-island kernel boot off `dist` | one booted engine per worker | parse/render/filter answers for a fixed corpus |
 | Clock | timers, `Date.now` | virtual clock | 3.6 |
@@ -688,6 +688,6 @@ Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C36yM_eNuvS15pyPB-r-RrghHxgwUHBKttf43jrQ6D4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MLn8Bmcwsg5YGT0XBX6rcBdxAcrQLpH49M6_2UVkxnw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -122,7 +122,7 @@ sub-memes; this carries the keel + the meme map.
         └ @lararium/keyhive — identity/capability: KeyhiveProvider · bootAdminKeyhive (Gates A/B/C) ·
                               resolveOrMintBinding · ceremony-core · operator-admin-behavior
            └ @lararium/node  — EDGE: NodeFS · WS server + AdminAuthGate · worker_threads pool ·
-                               LarWSClientAdapter · leaf-identity · node-vessel-identity · genesis-artifact
+                               gate dial · leaf-identity · node-vessel-identity · genesis-artifact
            └ @lararium/browser — EDGE: IndexedDB · DedicatedWorker pool · BroadcastChannel · WebCrypto
            └ @lares/cli       — LEAF tool: admin-connector (vessel-not-RPC) · render (dual surface) · commands
 ```
@@ -142,8 +142,9 @@ each a protocol the vessel composes rather than re-implements:
 
 # ''Identity'' — the public place key and floor card carry the faceless vessel; each selected face holds its own Keyhive identity by atom.
 # ''Replica'' — Automerge Repo = own log + own storage scope.
-# ''Peering'' — NetworkAdapter + inbound-access as a CAPABILITY piece (relay: V3 gate;
-   browser: admit same-origin/in-process — a legitimate asymmetry, never an open default).
+# ''Peering'' — each home dials a pinned gate and links its hive over the channel; inbound
+   access rides as a CAPABILITY piece (node answers its gates; a browser dials and answers
+   none — a legitimate asymmetry, never an open default). The hive's seats decide what trades.
 # ''Recipe + residency'' — CompositeStore bag-cascade + island-owned residency.
 # ''Sovereign islands'' — TW5-in-Worker VM pool; one `docsPort` per island.
 # ''Admin island'' — authn/z home; keyhive-in-worker; verb dispatch + binding.
@@ -225,12 +226,10 @@ The model converges; these shores stay open and SHOULD reconcile (not re-debate)
    cap-stack, a subset expressed per context (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/vessel-caps#/hold-vs-express`>>).
 # ''The identity slot's empty seat'' — `IdentitySlot` ships NO default implementation:
    `LarVessel.identity` reads `IdentitySlot | null` and a vessel naming none carries none, so an
-   unfilled slot answers nothing rather than yes. The real network gate stands at V3 on node; the
-   browser admits same-origin and in-process peers alone. `makePersonaGroupIdentityRing`
+   unfilled slot answers nothing rather than yes. The real network gate stands at V3 on node; a
+   browser answers no gate. `makePersonaGroupIdentityRing`
    (mesh · `persona-group-ring.ts`) answers a slot doc's verdict off the face's own grant records and
-   stands BUILT AND UNWIRED — definition, barrel export and test hold every reference, and
-   `open-browser-vessel.ts` passes `identityRing = null`. Wiring waits on the node sharePolicy shore
-   reaching the PersonaGroup plane. User-level slots (Bluesky/GitHub/keyhive) remain future.
+   stands BUILT AND UNWIRED — definition, barrel export and test hold every reference. User-level slots (Bluesky/GitHub/keyhive) remain future.
 # ''The vessel-factory divergence items'' — the 9 BEHAVIOR items decided convergent-open
    ("one pono model, isomorphism, capabilities as meaningful distinctions"); enact onto open-vessel-core.
 
@@ -280,6 +279,6 @@ Read order once held: noosphere-boot → THIS → (open-vessel · causal-island 
 seeded by the boot, enacted per turn, corrected by degree, decaying untended; the memory-palace that
 captures its FORM beside the verbatim CONTENT stands at [[living-grammar-palace|lar:///ha.ka.ba/lararium/api/living-grammar-palace]].
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y7fv0sMbdkHzVcVQrC82NVjyA1zzqvPOoLgTux7DsNM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WZOQPB5twrjtH5zcsBn7mYfYeZdklWeXrysj6lUXD4I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

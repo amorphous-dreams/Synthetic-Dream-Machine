@@ -114,7 +114,7 @@ Each refusal names `serving-standing` and `lares wear`.
 * ''No admission.'' An invite's redemption mints a grant under the hosting key and burns a spend, so it refuses. A fleet join, add-a-face and every crossing refuse.
 * ''No face on the hearth.'' `vessel-face-key` rests shut, so the hearth opens no session of its own, dials no gate as a face and presents no hand-over. It verifies presentations, hand-overs included, since each stands public and signed.
 * ''No plaintext.'' No face's hive stands open, and no Keyhive identity stands in the daemon island: what a face's hive rests serves as ciphertext alone. No wiki island stands.
-* ''No same-operator sort.'' The fleet's roots rest under the S key, so the sorter sorts nobody same-operator, exactly as at the floor. A device of the person's own fleet reaches what its arm earns at the gate; the blind carriage of its own sealed history rides the sealed store's fourth step and stands owed with it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed`>>).
+* ''No same-operator sort.'' The fleet's roots rest under the S key, so the sorter sorts nobody same-operator, exactly as at the floor. A device of the person's own fleet reaches what its arm earns at the gate; the blind carriage of its own sealed history stands owed with a relay in production (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-carrier`>>).
 * ''No key settle.'' A raise counted on the fleet's board while the hearth serves closes its gates at once and settles its keys at the next human unlock (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae#/keys`>>).
 
 <<~/ahu>>
@@ -290,11 +290,11 @@ Each stands as a house ruling under the operator's delegation, with the conditio
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/waking-floor`>> the waking floor states the floor a raise lifts from
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-proof#/the-gate-exchange`>> the face proof states the gate's two tiers
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kapae`>> kapae states the dyad marker and the edge board a removal rides
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>> the sealed store states the content keys SERVING never opens
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>> the sealed store states each face's document keys and where they rest
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings`>> the roadmap carries the operator's rulings
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hfp7LLIOmg8jzvT-xa48NbwN27B_LwsHh7udpBgee6Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4I3pXntCHNG5MZfmPL0nyYfdVJNGWAuGhEmmVMlsH3c`>>
 
 <<^ code=`&#x0004;` to=`?`>>
