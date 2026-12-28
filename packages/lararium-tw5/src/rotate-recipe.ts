@@ -76,7 +76,7 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
     const catalogHandle = await opts.catalog.handle();
     const standing = ownEntry(catalogHandle.doc()?.tiddlers, wikiKey);
     const newHandle = opts.canonHome && !isVeilBagEntry(wikiKey, standing)
-      ? await standNextCanon(opts.canonHome, catalogHandle.doc(), wikiKey, oldDocUrl)
+      ? (await standNextCanon(opts.canonHome, catalogHandle.doc(), wikiKey, oldDocUrl)).canon
       : await opts.repo.create<LarDoc>(emptyLarDoc());
 
     // Insert previous-canon just BELOW the wiki slot in the recipe (user registry data in the catalog registry).

@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 import { automergeLoad, automergeSave, getHeads } from "@lararium/mesh/automerge";
 import { openRepo, type AutomergeUrl, type DocHandle, type DocumentId } from "@lararium/mesh/automerge-repo";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -128,12 +129,14 @@ const reads = async (d: Device): Promise<string[]> => {
   const stack = bagStackFromRec(plainRecordOrNull(d.entry(recipeUri("catalog", SLUG)))!).filter((bag) => bag === GARDEN || bag.startsWith(`${GARDEN}/canon/`));
   return (await Promise.all(stack.map((bag) => d.pages(tiddlerText(d.entry(bag))!)))).flat().sort();
 };
-/** Two devices holding one garden and one page of it; `ahead` first writes the catalog enough to win every tie on it. */
+/** Write the device's catalog enough that its side wins every tie there. */
+const leads = async (d: Device): Promise<void> => { for (let i = 0; i < 40; i++) await d.face.change((doc) => { doc.tiddlers["tie"] = storedLarRecord("tie", { text: `${i}` }, "test"); }); };
+/** Two devices holding one garden and one page of it; `ahead` wins every tie on the catalog. */
 const shared = async (ahead: "a" | "b") => {
   const [a, b] = [await device(), await device()];
   const first = await a.init(); await b.init();
   await a.write(first, "first page"); await meet(a, b);
-  for (let i = 0; i < 40; i++) await (ahead === "a" ? a : b).face.change((d) => { d.tiddlers["tie"] = storedLarRecord("tie", { text: `${i}` }, "test"); });
+  await leads(ahead === "a" ? a : b);
   return { a, b, first };
 };
 
@@ -170,6 +173,76 @@ describe("two devices of one face rotate unevenly, then meet", () => {
     await b.addBag(earlierCanonUri(GARDEN, first));
     await settle(a, b);
     for (const d of [a, b]) expect(await reads(d)).toEqual(["first page", "third page"]);
+  });
+});
+
+/** Every page a person finds under a bag's name at a device: in the bag as it stands, or in a canon the catalog names as left behind. */
+const found = async (d: Device, bag: string): Promise<Record<string, "stands" | "left">> => {
+  const at: Record<string, "stands" | "left"> = {};
+  for (const title of Object.keys(d.face.doc()!.tiddlers).filter((one) => one.startsWith(`${bag}/canon/`)).concat(d.entry(bag) ? bag : [])) {
+    const store = new AutomergeDocStore(await d.repo.find<LarDoc>(tiddlerText(d.entry(title))! as AutomergeUrl), title);
+    for (const page of await store.listVisible()) if (!page.includes("/ledger/")) at[page] = title === bag ? "stands" : "left";
+  }
+  return at;
+};
+const bothFind = async (a: Device, b: Device, bag: string, want: Record<string, "stands" | "left">): Promise<void> => {
+  await settle(a, b);
+  for (const d of [a, b]) expect(await found(d, bag)).toEqual(want);
+};
+
+describe.each(["a", "b"] as const)("one device retires or drops a bag the other goes on with, %s ahead: every page either wrote stays in reach on both", (ahead) => {
+  const strangers = async () => { const [a, b] = [await device(), await device()]; await leads(ahead === "a" ? a : b); return { a, b }; };
+
+  test("one retires the garden while the other writes a page: the page rests in the canon left behind", async () => {
+    const { a, b, first } = await shared(ahead);
+    await a.retire(); await b.write(first, "late page");
+    await bothFind(a, b, GARDEN, { "first page": "left", "late page": "left" });
+  });
+
+  test("one retires the garden while the other rotates it: the garden stands on the fresh canon, and the earlier pages read beneath", async () => {
+    const { a, b, first } = await shared(ahead);
+    await a.retire(); await b.write(first, "late page"); await b.write(await b.rotate(), "page of b");
+    await bothFind(a, b, GARDEN, { "first page": "left", "late page": "left", "page of b": "stands" });
+    for (const d of [a, b]) expect(await reads(d)).toEqual(["first page", "late page", "page of b"]);
+    const heads = getHeads(a.face.doc()!);
+    await joinCanonChains(a.face);
+    expect(getHeads(a.face.doc()!), "a garden that stands again takes no further write").toEqual(heads);
+    await a.retire(); await settle(a, b);
+    for (const d of [a, b]) expect(d.entry(GARDEN), "a retire that saw the rotation holds").toBeUndefined();
+  });
+
+  test("one retires the garden and makes it again, twice, while the other rotates it", async () => {
+    const { a, b } = await shared(ahead);
+    for (const page of ["second page of a", "third page of a"]) { await a.retire(); await a.write(await a.init(), page); }
+    await b.write(await b.rotate(), "page of b");
+    await bothFind(a, b, GARDEN, { "first page": "left", "second page of a": "left", "page of b": "left", "third page of a": "stands" });
+  });
+
+  test("one drops the garden's canon bag and makes it again, twice, while the other rotates it", async () => {
+    const { a, b, first } = await shared(ahead);
+    for (const page of ["second page of a", "third page of a"]) { await a.drop(GARDEN); await a.write(await a.create(GARDEN), page); }
+    await b.write(first, "late page"); await b.write(await b.rotate(), "page of b");
+    await bothFind(a, b, GARDEN, { "late page": "left", "page of b": "left", "third page of a": "stands" });
+  });
+
+  test("one makes and drops a satchel while the other makes it and writes", async () => {
+    const { a, b } = await strangers();
+    await a.create(SATCHEL); await a.drop(SATCHEL); await b.write(await b.create(SATCHEL), "page of b");
+    await bothFind(a, b, SATCHEL, { "page of b": "stands" });
+  });
+
+  test("one makes, drops and makes again a satchel while the other makes it and writes", async () => {
+    const { a, b } = await strangers();
+    await a.create(SATCHEL); await a.drop(SATCHEL); await a.write(await a.create(SATCHEL), "page of a");
+    await b.write(await b.create(SATCHEL), "page of b");
+    await bothFind(a, b, SATCHEL, { "page of b": "left", "page of a": "stands" });
+  });
+
+  test("one makes, retires and makes again a garden while the other makes it and writes", async () => {
+    const { a, b } = await strangers();
+    await a.init(); await a.retire(); await a.write(await a.init(), "page of a");
+    await b.write(await b.init(), "page of b");
+    await bothFind(a, b, GARDEN, { "page of b": "left", "page of a": "stands" });
   });
 });
 

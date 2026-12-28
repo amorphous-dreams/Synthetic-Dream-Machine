@@ -80,7 +80,7 @@ import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor, nameInCatalog } from "@lararium/mesh/catalog-entry";
-import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
@@ -111,7 +111,7 @@ import { yieldToHost } from "@lararium/mesh/host-task";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
 import type { VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
-import { earlierCanonUri, standNextCanon, type CanonHome } from "./canon-home.js";
+import { retiredCanonEntry, standNextCanon, type CanonHome } from "./canon-home.js";
 import { findOrThrow, makeCatalogAccessor } from "./catalog-accessor.js";
 import { fencedFaults, quoteblockFloor, tearIn } from "./deserializer.js";
 import type { TiddlerFields } from "./deserializer.js";
@@ -1017,13 +1017,12 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     // A FACE'S BAG STANDS WHERE ITS NAME COMPUTES, so two devices that make it apart open one document. A bag made again follows
     // the document it retired, which the catalog keeps naming as an earlier canon.
     const home = action.plane === "floor" ? undefined : reach.canonHome;
-    const handle = home
-      ? await standNextCanon(home, regHandle.doc(), action.bag, existing ?? undefined)
-      : await reach.repo.create(emptyLarDoc());
+    const next = home ? await standNextCanon(home, regHandle.doc(), action.bag, existing ?? undefined) : null;
+    const handle = next?.canon ?? await reach.repo.create(emptyLarDoc());
     const docUrl = String(handle.url);
-    if (home && existing) {
-      const left = earlierCanonUri(action.bag, existing), entry = catalogEntryFor(ownEntry(regHandle.doc()?.tiddlers, action.bag), action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE")!;
-      await landRecords(regHandle, { [action.bag]: storedRecord(entry), [left]: storedLarRecord(left, { text: existing, kind: "retired-canon" }, "lares-verb:CREATE") });
+    if (next?.after) {
+      const entry = catalogEntryFor(ownEntry(regHandle.doc()?.tiddlers, action.bag), action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE")!;
+      await landRecords(regHandle, { [action.bag]: storedRecord(entry), ...retiredCanonEntry(regHandle.doc(), action.bag, next.after, docUrl, "lares-verb:CREATE") });
     } else await nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
     return { bag: action.bag, plane: action.plane, docUrl, count: 0 };
   });

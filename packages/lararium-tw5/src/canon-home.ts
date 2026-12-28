@@ -9,13 +9,15 @@
  * canon behind records it in the catalog as `<bag>/canon/<document id>` (`earlierCanonUri`), in the change that turns or drops the
  * bag's entry. The walk steps past every canon recorded so.
  */
-import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
+import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
+import { catalogSidesOf } from "@lararium/mesh/catalog-view";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { ownEntry, plainField, plainRecordOrNull, type StoredLarRecord } from "@lararium/mesh/stored-value";
-import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { recipeRecordFields, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 
 /** One face's road to its canon documents. */
 export interface CanonHome {
@@ -28,54 +30,79 @@ export interface CanonHome {
 /** The catalog title an earlier canon of `bag` rests under, by its own document's id. */
 export const earlierCanonUri = (bag: string, url: string): string => `${bag}/canon/${url.replace(/^automerge:/, "")}`;
 
-/** Stand the canon that follows `followed` (none: the bag's first), past every canon the catalog records as left behind. */
-export async function standNextCanon(home: CanonHome, catalog: LarDoc | undefined, bag: string, followed?: string): Promise<DocHandle<LarDoc>> {
-  let url = home.addressOf(bag, followed);
-  while (ownEntry(catalog?.tiddlers, earlierCanonUri(bag, url)) !== undefined) url = home.addressOf(bag, url);
-  return home.stand(url, emptyLarDoc());
-}
-
-interface CanonLink { readonly bag: string; readonly title: string; readonly url: string; readonly to: string; readonly aside: boolean }
-
-/** Every rotation the catalog records: the canon it left, and the one that followed (`rotated-to`). */
-function canonLinks(tiddlers: LarDoc["tiddlers"]): CanonLink[] {
-  return Object.keys(tiddlers).filter((title) => title.includes("/canon/")).flatMap((title) => {
-    const left = ownEntry(tiddlers, title), url = plainField(left, "text"), to = plainField(left, "rotated-to");
-    return typeof url === "string" && typeof to === "string" ? [{ bag: title.slice(0, title.indexOf("/canon/")), title, url, to, aside: plainField(left, SET_ASIDE) === "yes" }] : [];
-  });
-}
-
-/** The field that says a person took this earlier canon out of the wiki's recipe, so every meeting leaves it out. */
-const SET_ASIDE = "set-aside";
-/** What a recipe act writes beside the recipe when it takes out (`aside`) or lays back an earlier canon: nothing for any other bag. */
-export function earlierCanonAside(catalog: LarDoc | undefined, title: string, aside: boolean): Record<string, StoredLarRecord> {
-  const left = plainRecordOrNull(ownEntry(catalog?.tiddlers, title));
-  return typeof left?.tiddler["rotated-to"] === "string" ? { [title]: storedRecord({ ...left, tiddler: { ...left.tiddler, [SET_ASIDE]: aside ? "yes" : "no" } }) } : {};
+/**
+ * Stand the canon that follows `followed` (none: the bag's first), past every canon the catalog records as left behind. `after` names
+ * the canon it follows, or null where it stands first.
+ */
+export async function standNextCanon(home: CanonHome, catalog: LarDoc | undefined, bag: string, followed?: string): Promise<{ readonly canon: DocHandle<LarDoc>; readonly after: string | null }> {
+  let url = home.addressOf(bag, followed), after = followed ?? null;
+  while (ownEntry(catalog?.tiddlers, earlierCanonUri(bag, url)) !== undefined) { after = url; url = home.addressOf(bag, url); }
+  return { canon: await home.stand(url, emptyLarDoc()), after };
 }
 
 /**
- * TWO DEVICES THAT ROTATE UNEVENLY MEET ON THE LONGEST CHAIN. Each rotation files the canon it leaves under a title of its own, so a
- * meeting keeps every link, while the wiki's entry and its recipe each come from one device alone. This reads the links: the
- * entry turns to the end of the chain it stands on, and the recipe lays every earlier canon of that chain beneath it, the oldest
- * lowest. The same links give the same writes on every device and in any order, and a wiki that stands so takes none.
+ * The entry of a canon its bag left when it was dropped or retired. A bag made again names the fresh canon there (`remade-to`), and
+ * whatever the entry already says stands.
+ */
+export function retiredCanonEntry(catalog: LarDoc | undefined, bag: string, url: string, remade: string | null, authority: string): Record<string, StoredLarRecord> {
+  const title = earlierCanonUri(bag, url), held = plainRecordOrNull(ownEntry(catalog?.tiddlers, title)) ?? mutableLarRecord(title, { text: url, kind: "retired-canon" }, authority);
+  return { [title]: storedRecord({ ...held, tiddler: { ...held.tiddler, ...(remade ? { [REMADE_TO]: remade } : {}) } }) };
+}
+
+/** One canon left behind, and the one that followed it: `rotated` lays it beneath, and a bag made again leaves it out of the recipe. */
+interface CanonLink { readonly bag: string; readonly title: string; readonly url: string; readonly to: string; readonly rotated: boolean; readonly aside: boolean }
+
+const ROTATED_TO = "rotated-to", REMADE_TO = "remade-to";
+/** The field that says a person took this earlier canon out of the wiki's recipe, so every meeting leaves it out. */
+const SET_ASIDE = "set-aside";
+
+/** The link an earlier canon's entry carries, or null. Two devices may each file one canon apart: a rotation either one made counts. */
+function canonLinkAt(catalog: DocHandle<LarDoc>, title: string): CanonLink | null {
+  const sides = catalogSidesOf(catalog, title), said = (field: string): string | undefined => sides.map((side) => side.tiddler[field]).find((value) => typeof value === "string") as string | undefined;
+  const url = said("text"), rotated = said(ROTATED_TO), to = rotated ?? said(REMADE_TO);
+  return url && to ? { bag: title.slice(0, title.indexOf("/canon/")), title, url, to, rotated: rotated !== undefined, aside: plainField(ownEntry(catalog.doc()?.tiddlers, title), SET_ASIDE) === "yes" } : null;
+}
+
+/** What a recipe act writes beside the recipe when it takes out (`aside`) or lays back an earlier canon: nothing for any other bag. */
+export function earlierCanonAside(catalog: DocHandle<LarDoc>, title: string, aside: boolean): Record<string, StoredLarRecord> {
+  const left = plainRecordOrNull(ownEntry(catalog.doc()?.tiddlers, title));
+  return left && title.includes("/canon/") && canonLinkAt(catalog, title)?.rotated ? { [title]: storedRecord({ ...left, tiddler: { ...left.tiddler, [SET_ASIDE]: aside ? "yes" : "no" } }) } : {};
+}
+
+/**
+ * TWO DEVICES THAT TURN ONE BAG UNEVENLY MEET ON THE LONGEST CHAIN. Each act that leaves a canon files it under a title of its own, so a
+ * meeting keeps every link, while the bag's entry and its recipe each come from one device alone. This reads the links: the entry
+ * turns to the end of the chain it stands on, and the recipe lays every earlier canon a rotation left beneath it, the oldest lowest.
+ *
+ * A RETIREMENT THAT NEVER SAW A ROTATION LEAVES THE WIKI STANDING. The retire takes the entry and the recipe, and the rotation's own
+ * edits of both leave with them. A chain that ends on a canon nobody left names one the retire never saw, so both stand again.
+ *
+ * The same links give the same writes on every device and in any order, and a bag that stands so takes none.
  */
 export async function joinCanonChains(catalog: DocHandle<LarDoc>): Promise<void> {
-  const tiddlers = catalog.doc()?.tiddlers ?? {}, links = canonLinks(tiddlers);
+  const tiddlers = catalog.doc()?.tiddlers ?? {};
+  const links = Object.keys(tiddlers).filter((title) => title.includes("/canon/")).flatMap((title) => canonLinkAt(catalog, title) ?? []);
   if (links.length === 0) return;
   const puts: Record<string, StoredLarRecord> = {};
   for (const bag of new Set(links.map((link) => link.bag))) {
-    const recipeTitle = recipeUri("catalog", bag.slice(wikiBagUri("").length)), chain = links.filter((link) => link.bag === bag);
-    const entry = plainRecordOrNull(ownEntry(tiddlers, bag)), recipe = plainRecordOrNull(ownEntry(tiddlers, recipeTitle));
-    if (!entry || !recipe) continue;
-    let end = String(entry.tiddler["text"]);
-    for (const _ of chain) end = chain.find((link) => link.url === end)?.to ?? end;
+    const slug = bag.slice(wikiBagUri("").length), recipeTitle = recipeUri("catalog", slug), chain = links.filter((link) => link.bag === bag);
+    const entry = plainRecordOrNull(ownEntry(tiddlers, bag));
+    const endOf = (from: string): string => { let end = from; for (const _ of chain) end = chain.find((link) => link.url === end)?.to ?? end; return end; };
+    const end = entry ? endOf(String(entry.tiddler["text"])) : chain.filter((link) => link.rotated).map((link) => endOf(link.to)).find((url) => ownEntry(tiddlers, earlierCanonUri(bag, url)) === undefined);
+    if (end === undefined) continue;
     const beneath: CanonLink[] = [];
     for (let above = [end]; above.length;) {
-      const under = chain.filter((link) => above.includes(link.to) && !beneath.includes(link));
+      const under = chain.filter((link) => link.rotated && above.includes(link.to) && !beneath.includes(link));
       beneath.unshift(...under);
       above = under.map((link) => link.url);
     }
-    if (end !== entry.tiddler["text"]) puts[bag] = storedRecord({ ...entry, tiddler: { ...entry.tiddler, text: end, "rotated-prev": beneath.at(-1)!.url, "rotated-from": beneath.at(-1)!.title } });
+    const last = beneath.at(-1);
+    if (end !== entry?.tiddler["text"]) {
+      const stands = entry ?? catalogEntryFor(null, bag, end, { kind: "registry", "path-filter": "lar-bag-path[wiki-shadow]" }, "lares-cli:rotate-recipe")!;
+      puts[bag] = storedRecord({ ...stands, tiddler: { ...stands.tiddler, text: end, ...(last ? { "rotated-prev": last.url, "rotated-from": last.title } : {}) } });
+    }
+    const recipe = plainRecordOrNull(ownEntry(tiddlers, recipeTitle)) ?? (last ? mutableLarRecord(recipeTitle, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init") : null);
+    if (!recipe) continue;
     const laid = beneath.filter((link) => !link.aside).map((link) => link.title), stack = bagStackFromRec(recipe);
     if (beneath.every((link) => stack.includes(link.title) !== link.aside)) continue;
     const next = stack.filter((one) => !beneath.some((link) => link.title === one));
