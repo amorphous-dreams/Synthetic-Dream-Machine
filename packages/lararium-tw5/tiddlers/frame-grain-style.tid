@@ -14,6 +14,11 @@ tags: $:/tags/Stylesheet
 	vertical-align: -0.12em;
 }
 
+/* In a draft the dial stands a step off the save tick, so neither press lands on the other. */
+.tc-tiddler-edit-frame .tc-tiddler-controls .lar-dial {
+	margin: 0 0 0 0.9em;
+}
+
 .lar-dial button.lar-dial-stop {
 	display: inline-flex;
 	align-items: flex-end;
@@ -66,6 +71,30 @@ tags: $:/tags/Stylesheet
 @media (max-width: 600px) {
 	.tc-tiddler-view-frame .tc-tiddler-controls .lar-dial {
 		display: none;
+	}
+
+	/* A THUMB'S REACH, in pixels: the title bar's own type runs large, so an em here would triple the bar. */
+	.tc-tiddler-frame .tc-tiddler-controls button {
+		min-width: 32px;
+		min-height: 32px;
+	}
+
+	/* Thumb-sized buttons leave the name little of the line, so a card's toolbar takes a line of its own above the name. */
+	.tc-tiddler-view-frame .tc-titlebar > .tc-tiddler-controls {
+		float: none;
+		display: flex;
+		justify-content: flex-end;
+		padding: 0;
+	}
+
+	.tc-tiddler-edit-frame .tc-tiddler-controls .lar-dial {
+		height: 24px;
+	}
+
+	.tc-tiddler-edit-frame .tc-tiddler-controls .lar-dial button.lar-dial-stop {
+		min-width: 0;
+		min-height: 0;
+		padding: 0 6px;
 	}
 
 	.lar-dial-strip {

@@ -72,6 +72,10 @@ function ports(board: CanonOfferBoard, canon: OfferRecordReader & CanonWriter): 
 }
 
 describe("the offer", () => {
+  test("an incoming offer cannot carry writer fields into canon", () => {
+    const record = canonRecordOf({ title: T1, fields: { title: T1, text: 'creator = "kept in text"', creator: "mara", modifier: "steward" }, digest: "digest", base: null });
+    expect(record.tiddler).toEqual({ title: T1, text: 'creator = "kept in text"' });
+  });
   test("RED: an unadmitted face offers, and canon stays unmoved", async () => {
     const canonBefore = rec(T1, "canon says one");
     const canon = memoryStore({ [T1]: canonBefore });

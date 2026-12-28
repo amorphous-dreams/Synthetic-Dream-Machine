@@ -13,10 +13,10 @@
  * Readable (a real filename, `cat`-able), auditable (its catalogue entry carries the SHA-256 digest, origin and
  * licence), and fetched by the file's pet-name or by its cid.
  *
- *   list                          the shelves, and what each holds
+ *   list                          the shelves, and what each holds, as the library wiki draws them
  * A shelf (`<shelf>` below) reads `<custody>/<content>`: `oracles/e-jing`, `glyphs/game-icons`.
  *
- *   show <shelf>                  one shelf's bodies, with anchors
+ *   show <shelf>                  one shelf's bodies, with anchors, as the library wiki draws them
  *   acquire <file> to=<shelf>     take a body in (MOVES by default — moving is the point; keep=true copies)
  *   acquire <folder> to=<shelf>   take a folder in as one wave: `a/b.svg` lands as `a-b.svg`; `manifest=<json>` names the bodies
  *                                 that enter, each with its own origin and licence
@@ -33,7 +33,7 @@
  */
 
 import {
-  LibraryRefusal, larLibraryRoot, libraryShelfDir, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef, shelfLeft,
+  LibraryRefusal, larLibraryRoot, acquireIntoLibrary, acquireAllIntoLibrary, folderBodies, readFolderManifest, moveShelf, resolveLibraryRef, shelfLeft,
   listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary, libraryCataloguePath, libraryIndexPath, type WriteIndexOptions,
 } from "@lararium/node";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -46,6 +46,7 @@ import { join, relative } from "node:path";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { cmdCard } from "./call.js";
 import { tableCovers } from "../verb-table.js";
 import { LIBRARY_VERBS } from "../door-verbs.js";
 import { doorRoad, houseAsk, type HouseAsk } from "../house-door.js";
@@ -66,8 +67,8 @@ export async function cmdLibrary(args: ParsedArgs): Promise<number> {
   try {
     const v = verb as (typeof LIBRARY_VERBS)[number];
     switch (v) {
-      case "list":    return libraryList(args);
-      case "show":    return libraryShow(args);
+      // The library wiki answers these two from their cards' own pages; the terminal reads no shelf for them.
+      case "list": case "show": return await cmdCard(args);
       case "acquire": {
         const ask = await requireLibraryDoor();
         return await libraryAcquire(args, ask);
@@ -179,46 +180,6 @@ function kindArg(args: ParsedArgs, verb: string): string {
   const raw = (args.positional[1] ?? "").trim().toLowerCase();
   if (!raw) throw new LibraryUsageError(`\`library ${verb}\` wants a shelf kind`);
   return raw;
-}
-
-function libraryList(args: ParsedArgs): number {
-  const home = larLibraryRoot();
-  const shelves = listShelves().map((kind) => {
-    const entries = listShelf(kind);
-    return { kind, entries: entries.length, bytes: entries.reduce((n, e) => n + e.size, 0), ref: libraryRef(kind) };
-  });
-  emit(args, {
-    ok: true, data: { home, shelves },
-    human: () => {
-      if (shelves.length === 0) { console.log(`the library realm holds no shelf (${home})`); return; }
-      console.log(`library realm at ${home}:`);
-      for (const r of shelves) console.log(`  ${r.ref.padEnd(28)} ${String(r.entries).padStart(4)} bodies  ${(r.bytes / 1024 / 1024).toFixed(1)} MiB`);
-    },
-  });
-  return 0;
-}
-
-function libraryShow(args: ParsedArgs): number {
-  const kind = kindArg(args, "show");
-  const entries = listShelf(kind);
-  if (entries.length === 0 && !existsSync(libraryShelfDir(kind))) {
-    throw new LibraryUsageError(`no shelf "${kind}" in the library realm`);
-  }
-  emit(args, {
-    ok: true, data: { kind, ref: libraryRef(kind), dir: libraryShelfDir(kind), entries },
-    human: () => {
-      console.log(`${libraryRef(kind)}  →  ${libraryShelfDir(kind)}`);
-      for (const e of entries) {
-        console.log(`  ${e.name}`);
-        console.log(`    ${(e.size / 1024).toFixed(0)} KiB · ${e.mediaType} · ${e.integrity}`);
-        console.log(`    rests: ${e.rests ? `${e.rests.realm}@${e.rests.commit}:${e.rests.path} (git serves it)` : `unpinned — \`lares library index\` tends every shelf and pins it`}`);
-        console.log(`    origin: ${e.origin ?? "(unrecorded — a survey should say so out loud)"}`);
-        if (e.licence) console.log(`    licence: ${e.licence}`);
-        for (const [field, value] of Object.entries(e.fields ?? {})) console.log(`    ${field}: ${value}`);
-      }
-    },
-  });
-  return 0;
 }
 
 async function libraryAcquire(args: ParsedArgs, ask: HouseAsk): Promise<number> {

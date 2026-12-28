@@ -49,7 +49,6 @@ tags: $:/tags/Stylesheet
 }
 
 .lar-trail .lar-trail-fragment {
-	font-style: italic;
 	font-weight: 300;
 }
 

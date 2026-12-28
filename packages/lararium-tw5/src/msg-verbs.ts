@@ -3,7 +3,7 @@
  * lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model).
  *
  *   msg { recipe, stream, note, to?, from?, caused-by?, about?, slug?, carry?, mode?, mood?, stance?, aperture?, ooda-ha?, drift-ward?, summoned?, dry? }
- *       → { recipe, stream, title, decision, delivers?, place?, … the put's receipt }   one msg lands
+ *       → { recipe, stream, title, decision, delivers?, … the put's receipt }   one msg lands
  *   msg { recipe, stream, read: "inbox", about? } → { recipe, stream, inbox: [{ title, has, … }], total, clues: [{ title, has, about, ward }] }   (`mu=?0`)
  *   msg { recipe, stream, retract: true, title? } → { recipe, stream, title, decision: "retracted", withheld }   (`mu=00`)
  *
@@ -20,8 +20,7 @@
  * new msg; a braid lands ONE msg, whatever order its causes were named in.
  *
  * ONE RULE IN THE VESSEL (`summonedArgs`): every door hands the raw `LARES_SUMMONED` word as `summoned`; the vessel fills the
- * stream and `from` off it, and reads `to` through the island book this wiki's own label records hold (`@lararium/mesh`
- * `islandBookOfRecords`), refusing `address-out-of-reach` before any entry lands. No door defaults a key. The entry carries `from`
+ * stream and `from` off it, and refuses a `to` this house cannot write to (`address-out-of-reach`) before any message lands. No door defaults a key. The entry carries `from`
  * wherever a sender names it, `to` or none, so the shrine reads a reply as its stream's answer (`shrine-hearing`); no writer field
  * and no seat cursor ride a msg.
  *
@@ -31,12 +30,11 @@
  * A PERSON WRITES ON A STREAM OF THEIR OWN. `stream=daemon` reads as `daemon-<key>`, the key of the face that speaks, and the msg
  * leaves from that person's trail; where no face speaks it refuses `speaker-unknown`. No face writes or withdraws as another.
  *
- * THE ONE ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape). The door writes a msg directly at the addressee's shrine;
- * for another face it leaves that one tiddler through the receiving face's put door. For a place on another vessel it writes the entry carrying `from` beside `to`, and kilo's `wire` pass reads it as a one-shot wire (`msg-wire.ts`), landing the msg shape at the addressee's shrine
- * (`<shrine>/msg/hear/<slug>`: `msg-to`, `msg-from`, `caused-by` the entry, `listenable` `msg`, `subscribable` `hear`, the note,
- * `about` and the chiasmus keys as fields) by the road every papalohe firing lands by. The answer names that address as
- * `delivers`. A `to` naming a place on another island lands the msg here carrying `place`, and the pass crosses it to the space the
- * island book binds that word to; the answer names `place` beside `delivers` (msg.names.another-island). A msg never folds into an ah.
+ * ONE MESSAGE, ONE TIDDLER (lar:///ha.ka.ba/memory/rulings/one-msg-shape). The door writes a message once, whole, at its
+ * addressee's shrine (`<shrine>/msg/hear/<hash>`: `msg-to`, `msg-from`, `listenable` `msg`, `subscribable` `hear`, the note, the
+ * words, `about` and the chiasmus keys as fields), and the writer's wiki keeps no copy. A message to another face leaves through
+ * that face's own put door, which lands it, holds it until the face lights, or refuses it by name. A place this house cannot
+ * write to refuses `address-out-of-reach` and lands nothing. A msg never folds into an ah.
  *
  * ONE THREAD (`msg-log`). `caused-by` alone says what answers what: a msg follows no other, a stream keeps no root and no head.
  *
@@ -59,7 +57,7 @@
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/field-form";
-import { ISLAND_LABELS_FILTER, ISLAND_LABEL_PREFIX, islandBookOfRecords, streamRefOf } from "@lararium/mesh/spirit-summons";
+import { streamRefOf } from "@lararium/mesh/spirit-summons";
 import { PET_NAME_LAW } from "@lararium/mesh/spirit-shrine";
 import { foldAddressParams, placeOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { speakerOf, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
@@ -121,7 +119,7 @@ export function restsWhereAddressed(params: Readonly<Record<string, unknown>>, r
   return { ...sent, from: from.startsWith("lar:///") ? placeOf(from, here, reach) ?? from : from };
 }
 
-/** The sender a msg names: a `lar:` address (`from=`, the stream a summons serves), else null (the wire reads the writer's shrine). */
+/** The sender a msg names: a `lar:` address (`from=`, the stream a summons serves), else null (the writer's shrine speaks). */
 function senderOf(args: Readonly<Record<string, unknown>>, stream: string): string | null {
   const from = textArg(args, "from");
   if (from === null) return null;
@@ -350,12 +348,13 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     causedBy = canonicalCauses(causedBy.map(qualify));
     if (about !== null) about = qualify(about);
   }
-  // THE ISLAND BOOK READS `to` IN THE VESSEL: a place on another island crosses only where this wiki's own label records bind its
-  // word to a space; a word they bind none to refuses before any entry lands, rather than landing an `unreached` drop.
+  // THE DOOR WRITES A MESSAGE WHERE IT RESTS, OR SAYS WHY NOT. The call road already turned every address this house reaches into
+  // the wiki that holds it (`restsWhereAddressed`) or the face that receives it; an address still naming another place names one
+  // this house cannot write to, so nothing lands and the words stay with their writer.
   const target = to === null ? null : msgTargetOf(to);
   const place = target === null ? null : msgLandingOf(target).place;
-  if (place !== null && islandBookOfRecords(wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {})).spaceOf(place) === null) {
-    throw new CallRefusal("address-out-of-reach", `to=${to} names the island ${place}, and this wiki's island book binds no space to it; name an island the book binds (its labels rest at ${ISLAND_LABEL_PREFIX}…), or a Spirit by its pet`, cureCall("msg", { stream, to: "<pet>", note }));
+  if (place !== null) {
+    throw new CallRefusal("address-out-of-reach", `to=${to} names ${place}, and this house reaches no such wiki; nothing landed. Name a wiki this house holds, a face it lights, or a Spirit by its pet`, cureCall("msg", { stream, to: "<pet>", note }));
   }
   // THE ONE KEY (msg-papalohe-one-model): (from, caused-by in canonical order, to, the whole words). A sprite's rerun writes the
   // same words and meets the entry standing; a mind's follow-up writes new words and lands a new msg.
@@ -363,13 +362,12 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   const passage = PASSAGE.flatMap(([arg, field]) => (typeof args[arg] === "string" && args[arg] !== "" ? [[field, args[arg]] as const] : []));
   const h8 = birthHashOf({ from, causedBy, to, words: passage.length === 0 ? given : JSON.stringify([given, ...passage]) });
   const entryTitle = entryTitleOf(stream, h8, slugOf(textArg(args, "slug") ?? note));
-  const local = target !== null && place === null;
-  const title = local ? shrineMsgTitle(to!, from, entryTitle) : entryTitle;
+  const title = target !== null ? shrineMsgTitle(to!, from, entryTitle) : entryTitle;
   // THE WRITER STAMPS ITS ENTRY: `created` and `modified` annotate when the entry landed (a later rite, o-takiage's burn day,
   // reads its day off the entry), and decide nothing: the title rides the key alone, and `caused-by` says what answers what.
   const stamp = stringifyDate(new Date());
   const fields: Record<string, string> = { stream, note, created: stamp, modified: stamp, ...(whole === null ? {} : { text: whole }) };
-  if (local) Object.assign(fields, { text: given, "msg-to": target!, "msg-from": from, listenable: "msg", subscribable: "hear" });
+  if (target !== null) Object.assign(fields, { text: given, "msg-to": target, "msg-from": from, listenable: "msg", subscribable: "hear" });
   if (causedBy.length > 0) fields[CAUSED_BY] = stringifyList(causedBy);
   if (to !== null) fields["to"] = to;
   if (sender !== null) fields["from"] = from;
@@ -390,9 +388,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const landed = await put({ ...container, title, fields, create: true }, ctx);
   const stands = String(landed["decision"] ?? "") === "put";
-  // The local title uses the same virtual entry key the wire used. A crossing still rides the wire pass.
-  const delivers = stands && target !== null ? (local ? title : shrineMsgTitle(to!, from, title)) : null;
-  return answer(landed, { ...(delivers === null ? {} : { delivers }), ...(delivers === null || place === null ? {} : { place }) });
+  return answer(landed, stands && target !== null ? { delivers: title } : {});
 }
 
 /** The msg door over one wiki's engine: inbox, retract, or a landing, as the call's depth names it. */

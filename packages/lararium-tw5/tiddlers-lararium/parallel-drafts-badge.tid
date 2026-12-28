@@ -9,7 +9,7 @@ Another version of&#32;<<what>>&#32;waits, from&#32;
 <$list filter="[enlist<waiting>] :filter[get[draft.of]match<target>] +[sort[title]]" counter="n">
 <$let bare="^[0-9a-f]{16,}$" at={{{ [<currentTiddler>get[lar-conflict-hearth]addprefix[ at ]] }}}>
 <$list filter="[<n>compare:integer:gt[1]]" variable="-">,&#32;</$list>
-<$link to=<<currentTiddler>> class="lar-parallel-draft-badge">⋔ <$text text={{{ [<currentTiddler>get[modifier]addsuffix<at>] ~[<currentTiddler>get[lar-conflict-actor]!regexp<bare>] ~[[another save]] }}}/></$link>
+<$link to=<<currentTiddler>> class="lar-parallel-draft-badge">⋔ <$text text={{{ [<currentTiddler>get[modifier]!is[blank]] :map[lar.who<currentTiddler>addsuffix<at>] ~[<currentTiddler>get[lar-conflict-actor]!regexp<bare>] ~[[another save]] }}}/></$link>
 <$list filter="[<currentTiddler>get[lar-conflict-why]]" variable="why">&#32;(the house could not take it in:&#32;<$text text=<<why>>/>)</$list>
 </$let>
 </$list>

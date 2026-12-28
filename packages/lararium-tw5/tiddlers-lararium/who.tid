@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/functions/who
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+\procedure lar.who.key() ^[0-9a-f]{12}$
+\function lar.who.book() [addprefix[$:/lares/names/]]
+\function lar.who(word) [<word>regexp<lar.who.key>function[lar.who.book]get[text]!is[blank]] ~[<word>!regexp<lar.who.key>] ~[<word>regexp<lar.who.key>search-replace::regexp[^(.{8}).*$],[$1]]
+<!-- Announced Handle cards may join between the private book and the fallback once their reader stands. -->

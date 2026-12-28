@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { trailKeyOf } from "@lararium/mesh/face-who";
 import { birthHashOf } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
-import { msgWireOf, shrineMsgTitle } from "../src/msg-wire.js";
+import { shrineMsgTitle } from "../src/msg-wire.js";
+import { owedOf, readerOf } from "../src/shrine-hearing.js";
 import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { DAEMON, SEALED, callRig, everywhere, refusalOf, restIn, rig, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
@@ -62,27 +63,39 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     expect(first["title"]).toBe(shrineMsgTitle("alpha", shrine("skein"), virtual));
     expect(r.stands(virtual)).toBe(false);
     expect(r.fields(first["title"])).toMatchObject({ text: "answered both", "msg-from": shrine("skein"), "msg-to": shrine("alpha"), listenable: "msg", subscribable: "hear" });
-    expect(msgWireOf(first["title"], r.fields(first["title"])) ).toBeNull();
-    expect(msgWireOf(`${STREAM_STAGE}nested/msg/hear/x`, r.fields(first["title"])) ).toBeNull();
     const more = await msg({ ...reply, "caused-by": `${a} ${b}`, note: "answered both\nand more" });
     expect(more["title"]).not.toBe(first["title"]);
   });
 
-  test("lands here or names where a crossing will arrive", async () => {
-    for (const [owner, slug] of [["worn", "herm"], ["kahu", "herm"], ["worn", "forge"]] as const) r.wiki.addTiddler({ title: `lar:///ha.ka.ba/lararium/islands/${owner}/${slug}`, owner, slug, petname: slug, space: slug });
-    const herm = "lar://herm/ha.ka.ba/shrine/spirit/tern", from = FERRY;
-    for (const [params, to, at, place] of [
-      [{ to: "tern" }, "tern", shrine("skein"), undefined], [{ to: "tern", from }, "tern", from, undefined], [{ to: herm, from }, herm, from, "herm"], [{ to: `kahu:${herm}` }, `kahu:${herm}`, shrine("skein"), "kahu:herm"], [{ to: shrine("tern") }, "tern", shrine("skein"), undefined],
-    ] as const) {
-      const sent = await msg({ stream: "skein", note: "a word", ...params });
-      expect([sent["delivers"], sent["place"]], to).toEqual([place === undefined ? sent["title"] : shrineMsgTitle(to, at, sent["title"]), place]);
+  test("lands whole at its reader's shrine; a wiki this house cannot write to refuses by name, and nothing lands", async () => {
+    for (const [params, from, note] of [[{ to: "tern" }, shrine("skein"), "one"], [{ to: "tern", from: FERRY }, FERRY, "two"], [{ to: shrine("tern") }, shrine("skein"), "three"]] as const) {
+      const sent = await msg({ stream: "skein", note, ...params });
+      expect(sent["delivers"]).toBe(sent["title"]);
+      expect(r.fields(sent["title"])).toMatchObject({ text: note, "msg-to": shrine("tern"), "msg-from": from });
     }
     expect((await msg({ stream: "skein", note: "a thought" }))["delivers"]).toBeUndefined();
     expect((await msg({ stream: "skein", to: "github.com/o/r@develop", note: "wave" }))["delivers"]).toBeUndefined();
-    expect((await titles("[prefix[lar:///ha.ka.ba/shrine/spirit/]]")).length).toBeGreaterThan(0);
+    // A label names a wiki and opens no door to it.
+    r.wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/islands/kahu/herm", owner: "kahu", slug: "herm", petname: "herm", space: "herm" });
+    const before = await titles("[all[tiddlers]]");
+    for (const [to, reason] of [["kahu:lar://herm/ha.ka.ba/shrine/spirit/tern", "wiki-unreached"], ["lar://nowhere/ha.ka.ba/shrine/spirit/tern", "address-out-of-reach"]] as const) {
+      await expect(msg({ stream: "skein", to, note: "a word" }), to).rejects.toMatchObject({ reason });
+    }
+    expect(await titles("[all[tiddlers]]")).toEqual(before);
+  });
+
+  test("the vessel's own notice lands whole in the forge's wiki, and its stream reads it as owed", async () => {
+    const forge = await rig({ as: "forge" });
+    r = await callRig({ cards: ["lar:///engine.msg.lands"], wikis: { forge } });
+    await r.seatCanon(forge, "lar:///engine.msg.lands");
+    r.table.register("wiki-render", makeWikiRenderReactor(r.opts));
     const queued: Answer[] = [], waits = `${shrine("owl")}/watch.house.waits`;
     await vesselNotices({ records: async () => [{ title: waits, breath: "om" }], enqueue: (intent: Answer) => queued.push(intent), pour: async () => {} })("standing");
-    expect(await r.call(queued[0]!["args"].verb, queued[0]!["args"].params), "the vessel's own notice speaks this door").toMatchObject({ place: "forge", decision: "put" });
+    const sent = await r.call(queued[0]!["args"].verb, queued[0]!["args"].params);
+    const at = String(sent["title"]).replace(/^(?:forge:lar:|lar:\/\/forge)\/*/, "lar:///");
+    expect(forge.fields(at)).toMatchObject({ "msg-to": waits, text: expect.stringMatching(/^vessel standing/) });
+    expect(owedOf([[at, forge.fields(at)!]], readerOf(waits)!)).toEqual([at]);
+    expect(await stage(), "the writer's wiki keeps no copy").toEqual([]);
   });
 
   test("an answer lands in the wiki its address names, whole, beside the note it answers; its writer alone may withdraw it", async () => {
@@ -163,13 +176,6 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     await r.seatCanon(garden, "lar:///engine.msg.lands");
     await r.call("lar://garden/engine.msg.lands", { stream: "skein", to: "other:lar:///ha.ka.ba/shrine/spirit/tern", note: "from garden" });
     expect(left.at(-1)!["args"]["fields"]["msg-from"]).toBe("mara:lar://garden/ha.ka.ba/shrine/spirit/skein");
-  });
-
-  test("a letter the courier carries arrives with every word, past the line a log keeps", async () => {
-    r.wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/islands/worn/herm", owner: "worn", slug: "herm", petname: "herm", space: "herm" });
-    const words = `${"w".repeat(400)}\nthe last sentence`, sent = await msg({ stream: "skein", to: "lar://herm/ha.ka.ba/shrine/spirit/tern", note: words, "note-of": "Room 4" });
-    expect(sent["place"]).toBe("herm");
-    expect(msgWireOf(sent["title"], r.fields(sent["title"]))!.carry).toMatchObject({ text: words, "note-of": "Room 4" });
   });
 
   test("a session answers to the name its title wears: the entry keeps the stream's own address", async () => {

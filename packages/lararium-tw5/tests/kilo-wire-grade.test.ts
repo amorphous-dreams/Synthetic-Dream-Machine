@@ -19,8 +19,6 @@ import { gradeMsgTitle, gradePass, composedRootOf, GRADE_FROM } from "../src/gra
 import { armGradeHand } from "../src/meme-grade.js";
 import { placeMeme, wikiMemeSink, memeAlertTitle } from "../src/place-meme.js";
 import type { TiddlerFields } from "../src/deserializer.js";
-import { msgWireOf, shrineMsgTitle, shrineOf } from "../src/msg-wire.js";
-import { STREAM_STAGE } from "../src/msg-log.js";
 
 type Changes = Record<string, { modified?: boolean; deleted?: boolean }>;
 
@@ -85,90 +83,6 @@ function boot(passes: string | null, triad = true) {
 }
 
 afterEach(() => { delete (globalThis as Record<string, unknown>)["$tw"]; });
-
-describe("a hand's msg rides the one road: kilo's wire pass lands it as a one-shot wire (ewer.pours.every-breath, sharpening (2))", () => {
-  const FROM = "lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/ewer.pours.every-breath";
-  const entry = (h8: string, f: Record<string, unknown>) => ({ title: `${STREAM_STAGE}iris-sprite-awakens-${h8}-a-word`, stream: "iris-sprite-awakens", ...f });
-  const shrineMsgs = (wiki: ReturnType<typeof fakeWiki>) => [...wiki.store.keys()].filter((t) => t.startsWith(`${shrineOf("vulcan-sprite-awakens")}/msg/`));
-
-  test("an entry to a pet lands ONE msg in the one shape at the addressee's shrine; a second drop lands its own; a rewrite lands none", async () => {
-    const { wiki } = boot(null);
-    const one = entry("0123abcd", { to: "vulcan-sprite-awakens", from: FROM, note: "the ewer pours sibling ahs", about: "lar:///ha.ka.ba/lares/templates/waking-card" });
-    wiki.addTiddler(one);
-    await settle();
-    const at = shrineMsgTitle("vulcan-sprite-awakens", FROM, one.title);
-    expect(at).toMatch(/^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/vulcan-sprite-awakens\/msg\/hear\/[0-9a-f]{14}$/);
-    expect(wiki.store.get(at)).toEqual({
-      title: at, "msg-to": shrineOf("vulcan-sprite-awakens"), "msg-from": FROM, "caused-by": one.title, listenable: "msg", subscribable: "hear",
-      note: "the ewer pours sibling ahs", about: "lar:///ha.ka.ba/lares/templates/waking-card",
-    });
-    // the next drop from the same sender keeps its own record, never overwriting the unread one
-    const two = entry("4567cdef", { to: "vulcan-sprite-awakens", from: FROM, note: "and a second word" });
-    wiki.addTiddler(two);
-    await settle();
-    expect(shrineMsgs(wiki)).toHaveLength(2);
-    // an edit of a landed entry's note keeps its title: the drop stands delivered, once
-    const before = wiki.store.get(at);
-    wiki.addTiddler({ ...one, note: "the ewer pours sibling ahs (trued)" });
-    await settle();
-    expect(wiki.store.get(at)).toBe(before);
-  });
-
-  test("A BREATHING STREAM'S MSG CARRIES THE WORDS WHOLE: the entry lands, kilo delivers once, and the msg's cause holds every line (the ewer hands them, tests/ewer-pour.test.ts)", async () => {
-    const { wiki } = boot(null);
-    const PET = "vulcan-sprite-awakens";
-    wiki.addTiddler({ title: `${shrineOf(PET)}/forge.burns.bright`, text: "orders", breath: "om" });
-    const WORDS = ["first line: the forge wants the bellows", "second ".repeat(80).trim(), "third: carry it whole"].join("\n");
-    const sent = entry("feedbeef", { to: PET, from: FROM, note: "first line: the forge wants the bellows", text: WORDS });
-    wiki.addTiddler(sent);
-    await settle();
-    const delivered = shrineMsgs(wiki);
-    expect(delivered).toHaveLength(1);
-    const cause = wiki.store.get(String(wiki.store.get(delivered[0]!)?.["caused-by"]));
-    for (const line of WORDS.split("\n")) expect(cause?.["text"]).toContain(line);
-    wiki.addTiddler({ ...sent });
-    await settle();
-    expect(shrineMsgs(wiki)).toHaveLength(1);
-  });
-
-  test("a letter standing before its log entry arrives keeps its own words, and no second one forms", async () => {
-    const { wiki } = boot(null);
-    const sent = entry("0dd1e77e", { to: "vulcan-sprite-awakens", from: FROM, note: "the whole of a long word" });
-    const at = shrineMsgTitle("vulcan-sprite-awakens", FROM, sent.title);
-    const letter = { title: at, "msg-to": shrineOf("vulcan-sprite-awakens"), "msg-from": FROM, "caused-by": "an older name of the entry", note: "the whole of" };
-    wiki.addTiddler(letter);
-    await settle();
-    wiki.addTiddler(sent);
-    await settle();
-    expect(wiki.store.get(at)).toEqual(letter);
-    expect(shrineMsgs(wiki)).toEqual([at]);
-  });
-
-  test("no from: the sender reads as the writer's shrine; a beat, a branch address and a root ride no wire", async () => {
-    const { wiki } = boot(null);
-    const bare = entry("89abcdef", { to: "vulcan-sprite-awakens", note: "a word" });
-    wiki.addTiddler(bare);
-    wiki.addTiddler(entry("00000001", { note: "a thought to self" }));
-    wiki.addTiddler(entry("00000002", { to: "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop", note: "wave: x" }));
-    await settle();
-    expect(wiki.store.get(shrineMsgTitle("vulcan-sprite-awakens", shrineOf("iris-sprite-awakens"), bare.title))?.["msg-from"]).toBe(shrineOf("iris-sprite-awakens"));
-    expect([...wiki.store.keys()].filter((t) => t.includes("/msg/hear/"))).toHaveLength(1);
-    expect(msgWireOf(`${STREAM_STAGE}iris-sprite-awakens`, { stream: "iris-sprite-awakens", to: "vulcan-sprite-awakens" })).toBeNull();
-    expect(msgWireOf("lar:///elsewhere/x", { stream: "iris-sprite-awakens", to: "vulcan-sprite-awakens" })).toBeNull();
-  });
-
-  test("RED WITHOUT: an island holding no triad grant delivers no msg, and no router graph or pointer is needed for one to land", async () => {
-    const dark = boot("placement", false);
-    dark.wiki.addTiddler(entry("0123abcd", { to: "vulcan-sprite-awakens", from: FROM, note: "x" }));
-    await settle();
-    expect(shrineMsgs(dark.wiki)).toHaveLength(0);
-    const wiki = fakeWiki();
-    standKilo(wiki as unknown as KiloTw5Wiki, { triad: () => true });
-    wiki.addTiddler(entry("0123abcd", { to: "vulcan-sprite-awakens", from: FROM, note: "x" }));
-    await settle();
-    expect(shrineMsgs(wiki)).toHaveLength(1);
-  });
-});
 
 describe("the wire pass: kilo delivers, the router keeps the graph", () => {
   test("the router seats its graph for the pass", () => {

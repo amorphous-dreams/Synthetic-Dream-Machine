@@ -231,7 +231,7 @@ async function closeAtFace(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClosed | n
   if (!AH_LANDED.includes(decision)) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
   const was = (await fieldsAt(ctx, "hum", at.title, at.recipe)).fields, from = was["msg-from"] ?? "";
   await streamNotes(ctx, "hum", at.title, { breath: "hum", returned: stamp, ...(head === null ? {} : { landed: head }), ...(was[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
-  const [, join] = await Promise.all([twinBurns(ctx, at), from === "" || from === "hand" ? null : ctx.soft("msg", { recipe: RECIPE, stream: streamRefOf(from)?.pet ?? from, to: from, about: at.address, slug: "return", note: `return from ${at.pet}: its words landed in ${at.address}` })]);
+  const [, join] = await Promise.all([twinBurns(ctx, at), from === "" || from === "hand" ? null : ctx.soft("call", { verb: "lar:///engine.msg.lands", surface: "cli", params: { stream: streamRefOf(from)?.pet ?? from, to: from, about: at.address, slug: "return", note: `return from ${at.pet}: its words landed in ${at.address}` } })]);
   const joined = join === null ? [] : [join.ok && typeof join.output["title"] === "string" ? `  msg: ${join.output["title"]} on ${from}` : `  no line joined the summoner's stream: ${join.ok ? String(join.output["decision"] ?? "nothing") : join.message}`];
   return { edge: at.address, said: [`returned: ${at.address}`, `  ${landedEcho(words)}`, ...(head === null ? [] : [`  landed: ${at.address} reads landed ${head}`]), ...joined].join("\n") };
 }

@@ -96,12 +96,14 @@ type: text/vnd.tiddlywiki
      title editor. TiddlyWiki's own icon cascade (`$:/tags/TiddlerIconFilter`) answers first, so a page that names an icon
      wears it here as beside its title. Where the cascade answers nothing the mark draws the glyph the wiki names as its soft
      default (`$:/config/lares/AddressIcon`), and where this wiki holds no drawing for that glyph, the core's permalink image.
-     The mark asks only whether the drawing already stands (`has[text]`): it never sends for one. -->
-\procedure lar-address-mark(says:"the address this page rests at")
+     The mark asks only whether the drawing already stands (`has[text]`): it never sends for one. A caller whose frame already
+     draws the page's own icon (the view frame, beside the title) passes `own="no"`, and the mark draws only where the page names none. -->
+\procedure lar-address-mark(says:"the address this page rests at" own:"yes")
 \whitespace trim
 <$let _native={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] }}}
 	_soft={{{ [[$:/config/lares/AddressIcon]get[text]trim[]] }}}
 	_stands={{{ [<_soft>!is[blank]has[text]then[yes]] }}}>
+<%if [<_native>is[blank]] [<own>match[yes]] +[limit[1]] %>
 <span class="lar-address-mark" title=<<says>> aria-label=<<says>>>
 <%if [<_native>!is[blank]] %>
 <$transclude $tiddler=<<_native>> $mode="inline"/>
@@ -111,5 +113,6 @@ type: text/vnd.tiddlywiki
 {{$:/core/images/permalink-button}}
 <%endif%>
 </span>
+<%endif%>
 </$let>
 \end

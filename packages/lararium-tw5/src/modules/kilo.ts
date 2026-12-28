@@ -40,8 +40,7 @@ module-type: startup
  *       in the same pass: the msg lands here carrying `place`, the pass fires the one noi verb (`tm-verse-event`, `tiddler-put`
  *       into the space this wiki's island book records read for the word) and lays `fired`; the far space's own pass hears the
  *       arrival and answers home, laying `crossed`; `unreached` lays where the book binds no space. The seat `$tw.lares.kiloWire`
- *       delivers every standing wire at once (the grant's lending asks it). A hand's `lares msg` entry addressed to a pet rides
- *       the same pass as a one-shot wire (`../msg-wire.ts`), landing the one msg shape at its shrine.
+ *       delivers every standing wire at once (the grant's lending asks it).
  *   grade (`../grade-pass.ts`): a slot child (`<root>#/<slot>`) moving lays ONE grade msg under its composed root (`listenable`
  *       `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head), only where it lacks; the grading
  *       hand (`modules/meme-grade-hand`) awaits the grader and raises the one Alert rail. No pass awaits.
@@ -69,7 +68,6 @@ import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
 import { islandBookOfRecords, ISLAND_LABELS_FILTER } from "@lararium/mesh/spirit-summons";
 import { KILO_WIRE_SEAT, SPACE_WORD, TRIAD_GRANT } from "../triad-grant-cap.js";
-import { withMsgWires } from "../msg-wire.js";
 import { forwardersPass, FORWARDERS_PASS, MARK_PREFIX, QUIET_FILTER, QUIET_LIST } from "../forwarder-pass.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
@@ -144,6 +142,9 @@ export function islandBookOfWiki(wiki: Pick<KiloTw5Wiki, "getTiddler" | "filterT
   return islandBookOfRecords(wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
 }
 
+/** Before the router seats its graph no wire stands, and the pass still answers arrivals and lays receipts. */
+const NO_WIRES: WireGraph = { bindings: [], bindingsFrom: () => [] };
+
 /**
  * The answer `standKilo` gives: the change hearer; `readStanding`, which gives the passes every title the wiki holds; and
  * `deliverAll`, which runs the `wire` pass over every standing record.
@@ -205,12 +206,12 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const walking = passes.has(AFTERMATH_PASS) && (pointer || titles.includes(TRIGGER_STATE));
     const lanes = passes.has(AFTERMATH_PASS) && !walking ? titles.map(laneOfChange).filter((l): l is string => l !== null) : [];
     const judging = passes.has(FLOOR_PASS) && floorHears(titles) && grants.floorJudge?.() === true;
-    // The wire pass reads the moved `lar:` uris alone, off the router's source index and the one-shot wire a moved msg entry
-    // carries (`msg-wire.ts`: a hand's `lares msg` rides the one road); the grade pass the moved slot children.
+    // The wire pass reads the moved `lar:` uris alone, off the router's source index; the grade pass the moved
+    // slot children.
     // The forwarders pass hears a forwarder, a read mark or the pointer moving, and a title the standing list names (a burned forwarder).
     const listing = passes.has(FORWARDERS_PASS) && (pointer || titles.some((t) => t.startsWith(MARK_PREFIX) || wiki.getTiddler(t)?.fields["forward-to"] !== undefined
       || wiki.filterTiddlers(`[list[${QUIET_LIST}]]`).includes(t)));
-    const graph = triad ? withMsgWires(grants.wires?.(), raw.fields) : undefined;
+    const graph = triad ? grants.wires?.() ?? NO_WIRES : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
     if (!placing && owed.length === 0 && !proposing && external.length === 0 && !lending && !offering && !walking && lanes.length === 0 && !judging && !listing
@@ -234,7 +235,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
   const deliverAll = (): void => {
     if (grants.triad?.() !== true || busy) return;
     busy = true;
-    try { wirePass(raw, withMsgWires(grants.wires?.(), raw.fields), wiki.filterTiddlers("[prefix[lar:]]"), grants.cross); } finally { busy = false; }
+    try { wirePass(raw, grants.wires?.() ?? NO_WIRES, wiki.filterTiddlers("[prefix[lar:]]"), grants.cross); } finally { busy = false; }
   };
   const readStanding = (): void => { hear(Object.fromEntries(wiki.filterTiddlers("[all[tiddlers]]").map((t) => [t, {}]))); };
   return Object.assign(hear, { readStanding, deliverAll });

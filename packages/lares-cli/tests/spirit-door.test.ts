@@ -303,6 +303,27 @@ describe("a breath returns to its named home face", () => {
       expect(error(r).message).toContain("votum-hum");
     } finally { vi.unstubAllEnvs(); }
   });
+  test("a hum to an open home writes its summoner through the call door, so the summoner's address names the wiki", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    stage();
+    const base = h.answer, summoner = "lar://forge/ha.ka.ba/shrine/spirit/tern/tide.reads.low";
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter") return { entries: [] };
+      if (verb === "call") return { decision: "put", title: `${summoner}/msg/hear/1` };
+      if (verb === "tiddler-get" && args["recipe"] === "forge") return { tiddler: null };
+      if (!String(args["title"]).startsWith("home-face:lar:///")) return base(verb, args);
+      return verb === "tiddler-put" ? { decision: "put" } : { tiddler: { fields: { title: String(args["title"]), breath: "om", "msg-from": summoner }, hash: "sha256-1" } };
+    };
+    try {
+      const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
+      expect(r.exit).toBe(0);
+      expect(h.calls.filter((c) => c.verb === "msg")).toEqual([]);
+      const sent = h.calls.filter((c) => c.verb === "call" && c.args["verb"] === "lar:///engine.msg.lands");
+      expect(sent.map((c) => c.args["params"])).toMatchObject([{ stream: "tern", to: summoner, slug: "return" }]);
+      expect(sent[0]!.args["params"], "the address names the wiki").not.toHaveProperty("recipe");
+      expect(JSON.stringify(data(r))).toContain(`msg: ${summoner}/msg/hear/1`);
+    } finally { vi.unstubAllEnvs(); }
+  });
   test("a hum to a locked home queues the words and the end mark, naming both ids", async () => {
     vi.stubEnv("LARES_SUMMONED", "");
     stage();

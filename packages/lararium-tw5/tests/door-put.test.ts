@@ -199,25 +199,24 @@ describe("a put at an older version", () => {
     const own = await historyRig(), read = (await own.put({ title, text: "read", create: true }))["base"];
     await own.put({ title, text: "the visitor's first", base: read, leftBy: "steward" });
     const second = await own.put({ title, text: "the visitor's second", base: read, leftBy: "steward" });
-    expect(second["covered"]).toMatchObject({ stepped: true, named: [{ by: "steward" }] });
-    expect(msg(second), "nobody hears of the saver's own words").toBeNull();
+    expect(second["covered"]).toMatchObject({ stepped: true, named: [{ by: "another hand" }] });
   });
 
-  test("saved again by its owner drops the visitor's name, on a page and on a section; a name the owner writes stands, and an unmoved save writes nothing", async () => {
+  test("a faceless save drops the visitor's name; an explicit name stands and an unmoved save writes nothing", async () => {
     const h = await historyRig({ engine: (await rig()).engine }), name = async (t: string): Promise<unknown> => ((await h.store.get(t))?.tiddler as Record<string, unknown> | undefined)?.["modifier"];
     await h.put({ title, text: "read", create: true });
     await h.put({ title, text: "left here", leftBy: "steward" });
-    expect(await name(title)).toBe("steward");
+    expect(await name(title)).toBeUndefined();
     const settled = h.heads();
     expect(await h.put({ title, text: "left here" })).toMatchObject({ decision: "noop" });
-    expect([await name(title), h.heads()]).toEqual(["steward", settled]);
+    expect([await name(title), h.heads()]).toEqual([undefined, settled]);
     expect(await h.put({ title, text: "mine again" })).toMatchObject({ decision: "put", changed: ["text"] });
     expect(await name(title)).toBeUndefined();
     await h.put({ title, text: "signed", fields: { modifier: "mara" } });
     expect(await name(title)).toBe("mara");
     await h.put({ title: MEME, text: memeText(["a", "b"]) });
     await h.put({ title: A_SLOT, text: "a left here", leftBy: "steward" });
-    expect(await name(A_SLOT)).toBe("steward");
+    expect(await name(A_SLOT)).toBeUndefined();
     await h.put({ title: A_SLOT, text: "a mine again" });
     expect([await name(A_SLOT), (await h.held(A_SLOT))?.["text"]]).toEqual([undefined, "a mine again"]);
   });
