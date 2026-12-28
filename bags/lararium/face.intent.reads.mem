@@ -86,18 +86,17 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\function intent.nl() [charcode[10]]
 \function intent.of(key) [<entry>jsonget<key>!match[null]] ~none
 <$let entries={{{ [<answer>jsonextract[entries]] }}} grants={{{ [<answer>jsonextract[delegations]] }}}>
 <$list filter="[<entries>jsonindexes[]]" variable="at"><$let entry={{{ [<entries>jsonextract<at>] }}}>
-<$text text=```${ [<entry>jsonget[id]] }$ ${ [<entry>jsonget[status]] }$ verb=${ [function[intent.of],[verb]] }$ winner=${ [function[intent.of],[winner]] }$ duplicates=${ [<entry>jsonextract[duplicates]] }$ void-after-act=${ [<entry>jsonextract[voidAfterAct]] }$ outcomes=${ [<entry>jsonget[outcomeCount]] }$```/><$text text=<<intent.nl>>/>
+<$lar.line text=```${ [<entry>jsonget[id]] }$ ${ [<entry>jsonget[status]] }$ verb=${ [function[intent.of],[verb]] }$ winner=${ [function[intent.of],[winner]] }$ duplicates=${ [<entry>jsonextract[duplicates]] }$ void-after-act=${ [<entry>jsonextract[voidAfterAct]] }$ outcomes=${ [<entry>jsonget[outcomeCount]] }$```/>
 </$let></$list>
 <$list filter="[<entries>jsonindexes[]]" variable="at"><$let entry={{{ [<entries>jsonextract<at>] }}}>
-<$list filter="[<entry>jsonextract[args]!match[null]]" variable="held"><$text text={{{ [<held>format:json[2]] }}}/><$text text=<<intent.nl>>/></$list>
+<$list filter="[<entry>jsonextract[args]!match[null]]" variable="held"><$lar.line text={{{ [<held>format:json[2]] }}}/></$list>
 </$let></$list>
-<$text text=```standing=${ [<answer>jsonget[standing]] }$ stray-answers=${ [<answer>jsonextract[strayAnswers]] }$ refused=${ [<answer>jsonextract[refused]] }$```/><$text text=<<intent.nl>>/>
+<$lar.line text=```standing=${ [<answer>jsonget[standing]] }$ stray-answers=${ [<answer>jsonextract[strayAnswers]] }$ refused=${ [<answer>jsonextract[refused]] }$```/>
 <$list filter="[<grants>jsonindexes[]]" variable="at"><$let entry={{{ [<grants>jsonextract<at>] }}}>
-<$text text=```delegation ${ [<entry>jsonget[cid]] }$ ${ [<entry>jsonget[status]] }$ agent=${ [function[intent.of],[agent]] }$ prefix=${ [function[intent.of],[prefix]] }$```/><$text text=<<intent.nl>>/>
+<$lar.line text=```delegation ${ [<entry>jsonget[cid]] }$ ${ [<entry>jsonget[status]] }$ agent=${ [function[intent.of],[agent]] }$ prefix=${ [function[intent.of],[prefix]] }$```/>
 </$let></$list>
 </$let>
 ````
@@ -159,6 +158,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;s79CAEy0-XoZnGyuSfgL-9jjYCKpYatzaqBo6R1eR2o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B5ZfhyYjQw0SGIdpH8_vA2ZskVEiOS-sKC5OzLWcMBo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
