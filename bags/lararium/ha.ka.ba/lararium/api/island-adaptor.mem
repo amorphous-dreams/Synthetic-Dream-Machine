@@ -79,8 +79,8 @@ the one landing queue. No origin gets special-cased to bypass it. The waves wave
 gap, a bare boot's whole seed) and live changes share the queue and its slices.
 
 ''I-4 Outbound save.''
-`saveTiddler` refuses a title that never persists (`neverPersists`: the volatile VM plane and the
-alert rail, ahead of any cascade edit), teaches the draft book when the tiddler carries `draft.of`,
+`saveTiddler` refuses a title that never persists (`neverPersists` in `island-adaptor.ts` decides which,
+ahead of any cascade edit), teaches the draft book when the tiddler carries `draft.of`,
 and marks the title in the Drain. The flight reads the title's state in the wiki (a direct caller that hands in a tiddler the wiki does not hold rides pinned, its value standing in), routes BY KIND
 through the cascade (`lar-bag-paths.tid`): a `draft.of` tiddler to the draft slot, `$:/temp/*` and
 most `$:/state/*` to the temp store, the personal kind to the personal slot, the catch-all to
@@ -155,6 +155,6 @@ whose topmost record the join moves, nothing for a title a higher layer already 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ueKLVaDoMmZ8TYntcRfg1D2grnX1zLsqF8WWUaFNWlg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JC4-OzW7p8wR1HS6l54y3WNPKFOqLxrvAh1W5zB3ii0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

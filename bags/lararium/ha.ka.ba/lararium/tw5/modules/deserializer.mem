@@ -38,7 +38,7 @@ Parent tiddler: `text = original carrier text`, `type = "text/memetic-wikitext+t
 Child tiddlers (ahu slots): `text = ahu body text`, also `type = "text/memetic-wikitext+tiddlywiki"`.
 No AST→string reconstruction. MemeticParser owns all rendering for both levels.
 
-Compiled artifact: `packages/lararium-tw5/tiddlers/src/memetic-wikitext-deserializer.js`
+Compiled artifact: `packages/lararium-tw5/tiddlers/src/deserializer.js`
 Build: `pnpm --filter @lararium/tw5 build:plugin`
 
 <<~/ahu>>
@@ -56,6 +56,6 @@ Build: `pnpm --filter @lararium/tw5 build:plugin`
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8kfZfWxlRmn2MI_M6kSUxhcvNzVoV12adGajyv_6Hqg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6nxGz8ivsXkE93mriBeR2yfRpXNck4foco00PbJBndc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
