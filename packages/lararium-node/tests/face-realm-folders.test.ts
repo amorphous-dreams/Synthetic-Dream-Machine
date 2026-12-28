@@ -29,7 +29,7 @@ describe("a private layer names its realm", () => {
     const h = house();
     for (const r of ["forge", "kahu"]) nameRealm(h.at, r);
     const root = (): string => resolveDiskMirrors(
-      [{ bagId: "personal", mirrorRoot: join(h.at, "faces"), scope: "personal", wikiSlot: "personal", faceFolder: () => "Heron", faceRealm: (s) => faceRealmOf(h.at, s) }], [NOTES], "notes")[0]!.mirrorRoot;
+      [{ bagId: "personal", mirrorRoot: join(h.at, "faces"), scope: "personal", wikiSlot: "personal", faceFolder: () => "Heron", faceRealm: (s) => faceRealmOf(h.at, s, "Heron") }], [NOTES], "notes")[0]!.mirrorRoot;
     placeInRealm(h.at, "forge", { slug: "notes" });
     const first = root();
     placeInRealm(h.at, "kahu", { slug: "notes" });
@@ -41,7 +41,7 @@ describe("a private layer names its realm", () => {
     placeInRealm(h.at, nameRealm(h.at, "kahu").label.petName, { slug: "notes" });
     h.put("kahu/wikis/notes/personal/Aside.tid"); h.put("forge/wikis/notes/personal/Stray.tid", "title: Stray\n\nother");
     const sent: string[] = [], log: string[] = [];
-    const ports = poolIngestPorts({ pool: h.face, bags: {}, did: "did:t", sense: async () => null, tree: h.tree, log: (l) => log.push(l), realmOf: (s) => faceRealmOf(h.at, s),
+    const ports = poolIngestPorts({ pool: h.face, bags: {}, did: "did:t", sense: async () => null, tree: h.tree, log: (l) => log.push(l), realmOf: (s) => faceRealmOf(h.at, s, "Heron"),
       submit: async () => { throw new Error("no daemon wave"); },
       personal: () => ({ sense: async () => null, submit: async (payload) => { sent.push(JSON.stringify(payload)); return { landed: [], conflicts: [], refused: [] } as never; } }) });
     await ports.catchUp!();
@@ -98,8 +98,8 @@ describe("the quiet point's moves", () => {
     const h = house();
     mkdirSync(join(h.at, "realms/forge/wikis/notes"), { recursive: true });
     const file = h.put("forge/wikis/notes/personal/Aside.tid");
-    const settled = settleFaceFolders(h.at, h.tree(), (s) => { ensureRealmLabel(h.at, s, null); return faceRealmOf(h.at, s); });
-    expect([settled, existsSync(file), settleRealmMoves(h.at).moved, faceRealmOf(h.at, "notes")]).toEqual([{ moved: [], held: [] }, true, [], "forge"]);
+    const settled = settleFaceFolders(h.at, h.tree(), (s) => { ensureRealmLabel(h.at, s, null); return faceRealmOf(h.at, s, "Heron"); });
+    expect([settled, existsSync(file), settleRealmMoves(h.at).moved, faceRealmOf(h.at, "notes", "Heron")]).toEqual([{ moved: [], held: [] }, true, [], "forge"]);
   });
 
   test("RED: no realm takes a word an older face root held as a shelf", () => {

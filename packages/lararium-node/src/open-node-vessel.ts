@@ -234,7 +234,8 @@ import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
-import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+import { wikiHomeOf } from "./wiki-home.js";
 import { leafOwes, leafOwner, leafPourOf, mintsAtPour, ownedElsewhere, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
@@ -4878,12 +4879,12 @@ async function prepareNodeBootOn(
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedWikis();
     const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
-    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
+    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && wikiHomeOf(projectionRoot, slug, wornFolder())?.holder !== "face") ensureRealm(slug);
     // The realm folder a face's private layers rest under: the wiki's realm, its default label minted on first read; `daemon` where
     // the wiki rests beside its canon source and no realm holds it.
-    const faceRealm = (slug: string): string => {
-      if (!sourced.includes(slug) && slug !== "daemon" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
-      return faceRealmOf(projectionRoot, slug) ?? "daemon";
+    const faceRealm = (slug: string, face: string | null = wornFolder()): string => {
+      if (!sourced.includes(slug) && slug !== "daemon" && wikiHomeOf(projectionRoot, slug, face)?.holder !== "face") ensureRealm(slug);
+      return faceRealmOf(projectionRoot, slug, face) ?? "daemon";
     };
     // EVERY FACE'S PRIVATE LAYERS STAND UNDER THEIR REALM before any mount reads them, once each realm holds its label.
     const settleFaces = (): void => {
@@ -4892,7 +4893,7 @@ async function prepareNodeBootOn(
       for (const h of f.held) console.warn(`[faces] held: ${h}`);
     };
     settleFaces();
-    faceRealmAt = (slug) => faceRealmOf(projectionRoot, slug) ?? (sourced.includes(slug) ? "daemon" : null);
+    faceRealmAt = (slug) => faceRealmOf(projectionRoot, slug, wornFolder()) ?? (sourced.includes(slug) ? "daemon" : null);
     settleRealmFolders = (): void => { settleRealms(); settleFaces(); };
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
@@ -4905,11 +4906,10 @@ async function prepareNodeBootOn(
     // A WIKI THE DISK DECLARES UNDER A FACE (`faces/<pet>/wikis/<slug>/`) roots its mirrors in that face's own shelves, the
     // folder that declared it, whichever face wears; every other wiki lays under the realm its label names.
     const realmBaseOf = (plane: "wikis" | "bags") => (slug: string): string | null => {
-      const faceShelf = faceLeafShelf(projectionRoot, slug, plane);
-      if (faceShelf !== null) return faceShelf;
+      const held = wikiHomeOf(projectionRoot, slug, wornFolder());
+      if (held?.holder === "face") return held.shelf(plane);
       if (!ensureRealm(slug)) return null;
-      const placement = realmPlacement(projectionRoot);
-      const base = plane === "wikis" ? placement.wikisBase(slug) : placement.bagsBase(slug);
+      const base = wikiHomeOf(projectionRoot, slug, wornFolder())?.shelf(plane) ?? null;
       const realm = base === null ? null : dirname(base);
       if (realm !== null && !poolsLaid.has(realm)) {
         poolsLaid.add(realm);
@@ -5314,17 +5314,16 @@ async function prepareNodeBootOn(
               // The worn face's own catalog says whether it holds the wiki (`list-wikis`): a face that does pours its own leaf.
               poolHat.session !== null && listed.has(leaf.slug));
           // EACH REALM BAG LEAF POURS where the vessel grants its realm's `bags/` shelf the slug's canon mirror (the realm label
-          // that holds the slug, `placement.bagsBase`); a leaf no grant reaches names itself and takes no watch.
+          // that holds the slug, `wikiHomeOf`); a leaf no grant reaches names itself and takes no watch.
           const canonPoured = new Map<string, Promise<unknown>>();
-          const bagPlacement = realmPlacement(houseRoot);
           for (const leaf of bagLeaves) {
             const at = leafOf(leaf.dir);
             if (leaf.malformed === true) { named.push({ leaf: at, slug: leaf.slug, failed: `its folder name "${leaf.slug}" names no wiki slug (lower-case letters, digits, '.', '_' and '-'), so no canon pours from it` }); continue; }
-            const granted = bagPlacement.bagsBase(leaf.slug);
+            const home = wikiHomeOf(houseRoot, leaf.slug, poolFolder), granted = home?.shelf("bags") ?? null;
             const elsewhere = sourcedSlugs.has(leaf.slug) ? "its canon rests in the checkout, which the floor carries"
               : isPrivateProjectionSlug(leaf.slug) ? "that slug holds one face's memory, which rests in the face's own root"
-              : faceLeafShelf(houseRoot, leaf.slug, "bags") !== null ? "a face leaf declares that wiki, so its canon rests on that face's own shelf"
-              : granted === null || resolvePath(granted) !== resolvePath(dirname(leaf.dir)) ? `the realm ${bagPlacement.petNameOf(leaf.slug) ?? "(none)"} holds that slug's canon, not ${leaf.pet}` : null;
+              : home?.holder === "face" ? "a face leaf declares that wiki, so its canon rests on that face's own shelf"
+              : granted === null || resolvePath(granted) !== resolvePath(dirname(leaf.dir)) ? `the realm ${realmPlacement(houseRoot).petNameOf(leaf.slug) ?? "(none)"} holds that slug's canon, not ${leaf.pet}` : null;
             if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
             const outside = outsideOf(leaf);
             if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
