@@ -22,13 +22,14 @@
  * boots afresh. Each stand leaves as a `stood` event; `stood` (the promise) answers the first alone, so a caller that holds a
  * port rebinds on every `stood` event.
  *
+ * A FACE TO WEAR NEXT: where the vessel's status names one (`wearNext`, as after a founding beside standing faces) and the tab
+ * keeps another, the tab selects it and the page reloads (`turnTabFace`), so the next hello wears it.
+ *
  * WHAT THIS BOOT LEAVES OUT, each by intent (the join road gets designed afresh as tiddlers):
  *   - a skinny step-down and its crash record: no tab keeps evidence of a dead boot or steps the next boot down to a smaller
  *     surface; a boot that ends here says so by `ended`.
  *   - the reset stand-down: the reset tab asked every other tab to release the store before it cleared it. No reset door
  *     stands in the browser now (`lares reset` at a terminal clears a house), so no tab asks and none stands down.
- *   - `status.wearNext` and wear-another-face: the vessel may name a face to wear next; this boot reads the field into
- *     `state().status` and acts on none of it, since no face surface stands yet to offer the change.
  *   - the console door and its verbs (`window.lares(...)` typed at a console): no page door speaks to the vessel by verb;
  *     the engine's own `$tw.lares.callDoor` crosses the record port.
  *   - finish-join, the floor and invite carriage doors, the fleet doors, the phone seat, the page instruments and
@@ -52,7 +53,7 @@ import { peerAwayWords, readPeerSeed, VESSEL_DIALED_KEY, VESSEL_STOOD_KEY, vesse
 import { keepPeerBuild, keepSeed, readBuilds, takeWaitingBuild, type BuildReading } from "../kept-build.js";
 import { arrivalRelayUrl, defaultReadFace, keptFloorOf } from "../live-status.js";
 import { pageLifeOf } from "../page-life.js";
-import { standVesselPort, vesselWorkerOfPort, type VesselAsk, type VesselPort } from "../vessel-port.js";
+import { standVesselPort, turnTabFace, vesselWorkerOfPort, type VesselAsk, type VesselPort } from "../vessel-port.js";
 import type { VesselStatus } from "../vessel-protocol.js";
 // `?worker&url`: Vite builds each worker through its worker pipeline and yields the built file's URL. A URL handed on
 // indirectly would inline as a `data:` URI, where the worker's own dynamic imports cannot resolve.
@@ -261,6 +262,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       onStatus: (next) => {
         status = next;
         emit({ kind: "status", status: next });
+        turnTabFace(next, () => env.location.reload());
         if (next.canon) keepMountedFloor(marks, nextMountOf(next.canon));
         if (next.vessel) opened(next.vessel);
         // THE FACE'S LAST SESSION CLOSED AND THE VESSEL RESTS AT ITS FLOOR: a page the browser restores from its back-forward

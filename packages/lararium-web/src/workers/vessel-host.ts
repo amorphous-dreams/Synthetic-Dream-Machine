@@ -347,6 +347,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     litBy = first.sessionId;
     let admit: Awaited<ReturnType<typeof browserFleetJoinKept>> = null;
     let result: BrowserVesselResult;
+    // The faces that stand before a founding beside them: the one this light adds is the one its tab turns to.
+    const stood = typeof b.foundFace === "object" ? await readBrowserVesselFaces(b.idbName) : null;
     try {
     // A JOIN THE PERSON FINISHES lights on the answer this browser kept under the face's own tree, which this session just opened.
     if (b.finishJoin !== undefined && b.finishJoin === first.face) admit = await browserFleetJoinKept(b.idbName, first.face);
@@ -418,6 +420,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     // THE BOOT'S ONE-SHOT ASKS RIDE ONE LIGHT: a finished join and a founding ask each act once, so a later light (a wear's
     // recompose) composes on the faces the store now holds and joins or founds nothing again.
     if (firstBoot) { const { finishJoin, foundFace: _found, faceName: _name, ...rest } = firstBoot; firstBoot = { ...rest, ...(finishJoin !== undefined && finishJoin !== first.face ? { finishJoin } : {}) }; }
+    // THE FOUNDING TAB HEARS WHICH FACE IT MADE: its session wears a face it kept, so it reloads under the new one. The founding
+    // rests in the store first, since that load ends this worker.
+    if (stood) {
+      const made = (await readBrowserVesselFaces(b.idbName)).filter((face) => !stood.includes(face));
+      if (made.length === 1 && made[0] !== first.face) { await result.flush(); statusTo(conn, { wearNext: made[0]! }); }
+    }
     return result;
   };
 

@@ -80,6 +80,12 @@ export interface PageLocks { request(name: string, callback: () => Promise<unkno
 const TAB_FACE_KEY = "lares:tab-face";
 const tabFace = (): string | null => { try { return sessionStorage.getItem(TAB_FACE_KEY); } catch { return null; } };
 export const selectTabFace = (face: string): void => { try { sessionStorage.setItem(TAB_FACE_KEY, face); } catch { /* a tab that withholds storage names no face, and wears the store's one face */ } };
+/** THE VESSEL NAMES A FACE TO WEAR (`status.wearNext`): where the tab keeps another, the tab selects it and reloads. */
+export function turnTabFace(status: VesselStatus, reload: () => void): void {
+  if (!status.wearNext || status.wearNext === tabFace()) return;
+  selectTabFace(status.wearNext);
+  reload();
+}
 
 const ambientPageLocks = (): PageLocks | null => {
   const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
@@ -91,6 +97,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
   const calls = new Map<string, { resolve(v: unknown): void; reject(e: unknown): void }>();
   let connection: BrowserConnectionSnapshot | null = null;
   let greeting: VesselGreeting | null = null;
+  /** The vessel named another face for this tab to wear: the session's own face reads after that and selects nothing. */
+  let turning = false;
   const wantsAwaitingGreeting: Array<() => void> = [];
   let endLife: (() => void) | null = null;
   const locks = opts.locks === undefined ? ambientPageLocks() : opts.locks;
@@ -141,7 +149,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       case "ask": handlers.onAsk?.({ askId: msg.askId, kind: msg.kind, act: msg.act, words: msg.words, face: msg.face }); return;
       case "ask:settled": handlers.onAskSettled?.(msg.askId); return;
       case "status":
-        if (msg.status.face) selectTabFace(msg.status.face);
+        if (msg.status.wearNext && msg.status.wearNext !== tabFace()) turning = true;
+        if (msg.status.face && !turning) selectTabFace(msg.status.face);
         if (msg.status.connection) { connection = msg.status.connection; for (const l of connectionListeners) l(connection); }
         handlers.onStatus?.(msg.status);
         return;

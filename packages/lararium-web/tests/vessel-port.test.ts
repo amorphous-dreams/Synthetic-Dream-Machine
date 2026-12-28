@@ -2,8 +2,8 @@
  * vessel-port — the page's road to the vessel worker reads each vessel message onto the page callback it replaces, and
  * carries the page's acts across as typed messages (browser-vessel-lift slice 2). A fake worker stands in for the vessel.
  */
-import { expect, test } from "vitest";
-import { standVesselPort, vesselWorkerOfPort, VesselRefused, type VesselWorkerLike } from "../src/vessel-port.js";
+import { expect, test, vi } from "vitest";
+import { standVesselPort, turnTabFace, vesselWorkerOfPort, VesselRefused, type VesselWorkerLike } from "../src/vessel-port.js";
 import { PROTOCOL_SKEW, VESSEL_PROTOCOL } from "../src/vessel-protocol.js";
 import type { PageToVessel, VesselToPage } from "../src/vessel-protocol.js";
 
@@ -253,4 +253,44 @@ test("RED: the person's end of a seat wait crosses as the seat call's own end, a
   await expect(granted).resolves.toBe("grant");
   later.abort();
   expect(sent.at(-1)?.msg).toBe(second);
+});
+
+/** A tab's storage standing in, with `face` kept under the tab's own key. */
+function tabKeeping(face: string | null) {
+  const kept = new Map<string, string>(face === null ? [] : [["lares:tab-face", face]]);
+  vi.stubGlobal("sessionStorage", { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); } });
+  return { face: () => kept.get("lares:tab-face") ?? null };
+}
+
+/** A port whose status handler turns the tab as the boot's does. */
+function turningTab(face: string | null) {
+  const tab = tabKeeping(face);
+  const { worker, say } = fakeWorker();
+  let reloads = 0;
+  standVesselPort(worker, { onStatus: (status) => turnTabFace(status, () => { reloads += 1; }) });
+  return { ...tab, say, reloads: () => reloads };
+}
+
+test("RED: a status naming another face to wear selects it for the tab and reloads once", () => {
+  const t = turningTab("face-a");
+  t.say({ t: "status", status: { wearNext: "face-b" } });
+  expect(t.face()).toBe("face-b");
+  t.say({ t: "status", status: { wearNext: "face-b" } });
+  expect(t.reloads()).toBe(1);
+  vi.unstubAllGlobals();
+});
+
+test("CONTROL: a status naming the worn face to wear moves nothing", () => {
+  const t = turningTab("face-a");
+  t.say({ t: "status", status: { wearNext: "face-a" } });
+  expect([t.face(), t.reloads()]).toEqual(["face-a", 0]);
+  vi.unstubAllGlobals();
+});
+
+test("RED: a turning tab keeps the face it turns to when the session's own face reads after it", () => {
+  const t = turningTab("face-a");
+  t.say({ t: "status", status: { wearNext: "face-b" } });
+  t.say({ t: "status", status: { custody: "held", face: "face-a" } });
+  expect(t.face(), "the next load's hello reads the face the tab turns to").toBe("face-b");
+  vi.unstubAllGlobals();
 });
