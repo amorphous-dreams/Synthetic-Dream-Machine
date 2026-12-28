@@ -49,6 +49,7 @@ import type { LarDoc } from "./base-doc.js";
 import { ownEntry, plainRecord, plainValue } from "./stored-value.js";
 import { STAMP_FIELDS, formOf, isContainer } from "./field-form.js";
 import { foldsByIntent } from "./automerge-doc-store/fold.js";
+import { parallelDraftTitle } from "./draft-title.js";
 
 /** What a doc store raises when a change leaves concurrent values standing on a record. */
 export interface ParallelDraftsChange {
@@ -87,16 +88,7 @@ export function draftsOffLive(drafts: readonly LarTiddlerRecord[]): LarTiddlerRe
   });
 }
 
-/** The draft title TW5 itself mints for a user's draft — the shape canon names for a parallel draft. */
-export function parallelDraftTitle(title: string, who: string): string {
-  return `Draft of '${title}' by ${who}`;
-}
-
-/** Who a hearth's own draft names: the hand, and the hearth it moved at, so two hearths that stood apart never write one title. A place with no face lit holds no draft layer and names the hand alone. */
-export const handAt = (hand: string, hearth: string | undefined): string => hearth ? `${hand} at ${hearth}` : hand;
-
-/** The draft of words a delete never saw: `digest` names that delete and the words, and the writer stands in its `modifier` alone. */
-export const unseenDraftTitle = (title: string, digest: string): string => `Draft of '${title}' #${digest}`;
+export { handAt, parallelDraftTitle, unseenDraftTitle } from "./draft-title.js";
 
 /** The modifier a draft's own side read, kept by title and first op (an op id names one change for good), so a repeat surfacing builds no second view. */
 const MODIFIER_SEEN = new Map<string, string | null>();
