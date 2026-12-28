@@ -98,8 +98,6 @@ export interface PourReport {
 
 /** The env a pour's child line carries: a line replayed from the outbox never pours the outbox itself. */
 export const POURING_ENV = "LARES_OUTBOX_POURING";
-/** The face a replayed line speaks as, where the house wears another hat than its writer's (`outbox-live.ts` sets it, `tryDoor` reads it). */
-export const POURING_FACE_ENV = "LARES_OUTBOX_POURING_FACE";
 
 export class OutboxUnseated extends Error {
   constructor() {
@@ -116,16 +114,33 @@ export function outboxDir(env: NodeJS.ProcessEnv = process.env): string | null {
   return null;
 }
 
+/** The house roots this process can read plain config under, in the order it asks them. */
+const configRoots = (env: NodeJS.ProcessEnv): string[] =>
+  ["LARES_HOUSE", "LAR_ROOT"].map((name) => (env[name] ?? "").trim()).filter((root) => root.startsWith("/")).map((root) => join(root, "config"));
+
 /**
  * The face this house last wore (`config/last-worn-face`, which the host shim writes at each wear), readable while the house
  * sleeps; null where this process sees no such file. A forge body names none, and its writes pour as the worn face.
  */
 export function wornFace(env: NodeJS.ProcessEnv = process.env): number | null {
-  for (const name of ["LARES_HOUSE", "LAR_ROOT"]) {
-    const root = (env[name] ?? "").trim();
-    if (!root.startsWith("/")) continue;
-    try { const word = readFileSync(join(root, "config", "last-worn-face"), "utf8").trim(); if (/^(0|[1-9]\d*)$/.test(word)) return Number(word); }
+  for (const config of configRoots(env)) {
+    try { const word = readFileSync(join(config, "last-worn-face"), "utf8").trim(); if (/^(0|[1-9]\d*)$/.test(word)) return Number(word); }
     catch { /* no face rests remembered there */ }
+  }
+  return null;
+}
+
+/** The pet name the house's own label gives the face at `ordinal` (`config/face-labels`), readable while the house sleeps; null where none does. */
+export function petnameOf(ordinal: number, env: NodeJS.ProcessEnv = process.env): string | null {
+  for (const config of configRoots(env)) {
+    let files: string[];
+    try { files = readdirSync(join(config, "face-labels")).filter((name) => name.endsWith(".json") && !name.endsWith(".bases.json")); } catch { continue; }
+    for (const file of files) {
+      try {
+        const label = JSON.parse(readFileSync(join(config, "face-labels", file), "utf8")) as { petname?: unknown; handleIndex?: unknown };
+        if (label.handleIndex === ordinal && typeof label.petname === "string" && label.petname !== "") return label.petname;
+      } catch { /* a label that reads as none */ }
+    }
   }
   return null;
 }

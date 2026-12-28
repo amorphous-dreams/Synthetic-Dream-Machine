@@ -1,6 +1,6 @@
 // DAM: imports the door call; holds the command's owed span and answered face.
 import type { HouseReading } from "../../house-reading.js";
-import { runDoor } from "../door-call.js";
+import { runDoor, type DoorPlan } from "../door-call.js";
 import { owedLine } from "../../verb-result.js";
 import type { ParsedArgs } from "../../parse-args.js";
 import { DoorUsage } from "../door-call.js";
@@ -32,9 +32,20 @@ export function homeArgs(args: ParsedArgs, verb: string, value: Record<string, u
   return value;
 }
 
+/**
+ * A WRITE FOR ANOTHER FACE GOES BY THE FRONT DOOR: `call` alone reads whose wiki an address names, and leaves the words there (or owed,
+ * while that face stands locked). A bare `tiddler-put` takes the whole address for a title and lands on the worn face.
+ */
+export function homePlan(args: ParsedArgs, verb: string, value: Record<string, unknown>): DoorPlan {
+  const homed = homeArgs(args, verb, value);
+  if (verb !== "tiddler-put" || homed === value) return { verb, args: homed };
+  const { recipe: _here, ...params } = homed;
+  return { verb: "call", args: { verb: "lar:///engine.record.puts", surface: "cli", params } };
+}
+
 /** One door call; a refusal the door already printed rides out as its exit. */
 export async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const ran = await runDoor(args, `spirit ${label}`, { verb, args: homeArgs(args, verb, verbArgs) }, { carryOwed: owedCarry !== null });
+  const ran = await runDoor(args, `spirit ${label}`, homePlan(args, verb, verbArgs), { carryOwed: owedCarry !== null });
   if (!ran.ok) throw new Printed(ran.exit, ran.house);
   if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
   const owed = owedCarry !== null ? owedLine(ran.output) : null;

@@ -10,14 +10,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const door = vi.hoisted(() => ({ sent: [] as Array<{ verb: unknown; requestId: string | undefined; resting: unknown[]; face?: number }>, answer: null as null | ((requestId: string) => unknown) }));
-const child = vi.hoisted(() => ({ heard: [] as Array<Record<string, string | undefined>>, says: null as null | { exit: number; out: string } }));
+const child = vi.hoisted(() => ({ heard: [] as Array<readonly string[]>, says: null as null | { exit: number; out: string } }));
 vi.mock("node:child_process", async (orig) => {
   const real = await orig<typeof import("node:child_process")>();
   const { EventEmitter } = await import("node:events");
   return { ...real, spawn: (...call: Parameters<typeof real.spawn>) => {
     if (child.says === null) return real.spawn(...call);
     const { exit, out } = child.says;
-    child.heard.push((call[2] as { env: Record<string, string | undefined> }).env);
+    child.heard.push(call[1] as readonly string[]);
     const planted = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), stdin: { end: () => {} } });
     setImmediate(() => { planted.stdout.emit("data", Buffer.from(out)); planted.emit("close", exit); });
     return planted;
@@ -258,33 +258,23 @@ describe("a word kept in the dark belongs to the hat it was written under", () =
     seatHouseAsk(null);
   });
 
-  it("RED: a line written under h1 replays as h1 under another hat, and names no face under its own", async () => {
+  it("RED: a line written under h1 goes home to h1's face by its pet name under another hat, and names none under its own", async () => {
+    const config = join(dir, "config");
     wearing(1);
-    const line = (said: string) => enqueue({ kind: "line", argv: ["spirit", "hum", said], stdin: "words" }, { hand: "cli", why: "w" }).entry;
-    const entry = line("ahi-nalu");
+    const { entry } = enqueue({ kind: "line", argv: ["spirit", "hum", "ahi-nalu"], stdin: "words" }, { hand: "cli", why: "w" });
     expect(entry.intent).toMatchObject({ worn: 1 });
-    const { tryDoor } = await import("../src/commands/door-call.js");
-    const { POURING_FACE_ENV } = await import("../src/outbox.js");
-    const { seatHouseAsk } = await import("../src/house-door.js");
-    seatHouseAsk(async () => ({ status: "done", requestId: "x" }) as never);
-    door.answer = done({ decision: "acted" }); door.sent.length = 0;
-    const args = parseArgs(["spirit", "hum", "ahi-nalu"]), plan = { verb: "call", args: { verb: "x" } };
-    try {
-      process.env[POURING_FACE_ENV] = "1"; await tryDoor(args, plan);
-      delete process.env[POURING_FACE_ENV]; await tryDoor(args, plan);
-    } finally { delete process.env[POURING_FACE_ENV]; seatHouseAsk(null); }
-    expect(door.sent.map((s) => s.face)).toEqual([1, undefined]);
     const { liveSend } = await import("../src/outbox-live.js");
+    const homes = () => child.heard.map((argv) => argv.filter((word) => word.startsWith("home=")));
     try {
       child.says = { exit: 0, out: "" }; child.heard.length = 0;
-      wearing(0); expect((await liveSend(entry)).state).toBe("landed");
+      wearing(0);
+      expect((await liveSend(entry)).state).toBe("waiting");   // no label names h1 yet: the words wait, never the wrong face
+      expect(child.heard).toEqual([]);
+      mkdirSync(join(config, "face-labels"), { recursive: true });
+      writeFileSync(join(config, "face-labels", "f.json"), JSON.stringify({ petname: "trial-heron", handleIndex: 1 }));
+      expect((await liveSend(entry)).state).toBe("landed");
       wearing(1); expect((await liveSend(entry)).state).toBe("landed");
-      expect(child.heard.map((env) => env[POURING_FACE_ENV])).toEqual(["1", undefined]);
-      // The writer's face stands shut: the words wait. A refusal of any other kind holds, as it does under the writer's own hat.
-      const refused = (message: string) => ({ exit: 1, out: JSON.stringify({ ok: false, error: { code: "face-not-open", message } }) });
-      wearing(0); child.says = refused("face-not-open: face h1 stands shut on this vessel (face-dark); nothing ran");
-      expect((await liveSend(entry)).state).toBe("waiting");
-      child.says = refused("spirit-unknown: no record answers the pet name"); expect((await liveSend(entry)).state).toBe("refused");
+      expect(homes()).toEqual([["home=trial-heron"], []]);
     } finally { child.says = null; }
   });
 
