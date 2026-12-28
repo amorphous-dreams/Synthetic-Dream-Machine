@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor, makeTw5Deserializer } from "../src/action-handler.js";
+import { heldWave, landsByStore } from "../src/layer-landing.js";
 import { seatShore } from "../src/island-recipe.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
@@ -85,5 +86,16 @@ describe("a wave of files", () => {
     await turns(4); await s.rest();
     expect(s.wiki.getTiddler("Page 1")).toBeUndefined();
     expect(await s.working.get("Page 1")).toBeNull();
+  });
+
+  test("a wave that lands in two changes keeps what a hand typed between them, on a page still to land and on one that lands twice", async () => {
+    const s = await house({ working: [{ title: "First", text: "old", caption: "old" }, { title: "Second", text: "old", caption: "old" }] });
+    const origin = { kind: "lares-verb", requestId: "wave" } as const;
+    const wave = heldWave(s.working, (change) => landsByStore(s.working, { bag: workingBag, ...change }, origin));
+    const put = (title: string, text: string) => wave.store.put({ tiddler: { title, text, caption: "old" } }, origin);
+    await put("First", "file one"); await wave.land();
+    for (const title of ["First", "Second"]) await s.working.put({ tiddler: { ...(await s.working.get(title))!.tiddler, caption: "typed" } }, { kind: "lares-verb", requestId: "hand" });
+    await put("First", "file two"); await put("Second", "file two"); await wave.land();
+    for (const title of ["First", "Second"]) expect((await s.working.get(title))!.tiddler).toMatchObject({ text: "file two", caption: "typed" });
   });
 });

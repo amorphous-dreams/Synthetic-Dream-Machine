@@ -76,23 +76,31 @@ export interface HeldWave {
 
 /**
  * A WAVE DECIDES, THEN LANDS TOGETHER. `lands` takes one change at a time, at the heads the wave began from, so an edit made meanwhile
- * merges beside it. A title this wave already landed takes its next words at the heads that stand, on top of its own.
+ * merges beside it. A title this wave already landed builds on the change that carried it, so an edit made since merges as well: titles that
+ * began in different places leave in changes of their own.
  */
 export function heldWave(store: LarTiddlerStore, lands: (change: Pick<LayerChange, "puts" | "leaves" | "retracts" | "base">) => Promise<void>): HeldWave {
-  const began = store.headsNow?.() ?? undefined, landed = new Set<string>();
+  const began = store.headsNow?.() ?? undefined, carriedAt = new Map<string, readonly string[]>();
   let held = new Map<string, Held>(), leaving: ReadonlyMap<string, Held> = new Map(), last: Promise<void> = Promise.resolve(), ended = false;
   const decided = (title: string): Held | undefined => held.get(title) ?? leaving.get(title);
   const flush = async (writes: ReadonlyMap<string, Held>): Promise<void> => {
-    const puts: LarTiddlerRecord[] = [], leaves: string[] = [], retracts: string[] = [];
+    const groups = new Map<string, { readonly base: readonly string[] | undefined; readonly puts: LarTiddlerRecord[]; readonly leaves: string[]; readonly retracts: string[] }>();
     for (const [title, write] of writes) {
-      if ("put" in write) { puts.push(write.put); continue; }
-      leaves.push(title);
-      if (write.leaves === "absent") retracts.push(title);
+      const base = carriedAt.get(title) ?? began, key = (base ?? []).join(" ");
+      let group = groups.get(key);
+      if (!group) groups.set(key, group = { base, puts: [], leaves: [], retracts: [] });
+      if ("put" in write) { group.puts.push(write.put); continue; }
+      group.leaves.push(title);
+      if (write.leaves === "absent") group.retracts.push(title);
     }
-    const based = began !== undefined && ![...writes.keys()].some((title) => landed.has(title));
     leaving = writes;
-    try { await lands({ puts, leaves, retracts, ...(based ? { base: began } : {}) }); } finally { leaving = new Map(); }
-    for (const title of writes.keys()) landed.add(title);
+    // The store names the change that carried each title as it lands: the first telling reads as this wave's own.
+    const told = new Map<string, readonly string[]>();
+    const stopHearing = store.subscribe((change) => { if (change.writtenAt && writes.has(change.title) && !told.has(change.title)) told.set(change.title, change.writtenAt); });
+    try {
+      for (const { base, ...change } of groups.values()) await lands({ ...change, ...(base ? { base } : {}) });
+    } finally { leaving = new Map(); stopHearing(); }
+    for (const [title, heads] of told) carriedAt.set(title, heads);
   };
   const land = (): Promise<void> => {
     const writes = held;
