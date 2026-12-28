@@ -1,5 +1,5 @@
 title: lar:///ha.ka.ba/lararium/templates/frame/dial
-tags: $:/tags/ViewToolbar
+tags: $:/tags/ViewToolbar $:/tags/EditToolbar
 list-before: $:/core/ui/Buttons/more-tiddler-actions
 caption: the aperture dial
 description: How much of each page this window shows: five stops, from the name alone to the page with its country
@@ -21,7 +21,11 @@ type: text/vnd.tiddlywiki
 
      A record and a tool know two grains alone, a card and the whole (`lar.lens[drawn]`): there the dial draws nothing and
      gives its room back to the toolbar. Such a page still follows the window's lens, which a document's dial or the dial's
-     keys turn. -->
+     keys turn.
+
+     A DRAFT CARRIES THE DIAL TOO (`$:/tags/EditToolbar`). Editing follows the lens, and at pulse or beat a draft rests its
+     text box, tags, type and fields; the dial beside delete, cancel and save brings TiddlyWiki's whole editor back from
+     inside the frame that narrowed it. -->
 \whitespace trim
 \procedure lar-dial-turn()
 <$action-setfield $tiddler=<<state>> text=<<rank>>/>
