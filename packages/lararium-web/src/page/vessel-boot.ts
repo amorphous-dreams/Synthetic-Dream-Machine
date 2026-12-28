@@ -98,7 +98,7 @@ export type VesselBootEvent =
   | { readonly kind: "waits"; readonly waits: readonly StandingWait[] }
   | { readonly kind: "storage"; readonly storage: StorageSaid }
   /** The vessel asks the person. `port` and `refused` carry the ceremony's two doors back to the vessel; `broker` names the ceremony's broker. */
-  | { readonly kind: "ask"; readonly ask: VesselAsk; readonly broker: ReturnType<typeof standCeremonyBroker>; readonly port: (port: MessagePort) => void; readonly refused: (refusal: string) => void }
+  | { readonly kind: "ask"; readonly ask: VesselAsk; /** True where this tab took the vessel over from another tab and has not stood since. */ readonly takeover: boolean; readonly broker: ReturnType<typeof standCeremonyBroker>; readonly port: (port: MessagePort) => void; readonly refused: (refusal: string) => void }
   | { readonly kind: "ask-settled"; readonly askId: string }
   | { readonly kind: "port-message"; readonly binding: string; readonly islandKey: string; readonly msg: unknown }
   | { readonly kind: "stood"; readonly stood: StoodVessel }
@@ -276,7 +276,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       },
       onAsk: (ask) => {
         asks.set(ask.askId, ask);
-        emit({ kind: "ask", ask, broker: ceremonyBroker, port: (ceremonyPort) => vessel.ceremonyPort(ask.askId, ceremonyPort), refused: (refusal) => vessel.ceremonyRefused(ask.askId, refusal) });
+        emit({ kind: "ask", ask, takeover, broker: ceremonyBroker, port: (ceremonyPort) => vessel.ceremonyPort(ask.askId, ceremonyPort), refused: (refusal) => vessel.ceremonyRefused(ask.askId, refusal) });
       },
       onAskSettled: (askId) => { asks.delete(askId); emit({ kind: "ask-settled", askId }); },
       onEnded: (why, stage, refusal) => { ended({ why, stage, refusal }); if (openedYet) end(stage, why, refusal); },
@@ -295,6 +295,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     // A leader whose vessel refused to open keeps the lead (no other tab could open the store either); `again` retries.
     if (outcome.kind === "ended") { end(outcome.e.stage, outcome.e.why, outcome.e.refusal); return; }
     openedYet = true;
+    takeover = false;
     endedAs = null;
     founding = null;
     stoodAs = { vessel, did: outcome.v.did, verifyingKey: outcome.v.verifyingKey, activeWikiId: outcome.v.activeWikiId, wikiAwaits: outcome.v.wikiAwaits ?? null, trailKey: outcome.v.trailKey,
@@ -320,6 +321,9 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   };
 
   let floorTab: ReturnType<typeof standFloorTab> | null = null;
+  /** `followed`: this tab rode another tab's vessel. `takeover`: the floor then fell to it, and its own vessel has yet to stand. */
+  let followed = false;
+  let takeover = false;
   /** The person's word that ends a pending probe; a no-op once the probe answered. */
   let pressLocal = (): void => {};
   const run = async (): Promise<void> => {
@@ -377,8 +381,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       pageLife: pageLifeOf(env.window, env.document),
       // A FOLLOWER'S ASK WAITS ON THE STAND: the leader builds its vessel only once its keeper read the bundle, so a port asked
       // meanwhile answers from the vessel that stands then.
-      lead: () => { void lead(boot); return { mintPort: (w, s) => vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
-      follow: (port) => { void lead(boot, port); },
+      lead: () => { takeover = followed; void lead(boot); return { mintPort: (w, s) => vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
+      follow: (port) => { followed = true; void lead(boot, port); },
     });
   };
   void run();

@@ -38,6 +38,10 @@
  *             "not now" forgets it. A page whose storage withholds itself paints the refusal `reset-unrecorded` with no
  *             button to a ceremony that would refuse. CONTROL: a second ask in the same page records nothing new.
  *
+ * A TAKEOVER SAYS WHY. A follower tab takes the vessel when the owner tab goes, holding no key.
+ *
+ *   CP7 RED   that tab's unlock notice leads with why it asks; a plain unlock notice says no such thing.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { expect, test } from "vitest";
@@ -267,4 +271,18 @@ test("CP6b RED `vessel reset` answers what the page shows: a withheld storage na
   const answer = resetAskAnswer(lit.doc, paintResetAsk(lit.doc, () => RESET, () => {}, recordOf().record));
   expect(answer).toMatchObject({ asked: "reset", askId: RESET });
   expect((answer as { next: string }).next).toMatch(/press "open the reset ceremony"/);
+});
+
+const TAKEOVER = "The tab that held this browser's vessel closed or loaded again, so this tab holds it now.";
+
+test("CP7 RED a takeover's unlock ask leads with why this tab asks; a plain unlock ask says no such thing", () => {
+  const noticeOf = (ask: PageAsk): string => {
+    const { doc } = bootPage();
+    paintCeremonyAsk(doc, ask, doors(standing()));
+    return doc.querySelector(".ceremony-ask > div")!.textContent ?? "";
+  };
+  const taken = noticeOf({ ...askOf("unlock"), takeover: true });
+  expect(taken.startsWith(`${TAKEOVER} `), taken).toBe(true);
+  expect(taken, "the ask's own words follow").toContain("asks for a passphrase");
+  expect(noticeOf(askOf("unlock"))).not.toContain("closed or loaded again");
 });
