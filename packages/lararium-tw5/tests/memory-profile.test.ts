@@ -165,6 +165,19 @@ test("stage reads listed native entries in order and fails closed on a missing e
   expect(read().faults.map(f => f.code)).toContain("profile-tiddler-invalid");
 });
 
+test("a listed entry and its profile tag may each hold a single ]", () => {
+  const profile = "profile ] one", root = "entry ] root", reach = "entry/reach";
+  const records: Record<string, Record<string, unknown>> = {
+    [MEMORY_SCHEMA]: SCHEMA,
+    [profile]: { ...FACE, title: profile, text: "", list: `[[${root}]] ${reach}` },
+    [root]: { tags: `[[${profile}]]`, "memory-kind": "root", name: "course", filter: "[[a]]" },
+    [reach]: { tags: `[[${profile}]]`, "memory-kind": "reach", prefix: "lar:///" },
+  };
+  const read = stageRead(title => records[title], profile).profile;
+  expect(read.faults).toEqual([]);
+  expect(read.roots).toEqual([{ cls: "course", filter: "[[a]]" }]);
+});
+
 describe.skipIf(wikiSkip)(`native profile view in a booted wiki${skipNote}`, () => {
   test("renders ordered entries, faults and the pin count", async () => {
     const e = await bootTestWiki();

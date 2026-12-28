@@ -23,6 +23,10 @@ describe("the one address", () => {
 });
 
 describe("the stack reads off the record", () => {
+  test("a tag holding a single ] stays one title", () => {
+    expect(K.tagsOf("[[a ] b]] c")).toEqual(["a ] b", "c"]);
+  });
+
   test("a tagged cap stands with its field's value, and a foreign address rides as a bare cap", () => {
     const stack = K.stackOf({ tags: `stage/x ${LANE} lar:///custody.hand.admits [[a title]]`, lane: "read a PR cold" });
     expect(stack.map((h) => [h.cap, h.value, h.tagged, h.field])).toEqual([[LANE, "read a PR cold", true, "lane"], ["lar:///custody.hand.admits", "", true, null]]);

@@ -45,6 +45,7 @@
  */
 
 import { RAISE, raisePass } from "./raise/raise-proposal.ts";
+import { parseTitleList } from "@lararium/mesh/field-form";
 
 export const STAGE = "lar:///ha.ka.ba/memory/";
 /** Vulcan's derived plane: temp/state, withheld from every mirror, never a fleet's to share. */
@@ -324,7 +325,7 @@ export function vulcanPass(wiki: VulcanWiki): VulcanAnswer {
 
 // ── THE OPEN ASK: which records ask the forge, and what each asks ──
 
-const tagsOf = (value = ""): string[] => [...String(value).matchAll(/\[\[([^\]]*)\]\]|(\S+)/g)].map((m) => (m[1] ?? m[2])!);
+const tagsOf = (value = ""): string[] => [...(parseTitleList(String(value)) ?? [])];
 
 export interface LaunchAsk { cap: string | null; prompt: string | null; cwd: string | null; model: string | null; log: string | null; branch: string | null; doorsOnly?: true }
 /** One head a crest asks to land: its bench branch and the sha it lands. */
