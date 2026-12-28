@@ -57,6 +57,22 @@ export function claimPorch(house, { pid = process.pid, start = startOf(pid), hos
   return { ok: false, held: porchStanding(house, { probe, host }) };
 }
 
+/** SIGTERM one keeper, then wait for the kernel's word on its death. */
+async function endKeeper(pid, { probe, kill, paceMs }) {
+  try { kill(pid, 'SIGTERM'); } catch { /* it went between the read and the stop */ }
+  // clockless: E — the stopped keeper's death, by the kernel's word on its pid, wakes the caller; the pace only re-reads it, and no deadline gives up.
+  while (probe(pid, null)) await new Promise(r => setTimeout(r, paceMs));
+}
+
+/** THE STOP (`rite down`): end the keeper the owner record names where it lives. Answers its pid, or null where none stood. */
+export async function stopPorch({ house, probe = processLives, kill = (pid, sig) => process.kill(pid, sig), paceMs = 100, host = HOST } = {}) {
+  const was = porchStanding(house, { probe, host });
+  rmSync(join(porchRun(house), PORCH_STAND_OWED), { force: true });
+  if (was.state !== 'standing') return null;
+  await endKeeper(was.pid, { probe, kill, paceMs });
+  return was.pid;
+}
+
 /**
  * THE STAND (the raise's tail): stop the keeper the owner record names where it lives (SIGTERM, then the kernel's word on its
  * death; no deadline), and start one keeper detached on the release `cli/current` resolves to now. The new keeper claims the
@@ -72,11 +88,7 @@ export async function standPorch({ house, keeper = KEEPER, cli = join(house, 'cl
     return { pid: was.pid, replaced: null, release: null, deferred: true };
   }
   rmSync(join(run, PORCH_STAND_OWED), { force: true });
-  if (was.state === 'standing') {
-    try { kill(was.pid, 'SIGTERM'); } catch { /* it went between the read and the stop */ }
-    // clockless: E — the stopped keeper's death, by the kernel's word on its pid, wakes the stand; the pace only re-reads it, and no deadline gives up.
-    while (probe(was.pid, null)) await new Promise(r => setTimeout(r, paceMs));
-  }
+  if (was.state === 'standing') await endKeeper(was.pid, { probe, kill, paceMs });
   let release = null;
   try { release = realpathSync(cli); } catch { /* no release cut: the keeper takes the host's lares */ }
   const bin = release !== null && existsSync(join(release, BIN)) ? join(release, BIN) : null;

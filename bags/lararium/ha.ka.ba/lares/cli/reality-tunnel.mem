@@ -363,7 +363,7 @@ file = ".claude/settings.json"
 key = "permissions.ask"
 values = [
   "Bash(lares home tend force=true*)", "Bash(lares home *force=true*)", "Bash(lares * undo*)",
-  "Bash(lares down*)", "Bash(lares vessel stop*)", "Bash(lares vessel *stop*)", "Bash(lares vessel release*)", "Bash(lares vessel *release=*)", "Bash(lares rebuild*)",
+  "Bash(lares down*)", "Bash(lares rite down*)", "Bash(lares vessel stop*)", "Bash(lares vessel *stop*)", "Bash(lares vessel release*)", "Bash(lares vessel *release=*)", "Bash(lares rebuild*)",
 ]
 what = "the acts that take a foreign file, restore a generation, stop the vessel, release a quarantined document or restand the image ride the doors' allow and still ask the operator first, in any flag order: Claude reads deny, then ask, then allow, so the wide allow never answers these alone"
 
@@ -899,6 +899,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SRioGisiM2E9OBt8-qVQYQNTllmcYWoJ3siCDMHRvMU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pygiy7YfnV5tVXDA2mUCZTC9V8Q4wStBqwbv2Hj3Zws`>>
 
 <<^ code=`&#x0004;` to=`?`>>

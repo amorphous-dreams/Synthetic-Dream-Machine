@@ -1,0 +1,100 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.house.rests`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "rest the whole house through the host shim, from any half-closed state"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///engine.house.rests"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.house.rests"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.house.rests ~ down ~ the one word that rests the whole house
+
+Run `lares rite down` on the host with LAR_ROOT unset; the host shim walks it (`tools/lares-container.sh rite down`). It reads what stands and acts only there, one line a step: the porch keeper first, so no raise starts under it; the vessel by `down`'s own road (keep, census, log) while its key keeper still stands; the forge and any other container of this house, each by name; the key keeper last. A raise already running, or a step that fails, stops the walk with the key keeper standing, names what still stands and why, and the same word goes on from there. A dark house answers that it already rests. It turns no face and asks no password.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ rest
+
+```memetic-wikitext
+<<has entity=`example` name=`rest` params=`~ on the host, with LAR_ROOT unset, the shim walks it`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ none
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ local
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`local` params=`who/hand ~ the host shim stops this house's containers, and an AI seat needs the kukulu lei; this handler checks no ocap`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`~ the CLI plans no single entry for down; the host shim answers it`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ rests · standing · refused
+
+```memetic-wikitext
+<<has entity=`band` name=`rests` params=`exit/0 ~ the whole house rests, or already rested`>>
+<<has entity=`band` name=`standing` params=`exit/1 ~ one thing still stands; its line names why and the same word`>>
+<<has entity=`band` name=`refused` params=`exit/2 ~ the CLI names the shim's line`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares rite down
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares rite down]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · seat-harness
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seat-harness`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ilvvm57nks5tBCTy15w8OpYPV_R2KnZfCmhdPNExxQ8`>>
+
+<<^ code=`&#x0004;` to=`?`>>
