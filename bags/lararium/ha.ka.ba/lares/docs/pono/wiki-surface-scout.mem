@@ -179,7 +179,7 @@ The verbs live in `packages/lararium-tw5/src/tiddler-verbs.ts`; one table (`pack
 | offer of a slot without its root | `offer-make {titles}` signs any titles (`canon-offer-verbs.ts:122-137`); grouping by `#` only counts memes (`canon-offer.ts:69-72`) | a promoted offer could land a slot in canon with no root [inferred, unexecuted] | inferred |
 | promote of a slot | the CLI door takes a sealed `.mem` file and refuses an unsealed one (`meme-promote.ts:177-185`); a slot never arrives as a sealed file | refused at the door | measured |
 | a sync merge, root deleted on one peer, child edited on another | one Automerge document per bag holds the family; a root tombstone and a concurrent child edit both survive the merge [inferred from the CRDT model] | the child stands with a dead parent | inferred |
-| ingest or native-door landing of a child whose root stands absent | the native door lands a slot child as a plain tiddler, ungated (`meme-api-surface#/two-doors`); the backstop re-cuts a root it can find | lands as an orphan when no root stands [inferred] | inferred |
+| ingest or native-door landing of a child whose root stands absent | a stock TiddlyWiki's own door lands a slot child as a plain tiddler, ungated (`meme-api-surface#/lab`) | lands as an orphan when no root stands [inferred] | inferred |
 | the disk mirror over a family whose root stands absent | the projector routes every child's change to its root, and a root absent from the view unlinks the root's file (`disk-projector.ts:770-773`); `mirroredRoots` skips every `#` title (`:1166-1172`) | ''orphan children stay in the store and the wiki, and vanish from disk with no flag'' | measured |
 
 ''Where an orphan arises today:'' a root's engine delete (the window), a slot's MOVE or COPY by title, a root's rename, a sync merge, a native-door landing of a lone child, an offer of lone slots. ''What happens to it:'' silently KEPT in the store and the wiki, DROPPED from disk, flagged nowhere. The one alert rail that stands (`memeAlertTitle`, `$:/temp/lares/alert/meme-child-gate/<root>`, `place-meme.ts:77-122`) raises for a child that breaks its root's frame, not for an orphan.
@@ -614,6 +614,6 @@ Each phase names what it unlocks for a catfooding session, its reds (by name fro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b6mugUPFg-XwhBfLEf5st5Nwqf2IqvNLD6cFLIGZ9q4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2-quLd80UoHxcwUxkyZhRyOORIpeWMocQWIBWpHGPBU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -136,7 +136,7 @@ test("G4 RED: the quick job keeps every folded gate as a named step that runs wh
     "Every dependency names ONE version", "Every trailer key names a known key", "Generated artifacts must be fresh (build emits no tracked diff)", "Typecheck all packages",
     "noosphere-boot.mem stands where the hooks load it", "generate-parity — the committed parser.c stays the truth",
     "fold + golden manifest gates (py host)", "wasm rebuilds byte-identical to the committed file", "fold + parity gates (ts host)",
-    "meme-routes contact against the pristine engine",
+    "kilo's contact against the pristine engine",
     "The log names the engine it met",
   ]) {
     assert.ok(named.has(want), `the quick job lost the step "${want}"`);

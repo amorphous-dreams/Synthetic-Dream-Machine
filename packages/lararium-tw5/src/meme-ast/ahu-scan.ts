@@ -244,7 +244,7 @@ export function scanAhu(text: string): AhuScan {
  * own closer (surfaces here as `ahu-unbalanced-open` on the child's opener, the parent's closer simply
  * consumed), and a child's stray closer closes the parent early, leaving the parent's own closer an
  * orphan (surfaces here as `ahu-orphan-close` on that trailing closer). Per #/quoteblock-floor, the
- * backstop's child gate raises these on the same alert rail `evaluateMeme`'s diagnostics use — a
+ * grade raises these on the same alert rail `evaluateMeme`'s diagnostics use — a
  * REPORTING widening, never a change to the root door gate's ingest grades.
  */
 export function findAhuBalanceFaults(text: string): AhuBalanceFault[] {

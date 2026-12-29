@@ -298,15 +298,15 @@ jobs:
         working-directory: packages/tree-sitter-memetic-wikitext
         run: pnpm run gate:fold-ts
       # ── pristine upstream (the plugin drops into a PUBLISHED tiddlywiki) ──
-      # THE INSTRUMENT AND ITS INVOKER. `meme-routes.e2e` takes `LARES_TW5_JS` and runs the whole contact against any
-      # `tiddlywiki.js`; the package suites run it against the FORK. THE SUITE SKIPS LOUDLY WHEN ITS ENGINE IS MISSING, AND A
+      # THE INSTRUMENT AND ITS INVOKER. `kilo-in-stock-tiddlywiki.e2e` takes `LARES_TW5_JS` and runs the contact against any
+      # `tiddlywiki.js`; unset, it meets the installed published engine. THE SUITE SKIPS LOUDLY WHEN ITS ENGINE IS MISSING, AND A
       # SKIP READS GREEN, so the step greps the contact line for the pinned version.
       # THE COMMITTED ARTIFACT, NOT A FRESH REBUILD: the pristine engine meets the TRACKED `$:/` distribution. This block runs
       # after the freshness gate, which already proved a fresh build and the tracked copy agree.
       - name: Stamp the dependency build for the pristine suites
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tools/stamp-build.mjs .
-      # Both skins: the meme routes ride the house (`lares-lararium`), which loads over the grammar.
+      # Both skins: kilo rides the house (`lares-lararium`), which loads over the grammar.
       - name: Point dist-plugin at the committed standalone artifacts
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
@@ -321,19 +321,19 @@ jobs:
           dir=$(node -p "require('path').dirname(require.resolve('tiddlywiki-pristine/tiddlywiki.js', { paths: ['packages/lararium-tw5'] }))")
           test -f "$dir/tiddlywiki.js"
           node -p "'pristine engine: tiddlywiki@' + require(process.argv[1] + '/package.json').version" "$dir"
-      - name: meme-routes contact against the pristine engine
+      - name: kilo's contact against the pristine engine
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           export LARES_TW5_JS=$(node -p "require.resolve('tiddlywiki-pristine/tiddlywiki.js', { paths: ['packages/lararium-tw5'] })")
           export LARES_E2E_TMP="$RUNNER_TEMP/pristine-e2e"
           mkdir -p "$LARES_E2E_TMP"
           cd packages/lararium-tw5
-          npx vitest run tests/meme-routes.e2e.test.ts 2>&1 | tee "$RUNNER_TEMP/pristine.log"
+          npx vitest run tests/kilo-in-stock-tiddlywiki.e2e.test.ts 2>&1 | tee "$RUNNER_TEMP/pristine.log"
           test "${PIPESTATUS[0]}" -eq 0
       - name: The log names the engine it met
         if: ${{ !cancelled() }}
         run: |
-          line=$(grep -a "meme-routes.e2e: contact with TiddlyWiki" "$RUNNER_TEMP/pristine.log" || true)
+          line=$(grep -a "kilo-in-stock-tiddlywiki.e2e: contact with TiddlyWiki" "$RUNNER_TEMP/pristine.log" || true)
           echo "$line"
           dir=$(node -p "require('path').dirname(require.resolve('tiddlywiki-pristine/tiddlywiki.js', { paths: ['packages/lararium-tw5'] }))")
           version=$(node -p "require(process.argv[1] + '/package.json').version" "$dir")

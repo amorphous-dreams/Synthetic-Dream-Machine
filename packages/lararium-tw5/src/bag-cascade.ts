@@ -10,8 +10,7 @@
  * empty-operand form, `[match[$:/core]then[]]`, lawful only from a rule that names its subject), or no
  * rule may reach it at all — a ROUTER GAP, a fault in the cascade rather than a decision about the
  * title. The walk reports which happened; each caller acts on the three in its own way (the island
- * adaptor fills a gap at the write layer so a save never vanishes; the backstop reads anything but a
- * slot as a bag this hearth does not keep).
+ * adaptor fills a gap at the write layer so a save never vanishes).
  *
  * Imports nothing, so it rides inlined into any plugin module that reads it.
  */

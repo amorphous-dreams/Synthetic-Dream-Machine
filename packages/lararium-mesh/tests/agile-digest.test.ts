@@ -10,7 +10,6 @@ import {
   formatDigest,
   tagDigest,
   digestsEqual,
-  reprDigestOf,
   SHA256_ALGO,
 } from "../src/agile-digest.js";
 import { sha256HexSync, sha256HexBytesSync, utf8Bytes } from "../src/crypto.js";
@@ -146,20 +145,11 @@ describe("★ RFC 9530 `Repr-Digest` — the third form of one digest ★", () =
     expect(digestsEqual(`sha-256=:${b64}:`, hex)).toBe(false);   // the bare side names no algorithm
   });
 
-  test("reprDigestOf emits the header value from any tagged form; it round-trips through parseDigest", () => {
-    const want = `sha-256=:${b64}:`;
-    expect(reprDigestOf(`sha256:${hex}`)).toBe(want);
-    expect(reprDigestOf(want)).toBe(want);
-    expect(parseDigest(reprDigestOf(`sha256:${hex}`))).toEqual({ algo: "sha256", hex });
-    expect(() => reprDigestOf(hex)).toThrow(/names no algorithm/);
-  });
-
   test("CONTROL: a different body's Repr-Digest never reads equal; a torn header refuses", () => {
     const other = Buffer.from(createHash("sha256").update("another meme").digest("hex"), "hex").toString("base64");
     expect(digestsEqual(`sha-256=:${other}:`, `sha256:${hex}`)).toBe(false);
     expect(digestsEqual(`sha-256=:${b64.slice(1)}:`, `sha256:${hex}`)).toBe(false);
     expect(() => parseDigest(`sha-256=:${b64}`)).toThrow(/malformed/);
     expect(() => parseDigest(`sha-256=::`)).toThrow(/malformed/);
-    expect(() => reprDigestOf(`blake3:${hex}`)).toThrow(/sha-256/);
   });
 });

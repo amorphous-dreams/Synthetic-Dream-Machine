@@ -8,18 +8,15 @@
  * before; the stock-syncer path (a framed root landed natively, re-placed by the backstop) lands and
  * never refuses; the child gate's in-place grain still fences ONE ahu body and leaves the family whole.
  */
-import { fakeWiki } from "./change-bus-wiki.js";
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
+import { describe, test, expect } from "vitest";
 import { decideIngest, memeticIngestOps, quoteblockFence, QUOTEBLOCKED_CODE } from "../src/ingest-gate.js";
-import { placeMeme, readMeme, wikiMemeSink, memeAlertTitle } from "../src/place-meme.js";
+import { placeMeme, readMeme } from "../src/place-meme.js";
 import { canonicalizeCarrierText } from "../src/carrier-canonical.js";
-import { startup } from "../src/modules/meme-backstop.js";
 import { verdict } from "@lararium/memetic-frame";
 import { carrierHash } from "@lararium/mesh/crypto";
 import type { TiddlerFields } from "../src/deserializer.js";
 
 const URI = "lar:///t/floor";
-const CARRIER = "text/memetic-wikitext+tiddlywiki";
 
 /** A framed carrier over an authored body (the meta stays outside the body, as the frame law reads it). */
 const carrier = (body: string, uri = URI): string =>
@@ -121,49 +118,5 @@ describe("★ the quoteblock floor fences a whole un-decomposable chunk at the i
     expect(receipt.warnings).toEqual([]);
     expect(alerts).toEqual([null]);
     expect(memeticIngestOps.declaredStructure(carrier(SOUND))).toEqual(new Set(["#/a", "#/b"]));
-  });
-});
-
-// ---------------------------------------------------------------------------
-// The stock-syncer path and the in-place grain, over the backstop's change bus
-// ---------------------------------------------------------------------------
-
-
-const settle = () => new Promise((res) => setTimeout(res, 20));
-
-describe("★ the stock-syncer path lands the fenced chunk and never refuses; the in-place grain stands ★", () => {
-  let wiki: ReturnType<typeof fakeWiki>;
-  const lines: string[] = [];
-  beforeEach(() => {
-    wiki = fakeWiki();
-    lines.length = 0;
-    (globalThis as Record<string, unknown>)["$tw"] = { node: true, wiki, boot: { files: {} } };
-    startup({ log: (line: string) => { lines.push(line); } });
-  });
-  afterEach(() => { delete (globalThis as Record<string, unknown>)["$tw"]; });
-
-  test("CONTROL: a framed root landed natively with an orphan closer re-stamps as one fenced record, and the wiki's alert names it", async () => {
-    wiki.addTiddler({ title: URI, type: CARRIER, text: carrier(ORPHAN) });
-    await settle();
-    expect(lines).toEqual([`[memetic-wikitext] re-stamped ${URI} (landed via a native write)`]);
-    expect([...wiki.store.keys()].filter((t) => t.startsWith(URI))).toEqual([URI]);
-    expect(String(wiki.store.get(URI)!["text"])).toBe(quoteblockFence(ORPHAN));
-    const alert = wiki.store.get(memeAlertTitle(URI));
-    expect(alert?.["tags"]).toBe("$:/tags/Alert");
-    expect(String(alert?.["codes"])).toContain(QUOTEBLOCKED_CODE);
-    expect(String(alert?.["text"])).toContain("ahu-orphan-close");
-  });
-
-  test("CONTROL: the child gate's in-place grain is unchanged — ONE ahu body fences, the family and the root's refs stand", async () => {
-    await placeMeme({ uri: URI, text: carrier(SOUND) }, wikiMemeSink(wiki));
-    await settle();
-    const unclosed = "! a\n\n<<~ ahu slot=`#/a/z`>>\n\nnever closes";
-    wiki.addTiddler({ ...wiki.store.get(`${URI}#/a`)!, text: unclosed });
-    await settle();
-    await settle();
-    expect(String(wiki.store.get(`${URI}#/a`)!["text"])).toBe(quoteblockFence(unclosed));
-    expect(String(wiki.store.get(`${URI}#/b`)!["text"])).toBe("! b");
-    expect(String(wiki.store.get(URI)!["text"])).toBe(`<<~ kahea ahu slot=\`${URI}#/a\`>>\n\n<<~ kahea ahu slot=\`${URI}#/b\`>>`);
-    expect(String(wiki.store.get(memeAlertTitle(URI))?.["child"])).toBe(`${URI}#/a`);
   });
 });

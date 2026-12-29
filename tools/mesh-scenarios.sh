@@ -1522,13 +1522,9 @@ run_meme() {
 #
 # WHAT THIS LEG CANNOT CARRY. The probe boots an ISLAND — a module Web Worker holding its own `$tw` — and
 # an island registers no `module-type: syncadaptor`, so `$tw.syncer` never stands in it and the stock
-# syncer's back-parity flow has nothing here to run against. None of the six flows (a root's save, a slot
-# child's save, either delete, the `syncFromServer` poll, the `revision`/`bag` stamps, the `$:/` filter)
-# can ride this container. They need a plain `tiddlywiki --listen` carrying the packed plugin plus a
-# Chromium loading it over the stock `tiddlyweb` + `filesystem` pair, which
-# `packages/lararium-tw5/tests/syncer-back-parity.e2e.test.ts` already stands without docker — a second
-# spelling of it here would buy a second place for one measurement to drift.
-# See lar:///ha.ka.ba/lares/docs/pono/syncer-back-parity.
+# syncer has nothing here to run against. The plugins inside a stock `tiddlywiki --listen` meet their own
+# contact in `packages/lararium-tw5/tests/kilo-in-stock-tiddlywiki.e2e.test.ts`, without docker.
+# See lar:///ha.ka.ba/lares/docs/pono/meme-api-surface.
 run_meme_browser() {
   step "browser-a: the island speaks the laws in Chromium's worker"
   if ! { stage_probe_code && $COMPOSE up -d --no-deps browser-a >/dev/null 2>&1; }; then bad "browser-a would not start"; return; fi
@@ -1938,17 +1934,6 @@ run_wikis() {
     gap "no .mem under either root — an ABSENT MIRROR GRANT, distinct from a write that went astray"
     printf '      island-behaviors.ts:33 — no diskMirrors, so no projector is constructed\n'
   fi
-
-  # WHAT THIS SCENARIO CANNOT REACH, and it says so rather than implying coverage. The save that
-  # exercises the save route is the in-wiki TW5 syncer's `PUT /recipes/default/tiddlers/<title>`
-  # answering stock's 204 — and the status code carries NO signal about which root took the bytes.
-  # Measured from the host: that route draws 000
-  # (no listener) against `lararium-a`'s published port, because the wiki is not mounted as the served
-  # recipe in this container. The CLI's `lares put` reaches the doc layer and never that door.
-  step "the SYNCER door — the save whose 204 hides which root took it"
-  gap "unreachable from this container — the wiki is not the served recipe, so the PUT route draws 000"
-  printf '      packages/lararium-tw5/src/routes/native-door.ts serves it at priority 110\n'
-  printf '      wakes when a scenario mounts the minted wiki as the served recipe (wiki switch)\n'
 
   clear_all
 }
