@@ -449,7 +449,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       if (closed === null) continue;
       let own: PortMsg_Write["records"][number] | undefined;
       for (const left of next) if (left.tombstone && (await ctx.composite.get(left.title))?.tiddler["draft.of"] === page) { own = left; break; }
-      const words = record.fields as Record<string, string>, draft = own ? { title: own.title, fields: draftFields(own.title, page, words), stood: false } : await waitingDraft(ctx.composite, ctx.tw5, page, words);
+      const words = record.fields as Record<string, string>, draft = own ? { title: own.title, fields: draftFields(own.title, page, words), stood: false } : await waitingDraft(ctx.composite, ctx.tw5, page, words, closed.shows);
       if (own) next.splice(next.indexOf(own), 1);
       next.splice(next.indexOf(record), 1, ...(draft.stood ? [] : [{ title: draft.title, fields: draft.fields, ...(own?.at ? { at: own.at } : {}), ...(record.at ? { of: record.at } : {}) }]));
       waits.push({ page, draft, waitsFor: closed.waitsFor });
