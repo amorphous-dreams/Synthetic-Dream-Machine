@@ -1,0 +1,27 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/home-store`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: the store road of a bag that rests in a private-synced home"
+source-file = "packages/lararium-keyhive/src/home-store.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/home-store"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/home-store"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! home-store ~ the road to a private-synced home
+
+* ''A face's PersonaGroup plane rests in a private-synced home, and the catalog's store road passes such a home by.'' Its own readers and writers (the join grant, the seat's grants, the bag ledger) ask `homeStoreOf`, which takes the home road where the catalog has one.
+
+Each face's own home: <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set`>>. A writer that takes it: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-join-effect`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;s-_esSyt5rwgePddGrYtIbyOTYZ6HEfeeUEhtxndvhc`>>
+
+<<^ code=`&#x0004;` to=`?`>>
