@@ -9,7 +9,7 @@ import { expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { MemoryTiddlerStore, VerbTable, type VerbContext } from "@lararium/tw5";
-import { forwardHouseVerbs, standHouseVerbs, type HouseVerbPorts } from "../src/house-verbs.js";
+import { forwardHouseVerbs, movesASeat, standHouseVerbs, type HouseVerbPorts } from "../src/house-verbs.js";
 
 const state = new CompositeStore();
 state.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
@@ -38,4 +38,10 @@ test("RED the same share handed to the vessel: this island's lights end first, a
   });
   await registry.get("share-apply")!({ faces: [] }, asked);
   expect(steps).toEqual(["lit", "vessel share-apply", "answered share-apply"]);
+});
+
+test("a leave closes the named wikis' engines where it moved a seat, and a listing or a wish already met closes none", () => {
+  expect(["left", "back", "already-left", "not-left"].filter((status) => movesASeat("leave-wiki", { status }))).toEqual(["left", "back"]);
+  expect(movesASeat("leave-wiki", { left: [] })).toBe(false);
+  expect([movesASeat("share-apply", {}), movesASeat("retire-wiki", { status: "retired" }), movesASeat("retire-wiki", { status: "kept" }), movesASeat("share-list", {})]).toEqual([true, true, false, false]);
 });

@@ -229,7 +229,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   try {
     key = preview ? rec.id ?? spiritIdOf(rec.uri, rec.base) : await keyOf(args, "om", rec);
   } finally { owedStamps = closeOwed(); }
-  const owedTestimony = owedStamps.map((line) => `This wake's own stamp waits unsealed (the card above reads whole): ${line}`);
+  const owedTestimony = owedStamps.map((line) => `This wake's own stamp rests nowhere yet (the card above reads whole): ${line}`);
   // THE STACK: what this spirit holds, cap by cap, and the profiles those caps sign (a seat address signs its own).
   const stack = stackOf(rec.fields);
   const data = { pet, uri: rec.uri, kind: rec.kind, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), base: rec.base, spiritId: key, every: rec.every, budgets: rec.budgets, source, ...faced, ...(home === null ? {} : { home }), ...(turn.to !== null ? { turnedFrom: given } : {}), ...(owedStamps.length > 0 ? { owed: owedStamps } : {}) };
