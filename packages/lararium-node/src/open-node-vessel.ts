@@ -3171,6 +3171,7 @@ async function prepareNodeBootOn(
       board: () => board.doc(),
       readBytes: floorBytes,
       promoted: promotedFor,
+      aside: promotes.asideFor,
       onFloorReading: (wikiSlug, reading) => { if (wikiSlug === DAEMON_WIKI_SLUG) daemonFloorReading = reading; },
     });
   };
@@ -4200,7 +4201,7 @@ async function prepareNodeBootOn(
     // THE HOLDER STANDS ONCE AND EVERY OPEN READS THE HAT WORN THEN (`islandHat`): a wear opens the island again under its own.
     islandHat.stand({
       readJoinedFaces,
-      open: async ({ pluginCids, joinedFaces }) => openDaemonVm({
+      open: async ({ pluginCids, aside, joinedFaces }) => openDaemonVm({
         repo,
         hivePort: hiveDoorPort(),
         // Custody names the secret home: a shut custody refuses `vessel-locked`, and one that names none `place-faceless`.
@@ -4234,6 +4235,7 @@ async function prepareNodeBootOn(
         ...((sovereign === null && joinSyncUrl) || (bootstrap.personaUrl && !heldDocOf(repo, bootstrap.personaUrl)) ? { personaLate: true } : {}),
         coreHash: serving.coreHash(assembly.coreHash),
         ...(pluginCids.length ? { pluginCids } : {}),
+        ...(aside?.length ? { aside } : {}),
         grants: {
           islandUrl: assembly.islandHandle.url,
           // The daemon island's OWN bag (daemon = wikiBagUri("daemon"), one-recipe model).

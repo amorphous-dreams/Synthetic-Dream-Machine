@@ -26,6 +26,9 @@
  * code written into the herm runs only once a hand trusts its digest and the boot set carries it
  * (lar:///ha.ka.ba/lares/docs/pono/memory-stage#/promote). Every other wiki (each daemon-face wiki, the forge, each cabal wiki) keeps raw native caps: its modules define and its StartupActions run at boot.
  *
+ * A SET-ASIDE HOLDS IN EVERY WIKI (`aside`, lar:///ha.ka.ba/lares/docs/pono/memory-stage#/promote): a code record whose digest a hand set aside stays data
+ * by the same road, wherever it rests. Its words stay readable; changed words carry another digest, and run.
+ *
  * PER TITLE, ONE ANSWER: the composition's topmost record (`resolveLayered`, kāpae honoured). A title whose topmost record
  * stands as a tombstone preloads nothing, so a lower live copy never shows.
  *
@@ -37,8 +40,8 @@
  */
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { promoteClass } from "@lararium/mesh/promote";
-import { stringifyList } from "@lararium/mesh/field-form";
+import { promoteDigest, promoteRuns } from "@lararium/mesh/promote";
+import { promotableOf } from "@lararium/mesh/promote-wiki-items";
 import { bootCensusOf, islandSeedPreloadable } from "./boot-census.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 
@@ -61,23 +64,22 @@ export interface IslandSeed {
   /** Each layer's heads, read before the enumeration: what the shore holds as landed per bag once its books stand. */
   readonly layerHeads: ReadonlyMap<string, readonly string[]>;
   /**
-   * The titles the ward held back as data (the herm alone): their StartupActions never run after boot (`mountIslandShore`). A code
+   * The titles held back as data (the herm's code, and any wiki's set aside): their StartupActions never run after boot (`mountIslandShore`). A code
    * record the composition told during the boot joins it at `release`.
    */
   readonly held: ReadonlySet<string>;
-  /** Whether the ward reads this wiki (the herm alone): a warded wiki runs no code a layer brings after boot (`runJoinedCode`). */
-  readonly warded: boolean;
+  /** Whether this wiki holds a record's code back: the shore asks it of code a layer brings after boot (`runJoinedCode`). */
+  readonly holds: (record: LarTiddlerRecord) => boolean;
   /** Stop hearing the composition and answer the last change heard per title since the read began. Idempotent. */
   release(): LarTiddlerChange[];
 }
 
 /**
  * A record a boot defines or runs as code: its own module, a plugin bundle whose modules TW5 unpacks and defines, or a StartupAction
- * TW5 runs at boot. A list field rides as a title list (`stringifyList`), so `promoteClass` reads a spaced tag whole.
+ * TW5 runs at boot (`promoteRuns`).
  */
 export function bootDefinesCode(record: LarTiddlerRecord): boolean {
-  const fields = Object.fromEntries(Object.entries(record.tiddler).filter(([, v]) => v !== undefined).map(([k, v]) => [k, Array.isArray(v) ? stringifyList(v) : String(v)]));
-  return promoteClass({ title: String(record.tiddler.title ?? ""), text: "", fields }).some((c) => c === "module-type" || c === "plugin" || c === "startup-action");
+  return promoteRuns(promotableOf(String(record.tiddler.title ?? ""), record));
 }
 
 /**
@@ -85,7 +87,7 @@ export function bootDefinesCode(record: LarTiddlerRecord): boolean {
  * off ground it owns). The read
  * awaits per title; a pre-boot await costs the engine no tick.
  */
-export async function readIslandSeed(composite: CompositeStore, bootPreloads: readonly Record<string, unknown>[], wiki: { readonly warded?: boolean } = {}): Promise<IslandSeed> {
+export async function readIslandSeed(composite: CompositeStore, bootPreloads: readonly Record<string, unknown>[], wiki: { readonly warded?: boolean; readonly aside?: readonly string[] } = {}): Promise<IslandSeed> {
   const heard = new Map<string, LarTiddlerChange>();
   const off = composite.subscribe((change) => { heard.set(change.title, change); });
   const census = bootCensusOf(bootPreloads);
@@ -95,7 +97,9 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
   const waves: LarTiddlerChange[] = [];
   const layerHeads = new Map<string, readonly string[]>();
   const held = new Set<string>();
-  const holds = (record: LarTiddlerRecord): boolean => wiki.warded === true && bootDefinesCode(record);
+  const aside = new Set(wiki.aside ?? []);
+  const holds = (record: LarTiddlerRecord): boolean => (wiki.warded === true || aside.size > 0) && bootDefinesCode(record)
+    && (wiki.warded === true || aside.has(promoteDigest(promotableOf(String(record.tiddler.title ?? ""), record))));
   try {
     // The heads come first: a change after them reaches `heard`, so the shore never holds a bag as landed past what it lands.
     for (const bag of composite.layerIds) {
@@ -128,7 +132,7 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
     waves,
     layerHeads,
     held,
-    warded: wiki.warded === true,
+    holds,
     release() {
       if (!released) { released = true; off(); }
       for (const change of heard.values()) if (change.record && holds(change.record)) held.add(change.title);

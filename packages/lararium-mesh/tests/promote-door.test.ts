@@ -13,6 +13,7 @@ import {
   readPromoteBoard, signPromoteKapae, signPromotePrepare,
   type KapaeLocal, type PromoteWho, type PromotionLedger,
 } from "../src/index.js";
+import { HERM_WIKI_SLUG } from "../src/wiki-recipe.js";
 import { promotions, type PromoteItem, type PromotionPorts } from "../src/promote-door.js";
 
 const GROUP = "face-group", W1 = "lar:///ha.ka.ba/wikis/field-notes", W2 = "lar:///ha.ka.ba/wikis/garden";
@@ -50,14 +51,24 @@ async function world() {
 }
 
 describe("the rites waiting", () => {
-  test("RED: a rite waits with its origin, digest and class, and the board's prepare shows beside it; CONTROL: a plain item never waits, and another wiki's rite stays out", async () => {
+  test("RED: in the herm a rite waits with its origin, digest and class, and the board's prepare shows beside it; CONTROL: a plain item never waits, and another wiki's rite stays out", async () => {
     const w = await world();
-    w.state.items.set(W1, [itemOf(RITE), itemOf(NOTE)]);
+    w.state.items.set(HERM_WIKI_SLUG, [itemOf(RITE), itemOf(NOTE)]);
     w.state.items.set(W2, [itemOf({ ...RITE, title: "rites/other", text: "exports.other = 1" })]);
-    w.state.acts.push(await w.prepare(W1, D, "opens the field-notes macro"));
-    const { waiting } = await promotions(w.ports(W1, HAND)).list();
+    w.state.acts.push(await w.prepare(HERM_WIKI_SLUG, D, "opens the field-notes macro"));
+    const { waiting, running } = await promotions(w.ports(HERM_WIKI_SLUG, HAND)).list();
+    expect(running).toEqual([]);
     expect(waiting.map((r) => r.title)).toEqual(["rites/field-notes"]);
     expect(waiting[0]).toMatchObject({ digest: D, classes: ["module-type"], origin: { session: "s-1" }, prepared: { why: "opens the field-notes macro" } });
+  });
+
+  test("RED: in every other wiki the same code runs, so nothing reads as waiting: it lists as running, and says whether a hand set it aside; CONTROL: plain words list nowhere", async () => {
+    const w = await world(), AIDE = { ...RITE, title: "rites/aide", text: "exports.aide = 1" };
+    w.state.items.set(W1, [itemOf(RITE), itemOf(AIDE), itemOf(NOTE)]);
+    w.state.acts.push(await w.kapae(W1, D, true, []));
+    const { waiting, running } = await promotions(w.ports(W1, HAND)).list();
+    expect(waiting).toEqual([]);
+    expect(running.map(({ title, shadowed }) => [title, shadowed])).toEqual([["rites/field-notes", true], ["rites/aide", false]]);
   });
 });
 

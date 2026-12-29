@@ -2522,6 +2522,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         board: () => board.doc(),
         readBytes: readCasBlobFromOpfs,
         promoted: promotes.promotedFor,
+        aside: promotes.asideFor,
       });
       // R4 — TWO WIKIS IN ONE VESSEL: each mount resolves its OWN recipe's plugin-offerings
       // through the selector + OPFS CAS (`island-plugins`), never one vessel-wide
@@ -2581,7 +2582,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         repo,
         binding: { resolveBinding: (...ask) => bindings!.pageSeat.resolveBinding(...ask) }, pool: () => vmManager,
         floorDocument: assembly.islandHandle.url, floorCid: floorOf,
-        plugins: (island) => ({ lookup: offeringLookup(board.doc()), readBytes: readCasBlobFromOpfs, coreHash: serving.coreHash(assembly.coreHash), islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs), promoted: () => promotes.promotedFor(island) }),
+        plugins: (island) => ({ lookup: offeringLookup(board.doc()), readBytes: readCasBlobFromOpfs, coreHash: serving.coreHash(assembly.coreHash), islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs), promoted: () => promotes.promotedFor(island), aside: () => promotes.asideFor(island) }),
       });
       // Wire the pool through the SHARED residency factory: resolveWikiSpec (the UNKNOWN-grain
       // branch of the true multi-wiki swap) + the activation-on-reference cap (browser's minimal

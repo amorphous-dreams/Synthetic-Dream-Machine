@@ -1,5 +1,5 @@
 import { mutate, promotions, type PromoteItem, type PromotionPorts, type Store } from "./promote-door.js";
-import { promoteEdgeKey } from "./promote.js";
+import { isWardBoundWiki, promoteDigest, promoteEdgeKey, promoteRuns } from "./promote.js";
 import { EMPTY_KAPAE_LOCAL, encodeKapaeLocal, kapaeNoteArrival, kapaeStanding } from "./promote-kapae.js";
 
 export interface PromoteBootReport {
@@ -33,6 +33,9 @@ export function promoteBoot(opts: {
 }) {
   const loaded = new Map<string, Set<string>>();
   const pendingRestart = new Map<string, Set<string>>();
+  /** What each wiki's own boot held back, by edge: a set-aside its engine already keeps still asks for no restart. */
+  const held = new Map<string, Set<string>>();
+  const ownEdges = (wiki: string, edges: ReadonlySet<string>): string[] => [...edges].filter((edge) => edge.startsWith(`${wiki}\n`));
   return {
     loadedFor: (wiki: string): ReadonlySet<string> => loaded.get(wiki) ?? new Set(),
     async promotedFor(wiki: string): Promise<readonly string[]> {
@@ -60,6 +63,19 @@ export function promoteBoot(opts: {
         return [];
       }
     },
+    /**
+     * THE DIGESTS SET ASIDE FOR ONE WIKI, for its boot to hold back among its own tiddlers. The board's reading joins the device's cache; an
+     * unread board leaves the cache alone to answer, and an unread cache the board, so one torn read never lets a set-aside module run.
+     */
+    async asideFor(wiki: string): Promise<readonly string[]> {
+      const [local, board] = await Promise.all([
+        opts.stores.local.read().catch(() => { opts.onFault?.("ledger-unreadable"); return EMPTY_KAPAE_LOCAL; }),
+        opts.board().catch(() => null),
+      ]);
+      const edges = ownEdges(wiki, board ? kapaeStanding(local, board) : new Set(local.shadowed));
+      held.set(wiki, new Set(edges));
+      return edges.map((edge) => edge.slice(wiki.length + 1)).sort();
+    },
     async arrive(): Promise<readonly string[]> {
       // An unreadable board never skips the brake: the cached shadow stands alone (an offline boot honors it the same way).
       let board: Awaited<ReturnType<typeof opts.board>> | null = null;
@@ -72,10 +88,19 @@ export function promoteBoot(opts: {
       const edges = board ? kapaeStanding(local, board) : new Set(local.shadowed);
       const allLoaded = new Set([...loaded.values()].flatMap(set => [...set]));
       const restarted: string[] = [];
-      for (const [wiki, held] of [...loaded]) {
+      /** The set-asides that name code resting in the wiki itself, which its engine runs now. The herm's own code runs by approval alone. */
+      const runsHere = async (wiki: string): Promise<string[]> => {
+        const fresh = isWardBoundWiki(wiki) ? [] : ownEdges(wiki, edges).filter((edge) => !held.get(wiki)?.has(edge));
+        if (fresh.length === 0) return [];
+        const items = await opts.itemsOf(wiki).catch((error: unknown) => { opts.onItemsFault?.(wiki, error); return []; });
+        const running = new Set(items.filter(promoteRuns).map((item) => promoteEdgeKey(wiki, promoteDigest(item))));
+        return fresh.filter((edge) => running.has(edge));
+      };
+      for (const [wiki, approved] of [...loaded]) {
         const pending = pendingRestart.get(wiki);
         // A pending restart suppresses only the edges it already carries: the restart passes the edges NO pending restart carries.
-        const hit = [...held].filter(edge => edges.has(edge) && !pending?.has(edge));
+        const hit = [...new Set([...[...approved].filter(edge => edges.has(edge)), ...await runsHere(wiki)])].filter(edge => !pending?.has(edge));
+        const settled = (): void => { const kept = held.get(wiki) ?? new Set<string>(); for (const edge of hit) { approved.delete(edge); kept.add(edge); } held.set(wiki, kept); };
         if (hit.length === 0) continue;
         let outcome: void | { pending: Promise<void> };
         try { outcome = await opts.restart(wiki, hit); } catch (error) { opts.onRestartFailed?.(wiki, error); continue; }
@@ -86,12 +111,12 @@ export function promoteBoot(opts: {
           pendingRestart.set(wiki, carried);
           const settle = () => { const now = pendingRestart.get(wiki); if (now) { for (const edge of hit) now.delete(edge); if (!now.size) pendingRestart.delete(wiki); } };
           outcome.pending.then(
-            () => { settle(); for (const edge of hit) held.delete(edge); },
+            () => { settle(); settled(); },
             (error) => { settle(); opts.onRestartFailed?.(wiki, error); },
           );
           continue;
         }
-        for (const edge of hit) held.delete(edge);
+        settled();
         restarted.push(wiki);
       }
       // An UNREAD cache is never replaced: the board-only reading would erase an older shadow the board does not show. The cache is written

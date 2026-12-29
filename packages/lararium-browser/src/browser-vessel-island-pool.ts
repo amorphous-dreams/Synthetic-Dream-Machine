@@ -65,7 +65,7 @@ export interface BrowserVesselIslandPoolOptions {
    *  construct without this, so the browser can supply no blanket list even by omission. See
    *  `@lararium/mesh` `island-plugins`. */
   resolvePluginCids: (recipe: WikiRecipe, island: string) => Promise<
-    | { readonly ok: true; readonly pluginCids: readonly string[] }
+    | { readonly ok: true; readonly pluginCids: readonly string[]; readonly aside?: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
   /** The floor each mount stands on: the recipe's Nexus's accept (`@lararium/mesh` `vesselFloorCid`); null mounts genesis. */

@@ -57,6 +57,37 @@ async function boot(opts: { locked?: boolean; shared?: { local: KapaeLocal }; st
   return { b, st, hooks, raise: (wiki: string, parents: string[] = []) => signPromoteKapae({ group: GROUP, epoch: 0, wiki, digest: D, raised: true, parents }, root) };
 }
 
+describe("code set aside where it rests", () => {
+  const never = async () => { const at = await boot(); at.st.ledger = EMPTY_LEDGER; return at; };
+
+  test("RED: a module nobody approved, running in a person's own wiki, restarts that wiki once when a hand sets it aside, and its boot hears the digest; CONTROL: a wiki that holds no such module stands on", async () => {
+    const { b, st, raise } = await never();
+    st.items.set(W2, []);
+    for (const wiki of [W1, W2]) { expect(await b.promotedFor(wiki)).toEqual([]); expect(await b.asideFor(wiki)).toEqual([]); }
+    st.acts.push(await raise(W1), await raise(W2));
+    expect(await b.arrive()).toEqual([W1]);
+    expect(await b.arrive(), "the same set-aside asks for no second restart").toEqual([]);
+    expect(await b.asideFor(W1)).toEqual([D]);
+  });
+
+  test("RED: a wiki that booted with the module held back asks for no restart", async () => {
+    const { b, st, raise } = await never();
+    st.acts.push(await raise(W1));
+    await b.promotedFor(W1);
+    expect(await b.asideFor(W1)).toEqual([D]);
+    expect(await b.arrive()).toEqual([]);
+  });
+
+  test("RED: a board nobody can read still holds what this device knew was set aside", async () => {
+    const { b, st, hooks, raise } = await never();
+    const raised = await raise(W1);
+    st.acts.push(raised);
+    await b.promotedFor(W1); await b.arrive();
+    hooks.boardDown = true;
+    expect(await b.asideFor(W1)).toEqual([D]);
+  });
+});
+
 describe("a wiki's boot union", () => {
   test("RED: a stage enumeration that REJECTS never empties the promoted code: the committed digest still answers, the failure is named, the report stays honest; CONTROL: a raised brake still filters", async () => {
     const { b, st, hooks } = await boot();

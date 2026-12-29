@@ -91,6 +91,8 @@ export interface DaemonVmOptions {
   /** The engine's plugin-tiddler CIDs — the daemon island pulls them by CID from the local
    *  CAS (the breath path), never CRDT-syncing the bytes over the port. */
   pluginCids?:       readonly string[];
+  /** The digests set aside for the daemon wiki: its boot holds them back. */
+  aside?:            readonly string[];
   /** Typed structural capabilities: the lararium engine doc, daemon bag, the lararium bag,
    *  catalog registry access. Library bags resolve island-side from the catalog registry. */
   grants:            IslandGrants;
@@ -138,7 +140,7 @@ export function faceRelationStance(input: { personaBagId?: string | null | undef
 }
 
 export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore> {
-  const { repo, caps, daemonUrl, personaUrl, personaBagId, faceRelation, faceSegment, faceGroup, personaLate = false, coreHash, pluginCids, libraryBags, daemonAuth, storageDir, projectionRoot, workerScriptUrl, casData } = opts;
+  const { repo, caps, daemonUrl, personaUrl, personaBagId, faceRelation, faceSegment, faceGroup, personaLate = false, coreHash, pluginCids, aside, libraryBags, daemonAuth, storageDir, projectionRoot, workerScriptUrl, casData } = opts;
 
   // An explicitly supplied empty path names no rest: omit `storageDir` where the island stands no holder rest.
   if (storageDir !== undefined && storageDir.trim() === "") {
@@ -215,6 +217,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     ...(personaHandle ? { personaHandle } : {}),
     ...(personaBagId  ? { personaBagId }  : {}),
     ...(pluginCids?.length ? { pluginCids } : {}),
+    ...(aside?.length ? { aside } : {}),
     ...(daemonAuth ? { daemonAuth } : {}),
     ...(rest ? { rest } : {}),
     // The daemon VM's mirrors, one list (`daemonDiskMirrors`): the worn face's root `<root>/faces/<pet name>/` (its daemon
