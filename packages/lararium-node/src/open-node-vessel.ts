@@ -89,11 +89,10 @@ import type { LarariumVesselOptions, VesselResult, LarOpenPhase } from "@larariu
 import type { FacePlaneUrls, VesselBootstrap, VesselCoreAssembly } from "@lararium/mesh/open-vessel-core";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-door";
-import { tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
+import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { bootCatalog } from "@lararium/mesh/catalog-boot";
 import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
-import { editBases } from "@lararium/mesh/canon-under-edit";
 
 import {
   LARARIUM_DOC_URI,
@@ -194,7 +193,6 @@ import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@larari
 import { realmMaintenanceFromBoard } from "@lararium/mesh/cabal-realm-clock";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { hermLandings } from "./herm-landings.js";
-import { ownEntry } from "@lararium/mesh/stored-value";
 import {
   SHARE_CONFIG_FILE,
   parseShareFile,
@@ -254,7 +252,7 @@ import { mempalaceWaitRoad, orderHandleTurnsToStubs, type HandleTurn } from "@la
 import { waitBoard } from "@lararium/mesh/nalu";
 import { writebackWing, TelemetryUnavailable } from "@lararium/sensorium";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
-import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
+import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatSlugOf, hatWikiId, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
@@ -271,7 +269,7 @@ import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
 import type { SessionSignDoor } from "@lararium/mesh/capability-record";
 import type { SparseFormVector } from "@lararium/mesh/worldline-trajectory";
 import type { FederationPosture, NexusMembership } from "@lararium/mesh/federation-gate";
-import { deviceDaemonDocs, floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
 import { selvesRecordOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, } from "./vessel-private.js";
 import { makeAntigenRingHolder } from "./antigen-ring.js";
@@ -2608,10 +2606,12 @@ async function prepareNodeBootOn(
     {
       // THE LABEL NAMES THE FOUNDER, so the folder this wiki leaves on disk founds no second one under the next face worn. A word another
       // founder holds takes a folder of this face's own, laid here before any island mounts the wiki.
-      onWikiFounded: (slug) => {
-        const hat = hats.worn();
-        if (hat?.folder == null) return;
-        try { settleOwnWiki(larHouseRoot(), slug, { folder: hat.folder }); }
+      onWikiFounded: (id) => {
+        const slug = hatSlugOf(id) ?? id, keyId = hatOfWikiId(id);
+        const beside = keyId === null ? undefined : [...hatKeyIds].find(([, one]) => one === keyId)?.[0];
+        const folder = keyId === null ? hats.worn()?.folder ?? null : beside === undefined ? null : hatFolderOf(beside)?.folder ?? null;
+        if (folder === null) return;
+        try { settleOwnWiki(larHouseRoot(), slug, { folder }); }
         catch (err) { console.warn(`[realms] ${slug}: its label names no founder (${err instanceof Error ? err.message : String(err)})`); }
       },
       onWikiCooled: (id) => console.log(`[residency] cooled wiki ${id} (island unmounted)`),
@@ -4638,7 +4638,6 @@ async function prepareNodeBootOn(
     // THE DOORS OPEN FIRST: the collect reads git and the whole cache on the thread every door answers on, so it begins once the
     // vessel serves its callers, and it breathes between one floor's hold and the next.
     let floorReach: ReadonlySet<string> = new Set();
-    const canonBases = async (): Promise<Map<string, string> | null> => hermEditBases(repo, (await readDaemonDoc()).doc());
     let floorCollect: Promise<void> = opts.doorsOpen ?? Promise.resolve();
     const collectFloors = (): Promise<void> => {
       floorCollect = floorCollect.then(async () => {
@@ -4655,17 +4654,11 @@ async function prepareNodeBootOn(
         // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole; a
         // floor that came to be held while the holds above breathed takes its hold here.
         const references = casReferences([...(await assembly.composite.entries())]);
-        const bases = await canonBases();
-        if (bases === null) { console.warn("[floor] the herm's edits will not read: superseded floor members stay"); return; }
         const stateDoc = (await readDaemonDoc()).doc();
         const genesisHeld = genesisProtectSet(genesisDir, assembly.islandHandle.doc());
         if (genesisHeld === "unreadable") { console.warn("[floor] the genesis protect set will not derive: superseded floor members stay"); return; }
         const floors = floorsOf(stateDoc);
         for (const m of floors) hold(m);
-        // A CANON VERSION A LIVE EDIT NAMES STAYS (`refs/held/base/<cid>`): the edit meets the moved canon against it, here or on a device
-        // that asks for it later. It leaves once no edit names it. Edits this vessel cannot read keep every member.
-        for (const cid of bases.keys()) holds.set(cid, holdNamed("base", cid, [cid], heldHomes, undefined, census));
-        releaseHeld(heldHomes.realmRoot, "base", bases.keys());
         const held = floors.map((m) => holds.get(m)!);
         const refusal = heldCensusRefusal(held, heldHomes);
         if (refusal !== null) console.warn(`[floor] ${refusal}`);
@@ -4683,7 +4676,7 @@ async function prepareNodeBootOn(
           if (released.length > 0) console.log(`[floor] ${released.length} superseded floor ref(s) left the holding realm's git`);
           if (abandoned.length > 0) console.log(`[floor] ${abandoned.length} staged floor ref(s) whose stager left unpinned left the holding realm's git`);
         }
-        const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect, ...bases.keys()]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
+        const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
         floorReach = r.reach;
         if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
         else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);
@@ -5022,7 +5015,7 @@ async function prepareNodeBootOn(
       ({ listenable, payload }) => {
         // THE FOLD ASK kilo's `offering` pass fires from the herm island reaches the vessel's fold hand, never a daemon verb.
         if (listenable === OFFERING_FOLD_EVENT) { answerFold(foldRealmOf(String(payload["uri"] ?? ""))); return; }
-        if (listenable === BAG_PROJECTED_LISTENABLE) { const path = projectedFolderOf(payload); if (path !== null) { laidFolders.add(resolvePath(path)); folderLaid(); } }
+        if (listenable === BAG_PROJECTED_LISTENABLE) { const path = projectedFolderOf(payload); if (path !== null) { laidFolders.add(resolvePath(path)); folderLaid(); for (const watch of hatFolders.values()) watch.look(); } }
         // NOI PRESENTS AS THE WORN FACE: a crossing's one `tiddler-put` from a pool island's kilo pass carries the house that
         // hosts it (`noiAsk`); every other event rides as the island named it.
         const ask = islandEventPlaced(listenable, payload, hats.worn()?.atom?.key ?? null);
@@ -6052,14 +6045,6 @@ export interface SessionSignLift {
   readonly seated: () => void;
 }
 
-/** The canon versions the herm's live edits name, read off the place's working layer; empty where none stands, null where it will not read. */
-async function hermEditBases(repo: Repo, place: LarDoc | undefined): Promise<Map<string, string> | null> {
-  const url = tiddlerText(ownEntry(place?.tiddlers, floorSlotTitle(HERM_WIKI_SLUG, "working")));
-  if (!url) return new Map();
-  const edits = await repo.find<LarDoc>(url as AutomergeUrl).then((h) => h.doc(), () => undefined);
-  return edits ? editBases(Object.values(edits.tiddlers ?? {}).map((entry) => plainRecord(entry as never))) : null;
-}
-
 /**
  * The composition's own unbound line, beside the daemon island's (which reads binding mints over its own Repo): each
  * document a cap created on this vessel's Repo while it built and named under no pointer (`capMintsUnpointed`).
@@ -6144,7 +6129,6 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
       ...(opts.httpServer ? { httpServer: opts.httpServer } : {}), ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), repo: p.repo,
       nexusPubkey: p.nexusPubkey, read: p.readBody, canon: p.canon, serveCas: true,
       seeded: () => { const names = genesisProtectSet(opts.genesisDir); return names === "unreadable" ? new Set() : names; },
-      bases: async () => (await hermEditBases(p.repo, (await p.repo.find<LarDoc>(p.daemonDocUrl() as AutomergeUrl)).doc())) ?? new Map<string, string>(),
       onLog: (line) => console.log(`[lararium] ${line}`),
     });
     roleCaps.push(() => porch.dispose());

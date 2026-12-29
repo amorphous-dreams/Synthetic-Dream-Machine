@@ -22,7 +22,7 @@ describe("★ build:genesis reads the engine, never mints it ★", () => {
   test("two bakes by intent: the develop bake carries the floor, the release bake alone re-cuts it", () => {
     expect(pkg.scripts["build:genesis"]).not.toMatch(/--release/);
     expect(pkg.scripts["build:genesis-release"]).toMatch(/build:plugin/);
-    expect(pkg.scripts["build:genesis-release"]).toMatch(/build-genesis-island\.ts --release$/);
+    expect(pkg.scripts["build:genesis-release"]).toMatch(/build-genesis-island\.ts --release --doors-alone$/);
   });
   test("CONTROL: the script still packs the plugin and bakes the island", () => {
     expect(pkg.scripts["build:genesis"]).toMatch(/build:plugin/);

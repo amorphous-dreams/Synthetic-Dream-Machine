@@ -139,9 +139,8 @@ export interface LarDiskProjectorOptions {
   readonly onRefusal?: (info: { bagId: string; uri: string; reason: string }) => void;
   /**
    * THE CAPTURE DOOR: where a hand moved a file since this projector last wrote it or last saw it captured, the projector
-   * writes nothing over it and hands it here. The island lands its words in the records through the ingest grade where
-   * the records stand where the base left them (or lost the history the base read), and as parallel drafts beside the
-   * records where they moved too (`disk-capture.ts`); the CRDT merges from there. A captured file's base moves to its
+   * writes nothing over it and hands it here. The island puts its words in the records through the ingest grade
+   * (`disk-capture.ts`): the CRDT merges a file that names where it began, and any other file replaces the page. A captured file's base moves to its
    * bytes, and the next reconcile projects whatever the records then say. Absent, a moved file stays as the hand left it
    * and its refusal rides `onRefusal`: no bytes a hand left get overwritten before the house holds them.
    */

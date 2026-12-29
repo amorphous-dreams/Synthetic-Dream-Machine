@@ -25,7 +25,6 @@ import {
   isHermWiki,
   recipeLayerIndex,
   slotLayerFlags,
-  wikiCanonOf,
   wikiSlotKindOf,
   wikiSlotUri,
   FLOOR_BAG,
@@ -34,13 +33,13 @@ import {
 } from "@lararium/mesh/wiki-recipe";
 import { floorHold, floorReadFace, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { standArriving } from "./floor-arriving.js";
-import { armFloorAdoption, floorOverlayStore, FLOOR_DRAFT_ORIGIN } from "@lararium/mesh/floor-overlay";
+import { armFloorAdoption, floorOverlayStore } from "@lararium/mesh/floor-overlay";
 import { bagUri, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { watchEditsUnderCanon } from "@lararium/mesh/canon-under-edit";
 import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
-import { type LarTiddlerChange, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { type LarTiddlerChange, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { IslandAdaptor, enterWhole, type ShoreCustody, type ShoreReceipt, type TitlesRested, type FileReader, type WholeAct } from "./island-adaptor.js";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -153,11 +152,6 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   // Adoption reads the index, which names that page already; while a bag's own index travels, any title no index names may stand in it.
   const floorBagNaming = (title: string): FloorBag | null =>
     hold.bags().find((bag) => bag.cidOf(title) !== null) ?? hold.bags().find((bag) => bag.arriving?.titles.length === 0) ?? null;
-  /** A canon version by its CID, whichever floor cut it: the bags open it through this vessel's one road to content. */
-  const openCanon = async (cid: string): Promise<LarTiddlerRecord | null> => {
-    for (const bag of hold.bags()) { const record = await bag.openCid(cid); if (record) return record; }
-    return null;
-  };
   // An island laid with no floor overlays nothing; one laid over a floor keeps its overlays through every swap.
   const floored = hold.bags().length > 0;
   const overlaysFloor = (slot: SlotUri): boolean =>
@@ -177,28 +171,19 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     // conflict stands the live words as a draft in the bag's main wiki working layer, which only the island composing that
     // wiki (its canon names this bag) reaches: elsewhere the conflicting entry waits for that island.
     if (overlaysFloor(slot) && !readOnly && "handle" in bound) {
-      const mainWorking = slot === wikiCanonOf(recipe) ? defaultWritableSlot(slug) : null;
       armFloorAdoption(base, {
         bagFor: floorBagNaming,
         exposedBelow: (title) => exposedBeneath(composite, slot, title),
         floorMoved: (fn) => hold.subscribe(fn),
-        baseAt: openCanon,
-        standDraft: async (draft) => {
-          const working = mainWorking ? stores.find((s) => s.slot === mainWorking)?.store : undefined;
-          if (!working) return false;
-          await working.put(draft, FLOOR_DRAFT_ORIGIN);
-          return true;
-        },
       });
     }
-    // AN EDIT OF A CANON PAGE MEETS EACH CANON MOVE (`canon-under-edit.ts`): the herm's working layer lies over the house's canon.
+    // A WORKING COPY LEAVES ONCE CANON SAYS THE SAME (`canon-under-edit.ts`): the herm's working layer lies over the house's canon.
     if (floored && !readOnly && "handle" in bound && slot === workingLayerOfCanon(LARARIUM_DOC_URI)) {
       watchEditsUnderCanon(base, {
         bagFor: floorBagNaming,
-        openBase: openCanon,
         heldBetween: (title) => heldIn(composite, composite.layerIndexOf(FLOOR_BAG) + 1, slot, title),
         canonMoved: (fn) => hold.subscribe(fn),
-      }, (error) => { console.error(`[canon] an edit waits unmerged in ${slot}: ${error instanceof Error ? error.message : String(error)}`); });
+      }, (error) => { console.error(`[canon] a copy canon now carries stays in ${slot}: ${error instanceof Error ? error.message : String(error)}`); });
     }
     // Oracle takes no writes; other CRDT slots accept writes through the in-wiki bag-paths cascade
     // (lar:///ha.ka.ba/lararium/config/bag-paths). A ceremony that names its own slot writes the

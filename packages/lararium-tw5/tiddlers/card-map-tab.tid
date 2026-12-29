@@ -1,0 +1,177 @@
+title: lar:///ha.ka.ba/lararium/templates/card-map/tab
+tags: $:/tags/TiddlerInfo
+caption: Map
+list-after: $:/core/ui/TiddlerInfo/References
+type: text/vnd.tiddlywiki
+
+<!-- THE CARD'S SMALL MAP, a tab of the core's info panel: the pages above, beside and beneath this card by its address, what it
+     links to, what links to it and its tags (templates/card-map/filters), each in the glyph the icon cascade answers, or else
+     the core's own image for a section, a tag or a page. TW5-Graph (Flibbles, BSD-3-Clause) draws it with its own widgets and
+     whichever engine the wiki holds.
+
+     THE LAYOUT: each relation holds its own side, so no two names sit on one spot and the drawing lies as wide as the panel.
+     The card stands at the middle, what it links to on the right, what links to it on the left, its places above and its
+     neighbours beside them, what it holds below, its tags at the foot corners. The engine's physics stands off and the
+     engine's own fit fills the canvas. The engine's own `hierarchy` layout lays these relations in shared lines with crossing
+     edges, so the places rest on the nodes (`$pos`). Two unseen corners stand outside the outer nodes: the engine fits before every image
+     lands and reads no name's width, so the corners hold that room.
+
+     THE WHEEL: the engine's zoom stands off, so a wheel over the map scrolls the page, and two buttons zoom by the plugin's
+     own `graph-move-view` action. A node opens its page in the river at a double-click or double-tap, the engine's own gesture
+     for a node's actions. Colour comes from the palette, and a line's colour and dash say how the neighbour stands. A narrow
+     page reads the drawn neighbours as a list beneath a smaller map (templates/card-map/style). A wiki without the plugin
+     reads that list alone.
+
+     THE COUNT: at most three places above, six beneath, three beside, four links, four backlinks and two tags, a neighbour
+     drawn once under the first relation that names it. A press on the line beneath unfolds the rest, grouped the same way. -->
+\whitespace trim
+\procedure lar-map-open() <$action-navigate $to=<<nodeTiddler>>/>
+\procedure lar-map-zoom-in() <$action-sendmessage $message="graph-move-view" scaleBy="1.3"/>
+\procedure lar-map-zoom-out() <$action-sendmessage $message="graph-move-view" scaleBy="0.77"/>
+\procedure lar-map-rest-press() <$action-setfield $tiddler=<<state>> text={{{ [<state>get[text]match[yes]then[no]] ~[[yes]] }}}/>
+
+\procedure lar-map-node(x:"0", y:"0")
+<$let _bare={{{ [<currentTiddler>regexp[#]then[$:/core/images/permalink-button]] [enlist<marks>match<currentTiddler>then[$:/core/images/tag-button]] ~[[$:/core/images/file]] }}}>
+<$let _glyph={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] +[!is[blank]] ~[<_bare>] }}}
+	_name={{{ [<currentTiddler>removeprefix<card>prefix[#]] ~[<currentTiddler>lar.name[]] }}}
+	_ink={{{ [<currentTiddler>match<card>then[primary]] ~[[foreground]] }}}
+	_size={{{ [<currentTiddler>match<card>then[30]] ~[[18]] }}}
+	_at={{{ [<x>addsuffix[,]addsuffix<y>] }}}>
+<$node label=<<_name>> image=<<_glyph>> color=<<_ink>> size=<<_size>> maxWidth="130" $pos=<<_at>>/>
+</$let>
+</$let>
+\end
+
+\procedure lar-map-edge(from, to, color, stroke:"solid")
+<$let toTiddler=<<to>>>
+<$tiddler tiddler=<<from>>>
+<$edge color=<<color>> stroke=<<stroke>>/>
+</$tiddler>
+</$let>
+\end
+
+\procedure lar-map-group(word, held)
+<%if [enlist<held>first[]] %>
+<div class="lar-map-group"><span class="lar-map-word"><<word>></span>
+<$list filter="[enlist<held>]" variable="other"><$link to=<<other>>><$text text={{{ [<other>removeprefix<card>prefix[#]] ~[<other>lar.name[]] }}}/></$link></$list>
+</div>
+<%endif%>
+\end
+
+\procedure lar-map-groups(above, beneath, beside, links, cited, marks)
+<$transclude $variable="lar-map-group" word="above" held=<<above>>/>
+<$transclude $variable="lar-map-group" word="holds" held=<<beneath>>/>
+<$transclude $variable="lar-map-group" word="beside" held=<<beside>>/>
+<$transclude $variable="lar-map-group" word="links to" held=<<links>>/>
+<$transclude $variable="lar-map-group" word="linked from" held=<<cited>>/>
+<$transclude $variable="lar-map-group" word="tagged" held=<<marks>>/>
+\end
+
+\procedure lar-map-off()
+<$let off-above={{{ [function[lar.map.above],<card>] -[enlist<shown>] +[format:titlelist[]join[ ]] }}}>
+<$let off-beneath={{{ [function[lar.map.beneath],<card>] -[enlist<shown>] -[enlist<off-above>] +[format:titlelist[]join[ ]] }}}>
+<$let off-beside={{{ [function[lar.map.beside],<card>] -[enlist<shown>] -[enlist<off-above>] -[enlist<off-beneath>] +[format:titlelist[]join[ ]] }}}>
+<$let off-links={{{ [function[lar.map.links],<card>] -[enlist<shown>] -[enlist<off-above>] -[enlist<off-beneath>] -[enlist<off-beside>] +[format:titlelist[]join[ ]] }}}>
+<$let off-cited={{{ [function[lar.map.backlinks],<card>] -[enlist<shown>] -[enlist<off-above>] -[enlist<off-beneath>] -[enlist<off-beside>] -[enlist<off-links>] +[format:titlelist[]join[ ]] }}}>
+<$let off-marks={{{ [<card>tags[]] -[enlist<shown>] -[enlist<off-above>] -[enlist<off-beneath>] -[enlist<off-beside>] -[enlist<off-links>] -[enlist<off-cited>] +[format:titlelist[]join[ ]] }}}>
+<div class="lar-map-off">
+<$transclude $variable="lar-map-groups" above=<<off-above>> beneath=<<off-beneath>> beside=<<off-beside>> links=<<off-links>> cited=<<off-cited>> marks=<<off-marks>>/>
+</div>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+</$let>
+\end
+
+<$let card=<<currentTiddler>>
+	above={{{ [function[lar.map.above],<currentTiddler>] +[last[3]format:titlelist[]join[ ]] }}}
+	beneath={{{ [function[lar.map.beneath],<card>] -[enlist<above>] -[<card>] +[limit[6]format:titlelist[]join[ ]] }}}
+	beside={{{ [function[lar.map.beside],<card>] -[enlist<above>] -[enlist<beneath>] +[limit[3]format:titlelist[]join[ ]] }}}
+	links={{{ [function[lar.map.links],<card>] -[enlist<above>] -[enlist<beneath>] -[enlist<beside>] +[limit[4]format:titlelist[]join[ ]] }}}
+	cited={{{ [function[lar.map.backlinks],<card>] -[enlist<above>] -[enlist<beneath>] -[enlist<beside>] -[enlist<links>] +[limit[4]format:titlelist[]join[ ]] }}}
+	marks={{{ [<card>tags[]] -[enlist<above>] -[enlist<beneath>] -[enlist<beside>] -[enlist<links>] -[enlist<cited>] +[limit[2]format:titlelist[]join[ ]] }}}
+	shown={{{ [<card>] [enlist<above>] [enlist<beneath>] [enlist<beside>] [enlist<links>] [enlist<cited>] [enlist<marks>] +[format:titlelist[]join[ ]] }}}
+	parent={{{ [enlist<above>last[]] ~[<card>] }}}>
+<$let reached={{{ [<card>] [function[lar.map.above],<card>] [function[lar.map.beneath],<card>] [function[lar.map.beside],<card>] [function[lar.map.links],<card>] [function[lar.map.backlinks],<card>] [<card>tags[]] +[count[]] }}}
+	drawn={{{ [enlist<shown>count[]] }}}
+	state={{{ [<card>addprefix[$:/state/lares/map-rest/]] }}}>
+<%if [[$:/plugins/flibbles/graph]!is[shadow]!is[tiddler]] %>
+<div class="lar-map-list"><$transclude $variable="lar-map-groups" above=<<above>> beneath=<<beneath>> beside=<<beside>> links=<<links>> cited=<<cited>> marks=<<marks>>/></div>
+<%else%>
+<div class="lar-map">
+<$graph>
+<$properties $for="graph" zoom="no" physics="no">
+<$properties $for="edges" smooth="no">
+<$properties $for="nodes" actions=<<lar-map-open>>>
+<$tiddler tiddler=<<card>>><<lar-map-node>></$tiddler>
+<$let steps={{{ [enlist<above>count[]] }}}>
+<$list filter="[enlist<above>]">
+<$let _i={{{ [enlist<above>allbefore<currentTiddler>count[]] }}}>
+<$transclude $variable="lar-map-node" x={{{ [<_i>add[1]subtract<steps>multiply[140]] }}} y="-170"/>
+</$let>
+</$list>
+</$let>
+<$list filter="[enlist<beside>]">
+<$let _i={{{ [enlist<beside>allbefore<currentTiddler>count[]] }}}>
+<$transclude $variable="lar-map-node" x={{{ [<_i>multiply[125]add[40]] }}} y="-250"/>
+</$let>
+</$list>
+<$list filter="[enlist<beneath>]">
+<$let _i={{{ [enlist<beneath>allbefore<currentTiddler>count[]] }}}>
+<$let _line={{{ [<_i>divide[3]trunc[]] }}}>
+<$transclude $variable="lar-map-node" x={{{ [<_i>remainder[3]subtract[1]multiply[150]] }}} y={{{ [<_line>multiply[85]add[105]] }}}/>
+</$let>
+</$let>
+</$list>
+<$list filter="[enlist<links>]">
+<$let _i={{{ [enlist<links>allbefore<currentTiddler>count[]] }}}>
+<$transclude $variable="lar-map-node" x="300" y={{{ [<_i>multiply[75]subtract[75]] }}}/>
+</$let>
+</$list>
+<$list filter="[enlist<cited>]">
+<$let _i={{{ [enlist<cited>allbefore<currentTiddler>count[]] }}}>
+<$transclude $variable="lar-map-node" x="-300" y={{{ [<_i>multiply[75]subtract[75]] }}}/>
+</$let>
+</$list>
+<$list filter="[enlist<marks>]">
+<$let _i={{{ [enlist<marks>allbefore<currentTiddler>count[]] }}}>
+<$transclude $variable="lar-map-node" x={{{ [<_i>multiply[600]subtract[300]] }}} y="190"/>
+</$let>
+</$list>
+</$properties>
+<$node $tiddler="$:/temp/lares/map/corner-a" label="" color="transparent" borderWidth="0" size="1" $pos="-370,-285"/>
+<$node $tiddler="$:/temp/lares/map/corner-b" label="" color="transparent" borderWidth="0" size="1" $pos="370,235"/>
+<$list filter="[enlist<above>]" variable="step">
+<$transclude $variable="lar-map-edge" from=<<step>> to={{{ [enlist<above>after<step>] ~[<card>] }}} color="muted-foreground"/>
+</$list>
+<$list filter="[enlist<beneath>]" variable="other"><$transclude $variable="lar-map-edge" from=<<card>> to=<<other>> color="muted-foreground"/></$list>
+<$list filter="[enlist<beside>]" variable="other"><$transclude $variable="lar-map-edge" from=<<parent>> to=<<other>> color="muted-foreground"/></$list>
+<$list filter="[enlist<links>]" variable="other"><$transclude $variable="lar-map-edge" from=<<card>> to=<<other>> color="primary"/></$list>
+<$list filter="[enlist<cited>]" variable="other"><$transclude $variable="lar-map-edge" from=<<other>> to=<<card>> color="primary" stroke="dashed"/></$list>
+<$list filter="[enlist<marks>]" variable="other"><$transclude $variable="lar-map-edge" from=<<card>> to=<<other>> color="muted-foreground" stroke="dotted"/></$list>
+</$properties>
+</$properties>
+<div class="lar-map-zoom"><$button class="tc-btn-invisible" actions=<<lar-map-zoom-in>> aria-label="zoom in" tooltip="zoom in">+</$button><$button class="tc-btn-invisible" actions=<<lar-map-zoom-out>> aria-label="zoom out" tooltip="zoom out">−</$button></div>
+</$graph>
+</div>
+<div class="lar-map-legend">
+<span class="lar-map-key lar-map-key-links" title="links to" aria-label="links to"></span>
+<span class="lar-map-key lar-map-key-cited" title="linked from" aria-label="linked from"></span>
+<span class="lar-map-key lar-map-key-holds" title="holds" aria-label="holds"></span>
+<span class="lar-map-key lar-map-key-tagged" title="tagged" aria-label="tagged"></span>
+<span class="lar-map-kind" title="page" aria-label="page">{{$:/core/images/file}}</span>
+<span class="lar-map-kind" title="section" aria-label="section">{{$:/core/images/permalink-button}}</span>
+<span class="lar-map-kind" title="tag" aria-label="tag">{{$:/core/images/tag-button}}</span>
+</div>
+<div class="lar-map-near"><$transclude $variable="lar-map-groups" above=<<above>> beneath=<<beneath>> beside=<<beside>> links=<<links>> cited=<<cited>> marks=<<marks>>/></div>
+<%endif%>
+<%if [<reached>subtract<drawn>compare:number:gt[0]] %>
+<$button class="tc-btn-invisible lar-map-more" actions=<<lar-map-rest-press>> aria-expanded={{{ [<state>get[text]match[yes]then[true]] ~[[false]] }}}><$text text={{{ [<reached>subtract<drawn>addsuffix[ more stand off this map.]] }}}/></$button>
+<%if [<state>get[text]match[yes]] %>
+<<lar-map-off>>
+<%endif%>
+<%endif%>
+</$let>
+</$let>

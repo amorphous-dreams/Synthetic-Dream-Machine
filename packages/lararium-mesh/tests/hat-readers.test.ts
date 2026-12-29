@@ -3,7 +3,10 @@
  * The seated hat's answers never stand in for another's.
  */
 import { describe, expect, test } from "vitest";
-import { hatGateReaders, hatPromotes, hatWithdrawals, provedHats, type HatPromoteWiring } from "../src/hat-readers.js";
+import { openRepo } from "../src/automerge-repo.js";
+import { MemoryBackend } from "../src/document-backend.js";
+import { hatGateReaders, hatPromotes, hatPromoteWiring, hatWithdrawals, provedHats, type HatPromoteWiring } from "../src/hat-readers.js";
+import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, materializeSharedLarDoc, promoteBoardDocUrl, signPromoteKapae, writePromoteAct } from "../src/index.js";
 import { hatOfMount, litHats } from "../src/lit-hat.js";
 import type { FaceScope } from "../src/face-proof-subjects.js";
 import type { FaceMount } from "../src/persona-vault.js";
@@ -79,4 +82,19 @@ describe("each island boots with its own hat's approvals", () => {
     promotes.stand("heron", null, heron.wiring); promotes.watch("heron");
     expect(heron.seen.watched.at(-1)).toEqual(["herm"]);
   });
+});
+
+test("RED: a face that approved nothing opens no plane for a co-sign; CONTROL: one act on its board and the next read asks", async () => {
+  const seed = new Uint8Array(32).fill(1), root = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
+  const repo = openRepo({ backend: new MemoryBackend() }), group = "heron", board = await materializeSharedLarDoc(repo, promoteBoardDocUrl(group), "promote:board");
+  let asked = 0;
+  const wiring = hatPromoteWiring({ repo, group, hearth: "abc", boardUrl: board.url, stores: {} as never, atom: root, epoch: () => 0, cas: {} as never, wikiItems: async () => [],
+    grant: () => (key) => key === root.key, devices: new Set(), ward: async () => { asked += 1; throw new Error("unread"); }, restart: async () => {} });
+  await wiring.board();
+  expect(asked).toBe(0);
+  const act = await signPromoteKapae({ group, epoch: 0, wiki: "notes", digest: "a".repeat(64), raised: true, parents: [] }, root);
+  board.change((doc) => { writePromoteAct(doc, act); });
+  // A co-sign nobody could read lowers nothing, and the read still answers.
+  await wiring.board();
+  expect(asked).toBe(1);
 });

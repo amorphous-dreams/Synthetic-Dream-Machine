@@ -85,12 +85,11 @@ describe.skipIf(wikiSkip)(`renders and drafts enter the wiki${skipNote}`, () => 
     return { ...r, rest, put, held };
   };
 
-  test("a page copied into a layer beneath the one shown meets what stands there: both words stay, and the answer names the draft and its layer", async () => {
+  test("a page copied into a layer beneath the one shown lands there whole, and stands no draft", async () => {
     const s = await shore({ working: [{ title: "Soup", text: "a brother's words" }], personal: [{ title: "Soup", text: "my words" }] });
     const ctx = { asker: null, invocation: { requestId: "d1", action: "draft" }, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-    const answer = await makeDraftReactor({ composite: s.composite, tw5: s.engine } as never)({ tiddler: "Soup", toBag: workingBag }, ctx) as { drafts?: { draft: string; bag: string }[] };
-    const draft = answer.drafts?.[0], beside = draft && (await s.composite.storeForBag(draft.bag)?.get(draft.draft))?.tiddler;
-    expect([s.held("working", "Soup"), beside?.["text"], beside?.["draft.of"], draft?.bag]).toEqual(["my words", "a brother's words", "Soup", workingBag]);
+    const answer = await makeDraftReactor({ composite: s.composite, tw5: s.engine } as never)({ tiddler: "Soup", toBag: workingBag }, ctx) as { drafts?: unknown };
+    expect([s.held("working", "Soup"), answer.drafts]).toEqual(["my words", undefined]);
     await s.stop();
   });
 

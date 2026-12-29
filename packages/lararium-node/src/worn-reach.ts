@@ -42,6 +42,9 @@ export function wornReachOf(verb: string, args: Readonly<Record<string, unknown>
   const nearby = nearbyTo(carries);
   const inner = callInnerVerbOf(verb, args);
   if (OF_THE_PLACE.has(inner)) return "place";
+  // A FACE FOUNDS AND LISTS ITS OWN WIKIS in its own catalog; a word the seat's island alone runs is founded there.
+  if (inner === "list-wikis" && verb !== "call") return "own";
+  if (inner === "init-wiki" && verb !== "call") return typeof args?.["slug"] === "string" && args["personaGroup"] === undefined && carries(args["slug"]) ? "own" : "seat";
   // A call that only binds its words to a carrier runs nothing; the ask it binds comes back and takes its own road.
   if (!OWN_WIKI.has(inner) && !bindsAlone(verb, args)) return "seat";
   const given = verb === "call" ? args?.["params"] : args;

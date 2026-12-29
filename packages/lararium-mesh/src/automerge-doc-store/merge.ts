@@ -12,7 +12,7 @@
 
 import type { LarTiddlerRecord } from "../tiddler-store.js";
 import { plainValue, hasOwnEntry, isPrototypeKey, type StoredLarRecord } from "../stored-value.js";
-import { storedValue, writeField, PROTOTYPE_KEY_CODE } from "../stored-record.js";
+import { storedValue, typeThenText, writeField, PROTOTYPE_KEY_CODE } from "../stored-record.js";
 import { compareValue } from "../field-form.js";
 import { canonicalJson } from "../field-form-structure.js";
 import { VerbRefusal } from "../verb-refusal.js";
@@ -40,16 +40,9 @@ function _contentValue(record: StoredLarRecord): unknown {
   return { tiddler, deleted: raw.meta?.deleted === true };
 }
 
-/**
- * Whether `rec` moves nothing in `cur`: its fields and liveness compare equal, and a floor base it names (`meta.floorBase`)
- * stands already. A base it leaves out compares as standing, since a merge keeps the meta a writer omits; a rebase that names a
- * new base alone lands (floor-design §18 G6).
- */
+/** Whether `rec` moves nothing in `cur`: its fields and liveness compare equal. A merge keeps the meta a writer omits. */
 export function contentEquals(cur: StoredLarRecord, rec: LarTiddlerRecord): boolean {
-  if (canonicalJson(_contentValue(cur)) !== canonicalJson(_contentValue(rec))) return false;
-  if (!rec.meta || !hasOwnEntry(rec.meta, "floorBase")) return true;
-  const stored = (cur as { meta?: Record<string, unknown> }).meta;
-  return !!stored && hasOwnEntry(stored, "floorBase") && sameValue(undefined, stored["floorBase"], rec.meta.floorBase);
+  return canonicalJson(_contentValue(cur)) === canonicalJson(_contentValue(rec));
 }
 
 /** Same value in the doc's medium: the stored side unwraps first, a list or map compares by its JSON form. */
@@ -85,7 +78,7 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
   for (const key of Object.keys(t)) {
     if (!hasOwnEntry(record.tiddler, key)) delete t[key];
   }
-  for (const [key, raw] of Object.entries(record.tiddler)) {
+  for (const [key, raw] of typeThenText(record.tiddler)) {
     if (hasOwnEntry(t, key) && sameValue(key, t[key], raw, record.tiddler)) continue;
     writeField(t, record.tiddler, key, raw, based);
   }
