@@ -1,6 +1,6 @@
 {
   "format": "lararium-genesis-seed",
-  "actorSeed": "01723a82f4820a845cbcadc98283632931e70d848759f1256daa5efaa923e402",
+  "actorSeed": "627b8d7a8de2f9f88c228b34372afbcf768aa8ee427f4dc1861db17e6d8a3e91",
   "blobs": {
     "tiddlywikicore": {
       "id": "tiddlywikicore",
@@ -39,7 +39,7 @@
     "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext": {
       "id": "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext",
       "version": "5.5.0-prerelease",
-      "sha256": "b276fd8f4d86bd1e64a2a7b5fa0f57e40a7a538ff633b4ed21885505604e4809",
+      "sha256": "ef6b99444ccce1ce8dc68156b21b0fb330a0f6074145f1e16819f27b2519f512",
       "mimeType": "application/json",
       "kind": "grammar",
       "license": "MIT",
@@ -147,13 +147,13 @@
     },
     "floor-manifest": {
       "id": "floor-manifest",
-      "sha256": "a99fb7bb43590614137b9b9535084c9cca6ac726fa6f979e8c0c1ec381013fd4",
+      "sha256": "ae345d58fefa9263fec9c07e20333a7dce7e8bda87a633a5e3dcb56fd27dbac3",
       "mimeType": "application/vnd.lararium.floor-manifest+json",
       "kind": "floor"
     },
     "floor-plugin-offering": {
       "id": "floor-plugin-offering",
-      "sha256": "621ae0a46d596af1d51b47d6306d58ea34914617f9ce32087102f5ac6a64fe38",
+      "sha256": "195630963262f5f4acbdda99d1e8095ded3157378c1a0d3ddd585459ad2ec60a",
       "mimeType": "application/vnd.lararium.plugin-offering+json",
       "kind": "floor"
     },
@@ -469,7 +469,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/floor-manifest",
         "text": "floor-manifest",
-        "sha256": "a99fb7bb43590614137b9b9535084c9cca6ac726fa6f979e8c0c1ec381013fd4",
+        "sha256": "ae345d58fefa9263fec9c07e20333a7dce7e8bda87a633a5e3dcb56fd27dbac3",
         "mimeType": "application/vnd.lararium.floor-manifest+json",
         "tags": "blob-descriptor"
       },
@@ -481,7 +481,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/floor-plugin-offering",
         "text": "floor-plugin-offering",
-        "sha256": "621ae0a46d596af1d51b47d6306d58ea34914617f9ce32087102f5ac6a64fe38",
+        "sha256": "195630963262f5f4acbdda99d1e8095ded3157378c1a0d3ddd585459ad2ec60a",
         "mimeType": "application/vnd.lararium.plugin-offering+json",
         "tags": "blob-descriptor"
       },
@@ -563,7 +563,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/lar_///ha.ka.ba/lararium/plugins/lares/memetic-wikitext",
         "text": "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext",
-        "sha256": "b276fd8f4d86bd1e64a2a7b5fa0f57e40a7a538ff633b4ed21885505604e4809",
+        "sha256": "ef6b99444ccce1ce8dc68156b21b0fb330a0f6074145f1e16819f27b2519f512",
         "version": "5.5.0-prerelease",
         "mimeType": "application/json",
         "author": "lares",
@@ -576,12 +576,12 @@
         "moduleManifestPath": "dist-plugin/module-manifest.json",
         "moduleManifestSha256": "a700987a88df7d70c6b87a9349631f3c3090568ec0494bc9b01215d69b993f30",
         "sourceManifestPath": "dist-plugin/plugin-source-manifest.json",
-        "sourceManifestSha256": "6fca586a68349b56883598c78bb4dd23639926b5641afcd455e6d563c51cdbef",
+        "sourceManifestSha256": "a299d1163fbaf9d9081c9a2b589c18e08ff1d9e0fefb1995eb7c26735f548145",
         "packTranscriptPath": "dist-plugin/pack-transcript.json",
-        "packTranscriptSha256": "62253364b1a3c40e9982c77d1f357771b46dc45bb3192cfe906e75f8d5221e86",
+        "packTranscriptSha256": "46bdeebb0478b0722ba98790cee16178204bf6663f33784b5ba57312275f6562",
         "moduleCount": "36",
         "packedTiddlerCount": "356",
-        "pluginJsonSha256": "b276fd8f4d86bd1e64a2a7b5fa0f57e40a7a538ff633b4ed21885505604e4809",
+        "pluginJsonSha256": "ef6b99444ccce1ce8dc68156b21b0fb330a0f6074145f1e16819f27b2519f512",
         "tags": "blob-descriptor plugin-descriptor"
       },
       "meta": {
@@ -643,7 +643,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-floor",
         "text": "",
-        "cid": "a99fb7bb43590614137b9b9535084c9cca6ac726fa6f979e8c0c1ec381013fd4",
+        "cid": "ae345d58fefa9263fec9c07e20333a7dce7e8bda87a633a5e3dcb56fd27dbac3",
         "note": "genesis floor manifest content-CID"
       },
       "meta": {
