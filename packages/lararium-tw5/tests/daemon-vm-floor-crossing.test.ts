@@ -76,6 +76,29 @@ test("B4 — a manifest face the island's open refused reaches the vessel by nam
   } finally { core.dispose(); ports.forEach((port) => port.close()); await repo.shutdown(); }
 });
 
+test("a face change asked before the island listens reaches it after its manifest", async () => {
+  const repo = openRepo({ backend: new MemoryBackend() });
+  const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+  const ports: MessagePort[] = [];
+  const listeners: Array<(msg: any) => void> = [], posted: string[] = [];
+  const host: DaemonVmHost = {
+    awaitReady: true,
+    spawnWorker: () => ({ post: (msg) => { posted.push((msg as { type: string }).type); }, listen: (fn) => { listeners.push(fn); return () => {}; }, onError: () => () => {}, terminate: () => {} }),
+    newDocsChannel: () => { const { port1, port2 } = new MessageChannel(); ports.push(port1, port2); return { mainPort: port1 as IslandMsg_Manifest["docsPort"], docsPort: port2 as IslandMsg_Manifest["docsPort"] }; },
+  };
+  const core = openDaemonVmCore(host, { repo, daemonHandle, standing: null, recipe: { wikiSlug: "daemon" }, grants: { islandUrl: daemonHandle.url }, coreHash: null, workerScriptUrl: new URL("file:///unused") });
+  core.workerEa.catch(() => {});
+  try {
+    const asked = core.registerFaceBags("abc", ["lar:///ha.ka.ba/bags/x"], []);
+    asked.catch(() => {});
+    await new Promise((r) => setTimeout(r, 20));
+    expect(posted, "CONTROL: the island has said no ready, so nothing crosses yet").toEqual([]);
+    for (const listener of [...listeners]) listener({ type: "ready" });
+    for (let i = 0; i < 200 && !posted.includes("daemon:face-bags"); i++) await new Promise((r) => setTimeout(r, 5));
+    expect(posted.filter((type) => type === "manifest" || type === "daemon:face-bags")).toEqual(["manifest", "daemon:face-bags"]);
+  } finally { core.dispose(); ports.forEach((port) => port.close()); await repo.shutdown(); }
+});
+
 test("a face change asked after the island ended rejects at once", async () => {
   const repo = openRepo({ backend: new MemoryBackend() });
   const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());

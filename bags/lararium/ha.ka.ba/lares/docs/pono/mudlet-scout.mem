@@ -206,7 +206,7 @@ Rule of grain: **GMCP is keyed-absolute state; text is a river.** The port's P2 
 | `gmcp.Char.Items.List/Add/Remove` | `mud/<game>/<char>/inventory` (one record, whole list) | `items` JSON, `location` | `$:/tags/MudInventory` | personal bag; whole-record rewrite per message |
 | `gmcp.Comm.Channel.Text` | `mud/<game>/chat/<channel>/<yyyymmdd>` (append-by-day) or per-message when a verb promotes it | `channel`, `talker`, `text`, `at` | `$:/tags/MudChat` | session log by default; promoted lines land in working |
 | NPC seen / described | `mud/<game>/npc/<slug>` | `rooms` (list of room titles), `last-seen`, `notes` | `$:/tags/MudNpc` | working; player-authored body |
-| Quest | `mud/<game>/quest/<slug>` | `state`, `giver` (npc title), `steps` | `$:/tags/MudQuest` | working; drafts to the draft bag as usual |
+| Quest | `mud/<game>/quest/<slug>` | `state`, `giver` (npc title), `steps` | `$:/tags/MudQuest` | working; a draft rests beside its page |
 | Raw river (every line) | **not in the store** | — | — | a session log file beside the island (pycat's logger pattern); `$:/temp/lares/mud/river` holds the last N lines for the glass; digests promoted by verb |
 | Mudlet map export (JSON) | `mud/<game>/map/<area>` | `rooms` JSON blob, `format` | `$:/tags/MudMap` | working; large, so load skinny (`kind:"load"`) |
 | Squad plan | `squad/<name>/plan`, `squad/<name>/member/<char>` | `leader`, `members`, `intent`, `grant` | `$:/tags/Squad` | personal; see §5 |
@@ -367,6 +367,6 @@ All work outside the tracked tree under a scratch `LAR_ROOT`; e2e vessels per th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HwxfsDTm6DjDSK0H9U8Vd8Pwy9Y7sETTMJ16l02hQLQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;izX-LbhEBKejMQp5AqKwX5ZGNiaDPTwYmnV2AG-S69w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,6 +1,12 @@
 import { afterEach, expect, test } from "vitest";
 import { FACE_LANE_VERBS, FACE_NEUTRAL_VERBS, operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
-import { makeCapVerify, VerbDispatcher, VerbTable } from "@lararium/tw5";
+import { makeCapVerify, runLocalVerb, VerbDispatcher, VerbTable } from "@lararium/tw5";
+import { faceBindings } from "@lararium/keyhive/face-bindings";
+import { hivesOverPort } from "@lararium/keyhive/hive-port";
+import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
+import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
+import { hatWikiId } from "@lararium/mesh/wiki-recipe";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import * as ed25519 from "@noble/ed25519";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { realmFeedAskImage, signFaceLeafBond } from "@lararium/mesh/face-leaf-bond";
@@ -22,7 +28,7 @@ const entry = (auth: any) => {
 };
 
 /** One founded island with a sibling face lit beside the mounted one, and the daemon's verbs wired onto a table. */
-async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Promise<Record<string, unknown>> = async () => ({})) {
+async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Promise<Record<string, unknown>> = async () => ({}), house?: (...args: any[]) => Promise<Record<string, unknown>>) {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)], ...facts } } as never,
@@ -30,7 +36,7 @@ async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Prom
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();
-  opts.wireWorkerVerbs!(registry, a.ctx, cross);
+  opts.wireWorkerVerbs!(registry, a.ctx, cross, house as never);
   // `bound` names a session's proof subject on the invocation, as the vessel's session door books it; a one-shot carries none.
   const ctxOf = (presenter?: string, local = false, bound = false) => ({ daemon: {} as never, invocation: { requestId: "r1", args: {}, ...(bound ? { face: "proof-session" } : {}) } as never, cap: async () => ({ ok: true }), local, ...(presenter === undefined ? {} : { presenter }) }) as never;
   const call = (verb: string, presenter: string | undefined, args: Record<string, unknown>, local = false, bound = false) =>
@@ -46,7 +52,7 @@ async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Prom
     const askSig = await signAsFaceAtom(atomSeed, realmFeedAskImage({ requestId: "r1", realm, writer: leaf }));
     return { leaf, bond, askSig };
   };
-  return { opts, kh, ctx: a.ctx as any, registry, call, ctxOf, composite: (a.ctx as any).composite, sibling: `0x${b.daemonAuth.atom.key}`, mounted: `0x${a.daemonAuth.atom.key}`,
+  return { a, b, opts, kh, ctx: a.ctx as any, registry, call, ctxOf, composite: (a.ctx as any).composite, sibling: `0x${b.daemonAuth.atom.key}`, mounted: `0x${a.daemonAuth.atom.key}`,
     siblingBond: (realm: string) => bondOf(b, realm), mountedBond: (realm: string) => bondOf(a, realm) };
 }
 
@@ -90,6 +96,54 @@ test("a verb of the house asked from inside the island meets the fence, the hand
   open = false;
   await expect(ask(mounted)).rejects.toThrow("capability denied");
   expect(routed).toHaveLength(1);
+});
+
+test("a vessel's own table runs a wiki verb for the face that asked, after the island's hand, fence and cap answered", async () => {
+  let door!: VerbDispatcher;
+  const island = await standTwoFaces({ bindsAtVessel: true }, undefined, (verb, args, context) => door.routeHouse(verb, args, context));
+  const { a, b, ctx, registry, composite, sibling, mounted } = island;
+  // THE VESSEL: the same module over the same documents, on a table that checks nothing.
+  const siblings = new Map<string, any>([[b.daemonAuth.atom.key, { ...entry(b.daemonAuth), handleIndex: 1 }]]);
+  await foundFaceCatalog(b.daemonAuth.faceAddressSecret as string, { repo: ctx.repo, begins: async () => {} });
+  const vessel = new VerbTable(), posted: any[] = [], crossed: string[] = [];
+  // The fixture's homes answer that they hold every address; no canon of this test stands yet.
+  const hives = hivesOverPort(await foundedHivePort()), hiveDoor = async (key: string | null) => ({ ...await hives(key), holds: async () => false });
+  const bindings = faceBindings({ auth: a.daemonAuth as never, siblings: () => siblings, hiveDoor, dyadReading: () => "clear",
+    owns: () => {}, custody: async () => {}, layersStand: async () => {}, seatsMoved: () => {}, onStop: (stop) => { teardown.push(stop); } });
+  standHouseVerbs(vessel, { ctx, auth: a.daemonAuth as never, bindings, siblings: () => siblings, stands: (key) => siblings.has(key), facesSettled: async () => {},
+    post: (msg) => { posted.push(msg); }, left: () => {}, asks: () => async () => ({}), onStop: (stop) => { teardown.push(stop); } });
+  door = new VerbDispatcher({ daemon: composite, registry, verifier: { verify: async () => ({ ok: false, reason: "no grant" }) },
+    // Main hears `requestedBy` alone, as a delegate carries it.
+    routeFn: async (inv: any) => { crossed.push(inv.action); return runLocalVerb(inv, { daemon: composite, registry: vessel }); } } as never);
+  /** One ask at the island, whose envelope claims the worn face whoever presents it. */
+  const ask = (verb: string, presenter: string, args: object, more: object = {}) => registry.get(verb)!(args as never,
+    { ...(island.ctxOf(presenter, true, true) as any), invocation: { requestId: "r1", action: verb, args, requestedBy: mounted, face: "proof-session" }, asker: "cli", ...more });
+
+  expect(Object.keys(HOUSE_VERBS).filter((verb) => !registry.has(verb) || !vessel.has(verb)), "each name stands on both tables").toEqual([]);
+  // THE SIBLING'S WIKI IS THE SIBLING'S: its own catalog names it, the worn face's never does.
+  expect(await ask("init-wiki", sibling, { slug: "hers" })).toMatchObject({ slug: "hers", status: "minted" });
+  expect(posted.at(-1)).toMatchObject({ type: "daemon:wiki-seats-moved", founded: [hatWikiId(hearthName(b.daemonAuth.atom.key), "hers")] });
+  const slugs = async (who: string) => JSON.stringify(await ask("list-wikis", who, {}));
+  expect(await slugs(sibling)).toContain("hers");
+  expect(await slugs(mounted)).not.toContain("hers");
+  // WHAT THE ISLAND REFUSES NEVER CROSSES: a verb outside a sibling's lane, a seat's census of a bag it may not read.
+  crossed.length = 0;
+  await expect(ask("circle-list", sibling, {})).rejects.toMatchObject({ reason: "content-mounted-only" });
+  await expect(ask("add-bag", sibling, { slug: "hers", bagUrl: BAG })).rejects.toMatchObject({ reason: "content-mounted-only" });
+  await expect(ask("bag-census", mounted, { bagUrl: BAG }, { asker: "seat", cap: async () => ({ ok: false, reason: "no grant" }) })).rejects.toMatchObject({ reason: "cap-denied" });
+  expect(crossed).toEqual([]);
+  // A FACE THAT WENT DARK ON THE WAY refuses at the vessel; its ask never falls to the worn face.
+  siblings.clear();
+  await expect(ask("list-wikis", sibling, {})).rejects.toMatchObject({ reason: "face-not-open" });
+  await expect(ask("share-list", sibling, { slug: "hers" })).rejects.toMatchObject({ reason: "face-not-open" });
+});
+
+test("a circle's answer comes from the vessel and paints in the engine of the island that asked", async () => {
+  const { registry, ctx, ctxOf, mounted } = await standTwoFaces({ bindsAtVessel: true }, undefined, async (verb, args) => ({ verb, circle: args.circle, members: ["nym-a"] }));
+  const painted: any[] = [];
+  ctx.tw5.setTiddler = (fields: object) => { painted.push(fields); };
+  expect(await registry.get("circle-list")!({ circle: "following" }, ctxOf(mounted, true))).toMatchObject({ members: ["nym-a"] });
+  expect(painted).toEqual([expect.objectContaining({ title: "$:/temp/lares/circles", circle: "following", "nym-0": "nym-a" })]);
 });
 
 test("RED: the daemon's fence answers before any grant gets built; the mounted face's grant crosses beside the verb, and the args grant nothing", async () => {
@@ -149,11 +203,11 @@ test("RED: the grant opens what the daemon's own door opens the same asker, bag 
   for (const slug of ["notes", "herm"]) {
     catalog.change((d: LarDoc) => { d.tiddlers[recipeUri("catalog", slug)] = storedLarRecord(recipeUri("catalog", slug), { "bag-stack": wikiBagUri(slug) }, "test"); });
     // The floor's registry names every layer, and a name there opens none: the door's verifier alone does.
-    for (const kind of ["canon", "working", "draft"] as const) await composite.put(mutableLarRecord(floorSlotTitle(slug, kind), { text: "automerge:named" }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
+    for (const kind of ["canon", "working", "personal"] as const) await composite.put(mutableLarRecord(floorSlotTitle(slug, kind), { text: "automerge:named" }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
   }
-  // The same vessel with no face standing: its floor holds one wiki's draft layer.
-  const place = `0x${"a".repeat(64)}`, draft = wikiSlotUri("notes", "draft");
-  const bare = operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: place.slice(2), registerBags: [draft] } } as never);
+  // The same vessel with no face standing: its floor holds one wiki's personal layer.
+  const place = `0x${"a".repeat(64)}`, own = wikiSlotUri("notes", "personal");
+  const bare = operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: place.slice(2), registerBags: [own] } } as never);
   bare.wireWorkerVerbs!(new VerbTable(), ctx);
   const vessels = { faced: [opts, kh], bare: [bare, await bare.verifierFactory!(ctx)] } as const;
   const opened: string[] = [];
@@ -169,13 +223,13 @@ test("RED: the grant opens what the daemon's own door opens the same asker, bag 
       }
     }
   }
-  expect(opened).toEqual(expect.arrayContaining([`faced face here: edit ${wikiSlotUri("herm", "working")}`, `bare place here: edit ${draft}`, `bare place here: read ${FLOOR_BAG}`]));
+  expect(opened).toEqual(expect.arrayContaining([`faced face here: edit ${wikiSlotUri("herm", "working")}`, `bare place here: edit ${own}`, `bare place here: read ${FLOOR_BAG}`]));
   expect(opened.filter((told) => told.startsWith("faced persona") || told.startsWith("bare place afar"))).toEqual([]);
 });
 
 const KEY_VERBS = ["seat-duties"];
 // The verbs that close over the mounted face's mint, slot documents or catalog (Aftermath M1 on PR #110).
-const MOUNTED_MATERIAL = ["add-bag", "remove-bag", "prune-stale", "bag-census", "rotate-recipe", "restamp-bag-tier", "draft"];
+const MOUNTED_MATERIAL = ["add-bag", "remove-bag", "bag-census", "rotate-recipe", "restamp-bag-tier", "draft"];
 
 test("a content verb refuses a presenter that is not the mounted face, by name", async () => {
   const { registry, call, sibling, mounted } = await standTwoFaces();

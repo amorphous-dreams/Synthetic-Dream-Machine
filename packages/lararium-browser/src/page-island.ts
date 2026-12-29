@@ -10,10 +10,11 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
  */
-import { browserWikiIslandOnBoot, makeWikiBehavior, type IslandCap, type IslandContext } from "@lararium/tw5";
+import { browserWikiIslandOnBoot, makeWikiBehavior, seatPagePanels, type IslandCap, type IslandContext } from "@lararium/tw5";
 import { mkReady, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
+import { movingPort } from "@lararium/mesh/moving-port";
 import type { VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import { refuseBrowserDyadAsks } from "./browser-dyad-refusal.js";
 import { runBrowserSovereignWorker } from "./browser-sovereign-island-model.js";
@@ -107,6 +108,11 @@ export interface PageIslandOptions {
 /** The page's standing island: its context (the engine, its layers and doors) from the breath that says it stands. */
 export interface PageIsland {
   readonly context: IslandContext;
+  /**
+   * JOIN THE NEXT VESSEL, whose far half waits behind `port`: the engine, its layers and every word not yet rested stay as they stand, and
+   * the wiki's documents meet the new vessel's as one more peer's. Rejects by name where that vessel hands over another wiki or refuses.
+   */
+  rejoin(port: MessagePort): Promise<void>;
 }
 
 /**
@@ -114,29 +120,64 @@ export interface PageIsland {
  * One document takes one engine: a page stands this once, and another wiki or face means a reload.
  */
 export function standPageIsland(options: PageIslandOptions): Promise<PageIsland> {
-  const { port } = options;
+  const line = movingPort();
+  /** The asks only a vessel answers, each until its answer came: the next vessel hears again what the last one left standing. */
+  const asked = new Map<string, unknown>();
+  let vessel = options.port;
+  /** The documents this page mounted, by layer: a vessel that hands over any other wiki serves another page. */
+  let mounted: string | null = null;
+  let breath: unknown = null;
+  let hear: (raw: unknown) => void = () => {};
+  /** Take one vessel's control line. `first` boots the engine; every later line only carries the standing one. */
+  const takeLine = (port: MessagePort, onManifest: (msg: IslandMsg_Manifest) => void, ended: (why: Error) => void): void => {
+    vessel = port;
+    port.addEventListener("message", (event) => {
+      if (vessel !== port) return;                        // a vessel this page left says nothing here
+      const raw = event.data as { readonly requestId?: unknown } | null;
+      if (isWord<PageIslandEnded>(raw, "page-island:ended")) { port.close(); options.ended?.(); ended(new Error("the vessel ended this page's island")); return; }
+      if (isWord<IslandMsg_Manifest>(raw, "manifest")) { onManifest(raw); return; }
+      if (typeof raw?.requestId === "string") asked.delete(raw.requestId);
+      hear(raw);
+    });
+    port.start();
+  };
+  const documentsOf = (msg: IslandMsg_Manifest): string => JSON.stringify([msg.wikiUri, Object.entries(msg.resolved ?? {}).sort()]);
+  const rejoin = (port: MessagePort): Promise<void> => new Promise((resolve, reject) => {
+    if (mounted === null) { reject(new Error("page-island-unstood: no wiki stands on this page to carry over")); return; }
+    takeLine(port, (msg) => {
+      if (documentsOf(msg) !== mounted) { reject(new Error("page-wiki-moved: the vessel that stands now holds other documents for this page's wiki")); return; }
+      line.moveTo(msg.docsPort as unknown as MessagePort);
+      port.postMessage(breath);
+      for (const ask of asked.values()) port.postMessage(ask);
+      resolve();
+    }, reject);
+    port.postMessage(mkReady());
+  });
   return new Promise((resolve, reject) => {
     let context: IslandContext | null = null;
     let hand = "";
     runBrowserSovereignWorker(makeWikiBehavior({
       onBoot: (ctx) => { context = ctx; return browserWikiIslandOnBoot(ctx); },
+      verbs: seatPagePanels,
       ...(options.caps ? { caps: options.caps } : {}),
     }), {
       post: (msg) => {
-        port.postMessage(msg);
-        if (msg.type === "ea" && context) resolve({ context });
+        if (msg.type.startsWith("view:") && "requestId" in msg && typeof msg.requestId === "string") asked.set(msg.requestId, msg);
+        vessel.postMessage(msg);
+        if (msg.type === "ea" && context) { breath = msg; resolve({ context, rejoin }); }
         if (msg.type === "fault") reject(new Error(msg.error));
       },
       listen: (cb) => {
-        port.addEventListener("message", (event) => {
-          if (isWord<PageIslandEnded>(event.data, "page-island:ended")) { port.close(); options.ended?.(); reject(new Error("the vessel ended this page's island")); return; }
-          if (isWord<IslandMsg_Manifest>(event.data, "manifest")) hand = pageHandLockName(event.data);
-          cb(event.data);
-        });
-        port.start();
+        hear = cb;
+        takeLine(options.port, (msg) => {
+          hand = pageHandLockName(msg);
+          mounted = documentsOf(msg);
+          line.moveTo(msg.docsPort as unknown as MessagePort);
+          cb({ ...msg, docsPort: line.port });
+        }, reject);
       },
       soleHand: (take) => holdHand(hand, take),
-      ready: () => port.postMessage(mkReady()),
+      ready: () => vessel.postMessage(mkReady()),
       // The page shares the vessel's origin, so it reads each body from the origin's own content store.
       readsContent: true,
       ...(options.faceKey ? { faceKey: options.faceKey } : {}),

@@ -149,7 +149,7 @@ class FakeTW5Engine {
 // ---------------------------------------------------------------------------
 
 const INSTANCE_ID = "test-adaptor";
-const TARGET_BAG  = "lar:///ha.ka.ba/bags/test-wiki/draft";
+const TARGET_BAG  = "lar:///ha.ka.ba/bags/test-wiki/target";
 const LAR_URI     = "lar:///ha.ka.ba/lares/memes/SESSION";
 const drainQueued = async (): Promise<void> => { for (let i = 0; i < 8; i++) await new Promise<void>((resolve) => setImmediate(resolve)); };
 
@@ -603,7 +603,7 @@ describe("IslandAdaptor — outbound deleteTiddler", () => {
 
   test("CONTROL: an unreached slot or a stand-in ABOVE the working layer, or a stand-in released, leaves the plain retract", async () => {
     const { composite, working } = stackOf();
-    composite.markUnreached([wikiSlotUri("test-wiki", "draft"), WORKING, CANON], [wikiSlotUri("test-wiki", "draft")]);
+    composite.markUnreached([wikiSlotUri("test-wiki", "personal"), WORKING, CANON], [wikiSlotUri("test-wiki", "personal")]);
     expect(await deleteWorkingOnly(composite, working), "nothing unread beneath: plain").toBeNull();
     let unread = true;
     const released = new MemoryTiddlerStore();

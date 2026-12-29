@@ -86,7 +86,7 @@ describe("the faceless floor refuses content verbs by name", () => {
 
   test("V2 — REPACK and the wiki mint and compose verbs refuse the same way", async () => {
     const registry = wire(false);
-    for (const v of ["REPACK", "init-wiki", "add-bag", "remove-bag", "prune-stale"]) {
+    for (const v of ["REPACK", "init-wiki", "add-bag", "remove-bag"]) {
       await expect(registry.get(v)!({}, verbCtx() as never), v).rejects.toThrow(FLOOR);
     }
     expect(capCalls).toEqual([]);

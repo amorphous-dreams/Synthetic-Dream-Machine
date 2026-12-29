@@ -2,42 +2,27 @@
  * vessel-host-surface — SURFACE TRAFFIC REACHES EACH SESSION OVER ITS OWN PORT (browser-vessel-lift slice 4, every tab its
  * own session, the 2026-11-06 ruling).
  *
- * The host once sent surface traffic (frames, phases, rest, coherence, port messages) to ONE surface session, so a second
- * tab's mirror never painted. Now the vessel's surface reaches every admitted session that wears the face the lit vessel
+ * The host once sent surface traffic (phases, coherence, port messages) to ONE surface session, so a second
+ * tab heard none. Now the vessel's surface reaches every admitted session that wears the face the lit vessel
  * boots (THE FACE CHECK: `session.face === litVessel.face`); a session wearing another face, or one not yet admitted, hears
- * none of it. Port traffic (the mirror's road) rides its binding: a binding belongs to the session whose `port:place`
+ * none of it. Port traffic (a page's road) rides its binding: a binding belongs to the session whose `port:place`
  * opened it, its replies reach that session alone, and another session's place on it refuses `binding-not-owned`.
  *
- *   SV1 RED  two admitted sessions of the lit face each hear the vessel's frame over their own port; each hears its OWN
+ *   SV1 RED  two admitted sessions of the lit face each hear the vessel's reading over their own port; each hears its OWN
  *            binding's port traffic and never the other's; a place on the other's binding refuses `binding-not-owned` and
- *            reaches no vessel port. CONTROL: an admitted session of ANOTHER face hears no frame and no port traffic of the
- *            lit face (the face check), and a session greeted but not yet admitted hears no frame.
- *   SV2 RED  a session that closes (pagehide) hears no frame after its close, and its bindings close at the vessel; its loss
- *            frees nothing of the other's: the survivor still hears frames and its own binding's traffic, and its binding
- *            stays open at the vessel. CONTROL: before the close both sessions hear the frame.
- *   SV6 RED  a session admitted for ANOTHER face acts on nothing of the lit face: its control event, its surface switch, its
- *            place and its mirror read never reach the vessel: the read refuses `face-not-worn` by name, and the place `face-dark`
+ *            reaches no vessel port. CONTROL: an admitted session of ANOTHER face hears no reading and no port traffic of the
+ *            lit face (the face check), and a session greeted but not yet admitted hears no reading.
+ *   SV2 RED  a session that closes (pagehide) hears no reading after its close, and its bindings close at the vessel; its loss
+ *            frees nothing of the other's: the survivor still hears readings and its own binding's traffic, and its binding
+ *            stays open at the vessel. CONTROL: before the close both sessions hear the reading.
+ *   SV6 RED  a session admitted for ANOTHER face acts on nothing of the lit face: its surface switch, its
+ *            place and its wake never reach the vessel: the wake and the place each refuse `face-dark` by name
  *            (its face stands neither worn nor lit here; a lit sibling's session places its port, vessel-host-faces HF5).
- *            CONTROL: the same four acts from the lit face's session reach the vessel.
- *   SV7 RED  a control event naming an eventId another session's event still holds pending refuses and never reaches the
- *            vessel; the pending result returns to its own sender alone. CONTROL: the second session's own eventId reaches
- *            the vessel and its result returns to it.
- *   SV4 RED  a session admitted AFTER the vessel lit missed every frame already sent (its mirror never stands: glass-tabs
- *            e2e, the second tab): its admission hears the shown surface whole (every key at its newest, folded from the
- *            frames already sent) over its own port ALONE, under the epoch the other sessions act under; the vessel
- *            repaints nothing and moves no epoch, so no other tab's view moves. CONTROL: the lighting session hears its
- *            frames live, and a late session of ANOTHER face hears no catch-up.
- *   SV5 RED  the catch-up names the surface that shows, never the wiki behind it.
- *   SV8 RED  a session admitted while another session's act waits leaves that act answered `applied`, never
- *            `stale-target` (the golden road's W4: a second tab's arrival once re-minted the epoch under the first tab's
- *            close). CONTROL: the late session paints the current surface.
- *   SV9 RED  the fold lives no longer than the lit vessel: the face's LAST session closes (the house locks with no session
- *            left to hear a floor), the worker relights for ANOTHER face on the same surface slug, and that face's late
- *            session hears nothing of the first face's frames, nor any frame the closed vessel sends after its close.
- *            CONTROL: within the second face's own lighting a late session still catches up on its frames.
+ *            CONTROL: the same three acts from the lit face's session reach the vessel.
+ *   SV9 RED  the face's LAST session closes, the worker relights for ANOTHER face, and no session of it hears anything the closed
+ *            vessel sends after its close. CONTROL: it hears its own vessel's readings.
  *   SV10 RED a face admitted while another face's lock brings its vessel down keeps its light: that lock's end retires
- *            nothing of the new light, so face B's frames fan out and its late session catches up. CONTROL: the lock still
- *            takes face A's fold (B's late session hears nothing of face A).
+ *            nothing of the new light, so face B's readings fan out.
  *   SV11 RED a light's connection events reach the sessions wearing its face alone, and its listener ends with it: a closed
  *            light's late event reaches no session of the relit vessel. CONTROL: each lit face hears its own vessel's.
  *
@@ -52,8 +37,7 @@ import { boundFace, fakeVessel as plainVessel, hostOver, ROUTE, until } from "./
 const OTHER_ROUTE = "the other face keeps another";
 
 type SurfaceHooks = {
-  onFrame?: ((frame: unknown, faces?: readonly (string | null)[]) => void) | undefined;
-  onControlResult?: ((surface: string, result: Extract<VesselToPage, { t: "control-result" }>["result"], faces?: readonly (string | null)[]) => void) | undefined;
+  onCoherence?: ((frame: unknown, faces?: readonly (string | null)[]) => void) | undefined;
   onPortMessage?: ((binding: string, islandKey: string, msg: unknown) => void) | undefined;
 };
 
@@ -65,10 +49,8 @@ function fakeVessel() {
   /** Wikis whose island stands down, each with what its waking waits on; and every wake and placement in the order the vessel saw it. */
   const cold = new Map<string, () => Promise<void>>();
   const order: string[] = [];
-  const controlEvents: string[] = [];
-  const resent: string[] = [];
   const surfaces: string[] = [];
-  const mirrorReads: string[] = [];
+  const wakes: string[] = [];
   let closes = 0;
   /** A close the case holds open: the lock stands in flight until the case lets it go. */
   let closeGate: Promise<void> | null = null;
@@ -78,15 +60,10 @@ function fakeVessel() {
   const openWaits: Array<{ n: number; heard: () => void }> = [];
   const opened = (n: number): Promise<void> => new Promise<void>((heard) => { if (connections.length >= n) heard(); else openWaits.push({ n, heard }); });
   let shown = "w";
-  /** The camera's mount epoch, as the island's camera keeps it: a resend re-mints it, and an act under another answers stale-target. */
-  let epoch = 1;
-  let rev = 0;
-  const acts = new Map<string, { surface: string; mountEpoch: number }>();
   const open = async (o: { idbName: string; face?: string | null } & SurfaceHooks) => {
     // Every surface here speaks to the booted face, as that face's own wiki does.
     const own = [o.face ?? null];
-    hooks.onFrame = (frame) => o.onFrame?.(frame, own);
-    hooks.onControlResult = (surface, result) => o.onControlResult?.(surface, result, own);
+    hooks.onCoherence = (frame) => o.onCoherence?.(frame, own);
     hooks.onPortMessage = o.onPortMessage;
     const listeners = new Set<(state: unknown) => void>();
     connections.push(listeners);
@@ -106,27 +83,14 @@ function fakeVessel() {
         close: (binding: string) => { closed.push(binding); },
       },
       flush: async () => undefined, close: async () => { closes++; await closeGate; },
-      sendControlEvent: (surface: string, ev: { eventId: string; mountEpoch?: number }) => {
-        controlEvents.push(ev.eventId);
-        acts.set(ev.eventId, { surface, mountEpoch: ev.mountEpoch ?? epoch });
-      },
-      resend: (surface: string) => { resent.push(surface); epoch++; return { ok: true as const }; },
       activeSurface: () => shown,
       setActiveSurface: (surface: string) => { surfaces.push(surface); shown = surface; },
-      mirrorInputs: (surface: string) => { mirrorReads.push(surface); return {}; },
+      openWiki: (surface: string) => { wakes.push(surface); return null; },
     };
   };
-  /** The camera paints the shown surface: the keys named, each under a fresh revision, under the epoch it stands in. */
-  const paint = (keys: Record<string, string>): void => hooks.onFrame!({
-    type: "lar:frame", surface: shown, wikiUri: "lar:///w", cameraId: "lar:story", mountEpoch: epoch, sensedRevision: {},
-    keys: Object.entries(keys).map(([key, v]) => (key === "lar:style" ? { key, rev: ++rev, css: v } : { key, rev: ++rev, html: v })),
-  });
-  /** The camera answers one act: applied under the epoch it was made in, stale-target under any other. */
-  const answer = (eventId: string): void => {
-    const act = acts.get(eventId)!;
-    hooks.onControlResult!(act.surface, { type: "lar:control-result", eventId, cameraId: "lar:story", mountEpoch: epoch, status: act.mountEpoch === epoch ? "applied" : "stale-target" } as never);
-  };
-  return { open, hooks, placed, closed, cold, order, controlEvents, resent, surfaces, mirrorReads, show: (s: string) => { shown = s; }, paint, answer, epoch: () => epoch, closes: () => closes,
+  /** The lit vessel says one coherence reading. */
+  const say = (words: string): void => hooks.onCoherence!({ words });
+  return { open, hooks, placed, closed, cold, order, surfaces, wakes, show: (s: string) => { shown = s; }, say, closes: () => closes,
     holdClose: (): (() => void) => { let open = (): void => undefined; closeGate = new Promise<void>((r) => { open = r; }); return () => { closeGate = null; open(); }; },
     connections, opened };
 }
@@ -137,7 +101,7 @@ type Tab = ReturnType<ReturnType<typeof hostOver>>;
 const openOn = (binding: string) => ({ t: "port:place", surface: "lararium", binding, msg: { type: "port:open", portId: binding } });
 
 describe("surface traffic reaches each session over its own port", () => {
-  test("SV1 RED both sessions of the lit face hear the frame; each hears its own binding alone — CONTROL: another face hears nothing", async () => {
+  test("SV1 RED both sessions of the lit face hear the reading; each hears its own binding alone — CONTROL: another face hears nothing", async () => {
     const idbName = `host-surface-${crypto.randomUUID()}`;
     const face = await boundFace(idbName);
     const other = await boundFace(idbName, OTHER_ROUTE);
@@ -152,10 +116,10 @@ describe("surface traffic reaches each session over its own port", () => {
     await until("G admitted (its own face, its own unlock)", g.admitted);
     expect(g.heard.some((m) => m.t === "ended"), "the other face's own unlock admitted its session").toBe(false);
 
-    v.hooks.onFrame!({ n: 1 });
-    // barrier: A hears the frame (the surface it lit)
-    await until("A hears the frame", () => a.all("frame").length > 0);
-    await until("B hears the frame over its own port", () => b.all("frame").length > 0);
+    v.hooks.onCoherence!({ n: 1 });
+    // barrier: A hears the reading (the surface it lit)
+    await until("A hears the reading", () => a.all("coherence").length > 0);
+    await until("B hears the reading over its own port", () => b.all("coherence").length > 0);
 
     a.send(openOn("bind-a"));
     b.send(openOn("bind-b"));
@@ -174,20 +138,20 @@ describe("surface traffic reaches each session over its own port", () => {
     expect(b.heard.find((m) => m.t === "port:refused" && m.binding === "bind-a"), "a binding another session owns refuses by name").toMatchObject({ reason: "binding-not-owned" });
     expect(v.placed.filter((p) => p.binding === "bind-a"), "the refused place never reached the vessel").toHaveLength(1);
 
-    expect(g.all("frame"), "CONTROL (the face check): a session of another face hears no frame of the lit face").toEqual([]);
+    expect(g.all("coherence"), "CONTROL (the face check): a session of another face hears no reading of the lit face").toEqual([]);
     expect(g.all("port-msg"), "CONTROL: nor any of its port traffic").toEqual([]);
 
-    // CONTROL: a session greeted but not yet admitted hears no frame (its ceremony never answers).
+    // CONTROL: a session greeted but not yet admitted hears no reading (its ceremony never answers).
     const pending = sit({ face, route: null });
     await until("the pending greeting", () => pending.heard.some((m) => m.t === "greeting"));
-    v.hooks.onFrame!({ n: 2 });
-    await until("A hears the second frame", () => a.all("frame").length > 1);
+    v.hooks.onCoherence!({ n: 2 });
+    await until("A hears the second reading", () => a.all("coherence").length > 1);
     await settle();
-    expect(pending.all("frame"), "CONTROL: an unadmitted session hears no frame").toEqual([]);
-    expect(g.all("frame"), "CONTROL: the other face still hears none").toEqual([]);
+    expect(pending.all("coherence"), "CONTROL: an unadmitted session hears no reading").toEqual([]);
+    expect(g.all("coherence"), "CONTROL: the other face still hears none").toEqual([]);
   });
 
-  test("SV2 RED a closed session hears no more frames and its bindings close; the survivor loses nothing — CONTROL: both heard before", async () => {
+  test("SV2 RED a closed session hears no more readings and its bindings close; the survivor loses nothing — CONTROL: both heard before", async () => {
     const idbName = `host-surface-close-${crypto.randomUUID()}`;
     const face = await boundFace(idbName);
     const v = fakeVessel();
@@ -200,91 +164,24 @@ describe("surface traffic reaches each session over its own port", () => {
     b.send(openOn("bind-b"));
     await until("both bindings placed", () => v.placed.length === 2);
 
-    v.hooks.onFrame!({ n: 1 });
-    await until("CONTROL: A hears the frame", () => a.all("frame").length === 1);
-    await until("CONTROL: B hears the frame", () => b.all("frame").length === 1);
+    v.hooks.onCoherence!({ n: 1 });
+    await until("CONTROL: A hears the reading", () => a.all("coherence").length === 1);
+    await until("CONTROL: B hears the reading", () => b.all("coherence").length === 1);
 
     a.send({ t: "page:life", life: "pagehide" });
     await until("A's binding closes at the vessel with its session", () => v.closed.includes("bind-a"));
-    v.hooks.onFrame!({ n: 2 });
+    v.hooks.onCoherence!({ n: 2 });
     v.hooks.onPortMessage!("bind-b", "isle", { to: "b" });
     v.hooks.onPortMessage!("bind-a", "isle", { to: "a, gone" });
-    await until("B hears the frame after A's close", () => b.all("frame").length === 2);
+    await until("B hears the reading after A's close", () => b.all("coherence").length === 2);
     await until("B hears its own binding after A's close", () => b.all("port-msg").some((m) => m.binding === "bind-b"));
     await settle();
-    expect(a.all("frame"), "a closed session hears no frame after its close").toHaveLength(1);
+    expect(a.all("coherence"), "a closed session hears no reading after its close").toHaveLength(1);
     expect(a.all("port-msg"), "nor its gone binding's traffic").toEqual([]);
     expect(v.closed, "A's loss closes nothing of B's").not.toContain("bind-b");
   });
 
-  test("SV4 RED a late session hears the shown surface whole, alone, under the held epoch — CONTROL: the lighting session and another face hear none", async () => {
-    const idbName = `host-surface-late-${crypto.randomUUID()}`;
-    const face = await boundFace(idbName);
-    const other = await boundFace(idbName, OTHER_ROUTE);
-    const v = fakeVessel();
-    const sit = hostOver(idbName, v.open);
-    const a = sit({ face });
-    await until("A admitted", a.admitted);
-    v.paint({ "lar:surface": "<p>one</p>", "lar:style": "p{}" });
-    v.paint({ "lar:surface": "<p>two</p>" });
-    expect(a.all("frame"), "CONTROL: the session that lit the vessel hears its frames live").toHaveLength(2);
-
-    const b = sit({ face });
-    await until("B admitted", b.admitted);
-    await until("B hears the shown surface over its own port", () => b.all("frame").length > 0);
-    expect(v.resent, "a late session moves no epoch: the vessel repaints nothing").toEqual([]);
-    const caught = b.all("frame")[0]!;
-    expect(caught.frame.surface).toBe("w");
-    expect(caught.frame.mountEpoch, "the catch-up rides the epoch the others act under").toBe(v.epoch());
-    expect(Object.fromEntries(caught.frame.keys.map((k) => [k.key, k.html ?? k.css])), "every key whole, each at its newest").toEqual({ "lar:surface": "<p>two</p>", "lar:style": "p{}" });
-    expect(a.all("frame"), "one tab's arrival never moves what the others show").toHaveLength(2);
-
-    const g = sit({ face: other, route: OTHER_ROUTE });
-    await until("G admitted (its own face)", g.admitted);
-    await settle();
-    expect(g.all("frame"), "CONTROL: a session of another face hears no catch-up of the lit face's surface").toEqual([]);
-    expect(v.resent).toEqual([]);
-  });
-
-  test("SV5 RED a tab joining while surface X shows catches up on X, never the wiki — CONTROL: the joining tab paints X", async () => {
-    const idbName = `host-surface-shown-${crypto.randomUUID()}`;
-    const face = await boundFace(idbName);
-    const v = fakeVessel();
-    const sit = hostOver(idbName, v.open);
-    const a = sit({ face });
-    await until("A admitted", a.admitted);
-    v.paint({ "lar:surface": "<p>wiki</p>" });
-    v.show("daemon");
-    v.paint({ "lar:surface": "<p>daemon</p>" });
-    const b = sit({ face });
-    await until("B admitted", b.admitted);
-    await until("CONTROL: the joining tab paints the shown surface over its own port", () => b.all("frame").length > 0);
-    await settle();
-    const surfaces = b.all("frame").map((m) => m.frame.surface);
-    expect(surfaces, "the catch-up names the surface that shows, so no tab flips").toEqual(["daemon"]);
-    expect(v.resent).toEqual([]);
-  });
-
-  test("SV8 RED a late session leaves another's waiting act applied, never stale-target — CONTROL: the late session paints", async () => {
-    const idbName = `host-surface-race-${crypto.randomUUID()}`;
-    const face = await boundFace(idbName);
-    const v = fakeVessel();
-    const sit = hostOver(idbName, v.open);
-    const a = sit({ face });
-    await until("A admitted", a.admitted);
-    v.paint({ "lar:surface": "<p>sentinel</p>" });
-    a.send({ t: "control-event", surface: "w", ev: { eventId: "evClose", mountEpoch: v.epoch() } });
-    await until("A's close reaches the vessel", () => v.controlEvents.includes("evClose"));
-
-    const b = sit({ face });
-    await until("B admitted", b.admitted);
-    v.answer("evClose");
-    const results = a.all("control-result");
-    expect(results.map((m) => [m.result.eventId, m.result.status]), "A's act answers under the epoch it was made in").toEqual([["evClose", "applied"]]);
-    await until("CONTROL: B paints the current surface", () => b.all("frame").length > 0);
-  });
-
-  test("SV9 RED the last close takes the fold with the vessel; a relit face hears nothing of the old — CONTROL: its own late session catches up", async () => {
+  test("SV9 RED a relit face hears nothing of the closed vessel — CONTROL: it hears its own", async () => {
     const idbName = `host-surface-relight-${crypto.randomUUID()}`;
     const faceA = await boundFace(idbName);
     const faceB = await boundFace(idbName, OTHER_ROUTE);
@@ -292,9 +189,9 @@ describe("surface traffic reaches each session over its own port", () => {
     const sit = hostOver(idbName, v.open);
     const a = sit({ face: faceA });
     await until("A admitted", a.admitted);
-    v.paint({ "lar:surface": "<p>face A's own words</p>" });
-    expect(a.all("frame"), "A hears its frame live").toHaveLength(1);
-    const closedVesselFrame = v.hooks.onFrame!;
+    v.say("face A's own words");
+    expect(a.all("coherence"), "A hears its reading").toHaveLength(1);
+    const closedVessel = v.hooks.onCoherence!;
 
     a.send({ t: "page:life", life: "pagehide" });
     await until("A's last close brings the vessel down", () => v.closes() === 1);
@@ -302,27 +199,15 @@ describe("surface traffic reaches each session over its own port", () => {
 
     const b1 = sit({ face: faceB, route: OTHER_ROUTE });
     await until("B1 admitted (face B lights the vessel anew)", b1.admitted);
-    closedVesselFrame({
-      type: "lar:frame", surface: "w", wikiUri: "lar:///w", cameraId: "lar:aside", mountEpoch: 1, sensedRevision: {},
-      keys: [{ key: "lar:surface", rev: 99, html: "<p>face A's late words</p>" }],
-    });
-    const b2 = sit({ face: faceB, route: OTHER_ROUTE });
-    await until("B2 admitted", b2.admitted);
+    closedVessel({ words: "face A's late words" });
     await settle();
-    const said = (t: Tab) => JSON.stringify(t.all("frame"));
-    expect(said(b2), "a late session of face B hears nothing of face A's frames").not.toContain("face A");
-    expect(said(b1), "the closed vessel's late frame reaches no session of the relit vessel").not.toContain("face A");
-    expect(b2.all("frame")).toEqual([]);
-
-    v.paint({ "lar:surface": "<p>face B's own words</p>" });
-    const b3 = sit({ face: faceB, route: OTHER_ROUTE });
-    await until("B3 admitted", b3.admitted);
-    await until("CONTROL: a late session within face B's lighting catches up", () => b3.all("frame").length > 0);
-    expect(said(b3)).toContain("face B's own words");
-    expect(said(b3)).not.toContain("face A");
+    const said = (t: Tab) => JSON.stringify(t.all("coherence"));
+    expect(said(b1), "the closed vessel's late reading reaches no session of the relit vessel").not.toContain("face A");
+    v.say("face B's own words");
+    expect(said(b1)).toContain("face B's own words");
   });
 
-  test("SV10 RED a face admitted while another face's lock brings its vessel down keeps its light: its frames fan out and its late session catches up — CONTROL: the lock takes the first face's fold", async () => {
+  test("SV10 RED a face admitted while another face's lock brings its vessel down keeps its light: its readings fan out", async () => {
     const idbName = `host-surface-lock-race-${crypto.randomUUID()}`;
     const faceA = await boundFace(idbName);
     const faceB = await boundFace(idbName, OTHER_ROUTE);
@@ -332,7 +217,7 @@ describe("surface traffic reaches each session over its own port", () => {
     const sit = hostOver(idbName, v.open, { onAdmissionWaits: () => waitHeard() });
     const a = sit({ face: faceA });
     await until("A admitted", a.admitted);
-    v.paint({ "lar:surface": "<p>face A's own words</p>" });
+    v.say("face A's own words");
 
     // A's last close runs the lock; its vessel's close stands open while face B's first tab asks.
     const letGo = v.holdClose();
@@ -345,14 +230,9 @@ describe("surface traffic reaches each session over its own port", () => {
     await until("B1 admitted", b1.admitted);
     await settle();
 
-    const said = (t: Tab) => JSON.stringify(t.all("frame"));
-    v.paint({ "lar:surface": "<p>face B's own words</p>" });
+    const said = (t: Tab) => JSON.stringify(t.all("coherence"));
+    v.say("face B's own words");
     expect(said(b1), "the lock that closed face A's vessel leaves face B's light standing: B's frame fans out").toContain("face B's own words");
-    const b2 = sit({ face: faceB, route: OTHER_ROUTE });
-    await until("B2 admitted", b2.admitted);
-    await until("B2 catches up on face B's frames", () => b2.all("frame").length > 0);
-    expect(said(b2)).toContain("face B's own words");
-    expect(said(b2), "CONTROL: face A's fold left with its lock").not.toContain("face A");
   });
 
   test("SV11 RED a light's connection events reach its own face's sessions alone and end with it — CONTROL: the lit face hears its own", async () => {
@@ -397,66 +277,27 @@ describe("surface traffic reaches each session over its own port", () => {
     const replyOf = (t: Tab, callId: string) => t.heard.find((m) => m.t === "reply" && m.callId === callId);
     const refusalOf = (t: Tab, binding: string) => t.heard.find((m) => m.t === "port:refused" && m.binding === binding);
 
-    g.send({ t: "control-event", surface: "lararium", ev: { eventId: "evG" } });
     g.send({ t: "set-surface", surface: "g-surface" });
     g.send(openOn("bind-g"));
-    g.send({ t: "read:mirror-inputs", callId: "read-g", surface: "g-read" });
+    g.send({ t: "open-wiki", callId: "wake-g", surface: "g-wiki" });
     await until("G's place answers", () => refusalOf(g, "bind-g") !== undefined || v.placed.some((p) => p.binding === "bind-g"));
-    await until("G's mirror read answers", () => replyOf(g, "read-g") !== undefined);
+    await until("G's wake answers", () => replyOf(g, "wake-g") !== undefined);
 
-    // CONTROL, and the barrier: the lit face's own four acts, sent after G's, reach the vessel.
-    a.send({ t: "control-event", surface: "lararium", ev: { eventId: "evA" } });
+    // CONTROL, and the barrier: the lit face's own three acts, sent after G's, reach the vessel.
     a.send({ t: "set-surface", surface: "a-surface" });
     a.send(openOn("bind-a"));
-    a.send({ t: "read:mirror-inputs", callId: "read-a", surface: "a-read" });
-    await until("CONTROL: A's control event reaches the vessel", () => v.controlEvents.includes("evA"));
+    a.send({ t: "open-wiki", callId: "wake-a", surface: "a-wiki" });
     await until("CONTROL: A's surface switch reaches the vessel", () => v.surfaces.includes("a-surface"));
     await until("CONTROL: A's place reaches the vessel", () => v.placed.some((p) => p.binding === "bind-a"));
-    await until("CONTROL: A's mirror read answers", () => replyOf(a, "read-a") !== undefined);
-    expect(replyOf(a, "read-a"), "CONTROL: A's read answers ok").toMatchObject({ ok: true });
+    await until("CONTROL: A's wake answers", () => replyOf(a, "wake-a") !== undefined);
+    expect(replyOf(a, "wake-a"), "CONTROL: A's wake answers ok").toMatchObject({ ok: true });
     await settle();
 
-    expect(v.controlEvents, "G's control event never reaches the lit face's vessel").toEqual(["evA"]);
     expect(v.surfaces, "G's surface switch never moves the lit face's surface").toEqual(["a-surface"]);
     expect(v.placed.map((p) => p.binding), "G's place never reaches a vessel port").toEqual(["bind-a"]);
-    expect(v.mirrorReads, "G reads no mirror input of the lit face").toEqual(["a-read"]);
+    expect(v.wakes, "G wakes no wiki of the lit face").toEqual(["a-wiki"]);
     expect(refusalOf(g, "bind-g"), "G's place refuses by name: its face stands dark here").toMatchObject({ reason: "face-dark" });
-    expect(replyOf(g, "read-g"), "G's mirror read refuses by name").toMatchObject({ ok: false, error: { refusal: "face-dark" } });
-  });
-
-  test("SV7 RED a control event naming another session's pending eventId refuses — CONTROL: its own eventId acts", async () => {
-    const idbName = `host-surface-pending-${crypto.randomUUID()}`;
-    const face = await boundFace(idbName);
-    const v = fakeVessel();
-    const sit = hostOver(idbName, v.open);
-    const a = sit({ face });
-    await until("A admitted", a.admitted);
-    const b = sit({ face });
-    await until("B admitted", b.admitted);
-    const results = (t: Tab) => t.all("control-result").map((m) => m.result.eventId);
-    const result = (eventId: string) => ({ eventId } as Extract<VesselToPage, { t: "control-result" }>["result"]);
-
-    a.send({ t: "control-event", surface: "lararium", ev: { eventId: "evX" } });
-    await until("A's event reaches the vessel", () => v.controlEvents.includes("evX"));
-    b.send({ t: "control-event", surface: "lararium", ev: { eventId: "evX" } });
-    b.send({ t: "control-event", surface: "lararium", ev: { eventId: "evB" } });
-    await until("CONTROL: B's own event reaches the vessel", () => v.controlEvents.includes("evB"));
-    expect(v.controlEvents, "B's event under A's pending eventId never reaches the vessel").toEqual(["evX", "evB"]);
-    // THE RETRY LAW (dreamdom-port-contract #/retry-law): a resend that meets its act still waiting draws a named, causal reply to its
-    // sender, so the page counts that send as acknowledged; it never reaches the vessel a second time.
-    a.send({ t: "control-event", surface: "lararium", ev: { eventId: "evX" } });
-    const pendings = (t: Tab) => t.all("control-pending").map((m) => m.eventId);
-    await until("A's resend draws the pending reply", () => pendings(a).length > 0);
-    expect(pendings(a), "A's resend of its waiting act hears it pending").toEqual(["evX"]);
-    expect(pendings(b), "B's send under A's pending eventId hears it pending too, and reaches nothing").toEqual(["evX"]);
-    expect(v.controlEvents, "CONTROL: no resend reaches the vessel twice").toEqual(["evX", "evB"]);
-
-    v.hooks.onControlResult!("lararium", result("evX"));
-    v.hooks.onControlResult!("lararium", result("evB"));
-    expect(results(a), "A's pending result returns to A").toEqual(["evX"]);
-    expect(results(b), "CONTROL: B hears its own result alone").toEqual(["evB"]);
-    v.hooks.onControlResult!("lararium", result("unknown"));
-    expect([results(a), results(b)], "a result no session asked for reaches every session of the face").toEqual([["evX", "unknown"], ["evB", "unknown"]]);
+    expect(replyOf(g, "wake-g"), "G's wake refuses by name").toMatchObject({ ok: false, error: { refusal: "face-dark" } });
   });
 
   test("SV8 RED a port that opens on a cooled wiki wakes it first, and a write sent behind the open waits its turn; a retired wiki's open refuses by name", async () => {

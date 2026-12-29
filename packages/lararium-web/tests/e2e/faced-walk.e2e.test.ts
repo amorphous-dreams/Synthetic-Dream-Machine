@@ -24,6 +24,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Locator, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 
 const SHOTS = process.env["LAR_FACED_SHOTS"];
 type Tw = { $tw: any; lares: any };
@@ -58,8 +59,7 @@ const stood = async (): Promise<void> => {
 };
 const hermOpen = () => page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis?.get("herm")?.status === "open", undefined, FOREVER);
 /** Nothing waits to leave on any port, and the saving line shows no word. */
-const quiet = () => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw;
-  return lares.page.adaptor.quiescent() && $tw.lares.wikis.unkept().length === 0 && $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/saving/]]").length === 0; }, undefined, FOREVER);
+const quiet = (): Promise<void> => pageRested(page, { ...FOREVER, line: true });
 const story = (...list: string[]) => page.evaluate((titles) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: titles })); }, list);
 const storyList = (): Promise<string[]> => page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"));
 const alerts = (): Promise<string[]> => page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t: string) => $tw.wiki.getTiddlerText(t)); });

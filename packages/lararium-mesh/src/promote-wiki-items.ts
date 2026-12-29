@@ -12,7 +12,7 @@ import type { PromoteItem } from "./promote-door.js";
 async function ownLayers(wiki: string, addressSecret: () => Promise<Uint8Array | null>): Promise<ReadonlyMap<string, string>> {
   const secret = await addressSecret();
   if (secret === null) return new Map();
-  try { return new Map((["draft", "personal", "working"] as const).map((kind) => [wikiSlotUri(wiki, kind), layerDocUrl(wikiAddressKey(secret, wiki), kind)])); }
+  try { return new Map((["personal", "working"] as const).map((kind) => [wikiSlotUri(wiki, kind), layerDocUrl(wikiAddressKey(secret, wiki), kind)])); }
   finally { secret.fill(0); }
 }
 
@@ -30,7 +30,7 @@ export function promoteWikiItems(opts: { read: (url: string) => Promise<LarDoc |
     const items = new Map<string, PromoteItem>(), seen = new Set<string>();
     const working = wikiSlotUri(wiki, "working"), place = isHermWiki(wiki) ? await opts.place() : null;
     const own = isHermWiki(wiki) ? null : await ownLayers(wiki, opts.addressSecret);
-    for (const bag of [wikiSlotUri(wiki, "draft"), wikiSlotUri(wiki, "personal"), working, wikiBagUri(wiki)]) {
+    for (const bag of [wikiSlotUri(wiki, "personal"), working, wikiBagUri(wiki)]) {
       const url = tiddlerText(place && bag === working ? ownEntry(place.tiddlers, floorSlotTitle(wiki, "working")) : ownEntry(catalog?.tiddlers, bag)) ?? own?.get(bag);
       if (!url) continue;
       try {

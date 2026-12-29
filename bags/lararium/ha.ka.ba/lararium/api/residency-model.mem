@@ -199,9 +199,8 @@ The recipe carries a Tai Chi symmetry around the wiki's canon (`bags/{slug}`) (s
 
 ```
               wikis/{slug}/temp     ─  YIN / Podge — in-memory, this device, no key
-              wikis/{slug}/draft    ┐  YIN / Podge — CRDT coordinates ABOVE the canon
-              wikis/{slug}/personal │  carry operator-private scope; keyed by
-              wikis/{slug}/working  ┘  (PersonaGroup × recipe-fingerprint)
+              wikis/{slug}/personal ┐  YIN / Podge — CRDT coordinates ABOVE the canon;
+              wikis/{slug}/working  ┘  keyed by (PersonaGroup × recipe-fingerprint)
         ┌───  bags/{slug}  ── CHAO / spin / Taiji ──────────────────────────┐
         │     the wiki's canon — the live coordinate where shared activity   │
         │     accumulates: multiplayer, multi-session, the spinning surface  │
@@ -211,7 +210,7 @@ The recipe carries a Tai Chi symmetry around the wiki's canon (`bags/{slug}`) (s
               lararium      ┘  carry structured canon, mesh-shared, read-stable
 ```
 
-A tiddler MAY hold residency in multiple Yin coordinates simultaneously (personal note that also drafted into `wikis/{slug}/draft`), or multiple Yang coordinates (lore cross-referenced into two libraries), or both (live edit in `wikis/{slug}/working` shadowing a canonical version in `bags/{slug}` or a canon library). The recipe walks the stack in priority order.
+A tiddler MAY hold residency in multiple Yin coordinates simultaneously (a note in `wikis/{slug}/personal` over the same page in `wikis/{slug}/working`), or multiple Yang coordinates (lore cross-referenced into two libraries), or both (live edit in `wikis/{slug}/working` shadowing a canonical version in `bags/{slug}` or a canon library). The recipe walks the stack in priority order.
 
 <<~/ahu>>
 
@@ -299,6 +298,6 @@ rhymes with this model's thermal residency yet stays distinct (retrieval grain, 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aDlYVVaM25K21CtCpAn48o02G-GhnNV9SYBrDefX7ok`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gP9rQDF_o5k08BiPVTfdxDMuItnWkUHITB87P6b9kgI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -2,11 +2,12 @@
  * A DRAFT HEARS WHEN ITS PAGE MOVED, AND CATCHES UP WHEN A PERSON SAYS SO (lar:///ha.ka.ba/memory/rulings/a-draft-remembers-which-page-it-left).
  * Ana holds the draft; Ben changes the page from another device. Stories: lar:///ha.ka.ba/course/stories-for-the-page-and-the-fork.
  */
+import { forwarderAt } from "../src/relink-caught.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { stand } from "../src/modules/draft-accept.js";
 import type { DraftAnswers } from "../src/draft-fork.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { BAGS, openDraft, peerWrite, saveSequence, shore, stopShores, typeInto, type Rig } from "./wiki-shore-rig.js";
+import { BAGS, openDraft, peerWrite, remote, saveSequence, shore, stopShores, typeInto, type Rig } from "./wiki-shore-rig.js";
 
 const SOUP = "Soup", D = "Draft of 'Soup'", TEXT = "one\ntwo\nthree\nfour\n";
 afterEach(stopShores);
@@ -46,12 +47,14 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
 
   test("both change one line: Ana's draft keeps hers, and Ben's stands beside it as a copy that asks for nothing", async () => {
     const k = await kitchen(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
-    await k.ben({ text: "one\nTWO ben\nthree\nFOUR ben\n", caption: "old" });
+    await k.ben({ text: "one\nTWO ben\nthree\nFOUR ben\n", caption: "old", modifier: "81b0e2c8ae58" });
     expect([k.state(), k.asks().clashes]).toEqual(["clash", ["text"]]);
+    k.a.wiki.addTiddler({ title: "$:/status/UserName", text: "bf7c7adfb525" });
     k.answers().accept(D, k.asks().seen); await k.a.rest();
     expect([k.a.says(D), k.state()]).toEqual(["one\nTWO ana\nthree\nFOUR ben\n", "still"]);
     const [copy, ...more] = k.drafts().filter((title) => title !== D);
     expect([more, k.a.says(copy!), k.state(copy!), k.fork(copy!)]).toEqual([[], "one\nTWO ben\nthree\nFOUR ben\n", "copy", undefined]);
+    expect([copy, k.a.wiki.getTiddler(copy!)!.fields["modifier"]], "the copy rests on Ana's desk and still names Ben as its writer").toEqual([expect.stringMatching(/^Draft of 'Soup' by bf7c7adfb525 #/), "81b0e2c8ae58"]);
   });
 
   test("Ben saves again while Ana reads the preview: she takes what she saw, and his newer words raise it anew", async () => {
@@ -95,6 +98,20 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     await k.r.working.put({ tiddler: { title: D, "draft.of": SOUP, "draft.title": SOUP, text: "mine" }, meta: { fork: { bag: BAGS.working, title: SOUP, heads: ["f".repeat(64)] } } }, { kind: "crdt-remote", edgeIsland: "desk" });
     await k.a.rest();
     expect(k.state()).toBe("no-fork-point");
+  });
+
+  test("another hand renames the page: the draft never takes the pointer's words, and once it follows it meets the page by its former reading", async () => {
+    const NEW = "Stew", s = await shore({ working: [{ title: "Soup", text: "one\ntwo\nthree" }] }), draft = await s.draftOf("Soup", "one\ntwo\nthree");
+    s.type(draft, { text: "one\ntwo\nthree\nmine" }); await s.rest();
+    const answers = (s.wiki as unknown as { draftAnswers: DraftAnswers }).draftAnswers;
+    await s.peer("working", async (store) => { await store.writeFamily([{ tiddler: { title: NEW, text: "ONE\ntwo\nthree" } }, { tiddler: forwarderAt("Soup", NEW) }] as never, [], remote); }); await s.rest();
+    expect([answers.of(draft)!.state, answers.of(draft)!.changed, answers.accept(draft, answers.of(draft)!.seen)]).toEqual(["renamed", [], false]);
+    s.type(draft, { "draft.of": NEW, "draft.title": NEW }); await s.rest();
+    const met = answers.of(draft)!;
+    expect([met.state, met.side("merged", "text")]).toEqual(["moved", "ONE\ntwo\nthree\nmine"]);
+    expect(answers.accept(draft, met.seen)).toBe(true); await s.rest();
+    s.save(draft); await s.rest();
+    expect([s.says(NEW), s.fields("Soup")["forward-to"]]).toEqual(["ONE\ntwo\nthree\nmine", NEW]);
   });
 
   test("a draft copied or renamed carries the fork point its words came with", async () => {
@@ -207,7 +224,7 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
       .toEqual([["moved"], ["caption", "text"], [], ["ben"], ["one\nTWO ana\nthree\nFOUR ben\n"], []]);
     expect(ask("lar.draft.state[]", SOUP), "a page that drafts nothing answers nothing").toEqual([]);
     let press: (event: { param?: string; paramObject?: { seen?: string } }) => boolean = () => true;
-    stand({ wiki: k.a.wiki as never, rootWidget: { addEventListener: (_type, hear) => { press = hear; } } });
+    stand({ wiki: k.a.wiki as never, rootWidget: { addEventListener: (type, hear) => { if (type === "lar-draft-accept") press = hear; } } });
     expect(press({ param: D, paramObject: { seen: ask("lar.draft.seen[]")[0]! } })).toBe(false); await k.a.rest();
     expect([ask("lar.draft.state[]"), ask("lar.draft.seen[]"), k.a.says(D)]).toEqual([["still"], [], "one\nTWO ana\nthree\nFOUR ben\n"]);
   });

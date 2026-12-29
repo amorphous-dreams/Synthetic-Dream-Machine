@@ -85,7 +85,6 @@ const browserNode = {
       "tests/place-claim-storm.test.ts",
       "tests/secure-context-gate.test.ts",
       "tests/seed-wrap-prf.test.ts",
-      "tests/surface-return-leg.test.ts",
       "tests/vessel-lock.test.ts",
       "tests/vessel-lock-names.test.ts",
       "tests/ward-attempts-five.test.ts",

@@ -18,7 +18,6 @@ import { liftFaceCatalogEntries, catalogEntryHalf } from "@lararium/mesh/catalog
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
-import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { setFields, storedLarRecord } from "@lararium/mesh/stored-record";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
@@ -35,7 +34,6 @@ import { lateWords } from "../src/anon-lift.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "ab".repeat(32);
-const DID = didFromVerifyingKey(VERIFYING_KEY);
 
 async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyRefusal | null; daemon?: CompositeStore } = {}) {
   const kh = new KeyhiveProvider();
@@ -52,7 +50,7 @@ async function house(opts: { state?: CompositeStore | null; floorKey?: FloorKeyR
   // The vessel's fixed-title state (its secret home); `null`, a place that opened none (a faceless or locked floor).
   const control = opts.state === null ? null : opts.state ?? (() => { const s = new CompositeStore(); s.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true }); return s; })();
   const order: string[] = [];
-  const base = { repo, daemonStore: daemon, ...(control ? { state: control } : {}), floor: floorRegistry, catalog: makeCatalogAccessor(repo, catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY };
+  const base = { repo, daemonStore: daemon, ...(control ? { state: control } : {}), floor: floorRegistry, catalog: makeCatalogAccessor(repo, catalogHandle.url), mintedByHex: () => VERIFYING_KEY };
   // The veil floor: no face.
   const floor = makeSlotDocResolver({ ...base, faceSeated: async () => false,
     announceFloor: (slug, kind, documentId) => { order.push(`announce:${slug}:${kind}:${documentId}`); } });
@@ -86,7 +84,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(entry?.tiddler["minted-by"]).toBe(VERIFYING_KEY);
     // Named to the vessel's sealed map as the vessel's own, once, before any entry could land in it.
     expect(h.order.filter((o) => o.startsWith("announce:garden:working:"))).toEqual([`announce:garden:working:${out.workingUrl!.replace(/^automerge:/, "")}`]);
-    expect(h.order.length, "the floor's three documents each announce once (working, draft, personal: F1)").toBe(3);
+    expect(h.order.length, "the floor's two documents each announce once (working, personal: F1)").toBe(2);
     expect((await h.floor.bindings(h.fingerprint, h.trace, "garden")).workingUrl, "one floor document per wiki").toBe(out.workingUrl);
     expect((await h.floor.slotDoc("garden", "working", { mint: false }))?.reach).toBe("vessel-only");
     await h.done();
@@ -275,10 +273,9 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     // THE SEAL'S RE-FILE GETS NAMED ONCE, after the control entry left.
     expect(await h.daemon.get(floorSlotTitle("tabs", "canon"))).toBeFalsy();
     expect(h.lifted).toEqual([`tabs:${canon.documentId}`]);
-    // DRAFT AND PERSONAL STILL RESOLVE under the same fingerprint, and the working entries rest in the face's working layer.
+    // PERSONAL STILL RESOLVES under the same fingerprint, and the working entries rest in the face's working layer.
     const after = await faced.bindings(await computeRecipeFingerprint({ wikiDocId: tiddlerText(entry)!, libraryBagDocIds: [] }), trace, "tabs");
     expect(after.personalUrl).toMatch(/^automerge:/);
-    expect(after.draftUrl).toMatch(/^automerge:/);
     expect(await h.read(after.workingUrl!, "Working Note")).toBe("written at the floor");
     // A REPLAY RE-FILES NOTHING.
     const again = await faced.liftFloor();
@@ -286,51 +283,49 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(h.lifted).toEqual([`tabs:${canon.documentId}`]);
     await h.done();
   });
-  test("RED F1 — a keyed floor names a wiki's DRAFT and PERSONAL documents in its own registry, each announced before its entry; the catalog and the daemon's binding entries name neither", async () => {
+  test("RED F1 — a keyed floor names a wiki's PERSONAL document in its own registry, announced before its entry; the daemon's binding entries never name it", async () => {
     const h = await house({ state: null });
     const out = await h.floor.bindings(h.fingerprint, h.trace, "garden");
-    for (const kind of ["draft", "personal"] as const) {
-      const url = kind === "draft" ? out.draftUrl : out.personalUrl;
+    for (const kind of ["personal"] as const) {
+      const url = out.personalUrl;
       const entry = await h.daemon.get(floorSlotTitle("garden", kind));
       expect(tiddlerText(entry), `the floor registry names the ${kind} document`).toBe(url);
       expect(entry?.tiddler["face-reach"]).toBe("vessel-only");
       expect(entry?.tiddler["minted-by"]).toBe(VERIFYING_KEY);
       expect(h.order, `the ${kind} document announces as the floor's own`).toContain(`announce:garden:${kind}:${url.replace(/^automerge:/, "")}`);
     }
-    expect(Object.keys(h.catalogHandle.doc()?.tiddlers ?? {}).filter((k) => k.includes("/drafts/")), "the catalog names no floor draft").toEqual([]);
     expect((await h.daemon.listVisible()).filter((t) => t.startsWith(`${PERSONAL_BINDINGS_PREFIX}/`)), "no vessel-only binding entry stands").toEqual([]);
     const again = await h.floor.bindings(h.fingerprint, h.trace, "garden");
-    expect([again.draftUrl, again.personalUrl], "one floor document per kind").toEqual([out.draftUrl, out.personalUrl]);
-    expect((await h.floor.slotDoc("garden", "draft", { mint: false }))?.url).toBe(out.draftUrl);
+    expect(again.personalUrl, "one floor document").toBe(out.personalUrl);
     expect((await h.floor.slotDoc("garden", "personal", { mint: false }))?.url).toBe(out.personalUrl);
     await h.done();
   });
 
-  test("RED F2 — the seat's landing lifts the floor's draft and personal entries under the face, once; entries another face's pinned label minted stand apart", async () => {
+  test("RED F2 — the seat's landing lifts the floor's personal entry under the face, once; entries another face's pinned label minted stand apart", async () => {
     const h = await house();
     const at = await h.floor.bindings(h.fingerprint, h.trace, "garden");
-    await h.write(at.draftUrl, "Draft Song", "Am Dm");
+    await h.write(at.personalUrl, "Kept Song", "Am Dm");
     await h.write(at.personalUrl, "$:/StoryList", "Draft Song");
     const faced = h.faced();
     const lifted = await faced.liftFloor();
-    expect(lifted.moved).toEqual(expect.arrayContaining([floorSlotTitle("garden", "draft"), floorSlotTitle("garden", "personal")]));
-    for (const kind of ["draft", "personal"] as const) expect(await h.daemon.get(floorSlotTitle("garden", kind)), `the floor's ${kind} entry leaves`).toBeNull();
+    expect(lifted.moved).toEqual(expect.arrayContaining([floorSlotTitle("garden", "personal")]));
+    expect(await h.daemon.get(floorSlotTitle("garden", "personal")), "the floor's entry leaves").toBeNull();
     const under = await faced.bindings(h.fingerprint, h.trace, "garden");
-    expect([under.draftUrl, under.personalUrl]).not.toEqual([at.draftUrl, at.personalUrl]);
-    expect(await h.read(under.draftUrl, "Draft Song")).toBe("Am Dm");
+    expect(under.personalUrl).not.toBe(at.personalUrl);
+    expect(await h.read(under.personalUrl, "Kept Song")).toBe("Am Dm");
     expect(await h.read(under.personalUrl, "$:/StoryList")).toBe("Draft Song");
-    expect((await faced.slotDoc("garden", "draft", { mint: false }))?.reach).toBe("face");
+    expect((await faced.slotDoc("garden", "personal", { mint: false }))?.reach).toBe("face");
     expect((await faced.liftFloor()).moved, "a replay moves nothing").toEqual([]);
     // A SECOND FACE, pinned on this browser and not yet seated, stands floor entries under its own label. The first face's
     // lift never carries them: they wait for their own face's seat.
     const OTHER = "cd".repeat(32);
     const other = makeSlotDocResolver({ repo: h.repo, daemonStore: h.daemon, ...(h.control ? { state: h.control } : {}), floor: floorRegistryOf(h.daemon, () => null),
-      catalog: makeCatalogAccessor(h.repo, h.catalogHandle.url), vesselDid: () => didFromVerifyingKey(OTHER), mintedByHex: () => OTHER, personaGroupId: "ef".repeat(16), faceSeated: async () => false });
+      catalog: makeCatalogAccessor(h.repo, h.catalogHandle.url), mintedByHex: () => OTHER, personaGroupId: "ef".repeat(16), faceSeated: async () => false });
     const theirs = await other.bindings(h.fingerprint, h.trace, "garden");
-    await h.write(theirs.draftUrl, "Their Draft", "E7");
+    await h.write(theirs.personalUrl, "Their Words", "E7");
     expect((await faced.liftFloor()).moved, "the first face lifts nothing of the second's").toEqual([]);
-    expect(tiddlerText(await h.daemon.get(floorSlotTitle("garden", "draft"))), "the second face's floor entry stands").toBe(theirs.draftUrl);
-    expect(await h.read(under.draftUrl, "Their Draft"), "and its words never reach the first face's draft").toBeNull();
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle("garden", "personal"))), "the second face's floor entry stands").toBe(theirs.personalUrl);
+    expect(await h.read(under.personalUrl, "Their Words"), "and its words never reach the first face's layer").toBeNull();
     await h.done();
   });
 
@@ -364,9 +359,9 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     await h.done();
   });
 
-  const LEGS = [["the binding leg", VESSEL_LOCKED, "personal"], ["the floor-registry leg", null, "personal"], ["the catalog-draft leg", VESSEL_LOCKED, "draft"]] as const;
+  const LEGS = [["the binding leg", VESSEL_LOCKED, "personal"], ["the floor-registry leg", null, "personal"]] as const;
   /** A house whose floor holds `Song`. Each `stand` answers a resolver as one life of the vessel holds it. */
-  const floorHouse = async (floorKey: FloorKeyRefusal | null, kind: "personal" | "draft") => {
+  const floorHouse = async (floorKey: FloorKeyRefusal | null, kind: "personal") => {
     const h = await house({ floorKey });
     const at = (await h.floor.slotDoc("garden", kind))!.url;
     await h.write(at, "Song", "early");
@@ -466,11 +461,9 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     const f = await floorHouse(floorKey, kind);
     // Everything lands but the floor's own name for the document: what a fall just before that act leaves.
     const before = floorKey === null ? await f.h.daemon.get(floorSlotTitle("garden", kind)) : await f.h.daemon.get(slotBindingKey(PERSONAL_BINDINGS_PREFIX, f.h.fingerprint));
-    const draftKey = Object.keys(f.h.catalogHandle.doc()!.tiddlers).find((t) => t.includes("/drafts/")), draftEntry = draftKey ? JSON.parse(JSON.stringify(f.h.catalogHandle.doc()!.tiddlers[draftKey])) : null;
     await f.faced.liftFloor();
     const url = await f.face();
-    if (draftKey) f.h.catalogHandle.change((d) => { d.tiddlers[draftKey] = draftEntry; });
-    else await f.h.daemon.put(before!, { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
+    await f.h.daemon.put(before!, { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
     // A stand that finds the name standing may have mounted the document by it.
     const next = await f.later.liftFloor();
     expect([next.finished, f.deletes]).toEqual([[], []]);
@@ -484,7 +477,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     await f.faced.liftFloor();
     const group = await f.h.kh.createGroup();
     const second = makeSlotDocResolver({ repo: f.h.repo, daemonStore: f.h.daemon, ...(f.h.control ? { state: f.h.control } : {}), floor: floorRegistryOf(f.h.daemon, () => null), stand: "stand-two",
-      catalog: makeCatalogAccessor(f.h.repo, f.h.catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY, personaGroupId: group.groupId, faceSeated: async () => true, faceLayer: ownFaceLayer(9), workingLayerDoc: (url: string) => materializeSharedLarDoc(f.h.repo, url as never, "board:working-layer") });
+      catalog: makeCatalogAccessor(f.h.repo, f.h.catalogHandle.url), mintedByHex: () => VERIFYING_KEY, personaGroupId: group.groupId, faceSeated: async () => true, faceLayer: ownFaceLayer(9), workingLayerDoc: (url: string) => materializeSharedLarDoc(f.h.repo, url as never, "board:working-layer") });
     const out = await second.liftFloor();
     expect([out.moved, out.finished, out.waiting]).toEqual([[], [], []]);
     expect(f.deletes).toEqual([]);

@@ -46,7 +46,7 @@ export function retiredShellUri(slug: string): string {
 
 /** One effect record a retire carried out: the layer it left, its title, and its fields exactly as the layer stored them. */
 export interface CarriedEffectRecord {
-  readonly layer: "working" | "draft" | "personal";
+  readonly layer: "working" | "personal";
   readonly title: string;
   readonly fields: Readonly<Record<string, string>>;
 }
@@ -74,7 +74,7 @@ export class RetiredShellCarryRefusal extends Error {
   }
 }
 
-const LAYERS = new Set(["working", "draft", "personal"]);
+const LAYERS = new Set(["working", "personal"]);
 const sameFields = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean => {
   const ka = Object.keys(a), kb = Object.keys(b);
   return ka.length === kb.length && ka.every((k) => Object.hasOwn(b, k) && a[k] === b[k]);

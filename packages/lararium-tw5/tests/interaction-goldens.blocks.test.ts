@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { goldenScripts, type EngineRunHooks, type GoldenScript } from "./goldens/interaction/engine-runner.js";
+import { goldenScripts, type RunHooks, type GoldenScript } from "./goldens/interaction/scripts.js";
 import { runBlocksGolden } from "./goldens/interaction/blocks-runner.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 8; i++) await new Promise<void>(resolve => process.nextTick(resolve)); };
-function hooks(): EngineRunHooks {
+function hooks(): RunHooks {
   let faked = false;
   const fake = (): void => { if (!faked) { vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); faked = true; } };
   return {

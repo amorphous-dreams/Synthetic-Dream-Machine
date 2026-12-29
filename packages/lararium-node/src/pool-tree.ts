@@ -374,13 +374,14 @@ export function commitRealmMove(root: string, plane: string, slug: string, ends:
 }
 
 /** THE FACE'S MOVES AS ONE COMMIT: each private layer's folder leaves its former place in the face's tree and stands at its new one
- *  (`settleFaceFolders`), git reading each as a rename. No tree or no move commits nothing. Answers the commit, or null. */
+ *  (`settleFaceFolders`), git reading each as a rename. A folder that moved twice
+ *  adds where its files stand last. No tree or no move commits nothing. Answers the commit, or null. */
 export function commitFaceMoves(root: string, pairs: ReadonlyArray<{ readonly from: string; readonly to: string }>): string | null {
   if (pairs.length === 0 || !existsSync(join(root, ".git"))) return null;
   const message = ["lar:///private.layers.name-their-realm — each private layer rests under the realm that holds its wiki", "", ...pairs.map((p) => `${p.from} -> ${p.to}`), ""].join("\n");
   const relay = (index?: string): void => {
     step(root, "pool-move-index-failed", ["rm", "--cached", "-r", "-q", "--ignore-unmatch", "--", ...pairs.map((p) => p.from)], undefined, index);
-    step(root, "pool-move-index-failed", ["add", "-A", "--", ...pairs.map((p) => p.to)], undefined, index);
+    step(root, "pool-move-index-failed", ["add", "-A", "--", ...pairs.map((p) => p.to).filter((to) => existsSync(join(root, to)))], undefined, index);
   };
   return houseCommit(root, { code: "pool-move-commit-failed", parents: [], message, fill: (index) => relay(index), sync: () => relay() });
 }

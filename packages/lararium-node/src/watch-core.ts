@@ -381,14 +381,14 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
     ...(o.watch ? { watch: o.watch } : {}), ...(o.cookie ? { cookie: o.cookie } : {}),
     accepts: (rel) => {
       const own = facePrivatePlaceOf(rel);
-      return own !== null ? own.layer !== TEMP_LAYER_DIR && rel.length > facePrivateRel(own).length : WATCHED_PLANES.some((at) => rel.startsWith(`${at}/`) && rel.length > at.length + 1);
+      return own !== null ? own.layer === "personal" && rel.length > facePrivateRel(own).length : WATCHED_PLANES.some((at) => rel.startsWith(`${at}/`) && rel.length > at.length + 1);
     },
     prepare: (log) => {
       if (o.owner !== undefined) { const founded = poolTreeLine(ensurePoolTree(o.pool, { face: o.owner })); if (founded !== null) log(founded); }
       const line = tendingLine("the face pool", tendPoolExclude(o.pool, [], git)); if (line !== null) log(line);
     },
     commit: o.ports.commit ?? ((c: SittingClose) => poolCommitSeam(o.pool, c, git, o.settled?.())),
-    covers: [...WATCHED_PLANES, "<realm>/wikis/<wiki>/{personal,draft}"].join(", "),
+    covers: [...WATCHED_PLANES, "<realm>/wikis/<wiki>/personal"].join(", "),
   });
 }
 
@@ -407,7 +407,7 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
  * mirror: the waves still land, and the seam reads `no-pool-history` by name. Several faces share the copy, so the seam's subject names no face.
  */
 
-/** The top folders a workspace holds that ride no wave and no commit: its recovery drafts, the temp layer. */
+/** The top folders a workspace holds that ride no wave and no commit: `recovery/`, the temp layer. */
 export const WORKSPACE_SKIP: readonly string[] = ["recovery", "rendered", TEMP_LAYER_DIR];
 
 /** The subject a workspace's sitting closes under: a `lar:` subject that names the close and never a face. */

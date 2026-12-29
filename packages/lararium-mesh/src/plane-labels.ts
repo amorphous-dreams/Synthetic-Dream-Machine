@@ -25,7 +25,6 @@ export const PLANE_LABELS = {
   floor:      "floor",
   personal:   "personal-slot",
   working:    "working-slot",
-  draft:      "draft-slot",
   temp:       "temp-slot",
   lararium:   "lararium",
 } as const;

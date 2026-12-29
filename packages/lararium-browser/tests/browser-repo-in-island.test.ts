@@ -3,9 +3,9 @@ import type { Repo } from "@automerge/automerge-repo";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { BrowserVesselIslandPool } from "../src/browser-vessel-island-pool.js";
-import type { IslandMsg_Event, LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
+import type { IslandMsg_Event } from "@lararium/mesh/island-protocol";
 
-type PoolMsg = IslandMsg_Event | LarIslandToVesselMsg;
+type PoolMsg = IslandMsg_Event;
 
 const OPEN_BOOKS = { bagOf: () => null, vesselOnly: () => false };
 const FIXTURE_URL = new URL("./fixtures/browser-repo-in-island-echo.mjs", import.meta.url);

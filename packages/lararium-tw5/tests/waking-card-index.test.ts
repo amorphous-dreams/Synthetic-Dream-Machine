@@ -47,15 +47,16 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
   });
   const render = (aperture: Parameters<typeof wakingCardCall>[1]): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
 
-  test("RED: one body's three ahs read as three entries under their stream, rendered in the order they breathed", () => {
-    const card = render("measure");
-    const at = card.indexOf("card.reads.the-index:\n");
-    expect(at).toBeGreaterThan(-1);
-    const block = card.slice(at, card.indexOf("\n\n", at));
-    expect(block).toBe("card.reads.the-index:\nsummoned by hand · claude-cli\ncarry it\n# Read the index. open\nfirst breath: the index reads kinds\nsecond breath: the card renders them in order\nthird breath: the ewer pours each once");
-    // No entry reads as a stream of its own, in the work slot or the circle.
-    expect(card).not.toMatch(/^card\.reads\.the-index\/ah\//m);
-    expect(card).toContain("Sibling streams (each on its own bench; never take a sibling's): card.reads.the-index · far.breathes.on-forge · stream.rests.quiet");
+  test("a trail never pours into the card: hundreds of marks add a count, the streams stay named, and one line reads them", () => {
+    const before = render("measure");
+    expect(before).toContain("The intent drives: read its streams, each breathing its one act by its bearing: lares get filter=");
+    expect(before).not.toContain("second breath: the card renders them in order");
+    expect(before).not.toMatch(/^card\.reads\.the-index\/ah\//m);
+    expect(before).toContain("Sibling streams (each on its own bench; never take a sibling's): card.reads.the-index · far.breathes.on-forge · stream.rests.quiet");
+    const marks = Array.from({ length: 400 }, (_, n) => ah(QUIET, n.toString(16).padStart(8, "0"), "20261217060000000", "what landed and why ".repeat(40)));
+    for (const mark of marks) e.setTiddler(mark as never);
+    expect(render("measure").length - before.length, "400 marks, 320,000 characters").toBeLessThan(200);
+    for (const mark of marks) e.wiki.deleteTiddler(mark["title"] as string);
   });
 
   test("RED: the shrine index groups by kind read from fields; a note reads under notes, never as a stream", () => {

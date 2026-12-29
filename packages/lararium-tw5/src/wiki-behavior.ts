@@ -107,6 +107,8 @@ export interface WikiBehaviorOptions {
    * projection channels keep signal precedence; teardown mirrors (LIFO).
    */
   caps?: readonly IslandCap[];
+  /** Verbs of this island's own, seated beside the base table before the wiki answers any (a page's panels). */
+  verbs?: (registry: VerbTable, ctx: IslandContext) => void;
 }
 
 /** The isomorphic primary-wiki island behavior. */
@@ -155,6 +157,7 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
         void placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, { message: `The floor moved to ${floor.slice(0, 12)}…; ${why}.`, cause: "floor-swap", kind: "reboot-pending" }).catch(() => {});
       });
       const grants = _grants = makeGrantAsker((msg) => ctx.post(msg));
+      opts.verbs?.(registry, ctx);
       _registry = registry;
       return () => {
         unfollow?.();

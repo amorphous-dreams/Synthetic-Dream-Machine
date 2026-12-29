@@ -27,7 +27,7 @@ test("two asks at once make one set, and a later start changes nothing", async (
   const [first, beside] = await Promise.all([standHermLayers(repo, place, PLACE), standHermLayers(repo, place, PLACE)]);
   expect(first.recorded, "a fresh layer says so").toBe(false);
   expect(beside).toEqual(first);
-  expect(new Set([first.workingUrl, first.draftUrl, first.personalUrl]).size).toBe(3);
+  expect(new Set([first.workingUrl, first.personalUrl]).size).toBe(2);
   const before = place.heads();
   expect(await standHermLayers(repo, place, PLACE)).toEqual({ ...first, recorded: true });
   expect(place.heads()).toEqual(before);

@@ -9,6 +9,8 @@
  *   PA1 RED an approval lands in the ledger of the face that pressed, and in no other
  *   PA2 RED each face's daemon wiki boots with its own approval and without the other's
  *   PA3 RED each lit face's press reaches its own ward answer door, which refuses an ask nobody made by its own name
+ *   PA4 RED the wiki, share and circle verbs run at the vessel for the face that asked: each face's wiki stands in its own catalog, a share
+ *           crosses to the face it names, a circle answers, and a verb outside a lit sibling's lane still refuses
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store
  */
@@ -17,6 +19,8 @@ import { commands } from "vitest/browser";
 import { docAtRest } from "@lararium/keyhive/repo-homes";
 import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
+import { hatWikiId } from "@lararium/mesh/wiki-recipe";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { promoteDigest } from "@lararium/mesh/promote";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
 import { openBrowserVessel, type BrowserVesselOptions, type BrowserVesselResult } from "../src/open-browser-vessel.js";
@@ -54,6 +58,7 @@ const press = (v: BrowserVesselResult, face: Face, verb: string, args: Record<st
 
 let faces: readonly [Face, Face];
 let wire: string[] = [];
+const said: Record<string, any> = {};
 const answered: Record<string, string> = {}, held: Record<string, string[]> = {}, booted: Record<string, string[]> = {}, digests: Record<string, string> = {};
 
 beforeAll(async () => {
@@ -91,6 +96,23 @@ beforeAll(async () => {
         await press(first, face, "promote-commit", { recipe: "daemon", digest: digests[face.ordinal] });
         answered[face.ordinal] = await press(first, face, "ward-answer", { ask: "ni:///sha-256;nobody-asked", executor: face.key }).then((said) => JSON.stringify(said), String);
       }
+      // EACH FACE'S WIKI VERBS, asked of the island and run on the vessel's own table.
+      const slugsOf = async (face: Face) => ((await press(first, face, "list-wikis", {}))["wikis"] as { slug: string }[]).map((wiki) => wiki.slug).filter((slug) => /^(burrow|lantern)/.test(slug)).sort();
+      const refusal = (asked: Promise<unknown>) => asked.then((answer) => JSON.stringify(answer), String);
+      said["made"] = [(await press(first, a, "init-wiki", { slug: "burrow" }))["status"], (await press(first, b, "init-wiki", { slug: "lantern" }))["status"]];
+      said["named"] = [await slugsOf(a), await slugsOf(b)];
+      said["composed"] = (await press(first, a, "add-bag", { slug: "burrow", bagUrl: "lar:///ha.ka.ba/bags/lararium" }))["slug"];
+      said["survey"] = Object.keys(await press(first, a, "wiki-survey", {})).sort();
+      said["followed"] = (await press(first, a, "circle-add", { circle: "following", nym: "nym-of-a-friend" }))["members"];
+      said["circle"] = (await press(first, a, "circle-list", { circle: "following" }))["members"];
+      said["sibling circle"] = await refusal(press(first, b, "circle-list", { circle: "following" }));
+      // An entry names each face by its key, as the listing answers it to the face that made the wiki.
+      const [owner, reader] = [(await press(first, a, "share-list", { slug: "burrow" }))["maker"], (await press(first, b, "share-list", { slug: "lantern" }))["maker"]];
+      await press(first, a, "share-set", { slug: "burrow", kind: "wiki", owner, read: reader, write: reader });
+      said["shared"] = await press(first, a, "share-apply", { faces: [{ handleIndex: a.ordinal, petname: "gecko", key: owner }, { handleIndex: b.ordinal, petname: "moth", key: reader }] });
+      said["named after the share"] = [await slugsOf(a), await slugsOf(b)];
+      said["retired"] = (await press(first, b, "retire-wiki", { slug: "lantern" }))["status"];
+      said["named after the retire"] = await slugsOf(b);
     } finally { await first.close(); }
     for (const face of faces) held[face.ordinal] = (await browserPromoteStores(idbName, face.group).ledger.read()).entries.map((entry) => entry.digest);
 
@@ -100,7 +122,8 @@ beforeAll(async () => {
       // A hat's island wakes at its first call.
       for (const face of faces) await press(again, face, "tiddler-get", { title: face.title, recipe: "default" });
       expect(await again.surfaceOf(b.group)!.openWiki("daemon")).toBeNull();
-      for (const face of faces) booted[face.ordinal] = [...(await again.surfaceOf(face.group)!.mirrorInputs("daemon"))!.pluginCids];
+      booted[a.ordinal] = [...again.daemon.mountInputs()!.pluginCids];
+      booted[b.ordinal] = [...(await again.pool.mountInputsOf(hatWikiId(hearthName(b.key))))!.pluginCids];
       wire = posts.sent.slice(from).map((message) => JSON.stringify(message, (_, value: unknown) => ArrayBuffer.isView(value) || value instanceof MessagePort ? undefined : value) ?? "").filter((text) => text.includes(digests[0]!) || text.includes(digests[1]!));
     } finally { await again.close(); }
   } finally { unserve(); posts.stop(); }
@@ -121,4 +144,13 @@ test("PA2 RED each face's daemon wiki boots with its own approval and without th
 
 test("PA3 RED each lit face's press reaches its own ward answer door, which refuses an ask nobody made by its own name", () => {
   expect([answered[0], answered[1]]).toEqual([expect.stringContaining("ward-ask-unseen"), expect.stringContaining("ward-ask-unseen")]);
+});
+
+test("PA4 RED the wiki, share and circle verbs run for the face that asked, and the sibling's fence still stands before them", () => {
+  expect(said).toMatchObject({ made: ["minted", "minted"], named: [["burrow"], ["lantern"]], composed: "burrow", survey: ["activation", "catalog", "residency"] });
+  expect(said["followed"]).toContain("nym-of-a-friend");
+  expect(said["circle"]).toEqual(said["followed"]);
+  expect(said["sibling circle"]).toContain("a presenter that is not the mounted face holds none here");
+  expect([said["shared"], said["named after the share"]]).toEqual([expect.objectContaining({ ok: true }), [["burrow"], [expect.stringMatching(/^burrow-/), "lantern"]]]);
+  expect([said["retired"], said["named after the retire"]]).toEqual(["retired", [expect.stringMatching(/^burrow-/)]]);
 });

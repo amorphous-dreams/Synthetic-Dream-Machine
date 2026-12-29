@@ -27,11 +27,10 @@ The WikiRecipe holds a per-wiki live stack over a shared canon floor:
 
 ```
 1. wikis/{slug}/temp     volatile per-island, no CRDT
-2. wikis/{slug}/draft    drafts, CRDT, mesh-shared
-3. wikis/{slug}/working  the saved live write layer, CRDT, mesh-shared
-4. bags/{slug}           the wiki's canon, CRDT, mesh-shared (read-only, promotion target)
-5. libraryBags[]          optional content libraries, CRDT, mesh-shared
-6. lares                 personality, CRDT, mesh-shared
+2. wikis/{slug}/working  the saved live write layer, CRDT, mesh-shared
+3. bags/{slug}           the wiki's canon, CRDT, mesh-shared (read-only, promotion target)
+4. libraryBags[]          optional content libraries, CRDT, mesh-shared
+5. lares                 personality, CRDT, mesh-shared
 7. lararium              system, CRDT, mesh-shared
 ```
 
@@ -61,24 +60,23 @@ Keyhive already names a `PersonaGroup`.
 
 !! The slot
 
-`personal` is a fixed per-wiki live slot, sitting between `draft` and `working`:
+`personal` is a fixed per-wiki live slot, sitting between `temp` and `working`:
 
 ```
 1. wikis/{slug}/temp      volatile per-island, no CRDT
-2. wikis/{slug}/draft     drafts, CRDT, recipe-scoped
-3. wikis/{slug}/personal  one face's view-state and what it keeps for itself, CRDT, PersonaGroup-scoped + recipe-scoped
-4. wikis/{slug}/working   the saved live write layer, one face's own or one another face shared
-5. bags/{slug}            the wiki's canon, CRDT, mesh-shared (read-only)
-6. libraryBags[]           optional content libraries, CRDT, mesh-shared
-7. lares                  personality, CRDT, mesh-shared
-8. lararium               system, CRDT, mesh-shared
+2. wikis/{slug}/personal  one face's view-state and what it keeps for itself, CRDT, PersonaGroup-scoped + recipe-scoped
+3. wikis/{slug}/working   the saved live write layer, one face's own or one another face shared
+4. bags/{slug}            the wiki's canon, CRDT, mesh-shared (read-only)
+5. libraryBags[]           optional content libraries, CRDT, mesh-shared
+6. lares                  personality, CRDT, mesh-shared
+7. lararium               system, CRDT, mesh-shared
 ```
 
 Slot URI: `lar:///ha.ka.ba/wikis/{slug}/personal` — a per-wiki live layer rooted
 at the wiki's identity (`wikis/{slug}`), one per wiki. The `BagResolver` binds the
 document per face; the URI carries the slot.
 
-''Personal holds what a face keeps for itself'' (operator ruling 2026-11-11: //"Personal can absorb the new caps."//). The recipe reads canon → working layer → personal → draft → temp. Every wiki saves into its `working` layer: the face's own, at an address it computes, or one another face shared with it (`layerStanding`, `packages/lararium-keyhive/src/layer-standing.ts`); `personal` carries what one face keeps for itself over that shared layer: its view-state (`$:/StoryList`, `$:/state/folded/*`, `$:/palette`) and the content it shadows privately. A hand that wants the private layer names it, in any wiki its face reaches (operator ruling 2026-12-28). It crosses that face's own devices alone and projects in the face's root to `faces/<pet name>/<realm>/wikis/{slug}/personal/`, the daemon wiki's among them, under the realm word `daemon` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/personal`>>).
+''Personal holds what a face keeps for itself'' (operator ruling 2026-11-11: //"Personal can absorb the new caps."//). The recipe reads canon → working layer → personal → temp. Every wiki saves into its `working` layer: the face's own, at an address it computes, or one another face shared with it (`layerStanding`, `packages/lararium-keyhive/src/layer-standing.ts`); `personal` carries what one face keeps for itself over that shared layer: its view-state (`$:/StoryList`, `$:/state/folded/*`, `$:/palette`) and the content it shadows privately. A hand that wants the private layer names it, in any wiki its face reaches (operator ruling 2026-12-28). It crosses that face's own devices alone and projects in the face's root to `faces/<pet name>/<realm>/wikis/{slug}/personal/`, the daemon wiki's among them, under the realm word `daemon` (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/personal`>>).
 
 <<~/ahu>>
 
@@ -89,8 +87,7 @@ document per face; the URI carries the slot.
 The recipe carries a Tai Chi symmetry around the wiki's canon (`bags/{slug}`):
 
 ```
-              wikis/{slug}/temp     ┐
-              wikis/{slug}/draft    │  YIN / Podge — every per-wiki live layer ABOVE
+              wikis/{slug}/temp     ┐  YIN / Podge — every per-wiki live layer ABOVE
               wikis/{slug}/personal │  the canon belongs to the wiki-recipe-session-
               wikis/{slug}/working  │  instances-set (all open instances of this wiki
                                      ┘  carrying THIS exact bag-stack BELOW the canon)
@@ -103,9 +100,9 @@ The recipe carries a Tai Chi symmetry around the wiki's canon (`bags/{slug}`):
               lararium      ┘  is structured canon, mesh-shared, read-stable
 ```
 
-''The per-wiki live layers ABOVE the canon.'' A seated face holds `draft`, `personal` and `working`
+''The per-wiki live layers ABOVE the canon.'' A seated face holds `personal` and `working`
 each at an address its private name computes from the wiki's slug and the layer's name, so each
-follows the wiki across recipe recomposition. `draft` and `personal` belong to one face; a share
+follows the wiki across recipe recomposition. `personal` belongs to one face; a share
 seats other faces on the owner's `working` layer.
 
 <<~/ahu>>
@@ -129,7 +126,7 @@ Each step runs one way. The private name grows from the face card and never rota
 the face reaches the one document, and a paper card alone brings the address back. A relay that carries
 the document learns nothing from its address. The recipe fingerprint takes no part.
 
-`wikis/{slug}/draft` follows the same road. `wikis/{slug}/temp` stays per-island in memory, with no CRDT
+A draft takes no layer and no document of its own: it rests beside its page. `wikis/{slug}/temp` stays per-island in memory, with no CRDT
 and no document.
 
 A face whose home holds no private name refuses by name (`face-name-absent`); the resolver never guesses
@@ -185,7 +182,7 @@ model these entries hold as ''first-write defaults'', not authoritative routing 
 !! Working document address
 
 A face's own working layer stands at the address its private name computes from the wiki's slug, like
-`draft` and `personal`. A layer another face shared stands in for it only where the hive seats this face
+`personal`. A layer another face shared stands in for it only where the hive seats this face
 and the face's own layer holds no word; two such shares refuse `working-layer-two-realms`. A recipe
 fingerprint and a daemon binding record do not choose that address.
 
@@ -206,13 +203,13 @@ fingerprint and a daemon binding record do not choose that address.
 
 !! Data model ~ where a layer stands
 
-|!the vessel |!`personal` |!`draft` |
-|wears a seated face |computed address |computed address |
-|wears no face, floor rest key stands |floor document, `floor/slot/<slug>/personal` |floor document, `floor/slot/<slug>/draft` |
-|wears no face, no floor rest key |binding record in the daemon document |catalog entry keyed by the vessel DID |
+|!the vessel |!`personal` |
+|wears a seated face |computed address |
+|wears no face, floor rest key stands |floor document, `floor/slot/<slug>/personal` |
+|wears no face, no floor rest key |binding record in the daemon document |
 
 The daemon wiki with no face and no floor rest key refuses instead, and the island holds the layer in
-memory. The herm's three layers stand in floor documents, whoever wears the vessel.
+memory. The herm's working and personal layers stand in floor documents, whoever wears the vessel.
 
 !!! Binding record shape
 
@@ -246,12 +243,12 @@ The pool stays envelope-only: it holds no repo, store or key reference.
 
 The host and the island mount spec make one call, `resolveSlotDocs`
 (`packages/lararium-tw5/src/vessel-steps.ts`), and bind one document per slot. The mount spec carries the
-personal, draft and working URLs to the island as typed grants. A document materializes in the face's home
+personal and working URLs to the island as typed grants. A document materializes in the face's home
 and rests before its slot answers. A read that mints nothing answers null for a layer this device never
 began.
 
 `expandRecipe` lays the per-wiki live slots above the wiki's `bags/{slug}` canon, top first: `temp`,
-`draft`, `personal`, `working`.
+`personal`, `working`.
 
 <<~/ahu>>
 
@@ -359,18 +356,13 @@ Q4 (fingerprint algorithm) ✅ resolved — SHA-256 over canonical encoding of `
 ''Binding storage''
 
 Q5 (`recipe-trace` field) ✅ resolved 2026-06-01 — ''keep.'' Inspection beats minimal storage in early alpha (~200 bytes per binding tiddler).
-Q6 (`@draft` separation in storage) ✅ resolved 2026-06-01 — ''split.'' One concern per tiddler under parallel prefixes (`personal-bindings/` + `draft-bindings/`); follows TW5 grain.
+Q6 (`@draft` separation in storage) ✅ dissolved — a draft rests beside its page (operator ruling 2026-12-29), so no binding names one.
 Q7 (mint atomicity) ✅ resolved 2026-06-01 — ''orphan-tolerant idempotent mint'' accepted for early alpha. `repo.create()` → `registerBag()` → `delegate()` → `put()` is not atomic; a crash mid-sequence orphans a docUrl (and possibly a registered-but-undelegated Keyhive Document). Next boot recomputes the same fingerprint, finds no binding, re-mints; the orphan stays unreferenced. Acceptable until a transactional store API exists (same deferral family as Sprint 4 `withEffectRecord` atomicity).
 
 ''Subscription + linkage''
 
 Q8 (subscription gesture) ✅ deferred 2026-05-31 — S7.6 ships with implicit-on-PersonaGroup-membership as the default subscription gesture; the per-wiki explicit opt-out toggle becomes follow-up sprint scope once the operator has lived with the implicit default.
 Q9 (cross-fingerprint linkage) ✅ deferred 2026-06-01 — out of Sprint 7 scope; a future sprint MAY add `wiki personal --import-from <fingerprint>` (not yet a door).
-
-''@draft binding''
-
-Q10 (`@draft` scoping) ✅ confirmed — follows the same `(PersonaGroup × recipe-fingerprint)` keying as the personal slot. Per-wiki slot URI `lar:///ha.ka.ba/wikis/{slug}/draft`, resolver-bound.
-Q11 (`@draft` per-fingerprint vs boot draft) ✅ resolved 2026-06-03 — ''slice (a).'' Operator ruled `@personal` and `@draft` bind ''together'' per-fingerprint — the #data-model intent holds. The fingerprint-keyed `@draft` ''replaces'' the boot's ad-hoc draft: the boot draft-mint site (`open-node-vessel.ts:696`) rewires to `resolveOrMintBinding({ kind: "draft-binding", … })`, so both slots converge across the operator's devices. S7.5 binds the pair; neither retires independently. The pseudocode in #vessel-boot-flow reflects this. ''Subtlety for enactment:'' the boot's existing `registerBag(draftBagId)` (`:594`) must move to (or be subsumed by) the helper's per-fingerprint `@draft` URL — the boot never pre-registers a fixed draft bag id ahead of fingerprint resolution.
 
 ''Layering (raised + resolved 2026-06-01):'' the original `#/vessel-boot-flow` placed resolution inside `VesselIslandPool._mountWorker`. Three research spirits (codebase-grain, SE-pattern prior-art, ocap/local-first) converged unanimously on host-layer resolution with pass-through. Section rewritten accordingly; pool stays envelope-only.
 
@@ -398,6 +390,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XuMkloVvZLJGURGqOaqZlb8zKNx6iph9V_GXF3th4xQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MH9BWM4NMnPtUCFIiGH6kwnPC-NR9ZoIMa9Z2OvOgcM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

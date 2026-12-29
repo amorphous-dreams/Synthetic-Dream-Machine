@@ -158,7 +158,7 @@ describe.skipIf(!stagedTarget)("two devices of one face begin one wiki apart, th
       await alone(async (side) => {
         if (side === "B") { await act(side, "put", `title=${wikiTitle(SLUG, at)}`, "text=late words", "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`); return; }
         const { records } = await act(side, "wiki", "retire", SLUG, "dry-run=true") as { records: Record<string, number> };
-        const total = Number(records["working"]) + Number(records["draft"]) + Number(records["personal"]);
+        const total = Number(records["working"]) + Number(records["personal"]);
         const gone = await act(side, "wiki", "retire", SLUG, ...(total > 0 ? ["force=true", `count=${total}`] : []));
         expect(gone["status"], "CONTROL: A retired the garden").toBe("retired");
       });

@@ -3,8 +3,7 @@
  *
  * A seat wearing one face READS and RENDERS another LIT face's wikis standing, with no lei: its worn presenter and asker
  * stay its own, and the read answers from a CROSS-FACE VIEW of the target, never the target's own engine. Certain bags stand
- * PRIVATE and refuse every cross-face reach: the draft layer of every wiki (`wikis/<slug>/draft`, a face's unsaved edits), and
- * the personal layer of every wiki but the daemon's (`wikis/<slug>/personal`, what one face keeps for itself). THE DAEMON WIKI'S
+ * PRIVATE and refuse every cross-face reach: the personal layer of every wiki but the daemon's (`wikis/<slug>/personal`, what one face keeps for itself). THE DAEMON WIKI'S
  * PERSONAL LAYER opens to one person's own lit faces, who read it (operator ruling 2026-12-27) and leave pages in the working layer above canon;
  * another person's face never stands among them, so it reaches none. A write naming another
  * face refuses; a put leaves its record through the address of the face's own realm, under its pet name (`<realm>:lar:///x`), and a delete waits.
@@ -31,9 +30,9 @@ import { DAEMON_WIKI_SLUG, expandRecipe, wikiSlotKindOf, wikiSlotUri, type SlotU
 /** How a cross-face reach reads a bag: PRIVATE refuses every cross-face reach; visitable admits a designated read. */
 export type BagReach = "private" | "visitable";
 
-/** The slot kinds that stand PRIVATE by law in every wiki but the daemon's: the personal layer (what one face keeps for itself)
- *  and the draft layer (its unsaved edits). In the daemon wiki the draft layer alone stands private (`bagReachOf`). */
-export const PRIVATE_SLOT_KINDS: ReadonlySet<WikiSlotKind> = new Set(["personal", "draft"]);
+/** The slot kinds that stand PRIVATE by law in every wiki but the daemon's: the personal layer, what one face keeps for itself.
+ *  In the daemon wiki no kind stands private (`bagReachOf`). */
+export const PRIVATE_SLOT_KINDS: ReadonlySet<WikiSlotKind> = new Set(["personal"]);
 
 /** The layers no visit searches, as an answer names them: the private kinds, and the one engine's own `temp`. */
 export const VISIT_UNSEARCHED: readonly WikiSlotKind[] = [...PRIVATE_SLOT_KINDS, "temp"];
@@ -69,7 +68,7 @@ const canonicalBag = (bag: string): string => bag.trim().toLowerCase().replace(/
 /**
  * How a cross-face reach reads `bag`, by the kind its canonical address names, whichever wiki it names. IT FAILS CLOSED: beneath a
  * wiki's address only the kinds a visit may read stand visitable (`working`, `temp`, and the daemon wiki's `personal`); a private kind, an unknown kind and any
- * deeper path (a per-place draft key, `drafts/<did>`) read PRIVATE, so no kind minted later reads visitable before a ruling names it.
+ * deeper path read PRIVATE, so no kind minted later reads visitable before a ruling names it.
  */
 export function bagReachOf(bag: string): BagReach {
   const under = UNDER_A_WIKI.exec(canonicalBag(bag));
@@ -86,7 +85,7 @@ export function isPrivateBag(bag: string): boolean {
 /** The refusal `bag` answers at a cross-face door, or null where it stands visitable. */
 export function crossFacePrivateRefusal(bag: string): string | null {
   return isPrivateBag(bag)
-    ? `${CROSS_FACE_PRIVATE}: ${bag} stands private (a face's personal or draft layer), and no cross-face reach composes, reads or writes it`
+    ? `${CROSS_FACE_PRIVATE}: ${bag} stands private (a face's personal layer), and no cross-face reach composes, reads or writes it`
     : null;
 }
 

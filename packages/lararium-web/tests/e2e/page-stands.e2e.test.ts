@@ -112,22 +112,24 @@ test("P2/P3/P4: the splash shows then leaves, the herm stands first, and the sto
   } finally { await context.close(); }
 });
 
-type PageHouse = { lares: { page?: { adaptor: { quiescent(): boolean }; tw: unknown }; boot: { state(): { stood: { tab: string; vessel: { ports: { close(binding: string): void } } } | null } }; portBinding?: string } ; $tw: { wiki: { addTiddler(fields: Record<string, string>): void; deleteTiddler(title: string): void; getTiddlerText(title: string): string | null; tiddlerExists(title: string): boolean; filterTiddlers(filter: string): string[] } } };
+type PageHouse = { lares: { page?: { unkept(): string[]; tw: unknown }; boot: { state(): { stood: { tab: string; vessel: { ports: { close(binding: string): void } } } | null } }; portBinding?: string } ; $tw: { wiki: { addTiddler(fields: Record<string, string>): void; deleteTiddler(title: string): void; getTiddlerText(title: string): string | null; tiddlerExists(title: string): boolean; filterTiddlers(filter: string): string[] } } };
 
 /** A page of the walk, stood: the stock story painted and the port adaptor seated. */
 async function stoodPage(context: Awaited<ReturnType<typeof browser.newContext>>, label: string): Promise<Awaited<ReturnType<typeof context.newPage>>> {
   const page = await context.newPage();
   page.on("pageerror", (e) => console.error(`[${label}] ${e.message}`));
+  if (process.env["LAR_PAGE_SPANS"]) page.on("console", (m) => { if (m.text().includes("[kernel]")) console.log(`[${label}] ${m.text()}`); });
   await page.goto(baseUrl);
   await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, { timeout: WAIT });
   return page;
 }
 const write = (page: Awaited<ReturnType<typeof stoodPage>>, title: string, text: string): Promise<void> =>
   page.evaluate(([t, x]) => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: t!, text: x! }); }, [title, text]);
-/** The page's writes all landed at the vessel: nothing pends and nothing waits its turn. */
+/** Every write of the page rests at the vessel: its own unsaved mark reads empty, asked after TiddlyWiki told its listeners. */
 const landed = (page: Awaited<ReturnType<typeof stoodPage>>, what: string): Promise<unknown> =>
-  page.waitForFunction(() => (window as unknown as PageHouse).lares.page!.adaptor.quiescent(), undefined, { timeout: 60_000 })
-    .catch(() => { throw new Error(`${what}: the write never landed at the vessel (the adaptor still holds it)`); });
+  page.evaluate(() => new Promise<void>((told) => { setTimeout(told, 0); }))
+    .then(() => page.waitForFunction(() => (window as unknown as PageHouse).lares.page!.unkept().length === 0, undefined, { timeout: 60_000 }))
+    .catch(async () => { throw new Error(`${what}: still only in this page: ${JSON.stringify(await page.evaluate(() => (window as unknown as PageHouse).lares.page!.unkept()))}`); });
 const textOf = (page: Awaited<ReturnType<typeof stoodPage>>, title: string): Promise<string | null> =>
   page.evaluate((t) => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.tiddlerExists(t) ? wiki.getTiddlerText(t) : null; }, title);
 
@@ -138,27 +140,60 @@ async function inContext(label: string, walk: (context: Awaited<ReturnType<typeo
   try { await walk(context); } finally { await context.close(); }
 }
 
-test("W1/W2: a write and a delete cross the port, and a second page reads both from the vessel", () => inContext("page-writes", async (context) => {
+test("W1/W2: a write and a delete rest at the vessel, and a second page reads both", () => inContext("page-writes", async (context) => {
   const first = await stoodPage(context, "first");
-  await write(first, "Walk Note", "written through the port");
+  await write(first, "Walk Note", "written on the page");
   await write(first, "Walk Gone", "leaves soon");
   await landed(first, "W1");
   await first.evaluate(() => (window as unknown as PageHouse).$tw.wiki.deleteTiddler("Walk Gone"));
   await landed(first, "W2 delete");
   const second = await stoodPage(context, "second");
-  assert.equal(await textOf(second, "Walk Note"), "written through the port", "W1: a second page reads the note");
+  assert.equal(await textOf(second, "Walk Note"), "written on the page", "W1: a second page reads the note");
   assert.equal(await textOf(second, "Walk Gone"), null, "W2: the deleted note stays gone on a second page");
 }));
 
-test("W4 (A2): a port closed under a standing page reopens at the next write, which lands and reads back on a second page", () => inContext("page-port-gone", async (context) => {
-  const first = await stoodPage(context, "first");
-  // The walk holds no door that cools the island a page rides (the vessel exposes none), so the port leaves by the vessel's own
-  // close door: the island forgets the port, and the next placement comes back refused.
-  await first.evaluate(() => { const house = (window as unknown as PageHouse).lares; house.boot.state().stood!.vessel.ports.close(house.portBinding!); });
-  await write(first, "Walk After Gone", "sent after the port went");
-  await landed(first, "W4");
-  const second = await stoodPage(context, "second");
-  assert.equal(await textOf(second, "Walk After Gone"), "sent after the port went", "W4: the note written after the port went stands on a second page");
+test("C1: a call from the page runs through the house's own door and reads the words typed just before it", () => inContext("page-calls", async (context) => {
+  const page = await stoodPage(context, "first");
+  const said = await page.evaluate(async () => {
+    const tw = (window as unknown as { $tw: { wiki: { addTiddler(f: Record<string, string>): void }; lares: { call(word: string, params: Record<string, unknown>): Promise<Record<string, unknown>> } } }).$tw;
+    const ask = (word: string, params: Record<string, unknown>) => tw.lares.call(word, params).then((answer) => JSON.stringify(answer), (e: Error) => `refused: ${e.message}`);
+    tw.wiki.addTiddler({ title: "Walk Asked", text: "typed in the turn of the call" });
+    const get = await ask("get", { title: "Walk Asked" });
+    const put = await ask("put", { title: "Walk Put", text: "put by a call", create: "true" });
+    return { get, put, unknown: await ask("lar:///no.such.act", {}) };
+  });
+  assert.match(said.get, /typed in the turn of the call/, "a get reads the page's newest words");
+  assert.match(said.unknown, /^refused: /, "CONTROL: an act nobody holds refuses");
+  assert.doesNotMatch(said.put, /^refused/, `a put lands: ${said.put}`);
+  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.getTiddlerText("Walk Put") === "put by a call", undefined, { timeout: 30_000 })
+    .catch(() => { throw new Error(`the page never showed what its own call put: ${said.put}`); });
+}));
+
+test("D1: the house's panels stand on the page, and a press runs at the vessel and paints back", () => inContext("page-panels", async (context) => {
+  const said: string[] = [];
+  const hear = (m: { text(): string }): void => { said.push(m.text()); };
+  const page = await stoodPage(context, "first");
+  page.on("console", hear);
+  for (const worker of page.workers()) (worker as unknown as { on(event: "console", listener: typeof hear): void }).on("console", hear);
+  const switcher = () => page.evaluate(() => {
+    const fields = ((window as unknown as { $tw: { wiki: { getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } }).$tw.wiki.getTiddler("$:/temp/lares/switcher")?.fields ?? {});
+    return { surface: String(fields["surface"] ?? ""), refused: String(fields["refused"] ?? ""), list: String(fields["list"] ?? "") };
+  });
+  await page.evaluate(() => { (window as unknown as { $tw: { wiki: { addTiddler(f: Record<string, unknown>): void } } }).$tw.wiki.addTiddler({ title: "$:/StoryList", list: ["$:/lares/ui/working-surface"] }); });
+  await page.waitForSelector(".lares-switch-btn", { timeout: 60_000 }).catch(async () => { throw new Error(`no wiki listed on the switcher: ${JSON.stringify(await switcher())}`); });
+  const before = await switcher();
+  const other = before.surface === "herm" ? "daemon" : "herm";
+  await page.evaluate(() => {
+    const w = window as unknown as { __verse: unknown[]; $tw: { wiki: { addEventListener(t: string, h: (e: unknown) => void): void } } };
+    w.__verse = [];
+    w.$tw.wiki.addEventListener("tm-verse-event", (e) => { w.__verse.push(JSON.parse(JSON.stringify(e))); });
+  });
+  await page.click(`.lares-switch-btn[data-lares-wiki="${other}"]`);
+  await page.waitForFunction((was) => {
+    const fields = (window as unknown as { $tw: { wiki: { getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } }).$tw.wiki.getTiddler("$:/temp/lares/switcher")?.fields ?? {};
+    return String(fields["surface"] ?? "") !== was || String(fields["refused"] ?? "") !== "";
+  }, before.surface, { timeout: 60_000 }).catch(async () => { throw new Error(`the press on ${other} painted nothing back: ${JSON.stringify({ before, after: await switcher(), verse: await page.evaluate(() => (window as unknown as { __verse: unknown[] }).__verse), summon: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[prefix[lar:///lararium.local.vm/]]"); }), said: said.slice(-12), alerts: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t) => wiki.getTiddlerText(t)); }) })}`); });
+  assert.deepEqual({ ...(await switcher()), list: "" }, { surface: other, refused: "", list: "" }, "the press showed the wiki it named");
 }));
 
 test("W3 (A1): the owner tab closes, the tab that followed takes the floor, and its next write lands and reads back on a third page", () => inContext("page-owner-closes", async (context) => {
@@ -179,11 +214,8 @@ test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs;
   second.on("pageerror", (e) => console.error(`[second] ${e.message}`));
   second.on("console", (m) => { if (/\[page\]|\[vessel\]/.test(m.text())) console.error(`[second] ${m.text().slice(0, 300)}`); });
   await second.goto(baseUrl);
-  // The follower's handoff began (its island sent a first boot blob) and no engine stands yet.
-  await second.waitForFunction(() => {
-    const house = (window as unknown as { lares?: { portHeard?: Record<string, number>; page?: unknown } }).lares;
-    return (house?.portHeard?.["port:boot"] ?? 0) >= 1;
-  }, undefined, { timeout: WAIT, polling: 20 });
+  // The follower stands on the owner's vessel, and its own wiki does not stand yet.
+  await second.waitForFunction(() => (window as unknown as { lares?: { boot?: { state(): { stood: unknown } } } }).lares?.boot?.state().stood != null, undefined, { timeout: WAIT, polling: 20 });
   const midHandoff = await second.evaluate(() => {
     const house = (window as unknown as { lares: { page?: unknown; boot: { state(): { stood: { tab: string } | null } } } }).lares;
     return { engine: house.page !== undefined, tab: house.boot.state().stood?.tab ?? null };
@@ -208,7 +240,8 @@ test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs;
 test("A3: a change still on its way holds the leave, and a landed one frees it", () => inContext("page-leave-hold", async (context) => {
   const page = await stoodPage(context, "first");
   const leaveHeld = (): Promise<boolean> => page.evaluate(() => { const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent; const answer = window.onbeforeunload?.call(window, event); return (typeof answer === "string" && answer.length > 0) || event.defaultPrevented; });
-  assert.equal(await leaveHeld(), false, "CONTROL: a page with nothing in flight lets the leave go");
+  await landed(page, "A3 start");
+  assert.equal(await leaveHeld(), false, `CONTROL: a page with nothing in flight lets the leave go: ${JSON.stringify(await page.evaluate(() => (window as unknown as PageHouse).lares.page!.unkept()))}`);
   const heldAtWrite = await page.evaluate(async () => {
     (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Draft of 'Walk Note'", "draft.of": "Walk Note", "draft.title": "Walk Note", text: "unkept words" });
     // The wiki tells its listeners of a change on its own tick; the write stands in flight from then until an island answers.
@@ -219,40 +252,4 @@ test("A3: a change still on its way holds the leave, and a landed one frees it",
   assert.equal(heldAtWrite, true, "a draft not yet at the house holds the leave");
   await landed(page, "A3 draft");
   assert.equal(await leaveHeld(), false, "the landed draft frees the leave");
-
-  // A3 GAP: a write the house refuses (here for more fields than the port reads) stays on screen as the person typed it, with a
-  // stock alert, and stands only in this page. Those words hold the leave until the person lets them go.
-  await page.evaluate(() => (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Walk Too Wide", text: "typed words", ...Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"])) }));
-  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/alert/refused-words/Walk Too Wide"), undefined, { timeout: 30_000 })
-    .catch(() => { throw new Error("A3 gap: the refused write raised no alert"); });
-  await landed(page, "A3 refused write settles");
-  assert.equal(await textOf(page, "Walk Too Wide"), "typed words", "the refused words stay on screen as typed");
-  assert.equal(await leaveHeld(), true, "A3 gap: words the house refused hold the leave, with nothing in flight");
-  await page.evaluate(() => (window as unknown as PageHouse).$tw.wiki.deleteTiddler("Walk Too Wide"));
-  await landed(page, "A3 refused words let go");
-  assert.equal(await leaveHeld(), false, "the leave goes free once the person lets the refused words go");
-
-  // A WRITE WAITING TO GO AGAIN: the port closes under the page, a write goes, the vessel refuses it, and the adaptor holds it to
-  // send again once the port reopens. The walk samples the page between that reset and the reopened port's snapshot: there the
-  // title stands in no write in flight, and the leave must still hold.
-  const sampled = await page.evaluate(async () => {
-    const house = (window as unknown as PageHouse).lares;
-    const adaptor = house.page!.adaptor as unknown as { waitingTitles(): string[] };
-    const held = (): boolean => { const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent; const answer = window.onbeforeunload?.call(window, event); return (typeof answer === "string" && answer.length > 0) || event.defaultPrevented; };
-    house.boot.state().stood!.vessel.ports.close(house.portBinding!);
-    (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Walk Waits To Go Again", text: "sent again after the port reopened" });
-    const until = Date.now() + 20_000;
-    while (Date.now() < until) {
-      const again = adaptor.waitingTitles().includes("Walk Waits To Go Again");
-      if (again) return { seen: true, held: held() };
-      await new Promise<void>((resolve) => { const channel = new MessageChannel(); channel.port1.onmessage = () => resolve(); channel.port2.postMessage(0); });
-    }
-    return { seen: false, held: false };
-  });
-  assert.equal(sampled.seen, true, "the walk caught the write between its reset and its re-send");
-  assert.equal(sampled.held, true, "A3 gap: a write waiting to go again holds the leave");
-  await landed(page, "A3 re-sent write");
-  assert.equal(await leaveHeld(), false, "the re-sent write landed and the leave goes free");
-  const reader = await stoodPage(context, "reader");
-  assert.equal(await textOf(reader, "Walk Waits To Go Again"), "sent again after the port reopened", "the re-sent write reads back on a second page");
 }));

@@ -11,7 +11,7 @@ caption: a tiddler of a wiki beside the face, drawn under its full address
 <$lar-wiki address=<<currentTiddler>> drawn=<<currentTiddler>>>
 <div class="lar-address-tiddler" data-lar-wiki=<<lar-wiki>> data-lar-address=<<lar-address>>>
 <div class="lar-address-line"><$text text=<<lar-address>>/></div>
-<$list filter="[all[tiddlers]field:draft.of<lar-title>!has[lar-conflict-actor]limit[1]]" variable="draft" emptyMessage="""<$tiddler tiddler=<<lar-title>>><$transclude $tiddler={{$:/config/ui/ViewTemplate}} $mode="block"/></$tiddler>""">
+<$list filter="[all[tiddlers]field:draft.of<lar-title>!has[lar-conflict-actor]!has[lar-conflict-words]lar.draft.mine[]limit[1]]" variable="draft" emptyMessage="""<$tiddler tiddler=<<lar-title>>><$transclude $tiddler={{$:/config/ui/ViewTemplate}} $mode="block"/></$tiddler>""">
 <$tiddler tiddler=<<draft>>><$transclude $tiddler={{$:/config/ui/EditTemplate}} $mode="block"/></$tiddler>
 </$list>
 </div>

@@ -7,7 +7,6 @@ import type { SlotAsk, SlotAnswer } from "./slot-wire.js";
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-protocol-unions
  */
 
-import { LAR_CONTROL_EVENT, LAR_CONTROL_RESULT, LAR_FRAME, LAR_RESEND, LAR_SERVICE, readLarControlEvent, readLarControlResult, readLarFrame, readLarResend, readLarService, type LarMsg_ControlEvent, type LarMsg_ControlResult, type LarMsg_Frame, type LarMsg_Resend, type LarMsg_Service } from "../lar-camera.js";
 import { isPortKind, readPortIslandMsg, readPortVesselMsg, type PortIslandToVesselMsg, type PortVesselToIslandMsg } from "../record-port.js";
 import { readShoreLogPlacement } from "../shore-log.js";
 import type { IslandMsg_CasArrived, IslandMsg_CasBlock, IslandMsg_CasWant, IslandMsg_PluginsAsk, IslandMsg_PluginsRead } from "./cas-wire.js";
@@ -49,8 +48,6 @@ export type VesselToIslandMsg =
   | WikiMsg_PlaceVerb
   | WikiMsg_GrantAnswer
   | WikiMsg_StandAgain
-  | LarMsg_ControlEvent
-  | LarMsg_Resend
   | PortVesselToIslandMsg
   | WikiMsg_SensoriumSignal
   | IslandMsg_CasBlock
@@ -61,14 +58,6 @@ export type VesselToIslandMsg =
   | IslandMsg_ViewCatalogResult
   | IslandMsg_ViewContentResult
   | IslandMsg_ViewSettled;
-
-/**
- * Island → vessel: the camera's traffic down (lar:///ha.ka.ba/lararium/mesh/lar-camera). The keyed frame rides
- * its own kind, never an `event` envelope; the answer to a control event rides `lar:control-result`; a host door
- * the engine asks the surface to open rides `lar:service`. The pool hands each to the vessel's handler the way it
- * hands an `event`: an island outside any session reaches `onWorkerEvent`, a session's island its own door.
- */
-export type LarIslandToVesselMsg = LarMsg_Frame | LarMsg_ControlResult | LarMsg_Service;
 
 /** All messages a causal island may send to the vessel. */
 export type IslandToVesselMsg =
@@ -102,7 +91,6 @@ export type IslandToVesselMsg =
   | IslandMsg_ViewCatalog
   | IslandMsg_ViewContent
   | IslandMsg_ViewSettle
-  | LarIslandToVesselMsg
   | PortIslandToVesselMsg
   // The document store's door (sealed-rest): the island's answers to a seal and an open, and its ask for a live document.;
 
@@ -116,32 +104,21 @@ function _hasType(v: unknown): v is { type: string } {
 export function isVesselToIslandMsg(v: unknown): v is VesselToIslandMsg {
   if (!_hasType(v)) return false;
   if (v.type === "wiki:request-drain") return Object.keys(v).length === 1;
-  // THE CAMERA'S KINDS READ WHOLE AT THE ISLAND DOOR, the one gate every island message passes (the sovereign
-  // kernel's listen). A control event reads through the contract's own reader: two targets, an unknown
-  // crossing or a whole value past its bound vanish here exactly as a malformed message does, so no behavior,
-  // no cap and no TW5 handler ever sees one, and the island keeps running.
-  if (v.type === LAR_CONTROL_EVENT) return readLarControlEvent(v) !== null;
-  if (v.type === LAR_RESEND) return readLarResend(v) !== null;
   if (isPortKind(v.type)) return readPortVesselMsg(v) !== null;   // the record port reads whole at the door too
   // The log batch reads whole at the door: every placement a title under the shore-log prefix with string fields.
   if (v.type === "daemon:shore-log") { const records = (v as { records?: unknown }).records; return Array.isArray(records) && records.length <= 4096 && records.every((r) => readShoreLogPlacement(r) !== null); }
   // A withdrawal reads whole at the door: one request id, and the mark of a wiki that moves.
   if (v.type === "daemon:withdraw-verb") { const id = (v as { requestId?: unknown }).requestId; return typeof id === "string" && id.length > 0 && id.length <= 512 && Object.keys(v).length === ("moves" in v && v.moves === true ? 3 : 2); }
   return (["slot:answer", "manifest", "hooanu", "teardown", "daemon:place-verb", "telemetry:place-verb", "structurepalace:kapae", "daemon:worldline-compare-request", "daemon:worldline-trajectory-request", "daemon:verb-result", "daemon:face-lit", "daemon:face-drop", "daemon:face-bags", "daemon:shore-log", "daemon:verify-request", "daemon:resolve-binding-request", "daemon:gate-verb-request", "daemon:evict-result", "daemon:residency-op-result", "wiki:place-verb", "wiki:grant-answer", "wiki:stand-again", "cas:block", "cas:arrived", "dyad:read", "plugins:read", "session:signed", "view:catalog-result", "view:content-result", "view:settled"] as const)
-    .includes(v.type as Exclude<VesselToIslandMsg["type"], "wiki:request-drain" | "daemon:withdraw-verb" | SensoriumSignalType | typeof LAR_CONTROL_EVENT | typeof LAR_RESEND | PortVesselToIslandMsg["type"]>) || isSensoriumSignalType(v.type);
+    .includes(v.type as Exclude<VesselToIslandMsg["type"], "wiki:request-drain" | "daemon:withdraw-verb" | SensoriumSignalType | PortVesselToIslandMsg["type"]>) || isSensoriumSignalType(v.type);
 }
 
 export function isIslandToVesselMsg(v: unknown): v is IslandToVesselMsg {
   if (!_hasType(v)) return false;
-  // The camera's answers read whole at the vessel's door too: a frame whose key paints from two payloads, a
-  // refusal that names no reason, a host door the house never named, each vanishes before any handler.
   if (v.type === "daemon:face-settled") {
     const msg = v as Record<string, unknown>;
     return typeof msg.atomKey === "string" && (FACE_SETTLED_OPS as readonly unknown[]).includes(msg.op) && typeof msg.ok === "boolean" && (msg.reason === undefined || typeof msg.reason === "string");
   }
-  if (v.type === LAR_FRAME) return readLarFrame(v) !== null;
-  if (v.type === LAR_CONTROL_RESULT) return readLarControlResult(v) !== null;
-  if (v.type === LAR_SERVICE) return readLarService(v) !== null;
   if (isPortKind(v.type)) return readPortIslandMsg(v) !== null;
   if (v.type === "daemon:floor-answer") {
     const record = (v as Record<string, unknown>).record as Record<string, unknown> | undefined;
@@ -150,6 +127,6 @@ export function isIslandToVesselMsg(v: unknown): v is IslandToVesselMsg {
     return typeof record === "object" && record !== null && typeof tiddler === "object" && tiddler !== null && typeof tiddler.title === "string" && (whole === undefined || whole === true);
   }
   return (["slot:ask", "event", "teardown:ack", "ea", "breath", "fault", "ready", "gate:clear", "gate:refused", "wiki:verb-result", "daemon:face-settled", "daemon:delegate-verb", "daemon:worldline-compare-result", "daemon:worldline-trajectory-result", "daemon:verify-result", "daemon:resolve-binding-result", "daemon:gate-verb-result", "daemon:evict-request", "daemon:residency-op", "daemon:reach-stands", "wiki:grant-ask", "daemon:wiki-alert", "daemon:wiki-seats-moved", "cas:want", "dyad:ask", "plugins:ask", "session:sign", "view:catalog", "view:content", "view:settle", "docstore:sealed", "docstore:opened", "docstore:live", "docstore:slot", "docstore:answering", "docstore:silent"] as const).includes(
-    v.type as Exclude<IslandToVesselMsg["type"], "daemon:floor-answer" | LarIslandToVesselMsg["type"] | PortIslandToVesselMsg["type"]>,
+    v.type as Exclude<IslandToVesselMsg["type"], "daemon:floor-answer" | PortIslandToVesselMsg["type"]>,
   );
 }

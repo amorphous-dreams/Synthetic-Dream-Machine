@@ -6,7 +6,7 @@ import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { resolveOrMintBinding, unboundMints } from "../src/resolve-binding.js";
 
-const prefix = "lar:///ha.ka.ba/bags/daemon/draft-bindings";
+const prefix = "lar:///ha.ka.ba/bags/daemon/personal-bindings";
 const fingerprint = "a".repeat(64);
 
 function harness(options: { failFlush?: boolean; initial?: Array<[string, string, string]> } = {}) {
@@ -34,7 +34,7 @@ function harness(options: { failFlush?: boolean; initial?: Array<[string, string
       if (options.failFlush) throw new Error("document did not rest");
     },
   };
-  const args = { kind: "draft-binding" as const, prefix, fingerprint, repo, daemonStore: store,
+  const args = { kind: "personal-binding" as const, prefix, fingerprint, repo, daemonStore: store,
     mintedByHex: "synthetic", recipeTrace: { wikiDocId: "wiki", libraryBagDocIds: [] } };
   return { args, calls, records, store };
 }
@@ -51,7 +51,7 @@ describe("binding lands after its document", () => {
     const failed = harness({ failFlush: true });
     await expect(resolveOrMintBinding(failed.args)).rejects.toThrow("document did not rest");
     expect(failed.records.has(`${prefix}/${fingerprint}`)).toBe(false);
-    expect(await unboundMints(failed.store)).toEqual([{ kind: "draft-binding", fingerprint, url: "automerge:minted" }]);
+    expect(await unboundMints(failed.store)).toEqual([{ kind: "personal-binding", fingerprint, url: "automerge:minted" }]);
 
     const passed = harness();
     await resolveOrMintBinding(passed.args);
@@ -60,19 +60,19 @@ describe("binding lands after its document", () => {
   });
 
   test("V3 — reuse on present creates and flushes nothing", async () => {
-    const h = harness({ initial: [[`${prefix}/${fingerprint}`, "automerge:existing", "draft-binding"]] });
+    const h = harness({ initial: [[`${prefix}/${fingerprint}`, "automerge:existing", "personal-binding"]] });
     await expect(resolveOrMintBinding(h.args)).resolves.toMatchObject({ url: "automerge:existing", minted: false });
     expect(h.calls).toEqual([]);
   });
 
   test("V4 — lists only the unbound mint and exposes no removal operation", async () => {
     const boundFingerprint = "b".repeat(64);
-    const h = harness({ initial: [[`${prefix}/${boundFingerprint}`, "automerge:bound", "draft-binding"]] });
+    const h = harness({ initial: [[`${prefix}/${boundFingerprint}`, "automerge:bound", "personal-binding"]] });
     const mintTitle = `${prefix}-minted/${boundFingerprint}/doc-bound`;
     const looseTitle = `${prefix}-minted/${fingerprint}/doc-loose`;
-    h.records.set(mintTitle, mutableLarRecord(mintTitle, { text: "automerge:bound", kind: "binding-mint", "binding-kind": "draft-binding", fingerprint: boundFingerprint, "minted-by": "synthetic" }, "binding-mints"));
-    h.records.set(looseTitle, mutableLarRecord(looseTitle, { text: "automerge:loose", kind: "binding-mint", "binding-kind": "draft-binding", fingerprint, "minted-by": "synthetic" }, "binding-mints"));
-    expect(await unboundMints(h.store)).toEqual([{ kind: "draft-binding", fingerprint, url: "automerge:loose" }]);
+    h.records.set(mintTitle, mutableLarRecord(mintTitle, { text: "automerge:bound", kind: "binding-mint", "binding-kind": "personal-binding", fingerprint: boundFingerprint, "minted-by": "synthetic" }, "binding-mints"));
+    h.records.set(looseTitle, mutableLarRecord(looseTitle, { text: "automerge:loose", kind: "binding-mint", "binding-kind": "personal-binding", fingerprint, "minted-by": "synthetic" }, "binding-mints"));
+    expect(await unboundMints(h.store)).toEqual([{ kind: "personal-binding", fingerprint, url: "automerge:loose" }]);
     expect(Object.keys(bindingModule).some((name) => /delete|remove|prune|sweep/i.test(name))).toBe(false);
   });
 
@@ -82,7 +82,7 @@ describe("binding lands after its document", () => {
     const record = h.records.get(`${prefix}/${fingerprint}`)!;
     expect(record.tiddler["face-reach"]).toBe("vessel-only");
     expect(record.tiddler["keyhive-doc-id"]).toBeUndefined();
-    const carried = harness({ initial: [[`${prefix}/${fingerprint}`, "automerge:carried", "draft-binding"]] });
+    const carried = harness({ initial: [[`${prefix}/${fingerprint}`, "automerge:carried", "personal-binding"]] });
     carried.records.get(`${prefix}/${fingerprint}`)!.tiddler["face-reach"] = "face";
     await expect(resolveOrMintBinding(carried.args)).resolves.toMatchObject({ url: "automerge:minted", minted: true });
   });

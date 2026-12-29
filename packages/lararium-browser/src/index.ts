@@ -30,9 +30,7 @@ export type { EmberExchange, EmberAsk } from "./browser-ember.js";
 export { publishHandleBrowser } from "./browser-handle-publish.js";
 export { burnFaceBrowser, attestFaceBrowser, resolveOwnerBurnHandBrowser } from "./browser-handle-verbs.js";
 export { composeBrowser } from "./browser-caps.js";
-export type { BrowserVesselOptions, BrowserVesselResult, FaceSurface, SessionFace, ProjectionSurfaceFrame } from "./open-browser-vessel.js";
-export { makeSurfaceReturnLeg } from "./surface-return-leg.js";
-export type { SurfaceReturnLeg, ReturnLegVerdict, PoolReturnDoor } from "./surface-return-leg.js";
+export type { BrowserVesselOptions, BrowserVesselResult, FaceSurface, SessionFace } from "./open-browser-vessel.js";
 export { HearthCanonGate, admittedCanonDocs, hearthCanonDocIds, isOwnHearthCrossing, provenCrossingPlanes, seatHearthCanon } from "./hearth-canon.js";
 export type { HearthCanonDocs } from "./hearth-canon.js";
 

@@ -82,5 +82,5 @@ test("a wiki's working layer answers by where the face stands: its own layer wri
   layer = { url: URL, owner: "another circle", writes: false };
   expect(await ask(working, "read")).toEqual({ ok: true, reason: "seated" });
   expect((await ask(working, "edit")).reason).toMatch(/^read-only-seat: .*lares wiki share recipes/);
-  expect(await ask(wikiSlotUri("recipes", "draft"), "edit"), "its draft layer stands at an address only its own name computes").toEqual({ ok: true, reason: "own" });
+  expect(await ask(wikiSlotUri("recipes", "personal"), "edit"), "its personal layer stands at an address only its own name computes").toEqual({ ok: true, reason: "own" });
 });

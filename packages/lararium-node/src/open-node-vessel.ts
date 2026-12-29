@@ -1151,7 +1151,7 @@ async function prepareNodeBootOn(
   };
   /** The worn hat where it stands lit and proved; null through every earlier stage of its opening. */
   const wornLit = (): LitHat | null => { const hat = hats.worn(); return hat?.session ? hat : null; };
-  /** The worn hat's folder under `faces/`, which the face-rooted grants (personal layers, drafts, temp) ask for at each mount. */
+  /** The worn hat's folder under `faces/`, which the face-rooted grants (personal layers, temp) ask for at each mount. */
   const wornFolder = (): string | null => hats.worn()?.folder ?? null;
   // THE ROSTER READS WHOLE BEFORE ANYTHING STANDS ON IT. Every reading of what this vessel carries by persona (a
   // seated chair, a kept consent, the worn leaf) answers off the persona roster, and those readings answer empty
@@ -1346,7 +1346,7 @@ async function prepareNodeBootOn(
     // What the hat's own wikis opened leaves this Repo's memory with them, but a layer the seated face stands in too.
     const own = (vmManager?.keptWikis() ?? []).filter((id) => hatOfWikiId(id) === keyId && id !== hatWikiId(keyId)).flatMap((id) => {
       const spec = vmManager.keptSpec(id);
-      return spec === null || spec.hat?.seatSlug !== undefined ? [] : [spec.grants.workingUrl, spec.grants.draftUrl, spec.grants.personalUrl];
+      return spec === null || spec.hat?.seatSlug !== undefined ? [] : [spec.grants.workingUrl, spec.grants.personalUrl];
     }).flatMap((url) => documentIdOfUrl(url) ?? []);
     await watch?.hush().catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s folders took no last wave: ${e instanceof Error ? e.message : String(e)}`));
     await wikiActivation?.hats.rest(keyId);
@@ -1392,7 +1392,7 @@ async function prepareNodeBootOn(
   const daemonDocsOf = (secretHex: string | null): readonly string[] => {
     if (secretHex === null) return [];
     const secret = Buffer.from(secretHex, "hex");
-    try { return (["working", "personal", "draft"] as const).map((kind) => documentIdOfUrl(layerDocUrl(wikiAddressKey(secret, "daemon"), kind))).filter((id): id is string => id !== null); }
+    try { return (["working", "personal"] as const).map((kind) => documentIdOfUrl(layerDocUrl(wikiAddressKey(secret, "daemon"), kind))).filter((id): id is string => id !== null); }
     finally { secret.fill(0); }
   };
   /** THE ISLAND NAMES EACH SLOT'S DOCUMENT ahead of its first byte, so the vessel knows which bag it fills. Where it begins, the island
@@ -3087,7 +3087,6 @@ async function prepareNodeBootOn(
     slotActiveWikiId = slug;
     return slotOf(slug);
   };
-  // The draft DOC is no facet of the slug — the daemon's slot-doc resolver names it at mount.
   const slotOf = (slug: string): VesselWikiSlot => ({ activeWikiId: slug, ...recipeHostFacets(slugFromUri(slug)) });
   /** ONE MISSING WIKI NEVER COSTS THE HOUSE: once the worn face's catalog answers, a boot wiki it names nowhere refuses by name, and the
    *  slot turns to the floor's wiki before anything binds it. The boot's ask stands, so the next whole composition reads it anew. */
@@ -3760,7 +3759,7 @@ async function prepareNodeBootOn(
     const canonBagId = standingDaemonCanonBag({ lit: faceStandsLit, faceRelation: wornRelation });
     dressDocs({ canonBag: canonBagId && wornRelation ? canonBagId : null });
     // THE REGISTER SET CARRIES EVERY LAYER THE WORN FACE'S CATALOG ANNOUNCES (`catalogFaceSlotBags`): the mount's own personal layer,
-    // and the personal layer and draft of each wiki the catalog names, read off the catalog as it stands at each asking (the floor's
+    // and the personal layer of each wiki the catalog names, read off the catalog as it stands at each asking (the floor's
     // entries at the island's open, the face's own once its catalog stands). The island registers them ahead of any slot
     // document's open, so the holder founds each personal layer the resolver names. Only the worn face's catalog binds to this view.
     const faceWikiBags = (): string[] => wornFaceWikiBags({ slot, lit: faceStandsLit, ...(canonBagId ? { daemonCanon: canonBagId } : {}), announced: catalogFaceSlotBags(assembly.catalogHandle.doc()) }).registered;
@@ -4689,7 +4688,7 @@ async function prepareNodeBootOn(
       const innerArgs = routingObject(args, "args", "wiki-act");
       const destination = innerArgs["to-bag"] ?? innerArgs["bag"];
       // The daemon wiki stands on the daemon's own reach, never a wiki island, so its slots route nowhere.
-      const slot = (bag: string): boolean => /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:temp|draft|personal|working)$/.test(bag) && wikiSlugOfBag(bag) !== "daemon";
+      const slot = (bag: string): boolean => /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:temp|personal|working)$/.test(bag) && wikiSlugOfBag(bag) !== "daemon";
       const wikiVerb = verb === "LOAD" || verb === "MOVE" || verb === "COPY" || verb === "ADD";
       const destinationWiki = wikiVerb && typeof destination === "string" && slot(destination)
         ? wikiSlugOfBag(destination) : null;
@@ -5250,7 +5249,7 @@ async function prepareNodeBootOn(
       }
       return base;
     };
-    // THE HERM'S DRAFT AND PERSONAL LAYERS BELONG TO THE PLACE, so they project beside its wiki folder in the herm's realm.
+    // THE HERM'S PERSONAL LAYER BELONGS TO THE PLACE, so it projects beside its wiki folder in the herm's realm.
     const folderOf = (hand: () => string | null) => (slug: string): string => wikiHomeOf(projectionRoot, slug, hand())?.word ?? slug;
     const hermRoot = (slug: string): string | null => {
       const base = isHermWiki(slug) ? realmBaseOf("wikis")(slug) : null;
@@ -5282,10 +5281,7 @@ async function prepareNodeBootOn(
       // face-private lands in a checkout or a realm pool. No face worn (or one whose pet name makes no folder): none stands.
       // A wiki's personal slot holds the daemon mount's own overlay over the working layer: `<realm>/wikis/<slug>/personal`.
       { bagId: "personal",       mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "personal", wikiSlot: "personal", faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), placeRoot: hermRoot },
-      // A wiki's draft layer projects as a layer of its own, each draft its own file under the face's `<realm>/wikis/<slug>/draft`: a
-      // draft holds one face's unsaved hand, and drafts stand apart as their own tiddlers.
-      { bagId: "draft",          mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "draft", wikiSlot: "draft", faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()), placeRoot: hermRoot },
-      // The USER temp layer projects to `temp/<slug>` beside recovery, and only for a slug the operator's consent entry names
+      // The USER temp layer projects to `<realm>/wikis/<slug>/temp`, and only for a slug the operator's consent entry names
       // (`projection.temp.<slug>`); absent, nothing lands.
       { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: hand, faceRealm: (slug) => faceRealm(slug, hand()) },
       // self-canon = the per-wiki CANON authority: a minted user wiki's own
@@ -5301,7 +5297,7 @@ async function prepareNodeBootOn(
       const ordinal = [...hatKeyIds].find(([, id]) => id === keyId)?.[0], face = ordinal === undefined ? null : hatFolderOf(ordinal);
       if (face === null || hatStaysAtSeat(slug)) return [];
       const held = { ...face, petname: undefined }, fills = seatSlug === undefined && !Object.hasOwn(underWorn(workspaces.roots), slug) && fillsFolder(projectionRoot, slug, held);
-      const kinds = ["temp", "draft", "personal", ...(fills && writeSlot !== "personal" ? ["working" as const] : [])] as const;
+      const kinds = ["temp", "personal", ...(fills && writeSlot !== "personal" ? ["working" as const] : [])] as const;
       return resolveDiskMirrors(grantsOf(() => face.folder), [...kinds.map((kind) => wikiSlotUri(slug, kind)), ...(fills ? [wikiBagUri(slug)] : [])], slug);
     };
     hatStaysAtSeat = (slug) => sourced.includes(slug) || isPlaceWiki(slug) || isPrivateProjectionSlug(slug) || workspaces.closed.includes(slug) || Object.hasOwn(underWorn(workspaces.roots), slug);

@@ -2,9 +2,8 @@
  * island-call — one bound call, run inside the island whose wiki it speaks of.
  *
  * The call resolves and binds over the island's own live wiki and dispatches through its ACTION table. A record port runs it for a page a
- * thread away under that port's grants; a page that holds its own wiki runs it here (`pageCallOf`).
+ * thread away under that port's grants. A page that holds its own wiki sends its calls to the vessel (`pageCallOf`).
  */
-import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { IslandContext } from "./island-context.js";
@@ -52,22 +51,17 @@ export async function runIslandCall(ctx: IslandContext, table: VerbTable, call: 
 }
 
 /**
- * THE PAGE'S OWN CALLS over the wiki it holds. The page reads every layer it mounts and edits those its composition writes; the vessel's
- * scoped view still answers for each write as it lands.
+ * A PAGE'S CALLS TAKE THE HOUSE'S ONE DOOR: `cross` carries the words as spoken to the vessel, which finds the act, asks the worn face's
+ * grant and runs it in the wiki the words name. The page's own edits rest first, so an act pressed in the turn of a change reads that change.
  */
-export function pageCallOf(ctx: IslandContext): (address: string, params: Readonly<Record<string, unknown>>) => Promise<GlassCallAnswer> {
-  const table = islandVerbTable(ctx);
-  let calls = 0;
+export function pageCallOf(ctx: Pick<IslandContext, "owedTitles" | "titlesRested">,
+  cross: (subject: string, params: Readonly<Record<string, unknown>>) => Promise<GlassCallAnswer>): typeof cross {
   return async (subject, params) => {
-    try {
-      if (subject.trim() === "") return { status: "refused", reason: "call-unnamed" };
-      const answer = await runIslandCall(ctx, table, { subject, params, requestId: `page-${++calls}`, requestedBy: "page",
-        cap: async (access, bag) => ({ ok: access === "read" ? ctx.composite.layerIds.includes(bag) : ctx.composite.hasWritableBag(bag), reason: "bag-not-granted" }) });
-      return { status: "answered", answer };
-    } catch (error) {
-      if (!isVerbRefusal(error)) { console.warn("[page-call] the call failed:", error); return { status: "refused", reason: "call-unavailable" }; }
-      const { detail, cure } = error as { detail?: unknown; cure?: unknown };
-      return { status: "refused", reason: error.reason, ...(typeof detail === "string" ? { detail } : {}), ...(typeof cure === "string" && cure !== "" ? { cure } : {}) };
-    }
+    // TiddlyWiki tells its listeners of a change on its own next turn, and only then does the change read as owed.
+    // clockless: D — the zero timer hands the loop back once.
+    await new Promise<void>((told) => { setTimeout(told, 0); });
+    const owed = ctx.owedTitles?.() ?? [];
+    if (owed.length > 0) await ctx.titlesRested?.(owed);
+    return cross(subject, params);
   };
 }

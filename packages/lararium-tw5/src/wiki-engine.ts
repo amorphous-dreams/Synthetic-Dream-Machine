@@ -6,7 +6,7 @@
  *
  *   · the wiki's recipe record (`recipeOf`: the vessel's own composition first, the oracle's system default after);
  *   · its instance slots through THE ONE slot-doc resolver (`slotStore`): the shared working layer, and the face's own
- *     personal and draft layers, each where it stands (a read mints nothing);
+ *     personal layer, each where it stands (a read mints nothing);
  *   · its canon and libraries by reference (`held`, a document the island already holds; else `reach`, the realm plane and
  *     the registry planes), each a store this composition alone replays, over the bag's floor (`floorCanon`) beneath, which
  *     follows each live swap of the island's floor (`floorSwapped`);
@@ -93,7 +93,7 @@ export interface WikiEngine extends FaceEngine {
   readonly seat: "working" | "personal" | null;
 }
 
-const INSTANCE: ReadonlySet<WikiSlotKind> = new Set(["draft", "working", "personal"]);
+const INSTANCE: ReadonlySet<WikiSlotKind> = new Set(["working", "personal"]);
 /** The config tiddler the recipe seeds with the bag a `lar:` save lands in (`island-recipe`). */
 const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 
@@ -124,7 +124,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     const kind = wikiSlotKindOf(slug, slot);
     if (kind === "temp" || slot === DAEMON_BAG_ID) continue;
     if (kind !== null && INSTANCE.has(kind)) {
-      const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && (kind === write || (kind === "draft" && write === "personal")) });
+      const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && write !== null && (kind === write || kind === "personal") });
       if (store) { ready.push({ slot, store }); reached++; }
       continue;
     }
@@ -219,9 +219,9 @@ export function wikiEngines(
         if (seat !== engine.seat) { await pool.drop(slug); engine = await pool.of(slug); }
       }
       if (!need.write || engine === null) return engine;
-      // A face with no writer's seat writes its private layer, and its draft layer where a shared page's words wait (`closed-layer`).
-      if (engine.writeLayer !== null && (engine.seat !== "personal" || engine.composite.hasBag(wikiSlotUri(slug, "draft")))) return engine;
-      // A WRITE WHERE NO WRITE LAYER STANDS: mint the face's own layer of the wiki, then recompose over it.
+      // The personal layer stands beside the write layer: a write the shared layer refuses keeps its words there.
+      if (engine.writeLayer !== null && engine.composite.hasBag(wikiSlotUri(slug, "personal"))) return engine;
+      // A WRITE WHERE EITHER LAYER STANDS UNMADE: mint the face's own layer of the wiki, then recompose over it.
       await pool.drop(slug);
       minting.add(slug);
       try { return await pool.of(slug); } finally { minting.delete(slug); }

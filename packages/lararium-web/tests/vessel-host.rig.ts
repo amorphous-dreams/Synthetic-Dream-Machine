@@ -51,8 +51,7 @@ export function fakeVessel(log: string[] = []) {
         presenter: () => (face === v["face"] ? null : { requestedBy: `0x${face}`, ordinal: 1 }),
         trailKey: () => (face === null ? null : face === v["face"] ? "0123456789ab" : `trail of ${face}`),
         place: (surface: string, binding: string, msg: unknown) => v["ports"].place(surface, binding, msg, face), wake: (surface: string, binding: string) => v["ports"].wake(surface, binding, face),
-        mirrorInputs: async (surface: string) => v["mirrorInputs"]?.(surface, face) ?? null, openWiki: async (slug: string) => v["openWiki"]?.(slug, face) ?? null, readAddress: (address: string) => v["readAddress"]?.(address, face),
-        sendControlEvent: (surface: string, ev: unknown) => v["sendControlEvent"]?.(surface, ev, face), resend: (surface: string) => v["resend"]?.(surface, face),
+        openWiki: async (slug: string) => v["openWiki"]?.(slug, face) ?? null, readAddress: (address: string) => v["readAddress"]?.(address, face),
         activeSurface: () => v["activeSurface"]?.(face) ?? "daemon", setActiveSurface: (surface: string) => v["setActiveSurface"]?.(surface, face),
       };
     },
@@ -62,6 +61,8 @@ export function fakeVessel(log: string[] = []) {
     pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
     litFaces: () => (o.face ? [o.face] : []),
     siblingSeals: () => [],
+    endPageWiki: async () => undefined,
+    paintPanel: () => {},
     floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
     planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
     flush: async () => undefined, close: async () => { log.push("down"); },

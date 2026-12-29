@@ -6,7 +6,7 @@
  * and a normal `$:/core/modules/widgets/widget.js` lookup is misread as a Node builtin request.
  */
 import { describe, expect, test } from "vitest";
-import { bootWithHostBridge, escapeCssIdentifier, LENT_WINDOW_NAMES, makeProjectedViewContract, makeScopedWindowLend, prepareHostBootInstance } from "../src/tw5-host-bridge.js";
+import { bootWithHostBridge, escapeCssIdentifier, LENT_WINDOW_NAMES, makeScopedWindowLend, prepareHostBootInstance } from "../src/tw5-host-bridge.js";
 
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 
@@ -18,19 +18,6 @@ const fixtureCore = new TextEncoder().encode(
 );
 
 describe("prepareHostBootInstance — browser Worker bridge boundary", () => {
-  test("projected navigator events receive a named confirm refusal without a global window", () => {
-    const globals = globalThis as Record<string, unknown>;
-    const priorWindow = globals["window"];
-    if (priorWindow === undefined) delete globals["window"];
-    const refusals: Array<[string, string]> = [];
-    const view = makeProjectedViewContract((capability, message) => refusals.push([capability, message]));
-    expect(typeof view.confirm).toBe("function");
-    expect(globals["window"]).toBeUndefined();
-    expect(view.confirm("overwrite" )).toBe(false);
-    expect(refusals).toEqual([["view.confirm", "overwrite"]]);
-    if (priorWindow !== undefined) globals["window"] = priorWindow;
-  });
-
   test("core evaluation admits only the one window.sjcl initialization write and restores the descriptor", async () => {
     const globals = globalThis as Record<string, unknown>;
     const prior = Object.getOwnPropertyDescriptor(globals, "window");

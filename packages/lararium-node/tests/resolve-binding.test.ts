@@ -17,7 +17,7 @@ import type { Repo, DocHandle } from "@automerge/automerge-repo";
 import { type LarDoc, emptyLarDoc, mutableLarRecord, tiddlerText } from "@lararium/mesh/base-doc";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
-import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, DRAFT_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { resolveOrMintBinding } from "@lararium/keyhive";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { openRepo } from "@lararium/mesh/automerge-repo";
@@ -82,25 +82,14 @@ describe("resolveOrMintBinding — the floor's own documents", () => {
   test("reuse-on-present: answers the stored url and mints nothing; a reboot finds the same document", async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const { daemonStore, daemonHandle } = await makeDaemonStore(repo);
-    const key = slotBindingKey(DRAFT_BINDINGS_PREFIX, FINGERPRINT);
+    const key = slotBindingKey(PERSONAL_BINDINGS_PREFIX, FINGERPRINT);
     await daemonHandle.change((doc) => { doc.tiddlers[key] = mutableLarRecord(key, { text: "automerge:already-bound" }, "test-seed"); });
     const before = Object.keys(daemonHandle.doc()?.tiddlers ?? {}).length;
-    const args = { ...commonArgs(repo, daemonStore), kind: "draft-binding" as const, prefix: DRAFT_BINDINGS_PREFIX };
+    const args = { ...commonArgs(repo, daemonStore), kind: "personal-binding" as const, prefix: PERSONAL_BINDINGS_PREFIX };
     expect(await resolveOrMintBinding(args)).toMatchObject({ url: "automerge:already-bound", minted: false });
     expect(Object.keys(daemonHandle.doc()?.tiddlers ?? {}).length, "no mint tiddler lands").toBe(before);
-    const personal = { ...commonArgs(repo, daemonStore), kind: "personal-binding" as const, prefix: PERSONAL_BINDINGS_PREFIX };
-    const first = await resolveOrMintBinding(personal), second = await resolveOrMintBinding(personal);
+    const fresh = { ...args, fingerprint: "e".repeat(64) };
+    const first = await resolveOrMintBinding(fresh), second = await resolveOrMintBinding(fresh);
     expect(second).toMatchObject({ url: first.url, minted: false });
-  });
-
-  test("personal and draft bind under parallel prefixes for the same fingerprint", async () => {
-    const repo = openRepo({ backend: new MemoryBackend() });
-    const { daemonStore, daemonHandle } = await makeDaemonStore(repo);
-    const personal = await resolveOrMintBinding({ ...commonArgs(repo, daemonStore), kind: "personal-binding", prefix: PERSONAL_BINDINGS_PREFIX });
-    const draft = await resolveOrMintBinding({ ...commonArgs(repo, daemonStore), kind: "draft-binding", prefix: DRAFT_BINDINGS_PREFIX });
-    expect(personal.url).not.toBe(draft.url);
-    const doc = daemonHandle.doc();
-    expect(tiddlerText(doc?.tiddlers?.[slotBindingKey(PERSONAL_BINDINGS_PREFIX, FINGERPRINT)])).toBe(personal.url);
-    expect(tiddlerText(doc?.tiddlers?.[slotBindingKey(DRAFT_BINDINGS_PREFIX, FINGERPRINT)])).toBe(draft.url);
   });
 });

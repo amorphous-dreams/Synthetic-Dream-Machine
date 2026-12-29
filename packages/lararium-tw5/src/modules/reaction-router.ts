@@ -69,7 +69,7 @@ let _graph: ReactionGraph | null = null;
 // TW5's evalGlobal injects $tw as a direct function parameter into module code.
 // In the Node VM sandbox (vm.runInContext), globalThis is the empty VM context —
 // $tw must be accessed as the injected variable, not via globalThis.$tw.
-declare const $tw: { wiki?: TW5Wiki; lares?: Record<string, unknown> } | undefined;
+declare const $tw: { browser?: unknown; wiki?: TW5Wiki; lares?: Record<string, unknown> } | undefined;
 
 /**
  * Extract ReactionBindings from one lar: tiddler's text (papalohe wires).
@@ -212,9 +212,9 @@ function fireReactionsForUri(wiki: TW5Wiki, graph: ReactionGraph, uri: string): 
 
   answerSummon(wiki, uri, listenables);
 
-  const stamps = (wiki as unknown as { __larSurfaceWrites?: Map<string, unknown> }).__larSurfaceWrites;
-  const origin = stamps?.get(uri) === tiddler && tiddler ? "surface" : "content";
-  stamps?.delete(uri);
+  // A PAGE'S OWN PRESS: only a hand on this page writes a summons that rests here alone, so it reads as the person's. A summons saved as a
+  // page, or one a worker's engine wrote with no person before it, reads as content.
+  const origin = $tw?.browser && isVolatileVmUri(uri) ? "surface" : "content";
   for (const [listenable, reaction] of listenables) {
     wiki.dispatchEvent("tm-verse-event", {
       uri,

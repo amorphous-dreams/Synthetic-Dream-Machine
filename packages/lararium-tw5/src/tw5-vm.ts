@@ -8,6 +8,7 @@
  * Reaction routing: reaction-router.ts TW5 startup module. No globals.
  */
 
+import { leaveHousePluginsOn, type SafeInstance } from "./safe-boot.js";
 import { layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -28,10 +29,10 @@ import type { TW5CoreBootInput } from "./tw5-host-bridge.js";
 
 export type { TW5CoreBootBlob } from "./tw5-host-bridge.js";
 
-/** What a boot carries beside the core and the boot set's preloads. */
 /** The core's page paint: the startup that renders the page template into the document's body and removes the splash. */
 const STOCK_RENDER = "$:/core/modules/startup/render.js";
 
+/** What a boot carries beside the core and the boot set's preloads. */
 export interface TW5BootOptions {
   onInstance?: (instance: TW5Instance) => void;
   /** The canonical digests of the preloads the caller verified by CID: the trusted-module walk promotes a granted library from them. */
@@ -104,6 +105,7 @@ export class TW5Engine {
         } catch { /* TW5 handles malformed plugin text during boot. */ }
       }
 
+      leaveHousePluginsOn(instance as unknown as SafeInstance, allPreloads);
       instance.preloadTiddlers = instance.preloadTiddlers ?? [];
       for (const t of allPreloads) instance.preloadTiddlers.push(t as Record<string, unknown>);
       // WAVE ZERO rides last: it joins the boot store after the boot set, and never the trusted-module walk's preloaded titles or

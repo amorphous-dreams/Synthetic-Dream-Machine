@@ -6,14 +6,13 @@
  * never global singletons — the address names the wiki (see wikiSlotUri):
  *
  *   wikis/{slug}/temp     — volatile, in-memory, $:/temp/* lives here
- *   wikis/{slug}/draft    — "Draft of …" tiddlers, CRDT, high-churn (unsaved)
  *   wikis/{slug}/personal — operator cross-device viewing state (the FACE layout's
  *                            $:/lares/story/face + $:/lares/history/face, $:/state/folded/*,
  *                            $:/state/tab-*), CRDT; TW5's $:/StoryList rests in temp. The doc a
  *                            slot binds to is keyed per (PersonaGroup × recipe-
  *                            fingerprint) by the vessel resolver; the slot URI carries
  *                            the address, the resolver hands over the per-fingerprint doc.
- *   wikis/{slug}/working  — the SAVED live write layer, CRDT; normal edits route here
+ *   wikis/{slug}/working  — the live write layer, CRDT; normal edits route here, drafts beside their pages
  *   bags/{slug}           — the wiki's CANON bag (read-only from the wiki), published
  *                            to only by a promotion (a residency MOVE, or the offering door
  *                            for house canon; shore-law)
@@ -50,7 +49,6 @@ import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
-import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
 import { houseCanonIsHousehold } from "./house-canon.js";
 import { readQualifiedLar } from "./realm-prefix.js";
@@ -66,17 +64,16 @@ export type SlotUri = string;
  * wiki a layer belongs to reads from its address.
  *
  *   wikis/{slug}/temp     — volatile, in-memory, $:/temp/* lives here
- *   wikis/{slug}/draft    — "Draft of …" tiddlers, CRDT, high-churn (unsaved)
- *   wikis/{slug}/working  — the SAVED live write layer, CRDT; normal edits route
- *                            here, canon publishes on a promotion MOVE (shore-law)
+ *   wikis/{slug}/working  — the live write layer, CRDT; normal edits route here, and a
+ *                            draft rests beside its page; canon publishes on a promotion MOVE (shore-law)
  *   wikis/{slug}/personal — operator cross-device viewing state ($:/lares/story/face,
  *                            $:/state/folded/*), CRDT
  */
-export type WikiSlotKind = "temp" | "draft" | "working" | "personal";
+export type WikiSlotKind = "temp" | "working" | "personal";
 
 /** Mint a per-wiki live slot URI (`wikis/{slug}/{kind}`). The one source both
  *  `expandRecipe` (island cascade) and `recipeHostFacets` (host projection) walk,
- *  so host and island name identical layers. */
+ *  so host and island name identical layers. A draft rests in its page's own layer, so `draft` names no kind. */
 export function wikiSlotUri(slug: string, kind: WikiSlotKind): SlotUri {
   return `${wikiUri(slug)}/${kind}`;
 }
@@ -105,48 +102,10 @@ export function wikiBagUri(slug: string): SlotUri {
   return bagUri(slug) as SlotUri;
 }
 
-/** The per-wiki draft layer (`wikis/{slug}/draft`) — above the fold, the live
- *  edit plane, never the canon bag. */
-export function wikiDraftBagUri(slug: string): SlotUri {
-  return wikiSlotUri(slug, "draft");
-}
-
-/** The catalog registry key of a wiki's draft FLOOR doc (`wikis/{slug}/drafts/{did}`) — the doc the
- *  draft slot binds to while this vessel holds no seat in a PersonaGroup ("a private device so far",
- *  `resolveSlotDoc`). ONE spelling for the resolver and every reader. The DID carries the one
- *  spelling (`didFromVerifyingKey`); any other refuses loud, so no host keys a floor under a name the
- *  others cannot find. */
-export function wikiDraftDocKey(slug: string, placeDid: LarDid): SlotUri {
-  return `${wikiUri(slug)}/drafts/${encodeURIComponent(requireLarDid(placeDid, "wikiDraftDocKey"))}`;
-}
-
 /** Who reaches a slot's doc — the `face-reach` field every binding record carries: `face` when the
  *  doc delegates to the PersonaGroup (fleet-synced), `vessel-only` when it rides the vessel's own
  *  key alone (the floor — a private device so far). */
 export type SlotReach = "face" | "vessel-only";
-
-/** The ports the ONE slot-doc law resolves through. Each site supplies what it holds; the law stays. */
-export interface SlotDocPorts {
-  /** Whether the face this vessel pins holds a SEAT the vessel can delegate to. */
-  readonly seated: () => Promise<boolean>;
-  /** The PersonaGroup × recipe-fingerprint binding — minted and delegated on absent. */
-  readonly faceDoc: () => Promise<string>;
-  /** The device floor — the doc keyed by this vessel's DID; minted on absent, delegated to nobody. */
-  readonly floorDoc: () => Promise<string>;
-}
-
-/**
- * THE ONE SLOT-DOC LAW. One doc reaches the fleet WHEN the vessel holds a seated PersonaGroup cap;
- * ELSE the slot falls to the device floor — and says so. It never refuses for want of a group: the
- * cap-stack falls to the floor, never reds. A seat that lands later resolves the face doc from then
- * on; the floor stays what it was, a private device's own.
- */
-// The working kind of every wiki but the daemon's rests in its realm working layer (cabal-realm#/the-working-layer).
-export async function resolveSlotDoc(ports: SlotDocPorts): Promise<{ url: string; reach: SlotReach }> {
-  const seated = await ports.seated().catch(() => false);
-  if (seated) return { url: await ports.faceDoc(), reach: "face" };
-  return { url: await ports.floorDoc(), reach: "vessel-only" };
-}
 
 /** The instance-slot kind a URI names for `slug`, or null when it names none (a canon or library bag). */
 export function wikiSlotKindOf(slug: string, uri: string): WikiSlotKind | null {
@@ -160,8 +119,6 @@ export function wikiSlotKindOf(slug: string, uri: string): WikiSlotKind | null {
  * identical bags. This REPLACES the bespoke `planActiveWikiSlot`: one slug, one
  * set of slot minters, every context (node vessel, browser vessel, future) flows
  * through it (the isomorphic core — a wiki recipe is a nameless-entity #has-cap-stack).
- * The draft slot's DOC is no facet of the slug: the daemon's slot-doc resolver names it
- * (`resolveSlotDoc`), and the host mount reads through that resolver.
  */
 export interface WikiHostFacets {
   readonly wikiSlug: string;
@@ -169,8 +126,6 @@ export interface WikiHostFacets {
   readonly wikiKey: string;
   /** CANON — `bags/{slug}`, the write/canon content doc the host resolves + registers. */
   readonly wikiBagId: string;
-  /** The per-wiki draft layer bagId (`wikis/{slug}/draft`). */
-  readonly draftBagId: string;
   /** The per-wiki working layer bagId (`wikis/{slug}/working`) — the default writable. */
   readonly workingBagId: string;
 }
@@ -181,7 +136,6 @@ export function recipeHostFacets(wikiSlug: string): WikiHostFacets {
     wikiSlug,
     wikiKey:      wikiUri(wikiSlug),
     wikiBagId:    canonBagOf(wikiSlug),
-    draftBagId:   wikiSlotUri(wikiSlug, "draft"),
     workingBagId: wikiSlotUri(wikiSlug, "working"),
   };
 }
@@ -311,7 +265,6 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
   // lays ONCE, at its highest-priority position.
   return [...new Set<SlotUri>([
     wikiSlotUri(slug, "temp"),
-    wikiSlotUri(slug, "draft"),
     wikiSlotUri(slug, "personal"),
     // working = the live write layer (normal edits route here via the
     // current-wiki-bag cascade); the wiki's own bags/{slug} canon rides BELOW as
@@ -482,12 +435,12 @@ export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "persona
   return { writable: slot !== FLOOR_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
 }
 
-/** The four INSTANCE slots — minted per (PersonaGroup × fingerprint) by the resolver, threaded
+/** The three INSTANCE slots — minted per (PersonaGroup × fingerprint) by the resolver, threaded
  *  through the manifest as grants, never named in a recipe record. */
-export const WIKI_SLOT_KINDS: readonly WikiSlotKind[] = ["temp", "draft", "personal", "working"];
+export const WIKI_SLOT_KINDS: readonly WikiSlotKind[] = ["temp", "personal", "working"];
 
 /**
- * The slots the recipe model owns STRUCTURALLY for a wiki — the four instance slots, the wiki's own
+ * The slots the recipe model owns STRUCTURALLY for a wiki — the three instance slots, the wiki's own
  * canon bag, and the oracle floor. Everything else in a cascade counts as a LIBRARY bag: the set a
  * recipe record's `bag-stack` names and a live reconcile diffs. The one spelling `recipeFromRecord`,
  * `recipeRecordFields` and recipe-watch all read.
@@ -647,7 +600,7 @@ export interface RecipeFingerprintInput {
 }
 
 /**
- * Compute the recipe-fingerprint for `personal` / `draft` binding.
+ * Compute the recipe-fingerprint for the `personal` binding.
  *
  * SHA-256 hex over canonical JSON of `{ wikiDocId, libraryBagDocIds: sorted }`.
  * Two devices share an `personal` binding iff their `(PersonaGroup ×
@@ -713,7 +666,7 @@ export interface WikiMountSpec {
   coreHash: string | null;
   /** WikiRecipe slot structure (wikiSlug + optional libraryBags + mirrorBags). */
   recipe: WikiRecipe;
-  /** Typed structural capabilities (engine doc, own bag, personal/draft, catalog registry access). */
+  /** Typed structural capabilities (engine doc, own bag, personal/working, catalog registry access). */
   grants: import("./island-protocol.js").IslandGrants;
   /** The canon address the slot bindings key on: a document url, or a house canon bag's floor address (which no grant names). */
   canonUrl?: string;

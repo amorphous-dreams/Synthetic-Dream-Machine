@@ -234,7 +234,7 @@ describe("wiki-mint", () => {
   }
   const mintOpts = (catalog: CatalogAccessor, floor: CatalogAccessor, extra: Record<string, unknown> = {}) => ({
     repo: { create: () => ({ url: "automerge:minted", whenReady: async () => {} }), find: async (u: string) => ({ url: u, whenReady: async () => {} }) } as unknown as RepoType,
-    catalog, floor, vesselDid: () => "did:x", rootDir: "", resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "floor" as never }), ...extra,
+    catalog, floor, rootDir: "", ...extra,
   });
   const ctx = {} as VerbContext;
 
