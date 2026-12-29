@@ -48,8 +48,8 @@ export interface FaceTurnPorts<S, M> {
   readonly mount: FaceTurnMount<M>;
   /** Stand the vessel under the mount as it reads now: a node turns its worn hat in place (`hat-turn`), a vessel without that road composes again. */
   readonly recompose: () => Promise<FaceTurnStanding>;
-  /** Flush every shore while the face the wear leaves still stands mounted; absent or undefined where no shore stands. */
-  readonly shoreFlush?: () => Promise<FaceTurnShoreRead<S> | undefined>;
+  /** Flush every shore while the face the wear leaves still stands mounted; absent, or undefined where no shore stands or none closes for `face`. */
+  readonly shoreFlush?: (face: number) => Promise<FaceTurnShoreRead<S> | undefined>;
   readonly standing: () => string;
   readonly onLog: (line: string) => void;
 }
@@ -69,7 +69,7 @@ export type FaceTurnAnswer<S> =
  * memory and hands back to this vessel's next session. The wear answers without waiting on the tell, so a pūlama that
  * never answers holds no custody act behind it; a tell the pūlama refuses names itself and leaves the wear standing.
  *
- * A WEAR THAT TURNS THE FACE FLUSHES EVERY SHORE FIRST (`shoreFlush`), while the face it leaves still stands mounted. Where
+ * A WEAR THAT TAKES THE SEAT FLUSHES EVERY SHORE FIRST (`shoreFlush`), while the face it leaves still stands mounted. Where
  * the flush leaves a carrier unwritten, or an island gives no answer, the wear refuses `shore-unwritten` and names each one:
  * those records rest in the store, and their mirrors stay behind until the face goes worn again. The same frame carrying
  * `yes: true` turns anyway. Either answer carries the flush's reading (`shore`).
@@ -102,7 +102,7 @@ export function faceTurnLadder<S, M>(ports: FaceTurnPorts<S, M>): (face: number,
     // A wear that names the face already worn names it by choice: the mount reads as named, and a lock of that face never slides it on as an opening's mount slides.
     if (before === face) { mount.setByOpening(false); tellWorn(); return { op: "wear", face, held: true, already: true, standing: ports.standing() }; }
     // THE ROLLBACK RESTORES THE MOUNT EXACTLY: a named face, the default rule, or NO MOUNT (never the default rule in NO MOUNT's place).
-    const flushed = (await ports.shoreFlush?.()) ?? undefined;
+    const flushed = (await ports.shoreFlush?.(face)) ?? undefined;
     if (flushed !== undefined) {
       for (const line of flushed.lines) ports.onLog(`wear ${faceWho(face)}: ${line}`);
       if (!flushed.whole && !yes) {

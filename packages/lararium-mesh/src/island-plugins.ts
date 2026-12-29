@@ -23,7 +23,8 @@ export interface IslandPluginPorts {
   readonly readBytes: (cid: string) => Uint8Array | null | Promise<Uint8Array | null>;
   /** The floor this mount loads its set from; absent or null, the founding record's boot set serves. */
   readonly floorCid: (wikiSlug: string) => Promise<string | null | undefined>;
-  readonly promoted?: (wiki: string) => Promise<readonly string[]>;
+  /** The digests approved for an island, asked by its whole id (`<key-id>@<slug>` for one hat's own). */
+  readonly promoted?: (island: string) => Promise<readonly string[]>;
   /** Hears where a mount's set came from: the floor, or the founding record's set and why. */
   readonly onFloorReading?: (wikiSlug: string, reading: FloorMountReading | null) => void;
 }
@@ -46,8 +47,8 @@ export function logFloorFallback(wiki: string, reading: FloorMountReading): void
   console.warn(`[floor] ${wiki}: the floor ${reading.manifest?.slice(0, 12)}… did not serve its plugin set (${reading.why}); the founding record's boot set serves`);
 }
 
-export function islandPluginReader(ports: IslandPluginPorts): (recipe: WikiRecipe) => Promise<IslandPluginVerdict> {
-  return async (recipe) => {
+export function islandPluginReader(ports: IslandPluginPorts): (recipe: WikiRecipe, island?: string) => Promise<IslandPluginVerdict> {
+  return async (recipe, island = recipe.wikiSlug) => {
     const floorCid = await ports.floorCid(recipe.wikiSlug);
     const verdict = await resolveRecipePluginCids(recipe, {
       islandBlobs: ports.islandBlobs(),
@@ -55,7 +56,7 @@ export function islandPluginReader(ports: IslandPluginPorts): (recipe: WikiRecip
       readBytes: ports.readBytes,
       ...(floorCid !== undefined ? { floorCid } : {}),
       onFloorFallback: logFloorFallback,
-      ...(ports.promoted ? { promoted: ports.promoted } : {}),
+      ...(ports.promoted ? { promoted: () => ports.promoted!(island) } : {}),
       onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
     });
     if (verdict.ok) ports.onFloorReading?.(recipe.wikiSlug, verdict.floor ?? null);

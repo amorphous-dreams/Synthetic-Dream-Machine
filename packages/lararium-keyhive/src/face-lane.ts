@@ -14,7 +14,8 @@
  * engine. The mount's engine answers the mounted face; a LIT sibling's verb runs in THAT face's own engine (`face-engine`), the
  * anchor composition over its own daemon canon and the working, draft and personal slots its own wear named, so its read sees
  * its own wiki and its write lands in its own working document. A sibling names its own daemon wiki (`recipe: "default"`)
- * or a wiki of the place (the herm, the crossroads), which every face shares and whose island answers by the asking face's own keys;
+ * or a wiki of the place (the herm, the crossroads), which every face shares and whose island answers by the asking face's own keys,
+ * or another wiki its own catalog reaches (`wikiOf`), which runs in an island of that face's own;
  * any other container refuses `face-lane-holds-its-own`, and a shut face refuses `face-not-open`. A `bag` beside the
  * wiki (`FACE_LANE_BAG_VERBS`) picks one layer: a layer the sibling's daemon wiki mounts (`mounts`) answers in that wiki's own
  * island, so its engine hears every write there, one another face left included. Any other bag reads, lands or leaves on the
@@ -43,21 +44,23 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { bareId as bare } from "./bare-id.js";
-import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
+import { isPlaceWiki, wikiBagUri, wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
 import { faceWho } from "@lararium/mesh/face-who";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE, visitUnsearched } from "@lararium/mesh/cross-face-reach";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { asksAVisit, type FaceEngine, type VerbContext, type VerbReactor } from "@lararium/tw5";
+import { asksAVisit, bagUriOf, type FaceEngine, type VerbContext, type VerbReactor } from "@lararium/tw5";
 
 /** The tiddler door's verbs a lit sibling reaches in its own engine (`faceEngineReactor`). */
 export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast", "msg", "carrier-act"]);
 /** The engine verbs a lit sibling reaches on its OWN LANE as well, by naming its own bag: one record read, landed or removed there. */
 export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete"]);
-/** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine. */
-export const FACE_LANE_VERBS: ReadonlySet<string> = new Set(["meme-list", ...FACE_ENGINE_VERBS]);
+/** The verbs a lit sibling runs over its own catalog, home and layers: it founds a wiki of its own, and lists its own. */
+export const FACE_CATALOG_VERBS: ReadonlySet<string> = new Set(["init-wiki", "list-wikis"]);
+/** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine, the catalog verbs in its own catalog. */
+export const FACE_LANE_VERBS: ReadonlySet<string> = new Set(["meme-list", ...FACE_ENGINE_VERBS, ...FACE_CATALOG_VERBS]);
 
 export interface FaceLanePorts {
   /** Whom this island acts as: the mounted face's bare atom key, the place's own where none stands, or null for neither. */
@@ -77,8 +80,10 @@ export interface FaceLanePorts {
 export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit" | "waking">, Partial<Pick<FaceLanePorts, "target">> {
   /** Whether the lit face's own daemon wiki mounts `bag`: a call naming it then runs in that wiki's island. */
   mounts?(face: number, bag: string): boolean;
-  /** Run the verb in the lit face's own daemon wiki, which stands in an island of its own. */
-  run(face: number, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>>;
+  /** Run the verb in the lit face's own wiki (`slug`, its daemon wiki where none stands named), which stands in an island of its own. */
+  run(face: number, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext, slug?: string): Promise<Record<string, unknown>>;
+  /** The slug a lit face runs the wiki it names under, off its own catalog and the house's floor; null where neither names one. */
+  wikiOf?(face: number, name: string): Promise<string | null>;
   /** The lit face's shared layers, read-only: what a visit over many wikis lists from. */
   view(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
 }
@@ -156,6 +161,11 @@ export function faceEngineReactor(
     }
     // THE HERM SERVES EVERY FACE ALIKE (lar:///ha.ka.ba/memory/rulings/one-herm-per-vessel): the ask crosses to its island as this face.
     if (typeof args["recipe"] === "string" && isPlaceWiki(args["recipe"]) && args["bag"] === undefined && args["realm"] === undefined && !asksAVisit(args)) return withFace(await mounted(args, ctx), sibling.handleIndex);
+    // A FACE'S OTHER WIKIS RUN IN ISLANDS OF THEIR OWN, as its daemon wiki does: its own layers, under its own catalog.
+    if (typeof args["recipe"] === "string" && args["recipe"] !== "default" && args["realm"] === undefined && !asksAVisit(args)) {
+      const slug = await ports.wikiOf?.(sibling.handleIndex, args["recipe"]) ?? null;
+      if (slug !== null && (bag === null || wikiSlotKindOf(slug, bagUriOf(bag)) !== null || bagUriOf(bag) === wikiBagUri(slug))) return withFace(await ports.run(sibling.handleIndex, verb, { ...args, recipe: slug }, ctx, slug), sibling.handleIndex);
+    }
     if (args["recipe"] !== "default" || args["bag"] !== undefined || args["realm"] !== undefined) throw holds("this container names another");
     // A VISIT WALKS THE ROADS THAT STAND AT THIS DOOR, so its list of wikis reads here.
     if (!asksAVisit(args)) return withFace(await ports.run(sibling.handleIndex, verb, args, ctx), sibling.handleIndex);

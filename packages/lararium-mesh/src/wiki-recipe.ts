@@ -679,15 +679,20 @@ export async function computeRecipeFingerprint(
 // pool's `diskMirrorGrant`), never in the method's shape. The caller hands
 // typed structural grants; the island resolves library bags from the catalog registry
 // itself and reads TW5 core + plugins from the lararium CRDT doc after sync.
-/** A HAT'S OWN DAEMON WIKI AS AN ISLAND: every hat holds a wiki named `daemon`, so an unworn hat's id leads with who sits there, as a `lar:`
- *  address does (`<who>@<wiki>`). The who names the face's key-id (`hearthName` of its atom key), which stays when its pet name changes. */
-const HAT_WIKI = /^([^@/:\s]+)@daemon$/;
-export const hatWikiId = (keyId: string): string => `${keyId}@daemon`;
+/** A HAT'S OWN WIKI AS AN ISLAND: every hat holds a wiki named `daemon`, and two hats may each hold a wiki of one name, so an unseated
+ *  hat's id leads with who sits there, as a `lar:` address does (`<who>@<wiki>`). The who names the face's key-id (`hearthName` of its atom
+ *  key), which stays when its pet name changes. A wiki the place holds (`isPlaceWiki`) stands once, under no hat. */
+const HAT_WIKI = /^([^@/:\s]+)@([^@/:\s]+)$/;
+export const hatWikiId = (keyId: string, slug = "daemon"): string => `${keyId}@${slug}`;
+/** The wiki a hat's id names, or null: a shared wiki's id is its bare slug whichever face asks. */
+export const hatSlugOf = (wikiId: string): string | null => HAT_WIKI.exec(wikiId)?.[2] ?? null;
 /** The key-id of the hat a wiki id names, or null: a shared wiki's id is its bare slug whichever face asks. */
 export const hatOfWikiId = (wikiId: string): string | null => HAT_WIKI.exec(wikiId)?.[1] ?? null;
 
 /** What a hat's mount carries of its own, where every other mount reads the worn face's: its folder grants, and the name its drafts wear. */
 export interface HatMount {
+  /** As `HatLayers.named.seatSlug`: the seated face's own island of this working layer, which writes its folder. */
+  readonly seatSlug?: string;
   /** The folders this hat's island writes, where the vessel holds a disk. Absent: it writes none. */
   readonly diskMirrors?: readonly { bagId: string; mirrorRoot: string; scope: string; tempLayer?: boolean }[];
   readonly hearth: string | null;
@@ -697,6 +702,10 @@ export interface HatMount {
 export interface HatLayers extends HatMount {
   readonly canonBag?: string;
   readonly canonUrl?: string;
+  /** A wiki of another name than `daemon`: the record and the canon this hat's own catalog names for it, and that catalog. */
+  readonly named?: { readonly record: LarTiddlerRecord; readonly wikiUrl: string; readonly catalogUrl: string;
+    /** The slug the seated face runs the same working layer under, where a share stands both in it: one island writes the folder, the seat's. */
+    readonly seatSlug?: string };
 }
 
 export interface WikiMountSpec {

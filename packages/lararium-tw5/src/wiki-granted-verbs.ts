@@ -10,7 +10,7 @@ import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ISLAND_LABEL_PREFIX, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
-import { hatOfWikiId, isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, hatOfWikiId, isHermWiki } from "@lararium/mesh/wiki-recipe";
 import type { IslandContext } from "./island-context.js";
 import { makeCallReactor, VerbTable, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
@@ -197,7 +197,7 @@ export async function serveGranted(
   const slug = ctx.recipe.wikiSlug;
   if (grant === undefined) throw new VerbRefusal("wiki-grant-missing", `wiki-grant-missing: ${verb} runs in wiki "${slug}" under the grant the daemon island reads for its asker, and none rode beside it; ask through the wiki's door (\`lares get\`, \`lares put\`)`);
   if (grant.wiki !== slug) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens wiki "${grant.wiki}", and "${slug}" runs here`);
-  // Every hat's daemon wiki carries one slug, so the slug alone lets one hat's grant into another's island.
+  // Two hats may each run a wiki of one slug, so the slug alone lets one hat's grant into another's island.
   const hat = hatOfWikiId(ctx.wikiUri);
   if (hat !== (grant.hat ?? null)) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens one face's "${slug}" wiki, and another face's runs here`);
   const { place, face, faceRealms, realmLabels, asker: hand, ask: asked } = grant;
@@ -226,7 +226,7 @@ export async function serveGranted(
     composite: ctx.composite,
     tw5: ctx.tw5,
     // A hat's island runs its DAEMON wiki, which every verb reads as its own anchor and never as a wiki named beside it.
-    ...(hat === null ? { wiki: { slug, gate: grant.gate } } : {}),
+    ...(hat === null || slug !== DAEMON_WIKI_SLUG ? { wiki: { slug, gate: grant.gate } } : {}),
     kahuReach: () => { if (kahu !== null && "fault" in kahu) throw new Error(kahu.fault); return kahu; },
     ...(ctx.floorCanon ? { floorCanon: (bag: string) => { const floor = ctx.floorCanon!(bag); return floor ? floorReadFace({ bags: [floor] }) : null; } } : {}),
     ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),

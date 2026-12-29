@@ -41,7 +41,7 @@ describe("each hat reached by name: the island's per-face lane", () => {
   it("the lane carries the family listing and the tiddler door's engine verbs", () => {
     expect([...FACE_ENGINE_VERBS].sort()).toEqual(["carrier-act", "msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
     // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door.
-    expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", ...FACE_ENGINE_VERBS].sort());
+    expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", "init-wiki", "list-wikis", ...FACE_ENGINE_VERBS].sort());
   });
 
   it("LIT SIBLING: its lane verb runs on its own lane (its own document) and the answer names its face", async () => {
@@ -144,6 +144,23 @@ describe("each hat reached by name: a lit sibling's own island answers the tiddl
     expect(await reactor({ recipe: "default", bag: LANE, title: "T" }, ctx)).toEqual({ via: "lane", face: 1 });
     expect(seen).toEqual([{ bag: LANE, title: "T" }]);
     await expect(reactor({ recipe: "garden", bag: LANE, title: "T" }, ctx)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
+  });
+
+  it("ANOTHER WIKI ITS CATALOG REACHES runs in that face's own island of it; a name it reaches none by, or a layer that wiki never mounts, refuses", async () => {
+    const ran: unknown[] = [];
+    const reactor = faceEngineReactor("tiddler-put", async () => ({}), () => async () => ({ via: "mounted" }), {
+      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null), view: async () => null, target: async () => null,
+      wikiOf: async (face: number, name: string) => (face === 1 && name === "garden" ? "garden" : null),
+      run: async (face, _verb, args, _ctx, slug) => { ran.push([face, slug, args["bag"] ?? null]); return { decision: "put" }; },
+    });
+    const ctx = ({ presenter: `0x${SIB}`, local: true }) as never;
+    const working = "lar:///ha.ka.ba/wikis/garden/working";
+    expect(await reactor({ recipe: "garden", title: "T" }, ctx)).toEqual({ decision: "put", face: 1 });
+    expect(await reactor({ recipe: "garden", bag: working, title: "T" }, ctx)).toEqual({ decision: "put", face: 1 });
+    for (const args of [{ recipe: "orchard" }, { recipe: "garden", bag: "lar:///ha.ka.ba/wikis/orchard/working" }, { recipe: "garden", realm: "r" }]) {
+      await expect(reactor({ title: "T", ...args }, ctx), JSON.stringify(args)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
+    }
+    expect(ran).toEqual([[1, "garden", null], [1, "garden", working]]);
   });
 
   it("ITS OWN WIKI ALONE: a sibling naming another wiki, a bag or a realm refuses face-lane-holds-its-own before any engine runs", async () => {

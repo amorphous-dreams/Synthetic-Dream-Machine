@@ -32,7 +32,7 @@ import { helpLines } from "../command-help.js";
 import { createInterface } from "node:readline/promises";
 import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { LIVE_SHARE_DOORS, demotedLine, landShares, unhandedLine } from "../share-doors.js";
+import { LIVE_SHARE_DOORS, shareDoorsAt, demotedLine, landShares, unhandedLine } from "../share-doors.js";
 import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, roadLines, type HandReading } from "@lararium/node";
 import { pourLitFaces, type LitFacesPour } from "../face-pours.js";
 import { faceWho } from "@lararium/mesh/face-who";
@@ -200,7 +200,7 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
   // now worn lift into its own catalog half, and a grant that waited on a face this vessel now holds lit lands. A wear onto
   // the face already worn remounts nothing, so this replay alone reaches a grant landed since that face's mount. A replay over
   // a landed share moves nothing.
-  const shares = await replayShares();
+  const shares = await replayShares(typeof a["seated"] === "number" ? a["seated"] : undefined);
   // A REALM LEAF THE CAP KEPT OUT POURS AGAIN ONCE THE HOUSEHOLD SEATS LAND (household scope by default, operator ruling
   // 2026-12-09): the wear's pour ran before this landing seated the face, so a settled wear whose pour read a leaf outside or
   // unheld asks
@@ -269,10 +269,10 @@ function sharesLines(landed: { granted: number; lifted: number; pending: number 
   ];
 }
 
-async function replayShares(): Promise<{ landed: { granted: number; lifted: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string }> {
+async function replayShares(seated?: number): Promise<{ landed: { granted: number; lifted: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string }> {
   try {
     const faces = await LIVE_SHARE_DOORS.faces();
-    const landed = await landShares(LIVE_SHARE_DOORS, faces);
+    const landed = await landShares(seated === undefined ? LIVE_SHARE_DOORS : shareDoorsAt(seated), faces);
     const unhanded = unhandedLine(landed, faces), demoted = demotedLine(landed, faces);
     return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), lifted: Number(landed["lifted"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}), ...(demoted !== null ? { demoted } : {}) };
   } catch (e) {

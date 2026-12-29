@@ -721,6 +721,10 @@ export type SealedActName = keyof typeof SEALED_ACTS;
 /** Every act the table names, in table order. */
 export const SEALED_ACT_NAMES: readonly SealedActName[] = Object.freeze(Object.keys(SEALED_ACTS) as SealedActName[]);
 
+/** The acts that write a name on the plane the seated hat proved, so the seat follows the worn face first. Every other act reads or writes
+ *  sealed records and the place, and `selves.read` names the face each of its lines belongs to: none of them closes a wiki. */
+export const SEATED_ACTS: ReadonlySet<string> = new Set<SealedActName>(["selves.carry", "selves.clear"]);
+
 export function isSealedActName(name: unknown): name is SealedActName {
   return typeof name === "string" && Object.prototype.hasOwnProperty.call(SEALED_ACTS, name);
 }
