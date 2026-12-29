@@ -1,0 +1,29 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/house-verbs`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: the verbs that write a face's wikis, shares and circles, stood once per vessel where its documents rest"
+source-file = "packages/lararium-keyhive/src/house-verbs.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/house-verbs"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/house-verbs"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! house-verbs ~ a face founds, shares and keeps its circles here
+
+* ''One stand serves a vessel.'' A face founds, lists and retires its wikis here, composes their recipes, shares them and keeps its circles. The module reads through `face-bindings` and holds no engine: a circle's answer names its members, and whoever holds an engine paints them.
+* ''It checks nobody.'' The hand codes, the fence and the verifier stand in front of the table: a node's daemon island, a browser's call road. `callingFace` then reads the asker off the presenter they settled. A new caller that reaches this table by another way opens it to everyone.
+* ''An answer that moves a seat'' (`movesASeat`: a share applied, a wiki left or taken back, a wiki retired) tells the vessel to lay that wiki's layers again.
+
+The gate ahead: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/verb-gate`>>. The road a page takes: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/wiki-call-road`>>. Proof: `packages/lararium-keyhive/tests/house-verbs.test.ts`, `packages/lararium-node/tests/content-mounted-only.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aDduG1X7LC94-qCwtbffRmqpT234wCLWqK0iVG-Nahg`>>
+
+<<^ code=`&#x0004;` to=`?`>>

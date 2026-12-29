@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/verb-gate`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: the one gate ahead of a house's verbs, read from the faces lit here and no engine"
+source-file = "packages/lararium-keyhive/src/verb-gate.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/verb-gate"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/verb-gate"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! verb-gate ~ who may reach which verb
+
+* ''One gate, two tables.'' The daemon island stands it over its table and a browser's vessel over its own, so one ask meets one answer whichever takes it.
+* ''The fence denies by default.'' A verb runs on the mounted face's keys, mint, ledger and documents, whoever got verified. So another face refuses by name (`content-mounted-only`) before any handler reads.
+* ''Two lists open it, each entry with its reason.'' `FACE_NEUTRAL_VERBS` names the verbs that touch no face's resources. `FACE_INTENT_ENTRIES` names the reads and writes of a face's own intents, which a lit sibling clears only while its own door stands. A new verb stands fenced until it joins one of them.
+* ''At the floor the gate checks nothing,'' since no face sits there.
+
+Beside it: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/wiki-grants`>>, what a face may do inside one wiki. Proof: `packages/lararium-keyhive/tests/verb-gate.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3xe5D-sGjZAVZto767NimBKkEmL5kvq4CTQi157B0zQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

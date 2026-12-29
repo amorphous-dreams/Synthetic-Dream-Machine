@@ -1,0 +1,29 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/house-reads`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: the reads a card asks of the house, over documents alone, on whichever vessel stands"
+source-file = "packages/lararium-keyhive/src/house-reads.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/house-reads"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/house-reads"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! house-reads ~ what a card asks of the house
+
+* ''Three reads:'' `offer-list` and `offer-show` set a Nexus's offers against canon as it stands now, and `intent-view` shows what the asking face vowed on its own plane.
+* ''They read documents and answer data.'' Whoever holds an engine paints the answer. So a browser's vessel answers them with no wiki awake.
+* ''`intent-view` answers from the face's own door,'' and refuses `intent-door-shut` until that door stands.
+
+The cards: <<~ loulou uri=`lar:///face.intent.reads`>> and <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer`>>. Proof: `packages/lararium-keyhive/tests/house-reads.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8LKC8wtK48rkiDqGYGO6S8wOY33F0cQi4pz4Irc3ToM`>>
+
+<<^ code=`&#x0004;` to=`?`>>

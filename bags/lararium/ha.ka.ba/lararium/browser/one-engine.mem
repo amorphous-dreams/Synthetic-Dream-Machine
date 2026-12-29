@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/browser/one-engine`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: a face's daemon wiki runs its errands in one engine on a browser vessel, its own page's where one stands it"
+source-file = "packages/lararium-browser/src/one-engine.ts"
+title       = "lar:///ha.ka.ba/lararium/browser/one-engine"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/browser/one-engine"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! one-engine ~ one engine answers each errand
+
+* ''An errand runs in the page that stands the wiki.'' With no page, a worker wakes, runs it and rests until the vessel cools it. Two engines answering one wiki would each hold words the other has not heard.
+* ''A page that arrives takes over in order:'' it waits out the errands that run, sends that worker away with its saves settled, and then opens. An errand that comes meanwhile waits for the page.
+* ''One errand may ask for another in the same wiki.'' It joins the worker already running, a page waiting or not; made to wait, the two would hold each other for good.
+* ''The rule speaks of errands alone.'' A view a person holds open keeps its own engine: each tab that stands the wiki, and a page that shows it beside its own, whose port a worker serves.
+
+The road that brings errands: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/wiki-call-road`>>. Proof: `packages/lararium-browser/tests/one-engine.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mBg32jnxgPV72OzbscSnrqaRqSzdsHzZ5md0WD7wy4k`>>
+
+<<^ code=`&#x0004;` to=`?`>>
