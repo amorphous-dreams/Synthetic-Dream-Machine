@@ -12,7 +12,7 @@
 
 import { describe, expect, test, vi } from "vitest";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { makeCircleReactors, foldMembers, foldMembersDetailed } from "../src/circle-verbs.js";
+import { makeCircleReactors, paintCircle, foldMembers, foldMembersDetailed } from "../src/circle-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { circleTiddlerUri, CIRCLES_INNER } from "@lararium/mesh/lar-uris";
@@ -33,11 +33,10 @@ function seededCircles(): MemoryTiddlerStore {
   return store;
 }
 
-function reactorsOver(store: MemoryTiddlerStore, opts?: { tw5?: TW5Engine; replica?: string }) {
+function reactorsOver(store: MemoryTiddlerStore, opts?: { replica?: string }) {
   return makeCircleReactors({
     resolveStore: async () => store,
     replica: opts?.replica ?? "test-replica",
-    ...(opts?.tw5 ? { tw5: opts.tw5 } : {}),
   });
 }
 
@@ -344,13 +343,16 @@ describe("circle-verbs — the per-nym observed-remove follow-graph over the cir
     }
   });
 
-  test("the daemon follow surface renders FROM the circles doc (worker owns the render)", async () => {
+  test("a circle answers its members as data, and whoever holds an engine paints the follow surface from that answer", async () => {
     const store = seededCircles();
     const rendered: Array<Record<string, string>> = [];
     const fakeTw5 = { setTiddler: (f: Record<string, string>) => { rendered.push(f); } } as unknown as TW5Engine;
-    const { add } = reactorsOver(store, { tw5: fakeTw5 });
+    const { add, list } = reactorsOver(store);
 
-    await add({ circle: "following", nym: NYM_A }, CTX);
+    const said = await add({ circle: "following", nym: NYM_A }, CTX);
+    paintCircle(fakeTw5, await list({}, CTX));   // every circle at once names none to paint
+    expect([said["members"], rendered]).toEqual([[NYM_A], []]);
+    paintCircle(fakeTw5, said);
 
     const last = rendered.at(-1)!;
     expect(last["title"]).toBe("$:/temp/lares/circles");

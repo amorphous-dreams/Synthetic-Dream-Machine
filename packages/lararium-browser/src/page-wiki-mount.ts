@@ -34,7 +34,7 @@ export interface PageWikiFace {
 
 export interface PageWikiPorts {
   readonly binding: BindingResolver;
-  readonly pool: () => Pick<BrowserVesselIslandPool, "mountSurface" | "closeSession">;
+  readonly pool: () => Pick<BrowserVesselIslandPool, "mountSurface" | "closeSession" | "placeWikiVerb">;
   readonly floorDocument: string;
   readonly floorCid: (slug: string) => Promise<string | null | undefined>;
   readonly plugins: (island: string) => SurfaceRecipeInput["plugins"];
@@ -78,6 +78,8 @@ export function standPageWikis(ports: PageWikiPorts) {
   /** Each stand of a session takes the next generation, so a page that asks again never meets its own earlier wiki. */
   const generations = new Map<string, number>();
   const left = new Set<string>();
+  /** Where each session's wiki stands on the pool, once its engine answers. */
+  const mounted = new Map<string, { readonly key: string; readonly generation: number }>();
   return {
     /** Mount this session's wiki in the page behind `port`; resolves once the page's engine stands, or rejects by name and frees the port. */
     async stand(session: string, face: PageWikiFace, port: MessagePort): Promise<void> {
@@ -88,19 +90,26 @@ export function standPageWikis(ports: PageWikiPorts) {
         standing.set(session, body);
         const generation = generations.get(session) ?? 0;
         generations.set(session, generation + 1);
-        await ports.pool().mountSurface({ sessionId: session, generation, surfaceId: face.slug, recipe: await pageWikiRecipe(ports, face), body }, { pinned: true });
+        const key = await ports.pool().mountSurface({ sessionId: session, generation, surfaceId: face.slug, recipe: await pageWikiRecipe(ports, face), body }, { pinned: true });
+        if (standing.get(session) === body) mounted.set(session, { key, generation });
       } catch (err) {
         if (standing.get(session) === body) standing.delete(session);
         body.terminate();
         throw err;
       }
     },
+    /** Run one verb in the wiki this session's page stands. Rejects where the page left. */
+    place(session: string, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+      const at = mounted.get(session);
+      return at === undefined ? Promise.reject(new PageWikiRefused("session-ended", "no page wiki stands for this session"))
+        : ports.pool().placeWikiVerb(at.key, { verb, args, requestedBy: "vessel" }, { sessionId: session, generation: at.generation });
+    },
     stands: (session: string): boolean => standing.has(session),
     /** The session dropped, so its page answers nothing more: its body ends first, and the close waits on nobody. */
     async end(session: string, why: string): Promise<void> {
       left.add(session);
       const body = standing.get(session);
-      standing.delete(session); generations.delete(session);
+      standing.delete(session); generations.delete(session); mounted.delete(session);
       if (!body) return;
       body.left(why);
       await ports.pool().closeSession(session);

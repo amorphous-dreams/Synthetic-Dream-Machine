@@ -130,19 +130,21 @@ async function vesselAndIsland(rig: { port: MessagePort; homes: PortHomes }, sec
   const { catalogUrl, faceCatalogUrl } = at.ctx as unknown as { catalogUrl: string; faceCatalogUrl: string };
   let ea!: () => void;
   const workerEa = new Promise<void>((settle) => { ea = settle; });
+  const told: { type: string }[] = [];
   const vessel = standVesselBindings({
     repo, auth: at.daemonAuth as never, daemon: daemonHandle as never, secretHome: secretHandle, hives: rig.homes, dyadReading: async () => "clear" as const, fileSlot: () => {},
     grants: { catalogUrl, faceCatalogUrl, floorUrl: null, floorKey: "stands" },
     island: () => ({
       workerEa: workerEa as never,
       registerFaceBags: async (atomKey, bags, laid) => { await at.options_.onHostMessage!({ type: "daemon:face-bags", atomKey, bags, ...(laid ? { laid } : {}) }, at.ctx as never); },
+      saysHouse: async (msg) => { told.push(msg); },
       onWikiSeatsMoved: (fn) => { at.hear((m) => { if (m.type === "daemon:wiki-seats-moved") fn(m.slugs ?? [], m.left ?? [], []); }); },
     }),
   });
   let post: (m: { type: string; slugs?: readonly string[]; left?: readonly string[] }) => void = () => {};
   vessel.shores.onWikiSeatsMoved((slugs, left) => post({ type: "daemon:wiki-seats-moved", slugs, left }));
   return {
-    ...at, vessel,
+    ...at, vessel, told,
     bind: (slug: string) => vessel.shores.resolveBinding(`fingerprint-${slug}`, { wikiDocId: `automerge:${slug}-wiki`, libraryBagDocIds: [] }, slug),
     stand: async () => { vessel.stand(); const verifier = await at.stand(); ea(); return verifier; },
     hear: (fn: typeof post) => { post = fn; },
@@ -196,6 +198,21 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     const [settled] = await Promise.allSettled([ask()]);
     expect(settled.status === "rejected" ? String(settled.reason) : "answered").toMatch(/floor|answered/);
   });
+});
+
+test("RED a wiki verb run at the browser's vessel says what it moved: a founded wiki to the vessel's own listeners, a moved recipe to the live wiki", async () => {
+  let rests = true;
+  const { vessel, told, stand } = await vesselAndIsland(await wornHive(() => rests));
+  await stand();
+  rests = false;   // what the wiki verbs begin rests nowhere yet
+  const table = new VerbTable(), founded: string[] = [];
+  vessel.verbs(table);
+  vessel.shores.onWikiSeatsMoved((_slugs, _left, made) => { founded.push(...made); });
+  const run = (action: string, args: Record<string, unknown>) => table.get(action)!(args, { invocation: { requestId: "r1", action, args }, asker: "cli" } as never);
+  expect(await run("init-wiki", { slug: "orchard" })).toMatchObject({ status: "minted" });
+  expect(await run("add-bag", { slug: "orchard", bagUrl: "lar:///ha.ka.ba/bags/pears" })).toMatchObject({ status: "added" });
+  expect(founded).toEqual(["orchard"]);
+  expect(told).toEqual([expect.objectContaining({ type: "daemon:wiki-alert", wikiSlug: "orchard", cause: "add-bag" })]);
 });
 
 /** The vessel's own wiring, pool and collector over a scripted worker, fed by one daemon island's real answers and posts. */

@@ -172,6 +172,7 @@ export { seedDaemonPersonaTiddlers, makePersonaStateReactor, DAEMON_PERSONA_TIDD
 export { seedDaemonCircleTiddlers, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } from "./daemon-circle-tiddlers.js";
 export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
+export { seatPagePanels } from "./page-panels.js";
 export { seedDaemonRosterTiddlers, DAEMON_ROSTER_TIDDLERS, ROSTER_STATE_TITLE } from "./daemon-roster-tiddlers.js";
 export { OFFER_SHOWS_SEAT } from "./offer-card-seat.js";
 export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";
@@ -197,9 +198,9 @@ export {
 } from "./worker-data-verbs.js";
 export type { ResidencyOpPost } from "./worker-data-verbs.js";
 // The FOLLOW-GRAPH verbs over the sovereign circles-plane doc (source of truth; PRIVATE, fleet-synced
-// same-operator, NEVER federated). Both vessels register them through the shared operator-daemon-behavior.
+// same-operator, NEVER federated). Both vessels register them through keyhive's `house-verbs`.
 export {
-  makeCircleReactors, makeCircleAddReactor, makeCircleRemoveReactor, makeCircleListReactor,
+  makeCircleReactors, makeCircleAddReactor, makeCircleRemoveReactor, makeCircleListReactor, paintCircle,
 } from "./circle-verbs.js";
 export type { CircleVerbOptions, ResolveCirclesStore } from "./circle-verbs.js";
 // The OWN-PERSONA names on the persona plane — the fleet-riding pet-name + declared Handle (the `seat` claim
@@ -251,7 +252,7 @@ export type {
 } from "./wiki-handler-options.js";
 export { earlierCanonUri, joinCanonChains, retiredWikis, standNextCanon, standRetiredWiki, type CanonHome, type RetiredWiki } from "./canon-home.js";
 export { makeRotateRecipeReactor } from "./rotate-recipe.js";
-export { makeBagCensusReactor, censusDocUrl, CENSUS_UNRESOLVED, CENSUS_UNOPENED, type BagCensusAnswer, type BagCensusOptions } from "./bag-census-handler.js";
+export { makeBagCensusReactor, admitCensus, censusDocUrl, CENSUS_UNRESOLVED, CENSUS_UNOPENED, type BagCensusAnswer, type BagCensusOptions } from "./bag-census-handler.js";
 export { makeRestampBagTierReactor } from "./bag-tier-restamp.js";
 export type { RestampBagTierOptions } from "./bag-tier-restamp.js";
 export type { RotateRecipeOptions } from "./rotate-recipe.js";
