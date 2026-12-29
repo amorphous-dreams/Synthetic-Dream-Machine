@@ -42,7 +42,7 @@
  *
  * A RELAY OPENS NOTHING. It `carry`s a store: rests its pieces, answers for them, and hands key news on.
  */
-import { BackendError, copyRecord, isZeroSuffixed, readBundle, sedimentreeId, type RecordBatch, type DocumentBackend, type DocumentAddress, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
+import { BackendError, WordsWait, copyRecord, isZeroSuffixed, readBundle, sedimentreeId, type RecordBatch, type DocumentBackend, type DocumentAddress, type DocumentRecord, type DocumentSession } from "@lararium/mesh/document-backend";
 import { hex, hexToBytes, sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { isOpenGround } from "@lararium/mesh/deterministic-doc";
 import { hiveFramed, hiveUnframed } from "@lararium/mesh/hive-rest";
@@ -353,6 +353,9 @@ export class HiveBackend implements DocumentBackend {
     this.#standing("flush");
     const ends = await Promise.allSettled(ids ? ids.map((id) => this.#turns.get(id)) : [...this.#turns.values()]);
     const failed = ends.flatMap((end) => end.status === "rejected" ? [end.reason as unknown] : []);
+    const { rest } = this.ports, stores = ids && rest.waits ? (await Promise.all(ids.map(async (id) => [id, ...await this.#locksOf(id)]))).flat() : undefined;
+    const why = await rest.waits?.(stores) ?? null;
+    if (why !== null) failed.push(new WordsWait(why));
     if (failed.length > 0) throw new AggregateError(failed, "Accepted persistence attempts failed");
   }
   deleteLocal(id: DocumentAddress): Promise<void> {
