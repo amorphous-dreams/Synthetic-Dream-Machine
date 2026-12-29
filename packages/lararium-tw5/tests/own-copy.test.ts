@@ -127,6 +127,32 @@ describe.skipIf(!!wikiSkip)(`a page nobody lent this face leaves for nobody${ski
   });
 });
 
+test.skipIf(!!wikiSkip)(`a person hands copies back from the notice: one by its own button, every other in one press and one write${skipNote}`, async () => {
+  const pages = Array.from({ length: 30 }, (_, i) => `Page ${i}`), h = await house({ working: pages.map((title) => ({ title, text: "shared" })) }, undefined, { seatless: true }), p = await h.page("p");
+  seatLayerAnswers(p.wiki, p.adaptor);
+  for (const title of pages) p.type(title, { text: "mine" });
+  p.type("Mine", { text: "only mine" }); await h.idle();
+  const [line] = p.alerts() as [string];
+  const press = async (label: RegExp): Promise<string> => {
+    let asked = "";
+    const widget = p.wiki.makeWidget(p.wiki.parseText("text/vnd.tiddlywiki", `<$tiddler tiddler="${line}"><$transclude/></$tiddler>`), { document: p.document });
+    widget.render(p.document.createElement("div"), null);
+    const buttons = (at: any): any[] => [...(at.parseTreeNode?.type === "button" ? [at] : []), ...(at.children ?? []).flatMap(buttons)];
+    const button = buttons(widget).find((one) => label.test(one.domNodes[0].textContent));
+    expect(button, String(label)).toBeDefined();
+    for (const action of (function acts(at: any): any[] { return (at.children ?? []).flatMap((one: any) => one.parseTreeNode?.type === "action-confirm" ? [one] : acts(one)); })(button)) { asked = action.getAttribute("$message"); for (const inner of action.children) inner.invokeAction(button, {}); }
+    await h.idle();
+    return asked;
+  };
+  const mine = () => pages.filter((title) => p.text(title) === "mine");
+  expect(await press(/^Use the shared page$/)).toBe("Your copy leaves, with what you wrote in it, and the shared page shows: Page 0");
+  expect(mine()).toHaveLength(29);
+  const posts = p.posts();
+  expect(await press(/^Use the shared page for all 29$/)).toBe("29 copies of yours leave, with what you wrote in them, and the shared pages show.");
+  expect([mine(), p.text("Mine"), p.posts() - posts, p.alerts(), h.s.held("working", "Page 3")]).toEqual([[], "only mine", 1, [], "shared"]);
+  await h.close();
+});
+
 test("a private copy covers in any shared wiki; the daemon wiki and the shared layers get no word", async () => {
   const layers = { layerIndexOf: (bag: string) => (bag.endsWith("/personal") ? 2 : 1), resolveAll: async () => [{ bagId: "beneath/working", record: { tiddler: { title: SOUP } } }] } as unknown as Parameters<typeof coversShared>[0];
   const asks = (slug: string, kind: "working" | "personal") => coversShared(layers, SOUP, wikiSlotUri(slug, kind));
