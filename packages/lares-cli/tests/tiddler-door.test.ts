@@ -598,7 +598,7 @@ describe("a bag names one store and no wiki", () => {
 });
 
 describe("wiki hold and switch wire", () => {
-  test.each(["hold", "release", "switch"])("wiki %s takes a bare word or a wiki's address to its card; a record's address refuses", async (sub) => {
+  test.each(["hold", "release", "switch", "leave"])("wiki %s takes a bare word or a wiki's address to its card; a record's address refuses", async (sub) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     for (const said of ["works", "lar://works/"]) await cmdWiki(argv("wiki", [sub, said], {}, {}));
     expect(h.calls.map((c) => c.args["words"])).toEqual([["wiki", sub, "works"], ["wiki", sub, "works"]]);
