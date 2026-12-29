@@ -52,9 +52,8 @@ const stood = async (page: Page): Promise<void> => {
   await page.evaluate(async (code) => {
     const { $tw, lares } = window as unknown as Tw;
     if (!(window as unknown as Tw).walkJoin) (window as unknown as Tw).walkJoin = new Function(`${code}; return walkJoin;`)();
-    const { seatJoin, joinRoad } = (window as unknown as Tw).walkJoin, state = () => lares.boot.state();
-    await seatJoin($tw, joinRoad({ port: () => state().stood?.vessel ?? null, face: () => state().status.face ?? null, joins: () => state().status.joins ?? [],
-      wear: (face: string) => { sessionStorage.setItem("lares:tab-face", face); location.reload(); }, readFace: () => location.origin, storage: () => sessionStorage })).standing;
+    const { seatJoin, joinRoad } = (window as unknown as Tw).walkJoin;
+    await seatJoin($tw, joinRoad(() => lares.boot.state().stood?.vessel ?? null)).standing;
   }, panel);
 };
 const quiet = (page: Page) => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.page.adaptor.quiescent() && $tw.lares.wikis.unkept().length === 0; }, undefined, FOREVER);

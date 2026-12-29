@@ -7,6 +7,7 @@
  */
 import type { AddressRead, BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife, ProjectionSurfaceFrame } from "@lararium/browser/page";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
+import type { WaitingFleetJoin } from "@lararium/browser";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import type { PortTransportDoors } from "./port-transport.js";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
@@ -100,6 +101,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
   const calls = new Map<string, { resolve(v: unknown): void; reject(e: unknown): void }>();
   let connection: BrowserConnectionSnapshot | null = null;
   let greeting: VesselGreeting | null = null;
+  /** The face this session wears and the joins that wait in this browser, as the vessel last said each. */
+  let face: string | null = null, joins: readonly WaitingFleetJoin[] = [];
   /** The vessel named another face for this tab to wear: the session's own face reads after that and selects nothing. */
   let turning = false;
   const wantsAwaitingGreeting: Array<() => void> = [];
@@ -154,6 +157,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       case "status":
         if (msg.status.wearNext && msg.status.wearNext !== tabFace()) turning = true;
         if (msg.status.face && !turning) selectTabFace(msg.status.face);
+        if (msg.status.face) face = msg.status.face;
+        if (msg.status.joins) joins = msg.status.joins;
         if (msg.status.connection) { connection = msg.status.connection; for (const l of connectionListeners) l(connection); }
         handlers.onStatus?.(msg.status);
         return;
@@ -188,6 +193,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     },
     /** The session the vessel greeted this tab with, or null before its greeting. */
     greeting: (): VesselGreeting | null => greeting,
+    /** What a join asks of the session: the face it wears, and every join that waits in this browser. */
+    session: (): { readonly face: string | null; readonly joins: readonly WaitingFleetJoin[] } => ({ face, joins }),
     pageLife(life: PageLife): void { post({ t: "page:life", life }); },
     /** One end of a ceremony's channel, transferred to the vessel unread; the page keeps neither end. */
     ceremonyPort(askId: string, port: MessagePort): void { post({ t: "ceremony:port", askId, port }, [port]); },

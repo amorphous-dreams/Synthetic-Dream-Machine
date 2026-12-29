@@ -22,15 +22,15 @@ function page(o: { face?: string; joins?: Array<{ face: string; waitsOn: "answer
   $tw.wiki.addTiddler(new $tw.Tiddler({ title: PANE, type: "text/vnd.tiddlywiki", text: body.slice(body.indexOf("\\procedure"), body.lastIndexOf("<<^ code=`&#x0003;")) }));
   const listeners = new Map<string, (event: { param?: string }) => boolean>(), crossed: string[] = [], worn: string[] = [], kept = o.kept ?? new Map<string, string>();
   const refuse = (): void => { if (o.refuses) throw new Error(o.refuses); };
-  const send = joinRoad({
-    port: () => ({
+  const send = joinRoad(() => ({
       joinOffer: async (text, name) => { refuse(); crossed.push(`offer ${text} as ${name}`); return { text: `reply to ${text}` }; },
       joinAnswer: async (text) => { refuse(); crossed.push(`answer ${text}`); },
       joinAbandon: async (face) => { crossed.push(`abandon ${face}`); },
       fleetRoot: { offer: async (group) => `invitation of ${group}`, answer: async (group, text) => JSON.stringify({ personaGroup: group, to: text }) },
       verb: async () => ({ faces: [{ mine: false, name: "newt" }, { mine: true, name: o.names?.[o.face ?? ""] }] }),
-    }),
-    face: () => o.face ?? null, joins: () => o.joins ?? [], wear: (face) => { worn.push(face); }, readFace: () => "",
+      session: () => ({ face: o.face ?? null, joins: o.joins ?? [] }),
+    }), {
+    wear: (face) => { worn.push(face); }, readFace: () => "",
     storage: () => ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); }, removeItem: (k) => { kept.delete(k); } }),
   });
   const seat = seatJoin({ wiki: $tw.wiki, Tiddler: $tw.Tiddler, rootWidget: { addEventListener: (type, hear) => { listeners.set(type, hear); } } } as JoinEngine, send);

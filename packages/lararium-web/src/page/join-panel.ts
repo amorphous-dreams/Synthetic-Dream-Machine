@@ -21,6 +21,8 @@
  * `joinRoad` builds that send over the vessel's port. A pet name rests in this browser alone and rides no text that crosses.
  */
 import type { WaitingFleetJoin } from "@lararium/browser";
+import { defaultReadFace } from "../live-status.js";
+import { selectTabFace } from "../vessel-port.js";
 import { faceWhoOf, petNameOf } from "./found-face.js";
 
 export const JOIN_MESSAGE = "tm-lares-join";
@@ -92,13 +94,11 @@ export interface JoinPort {
   joinAnswer(text: string): Promise<unknown>;
   joinAbandon(face: string): Promise<unknown>;
   readonly fleetRoot: { offer(personaGroup: string): Promise<string>; answer(personaGroup: string, text: string): Promise<string> };
+  /** The face this tab wears, and the joins that wait in this browser. */
+  session(): { readonly face: string | null; readonly joins: readonly WaitingFleetJoin[] };
   verb(argv: readonly string[], readFace: string): Promise<unknown>;
 }
 export interface JoinRoadEnv {
-  readonly port: () => JoinPort | null;
-  /** The face this tab wears (`status.face`), and the joins that wait in this browser (`status.joins`). */
-  readonly face: () => string | null;
-  readonly joins: () => readonly WaitingFleetJoin[];
   /** Turn this tab to a face and load it again. */
   readonly wear: (face: string) => void;
   readonly readFace: () => string;
@@ -106,11 +106,17 @@ export interface JoinRoadEnv {
   readonly storage: () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 }
 
-/** The send a page hands `seatJoin`: each press over the vessel that stands now. */
-export function joinRoad(env: JoinRoadEnv): JoinSend {
-  const port = (): JoinPort => { const at = env.port(); if (!at) throw new Error("No vessel stands under this page yet."); return at; };
-  const waiting = (): WaitingFleetJoin => { const [join] = env.joins(); if (!join) throw new Error("No join waits in this browser."); return join; };
-  const mine = (): string => { const face = env.face(); if (!face) throw new Error("This tab wears no face, so it has none to invite onto another browser. Make a face first."); return face; };
+const thisTab: JoinRoadEnv = {
+  wear: (face) => { selectTabFace(face); location.reload(); },
+  readFace: () => defaultReadFace(location),
+  storage: () => { try { return sessionStorage; } catch { return null; } },
+};
+
+/** The send a page hands `seatJoin`: each press over the vessel `standing` names at that moment, or null where none stands. */
+export function joinRoad(standing: () => JoinPort | null, env: JoinRoadEnv = thisTab): JoinSend {
+  const port = (): JoinPort => { const at = standing(); if (!at) throw new Error("No vessel stands under this page yet."); return at; };
+  const waiting = (): WaitingFleetJoin => { const [join] = port().session().joins; if (!join) throw new Error("No join waits in this browser."); return join; };
+  const mine = (): string => { const { face } = port().session(); if (!face) throw new Error("This tab wears no face, so it has none to invite onto another browser. Make a face first."); return face; };
   const wears = async (): Promise<string | null> => {
     const read = await port().verb(["vessel", "faces"], env.readFace()) as { faces?: ReadonlyArray<{ mine?: boolean; name?: string }> } | null;
     return read?.faces?.find((one) => one.mine)?.name ?? null;
@@ -118,9 +124,9 @@ export function joinRoad(env: JoinRoadEnv): JoinSend {
   return async (ask) => {
     switch (ask.act) {
       case "standing": {
-        const joined = env.storage()?.getItem(JOINED_KEY) === env.face() && env.face() !== null ? await wears() : null;
+        const { face } = port().session(), joined = face !== null && env.storage()?.getItem(JOINED_KEY) === face ? await wears() : null;
         if (joined !== null) env.storage()?.removeItem(JOINED_KEY);
-        return { waits: env.joins()[0]?.waitsOn ?? null, joined };
+        return { waits: port().session().joins[0]?.waitsOn ?? null, joined };
       }
       case "offer": return { text: (await port().joinOffer(ask.text, ask.name)).text };
       case "answer": {
