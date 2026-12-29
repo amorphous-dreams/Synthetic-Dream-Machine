@@ -65,8 +65,8 @@ async function rig(titles: readonly string[] = FAMILIES, sourceBag = workingBag)
 }
 
 describe("a title-less MOVE promotes the whole working layer", () => {
-  test.each(["MOVE", "COPY", "ADD"] as const)("daemon working leaves its writer names behind on %s to shared working", async (verb) => {
-    const source = "lar:///ha.ka.ba/wikis/daemon/working";
+  test.each([["MOVE", "daemon"], ["COPY", "daemon"], ["ADD", "daemon"], ["COPY", "camp"]] as const)("%s out of the %s wiki into another leaves the names of its hands behind", async (verb, wiki) => {
+    const source = `lar:///ha.ka.ba/wikis/${wiki}/working`;
     const shared = "lar:///ha.ka.ba/wikis/probe/working";
     const r = await rig([TWO], source);
     const target = new AutomergeDocStore(await openRepo({ backend: new MemoryBackend() }).create(emptyLarDoc()), shared);

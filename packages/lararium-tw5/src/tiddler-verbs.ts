@@ -2656,10 +2656,12 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
 
     const leaver = typeof args["leftBy"] === "string" && args["leftBy"] !== "" ? args["leftBy"] : null, signs = await writerAt(opts, seat, ctx, args);
     const writer = { key: signs, spoken: leaver };
-    // A whole carrier names its own fields. A stamp follows an actual edit, never a no-op.
+    // A whole carrier names its own fields, and its landing signs it (`hand`). A stamp follows an actual edit, never a no-op.
     const speaksWhole = familyWrite && title === (place.family ?? title) && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
     if ((whole || patch["modifier"] === undefined) && !unsetNames(args["unset"]).includes("modifier") && !speaksWhole) {
       if (signs === null) delete next["modifier"]; else next["modifier"] = signs;
+      // A new page names who made it, as TiddlyWiki's own save does.
+      if (!standing && signs !== null && next["creator"] === undefined) next["creator"] = signs;
     }
     // The heads before this write: they hold whatever words it may cross.
     const stoodAt = basisHeads !== undefined ? seat.sink.headsNow?.() ?? null : null;
@@ -2698,7 +2700,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         // The record this round read still stands as it read; a record that moved sends the round back.
         const now = await seat.read(title);
         if ((now ? hashOf(now) : null) !== liveHash) continue;
-        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(seat.moment !== undefined ? { moment: seat.moment } : {}), ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, sink);
+        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(seat.moment !== undefined ? { moment: seat.moment } : {}), ...(speaksWhole ? { hand: signs } : {}), ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, sink);
         if (receipt.decision === "refuse") {
           const cutWall = receipt.diagnostics.find((d) => d.code === CUT_NOT_OMITTED_CODE);
           if (cutWall) throw new VerbRefusal(CUT_NOT_OMITTED_CODE, cutWall.message);
