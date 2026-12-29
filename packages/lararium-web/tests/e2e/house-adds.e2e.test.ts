@@ -152,6 +152,7 @@ test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core
     const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent;
     return { body: document.body.classList.contains("tc-dirty"), dirty: tw.saverHandler.isDirty(), leave: window.onbeforeunload?.call(window, event) ?? null };
   });
+  await landed(page, "H7 boot");
   assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "CONTROL: a page that owes the house nothing reads clean");
   const during = await page.evaluate(async () => {
     const tw = (window as unknown as Tw).$tw;
