@@ -45,7 +45,7 @@ The fences refuse by name: a family's `type` derives from its text (`family-carr
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · recipe · bag · because · text · file · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · mu
+!! takes ~ title · recipe · bag · because · text · file · fields · unset · tag-add · tag-remove · cut-slot · slot · base · once · create · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
@@ -69,6 +69,7 @@ The fences refuse by name: a family's `type` derives from its text (`family-carr
 <<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>
 <<has entity=`arg` name=`because` params=`takes/word ~ with a bag= beneath the wiki's own layers: why this put writes there (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag put naming none refuses bag-put-unreasoned (cure: title=lar://<wiki>/<root>)`>>
 <<has entity=`arg` name=`base` params=`takes/heads ~ the base last read, handed back as it came; the put lands there and merges, a family's section by section`>>
+<<has entity=`arg` name=`once` params=`takes/word ~ the sender's own word for this one put: sent again under the same word after an answer went astray, it moves nothing and answers what stands`>>
 <<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>
 ```
 
@@ -176,6 +177,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LXycTKl8JfAmpcW_ROtIY80BZbhmYkcrfoSmWvbnAQ4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;X-rSkEoY-0aNsUBDUiHBJxE9_yrvCAEQADRukGmAY1E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

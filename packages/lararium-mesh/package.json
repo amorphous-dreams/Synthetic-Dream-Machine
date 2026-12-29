@@ -80,6 +80,18 @@
       "import": "./dist/wire-names.js",
       "types": "./dist/wire-names.d.ts"
     },
+    "./crossing/call": {
+      "import": "./dist/crossing/call.js",
+      "types": "./dist/crossing/call.d.ts"
+    },
+    "./crossing/msg": {
+      "import": "./dist/crossing/msg.js",
+      "types": "./dist/crossing/msg.d.ts"
+    },
+    "./crossing/wires": {
+      "import": "./dist/crossing/wires.js",
+      "types": "./dist/crossing/wires.d.ts"
+    },
     "./record-port": {
       "import": "./dist/record-port.js",
       "types": "./dist/record-port.d.ts"

@@ -87,8 +87,6 @@ export interface FaceVotums<C> {
   readonly litFaces: () => FaceOrdinal[];
   /** Leave a thing for another face (`LeaveInput`). */
   readonly leave: (ctx: C) => (input: LeaveInput) => Promise<LeaveAnswer>;
-  /** The vow a writer lays on another lit face's plane, under its own atom. */
-  readonly shoreVow: () => ReturnType<typeof faceShoreVow>;
   readonly standSibling: (face: JoinedFaceAuth, ctx: C) => Promise<void>;
   readonly standWorn: (ctx: C, seat: SeatStand, effects: Effects, onSeated?: (at: WornVota) => () => void) => Promise<void>;
   /** The worn face's door heeds again, and its seat summons with it. */
@@ -429,7 +427,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
     void attachDoor();
   };
   return {
-    doors: intentDoors, litFaces, leave: leaveOver, shoreVow, standSibling: standSiblingDoor, standWorn, heedWorn: () => heedWorn(), flush: flushOwedLeaves,
+    doors: intentDoors, litFaces, leave: leaveOver, standSibling: standSiblingDoor, standWorn, heedWorn: () => heedWorn(), flush: flushOwedLeaves,
     shows: (group) => leaveDoors.get(group)?.show ?? null,
     left: (group) => { vowSeats.delete(group); leaveDoors.delete(group); },
   };

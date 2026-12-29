@@ -40,7 +40,7 @@ import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerChange, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { IslandAdaptor, enterWhole, type ShoreCustody, type ShoreReceipt, type TitlesRested, type FileReader, type WholeAct } from "./island-adaptor.js";
+import { IslandAdaptor, enterWhole, type ShoreReceipt, type TitlesRested, type FileReader, type WholeAct } from "./island-adaptor.js";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { bootDefinesCode, type IslandSeed } from "./island-seed.js";
@@ -583,12 +583,6 @@ export function wikiStampsReceipt(tw5: object, receipt: Parameters<IslandAdaptor
 export function wikiWearsFace(tw5: object, face: string | null): void {
   const adaptor = adaptors.get(tw5 as TW5Engine);
   if (adaptor) adaptor.wornFace = face;
-}
-
-/** Seat the face-against-face custody at this engine's shore (null takes it down): a write into another face's layer rides as a votum. */
-export function bindShoreCustody(tw5: object, custody: ShoreCustody | null): void {
-  const adaptor = adaptors.get(tw5 as TW5Engine);
-  if (adaptor) adaptor.caps = { ...adaptor.caps, custody };
 }
 
 /** Ask the shore mounted over this engine to take an inbound act boundary. */

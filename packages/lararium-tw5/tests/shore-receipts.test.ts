@@ -10,9 +10,8 @@
 import { describe, expect, test } from "vitest";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { afterDispatch, plainDoc, shoreRig, turns, type Rig, workingBag } from "./wiki-shore-rig.js";
-import { toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { wikiSkip, skipNote } from "./test-wiki.js";
-import { HAND_ACT, shoreRecordHash, shoreRecordHashRuns, type ShoreVotum } from "../src/island-adaptor.js";
+import { HAND_ACT, shoreRecordHash, shoreRecordHashRuns } from "../src/island-adaptor.js";
 import { MEME, memeText } from "./door-rig.js";
 import { makeCarrierActReactor, makeTiddlerDeleteReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { seatShore } from "../src/island-recipe.js";
@@ -110,47 +109,6 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
         }
         const receipts = await asked.done();
         expect(receipts.filter((receipt) => receipt.title === title), later ? "the person's state answers no act" : "the act's state").toHaveLength(later ? 0 : 1);
-      } finally { await r.stop(); }
-    }
-  });
-
-  test("RED: a write into a layer another face holds saves nothing as the worn face and records its handoff as a votum to the holder; CONTROL: with no holder named, the same write saves", async () => {
-    const r = await shoreRig();
-    try {
-      r.adaptor.wornFace = FACE;
-      const vota: ShoreVotum[] = [];
-      let holder: string | null = "face-b";
-      r.adaptor.caps = { ...r.adaptor.caps, custody: { holderOf: (bag) => (bag === workingBag ? holder : null), vow: async (votum) => { vota.push(votum); return `votum-${vota.length}`; } } };
-      r.wiki.addTiddler(new r.Tiddler({ title: "Crossing note", text: "into b's layer" }));
-      await settle(r);
-      expect(r.calls.filter((call) => call.puts.includes("Crossing note")), "nothing saves as the worn face").toEqual([]);
-      expect(plainDoc(r.workingHandle.doc()).tiddlers["Crossing note"]).toBeUndefined();
-      expect(vota, "the handoff records on the holder's plane").toEqual([expect.objectContaining({ holder: "face-b", vower: FACE, verb: "tiddler-put", act: HAND_ACT,
-        args: expect.objectContaining({ bag: workingBag, title: "Crossing note", fields: expect.objectContaining({ text: "into b's layer" }), create: true }) })]);
-      holder = null;
-      r.wiki.addTiddler(new r.Tiddler({ title: "Own note", text: "the face's own layer" }));
-      await settle(r);
-      expect(workingFields(r, "Own note")?.["text"]).toBe("the face's own layer");
-    } finally { await r.stop(); }
-  });
-
-  test("RED: a surfaced parallel draft bound for a draft bag another face holds rides as a votum there, nothing persisted as the worn face; CONTROL: with no holder it persists", async () => {
-    for (const held of [true, false]) {
-      const r = await shoreRig();
-      try {
-        r.adaptor.wornFace = FACE;
-        const vota: ShoreVotum[] = [];
-        r.adaptor.caps = { ...r.adaptor.caps, custody: { holderOf: (bag) => (held && bag === workingBag ? "face-b" : null), vow: async (votum) => { vota.push(votum); return "votum-draft"; } } };
-        const title = "Draft of 'Conflicted' by peer";
-        const draft = toLarTiddlerRecord({ title, "draft.of": "Conflicted", "draft.title": "Conflicted", text: "theirs", "lar-conflict-fields": "text", "lar-conflict-live": "" });
-        await r.adaptor.onParallelDrafts({ title: "Conflicted", bag: workingBag, drafts: [draft] });
-        if (held) {
-          expect(plainDoc(r.workingHandle.doc()).tiddlers[title], "nothing persisted as the worn face").toBeUndefined();
-          expect(vota).toEqual([expect.objectContaining({ holder: "face-b", verb: "tiddler-put", args: expect.objectContaining({ bag: workingBag, title }) })]);
-        } else {
-          expect(plainDoc(r.workingHandle.doc()).tiddlers[title]?.tiddler["text"]).toBe("theirs");
-          expect(vota).toEqual([]);
-        }
       } finally { await r.stop(); }
     }
   });

@@ -581,14 +581,14 @@ export function islandEventAsk(listenable: string, payload: Record<string, unkno
   return { verb: payload["verb"], args: verbArgsFromPayload(payload), requestedBy: typeof payload["requestedBy"] === "string" ? payload["requestedBy"] : listenable, listenable, ...(typeof payload["fromUri"] === "string" ? { fromUri: payload["fromUri"] } : {}), origin };
 }
 
-/** The listenables the noi crossing fires under (`@lararium/tw5` papalohe-cross.ts): the msg's crossing, and its arrival's answer home. */
+/** The listenables the noi crossing fires under (`crossing/msg.ts`): the msg's crossing, and its arrival's answer home. */
 export const NOI_LISTENABLES: ReadonlySet<string> = new Set(["papalohe-cross", "papalohe-arrived"]);
-/** The msg fields a crossing carries by its shape (`@lararium/tw5` papalohe-cross.ts `CARRIED`, and the origin's `from-space`). */
+/** The msg fields a crossing carries by its shape (`crossing/msg.ts` `CARRIED`, and the origin's `from-space`). */
 const NOI_FIELDS: ReadonlySet<string> = new Set(["msg-from", "msg-to", "listenable", "subscribable", "caused-by", "from-space"]);
 /**
  * THE CARRY CROSSES WHOLE (codex.hears.its-hum): a crossing carries its wire's `carry` beside the shape (a one-shot msg's `note` and
  * `about`, a standing wire's own fields), so the shape reads any plain field name a msg may carry. These name no carry: the fields
- * papalohe-cross.ts keeps home (the title and text, `place`, the pass's receipts, the clock stamps, `bag`), and the fields that
+ * `crossing/msg.ts` keeps home (the title and text, `place`, the pass's receipts, the clock stamps, `bag`), and the fields that
  * would make a msg record act in the far wiki (`tags`, `type`, `list`, a draft's). A plain name reads lowercase, hyphen-joined.
  */
 const NOI_NO_CARRY: ReadonlySet<string> = new Set(["title", "text", "place", "fired", "crossed", "unreached", "answered", "unanswered", "created", "modified", "revision", "bag", "tags", "type", "list", "draft-of", "draft-title"]);

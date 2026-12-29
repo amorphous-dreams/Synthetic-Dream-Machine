@@ -1,0 +1,75 @@
+/**
+ * ONE WIKI SAVES INTO ANOTHER BY THE PUT AND DELETE CARDS (`@lararium/mesh/crossing/call`, lar:///ha.ka.ba/course/one-channel-between-wikis).
+ * The far wiki lands the save at the reading the hand began from, so its own store keeps both hands' words.
+ */
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { landed, leaveCall, saveCall, type CrossingCall } from "@lararium/mesh/crossing/call";
+import { seatShore } from "../src/island-recipe.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { CANON, callRig, everywhere, type CallRig } from "./door-rig.js";
+import { skipNote, wikiSkip } from "./test-wiki.js";
+import { shore, stopShores, workingBag } from "./wiki-shore-rig.js";
+
+const SOUP = "lar://camp/#Soup";
+
+describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
+  let here: CallRig, camp: Awaited<ReturnType<typeof shore>>;
+  const say = (call: CrossingCall | null) => here.call(call!.word, call!.params, { cap: everywhere });
+  /** The copy a page shows, and the heads its layer stood at. */
+  const fields = (title: string) => camp.fields(title) as Record<string, string>;
+  const read = () => { const { title: _name, ...held } = fields("Soup"); return { fields: held, heads: camp.composite.storeForBag(workingBag)!.headsNow!()! }; };
+  beforeEach(async () => {
+    camp = await shore({ working: [{ title: "Soup", text: "one\ntwo\nthree", caption: "ours", serves: "4" }] });
+    seatShore(camp.engine, camp.adaptor);
+    camp.composite.addLayer({ bagId: CANON, store: new MemoryTiddlerStore(CANON), writable: true, defaultWritable: false }, 0);
+    here = await callRig({ wikis: { camp: { engine: camp.engine, wiki: camp.wiki, composite: camp.composite, landed: camp.rest } as never } });
+  });
+  afterEach(stopShores);
+
+  test("two hands on two lines and two fields: both stand in the far wiki, and none of it rests here", async () => {
+    const began = read();
+    camp.type("Soup", { text: "one, theirs\ntwo\nthree", caption: "theirs" }); await camp.rest();
+    const { serves: _gone, ...kept } = began.fields;
+    expect(await say(saveCall({ address: SOUP, fields: { ...kept, text: "one\ntwo\nthree, mine", taste: "salt" }, began }))).toMatchObject({ decision: "put" });
+    expect([camp.says("Soup"), fields("Soup")]).toEqual(["one, theirs\ntwo\nthree, mine", expect.objectContaining({ caption: "theirs", taste: "salt" })]);
+    expect(fields("Soup")).not.toHaveProperty("serves");
+    expect([here.stands(SOUP), here.stands("Soup")]).toEqual([false, false]);
+  });
+
+  test("a page typed before anybody read the far wiki lands where none stands, and moves nothing where one does", async () => {
+    expect(await say(saveCall({ address: "lar://camp/#Bread", fields: { text: "rye" } }))).toMatchObject({ decision: "put" });
+    expect(await say(saveCall({ address: SOUP, fields: { text: "typed blind" } }))).toMatchObject({ decision: "exists" });
+    expect([camp.says("Bread"), camp.says("Soup")]).toEqual(["rye", "one\ntwo\nthree"]);
+  });
+
+  test("a save sent again under its own word lands once, whatever another hand did to those lines since", async () => {
+    const began = read(), sent = saveCall({ address: SOUP, once: "a1", fields: { ...began.fields, text: "one\ntwo\nthree, mine\nfour" }, began });
+    expect(await say(sent)).toMatchObject({ decision: "put", bag: workingBag });
+    camp.type("Soup", { text: "one, theirs\ntwo" }); await camp.rest();
+    expect(await say(sent)).toMatchObject({ decision: "noop", already: "once:a1" });
+    expect([camp.says("Soup"), camp.wiki.allTitles().filter((title) => title.startsWith("Draft"))]).toEqual(["one, theirs\ntwo", []]);
+    expect(await say(saveCall({ address: SOUP, once: "a2", fields: { ...began.fields, serves: "6" }, began }))).toMatchObject({ decision: "put" });
+    expect([camp.says("Soup"), camp.fields("Soup")]).toEqual(["one, theirs\ntwo", expect.objectContaining({ serves: "6" })]);
+  });
+
+  test("a writer lets its copy go only where the far wiki says the words stand and rest", () => {
+    const said = (answer: Record<string, unknown>) => landed({ status: "answered", answer });
+    expect([said({ decision: "put", rested: true }), said({ decision: "noop" }), said({ decision: "removed" })]).toEqual([true, true, true]);
+    expect([said({ decision: "put", rested: false }), said({ decision: "exists" }), said({ decision: "conflict" }), landed({ status: "refused", reason: "cap-denied" })]).toEqual([false, false, false, false]);
+  });
+
+  test("a delete sent again takes nothing a later hand made", async () => {
+    const leave = leaveCall(SOUP, read().heads, undefined, "b1");
+    expect(await say(leave)).toMatchObject({ decision: "removed" });
+    camp.type("Soup", { text: "cooked anew" }); await camp.rest();
+    expect(await say(leave)).toMatchObject({ already: "once:b1" });
+    expect(camp.says("Soup")).toBe("cooked anew");
+  });
+
+  test("a hand that moved nothing sends nothing; a delete takes the far page", async () => {
+    const began = read();
+    expect(saveCall({ address: SOUP, fields: began.fields, began })).toBeNull();
+    expect(await say(leaveCall(SOUP, began.heads))).toMatchObject({ decision: "removed" });
+    expect(camp.wiki.getTiddler("Soup") !== undefined).toBe(false);
+  });
+});

@@ -14,7 +14,7 @@ import { addressBookFor } from "../src/tiddler-verbs.js";
 import { landingOf } from "../src/navigate-landing.js";
 import { ISLAND_BOOK_PLUGIN, hasIslandBook, islandBookShadows, recipeSlugsOf } from "../src/island-book-cap.js";
 import { islandBookOfWiki, type KiloTw5Wiki } from "../src/modules/kilo.js";
-import { crossingOf } from "../src/wire-pass.js";
+import { crossingOf } from "@lararium/mesh/crossing/wires";
 import type { IslandContext } from "../src/island-context.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
