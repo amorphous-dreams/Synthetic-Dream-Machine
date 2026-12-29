@@ -1,0 +1,8 @@
+title: $:/core/Filters/Drafts
+tags: $:/tags/Filter
+filter: [has[draft.of]lar.draft.mine[]sort[title]]
+description: {{$:/language/Filters/Drafts}}
+type: text/vnd.tiddlywiki
+
+<!-- The sidebar's Drafts tab lists the reader's own drafts, and those whose title names nobody (`lar.draft.mine[]`). Another
+     face's draft stands on the page it drafts. A test pins the core's filter (a-key-reads-as-my-name). -->

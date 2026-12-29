@@ -4082,6 +4082,12 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     // THE ISLAND BOOK: the label records the worn face's daemon wiki holds (`ISLAND_LABELS_FILTER`), read at each call so a space
     // added as a record reads reachable at once; no engine reads an empty book.
     islandBook: (ctx) => addressBookFor(opts, ctx),
+    keysOf: (ctx) => (name) => {
+      const wiki = opts.tw5?.$tw.wiki as unknown as { getTiddlerText(title: string): string | undefined; filterTiddlers(filter: string): string[] } | undefined;
+      const worn = wiki?.getTiddlerText("$:/status/UserName") ?? "";
+      if (!wiki || (worn !== "" && worn !== speakerOf(ctx)["speaker-key"])) return [];
+      return wiki.filterTiddlers("[all[tiddlers]prefix[$:/lares/names/]]").filter((title) => wiki.getTiddlerText(title) === name).map((title) => title.slice("$:/lares/names/".length)).filter((key) => /^[0-9a-f]{12}$/.test(key)).sort();
+    },
     ...(opts.realmLabels === undefined ? {} : { realms: opts.realmLabels }),
     ...(opts.leave === undefined ? {} : { leave: opts.leave }),
     ...(opts.faceRealms === undefined ? {} : { faces: opts.faceRealms }),

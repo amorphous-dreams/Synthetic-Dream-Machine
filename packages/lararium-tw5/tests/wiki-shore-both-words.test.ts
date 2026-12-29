@@ -142,6 +142,16 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     expect(badge()).toContain("(the house could not take it in: the title inside names Another)");
   });
 
+  test("on two hearths of one face name each kept copy by that face's key, so its own drafts filter finds both", async () => {
+    const KEY = "bf7c7adfb525", seed = await shore({ canon: [{ title: X, text: "old" }] });
+    const docs = { canon: seed.export("canon"), working: seed.export("working"), personal: seed.export("personal") };
+    const [home, studio] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" })];
+    for (const s of [home, studio]) { s.wiki.addTiddler({ title: "$:/status/UserName", text: KEY } as never); await refused(s, "the same words", "theirs"); }
+    studio.workingHandle.merge(home.workingHandle); studio.personalHandle.merge(home.personalHandle); await turns(12); await studio.rest();
+    const copies = studio.wiki.filterTiddlers(`[draft.of[${X}]]`);
+    expect([copies.length, studio.wiki.filterTiddlers(`[draft.of[${X}]lar.draft.by[]]`), studio.wiki.filterTiddlers(`[draft.of[${X}]lar.draft.mine[]]`).length]).toEqual([2, [KEY, KEY], 2]);
+  });
+
   test("where this one's saved edit meets a delete that never saw it keep the page gone and the words in one draft, on however many devices", async () => {
     const seed = await shore({ working: [{ title: X, text: "old" }] });
     seed.hold();

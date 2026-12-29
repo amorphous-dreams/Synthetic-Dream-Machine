@@ -74,7 +74,7 @@ type: text/vnd.tiddlywiki
   $field="current-tab"
   $value=<<tabTitle>>/>
 
-<$text text={{{ [<tabTitle>lar.name[]] }}}/>
+<$text text={{{ [<tabTitle>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/>
 
 </$button>
 
@@ -161,7 +161,7 @@ type: text/vnd.tiddlywiki
 
 <span class="mentat-tab-move-label">
 <span>Move</span>
-<strong><$text text={{{ [<selectedTab>lar.name[]] }}}/></strong>
+<strong><$text text={{{ [<selectedTab>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/></strong>
 <span>to:</span>
 </span>
 
