@@ -3,6 +3,8 @@ import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { expect, test } from "vitest";
 import { addressOfDocument, openRepo, parseAutomergeUrl, stringifyAutomergeUrl, type AutomergeUrl, type BinaryDocumentId, type DocHandle, type Repo } from "@lararium/mesh/automerge-repo";
 import type { PieceLink, PieceRest } from "@lararium/mesh/piece-trade";
+import { Encrypted } from "@keyhive/keyhive/slim";
+import { hiveUnframed } from "@lararium/mesh/hive-rest";
 import { Hive, type HiveRest } from "../src/hive.js";
 import { HiveBackend, type Fold, type FoldNotes } from "../src/hive-backend.js";
 import { hex, sha256BytesSync, utf8Bytes } from "@lararium/mesh/crypto";
@@ -451,3 +453,34 @@ test("a device seated by one sibling opens and writes the document another sibli
   await reads(await tablet.repo.find<Note>(garden.url), { salt: "from the phone", rope: "from the tablet" });
   expect([...laptop.faults, ...phone.faults, ...tablet.faults]).toEqual([]);
 });
+
+test("a word sealed under a fresh key while a sibling seats a newcomer opens there too, whoever meets whom first", async () => {
+  const keyOf = (piece: Uint8Array): string => hex(Encrypted.fromBytes(hiveUnframed(piece, "a sealed word")).pcsKeyHash);
+  /** Two devices in step on one document, then apart, the phone's word sealed under a key of its own. A first write picks a fresh key in some households only. */
+  const apart = async (): Promise<{ laptop: Vessel; phone: Vessel; circle: string; mine: DocHandle<Note> }> => {
+    for (let n = 0; n < 200; n++) {
+      const { laptop, phone, circle } = await household();
+      const mine = await laptop.repo.create<Note>({ words: { early: "before both" } }); await laptop.repo.flush();
+      const near = wire(laptop, phone); await near.open(); await near.settle();
+      const theirs = await phone.repo.find<Note>(mine.url); await reads(theirs, { early: "before both" }); await phone.repo.flush(); near.cut();
+      await write(phone, theirs, "salt", "from the phone");
+      if (new Set([...phone.pieces.get(laptop.locks[0]![1])!.values()].map(keyOf)).size > 1) return { laptop, phone, circle, mine };
+    }
+    throw new Error("no write picked a fresh key in 200 households");
+  };
+  for (const newcomerFirst of [true, false]) {
+    const { laptop, phone, circle, mine } = await apart(), tablet = await new Vessel(94, () => circle).stand(), all = { early: "before both", salt: "from the phone" };
+    await laptop.hive.meet(await tablet.hive.card()); await tablet.hive.meet(await laptop.hive.card());
+    await laptop.hive.seat(circle, tablet.hive.id, "edit"); await tablet.hive.hear(await laptop.hive.eventsFor(tablet.hive.id));
+    const near = wire(laptop, phone), far = wire(laptop, tablet);
+    for (const link of newcomerFirst ? [far, near] : [near, far]) { await link.open(); await link.settle(); }
+    await reads(await tablet.repo.find<Note>(mine.url), all);
+    // One fresh key answers the gap, and nobody answers that key with another.
+    await near.settle(); await far.settle();
+    const moves = [laptop, phone, tablet].map(({ hive }) => hive.moves);
+    for (const { backend } of [laptop, phone, tablet]) await backend.news();
+    await near.settle(); await far.settle();
+    expect([laptop, phone, tablet].map(({ hive }) => hive.moves)).toEqual(moves);
+    expect([...laptop.faults, ...phone.faults, ...tablet.faults]).toEqual([]);
+  }
+}, 60_000);

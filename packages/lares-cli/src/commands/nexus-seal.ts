@@ -38,7 +38,7 @@
 import { gatherWardRoute } from "../ward-door.js";
 import {
   readNexusDoc, parseNexusDoc, nexusCharterStands, writeNexusDoc, nexusCharterDocPath,
-  importCarriedCharter, CarriedCharterError,
+  importCarriedCharter, CarriedCharterError, charterHomeFor,
   atomicWriteFileSync,
   NexusContractError, SealedActRefused, type NexusRollAnchorResult,
 } from "@lararium/node";
@@ -153,6 +153,7 @@ const SEAL_USAGE: readonly string[] = [
   "  show    read the kahu quorum's seats + chain head + quorum verdict + the carried set",
   "  cold rehearse  type back one or more chairs' cards: each reads against the digests the head",
   "          committed and names the chair it would roll. Nothing moves: no key, entry or charter.",
+  "  export [nexus=<aid>]   print a charter to hand to a partner: this hearth's own, or the shared one named",
   "  import <file>          land a charter at the primary path — only where none stands, or the same one",
   "  import carry=<file>  land a PARTNER's charter beside yours, under its Nexus AID; a re-import for",
   "                         that AID lands only when its seal lineage extends the held head",
@@ -769,7 +770,8 @@ async function sealRotate(args: ParsedArgs): Promise<number> {
 }
 
 /**
- * `lares nexus seal export` — the public charter material, for a partner who must consent to it.
+ * `lares nexus seal export [nexus=<aid>]` — the public charter material, for a partner who must consent to it. `nexus=` names a
+ * Nexus this hearth founded with others or carries; with none named, the hearth's own charter goes out.
  *
  * An operator cannot consent to a charter she has never seen, so this is what travels FIRST. Seated
  * keys, threshold and epoch lineage are public by construction — the material a joiner verifies a
@@ -777,7 +779,12 @@ async function sealRotate(args: ParsedArgs): Promise<number> {
  * this vessel holds; the charter grants its reader no quorum, which the crossing witness asserts.
  */
 function sealExport(args: ParsedArgs): number {
-  const sealHome = larSealHome();
+  const aid = args.options["nexus"], sealHome = typeof aid === "string" ? charterHomeFor(larSealHome(), aid) : larSealHome();
+  if (sealHome === null) {
+    const message = `this vessel holds no charter for ${aid}; \`lares nexus seal show\` names those it holds`;
+    emit(args, { ok: false, error: { code: "not-found", message }, human: () => console.error(`lares nexus seal export: ${message}`) });
+    return 4;
+  }
   const path = nexusCharterDocPath(sealHome);
   const raw = existsSync(path) ? readFileSync(path, "utf8") : null;
   if (raw === null) {

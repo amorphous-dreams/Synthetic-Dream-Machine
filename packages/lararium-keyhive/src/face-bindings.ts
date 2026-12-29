@@ -27,7 +27,8 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { faceCatalogDocUrl, openFaceCatalog } from "@lararium/mesh/catalog-view";
+import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
+import { foundFaceCatalog } from "@lararium/mesh/worn-catalog";
 import { faceWho } from "@lararium/mesh/face-who";
 import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { waitHandle } from "@lararium/mesh/wait-handle";
@@ -265,11 +266,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   const hatSeats = async (ctx: BindingContext, lit: JoinedFaceAuth, fingerprint: string, trace: { wikiDocId: string; libraryBagDocIds: readonly string[] }): Promise<SlotBindings> => {
     const at = litFaceOf(ctx, lit.handleIndex!), door = await doorOf(at.key);
     if (!(await door.knows(bareKey(at.group)))) throw new VerbRefusal("face-unseated", `face-unseated: ${faceWho(lit.handleIndex!)} waits for its seat in its own circle on this device, so its daemon wiki begins no layer yet`);
-    if (at.catalogUrl !== null && at.secret) {
-      await door.begins(documentIdOfUrl(at.catalogUrl)!);
-      const secret = meshHexToBytes(at.secret);
-      try { await openFaceCatalog(ctx.repo, at.catalogUrl, secret); } finally { secret.fill(0); }
-    }
+    if (at.secret) await foundFaceCatalog(at.secret, { repo: ctx.repo, begins: (documentId) => door.begins(documentId) });
     return hatSlotsOf(ctx, lit).bindings(fingerprint, trace, DAEMON_WIKI_SLUG);
   };
   /** What an unseated hat's island mounts for a wiki beside its daemon wiki. */

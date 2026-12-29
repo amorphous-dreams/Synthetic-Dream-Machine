@@ -39,13 +39,13 @@ export function namesOf(raw: string | undefined): string[] | null {
 }
 
 /** One planned call's answer: the verb's own output, or the refusal as the vessel worded it, its code where it named one. */
-export type DoorAnswer =
+export type DoorAnswer = { /** What the person still owes this device, each as one sentence. */ readonly waits?: readonly string[] } & (
   | { readonly ok: true; readonly requestId: string; readonly output: Record<string, unknown> }
   | { readonly ok: false; readonly requestId: string; readonly message: string; readonly named: string | null;
       /** The vessel does not stand yet: nothing ran (`verb-result.ts` `VESSEL_RISING`). */
       readonly dark?: true;
       /** `owed`: the verb ran and its write waits unsealed (the answer's `rest` band); `output` carries the receipt beside it. */
-      readonly owed?: { readonly output: Record<string, unknown> } };
+      readonly owed?: { readonly output: Record<string, unknown> } });
 
 /**
  * RUN ONE PLANNED CALL AND HAND BACK ITS ANSWER, printing nothing: a caller holding another way to read (a fold falling back to
@@ -57,9 +57,10 @@ export async function tryDoor(_args: ParsedArgs, plan: DoorPlan, opts: { readonl
   const result = await runVerb(plan.verb, plan.args, await vesselDid(), opts.requestId === undefined ? {} : { requestId: opts.requestId });
   const outcome = readVerbOutcome(result);
   const output = outcome.output;
-  if (outcome.ok) return { ok: true, requestId: result.requestId, output };
+  const waits = result.waits === undefined ? {} : { waits: result.waits };
+  if (outcome.ok) return { ok: true, requestId: result.requestId, output, ...waits };
   const message = outcome.error ?? "the verb refused";
-  return { ok: false, requestId: result.requestId, message, named: outcome.named ?? null,
+  return { ok: false, requestId: result.requestId, message, named: outcome.named ?? null, ...waits,
     ...(outcome.dark === true ? { dark: true as const } : {}),
     ...(outcome.code === "owed" ? { owed: { output } } : {}) };
 }
