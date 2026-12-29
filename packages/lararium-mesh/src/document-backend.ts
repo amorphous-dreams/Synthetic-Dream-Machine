@@ -24,3 +24,6 @@ export const restsOrWaits = (flush: Promise<void>): Promise<void> => flush.catch
 export { readBundle } from "@automerge/automerge";
 /** A backend that keeps its records in memory alone: a test's vessel, and an answer that rests nowhere. */
 export { MemoryBackend } from "@automerge/automerge-repo";
+
+/** Whether a store's reason speaks of room: a full disk, a person's share of one, or a browser's quota. */
+export const noRoom = (why: string): boolean => /ENOSPC|EDQUOT|QuotaExceeded/.test(why);
