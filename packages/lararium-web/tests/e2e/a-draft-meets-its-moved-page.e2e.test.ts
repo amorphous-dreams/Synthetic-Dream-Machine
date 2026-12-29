@@ -41,8 +41,9 @@ const stood = async (page: Page): Promise<void> => {
   await page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: BOOT });
   await page.evaluate(() => (window as unknown as Tw).lares.painted);
 };
-/** Nothing rests only in this page: asked a turn after the write, since TiddlyWiki tells its listeners on a tick of its own. */
-const rested = (page: Page): Promise<unknown> => page.waitForFunction(() => new Promise<boolean>((done) => { setTimeout(() => done((window as unknown as Tw).lares.page.unkept().length === 0), 0); }), undefined, { timeout: WAIT });
+/** Every write of the page rests at the vessel: its own unsaved mark reads empty, asked after TiddlyWiki told its listeners. */
+const rested = (page: Page): Promise<unknown> => page.evaluate(() => new Promise<void>((told) => { setTimeout(told, 0); }))
+  .then(() => page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, { timeout: WAIT }));
 const textOf = (page: Page, title: string): Promise<string | null> =>
   page.evaluate((t) => { const { $tw } = window as unknown as Tw; return $tw.wiki.tiddlerExists(t) ? String($tw.wiki.getTiddlerText(t)) : null; }, title);
 const waitText = (page: Page, title: string, text: string): Promise<unknown> =>
