@@ -34,7 +34,7 @@
 
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { signerClass, type HeldKeys } from "@lararium/mesh/signer-class";
-import { stewardClassOf, CABAL_REALM_RE, type StewardSigner } from "@lararium/mesh/realm-bag";
+import { realmBagAsk, stewardClassOf, CABAL_REALM_RE, type StewardSigner } from "@lararium/mesh/realm-bag";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { realmStewardMap } from "@lararium/mesh/realm-steward-map";
 import { type CapTier } from "@lararium/mesh/cap-tier";
@@ -148,8 +148,7 @@ export async function runRealmBag(opts: {
   if (!target || !target.realmId() || !target.nexusAid()) throw refusedNoRealm();
   const bagUri = typeof args["bag"] === "string" ? (args["bag"] as string).trim() : "";
   if (!bagUri) throw new Error("realm-bag: `bag` required (the bag's lar: URI, e.g. lar:///ha.ka.ba/bags/lararium)");
-  const cosign = args["cosign"] === true;
-  const join = args["join"] === true;
+  const { cosign, join } = realmBagAsk(args);
   if (cosign && join) throw new Error("realm-bag: `join` asks to keep and `cosign` consents — one act per call");
   const docUrl = opts.registryDocs().map((doc) => tiddlerText(ownEntry(doc?.tiddlers, bagUri))).find((text): text is string => !!text) ?? "";
   if (!docUrl && !cosign && !join) throw new Error(`realm-bag: "${bagUri}" names no doc on this vessel's registry planes — nothing to register`);

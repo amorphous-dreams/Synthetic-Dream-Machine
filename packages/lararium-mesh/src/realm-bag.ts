@@ -83,6 +83,12 @@ export function writeRealmStanding(draft: LarDoc, realmId: string, standing: Rea
   draft.tiddlers[key] = storedLarRecord(key, { text }, realmId);
   return true;
 }
+/** Which act a `realm-bag` call asks for. A button carries its words as text, so a flag reads true by its word too; the gate ahead of
+ *  the act and the act itself read it here, so no call clears as one act and runs as another. */
+export function realmBagAsk(args: Readonly<Record<string, unknown>>): { readonly join: boolean; readonly cosign: boolean } {
+  const says = (flag: string): boolean => args[flag] === true || args[flag] === "true";
+  return { join: says("join"), cosign: says("cosign") };
+}
 /** Read standing registrations back from that text: each element coerced at the registration's exact floor shape
  *  (reuse the module's own `coerceRegistration`), keyed by bagUri; a torn text, a non-array, and a torn element read as nothing. */
 export function readRealmStanding(text: string | null | undefined): ReadonlyMap<string, RealmBagRegistration> {

@@ -2315,8 +2315,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       registry.register("nexus-accept", async (args) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? "")) }));
       registry.register("nexus-admit-take", async (args) => ({ verb: "nexus-admit-take", ...await away().take(String(args["bundle"] ?? "")) }));
       registry.register("nexus-ways", async () => ({ verb: "nexus-ways", ways: await away().ways() }));
-      // A button's words arrive as text, so a flag it names reads true by its word.
-      registry.register("realm-bag", (args) => away().book({ ...args, ...Object.fromEntries(["join", "cosign"].filter((flag) => args[flag] === "true").map((flag) => [flag, true])) }));
+      registry.register("realm-bag", (args) => away().book(args));
       registry.register("realm-bags", (args) => away().books(args));
       let labels: Awaited<ReturnType<typeof readBrowserFaceLabels>> = [];
       const rereadLabels = (): void => { void readBrowserFaceLabels().then((read) => { labels = read; }, () => {}); };

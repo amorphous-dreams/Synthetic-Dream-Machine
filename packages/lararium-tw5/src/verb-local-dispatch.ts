@@ -13,6 +13,7 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { isHouseCanonBag, refuseSeatPublish } from "@lararium/mesh/kahu-canon-reach";
 import { type CapabilityAccess, type CapabilityVerifyResult, type CapabilityVerifier } from "@lararium/mesh/capability";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
+import { realmBagAsk } from "@lararium/mesh/realm-bag";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
@@ -59,7 +60,7 @@ export function deriveRoutedCap(invocation: Verb): { access: CapabilityAccess; b
   const pick = (k: string): string | null => (typeof a[k] === "string" ? (a[k] as string) : null);
   // A hand asking to keep a realm-carried book seals its ask under its own daemon mount; the book is the realm's, and
   // the stewards' consent on the realm doc decides. The ask therefore answers to the asking vessel's own ground.
-  if (invocation.action === "realm-bag" && a["join"] === true) return { access: "edit", bagUrl: DAEMON_BAG_ID };
+  if (invocation.action === "realm-bag" && realmBagAsk(a).join) return { access: "edit", bagUrl: DAEMON_BAG_ID };
   const bagUrl = pick("bagUrl") ?? pick("toBag") ?? pick("dest") ?? pick("bag") ?? pick("targetBag") ?? DAEMON_BAG_ID;
   // A CREATE over house canon writes nothing (the realm holds its one document; another face reads the floor), so it answers
   // to the asking vessel's own ground, never to the canon bag's cap: the seed reads clean on every face.

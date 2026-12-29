@@ -19,6 +19,11 @@ describe("the routed gate for a realm-bag join", () => {
     expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: true, cosign: false }))).toEqual({ access: "edit", bagUrl: DAEMON_BAG_ID });
   });
 
+  test("a button's words arrive as text: a pressed join asks as a join, and a pressed co-sign or a word that says no still asks over the book", () => {
+    expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: "true" }))).toEqual({ access: "edit", bagUrl: DAEMON_BAG_ID });
+    for (const args of [{ cosign: "true" }, { join: "false" }, { join: "" }, { join: 1 }]) expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, ...args }))).toEqual({ access: "edit", bagUrl: BOOK });
+  });
+
   test("CONTROL: a registration and a co-sign ask admin over the book itself", () => {
     expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: false, cosign: false }))).toEqual({ access: "edit", bagUrl: BOOK });
     expect(deriveRoutedCap(verb("realm-bag", { bag: BOOK, join: false, cosign: true }))).toEqual({ access: "edit", bagUrl: BOOK });

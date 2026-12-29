@@ -126,7 +126,7 @@ describe.skipIf(!stagedTarget)("a guest joins from a browser", () => {
   });
 
   test("G2: Kai asks for the pen, Mara agrees, and each reads the other", async () => {
-    await press("realm-bag", { bag: "ford", join: "true" });
+    await press("realm-bag", { bag: BAG, join: "true" });   // the whole address, as the panel shows it
     await until("Kai's page says the pen is asked", way, ({ book }) => book["pen"] === "asked");
     await until("Mara agrees", () => mara!.cli(["nexus", "realm-bag", "ford", "cosign=true", "json=true"]), (r) => r.json?.["ok"] === true);
     await until("Kai holds the pen", way, ({ book }) => book["pen"] === "yes");
