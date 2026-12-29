@@ -1,0 +1,21 @@
+title: lar:///ha.ka.ba/lararium/templates/draft/page-moved
+tags: $:/tags/EditTemplate
+list-before: $:/core/ui/EditTemplate/body
+type: text/vnd.tiddlywiki
+
+<!-- A DRAFT WHOSE PAGE TOOK ANOTHER NAME. A rename leaves a forwarder at the former name (`forward-to`), and the draft still points there: its
+     check mark would stand the page up again beside the renamed one. The note says where the page went, and a press points the draft at it.
+     A new title the person typed stays as they typed it. -->
+\whitespace trim
+<$let former={{{ [<currentTiddler>get[draft.of]] }}} to={{{ [<former>get[forward-to]] }}}>
+<%if [<to>!is[blank]!match<former>] %>
+<div class="lar-draft-moved tc-message-box">
+This page now stands at&#32;<$link to=<<to>>><$text text={{{ [<to>lar.name[]] }}}/></$link>. Saving here would bring its former name back.&#32;
+<$button>
+<%if [<currentTiddler>get[draft.title]match<former>] %><$action-setfield $field="draft.title" $value=<<to>>/><%endif%>
+<$action-setfield $field="draft.of" $value=<<to>>/>
+Follow the page
+</$button>
+</div>
+<%endif%>
+</$let>
