@@ -37,6 +37,15 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect([here.stands(SOUP), here.stands("Soup")]).toEqual([false, false]);
   });
 
+  test("two hands that add a line after one line from one reading: the page keeps the later, and the other's words rest as a draft there", async () => {
+    const began = read(), added = (line: string) => saveCall({ address: SOUP, fields: { ...began.fields, text: `one\n${line}\ntwo\nthree` }, began });
+    expect(await say(added("mine"))).toMatchObject({ decision: "put" });
+    const second = await say(added("yours")); await camp.rest();
+    expect(second["covered"], "the answer names what it covered").toBeDefined();
+    const kept = camp.wiki.allTitles().filter((title) => title.startsWith("Draft")).map((title) => camp.says(title));
+    expect([camp.says("Soup"), ...kept]).toEqual(["one\nyours\ntwo\nthree", "one\nmine\ntwo\nthree"]);
+  });
+
   test("a page typed before anybody read the far wiki lands where none stands, and moves nothing where one does", async () => {
     expect(await say(saveCall({ address: "lar://camp/#Bread", fields: { text: "rye" } }))).toMatchObject({ decision: "put" });
     expect(await say(saveCall({ address: SOUP, fields: { text: "typed blind" } }))).toMatchObject({ decision: "exists" });
