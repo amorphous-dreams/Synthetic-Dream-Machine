@@ -43,7 +43,7 @@ import type { ReactionBinding } from "@lararium/mesh/reaction-graph";
 // Leaf subpath (NOT the barrel) — this file bundles into the CJS plugin-tiddler, and the
 // full @lararium/mesh barrel drags automerge WASM (top-level await) into that CJS output.
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX, isVolatileVmUri } from "@lararium/mesh/lar-uris";
-import { papaloheMsgTitle, sourceHead } from "../wire-pass.js";
+import { papaloheMsgTitle, sourceHead } from "@lararium/mesh/crossing/wires";
 import { handElsewhere, standReader } from "../standing-readers.js";
 
 // ---------------------------------------------------------------------------
@@ -107,11 +107,11 @@ function bindingsFromUri(wiki: TW5Wiki, uri: string): ReactionBinding[] {
 }
 
 // ---------------------------------------------------------------------------
-// The wire's target end moved into kilo's `wire` pass (`../wire-pass.ts`): the router keeps the graph, seats it for the pass,
+// The wire's target end moved into kilo's `wire` pass (mesh `crossing/wires.ts`): the router keeps the graph, seats it for the pass,
 // and stands the witness; it delivers nothing itself. The names re-export here for the readers that knew them here.
 // ---------------------------------------------------------------------------
 
-export { PAPALOHE_MSG_SEGMENT, papaloheMsgTitle, sourceHead } from "../wire-pass.js";
+export { PAPALOHE_MSG_SEGMENT, papaloheMsgTitle, sourceHead } from "@lararium/mesh/crossing/wires";
 
 /** One fired reaction: a papalohe observation (verb absent) or a verb dispatch (verb +
  *  its lifted `arg-<name>` args). */
@@ -126,7 +126,7 @@ function summonHead(fields: Readonly<Record<string, unknown>>): string {
   return sourceHead(own);
 }
 
-/** The msg that answers one summon, in the wires' one shape (`wire-pass.ts`): under the summon, `caused-by` the head that fired. */
+/** The msg that answers one summon, in the wires' one shape (mesh `crossing/wires.ts`): under the summon, `caused-by` the head that fired. */
 const answerTitle = (uri: string, listenable: string, verb: string): string =>
   papaloheMsgTitle({ fromUri: uri, toUri: uri, listenable, subscribable: verb });
 

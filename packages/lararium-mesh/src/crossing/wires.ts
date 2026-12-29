@@ -1,9 +1,12 @@
 /**
- * wire-pass: KILO'S `wire` PASS, THE PAPALOHE LEG (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo #/passes `wire`). A pure
+ * crossing/wires: KILO'S `wire` PASS, THE PAPALOHE LEG (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo #/passes `wire`). A pure
  * pass behind ports: for each changed uri, every papalohe wire whose SOURCE end names that uri lands ONE msg record under its
  * TARGET instance (`<toUri>/msg/<subscribable>/<wire-slug>`), written only where it lacks (a msg already carrying the source's
  * head stands). The pass reads the reaction router's graph through a port (`WireGraph`); the router keeps the graph and its
  * observation event, and the pass alone delivers (ruling lar:///ha.ka.ba/memory/rulings/2026-12-15-papalohe-wire-lands).
+ *
+ * IRIS-SPRITE'S DOMAIN (lar:///ha.ka.ba/shrine/sprite/iris): messages passed between causal islands, or to and from the whole causal
+ * island of the Lararium.
  *
  * THE TRIAD STANDS IN EVERY WIKI AS A GRANT (lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one #triad): the vessel lends
  * every island it boots the triad (`triad-grant-cap.ts`, `$tw.lares.triad`), and the pass runs wherever the grant stands, with
@@ -12,10 +15,10 @@
  * THE CROSSING RIDES THIS PASS: a wire whose target names an island lands its msg HERE carrying `place`, and the same pass fires
  * the one noi verb through its `cross` port and lays `fired`. The far space's own pass hears the arrival and answers home with
  * a receipt (`<msg>/crossed`); this pass hears the receipt and lays `crossed` on its own msg: the receipt reads arrival, never the
- * fire (`papalohe-cross.ts`).
+ * fire (`msg.ts`).
  */
-import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe-cross.js";
-import { islandWordOf, qualifiedLarOf, realmOfRecord, titleOfLar } from "@lararium/mesh/realm-prefix";
+import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./msg.js";
+import { islandWordOf, qualifiedLarOf, realmOfRecord, titleOfLar } from "../realm-prefix.js";
 
 /** The segment that seats a wire's msgs under its target instance's address. */
 export const PAPALOHE_MSG_SEGMENT = "/msg/";
@@ -100,7 +103,7 @@ export function crossingOf(uri: string, realm: string | null = null): { readonly
 export interface WireCross { readonly spaceOf: SpaceOf; readonly here?: () => string | null | undefined; fire(type: typeof VERSE_EVENT, event: CrossingEvent): void }
 
 /**
- * Deliver the wires of one changed uri: one msg under each target, only where it lacks. A target on another island lands its msg
+ * IRIS-SPRITE'S DOMAIN: deliver the wires of one changed uri: one msg under each target, only where it lacks. A target on another island lands its msg
  * HERE, under the target's local address, carrying `place` (the island word), and, where the `cross` port stands, the same pass
  * fires ONE noi verb carrying that msg to the space the island book reads for the word and lays `fired` (the head carried) on
  * it; a word the book binds no space to lays `unreached` aloud and fires nothing. No pass writes past its own wiki: the far space
@@ -137,7 +140,7 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
 }
 
 /**
- * Answer each ARRIVED msg among the changed uris home, once per head: the far space's half of the receipt (`arrivalAnswer`). It
+ * IRIS-SPRITE'S DOMAIN: answer each ARRIVED msg among the changed uris home, once per head: the far space's half of the receipt (`arrivalAnswer`). It
  * fires the answer through the `cross` port and lays `answered` (the head it answered) on the arrived record, or `unanswered`
  * aloud where the book binds no space to the origin's word. Answers the titles it wrote.
  */
@@ -156,9 +159,9 @@ export function answerArrivals(wiki: WireWiki, uris: readonly string[], cross?: 
 }
 
 /**
- * Lay each receipt on its msg, in this wiki's own engine: a changed receipt (`<msg>/crossed`) or a changed msg whose receipt
+ * IRIS-SPRITE'S DOMAIN: lay each receipt on its msg, in this wiki's own engine: a changed receipt (`<msg>/crossed`) or a changed msg whose receipt
  * stands, where the receipt's `crossed` names the head the msg `fired` and the msg does not yet read it. The receipt crossed as its
- * own record, so no far write ever touches the msg (`papalohe-cross.ts` "why the receipt crosses as its own record"). Answers the
+ * own record, so no far write ever touches the msg (`msg.ts` "why the receipt crosses as its own record"). Answers the
  * titles it wrote.
  */
 export function landReceipts(wiki: WireWiki, uris: readonly string[]): string[] {

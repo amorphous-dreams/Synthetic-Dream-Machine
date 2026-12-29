@@ -105,6 +105,7 @@ import { naluOut } from "./nalu-out.js";
 import { pageDrafted, routeBag } from "./bag-cascade.js";
 import { forwarderAt, forwarderText, namedByAny, relinkCaught } from "./relink-caught.js";
 import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
+import { baseWord, HEADS_WORD } from "@lararium/mesh/crossing/call";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -327,9 +328,9 @@ const hashOf = (fields: Record<string, string>): string => sha(digestOf(fields))
  * A BASE IS DOCUMENT HEADS (`heads:<h1>,<h2>`): the moment a reader saw, handed back as it came. A write lands at those heads and merges
  * from there, so a meme or tiddler that moved since keeps both hands' words (a field two hands moved reads as a draft, a delete raises the kāpae).
  */
-const HEADS_BASE = "heads:";
+const HEADS_BASE = HEADS_WORD;
 const headsBase = (heads: readonly string[] | null | undefined, card = false): string | null =>
-  heads && heads.length > 0 ? cardBase(`${HEADS_BASE}${heads.join(",")}`, card) : null;
+  heads && heads.length > 0 ? cardBase(baseWord(heads), card) : null;
 const headsOfBase = (base: string | null): string[] | null =>
   base !== null && base.startsWith(HEADS_BASE) ? base.slice(HEADS_BASE.length).split(",").filter((head) => head !== "") : null;
 const sameHeads = (a: readonly string[], b: readonly string[] | null | undefined): boolean =>

@@ -1,7 +1,10 @@
 /**
- * papalohe-cross: THE CROSSING'S PURE SHAPES, read by kilo's `wire` pass (`wire-pass.ts`), the papalohe wire's leg between wikis
+ * crossing/msg: THE CROSSING'S PURE SHAPES, read by kilo's `wire` pass (`wires.ts`), the papalohe wire's leg between wikis
  * (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery, lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target
  * "Cross-island boundary (noi)").
+ *
+ * IRIS-SPRITE'S DOMAIN (lar:///ha.ka.ba/shrine/sprite/iris): messages passed between causal islands, or to and from the whole causal
+ * island of the Lararium.
  *
  * THE TRIAD CARRIES THE CROSSING (lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one #triad), granted in every wiki. Papalohe
  * names an island target (`to=lar://<island>/<path>`); Kilo's `wire` pass hears the Nalu wave of the source, lands ONE msg HERE
@@ -39,7 +42,7 @@ export const ARRIVAL_LISTENABLE = "papalohe-arrived";
 export const FROM_SPACE = "from-space";
 /** The verb the far wiki answers with. */
 export const CROSS_VERB = "tiddler-put";
-/** The segment every papalohe msg title carries (`wire-pass.ts` `PAPALOHE_MSG_SEGMENT`, repeated so this leaf imports nothing). */
+/** The segment every papalohe msg title carries (`wires.ts` `PAPALOHE_MSG_SEGMENT`, repeated so this leaf imports nothing). */
 const MSG_SEGMENT = "/msg/";
 /** The suffix an arrival's receipt rests under, beside the origin's msg: `<msg title>/crossed`. */
 export const RECEIPT_SUFFIX = "/crossed";
@@ -79,7 +82,7 @@ export type SpaceOf = (island: string) => string | null;
 export const unreachedMark = (island: string, head: string): string => `${island} @ ${head}`;
 
 /**
- * The crossing one record asks: null where it asks none (not a papalohe msg naming `msg-to`, `caused-by` and `place`, or a receipt
+ * IRIS-SPRITE'S DOMAIN: the crossing one record asks: null where it asks none (not a papalohe msg naming `msg-to`, `caused-by` and `place`, or a receipt
  * already names its head: `fired`, `crossed` or `unreached`); `{ unreached }` where the book reaches no space for its island; else
  * the verse event, carrying `from-space` where this wiki knows its own word (`here`). Pure.
  */
@@ -98,7 +101,7 @@ export function crossingAsk(title: string, fields: Readonly<Record<string, unkno
 }
 
 /**
- * THE ARRIVAL'S ANSWER HOME: an arrived msg (a papalohe msg carrying `from-space` and `caused-by`, and no `place`) answers its
+ * THE ARRIVAL'S ANSWER HOME, in Iris-Sprite's domain: an arrived msg (a papalohe msg carrying `from-space` and `caused-by`, and no `place`) answers its
  * origin once per head: the verse event landing the receipt (`<msg>/crossed`, `crossed` the head), in the space the book reads for
  * `from-space`. A receipt never answers (it carries no `from-space`).
  * Null where the record asks none or its `answered` already names its head; `{ unanswered }` where the book binds no space to the

@@ -6,7 +6,7 @@
  * The msg writes only what lacks: a change that leaves A's head standing writes nothing, and A's next head overwrites the
  * read msg in place (the next head clears it, never a clock).
  *
- * THE SEAT (wiring.seats.wire-and-grade): delivery moved behind ports into kilo's `wire` pass (`../src/wire-pass.ts`), which reads
+ * THE SEAT (wiring.seats.wire-and-grade): delivery moved behind ports into kilo's `wire` pass (mesh `crossing/wires.ts`), which reads
  * the router's graph through the router's seat; each wiki here stands the router and kilo under the vessel's triad grant (no pointer
  * names `wire`).
  */
@@ -14,7 +14,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { getReactionGraph, papaloheMsgTitle, sourceHead, startup as routerStartup } from "../src/modules/reaction-router.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
-import type { WireGraph } from "../src/wire-pass.js";
+import type { WireGraph } from "@lararium/mesh/crossing/wires";
 
 const CARRIER = "lar:///t/carrier";
 const A = `${CARRIER}#a`;
