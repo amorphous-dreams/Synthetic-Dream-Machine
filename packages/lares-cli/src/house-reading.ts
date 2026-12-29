@@ -31,3 +31,13 @@ export function readFault(fault: unknown): HouseReading {
   if (fault.name === "SessionRefused") return readRefusal("", String(refusal));
   return SILENT.has(fault.name) || code === "ECONNREFUSED" ? "asleep" : "unknown";
 }
+
+/**
+ * NO SILENT LOSS: a write whose answer says `rested: false` landed in the vessel's memory and nowhere else, and reads as this refusal
+ * line; null where its words rest. A title no layer keeps (`restCode: "unrouted"`) owes nothing.
+ */
+export function owedLine(output: Readonly<Record<string, unknown>>): string | null {
+  if (output["rested"] !== false || output["restCode"] === "unrouted") return null;
+  const why = typeof output["restWhy"] === "string" ? output["restWhy"] : "the vessel named no reason";
+  return `owed: the write stands in the house's memory and rests on no disk: ${why}. A stop before it rests loses it; keep your words and send them again.`;
+}
