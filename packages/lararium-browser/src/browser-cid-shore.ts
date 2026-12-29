@@ -21,7 +21,7 @@ export interface CidShorePorts {
   readonly fetchFn?:  typeof fetch;
   /** Rest a verified body in the store `readLocal` reads. */
   readonly land:      (cid: string, bytes: Uint8Array) => Promise<void>;
-  /** Bring the ones the store lacks from the house in one ask; answers those nobody held (`gatherCasPack`). */
+  /** Bring the ones the store lacks from the house in one ask; answers those nobody held (`gatherCasToOpfs`). */
   readonly gather?:   (cids: readonly string[], origin: string) => Promise<ReadonlySet<string>>;
 }
 

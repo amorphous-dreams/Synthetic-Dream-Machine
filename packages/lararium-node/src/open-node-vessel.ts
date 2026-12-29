@@ -172,7 +172,7 @@ import type { DocCensusReading, DocRef } from "@lararium/mesh/doc-census";
 import type { MountManifest } from "@lararium/mesh/open-vessel-core";
 import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
-import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
+import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, hermShoreFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { shardBlobReader } from "./shard-store.js";
 import { boardReleaseManifests, foundingKey, heldCensus, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, houseBodyReader, houseGitReader, lackingPagesLine, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
@@ -535,6 +535,8 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
   catalogUrl?: string | null;
   /** Directory holding the BAKED GENESIS SEED (island + cas). */
   genesisDir?: string;
+  /** The checkouts whose git history answers a canon page; absent, the one the canon folder stands in and the one the code runs from. */
+  canonCheckouts?: readonly string[];
   /** The corpus root this vessel boots from (the caller's `--root`). Disk projections follow the house root instead:
    *  `<LAR_ROOT>/faces` and `realms`, beside sourced working mirrors. */
   rootDir?: string;
@@ -1902,7 +1904,7 @@ async function prepareNodeBootOn(
   // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis. A body develop's genesis
   // carries (its tip, the commit the seed witness pins, or a commit a held ref names) rests in the checkout's git and takes no copy,
   // a canon floor body as much as a founding member (iris.genesis.rests-in-git, iris.canon-floor.rests-in-checkout-git).
-  const heldHomes: HeldHomes = vesselHeldHomes(cidDir, { genesisDir, genesisPin: readGenesisPinCommit(storageDir) });
+  const heldHomes: HeldHomes = vesselHeldHomes(cidDir, { genesisDir, genesisPin: readGenesisPinCommit(storageDir), checkouts: opts.canonCheckouts });
   // THE BLOBS THAT RESTED BEFORE THIS LIFE (kīnā cas-sweep-never-paced): read before the boot stages anything, so the stand's
   // shed (`installCasSweep` `stand`) weighs only these, and a body this life stages waits for its record.
   const restedBeforeLife = new Set(listCasBlobs(cidDir).map((b) => b.cid));
@@ -1912,7 +1914,9 @@ async function prepareNodeBootOn(
   // THE BREATH DIR rides in too: each island writes its boot breath there off the main thread (`island-breath`).
   const houseCanon = seatHouseCanonFromCheckout();
   const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), breathDir: breathDirFromEnv() };
-  const hermShore = hermCasTransitFromEnv();
+  const hermShore = hermCasTransitFromEnv(), shoreOrigin = hermShoreFromEnv();
+  /** The canon pages the boot's census found in no home; the shore gets one ask for them all (`makeNodeCasResolver`). */
+  const travelling = new Set<string>();
   // THE LIBRARY SHELVES ride as the third local tier: an island's `cas:want` for a shelf body reads the library realm's git at the
   // commit its index line pins (`libraryBlobReader`, the reader the sleeping CLI cast calls too), the realms home fixed here.
   // THE OFFERINGS ride as the fourth: a body some realm holds on offer reads out of that realm's git, so the replica cache drops
@@ -1940,6 +1944,7 @@ async function prepareNodeBootOn(
   const resolveCid = makeNodeCasResolver({
     cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: houseGit,
     shards: shardBlobReader(larRealmsHome(), dirname(resolvePath(daemonBagsDir()))),
+    ...(shoreOrigin !== null ? { travelling: { pages: travelling, origin: shoreOrigin } } : {}),
     offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offering.arrive(bytes, { origin: "shore" }); },
   });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.
@@ -2767,6 +2772,7 @@ async function prepareNodeBootOn(
         if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache · ${rested} rest in the checkout's git, uncopied`);
         const refusal = heldCensusRefusal(readings, heldHomes);
         if (refusal !== null) throw new Error(refusal);
+        for (const reading of readings) for (const { cid } of reading.travelling) travelling.add(cid);
         const lacking = lackingPagesLine(readings, heldHomes);
         if (lacking !== null) console.warn(`[openNodeVessel] ${what}: ${lacking}`);
       };

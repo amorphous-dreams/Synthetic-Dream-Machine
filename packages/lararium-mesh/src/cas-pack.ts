@@ -6,6 +6,8 @@
  * holds. A pack that arrived whole says by its header which of them the house lacks; one cut short still hands over each member that
  * came whole, and the asker posts the rest.
  */
+import { sha256HexBytesSync } from "./crypto.js";
+
 /** Where a house answers a pack: a POST whose body `casPackAsk` spells. */
 export const CAS_PACK_ROUTE = "/cas/pack";
 /** The ask for these bodies, one CID a line. */
@@ -37,4 +39,41 @@ export function casPackArrived(pack: Uint8Array): { readonly index: CasPackIndex
 export function casPackIndex(pack: Uint8Array): CasPackIndex | null {
   const arrived = casPackArrived(pack);
   return arrived?.whole ? arrived.index : null;
+}
+
+type Members = readonly (readonly [cid: string, bytes: Uint8Array])[];
+
+/** The members of one answer whose bytes hash to their names, and whether the answer came whole; null where the house answers no pack. */
+async function askPack(cids: Iterable<string>, origin: string, doFetch: typeof fetch): Promise<{ readonly members: Members; readonly whole: boolean } | null> {
+  const parts: Uint8Array[] = [];
+  try {
+    const res = await doFetch(`${origin}${CAS_PACK_ROUTE}`, { method: "POST", body: casPackAsk(cids) });
+    if (!res.ok || !res.body) return res.status >= 400 && res.status < 500 ? null : { members: [], whole: false };
+    const reader = res.body.getReader();
+    for (let read = await reader.read(); !read.done; read = await reader.read()) parts.push(read.value);
+  } catch { /* the connection ended early; what came before stands */ }
+  const pack = new Uint8Array(parts.reduce((sum, part) => sum + part.byteLength, 0));
+  parts.reduce((at, part) => { pack.set(part, at); return at + part.byteLength; }, 0);
+  const arrived = casPackArrived(pack);
+  return {
+    members: [...arrived?.index ?? []].map(([cid, [start, end]]) => [cid, pack.subarray(start, end)] as const).filter(([cid, bytes]) => sha256HexBytesSync(bytes) === cid),
+    whole: arrived?.whole ?? false,
+  };
+}
+
+/**
+ * BRING THESE BODIES FROM ONE HOUSE: `land` rests each answer's checked members. A connection cut midway keeps what came whole and asks
+ * for the rest, for as long as each answer brings something new. Answers the ones that never came, or null where the house answers no
+ * pack and each body waits for an ask of its own.
+ */
+export async function gatherCasPack(cids: Iterable<string>, origin: string, land: (members: Members) => void | Promise<void>, doFetch: typeof fetch = globalThis.fetch.bind(globalThis)): Promise<ReadonlySet<string> | null> {
+  const owed = new Set(cids);
+  while (owed.size > 0) {
+    const answer = await askPack(owed, origin, doFetch);
+    if (!answer) return null;
+    const fresh = answer.members.filter(([cid]) => owed.delete(cid));
+    if (fresh.length > 0) await land(fresh);
+    if (answer.whole || fresh.length === 0) break;
+  }
+  return owed;
 }

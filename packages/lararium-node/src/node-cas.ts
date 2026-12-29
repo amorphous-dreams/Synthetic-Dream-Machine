@@ -20,6 +20,7 @@ import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@
 import { realmPace } from "@lararium/mesh/ahi-ka";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { verifyCidBytes, makeCidResolver, type CasHolder, type CasTransitTransport } from "@lararium/mesh/cas-transit";
+import { gatherCasPack } from "@lararium/mesh/cas-pack";
 import { type CabalRealmMaintenanceProvenance } from "@lararium/mesh/cabal-realm-clock";
 import { runtimeCasOverride } from "./lares-config.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
@@ -286,9 +287,12 @@ async function* mergeDiscoveries(answers: ReturnType<CasTransitTransport["discov
 /** The Herm shore a vessel dials for public bytes — `LAR_HERM_SHORE` (`http://host:port`, the Herm's read-face);
  *  unset → no leg (the fleet alone, exactly as before). */
 export function hermCasTransitFromEnv(env: NodeJS.ProcessEnv = process.env): CasTransitTransport | null {
-  const url = env["LAR_HERM_SHORE"];
-  return url && url.length > 0 ? hermCasTransit(url) : null;
+  const url = hermShoreFromEnv(env);
+  return url !== null ? hermCasTransit(url) : null;
 }
+
+/** That shore's origin, with no slash at its end; null where none is named. */
+export const hermShoreFromEnv = (env: NodeJS.ProcessEnv = process.env): string | null => env["LAR_HERM_SHORE"]?.replace(/\/+$/, "") || null;
 
 /**
  * The vessel's `cas` capability over its CAS dirs, fixed at construction: the replica cache first, the CORPUS store
@@ -312,12 +316,27 @@ export function makeNodeCasResolver(opts: {
   /** Where a body the shore carried in rests before the cache takes it (`offerBody` into the receiving realm): a peer's blob
    *  ahead of its bag rests in git, never in the replica cache alone. */
   readonly offer?: (bytes: Uint8Array) => void;
+  /**
+   * THE PAGES THE BOOT'S CENSUS FOUND IN NO HOME, and the peer that may hold them. The first ask for any of them brings them all in one
+   * pack (`gatherCasPack`), and every later ask reads what landed. A peer that sent a whole pack has answered for each page it left
+   * out, so nobody asks it again before the next start; a peer that sent nothing gets asked again.
+   */
+  readonly travelling?: { readonly pages: ReadonlySet<string>; readonly origin: string };
 }): (cid: string) => Promise<Uint8Array | null> {
   const { cidDir, corpusCasDir, shore, library, offered, held, shards, offer } = opts;
   const local = (cid: string): Uint8Array | null =>
     readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? offered?.(cid) ?? held?.(cid) ?? shards?.(cid) ?? null;
   if (!shore) return async (cid) => local(cid);
-  return makeCidResolver(local, shore, (cid, bytes) => { offer?.(bytes); writeCasEntriesFs([{ cid, bytes }], cidDir); });
+  const single = makeCidResolver(local, shore, (cid, bytes) => { offer?.(bytes); writeCasEntriesFs([{ cid, bytes }], cidDir); });
+  const { travelling } = opts;
+  if (!travelling) return single;
+  let gathered: Promise<ReadonlySet<string> | null> | null = null;
+  return async (cid) => {
+    if (!travelling.pages.has(cid)) return single(cid);
+    const unheld = await (gathered ??= gatherCasPack(travelling.pages, travelling.origin, (members) => { writeCasEntriesFs(members.map(([at, bytes]) => ({ cid: at, bytes })), cidDir); })
+      .then((lacks) => { if (lacks?.size === travelling.pages.size) gathered = null; return lacks; }));
+    return unheld?.has(cid) ? null : single(cid);
+  };
 }
 
 /**

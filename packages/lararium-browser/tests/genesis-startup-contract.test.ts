@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { CAS_PACK_ROUTE, casPackHeader, readCasPackAsk } from "@lararium/mesh/cas-pack";
 import { cutFloor, floorCutMembers, FLOOR_INDEX_MIME, FLOOR_MANIFEST_MIME } from "@lararium/mesh/floor-manifest";
-import { fetchGenesisCasToOpfs, gatherCasPack, readCasBlobFromOpfs } from "../src/browser-genesis.js";
+import { fetchGenesisCasToOpfs, gatherCasToOpfs, readCasBlobFromOpfs } from "../src/browser-genesis.js";
 
 /** A house that serves one floor of its own, `records` long, and every member in one `pack`; a case changes what it `serves` and reads what the page `asked` and `opened`. */
 function house(records = 40) {
@@ -134,7 +134,7 @@ describe("one ask brings the pages the store lacks", () => {
       const held = cids.flatMap((cid) => { const bytes = pages.get(cid); return bytes ? [[cid, bytes] as const] : []; });
       return answer(new Uint8Array(await new Blob([casPackHeader(held), ...held.map(([, bytes]) => bytes)] as BlobPart[]).arrayBuffer()), asks.length);
     }) as unknown as typeof fetch;
-    return { asks, gather: (cids: readonly string[]) => gatherCasPack(cids, "https://house.invalid", doFetch) };
+    return { asks, gather: (cids: readonly string[]) => gatherCasToOpfs(cids, "https://house.invalid", doFetch) };
   }
   const made = (count: number): Map<string, Uint8Array> => { const tag = crypto.randomUUID(); return new Map(Array.from({ length: count }, (_, n) => pageOf(n, tag))); };
   const rests = async (cid: string): Promise<boolean> => (await readCasBlobFromOpfs(cid)) !== null;
@@ -166,7 +166,7 @@ describe("one ask brings the pages the store lacks", () => {
 
   test("a house gone dark brings nothing and names all; a house that answers no pack leaves each page to its own ask", async () => {
     const [cid] = pageOf(1, "dark");
-    expect(await gatherCasPack([cid], "https://house.invalid", (() => Promise.reject(new TypeError("Failed to fetch"))) as typeof fetch)).toEqual(new Set([cid]));
-    expect(await gatherCasPack([cid], "https://house.invalid", (async () => new Response("route unavailable", { status: 404 })) as typeof fetch)).toEqual(new Set());
+    expect(await gatherCasToOpfs([cid], "https://house.invalid", (() => Promise.reject(new TypeError("Failed to fetch"))) as typeof fetch)).toEqual(new Set([cid]));
+    expect(await gatherCasToOpfs([cid], "https://house.invalid", (async () => new Response("route unavailable", { status: 404 })) as typeof fetch)).toEqual(new Set());
   });
 });

@@ -8,7 +8,7 @@
  * CONTROLS draw the one closed door, byte-identical to a path nobody claims: an AID this vessel does not answer for, a wrong
  * method, a private blob in the same CAS, a blob only an UNVERIFIED board entry names, and (on a herm) `/cas` beside the porch.
  */
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createServer, type Server } from "node:http";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -29,7 +29,7 @@ import { cutCheckoutFloor, readCheckoutFloorCommit, readCheckoutFloorMember } fr
 import { houseBodyReader } from "../src/held-git.js";
 import { mountHttpFaceDispatcher } from "../src/http-face-dispatcher.js";
 import { mountFloorPorch, releasedFloorCids } from "../src/floor-porch.js";
-import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
+import { hermCasTransit, makeNodeCasResolver, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 
 const servers: Server[] = [];
@@ -134,6 +134,25 @@ describe("the door over a short seed", () => {
     const bare = await shortSeedRig(false);
     expect(await packOf(bare.origin, pages)).toEqual([]);
     expect(bare.lines(), "the house still says which page it lacks").toHaveLength(1);
+  });
+
+  test("RED: a house with no history takes every lacking page from a peer in one ask, and keeps asking a peer that sent nothing", async () => {
+    const r = await shortSeedRig(true), pages = new Set(Object.values(r.floor.bodies));
+    const cidDir = mkdtempSync(join(tmpdir(), "floor-porch-far-")); dirs.push(cidDir);
+    const asks: string[] = [], real = globalThis.fetch;
+    let dark = true;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => { asks.push(new URL(url).pathname); if (dark) throw new TypeError("fetch failed"); return real(url, init); });
+    try {
+      const read = makeNodeCasResolver({ cidDir, corpusCasDir: null, shore: hermCasTransit(r.origin), travelling: { pages, origin: r.origin } });
+      const [first] = pages;
+      expect(await read(first!)).toBeNull();
+      dark = false; asks.length = 0;
+      for (const bytes of await Promise.all([...pages].map(async (cid) => [cid, await read(cid)] as const))) expect(sha256HexBytesSync(bytes[1]!)).toBe(bytes[0]);
+      expect(asks).toEqual([CAS_PACK_ROUTE]);
+      // CONTROL: a CID the census never named still asks for itself.
+      expect(await read("0".repeat(64))).toBeNull();
+      expect(asks.slice(1)).toEqual([`/cas/${"0".repeat(64)}`]);
+    } finally { vi.unstubAllGlobals(); }
   });
 
   test("RED: a house with no history says once which page it lacks, by title and CID, however many get asked", async () => {

@@ -18,9 +18,9 @@ import { larRealmsHome } from "./vessel-paths.js";
  * carries there, and the canon in the house's own git history. An image's genesis names no checkout; a config that refuses to
  * resolve names neither genesis nor canon.
  */
-export function vesselHeldHomes(cacheDir: string, o: { readonly genesisDir?: string | undefined; readonly genesisPin?: string | null } = {}): HeldHomes {
+export function vesselHeldHomes(cacheDir: string, o: { readonly genesisDir?: string | undefined; readonly genesisPin?: string | null; readonly checkouts?: readonly string[] | undefined } = {}): HeldHomes {
   const homes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir, ...(o.genesisPin !== undefined ? { genesisPin: o.genesisPin } : {}) };
   let genesisDir = o.genesisDir;
   try { genesisDir ??= daemonGenesisDir(); } catch { return homes; /* no resolvable genesis: the hold copies whole */ }
-  return { ...homes, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(genesisDir), canon: houseCanonGit({ casDir: cacheDir, genesisDir }) };
+  return { ...homes, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(genesisDir), canon: houseCanonGit({ casDir: cacheDir, genesisDir, checkouts: o.checkouts }) };
 }
