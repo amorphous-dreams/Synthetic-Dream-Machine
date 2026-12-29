@@ -190,7 +190,7 @@ test("D1: the house's panels stand on the page, and a press runs at the vessel a
   await named(`the press on ${other} paints back`, page.waitForFunction((was) => {
     const fields = (window as unknown as { $tw: { wiki: { getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } }).$tw.wiki.getTiddler("$:/temp/lares/switcher")?.fields ?? {};
     return String(fields["surface"] ?? "") !== was || String(fields["refused"] ?? "") !== "";
-  }, before.surface, FOREVER), async () => ({ before, after: await switcher(), verse: await page.evaluate(() => (window as unknown as { __verse: unknown[] }).__verse), summon: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[prefix[lar:///lararium.local.vm/]]"); }), said: said.slice(-12), alerts: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t) => wiki.getTiddlerText(t)); }) })}`); });
+  }, before.surface, FOREVER), async () => ({ before, after: await switcher(), verse: await page.evaluate(() => (window as unknown as { __verse: unknown[] }).__verse), summon: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[prefix[lar:///lararium.local.vm/]]"); }), said: said.slice(-12), alerts: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t) => wiki.getTiddlerText(t)); }) }));
   assert.deepEqual({ ...(await switcher()), list: "" }, { surface: other, refused: "", list: "" }, "the press showed the wiki it named");
 }));
 
@@ -210,7 +210,7 @@ test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs;
   const first = await stoodPage(context, "first");
   const second = await context.newPage();
   second.on("pageerror", (e) => console.error(`[second] ${e.message}`));
-  second.on("console", (m) => { if (/\[page\]|\[vessel\]/.test(m.text())) console.error(`[second] ${m.text().slice(0, 300));
+  second.on("console", (m) => { if (/\[page\]|\[vessel\]/.test(m.text())) console.error(`[second] ${m.text().slice(0, 300)}`); });
   await second.goto(baseUrl);
   // The follower stands on the owner's vessel, and its own wiki does not stand yet.
   await second.waitForFunction(() => (window as unknown as { lares?: { boot?: { state(): { stood: unknown } } } }).lares?.boot?.state().stood != null, undefined, { ...FOREVER, polling: 20 });
@@ -220,15 +220,12 @@ test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs;
   });
   await first.close();
   assert.deepEqual(midHandoff, { engine: false, tab: "follower" }, "the walk closed the owner inside the follower's handoff");
-  await second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, FOREVER)
-    .catch(async () => {
-      const seen = await second.evaluate(() => {
+  await named("W5: the follower stands after its owner closed mid-handoff", second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, FOREVER),
+    () => second.evaluate(() => {
         const house = (window as unknown as { lares: { portHeard?: unknown; boot: { state(): { phases: readonly string[]; stood: { tab: string } | null; ended: unknown } } } }).lares;
         const state = house.boot.state();
         return JSON.stringify({ phases: state.phases, tab: state.stood?.tab ?? null, ended: state.ended, heard: house.portHeard, splash: (document.querySelector("[data-lar-boot-line]") ?? document.body).textContent?.trim().slice(0, 300) });
-      }).catch((e: unknown) => String(e));
-      throw new Error(`W5: the follower never stood after its owner closed mid-handoff; the page reads ${seen}`);
-    });
+      }));
   await write(second, "Walk Mid Handoff", "written after the owner left mid-handoff");
   await landed(second, "W5");
   const third = await stoodPage(context, "third");

@@ -50,7 +50,7 @@ const stood = async (page: Page): Promise<void> => {
   await page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.here === "herm" || $tw.lares.wikis?.get("herm")?.status === "open"; }, undefined, FOREVER);
   await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/join/state"), undefined, FOREVER);
 };
-const quiet = (page: Page): Promise<void> => pageRested(page, FOREVER);
+const quiet = (page: Page): Promise<void> => pageRested(page);
 type Wiki = "daemon" | "herm";
 const words = (page: Page, wiki: Wiki, title: string): Promise<string | null> => page.evaluate(([w, t]) => { const { $tw } = window as unknown as Tw, store = w === "daemon" ? $tw.wiki : $tw.lares.wikis.get(w).wiki;
   return store.tiddlerExists(t) ? store.getTiddlerText(t) : null; }, [wiki, title] as const);
