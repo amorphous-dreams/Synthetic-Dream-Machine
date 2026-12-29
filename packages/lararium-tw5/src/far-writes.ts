@@ -66,6 +66,8 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   const put = (fields: Record<string, unknown>): void => face.addTiddler(new tw.Tiddler(fields));
   const drop = (title: string): void => { if (face.tiddlerExists(title)) face.deleteTiddler(title); };
   const strings = (fields: Record<string, unknown>): Record<string, string> => (new tw.Tiddler(fields) as unknown as { getFieldStrings(): Record<string, string> }).getFieldStrings();
+  /** An arrived copy as this wiki holds it. It comes as strings, and its lists must read as lists before their titles turn. */
+  const held = (address: string, word: string, fields: Fields): Record<string, unknown> => ({ ...atItsAddress(word, new tw.Tiddler(fields).fields), title: address });
   const say = (address: string, why: string): void => put({ title: farAlertTitle(address), tags: ["$:/tags/Alert"], component: "lararium", "alert-kind": "far-write", ...face.getModificationFields(),
     text: `<$text text="${address.replace(/"/g, "&quot;")}"/> did not land: ${why}` });
   const handAt = (address: string, word: string): Hand | null => {
@@ -81,7 +83,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     undraft(road);
     if (road.hand !== null) {
       const title = face.generateDraftTitle(address);
-      if (road.seen) (face as { draftAnswers?: DraftAnswers }).draftAnswers?.began(title, { ...atItsAddress(road.word, road.seen.fields), title: address });
+      if (road.seen) (face as { draftAnswers?: DraftAnswers }).draftAnswers?.began(title, held(address, road.word, road.seen.fields));
       put({ ...road.hand.page, title, "draft.of": address, "draft.title": address });
       road.draft = { title, says: JSON.stringify(strings(face.getTiddler(title)!.fields)) };
     }
@@ -90,7 +92,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   /** The page shows what stands over there. */
   const back = (address: string, word: string): void => {
     const stands = options.arrived(address);
-    if (stands !== null) put({ ...atItsAddress(word, stands.fields), title: address }); else drop(address);
+    if (stands !== null) put(held(address, word, stands.fields)); else drop(address);
   };
   /** A save that ended without landing: the draft holds the words, and a page deleted beside it stays. */
   const ends = (address: string, road: Road, why: string): void => {
