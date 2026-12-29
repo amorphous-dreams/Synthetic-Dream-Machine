@@ -18,8 +18,8 @@ import { WAITING_DRAFT_ALERT_PREFIX } from "./record-port-projection.js";
 import type { TW5Engine } from "./tw5-vm.js";
 
 type Layers = Pick<CompositeStore, "defaultWritableBagId" | "layerIndexOf" | "resolveLayered">;
-/** Where a save cannot go (`waitsFor`, the shared layer it would land in with a writer's seat), and the layer the page rests in. */
-export interface Closed { readonly waitsFor: string; readonly rests: string }
+/** Where a save cannot go (`waitsFor`, the shared layer it would land in with a writer's seat), the layer the page rests in, and the fields the page shows from there. */
+export interface Closed { readonly waitsFor: string; readonly rests: string; readonly shows: Readonly<Record<string, unknown>> }
 
 const PRIVATE = /^(.+\/wikis\/[^/]+)\/personal$/;
 const WRITE_POINTER = "{lar:///ha.ka.ba/lararium/config/current-wiki-bag}";
@@ -39,9 +39,12 @@ export function closedLayer(layers: Layers, wiki: CascadeWiki, title: string, re
 export async function closedOver(layers: Layers, wiki: CascadeWiki, title: string): Promise<Closed | null> {
   if (!savesPrivate(layers)) return null;
   const top = await layers.resolveLayered(title);
-  if (top === null && isFragmentTitle(title)) return closedOver(layers, wiki, rootAddressOf(title));
+  if (top === null && isFragmentTitle(title)) {
+    const root = await closedOver(layers, wiki, rootAddressOf(title));
+    return root && { ...root, shows: {} };
+  }
   const waitsFor = top === null || top.record.meta?.deleted ? null : closedLayer(layers, wiki, title, top.bagId);
-  return waitsFor === null ? null : { waitsFor, rests: top!.bagId };
+  return waitsFor === null ? null : { waitsFor, rests: top!.bagId, shows: top!.record.tiddler };
 }
 
 const NOT_WORDS = new Set(["title", "draft.of", "draft.title", "created", "modified", "modifier"]);
@@ -75,9 +78,27 @@ export async function filedDraft(layers: Pick<CompositeStore, "get">, tw5: Pick<
   return mark(wordsOf(fields)) === alert!["filed"] ? { title, fields } : null;
 }
 
-/** The draft these words wait in: a standing draft that holds them, else the one the page's last waiting save left, else TiddlyWiki's next free draft title. */
-export async function waitingDraft(layers: Pick<CompositeStore, "get">, tw5: Pick<TW5Engine, "$tw">, page: string, fields: Readonly<Record<string, string>>): Promise<Waiting> {
-  const filed = await filedDraft(layers, tw5, page), wiki = tw5.$tw.wiki as unknown as DraftWiki, words = wordsOf(fields);
+/**
+ * AN EDIT OF A PAGE WHOSE EARLIER WORDS WAIT. The page shows the shared words again, so a hand on it hands those back beside its own
+ * change: a field that still reads as the page shows it keeps what waits, and only what the hand changed or took away moves.
+ */
+function editedOver(tw5: Pick<TW5Engine, "$tw">, waits: Readonly<Record<string, string>>, shows: Closed["shows"], fields: Readonly<Record<string, string>>): Record<string, string> {
+  const shown = new (tw5.$tw as unknown as { Tiddler: new (fields: Readonly<Record<string, unknown>>) => { getFieldStrings(): Record<string, string> } }).Tiddler(shows).getFieldStrings(), next = { ...waits };
+  for (const name of new Set([...Object.keys(shown), ...Object.keys(fields)])) {
+    if (fields[name] === undefined) delete next[name];
+    else if (fields[name] !== shown[name]) next[name] = fields[name];
+  }
+  return next;
+}
+
+/**
+ * `shows` rides with a hand on the page itself, whose fields hold the shared words beside its change; the put door starts from the
+ * waiting words by its own law and sends none.
+ *
+ * The draft these words wait in: a standing draft that holds them, else the one the page's last waiting save left, else TiddlyWiki's next free draft title.
+ */
+export async function waitingDraft(layers: Pick<CompositeStore, "get">, tw5: Pick<TW5Engine, "$tw">, page: string, saved: Readonly<Record<string, string>>, shows?: Closed["shows"]): Promise<Waiting> {
+  const filed = await filedDraft(layers, tw5, page), fields = filed && shows ? editedOver(tw5, filed.fields, shows, saved) : saved, wiki = tw5.$tw.wiki as unknown as DraftWiki, words = wordsOf(fields);
   const stood = wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").find((title) => { const draft = wiki.getTiddler(title)!; return draft.fields["draft.of"] === page && wordsOf(draft.getFieldStrings()) === words; });
   const title = stood ?? filed?.title ?? wiki.generateDraftTitle(page);
   return { title, fields: draftFields(title, page, fields), stood: stood !== undefined, renews: stood === undefined && filed !== null };
