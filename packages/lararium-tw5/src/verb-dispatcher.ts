@@ -865,15 +865,18 @@ export class VerbDispatcher {
   /**
    * A VERB OF THE HOUSE'S OWN TABLE, asked by a reactor here for the caller it already serves. It meets each gate a routed ask meets
    * (the fence, the hand, the seat's canon, the cap), read off that caller's own context, before main runs it. One ask of a call waits at a time (`delegation-book.ts`).
+   *
+   * A VERB THIS TABLE REGISTERS ASKS NO ROUTED CAP: the table admits it and hands its run to the house, and what it asks of a bag it asks
+   * for itself. Main hears the presenter this island settled, never the claim the ask came with.
    */
   async routeHouse(verb: string, args: Readonly<Record<string, unknown>>, context: VerbContext): Promise<Record<string, unknown>> {
     const { registry, routeFn, verifier } = this.opts, { asker, signal } = context;
     if (!routeFn) throw new Error(`no road to the house stands for "${verb}"`);
-    const invocation = { ...context.invocation, action: verb, args };
+    const invocation = { ...context.invocation, action: verb, args, ...(context.presenter !== undefined ? { requestedBy: context.presenter } : {}) };
     await registry.settled(verb, context);
     registry.admitRouted(verb, context);
     refuseSeatCanonRouted(invocation, asker);
-    if (verifier) await gateRoutedVerb(invocation, verifier, context.presenter ?? invocation.requestedBy, context.local === true);
+    if (verifier && !registry.has(verb)) await gateRoutedVerb(invocation, verifier, context.presenter ?? invocation.requestedBy, context.local === true);
     return routeFn(invocation, signal, asker ? { asker } : {});
   }
 

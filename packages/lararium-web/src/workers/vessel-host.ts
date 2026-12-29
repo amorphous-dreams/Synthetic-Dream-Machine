@@ -158,6 +158,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const args = Object.entries(fields).filter(([name]) => name.startsWith(LARES_VERB_ARG_PREFIX)).map(([name, value]) => [name.slice(LARES_VERB_ARG_PREFIX.length), value] as const);
     return [askKey(fields["verb"], Object.fromEntries(args))];
   }));
+  /** Remember whose tab pressed. A tab's later press of the same ask takes the place of its earlier one. */
+  const pressedBy = (conn: Conn, face: SessionFace, key: string): void => { presses = [...presses.filter((p) => p.conn !== conn || p.key !== key), { key, conn, face }]; };
   /** THE TAB THAT ASKED, taken once: the one connection holding a press of this ask whose session wears `pressed`, the face whose
    *  own surface raised it, while that face stands lit. Two connections holding one name it for neither, and both presses leave.
    *  Another face's press of the same ask stays with its own. */
@@ -336,7 +338,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   const glassRekey = async (pressed: SessionFace): Promise<unknown> => {
     const lit = litVessel;
     if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel");
-    const { state, refused } = handStatePainter(lit.daemon, VAULT_REKEY_ACT);
+    const { state, refused } = handStatePainter((args) => lit.paintPanel(pressed, "hand-state", args), VAULT_REKEY_ACT);
     const conn = askingTab(askKey("custody-rekey"), pressed);
     try {
       if (!conn) throw new ConsoleRefused("hand-no-glass", `no one tab wearing this face asked ${VAULT_REKEY_ACT}, so no ceremony window can take the password`);
@@ -358,20 +360,17 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const lit = litVessel;
     if (!lit) return;
     const conn = askingTab(askKey(ask.verb, ask.args), pressed);
-    // A LIT SIBLING'S HAND ACT NAMES THAT SIBLING, so the act lands with the face whose password opened it. Its states paint in the booted
-    // face's daemon wiki alone, so they rest in this log, never on another face's page.
+    // A LIT SIBLING'S HAND ACT NAMES THAT SIBLING, so the act lands with the face whose password opened it, and its states paint on that face's pages.
     const presenter = lit.surfaceOf(pressed)?.presenter() ?? null;
     const daemon: GlassHandDeps["daemon"] = presenter === null ? lit.daemon : {
       answers: lit.daemon.answers,
-      placeVerb: (o) => {
-        if (o.verb === "hand-state") { console.log(`[vessel] a second face's hand act: ${String(o.args["text"])}`); return; }
-        lit.daemon.placeVerb({ ...o, ...presenter });
-      },
+      placeVerb: (o) => { lit.daemon.placeVerb({ ...o, ...presenter }); },
     };
     await runGlassHand(ask, {
       glass: conn !== null ? { pass: (act) => handPassOf(conn)(act) } : null,
       spend: (pass, act) => keeperAct(keeperSeatOf(idbName)!, "hand.spend", [pass, act]),
       daemon,
+      paint: (args) => lit.paintPanel(pressed, "hand-state", args),
     });
   };
 
@@ -449,6 +448,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       placeFoundingCard: ceremonyPlaceCard(conn.door),
       // THE FACE CARD rides the same door: a founding face grows its root and recovery key from it.
       faceCard: ceremonyFaceCard(conn.door),
+      onPagePress: ofThisLight((session: string, verb: string, args: Record<string, unknown>) => {
+        const conn = conns.get(session);
+        if (conn) pressedBy(conn, conn.session?.face ?? null, askKey(verb, args));
+      }),
       glassWear: ofThisLight((face: string, pressed: SessionFace) => { void glassWear(face, pressed); }),
       ...(keeperSeatOf(b.idbName) ? { glassHand: ofThisLight((ask: GlassHandAsk, pressed: SessionFace) => { void glassHand(ask, pressed); }), glassRekey } : {}),
       ...(b.relayUrl ? { relayUrl: b.relayUrl } : {}),

@@ -34,7 +34,7 @@ module-type: startup
  *   REFUSED BY NAME.
  *     tm-http-request      the Web3-only law: an island makes no HTTP request; `$:/temp/lares/alert/refused/http-request`.
  *
- * A browser page that runs stock TW5 keeps stock's own listeners: this module binds nothing there.
+ * A browser page that runs stock TW5 keeps stock's own listeners: this module binds the house's `tm-clear-password` alone there.
  */
 
 import { clearCustodyQuestion, LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
@@ -90,9 +90,33 @@ const DEFAULT_SAVE_TEMPLATE = "$:/core/save/all";
 const DEFAULT_EXTERNAL = "https://tiddlywiki.com/";
 const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
 
+const alertRefused = (wiki: Wiki, kind: string, text: string): void => {
+  wiki.addTiddler({ title: ALERT_REFUSED_PREFIX + kind, text, tags: ["$:/tags/Alert"], component: name, modified: new Date() });
+};
+
 export function startup(): void {
-  if (!$tw || $tw.browser || !$tw.rootWidget) return;
-  installRootServices($tw);
+  if (!$tw?.rootWidget) return;
+  installClearPassword($tw);
+  if (!$tw.browser) installRootServices($tw);
+}
+
+/** THE HOUSE'S OWN MESSAGE, which stock TiddlyWiki lacks: a page and an island seat it alike. */
+export function installClearPassword(tw: Tw): void {
+  const root = tw.rootWidget!;
+  // The clear names what it clears (the vessel's persona state carries it to the button as the message param); a
+  // message that names nothing asks nothing and dispatches nothing, and the yes rides with the scope it answered.
+  root.addEventListener("tm-clear-password", (event) => {
+    const clears = event.param;
+    if (!clears) { alertRefused(tw.wiki, "clear-password", "This clear names nothing to clear: refused."); return; }
+    if (!tw.utils.confirm(clearCustodyQuestion(clears), { type: "action", title: clears, widget: root, event })) return;
+    tw.wiki.addTiddler({
+      title: VERB_PREFIX + "custody-clear",
+      verb: "custody-clear",
+      [LARES_DISPATCH_FIELD]: "1",
+      [LARES_VERB_ARG_PREFIX + "confirmed"]: "yes",
+      [LARES_VERB_ARG_PREFIX + "clears"]: clears,
+    });
+  });
 }
 
 /** Bind every root listener this module names on `tw.rootWidget`. Exported so a vector binds a wiki it built. */
@@ -103,9 +127,7 @@ export function installRootServices(tw: Tw): void {
   const next = (): string => String(++seq).padStart(6, "0");
   const variablesOf = (event: WidgetEvent): string => JSON.stringify(event.paramObject ?? {});
 
-  const alert = (kind: string, text: string): void => {
-    wiki.addTiddler({ title: ALERT_REFUSED_PREFIX + kind, text, tags: ["$:/tags/Alert"], component: name, modified: new Date() });
-  };
+  const alert = (kind: string, text: string): void => { alertRefused(wiki, kind, text); };
   let activeNotification: string | undefined;
   const notify = (title: string, variables = "{}"): void => {
     if (activeNotification) wiki.deleteTiddler(activeNotification);
@@ -151,20 +173,6 @@ export function installRootServices(tw: Tw): void {
   root.addEventListener("tm-modal", (event) => { if (event.param) modal(event.param, event); });
   root.addEventListener("tm-show-switcher", (event) => modal(SWITCHER, event));
   root.addEventListener("tm-notify", (event) => { if (event.param) notify(event.param, variablesOf(event)); });
-  // The clear names what it clears (the vessel's persona state carries it to the button as the message param); a
-  // message that names nothing asks nothing and dispatches nothing, and the yes rides with the scope it answered.
-  root.addEventListener("tm-clear-password", (event) => {
-    const clears = event.param;
-    if (!clears) { alert("clear-password", "This clear names nothing to clear: refused."); return; }
-    if (!tw.utils.confirm(clearCustodyQuestion(clears), { type: "action", title: clears, widget: root, event })) return;
-    wiki.addTiddler({
-      title: VERB_PREFIX + "custody-clear",
-      verb: "custody-clear",
-      [LARES_DISPATCH_FIELD]: "1",
-      [LARES_VERB_ARG_PREFIX + "confirmed"]: "yes",
-      [LARES_VERB_ARG_PREFIX + "clears"]: clears,
-    });
-  });
 
   root.addEventListener("tm-scroll", (event) => {
     const selector = event.paramObject?.["selector"];

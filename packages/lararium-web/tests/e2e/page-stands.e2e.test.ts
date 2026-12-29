@@ -168,6 +168,33 @@ test("C1: a call from the page runs through the house's own door and reads the w
     .catch(() => { throw new Error(`the page never showed what its own call put: ${said.put}`); });
 }));
 
+test("D1: the house's panels stand on the page, and a press runs at the vessel and paints back", () => inContext("page-panels", async (context) => {
+  const said: string[] = [];
+  const hear = (m: { text(): string }): void => { said.push(m.text()); };
+  const page = await stoodPage(context, "first");
+  page.on("console", hear);
+  for (const worker of page.workers()) (worker as unknown as { on(event: "console", listener: typeof hear): void }).on("console", hear);
+  const switcher = () => page.evaluate(() => {
+    const fields = ((window as unknown as { $tw: { wiki: { getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } }).$tw.wiki.getTiddler("$:/temp/lares/switcher")?.fields ?? {});
+    return { surface: String(fields["surface"] ?? ""), refused: String(fields["refused"] ?? ""), list: String(fields["list"] ?? "") };
+  });
+  await page.evaluate(() => { (window as unknown as { $tw: { wiki: { addTiddler(f: Record<string, unknown>): void } } }).$tw.wiki.addTiddler({ title: "$:/StoryList", list: ["$:/lares/ui/working-surface"] }); });
+  await page.waitForSelector(".lares-switch-btn", { timeout: 60_000 }).catch(async () => { throw new Error(`no wiki listed on the switcher: ${JSON.stringify(await switcher())}`); });
+  const before = await switcher();
+  const other = before.surface === "herm" ? "daemon" : "herm";
+  await page.evaluate(() => {
+    const w = window as unknown as { __verse: unknown[]; $tw: { wiki: { addEventListener(t: string, h: (e: unknown) => void): void } } };
+    w.__verse = [];
+    w.$tw.wiki.addEventListener("tm-verse-event", (e) => { w.__verse.push(JSON.parse(JSON.stringify(e))); });
+  });
+  await page.click(`.lares-switch-btn[data-lares-wiki="${other}"]`);
+  await page.waitForFunction((was) => {
+    const fields = (window as unknown as { $tw: { wiki: { getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } }).$tw.wiki.getTiddler("$:/temp/lares/switcher")?.fields ?? {};
+    return String(fields["surface"] ?? "") !== was || String(fields["refused"] ?? "") !== "";
+  }, before.surface, { timeout: 60_000 }).catch(async () => { throw new Error(`the press on ${other} painted nothing back: ${JSON.stringify({ before, after: await switcher(), verse: await page.evaluate(() => (window as unknown as { __verse: unknown[] }).__verse), summon: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[prefix[lar:///lararium.local.vm/]]"); }), said: said.slice(-12), alerts: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t) => wiki.getTiddlerText(t)); }) })}`); });
+  assert.deepEqual({ ...(await switcher()), list: "" }, { surface: other, refused: "", list: "" }, "the press showed the wiki it named");
+}));
+
 test("W3 (A1): the owner tab closes, the tab that followed takes the floor, and its next write lands and reads back on a third page", () => inContext("page-owner-closes", async (context) => {
   const first = await stoodPage(context, "first");
   const second = await stoodPage(context, "second");

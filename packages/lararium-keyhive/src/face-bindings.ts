@@ -37,13 +37,14 @@ import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-p
 import type { AutomergeUrl, DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { catalogCanonAddress, effectiveRecipeOf, findOrThrow, makeCatalogAccessor, recipeSlugsOf, type DaemonBehaviorOptions, type IslandContext, type SlotBindings } from "@lararium/tw5";
+import { catalogCanonAddress, effectiveRecipeOf, findOrThrow, makeCatalogAccessor, recipeSlugsOf, type CanonHome, type DaemonBehaviorOptions, type IslandContext, type SlotBindings } from "@lararium/tw5";
 import { bareId as bareKey } from "./bare-id.js";
 import { base64ToBytes } from "./bytes-base64.js";
 import { lateWords, type LiftRepo } from "./anon-lift.js";
 import { requireDyadReader, type DyadReader } from "./dyad-reader.js";
 import { homeStoreOf } from "./home-store.js";
 import { faceHomeOver, type FaceHome } from "./face-home.js";
+import { canonHomeOver } from "./canon-home.js";
 import { FacelessIdentityRefused, standFaceIdentity } from "./face-identity-gate.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
 import { makeFaceSeat, makeGroupDocListener, watchFaceSeatFleet, type GroupDocHandle } from "./face-seat.js";
@@ -152,6 +153,29 @@ export function faceBindings(ports: FaceBindingPorts) {
     begins: async (documentId) => { await (await doorOf(key)).begins(documentId); },
     holds: async (documentId) => (await doorOf(key)).holds(documentId),
   });
+  /** One face's road to its canon documents (`canon-home`), under its own key and its own private name. */
+  const canonHomeAt = (ctx: BindingContext, key: string, secretOf: () => string | undefined): { canonHome: CanonHome } => ({
+    canonHome: canonHomeOver(homeOf(ctx, key), () => {
+      const secret = secretOf();
+      if (!secret) throw new WorkingLayerRefusal("face-name-absent", "this island holds no private name for that face, so its canon has no address");
+      return meshHexToBytes(secret);
+    }),
+  });
+  /** The worn face's road to its canon documents, or nothing where no face stands: the floor's canon begins at random. */
+  const wornCanonHome = (ctx: BindingContext): { canonHome?: CanonHome } => {
+    const { atom } = daemonAuth;
+    return !hiveDoor || !atom ? {} : canonHomeAt(ctx, atom.key, () => daemonAuth.faceAddressSecret);
+  };
+  /**
+   * THE FACE WHOSE SESSION PLACED A CALL, read off the session's presenter as the face lanes read it: no presenter or the mount's key is
+   * the worn face, a lit sibling's key is that sibling, and any other key names no face this place can tell (null).
+   */
+  const callingFace = (at: { readonly presenter?: string }): DaemonAuth | JoinedFaceAuth | null => {
+    const bare = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
+    const presenter = at.presenter === undefined ? null : bare(at.presenter);
+    if (presenter === null || (daemonAuth.atom?.key !== undefined && presenter === bare(daemonAuth.atom.key))) return daemonAuth;
+    return [...ports.siblings()].find(([key]) => bare(key) === presenter)?.[1] ?? null;
+  };
   /** The lit face a visit names: its group, key, hive and catalog half. A shut face refuses `face-not-open`. */
   const litFaceOf = (ctx: BindingContext, handleIndex: number) => {
     const wornFace = typeof daemonAuth.handleIndex === "number" && daemonAuth.handleIndex === handleIndex;
@@ -556,7 +580,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
-    mintedByHex, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, callingFace, canonHomeAt, wornCanonHome, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

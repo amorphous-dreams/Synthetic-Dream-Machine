@@ -101,7 +101,7 @@ uri-path          = "ha.ka.ba/lares/api/pono/session-contract"
 
 !! The working layer ~ one per face and wiki, shared by seat
 
-A face's working layer of a wiki stands at an address its private name computes from the slug, so two vessels of one face mounting offline reach one document and merge their writes. No binding record or mint race decides it. The daemon wiki saves in its working layer too, one document across the face's own devices; a write above working (personal, draft) names its layer, and a move below it rides the residency verbs (operator ruling 2026-12-28).
+A face's working layer of a wiki stands at an address its private name computes from the slug, so two vessels of one face mounting offline reach one document and merge their writes. No binding record or mint race decides it. The daemon wiki saves in its working layer too, one document across the face's own devices; a write above working (personal) names its layer, and a move below it rides the residency verbs (operator ruling 2026-12-28).
 
 The working layer follows the wiki across recipe recomposition; it never follows the recipe's composition fingerprint. Two faces share a wiki's working layer by seats on the owner's layer, never by a copy: the multitude of one human's faces reads as a private cabal of one, so a face shares with its sibling face through the same cabal grammar it shares with another person (#/rulings). Presence and multiplayer spaces sit above.
 
@@ -109,7 +109,7 @@ A leaf with an admit and no seat writes nothing to the face's wikis, and a vesse
 
 A face the share stops naming loses its seat by Keyhive's convergent revoke and opens nothing written afterwards by a device that heard of it. The layer keeps its address.
 
-The slot resolver (`packages/lararium-keyhive/src/slot-doc-resolver.ts`) answers the address; which layer a face stands in where another face shared one reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer`>>. The Lift carries a floor's working, draft and personal words into the face's own layers when a seat lands.
+The slot resolver (`packages/lararium-keyhive/src/slot-doc-resolver.ts`) answers the address; which layer a face stands in where another face shared one reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer`>>. The Lift carries a floor's working and personal words into the face's own layers when a seat lands.
 
 <<~/ahu>>
 
@@ -337,6 +337,6 @@ The debts and the history behind this contract: <<~ loulou uri=`lar:///ha.ka.ba/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RmPEywlzxRC9Hku-3sfaTMH_jS06-xUxsAJ79ofgdoE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hAnCvKXoWCH9rOY6pN5HP6SX-WCc0yL2yIeD0XS4iFU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

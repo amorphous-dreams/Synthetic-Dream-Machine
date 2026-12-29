@@ -15,7 +15,6 @@
  *   hold / release           — the worn face's hold list over the vessel's hold budget (a held wiki stands exempt from cooling)
  *   add-bag / remove-bag     — recipe composition (hot-reload via composite.addLayer)
  *   epoch / rotate-recipe    — bound history (snapshot-restart, Nix-generations)
- *   prune-stale              — surface stale drafts for residency-action-or-prune
  *   render / status          — THE TIDDLER DOOR's engine verbs (wiki-surface-scout, lane 1): wikify a title or a span,
  *                              and read each layer's writeability for the session's face, each in the wiki's own engine
  *                              (the worn face's daemon wiki, or the wiki `title=lar://<wiki>/…` names); `lares get · put · delete · rename` holds
@@ -343,42 +342,6 @@ export async function cmdWikiRotateRecipe(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-export async function cmdWikiPruneStale(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki prune-stale <slug> [heads=<comma-separated-heads>]");
-    return 2;
-  }
-  const headsOpt = args.options["heads"];
-  const did     = await vesselDid();
-  const cmdArgs: Record<string, unknown> = { slug };
-  if (args.options["before"]) { console.error("before no longer accepts timestamps; pass heads instead"); return 2; }
-  if (headsOpt) cmdArgs["heads"] = String(headsOpt);
-  const r = await call("prune-stale", cmdArgs, did);
-  if (r.status === "error") {
-    console.error(`prune-stale failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  const stale  = (result["stale"] ?? []) as Array<{ title: string }>;
-  console.log("");
-  console.log(`wiki ${slug} prune-stale (${headsOpt ? "unchanged since named heads" : "save these heads for a later comparison"}):`);
-  console.log(`  draft bag: ${result["draftBagId"]}`);
-  console.log(`  heads:     ${((result["heads"] ?? []) as string[]).join(",")}`);
-  console.log(`  scanned:   ${result["scanned"]} tiddler(s)`);
-  console.log(`  stale:     ${stale.length}`);
-  if (stale.length > 0) {
-    console.log("");
-    for (const s of stale) {
-      console.log(`    ${s.title}`);
-    }
-    console.log("");
-    console.log("  Decide each through a residency ACTION verb (lares lar:///carriage.record.adds, carriage.bag.copies, carriage.bag.moves, carriage.bag.clears, carriage.bag.drops, carriage.bag.loads).");
-  }
-  console.log("");
-  return 0;
-}
-
 // ── THE TIDDLER DOOR's engine verbs: render · status ─────────────────────────────────────────
 
 // The render's plan and handler rest in `wiki-render.ts`, light enough that a render line loads them alone (jalan).
@@ -423,7 +386,6 @@ const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">,
   "add-bag":      ofWiki(cmdWikiAddBag),
   "remove-bag":   ofWiki(cmdWikiRemoveBag),
   "rotate-recipe": ofWiki(cmdWikiRotateRecipe),
-  "prune-stale":  ofWiki(cmdWikiPruneStale),
   "render":       cmdWikiRender,
   "parse":        async (a) => (await import("./call.js")).cmdCard({ ...a, positional: ["parse", ...a.positional] }),
   "status":       cmdWikiStatus,

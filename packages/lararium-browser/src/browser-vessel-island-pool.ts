@@ -55,6 +55,8 @@ export interface BrowserVesselIslandPoolOptions {
   hearth?: () => string | null;
   /** Called when an island outside any session emits a verse-event reaction; a session island's traffic reaches its own surface door instead. */
   onWorkerEvent?: (id: string, msg: IslandMsg_Event) => void;
+  /** Called when a session's own island emits one (a page's press): the surface names the session that holds it. */
+  onSurfaceEvent?: (surface: { readonly sessionId: string }, msg: IslandMsg_Event) => void;
   /** Called when an island faulted before its ea: the wiki and the fault's words, on the road the ready word takes. */
   onIslandFault?: (id: string, error: string) => void;
   /** R4 — resolve ONE mount's own `recipe` into the CIDs its manifest should carry (the fixed
@@ -106,6 +108,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
       // The vessel's content store, as a session island's scoped view reads it: the origin's OPFS plane.
       readContent: (cid) => readCasBlobFromOpfs(cid),
       ...(opts.onWorkerEvent ? { onWorkerEvent: opts.onWorkerEvent } : {}),
+      ...(opts.onSurfaceEvent ? { onSurfaceEvent: opts.onSurfaceEvent } : {}),
       ...(opts.onIslandFault ? { onIslandFault: opts.onIslandFault } : {}),
       ...(opts.portPolicy ? { portPolicy: opts.portPolicy } : {}),
       ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
