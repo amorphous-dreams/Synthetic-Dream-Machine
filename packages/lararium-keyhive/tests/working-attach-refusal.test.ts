@@ -20,7 +20,7 @@ import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { makeOperatorDaemonBehavior, operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { faceHivePort } from "./face-hive-port.js";
 
-const saves = wikiSlotUri("daemon", "personal");
+const saves = wikiSlotUri("daemon", "working");
 const daemonBag = wikiBagUri("daemon");
 const manifest = {
   daemonAuth: { atom: { key: "b".repeat(64) }, placeVerifyingKey: "a".repeat(64), registerBags: [], archiveOpens: false },
@@ -85,7 +85,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
         ? await makeOperatorDaemonBehavior(floorAuth).onWritable!(ctx as never)
         : await operatorDaemonOptions(floorAuth).verifierFactory!(ctx as never);
       if (hook === "onWritable") expect(out).toMatchObject({ state: "standing" });
-      expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "personal");
+      expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "working");
       expect(harness.boot).not.toHaveBeenCalled();
       expect(ctx.composite.defaultWritableBagId()).toBe(saves);
       await ctx.composite.put({ tiddler: { title: "lar:///ha.ka.ba/floor-outcome", text: "landed" } }, { kind: "lares-verb", requestId: "test" });
@@ -134,7 +134,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
     const workingHandle = { url: "automerge:daemon-working", doc: () => workingDoc, heads: () => [], on: () => () => {}, change: async (fn: (doc: typeof workingDoc) => void) => { fn(workingDoc); } };
     (ctx.repo as unknown as { find: () => Promise<typeof workingHandle> }).find = async () => workingHandle;
     await makeOperatorDaemonBehavior(manifest, await hive()).onWritable!(ctx as never);
-    expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "personal");
+    expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "working");
     expect(harness.bindings).not.toHaveBeenCalled();
     expect(log.mock.calls.flat().join(" ")).toContain(`[daemon] layers attached; saves land in ${saves}`);
     expect(ctx.composite.defaultWritableBagId()).toBe(saves);

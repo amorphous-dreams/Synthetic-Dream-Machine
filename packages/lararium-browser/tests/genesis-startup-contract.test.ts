@@ -99,7 +99,10 @@ describe("the browser's store fills from its house", () => {
     h.serves.set("pack", new Uint8Array([casPackHeader(kept), ...kept.map(([, bytes]) => bytes)].flatMap((part) => [...part])));
     await h.visit();
     expect(h.asked.filter((cid) => !h.members.includes(cid))).toEqual(["pack"]);
+    // The store's folder names every page a house ever sent it, so a read of a page nobody holds asks by name and lists nothing.
+    const listings = vi.spyOn(FileSystemDirectoryHandle.prototype as unknown as { keys(): AsyncIterable<string> }, "keys");
     for (const cid of h.envelopes) expect(await readCasBlobFromOpfs(cid) === null, cid).toBe(lacking.has(cid));
+    expect(listings).toHaveBeenCalledTimes(0);
     await h.visit();
     expect(h.asked).toEqual([]);
   });

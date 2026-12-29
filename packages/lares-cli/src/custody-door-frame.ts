@@ -3,6 +3,7 @@
  * heleuma="ha" module-ref="lar:///ha.ka.ba/lares/cli/source/custody-door" role="code-meme: carries custody frames and readiness" source-file="packages/lares-cli/src/custody-door-frame.ts"
  */
 import type { Credential, SlotSpec } from "@lararium/mesh/keyslot-door";
+import type { WardCardKeys } from "@lararium/node";
 import { udsSocketPath } from "./local-connector.js";
 import { askLine } from "./vessel-ask.js";
 
@@ -36,7 +37,9 @@ export type CustodyFrame =
       /** Under `persona-new`, what the founding takes from the person's card: this face's root and its recovery key's public half. */
       readonly card?: { readonly rootSeed: string; readonly rootKey: string; readonly recoveryKey: string; readonly circleSeed: string; readonly name: string } }
   /** One ward act's route: the vessel parks it under a one-use ticket the verb names (seat-harness#/the-ward). */
-  | { readonly op: "ward"; readonly credentials: readonly Credential[]; readonly verb: string; readonly argsDigest: string };
+  | { readonly op: "ward"; readonly credentials: readonly Credential[]; readonly verb: string; readonly argsDigest: string }
+  /** The same one-use ticket for an act the face's CARD stands behind: the two keys this process grew off it, never its words. */
+  | { readonly op: "ward"; readonly card: WardCardKeys; readonly verb: string; readonly argsDigest: string };
 
 /** The daemon's answer, as the door spells it (`custody-frames` in the node package). */
 export type CustodyDoorAnswer = Record<string, unknown> & { readonly op?: string };

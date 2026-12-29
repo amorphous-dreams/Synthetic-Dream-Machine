@@ -14,7 +14,7 @@ export const CABAL_VERBS = ["face", "vouch", "join", "feed", "clock"] as const;
 /** Every verb the circle door answers. */
 export const CIRCLE_VERBS = ["add", "card", "remove", "list"] as const;
 /** Every verb the edge door answers. */
-export const EDGE_VERBS = ["settle", "cosign", "kapae", "un-kapae"] as const;
+export const EDGE_VERBS = ["settle", "cosign", "kapae", "un-kapae", "devices"] as const;
 /** The fleet door answers one group, `join`, and the group its acts. */
 export const FLEET_VERBS = { join: ["offer", "request", "answer", "land", "abandon"] } as const;
 /** Every verb the handle door answers. */

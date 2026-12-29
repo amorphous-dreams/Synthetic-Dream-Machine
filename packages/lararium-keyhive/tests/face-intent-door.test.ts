@@ -882,7 +882,7 @@ describe("a write into another face's layer rides as a votum (comms-ux-enacts la
 
 
 describe("a face leaves a thing for a sibling face at once (a-face-leaves-things-for-another-at-once)", () => {
-  const WORKING = "lar:///ha.ka.ba/wikis/daemon/personal";
+  const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
   const putOf = (bag: string, title = "Left note") => ({ holder: "face-a", vower: "face-b", verb: "tiddler-put" as const, act: "acts/leave#r1",
     args: { bag, title, fields: { title, text: "left by b", modifier: "face-b" }, create: true } });
   /** The house's roster as the drain reads it: face-b's atom serves the group face-b. */

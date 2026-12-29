@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: how a node vessel joins another person's Nexus, and how a keeper seats whoever joins"
+source-file   = "packages/lararium-node/src/nexus-seats.ts"
+source-sha256 = "sha256:4688e10c4a4fa4fe58d362d993072a0cae389bf21c9e479703b1beaab070b251"
+title         = "lar:///ha.ka.ba/lararium/node/nexus-seats"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/node/nexus-seats"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''The joiner'' stands a home at the Nexus as they accept carriage (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-home`>>). The contract-in they hand over reads `<signature>.<card>`, one text. The kept consent names the circle; the kept admit bundle carries the keeper's answer under `seat`. Each start stands the home and says that answer before the realm's register opens.
+
+''The keeper'' seats the card's circle on the register in the same act that admits the key, and writes which circle stands behind it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/realm-members`>>). Each fold of the register, and each act on the members' board, trues every seat after that. The house's live canon stays with the Kahu; a member reads its published floor.
+
+''A signature handed over alone'' still admits the key. Its owner reads the public boards and no book, until they accept again and the keeper admits the whole text.
+
+Proof: `tests/e2e/meme-realm-bag.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;coxz8APhRjgwZT3fIDL41TlDgET_Fph3qhrTdaQFgUw`>>
+
+<<^ code=`&#x0004;` to=`?`>>

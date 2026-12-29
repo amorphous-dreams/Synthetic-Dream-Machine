@@ -94,6 +94,8 @@ export * from "./vessel-face-tag.js";
 export * from "./promote.js";
 export * from "./promote-kapae.js";
 export * from "./promote-act.js";
+export * from "./face-devices.js";
+export * from "./land-on.js";
 export * from "./plane-registration.js";
 export * from "./sibling-proof.js";
 export * from "./promote-board.js";
@@ -215,6 +217,7 @@ export {
   type PersonaGroupIdentityRing, type PersonaGroupGrantReading, type PlaneCatalog,
 } from "./persona-group-ring.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
+export { nameFor, shortKey, type NameAsk } from "./name-for.js";
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";
 export { PULAMA_BOARD, boardLinesOf, boardText, leiBoardLines, leiBoardVerb, leiKey, type LeiBoardLine, type LeiGiver, type LeiShowLine } from "./pulama-board.js";
@@ -551,6 +554,7 @@ export * from "./catalog-view.js";
 export { pinnedDoc, PINNED_ACTOR } from "./pinned-doc.js";
 export * from "./cabal-realm-clock.js";
 export * from "./realm-bag.js";
+export * from "./realm-members.js";
 export * from "./working-layer.js";
 export * from "./protected-doc-guard.js";
 export * from "./realm-index.js";

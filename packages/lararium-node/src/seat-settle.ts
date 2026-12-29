@@ -103,7 +103,7 @@ export function makeSeatSettler(deps: SeatSettleDeps): SeatSettler {
     const kept = rolls.length > 0 ? (await deps.mark(fleetRoot, rolls)).marked.length : 0;
     const did = (answered.outcomes ?? []).map((o) => o.did ?? "?");
     const held = did.filter((d) => d === "needs-the-card" || d === "undelivered" || d === "forked").length;
-    deps.onLog(`settled on a fold: ${read.owed.length} raise(s) owed, ${kept} marked${held > 0 ? `, ${held} entry(s) stay owed (${[...new Set(did.filter((d) => d === "needs-the-card" || d === "undelivered" || d === "forked"))].join(", ")})` : ""}`);
+    deps.onLog(`settled on a fold: ${read.owed.length} raise(s) owed, ${kept} marked${held > 0 ? `, ${held} entry(s) stay owed (${[...new Set(did.filter((d) => d === "needs-the-card" || d === "undelivered" || d === "forked"))].join(", ")})` : ""}${did.includes("needs-the-card") ? "; your recovery card ends a lost device's seat: `lares edge settle` names the line to type" : ""}`);
     if (kept > 0) await deps.afterMarks();
   };
 

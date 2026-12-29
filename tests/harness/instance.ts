@@ -332,7 +332,7 @@ export function stagedFaceRoot(root: string): string {
   return faceRoot(root, label.petname);
 }
 
-/** Where a staged hearth's daemon wiki (bag `wikis/daemon/personal`) projects on disk: the face
+/** Where a staged hearth's daemon wiki (bag `wikis/daemon/working`) projects on disk: the face
  *  root's `wikis/daemon/`, `<root>/faces/<pet name>/wikis/daemon`. */
 export function daemonWikiDir(root: string): string {
   return join(stagedFaceRoot(root), FACE_PLANES.wiki);
@@ -442,6 +442,7 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
   let log = "";
   let partial = "";
   const phases: BootPhase[] = [];
+  let stepAt = performance.now();
   const capture = (d: unknown): void => {
     const text = String(d);
     log += text;
@@ -450,6 +451,7 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     for (const line of lines) {
       const m = /phase → (\S+)/.exec(line);
       if (m) phases.push({ phase: m[1]!, ms: since() });
+      if (line.trim() !== "" && !line.includes("still awaits")) stepAt = performance.now();
     }
   };
   const standDaemon = async (atPort: number): Promise<ChildProcess> => {
@@ -461,13 +463,14 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
     });
     child.stdout?.on("data", capture);
     child.stderr?.on("data", capture);
-    const liveBy = performance.now() + 120_000;
+    // A waking house that still takes steps keeps its wait: only two minutes with no new step (a "still awaits" line tells of none) ends it.
+    stepAt = performance.now();
     try {
       await new Promise<void>((resolve, reject) => {
         const poll = setInterval(() => {
           if (log.includes("phase → live")) { clearInterval(poll); resolve(); }
           else if (child.exitCode !== null) { clearInterval(poll); reject(new Error(`staged daemon exited ${child.exitCode} before live:\n${log.slice(-6000)}`)); }
-          else if (performance.now() > liveBy) { clearInterval(poll); reject(new Error(`staged daemon never reached live (120s):\n${log.slice(-800)}`)); }
+          else if (performance.now() - stepAt > 120_000) { clearInterval(poll); reject(new Error(`staged daemon took no new step for 120s before live:\n${log.slice(-800)}`)); }
         }, 250);
       });
     } catch (error) { await stopChild(child); throw error; }
@@ -621,7 +624,7 @@ export async function awaitRendezvous(instance: LarInstance, timeoutMs = 60_000)
   }
 }
 
-export function vesselStorageDir(instance: LarInstance): string {
+export function vesselStorageDir(instance: Pick<LarInstance, "root">): string {
   return join(instance.root, "hearth", "vessel");
 }
 
@@ -642,37 +645,27 @@ export function offeredOn(instance: LarInstance, cid: string): boolean {
   return offeredBlobReader(join(instance.root, "realms"))(cid) !== null;
 }
 
-/**
- * A Repo over a vessel's store dir, or a copy of one, that reads it as the vessel rests it. The store splits by fate
- * (`custody/`, `replica/`; `storeLayout`), so a bare `NodeFSStorageAdapter` over the dir finds no document at all: it reads
- * a flat shard layout no fate store holds, and every `find` answers unavailable (meme-realm-bag ⑮b: `copyLiveStore: no
- * coherent copy`, every attempt alike). This Repo loads custody → replica → transit, as `fateStorage` does, and writes a
- * document by its fate. `rest()` shuts it down and closes its adapter, so the dir may leave once it resolves.
- */
-export async function vesselStoreRepo(dir: string): Promise<import("../../packages/lararium-node/tests/resting-repo.js").RestingRepo> {
-  const { restingRepo } = await import("../../packages/lararium-node/tests/resting-repo.js");
-  return restingRepo(dir);
-}
-
-/**
- * Read a STAGED vessel's documents off its own store, under its own root: the place's hive, and face `face`'s too when
- * named (custody opens under the test route for that read). The read rides a copy (`readCopyAtRest`).
- */
-export async function readStagedAtRest<T>(
-  instance: Pick<LarInstance, "mode" | "root">,
-  act: (repo: import("../../packages/lararium-mesh/src/automerge-repo.js").Repo) => Promise<T>,
-  face?: number,
-): Promise<T> {
-  if (instance.mode !== "staged") throw new Error("readStagedAtRest: a live hearth's store opens under its operator's route alone");
+type StagedAct<T> = (repo: import("../../packages/lararium-mesh/src/automerge-repo.js").Repo) => Promise<T>;
+async function stagedAtRest<T>(instance: Pick<LarInstance, "mode" | "root">, how: "actAtRest" | "readCopyAtRest", act: StagedAct<T>, face?: number): Promise<T> {
+  if (instance.mode !== "staged") throw new Error(`${how}: a live hearth's store opens under its operator's route alone`);
   const { withLarRoot } = await import("./with-lar-root.js");
   const { seatStagedCustody } = await import("./test-door.js");
-  const { readCopyAtRest } = await import("../../packages/lararium-node/tests/resting-repo.js");
+  const rest = await import("../../packages/lararium-node/tests/resting-repo.js");
   return withLarRoot(instance.root, async () => {
     const seat = face === undefined ? null : await seatStagedCustody(instance.root);
-    try { return await readCopyAtRest(join(instance.root, "hearth", "vessel"), act, face); }
+    try { return await rest[how](vesselStorageDir(instance), act, face); }
     finally { await seat?.drop(); }
   });
 }
+
+/**
+ * Read a STAGED vessel's documents off its own store, under its own root: the place's hive, and face `face`'s homes too when
+ * named (custody opens under the test route for that read). The read rides a copy, so the vessel may stand meanwhile.
+ */
+export const readStagedAtRest = <T>(instance: Pick<LarInstance, "mode" | "root">, act: StagedAct<T>, face?: number): Promise<T> => stagedAtRest(instance, "readCopyAtRest", act, face);
+
+/** Write into a STAGED vessel's own store while its daemon rests. */
+export const writeStagedAtRest = <T>(instance: Pick<LarInstance, "mode" | "root">, act: StagedAct<T>, face?: number): Promise<T> => stagedAtRest(instance, "actAtRest", act, face);
 
 /** Read a `key: automerge:...` line from the staged boot log (e.g. "lararium", "catalog"). */
 export function bootDocUrl(instance: LarInstance, key: string): string | null {
@@ -936,6 +929,24 @@ async function laresDocAt(instance: LarInstance): Promise<string> {
   const wl = await invokeLocal("list-wikis", {}, place, { dataDir: vesselStorageDir(instance) }) as
     { results?: { summary?: { output?: { wikis?: Array<{ slug: string; automergeUrl: string | null }> } } } };
   return wl.results?.summary?.output?.wikis?.find((w) => w.slug === "lararium")?.automergeUrl ?? "";
+}
+
+/** Another device joins the face `A` founded, by the three files, and boots dialing A. The caller stops it. */
+export async function joinAnotherDevice(A: LarInstance, tag: string): Promise<LarInstance> {
+  const port = await freePort(), root = mkdtempSync(join(stageDir(), `lares-staged-${tag}-`));
+  stageGenesis(root);
+  markTestScratch(root);
+  cpSync(join(A.root, "genesis"), join(root, "genesis"), { recursive: true });
+  const did = async (who: string, run: Promise<CliResult>): Promise<void> => { const { code, stderr } = await run; if (code !== 0) throw new Error(`${tag}: ${who} failed (${code})\n${stderr.slice(-2500)}`); };
+  const cli = cliFor({ LAR_ROOT: root, LAR_PORT: String(port), LAR_GENESIS: join(root, "genesis") }), file = (name: string): string => join(root, `fleet-${name}.json`);
+  const place = await openStaged({ tag, root, port, found: () => did("found", cli(["found", "skip-build=true"])) });
+  try {
+    await did("offer", A.cli(["fleet", "join", "offer", `out=${file("offer")}`]));
+    await did("request", cli(["fleet", "join", "request", file("offer"), `out=${file("request")}`]));
+    await did("answer", A.cli(["fleet", "join", "answer", file("request"), `sync-url=ws://127.0.0.1:${A.port}/ws`, `out=${file("answer")}`]));
+    await did("land", cli(["fleet", "join", "land", file("answer")]));
+  } finally { await place.stopDaemonOnly(); }
+  return openStaged({ tag, root, port, found: async () => {} });
 }
 
 export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<StagedJoinee> {

@@ -1,7 +1,7 @@
 /**
  * face-circle-part — what a worn face's backup takes of its circle: enough for a new device to rejoin beside the card, alone.
  *
- * Every part reads off this device as it stands: the closed circle key off the face's anchors, the public events that key missed
+ * Every part reads off this device as it stands: the closed circle key as the card's last act left it, the public events that key missed
  * off the face's own hive, the signed acts off its persona plane and the acts this device still carries for it, and the fleet's
  * signed frontier off the fleet's board. Nothing here opens the circle key, and no peer gets asked.
  *
@@ -20,6 +20,7 @@ import { homesOf } from "@lararium/keyhive/repo-homes";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { larBootstrapPath } from "./vessel-paths.js";
 import { loadFaceAnchorOfGroup } from "./face-anchor-store.js";
+import { closedCirclesOf } from "./face-devices-record.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { readLocalPersonaKelChain } from "./local-persona-kel.js";
 import { openVesselSecretHomeIfNamed } from "./secret-home-store.js";
@@ -29,7 +30,7 @@ import { readSocialBootstrap } from "./social-bootstrap.js";
 export async function readFaceCircle(repo: Repo, handleIndex: number, wornKey: string): Promise<FaceBundleCircle | { readonly lacks: string }> {
   const anchors = await loadIdentityAnchors(handleIndex);
   if (!anchors?.circle) return { lacks: "the face's closed circle key" };
-  const { personaGroupId: group, meshCabalDocIdHex: meshCabal, circle, signerDid } = anchors;
+  const { personaGroupId: group, meshCabalDocIdHex: meshCabal, signerDid } = anchors, circle = (await closedCirclesOf(repo, group, anchors.circle))[0]!;
   const personaUrl = readSocialBootstrap(larBootstrapPath())[personaBagIdFor(group)]?.text;
   const accepted = await loadFaceAnchorOfGroup(group);
   const hive = homesOf(repo).hives.face(wornKey)?.hive;

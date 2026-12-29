@@ -18,6 +18,7 @@
  * A second OPERATOR joins a Nexus by carriage contract (`lares nexus accept-carriage` + `lares nexus contract`) — a different axis (ceremony.ts stubs).
  */
 
+import { closedCirclesOf } from "../face-devices-record.js";
 import type { WardCredential } from "../ward-credential.js";
 import { existsSync } from "fs";
 import type { AutomergeUrl, DocHandle, Repo } from "@lararium/mesh/automerge";
@@ -406,6 +407,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
       // THE SEAT CROSSES WITH THE EDGE: every plane of the face rests sealed to its circle, the one a later ask would cross included.
       const capEvents = opts.card === undefined ? undefined
         : await seatJoiningOn(repo, { key: atomKey, atomSeed, group: personaGroupId }, { card: opts.card, deviceKey });
+      const [circle] = await closedCirclesOf(repo, personaGroupId, faceAnchors.circle);
       return runDeviceAdmitEdge({
         edgeFrontier,
         operation,
@@ -424,7 +426,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
         // from — a joinee seeds its own plane at admission, so only this url tells it where to knock.
         hearthDaemonUrl: opts.hearthDaemonUrl ?? daemonUrl,
         personaUrl,
-        ...(faceAnchors.circle ? { circle: faceAnchors.circle } : {}),
+        ...(circle ? { circle } : {}),
         ...(capEvents ? { capEvents } : {}),
       });
     },

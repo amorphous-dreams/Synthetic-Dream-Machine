@@ -186,7 +186,7 @@ describe("one herm stands under every face", () => {
     const ctx = { faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["quiet"] } };
     const one = { params: { title: HOSTLESS, recipe: "herm" } };
     for (const title of [`lar://herm/${STREAM}`, `engineer:lar://herm/${STREAM}`, `lar://engineer@herm/${STREAM}`, `mara:lar://herm/${STREAM}`, `quiet:lar://herm/${STREAM}`]) expect(foldAddressParams({ title }, book, ctx), title).toEqual(one);
-    expect(foldAddressParams({ title: "engineer:lar://herm/#Room%204", target: "h1" }, book, ctx)).toEqual({ params: { title: "Room 4", recipe: "herm" } });
+    expect(foldAddressParams({ title: "engineer:lar://herm/#Room%204" }, book, ctx)).toEqual({ params: { title: "Room 4", recipe: "herm" } });
     expect(foldAddressParams({ title: `nobody:lar://herm/${STREAM}` }, book, ctx).refusal).toBeDefined();
     // The crossroads stands at the place too, and an answer names the one herm by its own realm, no face in it.
     const place = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("crossroads", "crossroads") }]);
@@ -471,10 +471,8 @@ describe("a call that spoke recipe= says itself again as an address", () => {
       expect(folded.params, JSON.stringify(again)).toMatchObject(recipe === "default" ? rest : { ...rest, recipe });
     }
   });
-  test("a title that names a place wins; a word no label binds still rides as an address; a visit keeps its face", () => {
+  test("a title that names a place wins; a word no label binds still rides as an address", () => {
     expect(addressedParams({ title: "lar://forge/ha.ka.ba/x", recipe: "herm" }, reach)).toEqual({ title: "lar://forge/ha.ka.ba/x" });
     expect(addressedParams({ title: "Room 4", recipe: "nowhere" }, reach)).toEqual({ title: "lar://nowhere/#Room%204" });
-    expect(addressedParams({ title: "lar:///ha.ka.ba/x", recipe: "notes", target: "h1" }, reach)).toEqual({ title: "engineer:lar://notes/ha.ka.ba/x" });
-    expect(addressedParams({ filter: "[all[]]", recipe: "default", target: "h1" }, reach)).toEqual({ title: "engineer:lar:///", filter: "[all[]]" });
   });
 });

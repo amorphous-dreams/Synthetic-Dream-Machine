@@ -9,7 +9,7 @@ hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
 role              = "memory-stage — a face's memory stage: the memes a face keeps under lar:///ha.ka.ba/memory/ in its own daemon wiki, the stage meme law every writer meets, graded forgetting without a clock, what a wake and a compaction read of the stage, and the promote and kāpae capability that carries code in any wiki to a device's boot under a hand"
-status-why        = "TRUED 2026-12-27 by the operator's ruling: the daemon wiki writes its private layer, every other wiki its working layer, and residency carries each. This carrier holds the memory stage's own law and the promote and kāpae as-built (lane promote, 2026-11-02)."
+status-why        = "TRUED 2026-12-28 by the operator's ruling: every wiki writes its working layer, a private layer takes a write that names it, and residency carries each. This carrier holds the memory stage's own law and the promote and kāpae as-built (lane promote, 2026-11-02)."
 tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/memory-stage"
 type              = "text/memetic-wikitext+tiddlywiki"
@@ -35,7 +35,7 @@ written           = "2026-11-01"
 
 ''What this carrier holds.'' The law of a face's memory stage: the memes a face keeps under `lar:///ha.ka.ba/memory/…` in its own daemon wiki (#/the-hearth-lane), how they cool without a clock (#/forgetting), what a wake reads of them, and how code in any wiki reaches a device's boot through a hand's promotion (#/promote, #/as-built).
 
-''Where a write rests'' (operator, 2026-12-27). The daemon wiki of a face writes its private layer by default, and every other wiki writes its working layer; residency carries each layer from there (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model`>>). No separate fleet stage stands between a face's memory and its devices.
+''Where a write rests'' (operator, 2026-12-28). Every wiki writes its working layer by default, the daemon wiki of a face among them; a private layer takes a write that names it; residency carries each layer from there (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model`>>). No separate fleet stage stands between a face's memory and its devices.
 
 <<~/ahu>>
 
@@ -118,7 +118,7 @@ A user's wiki runs actions live with full caps. On the daemon wiki, `meme-act` s
 
 !!! `L19`, the memory o-takiage ~ its shape
 
-Memory stage memes REST in the face-bound daemon wiki, in the layer its recipe writes by default (its private layer, by the operator's ruling of 2026-12-27), under `lar:///ha.ka.ba/memory/<branch>/<slug>` (the slug holds the filename stem, hyphenated; fields `name`, `description`, `type`, `source-file`, `source-sha256`). ''The stage meme law binds every writer.'' A meme under the memory stage carries its path in its title and `uri-path`, one or more lowercase, hyphen-joined segments (`<class>/<slug>`, or deeper where the memory's place wants it, e.g. `claude/<class>/<slug>`; the stage holds no depth cap): a writer on any door (the MCP seat's `put`, the CLI's `lares put`, the page) names the title, and the put refuses `stage-path-shape` where the path reads otherwise (`stageMemeRefusal`, `packages/lararium-tw5/src/place-meme.ts`). Dangling links report and stay uninvented. The flat files stay the source of truth until each file's receipt stands; a stale memory burns instead of moving; the pointer file shrinks last. Verification runs in the working top (a `get(title=<uri>, aperture="arc")` round trip against `source-sha256`, a receipt tiddler per file, the filter view, a cold-session sample). The store measured 286 files (87 feedback, 192 project, 5 reference, 2 user) at 2.2 MB with 464 `[[...]]` links on 2026-11-04. Narration follows the memory into the wiki (`L18`), and the flat store keeps its seat for the harness's own loader until then.
+Memory stage memes REST in the face-bound daemon wiki, in the layer its recipe writes by default (its working layer, by the operator's ruling of 2026-12-28), under `lar:///ha.ka.ba/memory/<branch>/<slug>` (the slug holds the filename stem, hyphenated; fields `name`, `description`, `type`, `source-file`, `source-sha256`). ''The stage meme law binds every writer.'' A meme under the memory stage carries its path in its title and `uri-path`, one or more lowercase, hyphen-joined segments (`<class>/<slug>`, or deeper where the memory's place wants it, e.g. `claude/<class>/<slug>`; the stage holds no depth cap): a writer on any door (the MCP seat's `put`, the CLI's `lares put`, the page) names the title, and the put refuses `stage-path-shape` where the path reads otherwise (`stageMemeRefusal`, `packages/lararium-tw5/src/place-meme.ts`). Dangling links report and stay uninvented. The flat files stay the source of truth until each file's receipt stands; a stale memory burns instead of moving; the pointer file shrinks last. Verification runs in the working top (a `get(title=<uri>, aperture="arc")` round trip against `source-sha256`, a receipt tiddler per file, the filter view, a cold-session sample). The store measured 286 files (87 feedback, 192 project, 5 reference, 2 user) at 2.2 MB with 464 `[[...]]` links on 2026-11-04. Narration follows the memory into the wiki (`L18`), and the flat store keeps its seat for the harness's own loader until then.
 
 !!! `L43`, the wake reads the memory index ~ what a session start and a compaction carry
 
@@ -156,6 +156,6 @@ Memory stage memes REST in the face-bound daemon wiki, in the layer its recipe w
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;N6r4Lai3M4xwl1NtKbZqCvlF4DYTyIgR26j0wqvxZ9Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EC8n5dnvP8XalAFnnb1rft3ItHQsaiXtXn1wHWP6Xdw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

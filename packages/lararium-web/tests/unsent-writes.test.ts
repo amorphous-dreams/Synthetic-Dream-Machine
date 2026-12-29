@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { claimTabName } from "../src/page/tab-name.js";
 import { standUnsentWrites, type UnsentLocks, type UnsentWritesEnv } from "../src/page/unsent-writes.js";
 
 /** A browser's store over one map. */
@@ -96,4 +97,70 @@ test("a browser that withholds its storage answers a journal that keeps nothing;
   (await standUnsentWrites(other.env))("herm").keep({ title: "Theirs", fields: { text: "another tab's" } });
   (await standUnsentWrites(mine.env))("herm").keep({ title: "Mine", fields: { text: "this tab's" } });
   expect((await standUnsentWrites(mine.env))("herm").read()).toEqual([{ title: "Mine", fields: { text: "this tab's" } }]);
+});
+
+/** One origin's lock manager that answers `ifAvailable` as a browser does; `ends` drops what a document held. */
+const originLocks = () => {
+  const held = new Set<string>();
+  /** A document's own view of the manager: two documents of one origin never share the object. */
+  const document = () => {
+    const mine = new Set<string>();
+    const locks = {
+      request: async (name: string, ...rest: unknown[]) => {
+        const callback = rest.at(-1) as (lock: unknown) => unknown;
+        const options = rest.length > 1 ? rest[0] as { ifAvailable?: boolean } : {};
+        if (!name.startsWith("lares:unsent-tab:")) return callback({ name });
+        if (held.has(name)) { if (options.ifAvailable) return callback(null); return new Promise(() => {}); }
+        held.add(name); mine.add(name);
+        return callback({ name });
+      },
+      query: async () => ({ held: [...held].map((name) => ({ name })), pending: [] }),
+    };
+    return { locks: locks as unknown as UnsentLocks, ends: () => { for (const name of mine) held.delete(name); mine.clear(); } };
+  };
+  return { document, held };
+};
+
+test("T-a: a document that loads where the last one ended takes the tab's stored name and holds it", async () => {
+  const origin = originLocks(), session = new Map<string, string>();
+  let minted = 0;
+  const env = (locks: UnsentLocks) => ({ session: () => storeOver(session), locks, mint: () => `tab-${++minted}` });
+  const first = origin.document();
+  expect(await claimTabName(env(first.locks))).toEqual({ name: "tab-1", held: true });
+  first.ends();
+  expect(await claimTabName(env(origin.document().locks))).toEqual({ name: "tab-1", held: true });
+  expect(minted).toBe(1);
+  expect([...origin.held]).toEqual(["lares:unsent-tab:tab-1"]);
+});
+
+test("T-b: a duplicate that carries a living tab's name takes a fresh one, stores it and holds it", async () => {
+  const origin = originLocks(), session = new Map<string, string>();
+  let minted = 0;
+  const env = (store: Map<string, string>) => ({ session: () => storeOver(store), locks: origin.document().locks, mint: () => `tab-${++minted}` });
+  expect(await claimTabName(env(session))).toEqual({ name: "tab-1", held: true });
+  const copy = new Map(session);
+  expect(await claimTabName(env(copy))).toEqual({ name: "tab-2", held: true });
+  expect([session.get("lares:unsent-tab"), copy.get("lares:unsent-tab")]).toEqual(["tab-1", "tab-2"]);
+  expect([...origin.held].sort()).toEqual(["lares:unsent-tab:tab-1", "lares:unsent-tab:tab-2"]);
+});
+
+test("a browser that withholds its tab store or its locks claims no name as held, and unsent writes keep the stored one", async () => {
+  const session = new Map<string, string>([["lares:unsent-tab", "kept"]]);
+  expect(await claimTabName({ session: () => storeOver(session), locks: undefined, mint: () => "fresh" })).toEqual({ name: "kept", held: false });
+  const origin = originLocks();
+  expect(await claimTabName({ session: () => { throw new Error("SecurityError"); }, locks: origin.document().locks, mint: () => "fresh" })).toEqual({ name: "fresh", held: true });
+  const refusing = { request: async () => { throw new Error("SecurityError"); } } as unknown as UnsentLocks;
+  expect(await claimTabName({ session: () => storeOver(session), locks: refusing, mint: () => "fresh" })).toEqual({ name: "kept", held: false });
+});
+
+test("T-d: a duplicate leaves the living original's unsent writes alone, so one tab alone sends them", async () => {
+  const origin = originLocks(), local = new Map<string, string>(), session = new Map<string, string>();
+  let minted = 0;
+  const env = (store: Map<string, string>): UnsentWritesEnv => ({ local: () => storeOver(local), session: () => storeOver(store), locks: origin.document().locks, mint: () => `tab-${++minted}` });
+  const original = (await standUnsentWrites(env(session)))("herm");
+  original.keep({ title: "On its way", fields: { text: "the original still sends this" } });
+  const twin = (await standUnsentWrites(env(new Map(session))))("herm");
+  expect(twin.read()).toEqual([]);
+  expect(original.read()).toEqual([{ title: "On its way", fields: { text: "the original still sends this" } }]);
+  expect([...local.keys()]).toEqual(["lares:unsent:tab-1:herm:On its way"]);
 });

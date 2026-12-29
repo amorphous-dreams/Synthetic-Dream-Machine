@@ -45,7 +45,6 @@ function deriveEntries(): string[] {
 const nameOf = (path: string) => relative(root, path).replaceAll("\\", "/");
 const exceptions: Record<string, string> = {
   "packages/lararium-browser/tests/fixtures/faulting-tab.worker.ts": "This fixture deliberately faults before listening.",
-  "packages/lararium-browser/tests/fixtures/late-listener-tab.worker.ts": "This fixture deliberately models a slow module graph.",
 };
 const readyGated: Record<string, string> = {
   "packages/lararium-web/src/workers/daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",

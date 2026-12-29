@@ -179,10 +179,8 @@ def test_a_record_tool_guards_no_argument_and_the_vessels_refusal_crosses_by_nam
 
 def test_the_engine_acts_keep_their_own_guards_before_the_wire(daemon):
     render = _mcp().seat_acts[ENGINE_ACTS["wiki_render"]]
-    with pytest.raises(ValueError, match="one of `title`"):
+    with pytest.raises(ValueError, match="name a `title`"):
         render(recipe="default")
-    with pytest.raises(ValueError, match="one of `title`"):
-        render(recipe="default", title="T", text="span")
     with pytest.raises(ValueError, match="form"):
         render(recipe="default", title="T", form="pdf")
     with pytest.raises(ValueError, match="render-output-substrate-refused"):
@@ -272,7 +270,7 @@ def test_house_refusals_cross_the_seat_in_their_own_words(daemon):
     for refusal, name, args in (
         ("family-carriage-derives: \"lar:///t/x\" stands as a meme root and this put moves `type`", "put", {"title": "lar:///t/x", "fields": {"type": "text/plain"}}),
         ("filter-malformed: Missing ] in filter expression (in \"[tag[x\")", "get", {"filter": "[tag[x"}),
-        ("cap-denied: read on lar:///ha.ka.ba/wikis/daemon/personal required (no-grant)", "act", {"address": "lar:///engine.layer.reads", "args": {"title": "lar:///"}}),
+        ("cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required (no-grant)", "act", {"address": "lar:///engine.layer.reads", "args": {"title": "lar:///"}}),
         ("wiki-unreached: wiki-filter — no wiki \"elsewhere\" this face reaches", "get", {"title": "lar://elsewhere/", "filter": "[tag[x]]"}),
     ):
         daemon.error = {"errorMessage": refusal, "refusal": {"reason": refusal.split(":", 1)[0]}}

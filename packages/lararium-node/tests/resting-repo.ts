@@ -19,6 +19,8 @@ import { makeIslandRepo, serveIsland } from "@lararium/mesh/island-repo-door";
 import { hiveDir, openHiveFiles } from "../src/hive-files.js";
 import { ownedStore, vesselPlace } from "../src/owned-store.js";
 import { loadFaceAtom } from "../src/face-atom-store.js";
+import { standHomesAbroad } from "../src/nexus-seats.js";
+import { larSealHome } from "../src/vessel-paths.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
 
 /** A Repo over a store on disk, with the one act that lets its directory leave. */
@@ -61,22 +63,27 @@ export function livePeer(live: Repo): { readonly peer: Repo; close(): Promise<vo
 }
 
 /**
- * Read a COPY of the store at `storageDir` as an offline act opens it: the place's hive, and face `face`'s hive too when
- * one is named (lit from that face's atom record, so the caller seats custody first). The caller holds `LAR_ROOT` at the
- * vessel's root. The copy leaves once `act` settles, and a running vessel keeps its own files untouched.
+ * Act on the store at `storageDir` as an offline act opens it: the place's hive, and face `face`'s homes too when one is
+ * named, those at other people's Nexuses among them (lit from that face's atom record, so the caller seats custody first). The caller holds `LAR_ROOT` at the vessel's root.
  */
+export async function actAtRest<T>(storageDir: string, act: (repo: Repo) => Promise<T>, face?: number): Promise<T> {
+  return await ownedStore(storageDir, await vesselPlace(), async (repo) => {
+    if (face !== undefined) {
+      const anchors = await loadIdentityAnchors(face);
+      const seed = await loadFaceAtom(face);
+      if (!anchors || !seed) throw new Error(`actAtRest: face ${face} holds no anchors or atom record`);
+      await homesOf(repo).light(faceAtomKeyFromSeed(seed, anchors.personaGroupId).key, seed, anchors.personaGroupId);
+      await standHomesAbroad(repo, larSealHome(), anchors.personaGroupId, (nexus, error) => { throw new Error(`actAtRest: the home at ${nexus} does not stand`, { cause: error }); });
+    }
+    return act(repo);
+  });
+}
+
+/** `actAtRest` over a COPY that leaves once `act` settles, so a running vessel keeps its own files untouched. */
 export async function readCopyAtRest<T>(storageDir: string, act: (repo: Repo) => Promise<T>, face?: number): Promise<T> {
   const copy = mkdtempSync(join(tmpdir(), "lar-rest-copy-"));
   try {
     cpSync(storageDir, copy, { recursive: true, filter: (from) => !statSync(from, { throwIfNoEntry: false })?.isSocket() && !from.endsWith(".tmp") });
-    return await ownedStore(copy, await vesselPlace(), async (repo) => {
-      if (face !== undefined) {
-        const anchors = await loadIdentityAnchors(face);
-        const seed = await loadFaceAtom(face);
-        if (!anchors || !seed) throw new Error(`readCopyAtRest: face ${face} holds no anchors or atom record`);
-        await homesOf(repo).light(faceAtomKeyFromSeed(seed, anchors.personaGroupId).key, seed, anchors.personaGroupId);
-      }
-      return act(repo);
-    });
+    return await actAtRest(copy, act, face);
   } finally { rmSync(copy, { recursive: true, force: true }); }
 }

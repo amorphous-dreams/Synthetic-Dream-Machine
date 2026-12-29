@@ -210,7 +210,7 @@ export async function runFaceJoin(
   // the very seat the raise names, and its earlier key epoch with it. This hearth invites and ends nobody's seat, so the
   // join REFUSES by name: the face's card ends the earlier seat, and the join then seats afresh (kapae#/keys).
   if (dyad === "owing" && seated.ok) {
-    return { ok: false, reason: "needs-the-card: the earlier seat still stands and its roll stays owed; no device ends a seat, so wake the face's card to end it, and the join then seats afresh" };
+    return { ok: false, reason: "needs-the-card: this device stood set aside and its earlier seat still stands; your recovery card ends it (`lares edge devices` lists your devices, then `lares edge kapae device=<name or key> for-good=true`), and this join then seats it afresh" };
   }
   const mustAdd = addUnlessRolled;
   if (mustAdd) {

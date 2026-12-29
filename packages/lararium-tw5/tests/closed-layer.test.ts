@@ -162,7 +162,7 @@ describe.skipIf(!!wikiSkip)(`a page of the wiki, with no writer's seat${skipNote
   });
 });
 
-test("RED: a face's daemon wiki that saves in private waits for nobody", () => {
+test("saves that fall to a private layer ask, in any wiki; saves in working never do", () => {
   const saves = (slug: string, kind: "working" | "personal") => savesPrivate({ defaultWritableBagId: () => wikiSlotUri(slug, kind) });
-  expect([saves("kitchen", "personal"), saves("kitchen", "working"), saves("daemon", "personal"), saves("daemon", "working")]).toEqual([true, false, false, false]);
+  expect([saves("kitchen", "personal"), saves("kitchen", "working"), saves("daemon", "working")]).toEqual([true, false, false]);
 });

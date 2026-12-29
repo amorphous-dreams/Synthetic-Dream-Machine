@@ -11,7 +11,7 @@ import type { ShareEntry } from "@lararium/mesh/share-config";
 import { leafOwner, mintsAtPour, ownedElsewhere, pourVerdict, realmLeafOutside } from "../src/founding-pour.js";
 
 const SLUG = "rehearse-realm", LEAF = `realms/${SLUG}/wikis/${SLUG}`;
-const H1 = { handleIndex: 1, petname: "rehearse-second" };
+const H1 = { handleIndex: 1, key: "key-second", petname: "rehearse-second" };
 const entry = (read: string, write = ""): ShareEntry => ({ slug: SLUG, kind: "wiki", read, write });
 
 describe("realm leaf membership: household scope by default, a share entry the exception", () => {
@@ -19,18 +19,18 @@ describe("realm leaf membership: household scope by default, a share entry the e
     expect(realmLeafOutside(LEAF, SLUG, undefined, H1, false)).toBeNull();
   });
   test("an entry that narrows the realm and names h1 nowhere reads it outside, and the pour stays whole", () => {
-    const leaf = realmLeafOutside(LEAF, SLUG, entry("rehearse-hearth", "rehearse-hearth"), H1, false);
+    const leaf = realmLeafOutside(LEAF, SLUG, entry("key-hearth", "key-hearth"), H1, false);
     expect(leaf?.outside).toMatch(/share entry for "rehearse-realm".*narrows it/);
     expect(pourVerdict({ leaves: [leaf!] })).toMatchObject({ whole: true, outside: 1 });
   });
   test("an entry naming h1 as reader, or `*`, pours it; the owner pours its own realm whatever an entry names", () => {
-    expect(realmLeafOutside(LEAF, SLUG, entry("rehearse-second"), H1, false)).toBeNull();
+    expect(realmLeafOutside(LEAF, SLUG, entry("key-second"), H1, false)).toBeNull();
     expect(realmLeafOutside(LEAF, SLUG, entry("*"), H1, false)).toBeNull();
-    expect(realmLeafOutside(LEAF, SLUG, entry("rehearse-hearth"), H1, true)).toBeNull();
+    expect(realmLeafOutside(LEAF, SLUG, entry("key-hearth"), H1, true)).toBeNull();
   });
   test("RED: in a new house the owner's catalog names nothing yet, and the entry's own owner still pours its realm; CONTROL: another owner leaves it outside", () => {
-    expect(realmLeafOutside(LEAF, SLUG, { ...entry("rehearse-hearth"), owner: "rehearse-second" }, H1, false)).toBeNull();
-    expect(realmLeafOutside(LEAF, SLUG, { ...entry("rehearse-hearth"), owner: "rehearse-hearth" }, H1, false)?.outside).toMatch(/narrows it/);
+    expect(realmLeafOutside(LEAF, SLUG, { ...entry("key-hearth"), owner: "key-second" }, H1, false)).toBeNull();
+    expect(realmLeafOutside(LEAF, SLUG, { ...entry("key-hearth"), owner: "key-hearth" }, H1, false)?.outside).toMatch(/narrows it/);
   });
 });
 

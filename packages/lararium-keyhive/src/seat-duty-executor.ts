@@ -87,7 +87,7 @@ export async function runSeatDuties(
     }
     const how = await shore.revokeSeat(duty.seat);
     if (how === "needs-the-card") {
-      out.push({ duty, did: how, marks: [], said: "this seat still stands, and no device ends a seat: wake the face's card to end it, then this raise settles" });
+      out.push({ duty, did: how, marks: [], said: `this device still holds its seat, and your recovery card alone ends it: lares edge kapae device=${bareId(duty.seat.member)} for-good=true` });
       continue;
     }
     if (duty.raiseCids.length > 0) {

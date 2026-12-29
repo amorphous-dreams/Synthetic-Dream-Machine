@@ -37,7 +37,7 @@ The entry writes through to `$LAR_ROOT/config/share.tid` (it survives a re-found
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ bag · read · write · read-remove · write-remove · note · list · remove · workspace
+!! takes ~ bag · read · write · read-remove · write-remove · owner · note · list · remove · workspace
 
 ```memetic-wikitext
 <<has entity=`arg` name=`bag` params=`takes/slug seat/1 as/<bag> ~ the bag the entry names`>>
@@ -45,6 +45,7 @@ The entry writes through to `$LAR_ROOT/config/share.tid` (it survives a re-found
 <<has entity=`arg` name=`write` params=`takes/names ~ face pet-names added to the writers`>>
 <<has entity=`arg` name=`read-remove` params=`takes/names ~ face pet-names taken out of the readers`>>
 <<has entity=`arg` name=`write-remove` params=`takes/names ~ face pet-names taken out of the writers`>>
+<<has entity=`arg` name=`owner` params=`takes/face ~ whose wiki of this word the line means; the worn face's own where it made one`>>
 <<has entity=`arg` name=`note` params=`takes/words ~ why the entry stands`>>
 <<has entity=`arg` name=`list` params=`kind/switch ~ show every entry and the resolver's answer per bag`>>
 <<has entity=`arg` name=`remove` params=`kind/switch ~ unshare: the entry leaves the file and the vessel state`>>
@@ -113,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;z0x3W1aLRuHzBOUKmtCkbEBJIZ236_8ZmMsb3pqCbxA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;87rqSTH0-L3mKUjHm1hSWqaexM4zqJ_ipSpdWw3xjPQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

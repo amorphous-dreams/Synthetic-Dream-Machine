@@ -556,7 +556,7 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
   test("a wiki render naming no container reads the worn face's daemon wiki (recipe default)", () => {
     expect(wikiRenderPlan(argv("wiki", ["T"])).args).toMatchObject({ recipe: "default", title: "T" });
   });
-  test("wiki render output carries the node manifest and refuses a cross-face visit before dispatch", async () => {
+  test("wiki render output carries the node manifest and refuses a form before dispatch", async () => {
     h.reply = { has: "<<~ has name=`wiki-render-out` params=`outcome/written files/1`>>", outcome: "written", files: [{ name: "a.html", bytes: 1, digest: "sha256-x" }], skipped: [] };
     const output = await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", filename: "[is[tiddler]addsuffix[.html]]", variables: '{"label":"sent"}' }));
     expect(output).toMatchObject({ exit: 0, printed: { data: { outcome: "written", files: [{ name: "a.html" }] } } });
@@ -565,7 +565,7 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
     const partial = await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace" }));
     expect(partial).toMatchObject({ exit: 4, printed: { ok: false, data: { outcome: "partial", files: [{ name: "a.html" }] }, error: { code: "render-partial" } } });
     h.calls.length = 0;
-    expect((await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", target: "h1" }))).exit).toBe(2);
+    expect((await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", form: "html" }))).exit).toBe(2);
     expect(h.calls).toEqual([]);
   });
   test("RED: a span and a survey name their wiki whole; a workspace filter rides its own word", async () => {
@@ -622,15 +622,15 @@ describe("wiki hold and switch wire", () => {
 
 describe("the answer prints by the carrier that shaped it: a receipt names its exit", () => {
   test("a put's receipt: put 0, conflict and exists 4; a put's has line and its layer print in prose", async () => {
-    h.reply = { has: "<<~ has name=`T` params=`decision/put`>>", title: "T", decision: "put", created: true, changed: ["text"], hash: "sha256:2", base: "heads:ab", bag: "lar:///ha.ka.ba/wikis/daemon/personal", ...by("engine.record.puts") };
+    h.reply = { has: "<<~ has name=`T` params=`decision/put`>>", title: "T", decision: "put", created: true, changed: ["text"], hash: "sha256:2", base: "heads:ab", bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
     const landed = await prose(said("put", "title=T", "text=x"));
     expect(landed.exit).toBe(0);
-    expect(landed.out).toContain("<<~ has name=`T` params=`decision/put`>>\nput: T\n  created text\n  in lar:///ha.ka.ba/wikis/daemon/personal");
+    expect(landed.out).toContain("<<~ has name=`T` params=`decision/put`>>\nput: T\n  created text\n  in lar:///ha.ka.ba/wikis/daemon/working");
     // The daemon wiki saves in its personal layer by law; another wiki's says why the put rested there.
     h.reply = { ...h.reply, layer: "personal" };
     expect((await prose(said("put", "title=T", "text=x"))).out).not.toContain("no writer's seat");
     h.reply = { ...h.reply, bag: "lar:///ha.ka.ba/wikis/notes/personal" };
-    expect((await prose(said("put", "title=T", "text=x"))).out).toContain("your personal layer: this face holds no writer's seat");
+    expect((await prose(said("put", "title=T", "text=x"))).out).toContain("your personal layer, which reaches nobody but you");
     // The heads the put landed at ride back as the base: a write lands at the heads it read (a-write-never-refuses-a-moved-page).
     expect(landed.out).toContain("  base: heads:ab");
     h.reply = { decision: "conflict", hash: "sha256-live", changed: [], ...by("engine.record.puts") };
@@ -642,7 +642,7 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
   });
 
   test("RED: a receipt names the full place that took the write, and no face number stands beside it", async () => {
-    h.reply = { title: "lar:///a.b.c/x", address: "lar:///a.b.c/x", stands: "mara:lar:///a.b.c/x", face: 1, decision: "put", created: true, changed: ["text"], bag: "lar:///ha.ka.ba/wikis/daemon/personal", ...by("engine.record.puts") };
+    h.reply = { title: "lar:///a.b.c/x", address: "lar:///a.b.c/x", stands: "mara:lar:///a.b.c/x", face: 1, decision: "put", created: true, changed: ["text"], bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
     const landed = await prose(said("put", "title=lar:///a.b.c/x", "text=x"));
     expect(landed.out).toContain("put: mara:lar:///a.b.c/x\n");
     expect(landed.out).not.toContain("(face h");
@@ -677,7 +677,7 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
   });
 
   test("a dry answer prints whole: nothing landed, every key reads", async () => {
-    h.reply = { has: "<<~ has name=`T` params=`dry/true`>>", dry: true, title: "T", decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/personal", ...by("engine.record.puts") };
+    h.reply = { has: "<<~ has name=`T` params=`dry/true`>>", dry: true, title: "T", decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
     const r = await prose(said("put", "title=T", "text=x", "mu=pentacle"));
     expect(r.exit).toBe(0);
     expect(r.out.split("\n")[0]).toBe("<<~ has name=`T` params=`dry/true`>>");
@@ -697,18 +697,18 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     expect(await run(line("put", "title=lar:///t/x", "text=x"))).toMatchObject({ exit: 4, printed: { ok: false, error: { code: "verb-error", hint: "refusal: family-carriage-derives" } } });
     h.refuse = "filter-malformed: Missing ] in filter expression (in \"[tag[x\")";
     expect(await run(line("get", "filter=[tag[x"))).toMatchObject({ exit: 4, printed: { error: { hint: "refusal: filter-malformed" } } });
-    h.refuse = "cap-denied: read on lar:///ha.ka.ba/wikis/daemon/personal required (no-grant)";
+    h.refuse = "cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required (no-grant)";
     expect(await run(line("get", "title=T"))).toMatchObject({ exit: 5, printed: { error: { code: "cap-denied" } } });
     // The vessel's own field names a refusal whose message leads with plain words.
     h.refuse = 'no journal entry carries the kind "x"'; h.refuseAs = "unknown-kind";
     try { expect(await run(line("get", "title=T"))).toMatchObject({ exit: 2, printed: { error: { code: "unknown-kind" } } }); } finally { h.refuseAs = null; }
   });
 
-  test("a visit names the face it read: the worn face's one-shot rides `target`, and an answer naming no face carries none", async () => {
+  test("a visit names the face it read: the address rides as spoken, and an answer naming no face carries none", async () => {
     h.reply = { title: "T", tiddler: { fields: { title: "T", text: "w" }, hash: "h", textHash: "t", bag: "b", position: "plain" }, face: 0, worn: 1, visit: true, ...by("engine.record.reads") };
-    const { printed } = await run(line("get", "title=T", "target=0"));
+    const { printed } = await run(line("get", "title=mara:lar:///#T"));
     expect(printed["data"]).toMatchObject({ face: 0, worn: 1, visit: true });
-    expect(h.calls).toEqual([call("get", { title: "T", target: "0" })]);
+    expect(h.calls).toEqual([call("get", { title: "mara:lar:///#T" })]);
     h.reply = { recipe: "default", working: "w", layers: [] };
     expect((await run(argv("wiki", ["status"], { recipe: "default" }))).printed["data"]).not.toHaveProperty("face");
   });
@@ -981,7 +981,7 @@ describe("a get aperture=arc answers the carrier through a pipe (the carrier-fir
 describe("a get form=text answers the text alone", () => {
   const NOTE_LINE = "<<~ has name=`Note` params=`recipe/default position/plain bytes/5 base/sha256-aa`>>";
   const record = { has: NOTE_LINE, recipe: "default", title: "Note", lens: "record",
-    tiddler: { fields: { title: "Note", tags: "memory", text: "words" }, hash: "sha256-aa", textHash: "sha256-bb", bag: "lar:///ha.ka.ba/wikis/daemon/personal", position: "plain" },
+    tiddler: { fields: { title: "Note", tags: "memory", text: "words" }, hash: "sha256-aa", textHash: "sha256-bb", bag: "lar:///ha.ka.ba/wikis/daemon/working", position: "plain" },
     aperture: { asked: "arc", applied: "arc", why: "asked: the record with its text" }, next: null, ...by("engine.record.reads") };
 
   test("★ RED: through a pipe, a record's text alone rides stdout, byte for byte with no added newline; the has line and base ride stderr ★", async () => {

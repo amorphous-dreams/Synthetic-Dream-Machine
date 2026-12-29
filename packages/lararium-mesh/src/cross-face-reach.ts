@@ -5,7 +5,7 @@
  * stay its own, and the read answers from a CROSS-FACE VIEW of the target, never the target's own engine. Certain bags stand
  * PRIVATE and refuse every cross-face reach: the draft layer of every wiki (`wikis/<slug>/draft`, a face's unsaved edits), and
  * the personal layer of every wiki but the daemon's (`wikis/<slug>/personal`, what one face keeps for itself). THE DAEMON WIKI'S
- * PERSONAL LAYER holds a face's own pages, and one person's lit faces read it and leave pages there (operator ruling 2026-12-27);
+ * PERSONAL LAYER opens to one person's own lit faces, who read it (operator ruling 2026-12-27) and leave pages in the working layer above canon;
  * another person's face never stands among them, so it reaches none. A write naming another
  * face refuses; a put leaves its record through the address of the face's own realm, under its pet name (`<realm>:lar:///x`), and a delete waits.
  *
@@ -42,8 +42,8 @@ export const VISIT_UNSEARCHED: readonly WikiSlotKind[] = [...PRIVATE_SLOT_KINDS,
 export const visitUnsearched = (slugs: readonly string[]): readonly WikiSlotKind[] =>
   VISIT_UNSEARCHED.filter((kind) => slugs.some((slug) => kind === "temp" || bagReachOf(wikiSlotUri(slug, kind)) === "private"));
 
-/** The read and render verbs a seat may aim at another lit face (`target`); every other verb naming another face refuses. */
-export const CROSS_FACE_READ_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "meme-list"]);
+/** The read and render verbs an address may aim at another lit face; every other verb naming another face refuses. */
+export const CROSS_FACE_READ_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "meme-list", "meme-project"]);
 
 /**
  * The verbs whose `target` names a FACE: the tiddler door and the meme reads. A read among them visits a lit target; a write
@@ -51,7 +51,7 @@ export const CROSS_FACE_READ_VERBS: ReadonlySet<string> = new Set(["tiddler-get"
  * cross-face door reads it.
  */
 export const CROSS_FACE_TARGET_VERBS: ReadonlySet<string> = new Set([
-  ...CROSS_FACE_READ_VERBS, "tiddler-put", "tiddler-delete", "meme-project",
+  ...CROSS_FACE_READ_VERBS, "tiddler-put", "tiddler-delete",
 ]);
 
 /** The refusal a private bag answers at a cross-face door. */

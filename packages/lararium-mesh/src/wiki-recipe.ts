@@ -450,28 +450,19 @@ export function daemonFaceCanonBag(faceRelation: string): SlotUri {
 }
 
 /**
- * THE LAYER A WIKI'S SAVES LAND IN, by the wiki alone: `personal` for the daemon wiki, which holds what one face keeps for itself,
- * and `working` for every other (operator ruling 2026-12-27). Each layer's own reach carries it from there: `personal` to the
- * face's own devices, `working` to every face seated on it.
- */
-export function defaultWriteKind(slug: string): "working" | "personal" {
-  return slug === DAEMON_WIKI_SLUG ? "personal" : "working";
-}
-
-/**
- * The default writable: the wiki's own (`defaultWriteKind`), or the face's `personal` slot where the face holds no writer's seat
+ * THE LAYER A WIKI'S SAVES LAND IN: `working`, in every wiki, the daemon wiki among them
+ * (lar:///ha.ka.ba/memory/rulings/every-wiki-saves-to-working), and `personal` where the face holds no writer's seat
  * in the wiki's working layer (`writeSlot`, cabal-realm#/the-working-layer). An absent handle leaves no default writable.
  */
 export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotUri {
-  return wikiSlotUri(slug, writeSlot ?? defaultWriteKind(slug));
+  return wikiSlotUri(slug, writeSlot ?? "working");
 }
 
-const INSTANCE_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/(working|personal)$/;
+const WORKING_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/working$/;
 
 /** The slug of the wiki whose saves land in `bag` (`defaultWritableSlot` read the other way), or null where no wiki saves there by default. */
 export function wikiSavingIn(bag: string): string | null {
-  const layer = INSTANCE_LAYER.exec(bag);
-  return layer !== null && layer[2] === defaultWriteKind(layer[1]!) ? layer[1]! : null;
+  return WORKING_LAYER.exec(bag)?.[1] ?? null;
 }
 
 /**
@@ -480,11 +471,11 @@ export function wikiSavingIn(bag: string): string | null {
  * UP into the wiki's default writable (Law 4) — the floor's one writer is the node home, by handle.
  * `defaultWritable` marks `defaultWritableSlot` alone; every other layer registers `false` so the
  * last-registered temp store never takes the office. A face that holds no writer's seat in the wiki's working layer
- * (`writeSlot: "personal"`), and the daemon wiki, whose saves stay personal, mounts the working layer it may read as a layer that takes no write, and its `personal` slot
+ * (`writeSlot: "personal"`) mounts the working layer it may read as a layer that takes no write, and its `personal` slot
  * takes the office. The live house canon mounts read-only in every wiki but its own.
  */
 export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "personal"): { writable: boolean; defaultWritable: boolean } {
-  const readOnlyBench = (writeSlot ?? defaultWriteKind(slug)) === "personal" && slot === wikiSlotUri(slug, "working");
+  const readOnlyBench = writeSlot === "personal" && slot === wikiSlotUri(slug, "working");
   // THE HOUSE CANON READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the bottom"): in every
   // wiki but its own, an edit copies up into the working layer. In the herm every face sees it there, and the Kahu steward lifts it.
   const houseFloor = slot === LARARIUM_BAG && slot !== wikiBagUri(slug);

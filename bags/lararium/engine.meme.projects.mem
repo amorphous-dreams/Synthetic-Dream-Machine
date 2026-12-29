@@ -16,7 +16,7 @@ uri-path  = "engine.meme.projects"
 
 ! engine.meme.projects ~ render a meme to a target
 
-`title` names the meme by its address, its wiki in it, and `to` the target (md, the submission markdown; html; tid; json); the target rides as a param, never a suffix. The carrier text itself reads through `get title=<uri> aperture=arc`. Deterministic and clock-free: currency proves by re-projecting.
+`title` names the meme by its address, its wiki in it (`<face>:lar:///…` visits another lit face), and `to` the target (md, the submission markdown; html; tid; json); the target rides as a param, never a suffix. The carrier text itself reads through `get title=<uri> aperture=arc`. Deterministic and clock-free: currency proves by re-projecting.
 
 The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.meme.projects", args={…})`).
 
@@ -24,7 +24,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · to · recipe · bag · realm · target · out · dialect · tongue · check · root
+!! takes ~ title · to · recipe · bag · realm · out · dialect · tongue · check · root
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/address-or-file was/uri needs/required seat/1 as/<source> ~ the meme by its address, or on the terminal a carrier file`>>
@@ -32,7 +32,6 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 <<has entity=`arg` name=`bag` params=`takes/word ~ one layer of that wiki's stack`>>
 <<has entity=`arg` name=`realm` params=`takes/id skins/cli ~ beside bag, the realm whose registration resolves it`>>
-<<has entity=`arg` name=`target` params=`takes/handle skins/cli ~ another lit face whose daemon wiki the read visits, by handle or pet name`>>
 <<has entity=`arg` name=`out` params=`takes/host-path skins/cli ~ the md pair's directory, or the rendered file; stdout otherwise`>>
 <<has entity=`arg` name=`dialect` params=`takes/word skins/cli ~ (to md) a standalone RFC 7764 variant, its frontmatter carried inside the pair`>>
 <<has entity=`arg` name=`tongue` params=`takes/bcp47 skins/cli ~ (to md) the BCP 47 tongue the sigil head names weave in`>>
@@ -89,6 +88,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QyiGuyLGkVaSXXzgvQ1hNBFvBF5-Z88yuFLu4wz418A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NzfLWhgfk64aK8VrrFDFvOhWUpvCAnN8duc4L6ywhbs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

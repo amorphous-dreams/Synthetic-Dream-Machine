@@ -228,7 +228,7 @@ test("bag-wide canon tiddlers, no-content carriers, canon reads and sibling visi
       ...carrier("carriage.bag.drops", { takes: [has("arg", "bag", "takes/uri")], shows: [has("example", "drop", "bag/lar:///ha.ka.ba/bags/lararium ~ retire it"), has("example", "scratch", "bag/lar:///ha.ka.ba/bags/mine ~ retire mine")] }),
       ...carrier("carriage.bag.copies", { takes: [has("arg", "title", "takes/title")], shows: [has("example", "copy", "title/[[Room 4]] ~ copy")] }),
       ...carrier("engine.record.reads", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "target", "takes/handle")],
-        shows: [has("example", "canon", "title/lar:///ha.ka.ba/lares/api/pono/affordance recipe/lararium ~ canon"), has("example", "visit", "title/[[Room 4]] target/h1 ~ a visit"), has("example", "own", "title/[[Room 4]] ~ own")] }),
+        shows: [has("example", "canon", "title/lar:///ha.ka.ba/lares/api/pono/affordance recipe/lararium ~ canon"), has("example", "visit", "title/sibling:lar:///#Room%204 ~ a visit"), has("example", "own", "title/[[Room 4]] ~ own")] }),
       ...carrier("lares.lararium.status", { takes: [has("arg", "face", "takes/handle")], shows: [has("example", "plain", "~ status"), has("example", "named", "face/1 ~ status of h1")] }),
       ...carrier("engine.record.renames", { takes: [has("arg", "title", "takes/title"), has("arg", "to", "takes/title")], shows: [has("example", "mv", "title/[[Room 4]] to/[[Room Four]] ~ rename")] }),
     },

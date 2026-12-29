@@ -10,7 +10,7 @@ import { VerbTable } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { registerActionReactors } from "../../lararium-tw5/src/action-handler.js";
 import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
-const BAG = "lar:///ha.ka.ba/wikis/daemon/personal";
+const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
 const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
 const carrierText = (uri: string) => `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.slice(7)}"\n\`\`\`\n\ncontent\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 

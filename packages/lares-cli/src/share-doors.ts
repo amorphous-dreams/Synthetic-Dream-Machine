@@ -1,23 +1,25 @@
 /**
- * share-doors — the doors the share config's CLI side reaches (the file under `$LAR_ROOT/config`, the faces' pet-names off
- * custody, the standing vessel's verbs), apart from any command's flags, so the unlock door lands the shares as a face lights
+ * share-doors — the doors the share config's CLI side reaches (the file under `$LAR_ROOT/config`, each face's key and pet-name, the
+ * standing vessel's verbs), apart from any command's flags, so the unlock door lands the shares as a face lights
  * (`landShares`) as the share door does.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { larConfigHome, larHouseRoot, readRealmLabels, type HandReading } from "@lararium/node";
-import { SHARE_CONFIG_FILE, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
+import { SHARE_CONFIG_FILE, keyedShareEntry, parseShareFile, serializeShareFile, shareEntryKey, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
 import { sealedAct } from "./sealed-act-door.js";
 import { summaryOutput, type SubmitResult } from "./verb-result.js";
 import { OutcomeUnknown, queryReceipt, receiptResult, UdsUnreachable, udsSocketPath, type ReceiptAnswer } from "./local-connector.js";
 import { openLocalSession, SessionRefused } from "./session-connector.js";
-import { readPersonaRoots, sealedPetnameStore } from "./sealed-records.js";
-import { makeFleetPetnameStore } from "./daemon-persona-store.js";
+import { liveFaces } from "./vessel-faces.js";
+import { relationLabelledAs } from "./face-labels.js";
 import { faceWho } from "@lararium/mesh/face-who";
+import { isFaceLabelRelation } from "@lararium/mesh/face-label";
 
 /** The doors the share door reaches, injectable so a test drives it with no vessel. */
 export interface ShareDoors {
@@ -29,18 +31,27 @@ export interface ShareDoors {
   readonly err: (line: string) => void;
   /** How a share reads the hand behind this run: the house gate over the command's own branch. Absent: the gate reads it. */
   readonly hand?: () => HandReading;
+  /** The worn face's key where that face made the bag or wiki of this word itself; null where it did not, or no vessel answers. */
+  readonly maker?: (slug: string) => Promise<string | null>;
   /** The house's projections home, where a founded working layer's realm id reaches its realm label (`realm-labels/<pet>.json`). */
   readonly projections: () => string;
 }
 
 const shareFilePath = (): string => join(larConfigHome(), SHARE_CONFIG_FILE);
 
-/** One entry as `share-set` takes it: every field the file's entry carries, its owner by pet-name among them. */
+/** One entry as `share-set` takes it: every field the file's entry carries, its owner by key among them. */
 export function shareSetArgs(entry: ShareEntry): Record<string, unknown> {
   return {
     slug: entry.slug, kind: entry.kind, read: entry.read, write: entry.write,
     ...(entry.workspace ? { workspace: entry.workspace } : {}), ...(entry.owner ? { owner: entry.owner } : {}), ...(entry.note ? { note: entry.note } : {}),
   };
+}
+
+/** Lay one entry in the vessel; an entry whose owner turned leaves the title its former owner named (`share-set` itself takes the title no owner claimed). Null where no vessel answers. */
+export async function layShareEntry(doors: Pick<ShareDoors, "verb">, entry: ShareEntry, prior?: ShareEntry): Promise<Record<string, unknown> | null> {
+  const set = await doors.verb("share-set", shareSetArgs(entry));
+  if (set !== null && prior?.owner && shareEntryKey(prior) !== shareEntryKey(entry)) await doors.verb("share-set", { slug: prior.slug, owner: prior.owner, remove: true });
+  return set;
 }
 
 /** What the read-back reaches: the vessel's receipt by request id. */
@@ -114,12 +125,9 @@ function refusedLanding(face: number, refusal: string): SubmitResult {
 
 export const LIVE_SHARE_DOORS: ShareDoors = {
   projections: () => larHouseRoot(),
-  faces: async () => {
-    const petnames = makeFleetPetnameStore(sealedPetnameStore());
-    const out: ShareFace[] = [];
-    for (const { handleIndex } of (await readPersonaRoots()).roots) out.push({ handleIndex, petname: (await petnames.get(handleIndex)) ?? null });
-    return out;
-  },
+  // A face's own log names its key; where that log reads nowhere (a shut face), its label does.
+  faces: async () => (await liveFaces()).map(({ handleIndex, petname, relation }) =>
+    ({ handleIndex, petname, key: relation ?? (petname === null ? null : relationLabelledAs(handleIndex, petname)) })),
   file: {
     read: () => (existsSync(shareFilePath()) ? readFileSync(shareFilePath(), "utf8") : null),
     write: (text) => {
@@ -149,6 +157,10 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
       throw e;
     }
   },
+  maker: async (slug) => {
+    const said = await LIVE_SHARE_DOORS.verb("share-list", { slug });
+    return typeof said?.["maker"] === "string" ? said["maker"] : null;
+  },
   out: (line) => console.log(line),
   err: (line) => console.error(line),
 };
@@ -161,11 +173,36 @@ export const LIVE_SHARE_DOORS: ShareDoors = {
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): the landing names every wiki the house's realm labels hold
  * (`household`), and each one no share entry narrows seats every face of the one human.
  */
-export async function landShares(doors: Pick<ShareDoors, "verb" | "projections">, faces: readonly ShareFace[], extra?: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+export async function landShares(doors: Pick<ShareDoors, "verb" | "projections" | "file">, faces: readonly ShareFace[], extra?: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+  await keyTheShares(doors, faces);
   // A label shelf that will not read names no household realm this landing, and the landing still rides.
   let household: string[] = [];
   try { household = [...new Set(readRealmLabels(doors.projections()).flatMap((l) => l.realms.map((r) => r.slug)))].sort(); } catch { household = []; }
-  return doors.verb("share-apply", { faces: faces.map((f) => ({ handleIndex: f.handleIndex, petname: f.petname })), household, ...(extra ?? {}) });
+  return doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, ...(extra ?? {}) });
+}
+
+/** The label a face's key left on this device. */
+export const formerFace = (doors: Pick<ShareDoors, "projections">): FormerFaceOf => (key) => { try { return readFaceLabel(key, doors.projections()); } catch { return null; } };
+
+/** What a line says of a word or a key no face here answers to: the word as it stands, a key by the name its label left, else its head. */
+export const sharedWord = (doors: Pick<ShareDoors, "projections">, word: string): string =>
+  isFaceLabelRelation(word) ? nameFor({ key: word, petname: formerFace(doors)(word)?.petname, taken: NONE_TAKEN }) : word;
+const NONE_TAKEN: ReadonlySet<string> = new Set();
+
+/**
+ * THE FILE'S WORDS TURN INTO KEYS before a landing reads them (`keyedShareEntry`): a person typed one there, or a face began to wear
+ * it since. The vessel takes each entry first and the file follows, so a refusal leaves the bytes as they stood. A file that
+ * reads malformed names itself at the share door; the landing rides the entries the vessel holds.
+ */
+export async function keyTheShares(doors: Pick<ShareDoors, "verb" | "projections" | "file">, faces: readonly ShareFace[]): Promise<void> {
+  const text = doors.file.read();
+  if (text === null) return;
+  let entries: ShareEntry[];
+  try { entries = parseShareFile(text); } catch { return; }
+  const keyed = entries.map((entry) => keyedShareEntry(entry, faces, formerFace(doors)));
+  if (keyed.every((entry, i) => entry === entries[i])) return;
+  for (const [i, entry] of keyed.entries()) if (entry !== entries[i]) await layShareEntry(doors, entry, entries[i]);
+  doors.file.write(serializeShareFile(keyed));
 }
 
 /** The word a share line speaks for a face: the pet name this read carried, else the shelf's. */

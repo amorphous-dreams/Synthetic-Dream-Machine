@@ -10,7 +10,7 @@ import { mountedFaceOrdinal, setMountedFace } from "../src/node-vessel-identity.
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { describe, expect, test } from "vitest";
-import { wardCredential, wardCredentialsOf } from "../src/ward-credential.js";
+import { spendWardCard, takeWardTicket, wardBindDigest, wardCardOf, wardCredential, wardCredentialsOf } from "../src/ward-credential.js";
 import { custodyFrameHandler } from "../src/custody-frames.js";
 import type { CustodyHolder } from "../src/custody-holder.js";
 
@@ -147,4 +147,33 @@ test("RED: a conflicting handleIndex cannot share a face-bound digest; CONTROL: 
   const bind = (args: Record<string, unknown>) => wardBindDigest({ verb: "kapae-lower", args });
   expect(bind({ face: 0 })).toBe(bind({ face: 0, handleIndex: 0 }));
   expect(bind({ face: 0 })).not.toBe(bind({ face: 0, handleIndex: 1 }));
+});
+
+describe("the card's keys ride the ward frame for one act", () => {
+  const card = { rootSeed: "1a".repeat(32), circleSeed: "2b".repeat(32) }, bind = { verb: "edge-seat-end", args: { device: "ab" } }, act = { verb: bind.verb, argsDigest: wardBindDigest(bind) };
+  const ask = async (frame: Record<string, unknown>): Promise<{ answer: string; log: string }> => {
+    const log: string[] = [], handle = custodyFrameHandler({ holder: { isUnlocked: () => true, unlockedFaces: () => [] } as unknown as CustodyHolder, testScratch: false, standing: () => "hearth", onLog: (line: string) => { log.push(line); }, recompose: async () => ({ standing: "hearth" }) } as never);
+    const answer = await new Promise<string>((resolve) => {
+      let said = "";
+      handle({ op: "ward", ...act, ...frame }, Object.assign(new EventEmitter(), { write: (t: string) => { said += t; return true; }, end: (t?: string) => resolve(said + (t ?? "")) }) as unknown as Socket);
+    });
+    return { answer, log: log.join("\n") };
+  };
+  test("the two keys park behind a ticket for the named act, open no ward, reach no answer and no log, and zero-fill once spent", async () => {
+    const { answer, log } = await ask({ card }), ref = (JSON.parse(answer) as { ref?: string }).ref;
+    expect(ref, answer).toBeDefined();
+    for (const seed of Object.values(card)) expect(answer + log).not.toContain(seed);
+    const ward = takeWardTicket(ref, bind)!, keys = wardCardOf(ward)!;
+    expect(Buffer.from(keys.circleSeed).toString("hex")).toBe(card.circleSeed);
+    expect(() => wardCredentialsOf(ward), "no slot door opens on a card").toThrow();
+    spendWardCard(ward);
+    expect([...keys.rootSeed, ...keys.circleSeed].every((byte) => byte === 0)).toBe(true);
+    expect(wardCardOf(ward)).toBeNull();
+  });
+  test("a card beside a typed route, a word of the card, or half its keys parks nothing, and the card serves no other act", async () => {
+    for (const frame of [{ card, credentials: route("x") }, { card: { ...card, code: "x" } }, { card: { rootSeed: card.rootSeed } }, { card, verb: "cabal-vouch" }, {}]) {
+      const { answer } = await ask(frame);
+      expect(JSON.parse(answer), JSON.stringify(frame)).toMatchObject({ status: "error", refusal: { reason: "bad-custody-frame" } });
+    }
+  });
 });

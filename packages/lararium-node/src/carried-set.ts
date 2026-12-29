@@ -231,6 +231,8 @@ export interface CarriageConsent {
   readonly sealEpochCid: string;
   /** The signature handed to the founding kahu, kept so the act is reconstructible from this side. */
   readonly contractSig:  string;
+  /** The circle of the home the consenting face keeps at N (`nexus-seats`); absent where N founded the face's own device. */
+  readonly circle?:      string;
 }
 
 /** Keep this vessel's consent to N, replacing any earlier consent to N. */
@@ -246,7 +248,7 @@ export function readConsent(sealHome: string, aid: string): CarriageConsent | nu
     const raw = JSON.parse(readFileSync(carriageConsentPathFor(sealHome, aid), "utf8")) as Partial<CarriageConsent>;
     if (typeof raw.nym !== "string" || typeof raw.sealEpochCid !== "string" || typeof raw.contractSig !== "string") return null;
     if (raw.nym.length === 0 || raw.sealEpochCid.length === 0) return null;
-    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig };
+    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig, ...(typeof raw.circle === "string" ? { circle: raw.circle } : {}) };
   } catch { return null; }
 }
 

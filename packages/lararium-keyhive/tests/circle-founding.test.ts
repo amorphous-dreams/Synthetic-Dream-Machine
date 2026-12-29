@@ -60,3 +60,35 @@ test("the card ends a lost device's seat: once the others hear it, the lost one 
   expect(await read(laptop, store, next.bytes)).toBe("past the loss");
   expect(await read(phone, store, next.bytes)).toBe(null);
 });
+
+test("the card ends the device that seated all the others: they stay, their old words open, and the act run again reads it gone", async () => {
+  const { laptop: lost, phone, store, group, closed } = await standing(70);
+  const tablet = await Hive.open({ seed: async () => seed(73), rest: rest() });
+  await lost.meet(await tablet.card()); await tablet.meet(await lost.card());
+  await lost.seat(group, tablet.id, "edit");
+  const old = await lost.seal(store, said("before the loss"));
+  // A word crosses with its key news, and neither stayer opened it yet when the lost device left.
+  await tablet.hear(await lost.eventsFor(tablet.id)); await phone.hear(await lost.eventsFor(phone.id));
+
+  // The phone acts beside the card; the tablet sleeps through it.
+  const stays = [phone.id, tablet.id], missed = await phone.eventsFor(closed.key);
+  const did = await endSeat(seed(70), { ...closed, missed }, group, lost.id, stays);
+  expect(did.how).toBe("revoked");
+  await phone.hear([...did.events.values()].flat());
+  expect([...(await phone.seats(group)).keys()].sort()).toEqual([closed.key.replace(/^0x/, ""), ...stays].sort());
+
+  const next = await phone.seal(store, said("past the loss"));
+  await tablet.hear(await phone.eventsFor(tablet.id));
+  await lost.hear(await phone.eventsFor(lost.id));
+  for (const stay of [phone, tablet]) {
+    expect(await read(stay, store, old.bytes)).toBe("before the loss");
+    expect(await read(stay, store, next.bytes)).toBe("past the loss");
+  }
+  expect(await read(lost, store, next.bytes)).toBe(null);
+  const woken = await tablet.seal(store, said("from the sleeper"));
+  await phone.hear(await tablet.eventsFor(phone.id)); await lost.hear(await tablet.eventsFor(lost.id));
+  expect(await read(phone, store, woken.bytes)).toBe("from the sleeper");
+  expect(await read(lost, store, woken.bytes)).toBe(null);
+
+  expect((await endSeat(seed(70), { ...did.closed, missed: await phone.eventsFor(closed.key) }, group, lost.id, stays)).how).toBe("gone");
+});

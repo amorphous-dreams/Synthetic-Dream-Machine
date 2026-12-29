@@ -9,7 +9,7 @@
  */
 import { ATTEMPT_BUDGET, attemptWarning } from "@lararium/mesh/attempt-budget";
 import { ColdKeyCardError, coldKeyCode, coldKeySeedFromCode, mintColdKey, openCardSheets } from "@lararium/mesh/cold-key-card";
-import { faceFromCard, type FaceCardAsk } from "@lararium/mesh/face-card";
+import { faceFromCard, findFaceOnCard, type FaceCardAsk, type FaceFromCard } from "@lararium/mesh/face-card";
 import { faceCardSeated, seatFaceCard } from "@lararium/node";
 import { promptSecret } from "./prompt-secret.js";
 import { requireTty } from "./custody-prompt.js";
@@ -21,8 +21,12 @@ const cardReader = () => import("./cold-card-readback.js");
 const CARD_NAME = "your face card";
 const PURPOSE = "every face of yours grows from this card; type it back to add a face or to bring one back";
 
-/** Read the person's card code, typed hidden on a terminal. */
-export async function readFaceCardCode(verb: string): Promise<string> {
+/** How this process reads a face card, whichever act asks: hidden on a terminal, as the whole card or two of its three sheets. A test installs its own. */
+let reader: (verb: string) => Promise<string> = typedCardCode;
+export function setFaceCardPrompt(read: (verb: string) => Promise<string>): void { reader = read; }
+export const readFaceCardCode = (verb: string): Promise<string> => reader(verb);
+
+async function typedCardCode(verb: string): Promise<string> {
   requireTty(verb);
   const first = (await promptSecret("type one recovery sheet or the whole card: ")).trim();
   if (/^[a-z ]+$/i.test(first) && first.includes(" ")) {
@@ -48,6 +52,16 @@ export async function readFaceCard(verb: string): Promise<Uint8Array> {
       process.stderr.write(`  ${err.message}. ${attemptWarning(ATTEMPT_BUDGET - tries, "read-back")}\n`);
     }
   }
+}
+
+/**
+ * Run one act with the face `prefix` names, grown off the card a person types here. The card's words and its seed stay in this
+ * process, and every key grown off it zero-fills as the act settles. A card that grew another face refuses before the act runs.
+ */
+export async function withFaceOnCard<T>(verb: string, prefix: string, act: (face: FaceFromCard) => Promise<T>): Promise<T> {
+  const cardSeed = await readFaceCard(verb), face = await findFaceOnCard(cardSeed, { prefix }).finally(() => cardSeed.fill(0));
+  if (face === null) throw new FaceCardUnread("card-another-face: this card grew another face than the one you named; nothing moved");
+  try { return await act(face); } finally { for (const key of [face.root, face.recovery, face.circle]) key.seed.fill(0); }
 }
 
 /** The card this command holds, minted or typed once and serving each face the command founds. */

@@ -11,7 +11,8 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
-import { bagLeavesOf, faceLeafShelf, wikiLeavesOf } from "../src/wiki-leaves.js";
+import { wikiHomeOf } from "../src/wiki-home.js";
+import { bagLeavesOf, wikiLeavesOf } from "../src/wiki-leaves.js";
 import { leafPourOf, pourOwesSeats, pourVerdict, roadLines } from "../src/founding-pour.js";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
 import { workspaceIngestPorts } from "../src/ingest-scan.js";
@@ -54,26 +55,32 @@ describe("the leaves a face's pour reads off the disk", () => {
   });
 });
 
+/** The shelf of a face-held wiki; null where a realm holds it or nothing does. */
+const faceShelfOf = (word: string, plane: "wikis" | "bags", worn = "ahi"): string | null => {
+  const home = wikiHomeOf(house, word, worn);
+  return home?.holder === "face" ? home.shelf(plane) : null;
+};
+
 describe("a wiki the disk declares under a face projects back into that face leaf's own folder", () => {
   test("RED: a face leaf names its own face's shelf; a realm wiki and the daemon wiki name none", () => {
     for (const rel of ["faces/ahi/wikis/notes", "faces/ahi/wikis/daemon", "faces/other/wikis/theirs", "realms/kahu/wikis/kahu"]) dir(rel);
-    expect(faceLeafShelf(house, "notes", "wikis")).toBe(resolve(house, "faces/ahi/wikis"));
-    expect(faceLeafShelf(house, "notes", "bags")).toBe(resolve(house, "faces/ahi/bags"));
-    expect(faceLeafShelf(house, "theirs", "wikis")).toBe(resolve(house, "faces/other/wikis"));
-    expect(faceLeafShelf(house, "kahu", "wikis")).toBeNull();
-    expect(faceLeafShelf(house, "daemon", "wikis")).toBeNull();
+    expect(faceShelfOf("notes", "wikis")).toBe(resolve(house, "faces/ahi/wikis"));
+    expect(faceShelfOf("notes", "bags")).toBe(resolve(house, "faces/ahi/bags"));
+    expect(faceShelfOf("theirs", "wikis")).toBe(resolve(house, "faces/other/wikis"));
+    expect(faceShelfOf("kahu", "wikis")).toBeNull();
+    expect(faceShelfOf("daemon", "wikis")).toBeNull();
   });
   test("RED: the working grant's mirror for a face leaf roots at faces/<pet>/wikis/<slug>, so the leaf's wave rests under it", () => {
     dir("faces/ahi/wikis/notes");
-    const realmBase = (slug: string): string | null => faceLeafShelf(house, slug, "wikis") ?? join(house, "realms", slug, "wikis");
+    const realmBase = (slug: string): string | null => faceShelfOf(slug, "wikis") ?? join(house, "realms", slug, "wikis");
     const grant = [{ bagId: "working", mirrorRoot: join(house, "realms"), scope: "working", wikiSlot: "working" as const, sourcedRoots: {}, workspaceRoots: {}, realmBase }];
     const [m] = resolveDiskMirrors(grant as never, [wikiSlotUri("notes", "working")], "notes");
     expect(m?.mirrorRoot).toBe(`${resolve(house, "faces/ahi/wikis")}/notes`);
   });
   test("RED: a sibling face worn reads the declaring face's own shelf, so the boot labels no realm for a face leaf and one folder answers it", () => {
     dir("faces/ahi/wikis/notes"); dir("faces/heron/wikis/daemon");
-    expect(faceLeafShelf(house, "notes", "wikis")).toBe(resolve(house, "faces/ahi/wikis"));
-    expect(faceLeafShelf(house, "absent", "wikis")).toBeNull();
+    expect(faceShelfOf("notes", "wikis")).toBe(resolve(house, "faces/ahi/wikis"));
+    expect(faceShelfOf("absent", "wikis")).toBeNull();
   });
 });
 
@@ -225,6 +232,6 @@ describe("one name law: a wiki folder reads the wiki word", () => {
     expect(wikis).toEqual([["4821", false], ["my.wiki", true]]);
     expect(bagLeavesOf(house).map((l) => [l.slug, l.malformed === true])).toEqual([["my.bag", false]]);
     dir("faces/ahi/wikis/my.wiki");
-    expect(faceLeafShelf(house, "my.wiki", "wikis")).toBeNull();
+    expect(faceShelfOf("my.wiki", "wikis")).toBeNull();
   });
 });

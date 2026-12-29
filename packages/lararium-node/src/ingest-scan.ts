@@ -26,13 +26,13 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { BAG_MANIFEST_FILE } from "@lararium/mesh/bag-manifest";
 import { ridesAsPointer, mediaTypeFromExt, isOversizedBody } from "@lararium/mesh/content-handle";
-import { wikiSavingIn, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type WaveLimits, type WaveWeight, takeCrest, scaleLimits, addWeight, fitsWave } from "@lararium/mesh/wave-crest";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import { INGEST_WAVE_LIMITS, INGEST_WAVE_OVER_BUDGET, RECORD_OBJECTS, ingestCarrierWeight } from "@lararium/mesh/ingest-wave-budget";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
 import { SyncedTree, syncedTreeKey, syncedTreeDir } from "./synced-tree.js";
-import { bagsFileToUri, houseIgnored, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, type FacePrivatePlace, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
+import { bagsFileToUri, houseIgnored, isViewStateTitle, isAtomicTemp, siteFileToTitle, facePlaneOf, facePlaneSiteDir, facePrivateFolders, facePrivatePlaceOf, facePrivateRel, type FacePrivatePlace, FACES_PROJECTION_DIR, FACE_PLANES, REALMS_PROJECTION_DIR, REALM_PLANES, TEMP_LAYER_DIR, type FacePlane, type FileSiting } from "./bag-paths.js";
 import { larProjectionCheckpointDir } from "./vessel-paths.js";
 import { KAPAE_EXT, readKapaeShadow } from "./kapae-shadow.js";
 import { IslandVerbRefused } from "./island-verb-ask.js";
@@ -230,14 +230,14 @@ export function fileToUriForSource(
       const abs = resolve(file);
       const [realm = "", plane = ""] = abs.startsWith(realms + sep) ? abs.slice(realms.length + 1).split(sep) : [];
       if (realm === "" || (plane !== REALM_PLANES.wikis && plane !== REALM_PLANES.bags)) return { why: `stands outside any realm's wikis or bags under ${realms}` };
-      return titleOf(siteMirrorFile(join(realms, realm, plane), file, tree, false));
+      return titleOf(siteMirrorFile(join(realms, realm, plane), file, tree));
     };
   }
   const projected = dirs.projections === undefined ? null
     : under(join(dirs.projections, "bags")) ? join(dirs.projections, "bags")
     : null;
   const dir = projected ?? (under(dirs.wikis) ? dirs.wikis : dirs.bags);
-  return (_root, file) => titleOf(siteMirrorFile(dir, file, tree, false));
+  return (_root, file) => titleOf(siteMirrorFile(dir, file, tree));
 }
 
 /**
@@ -248,12 +248,11 @@ export function fileToUriForSource(
  */
 export function siteFaceFile(root: string, file: string, tree?: SyncedTree): FileSiting {
   const own = facePrivatePlaceOf(relative(root, file));
-  if (own?.layer === "personal") return siteMirrorFile(facePlaneSiteDir(root, own), file, tree, true);
-  if (own?.layer === "draft") return siteMirrorFile(facePlaneSiteDir(root, own), file, tree, false);
+  if (own?.layer === "personal" || own?.layer === "draft") return siteMirrorFile(facePlaneSiteDir(root, own), file, tree);
   if (own !== null) return { why: `a face's ${own.layer} folder holds what a session drops, never read back` };
   const plane = facePlaneOf(relative(root, file)) as keyof typeof FACE_PLANES | null;
   if (plane === null) return { why: `stands under no plane of the face root ${root}` };
-  return siteMirrorFile(facePlaneSiteDir(root, plane), file, tree, false);
+  return siteMirrorFile(facePlaneSiteDir(root, plane), file, tree);
 }
 
 /** A siting as a `FileToUriFn` answers it: the title, or the `{ why }` the scan's skip carries. */
@@ -261,15 +260,13 @@ export const titleOf = (sited: FileSiting): string | { readonly why: string } =>
 
 /**
  * THE TITLE A MIRROR FILE READS BACK UNDER, or why it reads none: the projector's siting run backward (`siteFileToTitle`) over
- * one plane, the synced base at the file's path first where a tree stands. A PERSONAL LAYER'S VIEW STATE (a `$:/` title: the
- * story list, a fold state) reads back only where a base stands at its path: one the house never agreed there stays with the
- * face that set it, as an export never carries one.
+ * one plane, the synced base at the file's path first where a tree stands. VIEW STATE (`HOUSE_IGNORED.viewState`: the story
+ * list, a fold state) reads back only where a base stands at its path; every other `$:/` title reads home, the reader's own
+ * book of names (`$:/lares/names/<key>`) among them.
  */
-export function siteMirrorFile(planeDir: string, file: string, tree: SyncedTree | undefined, personal: boolean): FileSiting {
+export function siteMirrorFile(planeDir: string, file: string, tree: SyncedTree | undefined): FileSiting {
   const sited = siteFileToTitle({ planeDir, ...(tree !== undefined ? { uriAt: (path: string) => tree.uriAt(path) } : {}) }, file);
-  if (personal && "title" in sited && sited.by !== "base" && sited.title.startsWith("$:/")) {
-    return { why: `${sited.title} names a personal layer's view state, which stays with the face that set it` };
-  }
+  if ("title" in sited && sited.by !== "base" && isViewStateTitle(sited.title)) return { why: `${sited.title} names view state, which stays with the face that set it` };
   return sited;
 }
 
@@ -1579,11 +1576,10 @@ export function mirrorFiles(dir: string, skipTop: readonly string[] = []): strin
  * THE TITLE A WAVE'S FILE READS BACK UNDER, or why it reads none: the projector's siting run backward (`siteFileToTitle`) over
  * the wave's plane, the vessel's synced base first. A plain-title working tiddler (`My Notes.tid`, `Time_ dusk.tid` stating
  * `Time: dusk`) reads home under its own title, so a re-found's lay lands it beside the loci carriers instead of dropping it.
- * A personal layer's view state reads back only where a base stands at its path (`siteMirrorFile`).
- * The layer a wiki saves in (the daemon wiki's personal layer) holds authored `$:/` tiddlers too, and each reads home.
+ * View state reads back only where a base stands at its path (`siteMirrorFile`).
  */
-export function siteWaveFile(wave: Pick<MirrorWave, "uriDir" | "toBag">, file: string, tree: SyncedTree): FileSiting {
-  return siteMirrorFile(wave.uriDir, file, tree, wave.toBag.endsWith("/personal") && wikiSavingIn(wave.toBag) === null);
+export function siteWaveFile(wave: Pick<MirrorWave, "uriDir">, file: string, tree: SyncedTree): FileSiting {
+  return siteMirrorFile(wave.uriDir, file, tree);
 }
 
 /**
@@ -1855,8 +1851,9 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     const ports = o.personal!(slug);
     const gone = privateGone.get(rel) ?? new Map<string, { syncedHash: string; file: string }>();
     privateGone.set(rel, gone);
+    // The daemon wiki runs in the daemon island, so its wave names no wiki to be carried into.
     return folderWave(
-      { dir: join(o.pool, rel), bag: wikiSlotUri(slug, at.layer), wiki: slug, site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
+      { dir: join(o.pool, rel), bag: wikiSlotUri(slug, at.layer), ...(slug === "daemon" ? {} : { wiki: slug }), site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
       gone, touched, { submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
     );
   };
@@ -2012,7 +2009,7 @@ export function workspaceIngestPorts(o: WorkspaceIngestOptions): Pick<FacePoolPo
   const serial = serialLane();
   const folder: WaveFolder = {
     dir: o.workspace, bag: o.bag ?? wikiSlotUri(o.slug, "working"), wiki: o.slug,
-    site: (file, tree) => siteMirrorFile(dirname(o.workspace), file, tree, false), label: `the workspace of ${o.slug}`,
+    site: (file, tree) => siteMirrorFile(dirname(o.workspace), file, tree), label: `the workspace of ${o.slug}`,
   };
   const skipped = (file: string): boolean => {
     const rel = relative(o.workspace, file).split(sep);
