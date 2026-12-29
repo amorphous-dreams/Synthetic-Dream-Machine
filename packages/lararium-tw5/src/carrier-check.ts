@@ -92,11 +92,11 @@ function slotTextKeys(rootUri: string, text: string, blocks: readonly AhuBlock[]
 
 /**
  * NESTED-SLOT-OUTSIDE-PARENT — canon: a nested open carries its WHOLE path from the carrier root, so
- * it must stand a STRICT DESCENDANT of its enclosing open's path. Three shapes fault here, each a
+ * it must stand a STRICT DESCENDANT of its enclosing open's path. Two shapes fault here, each a
  * tolerance a strict reader never silently resolves:
  *   - a RELATIVE form (`#/fern` inside `#/ridge`, meant as `#/ridge/fern`) — unnormalized authoring;
- *   - an address EQUAL to its parent (`#/a` inside `#/a`) — a collision with the parent's own address;
  *   - a DIFFERENT BRANCH entirely (neither equal nor a descendant).
+ * An address EQUAL to its parent (`#/a` inside `#/a`) never reaches this check: the scan names it `ahu-repeated-slot`, and the floor fences.
  * `normalizeMemeSource` is where an authored relative/flat form gets rewritten to the full-path
  * nested chain — an author runs normalize, this check never tolerates the unnormalized form.
  */

@@ -53,6 +53,30 @@ describe.skipIf(wikiSkip).each(["grammar", "house"] as const)(`a meme cuts at ar
     expect(count(at), "a page already cut takes no write").toBe(stood);
   });
 
+  test("a page no cut can honour lands as written, every word in place, and the import listing says which mark stopped it", () => {
+    const upgraders = (titles: string[], tiddlers: Record<string, Fields>) => (e.wiki as unknown as { invokeUpgraders(t: string[], f: Record<string, Fields>): Record<string, string> }).invokeUpgraders(titles, tiddlers);
+    for (const [kind, text, mark] of [
+      ["twice", `${ahu("#/dup", "First dup.")}\n\n${ahu("#/dup", "Second dup.")}`, "ahu-repeated-slot #/dup"],
+      ["open", `${ahu("#/one", "Closed.")}\n\n<<~ ahu slot=\`#/two\`>>\n\nNever closed.`, "ahu-unbalanced-open #/two"],
+      ["torn", `<<^ code=\`&#x0001;\` from=\`?\` to=\`${PAGE}/torn\`>>\n\`\`\`toml meta\nuri-path = "x"\n\`\`\`\n<<^ code=\`&#x0002;\`>>\n\n${ahu("#/one", "In a torn page.")}\n`, "meta"],
+    ] as const) {
+      const title = `${PAGE}/${kind}`, fields = { title, type: TYPE, text };
+      expect(upgraders([title], { [title]: fields })[title], kind).toContain(mark);
+      expect(arrive(fields)["text"], kind).toBe(text);
+      expect([get(`${title}#/dup`), get(`${title}#/one`)], kind).toEqual([undefined, undefined]);
+    }
+    const sound = { title: `${PAGE}/sound`, type: TYPE, text: ahu("#/one", "Sound.") };
+    expect(upgraders([sound.title], { [sound.title]: sound })[sound.title], "CONTROL: a sound page draws no message").toBeUndefined();
+  });
+
+  test("a section arriving with a field of its own gives it to the section that stands, whose stamps and other fields stay", () => {
+    const at = `${PAGE}/fielded`, meta = (caption: string) => ahu("#/one", `\`\`\`toml meta\ncaption = "${caption}"\nmodified = "20200101000000000"\n\`\`\`\n\nSame words.`);
+    e.setTiddler({ title: `${at}#/one`, type: TYPE, text: "Same words.", caption: "First", keeper: "kept", modified: "20250101000000000" });
+    arrive({ title: at, type: TYPE, text: meta("Second") });
+    const stands = get(`${at}#/one`)!;
+    expect([stands["caption"], stands["keeper"], (stands["modified"] as Date).getUTCFullYear()]).toEqual(["Second", "kept", 2025]);
+  });
+
   test("a page of another type, a draft and a page with no section arrive as sent", () => {
     const plain = `! Plain\n\n${ahu("#/one", "Stays inline.")}`;
     expect(arrive({ title: "Plain arrival", type: "text/vnd.tiddlywiki", text: plain })["text"]).toBe(plain);

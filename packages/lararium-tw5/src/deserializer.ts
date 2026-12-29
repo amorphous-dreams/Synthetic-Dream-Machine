@@ -202,6 +202,11 @@ export function tearIn(text: string): string | null {
   return shape.kind === "torn" ? shape.faults.map((fault) => fault.message).join("; ") : null;
 }
 
+/** The faults that keep a page whole: its frame's tears, or section marks no split can honour. Null where the page cuts clean. */
+export function uncuttable(text: string): string | null {
+  return tearIn(text) ?? ([...new Set(scanAhu(text).faults.map((f) => `${f.code} ${f.slot}`.trim()))].join(", ") || null);
+}
+
 /** The faults a whole-page fence holds, read back through the fence; null for a text the floor never fenced. */
 export function fencedFaults(uri: string, text: string): string | null {
   const fence = /^(`{3,})text\n([\s\S]*)\n\1\s*$/.exec(text.trimStart());
@@ -246,7 +251,7 @@ export interface QuoteblockFloor {
  * THE QUOTEBLOCK FLOOR, whole-chunk grain (`ahu.mem#/quoteblock-floor`). Runs the family split's own
  * reader — the machine `ahu-scan` stack, under the fence mask, never the grammar — over the carrier's
  * framed body. Where that decomposition leaves an ERROR (`ahu-orphan-close`: a closer that closes
- * nothing) or a MISSING (`ahu-unbalanced-open`: an opener whose closer never arrives), the carrier's
+ * nothing), a MISSING (`ahu-unbalanced-open`: an opener whose closer never arrives) or a slot declared twice (`ahu-repeated-slot`), the carrier's
  * WHOLE body (everything after its root meta, up to ETX) fences as one quoteblock: no family stands yet
  * to hold a sound remainder, so the carrier is the only grain. The frame, the head and the root meta
  * stay outside the fence, so the record keeps its address and fields; `restamp` re-stamps a check that
@@ -279,7 +284,7 @@ function layFloor(uri: string, folded: string, read: CarrierRead | null, restamp
   if (bodyAt < 0) return null;
   const cut = at + bodyAt;
   const joined = folded.slice(0, cut) + quoteblockFence(division.body) + folded.slice(cut + division.body.length);
-  const named = [...new Set(scan.faults.map((f) => f.code === "ahu-unbalanced-open" ? `${f.code} ${f.slot}` : f.code))];
+  const named = [...new Set(scan.faults.map((f) => `${f.code} ${f.slot}`.trim()))];
   return {
     text: restamp() ? stampCarrier(joined) : joined,
     root: read.uri,
@@ -633,7 +638,7 @@ interface SlotStructure {
 }
 
 /** The fields a write's own moment stamps; a fence holding nothing else says nothing a hand wrote. */
-const STAMPS: readonly string[] = ["created", "creator", "modified", "modifier"];
+export const STAMPS: readonly string[] = ["created", "creator", "modified", "modifier"];
 
 /**
  * A SECTION'S WORDS AS ITS FILE READS THEM: a `toml meta` fence heading them holds the section's own fields, never its text, so a

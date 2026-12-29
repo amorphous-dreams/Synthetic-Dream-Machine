@@ -153,6 +153,8 @@ its own copy, and no door skips it. The order runs fixed:
 
 ''The seat.'' `quoteblockFloor` (`packages/lararium-tw5/src/deserializer.ts`), laid by `memeticWikitextDeserializer` itself, reads each carrier's framed body through the family split's own machine reader — `scanAhu` over the fence mask, never the grammar: ONE stack whose top-level blocks the split cuts and whose balance faults the floor fences on — where an ERROR reads as `ahu-orphan-close` (a closer that closes nothing) and a MISSING as `ahu-unbalanced-open` (an opener whose closer never arrives). The head, the frame and the root meta stay outside the fence, a check that matched re-stamps over the fenced body, and the floor's account of what it fenced and why travels beside the records, never as a field on one; `fencedFaults` reads it back off a fenced text. A fenced body masks every sigil it holds, so a second pass finds nothing left to fence.
 
+''One name, one section.'' A slot declared twice faults as `ahu-repeated-slot`, since both sections would land at one address and the second would take the first one's place. A carrier holding one fences as any other fault does. A page typed or imported as a tiddler lands as written, uncut, and TiddlyWiki's import listing names the mark that stopped the cut.
+
 ''One reading.'' The deserializer reads the frame's shape (`frameShape`) and takes its digest only where a fence lands, to decide whether a matching check re-stamps. The reader divides each carrier and scans its ahu stack ONCE, and the floor, the split and the carrier check (`checkCarrier`) all read that one reading (`CarrierReading`). The three-way gate reads the frame verdict once and hands it to the family's `deserialize`, and reads the structure the disk declares off the text the floor already laid, never laying it twice.
 
 ''Every door, one fence.'' Each reads the carrier through that deserializer:
@@ -192,6 +194,6 @@ This law lifts [[graceful-parsing|lar:///ha.ka.ba/lararium/api/graceful-parsing#
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;c4VqvAL3ePgks2vInXBOLaS4znWsHTXZM778aU1iVZk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TFYpu5JwZxb9l95GBE9fKYS4wZb1rmR2YvvFocI1uz8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

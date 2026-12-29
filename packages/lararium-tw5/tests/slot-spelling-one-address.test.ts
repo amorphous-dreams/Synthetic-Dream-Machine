@@ -66,9 +66,11 @@ describe("the rooted ahu slot law", () => {
     expect(fault?.severity).toBe("error");
   });
 
-  test("an address equal to its parent faults too — a collision, not a resolution", () => {
+  test("an address equal to its parent fences the page whole, naming the slot — two sections cannot share one address", () => {
     const equal = carrier("<<~ ahu slot=`#/a`>>\n\n<<~ ahu slot=`#/a`>>\n\n! a\n\n<<~/ahu>>\n\n<<~/ahu>>\n");
-    const diagnostics = checkCarrier(deserializeCarrier(equal, { title: URI }));
-    expect(diagnostics.some((d) => d.code === "nested-slot-outside-parent")).toBe(true);
+    const read = deserializeCarrier(equal, { title: URI });
+    expect(read.floor?.message).toContain("ahu-repeated-slot #/a");
+    expect(read.records.map((r) => r.title)).toEqual([URI]);
+    expect(String(read.records[0]?.text)).toContain("! a");
   });
 });

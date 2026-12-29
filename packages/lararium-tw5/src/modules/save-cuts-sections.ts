@@ -18,11 +18,15 @@ module-type: startup
  *
  * A WHOLE FILE SAVES AS THE PAGE IT DESCRIBES. A raw draft holds a file's own text, its declaration, header and closing marks
  * included. Where that text's frame reads whole, the deserializer that reads files answers the page, its fields and its sections.
- * The title the save names stands over the header's. A torn frame saves as typed.
+ * The title the save names stands over the header's.
+ *
+ * WHAT NO CUT CAN HONOUR SAVES AS TYPED: a torn frame, a section never closed, a closing mark with no section, one name on two
+ * sections (the second would land over the first one's words). The page keeps every word where its writer put it.
  *
  * WHAT IT LEAVES ALONE. A draft; a page of another type; a page whose text holds no section outside a code fence (the cutter
  * answers no children, and the page lands as typed). A section the new text omits stays: only its own delete removes it. A
- * section whose words read the same takes no write. A section that already stands takes the new words and keeps its other fields.
+ * section whose words read the same takes no write. A section that already stands takes the new words and the fields
+ * its text declares, and keeps its other fields; the stamps stay its own.
  *
  * A RENAME IN THE SAME SAVE. `save-takes-sections` hears this hook too and carries the sections beneath the name the page leaves
  * to the name it takes; the two stand in either order. A section the typed text holds leaves the name the page leaves, fields
@@ -33,7 +37,7 @@ module-type: startup
  */
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { frameShape } from "@lararium/memetic-frame";
-import { deserializeCarrier, splitBodyTiddler } from "../deserializer.js";
+import { STAMPS, deserializeCarrier, splitBodyTiddler, uncuttable } from "../deserializer.js";
 import { KILO_POINTER } from "../kilo-place.js";
 import type { KiloPass } from "./kilo.js";
 
@@ -61,6 +65,7 @@ export function startup(): void {
     if (next.fields["type"] !== CARRIER_TYPE || typeof text !== "string" || next.fields["draft.of"] !== undefined || title === "") return next;
     const mark = title.indexOf("#"), root = mark < 0 ? title : title.slice(0, mark);
     const whole = mark < 0 && frameShape(text).kind === "framed" ? deserializeCarrier(text, { title }).records : undefined;
+    if (whole === undefined && uncuttable(text) !== null) return next;
     const { parent, children } = whole ? { parent: whole[0]!, children: whole.slice(1) }
       : splitBodyTiddler(root, mark < 0 ? "" : title.slice(mark), text, next.fields as Record<string, string>);
     if (whole === undefined && children.length === 0) return next;
@@ -72,9 +77,10 @@ export function startup(): void {
       const at = String(child["title"] ?? ""), left = renamed ? from + at.slice(root.length) : "";
       const stands = wiki.getTiddler(at)?.fields ?? (renamed ? wiki.getTiddler(left)?.fields : undefined);
       const moves = stands !== undefined && stands["title"] !== at;
-      // A section whose words equal what stands takes no write. One that differs leaves naming its own beginning, and the merge weighs it.
-      if (stands !== undefined && !moves && stands["text"] === child["text"]) continue;
-      wiki.addTiddler(new $tw.Tiddler(stands ?? child, { title: at, text: child["text"] }, moves && typeof stands["uri-path"] === "string" && at.startsWith("lar:///") ? { "uri-path": at.slice("lar:///".length) } : {}));
+      // A section that says what stands takes no write. One that differs leaves naming its own beginning, and the merge weighs it.
+      const said = stands === undefined ? child : Object.fromEntries(Object.entries(child).filter(([name, value]) => !STAMPS.includes(name) && (name !== "type" || value !== CARRIER_TYPE)));
+      if (stands !== undefined && !moves && Object.entries(new $tw.Tiddler(said).fields).every(([name, value]) => String(stands[name]) === String(value))) continue;
+      wiki.addTiddler(new $tw.Tiddler(stands ?? {}, said, { title: at }, moves && typeof stands["uri-path"] === "string" && at.startsWith("lar:///") ? { "uri-path": at.slice("lar:///".length) } : {}));
       if (moves) wiki.deleteTiddler(left);
     }
     return new $tw.Tiddler(next, whole ? parent : { text: parent["text"] }, { title });
