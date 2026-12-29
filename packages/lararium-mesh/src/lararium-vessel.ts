@@ -14,7 +14,6 @@ export type LarOpenPhase =
   | "bootstrap-kept" // founding bootstrap persisted before genesis opens
   | "island-ready"   // island (system bag) resolved — may arrive async
   | "wiki-ready"     // wiki DocHandle resolved
-  | "draft-ready"    // wiki-drafts DocHandle resolved
   | "vessel-ready"   // the vessel's island record composed, CompositeStore wired
   | "tw5-booted"     // TW5Engine.boot() resolved
   | "corpus-ready"   // corpus bags attached (fires once all initial corpora loaded)

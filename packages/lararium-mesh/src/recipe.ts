@@ -47,7 +47,7 @@ export interface BagTiddler {
   readonly label:       string;
   /** Read-access policy expression. Default: "public". */
   readonly readPolicy:  string;
-  /** Write-access policy expression. Default: "private" for root docs; "public" for wiki draft bags. */
+  /** Write-access policy expression. Default: "private" for root docs; "public" for a wiki's working layer. */
   readonly writePolicy: string;
   /**
    * The bag's DECLARED cap-tier — the SELF-DESCRIBING sharing-posture datum the quine speaks (cap-tier.ts).

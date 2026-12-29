@@ -4,7 +4,7 @@
  *
  *   FF1 RED a session of a face lit beside the booted one places on the daemon surface under its own face, and its write lands.
  *       CONTROL: the booted face's own tab places under its own.
- *   FF2 RED a sibling's `call` on any surface reaches the door under its own face, and the mirror read and the wiki it opens do too.
+ *   FF2 RED a sibling's `call` on any surface reaches the door under its own face, and the wiki it opens does too.
  *   FF3 RED `vessel wear` turns the asking tab alone (`wearNext`): the opener ran once, no other tab hears a word, and the other
  *       tab still writes. A face it already wears moves nothing; a face this browser lacks stands no line.
  *   FF4 RED each face's frames, answers and home word reach that face's own tab alone, and a late tab catches up on its own face's.
@@ -21,7 +21,7 @@ import { boundFace, fakeVessel, hostOver, nameFaces, until } from "./vessel-host
 
 type Asked = { type: string; portId: string; askId?: string; kind?: string; records?: Array<{ title: string }> };
 
-type Hooks = { onFrame: (frame: unknown, faces: readonly (string | null)[]) => void; onHome: (face: string | null) => void; onControlResult: (surface: string, result: unknown, faces: readonly (string | null)[]) => void; glassWear: (face: string, pressed: string | null) => void };
+type Hooks = { onCoherence: (frame: unknown, faces: readonly (string | null)[]) => void; onHome: (face: string | null) => void; glassWear: (face: string, pressed: string | null) => void };
 
 /** Two faces, one worn and one lit beside it, over a vessel whose ports keep each placement by surface. */
 async function twoLit(label: string) {
@@ -33,14 +33,12 @@ async function twoLit(label: string) {
   const reached: string[] = [];
   /** Each placement's binding and the face it ran under. */
   const under: string[] = [];
-  const reads: string[] = [];
   const shown: string[] = [];
   let hooks!: Hooks;
   const lit = new Set<string>();
   const base = fakeVessel(log);
   const openVessel = async (o: { idbName: string; face?: string | null } & Hooks) => (hooks = o, log.push(`open ${o.face}`), {
     ...(await base(o)),
-    mirrorInputs: (surface: string, face?: string | null) => { reads.push(`${surface} ${face}`); return { coreCid: `core of ${face}`, pluginCids: [] }; },
     openWiki: (slug: string, face?: string | null) => { shown.push(`open ${slug} ${face}`); return null; },
     setActiveSurface: (surface: string, face?: string | null) => { shown.push(`show ${surface} ${face}`); },
     litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
@@ -61,7 +59,7 @@ async function twoLit(label: string) {
   await until("the worn face lit", () => log.includes(`lit ${worn}`));
   const b = sit({ face: sibling });
   await until("the sibling lit", () => log.includes(`lit ${sibling}`) && b.admitted());
-  return { a, b, sit, idbName, worn, sibling, log, written, reached, under, reads, shown, hooks: () => hooks };
+  return { a, b, sit, idbName, worn, sibling, log, written, reached, under, shown, hooks: () => hooks };
 }
 
 type Tab = Awaited<ReturnType<typeof twoLit>>["a"];
@@ -89,19 +87,17 @@ describe("each lit face's page reaches its own wiki", () => {
     expect(s.under).toEqual([`sib ${s.sibling}`, `sib ${s.sibling}`, `own ${s.worn}`]);
   });
 
-  test("FF2 RED a sibling's call, mirror read and opened wiki run under its own face", async () => {
+  test("FF2 RED a sibling's call, opened wiki and switch run under its own face", async () => {
     const s = await twoLit("call");
     for (const [surface, binding] of [[DAEMON_SURFACE_ID, "sib-daemon"], ["notes", "sib-notes"]] as const) {
       place(s.b, surface, binding, call(`ask-${binding}`));
       await until(`the sibling's call on ${surface} hears an end`, () => answers(s.b, binding).length > 0 || s.under.includes(`${binding} ${s.sibling}`));
       expect([answers(s.b, binding), s.reached.at(-1)]).toEqual([[], `${surface} ${binding} port:ask call`]);
     }
-    const read = await s.b.call({ t: "read:mirror-inputs", surface: DAEMON_SURFACE_ID });
-    expect(read, JSON.stringify(read)).toMatchObject({ ok: true, value: { coreCid: `core of ${s.sibling}` } });
     expect(await s.b.call({ t: "open-wiki", surface: "notes" })).toMatchObject({ ok: true, value: null });
     s.b.send({ t: "set-surface", surface: "herm" });
     await until("the sibling's switch lands", () => s.shown.length > 1);
-    expect([s.reads, s.shown]).toEqual([[`${DAEMON_SURFACE_ID} ${s.sibling}`], [`open notes ${s.sibling}`, `show herm ${s.sibling}`]]);
+    expect(s.shown).toEqual([`open notes ${s.sibling}`, `show herm ${s.sibling}`]);
   });
 });
 
@@ -135,20 +131,14 @@ describe("a choice turns one tab", () => {
 });
 
 describe("each face's words reach its own tab", () => {
-  test("FF4 RED frames, answers and the home word reach their own face's tab, and a late tab catches up on its own", async () => {
+  test("FF4 RED readings and the home word reach their own face's tab", async () => {
     const s = await twoLit("words");
-    const frame = (html: string) => ({ type: "lar:frame", surface: DAEMON_SURFACE_ID, wikiUri: "lar:///w", cameraId: "lar:story", mountEpoch: 1, sensedRevision: {}, keys: [{ key: "k", rev: 1, html }] });
-    const painted = (t: Tab): string[] => t.all("frame").map((m) => (m.frame as unknown as { keys: Array<{ html: string }> }).keys[0]!.html);
-    s.hooks().onFrame(frame("a's page"), [s.worn]);
-    s.hooks().onFrame(frame("b's page"), [s.sibling]);
+    const read = (t: Tab): unknown[] => t.all("coherence").map((m) => m.frame);
+    s.hooks().onCoherence("a's reading", [s.worn]);
+    s.hooks().onCoherence("b's reading", [s.sibling]);
     s.hooks().onHome(s.sibling);
-    s.hooks().onControlResult(DAEMON_SURFACE_ID, { type: "lar:control-result", eventId: "e", cameraId: "lar:story", mountEpoch: 1, status: "applied" }, [s.sibling]);
-    expect([painted(s.a), painted(s.b)]).toEqual([["a's page"], ["b's page"]]);
+    expect([read(s.a), read(s.b)]).toEqual([["a's reading"], ["b's reading"]]);
     expect([s.a.all("home").length, s.b.all("home").length]).toEqual([0, 1]);
-    expect([s.a.all("control-result").length, s.b.all("control-result").length]).toEqual([0, 1]);
-    const late = s.sit({ face: s.sibling });
-    await until("the late tab catches up", () => painted(late).length > 0);
-    expect(painted(late)).toEqual(["b's page"]);
   });
 
   test("FF5 RED one ask pressed under two faces answers the tab whose face raised it", async () => {

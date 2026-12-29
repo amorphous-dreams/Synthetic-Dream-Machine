@@ -98,7 +98,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`aperture-malformed` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ a range reads pulse, beat, measure, arc, theme, a level 0..20 or the pair 10/measure`>>
 <<has entity=`refusal` name=`text-unread` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ the answer carries no text, an unread pointer body or a card; the whole read carries it`>>
 <<has entity=`refusal` name=`read-page-mismatch` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ the whole carrier's pages failed validation; read again`>>
-<<has entity=`refusal` name=`cross-face-private` params=`~ a visit reads another face's canon and working layer alone; its personal and draft layers stay private`>>
+<<has entity=`refusal` name=`cross-face-private` params=`~ a visit reads another face's canon and working layer alone; its personal layer stays private`>>
 <<has entity=`refusal` name=`face-not-open` params=`~ the face named stands shut; a visit reads a lit face alone`>>
 <<has entity=`refusal` name=`read-at-unheld` params=`cure/[[engine.record.reads title/<title>]] ~ the layer holds no such heads in its history; at takes the heads a covered or a base names, in the layer that answered`>>
 ```
@@ -164,6 +164,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CIwKLjNRq4FwCyhPGalUVemsBg49C-ituNwK1flTdSA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CIoeSTjor5XVK3I5KrHlqgB4cTuJrZel3GeaqShi7eo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

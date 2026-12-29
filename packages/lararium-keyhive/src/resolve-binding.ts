@@ -1,7 +1,7 @@
 /**
- * resolve-binding — the unkeyed floor's `personal` and `draft` documents, one for each recipe fingerprint.
+ * resolve-binding — the unkeyed floor's `personal` documents, one for each recipe fingerprint.
  *
- * A vessel that wears no seated face, on a floor whose rest key does not stand, still holds its own draft and personal
+ * A vessel that wears no seated face, on a floor whose rest key does not stand, still holds its own personal
  * documents: the daemon document names each by the recipe's fingerprint. A seated face asks nothing here: its layers stand
  * at addresses its private name computes (`@lararium/mesh/layer-address`), and the Lift carries the floor's words there.
  *
@@ -46,13 +46,13 @@ export async function standFreshDoc(repo: DocMinter, steps: {
 }
 
 
-/** The binding kinds — one tiddler `kind` field per slot. */
-export type BindingKind = "personal-binding" | "draft-binding";
+/** The binding kind a binding tiddler's `kind` field carries. */
+export type BindingKind = "personal-binding";
 
 export interface ResolveBindingArgs {
-  /** Tiddler `kind` field value — distinguishes personal / draft / working bindings. */
+  /** Tiddler `kind` field value — the binding kind. */
   readonly kind: BindingKind;
-  /** Daemon tiddler-title prefix (PERSONAL_ | DRAFT_BINDINGS_PREFIX). */
+  /** Daemon tiddler-title prefix (PERSONAL_BINDINGS_PREFIX). */
   readonly prefix: string;
   /** SHA-256 hex from computeRecipeFingerprint — the per-recipe binding key. */
   readonly fingerprint: string;
@@ -67,7 +67,7 @@ export interface ResolveBindingArgs {
 }
 
 export interface ResolveBindingResult {
-  /** The bound `personal` / `draft` Automerge doc URL. */
+  /** The bound `personal` Automerge doc URL. */
   readonly url: string;
   /** The title of the floor's binding entry that answered. */
   readonly key: string;
@@ -163,7 +163,7 @@ export async function unboundMints(
     const kind = fields["binding-kind"];
     const fingerprint = fields.fingerprint;
     const url = fields.text;
-    if ((kind === "personal-binding" || kind === "draft-binding") && typeof fingerprint === "string" && typeof url === "string") {
+    if (kind === "personal-binding" && typeof fingerprint === "string" && typeof url === "string") {
       if (!bound.has(`${kind}\n${fingerprint}\n${url}`)) unbound.push({ kind, fingerprint, url });
     }
   }

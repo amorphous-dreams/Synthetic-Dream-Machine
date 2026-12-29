@@ -53,7 +53,7 @@ function rig() {
     find: async (u: string) => ({ url: u, whenReady: async () => {} }),
   } as unknown as Repo;
   const posted: unknown[] = [];
-  const mint = { repo, catalog: catalog.accessor, floor: floor.accessor, systemCanonUrl, vesselDid: () => "did:x", rootDir: "", resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "floor" as never }) };
+  const mint = { repo, catalog: catalog.accessor, floor: floor.accessor, systemCanonUrl, rootDir: "" };
   return { floor, catalog, created, posted, mint, systemCanonUrl, post: (m: unknown) => { posted.push(m); } };
 }
 const ctx = {} as VerbContext;

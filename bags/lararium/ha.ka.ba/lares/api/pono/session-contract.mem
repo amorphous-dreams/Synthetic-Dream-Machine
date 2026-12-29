@@ -149,7 +149,7 @@ The slot resolver (`packages/lararium-keyhive/src/slot-doc-resolver.ts`) answers
 
 ''The port asks before every act.'' The vessel serves the island's one port and hands each act to the view; the island names no peer and claims no standing. A read the view refuses answers as absence does, so a refusal tells an island nothing about what stands.
 
-> ''Four house readings, marked as such.'' ''A bag reaches a session read-only'': a session writes its wiki's working, personal and draft layers and its face's own planes, and a move into a bag runs as an owner-side verb, never as an island's sync write. ''One table of profile against layer decides a write'': a seat writes the working layer alone, and the watcher writes the working layer and surfaces drafts. ''Content opens by reference'': a session reads the content its recipe names and the content a document it may read references; the owner's store answers, and bytes that fail to recompute to their address never leave. ''An island settles before it goes'': a session island keeps no store, so at an orderly close it names the heads it holds and waits until the owner holds them; a switch or a revocation closes its channel first.
+> ''Four house readings, marked as such.'' ''A bag reaches a session read-only'': a session writes its wiki's working and personal layers and its face's own planes, and a move into a bag runs as an owner-side verb, never as an island's sync write. ''One table of profile against layer decides a write'': a seat writes the working layer alone, and the watcher writes the working layer and surfaces drafts. ''Content opens by reference'': a session reads the content its recipe names and the content a document it may read references; the owner's store answers, and bytes that fail to recompute to their address never leave. ''An island settles before it goes'': a session island keeps no store, so at an orderly close it names the heads it holds and waits until the owner holds them; a switch or a revocation closes its channel first.
 
 <<~/ahu>>
 
@@ -178,12 +178,10 @@ The slot resolver (`packages/lararium-keyhive/src/slot-doc-resolver.ts`) answers
 | `session:call` → `session:result` | A request id, a bounded verb and its arguments. The worker-held facet decides; the holder unicasts the result. |
 | `session:surface-open` → `session:surface-ready` | A surface kind and a wiki or camera reference. The owner resolves the recipe, opens a scoped view, then leases the island. |
 | `session:surface-close` | Releases that surface's lease, its pending controls and its scoped channel. |
-| `lar:frame` | Session, surface, camera, mount epoch, the keys each whole under its own revision, a membership key and the sensed revision. |
-| `lar:control-event` → `lar:control-result` | The control event carried whole beside the envelope: event and control ids, the frame revision seen, the local revision, the whole current value, and act-time geometry where the act carries it. Every event gets `applied`, `stale-target` or `refused` with a named reason. |
 | `session:switch` → `session:switch-result` | The expected generation and the target face reference. It advances this session alone. |
 | `session:revoke` · `session:close` → `session:closed` | An observed causal reason, or a local close cause. Facets, dials, scoped views, routes and leases all drop. |
 
-''The control-event leg carries every act a person makes on a surface'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/page-controls#/the-wire`>>; the kinds stand at `lar:///ha.ka.ba/lararium/mesh/lar-camera`). No `wiki:dom-event` or `wiki:dom-input` kind passes a door. A daemon panel, a wiki and any later camera each open a surface under a named session, and none consults a vessel-wide active face or active surface.
+A daemon panel, a wiki and any later camera each open a surface under a named session, and none consults a vessel-wide active face or active surface.
 
 <<~/ahu>>
 
@@ -339,6 +337,6 @@ The debts and the history behind this contract: <<~ loulou uri=`lar:///ha.ka.ba/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gXH65LxqYLYBOWbQpXl4iTsFUHu3Rx24iHmD9EI_GPo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RmPEywlzxRC9Hku-3sfaTMH_jS06-xUxsAJ79ofgdoE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

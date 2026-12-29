@@ -15,13 +15,13 @@ import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
 let n = 0;
 const url = (): string => deterministicDocUrl(`hat-islands-${n++}`);
-const binding = { resolveBinding: async () => ({ personalUrl: url(), draftUrl: url(), workingUrl: url() }) };
+const binding = { resolveBinding: async () => ({ personalUrl: url(), workingUrl: url() }) };
 const inputs = (slug: string) => ({ activeWikiId: slug, recipe: { wikiSlug: slug }, coreHash: null, islandUrl: url(), wikiUrl: url(), catalogUrl: url() });
 
 describe("an unworn hat's daemon wiki mounts by its own id", () => {
   test("RED: the ask names the hat; the mount carries its canon, folders and hearth; a hat that stands shut mounts nothing", async () => {
     const asked: unknown[] = [], canonUrl = url(), workingUrl = url(), canonBag = "lar:///ha.ka.ba/bags/daemon-one", folder = { bagId: "w", mirrorRoot: "/h1", scope: "working" };
-    const daemon = (hat?: object) => ({ resolveBinding: async (_f: string, _t: unknown, slug: string) => { asked.push(slug); return { personalUrl: null, draftUrl: null, workingUrl, ...(hat ? { hat } : {}) }; } });
+    const daemon = (hat?: object) => ({ resolveBinding: async (_f: string, _t: unknown, slug: string) => { asked.push(slug); return { personalUrl: null, workingUrl, ...(hat ? { hat } : {}) }; } });
     const ask = { ...inputs("daemon"), activeWikiId: hatWikiId("key1") };
     const { spec } = await buildWikiMountSpec(daemon({ canonBag, canonUrl, diskMirrors: [folder], hearth: "one" }) as never, ask);
     expect(asked).toEqual([hatWikiId("key1")]);
@@ -44,7 +44,7 @@ function rig(layer: { url: string | null } = { url: url() }) {
     forgetSpec: async (id: string) => { specs.delete(id); await settling; if (up.delete(id)) said.push(`${id} settled`); }, placeWikiVerb: async (id: string) => { ran.push(id); return {}; },
   };
   const daemon = {
-    resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: layer.url, hat: { hearth: null } }),
+    resolveBinding: async () => ({ personalUrl: null, workingUrl: layer.url, hat: { hearth: null } }),
     onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: (fn: typeof granted) => { granted = fn; }, onWikiSeatsMoved: () => {}, daemonHandle: {},
   };
   const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });

@@ -20,7 +20,6 @@ import type { SlotAnswer } from "@lararium/mesh/island-protocol";
  *   `mountIslandShore()` mounts the shore on the booted engine:
  *
  *     temp        (MemoryTiddlerStore, volatile)
- *     draft       (CRDT, high-churn drafts)
  *     @<wikiSlug>  (CRDT, operator's edits)
  *     libraryBags[]  (CRDT, optional content libraries resolved from the catalog registry)
  *     oracle       (read-only floor bags over the live oracle seed)
@@ -383,7 +382,6 @@ export function runSovereignKernel(
     let grants = msg.grants;
     const slotUrl = async (slot: SlotUri): Promise<string | null> => {
       if (resolved) return slot === FLOOR_BAG ? grants.islandUrl : resolved[slot] ?? null;
-      if (slot === wikiSlotUri(slug, "draft"))    return grants.draftUrl    ?? null;
       if (slot === wikiSlotUri(slug, "working"))  return grants.workingUrl  ?? null;
       if (slot === wikiSlotUri(slug, "personal")) return grants.personalUrl ?? null;
       // A canon that follows the face (`canonBag`) mounts from its own grant; the wiki's own bag then rides as vessel state.
@@ -607,7 +605,7 @@ export function runSovereignKernel(
       grants = { ...grants, ...widened };
       const arrived = await arrive();
       if (arrived) await standLayers(arrived);
-      for (const kind of ["draft", "personal", "working"] as const)
+      for (const kind of ["personal", "working"] as const)
         if (widened[`${kind}Url`] && !laid.composite.hasBag(wikiSlotUri(slug, kind))) throw new Error(`the ${kind} layer never arrived`);
       // The catalog comes last, so whatever stands again over it reads every layer in place.
       if (widened.faceCatalogUrl && _ctx) {
@@ -684,7 +682,7 @@ export function runSovereignKernel(
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
               // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
-              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), owedTitles: () => _adaptor?.owedTitles() ?? [], onRested: (hear: () => void) => _adaptor?.onRested(hear) ?? (() => {}), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
+              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), owedTitles: () => _adaptor?.owedTitles() ?? [], onRested: (hear: () => void) => _adaptor?.onRested(hear) ?? (() => {}), titlesRested: (titles: readonly string[]) => _adaptor?.titlesRested(titles) ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
               // A page that names its body by hash draws from this island's own copy of it (`bodies-by-cid.ts`), off the shore engine and plugin
               // bytes come by. The page keeps its fields as written.
               _bodies = seatBodies(tw5, resolveByCid);

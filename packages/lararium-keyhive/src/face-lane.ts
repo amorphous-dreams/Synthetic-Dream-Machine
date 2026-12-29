@@ -12,7 +12,7 @@
  *
  * THE TIDDLER DOOR BY FACE (`faceEngineReactor`): the engine verbs (`FACE_ENGINE_VERBS`) answer through a live TiddlyWiki
  * engine. The mount's engine answers the mounted face; a LIT sibling's verb runs in THAT face's own engine (`face-engine`), the
- * anchor composition over its own daemon canon and the working, draft and personal slots its own wear named, so its read sees
+ * anchor composition over its own daemon canon and the working and personal slots its own wear named, so its read sees
  * its own wiki and its write lands in its own working document. A sibling names its own daemon wiki (`recipe: "default"`)
  * or a wiki of the place (the herm, the crossroads), which every face shares and whose island answers by the asking face's own keys,
  * or another wiki its own catalog reaches (`wikiOf`), which runs in an island of that face's own;
@@ -204,7 +204,7 @@ function targetOrdinal(raw: unknown): number | null {
 /** A visit's answer: what the view answered, the face read, and the face worn. */
 const visitAnswer = (verb: string, out: Record<string, unknown>, target: number, worn: number | null, slug: string): Record<string, unknown> => ({
   ...withFace(out, target), ...(worn !== null ? { worn } : {}), visit: true,
-  // A LIST NAMES WHAT IT NEVER OPENED: a draft rests in a private layer, so `0 of 0` alone would read as "none stands".
+  // A LIST NAMES WHAT IT NEVER OPENED: a page may rest in a private layer, so `0 of 0` alone would read as "none stands".
   ...(verb === "wiki-filter" ? { unsearched: visitUnsearched([slug]) } : {}),
 });
 

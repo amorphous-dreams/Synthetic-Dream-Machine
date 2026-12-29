@@ -30,7 +30,7 @@ describe("the narrow rebuild reads its own precondition", () => {
 
   test("R3 — a layer accepted lost on the record stops refusing; another owing keeps the refusal", () => {
     const a = { layer: "lar:///ha.ka.ba/wikis/daemon/working", face: "joshua-fontany-referee", owes: 1 };
-    const b = { layer: "lar:///ha.ka.ba/wikis/lararium/draft", face: "joshua-fontany", owes: 2 };
+    const b = { layer: "lar:///ha.ka.ba/wikis/lararium/personal", face: "joshua-fontany", owes: 2 };
     expect(replicaRebuildReading({ owed: [a], acceptedLost: [`${a.face}:${a.layer}`] })).toEqual({ ok: true });
     const both = replicaRebuildReading({ owed: [a, b], acceptedLost: [`${a.face}:${a.layer}`] });
     expect(both.ok).toBe(false);
@@ -38,7 +38,7 @@ describe("the narrow rebuild reads its own precondition", () => {
   });
 
   test("R4 — a layer with no plaintext twin owes until flushed or accepted lost", () => {
-    const twinless = { layer: "lar:///ha.ka.ba/wikis/daemon/draft", face: "joshua-fontany", owes: 0, twinless: true };
+    const twinless = { layer: "lar:///ha.ka.ba/wikis/daemon/personal", face: "joshua-fontany", owes: 0, twinless: true };
     const reading = replicaRebuildReading({ owed: [twinless], acceptedLost: [] });
     expect(reading.ok).toBe(false);
     expect(replicaRebuildReading({ owed: [twinless], acceptedLost: [`${twinless.face}:${twinless.layer}`] })).toEqual({ ok: true });

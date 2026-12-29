@@ -216,6 +216,9 @@ const ports = makeWikiPorts({
   journal: (word) => unsentOf?.(word),
 });
 
+/** Carry this page's standing wiki to the vessel that stands now; null until the wiki stands. */
+let carryOver: ((stood: StoodVessel) => Promise<void>) | null = null;
+
 /** Seat the house on the page's engine, on the vessel that stands now. */
 const stand = async (stood: StoodVessel): Promise<void> => {
   const run = ++standRun;
@@ -233,8 +236,15 @@ const stand = async (stood: StoodVessel): Promise<void> => {
         ended: () => { page?.alert("wiki", `The house closed this page's wiki. What you change from here stays in this page alone.\n\n${RELOAD}`); } });
       // Whichever half refuses first speaks: the vessel by its own code, or the engine by its fault.
       const refused = stood.vessel.standWiki(at, port2).then(() => new Promise<never>(() => {}));
-      const { context } = await Promise.race([standing, refused]);
-      return seatStockPage({ tw: context.tw5.$tw, here: at, call: pageCallOf(context),
+      const { context, rejoin } = await Promise.race([standing, refused]);
+      // ANOTHER VESSEL TAKES THE SAME WIKI: this page keeps its engine and each word not yet rested, and joins that vessel as one more peer.
+      carryOver = async (next) => {
+        if (next.activeWikiId !== at || next.trailKey !== stood.trailKey) throw new Error("the house stands on another face now");
+        const { port1: mine, port2: theirs } = new MessageChannel();
+        const turnedAway = next.vessel.standWiki(at, theirs).then(() => new Promise<never>(() => {}));
+        await Promise.race([rejoin(mine), turnedAway]);
+      };
+      return seatStockPage({ tw: context.tw5.$tw, here: at, call: pageCallOf(context, (subject, args) => vessel!.vessel.callWiki(at, subject, args)),
         unkept: () => context.owedTitles?.() ?? [], onRested: (hear) => context.onRested?.(hear) ?? (() => {}),
         // The shore keeps a refused save's words in this wiki and raises its own alert, so the page hears no second word of it.
         onRefused: () => () => {} });
@@ -326,7 +336,10 @@ boot.on((event) => {
     // ANOTHER VESSEL STANDS UNDER THE TAB: each port beside opens again on it.
     else if (changed) {
       ports.rebound(event.stood.tab === "owner" ? "tab-took-the-floor" : "vessel-stood-again");
-      if (!page) void stand(event.stood);
+      if (!page || carryOver === null) void stand(event.stood);
+      else void carryOver(event.stood).catch((error: unknown) => {
+        page?.alert("vessel", `This page did not join the vessel that stands now: ${error instanceof Error ? error.message : String(error)}\n\n${waitingWords()}\n\n${RELOAD}`);
+      });
     }
   }
   // The vessel's reply door feeds the ports of the wikis beside, each by its binding.

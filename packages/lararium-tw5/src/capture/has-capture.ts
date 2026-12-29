@@ -3,8 +3,7 @@
  * isomorphic capture-engine: raw turns arrive over the island SIGNAL channel (the main thread only
  * transports — it never handles the data-plane), the engine WAL-backs them and drains each arrival
  * to the palace (no tick, no clock: arrivals during a flight ride the next wave), and projects
- * coalesced stats frames OUT via `ctx.post` (the OUT=coalesce dendrite — the telemetry twin of the
- * wiki island's `lar:frame`).
+ * coalesced stats frames OUT via `ctx.post` (the OUT=coalesce dendrite).
  *
  * role = capability ≠ platform: the engine factory is INJECTED (node: makeNodeCaptureEngine wired
  * to the palace; browser: an idb/relay engine), so this cap imports no substrate and the same
@@ -24,7 +23,7 @@ import type { SensoriumContract } from "@lararium/mesh/sensorium-contract";
 import type { IslandCap } from "../island-caps.js";
 import type { IslandContext } from "../island-context.js";
 
-/** The OUT-frame listenable (the telemetry twin of the story camera's `lar:frame`). */
+/** The OUT-frame listenable. */
 export const TELEMETRY_FRAME = "telemetry:frame";
 /** This cap declares capture without making any claim about its eventual sink or stream source. */
 const CAPTURE_SENSORIUM_CAP: SensoriumContract = { has: ["capture"] };

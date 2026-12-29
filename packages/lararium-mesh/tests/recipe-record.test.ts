@@ -17,7 +17,7 @@ import { recipeUri } from "../src/lar-uris.js";
 import { deriveWikiRecipe } from "../src/surface-recipe.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
-const INSTANCE = (slug: string) => new Set(["temp", "draft", "personal", "working"].map((k) => wikiSlotUri(slug, k as never)));
+const INSTANCE = (slug: string) => new Set(["temp", "personal", "working"].map((k) => wikiSlotUri(slug, k as never)));
 
 /** The record a minter writes for `recipe`, as a LarTiddlerRecord. */
 const minted = (slug: string, libraryBags: readonly string[]): LarTiddlerRecord => ({
@@ -65,7 +65,7 @@ describe("★ the recipe record ↔ the mount struct ★", () => {
       expect(recipeFromRecord(rec!, slug).libraryBags ?? []).toEqual(libs);
     }
     expect(expandRecipe({ wikiSlug: "lararium", libraryBags: [bagUri("ftls")] })).toEqual(
-      [wikiSlotUri("lararium", "temp"), wikiSlotUri("lararium", "draft"), wikiSlotUri("lararium", "personal"), wikiSlotUri("lararium", "working"), LARARIUM_BAG, bagUri("ftls"), FLOOR_BAG],
+      [wikiSlotUri("lararium", "temp"), wikiSlotUri("lararium", "personal"), wikiSlotUri("lararium", "working"), LARARIUM_BAG, bagUri("ftls"), FLOOR_BAG],
     );
   });
 });

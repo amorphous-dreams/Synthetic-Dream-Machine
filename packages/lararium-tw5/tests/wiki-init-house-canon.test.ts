@@ -42,9 +42,8 @@ function rig(realmDoc: string | null) {
     find: async (u: string) => ({ url: u, whenReady: async () => {} }),
   } as unknown as Repo;
   const mint = {
-    repo, catalog: catalog.accessor, vesselDid: () => "did:x", rootDir: "",
+    repo, catalog: catalog.accessor, rootDir: "",
     systemCanonUrl: async (bag: string): Promise<string | null> => (bag === SDM ? realmDoc : null),
-    resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "face" as const }),
   };
   return { catalog, created, mint };
 }
@@ -53,7 +52,7 @@ const ctx = {} as VerbContext;
 afterEach(() => { seatHouseCanon([]); });
 
 describe("init-wiki over a house canon slug stands the wiki on the realm's document", () => {
-  test("RED: it mints no canon document and writes no canon entry; the recipe entry stands and the answer names the working and draft bags and founds no layer", async () => {
+  test("RED: it mints no canon document and writes no canon entry; the recipe entry stands and the answer names the working bag and founds no layer", async () => {
     seatHouseCanon(["sdm"], { household: true });
     const r = rig("automerge:sdm-realm");
     const out = await makeInitWikiReactor(r.mint)({ slug: "sdm" }, ctx);

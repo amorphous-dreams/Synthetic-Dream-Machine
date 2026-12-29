@@ -44,7 +44,7 @@ describe("daemon cap — the immune core boots WITH or WITHOUT a wiki slot (the 
   test("a wikislot cap present → openDaemon routes the slot (full Lararium: wiki bags registered)", async () => {
     let received: { assembly: unknown; slot?: unknown } | null = null;
     const openDaemon = vi.fn(async (a: { assembly: unknown; slot?: unknown }) => { received = a; return fakeDaemon(); });
-    const slot = { wikiBagId: "lar:///@w", draftBagId: "lar:///@d" };
+    const slot = { wikiBagId: "lar:///@w", workingBagId: "lar:///@d" };
     const stack: CapModule[] = [
       { id: CAP.substrate, build: () => ({}) },
       { id: CORE_CAP.wikislot,  build: () => slot },

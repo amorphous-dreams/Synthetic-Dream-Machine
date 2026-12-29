@@ -29,7 +29,7 @@ describe("a device daemon document files under its owner", () => {
     expect(floorSlotOf(floorSlotTitle("my wiki/β", "working"))).toEqual({ slug: "my wiki/β", kind: "working" });
     expect(floorSlotOf(`${DAEMON_BAG_ID}/floor/slot/garden`)).toBeNull();
     expect(floorSlotOf(`${ANSWER_HOME_ID}/floor-slot/garden/working`), "no answer tiddler names a floor slot").toBeNull();
-    expect(isFloorRegistryTitle(floorSlotTitle("garden", "working")) && isFloorRegistryTitle(floorSlotTitle("daemon", "draft"))).toBe(true);
+    expect(isFloorRegistryTitle(floorSlotTitle("garden", "working")) && isFloorRegistryTitle(floorSlotTitle("daemon", "personal"))).toBe(true);
     expect(floorSlotTitle("garden", "working").startsWith(`${DAEMON_BAG_ID}/`), "the registry rests in the daemon document").toBe(true);
   });
 });
