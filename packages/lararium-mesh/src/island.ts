@@ -54,7 +54,7 @@ export function islandKeyOf(group: IslandGroup, space: string): string {
 export interface HandedWiki { readonly slug: string; readonly word: string; readonly maker: string }
 
 /** A wiki's key: its maker's relation and the word at its making. No renaming, no key turn and no restore moves it. */
-export const wikiKeyOf = (maker: string, word: string): string => islandKeyOf({ kind: "face", id: maker }, word);
+const wikiKeyOf = (maker: string, word: string): string => islandKeyOf({ kind: "face", id: maker }, word);
 
 /** The word a vessel runs a handed wiki under: its own word, then the head of its key, alike on every device. */
 const KEY_HEAD = 10;

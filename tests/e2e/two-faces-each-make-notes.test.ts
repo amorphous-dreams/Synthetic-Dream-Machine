@@ -9,6 +9,9 @@
  *   T2  the steward's page rests in the realm's folder, the engineer's in the engineer's own root, and neither folder holds both
  *   T3  the realm label still names the steward as the founder
  *   T4  the engineer's pour names the steward's folder as another maker's, never as a folder that failed to pour
+ *   T5  the steward shares its `notes`: the engineer opens both, `lar://notes/` its own and `lar://steward-notes/` the steward's, and a
+ *       word written in each stays in each, for both faces, on disk and through the door. Sharing takes a person's hand, so this leg
+ *       skips by name under an AI launcher and runs in CI.
  *
  * SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
  */
@@ -16,6 +19,7 @@ import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -46,6 +50,7 @@ const wear = async (face: number): Promise<void> => {
 
 describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes` ★", () => {
   beforeAll(async () => {
+    nameSeatSkip("two-faces-each-make-notes", ["T5 the steward shares its notes, and the engineer holds both"]);
     const root = mkdtempSync(join(stageDir(), "lares-two-notes-"));
     priorHome = process.env["HOME"];
     process.env["HOME"] = join(root, "home");
@@ -97,5 +102,27 @@ describe.skipIf(gaps.length > 0)("★ two faces of one house each make a `notes`
   test("T4: the engineer's pour names the steward's folder as another maker's, never as one that failed", () => {
     expect(lar.bootLog()).toContain(`realms/${SLUG}/wikis/${SLUG}: this folder holds another maker's "${SLUG}"`);
     expect(lar.bootLog()).not.toContain(`realms/${SLUG}/wikis/${SLUG}: no road pours it`);
+  });
+
+  test.skipIf(seatLaunched)("T5: shared, both open to the engineer, and a word written in each stays in each", async () => {
+    const theirs = (page: string): string => wikiTitle("steward-notes", `lar:///${PAGE}-${page}`), mine = (page: string): string => wikiTitle(SLUG, `lar:///${PAGE}-${page}`);
+    const get = async (title: string): Promise<string> => said(await lar.cli(["get", `title=${title}`, "json=false"]));
+    const put = async (title: string, words: string): Promise<void> => { const did = await lar.cli(["put", `title=${title}`, "create=true", `text=${words}`, "json=false"]); expect(did.code, said(did)).toBe(0); };
+    await wear(0);
+    const shared = await lar.cli(["wiki", "share", SLUG, "read=h1", "write=h1", "json=false"]);
+    say("h0 shares notes", shared);
+    expect(shared.code, said(shared)).toBe(0);
+    await wear(1);
+    expect(await get(theirs("h0"))).toContain(PAGES[0]!.words);
+    expect(await get(mine("h1"))).toContain(PAGES[1]!.words);
+    expect(await get(mine("h0")), "the steward's page never shows under my own word").not.toContain(PAGES[0]!.words);
+    await put(theirs("in-theirs"), "the engineer's word in the steward's notes");
+    await put(mine("in-mine"), "the engineer's word in its own notes");
+    await wear(0);
+    expect(await get(mine("in-theirs"))).toContain("the engineer's word in the steward's notes");
+    expect(await get(mine("in-mine"))).not.toContain("the engineer's word in its own notes");
+    const realm = wordsUnder(join(lar.root, "realms", SLUG, "wikis", SLUG)), own = wordsUnder(join(lar.root, "faces", "engineer", "wikis", SLUG));
+    expect([realm.includes("word in the steward's notes"), realm.includes("word in its own notes")]).toEqual([true, false]);
+    expect([own.includes("word in the steward's notes"), own.includes("word in its own notes")]).toEqual([false, true]);
   });
 });

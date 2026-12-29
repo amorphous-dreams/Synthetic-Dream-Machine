@@ -23,7 +23,7 @@ const bookOf = (own: string[], handed: HandedWiki[], opts: { within?: string; re
   const standing = [...SHIPPED, ...opts.hand ?? []];
   return islandBookOfRecords([...standing, ...derivedIslandLabels([...own, ...handed.map((h) => h.slug)], standing, handed, opts.within ?? null)], { realms: opts.realms ?? [] });
 };
-const reads = (book: ReturnType<typeof bookOf>, title: string) => { const folded = foldAddressParams({ title }, book); return folded.refusal?.reason ?? folded.params["recipe"]; };
+const reads = (book: ReturnType<typeof bookOf>, title: string) => { const folded = foldAddressParams({ title }, book); return folded.refusal?.reason ?? folded.params?.["recipe"]; };
 const PAGE = "ha.ka.ba/page", mara = given(MARA), bram = given(BRAM);
 
 describe("a handed wiki rests under a slug its key computes, and the word lives at the shore", () => {
