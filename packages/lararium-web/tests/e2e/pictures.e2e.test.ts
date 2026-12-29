@@ -126,3 +126,46 @@ test("a sound, a text and a picture wait in one tab; a second tab brings them fr
     for (const [, , bytes] of held) assert.ok(front.asked.includes(cidOf(bytes)), "the house's own door brought it");
   } finally { await context.close(); front.server.close(); }
 });
+
+test("a long text opened for editing shows no box until its words come; one line typed then keeps every word, across a reload", async () => {
+  const TITLE = "lar:///ha.ka.ba/walk/almanac", WORDS = "First light.\nHigh water.\nLast light.", BYTES = Buffer.from(WORDS);
+  const shelf = new Map<string, Buffer>(), front = await frontOf(shelf), context = await browser.newContext();
+  await armTestCustody(context, "pictures-edit");
+  const frame = `.tc-tiddler-edit-frame[data-tiddler-title*="${TITLE}"]`;
+  try {
+    const page = await context.newPage();
+    await page.goto(front.url);
+    await stood(page);
+    await page.evaluate((fields) => { const { wiki, Tiddler } = (window as unknown as Tw).$tw; wiki.addTiddler(new Tiddler(fields)); }, { title: TITLE, type: "text/plain", textCid: cidOf(BYTES), size: String(BYTES.length) });
+    await settled(page);
+    await show(page, [TITLE]);
+    await page.waitForSelector(lineOf(TITLE), { timeout: 30_000 });
+    // TiddlyWiki's own messages, as the pencil and the check mark send them.
+    const send = (type: string, title: string): Promise<void> => page.evaluate(([kind, name]) => {
+      const find = (w: any): any => w.getStoryList && w.storyTitle ? w : (w.children ?? []).map(find).find(Boolean);
+      find((window as unknown as Tw).$tw.rootWidget).dispatchEvent({ type: kind, param: name, tiddlerTitle: name });
+    }, [type, title] as const);
+    await send("tm-edit-tiddler", TITLE);
+    await page.waitForSelector(`${frame} .lar-draft-body-waits .lar-body-waits`, { timeout: 30_000 });
+    assert.equal(await page.locator(`${frame} .tc-tiddler-editor`).count(), 0, "no box stands over words nobody can see");
+    shelf.set(cidOf(BYTES), BYTES);
+    const second = await context.newPage();
+    await second.goto(front.url);
+    await stood(second);
+    await second.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title), TITLE, { timeout: 60_000 });
+    await show(second, [TITLE]);
+    await page.bringToFront();
+    await page.waitForSelector(`${frame} .tc-tiddler-editor`, { timeout: 60_000 });
+    const framed = await page.$(`${frame} .tc-tiddler-editor iframe`);
+    const box = framed ? (await (await framed.contentFrame())!.waitForSelector("textarea")) : await page.waitForSelector(`${frame} .tc-tiddler-editor textarea`);
+    assert.equal(await box.inputValue(), WORDS, "the box holds the whole text before a letter lands");
+    await box.focus(); await page.keyboard.press("Control+End"); await page.keyboard.type("\nMara was here.");
+    await page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler((window as unknown as Tw).$tw.wiki.findDraft(title))?.fields.text.endsWith("Mara was here."), TITLE, { timeout: 30_000 });
+    await send("tm-save-tiddler", await page.evaluate((title) => (window as unknown as Tw).$tw.wiki.findDraft(title) as string, TITLE));
+    await settled(page);
+    await page.reload();
+    await stood(page);
+    const kept = await page.waitForFunction((title) => (window as unknown as Tw).$tw.wiki.getTiddler(title)?.fields, TITLE, { timeout: 60_000 }).then((h) => h.jsonValue()) as Record<string, unknown>;
+    assert.deepEqual([kept["text"], kept["textCid"]], [`${WORDS}\nMara was here.`, undefined]);
+  } finally { await context.close(); front.server.close(); }
+});

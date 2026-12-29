@@ -5,6 +5,7 @@ import type { PortHeads, PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, P
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
 import { standBodies, type BodyRoad, type BodyState, type BodyWiki } from "./bodies-by-cid.js";
+import { draftsTakeWords } from "./draft-takes-words.js";
 import { islandSays, portBatches, PORT_MESSAGE_BYTES } from "./record-port-projection.js";
 import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 
@@ -599,6 +600,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     }
   };
   const bodies = standBodies(wiki as unknown as BodyWiki, { bytesOf, land: (tiddler) => { if (!closed) wiki.addTiddler(new opts.Tiddler(tiddler)); }, lanes: PICTURE_LANES });
+  const draftsRest = draftsTakeWords(wiki as never, opts.Tiddler as never);
 
   // WHAT THIS WIKI DID BEFORE THE PORT TOOK IT stands as seen, save an edit TiddlyWiki has yet to tell of: that one goes with the rest.
   for (const [title, count] of Object.entries(wiki.changeCount ?? {})) if (!Object.hasOwn(wiki.changedTiddlers ?? {}, title)) seen.set(title, count);
@@ -713,7 +715,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       refusedListeners.add(listener); return () => refusedListeners.delete(listener);
     },
     postPresence(beat: number, state?: unknown) { transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat, state }); },
-    close() { if (closed) return; closed = true; bodies.stop(); wiki.removeEventListener("change", onChange); savingWiki.removeEventListener("change", onAsk); [...told.keys()].forEach(tell); unsubscribe(); if (untap) untap();
+    close() { if (closed) return; closed = true; draftsRest(); bodies.stop(); wiki.removeEventListener("change", onChange); savingWiki.removeEventListener("change", onAsk); [...told.keys()].forEach(tell); unsubscribe(); if (untap) untap();
       for (const settle of [...calling.values(), ...[...hiding.values()].flat()]) settle({ status: "refused", reason: "port-closed" });
       calling.clear(); hiding.clear();
       transport.send({ type: "port:close", portId }); },

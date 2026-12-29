@@ -108,7 +108,7 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
     });
 
   test.each([["a long text", "text/vnd.tiddlywiki", new TextEncoder().encode("the ''whole'' book"), "this text waits for its bytes", "the <strong>whole</strong> book"], ["a sound", "audio/mpeg", PNG, "this sound waits for its bytes", dataOf(PNG).replace("image/png", "audio/mpeg")]])(
-    "%s waits by name, then reads on the page; a tag and an opened draft leave the record a pointer, never a blank page", async (_name, type, bytes, waits, drawn) => {
+    "%s waits by name, then reads on the page; a tag leaves the record a pointer, and an opened draft holds the words themselves, or the pointer where no words read", async (_name, type, bytes, waits, drawn) => {
       const { r, shelf, page, stored } = await stand({ title: TITLE, type, textCid: cidOf(bytes), size: String(bytes.length) });
       shelf.set(cidOf(bytes), bytes);
       expect(html(page, `{{${TITLE}}}`)).toContain(waits);
@@ -117,7 +117,9 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
       wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { title: DRAFT, "draft.of": TITLE, "draft.title": TITLE }));
       wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { tags: ["read"] }));
       await vi.waitFor(async () => { expect((await stored())["tags"]).toBeDefined(); expect(await r.composite.get(DRAFT)).not.toBeNull(); });
-      for (const title of [TITLE, DRAFT]) { const { tiddler } = (await r.composite.get(title))!; expect([title, tiddler["textCid"], tiddler.text]).toEqual([title, cidOf(bytes), undefined]); }
+      const read = async (title: string): Promise<unknown[]> => { const { tiddler } = (await r.composite.get(title))!; return [tiddler["textCid"], tiddler.text]; };
+      expect(await read(TITLE)).toEqual([cidOf(bytes), undefined]);
+      await vi.waitFor(async () => expect(await read(DRAFT)).toEqual(type === "audio/mpeg" ? [cidOf(bytes), undefined] : [undefined, new TextDecoder().decode(bytes)]));
       expect(html(page, `{{${DRAFT}}}`)).toContain(drawn);
     });
 

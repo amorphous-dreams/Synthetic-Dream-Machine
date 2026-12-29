@@ -71,7 +71,7 @@ export function bodyCid(fields: Fields): string | null {
 }
 
 /** Does the engine hold a body of this type as words? A type nobody names reads as wikitext. */
-const readsAsWords = (type: string): boolean => type === "image/svg+xml" || !ridesAsPointer(type);
+export const readsAsWords = (type: string): boolean => type === "image/svg+xml" || !ridesAsPointer(type);
 
 /** What a person calls a body of each type. */
 function kindOf(type: string): string {
@@ -90,11 +90,17 @@ export function bodyLine(title: string, type: string, state: unknown): string {
   return `${title}: this ${kind} waits for its bytes.`;
 }
 
+/** The title whose record the vessel already gave this page beside the hash: a draft asks through the page it began from, while that page names the same body. */
+function askedThrough(wiki: BodyWiki, title: string, cid: string): string {
+  const of = wiki.getTiddler(title)?.fields["draft.of"], page = typeof of === "string" ? wiki.getTiddler(of)?.fields : undefined;
+  return page && bodyCid(page) === cid ? of as string : title;
+}
+
 /** The fields of the body `page` names in this engine: its own tiddler's where the bytes stand, else null, and the wiki asks for them. */
 export function standingBody(wiki: BodyWiki, title: string, cid: string, type: string): Fields | null {
   const fields = wiki.getTiddler(BODY_PREFIX + cid)?.fields;
   if (fields?.["state"] === "here") return fields;
-  askBody(wiki, cid, type, title);
+  askBody(wiki, cid, type, askedThrough(wiki, title, cid));
   return null;
 }
 
