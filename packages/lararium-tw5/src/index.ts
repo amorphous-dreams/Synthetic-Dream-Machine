@@ -213,7 +213,7 @@ export { makeCabalRealmReactors, makeRealmFeedReactor, makeRealmClockReactor } f
 export type { CabalRealmVerbOptions, ResolveDaemonStore } from "./cabal-realm-verbs.js";
 // Verb-plane reactors (composite/repo-only — pono home is tw5, not node; both vessels hold them).
 export { makeInitWikiReactor, makeRetireWikiReactor, WikiRetireRefusal } from "./wiki-mint-handlers.js";
-export { makeDraftReactor, makePruneStaleReactor }    from "./wiki-draft-handlers.js";
+export { makeDraftReactor }    from "./wiki-draft-handlers.js";
 export { bagUriOf, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, readContainer } from "./meme-verbs.js";
 export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneEntries, tagTokens, carrierSlots, carrierSlotText, pageCarrier, memeGradient, slotHasLines, type ApertureEcho, type CarrierSlot, type MemeGradient } from "./read-gradient.js";
 export type { MemeVerbOptions } from "./meme-verbs.js";
@@ -248,7 +248,7 @@ export type { LaresMemeFace, MemeCheck } from "./types/lares-globals.js";
 export { storeMemeSink, compositeMemeSink } from "./meme-sinks.js";
 export { makeAddBagReactor, makeRemoveBagReactor } from "./wiki-compose-handlers.js";
 export type {
-  WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, PruneStaleOptions, WikiComposeOptions, DraftHandlerOptions,
+  WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, WikiComposeOptions, DraftHandlerOptions,
 } from "./wiki-handler-options.js";
 export { earlierCanonUri, joinCanonChains, retiredWikis, standNextCanon, standRetiredWiki, type CanonHome, type RetiredWiki } from "./canon-home.js";
 export { makeRotateRecipeReactor } from "./rotate-recipe.js";
