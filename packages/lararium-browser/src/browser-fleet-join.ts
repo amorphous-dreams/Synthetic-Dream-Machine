@@ -45,6 +45,7 @@ import {
 } from "./browser-vessel-identity.js";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 import { dropUnstoodFace, faceRecordPath, faceTreeStands } from "./browser-face-custody.js";
+import { petNameOrRefuse } from "./face-pet-name.js";
 import { browserFaceAtom, browserVesselFaceTagDoor, faceAddressSecretRecord, standBrowserFaceAtomSeed, type BrowserTagDoorWard } from "./browser-face-atom.js";
 
 /** A fleet join this browser refused, by name: a mesh reader's refusal, or this door's own. */
@@ -68,7 +69,9 @@ export type KeptFleetJoinDial = Pick<FleetJoinHearthDial, "charter" | "admit" | 
 export const dialRecord = (personaGroup: string): string => `dial:${personaGroup}`;
 
 /** What this browser keeps while its join stands pending; `landed` holds the answer that landed, awaiting the face's boot. */
-interface PendingJoin { readonly offer: FleetJoinOffer; readonly request: FleetJoinRequest; readonly sealSecret: string; readonly archive: string; readonly landed?: FleetJoinAnswer }
+interface PendingJoin { readonly offer: FleetJoinOffer; readonly request: FleetJoinRequest; readonly sealSecret: string; readonly archive: string; readonly landed?: FleetJoinAnswer;
+  /** The pet name the person chose for the face in this browser. It rests here under the face's own tree and crosses to nobody. */
+  readonly name?: string }
 
 /** A join that waits here, as a page may read it with every face locked: the face it joins, and what it waits on (the root
  *  holder's `answer` still to come, or the face's own `boot` over an answer already kept). */
@@ -146,14 +149,21 @@ export async function browserFleetJoinRequest(opts: {
   readonly offer: unknown; readonly idbName?: string;
   /** The route the tag door asks for the face's ward key: its mint, or its pop where it already stood here (`BrowserTagDoorWard`). */
   readonly ward?: BrowserTagDoorWard;
+  /** The pet name the face wears in this browser once its boot lands. */
+  readonly name?: string;
 }): Promise<FleetJoinRequest> {
+  const name = opts.name === undefined ? undefined : petNameOrRefuse(opts.name, "join a face to this browser");
   const idbName = opts.idbName ?? "lares:vessel";
   const offer = readFleetJoinOffer(opts.offer);
   if (isRefusal(offer)) throw new BrowserFleetJoinRefused(offer.refusal, "the offer does not read.");
   const pending = await readPending(idbName, offer.personaGroup);
   if (pending !== null) {
     const kept = readFleetJoinRequest(pending.request, offer);
-    if (!isRefusal(kept)) { await sayWaits(idbName, { face: offer.personaGroup, waitsOn: pending.landed ? "boot" : "answer" }); return kept; }
+    if (!isRefusal(kept)) {
+      if (name !== undefined && name !== pending.name) await withCustodyRecords(idbName, (records) => records.write(pendingRecord(offer.personaGroup), { ...pending, name } satisfies PendingJoin));
+      await sayWaits(idbName, { face: offer.personaGroup, waitsOn: pending.landed ? "boot" : "answer" });
+      return kept;
+    }
     throw new BrowserFleetJoinRefused("join-pending", "another fleet join stands pending for this face in this browser; land its answer, or abandon it.");
   }
   const atom = await browserFaceAtom(idbName, offer.personaGroup);
@@ -176,7 +186,7 @@ export async function browserFleetJoinRequest(opts: {
       vesselTag: browserVesselFaceTagDoor(idbName, opts.ward),
     });
     if (isRefusal(request)) throw new BrowserFleetJoinRefused(request.refusal, "the request this browser composed does not read back.");
-    const kept: PendingJoin = { offer, request, sealSecret: hex(seal.secret), archive: hive.archive };
+    const kept: PendingJoin = { offer, request, sealSecret: hex(seal.secret), archive: hive.archive, ...(name !== undefined ? { name } : {}) };
     await withCustodyRecords(idbName, async (records) => {
       if (await records.read(pendingRecord(offer.personaGroup)) !== undefined) throw new BrowserFleetJoinRefused("join-pending", "another fleet join for this face came to stand pending in this browser meanwhile.");
       await records.write(pendingRecord(offer.personaGroup), kept);
@@ -277,6 +287,11 @@ export async function browserFleetJoinKept(idbName: string, personaGroup: string
   const admit = carriedAdmitOfFleetJoin(landed);
   if (isRefusal(admit)) throw new BrowserFleetJoinRefused(admit.refusal, "the kept answer's device edge does not found this face.");
   return admit;
+}
+
+/** The pet name the person chose with the offer, for the boot that lands the face; null where they gave none. */
+export async function browserFleetJoinName(idbName: string, personaGroup: string): Promise<string | null> {
+  return (await readPending(idbName, personaGroup))?.name ?? null;
 }
 
 /**

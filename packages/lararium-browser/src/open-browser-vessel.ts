@@ -49,7 +49,7 @@ import { ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-do
 import { cosignPortWitness } from "@lararium/mesh/ward-cosign-gate";
 import { DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
 import { handActOf } from "@lararium/mesh/hand-refusal";
-import { personaMultitudeView } from "@lararium/mesh/persona-petname";
+import { personaMultitudeView, renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
 import { homeDials as standHomeDials, circleSeeks } from "@lararium/mesh/home-dials";
 import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
@@ -966,9 +966,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE RECORD AT REST, read before the island resolves: a joined face's overlay names the island its landing seeded.
   const bootKeys = await readBootKeys(idbName);
   const foundingAsk = admit ? null : foundingAskOf(bootKeys.bootstrap, opts.foundFace);
-  // A JOIN TAKES THE NEXT ORDINAL ON THE FACE INDEX, and carries no pet name of its own: a name a founding left there before it
-  // died (`face-pet-name.ts`) clears first, so the joined face never reads as a face that never stood.
-  if (admit) await clearNamesNoFaceTook(await makeBrowserPersonaPetnameStore(idbName), (await readFaceIndexEntries(idbName)).length);
+  // A JOIN TAKES THE NEXT ORDINAL ON THE FACE INDEX: a name an act that died left there clears first (`face-pet-name.ts`), and the
+  // pet name the person chose for the joined face (`faceName`) rests there before anything reads the face.
+  if (admit) {
+    const names = await makeBrowserPersonaPetnameStore(idbName), next = (await readFaceIndexEntries(idbName)).length;
+    await clearNamesNoFaceTook(names, next);
+    if (opts.faceName !== undefined) await renameOwnPersona(names, await browserFaceOrdinal(idbName, admit.personaGroupId) ?? next, petNameOrRefuse(opts.faceName, "join a face to this browser"));
+  }
   const joinedOverlay = await joinedOverlayOfBoot(idbName, bootKeys.bootstrap, opts.face, admit !== undefined || foundingAsk !== null);
   let nexusPubkey: string;
   if (admit) {

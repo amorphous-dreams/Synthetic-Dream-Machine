@@ -180,8 +180,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     },
     /** Open this tab's session; `resume` names an earlier greeting, which a respawned vessel refuses by name. */
     hello(boot: VesselBoot, resume?: { readonly ownerEpoch: string; readonly sessionId: string }): void {
-      // A join the person finishes names the face this session wears; the tab selects it once that face admits (`status{face}`).
-      const face = boot.finishJoin ?? tabFace();
+      const face = tabFace();
       // THE TAB'S ONE NAME (`page/tab-name.ts`): a reload sends it, a duplicate of a living tab sends its own.
       const send = (tabSession: string): void => post({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession, boot, ...(face ? { face } : {}), ...(resume ? { resume } : {}) });
       const name = helloTabName();
@@ -206,7 +205,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
-    joinOffer: (text: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text })),
+    joinOffer: (text: string, name?: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text, ...(name !== undefined ? { name } : {}) })),
     joinAnswer: (text: string) => call<JoinAnswerReply>((callId) => ({ t: "join:answer", callId, text })),
     joinAbandon: (face: string) => call<JoinAbandonReply>((callId) => ({ t: "join:abandon", callId, face })),
     // ── leaf-fleet (Leaf-Wright): the root holder's three verbs (`fleet/fleet-root-door` `FleetRootPort`) ──
