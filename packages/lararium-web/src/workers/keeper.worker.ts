@@ -6,4 +6,5 @@ import { standKeeperDoors } from "./keeper-doors.js";
 
 registerWorkerErrorRelay("keeper-worker");
 
-standKeeperDoors()(self);
+const attach = standKeeperDoors();
+attach(self);
