@@ -46,12 +46,14 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
 
   test("both change one line: Ana's draft keeps hers, and Ben's stands beside it as a copy that asks for nothing", async () => {
     const k = await kitchen(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
-    await k.ben({ text: "one\nTWO ben\nthree\nFOUR ben\n", caption: "old" });
+    await k.ben({ text: "one\nTWO ben\nthree\nFOUR ben\n", caption: "old", modifier: "81b0e2c8ae58" });
     expect([k.state(), k.asks().clashes]).toEqual(["clash", ["text"]]);
+    k.a.wiki.addTiddler({ title: "$:/status/UserName", text: "bf7c7adfb525" });
     k.answers().accept(D, k.asks().seen); await k.a.rest();
     expect([k.a.says(D), k.state()]).toEqual(["one\nTWO ana\nthree\nFOUR ben\n", "still"]);
     const [copy, ...more] = k.drafts().filter((title) => title !== D);
     expect([more, k.a.says(copy!), k.state(copy!), k.fork(copy!)]).toEqual([[], "one\nTWO ben\nthree\nFOUR ben\n", "copy", undefined]);
+    expect([copy, k.a.wiki.getTiddler(copy!)!.fields["modifier"]], "the copy rests on Ana's desk and still names Ben as its writer").toEqual([expect.stringMatching(/^Draft of 'Soup' by bf7c7adfb525 #/), "81b0e2c8ae58"]);
   });
 
   test("Ben saves again while Ana reads the preview: she takes what she saw, and his newer words raise it anew", async () => {

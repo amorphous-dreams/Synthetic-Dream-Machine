@@ -35,8 +35,9 @@ describe.skipIf(wikiSkip)(`names draw from the private book${skipNote}`, () => {
     wiki.addTiddler({ title: "Draft", "draft.of": "Page", "draft.title": "Page", "lar-conflict-actor": "actor", modifier: key });
     const badge = wiki.renderText("text/plain", "text/vnd.tiddlywiki", `${globals}\n${body("parallel-drafts-badge")}`, { variables: { currentTiddler: "Page" } });
     expect(badge).toContain("Pal");
+    wiki.addTiddler({ title: "$:/status/UserName", text: key });
     const draftTitle = wiki.renderText("text/plain", "text/vnd.tiddlywiki", body("draft-attribution"), { variables: { "draft-title": "Page" } }).trim();
-    expect(draftTitle).toBe("Draft of 'Page'");
+    expect(draftTitle).toBe(`Draft of 'Page' by ${key}`);
   });
   test("the naming button creates a book entry and opens its editor", async () => {
     const house = await rig({ as: "names-button", personal: true, shore: true });
