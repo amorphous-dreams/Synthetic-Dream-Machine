@@ -20,17 +20,22 @@ type: text/vnd.tiddlywiki
 
      In memory a page calls its section by whole address, ``<<~ kahea ahu slot=`lar:///page#/slot`>>``; its file and its edit box
      show ``slot=`#/slot` ``. Either spelling draws here.
+     A page whose title opens no `lar:` address keeps its calls short. There a call inside a section carries its whole path from
+     the page (`#/two/in` inside `#/two`), and `lar.section.rooted` reads it so; a bare leaf joins the section it stands in.
      A page nobody cut into sections holds a section's words between the marks. The rule hands them over as `body`, and they
      draw where no tiddler stands at the section's address (`_ahu-typed`). Drawing writes nothing.
      lar-sigil.ts routes compound forms: name="kahea~ahu", slot=`#/slot`. The old arrow tail
      now rides as a named ``to=`uri` `` (the delegate address). -->
 
 \function lar.section.under(slot)
-[<currentTiddler>lar.uri:fragment[]then[/]] ~[[#/]] +[addprefix<currentTiddler>] =[<slot>search-replace::regexp[^#/],[]] +[join[]]
+[<currentTiddler>search:title:literal[#/]then[/]] ~[[#/]] +[addprefix<currentTiddler>] =[<slot>search-replace::regexp[^#/],[]] +[join[]]
 \end
 
+\function lar.section.beneath() [<currentTiddler>addsuffix[/]]
+\function lar.section.rooted(slot) [<currentTiddler>split[#/]first[]addsuffix<slot>prefix<lar.section.beneath>]
+
 \function lar.section(slot to)
-[<to>!match[]!regexp[^lar:///unknown]] ~[<slot>regexp[^lar:]] ~[lar.section.under<slot>]
+[<to>!match[]!regexp[^lar:///unknown]] ~[<slot>regexp[^lar:]] ~[lar.section.rooted<slot>] ~[lar.section.under<slot>]
 \end
 
 \widget ~ahu(slot:"" to:"" body:"")
