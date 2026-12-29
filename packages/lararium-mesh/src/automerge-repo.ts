@@ -10,7 +10,7 @@ import { binaryToDocumentId, interpretAsDocumentId, parseAutomergeUrl, Repo, typ
 import { hex } from "./crypto.js";
 import { sedimentreeId, type DocumentAddress, type DocumentBackend } from "./document-backend.js";
 import { mendingBackend } from "./repo-mending.js";
-export { owedTitles, restOwed } from "./repo-mending.js";
+export { owedTitles, owingDocuments, restOwed } from "./repo-mending.js";
 export { decodeHeads, interpretAsDocumentId, isValidAutomergeUrl, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "@automerge/automerge-repo";
 export type { AutomergeUrl, BinaryDocumentId, DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
 

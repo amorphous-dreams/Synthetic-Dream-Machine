@@ -20,12 +20,17 @@ type Callable = Record<string, (...args: unknown[]) => unknown>;
 const MENDS = new WeakMap<object, () => Promise<void> | null>();
 /** The titles whose words the store never took, by Repo. */
 const OWES = new WeakMap<Repo, (documentId?: string) => string[]>();
+/** The documents whose words the store refused, by Repo. */
+const DOCS = new WeakMap<Repo, () => string[]>();
 
 /** Try again what this handle's store refused. Null where nothing waits; rejects with the store's reason where it still refuses. */
 export const restOwed = (handle: object): Promise<void> | null => MENDS.get(handle)?.() ?? null;
 
 /** The titles of the words a store refused and still owes, in one document or in every one this Repo holds. */
 export const owedTitles = (repo: Repo, documentId?: string): string[] => OWES.get(repo)?.(documentId) ?? [];
+
+/** The documents a store refused words of and has not taken since. */
+export const owingDocuments = (repo: Repo): string[] => DOCS.get(repo)?.() ?? [];
 
 /** Every method a handle carries, its own and its class's. */
 function methodsOf(handle: object): string[] {
@@ -169,6 +174,7 @@ export function mendingBackend(backend: DocumentBackend, ids: { idAt(address: st
       await shutdown();
     })();
     OWES.set(repo, titles);
+    DOCS.set(repo, () => [...owed.keys()].map(ids.idAt));
   };
   return { backend: noting, mend };
 }
