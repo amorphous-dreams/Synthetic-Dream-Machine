@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the state tiddlers a page draws a face's Nexuses from"
 source-file   = "packages/lararium-tw5/src/nexus-panel.ts"
-source-sha256 = "sha256:0660489fda942fa3f996f37e3bf6683c5528c7c8b2ab954bc6fb984f2a01f487"
+source-sha256 = "sha256:1d84e01f10c4109a6d08e5ad0d967922bbd1792b2ccd214ccb7af6fca62d4de4"
 title         = "lar:///ha.ka.ba/lararium/tw5/nexus-panel"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/nexus-panel"
@@ -21,6 +21,6 @@ uri-path      = "ha.ka.ba/lararium/tw5/nexus-panel"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-NSnNPKjlKQ48P6d344KmBUIHV3wjM2xfR4CPsZI5nU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q-_oU0hVxfj_uJbYk2yQdMBkzAmA07ztbJqCtW2GyS4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
