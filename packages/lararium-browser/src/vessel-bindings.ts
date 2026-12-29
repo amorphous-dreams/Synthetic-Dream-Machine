@@ -13,11 +13,13 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/vessel-bindings
  */
-import type { DocHandle, Repo } from "@lararium/mesh/automerge";
+import type { AutomergeUrl, DocHandle, Repo } from "@lararium/mesh/automerge";
 import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
+import { floorPagesOf } from "@lararium/mesh/floor-manifest";
+import { floorMountOf, genesisFloorCidOf } from "@lararium/mesh/floor-pin";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { hearSlotNotices } from "@lararium/mesh/slot-notice";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
@@ -31,6 +33,7 @@ import { VotumWaits } from "@lararium/keyhive/face-intent-door";
 import { faceVotums, type FaceVotums } from "@lararium/keyhive/face-votums";
 import { hivesOverPort, serveHives } from "@lararium/keyhive/hive-port";
 import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
+import { HOUSE_READS, standHouseReads } from "@lararium/keyhive/house-reads";
 import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
 import { censusOf, reachedWikis } from "@lararium/keyhive/reached-wikis";
 import { gateOf } from "@lararium/keyhive/verb-gate";
@@ -45,6 +48,9 @@ import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { isVerbRefusal, VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { DyadReader } from "@lararium/keyhive/dyad-reader";
 import { LEAVE_FOR_FACE, effectiveRecipeOf, makeCatalogAccessor, type DaemonVmCore, type IslandContext, type LeaveInput, type VerbTable, type WiredDaemon } from "@lararium/tw5";
+
+import { browserCidShore, workerHouseOrigin } from "./browser-cid-shore.js";
+import { landCasBlobInOpfs, readCasBlobFromOpfs } from "./browser-genesis.js";
 
 type SeatsHeard = Parameters<DaemonVmCore["onWikiSeatsMoved"]>[0];
 
@@ -100,6 +106,9 @@ export interface VesselBindings {
   heed(): void;
   stop(): void;
 }
+
+/** Pages by their address: this vessel's own store, then the house that served the page. */
+const pages = browserCidShore({ readLocal: readCasBlobFromOpfs, land: landCasBlobInOpfs, origin: workerHouseOrigin() });
 
 export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings {
   const { repo, auth, grants, secretHome, dyadReading } = ports;
@@ -181,7 +190,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
       catalog: ctx.catalogUrl ? makeCatalogAccessor(repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, floor: ctx.floorUrl ? makeCatalogAccessor(repo, ctx.floorUrl) : null,
     }))?.record ?? null;
     const road = standCallRoad({
-      repo, composite, verifier: () => verifier, names, house: at.registry, asksItself: (verb) => Object.hasOwn(HOUSE_VERBS, verb),
+      repo, composite, verifier: () => verifier, names, house: at.registry, asksItself: (verb) => Object.hasOwn(HOUSE_VERBS, verb) || HOUSE_READS.has(verb),
       gate: gateOf({ worn: auth.atom ? { key: auth.atom.key, handleIndex: auth.handleIndex } : null, siblings: () => siblings, intents: (key) => vota?.doors.open(key) === true }),
       grants: wikiGrants({ ...house, verifier: () => verifier, recipeOf, names }),
       // THE WORN FACE'S WIKIS GO BY THEIR SLUG, a face's beside it under its own hat; the herm stands once for every face.
@@ -247,6 +256,15 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
       onStop: (stop) => { stops.push(stop); }, log: (line) => console.log(`[votum] ${line}`),
     });
     const doors = vota;
+    standHouseReads(at.registry, {
+      repo, callingFace: bindings.callingFace, shows: doors.shows,
+      // This vessel reads no charter, so a call names the Nexus whose table it reads.
+      nexus: async () => null,
+      canon: async (bag) => {
+        const house = grants.floorUrl ? (await repo.find<LarDoc>(grants.floorUrl as AutomergeUrl)).doc() : null, floor = floorMountOf(house, DAEMON_WIKI_SLUG) ?? genesisFloorCidOf(house);
+        return floor === null ? null : floorPagesOf(floor, pages, bag);
+      },
+    });
     at.registry.register(LEAVE_FOR_FACE, async (args, context) => await doors.leave(ctx)({ ...(args as unknown as Omit<LeaveInput, "ctx">), ctx: context }) as unknown as Record<string, unknown>);
     doors.doors.serve();
     if (bindings.faceComposed) void bindings.standSeat(ctx).then(async (seat) => {

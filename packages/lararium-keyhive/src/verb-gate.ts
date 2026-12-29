@@ -23,17 +23,19 @@ import { FACE_LANE_VERBS } from "./face-lane.js";
 export const FACE_NEUTRAL_VERBS: Readonly<Record<string, string>> = Object.freeze({
   "ddate": "reads the house calendar off the date its arguments name; reads no clock and closes over no face's key, provider, mint or slot document",
   "realm-clock": "reads the realm's public lease slots off the vessel's daemon layer; closes over no face's key, provider, mint or slot document",
+  "offer-list": "reads the Nexus's offer table, which every member reads, against house canon; closes over no face's key, provider, mint or slot document",
+  "offer-show": "reads one offer of that same table against house canon, under the same reasons",
   "realm-feed": "rolls the presenter's own leaf slot on the vessel's daemon layer, its writer bound to the presenter by the face→leaf bond; closes over no face's key, provider, mint or slot document",
 });
 
 /**
  * THE INTENT ENTRIES A LIT SIBLING CLEARS: main's store-door entries that word and read a votum on the session face's own plane,
- * under that face's own atom (`intent-issue`, `intent-show`). Where the fence reads a routed entry (one that addresses a wiki,
+ * under that face's own atom (`intent-issue`, `intent-show`), and the card's read of that plane (`intent-view`). Where the fence reads a routed entry (one that addresses a wiki,
  * or rides off the local channel: the dispatcher's `admitRouted`), these clear for a lit sibling only while its door stands,
  * so only while its proven planes mount; every other face entry still meets the fence there. A routed entry the fence does not
  * read clears on its session alone, and main binds it to the session's worn face (`worn.ordinal`), never another face.
  */
-export const FACE_INTENT_ENTRIES: ReadonlySet<string> = new Set(["intent-issue", "intent-show"]);
+export const FACE_INTENT_ENTRIES: ReadonlySet<string> = new Set(["intent-issue", "intent-show", "intent-view"]);
 
 /** True for a claim that names a DID or a bare 32-byte key, false for a label that names no face. */
 const namesADid = (claim: string): boolean => /^did:/i.test(claim.trim()) || /^[0-9a-f]{64}$/.test(bareId(claim));
@@ -103,8 +105,9 @@ export function verbGate(house: GatedHouse): VerbFence {
       // EACH ACT MEETS THE FENCE BY ITS OWN NAME: a `call` passes as an envelope, and every verb it runs comes off this
       // same table (`VerbTable.get`), which asks this check again under that verb. An act outside the lane refuses there.
       if (context.local === true && key !== undefined
-        // A `call` reads which act its word names (`wiki-carriers`) before that act runs, so the lookup passes as the call did.
-        && (verb === "call" || verb === "wiki-carriers" || verb === LEAVE_FOR_FACE || FACE_LANE_VERBS.has(verb))
+        // A `call` reads which act its word names (`wiki-carriers`) before that act runs, and a `:visit` asks each wiki its half
+        // (`wiki-visited`), so both pass as the call did; each wiki's own grant then answers for the face that asks.
+        && (verb === "call" || verb === "wiki-carriers" || verb === "wiki-visited" || verb === LEAVE_FOR_FACE || FACE_LANE_VERBS.has(verb))
         && (key === mine
           || (siblings.has(key) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
       // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over

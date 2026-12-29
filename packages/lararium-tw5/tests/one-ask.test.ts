@@ -13,7 +13,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { islandBookOf } from "@lararium/mesh/island";
 import { composeWikiEngine, composeWikiEngineSource, type WikiEngine } from "../src/wiki-engine.js";
-import { makeFilterWatchReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiVisitedReactor, type TiddlerVerbOptions, type VisitedEngine } from "../src/tiddler-verbs.js";
+import { makeFilterWatchReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, visitedOptions, makeWikiFilterReactor, makeWikiVisitedReactor, type TiddlerVerbOptions, type VisitedEngine } from "../src/tiddler-verbs.js";
 import { wikiCard, type ReachedWiki, type WikiDirectory } from "../src/wiki-directory.js";
 import { addressedAnswer } from "../src/answer-address.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -266,6 +266,18 @@ describe.skipIf(wikiSkip)(`a visit in the visited wiki's own island${skipNote}`,
     expect([await said("A secret boat", { visit: true }), await said("A secret boat", {})]).toEqual(["null", expect.stringContaining("A secret boat")]);
     expect((await serve("wiki-filter", { recipe: "notes", filter: "[search[boat]sort[title]]" }, { visit: true }))["titles"]).toEqual(["lar:///ha.ka.ba/boats/skiff", "Notes boat", "Notes canon boat", "Shelf boat"]);
     await expect(serve("tiddler-put", { recipe: "notes", title: "Notes boat", text: "mine" }, { visit: true })).rejects.toMatchObject({ reason: "cross-face-write-refused" });
+  });
+
+  test("RED: a visit to a daemon wiki reads, though the layer it saves in goes by a name in the temp layer no visit reads; a write there and its preview refuse alike", async () => {
+    const road = await (await house([])).directory.wikis.find((w) => w.realm === "engineer")!.open("engineer") as Extract<VisitedEngine, { readonly ask?: undefined }>;
+    const { opts, end } = await visitedOptions(road.opts); downs.push(end);
+    const read = async (from: TiddlerVerbOptions, title: string) => JSON.stringify((await makeTiddlerGetReactor(from)({ recipe: "default", title }, ctx()))["tiddler"]);
+    const pointer = "lar:///ha.ka.ba/lararium/config/current-wiki-bag", title = "Engineer's boat";
+    expect([await read(road.opts, pointer), await read(road.opts, "Engineer's own boat")], "CONTROL: its own face").toEqual([expect.stringContaining("/working"), expect.stringContaining("own boat")]);
+    expect([await read(opts, pointer), await read(opts, "Engineer's own boat"), await read(opts, title)]).toEqual(["null", "null", expect.stringContaining("a boat in Engineer's boat")]);
+    const put = (more: object) => makeTiddlerPutReactor(opts)({ recipe: "default", title, text: "mine", ...more }, ctx()).then(() => "landed", (cause: Error) => cause.message);
+    expect(await put({})).toContain("no default writable layer stands");
+    expect(await put({ dry: "summary" })).toBe(await put({}));
   });
 
   test("RED: cards that crossed answer `:visit`: the island asks back for each wiki by the seat its card names", async () => {

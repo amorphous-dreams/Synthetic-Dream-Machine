@@ -10,8 +10,9 @@
  *   V5 a page that stands the herm holds the place's canon and saves into the herm's own working layer
  *   V6 each face's daemon wiki answers from one engine: its page's, or a worker's that an errand wakes and an arriving page sends off
  *   V7 a page that shows a face's daemon wiki beside its own reads it through a worker's port, which an arriving page leaves standing
- *   V8 each face reads the other's daemon and named wikis by address, lists every wiki and searches them all in one ask, none of it at the
- *      daemon island; a visit reads no private layer and writes nothing, and a face that shuts answers no visit
+ *   V8 each face reads the other's daemon and named wikis by address, lists every wiki and searches them all in one ask; a visit
+ *      reads no private layer, and a face that shuts answers none
+ *   V9 each face reads its own intents, and a Nexus's offers, with no island of the house between
  *   V4 a page that left stands no wiki again under its old session, and the vessel still closes
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
@@ -133,18 +134,18 @@ beforeAll(async () => {
       const NAMED = "lar://lararium/two.faces.visit/named", OWN = "lar:///two.faces.visit/own", KEPT = "lar:///two.faces.visit/kept";
       for (const [face, pet] of [[a, "amber"], [b, "birch"]] as const) {
         for (const title of [NAMED, OWN]) steps(`${pet} puts ${title}`, await v.surfaceOf(face)!.call("daemon", "put", { title, text: `driftwood of ${pet}`, create: "true" }));
-        steps(`${pet} keeps`, await v.surfaceOf(face)!.call("daemon", "put", { title: KEPT.replace("lar:///", "lar://lararium/"), layer: "personal", text: `secret of ${pet}`, create: "true" }));
+        steps(`${pet} keeps`, await v.surfaceOf(face)!.call("daemon", "put", { title: KEPT.replace("lar:///", "lar://lararium/"), bag: "personal", text: `secret of ${pet}`, create: "true" }));
       }
-      {
-        for (const [face, pet, other] of [[a, "amber", "birch"], [b, "birch", "amber"]] as const) {
-          const call = (verb: string, params: Record<string, unknown>) => v.surfaceOf(face)!.call("daemon", verb, params);
-          seen[`${pet} visits`] = {
-            own: await call("get", { title: `${other}:${OWN}` }), named: await call("get", { title: `lar://${other}@lararium/two.faces.visit/named` }),
-            kept: await call("get", { title: `lar://${other}@lararium/two.faces.visit/kept` }), drawn: await call("get", { title: `${other}:${OWN}`, form: "html" }),
-            layers: await call("get", { title: `${other}:lar:///`, layers: "true" }),
-            cards: await call("get", { filter: "[all[wikis]]", all: "true" }), all: await call("get", { filter: "[all[wikis]] :visit[search[driftwood]]", all: "true" }),
-          };
-        }
+      for (const [face, pet, other] of [[a, "amber", "birch"], [b, "birch", "amber"]] as const) {
+        const call = (verb: string, params: Record<string, unknown>) => v.surfaceOf(face)!.call("daemon", verb, params);
+        seen[`${pet} visits`] = {
+          own: await call("get", { title: `${other}:${OWN}` }), named: await call("get", { title: `lar://${other}@lararium/two.faces.visit/named` }),
+          kept: await call("get", { title: `lar://${other}@lararium/two.faces.visit/kept` }),
+          layers: await call("lar:///engine.layer.reads", { title: `${other}:lar:///` }),
+          put: said[`${pet} keeps`], intents: await call("lar:///face.intent.reads", {}), offers: await call("lar:///realm.offer.shows", { nexus: "nexus-of-no-offers" }), untabled: await call("lar:///realm.offer.shows", {}),
+          mine: await call("get", { title: "lar://lararium/two.faces.visit/kept" }),
+          cards: await call("get", { filter: "[all[wikis]]" }), all: await call("get", { filter: "[all[wikis]] :visit[search[driftwood]]" }),
+        };
       }
       mark = performance.now();
       const atHerm = await tab(v, a, "tab-herm", "herm");
@@ -153,10 +154,10 @@ beforeAll(async () => {
       save(atHerm, TITLE, "words of the place");
       seen["herm reads"] = reads(atHerm, TITLE);
       await v.pool.closeSession("tab-herm");
+      seen["again"] = await tab(v, b, "tab-b").then(() => "stands", (err: unknown) => String(err));
       lockFaceCustody(idbName, b);
       await v.faceProviders.drop(b, "the face locked");
       seen["shut"] = await v.surfaceOf(a)!.call("daemon", "get", { title: `birch:${OWN}` });
-      seen["again"] = await tab(v, b, "tab-b").then(() => "stands", (err: unknown) => String(err));
     } finally { await v.close(); }
     const again = await boot(a);
     try { seen["a rested"] = reads(await tab(again, a, "tab-a2"), TITLE); } finally { await again.close(); }
@@ -191,12 +192,21 @@ test.for([["worn", "words of A"], ["beside", "words of B"]])("V7 the %s face's d
 });
 test.for([["amber", "birch"], ["birch", "amber"]])("V8 %s visits %s", ([pet, other]) => {
   const at = seen[`${pet} visits`] as Record<string, any>, text = (key: string): string => JSON.stringify(at[key]);
-  for (const key of ["own", "named", "drawn"]) expect(text(key), key).toContain(`driftwood of ${other}`);
-  expect(text("kept"), "a private layer stays home").not.toContain("secret");
+  for (const key of ["own", "named"]) expect(text(key), key).toContain(`driftwood of ${other}`);
+  expect(at["put"], "the private words landed first").toMatchObject({ status: "answered", answer: { layer: "personal" } });
+  expect([text("mine").includes(`secret of ${pet}`), at["kept"].status, text("kept").includes("secret")], "a private layer answers its own face alone").toEqual([true, "answered", false]);
   expect(text("cards")).toContain(`${other}:lar:///`);
+  expect(at["layers"], text("layers")).toMatchObject({ status: "answered", answer: { visit: true } });
+  expect(text("layers")).not.toContain("/temp");
   for (const face of [pet, other]) expect(text("all"), "one ask reads both daemon wikis").toContain(`${face}:${"lar:///two.faces.visit/own"}`);
-  expect(at["all"].out ?? at["all"]).not.toMatchObject({ failed: [expect.anything()] });
+  expect(text("all")).toContain("two.faces.visit/named");
+  expect(at["all"].answer.visited.failed, text("all")).toEqual([]);
 });
-test("V8 no visit, card or search reached the daemon island", () => { expect(seen["crossed"]).toEqual([]); });
+test.for([["amber"], ["birch"]])("V9 %s reads its own intents and an offer table at the vessel", ([pet]) => {
+  const at = seen[`${pet} visits`] as Record<string, any>;
+  expect(at["intents"], JSON.stringify(at["intents"])).toMatchObject({ status: "answered", answer: { standing: "stands", entries: [] } });
+  expect(at["offers"], JSON.stringify(at["offers"])).toMatchObject({ status: "answered", answer: { nexus: "nexus-of-no-offers", offers: [] } });
+  expect(at["untabled"], JSON.stringify(at["untabled"])).toMatchObject({ status: "refused", reason: "offer-no-nexus" });
+});
 test("V8 a face that shut answers no visit", () => { expect(JSON.stringify(seen["shut"])).toContain("face-not-open"); });
 test("V4 a page that left stands nothing under its old session", () => { expect(seen["again"]).toContain("session-ended"); });
