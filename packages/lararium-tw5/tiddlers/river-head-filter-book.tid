@@ -1,0 +1,5 @@
+title: $:/config/lares/RiverHeadFilters/book
+tags: $:/tags/lares/RiverHeadFilter
+type: text/vnd.tiddlywiki
+
+[function[lar.river.book]then[lar:///ha.ka.ba/lararium/templates/river/head/book]]

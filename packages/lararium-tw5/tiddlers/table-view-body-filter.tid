@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/table
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: lar:///ha.ka.ba/config/ViewTemplateBodyFilters/grain
+type: text/vnd.tiddlywiki
+
+[tag[$:/tags/lares/Table]] :filter[lar.lens[folded]count[]match[0]] +[then[lar:///ha.ka.ba/lararium/templates/table/body]]
