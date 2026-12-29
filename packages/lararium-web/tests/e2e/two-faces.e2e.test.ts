@@ -12,6 +12,7 @@
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
+import { appendFileSync } from "node:fs";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
@@ -21,13 +22,15 @@ type Tw = { $tw: any; lares: any; heard?: string[] };
 // clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
 const FOREVER = { timeout: 0 };
 let preview: ChildProcess | undefined, browser: Awaited<ReturnType<typeof chromium.launch>>, context: BrowserContext, one: Page, two: Page, baseUrl = "";
+/** `LAR_WALK_SAYS=<file>` keeps each step and each page's console line as it lands. */
+const say = (line: string): void => { if (process.env["LAR_WALK_SAYS"]) appendFileSync(process.env["LAR_WALK_SAYS"], `${line}\n`); };
 const loads = new Map<Page, number>();
 
 const open = async (): Promise<Page> => {
   const page = await context.newPage();
   page.setDefaultTimeout(0); loads.set(page, 0);
   page.on("load", () => loads.set(page, loads.get(page)! + 1));
-  page.on("console", (m) => { if (process.env["LAR_WALK_SAYS"]) console.log(`[${page === one ? "one" : "two"}] ${m.text().slice(0, 400)}`); });
+  page.on("console", (m) => say(`[${page === two ? "two" : "one"}] ${m.text().slice(0, 400)}`));
   return page;
 };
 const stood = async (page: Page): Promise<void> => {

@@ -9,7 +9,7 @@
  *       tab still writes. A face it already wears moves nothing; a face this browser lacks stands no line.
  *   FF4 RED each face's frames, answers and home word reach that face's own tab alone, and a late tab catches up on its own face's.
  *   FF5 RED one ask pressed by two tabs under two faces answers the tab whose face's surface raised it.
- *   FF6 RED a tab that names no face opens under the face a person last chose here, though the vessel booted another.
+ *   FF6 a tab that names no face opens under the face a person last chose here, though the vessel booted another.
  *       CONTROL: before any choice it opens under the booted one.
  *   FF7 RED each tab's status names its own face's trail.
  *
@@ -121,7 +121,7 @@ describe("a choice turns one tab", () => {
     expect(JSON.stringify(await wear(s.b, 7))).toContain("verb-not-held");
   });
 
-  test("FF6 RED a tab naming no face opens under the last chosen one — CONTROL: before a choice, under the booted one", async () => {
+  test("FF6 a tab naming no face opens under the last chosen one — CONTROL: before a choice, under the booted one", async () => {
     const s = await twoLit("remembered");
     const named = (t: Tab): string[] => t.all("status").flatMap((m) => (m.status.face !== undefined ? [m.status.face] : []));
     const before = s.sit();
