@@ -551,9 +551,9 @@ async function evaluate(
     recordsAbsent: !group.includes(uri),
     // Only a standing page whose own drawing reads back whole compares here: a second reading of a broken one would fence it, and
     // the arriving fence would then pass for words the records already hold.
-    sameWords: () => {
+    sameWords: (drawn = text) => {
       if (currentText === "" || canonicalizeCarrierText(uri, currentText) !== currentText) return false;
-      const arriving = canonicalizeCarrierText(uri, text, true);
+      const arriving = canonicalizeCarrierText(uri, drawn, true);
       return arriving !== null && arriving === canonicalizeCarrierText(uri, currentText, true);
     },
   }, input.ops);

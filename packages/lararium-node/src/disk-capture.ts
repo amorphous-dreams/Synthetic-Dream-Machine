@@ -149,7 +149,9 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   if (landed !== null && "why" in landed && landed.records !== undefined) {
     const why = landed.why.replace(`${uri}: `, "");
     const drafts = await standDrafts(deps, from, heldOf, landed.records, [], "", why);
-    if (drafts.length === 0) return refused(why);
+    // NO DRAFT MEANS NO WORD OF ITS OWN: a copied file, once its page stands under the address it arrived at. Where this layer holds that
+    // page, the file takes the page's own title at the next reading.
+    if (drafts.length === 0) return landed.records.every((r) => (deps.restsIn?.(String(r["title"])) ?? bagId) === bagId) ? { kind: "landed" } : refused(why);
     deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${why}; its words stand as ${drafts.join(", ")}`);
     return { kind: "drafted", drafts };
   }
