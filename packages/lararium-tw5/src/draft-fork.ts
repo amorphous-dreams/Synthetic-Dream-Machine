@@ -28,9 +28,10 @@ interface Engine { readonly $tw: { readonly wiki: {
 
 /**
  * `still` the page says what it said, or nothing the draft lacks · `moved` its changes join the draft cleanly · `clash` one line or field moved in
- * both · `page-gone` the page left · `no-fork-point` nobody can say what changed · `copy` the other hand's words, kept beside a draft.
+ * both · `page-gone` the page left · `no-fork-point` nobody can say what changed · `copy` the other hand's words, kept beside a draft ·
+ * `renamed` a pointer stands at the page's former name (`forward-to`), and its words never read as the page's: the draft follows first.
  */
-export type DraftState = "still" | "moved" | "clash" | "page-gone" | "no-fork-point" | "copy";
+export type DraftState = "still" | "moved" | "clash" | "page-gone" | "no-fork-point" | "copy" | "renamed";
 export type DraftSide = "base" | "mine" | "theirs" | "merged";
 export interface DraftAnswer {
   readonly state: DraftState;
@@ -49,6 +50,7 @@ const words = (fields: Fields): Record<string, unknown> => Object.fromEntries(Ob
 const spell = (fields: Fields): string => wordsOf(words(fields));
 const hash = (fields: Fields): string => sha256HexSync(spell(fields));
 const live = (record: LarTiddlerRecord | null | undefined): LarTiddlerRecord | null => record && record.meta?.deleted !== true ? record : null;
+const pointer = (fields: Fields): boolean => typeof fields["forward-to"] === "string" && fields["forward-to"] !== "";
 const target = (fields: Fields): string => typeof fields["draft.of"] === "string" ? fields["draft.of"] : "";
 const sameFork = (a: ForkPoint | undefined, b: ForkPoint | undefined): boolean => canonicalJson(a ?? null) === canonicalJson(b ?? null);
 /** A reading of the page: its layer and heads, or the hash of its words where the layer keeps none. */
@@ -152,6 +154,7 @@ export class DraftForks implements DraftAnswers {
   private answer(title: string, of: string, draft: Fields, fork: ForkPoint | undefined, now: LarTiddlerRecord | null, bag: string | undefined): DraftAnswer {
     const plain = (state: DraftState): DraftAnswer => ({ state, changed: [], clashes: [], seen: "", side: (which, field) => this.spelled(which === "mine" ? draft : which === "theirs" ? now?.tiddler ?? {} : {}, field) });
     if (draft["lar-conflict-fields"] !== undefined) return plain("copy");
+    if (now !== null && pointer(now.tiddler) && !pointer(draft)) return plain("renamed");
     const base = fork && this.pageAt(fork);
     if (base === undefined) return plain(now !== null ? "no-fork-point" : fork ? "page-gone" : "still");
     if (now === null) return plain(base === null ? "still" : "page-gone");
