@@ -50,7 +50,7 @@ const TABLE = {
   "tw5/canon-home.ts": own(2, "a wiki's catalog entry"),
   "tw5/circle-verbs.ts": own(2, "a circle's members"),
   "tw5/engine-watch.ts": own(1, "a notice"),
-  "tw5/island-adaptor.ts": told(9, ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep both texts, whatever act carried this one"],
+  "tw5/island-adaptor.ts": told(10, ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep both texts, whatever act carried this one"],
     ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep each hearth's words when their drafts meet"],
     ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "an act over a page whose typed words stand unsaved"]),
   "tw5/island-recipe.ts": told(3, ["lararium-tw5/tests/island-floor-mount.test.ts", "covers its page whole when the floor rewrites it"]),

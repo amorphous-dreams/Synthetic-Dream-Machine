@@ -56,7 +56,7 @@
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
-import { DRAFT_BESIDE_ALERT_PREFIX } from "./record-port-projection.js";
+import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX } from "./record-port-projection.js";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
 import { headsEqual, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -68,7 +68,7 @@ import { WAVE } from "./kilo.js";
 import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant } from "@lararium/mesh/parallel-drafts";
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
-import { coversShared, holdsOwnCopies, sayPages } from "./own-copy.js";
+import { coversShared, holdsOwnCopies, sayPages, stillSays } from "./own-copy.js";
 import { pointerOrWords } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
@@ -1158,6 +1158,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     this.installLandingQueue();
     this._noteOwnWrite(change);
     this._trueBeneath(change.title);
+    this._trueCopies([change.title]);
     this._enqueue(change);
   }
 
@@ -1185,6 +1186,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   onChangeset(changes: readonly LarTiddlerChange[]): void {
     this.installLandingQueue();
     for (const change of changes) { this._noteOwnWrite(change); this._trueBeneath(change.title); }
+    this._trueCopies(changes.map((change) => change.title));
     this.landing!.enqueueFamily(changes);
   }
 
@@ -1563,6 +1565,22 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const pages = new Set([title]);
     this.ownCopies.set(bag, pages);
     this.saying = this.saying.then(() => { this.ownCopies.delete(bag); return sayPages(this.tw5, layers, "own-copy", bag, [...pages]); });
+  }
+
+  /** AN ALERT OVER COPIES LEAVES WITH THE LAST PAGE IT SPEAKS OF. A page it lists moved, so the line asks the layers, in the one queue that names pages. */
+  private _trueCopies(moved: readonly string[]): void {
+    const wiki = this.tw5.$tw.wiki, layers = this.store as CompositeStore;
+    if (typeof layers.removeInBag !== "function") return;
+    for (const line of wiki.getTiddlersWithTag(TW5_ALERT_TAG)) {
+      if (!line.startsWith(OWN_COPY_ALERT_PREFIX) && !line.startsWith(COVERED_WORDS_ALERT_PREFIX)) continue;
+      const listed = () => { const list = wiki.getTiddler(line)?.fields["list"]; return Array.isArray(list) ? list as string[] : []; };
+      if (!listed().some((page) => moved.includes(page))) continue;
+      this.saying = this.saying.then(async () => {
+        const fields = wiki.getTiddler(line)?.fields, temp = layers.layerIds.find((id) => id.endsWith("/temp"));
+        if (!fields || !temp || await stillSays(layers, String(fields["alert-kind"]), String(fields["bag"]), listed())) return;
+        await layers.removeInBag(temp, line, { kind: "lares-verb", requestId: `leaves-${line}` });
+      }).catch((error: unknown) => { console.warn(`[island-adaptor] an alert that names no page stays: ${String(error)}`); });
+    }
   }
 
   /** THE ALERT RESTS IN TEMP AND LEAVES WITH THE ISLAND, so a waking wiki reads the person's own layer once and names each copy that covers a shared page. */

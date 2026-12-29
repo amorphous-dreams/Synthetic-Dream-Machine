@@ -97,6 +97,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   "wikirules/lar-declaration", "wikirules/lar-address", "wikirules/lar-sigil", "wikirules/lar-sigil-pragma",
   "modules/deserializer", "modules/meme-ast", "modules/meme-laws", "modules/grammar-cache", "modules/carrier-filetype",
   "lib/memetic-frame", "lib/smol-toml",
+  // a plain server's sandbox holds no TextEncoder, and every file a page writes hashes through one
+  "modules/host-globals",
   "filters/toml-field", "filters/lar-uri", "filters/lar-path", "filters/lar-kind", "filters/lar-refs", "filters/stack", "filters/all-memes",
   // margin notes: where a note stands, the words it points at, and the badges level with them
   "filters/notes", "modules/note-crossing", "modules/note-landing", "widgets/lar-note-rail",
@@ -125,7 +127,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "filters/breath",
   "filters/meme-pin",
   "modules/place-meme", "modules/meme-face", "modules/lar-root-services",
-  "modules/host-globals", "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/relink-asks-its-index", "modules/lararium-writable",
+  "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/relink-asks-its-index", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
   "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "filters/lar-ddate", "filters/act-line", "modules/afford-face", "modules/call", "modules/palette-acts", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/title-indexer", "modules/wiki-perf", "modules/perf-switch", "filters/prefix",
