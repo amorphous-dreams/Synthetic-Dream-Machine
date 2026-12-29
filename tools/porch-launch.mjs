@@ -24,7 +24,7 @@
  */
 import { spawn as spawnProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, openSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { homedir, hostname } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
@@ -172,8 +172,13 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   return receipt;
 }
 
-/** The `lares` a porch hand calls: the released tree's bin where the stand named one (`LARES_BIN`), else the host's own on PATH. */
-export const laresCall = (env = process.env) => { const bin = (env.LARES_BIN ?? '').trim(); return bin ? [process.execPath, [bin]] : ['lares', []]; };
+/** The `lares` a porch hand calls: the released tree's bin where the stand named one (`LARES_BIN`), else the release the house runs
+ *  now, else the host's own on PATH. A witness outlives raises, and a raise clears old releases, so each call asks afresh. */
+export const laresCall = (env = process.env, stands = existsSync) => {
+  const house = (env.LAR_ROOT ?? '').trim();
+  const bin = [(env.LARES_BIN ?? '').trim(), house && join(house, 'cli/current/packages/lares-cli/bin/lares.mjs')].find(path => path && stands(path));
+  return bin ? [process.execPath, [bin]] : ['lares', []];
+};
 
 /** The words one witness takes: the ask, its stream, and the house and shore its hands read. Pure. */
 export const witnessArgs = (ask, { title, house, authFile, shore }) => Object.entries({ title, house, authfile: authFile, shore, island: ask.island, place: ask.place, 'doors-only': String(ask.doorsOnly === true), cap: ask.cap, prompt: ask.prompt, model: ask.model, breath: ask.breath })
@@ -189,16 +194,16 @@ export function witnessBody(ask, at, { spawn = spawnProcess } = {}) {
 }
 
 /** The hands one stream's end lands through, over the house's doors. */
-export function porchHands(title, island, { shore = null, call = laresCall() } = {}) {
-  const [cmd, lead] = call;
+export function porchHands(title, island, { shore = null, call = null } = {}) {
+  const now = () => call ?? laresCall();
   return {
     // Exit 6 names a write the outbox holds for a dark house: it pours when the house stands, so the answer landed.
-    put: fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess(cmd,[...lead,...answerPutArgs(title,island,fields)],{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0||c===6?resolvePut():reject(new Error(`lares put exited ${c}`))); }),
+    put: fields=>new Promise((resolvePut,reject)=>{ const [cmd,lead]=now(); const p=spawnProcess(cmd,[...lead,...answerPutArgs(title,island,fields)],{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0||c===6?resolvePut():reject(new Error(`lares put exited ${c}`))); }),
     // The ah rides the summons word the body wore, so it lands on the stream the body served.
-    ah: (words,{pet,summoned})=>new Promise((resolveAh,reject)=>{ const p=spawnProcess(cmd,[...lead,'spirit','ah',pet],{stdio:['pipe','inherit','inherit'],env:{...process.env,LARES_SUMMONED:summoned}}); p.once('error',reject); p.once('exit',c=>c===0||c===6?resolveAh():reject(new Error(`lares spirit ah exited ${c}`))); p.stdin.on('error',()=>{}); p.stdin.end(words); }),
+    ah: (words,{pet,summoned})=>new Promise((resolveAh,reject)=>{ const [cmd,lead]=now(); const p=spawnProcess(cmd,[...lead,'spirit','ah',pet],{stdio:['pipe','inherit','inherit'],env:{...process.env,LARES_SUMMONED:summoned}}); p.once('error',reject); p.once('exit',c=>c===0||c===6?resolveAh():reject(new Error(`lares spirit ah exited ${c}`))); p.stdin.on('error',()=>{}); p.stdin.end(words); }),
     // A door that answers no read (the house dark at the body's end) leaves the shore's view to decide, as the forge does.
-    standing: ()=>standingOf(title,island,call).catch(async()=>(shore?await shoreRecords(shore,[STREAM_DIR]):[]).find(f=>f.title===title)??{}),
-    steps: ()=>stepsOf(title,island,call),
+    standing: ()=>standingOf(title,island,now()).catch(async()=>(shore?await shoreRecords(shore,[STREAM_DIR]):[]).find(f=>f.title===title)??{}),
+    steps: ()=>stepsOf(title,island,now()),
   };
 }
 
