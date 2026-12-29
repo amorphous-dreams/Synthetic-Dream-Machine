@@ -30,9 +30,11 @@ export function pointerOrWords($tw: object, fields: Record<string, string>): Rec
   if (text === undefined || (named["textCid"] === undefined && named["_canonical_uri"] === undefined)) return fields;
   if (named["_canonical_uri"]?.startsWith("blob:")) delete named["_canonical_uri"];
   const address = readPointerAddress(named);
-  if (address.kind !== "address") return fields;
+  if (address.kind === "inline" || address.kind === "source") return fields;
+  // Names that disagree, as two devices may merge them, name no bytes: the words stand unless this vessel read them under the key itself.
+  const cid = address.kind === "address" ? address.cid : named["textCid"] ?? "";
   // An empty text beside the mark of a body still on its way says nothing was read yet.
-  if ((text === "" && named["_is_skinny"] !== undefined) || read.get($tw)?.get(address.cid) === digestOf(text)) return { ...named, _is_skinny: "yes" };
+  if ((text === "" && named["_is_skinny"] !== undefined) || read.get($tw)?.get(cid) === digestOf(text)) return { ...named, _is_skinny: "yes" };
   const own: Record<string, string> = { ...named, text };
   for (const name of [...HANDLE_ONLY_FIELDS, "size"]) delete own[name];
   return own;
