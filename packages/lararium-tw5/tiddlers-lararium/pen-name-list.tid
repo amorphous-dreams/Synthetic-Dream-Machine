@@ -1,0 +1,18 @@
+title: lar:///ha.ka.ba/lararium/templates/pen/name-list
+type: text/vnd.tiddlywiki
+
+<!-- THE NAMES THE PEN OFFERS: the reader's book (`lar.book[]`), each by its name, with the first four of its key where two keys
+     wear one name. A press puts the bare key, in double brackets, where the caret stands. -->
+\whitespace trim
+\procedure lar-pen-put()
+<$action-sendmessage $message="tm-edit-text-operation" $param="replace-selection" text=`[[$(key)$]]`/>
+\end
+<$list filter="[lar.book[]]" variable="key">
+<$let name={{{ [<key>] :map[function[lar.who],<currentTiddler>] }}}>
+<$button class="tc-btn-invisible" actions=<<lar-pen-put>>>
+<$text text=<<name>>/>
+<$list filter="[lar.book[]] -[<key>] :filter[function[lar.who],<currentTiddler>match<name>] +[limit[1]]" variable="twin">
+&#32;(<$text text={{{ [<key>split[]first[4]join[]] }}}/>)
+</$list>
+</$button>
+</$list>
