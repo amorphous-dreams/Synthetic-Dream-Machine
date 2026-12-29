@@ -34,16 +34,16 @@ declare const $tw: any;
 export function startup(): void {
   if (!(window as unknown as { lares?: { boot?: unknown } }).lares?.boot) return;
   $tw.modules.types["saver"] = Object.create(null);
-  const tiddlers: Record<string, Record<string, string>> = {
+  const shadows: Record<string, Record<string, string>> = {
     "$:/config/SaverFilter": { title: "$:/config/SaverFilter", text: "" },
     "$:/config/AutoSave": { title: "$:/config/AutoSave", text: "no" },
     [SAVE_BUTTON]: { title: SAVE_BUTTON, text: "" },
   };
   for (const title of $tw.wiki.filterTiddlers("[all[shadows]has[surface-tags]]") as string[]) {
     const fields = $tw.wiki.getTiddler(title).getFieldStrings() as Record<string, string>;
-    tiddlers[title] = { ...fields, tags: fields["surface-tags"]! };
+    shadows[title] = { ...fields, tags: fields["surface-tags"]! };
   }
-  $tw.wiki.addTiddler(new $tw.Tiddler({ title: PACK, type: "application/json", "plugin-type": "plugin", "plugin-priority": "30", text: JSON.stringify({ tiddlers }) }));
+  $tw.wiki.addTiddler(new $tw.Tiddler({ title: PACK, type: "application/json", "plugin-type": "plugin", "plugin-priority": "30", text: JSON.stringify({ tiddlers: shadows }) }));
   $tw.wiki.readPluginInfo([PACK]);
   $tw.wiki.registerPluginTiddlers("plugin", [PACK]);
   $tw.wiki.unpackPluginTiddlers();
