@@ -41,13 +41,14 @@ const plugin = new TextEncoder().encode('{"title":"plugin"}');
 const pluginCid = createHash("sha256").update(plugin).digest("hex");
 
 /** Stand a wiki, then ask it to leave. Answers how its leaving ended, and the port's own closing. */
-async function leaving(opts: { readonly flush: () => Promise<void>; readonly stop?: () => Promise<string[]> }) {
+async function leaving(opts: { readonly flush: () => Promise<void>; readonly stop?: () => Promise<string[]>; readonly soleHand?: NonNullable<IslandHostShore["soleHand"]> }) {
   let deliver!: (message: unknown) => void;
   const port = Promise.withResolvers<() => void>(), stands = Promise.withResolvers<void>(), ended = Promise.withResolvers<string>();
   fake.flush = opts.flush;
   fake.handle = { documentId: "working-doc", doc: () => ({ blobs: {}, tiddlers: {} }) };
   fake.adaptor = { routesSave: () => true, keepInEngine: () => {}, caps: {}, receiptRequired: false, awaitWikiDispatch: async () => {}, stop: opts.stop ?? (async () => []) };
   const host: IslandHostShore = {
+    ...(opts.soleHand ? { soleHand: opts.soleHand } : {}),
     listen: (listener) => { deliver = listener; },
     resolveByCid: async (cid) => cid === hash ? core : plugin,
     post: (message) => {
@@ -90,5 +91,15 @@ describe("a wiki leaves once its last words rest", () => {
     closePort();
     expect(await ended).toContain("teardown-fault:");
     warn.mockRestore();
+  });
+
+  test("the wiki's one hand goes back only after its words rest, and a hand that arrives later moves nothing", async () => {
+    const store = Promise.withResolvers<void>(), given: string[] = [];
+    let take = (): void => {};
+    const { ended } = await leaving({ flush: () => store.promise, soleHand: (hand) => { given.push("asked"); take = hand; return () => { given.push("back"); }; } });
+    expect([await waits(ended), given]).toEqual([true, ["asked"]]);
+    store.resolve();
+    expect([await ended, given]).toEqual(["ack", ["asked", "back"]]);
+    expect(take).not.toThrow();
   });
 });

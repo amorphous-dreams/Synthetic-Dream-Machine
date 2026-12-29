@@ -44,7 +44,7 @@ async function bootWith(opts: { stand?: (engine: TW5Engine) => Promise<void>; mo
   await engine.boot(vendoredCore(), [
     ...houseSkins(),
     probe,
-  ], undefined, {
+  ], {
     onInstance(instance) {
       const tw = instance as unknown as { larariumWritableStand?: () => Promise<unknown>; __seen?: Record<string, unknown> };
       tw.__seen = seen;
@@ -61,7 +61,6 @@ const stoodShore = (store: RecordingStore, adaptor: { value?: IslandAdaptor }, b
   for (const [title, text] of [
     ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", SLOTS.working],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-temp", SLOTS.temp],
-    ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", SLOTS.draft],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOTS.personal],
   ] as const) wiki.addTiddler(new Tiddler({ title, text }));
   adaptor.value = new IslandAdaptor(engine, asIslandStore(store), "writable-marker");
@@ -121,7 +120,7 @@ describe.skipIf(wikiSkip)(`writable marker — the scheduler holds a dependent u
     await engine.boot(vendoredCore(), [
       ...houseSkins(),
       probe,
-    ], undefined, { onInstance(instance) {
+    ], { onInstance(instance) {
       const tw = instance as unknown as Record<string, unknown>;
       tw.__earlyCheck = (door: unknown) => { earlyUnchanged = tw.larariumWritableStand === door && calls === 0 && !adaptor.value; };
       Object.defineProperty(instance, "larariumWritableStand", { configurable: true, value: async () => {
@@ -144,7 +143,7 @@ describe.skipIf(wikiSkip)(`writable marker — the scheduler holds a dependent u
     await engine.boot(vendoredCore(), [
       ...houseSkins(),
       probe,
-    ], undefined, { onInstance(instance) { Object.defineProperty(instance, "larariumWritableStand", { configurable: true, enumerable: false, value: async () => { await stoodShore(store, adaptor)(engine); return { state: "standing" }; } }); } });
+    ], { onInstance(instance) { Object.defineProperty(instance, "larariumWritableStand", { configurable: true, enumerable: false, value: async () => { await stoodShore(store, adaptor)(engine); return { state: "standing" }; } }); } });
     await adaptor.value!.handsRested();
     await new Promise((r) => setTimeout(r, 30));
     spy.mockRestore();

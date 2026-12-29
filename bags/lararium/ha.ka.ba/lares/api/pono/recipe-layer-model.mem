@@ -113,7 +113,7 @@ Witnesses: `packages/lararium-mesh/tests/derive-wiki-recipe.test.ts` and `packag
 
 !! The cascade ~ which KIND of tiddler lands where
 
-The in-wiki cascade `lar:///ha.ka.ba/lararium/config/bag-paths` (`packages/lararium-tw5/tiddlers/lar-bag-paths.tid:5-18`) walks newline-separated filters against the saving title; first non-empty result names the slot, an empty operand from a NAMED rule withholds, and no match names a router gap that still lands at `current-wiki-bag` with a console warning (`island-adaptor.ts` `_settle`). The cascade receives the title and its tiddler (`island-adaptor.ts` `_routeBag`): the pending-import, draft and personal-kind rules read tiddler fields, and every other rule reads the title alone.
+The in-wiki cascade `lar:///ha.ka.ba/lararium/config/bag-paths` (`packages/lararium-tw5/tiddlers/lar-bag-paths.tid:5-18`) walks newline-separated filters against the saving title; first non-empty result names the slot, an empty operand from a NAMED rule withholds, and no match names a router gap that still lands at `current-wiki-bag` with a console warning (`island-adaptor.ts` `_settle`). The cascade receives the title and its tiddler (`island-adaptor.ts` `_routeBag`): the walk reads a draft's `draft.of` first and asks about that page; the pending-import and personal-kind rules read tiddler fields, and every other rule reads the title alone.
 
 | kind of raw tiddler | rule (`lar-bag-paths.tid`) | lands in | sync |
 |---|---|---|---|
@@ -121,7 +121,7 @@ The in-wiki cascade `lar:///ha.ka.ba/lararium/config/bag-paths` (`packages/larar
 | `$:/temp/*`, `$:/status/*`, `$:/boot/*`, `$:/HistoryList*`, `$:/StoryList` and `$:/layout` (each by exact title), `$:/isEncrypted`, a pending import | `:7-14` | `wikis/{slug}/temp` | device |
 | `$:/palette`, `$:/lares/story/face` and `$:/lares/history/face` (each by exact title), `$:/state/folded/*`, `$:/state/tab-*` — the set `lar.kind[route]` names `personal` (`filters/lar-kind.ts`, ONE spelling; the cascade reads `[lar.kind[route]match[personal]…]`) | `:15` | `wikis/{slug}/personal` | fleet |
 | every other `$:/state/*` | `:16` | `wikis/{slug}/temp` | device |
-| a tiddler whose `draft.of` FIELD stands (`[is[draft]…]`, TW5's own predicate) | `:17` | `wikis/{slug}/draft` | fleet |
+| a tiddler whose `draft.of` FIELD stands | no rule: the walk asks about the page it names (`bag-cascade.ts`) | where that page saves | as that layer |
 | `lar:*` | `:18` | `current-wiki-bag` = `wikis/{slug}/working` | fleet |
 | anything else, including a foreign-titled pack member (`HelloThere`) and every other `$:/` system tiddler | `:19` catch-all | `current-wiki-bag` | fleet |
 
@@ -360,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OV3fKabo_L8Fn1Gm8DLDE--lFzH5ZcLuxEAVt7G9fjE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kFALIeHkjktR6pLz4beF-X36h3XctzBxbUMO2jbE0c4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

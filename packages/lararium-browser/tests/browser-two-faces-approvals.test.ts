@@ -8,6 +8,7 @@
  *
  *   PA1 RED an approval lands in the ledger of the face that pressed, and in no other
  *   PA2 RED each face's daemon wiki boots with its own approval and without the other's
+ *   PA3 RED each lit face's press reaches its own ward answer door, which refuses an ask nobody made by its own name
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store
  */
@@ -16,6 +17,8 @@ import { commands } from "vitest/browser";
 import { docAtRest } from "@lararium/keyhive/repo-homes";
 import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
+import { hatWikiId } from "@lararium/mesh/wiki-recipe";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { promoteDigest } from "@lararium/mesh/promote";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
 import { openBrowserVessel, type BrowserVesselOptions, type BrowserVesselResult } from "../src/open-browser-vessel.js";
@@ -53,7 +56,7 @@ const press = (v: BrowserVesselResult, face: Face, verb: string, args: Record<st
 
 let faces: readonly [Face, Face];
 let wire: string[] = [];
-const held: Record<string, string[]> = {}, booted: Record<string, string[]> = {}, digests: Record<string, string> = {};
+const answered: Record<string, string> = {}, held: Record<string, string[]> = {}, booted: Record<string, string[]> = {}, digests: Record<string, string> = {};
 
 beforeAll(async () => {
   const idbName = `two-faces-approvals-${crypto.randomUUID()}`, groups: string[] = [];
@@ -88,6 +91,7 @@ beforeAll(async () => {
         if (!item) throw new Error(`h${face.ordinal}'s layers hold no ${face.title}`);
         digests[face.ordinal] = promoteDigest(item);
         await press(first, face, "promote-commit", { recipe: "daemon", digest: digests[face.ordinal] });
+        answered[face.ordinal] = await press(first, face, "ward-answer", { ask: "ni:///sha-256;nobody-asked", executor: face.key }).then((said) => JSON.stringify(said), String);
       }
     } finally { await first.close(); }
     for (const face of faces) held[face.ordinal] = (await browserPromoteStores(idbName, face.group).ledger.read()).entries.map((entry) => entry.digest);
@@ -98,7 +102,8 @@ beforeAll(async () => {
       // A hat's island wakes at its first call.
       for (const face of faces) await press(again, face, "tiddler-get", { title: face.title, recipe: "default" });
       expect(await again.surfaceOf(b.group)!.openWiki("daemon")).toBeNull();
-      for (const face of faces) booted[face.ordinal] = [...(await again.surfaceOf(face.group)!.mirrorInputs("daemon"))!.pluginCids];
+      booted[a.ordinal] = [...again.daemon.mountInputs()!.pluginCids];
+      booted[b.ordinal] = [...(await again.pool.mountInputsOf(hatWikiId(hearthName(b.key))))!.pluginCids];
       wire = posts.sent.slice(from).map((message) => JSON.stringify(message, (_, value: unknown) => ArrayBuffer.isView(value) || value instanceof MessagePort ? undefined : value) ?? "").filter((text) => text.includes(digests[0]!) || text.includes(digests[1]!));
     } finally { await again.close(); }
   } finally { unserve(); posts.stop(); }
@@ -115,4 +120,8 @@ test("PA2 RED each face's daemon wiki boots with its own approval and without th
   expect(booted[0]!.length, "CONTROL: both boot the same floor beside it").toBe(booted[1]!.length);
   expect(wire.length, "CONTROL: the workers heard the approvals").toBeGreaterThan(0);
   expect(wire.filter((text) => text.includes(digests[0]!) && text.includes(digests[1]!)), "no worker hears both").toEqual([]);
+});
+
+test("PA3 RED each lit face's press reaches its own ward answer door, which refuses an ask nobody made by its own name", () => {
+  expect([answered[0], answered[1]]).toEqual([expect.stringContaining("ward-ask-unseen"), expect.stringContaining("ward-ask-unseen")]);
 });

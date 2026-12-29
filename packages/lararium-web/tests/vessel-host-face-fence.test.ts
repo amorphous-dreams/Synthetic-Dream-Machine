@@ -4,7 +4,7 @@
  *
  *   FF1 RED a session of a face lit beside the booted one places on the daemon surface under its own face, and its write lands.
  *       CONTROL: the booted face's own tab places under its own.
- *   FF2 RED a sibling's `call` on any surface reaches the door under its own face, and the mirror read and the wiki it opens do too.
+ *   FF2 RED a sibling's `call` on any surface reaches the door under its own face, and the wiki it opens does too.
  *   FF3 RED `vessel wear` turns the asking tab alone (`wearNext`): the opener ran once, no other tab hears a word, and the other
  *       tab still writes. A face it already wears moves nothing; a face this browser lacks stands no line.
  *   FF4 RED each face's frames, answers and home word reach that face's own tab alone, and a late tab catches up on its own face's.
@@ -33,14 +33,12 @@ async function twoLit(label: string) {
   const reached: string[] = [];
   /** Each placement's binding and the face it ran under. */
   const under: string[] = [];
-  const reads: string[] = [];
   const shown: string[] = [];
   let hooks!: Hooks;
   const lit = new Set<string>();
   const base = fakeVessel(log);
   const openVessel = async (o: { idbName: string; face?: string | null } & Hooks) => (hooks = o, log.push(`open ${o.face}`), {
     ...(await base(o)),
-    mirrorInputs: (surface: string, face?: string | null) => { reads.push(`${surface} ${face}`); return { coreCid: `core of ${face}`, pluginCids: [] }; },
     openWiki: (slug: string, face?: string | null) => { shown.push(`open ${slug} ${face}`); return null; },
     setActiveSurface: (surface: string, face?: string | null) => { shown.push(`show ${surface} ${face}`); },
     litFaces: () => [...(o.face ? [o.face] : []), ...[...lit].filter((f) => f !== o.face)],
@@ -61,7 +59,7 @@ async function twoLit(label: string) {
   await until("the worn face lit", () => log.includes(`lit ${worn}`));
   const b = sit({ face: sibling });
   await until("the sibling lit", () => log.includes(`lit ${sibling}`) && b.admitted());
-  return { a, b, sit, idbName, worn, sibling, log, written, reached, under, reads, shown, hooks: () => hooks };
+  return { a, b, sit, idbName, worn, sibling, log, written, reached, under, shown, hooks: () => hooks };
 }
 
 type Tab = Awaited<ReturnType<typeof twoLit>>["a"];
@@ -89,19 +87,17 @@ describe("each lit face's page reaches its own wiki", () => {
     expect(s.under).toEqual([`sib ${s.sibling}`, `sib ${s.sibling}`, `own ${s.worn}`]);
   });
 
-  test("FF2 RED a sibling's call, mirror read and opened wiki run under its own face", async () => {
+  test("FF2 RED a sibling's call, opened wiki and switch run under its own face", async () => {
     const s = await twoLit("call");
     for (const [surface, binding] of [[DAEMON_SURFACE_ID, "sib-daemon"], ["notes", "sib-notes"]] as const) {
       place(s.b, surface, binding, call(`ask-${binding}`));
       await until(`the sibling's call on ${surface} hears an end`, () => answers(s.b, binding).length > 0 || s.under.includes(`${binding} ${s.sibling}`));
       expect([answers(s.b, binding), s.reached.at(-1)]).toEqual([[], `${surface} ${binding} port:ask call`]);
     }
-    const read = await s.b.call({ t: "read:mirror-inputs", surface: DAEMON_SURFACE_ID });
-    expect(read, JSON.stringify(read)).toMatchObject({ ok: true, value: { coreCid: `core of ${s.sibling}` } });
     expect(await s.b.call({ t: "open-wiki", surface: "notes" })).toMatchObject({ ok: true, value: null });
     s.b.send({ t: "set-surface", surface: "herm" });
     await until("the sibling's switch lands", () => s.shown.length > 1);
-    expect([s.reads, s.shown]).toEqual([[`${DAEMON_SURFACE_ID} ${s.sibling}`], [`open notes ${s.sibling}`, `show herm ${s.sibling}`]]);
+    expect(s.shown).toEqual([`open notes ${s.sibling}`, `show herm ${s.sibling}`]);
   });
 });
 

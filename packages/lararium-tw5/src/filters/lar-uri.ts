@@ -15,13 +15,16 @@ module-type: filteroperator
  * outside the grammar, or of an address that lacks the part. An address with no path names a wiki, so its name reads the wiki's
  * word (`elyncia:kahu@forge`), and `lar:///` alone holds no name.
  *
+ * A PLAIN TITLE HOLDS SECTIONS TOO. `Soup#/salt` reads as a section of `Soup` where a page `Soup` stands; where none does, a title that
+ * happens to carry `#/` (`C#/Java`) stays one title.
+ *
  * AN UNKNOWN PART THROWS. TiddlyWiki answers an empty list for an unregistered operator, so a misspelled part would read like a part
  * that found nothing, and the author of a filter could not tell the two apart.
  *
  * DAM: no clock, no state; imports the one address reader.
  */
 import { islandWordOf, qualifiedLarOf, qualifiedLarText, type QualifiedLar } from "@lararium/mesh/realm-prefix";
-import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js";
+import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 
 /** An address's last segment as written, or its wiki's word where it carries no path. `lar.name` reads this too. */
 export const nameOf = (lar: QualifiedLar): string =>
@@ -34,18 +37,21 @@ function trailOf(lar: QualifiedLar, title: string): string[] {
   return [at(""), ...segments.map((_segment, n) => at(segments.slice(0, n + 1).join("/"))), ...(lar.fragment ? [title] : [])];
 }
 
-const PARTS: Readonly<Record<string, (lar: QualifiedLar | null, title: string) => string[]>> = {
-  bare:     (lar, title) => [lar?.fragment ? title.slice(0, title.indexOf("#")) : title],
+const PARTS: Readonly<Record<string, (lar: QualifiedLar | null, title: string, page: string | null) => string[]>> = {
+  bare:     (lar, title, page) => [lar?.fragment ? title.slice(0, title.indexOf("#")) : page ?? title],
   name:     (lar) => (lar === null ? [] : [nameOf(lar)].filter((name) => name !== "")),
-  fragment: (lar) => (lar?.fragment ? [`#${lar.fragment}`] : []),
+  fragment: (lar, title, page) => (lar?.fragment ? [`#${lar.fragment}`] : page !== null ? [title.slice(page.length)] : []),
   trail:    (lar, title) => (lar === null ? [] : trailOf(lar, title)),
 };
 
-export function larUri(source: TW5FilterSource, operator: TW5FilterOperator): string[] {
+export function larUri(source: TW5FilterSource, operator: TW5FilterOperator, options: { readonly wiki: Pick<TW5Wiki, "tiddlerExists" | "isShadowTiddler"> }): string[] {
   const part = (operator.suffix ?? "").trim(), read = Object.hasOwn(PARTS, part) ? PARTS[part] : undefined;
   if (read === undefined) throw new Error(`lar.uri:${part}[] names no such part; write ${Object.keys(PARTS).map((word) => `lar.uri:${word}[]`).join(", ")}`);
   const results: string[] = [];
-  source((_tiddler, title: string) => { results.push(...read(qualifiedLarOf(title), title)); });
+  source((_tiddler, title: string) => { 
+    const lar = qualifiedLarOf(title), at = lar === null ? title.indexOf("#/") : -1, page = at > 0 ? title.slice(0, at) : null;
+    results.push(...read(lar, title, page !== null && (options.wiki.tiddlerExists(page) || options.wiki.isShadowTiddler(page)) ? page : null));
+  });
   return results;
 }
 

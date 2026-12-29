@@ -123,28 +123,6 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     expect(g.writes()).toHaveLength(1);
   });
 
-  it("an adaptor over a port the boot already opened sends no open, holds the booted records as landed, and lands the held ones; CONTROL a fresh adaptor opens", async () => {
-    const wiki = await bootTestWiki();
-    wiki.setTiddler({ title: "Booted", text: "from the handoff" });
-    await pump();
-    const sent: any[] = [];
-    const listeners = new Set<(msg: any) => void>();
-    const adaptor = makeGlassPortAdaptor({ wiki: wiki.wiki, Tiddler: wiki.$tw.Tiddler,
-      transport: { send(msg) { sent.push(msg); }, onMessage(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; } },
-      portId: "p", wikiUri: "wiki", actor: "me", width: "full",
-      opened: { preloaded: [{ title: "Booted", fields: { text: "from the handoff" } }], held: [{ title: "Held", fields: { text: "inert" } }] } });
-    await pump();
-    expect(sent.filter(msg => msg.type === "port:open")).toEqual([]);
-    expect(sent.filter(msg => msg.type === "port:write")).toEqual([]);          // neither the booted record nor the held landing posts itself
-    expect(wiki.wiki.getTiddler("Held")?.fields.text).toBe("inert");
-    // A whole snapshot that lacks the booted title drops it: the adaptor held it as landed.
-    for (const listener of listeners) listener({ type: "port:snapshot", portId: "p", i: 1, n: 1, records: [] });
-    await pump();
-    expect(wiki.wiki.getTiddler("Booted")).toBeUndefined();
-    adaptor.close();
-    const g = await glass();
-    expect(g.sent.filter(msg => msg.type === "port:open")).toHaveLength(1);       // CONTROL
-  });
 
 
 

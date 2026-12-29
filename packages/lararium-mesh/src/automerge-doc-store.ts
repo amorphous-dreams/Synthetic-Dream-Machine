@@ -37,7 +37,7 @@ import { unseenDraftTitle, conflictWords, pageMeant, readParallelDrafts, readsPa
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainRecordOrNull, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
-import { contentEquals, mergeRecord, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
+import { contentEquals, mergeRecord, restingMeta, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { joinsOwed } from "./automerge-doc-store/made-apart.js";
 import { isContainer } from "./field-form.js";
@@ -106,6 +106,8 @@ function _markDeleted(tiddlers: Record<string, MutableLarTiddlerRecord>, title: 
   if (existing && !bare) {
     if (!existing.meta) existing.meta = {};
     existing.meta.deleted = true;
+    // A draft leaves with its fork point: the next draft under this title begins from its own page.
+    if (hasOwnEntry(existing.meta, "fork")) delete existing.meta["fork"];
   } else {
     tiddlers[title] = storedRecord({ tiddler: { title }, meta: { deleted: true } }) as unknown as MutableLarTiddlerRecord;
   }
@@ -317,15 +319,17 @@ export class AutomergeDocStore implements LarTiddlerStore {
 
   /**
    * EVERYTHING THIS DOCUMENT'S HISTORY LOST, for a wiki that opens: a change may have arrived while no store stood over the document, or
-   * while no reader listened. The history answers alike at each opening; the draft layer remembers which words stood there once
+   * while no reader listened. The history answers alike at each opening; the layer that takes the drafts remembers which words stood there once
    * (`everHeldWords`), so a reader that asks it takes each draft one time.
    */
   surfaceLost(): void {
     const doc = this.handle.doc();
     if (this._draftListeners.size + this._beneathListeners.size === 0 || !doc) return;
     const { unseen, apart } = lostInHistory(doc, _wordsOf);
-    this._raiseUnseen(unseen);
-    this._surfaceDrafts(apart);
+    // A copy that already keeps lost words keeps no copy of its own; words a person typed into a draft another device closed come back.
+    const copy = (tiddler: unknown): boolean => (tiddler as Record<string, unknown> | undefined)?.["lar-conflict-words"] !== undefined;
+    this._raiseUnseen(unseen.filter(({ record }) => !copy(plainRecord(record as unknown as StoredLarRecord).tiddler)));
+    this._surfaceDrafts(apart.filter((title) => { const held = ownEntry(doc.tiddlers, title); return !held || !copy(plainRecord(held).tiddler); }));
   }
 
   /** Register a projection. One that reads surfaced drafts (`ParallelDraftsReader`) hears this store's
@@ -667,7 +671,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
           const lowers = requestedBase === undefined || seen === undefined || _standing(current as LarDoc["tiddlers"] | undefined, title)?.meta?.deleted === true;
           if (lowers && record.meta?.deleted !== true) _lowerMarks(tiddlers, title);
           mergeRecord(existing, record, requestedBase !== undefined, lowers);
-        } else tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: record.meta } : {}) }) as unknown as MutableLarTiddlerRecord;
+        } else tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: restingMeta(record) } : {}) }) as unknown as MutableLarTiddlerRecord;
       }
       for (const title of movedTombstones) _markDeleted(tiddlers, title, bare);
       for (const title of movedRetracts) delete tiddlers[title];

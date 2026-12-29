@@ -17,10 +17,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { clearCustodyQuestion, LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
 import { neverPersists } from "../src/island-adaptor.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import {
-  afterDispatch, draftBag, draftTitleOf, ManualBoundary, peerWrite, remote, shoreRig, storeAbsent, storeText, tempBag,
-  turns, typeInto, workingBag, type Rig,
-} from "./wiki-shore-rig.js";
+import { afterDispatch, draftTitleOf, ManualBoundary, peerWrite, remote, shoreRig, storeAbsent, storeText, tempBag, turns, type Rig, typeInto, workingBag } from "./wiki-shore-rig.js";
 
 const QUESTION_TAG = "$:/tags/Confirmation";
 const CORE_ALERT = "$:/temp/alerts/confirm";
@@ -221,7 +218,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(q2.title).not.toBe(q1.title);
     await afterDispatch();
     await boundary.settle();
-    expect(storeText(r, draftBag, d), "the draft landed while the question stood").toBe("typed by a person");
+    expect(storeText(r, workingBag, d), "the draft landed while the question stood").toBe("typed by a person");
     expect(r.wiki.getTiddler(d)!.fields["text"]).toBe("typed by a person");
 
     answer(nav, q2.title, "yes");
@@ -230,7 +227,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(CORE_ALERT)).toBeUndefined();
     await afterDispatch();
     await boundary.settle();
-    expect(storeAbsent(r, draftBag, d)).toBe(true);
+    expect(storeAbsent(r, workingBag, d)).toBe(true);
     await r.stop();
   });
 
@@ -266,7 +263,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     await afterDispatch();
     await turns(24);
     expect(ackCount, "control: the save receipt is pending").toBeGreaterThan(0);
-    expect(storeAbsent(r, draftBag, d), "the draft's recovery copy still stands while the save receipt is pending").toBe(false);
+    expect(storeAbsent(r, workingBag, d), "the draft's recovery copy still stands while the save receipt is pending").toBe(false);
     expect(r.wiki.getTiddler(z)?.fields["text"]).toBe("first save value");
 
     nav.dispatchEvent({ type: "tm-edit-tiddler", tiddlerTitle: z });
@@ -282,11 +279,11 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(d), "a stale confirm must not remove the newer draft").toBeDefined();
     expect(r.wiki.getTiddler(d)!.fields["text"]).toBe("third typed value");
     expect(r.wiki.getTiddler(z)?.fields["text"]).toBe("first save value");
-    expect(storeAbsent(r, draftBag, d), "the recovery copy stays while the first save receipt is still pending").toBe(false);
+    expect(storeAbsent(r, workingBag, d), "the recovery copy stays while the first save receipt is still pending").toBe(false);
 
     releaseAck();
     await boundary.settle();
-    expect(storeText(r, draftBag, d), "the newer draft edit survives receipt completion").toBe("third typed value");
+    expect(storeText(r, workingBag, d), "the newer draft edit survives receipt completion").toBe("third typed value");
 
     nav.dispatchEvent({ type: "tm-cancel-tiddler", tiddlerTitle: d });
     const second = standingQuestion(r);
@@ -296,7 +293,7 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(z)?.fields["text"]).toBe("first save value");
     await afterDispatch();
     await boundary.settle();
-    expect(storeAbsent(r, draftBag, d)).toBe(true);
+    expect(storeAbsent(r, workingBag, d)).toBe(true);
     expect(storeText(r, workingBag, z)).toBe("first save value");
     await r.stop();
   });

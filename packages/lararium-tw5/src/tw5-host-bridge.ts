@@ -1,4 +1,3 @@
-import { MIRROR_TOKEN } from "./glass-token.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { makeThreadShare, seatThreadShare, threadShare, type ThreadReading, type ThreadShare } from "@lararium/mesh/thread-share";
 
@@ -466,7 +465,6 @@ function lendAlertRailError(instance: TW5Instance): void {
 
 export async function prepareHostBootInstance(
   coreBlob?: TW5CoreBootBlob,
-  mirrorToken?: symbol,
 ): Promise<{ instance: TW5Instance; isBrowser: boolean; release?: () => void }> {
   const isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined";
   // Distinguish a browser Worker from a Node worker_thread by a POSITIVE browser signal:
@@ -477,14 +475,9 @@ export async function prepareHostBootInstance(
   const isBrowserWorker = !isBrowserMain &&
     typeof (globalThis as Record<string, unknown>)["WorkerGlobalScope"] !== "undefined";
 
-  if (isBrowserMain && mirrorToken !== MIRROR_TOKEN) {
-    // §9 sovereignty law: no sovereign VM and no key on a surface. Every sovereign TW5Engine
-    // lives inside a Worker (browser-wiki-worker.ts); the page boots only the mirror, a camera
-    // fed by the port alone, through its private door.
-    throw new Error("TW5Engine: sovereignty violation — TW5 SHALL NOT instantiate on the main thread (§9). Boot TW5 in a Worker only.");
-  }
-
   if (isBrowserMain) {
+    // THE PAGE RUNS A WHOLE ENGINE, with TiddlyWiki's browser affordances on. It holds no key and no store: its documents reach it
+    // over a port, and the vessel worker keeps both.
     const host = globalThis as Record<string, unknown>;
     const priorTw = Object.getOwnPropertyDescriptor(host, "$tw");
     const priorError = window.onerror;

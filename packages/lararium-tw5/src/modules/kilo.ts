@@ -73,7 +73,7 @@ import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import { offeringHears, offeringPass, OFFERING_PASS, type OfferingAsk } from "../offering-pass.js";
 import { VERSE_EVENT } from "../papalohe-cross.js";
-import { standReader } from "../standing-readers.js";
+import { handElsewhere, standReader } from "../standing-readers.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -131,6 +131,8 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
  */
 export interface KiloPass { name: string; hears(titles: string[], view: KiloWiki): boolean; run(view: KiloWiki, titles: string[]): void }
 export interface KiloGrants {
+  /** True while another engine over this wiki's documents runs the passes (`standing-readers.ts`). */
+  readonly elsewhere?: () => boolean;
   readonly passes?: () => readonly KiloPass[];
   readonly floorJudge?: () => boolean; readonly triad?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross;
   /** Where the `offering` pass fires a fold ask: the wiki's `dispatchEvent` as a verse event, which the vessel's fold hand hears. */
@@ -183,7 +185,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
   };
   const hear = (changes: Record<string, unknown>): void => {
     // The passes' own writes raise changes of their own; the next tick hears them and answers standing.
-    if (busy) return;
+    if (busy || grants.elsewhere?.() === true) return;
     // A WORD NEVER WAKES ITS SPEAKER: kilo's own spoken records move no pass, so two hearers over one wiki never answer each other.
     if (Object.keys(changes).every((t) => t.startsWith(SPOKEN))) return;
     const passes = passesOf(view.get(KILO_POINTER));
@@ -233,7 +235,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
   };
   wiki.addEventListener("change", hear);
   const deliverAll = (): void => {
-    if (grants.triad?.() !== true || busy) return;
+    if (grants.triad?.() !== true || busy || grants.elsewhere?.() === true) return;
     busy = true;
     try { wirePass(raw, grants.wires?.() ?? NO_WIRES, wiki.filterTiddlers("[prefix[lar:]]"), grants.cross); } finally { busy = false; }
   };
@@ -253,6 +255,7 @@ export function startup(): void {
     passes: () => (tw!.lares?.["kiloPasses"] as KiloPass[] | undefined) ?? [],
     floorJudge: () => tw!.lares?.floorJudge === true,
     triad: () => tw!.lares?.[TRIAD_GRANT] === true,
+    elsewhere: () => handElsewhere(tw!.lares),
     wires: () => tw!.lares?.["reactionGraph"] as WireGraph | undefined,
     ...(typeof wiki.dispatchEvent === "function" ? { cross: {
       spaceOf: (island: string) => islandBookOfWiki(wiki).spaceOf(island),

@@ -36,6 +36,7 @@ import { GENESIS_FLOOR_TIDDLER, floorBlobCids, readFloorIndex, readFloorManifest
 import { floorRequiredBlobIds, readFloorOffering, resolveFloorOffering } from "./floor-offering.js";
 import { ENGINE_CORE_ID } from "./base-doc.js";
 import { computeEngineCid } from "./genesis-doc.js";
+import { isFloorCanonAddress } from "./house-canon-doc.js";
 import { wikiUri } from "./lar-uris.js";
 import { selectPluginBlobs, selectedPluginCids, type OfferingLookup } from "./plugin-offering-selector.js";
 import { effectiveRecipe, type RecipePlane } from "./recipe-planes.js";
@@ -281,7 +282,8 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
   const unresolved: SlotUri[] = [];
   const layerOf = new Map<string, FacetLayer>();           // document id → the one layer it stands in
   const lay = (slot: SlotUri, layer: FacetLayer, document: string | null): SurfaceRecipeVerdict | null => {
-    if (document === null) { slots.push({ slot, layer, document: null }); return null; }
+    // A CANON THE FLOOR CARRIES names no document: its pages lay from the floor, and the view opens nothing for it.
+    if (document === null || isFloorCanonAddress(document)) { slots.push({ slot, layer, document: null }); return null; }
     const documentId = documentIdIn(document);
     if (documentId === null) return refused("document-malformed", slot);
     const held = layerOf.get(documentId);

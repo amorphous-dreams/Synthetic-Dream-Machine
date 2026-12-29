@@ -25,6 +25,13 @@ describe.skipIf(wikiSkip)(`lar-uri — the address read through the wiki's filte
     for (const word of ["name", "fragment", "trail"]) for (const title of ["Room 4", "$:/a/b", "lar:///a//b"]) expect(part(title, word)).toEqual([]);
   });
 
+  test("a plain page's section answers its page and its slot; a title that only looks like one stays whole", () => {
+    const part = (title: string, word: string): string[] => engine.$tw.wiki.filterTiddlers(`[[${title}]] +[lar.uri:${word}[]]`) as string[];
+    engine.$tw.wiki.addTiddler({ title: "Soup", text: "stew" });
+    expect([bare("Soup#/salt/coarse"), part("Soup#/salt/coarse", "fragment")]).toEqual([["Soup"], ["#/salt/coarse"]]);
+    expect([bare("C#/Java"), part("C#/Java", "fragment")]).toEqual([["C#/Java"], []]);
+  });
+
   test("an unknown part refuses rather than returning nothing", () => {
     expect(() => engine.$tw.wiki.filterTiddlers("[[lar:///ha.ka.ba/x]lar.uri:nosuchpart[]]")).toThrow(/no such part; write lar\.uri:bare\[\]/);
   });

@@ -52,6 +52,8 @@ export interface FaceEngineSource {
   readonly ready: readonly RecipeReadyBinding[];
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   readonly hearth?: string;
+  /** The key of the face that wears it (`trailKeyOf`), which a draft's title carries. */
+  readonly faceKey?: string;
   /** The face holds no writer's seat in the wiki's working layer: its `personal` slot takes the default write. */
   readonly writeSlot?: "personal";
   /** Every layer but the engine's own temp lays read-only (a cross-face view). */
@@ -85,6 +87,7 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   const laid = layIslandComposition({
     composite, recipe: source.recipe, ready: source.ready,
     ...(source.hearth ? { hearth: source.hearth } : {}),
+    ...(source.faceKey ? { faceKey: source.faceKey } : {}),
     ...(source.writeSlot ? { writeSlot: source.writeSlot } : {}),
     ...(source.readOnly ? { readOnly: true as const } : {}),
     ...(source.floorBags ? { floorBags: source.floorBags } : {}),

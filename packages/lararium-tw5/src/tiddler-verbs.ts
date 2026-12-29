@@ -101,6 +101,8 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { naluOut } from "./nalu-out.js";
+import { pageDrafted, routeBag } from "./bag-cascade.js";
 import { forwarderAt, forwarderText, namedByAny, relinkCaught } from "./relink-caught.js";
 import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
@@ -2299,18 +2301,17 @@ async function standsBeneath(opts: TiddlerVerbOptions, bag: string, title: strin
 const leaveMark = (args: Readonly<Record<string, unknown>>): string | undefined =>
   typeof args["leftId"] === "string" && args["leftId"] !== "" ? `votum:${args["leftId"]}` : undefined;
 
-const CURRENT_WIKI_DRAFT = "lar:///ha.ka.ba/lararium/config/current-wiki-draft";
 /**
- * The layer a put lands in and reads its versions from: the wiki's own draft layer where the title holds (or this put makes) a draft; a
- * layer above the write layer where the page rests there, since the shore keeps an edit where its page lives; else the write layer.
+ * The layer a put lands in and reads its versions from: a layer above the write layer where the page rests there, since the shore keeps
+ * an edit where its page lives; else the write layer. A draft (one that stands, or one this put makes) asks for the page it names.
  */
 function draftLaneOf(opts: TiddlerVerbOptions, anchor: Anchor, args: Readonly<Record<string, unknown>>): string {
-  const { wiki } = anchor.engine;
-  const drafts = wiki.getTiddler(String(args["title"] ?? ""))?.fields["draft.of"] ?? patchArg(args["fields"])["draft.of"];
-  const layer = drafts === undefined ? "" : String(wiki.getTiddler(CURRENT_WIKI_DRAFT)?.fields["text"] ?? "").trim();
-  if (layer !== "" && opts.composite.storeForBag(layer)) return layer;
-  const { composite } = opts, rests = bagsOf(wiki, composite)(String(args["title"] ?? "")) ?? null;
-  return rests !== null && composite.layerIndexOf(rests) > composite.layerIndexOf(anchor.bag) && composite.hasWritableBag(rests) ? rests : anchor.bag;
+  const { wiki } = anchor.engine, { composite } = opts, title = String(args["title"] ?? "");
+  const page = pageDrafted(wiki.getTiddler(title)) ?? pageDrafted({ fields: patchArg(args["fields"]) });
+  const routed = page === undefined ? null : routeBag(wiki as never, page);
+  const lanes = [...[title, ...(page === undefined ? [] : [page])].map((name) => bagsOf(wiki, composite)(name) ?? null), routed?.kind === "slot" ? routed.uri : null]
+    .filter((bag): bag is string => bag !== null && composite.layerIndexOf(bag) > composite.layerIndexOf(anchor.bag) && composite.hasWritableBag(bag));
+  return lanes.sort((a, b) => composite.layerIndexOf(b) - composite.layerIndexOf(a))[0] ?? anchor.bag;
 }
 
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
@@ -3911,7 +3912,7 @@ async function retractBareKapae(
   const perBag = new Map<string, string[]>();
   for (const entry of acts) perBag.set(entry.bag, [...(perBag.get(entry.bag) ?? []), entry.title]);
   for (const [landing, retracts] of perBag) {
-    await opts.composite.writeFamily([], [], origin, { bag: landing as never, retracts });
+    await naluOut(opts.composite, { bag: landing, retracts, origin });
     // A kāpae retracted holds no record before or after; where an act asked for its receipts, the retract joins them (landing 13).
     for (const member of retracts) wikiStampsReceipt(opts.tw5, { kind: "delete", title: member, face: wornOrigin(ctx.worn).face, before: null, after: null, bag: landing, act: actOf(ctx) });
   }

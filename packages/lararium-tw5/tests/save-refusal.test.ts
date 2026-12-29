@@ -21,7 +21,6 @@ import type { TW5Engine } from "../src/tw5-vm.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarWriteOptions } from "@lararium/mesh/tiddler-store";
 
 const POINTER_BAG   = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
-const POINTER_DRAFT = "lar:///ha.ka.ba/lararium/config/current-wiki-draft";
 const POINTER_TEMP  = "lar:///ha.ka.ba/lararium/config/current-wiki-temp";
 const WORKING       = "lar:///ha.ka.ba/wikis/test/working";
 
@@ -86,17 +85,15 @@ describe.skipIf(wikiSkip)(`a save with no bag to land in refuses by name${skipNo
     expect(wiki.getTiddlerText(AKI)).toBe("her sheet");
   });
 
-  test("a draft over an empty draft pointer refuses under its own pointer, and one alert gathers every title", async () => {
+  test("a draft refuses under its page's pointer, and one alert gathers every title", async () => {
     const DRAFT = "Draft of 'refusal'";
     wiki.addTiddler(new Tiddler({ title: DRAFT, "draft.of": AKI, "draft.title": AKI, text: "typing" }));
     wiki.addTiddler(new Tiddler({ title: "lar:///t/refusal/second", text: "also unsaved" }));
     await settle();
-    const draftAlert = wiki.getTiddler(unroutedSaveAlertTitle(POINTER_DRAFT));
-    expect(draftAlert, "the draft's refusal names no pointer").toBeDefined();
-    expect(String(draftAlert!.fields["text"])).toContain(DRAFT);
     const bagAlert = String(wiki.getTiddler(unroutedSaveAlertTitle(POINTER_BAG))!.fields["text"]);
     expect(bagAlert).toContain(AKI);
     expect(bagAlert).toContain("lar:///t/refusal/second");
+    expect(bagAlert).toContain(DRAFT);
     expect(wiki.getTiddlerText(DRAFT), "the draft's text left the editor").toBe("typing");
   });
 
@@ -112,7 +109,6 @@ describe.skipIf(wikiSkip)(`a save with no bag to land in refuses by name${skipNo
     // recurse without end. No alert lists an alert among the titles it refused.
     const alerts = wiki.filterTiddlers("[all[tiddlers]tag[$:/tags/Alert]field:alert-kind[unrouted-save]]");
     expect(alerts).toContain(unroutedSaveAlertTitle(POINTER_BAG));
-    expect(alerts).toContain(unroutedSaveAlertTitle(POINTER_DRAFT));
     for (const alert of alerts) {
       expect(wiki.getTiddlerText(alert), `${alert} lists an alert as a refused title`).not.toContain(unroutedSaveAlertTitle(""));
     }

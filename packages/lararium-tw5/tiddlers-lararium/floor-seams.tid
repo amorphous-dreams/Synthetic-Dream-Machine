@@ -141,14 +141,14 @@ SEAM tiddler-meme-doors
 MOVES tiddler-meme-doors t routes/** meme-write* meme-project* delete-gate* read-gradient* modules/meme-* meme-grade* filters/meme-pin* house-filters*
 MOVES tiddler-meme-doors c commands/call* commands/meme* commands/read*
 MOVES tiddler-meme-doors m meme-provider*
-GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth recipe-parity meme-realm-bag one-face-two-vessels book-put-then-promote
+GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth meme-realm-bag one-face-two-vessels book-put-then-promote
 
 SEAM recipe-wiki-bag
 MOVES recipe-wiki-bag m recipe recipe-* wiki-recipe* wiki-activation* surface-recipe* bag-* catalog-* register-bags* working layer* domains*
 MOVES recipe-wiki-bag t bag-cascade* island-recipe* recipe-watch* wiki-compose-handlers* wiki-mint-handlers* home-wiki*
 MOVES recipe-wiki-bag n bag-declare* bag-tracker* wiki-switch-verb*
 MOVES recipe-wiki-bag c commands/wiki* commands/bag*
-GUARDS recipe-wiki-bag e2e recipe-parity face-catalog-split smoke one-face-two-vessels
+GUARDS recipe-wiki-bag e2e face-catalog-split smoke one-face-two-vessels
 GUARDS recipe-wiki-bag node-e2e composer-mounts-working-first lit-face-home-wiki
 
 SEAM face-lifecycle

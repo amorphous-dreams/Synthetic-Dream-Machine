@@ -42,18 +42,6 @@ test("WITNESS: each co-signed ward act's door runs the gate: the kāpae lower an
   expect(code(src("../../lararium-node/src/commands/promote.ts"))).toMatch(/cosign: \(\) => nodeWardCosignPortOf\(/);
   expect(code(src("../../lararium-node/src/commands/hand-store.ts"))).toMatch(/cosign: \(\) => nodeWardCosignPortOf\(/);
   expect(code(src("../../lararium-node/src/open-node-vessel.ts"))).toMatch(/cosign: \(\) => loadNodeWardCosignPort\(/);
-  expect(code(src("../../lararium-browser/src/open-browser-vessel.ts"))).toMatch(/cosign: browserCosignPortOf,/);
-});
-
-test("WITNESS: the browser's co-sign port folds the worn face's persona plane at each act, never the boot's proof; CONTROL: the instrument finds the boot proof where it stands", () => {
-  const vessel = code(src("../../lararium-browser/src/open-browser-vessel.ts"));
-  const start = vessel.indexOf("const browserCosignPortOf = async () =>");
-  expect(start).toBeGreaterThan(-1);
-  const body = vessel.slice(start, vessel.indexOf("};", start));
-  expect(body).toMatch(/fold: browserFaceFold\(/);
-  expect(body).not.toMatch(/proof\.projection/);
-  // the nonsense control: the boot's own proof still stands in the vessel, so the instrument reads the right text
-  expect(vessel).toMatch(/proof\.projection/);
 });
 
 test("WITNESS: each reader of a ward act's effect asks the co-sign witness: the board's lower, the go; CONTROL: a raise reads without it", () => {
@@ -64,10 +52,7 @@ test("WITNESS: each reader of a ward act's effect asks the co-sign witness: the 
   expect(go).toMatch(/resting\.filter\(\(_, i\) => wardReads\[i\] === null\)/);
 });
 
-test("WITNESS: the browser vessel registers its answer door (`ward-answer`) over `browserWardAnswer` and the gate's own port; CONTROL: the node's answer door signs through `buildWardedAnswer` inside its ward", () => {
-  const vessel = code(src("../../lararium-browser/src/open-browser-vessel.ts"));
-  expect(vessel).toMatch(/registry\.register\("ward-answer"/);
-  expect(vessel).toMatch(/browserWardAnswer\(\{ idbName, group: wornGroup, atom: wornAtom, port: await browserCosignPortOf\(\)/);
+test("WITNESS: the node's answer door signs through `buildWardedAnswer` inside its ward", () => {
   const node = code(src("../../lararium-node/src/commands/intent.ts"));
   expect(node).toMatch(/withWardKeyCustody\(\{ ordinal: input\.face \}, input\.ward, \(seat\) => buildWardedAnswer\(/);
 });

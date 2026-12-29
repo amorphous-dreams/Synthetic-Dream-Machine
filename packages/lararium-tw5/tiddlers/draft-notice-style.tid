@@ -1,0 +1,27 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/draft-notice
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE NOTICE'S QUIET MARK AND ITS PREVIEW (templates/draft/notice). The glyph wears the palette's dirty colour, as the pencil over a waiting
+   draft does; the preview scrolls inside its own box so a long page never pushes the editor out of reach. */
+.lar-draft-notice .lar-draft-mark,
+.lar-draft-notice .lar-draft-second,
+.lar-draft-notice-mark {
+	padding: 0 4px;
+	color: <<colour dirty-indicator>>;
+}
+
+.lar-draft-preview {
+	max-height: 50vh;
+	overflow: auto;
+}
+
+.lar-draft-preview pre {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.lar-draft-choices button {
+	margin-right: 8px;
+}

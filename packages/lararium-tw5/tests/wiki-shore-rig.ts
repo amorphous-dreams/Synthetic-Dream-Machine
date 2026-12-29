@@ -1,7 +1,7 @@
 /**
  * The rig every suite over the wiki shore stands on: a real TiddlyWiki
  * through `test-wiki.ts`, real `AutomergeDocStore`s over a real automerge-repo `Repo`, a `CompositeStore`
- * with a read-only canon layer plus writable working and draft layers, and `ManualBoundary`.
+ * with a read-only canon layer plus a writable working layer (its drafts rest there beside their pages), and `ManualBoundary`.
  *
  * Every composite store call is recorded SYNCHRONOUSLY at the call, so a vector reads what the shore
  * issued in a given turn, with the exact `base` argument and the bag.
@@ -24,7 +24,6 @@ import { MemoryBackend } from "@lararium/mesh/document-backend";
 
 export const canonBag = wikiBagUri("shore-road");
 export const workingBag = wikiSlotUri("shore-road", "working");
-export const draftBag = wikiSlotUri("shore-road", "draft");
 export const personalBag = wikiSlotUri("shore-road", "personal");
 export const tempBag = wikiSlotUri("shore-road", "temp");
 export const remote = { kind: "crdt-remote", edgeIsland: "shore-road-peer" } as const;
@@ -84,10 +83,8 @@ export interface RigOptions {
   readonly seatless?: boolean;
   /** Leave the working layer unmounted, though the recipe pointers still name it. */
   readonly noWorking?: boolean;
-  /** Leave the draft layer unmounted, as the daemon wiki stands (one writable top), though the draft pointer still names it. */
-  readonly noDraft?: boolean;
   /** Saved docs to import, so a second shore stands over the same history as a first. */
-  readonly docs?: { canon?: Uint8Array; working?: Uint8Array; draft?: Uint8Array; personal?: Uint8Array };
+  readonly docs?: { canon?: Uint8Array; working?: Uint8Array; personal?: Uint8Array };
 }
 
 export type Rig = Awaited<ReturnType<typeof shoreRig>>;
@@ -105,17 +102,15 @@ export async function shoreRig(opts: RigOptions = {}) {
     addEventListener(type: "change", fn: (changes: unknown) => void): void;
   };
   const Tiddler = (engine.$tw as unknown as { Tiddler: new (...f: Array<Record<string, unknown>>) => unknown }).Tiddler;
-  for (const [name, value] of [["bag", opts.seatless === true ? personalBag : workingBag], ["temp", wikiSlotUri("shore-road", "temp")], ["draft", draftBag], ["personal", wikiSlotUri("shore-road", "personal")]]) {
+  for (const [name, value] of [["bag", opts.seatless === true ? personalBag : workingBag], ["temp", wikiSlotUri("shore-road", "temp")], ["personal", wikiSlotUri("shore-road", "personal")]]) {
     wiki.addTiddler(new Tiddler({ title: `lar:///ha.ka.ba/lararium/config/current-wiki-${name}`, text: opts.pointers?.[name!] ?? value }));
   }
   const repo = openRepo({ backend: new MemoryBackend() });
   const open = async (saved: Uint8Array | undefined) => saved ? await repo.import<LarDoc>(saved) : await repo.create<LarDoc>(emptyLarDoc());
   const canonHandle = await open(opts.docs?.canon);
   const workingHandle = await open(opts.docs?.working);
-  const draftHandle = await open(opts.docs?.draft);
   const canon = new AutomergeDocStore(canonHandle, opts.canonId ?? canonBag);
   const working = new AutomergeDocStore(workingHandle, workingBag);
-  const draft = new AutomergeDocStore(draftHandle, draftBag);
   const personalHandle = await open(opts.docs?.personal);
   const personal = new AutomergeDocStore(personalHandle, personalBag);
   const temp = new MemoryTiddlerStore();
@@ -123,13 +118,12 @@ export async function shoreRig(opts: RigOptions = {}) {
   composite.addLayer({ bagId: opts.canonId ?? canonBag, store: canon, writable: opts.canonWritable === true, defaultWritable: false });
   if (opts.noWorking !== true) composite.addLayer({ bagId: workingBag, store: working, writable: opts.seatless !== true, defaultWritable: opts.seatless !== true });
   if (opts.upperSlots === true) composite.addLayer({ bagId: personalBag, store: personal, writable: true, defaultWritable: opts.seatless === true });
-  if (opts.noDraft !== true) composite.addLayer({ bagId: draftBag, store: draft, writable: true, defaultWritable: false });
   if (opts.upperSlots === true) composite.addLayer({ bagId: tempBag, store: temp, writable: true, defaultWritable: false });
 
   const calls: StoreCall[] = [];
   /** Every hand-origin put or tombstone the shore sent into a bag outside this wiki's own slots. */
   const outsideSlots: string[] = [];
-  const ownSlots = new Set<string>([workingBag, draftBag, wikiSlotUri("shore-road", "temp"), wikiSlotUri("shore-road", "personal")]);
+  const ownSlots = new Set<string>([workingBag, wikiSlotUri("shore-road", "temp"), wikiSlotUri("shore-road", "personal")]);
   const writeFamily = composite.writeFamily.bind(composite);
   const tombstoneInBag = composite.tombstoneInBag.bind(composite);
   const failures: { family: Error | null; /** The one bag `family` refuses in; null refuses in all. */ in: string | null; tombstone: Error | null; gate: Promise<void> | null; hold: Promise<void> | null; deleteTitle: string | null; holdDelete: { title: string; until: Promise<void> } | null } = { family: null, in: null, tombstone: null, gate: null, hold: null, deleteTitle: null, holdDelete: null };
@@ -139,7 +133,7 @@ export async function shoreRig(opts: RigOptions = {}) {
     calls.push({ kind: "family", bag: destination, puts: puts.map((p) => p.tiddler.title), deletes: [...deletes], ...(options?.retracts?.length ? { retracts: [...options.retracts] } : {}), base: options?.base });
     const leaving = [...deletes, ...options?.retracts ?? []];
     if (failures.holdDelete && leaving.includes(failures.holdDelete.title)) return failures.holdDelete.until.then(() => writeFamily(puts, deletes, origin, options));
-    if (failures.hold && options?.bag === draftBag) { const held = failures.hold; return held.then(() => writeFamily(puts, deletes, origin, options)); }
+    if (failures.hold && puts.some((put) => put.tiddler["draft.of"] !== undefined)) { const held = failures.hold; return held.then(() => writeFamily(puts, deletes, origin, options)); }
     if (failures.deleteTitle && leaving.includes(failures.deleteTitle)) return Promise.reject(new Error("source removal refused"));
     // A refused plain delete (a retract) fails as a refused tombstone does: the title stays owed.
     if (failures.tombstone && options?.retracts?.length) return Promise.reject(failures.tombstone);
@@ -157,7 +151,7 @@ export async function shoreRig(opts: RigOptions = {}) {
   const adaptor = new IslandAdaptor(engine, composite, instanceId, opts.hearth);
   opts.boundary?.bind(adaptor);
   // A mount tells the shore where each layer stood when the wiki read it.
-  adaptor.standFromSeed({ stands: new Map(), layerHeads: new Map([canon, working, draft, personal].map((store) => [store.bagId!, store.headsNow()!])) });
+  adaptor.standFromSeed({ stands: new Map(), layerHeads: new Map([canon, working, personal].map((store) => [store.bagId!, store.headsNow()!])) });
   adaptor.installLandingQueue(opts.yieldHost);
   // A changeset closes a store change after its URI changes, so a title is heard when its changeset arrives.
   const arrivals: string[] = [];
@@ -170,14 +164,14 @@ export async function shoreRig(opts: RigOptions = {}) {
   await turns();
   return {
     engine, wiki, Tiddler, repo, instanceId, composite, adaptor, unbridge, calls, failures, arrivals, hearers, outsideSlots,
-    canonHandle, workingHandle, draftHandle, personalHandle, canon, working, draft, personal, temp,
-    handles: { [canonBag]: canonHandle, [workingBag]: workingHandle, [draftBag]: draftHandle, [personalBag]: personalHandle } as Record<string, typeof canonHandle>,
+    canonHandle, workingHandle, personalHandle, canon, working, personal, temp,
+    handles: { [canonBag]: canonHandle, [workingBag]: workingHandle, [personalBag]: personalHandle } as Record<string, typeof canonHandle>,
     saved: () => ({
-      canon: automerge.save(canonHandle.doc()!), working: automerge.save(workingHandle.doc()!), draft: automerge.save(draftHandle.doc()!),
+      canon: automerge.save(canonHandle.doc()!), working: automerge.save(workingHandle.doc()!),
     }),
     // A bag's document as a test reads it: every record unwrapped through the one door (`plainEntries`).
-    doc: (bag: string): PlainDoc => plainDoc((({ [canonBag]: canonHandle, [workingBag]: workingHandle, [draftBag]: draftHandle, [personalBag]: personalHandle } as Record<string, typeof canonHandle>)[bag]!).doc() as LarDoc),
-    changes: (bag: string): number => automerge.getAllChanges((({ [canonBag]: canonHandle, [workingBag]: workingHandle, [draftBag]: draftHandle, [personalBag]: personalHandle } as Record<string, typeof canonHandle>)[bag]!).doc() as LarDoc).length,
+    doc: (bag: string): PlainDoc => plainDoc((({ [canonBag]: canonHandle, [workingBag]: workingHandle, [personalBag]: personalHandle } as Record<string, typeof canonHandle>)[bag]!).doc() as LarDoc),
+    changes: (bag: string): number => automerge.getAllChanges((({ [canonBag]: canonHandle, [workingBag]: workingHandle, [personalBag]: personalHandle } as Record<string, typeof canonHandle>)[bag]!).doc() as LarDoc).length,
     stop: async (): Promise<void> => {
       unbridge();
       try {
@@ -279,9 +273,9 @@ export function storeAbsent(r: Rig, bag: string, title: string): boolean {
 }
 export type { TW5Engine };
 
-type Layer = "canon" | "working" | "personal" | "draft";
+type Layer = "canon" | "working" | "personal";
 type Fields = Record<string, unknown> & { title: string };
-export const BAGS: Record<Layer, string> = { canon: canonBag, working: workingBag, personal: personalBag, draft: draftBag };
+export const BAGS: Record<Layer, string> = { canon: canonBag, working: workingBag, personal: personalBag };
 export const POINTER = (slot: string): string => `lar:///ha.ka.ba/lararium/config/current-wiki-${slot}`;
 
 /** Engines at rest, each holding exactly what it booted with; a shore takes one and hands it back as it stops. */
@@ -309,10 +303,10 @@ export async function shore(layers: Partial<Record<Layer, readonly Fields[]>> = 
   const boundary = new ManualBoundary();
   const r = await shoreRig({ boundary, upperSlots: true, yieldHost: async () => { await (gate ?? turns(1)); }, engine: at.engine, ...more });
   const seat = async (layer: Layer, records: readonly Fields[]): Promise<void> => { if (records.length > 0) await r[layer].writeFamily(records.map((tiddler) => ({ tiddler }) as LarTiddlerRecord), [], remote); };
-  for (const layer of ["canon", "working", "personal", "draft"] as const) await seat(layer, layers[layer] ?? []);
+  for (const layer of ["canon", "working", "personal"] as const) await seat(layer, layers[layer] ?? []);
   await turns();
   // A layer that opens over a standing document lands it whole, canon first.
-  if (more.docs) for (const store of [r.canon, r.working, r.personal, r.draft]) landWhole(r.adaptor, store);
+  if (more.docs) for (const store of [r.canon, r.working, r.personal]) landWhole(r.adaptor, store);
   await r.adaptor.armSeedCheckpoint();
   await r.adaptor.landingIdle();
   /** What the page did leaves, what the stores answered lands. A held queue stays held. */
@@ -384,8 +378,8 @@ export async function shore(layers: Partial<Record<Layer, readonly Fields[]>> = 
     },
     /** The words resting beneath a kāpae. */
     beneath: (layer: Layer, title: string): string | null => { const { record } = r[layer].readNow(title); return record?.meta?.deleted ? String(record.tiddler["text"] ?? "") : null; },
-    /** The words of each draft that keeps another hand's edit of a title, in the draft layer. */
-    kept: (target: string): string[] => live(draftBag).filter((draft) => draft["draft.of"] === target && draft["lar-conflict-fields"] !== undefined).map((draft) => String(draft["text"])).sort(),
+    /** The words of each draft that keeps another hand's edit of a title, beside it. */
+    kept: (target: string): string[] => [...live(workingBag), ...live(personalBag)].filter((draft) => draft["draft.of"] === target && draft["lar-conflict-fields"] !== undefined).map((draft) => String(draft["text"])).sort(),
     /** Each alert that stands on the page. */
     alerts: (): string[] => r.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((title) => title.replace("$:/temp/lares/alert/", "")),
     /** The writes the page sent since `mark`, each as `layer: titles`; a minus marks a raised kāpae, a cross a plain leaving. */

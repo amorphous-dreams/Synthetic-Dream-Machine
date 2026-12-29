@@ -5,7 +5,7 @@
  * The host once sent surface traffic (phases, coherence, port messages) to ONE surface session, so a second
  * tab heard none. Now the vessel's surface reaches every admitted session that wears the face the lit vessel
  * boots (THE FACE CHECK: `session.face === litVessel.face`); a session wearing another face, or one not yet admitted, hears
- * none of it. Port traffic (the mirror's road) rides its binding: a binding belongs to the session whose `port:place`
+ * none of it. Port traffic (a page's road) rides its binding: a binding belongs to the session whose `port:place`
  * opened it, its replies reach that session alone, and another session's place on it refuses `binding-not-owned`.
  *
  *   SV1 RED  two admitted sessions of the lit face each hear the vessel's reading over their own port; each hears its OWN
@@ -16,7 +16,7 @@
  *            frees nothing of the other's: the survivor still hears readings and its own binding's traffic, and its binding
  *            stays open at the vessel. CONTROL: before the close both sessions hear the reading.
  *   SV6 RED  a session admitted for ANOTHER face acts on nothing of the lit face: its surface switch, its
- *            place and its mirror read never reach the vessel: the read refuses `face-not-worn` by name, and the place `face-dark`
+ *            place and its wake never reach the vessel: the wake and the place each refuse `face-dark` by name
  *            (its face stands neither worn nor lit here; a lit sibling's session places its port, vessel-host-faces HF5).
  *            CONTROL: the same three acts from the lit face's session reach the vessel.
  *   SV9 RED  the face's LAST session closes, the worker relights for ANOTHER face, and no session of it hears anything the closed
@@ -50,7 +50,7 @@ function fakeVessel() {
   const cold = new Map<string, () => Promise<void>>();
   const order: string[] = [];
   const surfaces: string[] = [];
-  const mirrorReads: string[] = [];
+  const wakes: string[] = [];
   let closes = 0;
   /** A close the case holds open: the lock stands in flight until the case lets it go. */
   let closeGate: Promise<void> | null = null;
@@ -85,12 +85,12 @@ function fakeVessel() {
       flush: async () => undefined, close: async () => { closes++; await closeGate; },
       activeSurface: () => shown,
       setActiveSurface: (surface: string) => { surfaces.push(surface); shown = surface; },
-      mirrorInputs: (surface: string) => { mirrorReads.push(surface); return {}; },
+      openWiki: (surface: string) => { wakes.push(surface); return null; },
     };
   };
   /** The lit vessel says one coherence reading. */
   const say = (words: string): void => hooks.onCoherence!({ words });
-  return { open, hooks, placed, closed, cold, order, surfaces, mirrorReads, show: (s: string) => { shown = s; }, say, closes: () => closes,
+  return { open, hooks, placed, closed, cold, order, surfaces, wakes, show: (s: string) => { shown = s; }, say, closes: () => closes,
     holdClose: (): (() => void) => { let open = (): void => undefined; closeGate = new Promise<void>((r) => { open = r; }); return () => { closeGate = null; open(); }; },
     connections, opened };
 }
@@ -279,25 +279,25 @@ describe("surface traffic reaches each session over its own port", () => {
 
     g.send({ t: "set-surface", surface: "g-surface" });
     g.send(openOn("bind-g"));
-    g.send({ t: "read:mirror-inputs", callId: "read-g", surface: "g-read" });
+    g.send({ t: "open-wiki", callId: "wake-g", surface: "g-wiki" });
     await until("G's place answers", () => refusalOf(g, "bind-g") !== undefined || v.placed.some((p) => p.binding === "bind-g"));
-    await until("G's mirror read answers", () => replyOf(g, "read-g") !== undefined);
+    await until("G's wake answers", () => replyOf(g, "wake-g") !== undefined);
 
     // CONTROL, and the barrier: the lit face's own three acts, sent after G's, reach the vessel.
     a.send({ t: "set-surface", surface: "a-surface" });
     a.send(openOn("bind-a"));
-    a.send({ t: "read:mirror-inputs", callId: "read-a", surface: "a-read" });
+    a.send({ t: "open-wiki", callId: "wake-a", surface: "a-wiki" });
     await until("CONTROL: A's surface switch reaches the vessel", () => v.surfaces.includes("a-surface"));
     await until("CONTROL: A's place reaches the vessel", () => v.placed.some((p) => p.binding === "bind-a"));
-    await until("CONTROL: A's mirror read answers", () => replyOf(a, "read-a") !== undefined);
-    expect(replyOf(a, "read-a"), "CONTROL: A's read answers ok").toMatchObject({ ok: true });
+    await until("CONTROL: A's wake answers", () => replyOf(a, "wake-a") !== undefined);
+    expect(replyOf(a, "wake-a"), "CONTROL: A's wake answers ok").toMatchObject({ ok: true });
     await settle();
 
     expect(v.surfaces, "G's surface switch never moves the lit face's surface").toEqual(["a-surface"]);
     expect(v.placed.map((p) => p.binding), "G's place never reaches a vessel port").toEqual(["bind-a"]);
-    expect(v.mirrorReads, "G reads no mirror input of the lit face").toEqual(["a-read"]);
+    expect(v.wakes, "G wakes no wiki of the lit face").toEqual(["a-wiki"]);
     expect(refusalOf(g, "bind-g"), "G's place refuses by name: its face stands dark here").toMatchObject({ reason: "face-dark" });
-    expect(replyOf(g, "read-g"), "G's mirror read refuses by name").toMatchObject({ ok: false, error: { refusal: "face-dark" } });
+    expect(replyOf(g, "wake-g"), "G's wake refuses by name").toMatchObject({ ok: false, error: { refusal: "face-dark" } });
   });
 
   test("SV8 RED a port that opens on a cooled wiki wakes it first, and a write sent behind the open waits its turn; a retired wiki's open refuses by name", async () => {

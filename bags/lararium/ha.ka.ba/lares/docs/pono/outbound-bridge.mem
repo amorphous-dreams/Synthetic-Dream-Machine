@@ -99,6 +99,8 @@ Two facts the stock adaptors carry that the island's shape already mirrors: the 
 
 ''The anchor placement.'' `packages/lararium-tw5/src/meme-verbs.ts` `anchorBagOf` names the layer the daemon wiki saves in from `current-wiki-bag` and sinks through `wikiMemeSink(opts.tw5.$tw.wiki)` — a wiki write, which the bridge carries outward like any other. Witnessed through the daemon's own door (`tests/e2e/outbound-bridge.e2e.test.ts` B1): after `lares put title=<uri>`, `meme get <uri> bag=lar:///ha.ka.ba/wikis/daemon/working` answers the meme.
 
+''One gate out.'' Every wave the shore sends, a save, a delete, a whole act, a kept draft or a closed notice, leaves through `naluOut` (`nalu-out.ts`), and the writing census turns red on a write that walks around it. A layer that never held the reading a hand built on takes the wave as it stands, so a rebuilt document refuses no hand for ever.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/back-parity`>>
@@ -198,6 +200,6 @@ CONTROLS standing green beside them: an explicit `recipe=default` put lands in t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gl5tXhCOT7E2j5okFlApYPKmVDGm_-FrjADQhJpzoLM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EVHlM8Wo9J0zXhBil3MvNsohagjabbfQQX_2OZLk5hA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -16,3 +16,10 @@ export const handAt = (hand: string, hearth: string | undefined): string => hear
 
 /** The draft of words a delete never saw: `digest` names the page's own object and the words, and the writer stands in its `modifier` alone. */
 export const unseenDraftTitle = (title: string, digest: string): string => `Draft of '${title}' #${digest}`;
+
+/**
+ * WHO DRAFTS, READ OFF THE TITLE ALONE (lar:///ha.ka.ba/memory/rulings/drafts-rest-in-the-working-layer): the face's key (`trailKeyOf`)
+ * after the last `by`. A copy set aside after a clash carries its digest behind the key, and TiddlyWiki counts a second draft there. Null
+ * where the title names no key: no field repeats it.
+ */
+export const drafterOf = (title: string): string | null => /' by ([0-9a-f]{12})(?: #[0-9a-f]+| \d+)?$/.exec(title)?.[1] ?? null;

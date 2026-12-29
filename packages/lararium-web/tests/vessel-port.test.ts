@@ -52,10 +52,10 @@ test("RED: an ask crosses as public words and the page posts no answer; the cere
 test("a read resolves on its own reply, a refusal rejects with the vessel's named refusal, and a reply for no call goes nowhere", async () => {
   const { worker, sent, say } = fakeWorker();
   const port = standVesselPort(worker, {});
-  const inputs = port.mirrorInputs("lararium");
+  const inputs = port.readFloor("http://h/");
   const join = port.joinOffer("{}");
-  const [read, offer] = sent.map((s) => s.msg) as [Extract<PageToVessel, { t: "read:mirror-inputs" }>, Extract<PageToVessel, { t: "join:offer" }>];
-  expect(read).toMatchObject({ t: "read:mirror-inputs", surface: "lararium" });
+  const [read, offer] = sent.map((s) => s.msg) as [Extract<PageToVessel, { t: "read:floor" }>, Extract<PageToVessel, { t: "join:offer" }>];
+  expect(read).toMatchObject({ t: "read:floor", baseUrl: "http://h/" });
   expect(offer).toMatchObject({ t: "join:offer", text: "{}" });
   say({ t: "reply", callId: "nobody", ok: true, value: 1 });
   say({ t: "reply", callId: offer.callId, ok: false, error: { name: "BrowserFleetJoinRefused", message: "pending", refusal: "join-pending" } });
@@ -353,10 +353,11 @@ async function pageOverFakeBoot() {
   }) }));
   vi.doMock("../src/page/unsent-writes.js", () => ({ standUnsentWrites: () => Promise.resolve(Object.assign(() => ({}), { left: () => [] })) }));
   vi.doMock("virtual:lares-page-wiki", () => ({ default: { plugin: { title: "p" } } }));
-  vi.doMock("@lararium/tw5/page", () => ({ standWikisBeside: () => ({ open: () => {}, unkept: () => [] }) }));
   const alerts = new Map<string, string>();
   const presses = new Map<string, () => boolean>();
-  vi.doMock("../src/page/stand-page.js", () => ({ standPage: () => Promise.resolve({
+  vi.doMock("@lararium/browser/page-island", () => ({ // The engine stands after the vessel answered, as a real one waits for its manifest.
+    standPageIsland: () => new Promise((stands) => setImmediate(() => stands({ context: { tw5: { $tw: {} } } }))) }));
+  vi.doMock("@lararium/tw5/page", () => ({ pageCallOf: () => () => {}, standWikisBeside: () => ({ open: () => {}, unkept: () => [] }), seatStockPage: () => ({
     tw: { lares: {}, wiki: { addTiddler: () => {}, deleteTiddler: () => {} }, Tiddler: class {}, rootWidget: { addEventListener: (type: string, l: () => boolean) => { presses.set(type, l); } } },
     alert: (subject: string, text: string) => { alerts.set(subject, text); }, settle: () => {}, unkept: () => [],
   }) }));
@@ -378,7 +379,7 @@ async function pageOverFakeBoot() {
   const emit = (event: unknown): void => { for (const l of listeners) l(event); };
   return { emit, line, tryAgain, again, reload, alerts, presses, house, face: () => kept ? tab.face() : null };
 }
-const stood = (mirrorInputs: () => Promise<unknown>) => ({ kind: "stood", stood: { activeWikiId: "herm", did: "did", vessel: { mirrorInputs } } });
+const stood = (standWiki: () => Promise<unknown>) => ({ kind: "stood", stood: { activeWikiId: "herm", did: "did", trailKey: null, vessel: { standWiki } } });
 
 nodeOnly("RED: an ended boot coded `face-not-worn` says so in plain words and offers one press, which alone turns the tab", async () => {
   const p = await pageOverFakeBoot();
@@ -411,7 +412,7 @@ nodeOnly("RED: a wiki that does not stand on a `face-not-worn` refusal says the 
 
 nodeOnly("RED: after the wiki stands, a `face-not-worn` end raises an alert whose one press forgets the face and loads again", async () => {
   const p = await pageOverFakeBoot();
-  p.emit(stood(() => Promise.resolve({ coreCid: "c", pluginCids: [] })));
+  p.emit(stood(() => Promise.resolve()));
   await p.house.lares!.painted;
   p.emit({ kind: "ended", stage: "open", why: "refused in words", refusal: "face-not-worn" });
   const alert = p.alerts.get("vessel")!;
@@ -438,7 +439,7 @@ nodeOnly("RED: an ended boot coded `no-custody-slot` says this browser holds no 
 
 nodeOnly("RED: after the wiki stands, a `no-custody-slot` end raises its own sentence with the forget press", async () => {
   const p = await pageOverFakeBoot();
-  p.emit(stood(() => Promise.resolve({ coreCid: "c", pluginCids: [] })));
+  p.emit(stood(() => Promise.resolve()));
   await p.house.lares!.painted;
   p.emit({ kind: "ended", stage: "open", why: "refused in words", refusal: "no-custody-slot" });
   const alert = p.alerts.get("vessel")!;

@@ -44,7 +44,7 @@ import type { ReactionBinding } from "@lararium/mesh/reaction-graph";
 // full @lararium/mesh barrel drags automerge WASM (top-level await) into that CJS output.
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX, isVolatileVmUri } from "@lararium/mesh/lar-uris";
 import { papaloheMsgTitle, sourceHead } from "../wire-pass.js";
-import { standReader } from "../standing-readers.js";
+import { handElsewhere, standReader } from "../standing-readers.js";
 
 // ---------------------------------------------------------------------------
 // TW5 startup lifecycle
@@ -155,7 +155,7 @@ const verseHeard = (wiki: TW5Wiki): boolean =>
  * its own change, so it stays out here.
  */
 function fireStanding(wiki: TW5Wiki, graph: ReactionGraph): void {
-  if (!verseHeard(wiki)) return;
+  if (!verseHeard(wiki) || handElsewhere($tw?.lares)) return;
   const queued = (wiki as unknown as { changedTiddlers?: Record<string, unknown> }).changedTiddlers ?? {};
   for (const uri of wiki.filterTiddlers(`[prefix[lar:]has[${LARES_DISPATCH_FIELD}]has[verb]]`)) {
     const fields = wiki.getTiddler(uri)?.fields;
@@ -195,7 +195,8 @@ function fireReactionsForUri(wiki: TW5Wiki, graph: ReactionGraph, uri: string): 
     const verb = typeof tiddler.fields["verb"] === "string" && tiddler.fields["verb"]
       ? (tiddler.fields["verb"] as string) : undefined;
     const dispatchMarked = Boolean(tiddler.fields[LARES_DISPATCH_FIELD]);
-    if (verb && dispatchMarked) {
+    // A summons saved as a page reaches every tab over this wiki; the one that holds the hand fires it. A pressed button's rests here alone.
+    if (verb && dispatchMarked && (isVolatileVmUri(uri) || !handElsewhere($tw?.lares))) {
       const listenable = typeof tiddler.fields["listenable"] === "string" && tiddler.fields["listenable"]
         ? (tiddler.fields["listenable"] as string) : verb;
       // Lift every `arg-<name>` field into the structured args payload.

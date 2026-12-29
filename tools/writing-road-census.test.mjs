@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const packages = fileURLToPath(new URL("../packages/", import.meta.url));
-const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.#])(?:landRecords|wikiLandsWhole|wikiLandsWaves|carryOver)\(/g;
+const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.#])(?:naluOut|landRecords|wikiLandsWhole|wikiLandsWaves|carryOver)\(/g;
 
 const told = (sites, ...stories) => ({ sites, stories }), own = (sites, whose) => ({ sites, whose }), keeps = (sites) => ({ sites, whose: "a store" });
 const TABLE = {
@@ -27,10 +27,9 @@ const TABLE = {
   "keyhive/face-join-operation.ts": own(1, "a face's join"),
   "keyhive/face-operation-record.ts": own(1, "a face's operation"),
   "keyhive/keyhive-provider.ts": own(2, "key events"),
-  "keyhive/operator-daemon-behavior.ts": own(1, "a retired wiki's shell"),
   "keyhive/resolve-binding.ts": own(2, "a document's mint"),
   "keyhive/share-apply.ts": told(1, ["lararium-keyhive/tests/share-apply.test.ts", "both fields stand after the merge"]),
-  "keyhive/wiki-shell-ports.ts": own(3, "a retired wiki, cleared by the act that retired it"),
+  "keyhive/wiki-shell-ports.ts": own(2, "a retired wiki, cleared by the act that retired it"),
   "mesh/answer-home.ts": own(1, "answers, in memory"),
   "mesh/automerge-doc-store.ts": keeps(2),
   "mesh/canon-under-edit.ts": told(1, ["lararium-mesh/tests/canon-under-edit.test.ts", "the copy stands as written, nothing gets written and no draft stands"]),
@@ -50,12 +49,13 @@ const TABLE = {
   "tw5/canon-home.ts": own(2, "a wiki's catalog entry"),
   "tw5/circle-verbs.ts": own(2, "a circle's members"),
   "tw5/engine-watch.ts": own(1, "a notice"),
-  "tw5/island-adaptor.ts": told(10, ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep both texts, whatever act carried this one"],
+  "tw5/island-adaptor.ts": { gated: true, ...told(8, ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep both texts, whatever act carried this one"],
     ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep each hearth's words when their drafts meet"],
-    ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "an act over a page whose typed words stand unsaved"]),
+    ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "an act over a page whose typed words stand unsaved"]) },
   "tw5/island-recipe.ts": told(3, ["lararium-tw5/tests/island-floor-mount.test.ts", "covers its page whole when the floor rewrites it"]),
   "tw5/layer-landing.ts": told(5, ["lararium-tw5/tests/a-wave-lands-as-one.test.ts", "a hand that types while the wave decides keeps its words"]),
   "tw5/meme-sinks.ts": told(6, ["lararium-tw5/tests/door-put.test.ts", "moves only what its hand wrote"]),
+  "tw5/nalu-out.ts": own(1, "the gate a wiki's own changes leave by; each caller stands listed under its own name"),
   "tw5/own-copy.ts": own(1, "a notice"),
   "tw5/persona-selves-plane.ts": own(1, "a persona's own card"),
   "tw5/plugin-watch.ts": own(2, "a notice"),
@@ -100,6 +100,11 @@ test("every file that writes a record stands on the table, with each site counte
 test("each road a person's words may meet names a story its suite still tells", () => {
   const tells = ([suite, story]) => existsSync(packages + suite) && readFileSync(packages + suite, "utf8").includes(story);
   assert.deepEqual(Object.entries(TABLE).flatMap(([file, { stories = [] }]) => stories.filter((s) => !tells(s)).map(([suite, story]) => `${file}: ${suite} tells no "${story}"`)), []);
+});
+
+test("a file marked `gated` writes to a layer through the nalu's out gate alone", () => {
+  const around = Object.entries(TABLE).filter(([, { gated }]) => gated).map(([file]) => [file, sitesIn(readFileSync(`${packages}lararium-${file.replace("/", "/src/")}`, "utf8").replace(/\bnaluOut\(/g, ""))]);
+  assert.deepEqual(around, [["tw5/island-adaptor.ts", 0]]);
 });
 
 test("CONTROL: a planted write counts, and one a comment names does not", () => {
