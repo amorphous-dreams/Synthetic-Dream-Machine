@@ -379,7 +379,7 @@ export function makeRealmPlane(opts: {
         return foldRealmBags(realmHandle.doc(), realmId, opts.sealReading);
       },
       async register({ bagUri, docUrl, readTier, charters, expiry, signers, propose }) {
-        if (signers.length === 0) throw new Error("realm-bag: a bag is kept by a named steward — no signer supplied");
+        if (signers.length === 0) throw new Error("realm-bag: a named steward keeps each bag — no signer supplied");
         for (const s of signers) await opts.stewardGuard?.(s, nexusAid());
         const parts = {
           realmId, bagUri, docUrl, readTier: readTier ?? "contract" as CapTier,

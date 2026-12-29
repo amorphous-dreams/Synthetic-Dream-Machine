@@ -169,7 +169,7 @@ export async function judgeAdmitBundle(at: {
       throw new AdmitBundleError("the admit's quorum signed no gate pin and no canon list, or the bundle opens none — a bundle carries only an admit that names its hearth. This vessel kept nothing.");
     }
     if (signed.refusal === "pin-other-nexus") {
-      throw new AdmitBundleError("the admit's gate pin stands at another Nexus than the bundle names — a pin is the hearth's key for one Nexus. This vessel kept nothing.");
+      throw new AdmitBundleError("the admit's gate pin stands at another Nexus than the bundle names — a pin carries the hearth's key for one Nexus. This vessel kept nothing.");
     }
     if (signed.refusal === "pin-differs") {
       throw new AdmitBundleError("the bundle's gate key differs from the pin its opening carries — the file names another hearth than its admit. This vessel kept nothing.");
@@ -186,8 +186,8 @@ export async function judgeAdmitBundle(at: {
   const nym = bundle.admit.nym.toLowerCase();
   if (!(await at.answers(bundle.aid, nym))) {
     throw new AdmitBundleError(
-      `the admit names ${nym.slice(0, 16)}…, which is not a leaf any persona this vessel holds presents to ${bundle.aid.slice(0, 18)}… — ` +
-      "another vessel's admit grants this one nothing. Nothing was kept.",
+      `the admit names ${nym.slice(0, 16)}…, a leaf no persona this vessel holds presents to ${bundle.aid.slice(0, 18)}… — ` +
+      "another vessel's admit grants this one nothing. This vessel kept nothing.",
     );
   }
   return { bundle, nym, canon: signed.carriage.canon };

@@ -2117,7 +2117,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const lockThenDrop = async (): Promise<void> => {
           if (locked) return;
           locked = true;
-          await guest?.stop();   // its calls end while its homes still stand
           await repo.flush();
           if (hat.atom) await homeDials.darken(hat.atom.key);
           // THE LIT LIFE ENDS AT THE LOCK: the wearer's holds free at the budget and the grains the lit face held cool again.
@@ -2173,9 +2172,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           custody: browserNexusCustody({ idbName, group, vesselKey: vesselVerifyingKey, rootSigner: async (act) => browserWardSigner(idbName, hat.mount.handleIndex, await wardRouteFor(act)) }),
           called: (nexus) => Boolean(gateHeld) && nexus === sovereignNexus, moved: () => { pushNexusState(); }, log: (line) => { console.log(line); },
         });
-        const online = (): void => { standing.wake({ relink: true }); };
-        globalThis.addEventListener?.("online", online);
-        held.stood.push({ what: "the calls to other people's Nexuses", down: async () => { globalThis.removeEventListener?.("online", online); await standing.stop(); } });
         void standing.refresh();
       }
       // THE LIT SET (B2a): one actor per sibling face this browser holds custody for, lit through its own proof. The worn face's
@@ -2309,6 +2305,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       bindings!.verbs(registry);
       // ANOTHER PERSON'S NEXUS: the face worn here accepts, takes the keeper's answer, reads its shared books and asks for a pen.
       const away = (): NexusGuest => { if (!guest) throw new VerbRefusal("face-not-worn", "face-not-worn: nobody wears a face here, so nobody can join a Nexus"); return guest; };
+      if (guest) {
+        const calling = guest, online = (): void => { calling.wake({ relink: true }); };
+        globalThis.addEventListener?.("online", online);
+        // The stand-down runs backward, and this step stands after the lift's flush: the calls end while their homes still stand.
+        held.stood.push({ what: "the calls to other people's Nexuses", down: async () => { globalThis.removeEventListener?.("online", online); await calling.stop(); } });
+        held.stood.push({ what: "those calls' lock", down: onBrowserCustodyLock(idbName, () => { void calling.stop(); }) });
+      }
       registry.register("nexus-accept", async (args) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? "")) }));
       registry.register("nexus-admit-take", async (args) => ({ verb: "nexus-admit-take", ...await away().take(String(args["bundle"] ?? "")) }));
       registry.register("nexus-ways", async () => ({ verb: "nexus-ways", ways: await away().ways() }));

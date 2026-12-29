@@ -201,6 +201,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
     },
     wake(options) { for (const { dials } of calls.values()) dials.wake(options); },
     async stop() {
+      if (stopped) { await turn; return; }
       stopped = true; record.off("change", heard);
       for (const { dials, off } of calls.values()) { off(); await dials.close(); }
       calls.clear(); await turn; plane.dispose();

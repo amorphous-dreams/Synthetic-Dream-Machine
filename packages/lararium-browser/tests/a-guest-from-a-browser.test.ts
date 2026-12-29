@@ -220,7 +220,8 @@ test("Kai joins two people's Nexuses: neither gate holds a value the other one m
   }
   const [first, second] = holds as [Set<string>, Set<string>];
   expect(first.size).toBeGreaterThan(20); expect(second.size).toBeGreaterThan(20);
-  // Each first word anybody seals follows nothing, and says so in the same bytes: a stranger's word shows which.
+  // keyhive writes a digest of the words it follows into each sealed word (`Hive.seal`). A word that follows none carries one constant
+  // in every hive anywhere, so a stranger's own first word names the only value both gates may hold.
   let kept: Uint8Array | null = null;
   const stranger = await Hive.open({ seed: async () => seedOf(0xee), rest: { read: async () => kept, swap: async (next) => { kept = next; } } });
   downs.push(() => stranger.close());

@@ -25,7 +25,7 @@ export async function issueOwnCertificate(at: {
 }): Promise<{ readonly certificate: unknown } | Refused<OwnCertificateRefusal>> {
   const { scope, vesselFaceKey, apart } = at;
   const requested = await requestCertificate({ scope, vesselFaceKey: vesselFaceKey as never, apart, custody: at.vessel });
-  if (!("request" in requested)) return { refusal: "certificate-refused", detail: `the request over this vessel's own key was refused: ${requested.refusal}.` };
+  if (!("request" in requested)) return { refusal: "certificate-refused", detail: `the request over this vessel's own key refused: ${requested.refusal}.` };
   const fold = foldWithdrawals(scope);
   if (!("memory" in fold)) return { refusal: "history-unfolded", detail: `the face's withdrawal history does not fold: ${fold.refusal}.` };
   const issued = await issueCertificate({ request: requested.request, history: fold.memory, apart, custody: at.face });

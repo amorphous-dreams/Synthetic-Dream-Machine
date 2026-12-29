@@ -252,6 +252,8 @@ export class Hive {
   /**
    * Seal one word for a store. `after` hands over the sealed words it follows, so a reader of this one can walk back to them. A
    * hive stood again holds no key for a word sealed since its archive, so it opens that word first and learns the key anew.
+   * keyhive writes a 32-byte digest of the words it follows into each one. A word that follows none carries `445b5030…88f`, the same in
+   * every hive anywhere: two strangers' gates both see it, and it names nobody.
    * `beside` names words sealed under another store that this one follows too: the writer signs those names, and no key passes.
    */
   seal(store: string, plain: Uint8Array, after: readonly Sealed[] = [], beside: readonly string[] = []): Promise<Sealed> {
