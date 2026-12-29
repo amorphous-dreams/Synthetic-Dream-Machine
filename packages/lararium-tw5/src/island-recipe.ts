@@ -69,6 +69,8 @@ export interface LayIslandCompositionInput {
   writeSlot?: "personal";
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   hearth?: string;
+  /** The key of the face this engine wears (`trailKeyOf`), which a draft's title carries. */
+  faceKey?: string;
   /**
    * A VIEW THAT TAKES NO WRITE (a cross-face view, `face-engine`): every slot lays read-only, the engine's own temp layer
    * included, and each store the composite hands out refuses a put, a tombstone and a removal (`readOnlyStore`), so no save
@@ -128,6 +130,7 @@ export interface LaidComposition {
   readonly writeLayer: string;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   readonly hearth?: string;
+  readonly faceKey?: string;
 }
 
 /**
@@ -236,6 +239,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
     get writeLayer() { const slot = defaultWritableSlot(slug, writeSlot); return stores.some((s) => s.slot === slot) ? slot : ""; },
     ...(input.hearth ? { hearth: input.hearth } : {}),
+    ...(input.faceKey ? { faceKey: input.faceKey } : {}),
   };
 }
 
@@ -280,19 +284,22 @@ export function standLayersOf(laid: LaidComposition, handles: Map<string, DocHan
   };
 }
 
+/** The temp tiddler that says which face this engine wears, by its key. */
+export const FACE_KEY = "$:/temp/lares/face-key";
+
 /** Each composition whose shore reads drafts, and the layers it asked. */
 const askedLayers = new WeakMap<LaidComposition, WeakSet<LarTiddlerStore>>();
 
 /**
  * A WIKI THAT OPENS ASKS EACH LAYER IT WRITES WHAT ITS HISTORY LOST (`AutomergeDocStore.surfaceLost`), on every vessel alike and whether or
- * not a folder mirrors the layer. The ask waits for the draft layer, which takes the answers and remembers the ones a hand closed; a layer
- * that joins later gets asked as it joins. The draft layer itself never does: a draft of a draft keeps nothing.
+ * not a folder mirrors the layer. Each answer lands beside its page, and the layer remembers the ones a hand closed; a layer that joins later
+ * gets asked as it joins. A wiki that writes no layer asks nothing.
  */
 function readLostWords(laid: LaidComposition): void {
-  const { composite, recipe } = laid, asked = askedLayers.get(laid), draft = wikiSlotUri(recipe.wikiSlug, "draft");
-  if (!asked || !composite.hasWritableBag(draft)) return;
+  const { composite } = laid, asked = askedLayers.get(laid);
+  if (!asked || composite.defaultWritableBagId() === null) return;
   for (const bagId of composite.layerIds) {
-    const store = bagId === draft ? null : composite.writableStoreForBag(bagId) as (LarTiddlerStore & { surfaceLost?: () => void }) | null;
+    const store = composite.writableStoreForBag(bagId) as (LarTiddlerStore & { surfaceLost?: () => void }) | null;
     if (!store?.surfaceLost || asked.has(store)) continue;
     asked.add(store);
     try { store.surfaceLost(); } catch (error) { console.warn(`[island-recipe] ${bagId} answered nothing of what its history lost: ${error instanceof Error ? error.message : String(error)}`); }
@@ -345,8 +352,9 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
     const configSeed: Record<string, string> = {
       ...layerPointersOf(slug, laid),
       "lar:///ha.ka.ba/lararium/config/current-wiki-temp":     wikiSlotUri(slug, "temp"),
-      "lar:///ha.ka.ba/lararium/config/current-wiki-draft":    wikiSlotUri(slug, "draft"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-personal": wikiSlotUri(slug, "personal"),
+      // A draft's title carries it (`$:/language/Draft/Title`); it rests in memory alone.
+      ...(laid.faceKey ? { [FACE_KEY]: laid.faceKey } : {}),
     };
     for (const [title, text] of Object.entries(configSeed)) {
       void tempStore.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "recipe-boot" });

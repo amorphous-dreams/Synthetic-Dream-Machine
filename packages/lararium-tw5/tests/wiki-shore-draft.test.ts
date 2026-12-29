@@ -9,7 +9,7 @@ import { afterDispatch, familyOf, framed, openDraft, POINTER, saveSequence, shor
 
 const X = "lar:///t/draft/x", Y = "lar:///t/draft/y";
 const D = `Draft of '${X}'`;
-const places = (s: Shore) => ({ x: s.held("working", X), y: s.held("working", Y), draft: s.held("draft", D) });
+const places = (s: Shore) => ({ x: s.held("working", X), y: s.held("working", Y), draft: s.held("working", D) });
 afterEach(stopShores);
 
 /** TiddlyWiki's own navigator over this wiki, answering the messages its toolbar sends. */
@@ -61,14 +61,14 @@ describe.skipIf(wikiSkip)(`a draft, through TiddlyWiki's own buttons${skipNote}`
     s.lay({ title: "Draft 2", "draft.of": X, "draft.title": X, text: "two" }); await s.rest();
     const mark = s.calls.length;
     s.wiki.deleteTiddler(first); saveSequence(s, "Draft 2"); await s.rest();
-    expect(s.sent(mark).filter((write) => write.startsWith("working"))).toEqual([`working: ${X}`]);
-    expect([places(s), s.held("draft", "Draft 2")]).toEqual([{ x: "two", y: null, draft: null }, null]);
+    expect(s.sent(mark).filter((write) => !write.includes("Draft"))).toEqual([`working: ${X}`]);
+    expect([places(s), s.held("working", "Draft 2")]).toEqual([{ x: "two", y: null, draft: null }, null]);
   });
 
   test("whose title a second device changed saves under the new title", async () => {
     const s = await shore({ working: [{ title: X, text: "old" }] });
     await s.draftOf(X, "typed", Y);
-    const other = await shore({}, { instanceId: "device-b", docs: { working: s.export("working"), draft: s.export("draft") } });
+    const other = await shore({}, { instanceId: "device-b", docs: { working: s.export("working") } });
     other.save(D); await other.rest();
     expect(places(other)).toEqual({ x: null, y: "typed", draft: null });
   });
@@ -90,7 +90,7 @@ describe.skipIf(wikiSkip)(`a meme's draft${skipNote}`, () => {
     const draft = await s.draftOf(X, framed(X, "a"));
     const mark = s.calls.length;
     s.save(draft); await s.rest();
-    expect(s.sent(mark).filter((write) => write.startsWith("working"))).toHaveLength(1);
+    expect(s.sent(mark).filter((write) => write.startsWith("working") && !write.includes("Draft"))).toHaveLength(1);
     expect([s.says(`${X}#/a`)?.includes("a typed"), s.says(`${X}#/b`), await s.composite.getLive(`${X}#/b`)]).toEqual([true, null, null]);
   });
 
@@ -120,7 +120,7 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
       const let_go = hold(s);
       const at = [name, target === X ? "save" : "rename", end];
       navigator(s)("tm-save-tiddler", draft); await s.rest();
-      expect([...at, s.held("draft", draft), s.alerts().includes(`unsaved/${target}`)]).toEqual([...at, "typed", true]);
+      expect([...at, s.held("working", draft), s.alerts().includes(`unsaved/${target}`)]).toEqual([...at, "typed", true]);
       if (target === Y) expect([...at, s.held("working", X), s.held("working", `${X}#/c`)], "the store lets nothing go before the words rest").toEqual([...at, "old", "slot"]);
       let_go();
       if (end === "the wiki closes") { s.unbridge(); await s.adaptor.stop(); } else { s.adaptor.requestDrain(); await s.rest(); }
@@ -169,7 +169,7 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
     s.save(second); await afterDispatch(); await turns(12);
     expect(s.held("working", Y), "no second write runs beside the one in flight").toBe("one");
     s.failures.holdDelete = null; land(); await s.rest(); await s.rest();
-    expect([places(s), s.held("working", `${X}/2`), s.held("draft", second)]).toEqual([{ x: null, y: "two", draft: null }, null, null]);
+    expect([places(s), s.held("working", `${X}/2`), s.held("working", second)]).toEqual([{ x: null, y: "two", draft: null }, null, null]);
   });
 
   test("a cancelled draft the store never took leaves no alert behind", async () => {
@@ -182,11 +182,12 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
     expect([s.alerts(), places(s)]).toEqual([[], { x: "old", y: null, draft: null }]);
   });
 
-  test("a page with nowhere to rest lets its draft rest, and its save says which pointer holds it back", async () => {
+  test("a page with nowhere to rest says which pointer holds its draft back, and the window keeps the words through a save", async () => {
     const s = await shore({}, { pointers: { bag: "" } });
     const draft = await s.draftOf(X, "typed");
-    expect([s.held("draft", D), s.alerts()]).toEqual(["typed", []]);
+    const alert = [`unrouted-save/${POINTER("bag")}`];
+    expect([s.held("working", D), s.says(D), s.alerts()]).toEqual([null, "typed", alert]);
     s.save(draft); await s.rest();
-    expect([s.held("draft", D), s.says(X), s.alerts()]).toEqual(["typed", "typed", [`unrouted-save/${POINTER("bag")}`]]);
+    expect([s.says(X), s.alerts()]).toEqual(["typed", alert]);
   });
 });

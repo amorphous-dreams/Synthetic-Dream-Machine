@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
-import { afterDispatch, canonBag, draftBag, familyOf, framed, remote, shore, slotMark, stopShores, workingBag, type Shore } from "./wiki-shore-rig.js";
+import { afterDispatch, canonBag, familyOf, framed, remote, shore, slotMark, stopShores, type Shore, workingBag } from "./wiki-shore-rig.js";
 
 const X = "lar:///t/delete/x", Y = "lar:///t/delete/y";
 const at = (text: string, title = X) => [{ title, text }];
@@ -86,7 +86,7 @@ describe.skipIf(wikiSkip)(`a delete${skipNote}`, () => {
   });
 
   test.each([
-    ["a layer no one could reach", (s: Shore, realm: string) => s.composite.markUnreached([draftBag, workingBag, realm, canonBag], [realm])],
+    ["a layer no one could reach", (s: Shore, realm: string) => s.composite.markUnreached([workingBag, workingBag, realm, canonBag], [realm])],
     ["a layer that stands in for an unread document", (s: Shore) => { Object.assign(s.canon, { unknown: () => true }); }],
   ] as const)("over %s raises a kāpae, so a face that reads that layer never sees its page come up", async (_name, unread) => {
     const realm = "lar:///ha.ka.ba/bags/realm-r";

@@ -119,9 +119,9 @@ describe.skipIf(wikiSkip)(`renders and drafts enter the wiki${skipNote}`, () => 
     await r.stop();
   });
 
-  test("an act that puts a draft lands it in the layer the act names, though the wiki routes no draft of its own", async () => {
+  test("an act that puts a draft lands it in the layer the act names, though the wiki routes the page to no layer", async () => {
     const r = await named();
-    r.wiki.addTiddler(new r.Tiddler({ title: "lar:///ha.ka.ba/lararium/config/current-wiki-draft", text: "" }));
+    r.wiki.addTiddler(new r.Tiddler({ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: "" }));
     await r.rest();
     const landed = wikiLandsWhole(r.engine, { act: "page#1", bag: workingBag, puts: [{ title: "Draft of 'Page'", "draft.of": "Page", "draft.title": "Page", text: "words" }], leaves: [] });
     landed.catch(() => {});

@@ -12,7 +12,7 @@ import { bootTestWiki } from "./test-wiki.js";
 import { BAGS, shore, turns } from "./wiki-shore-rig.js";
 
 type Layers = Parameters<typeof shore>[0];
-type Docs = Record<"canon" | "working" | "draft" | "personal", Uint8Array>;
+type Docs = Record<"canon" | "working" | "personal", Uint8Array>;
 interface Listening { readonly id: string; readonly adaptor: { quiescent(): boolean }; readonly road: Road; post(msg: unknown): void; close(): void }
 interface Road {
   /** What the island posts waits unread. */ holdsPosts: boolean;
@@ -43,7 +43,7 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
       down: async () => { up = false; if (typeof cleanup === "function") await cleanup(); } };
   }
   let island = await stand(layers, like?.docs);
-  const docsNow = (): Docs => ({ canon: island.s.export("canon"), working: island.s.export("working"), draft: island.s.export("draft"), personal: island.s.export("personal") });
+  const docsNow = (): Docs => ({ canon: island.s.export("canon"), working: island.s.export("working"), personal: island.s.export("personal") });
 
   /** Every road runs until each page rests, or a bounded while passes. */
   async function idle(): Promise<void> {
@@ -138,7 +138,7 @@ export async function twoHouses(layers: Layers = {}) {
     sync: async (): Promise<void> => {
       await idle();
       for (let round = 0; round < 3; round++) {
-        for (const bag of [BAGS.working, BAGS.draft]) { one.s.handles[bag]!.merge(two.s.handles[bag]!); two.s.handles[bag]!.merge(one.s.handles[bag]!); }
+        for (const bag of [BAGS.working]) { one.s.handles[bag]!.merge(two.s.handles[bag]!); two.s.handles[bag]!.merge(one.s.handles[bag]!); }
         await turns(12); await idle();
       }
     },

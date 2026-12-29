@@ -140,7 +140,7 @@ import { faceGroupDigest, readFaceIndexEntries } from "./browser-face-custody.js
 import { joinedFaceAuth } from "@lararium/mesh/joined-face-auth";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
 import { foundTheFace, runApplyAdmitPayload, foundThePlace } from "@lararium/keyhive";
-import { HERM_WIKI_SLUG, hatWikiId, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { HERM_WIKI_SLUG, hatWikiId, wikiBagUri, wikiCanonOf } from "@lararium/mesh/wiki-recipe";
 import { floorCanonAddress } from "@lararium/mesh/house-canon-doc";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import { proposeRestand, vesselFloorCid, raiseFloorAlert, publishFloorMounts, recordFloorMount, floorCodeMoved, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
@@ -1577,7 +1577,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const pageHerm = (): PageWikiFace | null => placeDaemonHandle && {
     slug: HERM_WIKI_SLUG, wiki: HERM_WIKI_SLUG, wikiUrl: floorCanonAddress(wikiBagUri(HERM_WIKI_SLUG)), facePlane: placeDaemonHandle.url,
     layers: () => standHermLayers(repo, placeDaemonHandle!, vesselIdentity.verifyingKey),
-    canon: { bag: canonBagOf(HERM_WIKI_SLUG), url: floorCanonAddress(canonBagOf(HERM_WIKI_SLUG)) },
+    canon: { bag: wikiCanonOf({ wikiSlug: HERM_WIKI_SLUG }), url: floorCanonAddress(wikiCanonOf({ wikiSlug: HERM_WIKI_SLUG })) },
     read: (plane, title) => ownEntry((plane === "floor" ? floorAtBoot?.doc() : catalogHandle.doc())?.tiddlers, title),
   };
   /** The names a page's wiki reads by; null until the face's own plane stands proved here. */

@@ -84,6 +84,7 @@ import { liveFace, type WornFace } from "./live-face.js";
 import { PAGE_AWAITED } from "./floor-arriving.js";
 import { seatBodies, type BodyDoor } from "./bodies-by-cid.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
+import { trailKeyOf } from "@lararium/mesh/face-who";
 import { leaveHand, readStanding, takeHand } from "./standing-readers.js";
 import { makeViewChannel, type ViewChannel } from "./view-channel.js";
 import { makeReceiptCapability, type ReceiptCapability } from "./receipt.js";
@@ -596,6 +597,7 @@ export function runSovereignKernel(
       floorBags: floorHeld ?? floorBags,
       ...(msg.grants.writeSlot ? { writeSlot: msg.grants.writeSlot } : {}),
       ...(msg.hearth ? { hearth: msg.hearth } : {}),
+      ...(kel ? { faceKey: trailKeyOf(kel.prefix) } : {}),
     });
     const standLayers = standLayersOf(laid, _handles);
     /** The grants widened, or the keys opened: run the start's procedure again over what now answers. */

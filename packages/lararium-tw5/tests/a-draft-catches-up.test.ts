@@ -82,7 +82,7 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
   });
 
   test("a draft from before this model names no fork point: it never merges, and says so", async () => {
-    const k = await kitchen({}, { draft: [{ title: D, "draft.of": SOUP, "draft.title": SOUP, text: "one\nTWO ana\nthree\nfour\n" }] });
+    const k = await kitchen({}, { working: [{ title: SOUP, text: TEXT, caption: "old" }, { title: D, "draft.of": SOUP, "draft.title": SOUP, text: "one\nTWO ana\nthree\nfour\n" }] });
     expect([k.state(), k.asks().seen, k.fork()]).toEqual(["no-fork-point", "", undefined]);
     await k.types("one\nTWO ana, more\nthree\nfour\n");
     expect([k.state(), k.fork()]).toEqual(["no-fork-point", undefined]);
@@ -91,8 +91,8 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
   });
 
   test("heads nobody holds never read as an empty page", async () => {
-    const k = await kitchen({}, { draft: [{ title: D, "draft.of": SOUP, "draft.title": SOUP, text: "mine" }] });
-    await k.r.draft.put({ tiddler: { title: D, "draft.of": SOUP, "draft.title": SOUP, text: "mine" }, meta: { fork: { bag: BAGS.working, title: SOUP, heads: ["f".repeat(64)] } } }, { kind: "crdt-remote", edgeIsland: "desk" });
+    const k = await kitchen({}, { working: [{ title: SOUP, text: TEXT, caption: "old" }, { title: D, "draft.of": SOUP, "draft.title": SOUP, text: "mine" }] });
+    await k.r.working.put({ tiddler: { title: D, "draft.of": SOUP, "draft.title": SOUP, text: "mine" }, meta: { fork: { bag: BAGS.working, title: SOUP, heads: ["f".repeat(64)] } } }, { kind: "crdt-remote", edgeIsland: "desk" });
     await k.a.rest();
     expect(k.state()).toBe("no-fork-point");
   });
@@ -120,7 +120,7 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     const k = await kitchen(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
     await k.ben({ text: "one\ntwo\nthree\nFOUR ben\n", caption: "old" }); const { seen } = k.asks();
     k.answers().accept(D, seen); typeInto(k.r, D, "one\nTWO ana!\nthree\nFOUR ben\n"); await k.a.rest();
-    expect([k.a.held("draft", D), k.fork(), k.state()]).toEqual(["one\nTWO ana!\nthree\nFOUR ben\n", JSON.parse(seen), "still"]);
+    expect([k.a.held("working", D), k.fork(), k.state()]).toEqual(["one\nTWO ana!\nthree\nFOUR ben\n", JSON.parse(seen), "still"]);
   });
 
   describe("canon keeps no history in the wiki", () => {
@@ -152,7 +152,7 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     });
     test("Ana opens the draft on a device whose floor never held the page she copied", async () => {
       const k = await floor(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
-      const b = await shore({ canon: [{ title: SOUP, text: "one\ntwo\nthree\nFOUR canon\n", tags: "stew hot" }] }, { docs: { draft: k.a.saved().draft } });
+      const b = await shore({ canon: [{ title: SOUP, text: "one\ntwo\nthree\nFOUR canon\n", tags: "stew hot" }] }, { docs: { working: k.a.saved().working } });
       const answer = (b.wiki as unknown as { draftAnswers: DraftAnswers }).draftAnswers.of(D)!;
       expect([answer.state, answer.side("merged", "text")]).toEqual(["moved", "one\nTWO ana\nthree\nFOUR canon\n"]);
     });
@@ -163,14 +163,14 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     await k.ben({ text: "one\ntwo\nthree\nFOUR ben later\n", caption: "old" }); const at = JSON.parse(k.asks().seen) as Record<string, unknown>;
     expect(k.state()).toBe("clash"); let heard: string[] = [];
     k.a.wiki.addEventListener("change", (changes) => { heard = [...heard, ...Object.keys(changes as object)]; });
-    await k.a.peer("draft", async (store) => { await store.put({ tiddler: store.readNow(D).record!.tiddler, meta: { fork: at as never } }, { kind: "crdt-remote", edgeIsland: "desk" }); }); await k.a.rest();
+    await k.a.peer("working", async (store) => { await store.put({ tiddler: store.readNow(D).record!.tiddler, meta: { fork: at as never } }, { kind: "crdt-remote", edgeIsland: "desk" }); }); await k.a.rest();
     expect([k.state(), heard.filter((title) => title.startsWith("$:/temp/lares/draft-moved/"))]).toEqual(["still", [`$:/temp/lares/draft-moved/${D}`]]);
   });
 
   test("two desks hold Ana's draft and both accept: one draft, each line once, and nothing left to ask", async () => {
     const k = await kitchen({ hearth: "laptop" }); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
     const b = await shore({}, { hearth: "desk", docs: k.a.saved() }), desk = (b.wiki as unknown as { draftAnswers: DraftAnswers }).draftAnswers;
-    const meet = async (): Promise<void> => { for (let n = 0; n < 3; n++) { for (const bag of [BAGS.draft, BAGS.working]) { k.a.handles[bag]!.merge(b.handles[bag]!); b.handles[bag]!.merge(k.a.handles[bag]!); } await k.a.rest(); await b.rest(); } };
+    const meet = async (): Promise<void> => { for (let n = 0; n < 3; n++) { for (const bag of [BAGS.working]) { k.a.handles[bag]!.merge(b.handles[bag]!); b.handles[bag]!.merge(k.a.handles[bag]!); } await k.a.rest(); await b.rest(); } };
     await k.ben({ text: "one\nNEW ben\ntwo\nthree\nFOUR ben\n", caption: "ben" }); await meet();
     expect([k.state(), desk.of(D)?.state]).toEqual([k.state(), k.state()]);
     k.answers().accept(D, k.asks().seen); desk.accept(D, desk.of(D)!.seen); await k.a.rest(); await b.rest(); await meet();

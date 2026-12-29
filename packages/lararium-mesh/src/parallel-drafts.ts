@@ -16,7 +16,7 @@
  * Automerge drops a conflict from `getConflicts` on the next write to that property, so a surfaced
  * draft lives only until then unless a reader keeps it. The READING wiki keeps it (operator ruling):
  * its island adaptor, registered as a `ParallelDraftsReader`, persists every draft off the live value
- * into the wiki's draft bag, where it stands as a quiet badge until a human discards it.
+ * beside its page, in the layer a save of the page lands in, where it stands as a quiet badge until a human discards it.
  *
  * A draft's fields:
  *   - every field of the live record, overlaid with THIS actor's value for each conflicted field
@@ -33,7 +33,7 @@
  * A field one hand removed and another edited stands as edited: the engine keeps the set, nothing gets lost, and no draft stands.
  * WORDS A DELETE NEVER SAW surface beside these too (`AutomergeDocStore`, `_surfaceUnseen`): the whole record as
  * `Draft of '<title>' #<digest>`, the digest of the page's own object and its words, so every device that holds the history names one draft.
- * `lar-conflict-words` on every draft digests what clashed and whose it was: the draft layer's history then answers whether these very
+ * `lar-conflict-words` on every draft digests what clashed and whose it was: the history of the layer that took it then answers whether these very
  * words stood there once, closed since or not (`AutomergeDocStore.everHeldWords`).
  * `<who>` reads the actor's own `modifier` value when it wrote one, else the actor id; colliding names
  * gain actor and operation identity so titles remain unique even for one actor.

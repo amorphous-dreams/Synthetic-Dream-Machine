@@ -61,7 +61,6 @@ const stoodShore = (store: RecordingStore, adaptor: { value?: IslandAdaptor }, b
   for (const [title, text] of [
     ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", SLOTS.working],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-temp", SLOTS.temp],
-    ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", SLOTS.draft],
     ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOTS.personal],
   ] as const) wiki.addTiddler(new Tiddler({ title, text }));
   adaptor.value = new IslandAdaptor(engine, asIslandStore(store), "writable-marker");

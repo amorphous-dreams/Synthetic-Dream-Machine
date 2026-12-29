@@ -30,7 +30,7 @@
  * destination's document the CRDT merges from the heads this wiki last heard there.
  *
  * A HAND THE STORE REFUSED keeps its words. Where another change lands over that page, the refused words stand as a draft in the
- * draft bag first, since no store holds them, and the alert stays until a later save of the page is acknowledged.
+ * page's own layer first (or the person's own, where that layer refuses), since no store holds them, and the alert stays until a later save of the page is acknowledged.
  *
  * TEARDOWN. `stop()` never drops a hand: it closes the Drain, which writes every owed title (a failure answers
  * by name, never a hang), and awaits parallel-draft persistence. `awaitWikiDispatch()` lets a teardown deliver the wiki's queued `change` dispatch to the
@@ -67,7 +67,7 @@ import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
 import { WAVE } from "./kilo.js";
 import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant } from "@lararium/mesh/parallel-drafts";
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
-import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
+import { BAG_PATHS_CONFIG, pageDrafted, routeBag, type RouteVerdict } from "./bag-cascade.js";
 import { coversShared, holdsOwnCopies, sayPages, stillSays } from "./own-copy.js";
 import { pointerOrWords } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -106,7 +106,7 @@ export function parallelDraftAlertTitle(draftTitle: string): string {
   return `$:/temp/lares/alert/parallel-draft/${draftTitle}`;
 }
 
-/** The line that says words rest beneath a mark whose hand never saw them: one per page and words, in the wiki's draft layer. */
+/** The line that says words rest beneath a mark whose hand never saw them: one per page and words, in the person's own layer. */
 export const RESTS_BENEATH_PREFIX = "$:/lares/rests-beneath/";
 
 /** The alert a hand whose store write was refused raises — one per title, cleared when a later write lands. */
@@ -1082,11 +1082,18 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   private _saveBag(title: string, probe = false, fields?: Readonly<Record<string, unknown>>): SlotUri | null {
     const routed = this._settle(title, this._routeBag(title, fields), probe);
     if (routed === null) return null;
-    const lives = this.lastWriteBag.get(title) ?? this.ledger.landedOf(title)?.bag;
     const working = this.store.defaultWritableBagId();
-    if (!lives || !working || !this._holdsRecord(lives, title)) return routed;
-    const livesAt = this.store.layerIndexOf(lives);
-    return livesAt >= this.store.layerIndexOf(working) && livesAt > this.store.layerIndexOf(routed) ? lives as SlotUri : routed;
+    if (!working) return routed;
+    // A draft follows its page there too: words drafted over a page that rests in the personal layer never land in a layer others read.
+    const page = pageDrafted(fields ? { fields } : this.tw5.$tw.wiki.getTiddler(title));
+    let bag = routed;
+    for (const name of page === undefined ? [title] : [title, page]) {
+      const lives = this.lastWriteBag.get(name) ?? this.ledger.landedOf(name)?.bag;
+      if (!lives || !this._holdsRecord(lives, name)) continue;
+      const at = this.store.layerIndexOf(lives);
+      if (at >= this.store.layerIndexOf(working) && at > this.store.layerIndexOf(bag)) bag = lives as SlotUri;
+    }
+    return bag;
   }
 
   /**
@@ -1223,9 +1230,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * A merge on a bag this wiki READS left concurrent values on one record, and its doc store raised
    * them as attributed TW5 drafts (`parallel-drafts.ts`). Automerge drops a conflict from
    * `getConflicts` on the next write to that property, so a draft nobody keeps dies there. This wiki
-   * keeps every draft that carries a value the live record does not: it lands in the bag the cascade
-   * routes a `draft.of` tiddler to — THIS wiki's draft bag (`[is[draft]…]` → `current-wiki-draft` →
-   * `wikis/<slug>/draft`) — through the one write path, and arrives back here as an inbound change, so
+   * keeps every draft that carries a value the live record does not: it lands in the layer a save of its
+   * page would (`_saveBag`), through the one write path, and arrives back here as an inbound change, so
    * the wiki shows it (a quiet badge on the target, `parallel-drafts-badge.tid`) until a human
    * discards it; its deletion uses the landed ledger's bag and heads.
    *
@@ -1244,14 +1250,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
 
   /**
    * WORDS REST BENEATH A MARK WHOSE HAND NEVER SAW THEM (`unseen.ts`). A mark makes no draft (ruling: a write never refuses a moved page), so
-   * a line says it: a plain alert in the wiki's draft layer. Its title and its `lar-conflict-words` name the very words, so a line somebody
+   * a line says it: a plain alert in the person's own layer of this wiki. Its title and its `lar-conflict-words` name the very words, so a line somebody
    * closed never stands again, here or on another of their devices, as a closed draft never does. Everybody who may write the layer reads
    * it: a device takes a new actor name at each opening, so nothing in the history tells the writer's own device from the rest.
    */
   onRestsBeneath({ title: page, bag, words }: RestsBeneath): void {
     if (this.store.defaultWritableBagId() === null || bag === undefined || (this.store as { writableStoreForBag?: (bag: string) => unknown }).writableStoreForBag?.(bag) === null) return;
-    const layer = wikiSlotUri(this.instanceId, "draft"), title = RESTS_BENEATH_PREFIX + words;
-    if (!this._storeFor(layer) || layer === bag || (this._storeFor(layer) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words)) return;
+    const layer = wikiSlotUri(this.instanceId, "personal"), title = RESTS_BENEATH_PREFIX + words;
+    if (!this._storeFor(layer) || page.startsWith(RESTS_BENEATH_PREFIX) || (this._storeFor(layer) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words)) return;
     const line = { title, page, bag, "lar-conflict-words": words, tags: TW5_ALERT_TAG, component: "A page set aside", type: "text/vnd.tiddlywiki",
       text: "<$link to={{!!page}}/> was set aside by somebody who had not seen its newest words. The words rest beneath the mark, and writing to the page again lifts it." };
     // An earlier line for this page speaks of older words.
@@ -1271,7 +1277,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     for (const { fields } of this._beneathLines(page)) {
       const held = this._storeFor(String(fields["bag"])) as { readNow?: (title: string) => { record: LarTiddlerRecord | null } } | null;
       if (held?.readNow && held.readNow(String(fields["page"])).record?.meta?.deleted !== true)
-        void this._track(this.surfacings, naluOut(this.store, { bag: wikiSlotUri(this.instanceId, "draft"), retracts: [String(fields["title"])], origin: { kind: "crdt-remote", edgeIsland: String(fields["bag"]) } }).then(() => undefined));
+        void this._track(this.surfacings, naluOut(this.store, { bag: wikiSlotUri(this.instanceId, "personal"), retracts: [String(fields["title"])], origin: { kind: "crdt-remote", edgeIsland: String(fields["bag"]) } }).then(() => undefined));
     }
   }
 
@@ -1285,7 +1291,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   /**
-   * Persist the drafts of a surfacing into the draft bag and answer when every one is acknowledged. A
+   * Persist the drafts of a surfacing beside their page and answer when every one is acknowledged. A
    * draft whose write is refused falls to the standing unkept-draft alert, which holds its text.
    */
   private async _persistParallelDrafts(change: ParallelDraftsChange): Promise<LarTiddlerRecord[]> {
@@ -1295,23 +1301,29 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     for (const draft of kept) {
       let bag: SlotUri | null;
       // A draft with no bag to land in already stands refused on the alert rail; the next draft still gets its turn.
-      try { bag = this._draftDestination(draft); } catch (err) { if (err instanceof UnroutedSaveRefusal) { unheld.push(draft); continue; } throw err; }
+      try { bag = this._draftDestination(draft, change.bag); } catch (err) { if (err instanceof UnroutedSaveRefusal) { unheld.push(draft); continue; } throw err; }
       if (bag === null) { unheld.push(draft); continue; }
-      const of = String(draft.tiddler["draft.of"] ?? "");
-      // These words stood in the draft layer once, here or on another device: a person may have written on in that draft, or closed it.
+      // Two devices held one draft apart, where the words went missing inside a draft of `of`.
+      const of = String(draft.tiddler["draft.of"] ?? ""), inDraft = of !== change.title;
+      // These words stood in the layer once, here or on another device: a person may have written on in that draft, or closed it.
       const words = draft.tiddler["lar-conflict-words"];
-      if (typeof words === "string" && (this._storeFor(bag) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words)) {
+      const own = wikiSlotUri(this.instanceId, "personal"), layers = [bag, ...(own !== bag && this._storeFor(own) ? [own] : [])];
+      if (typeof words === "string" && layers.some((layer) => (this._storeFor(layer) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words))) {
         // The other device stood it first, or this wiki opens anew over it: while it waits, a person hears.
-        if (bag === change.bag && (await this._storeFor(bag)?.get(draft.tiddler.title))) this._sayBeside(of);
+        if (inDraft && (await this.store.resolveLayered(draft.tiddler.title))) this._sayBeside(of);
         continue;
       }
       const draftFace = this._receiptFace(of);
       const draftAct = this.handActs.get(of) ?? PARALLEL_DRAFT_ACT;
       try {
-        // CUSTODY HOLDS FOR A SURFACED DRAFT TOO: a draft bag another face holds takes it as a votum there, never as the worn face.
+        // CUSTODY HOLDS FOR A SURFACED DRAFT TOO: a layer another face holds takes it as a votum there, never as the worn face.
         if (this.caps.custody && await this._rodeAsVotum(draft.tiddler.title, bag, fieldStringsOf(draft.tiddler as never), draftFace, draftAct)) continue;
-        await naluOut(this.store, { bag, puts: [draft], origin, born: true });
-        if (bag === change.bag) this._sayBeside(of);
+        // Where the page's layer refuses, the words rest in the person's own: a copy in an alert alone leaves with the page.
+        for (const [n, layer] of layers.entries()) {
+          try { await naluOut(this.store, { bag: layer, puts: [draft], origin, born: true }); bag = layer as SlotUri; break; }
+          catch (refused) { if (n === layers.length - 1) throw refused; }
+        }
+        if (inDraft) this._sayBeside(of);
         // A PARALLEL DRAFT THE SHORE PERSISTS STAMPS ITS RECEIPT: the hand it keeps, under the act that hand crossed with.
         if (this._collecting(draftAct)) this._stamp({ kind: "save", title: draft.tiddler.title, face: draftFace, before: null, after: shoreRecordHash(fieldStringsOf(draft.tiddler as never)), bag, act: draftAct });
       } catch (err: unknown) { this._surfaceUnkeptDraft(draft, bag, err); }
@@ -1336,10 +1348,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * its fields through a view that answers the draft under its own title — the same rule a saved
    * draft rides, read once, never a second spelling of it. The verdict settles as a save's does: a
    * named withholding is a lawful quiet skip, a gap falls to the write layer and says so, and a route
-   * with no bag behind it throws the named refusal.
+   * with no bag behind it throws the named refusal. Words lost in a layer above working (`from`) stay there, though their page left it:
+   * a private page's words never come back where others read.
    */
-  private _draftDestination(draft: LarTiddlerRecord): SlotUri | null {
-    return this._settle(draft.tiddler.title, this._routeBag(draft.tiddler.title, draft.tiddler));
+  private _draftDestination(draft: LarTiddlerRecord, from: string | undefined): SlotUri | null {
+    const bag = this._saveBag(draft.tiddler.title, false, draft.tiddler), working = this.store.defaultWritableBagId();
+    if (bag === null || from === undefined || working === null || !this._storeFor(from)) return bag;
+    const at = this.store.layerIndexOf(from);
+    return at > this.store.layerIndexOf(working) && at > this.store.layerIndexOf(bag) ? from as SlotUri : bag;
   }
 
   /**
@@ -1624,7 +1640,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   /**
-   * A hand the store refused: its value stands as a parallel draft of the title in the draft bag (persistence awaited and tracked), and
+   * A hand the store refused: its value stands as a parallel draft of the title beside it (persistence awaited and tracked), and
    * the store's record lands in the wiki again, so the wiki never disagrees with the store.
    */
   private async _surfaceHand(title: string, fields: Record<string, string>, sourceBag: string): Promise<void> {

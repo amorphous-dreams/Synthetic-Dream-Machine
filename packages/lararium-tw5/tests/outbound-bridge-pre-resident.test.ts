@@ -77,7 +77,6 @@ describe.skipIf(wikiSkip)(`outbound bridge — no hold while the mount drains${s
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", SLOTS.working],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp", SLOTS.temp],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", SLOTS.draft],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOTS.personal],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
     const warns: string[] = [];
@@ -110,7 +109,6 @@ describe.skipIf(wikiSkip)(`outbound bridge — a lone async write on a standing 
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", SLOTS.working],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp", SLOTS.temp],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", SLOTS.draft],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOTS.personal],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
     const store = new RecordingStore();
@@ -137,7 +135,6 @@ describe.skipIf(wikiSkip)(`outbound bridge — a lone async write on a standing 
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", SLOTS.working],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp", SLOTS.temp],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", SLOTS.draft],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOTS.personal],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
     const store = new RecordingStore();
@@ -169,7 +166,6 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
     for (const [title, text] of [
       ["lar:///ha.ka.ba/lararium/config/current-wiki-bag", SLOTS.working],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-temp", SLOTS.temp],
-      ["lar:///ha.ka.ba/lararium/config/current-wiki-draft", SLOTS.draft],
       ["lar:///ha.ka.ba/lararium/config/current-wiki-personal", SLOTS.personal],
     ] as const) wiki.addTiddler(new Tiddler({ title, text }));
     const adaptor = new IslandAdaptor(engine, asIslandStore(store), label);

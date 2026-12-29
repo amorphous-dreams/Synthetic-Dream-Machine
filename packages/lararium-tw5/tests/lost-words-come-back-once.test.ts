@@ -1,7 +1,7 @@
 /**
  * lost-words-come-back-once — a wiki that opens asks each layer it writes what its history lost, and a person meets each answer one time.
  *
- * Two devices hold one wiki's working and draft layers. They write apart with no wiki open, then meet; each case opens a wiki over what
+ * Two devices hold one wiki's working and personal layers. They write apart with no wiki open, then meet; each case opens a wiki over what
  * stands. No folder mirrors anything here: the browser and the node run this one road. The draft a person closes stays closed over a
  * restart, on the other device, and where that device rescued the same words before it heard.
  */
@@ -18,26 +18,31 @@ import { readIslandSeed } from "../src/island-seed.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { shore } from "./wiki-shore-rig.js";
 
-const SLUG = "apart", WORKING = wikiSlotUri(SLUG, "working"), DRAFT = wikiSlotUri(SLUG, "draft"), PAGE = "lar:///t/page", HEARD = "lar:///t/heard";
+const SLUG = "apart", WORKING = wikiSlotUri(SLUG, "working"), PERSONAL = wikiSlotUri(SLUG, "personal"), PAGE = "lar:///t/page", HEARD = "lar:///t/heard";
 const origin = { kind: "tw-local", instanceId: "a-hand" } as const;
-type Docs = { readonly working: DocHandle<LarDoc>; readonly draft: DocHandle<LarDoc> };
+type Docs = { readonly working: DocHandle<LarDoc>; readonly personal: DocHandle<LarDoc> };
 
-const store = (docs: Docs, kind: keyof Docs) => new AutomergeDocStore(docs[kind], kind === "draft" ? DRAFT : WORKING);
+const store = (docs: Docs, kind: keyof Docs) => new AutomergeDocStore(docs[kind], kind === "personal" ? PERSONAL : WORKING);
 const save = (docs: Docs, text: string) => store(docs, "working").put({ tiddler: { title: PAGE, text } }, origin);
+const waiting = async (docs: Docs): Promise<string[]> => (await store(docs, "working").listVisible()).filter((title) => title.startsWith("Draft of"));
 const standing = async (docs: Docs): Promise<string[]> => {
-  const drafts = store(docs, "draft");
-  return Promise.all((await drafts.listVisible()).map(async (title) => String((await drafts.get(title))!.tiddler.text)));
+  const drafts = store(docs, "working");
+  return Promise.all((await waiting(docs)).map(async (title) => String((await drafts.get(title))!.tiddler.text)));
 };
-const close = async (docs: Docs): Promise<void> => { const drafts = store(docs, "draft"); for (const title of await drafts.listVisible()) await drafts.remove(title, origin); };
-const hears = async (one: Docs, other: Docs): Promise<void> => { await one.working.merge(other.working); await one.draft.merge(other.draft); };
+/** A person closes each draft, and each line that says words rest beneath a mark. */
+const close = async (docs: Docs): Promise<void> => {
+  for (const title of await waiting(docs)) await store(docs, "working").remove(title, origin);
+  for (const title of await store(docs, "personal").listVisible()) await store(docs, "personal").remove(title, origin);
+};
+const hears = async (one: Docs, other: Docs): Promise<void> => { await one.working.merge(other.working); await one.personal.merge(other.personal); };
 
 /** Both devices hold two pages; then one writes on in the first and the other deletes both, neither hearing the other. */
 async function apart(): Promise<{ desk: Docs; phone: Docs }> {
   const home = openRepo({ backend: new MemoryBackend() }), away = openRepo({ backend: new MemoryBackend() });
-  const desk = { working: await home.create<LarDoc>(emptyLarDoc()), draft: await home.create<LarDoc>(emptyLarDoc()) };
+  const desk = { working: await home.create<LarDoc>(emptyLarDoc()), personal: await home.create<LarDoc>(emptyLarDoc()) };
   await save(desk, "old words");
   await store(desk, "working").put({ tiddler: { title: HEARD, text: "words the phone heard whole" } }, origin);
-  const phone = { working: await away.clone(desk.working), draft: await away.clone(desk.draft) };
+  const phone = { working: await away.clone(desk.working), personal: await away.clone(desk.personal) };
   await save(desk, "written at the desk");
   for (const title of [PAGE, HEARD]) await store(phone, "working").remove(title, origin);
   return { desk, phone };
@@ -47,22 +52,22 @@ describe.skipIf(wikiSkip)(`lost words come back once${skipNote}`, () => {
   const open: Array<() => Promise<void>> = [];
   afterEach(async () => { for (const end of open.splice(0)) await end(); });
 
-  /** One opening of the wiki at a device, and its close. `late` binds the draft layer only once the wiki stands. */
+  /** One opening of the wiki at a device, and its close. `late` binds the personal layer only once the wiki stands. */
   const opens = async (docs: Docs, { late = false }: { late?: boolean } = {}): Promise<void> => {
-    const composite = new CompositeStore(), draft = { slot: DRAFT, handle: docs.draft };
-    const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: WORKING, handle: docs.working }, ...(late ? [] : [draft])] });
+    const composite = new CompositeStore(), personal = { slot: PERSONAL, handle: docs.personal };
+    const laid = layIslandComposition({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: WORKING, handle: docs.working }, ...(late ? [] : [personal])] });
     const seed = await readIslandSeed(composite, []);
     const tw5 = await bootTestWiki({ seed: seed.preloads });
     const { adaptor } = mountIslandShore(tw5, laid, seed);
     const end = async (): Promise<void> => { await adaptor.stop(); tw5.dispose(); };
     open.push(end);
     await seedDrained(tw5);
-    if (late) await standLayersOf(laid, new Map())([draft]);
+    if (late) await standLayersOf(laid, new Map())([personal]);
     open.pop();
     await end();
   };
 
-  test("the words stand as a draft at the opening, though the draft layer joins after the wiki stands", async () => {
+  test("the words stand as a draft at the opening, though the personal layer joins after the wiki stands", async () => {
     for (const late of [false, true]) {
       const { desk, phone } = await apart();
       await hears(desk, phone);
@@ -84,10 +89,10 @@ describe.skipIf(wikiSkip)(`lost words come back once${skipNote}`, () => {
 
   test("a closed draft stays closed though the other device rescued the same words before it heard", async () => {
     const { desk, phone } = await apart();
-    await hears(desk, phone); await opens(desk);
+    await hears(desk, phone); await hears(phone, desk); await opens(desk);
     await close(desk);
-    // The phone hears the page's history alone: the draft layer still travels when it opens.
-    await phone.working.merge(desk.working); await opens(phone);
+    // Both opened over the one history before either heard the other's draft; then the desk closed its own.
+    await opens(phone);
     expect(await standing(phone)).toEqual(["written at the desk"]);
     await hears(phone, desk); await hears(desk, phone);
     expect([await standing(desk), await standing(phone)]).toEqual([[], []]);
@@ -98,30 +103,30 @@ describe.skipIf(wikiSkip)(`lost words come back once${skipNote}`, () => {
   test("a person's further words in the draft stand through a restart, and opening again writes nothing", async () => {
     const { desk, phone } = await apart();
     await hears(desk, phone); await opens(desk);
-    const drafts = store(desk, "draft"), [title] = await drafts.listVisible();
+    const drafts = store(desk, "working"), [title] = await waiting(desk);
     await drafts.put({ tiddler: { ...(await drafts.get(title!))!.tiddler, text: "written at the desk, and on" } }, origin);
-    const heads = [desk.working.heads(), desk.draft.heads()];
+    const heads = [desk.working.heads(), desk.personal.heads()];
     await opens(desk);
     expect(await standing(desk)).toEqual(["written at the desk, and on"]);
-    expect([desk.working.heads(), desk.draft.heads()]).toEqual(heads);
+    expect([desk.working.heads(), desk.personal.heads()]).toEqual(heads);
   });
 
   test("RED: words beneath a mark their hand never saw stand as one line; closed on either device, it stays closed; a page written again takes it away", async () => {
     const home = openRepo({ backend: new MemoryBackend() }), away = openRepo({ backend: new MemoryBackend() });
-    const desk = { working: await home.create<LarDoc>(emptyLarDoc()), draft: await home.create<LarDoc>(emptyLarDoc()) };
+    const desk = { working: await home.create<LarDoc>(emptyLarDoc()), personal: await home.create<LarDoc>(emptyLarDoc()) };
     await save(desk, "old words");
-    const phone = { working: await away.clone(desk.working), draft: await away.clone(desk.draft) };
+    const phone = { working: await away.clone(desk.working), personal: await away.clone(desk.personal) };
     await save(desk, "written at the desk"); await store(phone, "working").tombstone(PAGE, origin);
-    const lines = async (docs: Docs): Promise<unknown[]> => { const at = store(docs, "draft"); return Promise.all((await at.listVisible()).map(async (title) => { const { page, bag, tags } = (await at.get(title))!.tiddler; return [title.startsWith("$:/lares/rests-beneath/"), page, bag, tags]; })); };
+    const lines = async (docs: Docs): Promise<unknown[]> => { const at = store(docs, "personal"); return Promise.all((await at.listVisible()).map(async (title) => { const { page, bag, tags } = (await at.get(title))!.tiddler; return [title.startsWith("$:/lares/rests-beneath/"), page, bag, tags]; })); };
     const said = [[true, PAGE, WORKING, ["$:/tags/Alert"]]];
-    // Each device opens over the page's history alone, then their draft layers meet: one line, not two.
+    // Each device opens over the page's history alone, then their personal layers meet: one line, not two.
     await desk.working.merge(phone.working); await phone.working.merge(desk.working);
     await opens(desk); await opens(phone);
     await hears(desk, phone); await hears(phone, desk);
     expect([await lines(desk), await lines(phone), (await store(desk, "working").get(PAGE))!.meta?.deleted]).toEqual([said, said, true]);
-    const heads = desk.draft.heads(); await opens(desk);
-    expect(desk.draft.heads(), "opening again writes nothing").toEqual(heads);
-    const kept = { working: await away.clone(desk.working), draft: await away.clone(desk.draft) };
+    const heads = desk.personal.heads(); await opens(desk);
+    expect(desk.personal.heads(), "opening again writes nothing").toEqual(heads);
+    const kept = { working: await away.clone(desk.working), personal: await away.clone(desk.personal) };
     // Closed apart on both, then met: still closed, and an opening stands nothing.
     await close(desk); await close(phone); await hears(desk, phone); await hears(phone, desk);
     await opens(desk); await opens(phone);
