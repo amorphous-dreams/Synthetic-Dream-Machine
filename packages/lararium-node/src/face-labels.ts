@@ -1,36 +1,27 @@
 /**
- * face-labels — what a face relation wore, in plaintext where a re-founding never reaches: its pet-name (the LABEL) and the
- * override base each of its working copies forked from (the BASES sidecar). The seed reads both after a re-founding, so the
- * re-minted face's copies keep the base they forked from, from disk alone.
+ * face-labels — what a face relation wore, in plaintext where a re-founding never reaches: its pet-name (the LABEL).
  *
  * A face's private mirrors key by its PET NAME (`faces/<pet name>/`, `bag-paths.ts`), so a re-found finds them where they stand.
  * A re-founding clears the hearth (the sealed records that held the pet-name) and keeps `faces/` and `config/`, so the label names
  * which relation wore which pet name (and the face-segment rule reads every other face's name off it):
- * `<root>/config/face-labels/<F>.json` holds `{ relation, petname, handleIndex }`. A base rides a record's meta envelope and
- * never projects, so the sidecar carries it: `<root>/config/face-labels/<F>.bases.json` maps each working title to the carrier
- * identity (`carrierHash`, `sha256:…`) of the canon record its copy forked from.
+ * `<root>/config/face-labels/<F>.json` holds `{ relation, petname, handleIndex }`.
  *
- * WHO WRITES. The VESSEL writes both whenever a face stands (`openNodeVessel`): the label off its sealed pet-name, the
- * sidecar kept current off the face's own working documents, filed by the owner table (`device-daemon-docs`: the slots the
- * face's group owns), each change re-read and the file rewritten only where it moved. So both stay true with no CLI door
- * running; the CLI's face reads (`liveFaces`) write the label too.
+ * WHO WRITES. The VESSEL writes it whenever a face stands (`openNodeVessel`), off its sealed pet-name, so it stays true with no
+ * CLI door running; the CLI's face reads (`liveFaces`) write it too.
  *
  * THE SHAPE IS SHARED. The label's bytes, its validation and the write-or-not decision live in `@lararium/mesh`
  * `face-label.ts`, which the browser vessel binds too (`browser-face-labels.ts`, its origin-private file system); this
  * module binds them to the node's house root (`config/face-labels/`), synchronously, so a face founded on either device leaves one record.
  *
- * Neither file sits under `wikis/` or `bags/`, so no mirror grant names them: no projector, census, ingest or export walks
- * them as carriers. When a former face's folders move to ashes, its label and sidecar move with them.
+ * It sits under neither `wikis/` nor `bags/`, so no mirror grant names it: no projector, census, ingest or export walks
+ * it as a carrier. When a former face's folders move to ashes, its label moves with them.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import { plainMeta, storedDeleted, isPrototypeKey, type StoredTiddlers } from "@lararium/mesh/stored-value";
 import {
   FACE_LABELS_DIR,
   FACE_LABEL_SCHEMA,
-  FACE_BASES_SCHEMA,
   faceLabelFileName,
-  faceBasesFileName,
   faceLabelBytes,
   parseFaceLabel,
   faceLabelToWrite,
@@ -44,10 +35,7 @@ import { atomicWriteFileSync } from "./fs-atomic.js";
 import { larHouseRoot } from "./vessel-paths.js";
 import { faceSegmentRefusal, LABEL_SHELF_CLASS, type FaceSegmentCode, type FaceSite } from "./bag-paths.js";
 
-export { FACE_LABELS_DIR, FACE_LABEL_SCHEMA, FACE_BASES_SCHEMA, type FaceLabel };
-
-/** The shape a base wears: one content hash. */
-export const BASE = /^sha256:[0-9a-f]{64}$/;
+export { FACE_LABELS_DIR, FACE_LABEL_SCHEMA, type FaceLabel };
 
 /** `<root>/config/face-labels`: `root` names the house root, the one the face roots stand under (`faces/`). */
 export function faceLabelsDir(projections: string): string {
@@ -57,11 +45,6 @@ export function faceLabelsDir(projections: string): string {
 /** `<root>/config/face-labels/<F>.json`. */
 export function faceLabelPath(relation: string, projections: string): string {
   return join(faceLabelsDir(projections), faceLabelFileName(relation));
-}
-
-/** `<root>/config/face-labels/<F>.bases.json`. */
-export function faceBasesPath(relation: string, projections: string): string {
-  return join(faceLabelsDir(projections), faceBasesFileName(relation));
 }
 
 /** The label a relation holds, or null where none stands or its bytes name no label. */
@@ -154,82 +137,4 @@ export function moveFaceLabelFile(from: string, dest: string): boolean {
   if (!existsSync(from) || existsSync(dest)) return false;
   renameSync(from, dest);
   return true;
-}
-
-/** The bases a face's sidecar names, title -> canon carrier identity; empty where none stands. */
-export function readFaceBases(relation: string, projections: string): Record<string, string> {
-  let raw: unknown;
-  try { raw = JSON.parse(readFileSync(faceBasesPath(relation, projections), "utf8")); } catch { return {}; }
-  const r = raw as { schema?: unknown; relation?: unknown; bases?: unknown };
-  if (r?.schema !== FACE_BASES_SCHEMA || r.relation !== relation || typeof r.bases !== "object" || r.bases === null) return {};
-  const out: Record<string, string> = {};
-  for (const [title, base] of Object.entries(r.bases as Record<string, unknown>)) if (typeof base === "string" && BASE.test(base)) out[title] = base;
-  return out;
-}
-
-/** Write a face's bases sidecar where it moved; never throws. Answers whether it wrote. */
-export function writeFaceBases(relation: string, bases: Readonly<Record<string, string>>, projections: string): boolean {
-  if (!isFaceLabelRelation(relation)) return false;
-  const sorted = Object.fromEntries(Object.entries(bases).filter(([, b]) => BASE.test(b)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-  // THE BYTES DECIDE: the whole file compares, and a sidecar whose bytes differ takes this write.
-  const body = `${JSON.stringify({ schema: FACE_BASES_SCHEMA, relation, bases: sorted }, null, 2)}\n`;
-  let standing: string | null = null;
-  try { standing = readFileSync(faceBasesPath(relation, projections), "utf8"); } catch { standing = null; }
-  if (standing === body) return false;
-  try {
-    mkdirSync(faceLabelsDir(projections), { recursive: true });
-    atomicWriteFileSync(faceBasesPath(relation, projections), body, undefined, { mode: 0o600 });
-    return true;
-  } catch { return false; }
-}
-
-/** A working document as a keeper reads it: its `tiddlers` map as the document rests it, read through the read door. */
-export interface KeptDocState { readonly tiddlers?: StoredTiddlers }
-
-/** The override bases one document's records name: title -> base, live records alone, each read through the read door. */
-export function basesOfDoc(doc: KeptDocState | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [title, record] of Object.entries(doc?.tiddlers ?? {})) {
-    if (isPrototypeKey(title) || !record || storedDeleted(record)) continue;
-    const base = plainMeta(record, "overrideBase");
-    if (typeof base === "string" && BASE.test(base)) out[title] = base;
-  }
-  return out;
-}
-
-/** A document a keeper reads: its current state and its change events (an automerge-repo handle's shape). */
-export interface KeptDoc {
-  doc(): KeptDocState | undefined;
-  on(event: "change", listener: () => void): unknown;
-  off(event: "change", listener: () => void): unknown;
-}
-
-/**
- * KEEP ONE FACE'S BASES SIDECAR TRUE. `docs()` names the face's working documents as the owner table files them (the slots
- * its group owns, never whichever face stands lit later); each change re-reads every one and rewrites the sidecar where it
- * moved, coalesced to one write per turn. A copy whose base a document has dropped leaves the sidecar with it. `refresh`
- * re-reads the owner table (a slot the control document names later); `stop` lets every document go.
- */
-export function keepFaceBases(opts: {
-  readonly relation: string; readonly projections: string; readonly docs: () => readonly KeptDoc[];
-}): { stop(): void; refresh(): void } {
-  let scheduled = false, stopped = false;
-  const watched = new Set<KeptDoc>();
-  const write = (): void => {
-    scheduled = false;
-    if (stopped) return;
-    const docs = opts.docs();
-    for (const d of docs) if (!watched.has(d)) { watched.add(d); d.on("change", schedule); }
-    // A document not yet hydrated reads nothing: the sidecar keeps what it said until every one reads.
-    if (docs.length === 0 || docs.some((d) => d.doc() === undefined)) return;
-    const bases: Record<string, string> = {};
-    for (const d of docs) Object.assign(bases, basesOfDoc(d.doc()));
-    writeFaceBases(opts.relation, bases, opts.projections);
-  };
-  function schedule(): void { if (!scheduled && !stopped) { scheduled = true; queueMicrotask(write); } }
-  write();
-  return {
-    stop: () => { stopped = true; for (const d of watched) d.off("change", schedule); watched.clear(); },
-    refresh: schedule,
-  };
 }

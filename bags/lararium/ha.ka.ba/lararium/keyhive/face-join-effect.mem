@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/face-join-effect`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: a seated hearth seats a device that asks to join its face, as a grant record on the face's own plane"
+source-file = "packages/lararium-keyhive/src/face-join-effect.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/face-join-effect"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/face-join-effect"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! face-join-effect ~ a seated hearth seats a device
+
+* ''The worn face's intent door pays it'' for `face-join`. The face's own hive meets the device's card, seats it in the circle and hands over what it may hold. It ends nobody's seat.
+* ''The device never seats itself.'' Every seated vessel of the face sees the summons, the joining device among them, so a vessel that reads its own key there steps back.
+* ''A reading it cannot take seats nobody:'' the lease, the joining device's standing, this hearth's own standing, the face's key history.
+* ''The grant lands as a record on the face's plane.'' The device checks it offline against the root it pinned. The answer names the record and never carries it.
+
+The standing it asks for: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/dyad-reader`>>. Proof: `packages/lararium-keyhive/tests/face-join.test.ts`, `packages/lararium-keyhive/tests/face-intent-join-live.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ucuJ3iSFM-KOpO1cySsTSdMuO5q72tFEZwwJ2WjaoF0`>>
+
+<<^ code=`&#x0004;` to=`?`>>

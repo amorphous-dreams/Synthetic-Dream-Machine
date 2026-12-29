@@ -35,7 +35,7 @@ interface VisitDeps {
   /** Open a document by url, for `bag`. */
   readonly open: (url: string, bag: string) => Promise<DocHandle<LarDoc>>;
   /** The boot set the island's engine stood up from, and the CAS that answers it. */
-  readonly bootSet: { readonly engineCid: string; readonly pluginCids: readonly string[] } | undefined;
+  readonly bootSet: { readonly engineCid: string; readonly pluginCids: readonly string[]; readonly aside?: readonly string[] } | undefined;
   readonly resolveByCid: ((cid: string) => Promise<Uint8Array | null>) | undefined;
   /** This hearth's short name under the sibling's own atom (`hearthName`). */
   readonly hearth?: string;
@@ -57,7 +57,7 @@ export function bootFromSet(bootSet: VisitDeps["bootSet"], resolveByCid: VisitDe
     const engine = new TW5Engine();
     // Each blob re-hashed against its CID above: the core boots on that pin and every module the blobs pack on theirs.
     // WAVE ZERO rides the boot store after the boot set and joins no grant (`TW5BootOptions.seedTiddlers`).
-    const seedTiddlers = await seedFor(preloads);
+    const seedTiddlers = await seedFor(preloads, bootSet.aside);
     await engine.boot({ bytes: core, sha256: bootSet.engineCid }, preloads, { grantedDigests: new Set(bootSet.pluginCids), seedTiddlers });
     return engine;
   };
@@ -77,7 +77,7 @@ export function bootForRecipe(from: Partial<Pick<VisitDeps, "bootSet" | "resolve
       set = await ask({ wikiSlug: recipe.wikiSlug });
     }
     if (!set.ok) throw new Error(`face-engine-unbootable: ${set.error}`);
-    return bootFromSet(from.bootSet && { engineCid: from.bootSet.engineCid, pluginCids: set.pluginCids }, from.resolveByCid)(seedFor);
+    return bootFromSet(from.bootSet && { engineCid: from.bootSet.engineCid, pluginCids: set.pluginCids, ...(set.aside ? { aside: set.aside } : {}) }, from.resolveByCid)(seedFor);
   };
 }
 

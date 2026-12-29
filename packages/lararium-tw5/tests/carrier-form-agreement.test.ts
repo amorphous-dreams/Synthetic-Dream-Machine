@@ -3,7 +3,7 @@
  * disk projector hashes, for the same record.
  *
  * ── ONE ALGORITHM, ONE AUTHORITY ────────────────────────────────────────────────────────────────
- * An override's fork base, the face bases and the INGEST gate hash a record's carrier form without an engine
+ * An override's fork base and the INGEST gate hash a record's carrier form without an engine
  * (`carrierHashOf`); the projector hashes the bytes `makeTw5FileInfo` renders through the booted engine's `$tw.Tiddler`
  * (`carrierHash(body, metaBody)`, `disk-projector.ts`). Two computations that agree today part silently the day one
  * changes, so this suite pins them together across a corpus of record shapes: fields, lists with and without

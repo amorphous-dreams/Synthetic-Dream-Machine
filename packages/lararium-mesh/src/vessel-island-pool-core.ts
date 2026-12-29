@@ -196,7 +196,7 @@ interface ActivationPlan {
   readonly recipe:      WikiRecipe;
   readonly grants:      IslandGrants;
   /** The plugin CIDs, or the refusal that fails the activation. */
-  pluginCids(): Promise<{ readonly ok: true; readonly pluginCids: readonly string[] } | { readonly ok: false; readonly error: string }>;
+  pluginCids(): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly aside?: readonly string[] } | { readonly ok: false; readonly error: string }>;
   /** The session surface this activation mounts, or null for an island outside any session. */
   readonly surface:     { readonly parts: IslandKeyParts; readonly mount: SurfaceMount } | null;
   /** The unworn hat this activation mounts, or absent. */
@@ -369,7 +369,7 @@ export interface VesselIslandPoolCoreOptions {
   floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
   /** `island` names the mount by its whole id, so one hat's wiki loads what that hat approved. */
   resolvePluginCids: (recipe: WikiRecipe, island: string) => Promise<
-    | { readonly ok: true; readonly pluginCids: readonly string[] }
+    | { readonly ok: true; readonly pluginCids: readonly string[]; readonly aside?: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
   /**
@@ -866,13 +866,13 @@ export class VesselIslandPoolCore {
     if (inFlight) { await inFlight; return key; }
     const floor = mount.recipe.slots.find((slot) => slot.slot === FLOOR_BAG)?.document;
     if (!floor) throw new SurfaceMountError("surface-recipe-floor-absent");
-    const pluginCids = mount.recipe.pluginCids;
+    const { pluginCids, aside } = mount.recipe;
     this._activatingSurfaces.set(key, { parts, view: null });
     const activation = this._activate(key, {
       wikiUri: mount.recipe.wikiId, coreHash: mount.recipe.coreHash, recipe: mount.recipe.recipe,
       grants: { islandUrl: floor },
       // The one resolver already selected and byte-checked the plugins; the pool resolves nothing again.
-      pluginCids: async () => ({ ok: true, pluginCids }),
+      pluginCids: async () => ({ ok: true, pluginCids, aside }),
       surface: { parts, mount },
     }, opts);
     this._activating.set(key, activation);
@@ -1142,6 +1142,7 @@ export class VesselIslandPoolCore {
       {
         ...(diskMirrors.length ? { diskMirrors } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
+        ...(resolved.aside?.length ? { aside: resolved.aside } : {}),
         ...(floorCid ? { floorCid } : {}),
         hearth: plan.hat ? plan.hat.hearth : this._hearth(),
         ...(plan.surface && view ? { view: true, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),

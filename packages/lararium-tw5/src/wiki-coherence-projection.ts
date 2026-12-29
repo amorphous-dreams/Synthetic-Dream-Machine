@@ -21,6 +21,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/wiki-coherence-projection
  */
 
+import { hearChanges } from "./leave-the-walk.js";
 import type { ConsistencyRadius } from "@lararium/mesh/sensorium-consistency";
 import { CoalesceSeat, islandTap } from "@lararium/mesh/nalu";
 import { yieldToHost } from "@lararium/mesh/host-task";
@@ -204,13 +205,13 @@ export function mountCoherenceProjection(ctx: IslandContext): () => void {
   // take) — the change beat the projector coalesces on.
   const tw = ctx.tw5.$tw as unknown as Record<string, any>;
   const onChange = (): void => projector.mark();
-  tw.wiki.addEventListener("change", onChange);
+  const leave = hearChanges(tw.wiki, onChange);
 
   // First frame — the island's coherence the moment it breathes.
   projector.mark();
 
   return () => {
     projector.dispose();
-    tw.wiki.removeEventListener("change", onChange);
+    leave();
   };
 }

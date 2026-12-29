@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
@@ -54,6 +54,19 @@ describe("vessel-reads-the-tree-without-git", () => {
       deltas += (await readGitObject(join(dir, ".git"), git("rev-parse", `${head}:a.txt`))).deltas;
     }
     expect(deltas).toBeGreaterThan(0);
+  });
+
+  test("RED: a body out of a big pack costs a small part of its index, never the whole of it; CONTROL: every object still reads by its name", async () => {
+    const bodies = Array.from({ length: 6000 }, (_, i) => `blob\ndata ${String(i).length + 5}\nbody ${i}\n`).join("");
+    execFileSync("git", ["-C", dir, "fast-import", "--quiet"], { input: bodies });
+    git("repack", "-a", "-d", "-k", "-q");
+    const packs = join(dir, ".git", "objects", "pack"), index = join(packs, readdirSync(packs).find((n) => n.endsWith(".idx"))!);
+    const names = git("cat-file", "--batch-all-objects", "--batch-check=%(objectname)").split("\n");
+    expect(names).toHaveLength(6000);
+    const taken = (): number => Number(/^rchar: (\d+)$/m.exec(readFileSync("/proc/self/io", "utf8"))![1]);
+    const before = taken();
+    for (const name of names.slice(0, 200)) expect((await readGitObject(join(dir, ".git"), name)).type).toBe("blob");
+    expect((taken() - before) / 200, "bytes read for each object").toBeLessThan(statSync(index).size / 10);
   });
 
   test("RED: a linked worktree's `.git` file leads the reader to the store it shares; a head held by no store, a head that reads as no name, and an object whose bytes hash to another name each refuse `rite-tree-unreadable`", async () => {

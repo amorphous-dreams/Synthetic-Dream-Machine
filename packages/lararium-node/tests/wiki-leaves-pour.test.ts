@@ -12,7 +12,7 @@ import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { wikiHomeOf } from "../src/wiki-home.js";
-import { bagLeavesOf, wikiLeavesOf } from "../src/wiki-leaves.js";
+import { bagLeavesOf, everyWikiLeafOf, wikiLeavesOf } from "../src/wiki-leaves.js";
 import { leafPourOf, pourOwesSeats, pourVerdict, roadLines } from "../src/founding-pour.js";
 import { resolveDiskMirrors } from "@lararium/mesh/vessel-island-pool-core-door";
 import { workspaceIngestPorts } from "../src/ingest-scan.js";
@@ -43,6 +43,11 @@ describe("the leaves a face's pour reads off the disk", () => {
     for (const rel of ["realms/notes/wikis/notes.retired-0a1b2c3d", "realms/notes/wikis/.git", "realms/notes/repos/notes.git", "faces/ahi/wikis/journal"]) dir(rel);
     expect(wikiLeavesOf(house, "ahi").map((l) => l.slug)).toEqual(["journal"]);
     expect(wikiLeavesOf(house, null)).toEqual([]);
+  });
+
+  test("every wiki folder the house holds reads whichever face wears, each daemon wiki among them", () => {
+    for (const rel of ["faces/ahi/wikis/daemon", "faces/ahi/wikis/journal", "faces/other/wikis/theirs", "faces/other/wikis/Torn_Leaf", "realms/herm/wikis/herm"]) dir(rel);
+    expect(everyWikiLeafOf(house).map((l) => [l.pet, l.slug])).toEqual([["ahi", "daemon"], ["ahi", "journal"], ["other", "theirs"], ["herm", "herm"]]);
   });
 
   test("no tree at all reads no leaf", () => {

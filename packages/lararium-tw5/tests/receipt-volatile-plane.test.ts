@@ -20,7 +20,7 @@ describe.skipIf(wikiSkip)(`an act's receipt hold beside the volatile plane${skip
     await turns();
     await r.adaptor.armSeedCheckpoint();
     await r.adaptor.landingIdle();
-    const verdicts: Array<Promise<boolean>> = [];
+    const verdicts: Array<Promise<boolean | "waits">> = [];
     const named: Array<readonly string[] | null> = [];
     const receipt = makeReceiptCapability({ handles: () => new Map(Object.entries(r.handles)), flush: async () => {} });
     const begin = receipt.begin.bind(receipt);

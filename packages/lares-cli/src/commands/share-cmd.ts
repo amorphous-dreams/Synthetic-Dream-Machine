@@ -285,8 +285,13 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
           doors.out(`  waits: ${shareWho(faces, at)} owns ${unownedSlug}; run \`lares wear ${at}\`, then this share`);
         } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
       }
-      for (const met of Array.isArray(applied["sameWord"]) ? applied["sameWord"] as Array<{ slug: string; grantee: number; maker?: number }> : [])
-        doors.out(met.maker !== undefined ? `  waits: ${shareWho(faces, met.grantee)} already reads another maker's "${met.slug}", so the one ${shareWho(faces, met.maker)} shares waits and neither changes` : `  waits: ${shareWho(faces, met.grantee)} made its own "${met.slug}", so the shared one waits and neither changes`);
+      // A RECIPE GRANTS NO SEAT: a wiki shared alone leaves its other bags at home, and the line says which and for whom.
+      const home = Array.isArray(applied["stayHome"]) ? applied["stayHome"] as Array<{ slug: string; bag: string; grantee: number; lent?: true }> : [];
+      for (const at of new Set(home.map((one) => `${one.slug}/${one.bag}`))) {
+        const all = home.filter((one) => `${one.slug}/${one.bag}` === at), { slug: wiki, bag, lent } = all[0]!, who = all.map((one) => shareWho(faces, one.grantee)).join(" · ");
+        doors.out(lent ? `  stays home: "${wiki}" also reads from a bag another face shared with its owner (${bag}); ${who} reads it once that face shares it too`
+          : `  stays home: "${wiki}" also reads from the bag "${bag}", which ${who} cannot read; to share it too: lares ${next.find((one) => one.slug === bag && one.kind === "wiki") ? "wiki" : "bag"} share ${bag} read='${all.map((one) => `h${one.grantee}`).join(" ")}'`);
+      }
       for (const lent of Array.isArray(applied["notTheOwner"]) ? applied["notTheOwner"] as string[] : [])
         doors.err(`  not-the-owner: the faces open here hold "${next.find((r) => shareEntryKey(r) === lent)?.slug ?? lent}" by a share, and only its owner gives or ends a seat on it; wear its owner (\`lares wear N\`) and share again`);
     }

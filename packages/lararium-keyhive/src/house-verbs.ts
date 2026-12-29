@@ -451,7 +451,9 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
       for (const f of faces) if (f.group !== null && f.key !== null) minted.push({ key: f.key, catalog: (await catalogOfFace(ctx, litFaceOf(ctx, f.handleIndex)).catch(() => null))?.doc() ?? null });
       return (slug) => minted.find((face) => mintedWiki(face.catalog, slug))?.key ?? null;
     };
+    const vesselBook = ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, null).handle()).doc() : null;
     const applied = await seatWatchOf(ctx).during(() => applyShares({
+      ofRealm: (bag) => realmStandingDocUrl(vesselBook, bag) !== null,
       entries: async () => householdShareEntries(await readShareEntries(state), household, await householdOwner()), faces,
       salt: auth.placeVerifyingKey,
       log: (line) => console.log(line),

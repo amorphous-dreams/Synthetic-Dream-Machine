@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/wiki-grants`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: what one face may do in one wiki, read bag by bag from its own books and hive, with no engine"
+source-file = "packages/lararium-keyhive/src/wiki-grants.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/wiki-grants"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/wiki-grants"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! wiki-grants ~ what one face may do in one wiki
+
+* ''The house's own verifier decides'' (`houseVerifier`): it answers for a bag from the asking face's books and that face's own hive. A grant holds those answers for each bag a wiki's recipe names, and nothing wider.
+* ''A wiki lays one face's layers.'' A named wiki stands under the worn face, so another lit face refuses there (`face-lane-holds-its-own`). Its own wikis stand in islands of their own, and each opens to that face alone (`face-not-open`).
+* ''The herm and the crossroads wiki belong to the place.'' Any lit face reads and writes there by its own keys, as the worn one does.
+* ''Each daemon wiki stands by its own ground,'' the worn face's too, and no catalog names one.
+
+Used by <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/wiki-call-road`>>. Proof: `packages/lararium-browser/tests/browser-wiki-grant.test.ts`, `packages/lararium-node/tests/wiki-island-serves-under-a-grant.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GVLxAbmDtBWu8jF-R8Ljn-aAxnUpRiTZvDgZyzLEKHY`>>
+
+<<^ code=`&#x0004;` to=`?`>>

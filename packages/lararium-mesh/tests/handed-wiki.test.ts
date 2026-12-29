@@ -6,13 +6,15 @@
  *   HW3 — a handed wiki with no own one of its word answers to the word, over a shipped label of it too
  *   HW4 — two makers' wikis of one word and none of the reader's: the bare word refuses and names both
  *   HW5 — a link stored in a shared wiki reads the maker's wiki for both readers
- *   HW6 — a recipe said again under another slug lays the wiki's own bags and keeps every other
+ *   HW6 — a recipe said again under another slug lays the wiki's own bags and keeps the house's
+ *   HW7 — every other bag word in a handed recipe goes on meaning its maker's, and a slug a hand-over computed never computes twice
  */
 import { describe, expect, it } from "vitest";
 import { addressOf, foldAddressParams } from "../src/address-fold.js";
-import { handedSlugOf, wikiEntryUnder, type HandedWiki } from "../src/handed-wiki.js";
+import { handedBagsMeant, handedSlugOf, handedWikisOf, stackedUnder, wikiEntryUnder, wordUnder, type HandedWiki } from "../src/handed-wiki.js";
+import { seatHouseCanon } from "../src/house-canon.js";
 import { derivedIslandLabels, islandBookOfRecords, islandLabelTitle, type RealmWord } from "../src/island.js";
-import { recipeUri } from "../src/lar-uris.js";
+import { bagUri, recipeUri } from "../src/lar-uris.js";
 import { WIKI_WORD } from "../src/realm-prefix.js";
 import { expandRecipe, recipeFromRecord, recipeRecordFields, unnamedFloorPlugins } from "../src/wiki-recipe.js";
 
@@ -25,6 +27,8 @@ const bookOf = (own: string[], handed: HandedWiki[], opts: { within?: string; re
 };
 const reads = (book: ReturnType<typeof bookOf>, title: string) => { const folded = foldAddressParams({ title }, book); return folded.refusal?.reason ?? folded.params?.["recipe"]; };
 const PAGE = "ha.ka.ba/page", mara = given(MARA), bram = given(BRAM);
+
+seatHouseCanon(["sdm"]);
 
 describe("a handed wiki rests under a slug its key computes, and the word lives at the shore", () => {
   it("HW1 — the slug reads the maker and the word alone", () => {
@@ -69,9 +73,27 @@ describe("a handed wiki rests under a slug its key computes, and the word lives 
   });
 
   it("HW6 — the recipe names the wiki's own bags under the new slug, keeps its libraries, and says the floor plugins its word took", () => {
-    const library = "lar:///ha.ka.ba/bags/sdm", at = (word: string, slug: string) => recipeFromRecord(
-      wikiEntryUnder({ tiddler: { title: recipeUri("catalog", word), ...recipeRecordFields({ wikiSlug: word, libraryBags: [library] }) }, meta: {} } as never, word, slug), slug);
+    const library = bagUri("sdm"), at = (word: string, slug: string) => recipeFromRecord(
+      wikiEntryUnder({ tiddler: { title: recipeUri("catalog", word), ...recipeRecordFields({ wikiSlug: word, libraryBags: [library] }) }, meta: {} } as never, word, slug, stackedUnder(null, MARA)), slug);
     expect(expandRecipe(at("notes", mara.slug))).toEqual(expandRecipe({ wikiSlug: mara.slug, libraryBags: [library] }));
     expect(at("forge", handedSlugOf(MARA, "forge")).floorPlugins).toEqual(unnamedFloorPlugins("forge"));
+  });
+
+  it("HW7 — a stacked bag of the maker's goes under its computed slug; a house bag, the public board and a bag the maker holds by a hand-over stay as they stand", () => {
+    const lent = handedSlugOf(BRAM, "tools"), odd = "garden-0123456789", left = handedSlugOf(BRAM, "seeds");
+    const catalog = { tiddlers: {
+      [bagUri("cooking")]: { tiddler: { title: bagUri("cooking"), text: "automerge:maras" }, meta: {} },
+      [bagUri(odd)]: { tiddler: { title: bagUri(odd), text: "automerge:odd" }, meta: {} },
+      [bagUri(lent)]: { tiddler: { title: bagUri(lent), text: "automerge:brams" }, meta: { shareHanded: "{}", shareMaker: BRAM, shareWord: "tools", shareKind: "bag" } },
+    } } as never;
+    const said = (word: string) => stackedUnder(catalog, MARA)(bagUri(word));
+    expect(said("cooking")).toBe(bagUri(handedSlugOf(MARA, "cooking")));
+    expect(said(odd), "her own word may end as a computed slug does").toBe(bagUri(handedSlugOf(MARA, odd)));
+    for (const word of ["lararium", "sdm", "crossroads", "floor", "tw5-docs", lent, left]) expect(said(word), word).toBe(bagUri(word));
+    const stack = [bagUri("lararium"), bagUri("cooking"), bagUri("feast")].join(" "), feast = handedSlugOf(MARA, "feast");
+    const handed = wikiEntryUnder({ tiddler: { title: recipeUri("catalog", "feast"), "bag-stack": stack }, meta: {} } as never, "feast", feast, stackedUnder(catalog, MARA));
+    expect(handed.tiddler["bag-stack"]).toBe([bagUri("lararium"), bagUri(handedSlugOf(MARA, "cooking")), bagUri(feast)].join(" "));
+    expect([wordUnder(handedSlugOf(MARA, "cooking")), wordUnder("cooking")]).toEqual(["cooking", "cooking"]);
+    expect([handedWikisOf(catalog), handedBagsMeant(catalog, "tools"), handedBagsMeant(catalog, "cooking")], "a bag shared alone lists as no wiki, and answers to its word").toEqual([[], [bagUri(lent)], []]);
   });
 });

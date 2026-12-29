@@ -82,7 +82,7 @@ export interface VesselIslandPoolOptions {
    *  `VesselIslandPoolCore`'s own constructor refuses to build a pool with no resolver at all
    *  (`VesselIslandPoolCoreOptions.resolvePluginCids`, M6). See that module's docblock. */
   resolvePluginCids: (recipe: WikiRecipe, island: string) => Promise<
-    | { readonly ok: true; readonly pluginCids: readonly string[] }
+    | { readonly ok: true; readonly pluginCids: readonly string[]; readonly aside?: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
   /** The floor each mount stands on: the recipe's Nexus's accept (`@lararium/mesh` `vesselFloorCid`); null mounts genesis. */

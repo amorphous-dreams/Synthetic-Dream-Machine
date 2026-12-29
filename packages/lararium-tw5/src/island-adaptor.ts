@@ -47,6 +47,7 @@
  * Schema: lar:///ha.ka.ba/lares/api/lararium/schema/island-adaptor
  */
 
+import { onlyWaits } from "@lararium/mesh/document-backend";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
@@ -241,7 +242,7 @@ export const HAND_ACT = "hand";
 export const PARALLEL_DRAFT_ACT = "parallel-draft";
 
 /** A put's rest (`IslandAdaptor.titlesRested`): `rested` true once every title sits on disk, else false with the reason. */
-export type TitlesRested = { readonly rested: true; readonly noFile?: readonly { readonly title: string; readonly why: string }[]; readonly filed?: boolean } | { readonly rested: false; readonly code: "unrouted" | "refused" | "closed" | "unreceipted"; readonly why: string };
+export type TitlesRested = { readonly rested: true; readonly noFile?: readonly { readonly title: string; readonly why: string }[]; readonly filed?: boolean } | { readonly rested: false; readonly code: "unrouted" | "refused" | "waits" | "closed" | "unreceipted"; readonly why: string };
 
 /** The disk projector's reading of one title's file once it settles: the files that stand, or why none does. */
 export type FileReader = (title: string) => Promise<{ readonly files: readonly string[] } | { readonly why: string }>;
@@ -729,7 +730,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       this.drain.kick({ demand: false, only: title });
       let outcome = await this.drain.whenSettled(title);
       while (outcome.kind === "superseded" && this.drain.owes(title)) outcome = await this.drain.whenSettled(title);
-      if (outcome.kind === "failed") return { rested: false, code: "refused", why: `"${title}": ${outcome.error.message}` };
+      if (outcome.kind === "failed") return { rested: false, code: onlyWaits(outcome.error) ? "waits" : "refused", why: `"${title}": ${outcome.error.message}` };
       if (outcome.kind === "abandoned") return { rested: false, code: "closed", why: `"${title}": the shore closed before the write rested` };
     }
     if (!this.caps.receipt) return { rested: false, code: "unreceipted", why: "no receipt capability stands over this shore: the record stands in its layer's document, and no vessel store answered for its rest" };
@@ -1432,7 +1433,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     await Promise.allSettled([...this.surfacings]);
     for (const [title, error] of this.failedAtTeardown) console.warn(`[island-adaptor] teardown write for "${title}" failed: ${String(error)}`);
     // A title the closed drain still holds never rested (its write or its receipt refused, or a removal behind a refused target).
-    const unsaved = [...new Set([...this.failedAtTeardown.keys(), ...this.drain.titles()])].filter((title) => !neverPersists(title));
+    const unsaved = [...new Set([...this.failedAtTeardown.keys(), ...this.drain.titles()])].filter((title) => !neverPersists(title) && !onlyWaits(this.failedAtTeardown.get(title)));   // what waits sealed outlives this wiki
     this.failedAtTeardown.clear();
     // The door leaves with the shore that installed it, and only that one.
     const lares = (this.tw5.$tw as unknown as LaresTw5Extension).lares;
@@ -1695,7 +1696,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     console.warn(`[island-adaptor] write of "${title}" to ${bag ?? "its bag"} refused: ${message} — it stays owed`);
     this._addAlertIfChanged({
       title: unsavedHandAlertTitle(title),
-      text: `The edit of <code>${title}</code> could not be stored in <code>${bag ?? "its bag"}</code> (${message}). ` +
+      text: onlyWaits(error) ? `The edit of <code>${title}</code> waits. ${message}.` : `The edit of <code>${title}</code> could not be stored in <code>${bag ?? "its bag"}</code> (${message}). ` +
         `It stays owed: the next change to this title, or closing the wiki, tries again.`,
       tags: TW5_ALERT_TAG,
       "alert-kind": "unsaved-hand",

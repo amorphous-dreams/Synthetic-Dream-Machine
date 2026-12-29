@@ -15,7 +15,7 @@
  * bytes under a head answers nothing. It reads; it writes nothing, spawns nothing and trusts no ref: the caller names the head.
  */
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { constants, inflateSync } from "node:zlib";
 import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
@@ -95,24 +95,37 @@ function applyDelta(base: Buffer, delta: Buffer): Buffer {
   return out;
 }
 
-/** Where a version-2 pack index holds `name`, as an offset into its pack; null where it holds none. */
-function indexOffset(idx: Buffer, name: Buffer): number | null {
-  if (idx.length < 1032 || idx.readUInt32BE(0) !== 0xff744f63 || idx.readUInt32BE(4) !== 2) return null;
-  const width = name.length, count = idx.readUInt32BE(8 + 255 * 4);
-  let low = name[0] === 0 ? 0 : idx.readUInt32BE(8 + (name[0]! - 1) * 4), high = idx.readUInt32BE(8 + name[0]! * 4);
-  const names = 1032;
-  while (low < high) {
-    const mid = (low + high) >>> 1, order = idx.compare(name, 0, width, names + mid * width, names + (mid + 1) * width);
-    if (order === 0) {
-      const small = idx.readUInt32BE(names + count * width + count * 4 + mid * 4);
-      if ((small & 0x80000000) === 0) return small;
-      const large = names + count * width + count * 8 + (small & 0x7fffffff) * 8;
-      return Number(idx.readBigUInt64BE(large));
+/**
+ * Where a version-2 pack index holds `name`, as an offset into its pack; null where it holds none. A big store's index runs to
+ * megabytes, and a floor asks for thousands of bodies, so the ask reads the fan-out and the one bucket its first byte names.
+ */
+function indexOffset(file: string, name: Buffer): number | null {
+  const fd = openSync(file, "r");
+  try {
+    const read = (at: number, size: number): Buffer => {
+      const out = Buffer.allocUnsafe(size);
+      return readSync(fd, out, 0, size, at) === size ? out : fail("a pack index ends early");
+    };
+    if (fstatSync(fd).size < 1032) return null;
+    const head = read(0, 1032);
+    if (head.readUInt32BE(0) !== 0xff744f63 || head.readUInt32BE(4) !== 2) return null;
+    const width = name.length, names = 1032, count = head.readUInt32BE(8 + 255 * 4);
+    const first = name[0] === 0 ? 0 : head.readUInt32BE(8 + (name[0]! - 1) * 4), past = head.readUInt32BE(8 + name[0]! * 4);
+    if (past <= first) return null;
+    const bucket = read(names + first * width, (past - first) * width);
+    let low = 0, high = past - first;
+    while (low < high) {
+      const mid = (low + high) >>> 1, order = bucket.compare(name, 0, width, mid * width, (mid + 1) * width);
+      if (order === 0) {
+        const small = read(names + count * width + count * 4 + (first + mid) * 4, 4).readUInt32BE(0);
+        if ((small & 0x80000000) === 0) return small;
+        return Number(read(names + count * width + count * 8 + (small & 0x7fffffff) * 8, 8).readBigUInt64BE(0));
+      }
+      // `compare` orders the index's entry against the name asked for: an entry that sorts before it sends the search up.
+      if (order < 0) low = mid + 1; else high = mid;
     }
-    // `compare` orders the index's entry against the name asked for: an entry that sorts before it sends the search up.
-    if (order < 0) low = mid + 1; else high = mid;
-  }
-  return null;
+    return null;
+  } finally { closeSync(fd); }
 }
 
 /** One entry of a pack, at its offset: its type and bytes, deltas resolved. */
@@ -156,7 +169,7 @@ function objectIn(stores: readonly string[], name: string, depth: number): GitOb
     const packs = join(store, "pack");
     if (!existsSync(packs)) continue;
     for (const file of readdirSync(packs).filter((n) => n.endsWith(".idx")).sort()) {
-      const offset = indexOffset(readFileSync(join(packs, file)), want);
+      const offset = indexOffset(join(packs, file), want);
       if (offset === null) continue;
       const pack = join(packs, `${file.slice(0, -4)}.pack`);
       const fd = openSync(pack, "r");

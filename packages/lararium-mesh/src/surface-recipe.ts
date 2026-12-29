@@ -76,6 +76,8 @@ export interface SurfacePluginInputs {
   readonly lookup:      OfferingLookup;
   readBytes(cid: string): Uint8Array | null | Promise<Uint8Array | null>;
   promoted?: (wikiSlug: string) => Promise<readonly string[]>;
+  /** The digests set aside for this wiki: its boot holds them back as data. */
+  aside?: (wikiSlug: string) => Promise<readonly string[]>;
   /** Promoted digests whose bytes failed the local store check: dropped from the union and named here. */
   onPromotedVoided?: (wikiSlug: string, digests: readonly string[]) => void;
   /** THE FLIP (3c): the floor manifest this mount stands on (the vessel's pin, else the genesis floor the founding record names).
@@ -165,6 +167,8 @@ export interface SurfaceRecipe {
   readonly unresolved:  readonly SlotUri[];
   readonly coreHash:    string | null;
   readonly pluginCids:  readonly string[];
+  /** The digests set aside for this wiki: its boot holds them back wherever they rest. */
+  readonly aside:       readonly string[];
   readonly floorCids:   readonly string[];
   readonly missingFloorPlugins: readonly string[];
   readonly revision:    string;
@@ -217,8 +221,8 @@ export function wikiSlugOfBag(bagUri: string): string | null {
  */
 export async function resolveRecipePluginCids(
   recipe: Pick<WikiRecipe, "wikiSlug" | "pluginOfferings" | "pluginOfferingsFault" | "floorPlugins" | "floorPluginsFault">,
-  inputs: Pick<SurfacePluginInputs, "islandBlobs" | "lookup" | "readBytes" | "promoted" | "onPromotedVoided" | "floorCid" | "onFloorFallback">,
-): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly floor: FloorMountReading; readonly missingFloorPlugins: readonly string[] } | { readonly ok: false; readonly error: string }> {
+  inputs: Pick<SurfacePluginInputs, "islandBlobs" | "lookup" | "readBytes" | "promoted" | "aside" | "onPromotedVoided" | "floorCid" | "onFloorFallback">,
+): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly aside: readonly string[]; readonly floor: FloorMountReading; readonly missingFloorPlugins: readonly string[] } | { readonly ok: false; readonly error: string }> {
   if (recipe.floorPluginsFault) return { ok: false, error: `${recipe.wikiSlug}: malformed-floor-plugins-field: ${recipe.floorPluginsFault}` };
   if (recipe.pluginOfferingsFault) {
     return { ok: false, error: `${recipe.wikiSlug}: malformed-offerings-field: ${recipe.pluginOfferingsFault}` };
@@ -248,7 +252,7 @@ export async function resolveRecipePluginCids(
   const missingFloorPlugins = wanted.filter((id) => !chosen.some((b) => b.id === id));
   // A floor plugin the recipe names and no floor offers leaves whatever it runs silent, so every engine of the wiki names it.
   if (missingFloorPlugins.length > 0) console.warn(`[plugins] ${recipe.wikiSlug}: loads without ${missingFloorPlugins.join(", ")}: the floor offers no such plugin`);
-  return { ok: true, pluginCids: [...new Set([...floorCids, ...chosen.map((b) => b.sha256), ...selectedCids, ...sound])], floor: mounted.reading, missingFloorPlugins };
+  return { ok: true, pluginCids: [...new Set([...floorCids, ...chosen.map((b) => b.sha256), ...selectedCids, ...sound])], aside: await inputs.aside?.(recipe.wikiSlug) ?? [], floor: mounted.reading, missingFloorPlugins };
 }
 
 /** Resolve a session's effective recipe for one surface mount. */
@@ -365,7 +369,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
   const revision = sha256HexBytesSync(canonicalJsonBytes({
     slots: slots.map((s) => [s.slot, s.layer, s.document]),
     planes: facePlanes.map((p) => [p.name, p.document]),
-    unresolved, coreHash, pluginCids: plugins.pluginCids, floorCids,
+    unresolved, coreHash, pluginCids: plugins.pluginCids, floorCids, ...(plugins.aside.length > 0 ? { aside: plugins.aside } : {}),
   }));
   return Object.freeze({
     ok: true,
@@ -373,7 +377,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
       wikiId, wikiSlug: slug, facePlaneId: face.facePlaneId, profile: input.profile, recipe,
       slots: Object.freeze(slots.map((s) => Object.freeze(s))),
       planes: Object.freeze(facePlanes), unresolved: Object.freeze(unresolved),
-      coreHash, pluginCids: Object.freeze([...plugins.pluginCids]), floorCids: Object.freeze(floorCids), missingFloorPlugins: Object.freeze([...plugins.missingFloorPlugins]), revision,
+      coreHash, pluginCids: Object.freeze([...plugins.pluginCids]), aside: Object.freeze([...plugins.aside]), floorCids: Object.freeze(floorCids), missingFloorPlugins: Object.freeze([...plugins.missingFloorPlugins]), revision,
     }),
   });
 }

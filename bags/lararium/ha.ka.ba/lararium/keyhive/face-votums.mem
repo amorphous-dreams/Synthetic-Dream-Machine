@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/face-votums`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: each lit face's own door for what it vowed, with no engine of its own, stood once per vessel"
+source-file = "packages/lararium-keyhive/src/face-votums.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/face-votums"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/face-votums"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! face-votums ~ a face's door pays what it vowed
+
+* ''A votum rests on its face's intent plane, and that face's door pays it as that face.'' The door reads the face's lineage and each device's standing live, on the face's own turn; `run` then lands the verb in the wiki it names, wherever that wiki's engine stands.
+* ''One shore per vessel answers:'' a node's daemon island, a browser's vessel worker. Two would pay one votum twice.
+* ''A votum waits for somewhere to run'' (`runs`), and a leave for another face waits for every face still opening before it reads one as locked.
+* ''What one face leaves for another crosses the same doors'' (`leave`).
+
+The seat that joins a device: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-join-effect`>>. Proof: `packages/lararium-keyhive/tests/binding-reads-the-composition.test.ts`, `packages/lararium-keyhive/tests/face-leave.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_SMVX7mq3GSWh8Ay6xvwKH76L8h-w9dKmzgnK_NKhYI`>>
+
+<<^ code=`&#x0004;` to=`?`>>

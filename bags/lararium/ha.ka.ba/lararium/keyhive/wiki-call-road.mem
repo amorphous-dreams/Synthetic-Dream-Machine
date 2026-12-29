@@ -1,0 +1,31 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/wiki-call-road`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: a call runs in the wiki it begins in, and the vessel runs what that wiki does not hold"
+source-file = "packages/lararium-keyhive/src/wiki-call-road.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/wiki-call-road"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/wiki-call-road"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! wiki-call-road ~ a call runs in the wiki it begins in
+
+* ''The wiki runs what it holds.'' `call` places one whole call in that wiki's island under the asker's grant. For a verb the island lacks it asks the vessel (`wiki:call-ask`), which runs a house verb on its own table, crosses to another wiki's island, or hands the ask to `rest`.
+* ''The vessel keeps the asker.'' The face, the hand and the page come from the vessel's own record of the call, never from the island. So a wiki's page can name a verb and never a person.
+* ''The name dies with the call'' (`call-closed`). An ask runs under the reach its call began with, and refuses `wiki-grant-stale` once that reach turns.
+* ''A visit takes the same road.'' A read that names another lit face runs in that face's wiki, under that face's grant, over the layers it shares.
+* ''The page that asked answers first,'' where it stands the wiki itself: it holds the newest words.
+
+The grant it runs under: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/wiki-grants`>>. One engine for each errand: <<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/one-engine`>>. Proof: `packages/lararium-browser/tests/browser-two-faces-visit.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9G56V5sdt6X4rteR3W2JniOofG4aM7qU8408MR0aG4s`>>
+
+<<^ code=`&#x0004;` to=`?`>>

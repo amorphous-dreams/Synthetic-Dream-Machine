@@ -2,7 +2,8 @@ import { overDocument } from "./document-root.js";
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { LARARIUM_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { recipeUri } from "@lararium/mesh/lar-uris";
+import { handedSlugOf } from "@lararium/mesh/handed-wiki";
+import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type Repo } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerChange, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -172,6 +173,36 @@ describe("recipe-watch", () => {
     await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
     await vi.waitFor(() => expect(h.composite.unknownBeneath(WIKI_BAG)).toBe(false));
     stop?.();
+  });
+
+  test("RED: a bag a shared wiki stacks and nobody shared with this reader shows by its maker's word; it leaves the screen once the bag arrives, and the reader's own bag of that word never mounts", async () => {
+    const MARA = "0x" + "a1".repeat(32), HANDED = bagUri(handedSlugOf(MARA, "cooking")), OWN = bagUri("cooking");
+    const h = harness({ stack: [WIKI_BAG] });
+    h.catalog.set(OWN, rec(OWN, { text: "automerge:lib-1" }));
+    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${HANDED} ${WIKI_BAG}` }));
+    const stop = await startRecipeWatch(h.ctx);
+    const shown = async () => (await h.composite.listVisible()).filter((title) => title.startsWith("$:/temp/lares/alert/bag-absent/"));
+    await vi.waitFor(async () => expect(await shown()).toHaveLength(1));
+    const alert = (await h.tempStore.get((await shown())[0]!))!;
+    expect(String(alert.tiddler.text)).toContain('a bag named "cooking"');
+    expect(alert.tiddler.tags).toBe("$:/tags/Alert");
+    expect([h.composite.hasBag(OWN), h.composite.hasBag(HANDED)]).toEqual([false, false]);
+    h.registerDoc("automerge:maras", fakeHandle("automerge:maras", { soup: rec("soup", { text: "Mara's" }) }));
+    h.catalog.set(HANDED, rec(HANDED, { text: "automerge:maras" }));
+    await vi.waitFor(async () => { expect(h.composite.hasBag(HANDED)).toBe(true); expect(await shown()).toEqual([]); });
+    expect((await h.composite.get("soup"))!.tiddler.text).toBe("Mara's");
+    stop?.();
+  });
+
+  test("RED: a page, whose recipe arrives resolved and never moves, names the absent bag at its start; CONTROL: with every bag mounted it says nothing", async () => {
+    const HANDED = bagUri(handedSlugOf("0x" + "a1".repeat(32), "cooking"));
+    for (const libraryBags of [[HANDED], [LIB_BAG]]) {
+      const h = harness({ stack: [WIKI_BAG], libMounted: true });
+      expect(await startRecipeWatch({ ...h.ctx, resolvedMount: true, recipe: { wikiSlug: SLUG, libraryBags } } as never)).toBeUndefined();
+      const shown = (await h.composite.listVisible()).filter((title) => title.startsWith("$:/temp/lares/alert/bag-absent/"));
+      expect(shown).toHaveLength(libraryBags[0] === HANDED ? 1 : 0);
+      if (shown[0]) expect(String((await h.composite.get(shown[0]))!.tiddler.text)).toContain('the person who made "cooking" shares it');
+    }
   });
 
   test("an oracle move whose new document cannot resolve drops the slot, and it stands unread beneath the working layer above it; CONTROL: a move that resolves leaves nothing unread", async () => {
