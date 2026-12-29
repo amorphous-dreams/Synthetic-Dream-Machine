@@ -1643,7 +1643,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       return JSON.stringify(Object.entries(own).filter(([name]) => !name.startsWith("lar-")).sort());
     };
     // ONE DRAFT PER HAND: its words name it, and where a person wrote on in the draft of the same words, theirs join the name.
-    const who = handAt(this.instanceId, this.hearth), page = pageMeant(title, bare), ops = [`refused:${who}`];
+    // The title says whose copy it holds, by key; the hearth joins the digest, so two hearths that stood apart never write one title.
+    const at = handAt(this.instanceId, this.hearth), who = String(this.tw5.$tw.wiki.getTiddler("$:/status/UserName")?.fields["text"] ?? "") || at;
+    const page = pageMeant(title, bare), ops = [`refused:${at}`];
     let name: string;
     for (;;) {
       name = clashDraftTitle(page["draft.of"], who, conflictWords(ops, bare));
@@ -1659,7 +1661,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       "lar-conflict-live": "",
       "lar-conflict-actor": who,
       ...(this.hearth ? { "lar-conflict-hearth": this.hearth } : {}),
-      "lar-conflict-ops": `refused:${who}`,
+      "lar-conflict-ops": `refused:${at}`,
     });
     let unheld: LarTiddlerRecord[] = [draft];
     await this._track(this.surfacings, this._persistParallelDrafts({ title, bag: sourceBag, drafts: [draft] }).then((left) => { unheld = left; }));
