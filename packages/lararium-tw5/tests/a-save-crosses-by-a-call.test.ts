@@ -3,7 +3,7 @@
  * The far wiki lands the save at the reading the hand began from, so its own store keeps both hands' words.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { leaveCall, saveCall, type CrossingCall } from "@lararium/mesh/crossing/call";
+import { landed, leaveCall, saveCall, type CrossingCall } from "@lararium/mesh/crossing/call";
 import { seatShore } from "../src/island-recipe.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { CANON, callRig, everywhere, type CallRig } from "./door-rig.js";
@@ -40,6 +40,30 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect(await say(saveCall({ address: "lar://camp/#Bread", fields: { text: "rye" } }))).toMatchObject({ decision: "put" });
     expect(await say(saveCall({ address: SOUP, fields: { text: "typed blind" } }))).toMatchObject({ decision: "exists" });
     expect([camp.says("Bread"), camp.says("Soup")]).toEqual(["rye", "one\ntwo\nthree"]);
+  });
+
+  test("a save sent again under its own word lands once, whatever another hand did to those lines since", async () => {
+    const began = read(), sent = saveCall({ address: SOUP, once: "a1", fields: { ...began.fields, text: "one\ntwo\nthree, mine\nfour" }, began });
+    expect(await say(sent)).toMatchObject({ decision: "put", bag: workingBag });
+    camp.type("Soup", { text: "one, theirs\ntwo" }); await camp.rest();
+    expect(await say(sent)).toMatchObject({ decision: "noop", already: "once:a1" });
+    expect([camp.says("Soup"), camp.wiki.allTitles().filter((title) => title.startsWith("Draft"))]).toEqual(["one, theirs\ntwo", []]);
+    expect(await say(saveCall({ address: SOUP, once: "a2", fields: { ...began.fields, serves: "6" }, began }))).toMatchObject({ decision: "put" });
+    expect([camp.says("Soup"), camp.fields("Soup")]).toEqual(["one, theirs\ntwo", expect.objectContaining({ serves: "6" })]);
+  });
+
+  test("a writer lets its copy go only where the far wiki says the words stand and rest", () => {
+    const said = (answer: Record<string, unknown>) => landed({ status: "answered", answer });
+    expect([said({ decision: "put", rested: true }), said({ decision: "noop" }), said({ decision: "removed" })]).toEqual([true, true, true]);
+    expect([said({ decision: "put", rested: false }), said({ decision: "exists" }), said({ decision: "conflict" }), landed({ status: "refused", reason: "cap-denied" })]).toEqual([false, false, false, false]);
+  });
+
+  test("a delete sent again takes nothing a later hand made", async () => {
+    const leave = leaveCall(SOUP, read().heads, undefined, "b1");
+    expect(await say(leave)).toMatchObject({ decision: "removed" });
+    camp.type("Soup", { text: "cooked anew" }); await camp.rest();
+    expect(await say(leave)).toMatchObject({ already: "once:b1" });
+    expect(camp.says("Soup")).toBe("cooked anew");
   });
 
   test("a hand that moved nothing sends nothing; a delete takes the far page", async () => {

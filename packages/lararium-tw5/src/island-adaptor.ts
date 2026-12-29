@@ -44,12 +44,6 @@
  * digest: the CRDT already names their actor. The tag binds to the exact tiddler value the tagged write left (the dispatch that
  * carries it), never the title alone, so a later hand of the title leaves as its own.
  *
- * CUSTODY ONLY FACE AGAINST FACE (landing 13). Where the island seats a custody port (`caps.custody`) and it names another
- * face holding the bag a write routes to, the write never saves as the worn face: it rides as a VOTUM addressed to that face
- * (`ShoreCustody.vow`, the face intent plane), which the holder's own actor drains under mayAct: the plane's intent and outcome
- * record the handoff and its drain (an act that asked also gets the votum's receipt), and the wiki takes the holder's standing record back, so the wiki never shows a write its store never kept. A vow
- * that fails leaves the title owed, on the alert rail, as a refused store write does.
- *
  * Schema: lar:///ha.ka.ba/lares/api/lararium/schema/island-adaptor
  */
 
@@ -297,45 +291,21 @@ export function enterWhole(tw5: TW5Engine, act: Pick<WholeAct, "puts" | "leaves"
 
 /** What one write an act moved leaves for that act's answer: who moved which record, from what to what, by which act. */
 export interface ShoreReceipt {
-  readonly kind: "save" | "delete" | "votum";
+  readonly kind: "save" | "delete";
   readonly title: string;
   /** The face the write wore: the door's named face, else the engine's worn face; null at the veil floor. */
   readonly face: string | null;
   /** The record hash the store last landed for the title, null where none stood. */
   readonly before: string | null;
-  /** The record hash that left (a votum: the hash it proposes), null for a delete. */
+  /** The record hash that left, null for a delete. */
   readonly after: string | null;
-  /** The bag the write landed in (a votum: the bag its holder keeps). */
+  /** The bag the write landed in. */
   readonly bag: string;
   /** The act or verb that moved it (`<verb>#<request>`, an act's `acts/` title), `hand` where none named one. */
   readonly act: string;
-  /** A votum's intent id and the face it rides to. */
-  readonly votum?: { readonly id: string; readonly holder: string } | undefined;
 }
 
-/** A write that crosses into a layer another face holds, as the shore hands it to the intent plane. */
-export interface ShoreVotum {
-  /** The face that holds the bag: the votum's audience. */
-  readonly holder: string;
-  /** The face the write wore, the vower. */
-  readonly vower: string | null;
-  /** The door verb the holder's own actor runs when it drains the votum. */
-  readonly verb: "tiddler-put" | "tiddler-delete";
-  /** The verb's arguments: the bag, the title, the fields a put lands, the base it builds on. */
-  readonly args: Readonly<Record<string, unknown>>;
-  /** The act that moved the write. */
-  readonly act: string;
-}
-
-/** The face-against-face custody the island seats at its shore. */
-export interface ShoreCustody {
-  /** The face holding `bag` where the worn face `face` writes into a layer another face holds; null where the write is the face's own. */
-  holderOf(bag: string, face: string | null): string | null | Promise<string | null>;
-  /** Issue the votum on the holder's intent plane; resolves with its intent id. */
-  vow(votum: ShoreVotum): Promise<string>;
-}
-
-/** How many record digests the shore computed for receipts and vota: an ordinary save computes none (the instrument the burst red reads). */
+/** How many record digests the shore computed for receipts: an ordinary save computes none (the instrument the burst red reads). */
 let recordHashRuns = 0;
 export function shoreRecordHashRuns(): number { return recordHashRuns; }
 
@@ -424,7 +394,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * stopped installs a fresh queue and its door again.
    */
   /** The capabilities the kernel hands this adaptor: the receipt a save act waits on before its result leaves, null where no vessel issues one. */
-  caps: { receipt: ReceiptCapability | null; custody?: ShoreCustody | null | undefined } = { receipt: null };
+  caps: { receipt: ReceiptCapability | null } = { receipt: null };
   /**
    * True when the vessel declared a receipt grant for this island and it stands as no view (production storage-backed islands): a durable
    * acknowledgement then refuses by name (`ReceiptCapabilityUnavailable`) while `caps.receipt` stays absent.
@@ -1336,8 +1306,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       const draftFace = this._receiptFace(of);
       const draftAct = this.handActs.get(of) ?? PARALLEL_DRAFT_ACT;
       try {
-        // CUSTODY HOLDS FOR A SURFACED DRAFT TOO: a layer another face holds takes it as a votum there, never as the worn face.
-        if (this.caps.custody && await this._rodeAsVotum(draft.tiddler.title, bag, fieldStringsOf(draft.tiddler as never), draftFace, draftAct)) continue;
         // Where the page's layer refuses, the words rest in the person's own: a copy in an alert alone leaves with the page.
         for (const [n, layer] of layers.entries()) {
           try { await naluOut(this.store, { bag: layer, puts: [draft], origin, born: true }); bag = layer as SlotUri; break; }
@@ -1995,8 +1963,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         return;
       }
       writeBag = dest;
-      // Only a seated custody port takes a turn here: with none, the write leaves in the same turn as ever.
-      if (this.caps.custody && await this._votumLeaves(title, dest, fields, state, receiptFace, receiptAct)) return;
       if (collecting) receiptAfter = shoreRecordHash(fields);
       const base = this._baseFor(title, dest);
       this.sent.set(title, state);
@@ -2011,7 +1977,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       }
       const bag = this._tombstoneBag(title, landedBag);
       writeBag = bag;
-      if (this.caps.custody && await this._votumLeaves(title, bag, null, null, receiptFace, receiptAct)) return;
       this.sent.set(title, null);
       const base = this._handBaseFor(title, bag);
       // THE FAMILY LEAVES AS ONE CHANGE. A record's delete takes every component beneath it: root and slots
@@ -2128,33 +2093,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     this.collectors.get(receipt.act)?.push(receipt);
   }
 
-  /**
-   * The flush's custody turn: where the write rides as a votum, the title settles here (nothing saves as the worn face) and the
-   * holder's standing record lands back in the wiki; the votum's outcome reaches the wiki as the holder's own wave. A vow that
-   * fails leaves the title owed on the alert rail, as a refused store write does.
-   */
-  private async _votumLeaves(title: string, bag: string, fields: Record<string, string> | null, state: unknown, face: string | null, act: string): Promise<boolean> {
-    let rode: boolean;
-    try { rode = await this._rodeAsVotum(title, bag, fields, face, act); }
-    catch (error) {
-      this.lastFlushWrote.set(title, false);
-      this.failedAtTeardown.set(title, error);
-      this._raiseUnsaved(title, bag, error);
-      throw error;
-    }
-    if (!rode) return false;
-    this.handFaces.delete(title);
-    this.handActs.delete(title);
-    if (this.handed.get(title) === state) this.handed.delete(title);
-    this.lastFlushWrote.set(title, false);
-    this.failedAtTeardown.delete(title);
-    this._clearUnsaved(title);
-    // The hand counts as handed off (`sent`), so the holder's record lands over it rather than meeting it as a hand to save again.
-    this.sent.set(title, state);
-    this._relandFrom(title, bag);
-    return true;
-  }
-
   /** The hash of the value the store last landed for the title, or null where none stood. */
   private _landedHash(title: string): string | null {
     const known = this._knownOf(title);
@@ -2164,32 +2102,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   /** The face a title's write wears for its receipt: the door's named face, else the engine's. */
   private _receiptFace(title: string): string | null {
     return this.handFaces.has(title) ? this.handFaces.get(title)! : this.wornFace;
-  }
-
-  /**
-   * CUSTODY FACE AGAINST FACE: where the custody port names another face holding `bag`, the write rides as a votum to that face
-   * and never saves here. Answers true where it rode (the receipt stamped, the holder's record landing back in the wiki).
-   */
-  private async _rodeAsVotum(title: string, bag: string, fields: Record<string, string> | null, face: string | null, act: string): Promise<boolean> {
-    const custody = this.caps.custody;
-    if (!custody) return false;
-    const holder = await custody.holderOf(bag, face);
-    if (holder === null || holder === face) return false;
-    const before = this._landedHash(title);
-    let bare: Record<string, string> | null = null;
-    if (fields !== null) {
-      bare = { ...fields };
-    }
-    // A put patches over what stands: a field the hand dropped rides as `unset`, so the holder lands the hand's record whole.
-    const known = this._knownOf(title);
-    const dropped = bare === null || known === null || known === undefined ? []
-      : Object.keys(extractFields(this.tw5, known)).filter((name) => name !== "title" && !Object.hasOwn(bare!, name));
-    const args: Record<string, unknown> = bare === null
-      ? { bag, title, ...(before !== null ? { base: before } : {}) }
-      : { bag, title, fields: bare, ...(dropped.length > 0 ? { unset: dropped } : {}), ...(before !== null ? { base: before } : { create: true }) };
-    const id = await custody.vow({ holder, vower: face, verb: bare === null ? "tiddler-delete" : "tiddler-put", args, act });
-    this._stamp({ kind: "votum", title, face, before, after: shoreRecordHash(bare), bag, act, votum: { id, holder } });
-    return true;
   }
 
   /** The origin field naming the face the title's pending hand wore, or nothing. */
