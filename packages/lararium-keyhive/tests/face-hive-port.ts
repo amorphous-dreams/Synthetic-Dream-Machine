@@ -1,6 +1,6 @@
 /** A vessel's side of the hive port for tests: one real hive per face, grown from that face's atom seed, served to one island. */
 import { Hive } from "../src/hive.js";
-import { serveHives } from "../src/hive-port.js";
+import { serveHives, type PortHomes } from "../src/hive-port.js";
 import { keptFaces } from "./kept-face.js";
 import { hiveRestKey, sealHiveArchive } from "@lararium/mesh/hive-rest";
 
@@ -14,7 +14,7 @@ const restOf = (face: FaceOfPort) => {
 };
 
 /** The port an island takes as `hivePort`, the hives behind it by face key, and the stop. A key no face here carries has no door. */
-export async function faceHivePort(...faces: FaceOfPort[]): Promise<{ port: MessagePort; hives: Map<string, Hive>; shut: () => void }> {
+export async function faceHivePort(...faces: FaceOfPort[]): Promise<{ port: MessagePort; homes: PortHomes; hives: Map<string, Hive>; shut: () => void }> {
   const hives = new Map<string, Hive>();
   for (const face of faces) hives.set(face.atom.key, await Hive.open({ seed: async () => hex(face.atom.seed), rest: restOf(face) as never }));
   const holds = new Map(faces.map((face) => [face.atom.key, face.holds ?? ((address: string) => /^[0-9a-f]{64}$/.test(address))]));
@@ -23,6 +23,7 @@ export async function faceHivePort(...faces: FaceOfPort[]): Promise<{ port: Mess
   const homeOf = (hive: Hive, key: string) => ({ hive, acts: acts.get(key)!, backend: { locks: async () => [], holds: async (address: string) => holds.get(key)!(address), news: async () => {}, handed: async () => {} } });
   const { port1, port2 } = new MessageChannel();
   const place = { ...homeOf([...hives.values()][0]!, faces[0]!.atom.key), acts: null };
-  const stop = serveHives({ place, face: (key: string) => { const hive = hives.get(key); return hive ? homeOf(hive, key) : null; }, begins: () => {}, onDark: () => () => {} } as never, port1 as unknown as MessagePort);
-  return { port: port2 as unknown as MessagePort, hives, shut: () => { stop(); port1.close(); (port2 as unknown as { close(): void }).close(); } };
+  const homes = { place, face: (key: string) => { const hive = hives.get(key); return hive ? homeOf(hive, key) : null; }, begins: () => {}, onDark: () => () => {} } as unknown as PortHomes;
+  const stop = serveHives(homes, port1 as unknown as MessagePort);
+  return { port: port2 as unknown as MessagePort, homes, hives, shut: () => { stop(); port1.close(); (port2 as unknown as { close(): void }).close(); } };
 }

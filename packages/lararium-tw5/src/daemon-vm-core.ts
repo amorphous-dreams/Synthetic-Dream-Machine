@@ -77,14 +77,6 @@ import {
   isTeardownFault,
 } from "@lararium/mesh/island-protocol";
 import { newRequestId, type BatchMode } from "@lararium/mesh/verb-tiddler";
-import {
-  mkLarResend,
-  readLarControlResult,
-  readLarFrame,
-  type LarMsg_ControlEvent,
-  type LarMsg_ControlResult,
-  type LarMsg_Frame,
-} from "@lararium/mesh/lar-camera";
 import { type Repo, type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -263,7 +255,7 @@ export interface DaemonVmCore {
   /** THE LIFT'S RE-REGISTRATION (sealed-store#/owed, U1 · T2): register `bags` (the face's own catalog names them, and it
    *  opens only once this island's holder stands) on the mounted face's hive. A re-opened island reads them off its
    *  manifest, so nothing replays. */
-  registerFaceBags: (atomKey: string, bags: readonly string[]) => Promise<void>;
+  registerFaceBags: (atomKey: string, bags: readonly string[], laid?: readonly string[]) => Promise<void>;
   /** FEED one captured turn to the daemon's telemetry capture cap (the nalu). Fire-and-forget.
    *  `frontier` (optional) carries the turn-DAG fork-frontier so a same-session fork derives a
    *  distinct handle; absent on a non-forked turn. */
@@ -350,30 +342,6 @@ export interface DaemonVmCore {
   /** Hear the wikis whose bindings moved with the worn face's seat, and those whose shell retired (`daemon:wiki-seats-moved`). */
   onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[]) => void) => void;
   /**
-   * Camera surfacing — the daemon inherits the wiki render cap (hasProjection); once a worker entry wires
-   * onBoot (mountProjection), the daemon's story camera emits `lar:frame` like any wiki island. This forwards
-   * each frame, read fail-closed, to the boot's SHARED sink (the identical #projection surface a pinned wiki
-   * paints), keyed on the transport id — so a summoned daemon surfaces uniformly. Set after the boot sink
-   * exists; absent → frames drop (the daemon renders dormant, unshown).
-   */
-  onFrame: (fn: (frame: LarMsg_Frame) => void) => void;
-  /**
-   * The answers to a person's acts — each `lar:control-result` the daemon's camera posts (`applied`,
-   * `stale-target` or a named refusal), read fail-closed. Frames never answer events; this door does.
-   */
-  onControlResult: (fn: (result: LarMsg_ControlResult) => void) => void;
-  /**
-   * The camera's RETURN leg — a person's act, sense, write or service answer, posted whole into the daemon
-   * worker, where the inherited hasProjection cap reads it fail-closed and dispatches it into TW5's native
-   * handler by render id. Reliable kinds answer on `onControlResult`; a sense answers in a later frame.
-   */
-  sendControlEvent: (ev: LarMsg_ControlEvent) => void;
-  /**
-   * Ask the daemon's camera to paint itself whole under a fresh mount epoch: a surface switched to it, or
-   * attached late. Acts made under any earlier epoch answer `stale-target`.
-   */
-  resend: (cameraId: string) => void;
-  /**
    * Verb OUT-path for the daemon's OWN surface — the twin of a pool wiki's worker.event→placeVerb
    * bridge. A DOM click in the projected daemon writes a verb-carrying summon tiddler; its reaction-router
    * fires a `tm-verse-event` that surfaces here as an IslandMsg_Event carrying {verb, uri/fromUri}. The
@@ -418,9 +386,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   let _grantedHandler: GrantedVerbRoad | null = null;
   // The kept specs' refresh — set via onWikiSeatsMoved() after the pool exists.
   let _wikiSeatsHandler: ((slugs: readonly string[], left: readonly string[], founded: readonly string[]) => void) | null = null;
-  // Camera forwarding — set via onFrame() / onControlResult() after the boot sink exists.
-  let _frameHandler: ((frame: LarMsg_Frame) => void) | null = null;
-  let _controlResultHandler: ((result: LarMsg_ControlResult) => void) | null = null;
   // Verb OUT-path forwarding — set via onVerbEvent() after the vessel's placeVerb exists.
   /** Take down the reach this island stood: a daemon that goes leaves no grant standing. */
   let _unseatReach: () => void = () => {};
@@ -594,14 +559,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // breath/ea/fault ride the awaitIslandMsg subscription above; this listener
   // carries only the live daemon surfaces.
   worker.listen((raw: unknown) => {
-    // The camera's two kinds down — the daemon inherits the render cap (the KA·BA braid): forward each
-    // `lar:frame` to the boot's SHARED sink so a summoned daemon paints the same #projection surface pool wikis
-    // do, and each `lar:control-result` to the answer door. Both read fail-closed; the active-surface gate keys
-    // on the transport id downstream, never a payload claim.
-    const frame = readLarFrame(raw);
-    if (frame) { _frameHandler?.(frame); return; }
-    const result = readLarControlResult(raw);
-    if (result) { _controlResultHandler?.(result); return; }
     if (!isIslandToVesselMsg(raw)) return;
 
     if (isPortKind(raw.type)) {
@@ -866,7 +823,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       askIsland("binding", (requestId) => mkDaemonResolveBindingRequest({ requestId, fingerprint, recipeTrace, wikiSlug })),
     lightFace: (entry) => askFace(entry.atom.key, "lit", mkDaemonFaceLit(entry)),
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
-    registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),
+    registerFaceBags: (atomKey, bags, laid) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags, laid)),
     retireAsk: (requestId: string) => { sessionAsks.delete(requestId); handAsks.delete(requestId); },
     withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); delegateAborts.get(requestId)?.abort(); },
     waits: () => waitsNow(),
@@ -954,17 +911,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[]) => void) => {
       _wikiSeatsHandler = fn;
     },
-    onFrame: (fn: (frame: LarMsg_Frame) => void) => {
-      _frameHandler = fn;
-    },
-    onControlResult: (fn: (result: LarMsg_ControlResult) => void) => {
-      _controlResultHandler = fn;
-    },
     onVerbEvent: (fn: (e: { verb: string; args: Record<string, unknown>; origin: "channel" | "surface" | "content"; fromUri?: string; listenable?: string }) => void) => {
       _verbEventHandler = fn;
     },
-    sendControlEvent: (ev: LarMsg_ControlEvent) => worker.post(ev),
-    resend: (cameraId: string) => worker.post(mkLarResend(cameraId)),
     // The page names this wiki by its slug; the island knows itself by its bag.
     placePort: (binding, msg) => !ports || _down ? { ok: false, reason: "surface-unknown" }
       : portDoor.place(ports.key, binding, (msg as { type?: unknown } | null)?.type === "port:open" ? { ...(msg as object), wikiUri: DAEMON_BAG_ID } : msg),

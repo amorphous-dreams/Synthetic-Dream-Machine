@@ -45,6 +45,7 @@ export interface DaemonMsg_ResolveBindingRequest {
 /**
  * ISLAND → VESSEL: THE WORN FACE'S SEAT MOVED under wikis whose bindings this island answered: a share, a seat, a lift or a
  * minted layer changed which documents those wikis lay or where their saves land. The vessel reads their bindings again.
+ * An island whose vessel stands the seat (`bindsAtVessel`) names what may have moved: these wikis, or with none named, every one.
  */
 export interface DaemonMsg_WikiSeatsMoved {
   type: "daemon:wiki-seats-moved";

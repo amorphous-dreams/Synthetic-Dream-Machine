@@ -111,7 +111,8 @@ export function makeLitFaceDocs(deps: Pick<LitFaceTargetDeps, "worn" | "siblings
 
 /**
  * WHAT AN UNWORN HAT'S ISLAND MOUNTS: the hat's own daemon layers, its canon, the folders its light named and its hearth's name.
- * Each document answers only where this hat owns it. A layer its wear never made answers null, and nothing mints.
+ * Each document answers only where this hat owns it. A layer its wear never made answers null, and nothing mints: only the hat's own
+ * page begins them (`face-bindings`, `seatBinding`).
  */
 export async function hatLayersOf(deps: {
   readonly face: LitFace;

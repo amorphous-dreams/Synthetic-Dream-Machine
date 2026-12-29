@@ -1,0 +1,131 @@
+/**
+ * vessel-bindings — THE BROWSER'S VESSEL ANSWERS WHICH DOCUMENTS EACH WIKI LAYS, with no wiki engine and no island behind the answer.
+ *
+ * The vessel worker holds the one Repo, the catalogs, the secret home and every lit face's hive, and `face-bindings` reads those
+ * alone. So the worn face's seat, the lift of its floor records and the watch over the kept specs stand here, once per vessel. The
+ * daemon island hands on what may have moved a seat, and hears which bags and wikis its verifier answers for.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/browser/vessel-bindings
+ */
+import type { DocHandle, Repo } from "@lararium/mesh/automerge";
+import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
+import type { LarDoc } from "@lararium/mesh/base-doc";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { hearSlotNotices } from "@lararium/mesh/slot-notice";
+import { islandSecretHome } from "@lararium/mesh/secret-home";
+import { readFace } from "@lararium/mesh/face-reading";
+import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
+import { bareId } from "@lararium/keyhive/bare-id";
+import { faceBindings, standWornIdentity, type BindingContext } from "@lararium/keyhive/face-bindings";
+import { hivesOverPort, serveHives } from "@lararium/keyhive/hive-port";
+import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
+import type { DyadReader } from "@lararium/keyhive/dyad-reader";
+import { DaemonRestarting, type DaemonVmCore } from "@lararium/tw5";
+
+type SeatsHeard = Parameters<DaemonVmCore["onWikiSeatsMoved"]>[0];
+
+export interface VesselBindingsPorts {
+  readonly repo: Repo;
+  readonly auth: NonNullable<IslandMsg_Manifest["daemonAuth"]>;
+  /** The worn face's own daemon document, or the place's where none sits. */
+  readonly daemon: DocHandle<LarDoc>;
+  readonly grants: Pick<BindingContext, "catalogUrl" | "faceCatalogUrl" | "floorUrl" | "placeDaemonUrl" | "floorKey">;
+  /** The vessel's opened secret home, or null where none stands. */
+  readonly secretHome: DocHandle<LarDoc> | null;
+  readonly hives: Parameters<typeof serveHives>[0];
+  readonly dyadReading: DyadReader;
+  /** File a slot's document under its bag, ahead of its first byte. */
+  readonly fileSlot: (bagId: string, documentId: string) => void;
+  /** The daemon island, read as it stands now. */
+  readonly island: () => Pick<DaemonVmCore, "registerFaceBags" | "onWikiSeatsMoved" | "workerEa">;
+}
+
+export interface VesselBindings {
+  /** Stand the worn face's seat; each binding waits on it. */
+  stand(): void;
+  /** The two shores a vessel's wikis read their layers by. */
+  readonly shores: Pick<DaemonVmCore, "resolveBinding" | "onWikiSeatsMoved">;
+  /** The layers of the daemon wiki a face's own page stands: they begin here, for the worn face and a face beside it alike. A page's mount asks this alone. */
+  readonly pageSeat: Pick<DaemonVmCore, "resolveBinding">;
+  /** A face lit beside the worn one, and one that left. */
+  lit(face: JoinedFaceAuth): void;
+  dark(atomKey: string): void;
+  /** Tell an island that opened afresh every bag and wiki it answers for. */
+  retell(): void;
+  stop(): void;
+}
+
+export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings {
+  const { repo, auth, grants, secretHome, dyadReading } = ports;
+  const composite = new CompositeStore();
+  composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(ports.daemon, DAEMON_BAG_ID), writable: true });
+  const ctx: BindingContext = {
+    repo, composite, ...grants,
+    ...(secretHome ? { vesselState: vesselStateStoreOf(secretHome), secretStore: islandSecretHome(repo, secretHome.url).store } : {}),
+  };
+  const channel = new MessageChannel();
+  const stops: (() => void)[] = [serveHives(ports.hives, channel.port1), () => { channel.port1.close(); channel.port2.close(); }];
+  const hiveDoor = hivesOverPort(channel.port2);
+  // The slot names stay on this thread: the vessel files each one before its first byte.
+  const toVessel = new Set<(msg: unknown) => void>(), toBindings = new Set<(msg: unknown) => void>();
+  const road = (out: Set<(msg: unknown) => void>, into: Set<(msg: unknown) => void>) => ({
+    post: (msg: unknown): void => { for (const hear of [...out]) hear(msg); },
+    listen: (hear: (msg: unknown) => void): (() => void) => { into.add(hear); return () => { into.delete(hear); }; },
+  });
+  stops.push(hearSlotNotices(road(toBindings, toVessel), ports.fileSlot));
+
+  const siblings = new Map<string, JoinedFaceAuth>();
+  /** What each face's verifier answers for in the island, kept so an island that opens afresh hears it whole. */
+  const owned = new Map<string, { readonly bags: Set<string>; readonly laid: Set<string> }>();
+  const tell = (key: string, bags: readonly string[], laid: readonly string[]): void => {
+    void ports.island().registerFaceBags(key, bags, laid).catch((error: unknown) => {
+      if (!(error instanceof DaemonRestarting)) console.warn(`[seat] the daemon island did not take ${bags.length} bag(s) of face ${key.slice(0, 12)}…: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  };
+  const heard = new Set<SeatsHeard>();
+  const say: SeatsHeard = (slugs, left, founded) => { for (const hear of [...heard]) hear(slugs, left, founded); };
+
+  const bindings = faceBindings({
+    auth, siblings: () => siblings, hiveDoor, dyadReading, slotNotices: road(toVessel, toBindings),
+    owns: (face, bags, wiki) => {
+      const key = bareId(face), held = owned.get(key) ?? { bags: new Set<string>(), laid: new Set<string>() };
+      owned.set(key, held);
+      const fresh = bags.filter((bag) => !held.bags.has(bag)), laid = wiki !== undefined && !held.laid.has(wiki) ? [wiki] : [];
+      for (const bag of fresh) held.bags.add(bag);
+      for (const one of laid) held.laid.add(one);
+      if (fresh.length + laid.length > 0) tell(key, fresh, laid);
+    },
+    custody: async (at) => {
+      const lease = await readLeaseUnderFace(at.vesselState, auth.personaGroupId, readFace(auth.personaKel?.chain, auth.faceAnchor));
+      await standWornIdentity({ auth, doorOf: (key) => hiveDoor(bareId(key)), lease, dyadReading });
+    },
+    // The lift moves floor records into the layers the island's ea leaves standing.
+    layersStand: async () => { await ports.island().workerEa; },
+    seatsMoved: (slugs, left) => say(slugs, left, []),
+    onStop: (stop) => { stops.push(stop); },
+  });
+
+  return {
+    stand: () => { if (bindings.faceComposed) void bindings.seatOver(ctx).catch(() => {}); },
+    shores: {
+      resolveBinding: (fingerprint, trace, slug) => bindings.resolveBinding(ctx, fingerprint, trace, slug),
+      onWikiSeatsMoved: (hear) => {
+        heard.add(hear);
+        // THE ISLAND NAMES WHAT MAY HAVE MOVED (`bindsAtVessel`): these wikis, or with none named, every one.
+        ports.island().onWikiSeatsMoved((slugs, left, founded) => {
+          if (founded.length > 0) say([], [], founded);
+          for (const slug of left) { for (const { laid } of owned.values()) laid.delete(slug); bindings.wikiLeft(slug); }
+          for (const slug of slugs) bindings.seatsMoved(slug);
+          if (slugs.length + left.length + founded.length === 0) bindings.seatsMoved();
+        });
+      },
+    },
+    pageSeat: { resolveBinding: (fingerprint, trace, slug) => bindings.seatBinding(ctx, fingerprint, trace, slug) },
+    lit: (face) => { siblings.set(bareId(face.atom.key), face); },
+    dark: (atomKey) => { const key = bareId(atomKey); bindings.faceLeft(key); siblings.delete(key); owned.delete(key); },
+    retell: () => { for (const [key, { bags, laid }] of owned) tell(key, [...bags], [...laid]); },
+    stop: () => { for (const stop of stops.splice(0)) stop(); },
+  };
+}
