@@ -10,7 +10,6 @@ import type { TW5Engine } from "./tw5-vm.js";
 import type { Repo } from "@lararium/mesh/automerge";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
-import type { SlotReach } from "@lararium/mesh/wiki-recipe";
 import type { CarriedEffectRecord, RetireOutcome } from "@lararium/mesh/shell-leaving-record";
 import type { CanonHome } from "./canon-home.js";
 import type { CatalogAccessor } from "./catalog-accessor.js";
@@ -37,12 +36,6 @@ export interface WikiMintHandlerOptions {
    * document as the vessel's own BEFORE its first byte rests (the mark and the seal travel together). Absent: a face mints.
    */
   readonly veilFloor?: { readonly mintedBy: string; readonly nameCanon: (slug: string, documentId: string, url: string) => Promise<void> };
-}
-
-/** `prune-stale` walks a document of drafts. No vessel holds one and none registers the verb; these options leave with its reactor. */
-export interface PruneStaleOptions extends WikiMintHandlerOptions {
-  readonly composite: CompositeStore;
-  readonly resolveDraftDoc: (slug: string) => Promise<{ readonly url: string; readonly reach: SlotReach }>;
 }
 
 /** Options for recipe-composition operations (add-bag / remove-bag). Pono web3:

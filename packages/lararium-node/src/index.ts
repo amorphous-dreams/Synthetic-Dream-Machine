@@ -428,7 +428,7 @@ export { makeWhereReactor } from "@lararium/tw5";
 export {
   makeListWikisReactor, makeInitWikiReactor,
   makeAddBagReactor, makeRemoveBagReactor,
-  makePruneStaleReactor, makeDraftReactor,
+  makeDraftReactor,
   makeRotateRecipeReactor,
   makeResidencyStatsReactor,
 } from "@lararium/tw5";
