@@ -1,0 +1,80 @@
+/**
+ * A SHARED PAGE SAVES PRIVATE, AND NOBODY HEARS (lar:///ha.ka.ba/kina/a-shared-page-saves-private-unheard). A face with no writer's seat
+ * saves a page everyone shares: the copy rests in that face's private layer and shows there, as a recipe stacks, no draft stands, and one
+ * alert names every page the person now covers. The put door's half stands in `wiki-engine.test.ts`.
+ */
+import { afterEach, describe, expect, test } from "vitest";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { coversShared } from "../src/own-copy.js";
+import { skipNote, wikiSkip } from "./test-wiki.js";
+import { personalBag, shore, stopShores } from "./wiki-shore-rig.js";
+import { house } from "./write-road-rig.js";
+
+const SOUP = "Soup", ROAD = "Road", SAID = `own-copy/${personalBag}`;
+const layers = { canon: [{ title: ROAD, text: "the road" }], working: [{ title: SOUP, text: "two salts", caption: "ours" }] };
+afterEach(stopShores);
+
+describe.skipIf(!!wikiSkip)(`a hand on the island, with no writer's seat${skipNote}`, () => {
+  const seatless = (more: Parameters<typeof shore>[0] = {}) => shore({ ...layers, ...more }, { seatless: true });
+  const listed = (s: Awaited<ReturnType<typeof seatless>>) => s.wiki.filterTiddlers(`[list[$:/temp/lares/alert/${SAID}]]`);
+  const drafts = (s: Awaited<ReturnType<typeof seatless>>) => s.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]");
+
+  test("a save over a shared page rests in private, shows at once, leaves the shared words alone, and says which pages it covers", async () => {
+    const s = await seatless();
+    s.type(SOUP, "one salt"); await s.rest();
+    s.type(ROAD, "my road"); await s.rest();
+    s.type(SOUP, "no salt"); await s.rest();
+    expect([s.says(SOUP), s.held("personal", SOUP), s.held("working", SOUP), s.held("canon", ROAD), drafts(s)]).toEqual(["no salt", "no salt", "two salts", "the road", []]);
+    expect([s.alerts(), listed(s).sort()]).toEqual([[SAID], [ROAD, SOUP]]);
+  });
+
+  test("somebody else changes the shared page afterwards: the person's copy still shows, and the alert still names the page", async () => {
+    const s = await seatless();
+    s.type(SOUP, "one salt"); await s.rest();
+    await s.peer("working", (store) => store.put({ tiddler: { title: SOUP, text: "three salts" } }, { kind: "crdt-remote", edgeIsland: "brother" })); await s.rest();
+    expect([s.says(SOUP), s.held("working", SOUP), listed(s)]).toEqual(["one salt", "three salts", [SOUP]]);
+  });
+
+  test("a page nobody shared, and a person's own view of the wiki, save in private with nothing said", async () => {
+    const s = await seatless({ canon: [{ title: "$:/state/folded/x", text: "show" }] });
+    s.type("Mine", "new"); s.type("$:/state/folded/x", "hide"); await s.rest();
+    expect([s.held("personal", "Mine"), s.alerts()]).toEqual(["new", []]);
+  });
+
+  test("many copies landing together leave one alert that names them all", async () => {
+    const titles = Array.from({ length: 30 }, (_, i) => `Page ${i}`), s = await seatless({ working: titles.map((title) => ({ title, text: "shared" })) });
+    for (const title of titles) s.type(title, "mine");
+    await s.rest();
+    expect([s.alerts(), listed(s).length]).toEqual([[SAID], 30]);
+  });
+
+  test("a copy left from a time without a seat speaks up again at its next save", async () => {
+    const s = await seatless({ personal: [{ title: SOUP, text: "my own copy" }] });
+    s.type(SOUP, "my own copy, moved"); await s.rest();
+    expect([s.held("personal", SOUP), s.held("working", SOUP), listed(s)]).toEqual(["my own copy, moved", "two salts", [SOUP]]);
+  });
+
+  test("a face that holds its seat saves to the shared layer, and nothing gets said", async () => {
+    const s = await shore(layers);
+    s.type(SOUP, "one salt"); await s.rest();
+    expect([s.held("working", SOUP), s.alerts(), drafts(s)]).toEqual(["one salt", [], []]);
+  });
+});
+
+test.skipIf(!!wikiSkip)(`a page's saved draft closes, its words show, and the alert crosses; the copy's delete shows the shared page again${skipNote}`, async () => {
+  const h = await house(layers, undefined, { seatless: true }), p = await h.page("p"), draft = p.open(SOUP);
+  p.draftType(draft, { text: "one salt" }); await h.idle();
+  p.save(draft); await h.idle();
+  expect([p.text(SOUP), p.drafts(SOUP), h.s.held("personal", SOUP), h.s.held("working", SOUP), p.unsent()]).toEqual(["one salt", {}, "one salt", "two salts", []]);
+  expect(p.alerts()).toHaveLength(1);
+  expect(p.field(p.alerts()[0]!, "list")).toBe(SOUP);
+  p.wiki.deleteTiddler(SOUP); await h.idle();
+  expect([p.text(SOUP), h.s.held("working", SOUP)]).toEqual(["two salts", "two salts"]);
+  await h.close();
+});
+
+test("a private copy covers in any shared wiki; the daemon wiki and the shared layers get no word", async () => {
+  const layers = { layerIndexOf: (bag: string) => (bag.endsWith("/personal") ? 2 : 1), resolveAll: async () => [{ bagId: "beneath/working", record: { tiddler: { title: SOUP } } }] } as unknown as Parameters<typeof coversShared>[0];
+  const asks = (slug: string, kind: "working" | "personal") => coversShared(layers, SOUP, wikiSlotUri(slug, kind));
+  expect([await asks("kitchen", "personal"), await asks("kitchen", "working"), await asks("daemon", "personal")]).toEqual([true, false, false]);
+});

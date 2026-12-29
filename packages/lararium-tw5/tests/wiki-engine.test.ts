@@ -224,30 +224,17 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(holds(w.slots.get("working")!, "Reader note"), "the shared working layer takes none of it").toBe(false);
   });
 
-  test("W2b RED: with no writer's seat, a put to a page the shared layers hold waits as a draft, and the answer says where the words rest", async () => {
+  test("W2b: with no writer's seat, a put to a page the shared layers hold rests in private, names what it covers, and an alert lists the page", async () => {
     const w = await sharedWiki({ writeSlot: "personal", standing: ["working", "personal"] });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
-    const opts = { composite: null as never, tw5: null as never, wikis: engines }, DRAFT = wikiSlotUri(SLUG, "draft");
-    const put = makeTiddlerPutReactor(opts);
+    const put = makeTiddlerPutReactor({ composite: null as never, tw5: null as never, wikis: engines });
     for (const title of ["Shared note", "Road"]) {
-      const answer = await put({ recipe: SLUG, title, text: "my words", fields: { caption: "mine" } }, ctx());
-      expect(answer).toMatchObject({ recipe: SLUG, title, decision: "draft", bag: DRAFT, layer: "draft", waitsFor: WORKING, changed: expect.arrayContaining(["text", "caption"]) });
-      const draft = String(answer["draft"]), engine = (await engines.of(SLUG, { write: false }))!;
-      expect(w.slots.get("draft")!.doc()!.tiddlers[draft], "the answer comes once the draft stands in its document").toBeDefined();
-      expect(engine.tw5.$tw.wiki.getTiddler(draft)?.fields).toMatchObject({ text: "my words", caption: "mine", "draft.of": title, "draft.title": title });
-      expect(engine.tw5.$tw.wiki.getTiddlerText(title)).not.toBe("my words");
-      expect(holds(w.slots.get("personal")!, title)).toBe(false);
-      await turns();
-      expect(await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: `$:/temp/lares/alert/waiting-draft/${title}` }, ctx())).toMatchObject({ tiddler: { fields: { page: title, draft, "waits-for": WORKING } } });
+      expect(await put({ recipe: SLUG, title, text: "my words" }, ctx())).toMatchObject({ recipe: SLUG, title, decision: "put", bag: PERSONAL, covers: expect.any(String) });
+      await landIn(w.slots.get("personal")!, title);
     }
-    const dry = await put({ recipe: SLUG, title: "Shared note", text: "only asking", dry: "summary" }, ctx());
-    expect(dry).toMatchObject({ decision: "draft", waitsFor: WORKING, dry: "summary" });
-    expect(await put({ recipe: SLUG, title: "Shared note", text: "my words" }, ctx()), "words that wait already move nothing").toMatchObject({ decision: "noop", waitsFor: WORKING });
-    const again = await put({ recipe: SLUG, title: "Road", fields: { caption: "mine, newer" } }, ctx());
-    expect(again).toMatchObject({ decision: "draft", changed: ["caption"] });
-    expect((await engines.of(SLUG, { write: false }))!.tw5.$tw.wiki.getTiddler(String(again["draft"]))?.fields, "a patch adds to the words that wait").toMatchObject({ text: "my words", caption: "mine, newer" });
-    expect(await put({ recipe: SLUG, title: "Road", fields: { caption: "mine, newer" } }, ctx()), "the same put again").toMatchObject({ decision: "noop", draft: again["draft"] });
-    expect(Object.keys(w.slots.get("draft")!.doc()!.tiddlers), "one draft a page").toHaveLength(2);
+    await turns();
+    const { wiki } = (await engines.of(SLUG, { write: false }))!.tw5.$tw;
+    expect([wiki.getTiddlerText("Shared note"), wiki.filterTiddlers("[all[tiddlers]has[draft.of]]"), wiki.filterTiddlers(`[list[$:/temp/lares/alert/own-copy/${PERSONAL}]]`).sort()]).toEqual(["my words", [], ["Road", "Shared note"]]);
   });
 
   test("W3 RED: a wiki no recipe names, and one none of whose layers stands for the face, refuses wiki-unreached by name; CONTROL: the daemon anchor keeps its door", async () => {

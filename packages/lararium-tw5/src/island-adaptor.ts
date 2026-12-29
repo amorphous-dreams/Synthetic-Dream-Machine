@@ -69,7 +69,7 @@ import { WAVE } from "./kilo.js";
 import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant } from "@lararium/mesh/parallel-drafts";
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
-import { closedOver, savesPrivate, sayWaiting, waitingDraft } from "./closed-layer.js";
+import { coversShared, sayPages } from "./own-copy.js";
 import { pointerOrWords } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
@@ -1542,9 +1542,28 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * envelope follows: where the bag moved since, the wiki takes the bag's record, so its older words never leave again as a hand's.
    */
   private _took(title: string, bag: string | undefined, state: unknown, acknowledged: boolean): void {
-    if (acknowledged) this.unlanded.add(title);
-    else if (state !== null && bag !== undefined && this._holdsOther(title, bag, state)) this._relandFrom(title, bag);
+    if (acknowledged) {
+      this.unlanded.add(title);
+      if (state !== null && bag !== undefined) void this._sayOwnCopy(title, bag);
+    } else if (state !== null && bag !== undefined && this._holdsOther(title, bag, state)) this._relandFrom(title, bag);
     else this.sent.delete(title);
+  }
+
+  /** The copies the alert has yet to name, by layer, and the one queue that names them: a wave of saves makes one alert, and none writes over another. */
+  private readonly ownCopies = new Map<string, Set<string>>();
+  private saying: Promise<void> = Promise.resolve();
+
+  /** Say on the alert rail that the person's own copy of `title` covers the shared page. */
+  private async _sayOwnCopy(title: string, bag: string): Promise<void> {
+    const layers = this.store as CompositeStore;
+    if (typeof layers.resolveAll !== "function" || typeof layers.layerIndexOf !== "function") return;
+    try { if (!(await coversShared(layers, title, bag))) return; }
+    catch (error) { console.warn(`[island-adaptor] whether the copy of "${title}" covers a shared page stays unread: ${String(error)}`); return; }
+    const waits = this.ownCopies.get(bag);
+    if (waits) { waits.add(title); return; }
+    const pages = new Set([title]);
+    this.ownCopies.set(bag, pages);
+    this.saying = this.saying.then(() => { this.ownCopies.delete(bag); return sayPages(this.tw5, layers, "own-copy", bag, [...pages]); });
   }
 
   /** Re-land the bag's current record for `title` through the landing queue. */
@@ -1803,48 +1822,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     }
   }
 
-  /**
-   * A HAND THAT MEANS A SHARED PAGE THIS FACE CANNOT WRITE stands as a draft of it (`closed-layer`), and the page shows the shared words
-   * again. The page's own flight writes the draft, so a shore that closes keeps the words, and a refused draft leaves the hand owed on the
-   * page as typed. False where the save may land.
-   */
-  private async _waitsAsDraft(title: string, fields: Record<string, string>, state: unknown, act: string): Promise<boolean> {
-    const wiki = this.tw5.$tw.wiki, layers = this.store as CompositeStore, closed = await closedOver(layers, wiki, title);
-    if (closed === null) return false;
-    const { waitsFor, rests, shows } = closed, draft = await waitingDraft(layers, this.tw5, title, fields, shows);
-    if (!draft.stood) {
-      const bag = this._settle(draft.title, this._routeBag(draft.title, draft.fields));
-      if (bag === null) return false;
-      const face = this._receiptFace(title), tiddler = new this.tw5.$tw.Tiddler(draft.fields as { title: string });
-      const stood = wiki.getTiddler(draft.title) ?? null;
-      this.sent.set(draft.title, tiddler);
-      wiki.addTiddler(tiddler);
-      try {
-        if (!(this.caps.custody && await this._rodeAsVotum(draft.title, bag, draft.fields, face, act))) {
-          await this.store.writeFamily([toLarTiddlerRecord({ ...draft.fields, title: draft.title })], [], { kind: "tw-local", instanceId: this.instanceId, ...this._handFace(title), ...(act !== HAND_ACT ? { act } : {}) }, { bag });
-          if (this._collecting(act)) this._stamp({ kind: "save", title: draft.title, face, before: null, after: shoreRecordHash(draft.fields), bag, act });
-        }
-      } catch (error) {
-        this.sent.delete(draft.title);
-        if ((wiki.getTiddler(draft.title) ?? null) === tiddler) { if (stood) wiki.addTiddler(stood); else wiki.deleteTiddler(draft.title); }
-        this._raiseUnsaved(title, bag, error);
-        throw error;
-      }
-      // The page's receipt answers for the layer its words went to.
-      this.lastWriteBag.set(title, bag);
-    }
-    await sayWaiting(layers, draft, waitsFor);
-    if (this.handed.get(title) === state) this.handed.delete(title);
-    for (const book of [this.handFaces, this.handActs, this.handBase, this.failedAtTeardown]) book.delete(title);
-    this._clearUnsaved(title);
-    // A newer hand of the page stands and waits in its own turn.
-    if ((wiki.getTiddler(title) ?? null) === state) {
-      const shared = this._knownOf(title) as Parameters<typeof wiki.addTiddler>[0] | null;
-      if (shared !== null) wiki.addTiddler(shared); else this._relandFrom(title, rests);
-    }
-    return true;
-  }
-
   /** The drain's write of one title: its state at flush leaves (an act's standing removal leaves as its tombstone). */
   private async _flushHand(title: string): Promise<void> {
     const whole = this.wholes.get(title);
@@ -1896,11 +1873,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     let task: Promise<void>;
     if (state !== null) {
       const fields = extractFields(this.tw5, state);
-      if (savesPrivate(this.store as CompositeStore) && fields["draft.of"] === undefined) {
-        this.lastFlushWrote.set(title, false);
-        try { if (await this._waitsAsDraft(title, fields, state, receiptAct)) return; }
-        catch (error) { this.failedAtTeardown.set(title, error); throw error; }
-      }
       // THE PLACEMENT LAW AT THE SHORE. A framed meme root (the carrier type, a SOH head still in its text) never leaves whole:
       // the engine's own face places it over the wiki, and the records the placement lands drain as any hand's do. A placement
       // the gate refuses leaves the title owed, the refusal on the alert rail. A draft persists whole until it saves back.
