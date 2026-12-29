@@ -363,6 +363,8 @@ import { standDaemonIsland }               from "./daemon-island-reopen.js";
 import { repoPersonaSelvesPlane }          from "./persona-selves-plane.js";
 import { makeSeatSettler, type SeatDutiesAnswer } from "./seat-settle.js";
 import { islandAsk } from "./daemon-island-ask.js";
+import { wordsHoldTheTurn } from "./seat-words.js";
+import { wordsOwed, WORDS_OWED_VERB } from "@lararium/tw5";
 import { promoteActGate, type PromoteActGate } from "./promote-act-gate.js";
 import { readFaceCircle } from "./face-circle-part.js";
 import { askIslandVerb, askSeatDuties, IslandVerbRefused, type IslandAsk } from "./island-verb-ask.js";
@@ -5914,7 +5916,19 @@ async function prepareNodeBootOn(
     askForFolders(ordinal);
     console.log(`[wear] ${faceWho(ordinal)} worn in place${wornBesideAt === null ? "" : `, beside ${faceWho(mountFace!)} at the seat`}: no wiki closed`);
   };
+  /** Whatever this turn closes, asked while it all still stands: the daemon island, every wiki under the worn face, and those of the hat that arrives. */
+  const wordsBeforeTurn = (arriving: number): Promise<string | null> => {
+    const requestedBy = `0x${wornAtomKey()}`, args = {}, hat = hatKeyIds.get(arriving) ?? null;
+    const wikis = (vmManager?.inspect() ?? []).filter(({ wikiId, temperature }) => temperature === "wela" && [null, hat].includes(hatOfWikiId(wikiId)));
+    return wordsHoldTheTurn([
+      ...(daemonHolder ? [{ island: "daemon", ask: () => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: WORDS_OWED_VERB, args, requestedBy, requestId: newRequestId() })).answer }] : []),
+      ...wikis.map(({ wikiId }) => ({ island: wikiId, ask: () => vmManager.placeWikiVerb(wikiId, { verb: WORDS_OWED_VERB, args, requestedBy }) })),
+      { island: "the vessel", ask: async () => ({ owed: await wordsOwed(repo, [], "the house's own record") }) },
+    ], (line) => console.warn(line));
+  };
   const seatMount = async (mount: FaceMount): Promise<WearAnswer> => {
+    const waits = mountFace === null ? null : await wordsBeforeTurn(mount.handleIndex);
+    if (waits !== null) return { turned: false, refused: waits };
     if (!promoteVerbsStand) return { whole: "this composition stood with no face's verbs" };
     if (!await canonHolds(mount)) return { whole: "the house canon reads other documents for this face" };
     // A SAVE THAT CANNOT SEAL REFUSES THE TURN BEFORE ANYTHING MOVES.

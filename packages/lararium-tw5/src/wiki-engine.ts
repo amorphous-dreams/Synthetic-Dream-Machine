@@ -197,6 +197,8 @@ export interface WikiEngines {
   drop(slug: string): Promise<void>;
   /** Close every engine. */
   dropAll(): Promise<void>;
+  /** Every engine standing now. */
+  standing(): Promise<readonly WikiEngine[]>;
 }
 
 /** The engines of every named wiki the face reaches, each composed on its first ask and closed by its lifecycle (`drop`, `dropAll`, a moved seat). */
@@ -228,5 +230,6 @@ export function wikiEngines(
     },
     drop: (slug) => pool.drop(slug),
     dropAll: () => pool.dropAll(),
+    standing: () => pool.standing(),
   };
 }
