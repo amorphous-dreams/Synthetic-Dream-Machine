@@ -61,7 +61,9 @@ beforeAll(async () => {
       said["other hand"] = await call("put", { title: PAGE, text: "bull kelp\nlimpet\nurchin\n", base });
       said["crosses"] = await call("put", { title: PAGE, text: "kelp\nlimpet\npurple urchin\n", base });
       said["both"] = await call("get", { title: PAGE });
-      const at = String((said["crosses"] as any).answer?.base ?? "");
+      // A save that joined another hand's words hands no base back: its writer reads the page again, and starts from what stands.
+      const at = /base\/(heads:\S+)/.exec(String((said["both"] as any).answer?.has))?.[1] ?? "";
+      said["read again"] = [(said["crosses"] as any).answer?.base ?? null, at];
       said["one"] = await call("put", { title: PAGE, text: "bull kelp\nchiton\npurple urchin\n", base: at });
       said["two"] = await call("put", { title: PAGE, text: "bull kelp\nwhelk\npurple urchin\n", base: at });
       said["clash"] = await call("get", { title: PAGE });
@@ -77,6 +79,7 @@ beforeAll(async () => {
 
 test("X1 a page made from the daemon wiki lands in garden", () => { expect(said["made"], JSON.stringify(said["made"])).toMatchObject({ status: "answered", answer: { decision: "put" } }); });
 test("X2 both hands' lines stand", () => { expect(JSON.stringify(said["both"])).toContain("bull kelp\\nlimpet\\npurple urchin"); });
+test("X2b a joined save hands no base back, and the next read names every head", () => { expect(said["read again"]).toEqual([null, expect.stringMatching(/^heads:[0-9a-f]{64}(,[0-9a-f]{64})+$/)]); });
 test("X3 one line, two hands: no word goes missing", () => {
   const all = JSON.stringify([said["clash"], said["beside"]]);
   expect([all.includes("chiton"), all.includes("whelk")], all).toEqual([true, true]);

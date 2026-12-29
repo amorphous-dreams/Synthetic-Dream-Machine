@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { decodeChange, diff, getBackend, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads } from "@automerge/automerge";
+import { decodeChange, diff, getBackend, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads, isAutomerge } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -190,15 +190,21 @@ export class AutomergeDocStore implements LarTiddlerStore {
     handle.on("change", this._onChange);
     // AN EDIT THAT REACHES A PAGE ALREADY GONE moves nothing a reader sees, so no `change` names it: the heads alone say it came.
     this._onHeads = () => {
-      const doc = this.handle.doc(), before = this._heardHeads;
+      const doc = this._historied(), before = this._heardHeads;
       this._heardHeads = doc ? getHeads(doc) : [];
       if (doc && this._applying === undefined && this._draftListeners.size + this._beneathListeners.size > 0) this._raiseUnseen(lostLate(doc, before, _wordsOf));
     };
-    const standing = handle.doc();
+    const standing = this._historied();
     if (standing) this._heardHeads = getHeads(standing);
     handle.on("heads-changed", this._onHeads);
   }
 
+  /** The document, where it holds a history of its own. A VIEW JOINED OF TWO DOCUMENTS (the catalog, `catalog-view`) holds none: each half
+   *  keeps its own, so this store raises no lost words over it. */
+  private _historied(): LarDoc | null {
+    const doc = this.handle.doc();
+    return doc && isAutomerge(doc) ? doc : null;
+  }
   private readonly _onHeads: () => void;
   /** The heads this store last heard the document at. */
   private _heardHeads: readonly string[] = [];
@@ -301,7 +307,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * (`automerge-doc-store/unseen.ts`); `before`, the document ahead of the arriving change, only names which held pages left with it.
    */
   private _surfaceUnseen(titles: readonly string[], before: LarDoc): void {
-    const after = this.handle.doc();
+    const after = this._historied();
     if (this._draftListeners.size + this._beneathListeners.size === 0 || !after) return;
     const left = new Set(titles.filter((title) => hasOwnEntry(before.tiddlers, title)));
     if (left.size > 0) this._raiseUnseen(lostSince(after, getHeads(before), left, _wordsOf));

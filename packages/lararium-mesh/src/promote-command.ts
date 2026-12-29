@@ -4,7 +4,9 @@ import type { promotions } from "./promote-door.js";
 import type { promoteBoardDoor } from "./promote-board-door.js";
 
 /** `promotionsFor` and the board door take the act's opaque `ward` (a host's one-use route ticket), which the mesh never reads. */
-export type PromoteCommandDeps = { who: PromoteWho; promotionsFor: (wiki: string, ward?: unknown) => ReturnType<typeof promotions>; boardDoor: ReturnType<typeof promoteBoardDoor> };
+export type PromoteCommandDeps = { who: PromoteWho; promotionsFor: (wiki: string, ward?: unknown) => ReturnType<typeof promotions>; boardDoor: ReturnType<typeof promoteBoardDoor>;
+  /** Have a wiki load what its ledger now names, at the door that holds its islands; absent where the caller holds none. */
+  reload?: (wiki: string) => Promise<unknown> };
 export type PromoteCommandRequest = { action: "list" | "prepare" | "commit" | "drop" | "orphan" | "raise" | "lower" | "flag"; recipe?: string; digest?: string; why?: string; decision?: string; ward?: unknown };
 
 /** The wiki a promotion verb placed by NAME acts in: such an ask meets no carrier bind, so the one slipped word refuses here. */
@@ -24,9 +26,17 @@ export async function promoteCommand(request: PromoteCommandRequest, deps: Promo
   if (action === "orphan" && request.decision !== "keep" && request.decision !== "drop") throw new PromoteRefused("promote-decision-malformed", "name keep or drop");
   if (action === "raise" || action === "lower") return (await deps.boardDoor.kapae({ action, wiki, digest, who: deps.who, ward: request.ward })) ?? {};
   const door = deps.promotionsFor(wiki, request.ward);
-  if (action === "commit") return (await door.promote({ digest })) ?? {};
-  if (action === "drop") return (await door.unpromote({ digest })) ?? {};
-  if (action === "orphan") return (await door.decideOrphan({ digest, decision: request.decision as "keep" | "drop" })) ?? {};
+  // WHAT MOVES A WIKI'S CODE ASKS FOR ITS RELOAD, whichever road the hand came by. The act stands even where the reload fails, and the answer says why.
+  const reloaded = async (said: object): Promise<Record<string, unknown>> => {
+    try { await deps.reload?.(wiki); return { ...said }; }
+    catch (e) { return { ...said, restart: "failed", reason: e instanceof Error ? e.message : String(e) }; }
+  };
+  if (action === "commit") return reloaded((await door.promote({ digest })) ?? {});
+  if (action === "drop") return reloaded((await door.unpromote({ digest })) ?? {});
+  if (action === "orphan") {
+    const said = (await door.decideOrphan({ digest, decision: request.decision as "keep" | "drop" })) ?? {};
+    return request.decision === "drop" ? reloaded(said) : said;
+  }
   const listing = await door.list();
   const item = listing.waiting.find(entry => entry.digest === digest) ?? (action === "flag" ? listing.entries.find(entry => entry.digest === digest) : undefined);
   if (action === "prepare" && !item) throw new PromoteRefused("promote-unknown", "no waiting item carries the digest");
