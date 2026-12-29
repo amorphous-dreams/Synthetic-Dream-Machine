@@ -17,6 +17,14 @@ describe("a draft rests beside its page", () => {
     expect([storeText(s, BAGS.working, draft), storeText(s, BAGS.personal, draft)]).toEqual(["stew and salt", undefined]);
   });
 
+  test("a private draft of a shared page keeps every keystroke private until its save, and the save reaches the shared page", async () => {
+    const draft = "Draft of 'Soup'", s = await shore({ working: [{ title: "Soup", text: "stew" }], personal: [{ title: draft, "draft.of": "Soup", "draft.title": "Soup", text: "stew, half a thought" }] });
+    s.type(draft, { text: "stew and salt" }); await s.rest();
+    expect([storeText(s, BAGS.personal, draft), storeText(s, BAGS.working, draft)]).toEqual(["stew and salt", undefined]);
+    s.save(draft); await s.rest();
+    expect([storeText(s, BAGS.working, "Soup"), storeText(s, BAGS.personal, "Soup"), storeText(s, BAGS.personal, draft)]).toEqual(["stew and salt", undefined, undefined]);
+  });
+
   test("the draft of a page in the personal layer never reaches a layer another member reads", async () => {
     const s = await shore({ working: [{ title: "Soup", text: "stew" }], personal: [{ title: "Diary", text: "tired" }] });
     const draft = openDraft(s, "Diary"); typeInto(s, draft, "tired, and I will not say why");
