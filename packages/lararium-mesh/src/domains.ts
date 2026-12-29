@@ -122,6 +122,8 @@ export const COLD_KEY_CARD_DOMAIN = mint("cold-key-card");
 export const FACE_CARD_INFO = mint("face-card");
 /** The one-way step from a face's private name to one wiki's address key, and from that key to one layer's address. */
 export const LAYER_ADDRESS_INFO = mint("layer-address");
+/** The one-way step from a face's private name to the word it signs its pages by in one wiki. */
+export const USER_ID_INFO = mint("user-id");
 /** The key a hive's one archive rests under, derived from the hive's own seed. */
 export const HIVE_REST_INFO = mint("hive-rest");
 /** The one-way step from a device's seed and one Nexus to the seed of the home that device keeps there. */

@@ -1,9 +1,10 @@
 /** ONE PAGE, ONE STORE: another wiki's tiddlers rest under their address in the face's store, and a view that holds nothing reads them by their own titles. */
 import { describe, expect, test } from "vitest";
 import { asItsWikiSays, atItsAddress, viewWiki } from "../src/wiki-view.js";
+import { addressIn } from "../src/beside-scope.js";
 import { house } from "./write-road-rig.js";
 import { shore } from "./wiki-shore-rig.js";
-import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { bootTestWiki, GLOBAL_IMPORT, skipNote, wikiSkip } from "./test-wiki.js";
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 const BODY = `{{Room 5}} <$list filter="[[Room ]addsuffix[5]get[text]]"/> <$list filter="[tag[npc]]"/> <$list filter="[all[tiddlers]!is[system]prefix[Gob]]"/>`;
@@ -146,5 +147,29 @@ describe.skipIf(wikiSkip)(`a wiki read through the page's one store${skipNote}`,
     camp.deleteTiddler("Room 7"); await s.rest();
     expect(await s.composite.resolveAll("lar://camp/#Room%207"), "a leave writes no mark either").toEqual([]);
     await s.stop();
+  });
+});
+
+describe.skipIf(wikiSkip)(`the notices of the wikis beside${skipNote}`, () => {
+  test("one list holds every open wiki's notices at their addresses, the page's own stay out, and an address answers its wiki's word", async () => {
+    const engine = await bootTestWiki({ tiddlers: [
+      { title: "$:/temp/alerts/mine", tags: "$:/tags/Alert", text: "the page's own" },
+      { title: "$:/temp/lares/wikis", list: "camp yard" },
+    ] });
+    const tw = engine.$tw as any, camp = viewWiki(tw, "camp"), shut = viewWiki(tw, "shut");
+    const read = (filter: string): string[] => tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `${GLOBAL_IMPORT}\n<$text text={{{ ${filter} +[join[ ]] }}}/>`).trim().split(" ").filter(Boolean);
+    expect(read("[lar.far.alerts[]]"), "no wiki beside has anything to say").toEqual([]);
+    for (const wiki of [camp.wiki, shut.wiki]) {
+      wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/alert/landing", tags: ["$:/tags/Alert"], text: "did not land" }));
+      wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/alerts/1", tags: ["$:/tags/Alert"], text: "the core raised this, with no kind of its own" }));
+      wiki.addTiddler(new tw.Tiddler({ title: "Room 4", tags: ["npc"], text: "no notice" }));
+    }
+    const listed = read("[lar.far.alerts[]]");
+    expect([...listed].sort(), "a wiki nobody holds open lists none").toEqual([addressIn("camp", "$:/temp/alerts/1"), addressIn("camp", "$:/temp/lares/alert/landing")].sort());
+    expect(read("[lar.far.alerts[]] :map[lar.far.wiki[]]")).toEqual(["camp", "camp"]);
+    expect(read("[[lar:///ha.ka.ba/notes]] [[Room 4]] :filter[lar.far.wiki[]]"), "a page of this wiki names no other").toEqual([]);
+    camp.wiki.deleteTiddler("$:/temp/alerts/1");
+    expect(read("[lar.far.alerts[]]")).toEqual([addressIn("camp", "$:/temp/lares/alert/landing")]);
+    camp.close(); shut.close();
   });
 });

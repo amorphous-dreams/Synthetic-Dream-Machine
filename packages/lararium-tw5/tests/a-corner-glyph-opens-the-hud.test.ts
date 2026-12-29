@@ -31,8 +31,8 @@ describe.skipIf(wikiSkip)(`the corner glyph and its HUD${skipNote}`, () => {
     put({ title: `${FACE}h1`, short: "face h1", ordinal: "1", here: "no", stands: "dark", name: "moth", key: "", text: "" });
   };
   const owing = (): void => {
-    put({ title: `${SAVING}one`, "saving-title": "one", act: "save", state: "saving", text: "" });
-    put({ title: `${SAVING}two`, "saving-title": "two", act: "save", state: "refused", code: "held-shut", text: "" });
+    put({ title: `${SAVING}one`, "saving-title": "one", state: "here", text: "" });
+    put({ title: `${SAVING}two`, "saving-title": "two", state: "here", text: "" });
     put({ title: "Draft of 'three'", "draft.of": "three", "draft.title": "three", text: "" });
   };
 
@@ -55,7 +55,7 @@ describe.skipIf(wikiSkip)(`the corner glyph and its HUD${skipNote}`, () => {
     owing();
     const html = draw("glyph");
     expect(count(html)).toBe("3");
-    expect(html).toMatch(/title="[^"]*2 writes[^"]*1 draft/);
+    expect(html).toMatch(/title="[^"]*2 tiddlers rest on this device alone[^"]*1 draft/);
   });
 
   test("the corner steps aside on a wide page while the sidebar stands open", () => {

@@ -98,6 +98,20 @@ describe.skipIf(!!wikiSkip)(`what an island says of itself reaches the page${ski
 });
 
 describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`, () => {
+  it("an arrival the page reads already, lists and dates with it, moves nothing and paints nothing", async () => {
+    const g = await glass();
+    const changes: Array<Record<string, unknown>> = [];
+    const record = { title: "Room", fields: { text: "a hall", tags: "npc [[in a pot]]", modified: "20261229120000000" }, bag: WORKING, canon: "held" };
+    g.deliver({ type: "port:changes", portId: "p", entries: [record] });
+    await g.settle();
+    g.wiki.wiki.addEventListener("change", (moved: Record<string, unknown>) => { changes.push(moved); });
+    g.deliver({ type: "port:changes", portId: "p", entries: [record] });
+    await g.settle();
+    expect(changes).toEqual([]);
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ ...record, fields: { ...record.fields, tags: "npc" } }] });
+    await g.settle();
+    expect(changes.map((moved) => Object.keys(moved))).toEqual([["Room"]]);
+  });
   it("canon-word-rests-beside: the page keeps the herm's word apart from the fields, paints again when the word alone moves, and sends none of it in a save", async () => {
     const g = await glass();
     const changes: Array<Record<string, { shadow?: boolean; normal?: boolean }>> = [];

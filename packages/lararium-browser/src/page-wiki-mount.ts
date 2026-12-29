@@ -48,9 +48,9 @@ export class PageWikiRefused extends Error {
   constructor(readonly refusal: string, detail: string) { super(`${refusal}: ${detail}`); }
 }
 
-/** The recipe one face's page mounts: its layers, its canon and the floor, and nothing the page may not open. */
-export async function pageWikiRecipe(ports: PageWikiPorts, face: PageWikiFace): Promise<SurfaceRecipe> {
-  const { personalUrl, workingUrl, hat } = await (face.layers?.() ?? resolveSlotDocs(ports.binding, { wikiSlug: face.wiki, wikiUrl: face.wikiUrl }));
+/** What one face's page mounts: its layers, its canon and the floor, nothing the page may not open, and whom the face signs as there. */
+export async function pageWikiMount(ports: PageWikiPorts, face: PageWikiFace): Promise<{ readonly recipe: SurfaceRecipe; readonly userId?: string }> {
+  const { personalUrl, workingUrl, userId, hat } = await (face.layers?.() ?? resolveSlotDocs(ports.binding, { wikiSlug: face.wiki, wikiUrl: face.wikiUrl }));
   const layers: Record<string, string | null> = { personal: personalUrl, working: workingUrl };
   // A PAGE WITH NO WORKING LAYER SAVES NOWHERE, so it stands no wiki at all.
   if (workingUrl === null) throw new PageWikiRefused("working-layer-absent", `this vessel holds no working layer of ${face.slug} for this page yet`);
@@ -71,7 +71,7 @@ export async function pageWikiRecipe(ports: PageWikiPorts, face: PageWikiFace): 
     ...(floorCid ? { floorCid } : {}),
   });
   if (!verdict.ok) throw new PageWikiRefused(verdict.refusal, verdict.detail);
-  return verdict.recipe;
+  return { recipe: verdict.recipe, ...(userId ? { userId } : {}) };
 }
 
 /** Every page wiki this vessel stands, one per session. */
@@ -92,7 +92,7 @@ export function standPageWikis(ports: PageWikiPorts) {
         standing.set(session, body);
         const generation = generations.get(session) ?? 0;
         generations.set(session, generation + 1);
-        const key = await ports.pool().mountSurface({ sessionId: session, generation, surfaceId: face.slug, recipe: await pageWikiRecipe(ports, face), body }, { pinned: true });
+        const key = await ports.pool().mountSurface({ sessionId: session, generation, surfaceId: face.slug, ...await pageWikiMount(ports, face), body }, { pinned: true });
         if (standing.get(session) === body) mounted.set(session, { key, generation });
       } catch (err) {
         if (standing.get(session) === body) standing.delete(session);

@@ -19,7 +19,8 @@ module-type: filteroperator
  *
  * A DRAFT GOES BY WHOSE DRAFT IT HOLDS: "draft of" and the name of the page its `draft.of` field names, read one step deep.
  * The step leads the declared name, since a draft copies its page's fields and would otherwise wear its page's name whole.
- * A KEPT COPY (`lar-conflict-words`) holds words a person has yet to place, and goes by "kept copy of" its page.
+ * A KEPT COPY (`lar-conflict-words`) holds words a person has yet to place, and goes by "kept copy of" its page. A draft of another
+ * wiki's page names that wiki too: "draft of Soup in camp".
  *
  * Every title answers exactly one name, so a list keeps its length. A title outside the address grammar, a `$:/` title and a
  * title that holds no page each answer themselves; an address that holds no page still answers its last segment.
@@ -30,6 +31,7 @@ module-type: filteroperator
  */
 import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 import { nameOf } from "./lar-uri.js";
+import { isFarPage, placeOfAddress } from "../beside-scope.js";
 import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js";
 
 /** What a wiki must answer for a name: one tiddler's fields. */
@@ -45,7 +47,14 @@ export const KEPT_LEAD = "kept copy of ";
 export function nameOfTitle(wiki: NamingWiki, title: string): string {
   const fields = wiki.getTiddler(title)?.fields, began = fields?.["draft.of"];
   if (typeof began !== "string" || began === "") return ownName(wiki, title);
-  return `${fields?.["lar-conflict-words"] === undefined ? DRAFT_LEAD : KEPT_LEAD}${ownName(wiki, began)}`;
+  return `${fields?.["lar-conflict-words"] === undefined ? DRAFT_LEAD : KEPT_LEAD}${isFarPage(began) ? farName(wiki, began) : ownName(wiki, began)}`;
+}
+
+/** A page of another wiki: its own name there, and that wiki's. */
+function farName(wiki: NamingWiki, address: string): string {
+  const place = placeOfAddress(address);
+  if (place === null || place.title === "") return ownName(wiki, address);
+  return `${ownName({ getTiddler: () => wiki.getTiddler(address) }, place.title)} in ${place.word}`;
 }
 
 /** A page's own name: the declared name, the address's last segment and fragment, or the title itself. */

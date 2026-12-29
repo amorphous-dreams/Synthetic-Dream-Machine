@@ -10,6 +10,9 @@
  * CANON KEEPS NO HISTORY IN THE WIKI. A draft of a floor page takes the page's words along in its fork point, so the merge needs no former
  * floor, on this device or another.
  *
+ * ANOTHER WIKI'S PAGE rests in this wiki's memory at its address, in no layer here. Its draft takes the page's words along the same way, and
+ * the page reads as gone only where its wiki stands open without it.
+ *
  * DAM: no clock. What it keeps in memory: a fork point on its way to the store, and each reading of a floor page a preview drew.
  */
 import { canonicalJson, sha256HexSync } from "@lararium/mesh/crypto";
@@ -19,6 +22,7 @@ import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { oneMerge, type OneMerge } from "@lararium/mesh/one-merge";
 import { conflictWords, wordsOf } from "@lararium/mesh/parallel-drafts";
 import type { ForkPoint, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 interface Tiddler { readonly fields: Fields; getFieldString(name: string): string }
@@ -43,7 +47,12 @@ export interface DraftAnswer {
   /** The page as this answer read it, for `accept` to hand back; empty where nothing waits. */
   readonly seen: string;
 }
-export interface DraftAnswers { of(title: string): DraftAnswer | undefined; accept(title: string, seen: string): boolean }
+export interface DraftAnswers {
+  of(title: string): DraftAnswer | undefined;
+  accept(title: string, seen: string): boolean;
+  /** The draft about to open at `title` began from another wiki's `page`, as this wiki last showed it. */
+  began(title: string, page: Fields): void;
+}
 
 const NOT_WORDS = new Set([...STAMP_FIELDS, "title", "draft.of", "draft.title"]);
 const words = (fields: Fields): Record<string, unknown> => Object.fromEntries(Object.entries(fields).filter(([name]) => !NOT_WORDS.has(name) && !name.startsWith("lar-conflict-")));
@@ -100,10 +109,24 @@ export class DraftForks implements DraftAnswers {
     if (draft && fork && target(draft.fields) !== "" && spell(record!.tiddler) === spell(draft.fields)) wiki.addTiddler(new Tiddler({ title: DRAFT_MOVED_PREFIX + title, text: sha256HexSync(canonicalJson(fork)) }));
   }
 
+  /** The page a draft copies, as it stands: in this wiki's layers, or at another wiki's address in memory; null where none stands, undefined where nobody here can say. */
+  private standing(of: string): { readonly record: LarTiddlerRecord; readonly bagId: string; readonly by?: unknown } | null | undefined {
+    if (!isFarPage(of)) return this.layers.standsNow(of) as { record: LarTiddlerRecord; bagId: string } | null | undefined;
+    const { wiki } = this.tw5.$tw, place = placeOfAddress(of), page = wiki.getTiddler(of);
+    if (place === null) return null;
+    if (page) return { record: { tiddler: page.fields } as unknown as LarTiddlerRecord, bagId: `lar://${place.word}/`, by: page };
+    return wiki.getTiddler(wikiStateTitle(place.word))?.fields["status"] === "open" ? null : undefined;
+  }
+
+  began(title: string, page: Fields): void {
+    const { "draft.of": _of, "draft.title": _title, ...says } = page, of = String(page["title"]);
+    this.leaving.set(title, { fork: { bag: this.standing(of)?.bagId ?? of, title: of, heads: [], page: words(says) } });
+  }
+
   /** The page this draft copies, while the draft still says what it says: as it stands, or as this wiki last heard it. */
   private pageHolding(fields: Fields): ForkPoint | undefined {
-    const title = target(fields), stands = this.layers.standsNow(title);
-    if (stands === undefined) return undefined;
+    const title = target(fields), stands = this.standing(title);
+    if (stands === undefined || (stands === null && isFarPage(title))) return undefined;
     if (live(stands?.record) === null) {
       // Nothing to copy: a new page's draft leaves the place where the page will stand. A page the engine alone holds has no history to name.
       const bag = this.tw5.$tw.wiki.getTiddler(title) ? null : this.layers.defaultWritableBagId(), heads = bag ? this.past(bag).headsNow?.() : null;
@@ -142,9 +165,9 @@ export class DraftForks implements DraftAnswers {
   of(title: string): DraftAnswer | undefined {
     const draft = this.tw5.$tw.wiki.getTiddler(title), of = draft ? target(draft.fields) : "";
     if (!draft || of === "") return undefined;
-    const stands = this.layers.standsNow(of);
+    const stands = this.standing(of);
     if (stands === undefined) return undefined;
-    const fork = this.forkOf(title), now = live(stands?.record), by = [draft, now, stands?.bagId, fork], held = this.read.get(title);
+    const fork = this.forkOf(title), now = live(stands?.record), by = [draft, stands?.by ?? now, stands?.bagId, fork], held = this.read.get(title);
     if (held && held.by.every((one, at) => one === by[at])) return held.answer;
     const answer = this.answer(title, of, draft.fields, fork, now, stands?.bagId);
     this.read.set(title, { by, answer });

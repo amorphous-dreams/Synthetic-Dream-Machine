@@ -7,7 +7,7 @@ type: text/memetic-wikitext+tiddlywiki
 <%if [all[tiddlers]prefix[$:/temp/lares/waits/]limit[1]] %>
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/page-waits" $mode="block"/>
 <%elseif [all[tiddlers]prefix[$:/temp/lares/saving/]limit[1]] %>
-<p>Changes still wait on the house; the line at the foot of this page names each one.</p>
+<p>Some tiddlers rest on this device alone; the line at the foot of this page names each one.</p>
 <%else%>
 <p>Nothing waits right now.</p>
 <%endif%>

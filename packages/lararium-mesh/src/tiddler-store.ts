@@ -282,6 +282,8 @@ export interface LarTiddlerStore {
   getAt?(title: string, heads: readonly string[]): LarTiddlerRecord | null;
   /** True where a change of this document carries `message` (a leave's mark rides its change); a store that keeps no history omits it. */
   carriesMessage?(message: string): Promise<boolean>;
+  /** The heads its writer saw as the change carrying `message` landed, or null where none says so. */
+  headsSaying?(message: string): readonly string[] | null;
   /** Synchronous causal snapshot for a final guarded write; remote notifications may lag it. */
   headsNow?(): readonly string[] | null;
 

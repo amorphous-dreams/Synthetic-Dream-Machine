@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { deserializeCarrier } from "../src/deserializer.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { makeBesideStore } from "../src/beside-store.js";
+import { viewWiki } from "../src/wiki-view.js";
 import { followLandings } from "../src/modules/note-landing.js";
 import { DAEMON, MEME, rig } from "./door-rig.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -108,7 +108,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   });
 
   test("a wiki that stands beside the face, holding the face's shadows alone, seats the margin and names itself", () => {
-    const beside = makeBesideStore(e.$tw as never).wiki as unknown as typeof e.wiki, tw = e.$tw as unknown as { Tiddler: new (fields: Record<string, string>) => never };
+    const beside = viewWiki(e.$tw as never, "camp").wiki as unknown as typeof e.wiki, tw = e.$tw as unknown as { Tiddler: new (fields: Record<string, string>) => never };
     for (const title of [SECTION, "draws"]) beside.addTiddler(new tw.Tiddler({ title, text: title === "draws" ? `${GLOBAL_IMPORT}<$let currentTiddler="${SECTION}" storyTiddler="lar://camp/x" lar-wiki="camp"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/html" $mode="block"/></$let>` : "The section holds a stone." }));
     beside.addTiddler(new tw.Tiddler({ title: N1, "note-of": SECTION, "annotate-text": "holds a stone", text: "camp's own note" }));
     const html = beside.renderTiddler("text/html", "draws") as string;
@@ -286,7 +286,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
     const never: Answer = () => { throw new Error("the page's own door stands empty"); };
     await press({ draft: DRAFT }, "card", "lar-note-save", never);
     note(SECTION, { text: "holds a stone" });
-    lares["trailKey"] = () => "trail";
+    e.wiki.addTiddler({ title: "$:/status/UserName", text: "trail" });
     await letGo(N1, never);
     expect(calls).toEqual([["lar:///face.spirit.breathes", "lar://daemon/ha.ka.ba/shrine/daemon"], ["lar:///engine.record.removes", N1.replace("lar:///", "lar://daemon/")]]);
   });
@@ -368,10 +368,10 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   test("letting go rides the doors: one's own note, one's own answer, and nothing an answer names", async () => {
     note(SECTION, { text: "holds a stone" });
     unfold(N1);
-    const wears = (key: string | null): void => { (e.$tw as unknown as { lares: Record<string, unknown> }).lares["trailKey"] = () => key; };
+    const wears = (id: string | null): void => { if (id === null) e.wiki.deleteTiddler("$:/status/UserName"); else e.wiki.addTiddler({ title: "$:/status/UserName", text: id }); };
     for (const other of [null, "someone-else", "tra"]) {
       wears(other);
-      expect([rail().includes("Only the face that wrote this note can let it go"), rail().includes(">Let this note go<")], `the vessel names ${other}`).toEqual([true, false]);
+      expect([rail().includes("Only the face that wrote this note can let it go"), rail().includes(">Let this note go<")], `the wiki names ${other}`).toEqual([true, false]);
     }
     wears("trail");
     expect(rail()).toContain(">Let this note go<");

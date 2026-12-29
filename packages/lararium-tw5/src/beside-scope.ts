@@ -37,10 +37,17 @@ export function scopeOf(widget: unknown): BesideScope | null {
   return null;
 }
 
-/** The address of one title in a wiki, as the boot seed's cascade spells it: a `lar:///` title rides the path, any other the fragment. */
+/**
+ * The address of one title in a wiki, as the boot seed's cascade spells it: a `lar:///` title rides the path, any other the
+ * fragment. A `lar:///` title the parser refuses as a path (a blob record names one address inside another, with its own `///`)
+ * rides the fragment too, so every title a wiki holds reads back from its address.
+ */
 export function addressIn(word: string, title: string): string {
   if (title === "") return `lar://${word}/`;
-  if (title.startsWith("lar:///")) return `lar://${word}/${title.slice("lar:///".length)}`;
+  if (title.startsWith("lar:///")) {
+    const onPath = `lar://${word}/${title.slice("lar:///".length)}`;
+    if (placeOfAddress(onPath)?.title === title) return onPath;
+  }
   return `lar://${word}/#${encodeURIComponent(title).replace(/%2F/g, "/").replace(/%24/g, "$")}`;
 }
 

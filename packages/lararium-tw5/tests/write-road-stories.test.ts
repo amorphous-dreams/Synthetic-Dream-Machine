@@ -5,11 +5,10 @@
  *
  * Story 12 (a file edited on disk) stands where the disk capture lives: lararium-node/tests/write-road-disk.test.ts.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { stopShores, turns, workingBag } from "./wiki-shore-rig.js";
 import { house, twoHouses } from "./write-road-rig.js";
-import { SAVING_PREFIX, type GlassJournal, type KeptWrite } from "../src/glass-port-adaptor.js";
 
 const X = "Page";
 const sorted = (list: string | undefined): string[] => (list ?? "").split(" ").filter(Boolean).sort();
@@ -101,15 +100,6 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
 });
 
 describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
-  test("words typed before the page heard its wiki open as a draft beside what stands there; a new page and equal words go as they stand", async () => {
-    const h = await house({ working: [standing, { title: "Same", text: "one" }] });
-    const p = await h.page("p", { early: [{ title: X, text: "typed blind" }, { title: "Same", text: "one" }, { title: "New", text: "first words" }] });
-    await h.idle();
-    expect({ stands: h.held(X, "text"), page: p.text(X), tags: sorted(h.held(X, "tags")), drafts: Object.values(p.drafts(X)), all: Object.keys(p.drafts()).length, fresh: h.held("New", "text"), unsent: p.unsent() })
-      .toEqual({ stands: standing.text, page: standing.text, tags: sorted(standing.tags), drafts: ["typed blind"], all: 1, fresh: "first words", unsent: [] });
-    await h.close();
-  });
-
   test("story 6: a save whose answer got lost goes again and lands once", async () => {
     const h = await house({ working: [standing] }), p = await h.page("p");
     p.road.lose = true;
@@ -246,26 +236,6 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test("one save refused after a reopen holds back what left beside it: the alert names each title and the foot line, and a press on the line sends them all together", async () => {
-    const h = await house({ working: [standing, { title: "Old Name", text: "words" }] }), p = await h.page("p");
-    p.road.shut = true;
-    p.wiki.deleteTiddler(X); await turns(6);
-    p.type("New Name", { text: "words" }); p.wiki.deleteTiddler("Old Name"); await h.idle();
-    const routes = vi.spyOn(h.s.adaptor, "saveBagOf").mockReturnValue(null as never);
-    p.reopen(); await h.idle();
-    expect([p.text(X), p.text("Old Name"), p.text("New Name"), p.unsent(), p.posts()]).toEqual(["base", "words", "words", ["New Name"], 1]);
-    const [alert, ...more] = p.alerts();
-    expect([p.wiki.getTiddler(alert).fields["refused-title"], more]).toEqual(["New Name", []]);
-    const shown = p.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `<$tiddler tiddler="${alert}">{{!!text}}</$tiddler>`);
-    for (const words of ["New Name", X, "Old Name", "foot of this page"]) expect(shown).toContain(words);
-    const press = () => p.wiki.addTiddler(new p.Tiddler(p.wiki.getTiddler(`${SAVING_PREFIX}New Name`), { ask: "again" }));
-    press(); await h.idle();
-    expect([p.alerts(), p.text(X), p.text("Old Name"), p.posts()], "a second no holds them all back again").toEqual([[alert], "base", "words", 2]);
-    routes.mockRestore(); press(); await h.idle();
-    expect([p.alerts(), p.unsent(), p.posts(), ...[X, "Old Name", "New Name"].map((title) => h.held(title, "text"))]).toEqual([[], [], 3, undefined, undefined, "words"]);
-    await h.close();
-  });
-
   test("a save no port can read names the delete that waits behind it", async () => {
     const h = await house({ working: [standing] }), p = await h.page("p");
     p.type("Tome", Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`f${i}`, "x"]))); p.wiki.deleteTiddler(X); await h.idle();
@@ -343,23 +313,6 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(draft), { text: "the draft's words" }, a.stamp())); await turns(40);
     a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, a.stamp()));
     a.wiki.deleteTiddler(draft); await h.idle();
-    expect([b.text(X), ...Object.values(b.drafts())]).toEqual(["the draft's words"]);
-    await h.close();
-  });
-
-  test("a draft a dead tab left: the next page's save puts the page whole, over words another hand saved since", async () => {
-    const h = await house({ working: [standing] }), draft = `Draft of '${X}'`, kept = new Map<string, KeptWrite>();
-    const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
-    const a = await h.page("a", { journal }), b = await h.page("b");
-    a.road.shut = true; a.road.lose = true;
-    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(X), { title: draft, "draft.of": X, "draft.title": X, text: "the draft's words" }, a.stamp())); await turns(40);
-    expect(kept.get(draft)?.fields["text"], "CONTROL: the journal holds the draft's words").toBe("the draft's words");
-    a.close();
-    b.type(X, { text: "newer words" }); await h.idle();
-    const next = await h.page("a2", { journal });
-    expect(next.writes.filter((record: any) => record.fields["draft.of"] === X).map((record: any) => record.fields.text), "the next page sends the draft again").toEqual(["the draft's words"]);
-    next.wiki.addTiddler(new next.Tiddler(next.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, next.stamp()));
-    next.wiki.deleteTiddler(draft); await h.idle();
     expect([b.text(X), ...Object.values(b.drafts())]).toEqual(["the draft's words"]);
     await h.close();
   });
@@ -595,8 +548,8 @@ describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skip
     + `\`\`\`toml meta\ntitle = "${P}"\ntype = "${TYPE}"\n\`\`\`\n\n${ahu("#/a", a)}\n\n${ahu("#/b", b)}\n\n`
     + "<<^ code=`&#x0003;` bcc=`ni:///sha-256;50Z-w7sZ7A-Jilaq1LLXJNXx7hrTMzcSyhC4mdMxnx0`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n";
   /** A page with two sections, and a second tab; the first tab then holds a whole-file draft of the page as it reads. */
-  const opened = async (journal?: GlassJournal) => {
-    const h = await house({ working: [{ title: P, type: TYPE, text: "seed" }] }), a = await h.page("a", journal ? { journal } : {}), b = await h.page("b");
+  const opened = async () => {
+    const h = await house({ working: [{ title: P, type: TYPE, text: "seed" }] }), a = await h.page("a"), b = await h.page("b");
     const first = a.open(P);
     a.draftType(first, { text: `${ahu("#/a", "Old a.")}\n\n${ahu("#/b", "Old b.")}` }); a.save(first); await h.idle();
     expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim()], "CONTROL: the page stands cut in two").toEqual(["Old a.", "Old b."]);
@@ -649,58 +602,4 @@ describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skip
     await h.close();
   });
 
-  test("a turned-down save let go: the page takes the house's copy with its reading, so the next edit takes out a line the other hand wrote", async () => {
-    const h = await house({ working: [{ title: X, text: "one\ntwo\nthree" }] }), a = await h.page("a"), b = await h.page("b");
-    h.grant.edits = false;
-    a.type(X, { text: "one\nmine\nthree" }); await h.idle();
-    h.grant.edits = true;
-    b.type(X, { text: "one\ntwo\nthree\nfour" }); await h.idle();
-    const line = (a.wiki.filterTiddlers(`[prefix[${SAVING_PREFIX}]field:state[refused]]`) as string[])[0]!;
-    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(line), { ask: "let-go" })); await h.idle();
-    expect([a.text(X), a.unsent()]).toEqual(["one\ntwo\nthree\nfour", []]);
-    a.type(X, { text: "one\ntwo\nthree" }); await h.idle();
-    expect([h.held(X, "text"), b.text(X)]).toEqual(Array(2).fill("one\ntwo\nthree"));
-    await h.close();
-  });
-
-  test.each(["before the save", "after the refusal"])("a turned-down save goes again at a press: the other hand saved a section %s", async (when) => {
-    const { h, a, b, draft } = await opened();
-    const brother = async (): Promise<void> => { b.type(B, { text: "the brother's b" }); await h.idle(); };
-    if (when === "before the save") await brother();
-    const routes = vi.spyOn(h.s.adaptor, "saveBagOf").mockReturnValue(null as never);
-    a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
-    routes.mockRestore();
-    if (when === "after the refusal") await brother();
-    const refused = (): string[] => a.wiki.filterTiddlers(`[prefix[${SAVING_PREFIX}]field:state[refused]]`) as string[];
-    expect(refused(), "CONTROL: the island turned the save down").not.toEqual([]);
-    for (let presses = 0; presses < 3 && refused().length; presses++) { a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(refused()[0]!), { ask: "again" })); await h.idle(); }
-    expect([refused(), h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual([[], "Mended a.", when === "before the save" ? "Old b." : "the brother's b"]);
-    await h.close();
-  });
-
-  test("the save lands, its answer gets lost and the tab dies: the next page sends each section again, as the journal kept its words", async () => {
-    const kept = new Map<string, KeptWrite>();
-    const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
-    const { h, a, b, draft } = await opened(journal);
-    b.type(B, { text: "the brother's b" }); await h.idle();
-    a.road.lose = true; a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
-    expect(kept.get(B)?.fields["text"]?.trim()).toBe("Old b.");
-    a.close();
-    await h.page("a2", { journal }); await h.idle();
-    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim(), [...kept.keys()]]).toEqual(["Mended a.", "Old b.", []]);
-    await h.close();
-  });
-
-  test("the draft saves on a shut road and the tab dies: the next page sends each section, over words the page had heard", async () => {
-    const kept = new Map<string, KeptWrite>();
-    const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
-    const { h, a, b, draft } = await opened(journal);
-    a.road.shut = true;   // the page still hears, so it shows the other hand's words before the save
-    b.type(B, { text: "the brother's b" }); await h.idle();
-    a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await turns(40);
-    a.close();
-    await h.page("a2", { journal }); await h.idle();
-    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual(["Mended a.", "Old b."]);
-    await h.close();
-  });
 });

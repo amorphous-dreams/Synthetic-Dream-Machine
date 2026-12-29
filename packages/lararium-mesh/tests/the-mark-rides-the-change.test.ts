@@ -53,6 +53,20 @@ describe("a write's message rides the change that wrote it", () => {
     await r.repo.shutdown();
   });
 
+  test("a mark that arrives from a peer after the first ask reads too, beside one written here meanwhile", async () => {
+    const here = await rig(), there = openRepo({ backend: new MemoryBackend() }), title = "lar:///t/mark/peers";
+    await here.store.put({ tiddler: { title, text: "one" } }, origin, { message: "once:first" });
+    const peer = await there.import<LarDoc>(A.save(here.handle.doc()!)), peerStore = new AutomergeDocStore(peer, BAG);
+    expect(here.store.headsSaying("once:peer"), "the first ask walks the history and finds none").toBeNull();
+    await peerStore.put({ tiddler: { title, text: "two" } }, origin, { message: "once:peer" });
+    const said = peerStore.headsSaying("once:peer");
+    await here.store.put({ tiddler: { title: `${title}/b`, text: "mine" } }, origin, { message: "once:mine" });
+    here.handle.merge(peer);
+    expect([here.store.headsSaying("once:peer"), here.store.headsSaying("once:mine")?.length, await here.store.carriesMessage("once:first"), here.store.headsSaying("once:never")]).toEqual([said, 1, true, null]);
+    expect(said).toHaveLength(1);
+    await here.repo.shutdown(); await there.shutdown();
+  });
+
   test("the read is quick on a document of thousands of changes", async () => {
     const r = await rig();
     for (let i = 0; i < 3000; i++) await r.store.put({ tiddler: { title: `lar:///t/mark/bulk/${i % 40}`, text: `v${i}` } }, origin, i === 100 ? { message: "votum:old" } : undefined);
