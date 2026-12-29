@@ -3,10 +3,11 @@
  *
  *   P1  RED: the wear answers while the herm, the daemon island and every wiki that stood stand on, in the same threads
  *   P2  each face reads its own page under one title, and a draft one face began waits with that face
- *   P3  an ask that names a wiki only the seated face holds brings the seat to the worn face, and lands there
+ *   P3  an act only the seated face carries brings the seat to the worn face, and lands there
  *   P4  a worn face that went dark refuses by name: no word of its asks falls to the face at the seat
  *   P6  RED: an edit on disk in the worn face's own daemon folder reaches its page while the face stands beside the seat
- *   P7  RED: an edit on disk in a wiki only the seat opens brings the seat and lands, made while the face stands worn or before it
+ *   P7  RED: a face worn beside the seat writes its other wikis in place, at the door and on disk
+ *   P8  RED: a face worn beside the seat founds a wiki of its own, lists it and writes there, and the seat stays
  *   P5  asks placed while the pointer moves answer for one face whole, and none lands in both
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
@@ -75,7 +76,7 @@ describe("a wear moves the pointer among lit faces", () => {
   /** Bring the seat to a face by an act only the seat carries, and wait for the other to stand lit beside it. */
   const seats = async (face: number): Promise<void> => {
     await wear(face);
-    await place("list-wikis", {});
+    await place("share-list", {});
     expect(vessel.mountOrdinal()).toBe(face);
     await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1 - face]);
   };
@@ -179,10 +180,10 @@ describe("a wear moves the pointer among lit faces", () => {
     await seats(1);
     await wear(0);
     seated = 0;
-    const minted = await place("init-wiki", { slug: "ledger" });
-    expect(minted, minted.slice(0, 600)).toContain('"status":"done"');
+    const told = await place("share-list", {});
+    expect(told, told.slice(0, 600)).toContain('"status":"done"');
     expect([seated, vessel.mountOrdinal(), vessel.wornOrdinal()]).toEqual([1, 0, 0]);
-    expect(await place("list-wikis", {})).toContain('"ledger"');
+    await place("share-list", {});
     expect(seated, "the seat stands with the worn face, so nothing brings it again").toBe(1);
     await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1]);
     // The face that left the seat stands lit beside it, so the way back moves the pointer alone.
@@ -255,6 +256,33 @@ describe("a wear moves the pointer among lit faces", () => {
     expect(await reads(title)).toContain("a note edited in the gap");
     expect(await reads(beside)).toContain("written beside the seat");
     expect(readFileSync(file, "utf8")).toContain("a note edited in the gap");
+  });
+
+  test("P8 RED: a face worn beside the seat founds a wiki and writes there, and the seat stays", async () => {
+    await seats(1);
+    await wear(0);
+    seated = 0;
+    const startedAt = performance.now();
+    const minted = await place("init-wiki", { slug: "ledger" });
+    console.log(`[measured] a face beside the seat founded a wiki in ${Math.round(performance.now() - startedAt)} ms`);
+    expect(minted, minted.slice(0, 600)).toContain('"status":"done"');
+    expect(await place("list-wikis", {})).toContain('"ledger"');
+    const title = "lar://ledger/ha.ka.ba/memory/an-entry";
+    const put = await call({ title, text: "an entry begun" }, "put");
+    expect(put, put.slice(0, 600)).toContain('"status":"done"');
+    const file = await fileOf("an entry begun");
+    expect(file).toContain("/realms/ledger/wikis/ledger/");
+    edits(file, "an entry begun", "an entry edited on disk");
+    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("an entry edited on disk");
+    expect([seated, vessel.mountOrdinal()], "not one of these moved the seat").toEqual([0, 1]);
+    // The other face lists no such wiki and reads no word of it.
+    await wear(1);
+    expect(await place("list-wikis", {})).not.toContain('"ledger"');
+    expect(await reads(title)).not.toContain("an entry");
+    // The seat follows, and the wiki stands there whole.
+    await seats(0);
+    expect(await place("list-wikis", {})).toContain('"ledger"');
+    expect(await reads(title)).toContain("an entry edited on disk");
   });
 
   test("P5 asks placed while the pointer moves each land in one face alone", async () => {

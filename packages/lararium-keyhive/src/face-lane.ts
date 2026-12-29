@@ -57,8 +57,10 @@ import { asksAVisit, bagUriOf, type FaceEngine, type VerbContext, type VerbReact
 export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast", "msg", "carrier-act"]);
 /** The engine verbs a lit sibling reaches on its OWN LANE as well, by naming its own bag: one record read, landed or removed there. */
 export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete"]);
-/** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine. */
-export const FACE_LANE_VERBS: ReadonlySet<string> = new Set(["meme-list", ...FACE_ENGINE_VERBS]);
+/** The verbs a lit sibling runs over its own catalog, home and layers: it founds a wiki of its own, and lists its own. */
+export const FACE_CATALOG_VERBS: ReadonlySet<string> = new Set(["init-wiki", "list-wikis"]);
+/** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine, the catalog verbs in its own catalog. */
+export const FACE_LANE_VERBS: ReadonlySet<string> = new Set(["meme-list", ...FACE_ENGINE_VERBS, ...FACE_CATALOG_VERBS]);
 
 export interface FaceLanePorts {
   /** Whom this island acts as: the mounted face's bare atom key, the place's own where none stands, or null for neither. */

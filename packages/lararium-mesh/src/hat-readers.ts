@@ -92,9 +92,10 @@ export function hatPromoteWiring(o: HatPromoteOptions): HatPromoteWiring {
     foldFace: () => ({ grant }),
     // THE BOARD READS UNDER THE CO-SIGN WITNESS: on a face of two devices, a lower stands only beside its spent co-sign; a fold
     // nobody can read lowers nothing, so the brake holds (seat-harness#/the-hand-store-slices).
-    boardFace: async () => {
+    // An empty board weighs no co-sign, so a face that approved nothing opens none of its planes for one.
+    boardFace: async (records) => {
       let ward: PromoteFace["ward"] = WARD_WITNESS_CLOSED;
-      try { ward = await o.ward(); } catch { /* the brake holds */ }
+      if (records.length > 0) try { ward = await o.ward(); } catch { /* the brake holds */ }
       return { group: o.group, grant, device: (key: string) => o.devices.has(key), ward };
     },
     restart: (slug, hit) => o.restart(at(slug), hit),

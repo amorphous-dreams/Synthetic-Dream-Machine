@@ -10,7 +10,7 @@ import type { LarDoc } from "./base-doc.js";
 export function promoteWiring(opts: {
   repo: Repo; group: string; boardUrl: string | null;
   /** The face's current grant (`foldFace`), and the face the board reads under, its co-sign witness composed at each read (a vessel loads the face's plane for it). */
-  foldFace: () => { readonly grant: (signer: string) => boolean }; boardFace: () => PromoteFace | Promise<PromoteFace>;
+  foldFace: () => { readonly grant: (signer: string) => boolean }; boardFace: (records: readonly unknown[]) => PromoteFace | Promise<PromoteFace>;
   stores: { ledger: PromotionPorts["ledger"]; local: PromotionPorts["local"] };
   /** This device's atom: the ledger's owner the ward bytes bind, and the signer of the drops boot lands when a verb owed them (road `L23`). */
   atom: { readonly key: string; readonly sign: ActSigner }; epoch: () => number;
@@ -28,7 +28,8 @@ export function promoteWiring(opts: {
     if (opts.boardUrl === null) throw new Error("board-unpinned");
     const handle = await opts.repo.find<LarDoc>(opts.boardUrl as AutomergeUrl);
     // The current map and every drop the board's history holds: a delete lifts no drop (road `L23`).
-    return readPromoteBoard(promoteBoardRecords(handle.doc(), opts.group), await opts.boardFace());
+    const records = promoteBoardRecords(handle.doc(), opts.group);
+    return readPromoteBoard(records, await opts.boardFace(records));
   };
   const itemsOf = (wiki: string) => opts.wikiItems(wiki);
   const core = promoteBoot({

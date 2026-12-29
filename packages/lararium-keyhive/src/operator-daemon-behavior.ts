@@ -982,12 +982,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const wornCanonHome = (ctx: IslandContext): { canonHome?: CanonHome } => {
     const { atom } = daemonAuth;
     if (!hiveDoor || !atom) return {};
-    return { canonHome: canonHomeOver(homeOf(ctx, atom.key), () => {
-      const secret = daemonAuth.faceAddressSecret;
-      if (!secret) throw new WorkingLayerRefusal("face-name-absent", "this island holds no private name for the worn face, so its canon has no address");
-      return meshHexToBytes(secret);
-    }) };
+    return canonHomeAt(ctx, atom.key, () => daemonAuth.faceAddressSecret);
   };
+  /** One face's road to its canon documents, under its own key and its own private name. */
+  const canonHomeAt = (ctx: IslandContext, key: string, secretOf: () => string | undefined): { canonHome: CanonHome } => ({
+    canonHome: canonHomeOver(homeOf(ctx, key), () => {
+      const secret = secretOf();
+      if (!secret) throw new WorkingLayerRefusal("face-name-absent", "this island holds no private name for that face, so its canon has no address");
+      return meshHexToBytes(secret);
+    }),
+  });
   /** Whether that face's home on this device already keeps a document. */
   const restsWith = (key: string) => async (url: string): Promise<boolean> => { const id = documentIdOfUrl(url); return id !== null && (await doorOf(key)).holds(id); };
   /** Whether a layer holds a word on this device. An empty layer hides no share. */
@@ -2101,14 +2105,27 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             },
           },
         };
+        /** The face lit beside the seat that asks, with its own catalog; null where the seated face asks. */
+        const besideTheSeat = (vctx: VerbContext): { readonly lit: JoinedFaceAuth; readonly catalog: ReturnType<typeof makeCatalogAccessor> } | null => {
+          const lit = callingFace(vctx) as JoinedFaceAuth | null;
+          if (lit === null || (lit as unknown) === daemonAuth) return null;
+          // A face that stands shut here refuses, so none of its words fall to the seat's catalog.
+          if (typeof lit.handleIndex !== "number" || !litLives.has(bareKey(lit.atom.key))) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: the face that asks stands shut on this island; nothing ran.`);
+          return { lit, catalog: makeCatalogAccessor(ctx.repo, ctx.catalogUrl!, litFaceOf(ctx, lit.handleIndex).catalogUrl) };
+        };
         registry.register("init-wiki",   underFace("init-wiki", async (args, vctx) => {
+          // A FACE BESIDE THE SEAT FOUNDS IN ITS OWN CATALOG, over its own layers and its own home, and the seat stays.
+          const beside = besideTheSeat(vctx), key = beside?.lit.atom.key ?? null;
           const made = await makeInitWikiReactor({
             ...wikiMintOpts,
             // A face's canon document begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
-            ...wornCanonHome(ctx),
+            ...(beside === null || key === null ? wornCanonHome(ctx) : {
+              catalog: beside.catalog, vesselDid: async () => didFromVerifyingKey(key), resolveDraftDoc: (slug: string) => hatSlotsOf(ctx, beside.lit).docs.draft(slug),
+              ...canonHomeAt(ctx, key, () => beside.lit.faceAddressSecret),
+            }),
           })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
           // A wiki takes one founder, so the vessel hears which face founded it; the house's canon wikis belong to every face alike.
-          if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ctx.post(mkDaemonWikiSeatsMoved([], [], [made.slug]));
+          if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ctx.post(mkDaemonWikiSeatsMoved([], [], [key === null ? made.slug : hatWikiId(hearthName(key), made.slug)]));
           return made;
         }, makeInitWikiReactor(veilMintOpts)));
         // THE OWNER'S UNMINT (`lares wiki retire`): a hand act on the worn face's own shell, never the AI seat. It needs a face (the
@@ -2183,7 +2200,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           }),
         }) : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog entries and its slot bindings) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
         registry.register("prune-stale", underFace("prune-stale", makePruneStaleReactor(wikiMintOpts)));
-        registry.register("list-wikis",  makeListWikisReactor(catalog, sysPlane, systemCanonUrl));
+        const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
+        registry.register("list-wikis", async (args, vctx) => {
+          const beside = besideTheSeat(vctx);
+          return (beside === null ? listsWikis : makeListWikisReactor(beside.catalog, sysPlane, systemCanonUrl))(args, vctx);
+        });
         // Recipe composition — write the catalog recipe. NO
         // live-layer mount/unmount: the recipe syncs, islands reconcile their own stacks.
         registry.register("add-bag",       underFace("add-bag", makeAddBagReactor({ catalog, ...(sysPlane ? { floor: sysPlane } : {}), post: ctx.post })));

@@ -82,7 +82,8 @@ export interface VesselResidencyHooks {
   /** A wiki grain cooled (after the island unmounted). node narrates it; browser stays silent. */
   onWikiCooled?: (wikiId: string) => void;
   /** The worn face founded this wiki. node writes the face on the realm label that holds it; a browser keeps no folders to label. */
-  onWikiFounded?: (slug: string) => void;
+  /** `id`: the wiki's slug where the seated face founded it, `<key-id>@<slug>` where a face lit beside the seat did. */
+  onWikiFounded?: (id: string) => void;
   /** A non-wiki bag grain cooled. node narrates the repo#358 reserve; browser stays silent. */
   onBagCooled?: (bagId: string) => void;
   /** Extra system-alert args this vessel folds into the delivery (node stamps `kind`; browser none). */

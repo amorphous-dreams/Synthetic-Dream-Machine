@@ -64,6 +64,8 @@ export interface HatFolderOptions {
 export interface HatFolderWatch {
   /** Settles once both arms ran their catch-up. */
   readonly armed: Promise<unknown>;
+  /** A mirror laid a folder: a wiki this face founded since the arm takes its watch. */
+  look(): void;
   hush(): Promise<void>;
   down(close: SittingClose): Promise<void>;
 }
@@ -107,13 +109,17 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
     return held;
   };
   // A FOLDER THIS FACE FOUNDED IN A REALM takes its own watch: under another face's seat no other hand weighs it.
-  const realmLeaves: ReadonlyArray<readonly [WikiLeaf, string | undefined]> = [
+  const realmLeaves = (): ReadonlyArray<readonly [WikiLeaf, string | undefined]> => [
     ...wikiLeavesOf(o.houseRoot, null).map((leaf) => [leaf, undefined] as const), ...bagLeavesOf(o.houseRoot).map((leaf) => [leaf, wikiBagUri(leaf.slug)] as const),
   ].filter(([leaf]) => leaf.malformed !== true && !o.stays(leaf.slug) && o.founds(leaf.slug));
-  const realms = realmLeaves.map(([leaf, bag]) => {
+  const realms: FacePoolWatch[] = [], watched = new Set<string>();
+  let hushed = false;
+  const look = (): void => { for (const [leaf, bag] of hushed ? [] : realmLeaves()) if (!watched.has(leaf.dir)) { watched.add(leaf.dir); realms.push(watchRealm(leaf, bag)); } };
+  const watchRealm = (leaf: WikiLeaf, bag: string | undefined): FacePoolWatch => {
     const at = portsAt(leaf.slug, leaf.dir, bag, poolHeads(dirname(dirname(leaf.dir))));
     return armCheckoutWatch({ bags: leaf.dir, log: () => {}, ports: pourBehindFloor({ ...at, commit: async () => CHECKOUT_SEAM }, o.floor) });
-  });
+  };
+  look();
   mkdirSync(wikis, { recursive: true });
   const beside = armCheckoutWatch({
     bags: wikis, log: () => {},
@@ -129,7 +135,8 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
   });
   return {
     armed: Promise.all([watch.caughtUp, beside.caughtUp, ...realms.map((r) => r.caughtUp)]),
-    hush: async () => { await Promise.all([watch.hush(), beside.hush(), ...realms.map((r) => r.hush())]); },
+    look,
+    hush: async () => { hushed = true; await Promise.all([watch.hush(), beside.hush(), ...realms.map((r) => r.hush())]); },
     down: async (close) => { await Promise.all([watch.down(close), beside.down(close), ...realms.map((r) => r.down(close))]); },
   };
 }
