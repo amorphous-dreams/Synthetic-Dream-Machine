@@ -1,7 +1,10 @@
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
-import { mutableLarRecord } from "@lararium/mesh/base-doc";
+import { mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
+import { faceBagWord, handedBagsMeant } from "@lararium/mesh/handed-wiki";
+import { ownEntry, storedDeleted } from "@lararium/mesh/stored-value";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { SYSTEM_BAGS, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { mkDaemonWikiAlert } from "@lararium/mesh/island-protocol";
@@ -21,6 +24,18 @@ function recipeArgs(args: Readonly<Record<string, unknown>>): { slug: string; ba
     slug:   stringArg(args, "slug"),
     bagUrl: stringArg(args, "bagUrl"),
   };
+}
+
+/**
+ * The bag a person means: the one they named where their own catalog holds it or their recipe stacks it, else the one bag of that word
+ * another face handed them. Where several did, the refusal names each.
+ */
+function bagMeant(catalog: LarDoc | null | undefined, said: string, stack: readonly string[], among: readonly string[] | null): string {
+  const word = faceBagWord(said), held = ownEntry(catalog?.tiddlers, said);
+  if (word === null || stack.includes(said) || (held !== undefined && !storedDeleted(held))) return said;
+  const handed = handedBagsMeant(catalog, word).filter((bag) => among === null || among.includes(bag));
+  if (handed.length > 1) throw new VerbRefusal("bag-word-shared", `bag-word-shared: several people shared a bag named "${word}" with you; name one: ${handed.join(" · ")}`);
+  return handed[0] ?? said;
 }
 
 /** The recipe doors' one clock read: it stamps when a hand moved the record and decides nothing. */
@@ -60,9 +75,9 @@ async function recipeToEdit(
  */
 export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
   return async (args) => {
-    const { slug, bagUrl } = recipeArgs(args);
+    const { slug, bagUrl: named } = recipeArgs(args);
     if (!slug) throw new Error("args.slug is required");
-    if (!bagUrl) throw new Error("args.bagUrl is required (the bag's lar: URI)");
+    if (!named) throw new Error("args.bagUrl is required (the bag's lar: URI)");
 
     // The vessel's own recipe lives in catalog (registry) — read + write via the accessor; a system
     // wiki's default (oracle) is adopted into the catalog on the first edit.
@@ -71,7 +86,7 @@ export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
       `recipe not found for "${slug}" — run \`lares wiki init ${slug}\` first`,
     );
 
-    const stack = bagStackFromRec(recipeRec);
+    const stack = bagStackFromRec(recipeRec), bagUrl = bagMeant((await opts.catalog.handle()).doc(), named, stack, null);
     if (stack.includes(bagUrl)) {
       return { slug, recipeUri: standsAt.title, recipePlane: standsAt.plane, status: "already-in-stack", bagUrl };
     }
@@ -126,15 +141,15 @@ export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
  */
 export function makeRemoveBagReactor(opts: WikiComposeOptions): VerbReactor {
   return async (args) => {
-    const { slug, bagUrl } = recipeArgs(args);
+    const { slug, bagUrl: named } = recipeArgs(args);
     if (!slug) throw new Error("args.slug is required");
-    if (!bagUrl) throw new Error("args.bagUrl is required");
+    if (!named) throw new Error("args.bagUrl is required");
 
     const { recipeTitle, recipeRec, adopt, standsAt } = await recipeToEdit(
       opts, slug, "lares-cli:wiki-remove-bag", `recipe not found for "${slug}"`,
     );
 
-    const stack = bagStackFromRec(recipeRec);
+    const stack = bagStackFromRec(recipeRec), bagUrl = bagMeant((await opts.catalog.handle()).doc(), named, stack, stack);
     if (!stack.includes(bagUrl)) {
       return { slug, recipeUri: standsAt.title, recipePlane: standsAt.plane, status: "not-in-stack", bagUrl };
     }

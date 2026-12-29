@@ -9,16 +9,22 @@
  * a name (`derivedIslandLabels`), and nothing inside the runtime asks for them. No petname rides here: which word a person calls the
  * maker by stays on each device.
  *
- * A house canon wiki keeps its word under every face: the house made it, and no face did.
+ * EVERY BAG WORD IN A HANDED RECIPE GOES ON MEANING ITS MAKER'S (`stackedUnder`). A recipe names each bag it stacks by a word, and a word
+ * means something beside whoever said it. So a hand-over says each of the maker's own bags under its computed slug, the one name a share
+ * of that bag lands it under (`handedBagOf`). The reader's own bag of the word never stands in, and a bag nobody shared stays absent.
+ *
+ * What the house made keeps its word under every face: no face made it.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
 import type { LarDoc } from "./base-doc.js";
 import { handedSlugOf, type HandedWiki } from "./island.js";
-import { bagUri, recipeUri, wikiUri } from "./lar-uris.js";
+import { isHouseCanonBag, PUBLIC_BOARD_SLUGS } from "./house-canon.js";
+import { bagUri, CATALOG_DOC_URI, FLOOR_DOC_URI, LIBRARY_DOC_URI, recipeUri, wikiUri } from "./lar-uris.js";
 import { WIKI_WORD } from "./realm-prefix.js";
-import { plainRecordOrNull, type StoredLarRecord } from "./stored-value.js";
+import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
+import { namesTw5Docs } from "./tw5-docs-name.js";
 import { unnamedFloorPlugins } from "./wiki-recipe.js";
 
 export { handedSlugOf, type HandedWiki };
@@ -29,11 +35,43 @@ export function wikiEntryTitle(title: string, from: string, to: string): string 
   return title === recipeUri("catalog", from) ? recipeUri("catalog", to) : title;
 }
 
-/** One catalog entry of a wiki, said again under another slug: its title, and each bag of the wiki's own its recipe names. */
-export function wikiEntryUnder(entry: LarTiddlerRecord, from: string, to: string): LarTiddlerRecord {
-  if (from === to) return entry;
+/** How a computed slug ends (`handedSlugOf`). */
+const COMPUTED = /-[0-9a-f]{10}$/;
+
+/** The slug a bag's address names, or null where it names no bag of a word. */
+const bagWordOf = (uri: string): string | null => { const slug = uri.startsWith(bagUri("")) ? uri.slice(bagUri("").length) : ""; return WIKI_WORD.test(slug) ? slug : null; };
+
+/** The bags every house lays under one word, its canon apart: the floor, the catalog, the library realm's shelves. */
+const HOUSE_LAID: ReadonlySet<string> = new Set([FLOOR_DOC_URI, CATALOG_DOC_URI, LIBRARY_DOC_URI]);
+
+/** The word of a bag some face made, or null where the house made it or the address names no bag. */
+export function faceBagWord(uri: string): string | null {
+  const slug = bagWordOf(uri);
+  return slug === null || HOUSE_LAID.has(uri) || isHouseCanonBag(uri) || PUBLIC_BOARD_SLUGS.includes(slug) || namesTw5Docs(slug) ? null : slug;
+}
+
+/**
+ * How a hand-over says each bag a maker's recipe stacks. A bag the maker made goes under the slug its maker and word compute. A house bag
+ * keeps its word, and so does a bag the maker holds by another face's hand-over: that slug came computed, and the maker's own catalog says so.
+ * `ofRealm` says whether a realm names the bag where the maker's catalog does not; such a bag means one thing to every face.
+ */
+export function stackedUnder(catalog: LarDoc | null | undefined, maker: string, ofRealm: (uri: string) => boolean = () => false): (uri: string) => string {
+  return (uri) => {
+    const slug = faceBagWord(uri);
+    if (slug === null) return uri;
+    const held = ownEntry(catalog?.tiddlers, uri) as StoredLarRecord | undefined, stands = held !== undefined && !storedDeleted(held);
+    // A bag another face shared, whose share ended or which its reader left, stands in no entry: its slug alone still says it came computed.
+    const computed = stands ? typeof (plainRecordOrNull(held)?.meta as { shareMaker?: unknown } | undefined)?.shareMaker === "string" : COMPUTED.test(slug) || ofRealm(uri);
+    return computed ? uri : bagUri(handedSlugOf(maker, slug));
+  };
+}
+/**
+ * One catalog entry of a wiki, said again under another slug: its title, and each bag of the wiki's own its recipe names. `stacked` says
+ * every other bag of the recipe (`stackedUnder`).
+ */
+export function wikiEntryUnder(entry: LarTiddlerRecord, from: string, to: string, stacked: (uri: string) => string): LarTiddlerRecord {
   const own = [bagUri(from), wikiUri(from)], under = [bagUri(to), wikiUri(to)];
-  const said = (uri: string): string => { const at = own.findIndex((one) => uri === one || uri.startsWith(`${one}/`)); return at < 0 ? uri : `${under[at]}${uri.slice(own[at]!.length)}`; };
+  const said = (uri: string): string => { const at = own.findIndex((one) => uri === one || uri.startsWith(`${one}/`)); return at < 0 ? stacked(uri) : `${under[at]}${uri.slice(own[at]!.length)}`; };
   const fields: Record<string, unknown> = { ...entry.tiddler, title: wikiEntryTitle(String(entry.tiddler.title), from, to) };
   for (const field of ["bag-stack", "writable-bag"]) if (typeof fields[field] === "string") fields[field] = (fields[field] as string).split(/\s+/).map(said).join(" ");
   // The floor plugins a recipe leaves unsaid follow its word, so a recipe under another slug says them.
@@ -48,10 +86,26 @@ export function wasHanded(held: StoredLarRecord | undefined): boolean {
   return typeof (held ? (plainRecordOrNull(held)?.meta as { shareHanded?: unknown } | undefined)?.shareHanded : undefined) === "string";
 }
 
-/** The handed wiki one catalog entry names, or null where the entry names none: an own wiki, a bag, a house canon wiki. */
+/** The word a slug shows where no entry says it: a computed slug's own word, as far as the slug kept it, else the slug. */
+export const wordUnder = (slug: string): string => slug.replace(COMPUTED, "");
+
+/** The bag another face handed over that one catalog entry names, a wiki's canon or a bag shared alone; null where none did. */
+export function handedBagOf(uri: string, entry: StoredLarRecord | LarTiddlerRecord | null | undefined): HandedWiki | null {
+  const slug = bagWordOf(uri), plain = entry ? plainRecordOrNull(entry as StoredLarRecord) : null;
+  const meta = plain?.meta as { shareWord?: unknown; shareMaker?: unknown; shareEnded?: unknown; deleted?: unknown } | undefined;
+  if (slug === null || !plain || meta?.deleted === true || meta?.shareEnded === "yes" || typeof meta?.shareWord !== "string" || typeof meta.shareMaker !== "string") return null;
+  return { slug, word: meta.shareWord, maker: meta.shareMaker };
+}
+
+/** Each bag of one word that other faces handed this reader. */
+export function handedBagsMeant(catalog: LarDoc | null | undefined, word: string): string[] {
+  return Object.entries(catalog?.tiddlers ?? {}).filter(([title, entry]) => handedBagOf(title, entry as StoredLarRecord)?.word === word).map(([title]) => title).sort();
+}
+
+/** The handed wiki one catalog entry names, or null where the entry names none: an own wiki, a bag shared alone, a house canon wiki. */
 export function handedWikiOf(slug: string, entry: StoredLarRecord | LarTiddlerRecord | null | undefined): HandedWiki | null {
-  const plain = entry ? plainRecordOrNull(entry as StoredLarRecord) : null, meta = plain?.meta as { shareWord?: unknown; shareMaker?: unknown; deleted?: unknown } | undefined;
-  if (!plain || meta?.deleted === true || typeof meta?.shareWord !== "string" || typeof meta.shareMaker !== "string") return null;
+  const plain = entry ? plainRecordOrNull(entry as StoredLarRecord) : null, meta = plain?.meta as { shareWord?: unknown; shareMaker?: unknown; shareKind?: unknown; deleted?: unknown } | undefined;
+  if (!plain || meta?.deleted === true || meta?.shareKind === "bag" || typeof meta?.shareWord !== "string" || typeof meta.shareMaker !== "string") return null;
   return { slug, word: meta.shareWord, maker: meta.shareMaker };
 }
 
