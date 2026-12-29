@@ -9,25 +9,23 @@
  *       words. CONTROL: what kiwi writes in its own daemon wiki reaches no tab of gecko's.
  *   J3  both tabs load again: each wears its own face, reads its own words, and both read the shared page.
  *
- * `entry.ts` seats no join pane yet, so `seat` hands `join-panel.ts`'s own function the page's engine after each load.
+ * Every press goes through the join form the page itself seats.
  *
  * Run (needs a built dist): LAR_BROWSER=1 pnpm exec vitest run tests/e2e/joined-face.e2e.test.ts --maxWorkers=1
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { appendFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
 
-type Tw = { $tw: any; lares: any; walkJoin?: any };
+type Tw = { $tw: any; lares: any };
 // clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
 const FOREVER = { timeout: 0 };
-let preview: ChildProcess | undefined, browser: Awaited<ReturnType<typeof chromium.launch>>, baseUrl = "", panel = "";
+let preview: ChildProcess | undefined, browser: Awaited<ReturnType<typeof chromium.launch>>, baseUrl = "";
 let theirs: Page, one: Page, two: Page, here: BrowserContext;
 const say = (line: string): void => { if (process.env["LAR_WALK_SAYS"]) appendFileSync(process.env["LAR_WALK_SAYS"], `${line}\n`); };
 const loads = new Map<Page, number>();
@@ -50,12 +48,7 @@ const stood = async (page: Page): Promise<void> => {
   assert.equal(said, "stood");
   await page.evaluate(() => (window as unknown as Tw).lares.painted);
   await page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.here === "herm" || $tw.lares.wikis?.get("herm")?.status === "open"; }, undefined, FOREVER);
-  await page.evaluate(async (code) => {
-    const { $tw, lares } = window as unknown as Tw;
-    if (!(window as unknown as Tw).walkJoin) (window as unknown as Tw).walkJoin = new Function(`${code}; return walkJoin;`)();
-    const { seatJoin, joinRoad } = (window as unknown as Tw).walkJoin;
-    await seatJoin($tw, joinRoad(() => lares.boot.state().stood?.vessel ?? null)).standing;
-  }, panel);
+  await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/join/state"), undefined, FOREVER);
 };
 const quiet = (page: Page): Promise<void> => pageRested(page, FOREVER);
 type Wiki = "daemon" | "herm";
@@ -97,10 +90,6 @@ const shown = async (page: Page, name: string): Promise<string> => {
 const paste = (page: Page, placeholder: string, text: string) => page.locator(`textarea[placeholder="${placeholder}"]`).fill(text);
 
 beforeAll(async () => {
-  // Vite carries esbuild; the walk packs the pane's own module for a page that does not seat it yet.
-  const { build } = createRequire(createRequire(import.meta.url).resolve("vite"))("esbuild") as { build(o: Record<string, unknown>): Promise<{ outputFiles: Array<{ text: string }> }> };
-  const root = resolve(import.meta.dirname, "../..");
-  panel = (await build({ entryPoints: [resolve(root, "src/page/join-panel.ts")], bundle: true, write: false, format: "iife", globalName: "walkJoin", platform: "browser", absWorkingDir: root })).outputFiles[0]!.text;
   const house = await standPreview();
   preview = house.child; baseUrl = house.baseUrl;
   browser = await chromium.launch({ headless: true });
