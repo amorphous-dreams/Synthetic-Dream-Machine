@@ -259,7 +259,7 @@ describe.skipIf(!!wikiSkip)(`the notice over a draft whose page moved${skipNote}
 
 /** A SHARED WIKI STANDS EVERY MEMBER'S DRAFTS IN ONE STORE, and each surface shows a person their own. A draft's title names its drafter. */
 describe.skipIf(!!wikiSkip)(`two drafters, one page${skipNote}`, () => {
-  const ME = "bf7c7adfb525", BEN = "81b0e2c8ae58", CY = "0123456789ab", KEY = "$:/temp/lares/face-key";
+  const ME = "bf7c7adfb525", BEN = "81b0e2c8ae58", CY = "0123456789ab", KEY = "$:/status/UserName";
   const MINE = `Draft of 'Soup' by ${ME}`, BENS = `Draft of 'Soup' by ${BEN}`;
   const VIEW = `<$tiddler tiddler="${SOUP}"><$transclude $tiddler="$:/core/ui/StoryTiddlerTemplate" $mode="block"/></$tiddler>`;
   const mark = (html: string): string => html.match(/<span[^>]*lar-draft-others[^>]*>[^<]*<\/span>/)?.[0] ?? "";
@@ -321,5 +321,12 @@ describe.skipIf(!!wikiSkip)(`two drafters, one page${skipNote}`, () => {
     const margin = k.tw.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/note/margin") as string;
     expect(margin).toContain("lar.notes:writing[]lar.draft.mine[]");
     expect(k.draw(`<$text text={{{ [[Soup]addprefix[Draft of ']addsuffix[']addsuffix<lar.draft.tail>] }}}/>`).html()).toContain(ME);
+  });
+
+  test("the notice links the kept copy this person's accept set aside, never one another member keeps", async () => {
+    const k = await both(), copy = (who: string) => ({ ...draftOf(`Draft of 'Soup' by ${who} #0a1b2c3d`, SOUP, "kept words"), "lar-conflict-words": "0a1b2c3d" });
+    k.tw.wiki.addTiddler(copy(ME)); k.tw.wiki.addTiddler(copy(BEN)); await k.a.rest();
+    const links = notice(k.frame(MINE).html()).match(/class="[^"]*lar-draft-second[^"]*"[^>]*href="[^"]*"|href="[^"]*"[^>]*class="[^"]*lar-draft-second/g) ?? [];
+    expect(links.map((link) => [link.includes(ME), link.includes(BEN)])).toEqual([[true, false]]);
   });
 });
