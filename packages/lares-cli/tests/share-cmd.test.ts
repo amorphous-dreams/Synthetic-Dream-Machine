@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseShareFile, resolveShare, serializeShareFile, type ShareFace } from "@lararium/mesh/share-config";
 import { cmdShare, faceKeysOf, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
-import { demotedLine, landShares, readBackOnExpiry, unhandedLine, type ShareDoors } from "../src/share-doors.js";
+import { demotedLine, landShares, readBackOnExpiry, unhandedLine, type ShareDoors, renameInShares } from "../src/share-doors.js";
 import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { nameRealm, placeInRealm, writeFaceLabel } from "@lararium/node";
 import { bagUri } from "@lararium/mesh/lar-uris";
@@ -297,7 +297,7 @@ describe("the share door", () => {
     const standing = serializeShareFile([{ slug: "notes", kind: "bag", read: `${ENGINEER} ${REFEREE}`, write: "" }]);
     const f = fake({ file: standing, applied: { granted: 0, retracted: 0, stillGranted: [{ slug: "notes", grantee: 1 }] } });
     expect(await cmdShare("bag", f.doors)(args(["notes"], { "read-remove": "h1" }))).toBe(1);
-    expect(f.file(), "the entry stands as it stood").toBe(standing);
+    expect(parseShareFile(f.file()!), "the entry stands as it stood").toEqual(parseShareFile(standing));
     expect(f.verbs.map((v) => v.name)).toEqual(["share-set", "share-apply", "share-set", "share-apply"]);
     expect(f.verbs[2]!.args).toMatchObject({ slug: "notes", read: `${ENGINEER} ${REFEREE}` });
     expect(f.err.join("\n")).toMatch(/joshua-fontany-engineer@daemon still reads notes/);
@@ -387,6 +387,35 @@ describe("a share names a face by its key, never by the word it wears today", ()
     expect(parseShareFile(h.file()!)[0]!.read, "a key whose label names another handle waits").toBe(`${REFEREE} ${GONE}`);
     expect(await cmdShare("bag", h.doors)(args([], {}, { list: true }))).toBe(0);
     expect(h.out.join("\n"), "a waiting key reads as the name its label left").toMatch(/waits: "the referee" names no face here/);
+  });
+
+  test("RED: a founding clears the labels, and each share finds its maker and its reader by the word the file keeps beside the old key", async () => {
+    const old = house();
+    expect(await cmdShare("wiki", { ...old.doors, maker: async () => HUMAN })(args(["notes"], { read: "h1 h2" }))).toBe(0);
+    const kept = old.file()!;
+    expect(kept).toContain(`[[${ENGINEER} h1 joshua-fontany-engineer]]`);
+    expect(kept, "a word with a space reads whole").toContain(`[[${REFEREE} h2 the referee]]`);
+    expect(JSON.stringify(old.verbs.filter((v) => v.name === "share-set")), "the vessel's record holds keys alone").not.toMatch(/referee|engineer/);
+
+    const born = ["5a5a5a5a", "6b6b6b6b", "7c7c7c7c"].map((head) => `${head}-0000-4000-8000-000000000000`);
+    const fresh = fake({ file: kept }), faces = FACES.map((f, i) => ({ ...f, key: born[i]! }));
+    await landShares(fresh.doors, faces);
+    expect(parseShareFile(fresh.file()!)).toEqual([{ slug: "notes", kind: "wiki", read: `${born[1]} ${born[2]}`, write: "", owner: born[0] }]);
+    expect(fresh.verbs[0]).toMatchObject({ name: "share-set", args: { slug: "notes", owner: born[0], read: `${born[1]} ${born[2]}` } });
+    expect(fresh.file(), "no old key stays behind").not.toContain(ENGINEER);
+  });
+
+  test("RED: a face named again crosses a founding by its new word, and the face that took the old word gains nothing", async () => {
+    const h = house();
+    expect(await cmdShare("bag", h.doors)(args(["notes"], { read: "joshua-fontany-engineer" }))).toBe(0);
+    h.name(1, "heron"); h.name(2, "joshua-fontany-engineer");
+    // The naming door writes the new word at once; the entry itself stands as it stood.
+    const before = parseShareFile(h.file()!);
+    renameInShares(h.doors, h.faces());
+    expect(parseShareFile(h.file()!)).toEqual(before);
+    const fresh = fake({ file: h.file() }), faces = h.faces().map((f) => ({ ...f, key: f.key!.replace(/^.{8}/, "9d9d9d9d").replace(/.$/, String(f.handleIndex)) }));
+    await landShares(fresh.doors, faces);
+    expect(parseShareFile(fresh.file()!)[0]!.read).toBe(faces[1]!.key);
   });
 
   test("a face whose key reads nowhere takes no share by its word, so no entry holds a word a face already wears", async () => {

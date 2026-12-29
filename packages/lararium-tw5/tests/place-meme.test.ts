@@ -52,6 +52,8 @@ describe("★ placeMeme lands a meme from text alone ★", () => {
     expect(sink.store.get(COPY)).toMatchObject({ "uri-path": "t/y" });
     expect(JSON.stringify([...sink.store.values()].filter((f) => String(f.title).startsWith(COPY)))).not.toContain(URI);
     expect(JSON.stringify([...sink.store].filter(([title]) => title.startsWith(URI)))).toBe(before);
+    // The page stands and the file still says the title it came from: a second reader finds every word already held.
+    expect((await placeMeme({ uri: COPY, text }, sink)).decision).toBe("noop");
     const over = await placeMeme({ uri: COPY, text: text.replace("! a", "! a, edited") }, sink);
     expect(over.decision).toBe("refuse");
     expect(over.warnings.join()).toContain(`the title inside names ${URI}`);

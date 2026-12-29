@@ -352,7 +352,7 @@ describe("WP6 — the vessel arms one seat per workspace folder", () => {
   const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
   test("after-live arms armWorkspaceWatch unawaited over each workspace folder, with the worn face's actor, downed at lock", () => {
     expect(afterLive).toMatch(/readWorkspaces\(\)/);
-    expect(vessel).toMatch(/workspaceFolders\(\{\s*projectionRoot,\s*workspaces,/);
+    expect(vessel).toMatch(/workspaceFolders\(\{\s*projectionRoot,\s*workspaces: \{ roots: underWorn\(workspaces\.roots\)/);
     expect(afterLive).toMatch(/armWorkspaceWatch\(/);
     expect(afterLive).not.toMatch(/await\s+armWorkspaceWatch/);
     expect(afterLive).toMatch(/workspaceIngestPorts\(\{[^}]*did:\s*requestedBy/);

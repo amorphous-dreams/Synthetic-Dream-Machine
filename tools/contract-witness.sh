@@ -388,7 +388,7 @@ switch (mode) {
       signer, sign: async (bytes) => M.hex(await signAsSeat(signer, bytes)),
     }));
     const act = await M.signCarriageQuorum({ nym, action: "admit", parents: [], sealEpochCid: r.roster.sealEpochCid }, signers,
-      { signer: nym, sig: contractSig });
+      { signer: nym, sig: contractSig.split(".", 1)[0] });   // the joiner's card rides after the dot
     writeFileSync(out, JSON.stringify(act));
     console.log("signed");
     break;

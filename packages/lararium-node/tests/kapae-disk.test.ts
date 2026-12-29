@@ -13,7 +13,7 @@ import { daemonWikiMirror, faceRoot } from "../src/bag-paths.js";
 import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeDir, syncedTreeKey } from "../src/synced-tree.js";
 
-const bag = wikiSlotUri("daemon", "personal");
+const bag = wikiSlotUri("daemon", "working");
 const title = "lar:///ha.ka.ba/t/daemon/shadow-test";
 const tag = "7b0f6c1e-4a52-4d3b-9c18-2e5a6f0d8b31";
 const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: bag };

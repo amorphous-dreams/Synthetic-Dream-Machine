@@ -25,12 +25,20 @@ export interface ReachedWikisPorts<E> {
   readonly names: AddressFoldContext;
   /** Each wiki the worn face's recipe planes stand, with its record's fields. */
   readonly recipes: () => Promise<ReadonlyMap<string, Readonly<Record<string, unknown>>>>;
-  /** Each slug the vessel's ledger binds to a working layer. */
+  /** Each wiki the lit faces' catalogs name, by `same.id`. */
   readonly bound: () => Promise<readonly string[]>;
   /** Whether a face's own hive holds a seat in a bound wiki. */
   readonly seated: (face: Face, slug: string) => Promise<boolean>;
   /** The realm that holds a wiki, where the house labels one. */
   readonly realmOf: (slug: string) => string | null;
+  /**
+   * ONE WIKI, ONE CARD, HOWEVER MANY SLUGS: its maker runs it under its word and each reader under the slug its key computes. `id` names
+   * the wiki a face runs under a slug, alike for every face; `at` the slug a face runs that wiki under; `word` the word a person reads.
+   * Absent, each slug names one wiki.
+   */
+  readonly same?: { id(face: Face, slug: string): string; at(face: Face, id: string): string; word(id: string): string };
+  /** The address the caller speaks for one of its own wikis, by the slug it runs under. */
+  readonly spell?: (slug: string) => string | null;
   /** The standing road into a face's wiki; `slug` null names its daemon wiki. */
   readonly open: (face: Face, slug: string | null, visited: string | undefined) => Promise<E | null>;
   readonly stands: (face: Face) => boolean;
@@ -50,15 +58,16 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
   const nameOf = (face: Face): string => { const said = labels.get(face); return said !== undefined && WORD.test(said) ? said : face === null ? "unworn" : `h${face}`; };
   const faceOf = new Map<string, Face>([caller, ...others].map((face) => [nameOf(face), face]));
 
-  const opener = (slug: string | null) => (name: string): Promise<E | null> => {
+  const same = ports.same ?? { id: (_face: Face, slug: string) => slug, at: (_face: Face, id: string) => id, word: (id: string) => id };
+  const opener = (id: string | null) => (name: string): Promise<E | null> => {
     const face = faceOf.get(name) ?? null;
-    return ports.open(face, slug, face === caller ? undefined : name);
+    return ports.open(face, id === null ? null : same.at(face, id), face === caller ? undefined : name);
   };
   const wikis: ReachedWiki<E>[] = [caller, ...others].map((face) => ({
     realm: nameOf(face), slug: DAEMON_WIKI_SLUG, place: face === caller && !named ? "lar:///" : `${nameOf(face)}:lar:///`, faces: [nameOf(face)], open: opener(null),
   }));
 
-  const recipes = await ports.recipes();
+  const recipes = new Map([...await ports.recipes()].map(([slug, fields]) => [same.id(worn, slug), fields] as const));
   const bound = new Set(await ports.bound());
   const unread: { wiki: string; reason: string }[] = [];
   for (const slug of [...new Set([...recipes.keys(), ...bound])].sort()) {
@@ -67,16 +76,16 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
     const seated: Face[] = isPlaceWiki(slug) ? [caller] : [];
     if (seated.length === 0 && bound.has(slug)) {
       for (const face of [caller, ...others]) {
-        try { if (await ports.seated(face, slug)) seated.push(face); }
-        catch (fault) { unread.push({ wiki: `lar://${slug}/`, reason: `no read of the seat of ${nameOf(face)} landed: ${fault instanceof Error ? fault.message : String(fault)}` }); }
+        try { if (await ports.seated(face, same.at(face, slug))) seated.push(face); }
+        catch (fault) { unread.push({ wiki: `lar://${same.word(slug)}/`, reason: `no read of the seat of ${nameOf(face)} landed: ${fault instanceof Error ? fault.message : String(fault)}` }); }
       }
     }
     if (seated.length === 0 && recipes.has(slug)) seated.push(worn);
     if (seated.length === 0) continue;
-    const faces = seated.map(nameOf), recipe = recipes.get(slug);
+    const faces = seated.map(nameOf), recipe = recipes.get(slug), word = same.word(slug), runs = same.at(seated[0]!, slug);
     wikis.push({
-      realm: ports.realmOf(slug) ?? slug, slug, faces, open: opener(slug),
-      place: seated[0] === caller ? `lar://${slug}/` : `${faces[0]}:lar://${slug}/`,
+      realm: ports.realmOf(slug) ?? word, slug: word, faces, open: opener(slug), ...(runs === word ? {} : { runs }),
+      place: seated[0] === caller ? ports.spell?.(runs) ?? `lar://${word}/` : `${faces[0]}:lar://${runs}/`,
       ...(recipe !== undefined ? { recipe } : {}),
     });
   }

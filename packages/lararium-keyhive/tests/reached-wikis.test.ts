@@ -63,4 +63,19 @@ describe("the wikis the lit faces reach", () => {
     const bare = await reachedWikis(ports(null, { worn: null, siblings: [], names: {}, bound: async () => [] }));
     expect(bare.wikis.map((w) => [w.slug, w.faces])).toEqual([["daemon", ["unworn"]], ["lararium", ["unworn"]], ["notes", ["unworn"]]]);
   });
+
+  it("RED: one shared wiki draws one card though its maker and its reader run it under two slugs, beside the reader's own of that word", async () => {
+    // mara (0) runs her notes under its word; the engineer (1) runs hers under a computed slug beside a notes of his own.
+    const runs: Record<number, Record<string, string>> = { 0: { "id-m": "notes" }, 1: { "id-m": "notes-aa", "id-e": "notes" } };
+    const same = { id: (f: number | null, slug: string) => Object.entries(runs[f ?? 0]!).find(([, s]) => s === slug)?.[0] ?? slug, at: (f: number | null, id: string) => runs[f ?? 0]![id] ?? id, word: (id: string) => id.startsWith("id-") ? "notes" : id };
+    const { ports, opened } = await house();
+    const seen = await reachedWikis(ports(1, {
+      recipes: async () => new Map([["notes", { label: "notes" }]]), bound: async () => ["id-m", "id-e"], same, spell: (slug) => slug === "notes-aa" ? "lar://mara-notes/" : `lar://${slug}/`,
+      seated: async (face, slug) => Object.values(runs[face ?? 0]!).includes(slug), realmOf: (id) => id === "id-m" ? "garden" : "engineer",
+    }));
+    const notes = seen.wikis.filter((w) => w.slug === "notes");
+    expect(notes.map((w) => [w.realm, w.place, w.faces, w.runs])).toEqual([["engineer", "lar://notes/", ["engineer"], undefined], ["garden", "lar://mara-notes/", ["engineer", "mara"], "notes-aa"]]);
+    for (const face of ["engineer", "mara"]) await notes[1]!.open(face);
+    expect(opened).toEqual([[1, "notes-aa", undefined], [0, "notes", "mara"]]);
+  });
 });

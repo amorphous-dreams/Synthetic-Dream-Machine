@@ -22,6 +22,7 @@ import { join } from "node:path";
 import { ensureRealmLabel, readRealmLabels, writeFaceLabel } from "@lararium/node";
 import { cmdRealm, ensureWikiRealm, placeWikiInRealm, type RealmDoors } from "../src/commands/realm.js";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
+import { heldWords } from "../src/commands/realm-doors.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 let p: string;
@@ -45,6 +46,10 @@ const args = (positional: string[], options: Record<string, string> = {}): Parse
 const run = (positional: string[], options: Record<string, string> = {}): Promise<number> => cmdRealm(args(positional, options), doors);
 
 describe("lares realm", () => {
+  test("a wiki a sibling face shares reads as standing, by the word its maker chose, though this face runs it under a computed slug", () => {
+    expect(heldWords([{ slug: "elyncia" }, { slug: "notes-0123456789", word: "notes", maker: "x" }, null])).toEqual(["elyncia", "notes-0123456789", "notes"]);
+  });
+
   test("RC6 list names a label whose slug the catalog holds no entry for as `(no wiki stands here)`; a catalogued slug draws no note", async () => {
     ensureRealmLabel(p, "works");     // an orphan label: no wiki in the catalog
     ensureRealmLabel(p, "elyncia");   // a real wiki the catalog names

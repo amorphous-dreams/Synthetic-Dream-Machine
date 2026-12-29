@@ -14,7 +14,8 @@
  * realm's wiki and names the worn face nowhere, or the island refused the wave by its cap: the leaf belongs to another
  * face's pour).
  */
-import { resolveShare, shareEntryBag, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { keyedShareEntry, parseShareFile, resolveShare, shareEntryBag, shareEntryOwnedBy, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { isFaceLabelRelation } from "@lararium/mesh/face-label";
 import { joinRoads, NO_WIKI_STANDS, roadLine, type PourReading } from "./ingest-scan.js";
 import type { CatchUpOutcome } from "./watch-core.js";
 
@@ -78,6 +79,45 @@ export interface DeclaredLeaf {
 
 /** The face a wiki belongs to, by pet name: the owner its share entry names (the pour reads that key back to its name), else the founder its realm label carries. */
 export const leafOwner = (entry: ShareEntry | undefined, founder: string | undefined): string | undefined => entry?.owner ?? founder;
+
+/** What the worn face's pour reads of the share file before it mints: its wiki entries keyed for this face, and who each word belongs to. */
+export interface PourShares {
+  /** Where several faces each share a wiki of one word: the worn face's own entry where it keeps one, else the founder's. */
+  entryOf(slug: string): ShareEntry | undefined;
+  /** The face a wiki belongs to, by pet name. */
+  ownerOf(slug: string): string | undefined;
+}
+export function pourSharesOf(input: {
+  readonly text: string | null;
+  readonly worn: ShareFace & { readonly petname: string };
+  /** The label a key left on this device (`readFaceLabel`). */
+  readonly label: FormerFaceOf;
+  /** The founder a wiki's realm label carries (`wikiOwnerOf`). */
+  readonly founderOf: (slug: string) => string | undefined;
+  /** Whether the worn face keeps a wiki of its own under this word (`keepsItsOwn`). */
+  readonly ownHere: (slug: string) => boolean;
+}): PourShares & { readonly entries: readonly ShareEntry[] } {
+  const { text, worn, founderOf, ownHere } = input, named = shareFileNames(text);
+  const label: FormerFaceOf = (key) => input.label(key) ?? named(key);
+  // A key nobody here knows names no other face, so the founder answers; a word a person typed stands for itself.
+  const nameOfKey = (key: string): string | undefined => key === worn.key ? worn.petname : label(key)?.petname ?? (isFaceLabelRelation(key) ? undefined : key);
+  const entries = text === null ? [] : parseShareFile(text).filter((r) => r.kind === "wiki").map((r) => {
+    const keyed = keyedShareEntry(r, [worn], label);
+    return worn.key !== null && keyed.owner !== undefined && nameOfKey(keyed.owner) === undefined && founderOf(r.slug) === worn.petname ? { ...keyed, owner: worn.key } : keyed;
+  });
+  const entryOf = (slug: string): ShareEntry | undefined => {
+    const of = entries.filter((r) => r.slug === slug), founder = founderOf(slug);
+    return ownHere(slug) ? shareEntryOwnedBy(of, slug, worn.key) : of.find((r) => r.owner !== undefined && nameOfKey(r.owner) === founder) ?? of[0];
+  };
+  const ownerOf = (slug: string): string | undefined => {
+    if (ownHere(slug)) return worn.petname;
+    const entry = entryOf(slug);
+    if (entry === undefined) return founderOf(slug);
+    const { owner, ...unowned } = entry, name = owner === undefined ? undefined : nameOfKey(owner);
+    return leafOwner(name === undefined ? unowned : { ...unowned, owner: name }, founderOf(slug));
+  };
+  return { entries, entryOf, ownerOf };
+}
 
 /** Whether a wiki belongs to a face other than `petname`: that face founds the wiki when it is worn. */
 export const ownedElsewhere = (owner: string | undefined, petname: string): boolean =>

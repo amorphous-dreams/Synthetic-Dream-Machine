@@ -51,7 +51,7 @@ function returnVisit() {
     if (!bytes) { refused.push(cid); return new Response("closed", { status: 404 }); }
     return new Response(new Uint8Array(bytes));
   }) as typeof fetch;
-  const shore = browserCidShore({ readLocal: async (cid) => store.get(cid) ?? null, origin: ORIGIN, fetchFn });
+  const shore = browserCidShore({ readLocal: async (cid) => store.get(cid) ?? null, land: async (cid, bytes) => { store.set(cid, bytes); }, origin: ORIGIN, fetchFn });
   return { yesterday, today, shore, refused };
 }
 

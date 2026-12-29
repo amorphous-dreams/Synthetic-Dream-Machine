@@ -21,7 +21,7 @@
  * (`light`); every later session still proves its own unlock. A keystore that holds no slot yet admits by a first bind
  * where a secret's mint falls due, and otherwise by its clear reading (the pre-bind window, `seedRest=open`).
  * A TAB THAT RELOADS COMES BACK TO THE FACE IT OPENED: the same tab name, over a face whose key still stands here, asks nothing
- * (`openedBy`). The key that leaves takes that with it, and a new tab always asks.
+ * (`noteFaceOpenedBy`). The key that leaves takes that with it, and a new tab always asks.
  *
  * ── THE LOCK, AT THE LAST SESSION ────────────────────────────────────────────────────────────────
  * The last admitted session's close (an explicit close, a `pagehide`, a lost port or the house's own liveness budget) runs
@@ -62,7 +62,7 @@ import {
 import { askRoutes, standBrowserCustody, type CustodyAnswer, type CustodyAsk } from "./browser-boot-custody.js";
 import { ambientLocks, vesselOwnerLockName, vesselSessionLockName, type LockHost } from "./vessel-lock.js";
 import {
-  FaceCustodyRefused, bindFirstFaceSlot, checkFaceName, clearFaceCustody, faceCustodyHeld, faceCustodyKeysHeld, heldFaceKeys,
+  FaceCustodyRefused, bindFirstFaceSlot, checkFaceName, clearFaceCustody, faceCustodyHeld, faceCustodyKeysHeld, faceOpenedBy, heldFaceKeys, noteFaceOpenedBy,
   lockFaceCustody, overwriteEveryFaceCustody, readFaceCustody, readFaceRecord, unlockFaceCustody, writeFaceRecord, type FaceCustodyClear,
 } from "./browser-face-custody.js";
 import type { ConfirmDoor } from "./browser-custody.js";
@@ -290,9 +290,6 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     p.catch(() => { if (faceLit.get(face) === p) faceLit.delete(face); });
     return p;
   };
-  /** WHICH TABS OPENED EACH FACE, for as long as its key stands: such a tab wears the face again after a reload and asks nothing
-   *  (operator ruling 2026-12-28, `a-reloaded-tab-keeps-its-open-face`). A key that leaves takes its tabs' names with it. */
-  const openedBy = new Map<string, Set<string>>();
   /** The face's last admitted session left: its provider drops, then its key gets overwritten; every other face stands. */
   const dropFace = async (face: string, why: string): Promise<void> => {
     const lit = faceLit.get(face);
@@ -302,7 +299,6 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
       try { await opts.providers?.drop(face, why); } catch (e) { console.warn(`[vessel-sessions] face ${face.slice(0, 12)}'s provider refused its drop:`, e); }
     }
     lockFaceCustody(opts.idbName, face);
-    openedBy.delete(face);
   };
   const retireBookings = (sessionId: string): void => { for (const [id, b] of bookings) if (b.sessionId === sessionId) bookings.delete(id); };
 
@@ -374,7 +370,6 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
       for (const h of holders) { try { await h.lock(); } catch (e) { console.warn("[vessel-sessions] a content-key holder refused its lock:", e); } }
       const treeKeysOverwritten = (await overwriteBrowserCustody(opts.idbName)) ? 1 : 0;
       overwriteEveryFaceCustody(opts.idbName);
-      openedBy.clear();
       const report = { treeKeysOverwritten, contentKeyHolders: holders.length, actsEnded, vesselDown, why };
       opts.onLocked?.(report);
       setFloor("floor");
@@ -565,11 +560,11 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
         if (wear !== null) {
           s.face = wear;
           await act(sessionId, lightFace(wear, s));
+          await act(sessionId, noteFaceOpenedBy(opts.idbName, wear, s.tabId));
         }
         if (!sessions.has(sessionId)) throw new VesselSessionRefused("lock-ended", "the session closed while it admitted");
         s.admission = "admitted";
         s.admittedBy = by;
-        if (wear !== null) openedBy.set(wear, (openedBy.get(wear) ?? new Set<string>()).add(s.tabId));
         for (const face of added) if (face === s.face) mine.delete(face);
         return v;
       } catch (e) {
@@ -832,7 +827,7 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
   async function ownFaceAdmission(s: VesselSession, face: string, a: AdmitOptions): Promise<{ readonly by: SessionAdmittedBy; readonly route: CustodyAnswer }> {
     const status = await readFaceCustody(opts.idbName, face);
     if (status.reading === "unreadable") throw new VesselSessionRefused("custody-unreadable", status.why);
-    if (status.reading === "bound" && openedBy.get(face)?.has(s.tabId) === true && faceCustodyHeld(opts.idbName, face)) return { by: "held", route: null };
+    if (status.reading === "bound" && faceOpenedBy(opts.idbName, face, s.tabId)) return { by: "held", route: null };
     if (status.reading === "bound") return askOwnFaceUnlock(s.sessionId, face, a.ask);
     // THE FIRST PERSISTENCE waits on the face's own slot: no tree, no admission, until a secret's mint binds one.
     if (!a.secretMintDue) throw new VesselSessionRefused("no-custody-slot");

@@ -406,7 +406,7 @@ export interface CallSource {
    * The island book the vessel's own wiki holds (its label records), read at each call: the one resolver `title=lar://<wiki>/…`
    * folds through. Absent, the book reads empty and every authority word refuses as out of reach.
    */
-  readonly islandBook?: (() => IslandBook | Promise<IslandBook>) | undefined;
+  readonly islandBook?: ((ctx: VerbContext) => IslandBook | Promise<IslandBook>) | undefined;
   /** The CALLER's own face: its pet name bound to the space its daemon wiki rests in, so its realm with a blank wiki folds there.
    *  Asked per call, with the caller's context. Absent, or an empty map where the island cannot tell which face calls: no face names a realm. */
   readonly faces?: ((ctx: VerbContext) => Readonly<Record<string, string>>) | undefined;
@@ -415,7 +415,7 @@ export interface CallSource {
   readonly visits?: ((ctx: VerbContext) => FaceVisits) | undefined;
   /** The realms the house's labels name (`config/realm-labels`), read at each call so a label added or renamed reads true at once: each
    *  (owner, slug) a label names reaches a wiki whose slug the book binds. A label names a wiki and seats no one. */
-  readonly realms?: (() => ReadonlyArray<{ readonly owner: string; readonly slug: string }>) | undefined;
+  readonly realms?: (() => ReadonlyArray<import("@lararium/mesh/island").RealmWord>) | undefined;
   /** A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (lar:///ha.ka.ba/memory/rulings/a-face-leaves-things-for-another-at-once): the
    *  island that holds the faces issues the vowed votum and answers by the drain. Absent, a write to another face refuses as it did. */
   readonly leave?: ((input: LeaveInput) => Promise<LeaveAnswer>) | undefined;
@@ -563,7 +563,7 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
   }
   // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
   // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
-  let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
+  let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook(ctx) : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
   const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";
   // AN ACT'S OWN ADDRESS NAMES THE WIKI IT RUNS IN: the word folds to its hostless bearing here, before anything routes by it.
   const acted = actAddressOf(verb, reach);

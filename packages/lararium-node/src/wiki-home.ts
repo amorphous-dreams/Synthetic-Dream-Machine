@@ -2,19 +2,30 @@
  * wiki-home — WHERE A WIKI'S WORD LEADS ON DISK, read by one function for every road that starts from the word: the mirrors, the
  * pour, a face's private folders and a retire. The word alone names no wiki, since two faces may each make a `notes`; the worn
  * face says whose is meant, so the answer takes that face's folder beside the word.
+ *
+ * A HANDED WIKI RESTS WHERE ITS MAKER KEEPS IT. Its reader runs it under a slug computed from the maker and the word
+ * (`handed-wiki`). Where the maker lives in this house, that slug leads to the maker's own folder of the word, so one folder answers
+ * one shared layer whichever face wears. Where the maker lives elsewhere, the wiki rests in a realm of its own, `<maker>-<word>`.
+ * The house's face labels and realm labels hold both halves of the slug, so no other record says which is which.
  */
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
+import { handedSlugOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
+import type { RealmWord } from "@lararium/mesh/island";
+import { shortKey } from "@lararium/mesh/name-for";
+import { readFaceLabelsHere } from "./face-labels.js";
 import { DAEMON_SHELF_SLUG, ENTITY_SHELVES, FACES_PROJECTION_DIR, faceRoot, faceSegmentRefusal, isPrivateProjectionSlug } from "./bag-paths.js";
-import { markWikiFounded, realmPlacement, unmarkWikiFounder, wikiOwnerOf } from "./realm-labels.js";
+import { ensureRealmLabel, markWikiFounded, readRealmLabels, realmPlacement, unmarkWikiFounder, wikiOwnerOf } from "./realm-labels.js";
 
 /** The owner root a wiki's folders rest under: whose it is, the folder's name, and the shelf each plane lays on. */
 export interface WikiHome {
   readonly holder: "face" | "realm";
   readonly pet: string;
+  /** The name of the wiki's own folder on each shelf. */
+  readonly word: string;
   /** The shelf a plane lays on; null where the realm labels place none. */
   shelf(plane: "wikis" | "bags"): string | null;
 }
@@ -33,24 +44,75 @@ function declaringFaces(root: string, word: string): string[] {
 const sameFace = (founder: string, face: { readonly folder: string; readonly petname?: string | undefined }): boolean =>
   founder === face.petname || founder.normalize("NFC") === face.folder;
 
+/** Each wiki word a face of this house may have made: one its own root declares, and one a realm label names it the founder of. */
+function wordsMadeBy(root: string, face: { readonly petname: string }): string[] {
+  const folder = face.petname.normalize("NFC");
+  return [...new Set([
+    ...names(join(root, FACES_PROJECTION_DIR, folder, ENTITY_SHELVES.wikis)).filter((word) => WIKI_WORD.test(word) && word !== DAEMON_SHELF_SLUG),
+    ...readRealmLabels(root).flatMap((l) => l.realms).filter((r) => r.owner !== undefined && sameFace(r.owner, { folder, petname: face.petname })).map((r) => r.slug),
+  ])];
+}
+
+/** The face of this house that made the wiki a computed slug names, by its folder, with the word it made it under; null where none did. */
+export function madeHere(root: string, slug: string): { readonly folder: string; readonly word: string } | null {
+  if (!/-[0-9a-f]{10}$/.test(slug)) return null;
+  for (const face of readFaceLabelsHere(root)) {
+    const word = wordsMadeBy(root, face).find((one) => handedSlugOf(face.relation, one) === slug);
+    if (word !== undefined) return { folder: face.petname.normalize("NFC"), word };
+  }
+  return null;
+}
+
+/** The slug the worn face runs a wiki under, given who made it: the word itself for its own, the computed slug for another face's. */
+export function runsUnder(root: string, word: string, maker: string | undefined, worn: string | null): string {
+  if (maker === undefined || worn === null || isPlaceWiki(word) || isPrivateProjectionSlug(word) || sameFace(maker, { folder: worn })) return word;
+  const face = readFaceLabelsHere(root).find((f) => sameFace(maker, { folder: f.petname.normalize("NFC"), petname: f.petname }));
+  return face === undefined ? word : handedSlugOf(face.relation, word);
+}
+
+/** Each wiki of this house's faces by the names a reader may type: under its maker, under the realm that holds it, with the slug it runs under. */
+export function handedWords(root: string): RealmWord[] {
+  const labels = readRealmLabels(root), out: RealmWord[] = [];
+  // An address takes lower-case words alone, so a pet name reads there in that form.
+  const spoken = (petname: string): string => petname.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+  for (const face of readFaceLabelsHere(root)) for (const word of wordsMadeBy(root, face)) {
+    const space = handedSlugOf(face.relation, word), realm = labels.find((l) => l.realms.some((r) => r.slug === word && r.owner !== undefined && sameFace(r.owner, { folder: face.petname.normalize("NFC"), petname: face.petname })));
+    out.push({ owner: spoken(face.petname), slug: word, space, maker: true });
+    if (realm !== undefined && realm.petName !== spoken(face.petname)) out.push({ owner: realm.petName, slug: word, space });
+  }
+  return out;
+}
+
+/**
+ * A HANDED WIKI TAKES ITS PLACE ON DISK before anything lays there: its maker's own folder where the maker lives in this house, a realm
+ * named `<maker>-<word>` where it does not. Run again it changes nothing.
+ */
+export function settleHandedWiki(root: string, { slug, word, maker }: HandedWiki): void {
+  const face = readFaceLabelsHere(root).find((f) => f.relation === maker);
+  if (face === undefined) ensureRealmLabel(root, slug, { word, maker, name: `by-${shortKey(maker)}-${word}`.toLowerCase().slice(0, 63) });
+  else if (madeHere(root, slug) === null) settleOwnWiki(root, word, { folder: face.petname.normalize("NFC"), petname: face.petname });
+}
+
 /**
  * THE HOME OF THE WIKI `worn` MEANS BY `word`. A folder `faces/<worn>/wikis/<word>/` says the worn face made one of its own, and
  * that answers first. Else the word means its founder's (the realm label names who): in the founder's own root where a folder there
  * declares it, and in the realm the label names otherwise. Where no label names a founder, the first face whose root declares the
- * word answers. Null where nothing holds the word.
+ * word answers. Null where nothing holds the word. A handed wiki's computed slug answers with its maker's home.
  */
 export function wikiHomeOf(root: string, word: string, worn: string | null): WikiHome | null {
+  const made = madeHere(root, word);
+  if (made !== null) return wikiHomeOf(root, made.word, made.folder);
   const declaring = declaringFaces(root, word), founder = declaring.length > 0 ? wikiOwnerOf(root, word) : undefined;
   const face = declaring.find((f) => f === worn) ?? (founder === undefined ? declaring[0] : declaring.find((folder) => sameFace(founder, { folder })));
-  if (face !== undefined) return { holder: "face", pet: face, shelf: (plane) => resolve(root, FACES_PROJECTION_DIR, face, ENTITY_SHELVES[plane]) };
+  if (face !== undefined) return { holder: "face", pet: face, word, shelf: (plane) => resolve(root, FACES_PROJECTION_DIR, face, ENTITY_SHELVES[plane]) };
   const placement = realmPlacement(root), wikis = placement.wikisBase(word), bags = placement.bagsBase(word), base = wikis ?? bags;
   if (base === null) return null;
-  return { holder: "realm", pet: basename(dirname(base)), shelf: (plane) => plane === "wikis" ? wikis : bags };
+  return { holder: "realm", pet: basename(dirname(base)), word, shelf: (plane) => plane === "wikis" ? wikis : bags };
 }
 
 /** Whether the worn face keeps its own wiki of this word in its own root, apart from any realm's. */
 export const keepsItsOwn = (root: string, word: string, worn: string | null): boolean => {
-  const home = worn === null ? null : wikiHomeOf(root, word, worn);
+  const home = worn === null || madeHere(root, word) !== null ? null : wikiHomeOf(root, word, worn);
   return home?.holder === "face" && home.pet === worn;
 };
 

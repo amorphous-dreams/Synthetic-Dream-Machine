@@ -58,12 +58,12 @@ export const RECEIPT_SCHEMA = "lar-census-compare";
 /**
  * The plain records a census reads: non-system, no `uri-path` (a meme reads in `memes`, its slot records `<uri>#/…` under its
  * root's hash), and outside the records each house mints for itself: bag plumbing under `lar:///ha.ka.ba/bags/` (descriptors,
- * persona bindings, floor blobs, genesis cids), keyhive bag-docs, the vessel's current-wiki config, the working layer's
+ * persona bindings, floor blobs, genesis cids), keyhive bag-docs, the vessel's current-wiki config, each daemon layer's
  * residency ledger (a pour's own landing writes entries there), and the verb trail
  * `lar:///lararium.local.vm/verbs/<request>`, the volatile VM plane each house mints per call; the filter door keeps that
  * plane home, and the prefix here keeps the census naming the same set whichever door answers.
  */
-export const PLAIN_FILTER = "[!is[system]!has[uri-path]!prefix[lar:///ha.ka.ba/bags/]!prefix[lar:///lararium.local.vm/]!prefix[lar:///ha.ka.ba/keyhive/]!prefix[lar:///ha.ka.ba/lararium/config/]!prefix[lar:///ha.ka.ba/wikis/daemon/personal/ledger/]!regexp[#/]sort[]]";
+export const PLAIN_FILTER = "[!is[system]!has[uri-path]!prefix[lar:///ha.ka.ba/bags/]!prefix[lar:///lararium.local.vm/]!prefix[lar:///ha.ka.ba/keyhive/]!prefix[lar:///ha.ka.ba/lararium/config/]!prefix[lar:///ha.ka.ba/wikis/daemon/working/ledger/]!prefix[lar:///ha.ka.ba/wikis/daemon/personal/ledger/]!regexp[#/]sort[]]";
 const RELATION = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 /** A layer name with each face relation F spelled by the pet-name of the face that carries it (`<F>` where none reads). */
 const byPetname = (s, relationToPetname) => s.replace(RELATION, (rel) => relationToPetname[rel] ?? "<F>");
@@ -78,7 +78,7 @@ export const MAY_DIFFER = [
   { name: "CRDT heads", why: "no CRDT history rides a tree; the pour writes new changes, so every document's heads differ" },
   { name: "Nexus AID", why: "the new house founds a new Nexus; the AID, the charter, the KELs and the seed card are re-minted" },
   { name: "floor pin", why: "signed control records never travel; the floor pin starts again at genesis" },
-  { name: "house plumbing records", why: "bag descriptors, persona bindings, floor blobs and genesis cids (`lar:///ha.ka.ba/bags/…`), keyhive bag-docs, the current-wiki config, the working layer's residency ledger (`…/wikis/daemon/personal/ledger/…`, which a pour's landing writes) and the verb trail (`lar:///lararium.local.vm/verbs/…`) each house mints for itself; the plain class reads around them (`PLAIN_FILTER`)" },
+  { name: "house plumbing records", why: "bag descriptors, persona bindings, floor blobs and genesis cids (`lar:///ha.ka.ba/bags/…`), keyhive bag-docs, the current-wiki config, each layer's residency ledger (`…/wikis/daemon/<layer>/ledger/…`, which a pour's landing writes) and the verb trail (`lar:///lararium.local.vm/verbs/…`) each house mints for itself; the plain class reads around them (`PLAIN_FILTER`)" },
 ];
 
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");
@@ -318,10 +318,12 @@ async function shareEntries(root) {
   const file = join(root, "config", mesh.SHARE_CONFIG_FILE);
   const out = {};
   if (!existsSync(file)) return out;
-  const names = (s) => mesh.parseShareFilter(s ?? "");
-  const list = (s) => { const p = names(s); return [...(p.all ? ["*"] : []), ...[...p.names].sort()].join(","); };
-  for (const entry of mesh.parseShareFile(readFileSync(file, "utf8"))) {
-    out[`${entry.kind} ${entry.slug}`] = `owner=${entry.owner ?? ""} read=${list(entry.read)} write=${list(entry.write)}${entry.workspace ? ` workspace=${entry.workspace}` : ""}`;
+  // Two houses give one face two keys, so the reading speaks each face's word: its label's, else the one the file keeps beside the key.
+  const text = readFileSync(file, "utf8"), kept = mesh.shareFileNames(text), labels = faceLabels(root);
+  const word = (key) => labels.find((l) => l.relation === key)?.petname ?? kept(key)?.petname ?? key;
+  const list = (s) => { const p = mesh.parseShareFilter(s ?? ""); return [...(p.all ? ["*"] : []), ...p.names.map(word).sort()].join(","); };
+  for (const entry of mesh.parseShareFile(text)) {
+    out[`${entry.kind} ${entry.slug}`] = `owner=${entry.owner ? word(entry.owner) : ""} read=${list(entry.read)} write=${list(entry.write)}${entry.workspace ? ` workspace=${entry.workspace}` : ""}`;
   }
   return out;
 }

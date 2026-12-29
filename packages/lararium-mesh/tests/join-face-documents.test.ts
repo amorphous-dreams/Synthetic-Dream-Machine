@@ -4,7 +4,7 @@ import { generateAutomergeUrl } from "@automerge/automerge-repo";
 import { emptyIdentitiesDoc, emptyCirclesDoc } from "../src/lar-uris.js";
 import * as A from "@automerge/automerge";
 import { joinFaceDocuments, joinFaceDocumentsOnArrival } from "../src/join-face-documents.js";
-import { buildCeremonyTiddlers, didKeyFromVerifyingKey } from "../src/cold-boot-ceremony.js";
+import { buildCeremonyTiddlers, didKeyFromVerifyingKey, landCeremonyTiddlers } from "../src/cold-boot-ceremony.js";
 import { circleTiddlerUri } from "../src/lar-uris.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
@@ -56,5 +56,40 @@ describe("joinFaceDocuments", () => {
     expect(dotsOf().some((k) => k.includes(didKeyFromVerifyingKey(founderKey)))).toBe(true);
     expect(dotsOf().some((k) => k.includes(didKeyFromVerifyingKey(KEY)))).toBe(true);
     expect((await joinFaceDocuments(repo, urls, KEY, "device")).circles, "a second join adds nothing").toBe(false);
+  });
+
+  test("RED: two devices that join apart both stand in the circle after they meet; CONTROL: the founder stands beside them", async () => {
+    const founder = openRepo({ backend: new MemoryBackend() });
+    const keys = ["cd".repeat(32), "ab".repeat(32), "ef".repeat(32)] as const;
+    const circles = await founder.create(emptyCirclesDoc()), urls = { identities: generateAutomergeUrl(), circles: circles.url };
+    await landCeremonyTiddlers(null, circles, buildCeremonyTiddlers(keys[0], "founder"));
+    const started = A.save(circles.doc()!);
+    const apart = async (key: string) => {
+      const repo = openRepo({ backend: new MemoryBackend() });
+      await repo.import(started, { docId: circles.documentId });
+      expect((await joinFaceDocuments(repo, urls, key, "device")).circles).toBe(true);
+      return A.load<Record<string, unknown>>(A.save(repo.handles[circles.documentId]!.doc()!));
+    };
+    const met = A.merge(await apart(keys[1]), await apart(keys[2])) as unknown as { tiddlers: Record<string, { tiddler: Record<string, unknown> }> };
+    const dots = Object.keys(met.tiddlers[circleTiddlerUri("operators")]!.tiddler).filter((k) => k.startsWith("mbr+:"));
+    for (const key of keys) expect(dots.some((k) => k.includes(didKeyFromVerifyingKey(key))), key.slice(0, 2)).toBe(true);
+    expect(dots).toHaveLength(3);
+  });
+
+  test("RED: a circles document that arrives ahead of its circle takes no circle from the joinee; its dot joins once the founder's circle arrives", async () => {
+    const founder = openRepo({ backend: new MemoryBackend() }), joinee = openRepo({ backend: new MemoryBackend() });
+    const founderKey = "cd".repeat(32), title = circleTiddlerUri("operators");
+    const circles = await founder.create(emptyCirclesDoc());
+    await joinee.import(A.save(circles.doc()!), { docId: circles.documentId });
+    const held = joinee.handles[circles.documentId]!;
+    const joining = joinFaceDocumentsOnArrival(joinee, { identities: generateAutomergeUrl(), circles: circles.url }, KEY, "device");
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(Object.keys(held.doc()!.tiddlers as object)).not.toContain(title);
+    await landCeremonyTiddlers(null, circles, buildCeremonyTiddlers(founderKey, "founder"));
+    await held.merge(circles as never);
+    const dots = () => Object.keys((held.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown> }>)[title]?.tiddler ?? {}).filter((k) => k.startsWith("mbr+:"));
+    await expect.poll(dots).toHaveLength(2);
+    expect(Object.keys(A.getConflicts(held.doc()!.tiddlers as never, title as never) ?? {}).length).toBeLessThan(2);
+    joining.stop();
   });
 });

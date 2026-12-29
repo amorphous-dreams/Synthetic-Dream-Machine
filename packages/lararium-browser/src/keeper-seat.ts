@@ -29,6 +29,8 @@ export interface KeeperMirror {
   readonly place: boolean;
   readonly slot: string | null;
   readonly faces: ReadonlyArray<readonly [faceKey: string, custodyId: string]>;
+  /** The tabs that opened each seated face, by tab name: they rest beside the key and leave with it (`noteFaceOpenedBy`). */
+  readonly tabs?: ReadonlyArray<readonly [faceKey: string, tabs: readonly string[]]>;
   /** THE FLOOR PINS THIS PLACE ADMITS (pulama-browser K5), innermost-first, each its Nexus (null: the anon floor) and manifest
    *  CID; absent until the keeper read them. The vessel's floor pull-swap mounts a Nexus accept only where it stands here. */
   readonly floors?: ReadonlyArray<{ readonly nexus: string | null; readonly manifest: string }>;

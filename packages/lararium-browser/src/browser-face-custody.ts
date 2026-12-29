@@ -118,7 +118,8 @@ function checkRecordName(record: string): string {
 
 // ── the key map ───────────────────────────────────────────────────────────────────────────────────
 
-interface Seated { readonly custodyId: string; readonly fck: FaceCustodyKey }
+/** A face's key, and the tabs that opened it: both rest in one entry, so a key that leaves takes its tabs' names with it. */
+interface Seated { readonly custodyId: string; readonly fck: FaceCustodyKey; readonly tabs: Set<string> }
 const seated = new Map<string, Map<string, Seated>>();
 
 /** Who hears a face key seat or leave this thread, by store: a keeper tells its sessions the holder's standing moved. */
@@ -136,7 +137,7 @@ function seat(idbName: string, face: string, custodyId: string, fck: FaceCustody
   seated.set(idbName, faces);
   const before = faces.get(face);
   if (before && before.fck !== fck) before.fck.fill(0);
-  faces.set(face, { custodyId, fck });
+  faces.set(face, { custodyId, fck, tabs: before?.custodyId === custodyId ? before.tabs : new Set() });
   if (!face.startsWith(UNNAMED)) told(idbName, custodyId, true);
 }
 
@@ -214,6 +215,27 @@ export function heldFaceKeys(idbName: string): string[] {
 
 /** Does this thread hold `face`'s key for this store. */
 export function faceCustodyHeld(idbName: string, face: string): boolean { return seatedEntries(idbName).some(([k]) => k === face); }
+
+/**
+ * WHICH TABS OPENED EACH FACE, for as long as its key stands: such a tab wears the face again after a reload and asks nothing
+ * (operator ruling 2026-12-28, `a-reloaded-tab-keeps-its-open-face`). The names rest beside the key, so a vessel worker that ends
+ * with its tab leaves them with the keeper. A face whose key stands nowhere here takes no name.
+ */
+export async function noteFaceOpenedBy(idbName: string, face: string, tab: string): Promise<void> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.opened-by", [face, tab]);
+  seated.get(idbName)?.get(face)?.tabs.add(tab);
+}
+/** The tabs that opened each held face, as `[face, tab names]`. */
+export function heldFaceTabs(idbName: string): ReadonlyArray<readonly [string, readonly string[]]> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.mirror().tabs ?? [];
+  return [...(seated.get(idbName)?.entries() ?? [])].map(([face, held]) => [face, [...held.tabs]] as const);
+}
+/** Does `face`'s key stand here, opened by this very tab. */
+export function faceOpenedBy(idbName: string, face: string, tab: string): boolean {
+  return faceCustodyHeld(idbName, face) && heldFaceTabs(idbName).some(([k, tabs]) => k === face && tabs.includes(tab));
+}
 
 /** How many face keys this thread holds: a count, never a key. */
 export function faceCustodyKeysHeld(idbName?: string): number {
@@ -347,7 +369,7 @@ async function keyFor(idbName: string, face: string): Promise<Seated> {
   checkFaceKey(face);
   const held = seated.get(idbName)?.get(face);
   // Each act seals on its own copy, so a lock that overwrites the held key meanwhile never leaves a write sealing under zeros.
-  if (held) return { custodyId: held.custodyId, fck: held.fck.slice() as FaceCustodyKey };
+  if (held) return { ...held, fck: held.fck.slice() as FaceCustodyKey };
   if (!(await entryOf(idbName, face))) throw new FaceCustodyRefused("no-custody-slot");
   // A KEEPER THAT REFUSED THIS VESSEL holds the key and serves none, however often the face unlocks: its own words name the cure.
   const refusal = keeperSeatOf(idbName)?.refusal();

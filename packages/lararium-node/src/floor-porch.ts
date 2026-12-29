@@ -10,12 +10,18 @@
  *                              hearth mounts this route; a herm already carries `/cas` in its bulb face and lends it the released
  *                              lane through `publicCasShore`).
  *
+ *   POST /cas/pack           → every such blob the ask names and this vessel holds, in one stream (`cas-pack`): a page on a short
+ *                              seed asks once for thousands. A CID the door would shut on stays out of the pack, and nothing says why.
+ *
  * THE SILENT RUNG (pronaos#/the-rung-ladder). Every other path, an AID this vessel does not answer for, a wrong method and a
  * cid neither the head release nor the shipped seed names draw the one CLOSED DOOR, byte-identical to the dispatcher's terminal refusal. A herm
  * carries and presents the answer and signs nothing: the porch holds no key.
  *
  * A BOARD ENTRY NAMES NO BLOB UNTIL IT VERIFIES. The set of servable cids derives, once per board state, from the verified chain (lineage,
  * seal, approval), never from a bare entry, so an entry any peer wrote onto the board cannot make the porch serve a private blob.
+ *
+ * A NAMED PAGE NOBODY HOLDS DRAWS THAT SAME DOOR, and the house's own log says once which page and why (`canon`). A page starting on
+ * a short seed asks thousands of times; one line per cause tells the person who keeps the house, and the asker learns nothing.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-slices
  */
@@ -29,8 +35,10 @@ import { floorReleaseEntriesFromBoard, foldFloorReleases } from "@lararium/mesh/
 import { readFloorManifest, readFloorIndex, floorBlobCids, type FloorIndex } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
 import { type LarDoc } from "@lararium/mesh/base-doc";
+import { CAS_PACK_ROUTE, casPackHeader, readCasPackAsk } from "@lararium/mesh/cas-pack";
 import { CAS_BLOB_RE, answerClosedDoor } from "./bulb-routes.js";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
+import type { CanonGit } from "./canon-git-reader.js";
 
 /** The porch route a Nexus's answer rides, as the SERVER matches it: one AID, captured. */
 export const FLOOR_ROUTE_RE = /^\/floor\/(nexus-[0-9a-f]{64})$/;
@@ -70,6 +78,9 @@ export async function releasedFloorCids(opts: {
   return cids;
 }
 
+/** How many bodies one pack reads before the house's other work gets its turn. */
+const PACK_READS_A_TURN = 64;
+
 /** Whether bytes open as the canon envelope of one page. */
 function opensAsPage(bytes: Uint8Array, cid: string, page: string): boolean {
   try { return openFloorEnvelope(bytes, cid).tiddler.title === page; } catch { return false; }
@@ -97,12 +108,21 @@ export function mountFloorPorch(args: {
    * nobody released.
    */
   readonly seeded?:     () => ReadonlySet<string>;
+  /** Names a page the door lacks, and says where it got looked for. */
+  readonly canon?:      Pick<CanonGit, "titleOf" | "looked"> | undefined;
   readonly onLog?:      (line: string) => void;
 }): { readonly dispose: () => void } {
   const { httpServer, dispatcher, repo, nexusPubkey, read, serveCas } = args;
   const answers = NEXUS_AID_PATTERN.test(nexusPubkey);
   let seedNames: ReadonlySet<string> | null = null;   // a seed stands for the vessel's whole run, so its names fold once
   const inSeed = (cid: string): boolean => (seedNames ??= args.seeded?.() ?? new Set()).has(cid);
+  const told = new Set<string>();
+  const tellLack = (cid: string): void => {
+    const why = args.canon?.looked() ?? "no home of this house holds it";
+    if (told.has(why)) return;
+    told.add(why);
+    args.onLog?.(`/cas lacks a page this house names: ${args.canon?.titleOf(cid) ?? "untitled"} (${cid}); ${why}. Other pages lacking for the same cause go unsaid here`);
+  };
   let board: Promise<{ doc(): LarDoc | undefined }> | null = null;
   const boardOf = () => (board ??= materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
   // THE SERVABLE SET FOLDS ONCE PER BOARD STATE: a reader resolving a floor fetches every envelope its indexes name (thousands), and a
@@ -118,11 +138,41 @@ export function mountFloorPorch(args: {
   const pathOf = (req: IncomingMessage): string => { try { return new URL(req.url ?? "/", "http://localhost").pathname; } catch { return ""; } };
   const owns = (req: IncomingMessage): boolean => {
     const path = pathOf(req);
-    return FLOOR_ROUTE_RE.test(path) || (serveCas && CAS_BLOB_RE.test(path));
+    return FLOOR_ROUTE_RE.test(path) || (serveCas && (CAS_BLOB_RE.test(path) || path === CAS_PACK_ROUTE));
+  };
+  /** One reading of what the door serves, for however many CIDs an ask names. */
+  const door = async (): Promise<(cid: string) => Promise<Uint8Array | null>> => {
+    const named = await servableOf((await boardOf()).doc());
+    let bases: Promise<ReadonlyMap<string, string> | undefined> | null = null;
+    return async (cid) => {
+      const page = named.has(cid) || inSeed(cid) ? null : (await (bases ??= Promise.resolve(args.bases?.())))?.get(cid);
+      if (page === undefined) return null;
+      const held = read(cid);
+      if (held === null) tellLack(cid);
+      return held !== null && (page === null || opensAsPage(held, cid, page)) ? held : null;
+    };
+  };
+  const answerPack = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    const ask: Buffer[] = [];
+    for await (const part of req) ask.push(part as Buffer);
+    const serve = await door(), members: [string, Uint8Array][] = [];
+    for (const [at, cid] of readCasPackAsk(Buffer.concat(ask).toString("latin1")).entries()) {
+      if (at % PACK_READS_A_TURN === 0) await new Promise<void>((turn) => { setImmediate(turn); });
+      if (res.destroyed) return;
+      const bytes = await serve(cid);
+      if (bytes) members.push([cid, bytes]);
+    }
+    const header = casPackHeader(members);
+    res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/octet-stream", "cache-control": "no-store",
+      "content-length": members.reduce((sum, [, bytes]) => sum + bytes.byteLength, header.byteLength) });
+    res.write(header);
+    for (const [, bytes] of members) res.write(bytes);
+    res.end();
   };
   const handle = (req: IncomingMessage, res: ServerResponse): void => {
-    if (req.method !== "GET" && req.method !== "HEAD") { answerClosedDoor(res); return; }
     const path = pathOf(req);
+    if (req.method === "POST" && path === CAS_PACK_ROUTE && serveCas && answers) { void answerPack(req, res).catch(() => answerClosedDoor(res)); return; }
+    if (req.method !== "GET" && req.method !== "HEAD") { answerClosedDoor(res); return; }
     const floor = FLOOR_ROUTE_RE.exec(path);
     if (floor) {
       if (!answers || floor[1] !== nexusPubkey) { answerClosedDoor(res); return; }
@@ -137,11 +187,7 @@ export function mountFloorPorch(args: {
     const cas = CAS_BLOB_RE.exec(path);
     if (!cas || !serveCas || !answers) { answerClosedDoor(res); return; }
     const cid = cas[1]!;
-    void boardOf().then(async (b) => {
-      const named = await servableOf(b.doc());
-      const page = named.has(cid) || inSeed(cid) ? null : (await args.bases?.())?.get(cid);
-      const held = page === undefined ? null : read(cid);
-      const bytes = held !== null && (page === null || opensAsPage(held, cid, page!)) ? held : null;
+    void door().then((serve) => serve(cid)).then((bytes) => {
       if (!bytes) { answerClosedDoor(res); return; }
       res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/octet-stream", "cache-control": "public, immutable, max-age=31536000" });
       if (req.method === "HEAD") res.end(); else res.end(Buffer.from(bytes));

@@ -20,6 +20,7 @@ import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@
 import { realmPace } from "@lararium/mesh/ahi-ka";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { verifyCidBytes, makeCidResolver, type CasHolder, type CasTransitTransport } from "@lararium/mesh/cas-transit";
+import { gatherCasPack } from "@lararium/mesh/cas-pack";
 import { type CabalRealmMaintenanceProvenance } from "@lararium/mesh/cabal-realm-clock";
 import { runtimeCasOverride } from "./lares-config.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
@@ -286,9 +287,12 @@ async function* mergeDiscoveries(answers: ReturnType<CasTransitTransport["discov
 /** The Herm shore a vessel dials for public bytes — `LAR_HERM_SHORE` (`http://host:port`, the Herm's read-face);
  *  unset → no leg (the fleet alone, exactly as before). */
 export function hermCasTransitFromEnv(env: NodeJS.ProcessEnv = process.env): CasTransitTransport | null {
-  const url = env["LAR_HERM_SHORE"];
-  return url && url.length > 0 ? hermCasTransit(url) : null;
+  const url = hermShoreFromEnv(env);
+  return url !== null ? hermCasTransit(url) : null;
 }
+
+/** That shore's origin, with no slash at its end; null where none is named. */
+export const hermShoreFromEnv = (env: NodeJS.ProcessEnv = process.env): string | null => env["LAR_HERM_SHORE"]?.replace(/\/+$/, "") || null;
 
 /**
  * The vessel's `cas` capability over its CAS dirs, fixed at construction: the replica cache first, the CORPUS store
@@ -303,29 +307,45 @@ export function makeNodeCasResolver(opts: {
   /** Every realm's offerings (`offeredBlobReader`): the fourth local tier, read in place, so a cache dropped whole refetches an
    *  offered body from git. */
   readonly offered?: (cid: string) => Uint8Array | null;
-  /** The holding realm's held refs (`heldBlobReader`): the fifth local tier, so a body a live record pins (a founding member, a
-   *  held floor's closure, promoted code) refetches from git once the cache drops whole. */
+  /** The house's git (`houseGitReader`): the fifth local tier, so a body a live record pins (a founding member, a held floor's
+   *  closure, promoted code) refetches from the holding realm's refs once the cache drops whole, and a canon page a floor names
+   *  reads out of the checkout's own history. */
   readonly held?: (cid: string) => Uint8Array | null;
   /** The forge's shards (`shardBlobReader`): the sixth local tier, so a shard's text reads from the checkout's git and rests nowhere else. */
   readonly shards?: (cid: string) => Uint8Array | null;
   /** Where a body the shore carried in rests before the cache takes it (`offerBody` into the receiving realm): a peer's blob
    *  ahead of its bag rests in git, never in the replica cache alone. */
   readonly offer?: (bytes: Uint8Array) => void;
+  /**
+   * THE PAGES THE BOOT'S CENSUS FOUND IN NO HOME, and the peer that may hold them. The first ask for any of them brings them all in one
+   * pack (`gatherCasPack`), and every later ask reads what landed. A peer that sent a whole pack has answered for each page it left
+   * out, so nobody asks it again before the next start; a peer that sent nothing gets asked again.
+   */
+  readonly travelling?: { readonly pages: ReadonlySet<string>; readonly origin: string };
 }): (cid: string) => Promise<Uint8Array | null> {
   const { cidDir, corpusCasDir, shore, library, offered, held, shards, offer } = opts;
   const local = (cid: string): Uint8Array | null =>
     readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? offered?.(cid) ?? held?.(cid) ?? shards?.(cid) ?? null;
   if (!shore) return async (cid) => local(cid);
-  return makeCidResolver(local, shore, (cid, bytes) => { offer?.(bytes); writeCasEntriesFs([{ cid, bytes }], cidDir); });
+  const single = makeCidResolver(local, shore, (cid, bytes) => { offer?.(bytes); writeCasEntriesFs([{ cid, bytes }], cidDir); });
+  const { travelling } = opts;
+  if (!travelling) return single;
+  let gathered: Promise<ReadonlySet<string> | null> | null = null;
+  return async (cid) => {
+    if (!travelling.pages.has(cid)) return single(cid);
+    const unheld = await (gathered ??= gatherCasPack(travelling.pages, travelling.origin, (members) => { writeCasEntriesFs(members.map(([at, bytes]) => ({ cid: at, bytes })), cidDir); })
+      .then((lacks) => { if (lacks?.size === travelling.pages.size) gathered = null; return lacks; }));
+    return unheld?.has(cid) ? null : single(cid);
+  };
 }
 
 /**
- * A BODY OFF THE SHELF, ELSE OUT OF GIT, laid back as it reads. The shelf serves as a cache, and an island opens its files by cid with
+ * A BODY OFF THE SHELF, ELSE OUT OF GIT, laid back as it reads; a shelved file that hashes to another name reads as gone. The shelf serves as a cache, and an island opens its files by cid with
  * no git at hand: so a start that finds a floor's manifest, offering or plugin gone lays it back before any island asks for it.
  */
 export function shelfOrHeld(casDir: string, held: (cid: string) => Uint8Array | null, laid: (cid: string) => void): (cid: string) => Uint8Array | null {
   return (cid) => {
-    const shelved = readCasBlobFromFs(cid, casDir);
+    const shelved = readVerifiedCasBlobFromFs(cid, casDir);
     if (shelved !== null) return shelved;
     const bytes = held(cid);
     if (bytes === null) return null;

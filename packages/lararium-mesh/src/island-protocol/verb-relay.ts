@@ -82,7 +82,7 @@ export interface WikiGrant {
   readonly asker?: Hand;
   /** The realm names an address folds over: each face's daemon wiki, and each wiki the house labels. */
   readonly faceRealms?: Readonly<Record<string, string>>;
-  readonly realmLabels?: ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
+  readonly realmLabels?: ReadonlyArray<import("../island.js").RealmWord>;
   /** What the door read of this one ask. Absent where no door placed it. */
   readonly ask?: WikiGrantAsked;
 }

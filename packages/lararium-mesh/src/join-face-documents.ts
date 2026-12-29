@@ -13,14 +13,17 @@
 import type { Repo } from "@automerge/automerge-repo";
 import type { LarDoc } from "./base-doc.js";
 import { buildCeremonyTiddlers } from "./cold-boot-ceremony.js";
-import { IDENTITIES_NAMESPACE } from "./lar-uris.js";
+import { circleTiddlerUri, IDENTITIES_NAMESPACE } from "./lar-uris.js";
 import { MEMBER_ADD_PREFIX } from "./social-tiddlers.js";
 import { heldDocOf } from "./persona-act-board.js";
-import { storedRecord } from "./stored-record.js";
+import { setFields, storedRecord } from "./stored-record.js";
 import { plainRecordOrNull, ownEntry } from "./stored-value.js";
 import { parseAutomergeUrl, type AutomergeUrl } from "@automerge/automerge-repo";
 
 type DocHandle = import("@automerge/automerge-repo").DocHandle<LarDoc>;
+
+/** Whether the document holds `title` now. */
+const standsIn = (handle: DocHandle, title: string): boolean => plainRecordOrNull(ownEntry((handle.doc() as LarDoc | undefined)?.tiddlers, title)) !== null;
 
 /** This device's ceremony entries into one shared document; true where a new entry landed. An entry standing is never overwritten. */
 async function writeOwnEntries(handle: DocHandle, which: "identities" | "circles", atomKey: string, displayName?: string): Promise<boolean> {
@@ -31,17 +34,19 @@ async function writeOwnEntries(handle: DocHandle, which: "identities" | "circles
       const standing = plainRecordOrNull(ownEntry(doc.tiddlers, t.title));
       if (standing) {
         // A circle the face already holds (the founder's `operators`) gains THIS device's own membership dot, add-only: the joinee's
-        // dot is a replica-keyed key no other device writes, so the merge never overwrites or removes another member. The record
-        // is read and rewritten through the stored-value doors.
+        // dot is a replica-keyed key no other device writes. Each dot lands as its own field INSIDE the standing record: a whole record stored
+        // again would conflict with another device joining at the same moment, and the merge would show one of the two.
         if (t.bag !== IDENTITIES_NAMESPACE) {
           const dots = Object.entries(t.fields).filter(([field]) => field.startsWith(MEMBER_ADD_PREFIX) && !(field in standing.tiddler));
           if (dots.length > 0) {
-            doc.tiddlers[t.title] = storedRecord({ tiddler: { ...standing.tiddler, ...Object.fromEntries(dots) }, ...(standing.meta ? { meta: standing.meta } : {}) });
+            setFields(doc, t.title, Object.fromEntries(dots));
             wrote = true;
           }
         }
         continue;
       }
+      // A JOINING DEVICE FOUNDS NO CIRCLE: the founder's stands in this document, or arrives a change later. Two founded circles would conflict whole.
+      if (which === "circles") continue;
       doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } });
       wrote = true;
     }
@@ -75,16 +80,26 @@ export function joinFaceDocumentsOnArrival(
   repo: Repo, urls: { readonly identities: string; readonly circles: string }, atomKey: string, displayName?: string,
 ): { readonly stop: () => void } {
   const unsubscribes: Array<() => void> = [];
+  const circle = circleTiddlerUri("operators");
   let stopped = false;
   for (const which of ["identities", "circles"] as const) {
     const progress = repo.findWithProgress(urls[which] as AutomergeUrl);
-    let written = false;
-    const arrive = (state: ReturnType<typeof progress.peek>): void => {
-      if (stopped || written || state.state !== "ready") return;
-      written = true;
-      // A progress listener cannot wait, so a refused store ends here, in the log.
-      void writeOwnEntries(state.handle as unknown as DocHandle, which, atomKey, displayName)
+    let held = false;
+    const join = (handle: DocHandle): void => {
+      // A listener cannot wait, so a refused store ends here, in the log.
+      void writeOwnEntries(handle, which, atomKey, displayName)
         .catch((e: unknown) => console.warn(`[join-face-documents] the ${which} document refused this device's entry: ${e instanceof Error ? e.message : String(e)}`));
+    };
+    const arrive = (state: ReturnType<typeof progress.peek>): void => {
+      if (stopped || held || state.state !== "ready") return;
+      held = true;
+      const handle = state.handle as unknown as DocHandle;
+      join(handle);
+      if (which === "identities" || standsIn(handle, circle)) return;
+      // The document can arrive a change ahead of its circle: the dot waits for the founder's.
+      const onChange = (): void => { if (stopped || !standsIn(handle, circle)) return; handle.off("change", onChange); join(handle); };
+      handle.on("change", onChange);
+      unsubscribes.push(() => { handle.off("change", onChange); });
     };
     unsubscribes.push(progress.subscribe(arrive));
     arrive(progress.peek());

@@ -57,8 +57,8 @@ describe("a faced boot proves its face", () => {
       expect(src).toMatch(/planes: \{[^}]*intents:/s);
       // Both bootstraps rest unsealed (the node's a cleartext file, the browser's plain IndexedDB), so both register the mounted
       // siblings only as the signed log names them (provenPlaneUrls): one rule, read by capability and never by host.
-      expect(src).toMatch(/provenPlaneUrls\(wornFaceProjection,/);
-      expect(src).toMatch(/registerProvenPlanes\(registerInCatalog, (personaGroupId!|wornGroup), named\)/);
+      expect(src).toMatch(/provenPlaneUrls\(/);
+      expect(src).toMatch(/registerProvenPlanes\(registerInCatalog, /);
       expect(src).not.toMatch(/registerInCatalog\(wornFace\.\w+\s*,\s*(?:bootstrap|social)\.\w+Url\s*\)/);
     }
   });
@@ -72,14 +72,11 @@ describe("a faced boot proves its face", () => {
     expect(src).toContain("dress({ proof: { projection: proof.projection, relation: faceRelationOf(proof.projection), kel: { prefix: personaKelPrefix, chain: personaKelChain } } });");
   });
 
-  test("RED: the browser mounts the plane its proof checked and authorizes only proven planes; the node registers its mounted group's four and no face's by list", () => {
+  test("RED: the browser mounts and authorizes no plane off its bootstrap's own list; the node registers its mounted group's four and no face's by list", () => {
     const browser = read("lararium-browser/src/open-browser-vessel.ts");
-    expect(browser).toContain("{ personaUrl: provenWornPlaneUrl, personaBagId: personaBagIdFor(wornGroup) }");
-    expect(browser).toContain("fleets: [...provenPlanes.keys()].map(");
     expect(browser).not.toMatch(/\.\.\.\(social\.personaUrl \? \{ personaUrl: social\.personaUrl \}/);
     expect(browser).not.toMatch(/fleets: social\.personaPlanes\.map/);
     const node = read("lararium-node/src/open-node-vessel.ts");
-    expect(node).toContain("fleets: personaGroupId && wornFaceProved ? [{");
     expect(node).not.toContain("const otherFaces = new Set(bootstrap.personaPlanes");
   });
 

@@ -18,6 +18,9 @@
 import { describe, expect, test } from "vitest";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import * as Automerge from "@automerge/automerge";
+import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
+import { handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
@@ -25,6 +28,8 @@ import { householdShareEntries, SHARE_PENDING_PREFIX, type ShareEntry } from "@l
 import { applyShares, handedEntry, handedLocks, madeItsOwn, type ShareLitFace } from "../src/share-apply.js";
 
 const NOTES = bagUri("notes"), SDM = bagUri("sdm");
+/** Where a reader's catalog names the owner's `notes`: under the slug its key computes. */
+const THEIRS = handedSlugOf("owner", "notes"), THEIR_NOTES = bagUri(THEIRS), THEIR_RECIPE = recipeUri("catalog", THEIRS);
 const half = (entries: Record<string, string> = {}) => {
   const doc = emptyLarDoc() as LarDoc;
   for (const [bag, url] of Object.entries(entries)) doc.tiddlers[bag] = storedLarRecord(bag, { text: url, kind: "registry" }, "test") as never;
@@ -134,10 +139,10 @@ describe("the share config lands", () => {
       flag: { set: async () => {}, clear: async () => {} },
     });
     expect(await run(0)).toMatchObject({ granted: 1, carried: 1, pending: 0 });
-    expect([...carried.values()].map((c) => c.bag).sort()).toEqual([NOTES, RECIPE].sort());
+    expect([...carried.values()].map((c) => c.bag).sort()).toEqual([THEIR_NOTES, THEIR_RECIPE].sort());
     expect(await run(1)).toMatchObject({ lifted: 2 });
-    expect(JSON.stringify(granteeHalf.doc().tiddlers[RECIPE])).toContain("recipe");
-    expect(JSON.stringify(granteeHalf.doc().tiddlers[NOTES])).toContain("automerge:notesDoc");
+    expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE])).toContain("recipe");
+    expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_NOTES])).toContain("automerge:notesDoc");
     // CONTROL: both halves open in one island (a rig, or a face that holds both): the recipe entry lands directly.
     const direct = half();
     await applyShares({
@@ -145,7 +150,7 @@ describe("the share config lands", () => {
       faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => direct }],
       grant: async () => {}, flag: { set: async () => {}, clear: async () => {} },
     });
-    expect(Object.keys(direct.doc().tiddlers).sort()).toEqual([NOTES, RECIPE].sort());
+    expect(Object.keys(direct.doc().tiddlers).sort()).toEqual([THEIR_NOTES, THEIR_RECIPE].sort());
   });
 
   test("RED SA6 — an entry whose bag no open catalog half names owes nothing here, and the landing names it instead of answering a bare zero", async () => {
@@ -384,7 +389,7 @@ describe("the share config lands", () => {
       grant: async () => ({ fresh: false }),
       flag: { set: async () => {}, clear: async () => {} },
     });
-    const granteeRecipe = () => JSON.stringify(granteeHalf.doc().tiddlers[RECIPE]);
+    const granteeRecipe = () => JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE]);
     await run(0);
     await run(1);
     expect(granteeRecipe()).toContain("first");
@@ -422,24 +427,24 @@ describe("the share config lands", () => {
       grant: async () => ({ fresh: false }),
       flag: { set: async () => {}, clear: async () => {} },
     });
-    const granteeRecipe = () => JSON.stringify(granteeHalf.doc().tiddlers[RECIPE]);
+    const granteeRecipe = () => JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE]);
     await run(0); await run(1);
     expect(granteeRecipe()).toContain("first");
     // The owner's entry moves and carries; meanwhile the grantee edits its own copy (a layer of its own, `lares wiki add-bag`).
     ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("second"); });
     await run(0);
-    granteeHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("grantee-own"); });
+    granteeHalf.change((d) => { d.tiddlers[THEIR_RECIPE] = storedLarRecord(THEIR_RECIPE, { text: JSON.stringify({ bags: ["grantee-own"] }), kind: "recipe" }, "test") as never; });
     // The older carry lifts at the grantee's wear: the newer edit stands, and the landing names the entry.
-    expect(await run(1)).toMatchObject({ kept: [RECIPE] });
+    expect(await run(1)).toMatchObject({ kept: [THEIR_RECIPE] });
     expect(granteeRecipe()).toContain("grantee-own");
     // Both halves open: the edit still stands over the owner's newer entry, named.
     ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("third"); });
-    expect(await run("both")).toMatchObject({ kept: [RECIPE] });
+    expect(await run("both")).toMatchObject({ kept: [THEIR_RECIPE] });
     expect(granteeRecipe()).toContain("grantee-own");
     // CONTROL: the bag entry the grantee never touched still refreshes when its owner moves it.
     ownerHalf.change((d) => { d.tiddlers[NOTES] = storedLarRecord(NOTES, { text: "automerge:notesDocTwo", kind: "registry" }, "test") as never; });
     await run("both");
-    expect(JSON.stringify(granteeHalf.doc().tiddlers[NOTES])).toContain("automerge:notesDocTwo");
+    expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_NOTES])).toContain("automerge:notesDocTwo");
   });
 
   test("a named face that stands shut keeps its working layer seat: the landing says it went unheard; CONTROL: with every face lit nobody goes unheard", async () => {
@@ -531,14 +536,15 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     expect(out.waiting).toEqual([]);
   });
 
-  test("RED SA14 — a face that made its own `notes` and gets handed another maker's keeps its own whole, takes no seat, and the landing names both; its own wear says the same; CONTROL: a face with none takes the shared one", async () => {
+  test("RED SA14 — a face that made its own `notes` and gets handed another maker's holds both, each whole: its own under the word, the handed one under the slug its key computes, seated and named alike whether its half opened at once or at its own wear; a replay moves nothing; CONTROL: a face with none takes it under that same slug", async () => {
     const RECIPE = recipeUri("catalog", "notes");
     const recipeOf = (bags: string) => storedLarRecord(RECIPE, { text: JSON.stringify({ bags: [bags] }), kind: "recipe" }, "test") as never;
     const land = async (own: Record<string, string>, shut: boolean) => {
       const ownerHalf = half({ [NOTES]: "automerge:theirNotes" }), granteeHalf = half(own);
       ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeOf("theirs"); });
       if (own[NOTES]) granteeHalf.change((d) => { d.tiddlers[RECIPE] = recipeOf("mine"); });
-      const before = JSON.stringify(granteeHalf.doc().tiddlers), seats: number[] = [], guests: number[][] = [];
+      const mine = () => JSON.stringify([granteeHalf.doc().tiddlers[NOTES], granteeHalf.doc().tiddlers[RECIPE]]);
+      const before = mine(), seats: number[] = [], guests: Array<[string, number[]]> = [];
       const carried = new Map<string, { bag: string; entry: never }>();
       const run = (worn: 0 | 1 | "both") => applyShares({
         entries: async () => [{ slug: "notes", kind: "wiki", read: "reader", write: "reader", owner: "owner" }], salt: "salt",
@@ -551,31 +557,75 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
           list: async (group) => group === "g1" ? [...carried.values()] : [],
           clear: async (_group, bag) => { carried.delete(bag); },
         },
-        grant: async (g) => { seats.push(g.grantee); return { fresh: true, locks: ["theirLock"] }; },
-        workingLayer: async (entry, _owner, members) => { guests.push(members.map((m) => m.handleIndex)); return { slug: entry.slug, members: members.length, removed: [] }; },
+        grant: async (g) => { const fresh = !seats.includes(g.grantee); seats.push(g.grantee); return { fresh, locks: ["theirLock"] }; },
+        workingLayer: async (entry, owner, members) => { guests.push([owner.handedAs, members.map((m) => m.handleIndex)]); return { slug: entry.slug, members: members.length, removed: [] }; },
         flag: { set: async () => {}, clear: async () => {} },
       });
       if (shut) await run(0);
-      const out = await run(shut ? 1 : "both");
-      return { out, seats, guests, carried, unmoved: JSON.stringify(granteeHalf.doc().tiddlers) === before, text: JSON.stringify(granteeHalf.doc().tiddlers) };
+      const out = await run(shut ? 1 : "both"), whole = JSON.stringify(granteeHalf.doc().tiddlers);
+      if (shut) await run(0);
+      const again = await run(shut ? 1 : "both");
+      return { out, again, seats, guests, unmoved: mine() === before, still: JSON.stringify(granteeHalf.doc().tiddlers) === whole, doc: granteeHalf.doc() };
     };
-    const beside = await land({ [NOTES]: "automerge:myNotes" }, false);
-    expect(beside.unmoved, "my own wiki keeps its document, its recipe and its locks").toBe(true);
-    expect(beside.out).toMatchObject({ sameWord: [{ slug: "notes", grantee: 1 }], pending: 1, granted: 0 });
-    expect(beside.out.kept, "nobody edited a copy").toBeUndefined();
-    expect(beside.seats).toEqual([]);
-    expect(beside.guests, "no other maker's layer lands under my word").toEqual([[]]);
-
-    const lifted = await land({ [NOTES]: "automerge:myNotes" }, true);
-    expect(lifted.unmoved).toBe(true);
-    expect(lifted.out).toMatchObject({ sameWord: [{ slug: "notes", grantee: 1 }], lifted: 0 });
-    expect([...lifted.carried.keys()].sort(), "the shared wiki waits whole").toEqual([NOTES, RECIPE].sort());
-
-    for (const shut of [false, true]) {
-      const free = await land({}, shut);
-      expect(free.text, "CONTROL").toContain("automerge:theirNotes");
-      expect(free.out.sameWord, "CONTROL").toBeUndefined();
+    for (const shut of [false, true]) for (const own of [{ [NOTES]: "automerge:myNotes" }, {}] as Record<string, string>[]) {
+      const at = await land(own, shut), what = `${shut ? "carried" : "at once"}, ${own[NOTES] ? "beside its own" : "CONTROL: with none of its own"}`;
+      expect([at.unmoved, at.still], `${what}: its own keeps every byte, and a replay moves nothing`).toEqual([true, true]);
+      expect([at.out.sameWord, at.out.kept, at.again.moved], what).toEqual([undefined, undefined, 0]);
+      expect(JSON.stringify(at.doc.tiddlers[THEIR_NOTES]), what).toContain("automerge:theirNotes");
+      expect(Object.keys(at.doc.tiddlers).sort(), what).toEqual([...(own[NOTES] ? [NOTES, RECIPE] : []), THEIR_NOTES, THEIR_RECIPE].sort());
+      expect(handedWikisOf(at.doc), what).toEqual([{ slug: THEIRS, word: "notes", maker: "owner" }]);
+      expect(handedLocks(at.doc.tiddlers[THEIR_NOTES] as never), what).toEqual(["theirLock"]);
+      expect([at.seats.length > 0, at.guests[0]], `${what}: the reader takes its seat, and the layer reads under the same slug`).toEqual([true, [THEIRS, [1]]]);
     }
+  });
+
+  test("a shared BAG of a word its reader already holds waits, named: a lone bag names no maker's word, so nothing tells two apart", async () => {
+    const ownerHalf = half({ [NOTES]: "automerge:theirNotes" }), granteeHalf = half({ [NOTES]: "automerge:myNotes" }), before = JSON.stringify(granteeHalf.doc().tiddlers);
+    const out = await applyShares({ entries: async () => entries, faces: twoFaces(ownerHalf, granteeHalf), salt: "salt", flag, grant: async () => { throw new Error("no seat lands"); } });
+    expect(out).toMatchObject({ sameWord: [{ slug: "notes", grantee: 1 }], pending: 1, granted: 0 });
+    expect(JSON.stringify(granteeHalf.doc().tiddlers)).toBe(before);
+  });
+
+  test("RED SA18 — two devices of one face apart, one handed the wiki before it made its own and one after, meet with both wikis whole under one pair of slugs", async () => {
+    const ownerHalf = half({ [NOTES]: "automerge:theirNotes" });
+    ownerHalf.change((d) => { const at = recipeUri("catalog", "notes"); d.tiddlers[at] = storedLarRecord(at, { text: "{}", kind: "recipe" }, "test") as never; });
+    const began = Automerge.from(emptyLarDoc() as unknown as Record<string, unknown>);
+    const device = (actor: string) => {
+      let doc = Automerge.clone(began, { actor });
+      return { doc: () => doc as unknown as LarDoc, change: (fn: (d: LarDoc) => void) => { doc = Automerge.change(doc, fn as never); }, raw: () => doc };
+    };
+    const hear = (at: ReturnType<typeof device>) => applyShares({
+      entries: async () => [{ slug: "notes", kind: "wiki", read: "writer", write: "", owner: "owner" }], salt: "salt", flag, grant: async () => ({ fresh: true, locks: ["lock-a"] }),
+      faces: twoFaces(ownerHalf, at as unknown as ReturnType<typeof half>),
+    });
+    const make = (at: ReturnType<typeof device>) => at.change((d) => { for (const title of [NOTES, recipeUri("catalog", "notes")]) d.tiddlers[title] = storedLarRecord(title, { text: "automerge:myNotes" }, "test") as never; });
+    const first = device("aa"), second = device("bb");
+    await hear(first); make(first);
+    make(second); await hear(second);
+    const texts = (doc: unknown) => Object.fromEntries(Object.entries((doc as LarDoc).tiddlers).filter(([title]) => title === NOTES || title === THEIR_NOTES).map(([title, entry]) => [title, String((plainRecordOrNull(entry as never))!.tiddler.text)]));
+    const met = [Automerge.merge(Automerge.clone(first.raw()), second.raw()), Automerge.merge(Automerge.clone(second.raw()), first.raw())];
+    for (const doc of met) {
+      expect(texts(doc)).toEqual({ [NOTES]: "automerge:myNotes", [THEIR_NOTES]: "automerge:theirNotes" });
+      expect(handedWikisOf(doc as unknown as LarDoc)).toEqual([{ slug: THEIRS, word: "notes", maker: "owner" }]);
+      expect(madeItsOwn(doc as unknown as LarDoc, "notes")).toBe(true);
+    }
+  });
+
+  test("RED SA19 — two makers each hand one face a wiki named `notes`, and it made none: both land, and an unshare of one leaves the other's carry", async () => {
+    const reader = half({}), carried = new Map<string, { bag: string; entry: never }>();
+    const entries: ShareEntry[] = ["zero", "one"].map((owner) => ({ slug: "notes", kind: "wiki", read: "two", write: "", owner }));
+    const land = (open: boolean, unshare?: string[]) => applyShares({
+      entries: async () => entries, salt: "salt", flag, grant: async () => ({ fresh: true, locks: [] }), revoke: async () => {}, ...(unshare ? { unshare } : {}),
+      carry: { put: async (_g, bag, entry) => { carried.set(bag, { bag, entry: entry as never }); }, list: async (g) => g === "g2" ? [...carried.values()] : [], clear: async (_g, bag) => { carried.delete(bag); } },
+      faces: ["zero", "one", "two"].map((key, handleIndex) => ({ handleIndex, key, petname: key, group: `g${handleIndex}`, catalog: async () => handleIndex < 2 ? half({ [NOTES]: `automerge:${key}` }) : open ? reader : null })),
+    });
+    const at = (key: string) => bagUri(handedSlugOf(key, "notes"));
+    expect((await land(false)).sameWord).toBeUndefined();
+    expect([...carried.keys()].sort()).toEqual([at("zero"), at("one")].sort());
+    await land(false, ["zero/notes"]);
+    expect([...carried.keys()]).toEqual([at("one")]);
+    await land(true);
+    expect(Object.keys(reader.doc().tiddlers).sort()).toEqual([at("zero"), at("one")].sort());
   });
 
   test("RED SA16 — two faces each share a `notes` of their own: each landing grants its maker's document, a reader of both keeps the first whole and hears of the second, and one unshare leaves the other", async () => {
@@ -618,13 +668,15 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
       ],
       grant: async () => ({ fresh: true, locks: ["ours"] }), flag: { set: async () => {}, clear: async () => {} },
     });
-    const standing = (sibling: ReturnType<typeof half>) => JSON.parse(JSON.stringify(sibling.doc().tiddlers[NOTES])) as { tiddler: { text: unknown } };
+    const standing = (sibling: ReturnType<typeof half>) => JSON.parse(JSON.stringify(sibling.doc().tiddlers[THEIR_NOTES])) as { tiddler: { text: unknown } };
     for (const device of [first, second]) {
       expect(await land(device)).toMatchObject({ granted: 1, pending: 0 });
       const before = JSON.stringify(device.doc().tiddlers);
       expect((await land(device)).sameWord, "the sibling made none of its own").toBeUndefined();
       expect(JSON.stringify(device.doc().tiddlers), "a replay moves nothing").toBe(before);
       expect(madeItsOwn(device.doc(), "notes")).toBe(false);
+      const book = islandBookOfRecords(derivedIslandLabels([], [], handedWikisOf(device.doc())));
+      expect(book.spaceOf("notes"), "the sibling types the wiki's own word and reaches it").toBe(THEIRS);
     }
     expect(standing(first), "both devices name one document under one entry").toEqual(standing(second));
     expect(JSON.stringify(standing(first).tiddler.text)).toContain("automerge:ours");

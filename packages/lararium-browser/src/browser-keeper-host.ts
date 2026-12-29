@@ -44,7 +44,7 @@ import {
   openedCustodySlot, overwriteBrowserCustody, sealBrowserKeystore, unbindBrowserCustodySlot, unlockBrowserCustody, type ConfirmDoor,
 } from "./browser-custody.js";
 import {
-  bindFirstFaceSlot, clearFaceCustody, dropUnstoodFace, faceKeyOpens, faceRecordNames, heldFaceEntries, lockFaceCustody, nameFace, onFaceIndex, onFaceSeat,
+  bindFirstFaceSlot, clearFaceCustody, dropUnstoodFace, faceKeyOpens, faceRecordNames, heldFaceEntries, heldFaceTabs, lockFaceCustody, nameFace, noteFaceOpenedBy, onFaceIndex, onFaceSeat,
   overwriteEveryFaceCustody, readFaceIndexEntries, standUnnamedFace, unlockFaceCustody,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
@@ -53,7 +53,8 @@ import { admitFloor, admitImage, gateRoots, readAdmittedRoots, isFloorManifest, 
 import { readInviteSeed } from "./browser-invite-seed.js";
 import { floorNexusOf } from "./browser-floor-read.js";
 import { proveCustodyRoute, readCustodyStanding } from "./browser-custody-proof.js";
-import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
+import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree, seatWardWorkerSpawn } from "./browser-ward.js";
+import type { WardWorkerSpawn } from "./page-ward.js";
 import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
 import { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
 import { BrowserRekeyRefused, rekeyBrowserCustody } from "./browser-custody-rekey.js";
@@ -121,6 +122,7 @@ const ACTS: Readonly<Record<string, Act>> = {
   "face.name": (idb, [unnamed, face]) => nameFace(idb, unnamed as string, face as string),
   "face.unlock": (idb, [face, credentials]) => unlockFaceCustody(idb, face as string, credentials as Parameters<typeof unlockFaceCustody>[2]),
   "face.clear": clearAct((idb, [face, credentials], confirm) => clearFaceCustody(idb, face as string | null, credentials as Parameters<typeof clearFaceCustody>[2], confirm)),
+  "face.opened-by": (idb, [face, tab]) => noteFaceOpenedBy(idb, face as string, tab as string),
   "face.drop-unstood": (idb, [face, minted]) => dropUnstoodFace(idb, face as string, minted as readonly string[]),
   "ward.sign": (idb, [faceTree, route, bytes]) => browserWardSignOnTree(idb, faceTree as string, route as Credential, bytes as Uint8Array),
   "ward.key-sign": (idb, [group, route, bytes]) => browserWardKeySign(idb, group as string, route as Credential, bytes as Uint8Array),
@@ -187,7 +189,7 @@ export interface KeeperHandStatus {
   readonly roots?: AdmittedRoots;
 }
 
-export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = {}): {
+export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader; /** How a ward act's worker starts, where this scope offers no `Worker`. */ readonly spawnWard?: WardWorkerSpawn } = {}): {
   serve(port: KeeperActPort, report?: KeeperDoorReport): void;
   stores(): readonly string[];
   /** THE HAND DOOR (the page's own, never a vessel's): `status` reads the keeper; `lock` with face ordinals closes each in two
@@ -196,6 +198,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
    *  than one. */
   hand(verb: KeeperHandVerb, args?: KeeperHandArgs): Promise<unknown>;
 } {
+  if (opts.spawnWard) seatWardWorkerSpawn(opts.spawnWard);
   const stores = new Map<string, Promise<StoreKeeper>>();
   /** Every route a ticket names, with the store and the act door it was read for. */
   const routes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly credential: Credential; readonly painted: PaintedAsk | null }>();
@@ -277,7 +280,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
   };
 
   const mirrorOf = (idbName: string, k: StoreKeeper): KeeperMirrorWire => ({
-    place: browserCustodyUnlocked(idbName), slot: openedCustodySlot(idbName), faces: heldFaceEntries(idbName), index: k.index,
+    place: browserCustodyUnlocked(idbName), slot: openedCustodySlot(idbName), faces: heldFaceEntries(idbName), tabs: heldFaceTabs(idbName), index: k.index,
     ...(k.floors !== null ? { floors: k.floors.map((f) => ({ nexus: f.nexus, manifest: f.manifest })) } : {}),
     ...(k.server?.worn?.() !== undefined ? { worn: k.server.worn!()! } : {}),
   });

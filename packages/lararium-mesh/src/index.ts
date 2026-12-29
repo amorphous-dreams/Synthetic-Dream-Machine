@@ -38,6 +38,7 @@ export * from "./document-id.js";
 export * from "./floor-manifest.js";
 export * from "./floor-envelope.js";
 export * from "./floor-overlay.js";
+export { oneMerge, type OneMerge } from "./one-merge.js";
 export * from "./floor-offering.js";
 export * from "./floor-bag.js";
 export * from "./cas.js";
@@ -218,6 +219,7 @@ export {
 } from "./persona-group-ring.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export { nameFor, shortKey, type NameAsk } from "./name-for.js";
+export { handedSlugOf, handedWikiOf, handedWikisOf, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";
 export { PULAMA_BOARD, boardLinesOf, boardText, leiBoardLines, leiBoardVerb, leiKey, type LeiBoardLine, type LeiGiver, type LeiShowLine } from "./pulama-board.js";
@@ -750,7 +752,7 @@ export * from "./replica-rebuild.js";
 export * from "./stage-roots.js";
 
 export { slotSourceAnswers, type SlotAsk, type SlotAnswer } from "./island-protocol/slot-wire.js";
-export { casPackHeader, casPackIndex } from "./cas-pack.js";
+export { CAS_PACK_ROUTE, casPackArrived, casPackAsk, casPackHeader, casPackIndex, gatherCasPack, readCasPackAsk } from "./cas-pack.js";
 export { canonDocUrl, layerDocUrl, wikiAddressKey, LayerAddressRefused, privateDocUrl } from "./layer-address.js";
 export { wikiVerbs, type WikiVerbPorts } from "./wiki-verbs.js";
 export { HOLD_LIST_TITLE, holdListFilter, readHoldList, holdListWith, holdListWithout } from "./hold-list.js";

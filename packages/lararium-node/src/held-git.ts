@@ -48,8 +48,12 @@
  * commit over the union (`git fast-import`, one process per hold). The cid stays sha-256 over the raw bytes, never git's oid;
  * the tree entry's name joins the two, and every read hashes the bytes back to the cid before it answers.
  *
- * THE STAND'S CENSUS (`holdNamed`) walks each named root's closure by content, resolves every cid from the held refs, the
- * replica cache and the shipped genesis, writes into git each body it found outside every ref (the ingest that carries a
+ * ONE PLACE ANSWERS A BODY BY CID (`houseBodyReader`): the shelf, then the house's git (`houseGitReader`: the held refs, the checkout
+ * commits they name, then a canon page cut out of the checkout's own history, `canon-git-reader`). The vessel's cas door, the page's
+ * `/cas` door, the floor acts and the census all read there.
+ *
+ * THE STAND'S CENSUS (`holdNamed`) walks each named root's closure by content, resolves every cid from those same homes
+ * and the shipped genesis, writes into git each body it found outside every ref (the ingest that carries a
  * cache-only body home), lays each body the cache lacks back into it, and answers the misses by class and cid.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/blob-carriage
@@ -58,16 +62,15 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readlinkSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
+import { readFloorIndex, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { listGitRefs, readGitBlobByOid, readGitRef, readGitTreeBlobs } from "./git-tree-reader.js";
 import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, layReplicaEntriesFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
-import { daemonGenesisDir } from "./lares-config.js";
+import type { CanonGit } from "./canon-git-reader.js";
 import { RECEIVING_REALM } from "./offering.js";
 import { initRealmPool } from "./pool-tree.js";
-import { larRealmsHome } from "./vessel-paths.js";
 
 /** The ref namespace every held body rests under. */
 export const HELD_REFS = "refs/held";
@@ -96,6 +99,8 @@ export interface HeldHomes {
   readonly genesisGit?:    string | null;
   /** The checkout commit the founding's seed witness pins (`genesisCommit`, `readGenesisPinCommit`); null for an image founding. */
   readonly genesisPin?:    string | null;
+  /** The canon pages this house's own git history holds (`houseCanonGit`); absent, a page rests in the other homes or nowhere. */
+  readonly canon?:         CanonGit;
 }
 
 /** The refs whose history never rewrites: a commit they reach keeps every genesis body it carried. */
@@ -179,17 +184,6 @@ export function genesisGitBodies(checkout: string): Map<string, string> {
     if (oid !== undefined && CID.test(cid) && line.slice(tab + 1) === `${GENESIS_CAS_PATH}/${cid}`) out.set(cid, oid);
   }
   return out;
-}
-
-/**
- * The homes a vessel's own holds take: the holding realm under the named house root, beside the cache `cacheDir` names, and the
- * checkout whose git tracks the house's resolved genesis (`genesisGitOf`), so a floor an accept or a release stages rests each
- * body develop carries there; an image's genesis names no checkout, and a config that refuses to resolve names none either.
- */
-export function vesselHeldHomes(cacheDir: string, genesisCasDir?: string | null): HeldHomes {
-  let genesisGit: string | null = null;
-  try { genesisGit = genesisGitOf(daemonGenesisDir()); } catch { /* no resolvable genesis: the hold copies whole */ }
-  return { realmRoot: holdingRealm(larRealmsHome()), cacheDir, genesisGit, ...(genesisCasDir !== undefined ? { genesisCasDir } : {}) };
 }
 
 type Body = { readonly cid: string; readonly bytes: Uint8Array };
@@ -417,6 +411,18 @@ export function heldBlobReader(realmRoot: string, checkout?: string | null): (ci
   };
 }
 
+/** A body by CID out of the house's git: the held refs and the checkout commits they name, then a canon page cut out of the history. */
+export function houseGitReader(homes: HeldHomes): (cid: string) => Uint8Array | null {
+  const held = heldBlobReader(homes.realmRoot, homes.genesisGit);
+  return (cid) => held(cid) ?? homes.canon?.bodyOf(cid) ?? null;
+}
+
+/** A BODY BY CID, FROM THE ONE PLACE: the shelf where its file still hashes to its name, else the house's git. */
+export function houseBodyReader(homes: HeldHomes): (cid: string) => Uint8Array | null {
+  const git = houseGitReader(homes);
+  return (cid) => readVerifiedCasBlobFromFs(cid, homes.cacheDir) ?? git(cid);
+}
+
 /** What one census read for one ref: how many cids it counted, which it carried into git or laid in the cache, which miss. */
 export interface HoldReading {
   readonly ref:      string;
@@ -427,10 +433,12 @@ export interface HoldReading {
   readonly rested:   readonly string[];
   readonly missing:  readonly { readonly class: HeldClass; readonly cid: string }[];
   /** The pages a record index names that no home holds yet. A mount stands without them and names them as arriving, so they refuse no stand. */
-  readonly travelling: readonly string[];
+  readonly travelling: readonly TravellingPage[];
 }
+/** A page a floor names and no home holds. */
+export interface TravellingPage { readonly cid: string; readonly title: string }
 
-type Node = { readonly cid: string; readonly as: "root" | "offering" | "index" | "leaf" | "page" };
+type Node = { readonly cid: string; readonly as: "root" | "offering" | "index" | "leaf" | "page"; readonly title?: string };
 /** A body whose own content names nothing further. */
 const ends = (node: Node): boolean => node.as === "leaf" || node.as === "page";
 
@@ -444,7 +452,8 @@ function closureOf(node: Node, bytes: Uint8Array): Node[] {
     return "refusal" in read ? [] : read.offering.blobs.map((b) => ({ cid: b.sha256, as: "leaf" as const }));
   }
   if (node.as === "index" || (node.as === "root" && opensWith(bytes, FLOOR_INDEX_HEAD))) {
-    try { return floorIndexEnvelopeCids(bytes, node.cid).map((cid) => ({ cid, as: "page" as const })); } catch { return []; }
+    const read = readFloorIndex(bytes, node.cid);
+    return "refusal" in read ? [] : Object.entries(read.index).map(([title, { cid }]) => ({ cid, as: "page" as const, title }));
   }
   if (node.as === "root" && opensWith(bytes, FLOOR_MANIFEST_HEAD)) {
     const read = readFloorManifest(bytes);
@@ -457,7 +466,8 @@ function closureOf(node: Node, bytes: Uint8Array): Node[] {
 /**
  * THE CENSUS OVER ONE PINNING RECORD: walk `roots` and their closure by content (a floor manifest names its offering and
  * record indexes; an offering, its plugin blobs; an index, its envelopes), resolve each cid from `staged`, the held refs, the
- * replica cache, the shipped genesis and that genesis's checkout history (`genesisGit`), and hold under `refs/held/<cls>/<key>` every cid the ref lacks: a body
+ * replica cache, the shipped genesis, the canon in the house's own git history (`canon`) and the genesis's checkout history
+ * (`genesisGit`), and hold under `refs/held/<cls>/<key>` every cid the ref lacks: a body
  * develop's history carries (`durableCheckoutBodies`) rests there and the ref names the commit (`rests-in`), a body another ref
  * carries links by oid, a body found outside git writes in (the ingest). Each body the cache lacks lays back into it. A cid no
  * home holds reads `missing` under `cls`, and any closure behind it stays unread; a page no home holds reads `travelling`, since a
@@ -469,7 +479,7 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   const everywhere = existsSync(join(homes.realmRoot, ".git")) ? census.everywhere(homes.realmRoot) : new Map<string, string>();
   const verified = (cid: string, bytes: Uint8Array | undefined): Uint8Array | null => (bytes !== undefined && sha256HexBytesSync(bytes) === cid ? bytes : null);
   const fresh: Body[] = [], link = new Map<string, string>(), lay: Body[] = [];
-  const missing: { class: HeldClass; cid: string }[] = [], travelling: string[] = [];
+  const missing: { class: HeldClass; cid: string }[] = [], travelling: TravellingPage[] = [];
   const seen = new Set<string>();
   // THE CHECKOUT'S OWN HISTORY answers last, and only a cid every nearer home misses: its index reads once per census, on the first
   // miss, and each body reads by its oid and hashes back to the cid.
@@ -515,8 +525,9 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
       if (rests !== undefined) rested.push(n.cid);
       if (ends(n) && (oid !== undefined || rests !== undefined) && cached) continue;
       const git = oid !== undefined ? verified(n.cid, fromGit.get(oid)) : rests !== undefined ? verified(n.cid, fromCheckout.get(rests)) : null;
-      const bytes = near ?? git ?? (oid === undefined && homes.genesisCasDir ? readVerifiedCasBlobFromFs(n.cid, homes.genesisCasDir) : null) ?? (oid === undefined ? fromGenesisGit(n.cid) : null);
-      if (bytes === null) { link.delete(n.cid); if (n.as === "page") travelling.push(n.cid); else missing.push({ class: cls, cid: n.cid }); continue; }
+      const bytes = near ?? git ?? (oid === undefined && homes.genesisCasDir ? readVerifiedCasBlobFromFs(n.cid, homes.genesisCasDir) : null)
+        ?? (n.as === "page" ? homes.canon?.bodyOf(n.cid) : null) ?? (oid === undefined ? fromGenesisGit(n.cid) : null);
+      if (bytes === null) { link.delete(n.cid); if (n.as === "page") travelling.push({ cid: n.cid, title: n.title ?? n.cid }); else missing.push({ class: cls, cid: n.cid }); continue; }
       if (oid === undefined && rests === undefined) fresh.push({ cid: n.cid, bytes });
       if (!cached) lay.push({ cid: n.cid, bytes });
       if (!ends(n)) next.push(...closureOf(n, bytes));
@@ -626,11 +637,23 @@ export function heldCensusRefusal(readings: readonly HoldReading[], homes: HeldH
     `${homes.genesisCasDir ? ` (${homes.genesisCasDir})` : ""} carries them; offer those exact bytes before starting a worker`;
 }
 
+/** How many pages a line names before it counts the rest. */
+const NAMED_PAGES = 3;
+/** The one line for the pages no home holds: the count, the first few by title and CID, and where git got asked; null where none lacks. */
+export function lackingPagesLine(readings: readonly HoldReading[], homes: HeldHomes): string | null {
+  const pages = [...new Map(readings.flatMap((r) => r.travelling).map((page) => [page.cid, page] as const)).values()];
+  if (pages.length === 0) return null;
+  const more = pages.length - NAMED_PAGES;
+  return `${pages.length} canon page${pages.length === 1 ? " has" : "s have"} not arrived: ${pages.slice(0, NAMED_PAGES).map((p) => `${p.title} (${p.cid})`).join(", ")}${more > 0 ? ` and ${more} more` : ""}; ` +
+    `${homes.canon?.looked() ?? "no git history of the canon stands beside this house"}. Each wiki stands and names its own`;
+}
+
 /**
  * WHAT THE CENSUS CAN LAY BACK, as one predicate the CAS shed reads (`installCasSweep` `stand`): a cid re-derives where a held
  * ref carries it, the shipped genesis dir holds it, or the checkout's git history carries it under `genesis/cas/<cid>`
- * (`genesisGitBodies`) ~ the very homes `holdNamed` reads, so a blob leaves the replica cache only where the next census can
+ * (`genesisGitBodies`) ~ the homes `holdNamed` reads that keep the very bytes, so a blob leaves the replica cache only where the next census can
  * lay it back. Each answer hashes the bytes back to the cid; the history index reads once, on the first cid the nearer homes miss.
+ * A canon page git could cut again counts for nothing here: that cut answers only while this house's code reads a carrier the same way.
  */
 export function heldRederives(homes: HeldHomes): (cid: string) => boolean {
   const held = heldBlobReader(homes.realmRoot, homes.genesisGit);

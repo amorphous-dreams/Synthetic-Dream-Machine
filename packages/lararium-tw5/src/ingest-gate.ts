@@ -282,8 +282,8 @@ export interface IngestGateInput {
   readonly syncedHash: string | null;
   /** Hash of render(current records) — the merge seat's present canonical view. */
   readonly currentRenderHash: string;
-  /** Whether the arriving text says the records' own words, its stamps aside. Asked only where the renders differ. */
-  readonly sameWords?: () => boolean;
+  /** Whether the arriving text (or `drawn`, its render under this address) says the records' own words, its stamps aside. Asked only where the renders differ. */
+  readonly sameWords?: (drawn?: string) => boolean;
   /** The caller's hash function — applied to the candidate canonical render. */
   readonly hash: (text: string) => string;
   /**
@@ -352,6 +352,11 @@ export function decideIngest<R = TiddlerFields>(
   }
   const canonicalText = congruence.render(uri, records);
   if (canonicalText === "") {
+    // A COPIED FILE WHOSE PAGE STANDS ALREADY still says the title it came from. Where its words, under this address, say what the records say,
+    // it holds nothing new: one reader landed the page, and the next one draws the page's own title into the file.
+    const here = frame === null ? "" : congruence.render(uri, underItsAddress(uri, read));
+    if (here !== "" && hash(here) === currentRenderHash) return { kind: "noop", reason: "canonical-equivalent" };
+    if (here !== "" && input.sameWords?.(here) === true) return { kind: "noop", reason: "same-but-stamps" };
     return { kind: "refuse", warnings: [`${uri}: ${drawsNothing(uri, records)}`], diagnostics };
   }
 

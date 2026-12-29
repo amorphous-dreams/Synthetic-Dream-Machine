@@ -54,7 +54,10 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
     return { ext: kind, body: frame(String(f["text"]) + (kind === ".mem" && slot !== undefined ? `|${String(slot["text"])}` : "")), defaultRelPath: `x${kind}`, ...(kind === ".txt" ? { metaBody: `title: ${uri}\ncaption: ${String(f["caption"])}\n` } : {}) };
   };
   // A `|` parts a page from its slot.
-  const land = (uri: string, text: string) => text.includes("<<broken") ? { why: "the grade refuses it" } : { records: text.split("|").map((t, i) => ({ title: i === 0 ? uri : SLOT, text: t })) };
+  const land = (uri: string, text: string): ReturnType<Parameters<typeof diskCapture>[0]["land"]> => text.includes("<<broken") ? { why: "the grade refuses it" }
+    // The words' own title names the page this file got copied from.
+    : text.startsWith("<<from>>") ? { why: "the title inside names another page", records: records(uri, text.slice(8)).map((r) => ({ caption: "c0", ...r })) } : { records: records(uri, text) };
+  const records = (uri: string, text: string) => text.split("|").map((t, i) => ({ title: i === 0 ? uri : SLOT, text: t }));
   const landNative = (uri: string, _ext: string, body: string, meta: string | undefined) => ({ records: [{ title: uri, text: read(body), ...Object.fromEntries([...(meta ?? "").matchAll(/^(caption|note): (.*)$/gm)].map((m) => [m[1], m[2]])) }] });
   /** The pour's answer over the title map: a page that parted from the file's agreement conflicts, and a hand's file adopts, cutting nothing. */
   const pours: Parameters<typeof diskCapture>[0]["pours"] = async (_bag, file, attended) => {
@@ -295,6 +298,17 @@ describe("the door between the file and the records", () => {
   });
 
   const PAGE = "A page that stands, with words of its own.";
+  test("a copied file whose words its own page already holds takes that page's title; one with a word of its own waits as a draft", async () => {
+    const h = await agreed(".mem");
+    h.hand("<<from>>v0");
+    await h.look();
+    expect([h.says(), h.onDisk(), h.drafts(), h.refusals]).toEqual(["v0", "v0", [], []]);
+    h.hand("<<from>>v0 and more");
+    await h.look();
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["v0", "v0", ["v0 and more"]]);
+    await h.down();
+  });
+
   test("a hand still saving over one version keeps one draft with its last words; a new version of the page starts another", async () => {
     const h = await agreed(".mem");
     await h.write(PAGE);

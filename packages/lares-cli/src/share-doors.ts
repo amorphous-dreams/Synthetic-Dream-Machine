@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { larConfigHome, larHouseRoot, readFaceLabel, readRealmLabels, type HandReading } from "@lararium/node";
-import { SHARE_CONFIG_FILE, keyedShareEntry, parseShareFile, serializeShareFile, shareEntryKey, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
+import { SHARE_CONFIG_FILE, keyedShareEntry, parseShareFile, serializeShareFile, shareEntryKey, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { nameFor } from "@lararium/mesh/name-for";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -181,11 +181,33 @@ export async function landShares(doors: Pick<ShareDoors, "verb" | "projections" 
   return doors.verb("share-apply", { faces: faces.map((f) => ({ ...f })), household, ...(extra ?? {}) });
 }
 
-/** The label a face's key left on this device. */
-export const formerFace = (doors: Pick<ShareDoors, "projections">): FormerFaceOf => (key) => { try { return readFaceLabel(key, doors.projections()); } catch { return null; } };
+/** What this device knows a key by: the label it left, else the word the share file keeps beside it (a founding clears the labels). */
+export const formerFace = (doors: Pick<ShareDoors, "projections" | "file">): FormerFaceOf => {
+  let named: FormerFaceOf | null = null;
+  return (key) => {
+    try { const label = readFaceLabel(key, doors.projections()); if (label !== null) return label; } catch { /* the file may still name it */ }
+    return (named ??= shareFileNames(doors.file.read()))(key);
+  };
+};
+
+/** The file's text for these entries, each key beside the word its face goes by now. */
+export function shareFileText(doors: Pick<ShareDoors, "projections" | "file">, entries: readonly ShareEntry[], faces: readonly ShareFace[] = []): string {
+  const former = formerFace(doors);
+  return serializeShareFile(entries, (key) => { const face = faces.find((f) => f.key === key); return face?.petname ? { petname: face.petname, handleIndex: face.handleIndex } : former(key); });
+}
+
+/** A face named again takes its new word in the share file too, so a founding after it finds the word it wears. The entries stand as they stood. */
+export function renameInShares(doors: Pick<ShareDoors, "projections" | "file">, faces: readonly ShareFace[] = []): void {
+  const text = doors.file.read();
+  if (text === null) return;
+  let entries: ShareEntry[];
+  try { entries = parseShareFile(text); } catch { return; }
+  const next = shareFileText(doors, entries, faces);
+  if (next !== text) doors.file.write(next);
+}
 
 /** What a line says of a word or a key no face here answers to: the word as it stands, a key by the name its label left, else its head. */
-export const sharedWord = (doors: Pick<ShareDoors, "projections">, word: string): string =>
+export const sharedWord = (doors: Pick<ShareDoors, "projections" | "file">, word: string): string =>
   isFaceLabelRelation(word) ? nameFor({ key: word, petname: formerFace(doors)(word)?.petname, taken: NONE_TAKEN }) : word;
 const NONE_TAKEN: ReadonlySet<string> = new Set();
 
@@ -200,9 +222,9 @@ export async function keyTheShares(doors: Pick<ShareDoors, "verb" | "projections
   let entries: ShareEntry[];
   try { entries = parseShareFile(text); } catch { return; }
   const keyed = entries.map((entry) => keyedShareEntry(entry, faces, formerFace(doors)));
-  if (keyed.every((entry, i) => entry === entries[i])) return;
+  if (keyed.every((entry, i) => entry === entries[i])) return renameInShares(doors, faces);
   for (const [i, entry] of keyed.entries()) if (entry !== entries[i]) await layShareEntry(doors, entry, entries[i]);
-  doors.file.write(serializeShareFile(keyed));
+  doors.file.write(shareFileText(doors, keyed, faces));
 }
 
 /** The word a share line speaks for a face: the pet name this read carried, else the shelf's. */

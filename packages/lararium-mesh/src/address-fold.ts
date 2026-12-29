@@ -223,6 +223,9 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   if (space === null) {
     const labelled = owner !== null && slug !== null ? labelledRefusal(said, owner, slug, ctx) : null;
     if (labelled !== null) return labelled;
+    // A WORD TWO MAKERS SHARE never picks one of them: the refusal names both.
+    const choices = owner === null && who === null && slug !== null ? book.choices(slug) : [];
+    if (choices.length > 0) return { refusal: { reason: "address-word-shared", detail: `title=${said} names a wiki ${slug}, and ${choices.length} faces each handed this one a wiki of that word; name one: ${choices.map((word) => `lar://${word}/`).join(", ")}` } };
     const islands = book.petnames();
     // THE CURE KEEPS THE WIKI: a cure without it would read, and write, the asker's own daemon wiki. The worn face's realm alone falls away.
     const cure = own && slug !== null && book.spaceOf(slug) !== null ? said.slice(said.indexOf("lar://")) : null;

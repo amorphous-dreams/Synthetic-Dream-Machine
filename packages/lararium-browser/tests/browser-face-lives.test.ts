@@ -86,4 +86,18 @@ describe("the browser vessel's lit set (B2a)", () => {
     expect(lives.life.lit()).toEqual([2]);
     expect(lives.joinedFaces().map((e) => e.atom.key)).toEqual(["atom-2"]);
   });
+
+  test("RED: L6: a light that faults after its seat stood takes that seat down, and the next light stands it again", async () => {
+    const seats: string[] = [];
+    let faults = true;
+    const { lives } = seat({
+      island: () => ({ lightFace: async () => { if (faults) throw new Error("the island refused"); }, dropFace: async () => {} }),
+      seal: { seat: async (entry) => { seats.push(`up ${entry.personaGroupId}`); }, drain: async () => {}, unseat: async (group) => { seats.push(`down ${group}`); } },
+    });
+    await expect(lives.provider.lit("group-1")).rejects.toThrow(/the island refused/);
+    expect(seats).toEqual(["up group-1", "down group-1"]);
+    faults = false;
+    expect(await lives.provider.lit("group-1")).toBe("lit");
+    expect(seats).toEqual(["up group-1", "down group-1", "up group-1"]);
+  });
 });

@@ -233,7 +233,7 @@ export {
 } from "./ingest-scan.js";
 export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourOwesSeats, pourVerdict, roadLines, type LeafPour, type PourOutcome, type PourVerdict } from "./founding-pour.js";
 export { QUIET_POUR, joinPours, type PourReading } from "./ingest-scan.js";
-export { keepsItsOwn, setAsideRetiredWiki, settleOwnWiki, wikiHomeOf, type WikiHome } from "./wiki-home.js";
+export { handedWords, keepsItsOwn, madeHere, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf, type WikiHome } from "./wiki-home.js";
 export { wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 // The trees the keep carries off the machine: each owner root's own history and the `origin` it pushes to.
 export { keepTreesOf, keepTreeAt, keepCutOf, treesStandPushed, treeOwesPush, backedTrees, unbackedTrees, refOid, remoteUrl, type KeepTree } from "./keep-trees.js";
@@ -562,7 +562,8 @@ export {
 export type { CustodyUnlock, CustodyStatus, CustodyStatusEntry } from "./custody-session.js";
 export { casDirForStorage, readCasBlobFromFs, readVerifiedCasBlobFromFs, listCasBlobs, casSweep, readCasPins, writeCasPins, pinCas, releaseCas } from "./node-cas.js";
 export { offerBody, readOffered, listOfferings, offeredBlobReader, foldOfferings, realmTakesOfferings, heardOfferingsRef, peerSyncWindow, takenInAnyRealm, unfoldedOfferings, RECEIVING_REALM, OFFERED_REFS, OFFERINGS_FOLD_REF, OFFERINGS_PEER_REF, type FoldReading, type FoldOptions } from "./offering.js";
-export { HELD_REFS, heldRef, foundingKey, holdingRealm, vesselHeldHomes, heldEntries, heldEverywhere, holdInGit, heldBlobReader, holdNamed, holdBodies, holdStagedFloors, heldCensusRefusal, releaseHeld, settleFloorHolds, stagerOf, stagerStands, heldStagers, boardReleaseManifests, type HeldClass, type HeldHomes, type HoldReading } from "./held-git.js";
+export { HELD_REFS, heldRef, foundingKey, holdingRealm, heldEntries, heldEverywhere, holdInGit, heldBlobReader, holdNamed, holdBodies, holdStagedFloors, heldCensusRefusal, releaseHeld, settleFloorHolds, stagerOf, stagerStands, heldStagers, boardReleaseManifests, type HeldClass, type HeldHomes, type HoldReading } from "./held-git.js";
+export { vesselHeldHomes } from "./vessel-held-homes.js";
 export { offeringHand, type OfferingHand, type OfferingHandPorts, type Arrival } from "./offering-hand.js";
 export { vesselCasCacheDir } from "./vessel-homes.js";
 export type { CasSweepOptions, CasSweepResult } from "./node-cas.js";

@@ -17,7 +17,7 @@ import { ImmutableString, getConflicts, getObjectId } from "@automerge/automerge
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord, type LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
-import { isPlainMap, isPrototypeKey, isWrappedString, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
+import { isPlainMap, isPrototypeKey, isWrappedString, ownEntry, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
 import { assertStorableTitle } from "./title-law.js";
 import { formOf, isContainer, parseStructure, spliceItems, spliceMembers, structureKind, vmValue, type MemberList } from "./field-form.js";
 import { canonicalJson } from "./field-form-structure.js";
@@ -140,6 +140,19 @@ export function writeField(target: Record<string, unknown>, fields: Record<strin
     return;
   }
   target[key] = storedValue(Array.isArray(next) ? [...next] : next);
+}
+
+/**
+ * Set `added` on the record STANDING at `title`, inside a change, and leave every other field to whoever holds it. Storing the whole record
+ * again would conflict with a device writing the same title at the same moment, and the merge would show one of the two. Answers
+ * false where no record stands.
+ */
+export function setFields(doc: LarDoc, title: string, added: Readonly<Record<string, unknown>>): boolean {
+  const target = (ownEntry(doc.tiddlers, title) as unknown as { tiddler?: Record<string, unknown> } | undefined)?.tiddler;
+  if (target === undefined) return false;
+  const next = { ...(plainValue(target) as Record<string, unknown>), ...added };
+  for (const [key, value] of Object.entries(added)) writeField(target, next, key, value, false);
+  return true;
 }
 
 /** A record as a document rests it. Assign the result into a document's `tiddlers` map. */
