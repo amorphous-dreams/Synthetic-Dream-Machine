@@ -293,8 +293,9 @@ export async function liftCarriedShares(input: {
   /** Whether the face that handed the copy this face holds still shares that word with it. Absent, it counts as sharing: the carried wiki waits for a landing, which reads the entries. */
   readonly sharesStill?: (maker: string, slug: string) => boolean;
 }): Promise<number> {
-  let lifted = 0;
   const waitingEntries = await input.carry.list(input.group);
+  // A WIKI ARRIVES WHOLE: its bag's entry and its recipe's land in one change, so no reader finds a wiki named and its document missing.
+  const landing: Array<readonly [string, LarTiddlerRecord]> = [], lifting: string[] = [];
   for (const waitingEntry of waitingEntries) {
     const word = wordOf(waitingEntry.bag);
     const handed = word === null ? undefined : tiddlerText(waitingEntries.find((w) => w.bag === bagUri(word))?.entry);
@@ -308,18 +309,21 @@ export async function liftCarriedShares(input: {
     // AN ENTRY THE HALF HOLDS TAKES THE CARRIED ONE where they differ and the copy still reads as handed; a grantee's edit stands.
     const held = ownEntry(input.half.doc()?.tiddlers, waitingEntry.bag) as StoredLarRecord | undefined;
     if (!sameHandOver(held, waitingEntry.entry)) {
-      if (copyStandsAsHanded(held)) await landEntries(input.half, [[waitingEntry.bag, waitingEntry.entry as never]]);
+      if (copyStandsAsHanded(held)) landing.push([waitingEntry.bag, waitingEntry.entry as never]);
       else {
         // The edit stands; the locks the hand-over names now still reach the copy, or the grantee's hive would ask about old ones.
-        await landEntries(input.half, [[waitingEntry.bag, relocked(held!, waitingEntry.entry)]]);
+        landing.push([waitingEntry.bag, relocked(held!, waitingEntry.entry)]);
         if (!sameEntry(held, waitingEntry.entry)) { input.kept?.(waitingEntry.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : faceWho(input.handleIndex)} edited its copy of ${waitingEntry.bag}; its edit stands over the carried entry`); }
       }
     }
-    await input.carry.clear(input.group, waitingEntry.bag);
-    lifted++;
+    lifting.push(waitingEntry.bag);
+  }
+  if (landing.length > 0) await landEntries(input.half, landing);
+  for (const bag of lifting) {
+    await input.carry.clear(input.group, bag);
     input.log?.(`[share-apply] a carried entry landed in ${input.handleIndex === undefined ? "the worn face" : faceWho(input.handleIndex)}'s catalog half`);
   }
-  return lifted;
+  return lifting.length;
 }
 
 export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
