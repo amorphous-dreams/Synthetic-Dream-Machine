@@ -1,4 +1,5 @@
 import { faceWho } from "@lararium/mesh/face-who";
+import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { serveHives } from "@lararium/keyhive/hive-port";
 import { docAtRest, standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { bootPlanes } from "./boot-planes.js";
@@ -1354,7 +1355,7 @@ async function prepareNodeBootOn(
   const lockHolds = new Map<number | null, { readonly dirs: readonly string[]; readonly said: string | null }>();
   /** A close's own flush. Under a lock the closing face's hives refuse nothing, so a refusal speaks of another face's words, which stand on here. */
   const flushAtClose = async (ordinal: number): Promise<void> => {
-    try { await repo.flush(); }
+    try { await restsOrWaits(repo.flush()); }
     catch (error) {
       if (!lockHolds.has(ordinal) && !lockHolds.has(null)) throw error;
       console.warn(`[faces] ${faceWho(ordinal)} closes for its lock while other words still wait on the disk: ${error instanceof Error ? error.message : String(error)}`);
@@ -1542,8 +1543,8 @@ async function prepareNodeBootOn(
   seatNodeCallScope();
   // The Repo stands down after everything that writes through it, and the hives close after the Repo.
   stood.push({ what: "the hives", phase: "repo", down: async () => { try { await hives.close(); } finally { for (const held of [...lockHolds.keys()]) endLockHold(held); } } });
-  stood.push({ what: "the Repo", phase: "repo", down: () => closeCompositionRepo({ flush: () => repo.flush(), shutdown: () => repo.shutdown() }) });
-  stood.push({ what: "the Repo's final session flush", phase: "flush", down: () => repo.flush() });
+  stood.push({ what: "the Repo", phase: "repo", down: () => closeCompositionRepo({ flush: () => restsOrWaits(repo.flush()), shutdown: () => repo.shutdown() }) });
+  stood.push({ what: "the Repo's final session flush", phase: "flush", down: () => restsOrWaits(repo.flush()) });
   // THE MINT CENSUS, seated on the same Repo: each document a cap creates while it builds and names under no pointer reads
   // as an unbound `cap-mint` once the composition stands (a compose mints nothing it cannot find again).
   seatMintCensus(repo);
@@ -2490,7 +2491,7 @@ async function prepareNodeBootOn(
     lockHolds.set(ordinal, { dirs, said: null });
     const after = await askHeldWords(islands, warn);
     // Another face's words still owe the disk and stand on in their own worker: a sibling's lock closes none of them.
-    const said = wordsLeftWaiting(before, whole ? after : { held: new Map(), whys: after.whys }, hiveWaits(dirs).reduce((sum, one) => sum + one.files, 0));
+    const said = wordsLeftWaiting(before, whole ? after : { ...after, held: new Map() }, hiveWaits(dirs).reduce((sum, one) => sum + one.files, 0));
     lockHolds.set(ordinal, { dirs, said });
     return said;
   };
@@ -5899,7 +5900,7 @@ async function prepareNodeBootOn(
   /** The hat's documents leave the Repo with it, each saved first: the next wear reads them from rest. */
   const leaveDocuments = async (ids: readonly string[]): Promise<void> => {
     const held = ids.filter((id) => Object.hasOwn(repo.handles, id));
-    await repo.flush(held as never);
+    await restsOrWaits(repo.flush(held as never));
     for (const id of held) await repo.removeFromCache(id as never);
   };
   const undressHat = async (): Promise<void> => {
@@ -6035,7 +6036,7 @@ async function prepareNodeBootOn(
     catch (error) { return { turned: false, refused: `the house canon did not read for this face, so nothing moved: ${error instanceof Error ? error.message : String(error)}` }; }
     // A SAVE THAT CANNOT SEAL REFUSES THE TURN BEFORE ANYTHING MOVES.
     if (mountFace !== null) {
-      try { await repo.flush(); } catch (error) { return { turned: false, refused: error instanceof Error ? error.message : String(error) }; }
+      try { await restsOrWaits(repo.flush()); } catch (error) { return { turned: false, refused: error instanceof Error ? error.message : String(error) }; }
     }
     dressing = mount.handleIndex;
     try { return await turnHat(mount); }

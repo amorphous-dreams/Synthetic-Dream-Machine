@@ -729,6 +729,9 @@ describe("no silent loss: a write whose save cannot seal answers owed, never a b
     const read = readVerbOutcome({ status: "done", requestId: "r", results: { summary: { ok: true, output: { decision: "put", ...owed } } } });
     expect(read).toMatchObject({ ok: false, code: "owed", output: { decision: "put", ...owed }, error: expect.stringMatching(/^owed: .*the disk took no word/) });
     expect(readVerbOutcome({ status: "done", requestId: "r", results: { summary: { ok: true, output: { decision: "noop" } } } })).toMatchObject({ ok: true });
+    // Words the disk refused wait sealed in the vessel: the line says so, and never tells a person to send them again.
+    const waits = readVerbOutcome({ status: "done", requestId: "r", results: { summary: { ok: true, output: { decision: "put", rested: false, restCode: "waits", restWhy: "\"T\": The disk took no word" } } } });
+    expect(waits).toMatchObject({ ok: false, code: "owed", error: "waits: \"T\": The disk took no word. Keep your words until then." });
     // A title no layer keeps owes nothing: the engine holds it by design.
     expect(readVerbOutcome({ status: "done", requestId: "r", results: { summary: { ok: true, output: { decision: "put", rested: false, restCode: "unrouted" } } } })).toMatchObject({ ok: true });
   });

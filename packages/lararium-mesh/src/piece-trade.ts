@@ -44,6 +44,9 @@ export interface PieceRest {
   read(store: string, name: string): Promise<Uint8Array | null>;
   /** Answers once the piece rests durably. Writing a held piece again changes nothing, unless the bytes there miss its name. */
   write(store: string, name: string, piece: Uint8Array): Promise<void>;
+  /** Where a write answered though the disk refused it: tries again, then answers why these stores' files (every store's, unnamed) still wait
+   *  in memory, or null once none does. A rest whose write always lands or refuses names none. */
+  waits?(stores?: readonly string[]): Promise<string | null>;
   /** Let every piece of one store go. */
   drop(store: string): Promise<void>;
 }

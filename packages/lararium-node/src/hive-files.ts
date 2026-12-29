@@ -8,7 +8,7 @@ import type { Fold, FoldNotes, LockNotes } from "@lararium/keyhive/hive-backend"
 import { pieceName, type PieceRest } from "@lararium/mesh/piece-trade";
 import { ownerOnlyDir, stageAtomicWrite } from "./fs-atomic.js";
 import { flockOn } from "./kernel-lock.js";
-import { forgetWaits, landOrWait, leaveHive, rejoinHive, waitingAt, waitingPaths } from "./hive-waits.js";
+import { forgetWaits, landOrWait, leaveHive, rejoinHive, stillWaits, waitingAt, waitingPaths } from "./hive-waits.js";
 
 export interface HiveFiles { readonly archive: HiveRest; readonly pieces: PieceRest; readonly folds: FoldNotes; readonly locks: LockNotes; close(): Promise<void> }
 
@@ -72,6 +72,7 @@ export async function openHiveFiles(dir: string): Promise<HiveFiles> {
         const act = piecesTurn.then(async () => { const resting = await read(path); if (resting !== null && pieceName(resting) === piece) return; await put(path, bytes, join(dir, "pieces"), shelf("pieces", store)); });
         piecesTurn = act.catch(() => {}); await act;
       },
+      waits: (stores) => stillWaits(dir, stores === undefined ? [dir] : stores.flatMap((store) => ["pieces", "folds", "locks"].map((kind) => shelf(kind, store)))),
       drop: async (store) => { const path = shelf("pieces", store); const act = piecesTurn.then(() => { forgetWaits(dir, path); return drop(path); }); piecesTurn = act.catch(() => {}); await act; },
     },
     folds: {

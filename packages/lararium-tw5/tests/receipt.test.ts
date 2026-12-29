@@ -24,7 +24,7 @@ describe("a save's receipt", () => {
   test("an act reads kept only after its flush, and an act that wrote nothing waits for none", async () => {
     const { flush, receipt } = heldReceipt();
     expect(await receipt.begin().done(null)).toBe(true);
-    let kept: boolean | null = null;
+    let kept: boolean | "waits" | null = null;
     void receipt.begin().done([SLOT]).then((ok) => { kept = ok; });
     await settle();
     expect(kept).toBeNull();
