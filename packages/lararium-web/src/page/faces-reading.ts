@@ -13,7 +13,8 @@
  * back as `vessel choose h<N>`: the vessel tells this tab alone which face to wear, and the boot reloads under it.
  *
  * A SWITCH REFUSED FOR ANOTHER OPEN TAB (`face-switch-needs-lone-tab`) rests as `$:/temp/lares/faces/refused` (`ordinal`,
- * `text`), which the pane and the HUD draw beside that face's arrow; the next press, and the tab's return, clear it.
+ * `code`), and the pane's lines draw their words for that code beside the face's arrow; the next press, and the tab's return,
+ * clear it.
  *
  * A SIBLING'S PET NAME RESTS IN PAGE TEMP STATE ALONE (`$:/temp/`, which no record port carries): no sibling's name, and no
  * joining of faces, lands in a record that syncs or travels.
@@ -113,8 +114,7 @@ export function makeFacesReading(env: FacesReadingEnv) {
       try { await verb(["vessel", "choose", `h${ordinal}`], env.readFace()); } catch (error) {
         const refusal = (error as { refusal?: unknown }).refusal;
         if (refusal !== "face-switch-needs-lone-tab" || !engine) throw error;
-        const words = (error as Error).message.replace(`${refusal}: `, "");
-        engine.wiki.addTiddler(new engine.Tiddler({ title: FACES_REFUSED, ordinal: String(ordinal), text: words }));
+        engine.wiki.addTiddler(new engine.Tiddler({ title: FACES_REFUSED, ordinal: String(ordinal), code: refusal }));
       }
     },
   };

@@ -539,7 +539,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       // stands only while the vessel wears one face for every tab: once each lit face stands as a hat of its own (the forges
       // arm's one-hat-per-face cut inside the founding), it leaves with its reason.
       if (litVessel !== null && face !== litVessel.face && [...conns.values()].some((c) => c !== conn && c.session !== undefined && c.session !== null && c.session.admission !== "closed")) {
-        throw new ConsoleRefused("face-switch-needs-lone-tab", "Another tab of this browser stands open. Close the other tabs first, then switch.");
+        throw new ConsoleRefused("face-switch-needs-lone-tab", "another tab of this browser stands open");
       }
       statusTo(conn, { wearNext: face });
       return { op: "choose", h: ordinal };

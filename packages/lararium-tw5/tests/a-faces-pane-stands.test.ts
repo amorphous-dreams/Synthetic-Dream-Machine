@@ -79,15 +79,15 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
   });
 
   test("a refused switch says its reason beside the face asked, on the pane and on the HUD", () => {
-    e.setTiddler({ title: "$:/temp/lares/faces/refused", ordinal: "2", text: "Close the other tab first, then switch." });
+    e.setTiddler({ title: "$:/temp/lares/faces/refused", ordinal: "2", code: "face-switch-needs-lone-tab" });
     e.setTiddler({ title: "$:/temp/lares/aperture/hud", text: "measure" });
     for (const html of [draw(PANE), draw(DOOR)]) {
-      expect(words(line(html, 2))).toContain("Close the other tab first, then switch.");
-      expect(line(html, 1)).not.toContain("Close the other tab");
+      expect(line(html, 2)).toContain('data-lar-refusal="face-switch-needs-lone-tab"');
+      expect(line(html, 1)).not.toContain("data-lar-refusal");
     }
     e.wiki.deleteTiddler("$:/temp/lares/faces/refused");
     e.wiki.deleteTiddler("$:/temp/lares/aperture/hud");
-    expect(draw(PANE)).not.toContain("Close the other tab");
+    expect(draw(PANE)).not.toContain("data-lar-refusal");
   });
 
   test("a standing the vessel left unsaid says so", () => {

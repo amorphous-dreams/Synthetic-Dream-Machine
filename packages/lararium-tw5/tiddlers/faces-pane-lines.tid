@@ -28,7 +28,9 @@ type: text/vnd.tiddlywiki
 <%endif%>
 </div>
 <$list filter="[[$:/temp/lares/faces/refused]get[ordinal]match<ordinal>]" variable="told">
-<p class="lar-faces-note lar-face-refused" role="alert"><$text text={{$:/temp/lares/faces/refused}}/></p>
+<%if [[$:/temp/lares/faces/refused]get[code]match[face-switch-needs-lone-tab]] %>
+<p class="lar-faces-note" role="alert" data-lar-refusal="face-switch-needs-lone-tab">Another tab of this browser stands open. Close the other tabs first, then switch.</p>
+<%endif%>
 </$list>
 </$let>
 </$let>

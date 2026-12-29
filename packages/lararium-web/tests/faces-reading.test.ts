@@ -96,10 +96,10 @@ test("every held face carries its pet name in page temp state, and no sibling's 
 test("a switch refused for another open tab rests as one line on the face asked, and the next press or return clears it", async () => {
   const r = rig([{ h: 0, mine: true, lit: true, worn: true }, { h: 1, mine: false, lit: false, worn: false }]);
   await r.open();
-  const refusal = Object.assign(new Error("face-switch-needs-lone-tab: Close the other tab first."), { refusal: "face-switch-needs-lone-tab" });
+  const refusal = Object.assign(new Error("face-switch-needs-lone-tab: another tab stands open"), { refusal: "face-switch-needs-lone-tab" });
   r.state.refuses = refusal;
   await r.reading.choose(1);
-  expect(r.store.get("$:/temp/lares/faces/refused")).toMatchObject({ ordinal: "1", text: "Close the other tab first." });
+  expect(r.store.get("$:/temp/lares/faces/refused")).toMatchObject({ ordinal: "1", code: "face-switch-needs-lone-tab" });
   await r.reading.returned();
   expect(r.store.get("$:/temp/lares/faces/refused")).toBeUndefined();
   r.state.refuses = Object.assign(new Error("face-not-held: none"), { refusal: "face-not-held" });
