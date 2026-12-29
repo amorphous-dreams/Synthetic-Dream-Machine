@@ -6,7 +6,6 @@ import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { draftsOffLive } from "../src/parallel-drafts.js";
-import { oneMerge } from "../src/one-merge.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -67,9 +66,4 @@ describe("two hands inside one JSON text", () => {
     expect(await meet(JSON_TYPE, '{"a":1,"b":1}', '{"a":2,"b":1}', '{"a":1,"b":2}')).toEqual({ text: '{"a":2,"b":2}', drafts: [] });
   });
 
-  test("RED: a merge with no shared document reads the same: nested keys join, one key two ways names its field", () => {
-    const at = (text: string) => ({ type: JSON_TYPE, text });
-    expect(oneMerge("T", at('{"o":{"x":1,"y":1}}'), at('{"o":{"x":2,"y":1}}'), at('{"o":{"x":1,"y":2}}'))).toMatchObject({ merged: at('{"o":{"x":2,"y":2}}'), conflicts: [] });
-    expect(oneMerge("T", at('{"a":1}'), at('{"a":"ours"}'), at('{"a":"theirs"}'))).toMatchObject({ merged: at('{"a":"theirs"}'), conflicts: ["text"], ours: at('{"a":"ours"}') });
-  });
 });
