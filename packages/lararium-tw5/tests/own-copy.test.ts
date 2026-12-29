@@ -162,8 +162,40 @@ test.skipIf(!!wikiSkip)(`a person hands copies back from the notice: one by its 
   expect(await press(/^Use the shared page$/)).toBe("Your copy leaves, with what you wrote in it, and the shared page shows: Page 0");
   expect(mine()).toHaveLength(29);
   const posts = p.posts();
-  expect(await press(/^Use the shared page for all 29$/)).toBe("29 copies of yours leave, with what you wrote in them, and the shared pages show.");
+  expect(await press(/^Use the shared page for all 29$/)).toMatch(/^29 copies of yours leave, with what you wrote in them, and the shared pages show: (?:Page \d+, ){11}Page \d+ …$/);
   expect([mine(), p.text("Mine"), p.posts() - posts, p.alerts(), h.s.held("working", "Page 3")]).toEqual([[], "only mine", 1, [], "shared"]);
+  await h.close();
+});
+
+test.skipIf(!!wikiSkip)(`a copy that joins while the question waits stays, for nobody agreed to it${skipNote}`, async () => {
+  const pages = ["Soup", "Bread", "Tea", "Salt"], h = await house({ working: pages.map((title) => ({ title, text: "shared" })) }, undefined, { seatless: true }), p = await h.page("p");
+  seatLayerAnswers(p.wiki, p.adaptor);
+  p.type("Soup", { text: "mine" }); p.type("Bread", { text: "mine" }); p.type("Tea", { text: "mine" }); await h.idle();
+  const root = p.wiki.makeWidget(p.wiki.parseText("text/vnd.tiddlywiki", `<$tiddler tiddler="${p.alerts()[0]}"><$transclude/></$tiddler>`), { document: p.document });
+  root.render(p.document.createElement("div"), null);
+  p.wiki.addEventListener("change", (changes: unknown) => root.refresh(changes));
+  const find = (at: any): any => at.parseTreeNode?.type === "button" && /for all/.test(at.domNodes[0].textContent) ? at : (at.children ?? []).map(find).find(Boolean);
+  const button = find(root);
+  button.invokeActions(button, {}); await h.idle();
+  const [question] = p.wiki.getTiddlersWithTag("$:/tags/Confirmation") as [string];
+  expect(p.wiki.getTiddlerText(question)).toContain("3 copies of yours leave");
+  // One copy goes and another joins, so the count reads as it did.
+  p.wiki.deleteTiddler("Bread"); p.type("Salt", { text: "mine too" }); await h.idle();
+  p.utils.answerConfirmation(p.wiki, question, true); await h.idle();
+  expect(pages.map((title) => p.text(title)), "the question asks anew, naming the pages as they stand").toEqual(["mine", "shared", "mine", "mine too"]);
+  const [anew] = p.wiki.getTiddlersWithTag("$:/tags/Confirmation") as [string];
+  expect(p.wiki.getTiddlerText(anew)).toMatch(/show: Salt, Soup, Tea$/);
+  p.utils.answerConfirmation(p.wiki, anew, true); await h.idle();
+  expect(pages.map((title) => p.text(title))).toEqual(["shared", "shared", "shared", "shared"]);
+  await h.close();
+});
+
+test.skipIf(!!wikiSkip)(`somebody who may take a shared page away does: the line that said it stands leaves with it${skipNote}`, async () => {
+  const h = await house(layers, undefined, { seatless: true }), p = await h.page("p");
+  p.wiki.deleteTiddler(SOUP); await h.idle();
+  expect(p.alerts()).toHaveLength(1);
+  await h.s.peer("working", (store) => store.remove(SOUP, { kind: "crdt-remote", edgeIsland: "brother" })); await h.idle();
+  expect([p.text(SOUP), p.alerts()]).toEqual([undefined, []]);
   await h.close();
 });
 

@@ -28,11 +28,17 @@ const COVERED = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar
   `New words landed in <$text text=<<layer>>/> under pages this wiki shows from a copy above. Each keeps showing the copy; delete the copy to see the new words.</$list>` +
   `<ul><$list filter="[list[!!list]] :filter[lar.bag[]!match<layer>] +[limit[12]]"><li><$link/></li></$list></ul></$let>`;
 
-/** The words over a person's own copies. The list drops a page once its copy leaves, and the alert leaves with the last one (`stillSays`). */
-const OWN_COPY = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
+/**
+ * The words over a person's own copies. The list drops a page once its copy leaves, and the alert leaves with the last one (`stillSays`).
+ *
+ * THE QUESTION OVER THEM ALL names pages, the newest first, and carries its own words: where a copy joins or goes while it waits, TiddlyWiki
+ * asks anew. A variable drawn around the button would redraw it instead, and the person's yes would reach a button that left.
+ */
+const OWN_COPY = `\\function copies() [list[!!list]] :filter[lar.bag[]match<layer>]\n` +
+  `<$let layer={{!!bag}}><$list filter="[function[copies]limit[1]]" variable="any">` +
   `You see your own copy of these pages. Everybody else still sees the shared one, and you miss what they change there. Let your copy go to see the shared page again.</$list>` +
-  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [[Your copy leaves, with what you wrote in it, and the shared page shows: ]addsuffix<currentTiddler>] }}}><$action-deletetiddler $tiddler=<<currentTiddler>>/></$action-confirm>Use the shared page</$button></li></$list></ul>` +
-  `<$let copies={{{ [list[!!list]] :filter[lar.bag[]match<layer>] +[count[]] }}}><$list filter="[<copies>compare:number:gt[1]]" variable="any"><$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [<copies>addsuffix[ copies of yours leave, with what you wrote in them, and the shared pages show.]] }}}><$action-deletetiddler $filter="[list[!!list]] :filter[lar.bag[]match<layer>]"/></$action-confirm>Use the shared page for all <$text text=<<copies>>/></$button></$list></$let></$let>`;
+  `<ul><$list filter="[function[copies]limit[12]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [[Your copy leaves, with what you wrote in it, and the shared page shows: ]addsuffix<currentTiddler>] }}}><$action-deletetiddler $tiddler=<<currentTiddler>>/></$action-confirm>Use the shared page</$button></li></$list></ul>` +
+  `<$list filter="[function[copies]count[]compare:number:gt[1]then[many]]" variable="any"><$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [function[copies]count[]addsuffix[ copies of yours leave, with what you wrote in them, and the shared pages show: ]] [function[copies]limit[12]join[, ]] [function[copies]count[]compare:number:gt[12]then[ …]] +[join[]] }}}><$action-deletetiddler $filter="[function[copies]]"/></$action-confirm>Use the shared page for all <$text text={{{ [function[copies]count[]] }}}/></$button></$list></$let>`;
 
 /** The words over pages a person deleted or renamed and may not take from the others. Hiding raises a mark in the person's own layer, so a page leaves the list as it leaves their view. */
 const STILL_STANDS = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
