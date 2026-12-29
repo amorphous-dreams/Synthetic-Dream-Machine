@@ -139,11 +139,6 @@ export interface IslandHostShore {
    * view gates its documents and names alone. Absent, a session island asks its view for every body.
    */
   readonly readsContent?: boolean;
-  /**
-   * What THIS HOST adds beside the boot set, as preloads (a page's own plugin). They rest in no document and no save carries them; they
-   * join no grant, so the trusted-module walk reads the boot set alone.
-   */
-  readonly ownPreloads?: readonly Record<string, unknown>[];
   /** The key of the face this host wears, where its manifest carries no face (a session's island): a draft's title carries it. */
   readonly faceKey?: string;
   /**
@@ -637,7 +632,7 @@ export function runSovereignKernel(
     try {
       // The core boots under its manifest coreHash and each plugin blob already rehashed to its CID; TiddlyWiki then unpacks the
       // plugins and defines their modules natively.
-      await handler.bootTw5(msg.wikiUri, { bytes: coreBytes, sha256: msg.coreHash }, [...pluginTiddlers, ...host.ownPreloads ?? []], {
+      await handler.bootTw5(msg.wikiUri, { bytes: coreBytes, sha256: msg.coreHash }, pluginTiddlers, {
         grantedDigests: new Set(msg.pluginCids ?? []),
         seedTiddlers: seed.preloads,
         onInstance(instance) {

@@ -21,12 +21,12 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 let baseUrl = "", walkOut = "";
 let preview: ChildProcess | undefined;
 // clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
-const FOREVER = { timeout: 0 };
 
 beforeAll(async () => {
   walkOut = mkdtempSync(resolve(tmpdir(), "lar-shared-keeper-"));
@@ -39,7 +39,7 @@ afterAll(async () => { preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { 
 
 type W = { lares: any; __asks: string[]; __tabs: string[]; __keeper?: MessagePort; __notes: string[] };
 
-const stood = (page: Page) => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as W).lares?.page !== undefined, undefined, FOREVER)
+const stood = (page: Page) => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as W).lares?.page !== undefined, undefined, { timeout: LIMIT })
   .then(() => page.evaluate(() => (window as unknown as W).lares.painted));
 
 /** Each ask this document raised, by kind (the test door answers it, so the count alone tells whether the person got asked). */
@@ -76,7 +76,7 @@ const maskShared = (context: BrowserContext) => context.addInitScript((mark) => 
 
 async function standing(engine: typeof chromium, label: string) {
   const browser = await engine.launch({ headless: true });
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await maskShared(context);
   await watchAsks(context);
   await armTestCustody(context, `${label}-${engine.name()}`);
@@ -95,7 +95,7 @@ async function standing(engine: typeof chromium, label: string) {
 /** Ask the person's found-face door and read whether the boot after it stands a vessel or ends. */
 async function found(page: Page): Promise<string> {
   await Promise.all([page.waitForEvent("load"), page.evaluate(() => (window as unknown as W).lares.foundFace("gecko"))]);
-  await page.waitForFunction(() => { const s = (window as unknown as W).lares?.boot?.state(); return s?.ended || (s?.stood && document.querySelector(".tc-story-river") !== null); }, undefined, FOREVER);
+  await page.waitForFunction(() => { const s = (window as unknown as W).lares?.boot?.state(); return s?.ended || (s?.stood && document.querySelector(".tc-story-river") !== null); }, undefined, { timeout: LIMIT });
   return page.evaluate(() => { const s = (window as unknown as W).lares.boot.state(); return s.ended ? `ended ${s.ended.why}` : "stands"; });
 }
 
@@ -147,7 +147,7 @@ test("T1 T2 chromium — a reload of the first tab leaves the second its face, u
     const watch = (async () => { while (watching) await look(); })();
     await first.reload();
     step("tab one reloaded");
-    await second.waitForFunction(() => (window as unknown as W).__tabs.includes("owner"), undefined, FOREVER);
+    await second.waitForFunction(() => (window as unknown as W).__tabs.includes("owner"), undefined, { timeout: LIMIT });
     await stood(first);
     watching = false; await watch;
     const after = await reading(second);

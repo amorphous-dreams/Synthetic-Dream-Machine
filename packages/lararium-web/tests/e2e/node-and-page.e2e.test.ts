@@ -26,6 +26,7 @@ import { foundStagedHearth, openStaged, stageDir, stagedTarget, type CliResult, 
 import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 import { named, pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden";
 type Tw = { $tw: any; lares: any };
@@ -114,8 +115,8 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   const join_ = async (): Promise<void> => { wire.mend(); expect(await until("the page's dial returns", crossing, (at) => at === "connected")).toBe("connected"); };
 
   const stood = async (): Promise<void> => {
-    const stands = page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: 0 });
-    await stands.catch(async (error: unknown) => { throw new Error(`the page never stood: ${String(error)}\n${lines.slice(-40).join("\n")}`); });
+    const deadline = page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT });
+    await deadline.catch(async (error: unknown) => { throw new Error(`the page never stood: ${String(error)}\n${lines.slice(-40).join("\n")}`); });
     await page.evaluate(() => (window as unknown as Tw).lares.painted);
   };
   /** The page's vessel founds a wiki, as a click on the daemon pane's "make this wiki" asks it. The page writes a word first, so the daemon island's worker shows itself. */
@@ -135,7 +136,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     if (await page.evaluate((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status !== "open", SLUG)) {
       await page.locator("input.lar-wiki-word").fill(SLUG); await page.locator(".lar-wiki-open-word").click();
     }
-    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SLUG, { timeout: 0 });
+    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SLUG, { timeout: LIMIT });
   };
 
   beforeAll(async () => {
@@ -145,7 +146,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     wire.to = node.port;
     origin = `localhost:${await wire.stand()}`;
     browser = await chromium.launch({ headless: true });
-    context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+    context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 } }));
     await armTestCustody(context, "node-and-page");
     page = await context.newPage();
     page.on("console", (line) => { lines.push(line.text().slice(0, 400)); }); page.on("pageerror", (error) => { lines.push(`[pageerror] ${error.message}`); });

@@ -14,10 +14,10 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const SHOTS = process.env["LAR_FORK_SHOTS"], SAID = process.env["LAR_FORK_CONSOLE"];
-const WAIT = 90_000, BOOT = 420_000;
 type Tw = { $tw: any; lares: any };
 
 let baseUrl = "", walkOut = "";
@@ -32,12 +32,12 @@ const hear = (page: Page): void => {
   page.on("dialog", (dialog) => { said.push(`dialog: ${dialog.message()}`); void dialog.accept(); });
 };
 const stood = async (page: Page): Promise<void> => {
-  await page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: BOOT });
+  await page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT });
   await page.evaluate(() => (window as unknown as Tw).lares.painted);
 };
 /** Every write of the page rests at the vessel: its own unsaved mark reads empty, asked after TiddlyWiki told its listeners. */
 const rested = (page: Page): Promise<unknown> => page.evaluate(() => new Promise<void>((told) => { setTimeout(told, 0); }))
-  .then(() => page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, { timeout: WAIT }));
+  .then(() => page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, { timeout: LIMIT }));
 const textOf = (page: Page, title: string): Promise<string | null> =>
   page.evaluate((t) => { const { $tw } = window as unknown as Tw; return $tw.wiki.tiddlerExists(t) || $tw.wiki.isShadowTiddler(t) ? String($tw.wiki.getTiddlerText(t)) : null; }, title);
 const write = async (page: Page, fields: Record<string, string>): Promise<void> => {
@@ -76,12 +76,12 @@ beforeAll(async () => {
   const stand = await standPreview(resolve(walkOut, "page"));
   preview = stand.child; baseUrl = stand.baseUrl;
   browser = await chromium.launch({ headless: true });
-  context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+  context = reportsWaits(await browser.newContext({ viewport: { width: 1400, height: 1000 } }));
   await armTestCustody(context, "a-safe-boot-keeps-the-heads");
   one = await context.newPage(); hear(one);
   await one.goto(baseUrl);
   await stood(one);
-  await Promise.all([one.waitForEvent("load", { timeout: BOOT }), one.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
+  await Promise.all([one.waitForEvent("load", { timeout: LIMIT }), one.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
   await stood(one);
 });
 afterAll(async () => {
@@ -101,7 +101,7 @@ step("s1: a person covers the page, and both documents' heads read", async () =>
   assert.ok(personal.length > 0, "a record rests in the personal layer");
   pins[1] = personal[0]!;
   await write(one, { title: COVER, text: WORDS });
-  await one.locator("body", { hasText: WORDS }).waitFor({ state: "visible", timeout: WAIT });
+  await one.locator("body", { hasText: WORDS }).waitFor({ state: "visible", timeout: LIMIT });
   assert.equal(await one.locator(".tc-story-river").count(), 0, "the cover stands for the whole page");
   await shot(one, "s1-the-cover");
   // The reading stands once the page's stack spells `get`; the walk says what it holds where it never does.
@@ -132,7 +132,7 @@ step("s2: safe mode paints the story with the cover set aside, and neither docum
 step("s3: a plain reload brings the cover back", async () => {
   await one.goto(baseUrl);
   await one.reload();
-  await one.waitForFunction((words) => (window as unknown as Tw).lares?.page !== undefined && document.body.innerText.includes(words), WORDS, { timeout: BOOT });
+  await one.waitForFunction((words) => (window as unknown as Tw).lares?.page !== undefined && document.body.innerText.includes(words), WORDS, { timeout: LIMIT });
   assert.equal(await textOf(one, COVER), WORDS);
   assert.equal(await textOf(one, `SAFE: ${COVER}`), null);
   await shot(one, "s3-the-cover-again");

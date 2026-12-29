@@ -47,11 +47,11 @@ import { foundStagedHearth, openStaged, stageDir, type LarInstance } from "../..
 import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 const REPO = resolve(import.meta.dirname, "../../../..");
 const WEB_ROOT = join(REPO, "packages/lararium-web/dist");
 const RECORD = join(REPO, ".pronaos-build/pronaos-artifact.json");
-const WAIT = 120_000;
 
 let hearth: LarInstance | null = null;
 let browser: Browser | null = null;
@@ -80,7 +80,7 @@ const consoles = new Map<Page, string[]>();
 
 /** A fresh device: a context of its own, so no store, key or join carries over from another. */
 async function freshDevice(): Promise<Page> {
-  const context = await browser!.newContext();
+  const context = reportsWaits(await browser!.newContext());
   await armTestCustody(context, "floor-crossing");
   contexts.push(context);
   const page = await context.newPage();
@@ -110,7 +110,7 @@ async function awaitLive(page: Page): Promise<void> {
     const items = [...document.querySelectorAll("#vessel .line")];
     const t = items.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
     return t.startsWith("live") || t.startsWith("boot failed") ? t : false;
-  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue()).catch(() => "never live");
+  }, undefined, { timeout: LIMIT }).then((h) => h.jsonValue()).catch(() => "never live");
   const phases = item === "never live" ? await page.locator("#phases").innerText().catch(() => "") : "";
   expect(item, `phases: ${phases.replace(/\n/g, " · ")}\n${tail(page)}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
 }
@@ -134,7 +134,7 @@ async function joinFace(page: Page, face: number): Promise<string> {
     const s = document.querySelector("#admit-status")?.textContent ?? "";
     if (s.startsWith("✗")) return { refused: s };
     return s.startsWith("✓ request minted") ? { request: (document.querySelector("#admit-paste") as HTMLTextAreaElement).value } : false;
-  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<{ refused?: string; request?: string }>);
+  }, undefined, { timeout: LIMIT }).then((h) => h.jsonValue() as Promise<{ refused?: string; request?: string }>);
   expect(minted.refused, tail(page)).toBeUndefined();
   writeFileSync(requestFile, minted.request!);
   const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `sync-url=${relayOfBanner()}`, `out=${answerFile}`]);
@@ -145,7 +145,7 @@ async function joinFace(page: Page, face: number): Promise<string> {
   await page.evaluate(() => { (globalThis as { __beforeLand?: boolean }).__beforeLand = true; });
   await page.locator("#admit-paste").fill(readFileSync(answerFile, "utf8"));
   await page.locator("#admit-apply").click();
-  await page.waitForFunction(() => (globalThis as { __beforeLand?: boolean }).__beforeLand !== true, undefined, { timeout: WAIT, polling: 250 }).catch(() => null);
+  await page.waitForFunction(() => (globalThis as { __beforeLand?: boolean }).__beforeLand !== true, undefined, { timeout: LIMIT, polling: 250 }).catch(() => null);
   await awaitLive(page);
   return offerFile;
 }
@@ -157,7 +157,7 @@ async function floorOutcome(page: Page): Promise<string> {
     if (panel.includes("verified floor")) return "verified";
     const status = document.querySelector("#floor-status")?.textContent ?? "";
     return status.startsWith("✗") ? status : false;
-  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>)
+  }, undefined, { timeout: LIMIT }).then((h) => h.jsonValue() as Promise<string>)
     .catch(async () => `no outcome (the status still reads: ${await page.locator("#floor-status").textContent().catch(() => "unread")})`);
 }
 
@@ -199,7 +199,7 @@ async function crossing(page: Page): Promise<{ standing: string | null; gateKey:
 
 /** Wait until the crossing line reads `standing`; answer what it read last. */
 async function awaitStanding(page: Page, standing: string): Promise<{ standing: string | null; gateKey: string | null; text: string }> {
-  await page.waitForFunction((want) => document.querySelector('[data-live-status="connection"]')?.getAttribute("data-standing") === want, standing, { timeout: WAIT }).catch(() => null);
+  await page.waitForFunction((want) => document.querySelector('[data-live-status="connection"]')?.getAttribute("data-standing") === want, standing, { timeout: LIMIT }).catch(() => null);
   return crossing(page);
 }
 
@@ -214,7 +214,7 @@ beforeAll(async () => {
   // The seat signs once the vessel stands unlocked: its key session owns the sealed seat lines, and no host process opens them.
   await approveGenesisFloor(hearth.cli);
   // The banner's crossing line names the URL a device opens: `[lararium]   <url>   (<face kind>)`.
-  const deadline = performance.now() + WAIT;
+  const deadline = performance.now() + LIMIT;
   for (;;) {
     bannerUrl = /^\[lararium\] {3}(https?:\/\/\S+) {3}\(/m.exec(hearth.bootLog())?.[1] ?? "";
     bannerAnchor = /^\[lararium\] floor anchor: ([0-9a-f]{64}) /m.exec(hearth.bootLog())?.[1] ?? "";
@@ -320,7 +320,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     const worn = await page.waitForFunction(async (g) => {
       const r = await (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read");
       return r.data?.vessel?.faces?.worn === g ? g : false;
-    }, h0, { timeout: WAIT, polling: 500 }).then((h) => h.jsonValue(), () => null);
+    }, h0, { timeout: LIMIT, polling: 500 }).then((h) => h.jsonValue(), () => null);
     expect(worn, `the reload wears the joined face\n${(consoles.get(page) ?? []).slice(from).filter((l) => !/is unavailable|storage floor|page instruments/.test(l)).slice(-90).join("\n")}`).toBe(h0);
     const at = await awaitStanding(page, "connected");
     expect(at.standing, `${at.text}\n${tail(page)}`).toBe("connected");
@@ -381,7 +381,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     const seen = await second.waitForFunction(async () => {
       const r = await (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read");
       return r.data?.vessel?.session?.admission === "admitted" ? r : false;
-    }, undefined, { timeout: WAIT, polling: 500 }).then((h) => h.jsonValue() as Promise<Read>).catch(() => readOf(second));
+    }, undefined, { timeout: LIMIT, polling: 500 }).then((h) => h.jsonValue() as Promise<Read>).catch(() => readOf(second));
     expect(seen.data?.vessel?.session, `${JSON.stringify(seen.data?.vessel)}\n${tail(second)}`).toMatchObject({ admission: "admitted", face: h0 });
     expect(darkFaceLines(second), tail(second)).toEqual([]);
     expect(darkFaceLines(page, from), tail(page)).toEqual([]);
@@ -405,7 +405,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     const settle = (face: string): Promise<unknown> => page.waitForFunction(async (g) => {
       const r = await (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read");
       return r.data?.vessel?.faces?.worn === g;
-    }, face, { timeout: WAIT, polling: 500 }).catch(() => null);
+    }, face, { timeout: LIMIT, polling: 500 }).catch(() => null);
 
     // THE THIRD FACE JOINS: the landing tab wears h2, and the vessel names all three faces joined here.
     const h2 = groupOf(await joinFace(page, 2));
@@ -429,12 +429,12 @@ describe("a browser device at the floor, then under a joined face", () => {
     const thirdSeen = await third.waitForFunction(async () => {
       const r = await (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read");
       return r.data?.vessel?.session?.admission === "admitted" ? r.data.vessel.session : false;
-    }, undefined, { timeout: WAIT, polling: 500 }).then((h) => h.jsonValue()).catch(() => null);
+    }, undefined, { timeout: LIMIT, polling: 500 }).then((h) => h.jsonValue()).catch(() => null);
     expect(thirdSeen, tail(third)).toMatchObject({ admission: "admitted", face: h1 });
 
     /** Each ceremony window the context opens from here (the unlock's own document): a wear opens none. */
     let asks = 0;
-    ctx.on("page", (p) => { void p.waitForURL((u) => u.pathname === "/ceremony.html", { timeout: WAIT }).then(() => { asks++; }, () => {}); });
+    ctx.on("page", (p) => { void p.waitForURL((u) => u.pathname === "/ceremony.html", { timeout: LIMIT }).then(() => { asks++; }, () => {}); });
     const from = consoles.get(page)?.length ?? 0;
     for (const [ordinal, group] of [[0, h0], [2, h2], [1, h1]] as const) {
       const answer = await lares(page, "vessel", "wear", `h${ordinal}`);
@@ -468,16 +468,16 @@ describe("a browser device at the floor, then under a joined face", () => {
     const h0 = groupOf(join(scratch, "offer-h0.json")), h1 = groupOf(join(scratch, "offer-h1.json"));
     /** Each ceremony window the context opens (the unlock's own document): a wear opens none. */
     let asks = 0;
-    ctx.on("page", (p) => { void p.waitForURL((u) => u.pathname === "/ceremony.html", { timeout: WAIT }).then(() => { asks++; }, () => {}); });
+    ctx.on("page", (p) => { void p.waitForURL((u) => u.pathname === "/ceremony.html", { timeout: LIMIT }).then(() => { asks++; }, () => {}); });
     const wornOf = async (p: Page): Promise<string | null | undefined> => (await lares<Read>(p, "vessel", "read")).data?.vessel?.faces?.worn;
     const settle = (p: Page, face: string): Promise<unknown> => p.waitForFunction(async (g) => {
       const r = await (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read");
       return r.data?.vessel?.faces?.worn === g;
-    }, face, { timeout: WAIT, polling: 500 }).catch(() => null);
+    }, face, { timeout: LIMIT, polling: 500 }).catch(() => null);
 
     const wearLines = (): string => ctx.pages().map((p, i) => `--- tab ${i} (${p === page ? "landing" : p.url().includes("ceremony") ? "ceremony" : "other"}) ---\n` + (consoles.get(p) ?? []).filter((l) => !/is unavailable|storage floor|page instruments|to join a face|this leaf/.test(l)).slice(-70).join("\n")).join("\n");
     /** A step the page answers, bounded so a hang names itself with the vessel's lines. */
-    const bounded = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${what} hung\n${wearLines()}`)), WAIT))]);
+    const bounded = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${what} hung\n${wearLines()}`)), LIMIT))]);
     expect(await wornOf(page), "F9a left the vessel wearing h1").toBe(h1);
     const toH0 = await bounded(lares(page, "vessel", "wear", "h0"), "wear h0");
     expect(toH0.ok, `${JSON.stringify(toH0)}\n${tail(page)}`).toBe(true);
@@ -529,7 +529,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     const projected = (): string[] => ["faces", "realms"].map((d) => join(hearth!.root, d)).filter((d) => existsSync(d))
       .flatMap((d) => readdirSync(d, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && /\.(tid|mem|meta)$/.test(e.name)).map((e) => join(e.parentPath, e.name)));
     const plain = (f: string): boolean => f.includes("floor.crossing.projects");
-    for (const end = performance.now() + 30_000; !projected().some(plain) && performance.now() < end;) await new Promise((r) => setTimeout(r, 250));
+    for (const end = performance.now() + LIMIT; !projected().some(plain) && performance.now() < end;) await new Promise((r) => setTimeout(r, 250));
     const files = projected();
     expect(files.some(plain), "the plain record projects").toBe(true);
     const titled = files.map((f) => ({ at: f.slice(hearth!.root.length), title: /^title\s*[:=]\s*"?(.*?)"?$/m.exec(readFileSync(f, "utf8").slice(0, 4000))?.[1] ?? "" }));

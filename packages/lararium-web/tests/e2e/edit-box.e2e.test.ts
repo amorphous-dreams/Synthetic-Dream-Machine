@@ -16,9 +16,9 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Locator, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 /** Where the walk leaves its screenshots, where a harness names a folder; absent, it leaves none. */
 const SHOTS = process.env["LAR_MEME_SHOTS"];
 let preview: ChildProcess | undefined;
@@ -40,7 +40,7 @@ const REFRESHED = 1200;
 
 const textOf = (page: Page, title: string): Promise<string> => page.evaluate((t) => String((window as unknown as Tw).$tw.wiki.getTiddlerText(t) ?? ""), title);
 const draftOf = async (page: Page, title: string): Promise<string> => {
-  const found = await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.findDraft(t), title, { timeout: WAIT });
+  const found = await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.findDraft(t), title, { timeout: LIMIT });
   return String(await found.jsonValue());
 };
 const frameOf = (page: Page, draft: string): Locator => page.locator(`.tc-tiddler-edit-frame[data-tiddler-title="${draft}"]`);
@@ -54,7 +54,7 @@ const shot = async (page: Page, name: string): Promise<void> => {
 };
 
 test("B1 · B2 · B3 the box reads short, the draft holds whole, the caret holds, and the preview creates a missing section", async () => {
-  const context = await browser.newContext({ viewport: { width: 1600, height: 1100 } });
+  const context = reportsWaits(await browser.newContext({ viewport: { width: 1600, height: 1100 } }));
   await armTestCustody(context, "edit-box");
   const page = await context.newPage();
   const faults: string[] = [];
@@ -62,14 +62,14 @@ test("B1 · B2 · B3 the box reads short, the draft holds whole, the caret holds
   page.on("dialog", (dialog) => void dialog.accept());
   await page.goto(`${baseUrl}/#lar://herm/ha.ka.ba/lares/api/pono/local-first`);
   const view = page.locator(`.tc-tiddler-frame[data-tiddler-title="${CANON}"]`);
-  await view.locator(".lar-meme").waitFor({ state: "visible", timeout: WAIT });
+  await view.locator(".lar-meme").waitFor({ state: "visible", timeout: LIMIT });
   await page.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([t]) })); }, CANON);
 
   // B1: the page's Edit button, as a person presses it.
   const page0 = await textOf(page, CANON), short = page0.replaceAll(`slot=\`${CANON}#/`, "slot=`#/");
   await press(view, "edit");
   const draft = await draftOf(page, CANON), frame = frameOf(page, draft), box = boxOf(frame);
-  await box.waitFor({ state: "visible", timeout: WAIT });
+  await box.waitFor({ state: "visible", timeout: LIMIT });
   const opened = await caret(box);
   assert.ok(opened.value.includes(call("#/head")), "the box shows the page's own calls as #/slot");
   assert.ok(!opened.value.includes(`${CANON}#/`), "no own call shows its whole address in the box");
@@ -99,7 +99,7 @@ test("B1 · B2 · B3 the box reads short, the draft holds whole, the caret holds
   await frame.locator('.tc-editor-toolbar button[title*="preview" i]').first().click();
   const pane = frame.locator(".tc-tiddler-preview-preview");
   const create = pane.locator(".lar-ahu-create");
-  await create.waitFor({ state: "visible", timeout: WAIT });
+  await create.waitFor({ state: "visible", timeout: LIMIT });
   assert.deepEqual(await create.allInnerTexts(), ["Create #/walk-costs"], "the one missing section offers its making");
   const head = pane.locator(`.lar-ahu[data-uri="${CANON}#/head"]`);
   assert.equal(await head.locator("> header a.lar-mark-word").innerText(), "#/head");
@@ -112,15 +112,15 @@ test("B1 · B2 · B3 the box reads short, the draft holds whole, the caret holds
   await page.keyboard.type("What the walk costs.");
   assert.equal(await page.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddler(t).fields.type, made), CARRIER, "the new section carries its page's type");
   await press(madeFrame, "save");
-  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) === "What the walk costs.", NEW, { timeout: WAIT });
-  await pane.locator(`.lar-ahu[data-uri="${NEW}"] > header a.lar-mark-word`).waitFor({ state: "visible", timeout: WAIT });
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) === "What the walk costs.", NEW, { timeout: LIMIT });
+  await pane.locator(`.lar-ahu[data-uri="${NEW}"] > header a.lar-mark-word`).waitFor({ state: "visible", timeout: LIMIT });
   assert.equal(await create.count(), 0, "the section stands, so the preview links it");
   await press(frame, "save");
-  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.filterTiddlers(`[all[tiddlers]field:draft.of[${t}]]`).length === 0, CANON, { timeout: WAIT });
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.filterTiddlers(`[all[tiddlers]field:draft.of[${t}]]`).length === 0, CANON, { timeout: LIMIT });
   const saved = await textOf(page, CANON);
   assert.ok(saved.includes(`Words ${call(NEW)} and more`) && !saved.includes("kahea ahu slot=`#/"), "the saved page holds whole addresses alone");
   assert.equal(saved.replaceAll(`slot=\`${CANON}#/`, "slot=`#/"), opened.value.slice(0, first) + typed + opened.value.slice(first), "nothing else in the text moved");
-  await view.locator(`.lar-ahu[data-uri="${NEW}"]`).waitFor({ state: "visible", timeout: WAIT });
+  await view.locator(`.lar-ahu[data-uri="${NEW}"]`).waitFor({ state: "visible", timeout: LIMIT });
   assert.match(await view.locator(`.lar-ahu[data-uri="${NEW}"]`).innerText(), /What the walk costs\./, "the saved page draws the new section in place");
   assert.ok((await view.locator(`.lar-ahu[data-uri="${CANON}#/head"]`).innerText()).includes("Local-First Software"), "the page's other sections still draw their words");
   await shot(page, "b2-saved");
@@ -133,7 +133,7 @@ test("B1 · B2 · B3 the box reads short, the draft holds whole, the caret holds
   }, { t: PAGE, type: CARRIER, root: call(`${PAGE}#/one`), one: `Nested: ${call(`${PAGE}#/one/edges`)}` });
   await press(page.locator(`.tc-tiddler-frame[data-tiddler-title="${PAGE}#/one"]`), "edit");
   const section = frameOf(page, await draftOf(page, `${PAGE}#/one`));
-  await section.locator(".lar-ahu-create").waitFor({ state: "visible", timeout: WAIT });
+  await section.locator(".lar-ahu-create").waitFor({ state: "visible", timeout: LIMIT });
   assert.equal((await caret(boxOf(section))).value, `Nested: ${call("#/one/edges")}`);
   assert.equal(await section.locator(".lar-ahu-create").getAttribute("title"), `${PAGE}#/one/edges`, "the nested call names the page's section");
   await press(section, "cancel");
@@ -143,7 +143,7 @@ test("B1 · B2 · B3 the box reads short, the draft holds whole, the caret holds
   await bar.click();
   await page.keyboard.press("Control+A");
   await page.keyboard.type(MOVED);
-  await page.waitForFunction(({ t, text }) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) === text, { t: rootDraft, text: call(`${MOVED}#/one`) }, { timeout: 30_000 });
+  await page.waitForFunction(({ t, text }) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t) === text, { t: rootDraft, text: call(`${MOVED}#/one`) }, { timeout: LIMIT });
   assert.equal((await caret(boxOf(rootFrame))).value, call("#/one"), "the box reads the same under the new title");
   assert.deepEqual(faults, [], "the page raised no error");
   await context.close();
@@ -151,40 +151,40 @@ test("B1 · B2 · B3 the box reads short, the draft holds whole, the caret holds
 
 test("B4 inside a herm page drawn under its address, the press opens the section's draft in the herm's store", async () => {
   const AT_HERM = "lar://herm/ha.ka.ba/lares/api/pono/local-first", MADE = `${CANON}#/walk-beside`;
-  const context = await browser.newContext({ viewport: { width: 1600, height: 1100 } });
+  const context = reportsWaits(await browser.newContext({ viewport: { width: 1600, height: 1100 } }));
   await armTestCustody(context, "edit-box-faced");
   const page = await context.newPage();
   const faults: string[] = [];
   page.on("pageerror", (e) => faults.push(e.message));
   page.on("dialog", (dialog) => void dialog.accept());
-  const stood = (): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: WAIT });
+  const stood = (): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT });
   await page.goto(baseUrl);
   await stood();
-  await Promise.all([page.waitForEvent("load", { timeout: WAIT }), page.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
+  await Promise.all([page.waitForEvent("load", { timeout: LIMIT }), page.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
   await stood();
-  await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/wikis/herm")?.fields.status === "open", undefined, { timeout: WAIT });
+  await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/wikis/herm")?.fields.status === "open", undefined, { timeout: LIMIT });
   await page.evaluate((at) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList([at]) })); }, AT_HERM);
   const drawn = page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}"]`);
-  await drawn.locator(".lar-meme").waitFor({ state: "visible", timeout: WAIT });
+  await drawn.locator(".lar-meme").waitFor({ state: "visible", timeout: LIMIT });
   await press(drawn, "edit");
   const box = boxOf(drawn);
-  await box.waitFor({ state: "visible", timeout: WAIT });
+  await box.waitFor({ state: "visible", timeout: LIMIT });
   assert.ok((await caret(box)).value.includes(call("#/head")), "the box of a herm page's draft reads short");
   await box.click();
   await page.keyboard.press("Control+End");
   await page.keyboard.type(`\n\n${call("#/walk-beside")}`);
   const drafts = () => page.evaluate(() => { const { $tw } = window as unknown as Tw; const list = (wiki: any): string[] => wiki.filterTiddlers("[has[draft.of]get[draft.of]sort[]]"); return { face: list($tw.wiki), herm: list($tw.lares.wikis.get("herm").wiki) }; });
   if (await drawn.locator(".tc-tiddler-preview-preview").count() === 0) await drawn.locator('.tc-editor-toolbar button[title*="preview" i]').first().click();
-  await drawn.locator(".lar-ahu-create").click({ timeout: WAIT });
+  await drawn.locator(".lar-ahu-create").click({ timeout: LIMIT });
   const beside = page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}#/walk-beside"]`);
-  await boxOf(beside).waitFor({ state: "visible", timeout: WAIT });
+  await boxOf(beside).waitFor({ state: "visible", timeout: LIMIT });
   assert.deepEqual(await drafts(), { face: [], herm: [CANON, MADE] }, "both drafts stand in the herm's store");
   await boxOf(beside).click();
   await page.keyboard.type("Beside the page.");
   await shot(page, "b4-beside");
   await press(beside, "save");
   await press(drawn, "save");
-  await page.waitForFunction((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.filterTiddlers("[has[draft.of]]").length === 0 && (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.getTiddlerText(t) === "Beside the page.", MADE, { timeout: WAIT });
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.filterTiddlers("[has[draft.of]]").length === 0 && (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.getTiddlerText(t) === "Beside the page.", MADE, { timeout: LIMIT });
   const rest = await page.evaluate((t) => { const { $tw } = window as unknown as Tw; return { herm: String($tw.lares.wikis.get("herm").wiki.getTiddlerText(t)), own: $tw.wiki.tiddlerExists(t) }; }, CANON);
   assert.ok(rest.herm.includes(call(MADE)) && !rest.herm.includes("kahea ahu slot=`#/"), "the herm's page rests with whole addresses");
   assert.equal(rest.own, false, "the face's wiki holds no copy");
