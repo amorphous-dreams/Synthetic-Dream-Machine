@@ -3,6 +3,7 @@
  * each waiting draft and where it stood; a press rebuilds that scene: the card in its river or its window, the card's own stop,
  * the band unfolded, the editor in focus. Where a draft stood rests in a home note in the tab's state, never on the draft.
  */
+import { readFileSync } from "node:fs";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -13,7 +14,7 @@ const draftOf = (of: string): string => `Draft of '${of}'`;
 const home = (of: string): string => `$:/temp/lares/draft-home/${draftOf(of)}`;
 const seat = (card: string): string => `$:/temp/lares/aperture-card/${STORY}/${card}`;
 
-type Widget = { attributes?: Record<string, string>; actions?: string; children?: Widget[]; invokeActionString?: (a: string, t: unknown, e: unknown, v?: object) => void };
+type Widget = { refresh?: (changed: Record<string, unknown>) => boolean; attributes?: Record<string, string>; actions?: string; children?: Widget[]; invokeActionString?: (a: string, t: unknown, e: unknown, v?: object) => void };
 
 describe.skipIf(wikiSkip)(`a draft notice leads back${skipNote}`, () => {
   let e: TW5Engine;
@@ -171,9 +172,9 @@ describe.skipIf(wikiSkip)(`a draft notice leads back${skipNote}`, () => {
       e.setTiddler({ title: WINDOW, tags: "$:/MentatWindow", list: OTHER, "current-tab": OTHER });
       e.setTiddler({ title: home(OTHER), "lar-where": "window", "lar-window": WINDOW, "lar-card": OTHER, "lar-aperture": "arc" });
       open(PAGE, WINDOW);
-      expect(lines(list())).toEqual(expect.arrayContaining(["draft of first-seed#/entry · in its card · arc", "draft of second · in a window"]));
+      expect(lines(list())).toEqual(expect.arrayContaining(["draft of first-seed#/entry · in its card", "draft of second · in a window"]));
       wiki().deleteTiddler(WINDOW);
-      expect(lines(list())).toContain("draft of second · in its card · arc");
+      expect(lines(list())).toContain("draft of second · in its card");
     });
 
     test("eight stand, and the rest rest behind `and N more`, which a press unfolds", () => {
@@ -182,6 +183,62 @@ describe.skipIf(wikiSkip)(`a draft notice leads back${skipNote}`, () => {
       expect(plain(list())).toContain("and 1 more");
       e.setTiddler({ title: "$:/temp/lares/drafts-more", text: "open" });
       expect(lines(list())).toHaveLength(9);
+    });
+  });
+
+  describe("the card's stop", () => {
+    test("draws as the dial's own bars, lit up to the stop, with the word on the hover", () => {
+      draft(SECTION);
+      e.setTiddler({ title: home(SECTION), "lar-where": "band", "lar-card": PAGE, "lar-band": SECTION, "lar-aperture": "measure" });
+      const html = list(), mark = html.match(/<span[^>]*class="lar-dial lar-draft-grain"[^>]*>[\s\S]*?<\/span><\/span><\/span>/)?.[0] ?? "";
+      const tag = mark.slice(0, mark.indexOf(">"));
+      for (const attr of ['data-lar-grain="measure"', 'title="measure"', 'aria-label="measure"']) expect(tag, attr).toContain(attr);
+      expect([...mark.matchAll(/class="lar-dial-bar"/g)]).toHaveLength(5);
+      expect([...mark.matchAll(/<span[^>]*lar-dial-at[^>]*>/g)].map((m) => /data-lar-grain="([a-z]+)"/.exec(m[0])?.[1])).toEqual(["measure"]);
+      expect(plain(html)).not.toContain("measure");
+    });
+  });
+
+  describe("a note leaves with its draft", () => {
+    test("the list's draw sweeps the note of a draft that no longer stands, and keeps a live one's", () => {
+      draft(PAGE);
+      e.setTiddler({ title: home(PAGE), "lar-where": "river", "lar-card": PAGE, "lar-aperture": "arc" });
+      e.setTiddler({ title: home(OTHER), "lar-where": "river", "lar-card": OTHER, "lar-aperture": "theme" });
+      list();
+      expect(wiki().getTiddler(home(OTHER))).toBeUndefined();
+      expect(wiki().getTiddler(home(PAGE))).toBeDefined();
+    });
+
+    test("a save or a cancel takes the note with the draft while the list stands drawn", () => {
+      draft(PAGE);
+      e.setTiddler({ title: home(PAGE), "lar-where": "river", "lar-card": PAGE, "lar-aperture": "arc" });
+      source(`<$transclude $tiddler="${LIST}" $mode="block"/>`);
+      const fake = (e.$tw as unknown as { fakeDocument: { createElement(tag: string): unknown } }).fakeDocument;
+      const root = wiki().makeWidget(wiki().parseTiddler("$:/temp/test/draws"), { document: fake });
+      root.render(fake.createElement("div"), null);
+      expect(wiki().getTiddler(home(PAGE))).toBeDefined();
+      wiki().deleteTiddler(draftOf(PAGE));
+      root.refresh!({ [draftOf(PAGE)]: { deleted: true } });
+      expect(wiki().getTiddler(home(PAGE))).toBeUndefined();
+    });
+  });
+
+  describe("the newest first", () => {
+    test("the eight shown hold the most recently changed, so the one just left never waits behind `and N more`", () => {
+      for (let n = 1; n <= 9; n++) draft(`Room ${n}`, { modified: `2026010${n}000000000` });
+      expect(lines(list())).toEqual([9, 8, 7, 6, 5, 4, 3, 2].map((n) => `draft of Room ${n}`));
+    });
+  });
+
+  describe("a narrow page", () => {
+    const whole = readFileSync(new URL("../tiddlers/frame-drafts-style.tid", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const narrow = whole.match(/@media \(max-width: 600px\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/)?.[1] ?? "";
+
+    test("the notices take one line that scrolls sideways, and `and N more` stands outside the scroll", () => {
+      expect(narrow).toMatch(/\.lar-draft-lines \{[^}]*flex-wrap: nowrap;/);
+      expect(narrow).toMatch(/\.lar-draft-lines \{[^}]*overflow-x: auto;/);
+      for (let n = 1; n <= 9; n++) draft(`Room ${n}`);
+      expect(list()).toMatch(/<\/span><\/span><button[^>]*lar-drafts-more/);
     });
   });
 

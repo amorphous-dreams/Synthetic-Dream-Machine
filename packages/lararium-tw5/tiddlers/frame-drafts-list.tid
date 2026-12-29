@@ -9,8 +9,9 @@ type: text/vnd.tiddlywiki
 
      WHAT THE LIST HOLDS. The core's own set, and one more: a page's draft that holds its place in the river under a card turned
      below the stop that shows its words (pulse or beat, `lar.lens[drawn]`). With no house state every card stands at arc, so the
-     list holds exactly the core's set. A record's draft and a tool's draw whole at every stop. Eight stand; the rest wait behind
-     `and N more` (`$:/temp/lares/drafts-more`).
+     list holds exactly the core's set. A record's draft and a tool's draw whole at every stop. Eight stand, the most
+     recently changed first (the core's own order);
+     the rest wait behind `and N more` (`$:/temp/lares/drafts-more`).
 
      THE PRESS. A window that still stands and still holds the card brings its tab forward; else the card opens in its river. A
      section's draft opens its card, never the draft alone. The card takes the noted stop (arc where no note stands), the card and
@@ -59,14 +60,16 @@ type: text/vnd.tiddlywiki
 <$let _note={{{ [function[lar.draft.note]] }}}>
 <%if [<_note>has[lar-card]] %>
 <$let _card={{{ [<_note>get[lar-card]] }}}>
-<span class="lar-draft-where">&#32;·&#32;<%if [function[lar.draft.window]!is[blank]] %>in a window<%else%>in its card · <$text text={{{ [<_note>get[lar-aperture]] }}}/><%endif%></span>
+<span class="lar-draft-where">&#32;·&#32;<%if [function[lar.draft.window]!is[blank]] %>in a window<%else%>in its card&#32;<$let _stop={{{ [<_note>get[lar-aperture]] ~[[arc]] }}}><span class="lar-dial lar-draft-grain" role="img" data-lar-grain=<<_stop>> title=<<_stop>> aria-label=<<_stop>>><$list filter="[enlist[pulse beat measure arc theme]]" variable="rank"><span class={{{ [<rank>match<_stop>then[lar-dial-stop lar-dial-at]] ~[[lar-dial-stop]] }}} data-lar-grain=<<rank>>><span class="lar-dial-bar"></span></span></$list></span></$let><%endif%></span>
 </$let>
 <%endif%>
 </$let>
 \end
 
 \whitespace trim
+<$lar-draft-home sweep="yes"/>
 <$reveal state="$:/status/IsReadOnly" type="nomatch" text="yes" tag="div" class="tc-drafts-list">
+<span class="lar-draft-lines">
 <$list filter="[lar.drafts.shown[]]">
 <span class="lar-draft-line">
 <$button tag="a" class="tc-tiddlylink tc-tiddlylink-resolves lar-draft-back" actions=<<lar-draft-back-press>> data-lar-draft=<<currentTiddler>>>
@@ -75,6 +78,7 @@ type: text/vnd.tiddlywiki
 <<lar-draft-where>>
 </span>
 </$list>
+</span>
 <$let _more={{{ [lar.drafts.waiting[]count[]subtract[8]] }}}>
 <%if [<_more>compare:number:gt[0]] %>
 <%if [[$:/temp/lares/drafts-more]get[text]match[open]] %>

@@ -16,6 +16,10 @@ module-type: widget
  * turned down to a one-line editor leaves the note at the stop that last showed the words. `story` and `window` come from the
  * variables the frame already holds (`tv-story-list`, `mentatWindow`). A static export writes nothing.
  *
+ * A NOTE LEAVES WITH ITS DRAFT. `<$lar-draft-home sweep="yes"/>`, which the list of drafts draws, takes every note whose draft
+ * no longer stands: all of them as it draws, and at each refresh those of the titles that changed. So a save, a cancel or a
+ * delete from any road, the core's own included, leaves no note behind, and a later draft of the same title starts clean.
+ *
  * THE FOCUS. A notice's press writes `$:/temp/lares/draft-focus` (the draft's title, and `lar-window` for a window's tab). The
  * editor that draws that draft in that place takes the word, as it draws or where it already stands, and puts the caret in the
  * words once the page holds them. The core's `tm-focus-selector` cannot carry this: it looks before the card has unfolded, and
@@ -41,7 +45,8 @@ function focusWords(from: Dom): void {
 interface Fields { [name: string]: unknown }
 interface Self {
   parentDomNode: unknown;
-  wiki: { getTiddler(title: string): { fields: Fields } | undefined; addTiddler(fields: Fields): void; deleteTiddler(title: string): void };
+  wiki: { getTiddler(title: string): { fields: Fields } | undefined; addTiddler(fields: Fields): void; deleteTiddler(title: string): void; filterTiddlers(filter: string): string[] };
+  sweep(titles: readonly string[]): void;
   takeFocus(): void;
   initialise(parseTreeNode: unknown, options: unknown): void;
   computeAttributes(): void;
@@ -60,6 +65,7 @@ const methods: ThisType<Self> & Record<string, unknown> = {
   render(parent: unknown) {
     this.parentDomNode = parent;
     this.computeAttributes();
+    if (this.getAttribute("sweep", "") === "yes") { this.sweep(this.wiki.filterTiddlers(`[prefix[${DRAFT_HOME}]removeprefix[${DRAFT_HOME}]]`)); return; }
     this.takeFocus();
     const draft = this.getAttribute("draft", ""), card = this.getAttribute("card", "");
     if (draft === "" || card === "" || this.getVariable("tv-config-static") === "yes") return;
@@ -78,6 +84,11 @@ const methods: ThisType<Self> & Record<string, unknown> = {
       && Object.entries(note).every(([name, value]) => held[name] === value);
     if (!same) this.wiki.addTiddler({ title, ...note });
   },
+  sweep(titles: readonly string[]) {
+    for (const draft of titles) {
+      if (this.wiki.getTiddler(DRAFT_HOME + draft) && !this.wiki.getTiddler(draft)) this.wiki.deleteTiddler(DRAFT_HOME + draft);
+    }
+  },
   takeFocus() {
     const asked = this.wiki.getTiddler(DRAFT_FOCUS)?.fields;
     if (!asked || asked["text"] !== this.getAttribute("draft", "") || String(asked["lar-window"] ?? "") !== (this.getVariable("mentatWindow") ?? "")) return;
@@ -86,6 +97,7 @@ const methods: ThisType<Self> & Record<string, unknown> = {
     if ($tw.browser) $tw.utils.nextTick(() => focusWords(from));
   },
   refresh(changed: Record<string, unknown>) {
+    if (this.getAttribute("sweep", "") === "yes") { this.sweep(Object.keys(changed)); return false; }
     if (Object.hasOwn(changed, DRAFT_FOCUS)) this.takeFocus();
     return false;
   },
