@@ -27,12 +27,15 @@ import type { PageLife } from "@lararium/browser/page";
 function standBrokerStandIn() {
   const posted: Array<{ msg: PageToBroker; ports: readonly MessagePort[] }> = [];
   const listeners = new Set<(msg: BrokerToPage, ports: readonly MessagePort[]) => void>();
+  const renewals = new Set<() => void>();
   return {
     posted,
     broker: {
       post(msg: PageToBroker, transfer: Transferable[] = []) { posted.push({ msg, ports: transfer.filter((t): t is MessagePort => t instanceof MessagePort) }); },
       listen(listener: (msg: BrokerToPage, ports: readonly MessagePort[]) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+      renewed(listener: () => void) { renewals.add(listener); },
     },
+    renew() { for (const l of renewals) l(); },
     hand(msg: BrokerToPage, ports: readonly MessagePort[] = []) { for (const l of listeners) l(msg, ports); },
   };
 }
@@ -160,4 +163,18 @@ test("FT5b RED a claiming tab the released lock reaches first withdraws its clai
   expect(claimer.posted.map((p) => p.msg)).toEqual([{ t: "vessel:claim", tabSession: "tab-c" }, { t: "vessel:withdraw", tabSession: "tab-c" }]);
   claimer.hand({ t: "vessel:port", tabSession: "tab-c" }, [new MessageChannel().port1]);
   expect(claimer.follows, "an owner follows no late port").toEqual([]);
+});
+
+test("FT6 RED a new broker takes the page over while a claim waits: the tab claims again, since the old one held the claim — CONTROL: an owner and a follower claim nothing", async () => {
+  const lockName = `floor-tab:${crypto.randomUUID()}`;
+  const owner = tabOf(lockName, "tab-a");
+  await settle(() => owner.leads.length > 0);
+  const claimer = tabOf(lockName, "tab-b");
+  await settle(() => claimer.posted.length > 0);
+  claimer.renew();
+  owner.renew();
+  expect(claimer.posted.map((p) => p.msg)).toEqual([{ t: "vessel:claim", tabSession: "tab-b" }, { t: "vessel:claim", tabSession: "tab-b" }]);
+  claimer.hand({ t: "vessel:port", tabSession: "tab-b" }, [new MessageChannel().port1]);
+  claimer.renew();
+  expect([claimer.posted.length, owner.posted]).toEqual([2, []]);
 });

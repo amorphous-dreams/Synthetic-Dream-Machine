@@ -13,6 +13,8 @@ export interface FloorTabEnv {
   readonly broker: {
     post(msg: PageToBroker, transfer?: Transferable[]): void;
     listen(listener: (msg: BrokerToPage, ports: readonly MessagePort[]) => void): () => void;
+    /** Another broker serves the page from here on: it knows no claim made before it came. */
+    renewed(listener: () => void): void;
   };
   readonly pageLife: PageLifeFeed;
   lead(): { mintPort(wantId: string, tabSession: string): Promise<MessagePort | null> };
@@ -32,6 +34,9 @@ export function standFloorTab(env: FloorTabEnv) {
       env.follow(ports[0]);
     } else if (msg.t === "vessel:absent") console.warn("[floor-tab] vessel:absent", msg);
   });
+  const claim = (): void => env.broker.post({ t: "vessel:claim", tabSession: env.tabSession });
+  // THE WAITING TAB SAYS ITS CLAIM AGAIN, and the owner's offer follows from it: the claimant alone knows that it still waits.
+  env.broker.renewed(() => { if (role === "claiming") claim(); });
   env.pageLife((life) => {
     if (life === "pagehide" && role === "claiming") env.broker.post({ t: "vessel:withdraw", tabSession: env.tabSession });
   });
@@ -47,7 +52,7 @@ export function standFloorTab(env: FloorTabEnv) {
   void env.locks.request(env.lockName, { ifAvailable: true }, async (lock) => {
     if (lock) return own();
     role = "claiming";
-    env.broker.post({ t: "vessel:claim", tabSession: env.tabSession });
+    claim();
     void env.locks.request(env.lockName, own);
   });
   return { role: () => role };

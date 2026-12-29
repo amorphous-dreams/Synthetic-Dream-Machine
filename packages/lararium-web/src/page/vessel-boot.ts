@@ -372,6 +372,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       locks: navigator.locks, lockName: vesselLeaderLockName(VESSEL_IDB), tabSession: crypto.randomUUID(),
       broker: {
         post: (m, t) => broker.worker.postMessage(m, t ?? []),
+        renewed: broker.renewed,
         listen: (listener) => {
           const receive = (e: MessageEvent): void => listener(e.data, e.ports);
           navigator.serviceWorker.addEventListener("message", receive);
