@@ -28,7 +28,7 @@ export const synchronous = true;
 
 export function startup(): void {
   $tw.Wiki.prototype.findDraft = function (target) {
-    const me = this.getTiddlerText("$:/temp/lares/face-key");
+    const me = this.getTiddlerText("$:/status/UserName");
     let own: string | undefined;
     this.each(({ fields }, title) => { if (fields["draft.title"] && fields["draft.of"] === target && !fields["lar-conflict-actor"] && !fields["lar-conflict-words"] && [null, me].includes(drafterOf(title))) own = title; });
     return own;
