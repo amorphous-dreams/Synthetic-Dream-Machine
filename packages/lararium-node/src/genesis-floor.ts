@@ -188,6 +188,14 @@ function uncarried(reason: string): Error {
   return new Error(`[genesis-floor] genesis-floor-uncarried: ${reason}`);
 }
 
+/** Each record the checkout's canon cuts today, by CID. */
+export function checkoutCanonCids(repoRoot: string): ReadonlySet<string> {
+  return new Set(Object.values(readCheckoutCanon(repoRoot).bags).flatMap((items) => Object.values(items).map((item) => floorIndexEntryOf(item as LarTiddlerRecord).cid)));
+}
+
+/** The canon that ships beside a seed: whether it still cuts a page, and where a page that moved on gets read. */
+export interface CanonBeside { readonly cuts: ReadonlySet<string>; readonly bodyOf: (cid: string) => Uint8Array | null }
+
 /**
  * THE FLOOR RIDES RELEASES. A develop bake carries the floor the standing seed names, byte for byte: each `floor-<slug>.index`
  * reads off `<genesisDir>/cas/<cid>` and must hash to the CID its manifest names, and every envelope resting there opens by its own
@@ -195,8 +203,12 @@ function uncarried(reason: string): Error {
  * page that rests nowhere refuses (`floorDoorCids`). Only the manifest's code fields move, re-stamped with the engine and plugins
  * offering this bake packs, so the records stand as the last release cut them (`cutGenesisFloor`, the release bake). A genesis dir
  * that stands no floor refuses: a release bake cuts the first one.
+ *
+ * SEED AND CANON TOGETHER HOLD EVERY PAGE. A house with no history reads each page the seed leaves out from the `canon` beside it. Once
+ * canon moves past the release, a page's older words come from nowhere there, so the seed takes that page back in; where nobody holds
+ * it, the bake refuses. A page canon cuts again leaves the seed.
  */
-export function carryGenesisFloor(opts: { genesisDir: string; engine: string; plugins: string }): FloorCut {
+export function carryGenesisFloor(opts: { genesisDir: string; engine: string; plugins: string; canon?: CanonBeside }): FloorCut {
   const seed = readGenesisSeed(opts.genesisDir);
   const manifestEntry = seed ? ownEntry(seed.blobs, "floor-manifest") : undefined;
   if (!seed || !manifestEntry || manifestEntry.kind !== "floor") {
@@ -221,8 +233,11 @@ export function carryGenesisFloor(opts: { genesisDir: string; engine: string; pl
     if ("refusal" in index) throw uncarried(`${id} reads unread (${index.refusal}: ${index.reason})`);
     const doors = floorDoorCids(index.index), envelopes: FloorBlob[] = [];
     for (const [title, entry] of Object.entries(index.index)) {
-      if (!doors.has(entry.cid) && !existsSync(join(casDir, entry.cid))) continue;
-      const envelope = read(`${id} ${title}`, entry.cid);
+      const rests = existsSync(join(casDir, entry.cid));
+      if (!doors.has(entry.cid) && (opts.canon ? opts.canon.cuts.has(entry.cid) : !rests)) continue;
+      const moved = !rests && !doors.has(entry.cid) ? opts.canon?.bodyOf(entry.cid) ?? null : null;
+      if (!rests && !doors.has(entry.cid) && !moved) throw uncarried(`${id} ${title} moved on since the release and no git history here holds its older words (${entry.cid}); bake in a checkout with its whole history`);
+      const envelope = moved ?? read(`${id} ${title}`, entry.cid);
       try { openIndexedEnvelope(envelope, title, entry); }
       catch (error) { throw uncarried(`${id} ${title}: ${error instanceof Error ? error.message : String(error)}`); }
       envelopes.push({ cid: entry.cid, bytes: envelope });

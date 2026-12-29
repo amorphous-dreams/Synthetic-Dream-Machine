@@ -9,7 +9,7 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
 import { CANON, DAEMON, rig, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { ManualBoundary, shoreRig, workingBag } from "./wiki-shore-rig.js";
+import { ManualBoundary, remote, shore, shoreRig, turns, workingBag } from "./wiki-shore-rig.js";
 
 /** Each title some hand enters into the wiki, before any landing: what the wiki heard first. */
 const entering = (r: Rig): string[] => {
@@ -40,6 +40,23 @@ describe.skipIf(wikiSkip)(`renders and drafts enter the wiki${skipNote}`, () => 
     (stop as () => void)();
   });
 
+  test("a render that leaves uncovers the page canon holds beneath it", async () => {
+    const s = await shore();
+    seatShore(s.engine, s.adaptor);
+    const stop = await hasRenderedTiddlers().onEa!({ tw5: s.engine, composite: s.composite } as unknown as IslandContext);
+    const rested = async () => { for (let i = 0; i < 4; i++) { await turns(4); await s.rest(); } };
+    s.lay({ title: "Src", type: "text/vnd.tiddlywiki", projection: "rendered", "render-title": "Soup", text: "hello" });
+    await rested();
+    await s.peer("canon", async (store) => { await store.put({ tiddler: { title: "Soup", text: "the brother's page" } }, remote); });
+    await rested();
+    expect([s.says("Soup"), s.held("working", "Soup")]).toEqual(["hello", "hello"]);
+    s.lay({ title: "Src", type: "text/vnd.tiddlywiki", text: "hello" });
+    await rested();
+    expect([s.says("Soup"), s.held("working", "Soup"), s.held("canon", "Soup")]).toEqual(["the brother's page", null, "the brother's page"]);
+    (stop as () => void)();
+    await s.stop();
+  });
+
   test("a draft over canon enters the wiki", async () => {
     const r = await rig({ shore: true });
     await r.seat(CANON, { title: "Law", text: "canon words" });
@@ -67,6 +84,15 @@ describe.skipIf(wikiSkip)(`renders and drafts enter the wiki${skipNote}`, () => 
     const held = async (bag: string) => (await r.composite.storeForBag(bag)!.get("Page"))?.tiddler;
     return { ...r, rest, put, held };
   };
+
+  test("a page copied into a layer beneath the one shown meets what stands there: both words stay, and the answer names the draft and its layer", async () => {
+    const s = await shore({ working: [{ title: "Soup", text: "a brother's words" }], personal: [{ title: "Soup", text: "my words" }] });
+    const ctx = { asker: null, invocation: { requestId: "d1", action: "draft" }, cap: async () => ({ ok: true }) } as unknown as VerbContext;
+    const answer = await makeDraftReactor({ composite: s.composite, tw5: s.engine } as never)({ tiddler: "Soup", toBag: workingBag }, ctx) as { drafts?: { draft: string; bag: string }[] };
+    const draft = answer.drafts?.[0], beside = draft && (await s.composite.storeForBag(draft.bag)?.get(draft.draft))?.tiddler;
+    expect([s.held("working", "Soup"), beside?.["text"], beside?.["draft.of"], draft?.bag]).toEqual(["my words", "a brother's words", "Soup", workingBag]);
+    await s.stop();
+  });
 
   test("a put into a named layer the wiki shows enters the wiki, and merges with a hand still waiting on its save", async () => {
     const r = await named();

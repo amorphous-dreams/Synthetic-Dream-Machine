@@ -4,6 +4,7 @@ import { plainEntries } from "@lararium/mesh/stored-value";
 import { requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { carryOver } from "./action-handler.js";
 import { wikiLandsWhole } from "./island-recipe.js";
 import { wornOrigin, type VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
@@ -42,15 +43,19 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
     }
 
     const draftedAt = new Date().toISOString();
+    let drafts: Awaited<ReturnType<typeof carryOver>> = {};
     const marks = { "drafted-from": fromBag ?? "(none)", "drafted-at": draftedAt };
     if (opts.composite.layerIndexOf(toBag) > opts.composite.layerIndexOf(fromBag ?? "")) {
       const { Tiddler } = opts.tw5.$tw;
       const fields = new Tiddler(record.tiddler as { title: string }, marks as never).getFieldStrings() as Record<string, string>;
       await wikiLandsWhole(opts.tw5, { act: `${ctx.invocation.action || "draft"}#${ctx.invocation.requestId}`, ...wornOrigin(ctx.worn), bag: toBag, puts: [fields], leaves: [] });
     } else {
-      // A COPY INTO A LAYER BENEATH the one the wiki shows edits nothing there: it lands as that layer's own write.
-      await opts.composite.put({ tiddler: { ...record.tiddler, ...marks }, meta: { ...(record.meta ?? {}), authority: "lares-draft" } },
-        { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) }, { bag: toBag });
+      // A COPY INTO A LAYER BENEATH the one the wiki shows edits nothing there: it crosses as any copy between layers does, and meets what
+      // stands there (`carryOver`).
+      const { composite } = opts, changeId = ctx.invocation.requestId;
+      drafts = await carryOver({ read: async (bag) => composite.storeForBag(bag), write: async (bag) => composite.writableStoreForBag(bag) },
+        { fromBag: fromBag ?? toBag, toBag, changeId }, new Map([[tiddler, { tiddler: { ...record.tiddler, ...marks }, meta: { ...(record.meta ?? {}), authority: "lares-draft" } }]]),
+        { kind: "lares-verb", requestId: changeId, ...wornOrigin(ctx.worn) });
     }
 
     return {
@@ -58,6 +63,7 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
       fromBag,
       toBag,
       status: "drafted",
+      ...drafts,
       draftedAt,
     };
   };

@@ -18,7 +18,7 @@ function house(records = 40) {
   const members = [...serves] as [string, Uint8Array][];
   const pack = [casPackHeader(members), ...members.map(([, bytes]) => bytes)].flatMap((part) => [...part]);
   serves.set("pack", new Uint8Array(pack));
-  const asked: string[] = [], opened: string[] = [], drops: (Response | Error)[] = [];
+  const asked: string[] = [], opened: string[] = [], drops: (Response | Error)[] = [], miss = { answer: () => new Response("missing", { status: 404 }) };
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const cid = String(input).split("/").at(-1)!;
     const drop = !mount.some((member) => member.cid === cid) ? drops.pop() : undefined;
@@ -26,13 +26,13 @@ function house(records = 40) {
     if (drop) return drop;
     asked.push(cid);
     const bytes = await serves.get(cid);
-    return bytes ? new Response(bytes.slice()) : new Response("missing", { status: 404 });
+    return bytes ? new Response(bytes.slice()) : miss.answer();
   });
   const getFile = FileSystemFileHandle.prototype.getFile;
   vi.spyOn(FileSystemFileHandle.prototype, "getFile").mockImplementation(function (this: FileSystemFileHandle) { opened.push(this.name); return getFile.call(this); });
   const manifest = { format: "lararium-genesis-cas", engineCid: "e", pluginsCid: "p",
     blobs: mount.map(({ cid }, i) => ({ cid, id: `m-${i}`, mimeType: i === 0 ? FLOOR_MANIFEST_MIME : FLOOR_INDEX_MIME, version: "test" })) } as unknown as Parameters<typeof fetchGenesisCasToOpfs>[0];
-  return { serves, drops, asked, opened, members: mount.map(({ cid }) => cid), envelopes: envelopes.map(({ cid }) => cid),
+  return { serves, drops, miss, asked, opened, members: mount.map(({ cid }) => cid), envelopes: envelopes.map(({ cid }) => cid),
     visit: () => { asked.length = opened.length = 0; return fetchGenesisCasToOpfs(manifest, "https://genesis.invalid/genesis"); } };
 }
 const stored = async (cid: string) => (await navigator.storage.getDirectory()).getDirectoryHandle("cas").then((cas) => cas.getFileHandle(cid));
@@ -79,8 +79,12 @@ describe("the browser's store fills from its house", () => {
     expect(h.asked).toEqual([]);
   });
 
-  test("a house that names a page it does not hold stops no start: the rest land, a return asks nothing, and a page that came since reads", async () => {
-    const h = house(), lacking = h.envelopes.slice(0, 3), page = h.serves.get(lacking[0]!)!;
+  // A host with a home page for every address it does not know answers that page, in place of a 404.
+  const homePage = () => new Response("<!doctype html>", { headers: { "content-type": "text/html; charset=utf-8" } });
+  test.each([["not found", undefined], ["its own home page", homePage]])("a house that names a page it does not hold, and answers %s, stops no start: the rest land, a return asks nothing, and a page that came since reads", async (_name, answer) => {
+    const h = house();
+    if (answer) h.miss.answer = answer;
+    const lacking = h.envelopes.slice(0, 3), page = h.serves.get(lacking[0]!)!;
     for (const cid of lacking) h.serves.delete(cid);
     await h.visit();
     for (const cid of h.envelopes) expect(await readCasBlobFromOpfs(cid) === null, cid).toBe(lacking.includes(cid));
@@ -111,6 +115,8 @@ describe("the browser's store fills from its house", () => {
     const h = house();
     h.serves.delete(h.members[1]!);
     await expect(h.visit()).rejects.toThrow(/genesis CAS fetch of the blob .* HTTP 404/);
+    h.miss.answer = homePage;
+    await expect(h.visit()).rejects.toThrow(/genesis CAS fetch of the blob .* HTTP 200 with a web page/);
   });
 
   test("one silent fetch holds its own lane and none of the rest", async () => {

@@ -60,7 +60,8 @@ import { larRealmsHome } from "../src/vessel-paths.js";
 import { writeCasEntriesFs } from "../src/node-cas.js";
 import { genesisSeedFileBytes } from "../src/genesis-artifact.js";
 import { deriveGenesisActorSeed, genesisPackedPluginFiles } from "../src/genesis-actor-seed.js";
-import { carryGenesisFloor, cutGenesisFloor } from "../src/genesis-floor.js";
+import { carryGenesisFloor, checkoutCanonCids, cutGenesisFloor } from "../src/genesis-floor.js";
+import { houseCanonGit } from "../src/canon-git-reader.js";
 
 // ---------------------------------------------------------------------------
 // Path constants
@@ -281,10 +282,11 @@ async function main(): Promise<void> {
   const floorArgs = { engine: computeEngineCid(coreSha256), plugins: offering.cid };
   const cut = release
     ? cutGenesisFloor({ repoRoot: REPO_ROOT, ...floorArgs, doorsAlone: process.argv.slice(2).includes("--doors-alone") })
-    : carryGenesisFloor({ genesisDir: DEFAULT_GENESIS_DIR, ...floorArgs });
+    : carryGenesisFloor({ genesisDir: DEFAULT_GENESIS_DIR, ...floorArgs, canon: { cuts: checkoutCanonCids(REPO_ROOT),
+        bodyOf: houseCanonGit({ casDir: join(DEFAULT_GENESIS_DIR, "cas"), genesisDir: DEFAULT_GENESIS_DIR, checkouts: [REPO_ROOT] }).bodyOf } });
   console.log(release
     ? "[genesis] RELEASE BAKE: the floor re-cuts from the checkout's canon carriers"
-    : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (indexes and envelopes byte for byte; a release bake re-cuts them)`);
+    : `[genesis] develop bake: the floor carries forward from ${DEFAULT_GENESIS_DIR} (indexes byte for byte, and each page the canon beside it no longer cuts; a release bake re-cuts them)`);
   const floor = { ...cut, offering: { bytes: offering.bytes, cid: offering.cid } };
   console.log(`[genesis] floor plugins offering = ${offering.cid}  (${offering.offering.blobs.length} blob(s), offeror ${offering.offering.offeror.slice(0, 16)}…)`);
   const inputs: GenesisInputs = {
