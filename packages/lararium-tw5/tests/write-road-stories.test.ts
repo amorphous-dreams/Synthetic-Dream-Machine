@@ -462,6 +462,36 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
+  // THE PAGE READS ITS DRAFT'S BEGINNING AFRESH UNDER A NEW NAME; the island keeps the one its record holds. Each order below asks
+  // whether words another hand saved while the draft stood outlast the draft's save.
+  test.each([
+    "renamed while the road stood shut",
+    "opened and renamed while the road stood shut",
+    "renamed after the road dropped and opened again",
+  ])("a draft that follows its page to a new name, %s: the other hand's words and the draft's both stand", async (order) => {
+    const h = await house({ working: [{ title: "Soup", text: "two salts" }] }), p = await h.page("p");
+    const shut = () => { p.road.shut = true; p.road.lose = true; };
+    if (order === "opened and renamed while the road stood shut") shut();
+    const draft = p.open("Soup");
+    p.draftType(draft, { text: "one salt" });
+    await h.idle();
+    if (order === "renamed while the road stood shut") shut();
+    await h.s.peer("working", (store) => store.put({ tiddler: { title: "Soup", text: "three salts" } }, { kind: "crdt-remote", edgeIsland: "brother" }));
+    await h.idle();
+    if (order === "renamed after the road dropped and opened again") { shut(); p.reopen(); await h.idle(); }
+    p.type("Broth", { text: p.text("Soup") });
+    p.draftType(draft, { "draft.of": "Broth", "draft.title": "Broth" });
+    p.wiki.deleteTiddler("Soup");
+    await turns(40);
+    if (p.road.shut) p.reopen();
+    await h.idle();
+    p.save(draft);
+    await h.idle();
+    const stands = [p.text("Broth"), p.text("Soup"), ...Object.values(p.drafts())];
+    expect(["three salts", "one salt"].filter((words) => !stands.includes(words)), JSON.stringify(stands)).toEqual([]);
+    await h.close();
+  });
+
   test("a draft saves a tag alone, and the body stands whole", async () => {
     const h = await house({ working: [{ ...standing, text: "a long body" }] }), p = await h.page("p"), draft = p.open(X);
     p.draftType(draft, { tags: ["a", "b", "c"] }); p.save(draft);
@@ -507,6 +537,75 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     p.save(draft);
     await h.idle();
     expect([p.text("Broth"), ...Object.values(p.drafts("Broth"))].sort()).toEqual(stands);
+    await h.close();
+  });
+});
+
+describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skipNote}`, () => {
+  const TYPE = "text/memetic-wikitext+tiddlywiki", P = "lar:///ha.ka.ba/garden/typed/held", A = `${P}#/a`, B = `${P}#/b`;
+  const ahu = (slot: string, words: string): string => `<<~ ahu slot=\`${slot}\`>>\n\n${words}\n\n<<~/ahu>>`;
+  /** A file's own text, as a raw draft holds it: both sections inline, under the page's frame. */
+  const file = (a: string, b: string): string =>
+    "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>\n\n"
+    + `<<^ code=\`&#x0001;\` namespace=\`x\` from=\`?\` to=\`${P}\`>>\n<<^ code=\`&#x0002;\`>>\n\n`
+    + `\`\`\`toml meta\ntitle = "${P}"\ntype = "${TYPE}"\n\`\`\`\n\n${ahu("#/a", a)}\n\n${ahu("#/b", b)}\n\n`
+    + "<<^ code=`&#x0003;` bcc=`ni:///sha-256;50Z-w7sZ7A-Jilaq1LLXJNXx7hrTMzcSyhC4mdMxnx0`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n";
+  /** A page with two sections, and a second tab; the first tab then holds a whole-file draft of the page as it reads. */
+  const opened = async (journal?: GlassJournal) => {
+    const h = await house({ working: [{ title: P, type: TYPE, text: "seed" }] }), a = await h.page("a", journal ? { journal } : {}), b = await h.page("b");
+    const first = a.open(P);
+    a.draftType(first, { text: `${ahu("#/a", "Old a.")}\n\n${ahu("#/b", "Old b.")}` }); a.save(first); await h.idle();
+    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim()], "CONTROL: the page stands cut in two").toEqual(["Old a.", "Old b."]);
+    const draft = a.open(P);
+    a.draftType(draft, { text: file("Old a.", "Old b.") }); await h.idle();
+    return { h, a, b, draft };
+  };
+  const words = (...all: (string | undefined)[]): string[] => all.map((one) => String(one).trim()).sort();
+
+  test("the draft changes one section after another hand saved the other: that hand's words stand", async () => {
+    const { h, a, b, draft } = await opened();
+    b.type(B, { text: "the brother's b" }); await h.idle();
+    a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
+    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim(), a.text(B)?.trim()]).toEqual(["Mended a.", "the brother's b", "the brother's b"]);
+    await h.close();
+  });
+
+  test("the draft changes the very section another hand saved: both stand, one as a draft", async () => {
+    const { h, a, b, draft } = await opened();
+    b.type(A, { text: "the brother's a" }); await h.idle();
+    a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
+    expect(words(h.held(A, "text"), ...Object.values(b.drafts()))).toEqual(["Mended a.", "the brother's a"]);
+    await h.close();
+  });
+
+  test("the draft renames its own page after another hand saved a section: that hand's words rest as a draft", async () => {
+    const { h, a, b, draft } = await opened(), Q = "lar:///ha.ka.ba/garden/typed/moved";
+    b.type(B, { text: "the brother's b" }); await h.idle();
+    a.draftType(draft, { text: file("Mended a.", "Old b.").split(P).join(Q), "draft.title": Q }); a.save(draft); await h.idle();
+    expect(words(h.held(`${Q}#/a`, "text"), ...Object.values(b.drafts()))).toEqual(["Mended a.", "the brother's b"]);
+    await h.close();
+  });
+
+  test("the draft saves while the road stands shut: the other hand's words stand once it opens", async () => {
+    const { h, a, b, draft } = await opened();
+    a.road.shut = true; a.road.lose = true;
+    b.type(B, { text: "the brother's b" }); await h.idle();
+    a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await turns(40);
+    a.reopen(); await h.idle();
+    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual(["Mended a.", "the brother's b"]);
+    await h.close();
+  });
+
+  test("the draft saves on a shut road and the tab dies: the next page sends each section from where the draft began", async () => {
+    const kept = new Map<string, KeptWrite>();
+    const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
+    const { h, a, b, draft } = await opened(journal);
+    a.road.shut = true;   // the page still hears, so its own reading moves past where the draft began
+    b.type(B, { text: "the brother's b" }); await h.idle();
+    a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await turns(40);
+    a.close();
+    await h.page("a2", { journal }); await h.idle();
+    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual(["Mended a.", "the brother's b"]);
     await h.close();
   });
 });
