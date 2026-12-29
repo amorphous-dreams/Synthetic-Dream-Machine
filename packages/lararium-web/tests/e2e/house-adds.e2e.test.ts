@@ -16,7 +16,6 @@ import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
 import { LIMIT, reportsWaits } from "./walk-waits.js";
-import { pageRested } from "./page-rest.js";
 
 let baseUrl = "";
 let preview: ChildProcess | undefined;

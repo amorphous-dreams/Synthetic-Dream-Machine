@@ -101,7 +101,7 @@ test("F0 the Face tab makes a face, and the page stands again on that face's dae
   assert.ok(page.workers().some((worker) => /\/vessel\.worker-/.test(worker.url())), "the vessel runs in its own worker");
   const scripts = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => name.endsWith(".js")));
   assert.ok(scripts.some((url) => /\/assets\/index-/.test(url)), `CONTROL: the page's own timeline reads its entry chunk (${scripts.join(", ")})`);
-  assert.deepEqual(scripts.filter((url) => /\/assets\/(?:vessel-host|slim|wasm-base64)-/.test(url)), [], "the page's thread fetches no vessel module");
+  assert.deepEqual(scripts.filter((url) => /\/assets\/(?:vessel-host|slim|wasm-base64)-/.test(url)), [], "the page's thread fetches no vessel module (F0 waits on the forges arm: known and uncured)");
   await shot("f0-faced");
 });
 
@@ -147,7 +147,8 @@ test("F4 the palette runs an act to its answer, and a terminal act's card copies
     await palette.locator(".commandpaletteresult", { hasText: act }).first().click(); await palette.waitFor({ state: "hidden" });
   };
   await choose("status.foll", "engine.status.follows");
-  await card.locator('[class*="lar-call-band"]', { hasText: "answered" }).first().waitFor(); await shot("f4-answer");
+  await card.locator(".lar-call-band-answered, .lar-call-band-void").first().waitFor(); await shot("f4-answer");
+  assert.equal(await card.locator(".lar-call-band-answered").count(), 1, `F4 waits on the forges arm's card (the events verb): the card reads ${await card.innerText()}`);
   await choose("summon", "face.spirit.wakes");
   await card.getByText("This act runs at a terminal.").first().waitFor();
   await card.locator(".lar-act-copy").click();

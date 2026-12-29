@@ -12,18 +12,17 @@
  *   R3 — a delete, and the reload in the same turn: the title stays gone.
  *   R4 — the tab ends with no `pagehide` (the renderer dies): another tab of this browser reads the write.
  *   R7 — a tiddler of 3 MB and one of 17 MB stand after a reload; the 3 MB one reaches a second tab.
- *   R9 — an edit left for a wiki this page has not opened stands on the line, and its press opens that wiki.
+ *   R9 — a save for a wiki this page does not hold rests its words in a draft, and the draft stands after a reload.
  *
  * ONE TAB, ONE NAME (`tab-name.ts`), in Chromium and in Firefox (T-a and T-b stand in `a-tab-keeps-its-name.e2e.test.ts`):
  *   T-c — reload after reload, some back to back: no loading document finds the leaving one still holding the name.
  *
- * Every wait reads the page's own word (the story painted, nothing unkept); a timeout only bounds a wait.
+ * Every wait reads the page's own word (the story painted, nothing unkept); no clock ends one.
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, firefox, type BrowserContext, type Page } from "playwright";
-import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { helloName, logged, watchName } from "./tab-name-watch.js";
@@ -41,7 +40,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
-type PageHouse = { __larLeft?: boolean; lares: { page?: { unkept(): string[] } }; $tw: { wiki: { addTiddler(fields: Record<string, string>): void; deleteTiddler(title: string): void; getTiddlerText(title: string): string | null; tiddlerExists(title: string): boolean } } };
+type PageHouse = { __larLeft?: boolean; lares: { page?: { unkept(): string[] } }; $tw: { wiki: { addTiddler(fields: Record<string, string>): void; deleteTiddler(title: string): void; getTiddlerText(title: string): string | null; tiddlerExists(title: string): boolean; filterTiddlers(filter: string): string[] } } };
 
 /** The document that stands now painted its story and seated its port; a document the walk marked as left never answers. */
 const stands = (page: Page, what: string): Promise<unknown> =>
@@ -83,10 +82,6 @@ async function reload(page: Page, what: string): Promise<void> {
   await page.reload();
   await stands(page, what);
 }
-/** Rest one write in the page's storage as a page that ended would have left it. */
-const leaveEntry = (page: Page, wiki: string, record: { title: string; fields: Record<string, string> }): Promise<void> =>
-  page.evaluate(({ wiki, record }) => { localStorage.setItem(`lares:unsent:${sessionStorage.getItem("lares:unsent-tab")}:${wiki}:${record.title}`, JSON.stringify(record)); }, { wiki, record });
-
 test("R1: a new tiddler and a reload in the same turn: the page that loads reads it, and a second tab reads it from the vessel", () => inContext("reload-new", async (context) => {
   const page = await stoodPage(context, "first");
   await changeThenReload(page, { title: "Reload New", text: "typed, then the page left at once" }, "R1");
@@ -146,19 +141,19 @@ test("R7: a 3 MB tiddler saves, stands after a reload and reaches a second tab; 
   assert.equal((await textOf(second, "Reload Picture"))?.length, 3 * MB, "R7: a second tab reads the 3 MB from the vessel");
 }));
 
-test("R9: an edit left for a wiki this page has not opened stands on the line, and its press opens that wiki", () => inContext("reload-left", async (context) => {
+test("R9: a far save that does not land rests its words in a draft, and the draft stands after a reload", () => inContext("reload-left", async (context) => {
   const page = await stoodPage(context, "first");
   page.on("dialog", (dialog) => { void dialog.accept(); });
-  // As an earlier page of this tab leaves it when that page ends beside an open wiki.
-  await leaveEntry(page, "library", { title: "Reload Left", fields: { text: "typed in another wiki" } });
+  const far = "lar://no-such-wiki/#Reload%20Left", words = "typed in another wiki";
+  await page.evaluate(({ title, text }) => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title, text }); }, { title: far, text: words });
+  // The draft is a page of this wiki's own, so the walk reloads once that draft has left the unkept list.
+  const draft = await page.waitForFunction((words) => {
+    const { $tw, lares } = window as unknown as PageHouse;
+    const title = $tw.wiki.filterTiddlers("[has[draft.of]]").find((each) => $tw.wiki.getTiddlerText(each) === words);
+    return title !== undefined && !lares.page!.unkept().includes(title) ? title : false;
+  }, words, { timeout: LIMIT }).then((handle) => handle.jsonValue() as Promise<string>);
   await reload(page, "R9 reloaded");
-  const line = page.locator('.lar-saving-left[data-lar-saving="lar://library/#Reload%20Left"]');
-  await line.waitFor({ timeout: LIMIT });
-  assert.match(await line.innerText(), /^waits for its wiki: lar:\/\/library\/#Reload%20Left Open its wiki/, "R9: the line names the full address");
-  await shot(page, "left");
-  await line.getByRole("button", { name: "Open its wiki" }).click();
-  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/wikis/library"), undefined, { timeout: LIMIT })
-    .catch((late: unknown) => { throw new Error("R9: the press opened no wiki", { cause: late }); });
+  assert.equal(await textOf(page, draft), words, "R9: the draft stands with the typed words after a reload");
 }));
 
 /**
