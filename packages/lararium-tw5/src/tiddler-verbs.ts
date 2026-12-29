@@ -3331,7 +3331,7 @@ function relinkImpossibles(wiki: EngineWiki, tw: unknown, from: string, to: stri
  * counts them. A title the caller named that such a record holds refuses `rename-target-stands` with no bag and no cure.
  *
  * THE RELINK RUNS AS A DRY RUN FIRST. The engine's relinkers run with the wiki's writes captured, never applied: a referrer
- * that stays home keeps its fields and counts `skipped`; each other record they would rewrite must rest in the working
+ * that stays home, or a draft open in another layer, keeps its fields and counts `skipped`; each other record they would rewrite must rest in the working
  * layer, else the rename refuses `rename-referrers-unreachable` with a COUNT (`unreachable`, never titles), and nothing
  * moves. WITH THE RELINK OFFERING LOADED, a referrer it marks impossible (a link the new title cannot fit, as a list or tag field
  * cannot quote a title holding `]]`) refuses `rename-relink-impossible`, naming the titles the face reads and counting the rest.
@@ -3478,9 +3478,11 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         // what the passes before it wrote, so a record naming the root and a section keeps both changes.
         const moving = [title, ...members.filter((member) => member !== title && namedByAny(wiki, member))];
         const captured = relinkCaught<EngineTiddler>(wiki, moving.map((member) => [member, target(member)] as const));
-        // A REFERRER THAT STAYS HOME takes no write here (the door writes none of its plane): it keeps its fields and counts.
+        // A REFERRER THAT STAYS HOME takes no write here (the door writes none of its plane): it keeps its fields and counts. So does a draft
+        // open in another layer: the person typing in it hears where the page went and follows by a press (`templates/draft/page-moved`).
+        const waits = (name: string): boolean => wiki.getTiddler(name)?.fields["draft.of"] !== undefined && restsIn(wiki as object, name) !== anchor.bag;
         let skipped = 0;
-        for (const name of [...captured.keys()]) if (staysHome(name)) { captured.delete(name); skipped++; }
+        for (const name of [...captured.keys()]) if (staysHome(name) || waits(name)) { captured.delete(name); skipped++; }
         const links = hermOnly(anchor, args["hermLinks"]);
         const unreachable = [...captured.keys()].filter((name) => {
           const held = wiki.getTiddler(name);
@@ -3491,7 +3493,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         }
         // RELINK'S IMPOSSIBLES: a reference the relinkers cannot rewrite (a new title that fits no delimiter the link stands in, a `lar:///`
         // title renamed to a non-URI) is marked impossible and left stale, silently. The door asks Relink's report and refuses by name.
-        const impossible = [...new Set(moving.flatMap((member) => relinkImpossibles(wiki, opts.tw5.$tw, member, target(member))))].filter((name) => !staysHome(name) && wiki.getTiddler(name)?.fields["plugin-type"] === undefined);
+        const impossible = [...new Set(moving.flatMap((member) => relinkImpossibles(wiki, opts.tw5.$tw, member, target(member))))].filter((name) => !staysHome(name) && !waits(name) && wiki.getTiddler(name)?.fields["plugin-type"] === undefined);
         // A PLUGIN IS NEVER REWRITTEN: Relink marks any plugin quoting the title impossible, and no hand edits a plugin in place (it moves
         // through a rebuild or an offering), so the cure would name nothing runnable. The plugin keeps its quote, as under the core's own relink.
         if (impossible.length > 0) {
