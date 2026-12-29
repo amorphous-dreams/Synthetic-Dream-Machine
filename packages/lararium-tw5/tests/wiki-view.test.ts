@@ -47,6 +47,24 @@ describe.skipIf(wikiSkip)(`a wiki read through the page's one store${skipNote}`,
     expect(face.getTiddlerBacklinks("My Npc"), "CONTROL: the reader's own link counts").toEqual(["Mine too"]);
   });
 
+  test("a far page stands in neither half of `is[system]`; the reader's own three-slash address stands where it did", async () => {
+    const { tw, face, camp, put } = await pages(), MINE = "lar:///a.b.c/mine", FAR = "lar://camp/a.b.c/mine";
+    face.addTiddler(new tw.Tiddler({ title: MINE })); put({ title: MINE });
+    const halves = (wiki: any, title: string) => ["[is[system]]", "[!is[system]]"].map((filter) => wiki.filterTiddlers(filter).includes(title));
+    expect([halves(face, MINE), halves(face, FAR), halves(face, "$:/core"), halves(camp, MINE)]).toEqual([[false, true], [false, false], [true, false], [false, true]]);
+    expect([face.isSystemTiddler(MINE), face.isSystemTiddler(FAR)]).toEqual([false, true]);
+  });
+
+  test("a wiki saved whole as one file carries none of another wiki's pages", async () => {
+    const { tw, face, camp } = await pages();
+    face.addTiddler(new tw.Tiddler({ title: "Mine too", text: "words of mine" }));
+    for (const variables of [undefined, { publishFilter: "-[[My Npc]]" }]) {
+      const saved: string = face.renderTiddler("text/plain", "$:/core/save/all", { variables });
+      expect([saved.includes("words of mine"), saved.includes("[[Nowhere]]"), saved.includes('"title":"lar://camp/'), saved.includes('"title":"My Npc"')]).toEqual([true, false, false, variables === undefined]);
+    }
+    expect(camp.getTiddlerText("Room 5"), "CONTROL: the far page stands in the page all the while").toContain("[[Nowhere]]");
+  });
+
   test("computed titles, tags, sweeping lists and backlinks read the far wiki, in the turn of the write", async () => {
     const { tw, face, camp, put } = await pages();
     const draws = (): string => camp.renderTiddler("text/plain", "Room 4").replace(/\s+/g, " ").trim();

@@ -11,7 +11,9 @@
  * An ordinary page of the face never crosses.
  *
  * THE READER'S LISTS PASS A FAR PAGE BY. TiddlyWiki asks one word before it lists a page as the reader's own (`isSystemTiddler`): All,
- * Recent, Missing, Orphans, the tag manager, search and the link index each ask it. An address answers there as a system title does.
+ * Recent, Missing, Orphans, the tag manager, search and the link index each ask it. An address answers there as a system title does, and the
+ * `is[system]` filter counts it in neither half (`modules/is-system.ts`). A WIKI SAVED WHOLE LEAVES IT OUT: every save of the wiki as one file
+ * renders through the face with the core's own `publishFilter`, which here passes far pages by.
  *
  * A READ IN THE TURN OF A WRITE reads the write: the view looks at its own records' identity before any cache or index answers
  * (`settle`), and lets go of what moved. The face's global cache holds the walk, so TiddlyWiki itself says when to walk again.
@@ -36,6 +38,9 @@ export interface ViewedWiki {
   each(callback: Each): void;
   isShadowTiddler(title: string): boolean;
   isSystemTiddler(title: string): boolean;
+  /** Seated by the first view: whether a title rests here for another wiki. */
+  restsForAnotherWiki?(title: string): boolean;
+  renderTiddler(type: string, title: string, options?: RenderOptions): string;
   getShadowSource(title: string): string | null;
   allShadowTitles(): string[];
   eachShadow(callback: Each): void;
@@ -88,13 +93,13 @@ export const atItsAddress = (word: string, fields: Readonly<Record<string, unkno
 /** The same tiddler as its own wiki speaks it. */
 export const asItsWikiSays = (word: string, fields: Readonly<Record<string, unknown>>): Record<string, unknown> => renamed(turned(fields, (title) => titleAt(word, title)), HELD_PLUGIN, PLUGIN);
 
-const PASSED_BY = Symbol("far pages stand as system titles");
+interface RenderOptions { readonly variables?: Readonly<Record<string, unknown>> }
 function farPagesPassBy(face: ViewedWiki): void {
-  const marked = face as ViewedWiki & { [PASSED_BY]?: true };
-  if (marked[PASSED_BY]) return;
-  const asked = face.isSystemTiddler.bind(face);
+  if (face.restsForAnotherWiki) return;
+  const asked = face.isSystemTiddler.bind(face), renders = face.renderTiddler.bind(face);
+  face.restsForAnotherWiki = (title) => FAR.test(title);
   face.isSystemTiddler = (title) => FAR.test(title) || asked(title);
-  marked[PASSED_BY] = true;
+  face.renderTiddler = (type, title, options) => renders(type, title, { ...options, variables: { ...options?.variables, publishFilter: `${String(options?.variables?.["publishFilter"] ?? "")} -[prefix[lar://]!prefix[lar:///]]` } });
 }
 
 /** Read one wiki beside the face through the face's own store. */
