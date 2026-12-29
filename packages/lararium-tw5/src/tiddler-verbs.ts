@@ -3990,6 +3990,8 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
     verb: "share-set",
     fold: ({ recipe, ...args }) => ({ ...args, ...(recipe !== undefined ? { slug: recipe } : {}), kind: "wiki" }),
   },
+  // A guest's own act on a shared wiki. A switch reaches the act as a plain yes or nothing.
+  "lar:///engine.wiki.leaves": { verb: "leave-wiki", fold: ({ back, list, ...args }) => ({ ...args, ...(flagOn(back) ? { back: true } : {}), ...(flagOn(list) ? { list: true } : {}) }) },
   // A CALL THAT NAMES NO WIKI READS THE VESSEL'S SURVEY; one that names any reads that wiki's layers.
   "lar:///engine.layer.reads": { verb: "wiki-status", verbOf: (args) => (["recipe", "title", "bag", "target"].some((name) => args[name] !== undefined) ? "wiki-status" : "wiki-survey") },
   "lar:///engine.record.reads": {
