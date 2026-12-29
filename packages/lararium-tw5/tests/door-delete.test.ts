@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { CANON, DAEMON, MEME, PERSONAL, everywhere, historyRig, memeText, only, reader, restIn, rig, SEALED, type Rig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, PERSONAL, everywhere, historyRig, memeText, only, reader, restIn, rig, SEALED, WORKING_POINTER, type Cap, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 let r: Rig;
@@ -20,6 +20,14 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(await r.del({ title: "Solo" })).toMatchObject({ ...PLAIN, tombstoned: [], retracted: ["Solo"] });
     expect(r.stands("Solo")).toBe(false);
     expect(await r.del({ title: "Solo" })).toMatchObject({ decision: "absent" });
+  });
+
+  test("a face with no seat hides a shared page from its own view: the mark rests in its own layer, and the shared page stands", async () => {
+    await r.seat(DAEMON, { title: "Pie", text: "shared" });
+    r.wiki.addTiddler({ title: WORKING_POINTER, text: PERSONAL } as never);
+    const seatless: Cap = async (access, bag) => (access === "read" || bag === PERSONAL ? { ok: true } : { ok: false, reason: "no-grant" });
+    expect(await r.del({ title: "Pie", mode: "kapae" }, seatless)).toMatchObject({ decision: "removed", tombstoned: ["Pie"], consequence: { acts: [{ act: "tombstone", bag: PERSONAL }] } });
+    expect([r.stands("Pie"), await r.layer(DAEMON, "Pie")]).toEqual([false, "shared"]);
   });
 
   test("a title in three layers: a plain delete takes the top copy and the next one shows, `reveal` says the same, `kapae` shades them all", async () => {
