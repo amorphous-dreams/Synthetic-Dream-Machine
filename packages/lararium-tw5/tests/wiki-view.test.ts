@@ -1,8 +1,8 @@
 /** ONE PAGE, ONE STORE: another wiki's tiddlers rest under their address in the face's store, and a view that holds nothing reads them by their own titles. */
 import { describe, expect, test } from "vitest";
-import { readFileSync } from "node:fs";
-import { BAG_PATHS_CONFIG, routeBag } from "../src/bag-cascade.js";
 import { asItsWikiSays, atItsAddress, viewWiki } from "../src/wiki-view.js";
+import { house } from "./write-road-rig.js";
+import { shore } from "./wiki-shore-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
@@ -113,11 +113,29 @@ describe.skipIf(wikiSkip)(`a wiki read through the page's one store${skipNote}`,
     expect(face.getTiddlerText("$:/camp/shout"), "CONTROL: the same plugin as the face's own unpacks").toBe("loud");
   });
 
-  test("a title that names another wiki rests in the page's temp layer, and every other address where it did", async () => {
-    const { tw, face } = await pages(), raw = readFileSync(new URL("../tiddlers/lar-bag-paths.tid", import.meta.url), "utf8");
-    face.addTiddler(new tw.Tiddler({ title: BAG_PATHS_CONFIG, text: raw.slice(raw.indexOf("\n\n") + 2) }));
-    for (const slot of ["temp", "bag", "herm", "personal"]) face.addTiddler(new tw.Tiddler({ title: `lar:///ha.ka.ba/lararium/config/current-wiki-${slot}`, text: `the ${slot} layer` }));
-    const rests = (title: string) => { face.addTiddler(new tw.Tiddler({ title })); return (routeBag(face, title) as { uri?: string }).uri; };
-    expect(["lar://camp/#Room%204", "lar://camp/a.b.c/d", "lar:///a.b.c/d", "Room 4"].map(rests)).toEqual(["the temp layer", "the temp layer", "the bag layer", "the bag layer"]);
+  test("RED: a page that arrives from its own wiki never goes back out, and an edit in the view goes once", async () => {
+    const h = await house();
+    const hand = await h.page("hand"), page = await h.page("page", { beside: "camp", person: "ana" });
+    try {
+      hand.type("Room 4", { text: "from camp" }); await h.idle();
+      expect([page.text("Room 4"), page.wiki.getTiddler("Room 4").fields.title, page.writes, page.unsent()]).toEqual(["from camp", "Room 4", [], []]);
+      page.type("Room 4", { text: "ana's words" }); await h.idle();
+      expect([hand.text("Room 4"), page.writes.map(({ title }: { title: string }) => title)]).toEqual(["ana's words", ["Room 4"]]);
+      hand.type("Room 4", { text: "camp again" }); await h.idle();
+      expect([page.text("Room 4"), page.writes.length, page.unsent()], "the next arrival shows, and no echo leaves").toEqual(["camp again", 1, []]);
+    } finally { await h.close(); }
+  });
+
+  test("RED: no layer of the page's own takes another wiki's page, however many arrive; a page of its own still rests", async () => {
+    const s = await shore({ canon: [] });
+    const { wiki: camp } = viewWiki(s.engine.$tw as any, "camp") as any, face = s.engine.$tw.wiki as any;
+    for (let i = 0; i < 50; i++) camp.addTiddler({ title: `Room ${i}`, text: "camp's" });
+    face.addTiddler({ title: "Mine", text: "mine" });
+    await s.rest();
+    expect(face.tiddlerExists("lar://camp/#Room%207")).toBe(true);
+    expect((await s.composite.listVisible()).filter((title: string) => title === "Mine" || title.includes("camp"))).toEqual(["Mine"]);
+    camp.deleteTiddler("Room 7"); await s.rest();
+    expect(await s.composite.resolveAll("lar://camp/#Room%207"), "a leave writes no mark either").toEqual([]);
+    await s.stop();
   });
 });

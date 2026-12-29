@@ -103,6 +103,31 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(placeOfAddress("Room 4")).toBeNull();
   });
 
+  test("a wiki beside asks before it deletes: the page draws its question once, and the answer reaches that wiki alone", async () => {
+    const { tw, paint, find, roads, openCamp } = await page();
+    const camp = await openCamp();
+    // Two places draw the wiki, and the page's own parts hang on the page-template tag, beside the root's own list of questions.
+    const { root, html } = paint(`<$lar-wiki address="lar://camp/">{{Room 4}}</$lar-wiki> <$lar-wiki address="lar://camp/">{{Goblin}}</$lar-wiki>\n\n<$list filter="[all[shadows+tiddlers]tag[$:/tags/PageTemplate]prefix[lar:///ha.ka.ba/lararium/tw5/ui/far-questions]]"><$transclude mode="inline"/></$list>\n\n{{$:/core/ui/Confirmations}}`);
+    root.parentWidget = tw.rootWidget;   // as a page hangs beneath it, where TiddlyWiki hears `tm-confirm`
+    const asked = () => html().split('class="tc-confirm-message"').length - 1;
+    const from = find(root, (widget) => widget.parseTreeNode?.type === "link" && widget.wiki === camp.wiki);
+    const answer = async (word: string): Promise<void> => {
+      const button = find(root, (widget) => widget.parseTreeNode?.type === "button" && String(widget.domNodes?.[0]?.getAttribute?.("class") ?? "").includes(word));
+      expect(button, word).toBeTruthy();
+      button.invokeActionString(button.actions, button, {}, {}); await turn();
+    };
+    const ask = async (): Promise<void> => { from.dispatchEvent({ type: "tm-delete-tiddler", param: "Room 5", tiddlerTitle: "Room 5", widget: from }); await turn(); };
+    await ask();
+    expect([asked(), camp.wiki.tiddlerExists("Room 5")]).toEqual([1, true]);
+    expect(html(), "the dialog names the wiki that asks").toMatch(/class="lar-far-question" style="--lar-asks:(?:"|&quot;)camp/);
+    await answer("tc-confirm-decline");
+    expect([asked(), camp.wiki.tiddlerExists("Room 5")]).toEqual([0, true]);
+    await ask();
+    expect(roads.get("camp")!.writes(), "a question travels to no wiki").toEqual([]);
+    await answer("tc-confirm-accept");
+    expect([asked(), camp.wiki.tiddlerExists("Room 5"), tw.wiki.getTiddlerText("Room 5"), roads.get("camp")!.writes().map(({ title, mode }) => [title, mode])]).toEqual([0, false, "FACE room five", [["Room 5", "reveal"]]]);
+  });
+
   test("a wiki opens on demand over its own port, and the page lists it as a wiki", async () => {
     const { tw, wikis, roads, openCamp } = await page();
     expect(wikis.list()).toEqual([]);

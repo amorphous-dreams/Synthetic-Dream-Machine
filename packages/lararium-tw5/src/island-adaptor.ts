@@ -56,7 +56,7 @@
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
-import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX } from "./record-port-projection.js";
+import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX, STILL_STANDS_ALERT_PREFIX } from "./record-port-projection.js";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
 import { headsEqual, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -65,7 +65,8 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
 import { WAVE } from "./kilo.js";
-import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant } from "@lararium/mesh/parallel-drafts";
+import { isFarPage } from "./beside-scope.js";
+import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant, unseenDraftTitle, untouchedRescue } from "@lararium/mesh/parallel-drafts";
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, pageDrafted, routeBag, type RouteVerdict } from "./bag-cascade.js";
 import { coversShared, holdsOwnCopies, sayPages, stillSays } from "./own-copy.js";
@@ -122,9 +123,10 @@ export function landingFailedAlertTitle(title: string): string {
 /** True for a title that never persists: the volatile VM plane, the watch records (`stay-home`'s `WATCH_RECORD_PREFIX`: a watch
  *  lives as long as the engine that answers it), the herm's wave records (`WAVE`: each road resends its wave to an engine that
  *  mounts, and a wave record that reached the store would echo back through the landing queue and move a road of its own
- *  thread), alert rail, and TW5 core prompts. */
+ *  thread), alert rail, and TW5 core prompts; and a page of another wiki (`lar://camp/…`, `wiki-view.ts`): it rests in this engine's
+ *  memory under its address, and that wiki's own port carries what a hand writes there. */
 export function neverPersists(title: string): boolean {
-  return isVolatileVmUri(title) || title.startsWith("$:/state/lares/watch/") || title.startsWith(WAVE) || title.startsWith("$:/temp/lares/alert/") || title.startsWith("$:/temp/confirm/") || title.startsWith("$:/temp/alerts/");
+  return isVolatileVmUri(title) || isFarPage(title) || title.startsWith("$:/state/lares/watch/") || title.startsWith(WAVE) || title.startsWith("$:/temp/lares/alert/") || title.startsWith("$:/temp/confirm/") || title.startsWith("$:/temp/alerts/");
 }
 
 /**
@@ -1327,6 +1329,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       if (typeof words === "string" && layers.some((layer) => (this._storeFor(layer) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words))) {
         // The other device stood it first, or this wiki opens anew over it: while it waits, a person hears.
         if (inDraft && (await this.store.resolveLayered(draft.tiddler.title))) this._sayBeside(of);
+        await this._shorterGivesWay(draft, layers, change.earlier, origin);
         continue;
       }
       const draftFace = this._receiptFace(of);
@@ -1339,12 +1342,31 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
           try { await naluOut(this.store, { bag: layer, puts: [draft], origin, born: true }); bag = layer as SlotUri; break; }
           catch (refused) { if (n === layers.length - 1) throw refused; }
         }
+        await this._shorterGivesWay(draft, layers, change.earlier, origin);
         if (inDraft) this._sayBeside(of);
         // A PARALLEL DRAFT THE SHORE PERSISTS STAMPS ITS RECEIPT: the hand it keeps, under the act that hand crossed with.
         if (this._collecting(draftAct)) this._stamp({ kind: "save", title: draft.tiddler.title, face: draftFace, before: null, after: shoreRecordHash(fieldStringsOf(draft.tiddler as never)), bag, act: draftAct });
       } catch (err: unknown) { this._surfaceUnkeptDraft(draft, bag, err); }
     }
     return unheld;
+  }
+
+  /**
+   * AN EDIT MAY ARRIVE IN PIECES, each piece raising the lost page as it reads by then. The draft of a shorter reading gives way to the fuller
+   * one: where the history itself names those words as an earlier reading, and no hand wrote on in the draft. It runs once the fuller draft rests.
+   */
+  private async _shorterGivesWay(draft: LarTiddlerRecord, layers: readonly string[], earlier: (() => readonly string[]) | undefined, origin: ChangeOrigin): Promise<void> {
+    if (!earlier) return;
+    const head = unseenDraftTitle(String(draft.tiddler["draft.of"]), ""), page = draft.tiddler["lar-conflict-ops"];
+    let read: ReadonlySet<string> | undefined;
+    for (const layer of layers) {
+      const store = this._storeFor(layer), stale: string[] = [];
+      for (const title of await store?.listVisible(head) ?? []) {
+        const held = title === draft.tiddler.title ? null : (await store!.get(title))?.tiddler;
+        if (held && held["lar-conflict-ops"] === page && untouchedRescue(held) && (read ??= new Set(earlier())).has(String(held["lar-conflict-words"]))) stale.push(title);
+      }
+      if (stale.length > 0) await naluOut(this.store, { bag: layer, retracts: stale, origin });
+    }
   }
 
   /** Say on the alert rail that a draft of `page` met another device's words, one alert a page. It lists the drafts as they stand. */
@@ -1621,7 +1643,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const wiki = this.tw5.$tw.wiki, layers = this.store as CompositeStore;
     if (typeof layers.removeInBag !== "function") return;
     for (const line of wiki.getTiddlersWithTag(TW5_ALERT_TAG)) {
-      if (!line.startsWith(OWN_COPY_ALERT_PREFIX) && !line.startsWith(COVERED_WORDS_ALERT_PREFIX)) continue;
+      if (![OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, STILL_STANDS_ALERT_PREFIX].some((kind) => line.startsWith(kind))) continue;
       const listed = () => { const list = wiki.getTiddler(line)?.fields["list"]; return Array.isArray(list) ? list as string[] : []; };
       if (!listed().some((page) => moved.includes(page))) continue;
       this.saying = this.saying.then(async () => {

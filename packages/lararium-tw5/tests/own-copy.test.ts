@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { seatLayerAnswers } from "../src/bag-of.js";
 import { coversShared } from "../src/own-copy.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { personalBag, shore, stopShores } from "./wiki-shore-rig.js";
@@ -87,6 +88,68 @@ test.skipIf(!!wikiSkip)(`a page's saved draft closes, its words show, and the al
   expect(p.field(p.alerts()[0]!, "list")).toBe(SOUP);
   p.wiki.deleteTiddler(SOUP); await h.idle();
   expect([p.text(SOUP), h.s.held("working", SOUP)]).toEqual(["two salts", "two salts"]);
+  await h.close();
+});
+
+describe.skipIf(!!wikiSkip)(`a page nobody lent this face leaves for nobody${skipNote}`, () => {
+  const STANDS = `$:/temp/lares/alert/still-stands/${wikiSlotUri("shore-road", "working")}`;
+  const named = (p: Awaited<ReturnType<Awaited<ReturnType<typeof house>>["page"]>>) => p.wiki.filterTiddlers(`[list[${STANDS}]]`);
+
+  test("a delete moves nothing and says the page still stands; hiding it takes it off this person's view alone, and the line leaves", async () => {
+    const h = await house(layers, undefined, { seatless: true }), p = await h.page("p");
+    p.wiki.deleteTiddler(SOUP); await h.idle();
+    expect([p.text(SOUP), p.alerts(), named(p), p.unsent()]).toEqual(["two salts", [STANDS], [SOUP], []]);
+    seatLayerAnswers(p.wiki, p.adaptor);   // as a page seats them (`wikis-beside.ts`)
+    const drawn = p.wiki.renderText("text/html", "text/vnd.tiddlywiki", `<$tiddler tiddler="${STANDS}"><$transclude/></$tiddler>`);
+    expect(drawn).toContain("they still stand"); expect(drawn).toMatch(/<a[^>]*>Soup<\/a> <button[^>]*>Hide it from my view<\/button>/);
+    void p.adaptor.raiseKapae(SOUP); await h.idle();
+    expect([p.text(SOUP), h.s.held("personal", SOUP), h.s.held("working", SOUP), p.alerts()]).toEqual([undefined, "(kapae)", "two salts", []]);
+    await h.close();
+  });
+
+  test("a rename leaves the shared page at its first name, and says so", async () => {
+    const h = await house(layers, undefined, { seatless: true }), p = await h.page("p"), draft = p.open(SOUP);
+    p.draftType(draft, { "draft.title": "Stew" }); await h.idle(); p.save(draft); await h.idle();
+    expect([p.text("Stew"), h.s.held("working", "Stew"), p.text(SOUP), named(p)]).toEqual(["two salts", null, "two salts", [SOUP]]);
+    await h.close();
+  });
+
+  test("a delete of one's own copy, of a view's own tiddler, and by a face that may write, says nothing", async () => {
+    const h = await house({ ...layers, canon: [...layers.canon, { title: "$:/state/x", text: "show" }] }, undefined, { seatless: true }), p = await h.page("p");
+    p.type(SOUP, { text: "one salt" }); await h.idle(); expect(h.s.held("personal", SOUP)).toBe("one salt");
+    p.wiki.deleteTiddler(SOUP); p.wiki.deleteTiddler("$:/state/x"); await h.idle();
+    expect([p.text(SOUP), p.alerts()]).toEqual(["two salts", []]);
+    await h.close();
+    const seated = await house(layers), q = await seated.page("q");
+    q.wiki.deleteTiddler(SOUP); await seated.idle();
+    expect([q.text(SOUP), q.alerts()]).toEqual([undefined, []]);
+    await seated.close();
+  });
+});
+
+test.skipIf(!!wikiSkip)(`a person hands copies back from the notice: one by its own button, every other in one press and one write${skipNote}`, async () => {
+  const pages = Array.from({ length: 30 }, (_, i) => `Page ${i}`), h = await house({ working: pages.map((title) => ({ title, text: "shared" })) }, undefined, { seatless: true }), p = await h.page("p");
+  seatLayerAnswers(p.wiki, p.adaptor);
+  for (const title of pages) p.type(title, { text: "mine" });
+  p.type("Mine", { text: "only mine" }); await h.idle();
+  const [line] = p.alerts() as [string];
+  const press = async (label: RegExp): Promise<string> => {
+    let asked = "";
+    const widget = p.wiki.makeWidget(p.wiki.parseText("text/vnd.tiddlywiki", `<$tiddler tiddler="${line}"><$transclude/></$tiddler>`), { document: p.document });
+    widget.render(p.document.createElement("div"), null);
+    const buttons = (at: any): any[] => [...(at.parseTreeNode?.type === "button" ? [at] : []), ...(at.children ?? []).flatMap(buttons)];
+    const button = buttons(widget).find((one) => label.test(one.domNodes[0].textContent));
+    expect(button, String(label)).toBeDefined();
+    for (const action of (function acts(at: any): any[] { return (at.children ?? []).flatMap((one: any) => one.parseTreeNode?.type === "action-confirm" ? [one] : acts(one)); })(button)) { asked = action.getAttribute("$message"); for (const inner of action.children) inner.invokeAction(button, {}); }
+    await h.idle();
+    return asked;
+  };
+  const mine = () => pages.filter((title) => p.text(title) === "mine");
+  expect(await press(/^Use the shared page$/)).toBe("Your copy leaves, with what you wrote in it, and the shared page shows: Page 0");
+  expect(mine()).toHaveLength(29);
+  const posts = p.posts();
+  expect(await press(/^Use the shared page for all 29$/)).toBe("29 copies of yours leave, with what you wrote in them, and the shared pages show.");
+  expect([mine(), p.text("Mine"), p.posts() - posts, p.alerts(), h.s.held("working", "Page 3")]).toEqual([[], "only mine", 1, [], "shared"]);
   await h.close();
 });
 
