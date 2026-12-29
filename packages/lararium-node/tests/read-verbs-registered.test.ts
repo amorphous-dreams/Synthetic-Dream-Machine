@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { READ_VERBS } from "@lararium/mesh/call-touches";
 
 const ROOT = new URL("../../", import.meta.url).pathname;
-const SOURCES = ["lararium-tw5/src", "lararium-node/src", "lararium-keyhive/src"];
+const SOURCES = ["lararium-tw5/src", "lararium-node/src", "lararium-browser/src", "lararium-keyhive/src"];
 
 function filesUnder(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
