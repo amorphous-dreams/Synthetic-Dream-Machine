@@ -138,7 +138,7 @@ A fenced span needs no new law to keep the ahu-fidelity guard honest. Fence-mask
 
 Quoteblocking runs as a one-way demotion: every sigil inside goes inert until the operator resolves it. The surfacing rail that carries that demotion to the operator stays MANDATORY — a quoteblock nobody sees reads as a drop wearing a cure's face. Blast radius equals the write's grain: a per-tiddler edit never demotes the whole meme.
 
-A child-slot save re-grades its root through the backstop's child gate (`packages/lararium-tw5/src/modules/meme-backstop.ts`, `runChildGate`), which runs the ingest gate's READ HALF — `evaluateMeme`, never `placeMeme` — over the composed root and surfaces what it finds on the SAME alert rail the quoteblock uses: a second live ETX, `frame-malformed`, `postamble-content` at error grade, and, widened past that leg, a composed-altitude ahu balance fault (`ahu-unbalanced-open`, `ahu-orphan-close` — the dangling opener eating the parent's closer, or the orphan closing the parent early) that the gate's own NOOP-equivalence leg grades below error and would otherwise drop. This never lands or refuses anything on the stock syncer path; the root door gate's own ingest grades stand untouched.
+A child-slot save re-grades its root through kilo's `grade` pass and the grading hand (`packages/lararium-tw5/src/grade-pass.ts`, `meme-grade.ts`), which runs the ingest gate's READ HALF — `evaluateMeme`, never `placeMeme` — over the composed root and surfaces what it finds on the SAME alert rail the quoteblock uses: a second live ETX, `frame-malformed`, `postamble-content` at error grade, and, widened past that leg, a composed-altitude ahu balance fault (`ahu-unbalanced-open`, `ahu-orphan-close` — the dangling opener eating the parent's closer, or the orphan closing the parent early) that the gate's own NOOP-equivalence leg grades below error and would otherwise drop. This never lands or refuses anything, in a house wiki or a stock TiddlyWiki; the root door gate's own ingest grades stand untouched.
 
 !!! WHERE the floor sits ~ BUILT
 
@@ -157,7 +157,7 @@ its own copy, and no door skips it. The order runs fixed:
 
 ''Every door, one fence.'' Each reads the carrier through that deserializer:
 
-* the three-way gate (`decideIngest`, through `deserializeCarrier`), and with it `placeMeme` on every door that places — the meme face, the `/memes/` routes, the syncer INGEST, the backstop — and `canonicalizeCarrierText` on the projecting leg;
+* the three-way gate (`decideIngest`, through `deserializeCarrier`), and with it `placeMeme` on every door that places — the meme face, the INGEST door — and `canonicalizeCarrierText` on the projecting leg;
 * the bag doors: LOAD, a native single-carrier INGEST and each pack member, whenever TiddlyWiki's registry hands the bytes to the memetic type;
 * TiddlyWiki's own doors — import, drag-drop, paste and the boot-folder load — through the registered `text/memetic-wikitext+tiddlywiki` deserializer.
 
@@ -173,9 +173,9 @@ its own copy, and no door skips it. The order runs fixed:
 * ''import, drop and paste'' stage every record in `$:/Import` for the operator, and the `import-floor-upgrader` module (`packages/lararium-tw5/src/modules/import-floor-upgrader.ts`) speaks beside each fenced or torn title in that listing — it unchecks nothing and edits nothing;
 * ''the boot-folder load'' stages nothing for review; its fence stands in the page's own text and its torn hold reads as `text/plain`, and both name their faults when asked.
 
-Witness: `packages/lararium-tw5/tests/quoteblock-floor-ingest.test.ts` (the gate, the projecting leg, the backstop) and `packages/lararium-tw5/tests/quoteblock-floor-doors.test.ts` (the deserializer contract, every bag door, the import listing, a booted wiki).
+Witness: `packages/lararium-tw5/tests/quoteblock-floor-ingest.test.ts` (the gate, the projecting leg) and `packages/lararium-tw5/tests/quoteblock-floor-doors.test.ts` (the deserializer contract, every bag door, the import listing, a booted wiki).
 
-''The stock syncer keeps NEVER-REFUSE.'' A child-slot save on the stock syncer path lands as written and only re-grades its root (the backstop paragraph above); the WHERE above governs the ingest gate's whole-chunk door and changes nothing about that path.
+''A stock TiddlyWiki's save never refuses.'' A child-slot save there lands as written and only re-grades its root (kilo's grade, above); the WHERE above governs the ingest gate's whole-chunk door and changes nothing about that path.
 
 This law lifts [[graceful-parsing|lar:///ha.ka.ba/lararium/api/graceful-parsing#/recovery-policy]]'s panic-to-water floor from Layer 1 (the meme-ast builder, one sigil) to Layer 2 (the family split, one ahu or one whole carrier): water never regresses, never lies about structure, and composes with repair added later.
 
@@ -192,6 +192,6 @@ This law lifts [[graceful-parsing|lar:///ha.ka.ba/lararium/api/graceful-parsing#
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZARb25YNz9X47LaOfRsggwpFhczrpaEam1B8xbJ8rVo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;c4VqvAL3ePgks2vInXBOLaS4znWsHTXZM778aU1iVZk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

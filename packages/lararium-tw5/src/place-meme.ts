@@ -6,8 +6,7 @@ module-type: library
 /**
  * place-meme — a meme arrives as text and lands as its records.
  *
- * ONE FUNCTION, EVERY SKIN. The plain TW5 server route (`PUT /recipes/:recipe/memes/:uri`), the
- * island's INGEST verb, and any MCP or CLI door that carries meme text all call `placeMeme`. The
+ * ONE FUNCTION, EVERY SKIN. The island's INGEST verb and any MCP or CLI door that carries meme text all call `placeMeme`. The
  * placement law lives here once:
  *
  *   1. the meme's current FAMILY in the sink: the root and its component slots, by the one family law
@@ -20,7 +19,7 @@ module-type: library
  * through the deserializer, so it happens inside the engine on every skin (the in-VM parse law).
  *
  * THE BASE HASH. A writer that read the meme before editing hands back the canonical hash it read
- * (`baseHash`, the route's `If-Match`). The gate treats it as the merge base: records that moved
+ * (`baseHash`). The gate treats it as the merge base: records that moved
  * past it read as a CONFLICT, never a silent overwrite. No base = a fresh adoption — the gate lands
  * it unless the records already carry an equivalent render (a noop).
  *
@@ -152,7 +151,7 @@ export function alertCursor(wiki: Pick<MemeAlertWiki, "getChangeCount">, title: 
 }
 
 /**
- * THE RAIL every meme check shares — the backstop's child gate (the in-place ahu grain) and the
+ * THE RAIL every meme check shares — the grade of a saved section (the in-place ahu grain) and the
  * placement's quoteblock floor (the whole-chunk grain) raise and clear it alike. The LAST call standing
  * wins the slot, same as any other `$:/temp/…` alert in this house. Clearing touches only an alert that
  * stands, so a clean placement writes nothing. Never lands or refuses a record — surfacing, not gating.
@@ -228,7 +227,7 @@ export interface PlaceMemeInput {
   readonly heldNoticeMs?: number;
   /** Also hears "the family's turn is held; the write stays owed" once the notice pace passes (the answer below rides it too). */
   readonly onHeld?: (note: string) => void;
-  /** True where the caller holds its own answer for the settle (a syncer pass, the backstop): no `owed` answer at the pace, the
+  /** True where the caller holds its own answer for the settle (a put door): no `owed` answer at the pace, the
    *  write keeps waiting. Absent, a door hears `owed` at the pace and the write stays queued. */
   readonly holdAnswer?: boolean;
   /** The moment a hand's words landed, as TW5 spells a date: each member whose words move wears it. A caller carrying words from elsewhere hands none. */
@@ -289,28 +288,6 @@ export interface PlaceMemeReceipt {
 }
 
 /**
- * THE WIRE PATH — the meme's URI projected onto an HTTP path, a sibling of the native
- * `/{recipes|bags}/:name/tiddlers/:title` collection: `<scheme>:///<path>` ⇄ `/memes/<scheme>/<path>`.
- * Groups: container kind · container name · scheme · uri-path.
- */
-export const MEME_PATH = /^\/(recipes|bags)\/([^/]+)\/memes\/([a-z][a-z0-9+.-]*)\/(.+)$/;
-
-/** The URI a matched `MEME_PATH` names, or null when a segment carries a malformed escape. */
-export function memeUriOfParams(params: readonly string[]): string | null {
-  const scheme = params[2];
-  const rest = params[3];
-  if (!scheme || !rest) return null;
-  try { return `${scheme}:///${rest.split("/").map(decodeURIComponent).join("/")}`; } catch { return null; }
-}
-
-/** The path a meme's URI projects to, under one container. Null for a URI with an authority. */
-export function memePathOf(uri: string, container: { kind: "bags" | "recipes"; name: string }): string | null {
-  const m = /^([a-z][a-z0-9+.-]*):\/\/\/(.+)$/.exec(uri);
-  if (!m) return null;
-  return `/${container.kind}/${container.name}/memes/${m[1]}/${m[2]!.split("/").map(encodeURIComponent).join("/")}`;
-}
-
-/**
  * A FRAMED ROOT — a record the ROOT LAW names (`isMemeRoot`) whose text still opens with a SOH head
  * (masked: a head shown inside a fence opens nothing). The whole meme sits in one record, unsplit; the
  * placement law never ran over it. A split root carries a `<<~ kahea …>>` body and no head, so it never
@@ -318,16 +295,13 @@ export function memePathOf(uri: string, container: { kind: "bags" | "recipes"; n
  *
  * THE MARK IS NOT THE THING. A slot child carries the carrier type by construction and its text is the
  * author's, so a child into which someone pasted a whole framed carrier wears every mark a founding
- * wears. Reading the mark alone, this answered the CHILD's own address — and three doors believed it:
- * the charm re-addressed a fragment to `/memes/` and the split once minted `uri#/a#/z`, a title the
- * group law admits and the address grammar forbids (ENTRY 16 — one raw `#`, ever, see above); the native
- * door's gate answered 422 over the same record,
- * which stalls the stock syncer's queue permanently; the backstop took a child for a founding. So the
+ * wears. Reading the mark alone, this answered the CHILD's own address, and the
+ * split minted `uri#/a#/z`, a title the group law admits and the address grammar forbids (ENTRY 16 — one raw `#`, ever, see above). So the
  * root law arrives FIRST, in the one spelling `isMemeRoot` already carries — a second copy of it would
  * drift the day one of them moved, which is exactly how this seam opened.
  *
- * What the child's frame then IS, is authored text: it lands verbatim through the native door and the
- * grade speaks where a child's save re-places its root (the backstop).
+ * What the child's frame then IS, is authored text: it lands verbatim and the
+ * grade speaks of its root (`meme-grade`).
  */
 export function framedRootOf(fields: Record<string, unknown>): string | null {
   const title = typeof fields["title"] === "string" ? fields["title"] : "";
@@ -987,7 +961,7 @@ export async function listOneMeme(
   return { uri, canonicalHash: meme.canonicalHash, slots: childrenOf(uri) };
 }
 
-/** The `$tw.wiki` skin — a live wiki, on the plain server or inside the island. Its rail is the wiki's
+/** The `$tw.wiki` skin — a live wiki inside the island. Its rail is the wiki's
  *  own alerts area. */
 export function wikiMemeSink(wiki: Pick<TW5Wiki, "allTitles" | "getTiddler" | "addTiddler" | "deleteTiddler">): MemeSink {
   return {

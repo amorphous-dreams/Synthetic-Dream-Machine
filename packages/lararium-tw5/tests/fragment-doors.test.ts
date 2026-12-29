@@ -6,9 +6,8 @@
  * A FRAGMENT ADDRESS NEVER FOUNDS A MEME — at every door.
  *
  * `#` may not repeat in a lar address, so a placement at `uri#/slot` could mint only `uri#/slot#/z`:
- * a title the group law admits and the address grammar has no name for. The `/memes/` PUT route has
- * refused one all along; every other door — `placeMeme` (the MCP verb, the CLI, the face's `place`,
- * the island's INGEST) — now refuses through the gate it shares, and lands nothing.
+ * a title the group law admits and the address grammar has no name for. Every door — `placeMeme` (the MCP verb, the CLI, the
+ * face's `place`, the island's INGEST) — refuses through the gate it shares, and lands nothing.
  */
 import { describe, test, expect } from "vitest";
 import { placeMeme, type MemeSink } from "../src/place-meme.js";

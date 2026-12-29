@@ -225,7 +225,7 @@ function heldTorn(uri: string, text: string, fields: Record<string, unknown>): T
  * already inside the body (so the body can never read as the fence's own closer), with an info string
  * so the fenced body reads as deliberately quoted rather than an accidental code sample. Every sigil
  * inside goes inert (fence-mask) until the operator unwraps it. Both grains of the floor fence through
- * this one function: the whole chunk here, one ahu body in the backstop's child gate.
+ * this one function: the whole chunk here, one ahu body where a caller asks it.
  */
 export function quoteblockFence(body: string): string {
   let maxRun = 0;
