@@ -35,7 +35,6 @@ import {
 } from "@lararium/node";
 import { generateOrLoadVesselIdentity } from "../../lararium-node/src/node-vessel-identity.js";
 import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
-import { generateOrLoadVesselIdentity } from "../../lararium-node/src/node-vessel-identity.js";
 import { hex } from "@lararium/mesh/crypto";
 import { nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { heldCharter } from "./seal-rite-fixture.js";
