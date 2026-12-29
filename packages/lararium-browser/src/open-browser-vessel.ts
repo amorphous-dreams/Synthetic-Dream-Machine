@@ -4,6 +4,7 @@ import { AsideDevices } from "@lararium/mesh/aside-devices";
 import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { oneEngine } from "./one-engine.js";
+import { unseatedPages } from "./unseated-pages.js";
 import { standVesselBindings, type VesselBindings, type VesselCalls } from "./vessel-bindings.js";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
@@ -607,7 +608,7 @@ export interface BrowserVesselResult extends Omit<VesselResult<BrowserVesselIsla
    * met with silence. Either way the vessel booted: standing at its own floor is a correct outcome.
    */
   crossed: () => boolean;
-  /** The face planes standing unsynced (`VesselCoreAssembly.planeWaits`): the wait board's `plane/<bag>` road. */
+  /** The face planes standing unsynced (`plane/<bag>`), and each face whose page waits for its seat (`face-unseated/<key>`). */
   planeWaits: VesselCoreAssembly["planeWaits"];
   /** THE FACES THIS VESSEL SERVES NOW (B3): the face it boots and every sibling its lit set reads lit. */
   litFaces: () => readonly string[];
@@ -1619,6 +1620,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const engines = oneEngine({
     page: pageOf, pages: (island) => [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session),
     worker: (island) => vmManager.has(island), lent: (island) => portsHeld.has(island), cool: (island) => residency.cool(island, "reclaimed"),
+  });
+  /** Pages on the herm because their face holds no seat here yet (`unseated-pages`). */
+  const unseatedMoved = new Set<() => void>();
+  const unseated = unseatedPages({
+    onSeated: (key, hear) => bindings!.onSeated(key, hear),
+    moved: () => { for (const hear of [...unseatedMoved]) hear(); },
+    tell: (session) => {
+      void pageWikis?.place(session, "system-alert", { kind: "face-seated", cause: "face-seated",
+        message: `Your own wiki can open here now.\n\n<$button message="tm-browser-refresh">Reload this page</$button>` }).catch(() => {});
+    },
   });
   const facesOnPages = (): SessionFace[] => [...new Set(pageFaces.values())];
   /** Paint every panel of one page afresh, as its wiki stands. */
@@ -2696,7 +2707,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           : new PageWikiRefused("surface-unknown", `a page stands its face's daemon wiki or the herm, and ${surface} runs in its own worker`);
       }
       const mounts = pageWikis, open = async (): Promise<void> => {
-        await mounts.stand(session, wiki, port);
+        try { await mounts.stand(session, wiki, port); }
+        catch (error) {
+          // A face this device holds no seat for yet: the page falls to the herm, and hears once the seat lands.
+          const key = islands.hatOf(face)?.atom?.key, code = (error as { refusal?: unknown; reason?: unknown } | null)?.refusal ?? (error as { reason?: unknown } | null)?.reason;
+          if (key && bindings && (code === "face-unseated" || code === "working-layer-absent") && !(await bindings.seated(key))) unseated.wait(session, key);
+          throw error;
+        }
         if (mounts.stands(session)) { pageFaces.set(session, face); pageStands.set(session, wiki.wiki); }
       };
       // The herm stands in its own worker for every other asker, so a page's herm sends no engine away.
@@ -2705,6 +2722,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // What a face vowed while no engine of its wiki answered runs now.
       bindings?.heed();
       paintPage(session, face);
+      if (wiki.slug === HERM_WIKI_SLUG) unseated.stood(session); else unseated.left(session);
     },
     activeSurface: () => islands.shownBy(face),
     engines: (surface) => { const island = islands.islandOf(face, surface); return island === null ? [] : engines.engines(island); },
@@ -2790,7 +2808,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const key = wornKey(); if (face === bootedFace && key) await bindings?.dark(key);
       },
     },
-    endPageWiki: async (session: string, why: string) => { pageFaces.delete(session); pageStands.delete(session); await pageWikis?.end(session, why); },
+    endPageWiki: async (session: string, why: string) => { unseated.left(session); pageFaces.delete(session); pageStands.delete(session); await pageWikis?.end(session, why); },
     paintPanel,
     seatGround: () => seatGround(),   // leaf-fleet (Leaf-Finisher): read by the carried seat's land
     pool: result.pool,
@@ -2807,10 +2825,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     larariumDocUrl:   result.assembly.larariumHandle?.url ?? null,
     phase:            "live",
     crossed: () => relayAdapter?.session != null,
-    planeWaits: result.assembly.planeWaits,
+    planeWaits: () => [...result.assembly.planeWaits(), ...unseated.waits()],
     litFaces: () => [...(bootedFace ? [bootedFace] : []), ...(faceLivesNow?.litGroups() ?? [])],
     siblingSeals: () => [...siblingSeats].map(([group, seat]) => ({ group, relation: seat.relation, session: seat.chain !== null })),
-    onPlaneWaitsMoved: result.assembly.onPlaneWaitsMoved,
+    onPlaneWaitsMoved: (hear) => { const off = result.assembly.onPlaneWaitsMoved(hear); unseatedMoved.add(hear); return () => { off(); unseatedMoved.delete(hear); }; },
     reconnect: () => { if (relayAdapter) relayAdapter.represent(relayAdapter.presentation); },
     connectionState,
     handOutInvite: () => walked !== null ? popInvite(walkStore, walked.gatePubKey, relayUrl) : Promise.resolve(null),

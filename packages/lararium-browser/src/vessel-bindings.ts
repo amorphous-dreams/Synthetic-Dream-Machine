@@ -102,6 +102,10 @@ export interface VesselBindings {
   /** A face lit beside the worn one, and one that left; its door ends with the votum in flight. */
   lit(face: JoinedFaceAuth): void;
   dark(atomKey: string): Promise<void>;
+  /** Whether this device holds a seat in that face's own circle. */
+  seated(atomKey: string): Promise<boolean>;
+  /** Hear that seat land, once, now or later; answers the hand that stops hearing. */
+  onSeated(atomKey: string, hear: () => void): () => void;
   /** Every door heeds again: a wiki's engine stood, so what waited on one runs. */
   heed(): void;
   stop(): void;
@@ -152,6 +156,10 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     onStop: (stop) => { stops.push(stop); },
   });
 
+  const seated = async (atomKey: string): Promise<boolean> => {
+    const key = bareId(atomKey), group = siblings.get(key)?.personaGroupId ?? (auth.atom && bareId(auth.atom.key) === key ? auth.personaGroupId : undefined);
+    return group !== undefined && await hiveDoor(key).then((door) => door.knows(bareId(group))).catch(() => false);
+  };
   /** A wiki's shell left its face: nothing here answers for its layers. */
   const left = (wikiId: string): void => { for (const { laid } of owned.values()) laid.delete(wikiId); bindings.wikiLeft(wikiId); };
   const alerted = new Set<Parameters<WiredDaemon["onWikiAlert"]>[0]>(), cooled = new Set<Parameters<WiredDaemon["onResidencyOp"]>[0]>();
@@ -307,6 +315,19 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     composite,
     pageSeat: { resolveBinding: (fingerprint, trace, slug) => bindings.seatBinding(ctx, fingerprint, trace, slug) },
     lit: (face) => { siblings.set(bareId(face.atom.key), face); void standDoor(face); },
+    seated: (atomKey) => seated(atomKey),
+    onSeated: (atomKey, hear) => {
+      let over = false, off = (): void => {};
+      const end = (): void => { over = true; off(); };
+      // Listen first, then look: a seat that lands between the two gets heard.
+      void hiveDoor(bareId(atomKey)).then(async (door) => {
+        if (over) return;
+        const look = async (): Promise<void> => { if (await seated(atomKey) && !over) { end(); hear(); } };
+        off = door.onSeatsMoved(() => { void look(); });
+        await look();
+      }).catch((error: unknown) => { console.warn(`[vessel] nobody listens for the seat of face ${bareId(atomKey).slice(0, 12)}…: ${error instanceof Error ? error.message : String(error)}`); });
+      return end;
+    },
     heed: () => { vota?.heedWorn(); void vota?.flush(); },
     dark: async (atomKey) => {
       const key = bareId(atomKey);

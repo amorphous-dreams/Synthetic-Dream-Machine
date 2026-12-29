@@ -329,6 +329,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const rig = await wornHive(), other = await faceHivePort({ atom: { seed: "91".repeat(32), key: beside.atom.key }, holds: () => false });
     let seated = false;
     const hiveBeside = other.hives.get(beside.atom.key)!, know = vi.spyOn(hiveBeside, "knows").mockImplementation(async () => seated);
+    const news = new Set<() => void>(); vi.spyOn(hiveBeside, "onMoved").mockImplementation((hear) => { news.add(hear); return () => { news.delete(hear); }; });
     const homes = { ...rig.homes, face: (key: string) => rig.homes.face(key) ?? other.homes.face(key) };
     const { vessel, bind } = await browserVessel({ port: rig.port, homes }, 0x5b), layers = [ownFaceLayerUrl("daemon", "personal", 0x5b), ownLayerUrl("daemon", 0x5b)];
     const held = () => layers.map((url) => Object.hasOwn(repo.handles, url.replace("automerge:", "")));
@@ -346,7 +347,14 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect([seen.personalUrl, seen.workingUrl], "a look begins nothing").toEqual([null, null]);
     const opens = () => vessel.pageSeat.resolveBinding("fingerprint", { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] }, wiki);
     await expect(opens(), "a face its circle never seated here").rejects.toThrow(/face-unseated/);
+    const heard = vi.fn(), stopped = vi.fn();
+    vessel.onSeated(beside.atom.key, heard); vessel.onSeated(beside.atom.key, stopped)();
+    expect(await vessel.seated(beside.atom.key)).toBe(false);
+    expect(heard).not.toHaveBeenCalled();
     seated = true;
+    for (const hear of [...news]) hear();
+    await expect.poll(() => heard.mock.calls.length, "the seat's own news tells whoever waited").toBe(1);
+    expect(stopped).not.toHaveBeenCalled();
     const page = await opens();
     expect([page.personalUrl, page.workingUrl], "the face's own page begins them").toEqual([ownFaceLayerUrl("daemon", "personal", 0x9e), ownLayerUrl("daemon", 0x9e)]);
     expect(page.hat).toEqual(seen.hat);
