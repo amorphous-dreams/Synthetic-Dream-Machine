@@ -1,0 +1,57 @@
+title: lar:///ha.ka.ba/lararium/templates/hud/panel
+tags: $:/tags/PageTemplate
+type: text/vnd.tiddlywiki
+
+<!-- THE HUD the corner glyph opens, widening by the aperture dial's five stops. Its lens rests in
+     `$:/temp/lares/aperture/hud`, the shape a window's dial keeps (templates/frame/dial), in this page alone. Pulse (and
+     blank) is the glyph alone: no panel. Beat: who this tab wears. Measure: the faces, the Faces tab's own lines. Arc: what
+     the page still owes the house (the saving line, transcluded whole, and the drafts) and the keeper's word. Theme: the door
+     into the Control Panel's Faces tab. -->
+\whitespace trim
+\procedure lar-hud-stop(rank, says)
+<$button class={{{ [<rank>match<grain>then[tc-btn-invisible lar-dial-stop lar-dial-at]] ~[[tc-btn-invisible lar-dial-stop]] }}} set="$:/temp/lares/aperture/hud" setTo=<<rank>> tooltip=<<says>> aria-label=<<says>> data-lar-grain=<<rank>>><span class="lar-dial-bar"></span></$button>
+\end
+<$let grain={{{ [[$:/temp/lares/aperture/hud]get[text]!is[blank]] ~[[pulse]] }}}>
+<%if [<grain>!match[pulse]] %>
+<div class="lar-hud" role="dialog" aria-label="the house" data-lar-grain=<<grain>>>
+<div class="lar-hud-head">
+<span class="lar-dial" role="group" aria-label="how much of the house shows" data-lar-grain=<<grain>>>
+<<lar-hud-stop rank="pulse" says="pulse: the glyph alone">>
+<<lar-hud-stop rank="beat" says="beat: who this tab wears">>
+<<lar-hud-stop rank="measure" says="measure: the faces">>
+<<lar-hud-stop rank="arc" says="arc: what this page owes, and the keeper">>
+<<lar-hud-stop rank="theme" says="theme: the whole Faces tab">>
+</span>
+</div>
+<div class="lar-faces">
+<%if [[$:/temp/lares/faces/reading]is[tiddler]] %>
+<$let lar-faces-only={{{ [<grain>match[beat]then[yes]] }}}><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/faces-pane/lines" $mode="block"/></$let>
+<%else%>
+<p class="lar-faces-note">This page holds no reading of faces.</p>
+<%endif%>
+</div>
+<%if [<grain>match[arc]] :else[<grain>match[theme]] %>
+<div class="lar-hud-owes">
+<$let lar-saving-seat="hud"><$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line" $mode="block"/></$let>
+<$list filter="[all[tiddlers]has[draft.of]limit[1]]" variable="-">
+<div class="lar-hud-drafts">
+<$list filter="[all[tiddlers]has[draft.of]sort[draft.of]]">
+<div><$link>{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] }}}/></$link></div>
+</$list>
+</div>
+</$list>
+<%if [all[tiddlers]prefix[$:/temp/lares/saving/]] [all[tiddlers]has[draft.of]] +[count[]match[0]] %><p class="lar-faces-note">This page owes the house nothing.</p><%endif%>
+<p class="lar-hud-keeper"><$text text={{{ [[$:/temp/lares/vessel/readings]get[text]regexp["k":"status","v":"ended]then[The vessel ended.]] ~[[$:/config/lares/hud/keeper-stub]get[text]match[holds]then[The keeper holds your keys.]] ~[[$:/config/lares/hud/keeper-stub]get[text]match[ended]then[The keeper ended.]] ~[[This page does not yet read the keeper.]] }}}/></p>
+</div>
+<%endif%>
+<%if [<grain>match[theme]] %>
+<$button class="tc-btn-invisible tc-tiddlylink lar-hud-door">
+<$action-setfield $tiddler="$:/state/tab-1749438307" text="lar:///ha.ka.ba/lararium/templates/faces-pane/pane"/>
+<$action-setfield $tiddler="$:/temp/lares/aperture/hud" text="pulse"/>
+<$action-navigate $to="$:/ControlPanel"/>
+open the Faces tab
+</$button>
+<%endif%>
+</div>
+<%endif%>
+</$let>

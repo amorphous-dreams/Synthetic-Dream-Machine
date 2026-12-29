@@ -58,7 +58,7 @@ import {
   readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinsWaiting, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
+  DAEMON_SURFACE_ID, standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, makeBrowserPersonaPetnameStore, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -506,6 +506,39 @@ export function standVesselHost(env: VesselHostEnv = {}) {
 
   /** The faces this browser's index holds, by ordinal (its join order here): each entry's group digest, null for a gap. */
   const indexDigests = async (): Promise<ReadonlyArray<string | null>> => (await readFaceIndexEntries(idbName)).map((entry) => entry?.group ?? null);
+  /**
+   * EVERY HELD FACE BY ORDINAL, for the faces pane (`vessel faces`), with no id: `mine` marks the face this connection's session
+   * wears. `lit`, `worn` (the face the vessel paints) and `name` (each held face's pet name from this browser's own store) reach
+   * an admitted session alone: an unlocked face reads its person's pet names, and a session that has unlocked nothing reads
+   * ordinals. No name rides beside an id.
+   */
+  const facesFor = async (conn: Conn): Promise<{ readonly faces: ReadonlyArray<Record<string, unknown>> }> => {
+    const digests = await indexDigests();
+    const ordinalOf = async (face: string | null | undefined): Promise<number> => typeof face === "string" ? digests.indexOf(await faceGroupDigest(face)) : -1;
+    const mine = await ordinalOf(conn.session?.face);
+    const admitted = conn.session?.admission === "admitted";
+    const lit = new Set(admitted ? await Promise.all((litVessel?.litFaces() ?? []).map(ordinalOf)) : []);
+    const worn = admitted ? await ordinalOf(litVessel?.face) : -1;
+    const names = new Map(admitted ? await (await makeBrowserPersonaPetnameStore(idbName)).entries() : []);
+    return {
+      faces: digests.flatMap((digest, h) => digest === null ? [] : [{
+        h, mine: h === mine,
+        ...(admitted ? { lit: lit.has(h), worn: h === worn } : {}),
+        ...(names.has(h) ? { name: names.get(h) } : {}),
+      }]),
+    };
+  };
+  /** THE TAB'S CHOICE OF FACE (`vessel choose h<N>`): the asking tab alone hears `wearNext` and loads again under it, where that
+   *  face's own unlock admits it. The vessel composes nothing and no other tab hears. */
+  const chooseFace = async (conn: Conn, ordinal: number): Promise<{ readonly op: "choose"; readonly h: number }> => {
+    const digest = (await indexDigests())[ordinal];
+    for (const face of await readBrowserVesselFaces(idbName)) {
+      if (await faceGroupDigest(face) !== digest) continue;
+      statusTo(conn, { wearNext: face });
+      return { op: "choose", h: ordinal };
+    }
+    throw new ConsoleRefused("face-not-held", `this browser holds no face at h${String(ordinal)}`);
+  };
   /**
    * THE WEAR (B4): the mesh wear ladder (`@lararium/mesh/face-turn`), seated on this host. A face wears only where the lit set
    * serves it (the worn face and each lit sibling): a face this browser holds dark refuses `face-dark` with the lit list. The
@@ -1035,6 +1068,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   },
                   ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn) } : {}),
                   faceOrdinals,
+                  ...(firstBoot ? { faces: () => facesFor(conn), choose: (ordinal: number) => chooseFace(conn, ordinal) } : {}),
                   wear: (ordinal, yes) => (wearsLitFace(conn) || servesLitFace(conn) ? wearOf(ordinal, yes) : Promise.reject(new ConsoleRefused("floor-vessel-unlit", "this tab's session serves no lit face, so it turns none"))),
                 })).run(msg.argv);
               });

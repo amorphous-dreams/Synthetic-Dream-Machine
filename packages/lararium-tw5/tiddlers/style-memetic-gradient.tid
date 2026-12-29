@@ -210,6 +210,15 @@ span.lar-mark-word {
 	fill: currentcolor;
 }
 
+/* A pencil with drafts waiting on its words wears the palette's dirty colour, in full. */
+.lar-marks .lar-mark-pencil.lar-mark-waiting {
+	opacity: 1;
+}
+
+.lar-marks .lar-mark-pencil.lar-mark-waiting svg {
+	fill: <<colour dirty-indicator>>;
+}
+
 /* lar-mark-info — the core's info panel, unfolded in the text's own column beneath a mark. */
 .lar-mark-info {
 	margin: 0.3em 0 0.8em;

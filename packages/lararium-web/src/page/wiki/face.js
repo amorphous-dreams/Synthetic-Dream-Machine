@@ -10,7 +10,7 @@ types in `$:/temp/lares/face/name` and sends `tm-lares-found-face` with it. The 
 with words on the page and asks nothing; any other name goes to the page's founding door (`window.lares.foundFace`), which
 decides whether the name fits, carries the ask to the next boot and loads the page again. What the page says rests in
 `$:/temp/lares/face/said`, with the fields `outcome` (`asked` or `refused`), `who` (how the face will read, as
-`<pet-name>@daemon`) and `text`.
+`<pet-name>@daemon`) and `text`. A refusal also raises a page alert.
 \*/
 
 "use strict";
@@ -28,6 +28,10 @@ exports.startup = function() {
 		say = function(fields) {
 			fields.title = SAID;
 			$tw.wiki.addTiddler(new $tw.Tiddler(fields));
+			// A refusal rides the alert rail too, so a press from any surface hears it.
+			if(fields.outcome === "refused" && house.page) {
+				house.page.alert("face",fields.text);
+			}
 		};
 	$tw.rootWidget.addEventListener("tm-lares-found-face",function(event) {
 		var typed = event.param || (event.paramObject && event.paramObject.name) || "",
