@@ -11,6 +11,8 @@ import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js"
 
 const BOARD = "lar:///ha.ka.ba/lararium/tw5/ui/notices-board", GLYPH = "lar:///ha.ka.ba/lararium/templates/hud/glyph";
 const RAIL = "$:/core/ui/PageTemplate/alerts";
+/** One turn of the loop: every microtask and every change event TiddlyWiki queued has run. */
+const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 describe.skipIf(!!wikiSkip)(`the house's notices${skipNote}`, () => {
   let e: TW5Engine;
@@ -23,7 +25,7 @@ describe.skipIf(!!wikiSkip)(`the house's notices${skipNote}`, () => {
     const host = tw.fakeDocument.createElement("div");
     root.render(host, null);
     const all = (widget: any): any[] => [widget, ...(widget.children ?? []).flatMap(all)];
-    const redraw = async (): Promise<void> => { await new Promise((done) => setTimeout(done, 5)); root.refresh(tw.wiki.changedTiddlers ?? {}, host, null); };
+    const redraw = async (): Promise<void> => { await turn(); root.refresh(tw.wiki.changedTiddlers ?? {}, host, null); };
     tw.wiki.addEventListener("change", (changes: unknown) => root.refresh(changes, host, null));
     return {
       html: () => host.innerHTML as string,
@@ -52,7 +54,7 @@ describe.skipIf(!!wikiSkip)(`the house's notices${skipNote}`, () => {
   test("a notice draws one mark with its count and no board; a press lists it, and its own button still fires", async () => {
     notice("still-stands", "a"); notice("shipped-stands", "b");
     const drawn = surface();
-    await new Promise((done) => setTimeout(done, 5));
+    await turn();
     expect([drawn.html().includes("lar-notices-mark"), drawn.html().includes("lar-notices-board"), drawn.html().includes("words of")]).toEqual([true, false, false]);
     expect(drawn.html()).toContain(`aria-label="2 notices stand"`);
     await drawn.press("lar-notices-mark");
@@ -61,7 +63,7 @@ describe.skipIf(!!wikiSkip)(`the house's notices${skipNote}`, () => {
     await drawn.press("probe-act");
     expect(e.wiki.getTiddlerText("$:/temp/probe")).toMatch(/^pressed /);
     notice("covered-words", "c");
-    await new Promise((done) => setTimeout(done, 5));
+    await turn();
     expect(drawn.html(), "a notice that arrives under an open board shuts it").not.toContain("lar-notices-board");
     expect(drawn.html()).toContain("3 notices stand");
   });

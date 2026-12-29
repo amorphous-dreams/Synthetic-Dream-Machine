@@ -16,7 +16,8 @@ import { shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
 type Fields = Record<string, string>;
 const SOUP = "lar://camp/#Soup";
-const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+/** One turn of the loop: every microtask and every change event TiddlyWiki queued has run. */
+const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 const stood = { text: "one\ntwo\nthree", caption: "ours", serves: "4" };
 
 /** A far wiki, the house's door into it, and one page that draws it beside its own. */
@@ -45,7 +46,7 @@ async function scene(more: { working?: Array<Record<string, string>>; /** The pa
   if (more.stockPage) seatStockPage({ tw, here: "daemon", call: door as never, unkept: () => [], onRefused: () => () => {}, onRested: () => () => {} });
   const wikis = standWikisBeside(tw, { here: "daemon", port, ...(more.stockPage ? {} : { door }) });
   wikis.open("camp");
-  await tick();
+  await turn();
 
   const reading = () => ({ bag: workingBag, heads: [...camp.composite.storeForBag(workingBag)!.headsNow!()!] });
   const record = (title: string) => {
@@ -54,7 +55,7 @@ async function scene(more: { working?: Array<Record<string, string>>; /** The pa
     const { title: _name, ...fields } = held.getFieldStrings();
     return { title, fields, bag: workingBag, at: reading() };
   };
-  const hear = async (message: Record<string, unknown>): Promise<void> => { for (const listener of [...listeners]) listener({ portId: "port-camp", ...message }); await tick(); };
+  const hear = async (message: Record<string, unknown>): Promise<void> => { for (const listener of [...listeners]) listener({ portId: "port-camp", ...message }); await turn(); };
   /** The far island answers a load with the title as it stands there, and with nothing where none stands. */
   const answerLoad = (ask: Record<string, unknown>): void => {
     const now = record(String(ask["subject"]));
@@ -69,7 +70,7 @@ async function scene(more: { working?: Array<Record<string, string>>; /** The pa
     changed: (title: string) => hear({ type: "port:changes", entries: [record(title)] }),
     view: says,
     /** A person's edit in the view of the far wiki. */
-    type: async (title: string, fields: Fields): Promise<void> => { const wiki = says(); wiki.addTiddler(new tw.Tiddler(wiki.getTiddler(title), fields, { title })); await tick(); },
+    type: async (title: string, fields: Fields): Promise<void> => { const wiki = says(); wiki.addTiddler(new tw.Tiddler(wiki.getTiddler(title), fields, { title })); await turn(); },
     shows: (title: string): string | undefined => says().tiddlerExists(title) ? says().getTiddlerText(title) : undefined,
     drafts: (): Fields[] => (face.filterTiddlers("[has[draft.of]]") as string[]).map((title) => face.getTiddler(title).getFieldStrings()),
     alert: (address: string): string | undefined => face.getTiddlerText(farAlertTitle(address)),
@@ -213,7 +214,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     const button = find(root);
     Object.assign(button, { getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 }) });
     button.invokeActionString(button.actions, button, {});
-    await tick();
+    await turn();
     expect(p.face.getTiddlerList("$:/StoryList")).toEqual([title]);
   });
 
@@ -222,7 +223,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     p.next.push(async () => ({ status: "refused", reason: "cap-denied" }));
     await p.type("Soup", { text: "refused words" });
     await expect.poll(() => p.drafts().length).toBe(1);
-    await tick();
+    await turn();
     expect(p.face.getTiddler(farAlertTitle("lar://camp/#Soup"))!.fields["alert-kind"]).toBe("far-write");
     expect(p.face.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]]")).toContain(farAlertTitle("lar://camp/#Soup"));
   });
@@ -232,7 +233,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     p.next.push(async () => ({ status: "refused", reason: "cap-denied" }));
     await p.type("Soup", { text: "refused words" });
     await expect.poll(() => p.drafts().length).toBe(1);
-    await tick();
+    await turn();
     expect([p.view().getTiddler("Soup")!.fields["tags"], p.calls.length]).toEqual([["hot", "in a pot"], 1]);
   });
 
@@ -251,7 +252,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     expect(mark, "the corner draws its notices mark").toBeTruthy();
     expect(glyph.html()).toContain(`aria-label="1 notice stands"`);
     mark.invokeActionString(mark.actions, mark, {}, {});
-    await tick();
+    await turn();
     const board = paint("lar:///ha.ka.ba/lararium/tw5/ui/notices-board");
     const said = board.html().replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
     expect(said).toContain("in camp:");
