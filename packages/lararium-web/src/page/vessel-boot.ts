@@ -52,6 +52,7 @@ import { keepMountedFloor, nextMountOf, readMountedFloor } from "./canon-standin
 import { peerAwayWords, readPeerSeed, VESSEL_DIALED_KEY, VESSEL_STOOD_KEY, vesselMark, type PeerSeed } from "./seeding-peer.js";
 import { keepPeerBuild, keepSeed, readBuilds, takeWaitingBuild, type BuildReading } from "../kept-build.js";
 import { arrivalRelayUrl, defaultReadFace, keptFloorOf } from "../live-status.js";
+import { keptFloorCarriage } from "./floor-carriage.js";
 import { servePageWards } from "@lararium/browser/page-ward";
 import { pageLifeOf } from "../page-life.js";
 import { standVesselPort, turnTabFace, vesselWorkerOfPort, type VesselAsk, type VesselPort } from "../vessel-port.js";
@@ -64,8 +65,6 @@ import keeperWorkerUrlStr from "../workers/keeper.worker.ts?worker&url";
 import sharedKeeperUrlStr from "../workers/keeper.shared-worker.ts?worker&url";
 
 const VESSEL_IDB = "lares:vessel";
-const FLOOR_ANCHOR_KEY = "lares:floor-anchor";
-const FLOOR_CARD_KEY = "lares:floor-card";
 
 /** The vessel as it stands: its port, the public names it reported, and this tab's place among the origin's tabs. */
 export interface StoodVessel {
@@ -143,16 +142,6 @@ export interface VesselBootEnv {
   readonly document: Document;
   readonly fetch: (input: string, init?: RequestInit) => Promise<Response>;
 }
-
-const keptFloorAnchor = (origin: string): { readonly aid: string; readonly via: "transfer" } | null => {
-  try {
-    const aid = localStorage.getItem(`${FLOOR_ANCHOR_KEY}:${origin}`);
-    return aid && /^[0-9a-f]{64}$/.test(aid) ? { aid, via: "transfer" } : null;
-  } catch { return null; }
-};
-const keptFloorCard = (origin: string): string | null => {
-  try { return localStorage.getItem(`${FLOOR_CARD_KEY}:${origin}`); } catch { return null; }
-};
 
 /**
  * Boot this tab's vessel. Returns at once: `stood` settles when the vessel stands (it never rejects; a boot that ends short
@@ -355,7 +344,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     const probed = await arrivalRelayUrl(env.location, (input, init) => env.fetch(input, init), local);
     relay = probed ?? null;
     emit({ kind: "relay", relayUrl: relay });
-    const { floor, anchor: floorAnchor } = keptFloorOf({ card: keptFloorCard(env.location.origin), anchor: keptFloorAnchor(env.location.origin) }, readHearthFloorCard);
+    const { floor, anchor: floorAnchor } = keptFloorOf(keptFloorCarriage(() => localStorage, env.location.origin), readHearthFloorCard);
     // The seed and its CAS blobs come off the hearth's own /genesis alone; no URL key chooses them.
     const genesisCasBaseUrl = genesisSeedBase(env.location.origin);
     const served = await readPeerSeed(genesisCasBaseUrl, (input) => env.fetch(input, { cache: "no-store" }), vesselMark(marks, VESSEL_STOOD_KEY));

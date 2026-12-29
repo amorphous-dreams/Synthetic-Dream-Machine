@@ -175,7 +175,7 @@ export function canonWaitingText(canon: Canon, offer: CanonOffer, peer?: string)
 
 /** The notice's words while a release waits. */
 export const releaseWaitingText = (offer: ReleaseOffer): string =>
-  `''Your Nexus released a newer house canon.'' Release <code>${short(offer.release)}</code>, signed at Nexus <code>${short(offer.nexus)}</code>, follows the one this browser stands on.\n\n` +
+  `''The Nexus you follow released a newer house canon.'' Release <code>${short(offer.release)}</code>, signed at Nexus <code>${short(offer.nexus)}</code>, follows the one this browser stands on.\n\n` +
   `Accepting it asks for your password. Pages read it at once, and code that moved with it runs once this page boots again. ''An accept goes forward only:'' no button here returns to the release before it.\n\n` +
   `<$button message="${ACCEPT_RELEASE_MESSAGE}" param="${offer.release}">Accept this release</$button>`;
 
