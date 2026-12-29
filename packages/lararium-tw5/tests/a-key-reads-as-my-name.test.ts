@@ -78,8 +78,18 @@ describe.skipIf(wikiSkip)(`a key reads as my name for it${skipNote}`, () => {
     expect(plain(draws(`<<tag "${THEM}">>`))).toContain("Tita");
   });
 
-  test("the waiting drafts list holds my own drafts alone, so it names nobody", () => {
-    expect(draws(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`).match(/data-lar-draft="[^"]*"/g)).toEqual([`data-lar-draft="${mine}"`]);
+  test("another face's draft stays out of my waiting drafts list", () => {
+    const list = plain(draws(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`));
+    expect([list.match(/draft of Soup/g)?.length, list.includes("Tita")]).toEqual([1, false]);
+  });
+
+  test("the page's own mark says whose each other draft is: my name for the key, the short key where my book has none", () => {
+    const mark = (): string => draws(`<$tiddler tiddler="Soup"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/draft/others" $mode="block"/></$tiddler>`);
+    expect(mark()).toContain(`aria-label="Tita drafts this page"`);
+    const stranger = `Draft of 'Soup' by ${UNKNOWN}`;
+    e.setTiddler({ title: stranger, "draft.of": "Soup", "draft.title": "Soup", text: "a stranger's broth" });
+    expect(mark()).toContain(`aria-label="${UNKNOWN.slice(0, 8)}, Tita draft this page"`);
+    e.wiki.deleteTiddler(stranger);
   });
 
   test("the info panel's creator and modifier draw the name, and every other field as the core draws it", () => {

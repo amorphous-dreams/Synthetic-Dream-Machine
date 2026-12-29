@@ -232,6 +232,22 @@ describe.skipIf(!!wikiSkip)(`the notice over a draft whose page moved${skipNote}
     expect(k.tw.wiki.getTiddler(OPEN)?.fields["intent"]).toBe("look");
   });
 
+  test("the page stands renamed under a draft: no notice in any of its four places, no kept-copy link, no gate and no accept", async () => {
+    const k = await kitchen(); await k.open(); await k.types(ANA);
+    k.tw.wiki.addTiddler({ title: "$:/status/UserName", text: "bf7c7adfb525" });
+    k.tw.wiki.addTiddler({ title: "Draft of 'Soup' by bf7c7adfb525 #0a1b2c3d", "draft.of": SOUP, "draft.title": SOUP, text: "kept words", "lar-conflict-words": "0a1b2c3d" });
+    await peerWrite(k.r, BAGS.working, [{ tiddler: { title: SOUP, text: "moved on", "forward-to": "Stew" } }]); await k.a.rest();
+    expect(k.tw.wiki.filterTiddlers(`[[${D}]lar.draft.state[]]`)).toEqual(["renamed"]);
+    const frame = k.frame();
+    expect([notice(frame.html()), frame.html().includes("lar-draft-second")]).toEqual(["", false]);
+    const line = k.draw(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`).html();
+    const pencil = k.draw(`<$transclude $variable="lar-mark-pencil" edits="${SOUP}"/>`).html();
+    const foot = k.draw(`<$let _ahu-draft="${D}" storyTiddler="${SOUP}"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/edit" $mode="block"/></$let>`).html();
+    expect([line.includes("lar-draft-notice-mark"), pencil.includes("wait on these words;"), pencil.includes("waits on these words;"), notice(foot), foot.includes("lar-draft-second")]).toEqual([false, false, false, "", false]);
+    await frame.press(SAVE);
+    expect([k.tw.wiki.getTiddler(OPEN), k.drafts().includes(D)]).toEqual([undefined, false]);
+  });
+
   test("the section editor's done meets the same gate", async () => {
     const SECTION = `${SOUP}#/entry`, draft = `Draft of '${SECTION}'`;
     const k = await kitchen({ working: [{ title: SOUP, text: "root" }, { title: SECTION, text: TEXT }] });
@@ -328,5 +344,29 @@ describe.skipIf(!!wikiSkip)(`two drafters, one page${skipNote}`, () => {
     k.tw.wiki.addTiddler(copy(ME)); k.tw.wiki.addTiddler(copy(BEN)); await k.a.rest();
     const links = notice(k.frame(MINE).html()).match(/class="[^"]*lar-draft-second[^"]*"[^>]*href="[^"]*"|href="[^"]*"[^>]*class="[^"]*lar-draft-second/g) ?? [];
     expect(links.map((link) => [link.includes(ME), link.includes(BEN)])).toEqual([[true, false]]);
+  });
+
+  test("a kept copy reads as a kept copy in every drafts list, and the counts hold drafts alone", async () => {
+    const COPY = `Draft of 'Soup' by ${ME} #0a1b2c3d`;
+    const k = await shared([draftOf(MINE, SOUP, TEXT), { ...draftOf(COPY, SOUP, "kept words"), "lar-conflict-words": "0a1b2c3d" }]);
+    const line = plain(k.draw(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`).html());
+    expect([(line.match(/draft of Soup/g) ?? []).length, (line.match(/⋔ ?kept copy of Soup/g) ?? []).length]).toEqual([1, 1]);
+    expect(plain(k.draw(`<$transclude $tiddler="$:/core/ui/MoreSideBar/Drafts" $mode="block"/>`).html())).toMatch(/⋔ ?kept copy of Soup/);
+    const glyph = k.draw(`<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/glyph" $mode="block"/>`).html();
+    expect([glyph.includes("1 draft stands open"), /lar-hud-count">1</.test(glyph)]).toEqual([true, true]);
+    k.tw.wiki.addTiddler({ title: "$:/temp/lares/aperture/hud", text: "arc" }); await k.a.rest();
+    const panel = plain(k.draw(`<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/panel" $mode="block"/>`).html());
+    expect(panel, "the copy lists beneath the drafts").toMatch(/draft of Soup.*⋔ ?kept copy of Soup/);
+    expect(k.draw(`<$transclude $variable="lar-mark-pencil" edits="${SOUP}"/>`).html()).toContain("1 draft waits on these words");
+  });
+
+  test("a kept copy alone keeps the corner glyph drawn, with no count, and the house owed nothing", async () => {
+    const COPY = `Draft of 'Soup' by ${ME} #0a1b2c3d`;
+    const k = await shared([{ ...draftOf(COPY, SOUP, "kept words"), "lar-conflict-words": "0a1b2c3d" }]);
+    const glyph = k.draw(`<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/glyph" $mode="block"/>`).html();
+    expect([glyph.includes(`data-lar-hud="glyph"`), glyph.includes("lar-hud-count"), glyph.includes("stands open")]).toEqual([true, false, false]);
+    k.tw.wiki.addTiddler({ title: "$:/temp/lares/aperture/hud", text: "arc" }); await k.a.rest();
+    const panel = plain(k.draw(`<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/panel" $mode="block"/>`).html());
+    expect([panel.includes("kept copy of Soup"), panel.includes("owes the house nothing")]).toEqual([true, true]);
   });
 });

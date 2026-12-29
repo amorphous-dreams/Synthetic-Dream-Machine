@@ -4,22 +4,26 @@ list-after: lar:///ha.ka.ba/lararium/tw5/ui/canon-mark
 type: text/vnd.tiddlywiki
 caption: a shipped page moved under a person's copy
 
-<!-- A PERSON'S COPY HIDES THE SHIPPED PAGE, so nothing else on the page says when that page moves. The note names it, shows both side by
+<!-- ONE QUIET LINE IN THE DRAFT NOTICE'S FAMILY (templates/draft/notice): the same glyph in the dirty colour, the same lowercase
+     words, "yours" for the person's copy (styles/draft-notice).
+
+     A PERSON'S COPY HIDES THE SHIPPED PAGE, so nothing else on the page says when that page moves. The note names it, shows both side by
      side on a press, and offers the two ways on: keep the copy, or let it go so the shipped page shows (`way="reveal"`, since a plain
      delete over a shipped page takes the page off the wiki). The layers answer
      (`lar.fresher`, lar:///carriage.fresher.reads); a page nobody copied draws nothing. -->
 \whitespace trim
 \procedure moved(page)
 <$let word={{{ [<page>lar.fresher[]] }}} open={{{ [<page>addprefix[$:/temp/lares/beneath-open/]] }}} part={{{ [<page>removeprefix<currentTiddler>removeprefix[#]] }}} gone={{{ [<word>jsontype[canonHash]match[null]] }}}>
-<div class="lar-beneath-moved tc-message-box">
-<%if [<gone>!is[blank]] %>The house has let go of the shipped page beneath&#32;<%else%>The shipped page changed beneath&#32;<%endif%>
-<%if [<part>!is[blank]] %>your copy of the section&#32;<$text text=<<part>>/><%else%>your copy<%endif%>.&#32;
+<div class="lar-beneath-moved">
+<span class="lar-beneath-glyph" aria-hidden="true">⇅</span>&#32;
+<%if [<gone>!is[blank]] %>the house has let go of the shipped page beneath&#32;<%else%>the shipped page changed beneath&#32;<%endif%>
+<%if [<part>!is[blank]] %>your copy of the section&#32;<$text text=<<part>>/><%else%>your copy<%endif%>&#32;·&#32;
 <%if [<gone>is[blank]] %>
-<$button class="tc-btn-invisible tc-tiddlylink lar-beneath-look"><$action-setfield $tiddler=<<open>> text={{{ [<open>get[text]match[open]then[shut]else[open]] }}}/><%if [<open>get[text]match[open]] %>Hide<%else%>See<%endif%>&#32;what differs</$button>&#32;·&#32;
+<$button class="tc-btn-invisible tc-tiddlylink lar-beneath-look"><$action-setfield $tiddler=<<open>> text={{{ [<open>get[text]match[open]then[shut]else[open]] }}}/><%if [<open>get[text]match[open]] %>hide<%else%>see<%endif%>&#32;what differs</$button>&#32;·&#32;
 <%endif%>
-<$button class="tc-btn-invisible tc-tiddlylink lar-beneath-keep" tooltip="Your copy stays, and this note waits until the shipped page changes again"><$action-sendmessage $message="lar-keep-over" $param=<<page>> seen={{{ [<gone>!is[blank]then[none]] ~[<word>jsonget[canonHash]] }}}/>Keep my copy</$button>
+<$button class="tc-btn-invisible tc-tiddlylink lar-beneath-keep" tooltip="your copy stays, and this note waits until the shipped page changes again"><$action-sendmessage $message="lar-keep-over" $param=<<page>> seen={{{ [<gone>!is[blank]then[none]] ~[<word>jsonget[canonHash]] }}}/>keep yours</$button>
 <%if [<gone>is[blank]] %>
-&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-beneath-take" tooltip="Your copy leaves, and the shipped page shows"><$action-call $word="delete" title=<<page>> way="reveal"/>Use the shipped page</$button>
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-beneath-take" tooltip="your copy leaves, and the shipped page shows"><$action-call $word="delete" title=<<page>> way="reveal"/>use the shipped page</$button>
 <%endif%>
 <%if [<open>get[text]match[open]] %>
 <div class="lar-beneath-differs">
