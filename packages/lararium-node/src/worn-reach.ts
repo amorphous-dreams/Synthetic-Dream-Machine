@@ -39,6 +39,16 @@ const nearbyTo = (carries: (slug: string) => boolean) => (slug: string | null): 
 /** Whether a call only reads which carrier its words name (`bind`), and runs no verb. */
 export const bindsAlone = (verb: string, args: Readonly<Record<string, unknown>> | undefined): boolean => verb === "call" && args?.["bind"] === true;
 
+/** Whether a call reads under an address that names a face or a realm: such a read moves nothing, and answers the same from any hat. */
+export function readsByName(verb: string, args: Readonly<Record<string, unknown>> | undefined): boolean {
+  const given = verb === "call" ? args?.["params"] : args;
+  if (!CROSS_FACE_READ_VERBS.has(callInnerVerbOf(verb, args)) || given === null || typeof given !== "object") return false;
+  return NAMES_A_PLACE.some((key) => {
+    const said = (given as Readonly<Record<string, unknown>>)[key], lar = typeof said === "string" ? qualifiedLarOf(said) : null;
+    return lar !== null && (lar.owner !== null || lar.who !== null);
+  });
+}
+
 /** The road a call that names no face takes, read off its verb and the places its params name. */
 export function wornReachOf(verb: string, args: Readonly<Record<string, unknown>> | undefined, carries: (slug: string) => boolean = () => false): WornReach {
   const nearby = nearbyTo(carries);
@@ -60,7 +70,8 @@ export function wornReachOf(verb: string, args: Readonly<Record<string, unknown>
   if (params["recipe"] !== undefined && (typeof params["recipe"] !== "string" || !nearby(params["recipe"].trim()))) return "seat";
   for (const key of NAMES_A_PLACE) {
     const lar = typeof params[key] === "string" ? qualifiedLarOf(params[key]) : null;
-    if (lar !== null && (lar.owner !== null || lar.who !== null || !nearby(lar.slug))) return "seat";
+    // A write under another face's name leaves words from the seat.
+    if (lar !== null && (!nearby(lar.slug) || (lar.owner !== null || lar.who !== null) && !readsByName(verb, args) && !bindsAlone(verb, args))) return "seat";
   }
   return "own";
 }

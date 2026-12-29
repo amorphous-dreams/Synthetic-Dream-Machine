@@ -14,7 +14,7 @@ import { handRefusalOf } from "../hand-act-gate.js";
 import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-roster-read.js";
 import { choreAtDoor, entersADrain, isChore } from "../chore-face.js";
 import { pourRefusal } from "../pour-mount.js";
-import { bindsAlone, wornReachOf } from "../worn-reach.js";
+import { bindsAlone, readsByName, wornReachOf } from "../worn-reach.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { FLOOR_VERBS } from "../floor-verbs.js";
@@ -819,6 +819,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         // AN ASK THAT NAMES NO FACE ACTS AS THE WORN ONE, wherever that face stands: beside the seat it answers in its own daemon wiki, and an
         // act only the seated hat carries brings the seat first. The digest keeps the line as its caller wrote it.
         const unaddressed = sessionRequestId === undefined && named === null;
+        // The island alone folds a name to its face, so a read under any name joins each light still running.
+        if (readsByName(inv.verb, inv.args)) await lightSettled(null);
         let road: Awaited<ReturnType<typeof wornRoad>> = null;
         try {
           if (unaddressed && standing === null) road = await wornRoad(inv.verb, inv.args);
