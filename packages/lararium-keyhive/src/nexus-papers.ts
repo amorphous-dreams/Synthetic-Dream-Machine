@@ -157,7 +157,7 @@ export async function judgeAdmitBundle(at: {
     throw new AdmitBundleError("the bundle does not parse as JSON — take the file `lares nexus contract json=true` wrote, whole.");
   }
   if (!isAdmitBundle(parsed)) {
-    throw new AdmitBundleError("the bundle is malformed — it needs an `aid`, the issuing hearth's 64-hex `gatePubKey`, an admit entry and its lineage.");
+    throw new AdmitBundleError("the bundle reads malformed: it needs an `aid`, the issuing hearth's 64-hex `gatePubKey`, an admit entry and its lineage.");
   }
   const bundle = normalized(parsed), root = rootOver(bundle.aid, at.charterOf(bundle.aid));
   if ("absent" in root) {

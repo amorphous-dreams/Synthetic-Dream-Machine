@@ -153,6 +153,16 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
   const again = turning(run), shelve = turning(books);
   const heard = (): void => { void again(); };
   record.on("change", heard);
+  /** Every call closes, the running turn ends, and only then does a close that failed speak. No far side has to answer. */
+  let stopping: Promise<void> | null = null;
+  const down = async (): Promise<void> => {
+    stopped = true; record.off("change", heard);
+    const closing = [...calls.values()].map(async ({ dials, off }) => { off(); await dials.close(); });
+    calls.clear();
+    const closed = await Promise.allSettled(closing);
+    await turn; plane.dispose();
+    for (const one of closed) if (one.status === "rejected") throw one.reason;
+  };
 
   return {
     refresh: again,
@@ -201,10 +211,7 @@ export async function standNexusGuest(ports: GuestPorts): Promise<NexusGuest> {
     },
     wake(options) { for (const { dials } of calls.values()) dials.wake(options); },
     async stop() {
-      if (stopped) { await turn; return; }
-      stopped = true; record.off("change", heard);
-      for (const { dials, off } of calls.values()) { off(); await dials.close(); }
-      calls.clear(); await turn; plane.dispose();
+      await (stopping ??= down());
     },
   };
 

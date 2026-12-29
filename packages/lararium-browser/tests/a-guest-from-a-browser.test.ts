@@ -229,3 +229,15 @@ test("Kai joins two people's Nexuses: neither gate holds a value the other one m
   expect([...first].filter((name) => second.has(name) && !anyones.has(name))).toEqual([]);
   for (const secret of [kai.key, kai.vesselKey, kai.circle, kai.home.hive.id, kai.hives.place.hive.id, await pubOf(root)]) for (const held of holds) expect(held.has(secret)).toBe(false);
 }, 120_000);
+
+test("the guest stops while a far gate stays silent: a lock never waits on another person's house", async () => {
+  const mara = await hearth(0xa1), kai = await vessel(0xb1), custody = custodyOf(kai, seedOf(0xbf));
+  let called = 0;
+  const { guest } = await guestOf(kai, custody, () => { called += 1; return wire().dial; });   // the line opens, and nobody speaks on it
+  const asked = await guest.accept(mara.invitation), taken = guest.take(await mara.admits(asked.nym, asked.contract));
+  await expect.poll(() => called, within).toBeGreaterThan(0);
+  await guest.stop(); await taken; await guest.stop();
+  const before = called;
+  guest.wake({ relink: true });
+  expect(called, "a stopped guest calls nobody").toBe(before);
+}, 60_000);
