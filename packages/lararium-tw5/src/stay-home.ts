@@ -55,6 +55,8 @@ export const ALERT_READS: Readonly<Record<string, { readonly fields: readonly st
   "landing-failed": { fields: [], names: (rest) => [rest] },
   // The copies that cover a shared page: their reader must read each page the list names (`own-copy.ts`).
   "own-copy":       { fields: ["bag", "list"], names: (_rest, f) => titleList(f["list"]) },
+  // A file the house left as the hand saved it: the reason names the page the file belongs to, so its reader must read that page.
+  "refused-file":   { fields: ["path", "uri", "bag"], names: (_rest, f) => [String(f["uri"] ?? "")] },
   "engine-waiting": { fields: ["cause"], names: () => [] },
   "reboot-pending": { fields: ["cause"], names: () => [] },
   // A boot fault's own words (an error's stack, a parse error quoting the record it choked on, from any bag) never leave: the

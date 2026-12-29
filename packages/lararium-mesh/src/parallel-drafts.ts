@@ -29,7 +29,6 @@
  *     (`*` when its whole record reads live; empty when none does). Last-writer-wins resolves each
  *     key on its own, so the live record can be a mosaic of several actors' values.
  *   - `lar-conflict-hearth` — on a hand's own draft alone (the disk's, the page's), the hearth it moved at (`hearth-roster` `hearthName`);
- *   - `lar-conflict-why`    — on a draft of words the house could not read as the page's own, the reason in plain words.
  * A field one hand removed and another edited stands as edited: the engine keeps the set, nothing gets lost, and no draft stands.
  * WORDS A DELETE NEVER SAW surface beside these too (`AutomergeDocStore`, `_surfaceUnseen`): the whole record as
  * `Draft of '<title>' #<digest>`, the digest of the page's own object and its words, so every device that holds the history names one draft.
