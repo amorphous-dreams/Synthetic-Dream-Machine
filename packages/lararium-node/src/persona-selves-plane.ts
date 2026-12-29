@@ -32,7 +32,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { readPersonaSelves, writePersonaSelfName } from "@lararium/tw5";
+import { readPersonaSelf, writePersonaSelfName } from "@lararium/tw5";
 import type { PersonaSelfLine, PersonaSelvesPlane, PlaneRest } from "./sealed-acts.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
@@ -72,9 +72,9 @@ export function personaSelvesPlaneOver(
       for (const face of await carried()) {
         // A shut record opens for no one, and a clear one vouches for nothing: only a sealed record answers.
         if (face.rest() !== "sealed") continue;
-        // A record answers for its own face alone, whatever else its document holds.
-        const own = (await readPersonaSelves(await face.store())).find((s) => s.handleIndex === face.handleIndex);
-        if (own) out.push(own);
+        // The record names the face; this device's number for it joins here and never rests in the record.
+        const own = await readPersonaSelf(await face.store());
+        if (own) out.push({ handleIndex: face.handleIndex, ...own });
       }
       return out.sort((a, b) => a.handleIndex - b.handleIndex);
     },
@@ -88,7 +88,7 @@ export function personaSelvesPlaneOver(
       if (value.trim().length > 0 && rest !== "sealed") {
         throw new Error(`h${handleIndex}'s selves record rests in the clear on this vessel's disk, so no name rides onto it`);
       }
-      const { written } = await writePersonaSelfName(await face.store(), handleIndex, name, value, stamp(), writeOpts);
+      const { written } = await writePersonaSelfName(await face.store(), name, value, stamp(), writeOpts);
       return { written, plane: true };
     },
   };
