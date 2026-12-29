@@ -8,7 +8,7 @@ import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
-import { holdDaemonVm, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHolder } from "@lararium/tw5";
+import { holdDaemonVm, placeOrDrop, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHolder } from "@lararium/tw5";
 /**
  * openBrowserVessel — local-first browser vessel factory.
  *
@@ -38,7 +38,7 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
 import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
 import { faceCatalogDocUrl, facelessWikiWaits, FLOOR_WIKI, makeCatalogView, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
-import { expectWornCatalog, type WornCatalog } from "@lararium/mesh/worn-catalog";
+import { expectWornCatalog, foundFaceCatalog, type WornCatalog } from "@lararium/mesh/worn-catalog";
 import { SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { bindBrowserPlace, openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
@@ -1459,7 +1459,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       await daemonHolder.restart(KAPAE_EMERGENCY_REASON);
     } else {
       // The daemon's own engine of the wiki closes beside the mount; a restarting island holds none.
-      try { daemon.placeVerb({ verb: "wiki-engine-drop", args: { wiki }, requestedBy: "promote", origin: "channel" }); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; }
+      placeOrDrop(() => daemon.placeVerb({ verb: "wiki-engine-drop", args: { wiki }, requestedBy: "promote", origin: "channel" }));
       await vmManager.unmountWiki(wiki, "island-reloading");
       const refused = activationRefusal(await wikiActivation.ensureActive(wiki));
       if (refused !== null) throw new Error(`reload ${wiki}: the wiki did not come back: ${refused}`);
@@ -2254,6 +2254,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               // THE FACE STANDS AS A HAT BESIDE THE WORN ONE: what it holds reads off that one value, and `siblingSeats` keeps its closers.
               hats.stand({ ...hatOfMount({ handleIndex: entry.handleIndex, personaGroupId: group, meshCabalDocIdHex: entry.meshCabalDocIdHex ?? "", signerDid: entry.signerDid, personaKelPrefix: entry.personaKel.prefix, deviceEdge: entry.deviceEdge }),
                 atom, edge: entry.deviceEdge, anchor: entry.faceAnchor });
+              // ITS CATALOG STANDS HERE BEFORE ANYBODY READS IT: a face that joined this browser and never wore it holds none yet.
+              if (entry.faceAddressSecret) { await foundFaceCatalog(entry.faceAddressSecret, { repo, begins: (documentId) => hives.begins(documentId, atomKey) }); if (!live()) { await homeDials.darken(atomKey); return; } }
               // ITS APPROVALS STAND BEFORE ITS ISLAND WAKES, so that island boots with what this face approved and nothing another one did.
               await standSiblingPromotes(entry, atom, live);
               if (!live()) { await homeDials.darken(atomKey); return; }
@@ -2603,7 +2605,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // A FACE'S OWN WIKI CARRIES ITS PERSON'S PRESSES, as the daemon island carries the booted face's.
           if (ask && hat && ask.origin === "surface") { pressedOn(ask, hat); return; }
           if (ask) {
-            try { daemon.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a worker event dropped: the island restarts"); }
+            placeOrDrop(() => daemon.placeVerb(ask), () => console.log("[daemon] a worker event dropped: the island restarts"));
           }
         },
         ...(workerScriptUrl ? { workerScriptUrl } : {}),
@@ -2654,8 +2656,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           else console.warn(`[daemon] the hand act ${act} placed nothing: this vessel seats no keeper to prove a password`);
           return;
         }
-        try { daemon.placeVerb({ verb: ask.verb, args: ask.args, requestedBy: `0x${bareAtom(hat.atom!.key)}`, requestId: crypto.randomUUID(), ordinal: hat.ordinal, origin: "channel" }); }
-        catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a face's press dropped: the island restarts"); }
+        placeOrDrop(() => daemon.placeVerb({ verb: ask.verb, args: ask.args, requestedBy: `0x${bareAtom(hat.atom!.key)}`, requestId: crypto.randomUUID(), ordinal: hat.ordinal, origin: "channel" }),
+          () => console.log("[daemon] a face's press dropped: the island restarts"));
       };
       // A wiki made or retired moves the catalog: the switcher hears the new names, and nothing else a catalog write carries.
       let named = wikisNamed().join(" ");
@@ -2682,7 +2684,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // answers home place as the worn face on the vessel's channel (`noiAsk`), as the node vessel places them; read as a
           // `daemon-surface` content ask, the daemon's content fence refuses them `content-mounted-only`.
           const noi = e.listenable === undefined ? null : noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, wornKey() ? `0x${wornKey()!.replace(/^0x/, "")}` : "");
-          try {
+          placeOrDrop(() => {
             if (noi) { void daemon.placeVerb(noi); return; }
             // A PERSON'S SURFACE ACT WEARS THE MOUNTED FACE (the content fence's own reading): a click on the console's born panes
             // presents as the face worn. An ask that a record's text made keeps the bare label, which no provider answers.
@@ -2692,7 +2694,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               ...(e.fromUri ? { fromUri: e.fromUri } : {}),
               ...(e.listenable ? { listenable: e.listenable } : {}),
             });
-          } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a daemon surface verb dropped: the island restarts"); }
+          }, () => console.log("[daemon] a daemon surface verb dropped: the island restarts"));
         });
         const seated = wornFace(), stopPromoteWatch = seated === null ? null : promotes.watch(seated);
         if (stopPromoteWatch) held.stood.push({ what: "the promote watcher", down: stopPromoteWatch });

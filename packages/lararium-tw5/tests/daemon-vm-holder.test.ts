@@ -11,7 +11,7 @@
  */
 import { describe, expect, test } from "vitest";
 import type { DaemonVmCore } from "../src/daemon-vm-core.js";
-import { holdDaemonVm } from "../src/daemon-vm-holder.js";
+import { DaemonRestarting, holdDaemonVm, placeOrDrop } from "../src/daemon-vm-holder.js";
 
 const log: string[] = [];
 let live = 0;
@@ -979,4 +979,12 @@ describe("no door reaches an island that comes or goes", () => {
     await held.vm.shutdown();
     expect(said).toEqual([expect.stringMatching(/daemon-restarting/), expect.stringMatching(/daemon-down/)]);
   });
+});
+
+test("an event that meets a restarting island drops and says so — CONTROL: any other fault reaches the caller, and a placed event drops nothing", () => {
+  const heard: string[] = [];
+  placeOrDrop(() => { throw new DaemonRestarting("daemon-restarting"); }, () => heard.push("dropped"));
+  expect(() => placeOrDrop(() => { throw new Error("no such verb"); }, () => heard.push("wrong"))).toThrow("no such verb");
+  placeOrDrop(() => { heard.push("placed"); }, () => heard.push("wrong"));
+  expect(heard).toEqual(["dropped", "placed"]);
 });
