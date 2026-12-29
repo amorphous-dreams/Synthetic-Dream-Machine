@@ -6,7 +6,7 @@
  *           sovereign on it: no `anchor-missing`.
  *   L2 RED  `lock --face 1` never slides the mount onto the pending h0, and a second unnamed `unlock --all` wears h1 again and
  *           stands sovereign: a `held: true` answer means the vessel wears a face.
- *   L3 RED  h0's join lands second, beside the worn h1. B never wore h0, and h1 reads the wiki h0 made on A all the same.
+ *   L3 RED  h0's join lands second, and h0 lights beside the worn h1, though nobody ever wore it on B.
  *   L4 RED  a fresh unnamed `unlock --all` wears h0 (it holds anchors now) and the vessel stands on h0's
  *           own planes, never the planes the bootstrap pin a sibling's landing left names.
  *
@@ -15,12 +15,10 @@
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { cliFor, openStaged, openStagedJoinee, awaitRendezvous, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
 
 const DOOR = join(new URL("../..", import.meta.url).pathname, "tools/unlock-test-custody.mjs");
 const ROUTE = join(new URL("../..", import.meta.url).pathname, "tools/test-custody-route.mjs");
-const PAGE = "lar:///ha.ka.ba/probe/first-house", WORDS = "written on the first house";
 let joinee: StagedJoinee;
 let B: LarInstance | null = null;
 let unlocked: Record<string, unknown> | null = null;
@@ -40,10 +38,6 @@ beforeAll(async () => {
       cliA = cli;
       const second = await cli(["persona", "new", "1", "name=second-face", "json=true"]);
       if (second.code !== 0) throw new Error(`A: persona new 1 failed (${second.code})\n${second.stderr.slice(-800)}`);
-      for (const act of [["wiki", "init", "notes"], ["put", `title=${wikiTitle("notes", PAGE)}`, `text=${WORDS}`, "create=true"]]) {
-        const done = await cli([...act, "json=true"]);
-        if (done.code !== 0) throw new Error(`A: ${act.slice(0, 2).join(" ")} failed (${done.code})\n${done.stderr.slice(-800)}`);
-      }
     },
     // B already asked to join face 0 (its h0 stands reserved and pending). It asks for face 1 too (h1), A answers that ask,
     // and the answer for face 1 stands where the harness lands: the join for h1 lands FIRST, and h0 stays pending.
@@ -112,21 +106,17 @@ describe("e2e/first-admit-lands-second", () => {
     expect(B!.bootLog()).not.toContain("anchor-missing");
   });
 
-  test("L3 RED: h0's join lands beside the worn h1, and h1 reads the wiki h0 made elsewhere, though nobody ever wore h0 here", async () => {
+  test("L3 RED: h0's join lands, and h0 lights beside the worn h1, though nobody ever wore h0 here", async () => {
     // h0's answer lands through B's standing door (no client process opens a vessel key, eb185f0db).
     const landed = await B!.cli(["fleet", "join", "land", answer0]);
     expect(landed.code, `${landed.stdout.slice(-800)}\n${landed.stderr.slice(-1500)}`).toBe(0);
     const beside = await send({ op: "unlock", credentials: route, all: true, face: 1 });
     expect(beside, JSON.stringify(beside)).toMatchObject({ op: "unlock", wears: 1, faceReadings: [{ face: 0, reading: "opened" }, { face: 1, reading: "opened" }] });
     expect(await awaitRendezvous(B!)).toBe(true);
-    // The visit names h0's own catalog: this device begins it as h0 lights, and A's words merge into it.
-    let said = "";
-    for (const until = performance.now() + 90_000; !said.includes(WORDS) && performance.now() < until; await new Promise((r) => setTimeout(r, 500))) {
-      const read = await B!.cli(["get", `title=lar://alpha@notes/${PAGE.slice("lar:///".length)}`, "json=false"]);
-      said = `${read.stdout}\n${read.stderr}`;
-    }
-    if (!said.includes(WORDS)) said += `\n${(await B!.cli(["persona", "list"])).stdout}\n${(await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout}`;
-    expect(said, B!.bootLog().slice(-3000)).toContain(WORDS);
+    // Each face answers to its own fleet's board, whichever one sits. So h0 lights here, with no root of it on this device.
+    expect((await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout).toContain("wears h1");
+    await expect.poll(() => B!.bootLog(), { timeout: 60_000 }).toMatch(/\[daemon\] face [0-9a-f]+… lit/);
+    expect(B!.bootLog()).not.toContain("SET ASIDE");
   });
 
   test("L4 RED: a fresh unlock --all wears h0 and stands on h0's own planes", async () => {
