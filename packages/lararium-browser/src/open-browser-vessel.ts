@@ -794,9 +794,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     inFlight = readOnce();
     return { shadows: () => shadows, read: () => inFlight };
   };
-  /** B2b ~ EACH LIT SIBLING'S OWN SEAT, by PersonaGroup: its relation, its bare atom key, and the place session its light seated
+  /** B2b ~ WHAT CLOSES WITH EACH LIT SIBLING, by PersonaGroup, beside its hat: its relation, and the place session its light seated
    *  in the lift's one book (no chain where its place session stood not). */
-  const siblingSeats = new Map<string, { readonly relation: string | null; readonly atomKey: string; readonly chain: SessionOwnChain | null; readonly signer: { drop?: () => void } | null; readonly close: () => void }>();
+  const siblingSeats = new Map<string, { readonly relation: string | null; readonly chain: SessionOwnChain | null; readonly signer: { drop?: () => void } | null; readonly close: () => void }>();
   const bareAtom = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
 
   // ── Keypair (WebCrypto substrate) + founding (the personaGroup capability) ───
@@ -1443,6 +1443,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const daemonStood = new Promise<void>((resolve) => { standDaemon = resolve; });   // the pool stands first; the daemon joins it here
   /** The faces this browser lights, each as one value, and the one pointer that names the worn one (`@lararium/mesh/lit-hat`). */
   const hats = litHats();
+  /** Stand one face's own dial to the hearth, worn or beside it: its home, its presentation, its circle. */
+  const dialHome = (group: string, key: string, presentation: BrowserFacePresentation) => {
+    const home = hives.face(key)!;
+    return homeDials.stand(key, { ...linkOf(key)!, presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) });
+  };
   /** The worn face's atom key, public; null at the veil floor. */
   const wornKey = (): string | null => hats.worn()?.atom?.key ?? null;
   /** The lit set (B2a, `browser-face-lives`), seated once the daemon island stands under a worn face. */
@@ -1751,8 +1756,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         }
         await keeping.stand(repo, wornGroup);
         if (social.contactCard && facePresentation !== null) {
-          const home = hives.face(wornAtom.key)!;
-          const dial = homeDials.stand(wornAtom.key, { ...linkOf(wornAtom.key)!, presentation: facePresentation, seeks: () => circleSeeks(home.hive, circleOf(wornGroup)) });
+          const dial = dialHome(wornGroup, wornAtom.key, facePresentation);
           if (dial) { followRelay(dial); dial.connect(); }
         }
         // THE VESSEL KEEPS NO VEIL ARCHIVE: the worn face's island reads its own from its rest. A keystore record an earlier custody
@@ -2064,7 +2068,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         liftStands = true;
         const lift = browserSessionLift(unlocked.session, {
           // EACH HAT ITS OWN CHAIN (B2b): a lit sibling's call reads its own place chain, never the worn face's.
-          siblingChain: (face) => { for (const seat of siblingSeats.values()) if (seat.atomKey === bareAtom(face)) return seat.chain; return null; },
+          siblingChain: (face) => { const lit = hats.all().find((each) => each.atom !== null && bareAtom(each.atom.key) === bareAtom(face)); return (lit && siblingSeats.get(lit.group)?.chain) ?? null; },
         });
         const lifted = await composeVessel(islandLiftStack(islandVessel, lift.lift));
         // THE LOCK FLUSHES FIRST: every pending save lands, the face's hive darkens, and the lift drops its signer.
@@ -2193,37 +2197,42 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const group = entry.personaGroupId;
               const atomKey = bareAtom(entry.atom.key);
               const prior = siblingSeats.get(group);
-              if (prior && prior.atomKey === atomKey) return;
-              if (prior) { siblingSeats.delete(group); prior.close(); await homeDials.darken(prior.atomKey); }
+              const priorKey = hats.of(group)?.atom?.key;
+              if (prior && priorKey && bareAtom(priorKey) === atomKey) return;
+              if (prior) { siblingSeats.delete(group); prior.close(); if (priorKey) await homeDials.darken(bareAtom(priorKey)); }
               await keeping.stand(repo, group);
+              const atom = await keeping.hat(group);
+              if (atom === null) throw new FaceAtomMissing(group);
+              if (entry.handleIndex === undefined) throw new Error(`face ${group.slice(0, 12)}… names no place in this browser's face index`);
               if (!live()) { await homeDials.darken(atomKey); return; }
+              // THE FACE STANDS AS A HAT BESIDE THE WORN ONE: what it holds reads off that one value, and `siblingSeats` keeps its closers.
+              hats.stand({ ...hatOfMount({ handleIndex: entry.handleIndex, personaGroupId: group, meshCabalDocIdHex: entry.meshCabalDocIdHex ?? "", signerDid: entry.signerDid, personaKelPrefix: entry.personaKel.prefix, deviceEdge: entry.deviceEdge }),
+                atom, edge: entry.deviceEdge, anchor: entry.faceAnchor });
               // THE SIBLING'S OWN DIAL presents the sibling's own face; a face that presents nothing here dials nothing.
               if (gateHeld) {
                 const shown = await composeBrowserFacePresentation({ idbName, pin: relayHeld!, personaGroup: group });
                 if ("refusal" in shown) console.log(`[lararium-browser] face ${group.slice(0, 12)}…'s dial stands not (${shown.refusal})`);
-                else if (live()) {
-                  const home = hives.face(atomKey)!;
-                  homeDials.stand(atomKey, { ...linkOf(atomKey)!, presentation: shown.presentation, seeks: () => circleSeeks(home.hive, circleOf(group)) })?.connect();
-                }
+                else if (live()) dialHome(group, atomKey, shown.presentation)?.connect();
               }
               const minted = await mintBrowserPlaceSession({ idbName, personaGroup: group, atomKey: entry.atom.key });
               if ("refusal" in minted) {
                 console.log(`[lift] face ${group.slice(0, 12)}…'s place session stands not (${minted.refusal}): it signs nothing`);
-                if (live()) siblingSeats.set(group, { relation: entry.faceRelation ?? null, atomKey, chain: null, signer: null, close: () => {} });
+                if (live()) siblingSeats.set(group, { relation: entry.faceRelation ?? null, chain: null, signer: null, close: () => {} });
                 return;
               }
               if (!live()) { minted.close(); return; }
-              siblingSeats.set(group, { relation: entry.faceRelation ?? null, atomKey, chain: minted.session.chain, signer: minted.session.signer as { drop?: () => void }, close: minted.close });
+              siblingSeats.set(group, { relation: entry.faceRelation ?? null, chain: minted.session.chain, signer: minted.session.signer as { drop?: () => void }, close: minted.close });
             },
             drain: async () => { await repo.flush(); },
             unseat: async (group, why) => {
               const seat = siblingSeats.get(group);
-              if (!seat) return;
               siblingSeats.delete(group);
-              seat.signer?.drop?.();
-              seat.close();
-              await homeDials.darken(seat.atomKey);
-              console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
+              seat?.signer?.drop?.();
+              seat?.close();
+              const key = hats.of(group)?.atom?.key;
+              hats.leave(group);
+              if (key) await homeDials.darken(bareAtom(key));
+              if (seat) console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
             },
           },
           hats: () => wikiActivation?.hats,
