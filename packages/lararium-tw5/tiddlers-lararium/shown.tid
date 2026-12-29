@@ -1,0 +1,15 @@
+title: lar:///ha.ka.ba/lararium/functions/shown
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- WHAT A READER SEES FOR A VALUE OR A TITLE (`lar.shown`). A key draws as the reader's own name for it (`lar.who`); a draft's
+     title, which ends `by <key>`, draws as the same words with the name in the key's place; anything else draws unchanged. No
+     book read happens unless the string holds a key shape. `lar.shown.others` answers ` by <name>` for a draft another face
+     wrote, for the places that draw a draft by its page's name. A caller outside the house writes
+     `[<x>] :map[function[lar.shown],<currentTiddler>]`, which answers the input where no house stands. -->
+\function lar.shown.was() [<key>addprefix[ by ]]
+\function lar.shown.now() [<key>] :map[function[lar.who],<currentTiddler>] +[addprefix[ by ]]
+\function lar.shown.swap(value key) [<value>search-replace<lar.shown.was>,<lar.shown.now>]
+\function lar.shown.draft(value) [<value>lar.draft.by[]] :map[function[lar.shown.swap],<value>,<currentTiddler>]
+\function lar.shown(value) [<value>regexp<lar.who.key>] :map[function[lar.who],<currentTiddler>] ~[function[lar.shown.draft],<value>] ~[<value>]
+\function lar.shown.others(value) [<value>has[draft.of]lar.draft.by[]] -[{$:/status/UserName}] :map[function[lar.who],<currentTiddler>] :map[<currentTiddler>addprefix[ by ]]

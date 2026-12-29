@@ -1,6 +1,6 @@
 /**
- * summon-origin — a summon's origin comes from the mark a host lays beside the write (`__larSurfaceWrites`), never from a field
- * the tiddler claims.
+ * summon-origin — a summon's origin comes from where it was written: a page's own engine, on a title that rests in that page alone. No field
+ * the tiddler claims moves it.
  */
 import { afterEach, expect, test } from "vitest";
 import { recordSurface, type RecordedSurface } from "./recorded-surface.js";
@@ -18,18 +18,19 @@ test.skipIf(wikiSkip)(`a store-written summon cannot claim the surface leg${skip
   expect(surface.events.at(-1)).toMatchObject({ verb: "pin", origin: "content" });
 });
 
-test.skipIf(wikiSkip)(`a marked write reads surface once, and its neighbour in the same batch reads content${skipNote}`, async () => {
+test.skipIf(wikiSkip)(`a page's press reads surface; a saved summons beside it, and the same press in a worker's engine, read content${skipNote}`, async () => {
   surface = await recordSurface("origin");
-  const title = "lar:///test/origin/pressed", wiki = surface.wiki as typeof surface.wiki & { __larSurfaceWrites?: Map<string, unknown> };
-  wiki.addTiddler(summon(title, "pin"));
-  (wiki.__larSurfaceWrites = new Map()).set(title, wiki.getTiddler(title));
-  wiki.addTiddler(summon("lar:///test/origin/neighbour", "unpin"));
-  await surface.flush();
+  const pressed = "lar:///lararium.local.vm/verb/pin", tw = surface.engine.$tw as unknown as { browser: unknown };
   const of = (verb: string) => surface!.events.filter((e) => e["verb"] === verb).at(-1);
+  surface.wiki.addTiddler(summon(pressed, "pin"));
+  await surface.flush();
+  expect(of("pin"), "no page stands here, so no person pressed").toMatchObject({ origin: "content" });
+  tw.browser = {};
+  try {
+    surface.wiki.addTiddler({ ...summon(pressed, "pin"), text: "again" });
+    surface.wiki.addTiddler(summon("lar:///test/origin/neighbour", "unpin"));
+    await surface.flush();
+  } finally { tw.browser = null; }
   expect(of("pin")).toMatchObject({ origin: "surface" });
   expect(of("unpin")).toMatchObject({ origin: "content" });
-  expect(wiki.__larSurfaceWrites.size, "the router takes the mark with the event").toBe(0);
-  wiki.addTiddler({ ...summon(title, "pin"), text: "again" });
-  await surface.flush();
-  expect(of("pin"), "a later write of the same title reads content").toMatchObject({ origin: "content" });
 });

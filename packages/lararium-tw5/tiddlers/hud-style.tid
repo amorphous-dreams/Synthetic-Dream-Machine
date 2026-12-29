@@ -171,3 +171,44 @@ tags: $:/tags/Stylesheet
 	margin: 0.4em 0;
 	color: <<colour muted-foreground>>;
 }
+
+/* A STANDING WAIT'S MARK AND ITS BOARD (ui/wait-board). The board opens under the mark on a person's press alone. */
+.lar-waits-mark {
+	position: relative;
+	min-width: 32px;
+	min-height: 32px;
+	font-size: 16px;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-wait-board {
+	position: fixed;
+	top: 3em;
+	right: 0.6em;
+	z-index: 1101;
+	box-sizing: border-box;
+	width: min(28em, calc(100vw - 1.2em));
+	max-height: 70vh;
+	overflow-y: auto;
+	padding: 0.5em 0.7em;
+	border: 1px solid <<colour tiddler-border>>;
+	border-radius: 4px;
+	background: <<colour tiddler-background>>;
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+}
+
+.lar-wait-name {
+	font-weight: bold;
+}
+
+@supports (top: anchor(bottom)) {
+	.lar-waits-mark {
+		anchor-name: --lar-waits;
+	}
+
+	.lar-wait-board {
+		position-anchor: --lar-waits;
+		top: anchor(bottom, 3em);
+	}
+}

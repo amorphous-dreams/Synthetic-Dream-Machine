@@ -1069,6 +1069,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     hearthPlanes: hearthPlanesOver((face) => readHearthPlane(result.repo, result.catalogHandleUrl, face)),
     // THE AI SEAT ACTS INSIDE THE LIT SET (`seat-hand`): a call marked `seat: "ai"` naming a face outside it refuses.
     mountOrdinal:  () => result.mountOrdinal(),
+    waits:         () => result.waits(),
     // THE WORN FACE BESIDE THE SEAT: an ask that names none acts as it, and an act only the seat carries brings the seat to it first.
     wornOrdinal:   () => result.wornOrdinal(),
     wornBeside:    () => result.wornBeside(),

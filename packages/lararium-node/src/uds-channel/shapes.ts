@@ -133,6 +133,8 @@ export interface UdsChannelOptions {
   readonly placeVerb: (o: { origin: "channel"; verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string; face?: string; ordinal?: number; asker?: Hand; chore?: ChoreReceiptMark; effectKey?: string }) => void;
   /** The ask under this id concluded here (its outcome read, or its wait ended): main's booking for it retires. */
   readonly retireAsk?: (requestId: string) => void;
+  /** What the worn face's person still owes this device, each as one sentence. A one-shot's answer carries them as `waits`, beside whatever it answered or refused. */
+  readonly waits?: () => readonly string[];
   /**
    * THE CALLER LEFT A HELD ASK (`heldAsk`: a watch, a waiting events read): its socket closed while the ask held, or a session of
    * its face sent `session:cancel` under its id. The island withdraws the ask's invocation and the dispatcher aborts the handler's

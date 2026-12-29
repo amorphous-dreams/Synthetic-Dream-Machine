@@ -6,7 +6,8 @@
  *           sovereign on it: no `anchor-missing`.
  *   L2 RED  `lock --face 1` never slides the mount onto the pending h0, and a second unnamed `unlock --all` wears h1 again and
  *           stands sovereign: a `held: true` answer means the vessel wears a face.
- *   L3 RED  h0's join lands second; a fresh unnamed `unlock --all` wears h0 (it holds anchors now) and the vessel stands on h0's
+ *   L3 RED  h0's join lands second, and h0 lights beside the worn h1, though nobody ever wore it on B.
+ *   L4 RED  a fresh unnamed `unlock --all` wears h0 (it holds anchors now) and the vessel stands on h0's
  *           own planes, never the planes the bootstrap pin a sibling's landing left names.
  *
  * Scratch roots alone (`openStagedJoinee`), the test custody route, A with two faces.
@@ -105,11 +106,20 @@ describe("e2e/first-admit-lands-second", () => {
     expect(B!.bootLog()).not.toContain("anchor-missing");
   });
 
-  test("L3 RED: h0's join lands second, and a fresh unlock --all stands on h0's own planes", async () => {
-    // h0's answer lands through B's standing door (no client process opens a vessel key, eb185f0db); B then stands down and
-    // boots fresh, locked.
+  test("L3 RED: h0's join lands, and h0 lights beside the worn h1, though nobody ever wore h0 here", async () => {
+    // h0's answer lands through B's standing door (no client process opens a vessel key, eb185f0db).
     const landed = await B!.cli(["fleet", "join", "land", answer0]);
     expect(landed.code, `${landed.stdout.slice(-800)}\n${landed.stderr.slice(-1500)}`).toBe(0);
+    const beside = await send({ op: "unlock", credentials: route, all: true, face: 1 });
+    expect(beside, JSON.stringify(beside)).toMatchObject({ op: "unlock", wears: 1, faceReadings: [{ face: 0, reading: "opened" }, { face: 1, reading: "opened" }] });
+    expect(await awaitRendezvous(B!)).toBe(true);
+    // Each face answers to its own fleet's board, whichever one sits. So h0 lights here, with no root of it on this device.
+    expect((await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout).toContain("wears h1");
+    await expect.poll(() => B!.bootLog(), { timeout: 60_000 }).toMatch(/\[daemon\] face [0-9a-f]+… lit/);
+    expect(B!.bootLog()).not.toContain("SET ASIDE");
+  });
+
+  test("L4 RED: a fresh unlock --all wears h0 and stands on h0's own planes", async () => {
     await B!.stopDaemonOnly();
     B = await openStaged({ tag: "admit-second-first-B2", root: joinee.rootB, port: joinee.portB, found: async () => {}, locked: true });
     const fresh = await send({ op: "unlock", credentials: route, all: true });

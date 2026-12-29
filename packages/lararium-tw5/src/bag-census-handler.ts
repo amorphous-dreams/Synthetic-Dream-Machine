@@ -15,7 +15,7 @@ import { censusRecordHistory, ROOT_TITLE, SCALAR_LOAD_BYTES_PER_CHAR, TEXT_LOAD_
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { CatalogAccessor } from "./catalog-accessor.js";
-import type { VerbReactor } from "./verb-dispatcher.js";
+import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
 
 /** Where the daemon wiki's layers stand: each at an address its face's private name computes, never in the catalog. */
@@ -53,14 +53,20 @@ export async function censusDocUrl(opts: BagCensusOptions, bagUrl: string): Prom
   return url;
 }
 
+/** THE CENSUS'S ONE CAP, asked where a verifier stands: any asker but a person's hand shows a read cap on the bag it names. Answers that bag. */
+export async function admitCensus(args: Readonly<Record<string, unknown>>, ctx: Pick<VerbContext, "asker" | "cap">): Promise<string> {
+  const bagUrl = stringArg(args, "bagUrl");
+  if (!bagUrl) throw new Error("bag-census: args.bagUrl names no bag (give the bag's lar: URI)");
+  if (askerRefusal(ctx.asker) !== null) {
+    const proof = await ctx.cap("read", bagUrl);
+    if (!proof.ok) throw new VerbRefusal("cap-denied", `cap-denied: read on ${bagUrl} required (${proof.reason ?? "no reason"}). Nothing read.`);
+  }
+  return bagUrl;
+}
+
 export function makeBagCensusReactor(opts: BagCensusOptions): VerbReactor {
   return async (args, ctx) => {
-    const bagUrl = stringArg(args, "bagUrl");
-    if (!bagUrl) throw new Error("bag-census: args.bagUrl names no bag (give the bag's lar: URI)");
-    if (askerRefusal(ctx.asker) !== null) {
-      const proof = await ctx.cap("read", bagUrl);
-      if (!proof.ok) throw new VerbRefusal("cap-denied", `cap-denied: read on ${bagUrl} required (${proof.reason ?? "no reason"}). Nothing read.`);
-    }
+    const bagUrl = await admitCensus(args, ctx);
     const docUrl = await censusDocUrl(opts, bagUrl);
     const handle = await opts.repo.find<unknown>(docUrl as AutomergeUrl);
     const doc = handle.doc();

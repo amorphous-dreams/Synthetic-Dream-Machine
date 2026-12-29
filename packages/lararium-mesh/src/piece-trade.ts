@@ -69,8 +69,8 @@ export interface PieceTradePorts {
   may(peer: string, store: string, act: "give" | "take"): boolean | Promise<boolean>;
   /** Pieces another peer gave in one wave now rest here. */
   heard(store: string, pieces: readonly NamedPiece[]): void;
-  /** The news a fresh link carries first. */
-  greet?(peer: string): Promise<Uint8Array | null>;
+  /** The news a link carries first. `again` where the peer's newer link fell and this vessel goes back to one that still stands. */
+  greet?(peer: string, again: boolean): Promise<Uint8Array | null>;
   /** A peer told news. The link's next message waits until this settles. */
   told?(peer: string, news: Uint8Array): Promise<void>;
   /** A peer has nothing more to hand over for this store now. */
@@ -143,7 +143,10 @@ class Shelf {
 
 export class PieceTrade {
   readonly #shelves = new Map<string, Promise<Shelf>>();
+  /** The link this vessel speaks to each peer over: the newest that stands. */
   readonly #links = new Map<string, PieceLink>();
+  /** Every link that stands to each peer, oldest first: two vessels that each called the other keep two. */
+  readonly #standing = new Map<string, Set<PieceLink>>();
   readonly #turns = new Map<string, Promise<void>>();
   readonly #fallen = new WeakSet<PieceLink>();
   /** The stores whose sum a link heard and has not yet answered. */
@@ -167,12 +170,18 @@ export class PieceTrade {
     return name;
   }
 
-  /** A link opened. A second link to one peer takes the first one's place. What the peer says meanwhile waits its turn behind this. */
-  open(link: PieceLink): Promise<void> {
+  /**
+   * A link opened. This vessel speaks to a peer over the newest one and hears it over each that stands, since the two ends of two
+   * calls may take them up in either order. What the peer says meanwhile waits its turn behind this.
+   */
+  open(link: PieceLink): Promise<void> { return this.#take(link, false); }
+  #take(link: PieceLink, again: boolean): Promise<void> {
     return this.#inTurn(link, async () => {
-      const news = link.rides ? null : await this.ports.greet?.(link.peer) ?? null;
       if (this.#fallen.has(link)) return;
-      this.#links.set(seatOf(link), link);
+      const news = link.rides ? null : await this.ports.greet?.(link.peer, again) ?? null, seat = seatOf(link);
+      if (this.#fallen.has(link)) return;
+      this.#links.set(seat, link);
+      this.#standing.set(seat, (this.#standing.get(seat) ?? new Set()).add(link));
       if (news !== null) this.#send(link, spoken({ t: "news", store: "" }, news));
       for (const store of this.#shelves.keys()) await this.#sayUnder(link, store);
     });
@@ -192,11 +201,23 @@ export class PieceTrade {
   /** Let a store go from this vessel, pieces and all. A peer keeps its own. */
   async drop(store: string): Promise<void> { this.#shelves.delete(store); await this.ports.rest.drop(store); }
 
-  shut(link: PieceLink): void { this.#fallen.add(link); if (this.#links.get(seatOf(link)) === link) this.#links.delete(seatOf(link)); }
+  /** A link fell. Where an older one to the same peer still stands, this vessel speaks over that from now on. */
+  shut(link: PieceLink): void {
+    const seat = seatOf(link), standing = this.#standing.get(seat);
+    this.#fallen.add(link); standing?.delete(link);
+    if (standing?.size === 0) this.#standing.delete(seat);
+    if (this.#links.get(seat) !== link) return;
+    this.#links.delete(seat);
+    const older = [...standing ?? []].at(-1);
+    if (older) void this.#take(older, true);
+  }
 
-  /** A message came over `link`. One link's messages take their turns; a message off a replaced link falls. */
+  /** This vessel leaves: every link counts as fallen, and nothing goes back to an older one. */
+  close(): void { for (const links of this.#standing.values()) for (const link of links) this.#fallen.add(link); this.#standing.clear(); this.#links.clear(); }
+
+  /** A message came over `link`. One peer's messages take their turns; a message off a fallen link falls. */
   hear(link: PieceLink, message: Uint8Array): Promise<void> {
-    return this.#inTurn(link, async () => { if (this.#links.get(seatOf(link)) === link) await this.#answer(link, message); });
+    return this.#inTurn(link, async () => { if (this.#standing.get(seatOf(link))?.has(link)) await this.#answer(link, message); });
   }
   #inTurn(link: PieceLink, run: () => Promise<void>): Promise<void> {
     const seat = seatOf(link), turn = (this.#turns.get(seat) ?? Promise.resolve()).then(run).catch((error: unknown) => { this.ports.fault(link.peer, error); });
@@ -259,7 +280,7 @@ export class PieceTrade {
     const send = async (message: Uint8Array): Promise<void> => { link.send(message); await link.room?.(); };
     const sendWave = async (): Promise<void> => { const full = wave; wave = []; weight = 0; if (full.length > 0) await send(given(store, full)); };
     for (const name of names) {
-      if (this.#links.get(seatOf(link)) !== link) return;
+      if (this.#fallen.has(link)) return;
       const own = await this.ports.rest.read(store, name);
       if (own === null) continue;
       if (own.length > PART_BYTES) { for (const part of inParts(store, own)) await send(part); continue; }

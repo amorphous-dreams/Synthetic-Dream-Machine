@@ -242,13 +242,13 @@ export function fileToUriForSource(
 
 /**
  * THE TITLE A FACE ROOT'S FILE READS BACK UNDER, by the plane its path rests under (`facePlaneOf`): a private layer's file
- * (`<realm>/wikis/<slug>/{personal,draft}/`) against its wiki's folder, the daemon wiki
+ * (`<realm>/wikis/<slug>/personal/`) against its wiki's folder, the daemon wiki
  * (`wikis/daemon/`) and its canon (`bags/daemon/`) by the projector's siting run backward over their shelf (`facePlaneSiteDir`). A `temp`
- * layer never reads back, and a path under no plane reads none. `tree` lends rule 0, the base at the path.
+ * layer never reads back, nor does a `draft` folder (the pour empties it into `personal`), and a path under no plane reads none. `tree` lends rule 0, the base at the path.
  */
 export function siteFaceFile(root: string, file: string, tree?: SyncedTree): FileSiting {
   const own = facePrivatePlaceOf(relative(root, file));
-  if (own?.layer === "personal" || own?.layer === "draft") return siteMirrorFile(facePlaneSiteDir(root, own), file, tree);
+  if (own?.layer === "personal") return siteMirrorFile(facePlaneSiteDir(root, own), file, tree);
   if (own !== null) return { why: `a face's ${own.layer} folder holds what a session drops, never read back` };
   const plane = facePlaneOf(relative(root, file)) as keyof typeof FACE_PLANES | null;
   if (plane === null) return { why: `stands under no plane of the face root ${root}` };

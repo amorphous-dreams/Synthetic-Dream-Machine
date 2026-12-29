@@ -73,9 +73,8 @@ export type WikiSlotKind = "temp" | "working" | "personal";
 
 /** Mint a per-wiki live slot URI (`wikis/{slug}/{kind}`). The one source both
  *  `expandRecipe` (island cascade) and `recipeHostFacets` (host projection) walk,
- *  so host and island name identical layers. `draft` names no kind: the prune reactor alone still spells it, and the word
- *  leaves this signature with that reactor. */
-export function wikiSlotUri(slug: string, kind: WikiSlotKind | "draft"): SlotUri {
+ *  so host and island name identical layers. A draft rests in its page's own layer, so `draft` names no kind. */
+export function wikiSlotUri(slug: string, kind: WikiSlotKind): SlotUri {
   return `${wikiUri(slug)}/${kind}`;
 }
 

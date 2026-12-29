@@ -27,6 +27,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-dispatcher
  */
 
+import { namesTurned, type KeysOf } from "./typed-names.js";
 import { trailKeyOf } from "@lararium/mesh/face-who";
 import {
   type Verb,
@@ -407,6 +408,8 @@ export interface CallSource {
    * folds through. Absent, the book reads empty and every authority word refuses as out of reach.
    */
   readonly islandBook?: ((ctx: VerbContext) => IslandBook | Promise<IslandBook>) | undefined;
+  /** The keys the caller's own book gives a typed name (`typed-names.ts`); none where the engine wears another face than the one that calls. */
+  readonly keysOf?: ((ctx: VerbContext) => KeysOf) | undefined;
   /** The CALLER's own face: its pet name bound to the space its daemon wiki rests in, so its realm with a blank wiki folds there.
    *  Asked per call, with the caller's context. Absent, or an empty map where the island cannot tell which face calls: no face names a realm. */
   readonly faces?: ((ctx: VerbContext) => Readonly<Record<string, string>>) | undefined;
@@ -561,6 +564,8 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     try { ({ word: verb, params } = seatWords(own, (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== ""), params)); }
     catch (fault) { throw await voicedRefusal(fault, own, source.voice, verb); }
   }
+  // A TYPED NAME TURNS INTO ITS KEY HERE, beside the caller's own book and before any wiki gets picked (`typed-names.ts`).
+  if (source.keysOf !== undefined) params = namesTurned(params, source.keysOf(ctx));
   // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
   // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
   let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook(ctx) : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
@@ -860,15 +865,18 @@ export class VerbDispatcher {
   /**
    * A VERB OF THE HOUSE'S OWN TABLE, asked by a reactor here for the caller it already serves. It meets each gate a routed ask meets
    * (the fence, the hand, the seat's canon, the cap), read off that caller's own context, before main runs it. One ask of a call waits at a time (`delegation-book.ts`).
+   *
+   * A VERB THIS TABLE REGISTERS ASKS NO ROUTED CAP: the table admits it and hands its run to the house, and what it asks of a bag it asks
+   * for itself. Main hears the presenter this island settled, never the claim the ask came with.
    */
   async routeHouse(verb: string, args: Readonly<Record<string, unknown>>, context: VerbContext): Promise<Record<string, unknown>> {
     const { registry, routeFn, verifier } = this.opts, { asker, signal } = context;
     if (!routeFn) throw new Error(`no road to the house stands for "${verb}"`);
-    const invocation = { ...context.invocation, action: verb, args };
+    const invocation = { ...context.invocation, action: verb, args, ...(context.presenter !== undefined ? { requestedBy: context.presenter } : {}) };
     await registry.settled(verb, context);
     registry.admitRouted(verb, context);
     refuseSeatCanonRouted(invocation, asker);
-    if (verifier) await gateRoutedVerb(invocation, verifier, context.presenter ?? invocation.requestedBy, context.local === true);
+    if (verifier && !registry.has(verb)) await gateRoutedVerb(invocation, verifier, context.presenter ?? invocation.requestedBy, context.local === true);
     return routeFn(invocation, signal, asker ? { asker } : {});
   }
 

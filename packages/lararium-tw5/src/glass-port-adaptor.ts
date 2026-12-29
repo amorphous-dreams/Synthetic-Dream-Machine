@@ -1,4 +1,5 @@
 import type { RefusedWrite } from "./refused-words.js";
+import { isReaderTitle } from "./beside-store.js";
 import { SEALED_MESSAGE_MAX_BYTES } from "@lararium/mesh/sealed-carriage";
 import { PORT_ARRIVING_PREFIX, PORT_OPEN_REFUSALS, readPortVesselMsg } from "@lararium/mesh/record-port";
 import type { PortHeads, PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, PortWidthName, PortWriteRecord, PortWrittenRecord } from "@lararium/mesh/record-port";
@@ -148,7 +149,7 @@ export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" 
 export const glassFedTitle = (title: string): boolean => title.startsWith(PORT_ARRIVING_PREFIX) || islandSays(title);
 /** True for a title the glass keeps to itself: its own story and history, and the tier-local prefixes. */
 export function glassLocalTitle(title: string, localFilter: readonly string[] = []): boolean {
-  return title === "$:/StoryList" || title === "$:/HistoryList" ||
+  return title === "$:/StoryList" || title === "$:/HistoryList" || isReaderTitle(title) ||
     LOCAL.some(prefix => title === prefix || title.startsWith(`${prefix}/`)) || localFilter.some(prefix => title.startsWith(prefix));
 }
 type Change = { title: string; fields: Record<string, string>; deleted?: true };

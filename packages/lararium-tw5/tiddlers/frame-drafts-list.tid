@@ -7,7 +7,8 @@ type: text/vnd.tiddlywiki
      where it stood where the tab holds a home note (widgets/lar-draft-home), and a press rebuilds that scene. A test pins the
      core body's digest (a-draft-says-whose).
 
-     WHAT THE LIST HOLDS. The core's own set, and one more: a page's draft that holds its place in the river under a card turned
+     WHAT THE LIST HOLDS. A person's own drafts (`lar.draft.mine`), since a shared wiki stands every member's in one store: the core's set of
+     them, and one more: a page's draft that holds its place in the river under a card turned
      below the stop that shows its words (pulse or beat, `lar.lens[drawn]`). With no house state every card stands at arc, so the
      list holds exactly the core's set. A record's draft and a tool's draw whole at every stop. Eight stand, the most
      recently changed first (the core's own order);
@@ -21,7 +22,7 @@ type: text/vnd.tiddlywiki
      A draft whose page moved wears its notice's glyph beside the line (templates/draft/words); a press opens the preview and goes to the draft. -->
 \function lar.draft.folded() [all[current]lar.kind[]match[document]then<currentTiddler>lar.lens[drawn]] :filter[enlist[pulse beat]match<currentTiddler>]
 \function lar.draft.listed() [all[current]] -[list[$:/StoryList]] [lar.draft.folded[]then<currentTiddler>]
-\function lar.drafts.waiting() [has[draft.of]!sort[modified]] :filter[lar.draft.listed[]]
+\function lar.drafts.waiting() [has[draft.of]lar.draft.mine[]!sort[modified]] :filter[lar.draft.listed[]]
 \function lar.drafts.shown() [lar.drafts.waiting[]] :filter[[$:/temp/lares/drafts-more]get[text]match[open]] ~[lar.drafts.waiting[]limit[8]]
 \function lar.draft.note() [all[current]addprefix[$:/temp/lares/draft-home/]]
 \function lar.draft.band() [all[current]get[draft.of]] :filter[lar.uri:fragment[]!is[blank]]
@@ -88,7 +89,7 @@ type: text/vnd.tiddlywiki
 <$list filter="[lar.drafts.shown[]]">
 <span class="lar-draft-line">
 <$button tag="a" class="tc-tiddlylink tc-tiddlylink-resolves lar-draft-back" actions=<<lar-draft-back-press>> data-lar-draft=<<currentTiddler>>>
-{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] }}}/>
+{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/>
 </$button>
 <<lar-draft-where>>
 <<lar-draft-notice-mark>>

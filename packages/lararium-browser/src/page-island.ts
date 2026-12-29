@@ -10,7 +10,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
  */
-import { browserWikiIslandOnBoot, makeWikiBehavior, type IslandCap, type IslandContext } from "@lararium/tw5";
+import { browserWikiIslandOnBoot, makeWikiBehavior, seatPagePanels, type IslandCap, type IslandContext } from "@lararium/tw5";
 import { mkReady, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
@@ -158,6 +158,7 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
     let hand = "";
     runBrowserSovereignWorker(makeWikiBehavior({
       onBoot: (ctx) => { context = ctx; return browserWikiIslandOnBoot(ctx); },
+      verbs: seatPagePanels,
       ...(options.caps ? { caps: options.caps } : {}),
     }), {
       post: (msg) => {
