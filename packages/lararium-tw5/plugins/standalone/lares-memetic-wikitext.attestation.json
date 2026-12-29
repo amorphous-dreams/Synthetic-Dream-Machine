@@ -3,13 +3,13 @@
   "canonicalTitle": "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext",
   "compatibilityTitle": "$:/plugins/lares/memetic-wikitext",
   "moduleManifestPath": "dist-plugin/module-manifest.json",
-  "moduleManifestSha256": "880e4530432bba2d33ee8227fb8f16dc730f8184866f6ac3ceace1eedb085d2e",
+  "moduleManifestSha256": "9e4294f06d9340faab169f75de12da30391c99e4d4415664b8c86798cd672a8c",
   "sourceManifestPath": "dist-plugin/plugin-source-manifest.json",
-  "sourceManifestSha256": "c36a22f5c427d4bea069eebbdaf3a33bd9e5802a7af81dab2cdf8cd93ba5b900",
+  "sourceManifestSha256": "d4a4d7b7352f17897feccaa9ebbfde9bc723678ad7ac5bcb368c6ce6e0a0d72b",
   "packTranscriptPath": "dist-plugin/pack-transcript.json",
-  "packTranscriptSha256": "770ea157b1648135a7d864da17d6ce018d6fe9db687768ea122d590415759e61",
+  "packTranscriptSha256": "c9c6e2987c8a7a1728ae02c15801c73ade6021020b4cdce463418d6ee3a47c8c",
   "moduleCount": 38,
-  "packedTiddlerCount": 342,
-  "pluginJsonSha256": "4927a438a2bce4d7431dd9ad854f9f161555b933a8e4006b423d819503892acc",
-  "pluginTw5Sha256": "02db701ae022bf9d4da3e5e1a8a2f0694c990cbfea58258233a3362bd93baec0"
+  "packedTiddlerCount": 377,
+  "pluginJsonSha256": "b1607ce245fe084815176d0dff95b163a4da8610a31117e9885c94a66ea2aa40",
+  "pluginTw5Sha256": "0b246d716c6d5f64a7f71096dad9bd33402f720b0132a13bac7753a407988f41"
 }
