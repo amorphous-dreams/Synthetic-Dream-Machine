@@ -2289,7 +2289,7 @@ async function readFromBag(access: BagAccess, fromBag: string, title: string): P
 
 /** Write a record directly into the target bag's store. Fails loud when the bag
  *  has no writable store (no silent fall-through to the default writable). */
-async function writeIn(access: BagAccess, bag: string, record: LarTiddlerRecord, o: ChangeOrigin, base?: readonly string[]): Promise<void> {
+async function writeIn(access: Pick<BagAccess, "write">, bag: string, record: LarTiddlerRecord, o: ChangeOrigin, base?: readonly string[]): Promise<void> {
   const store = await access.write(bag);
   if (!store) throw new Error(`action-handler: target bag "${bag}" unreachable — no writable store (no silent misroute).`);
   await store.put(record, o, base ? { base } : undefined);
@@ -2417,7 +2417,7 @@ function stamplessRender(render: (uri: string, records: readonly Record<string, 
 }
 
 async function landInBag(
-  access: BagAccess,
+  access: Pick<BagAccess, "write">,
   toBag: string,
   source: LarTiddlerRecord,
   changeId: string,
@@ -2460,6 +2460,9 @@ function transferRecord(source: LarTiddlerRecord, from: string, to: string): Lar
 /** Whose words a crossing's draft holds: a promoted copy's own, or the ones a copy landed over. */
 const PROMOTED = "a copy promoted after canon changed", COVERED = "the page as it stood before a copy landed";
 
+/** A draft an act stood up, for its answer: the page, the draft, the fields that clashed, and the layer it rests in. */
+export interface StoodDraft { readonly title: string; readonly draft: string; readonly fields: string; readonly bag: string }
+
 /** What one copy brings to the bag it enters: the record that lands, the heads it meets there, and a draft of the words that clashed with the bag it rests in. */
 interface Crossing { readonly record: LarTiddlerRecord; readonly base?: readonly string[] | undefined; readonly draft?: { readonly record: LarTiddlerRecord; readonly home: string } }
 
@@ -2470,7 +2473,7 @@ interface Crossing { readonly record: LarTiddlerRecord; readonly base?: readonly
  * A copy from any other layer names no beginning, so it lands as its hand asked, and the words it covers stand in a draft in the target's
  * own wiki: a page copied again and again still takes each new word.
  */
-async function crossingOf(access: BagAccess, from: string, to: string, copy: LarTiddlerRecord): Promise<Crossing> {
+async function crossingOf(access: Pick<BagAccess, "read" | "write">, from: string, to: string, copy: LarTiddlerRecord): Promise<Crossing> {
   const canon = await access.read(to), title = String(copy.tiddler.title);
   const base = canon?.headsNow?.() ?? undefined, stands = canon ? await canon.get(title) : null;
   if (!canon || !stands || stands.meta?.deleted === true) return { record: copy };
@@ -2494,15 +2497,15 @@ async function crossingOf(access: BagAccess, from: string, to: string, copy: Lar
 /**
  * EVERY COPY CROSSES BY ONE ROAD (ADD, COPY, MOVE, a whole layer). The drafts stand first: where one
  * cannot be written the act stops there, with nothing landed and every copy still in its layer. Each record keeps its own change-id (its
- * lineage); the gesture's id names the act. Answers the drafts that stood up, each with the fields that clashed.
+ * lineage); the gesture's id names the act. Answers the drafts that stood up.
  */
-async function carryOver(access: BagAccess, action: { readonly fromBag: string; readonly toBag: string; readonly changeId: string }, copies: ReadonlyMap<string, LarTiddlerRecord>, o: ChangeOrigin): Promise<{ drafts?: { title: string; draft: string; fields: string }[] }> {
-  const { fromBag, toBag, changeId } = action, crossings: Crossing[] = [], drafts: { title: string; draft: string; fields: string }[] = [];
+export async function carryOver(access: Pick<BagAccess, "read" | "write">, action: { readonly fromBag: string; readonly toBag: string; readonly changeId: string }, copies: ReadonlyMap<string, LarTiddlerRecord>, o: ChangeOrigin): Promise<{ drafts?: StoodDraft[] }> {
+  const { fromBag, toBag, changeId } = action, crossings: Crossing[] = [], drafts: StoodDraft[] = [];
   for (const copy of copies.values()) crossings.push(await crossingOf(access, fromBag, toBag, transferRecord(copy, fromBag, toBag)));
   for (const { draft } of crossings) if (draft) {
     await writeIn(access, draft.home, draft.record, o);
     const { tiddler } = draft.record;
-    drafts.push({ title: String(tiddler["draft.of"]), draft: String(tiddler.title), fields: String(tiddler["lar-conflict-fields"]) });
+    drafts.push({ title: String(tiddler["draft.of"]), draft: String(tiddler.title), fields: String(tiddler["lar-conflict-fields"]), bag: draft.home });
   }
   for (const { record, base } of crossings) await landInBag(access, toBag, record, lineageOf(record, changeId), o, base);
   return drafts.length > 0 ? { drafts } : {};

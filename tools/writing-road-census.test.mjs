@@ -1,0 +1,103 @@
+/**
+ * EVERY ROAD THAT WRITES A RECORD STANDS ON THIS TABLE, so nobody's words get lost on one nobody listed.
+ *
+ * A file that writes to a store either carries words a person may have written, and names the story that shows both hands' words stand
+ * (`told`), or writes the house's own records alone, and says whose (`own`). `keeps` names the stores themselves: every road ends there.
+ * A file the table misses, a site it does not count and a story that left its suite each turn this red. The cure for a new road:
+ * write its story (another hand saves while this one stands open), then name both here.
+ *
+ * What it cannot see: a write behind a name `SITES` does not know, and whether a story still shows what its title says.
+ */
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const packages = fileURLToPath(new URL("../packages/", import.meta.url));
+const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.#])(?:landRecords|wikiLandsWhole|wikiLandsWaves|carryOver)\(/g;
+
+const told = (sites, suite, story) => ({ sites, suite, story }), own = (sites, whose) => ({ sites, whose }), keeps = (sites) => ({ sites, whose: "a store" });
+const TABLE = {
+  "browser/browser-seed-follow.ts": own(1, "the canon this vessel took"),
+  "browser/browser-ward-tree.ts": own(1, "ward bytes, by path"),
+  "keyhive/anon-lift.ts": told(8, "lararium-keyhive/tests/veil-floor-lift.test.ts", "RED V4b"),
+  "keyhive/bag-doc-ledger.ts": own(3, "which document holds a bag"),
+  "keyhive/ceremony-core.ts": own(2, "key events"),
+  "keyhive/daemon-event-store.ts": own(2, "key events"),
+  "keyhive/face-join-operation.ts": own(1, "a face's join"),
+  "keyhive/face-operation-record.ts": own(1, "a face's operation"),
+  "keyhive/keyhive-provider.ts": own(2, "key events"),
+  "keyhive/operator-daemon-behavior.ts": own(1, "a retired wiki's shell"),
+  "keyhive/resolve-binding.ts": own(2, "a document's mint"),
+  "keyhive/share-apply.ts": told(1, "lararium-keyhive/tests/share-apply.test.ts", "both fields stand after the merge"),
+  "keyhive/wiki-shell-ports.ts": own(3, "a retired wiki, cleared by the act that retired it"),
+  "mesh/answer-home.ts": own(1, "answers, in memory"),
+  "mesh/automerge-doc-store.ts": keeps(2),
+  "mesh/canon-under-edit.ts": told(1, "lararium-mesh/tests/canon-under-edit.test.ts", "the edit's words stand whole in one draft"),
+  "mesh/composite-store.ts": keeps(10),
+  "mesh/effect-record.ts": own(1, "what an act did"),
+  "mesh/floor-overlay.ts": told(5, "lararium-mesh/tests/floor-overlay.test.ts", "canon moves one line and one tag while a person moved others"),
+  "mesh/floor-registry.ts": own(1, "a floor's binding"),
+  "mesh/realm-members.ts": own(1, "a realm's member"),
+  "mesh/secret-home.ts": keeps(1),
+  "mesh/wiki-stores.ts": own(1, "a wiki's name in the catalog"),
+  "node/island-behaviors.ts": own(1, "the temp layer's read-back"),
+  "node/lease-rekey.ts": own(1, "a signed lease"),
+  "node/open-node-vessel.ts": own(1, "the share settings"),
+  "node/realm-plane.ts": own(3, "a realm's register"),
+  "tw5/action-handler.ts": told(15, "lararium-tw5/tests/move-promotes-the-layer.test.ts", "keeps canon's words, and the copy's stand in a draft"),
+  "tw5/cabal-realm-verbs.ts": own(1, "a realm's feed"),
+  "tw5/canon-home.ts": own(2, "a wiki's catalog entry"),
+  "tw5/circle-verbs.ts": own(2, "a circle's members"),
+  "tw5/engine-watch.ts": own(1, "a notice"),
+  "tw5/island-adaptor.ts": told(10, "lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep both texts, whatever act carried this one"),
+  "tw5/island-recipe.ts": told(3, "lararium-tw5/tests/wiki-shore-both-words.test.ts", "an act over a page whose typed words stand unsaved"),
+  "tw5/layer-landing.ts": told(6, "lararium-tw5/tests/a-wave-lands-as-one.test.ts", "the file's section and the hand's section both stand"),
+  "tw5/meme-sinks.ts": told(6, "lararium-tw5/tests/door-put.test.ts", "a meme keeps a section each hand moved"),
+  "tw5/persona-selves-plane.ts": own(1, "a persona's own card"),
+  "tw5/plugin-watch.ts": own(2, "a notice"),
+  "tw5/recipe-watch.ts": own(1, "a notice"),
+  "tw5/record-port-handler.ts": told(1, "lararium-tw5/tests/write-road-stories.test.ts", "story 3: both rewrite the text"),
+  "tw5/rendered-tiddler.ts": told(1, "lararium-tw5/tests/rendered-tiddler.test.ts", "a render never takes the place of a page somebody wrote"),
+  "tw5/rotate-recipe.ts": own(1, "a wiki's recipe"),
+  "tw5/shore-log-island.ts": own(1, "the shore's log"),
+  "tw5/tiddler-verbs.ts": told(5, "lararium-tw5/tests/door-put.test.ts", "newer words stand, and a field sent back unchanged writes nothing"),
+  "tw5/wiki-behavior.ts": own(2, "a notice"),
+  "tw5/wiki-compose-handlers.ts": own(2, "a wiki's recipe"),
+  "tw5/wiki-draft-handlers.ts": told(2, "lararium-tw5/tests/renders-and-drafts-enter-the-wiki.test.ts", "meets what stands there: both words stay"),
+  "tw5/wiki-mint-handlers.ts": own(3, "a wiki's recipe"),
+  "tw5/wiki-sense-supervision.ts": own(3, "a proof"),
+  "tw5/wiki-store-adapter.ts": own(1, "a fixture's seed"),
+};
+
+/** The writing sites of one source: comments and the lines that define a writer left out. */
+export const sitesIn = (source) => source.replace(/\/\*[\s\S]*?\*\/|(?<![:"'`])\/\/[^\n]*/g, "").split("\n")
+  .filter((line) => !/export (?:async )?function|^\s*(?:async )?(?:writeFamily|landWhole)\(/.test(line)).reduce((count, line) => count + (line.match(SITES) ?? []).length, 0);
+
+const written = () => {
+  const found = {};
+  for (const pkg of readdirSync(packages)) {
+    const src = `${packages}${pkg}/src`;
+    if (!pkg.startsWith("lararium-") || !existsSync(src)) continue;
+    for (const file of readdirSync(src, { recursive: true }).map((name) => String(name).replaceAll("\\", "/")).filter((name) => /\.ts$/.test(name) && !name.endsWith(".d.ts"))) {
+      const sites = sitesIn(readFileSync(`${src}/${file}`, "utf8"));
+      if (sites > 0) found[`${pkg.slice("lararium-".length)}/${file}`] = sites;
+    }
+  }
+  return found;
+};
+
+test("every file that writes a record stands on the table, with each site counted", () => {
+  const listed = Object.fromEntries(Object.entries(TABLE).map(([file, { sites }]) => [file, sites]));
+  const found = written(), files = [...new Set([...Object.keys(found), ...Object.keys(listed)])].sort();
+  assert.deepEqual(files.filter((file) => found[file] !== listed[file]).map((file) => `${file}: ${found[file] ?? 0} in the source, ${listed[file] ?? 0} on the table`), []);
+});
+
+test("each road a person's words may meet names a story its suite still tells", () => {
+  assert.deepEqual(Object.entries(TABLE).filter(([, { suite, story }]) => suite && !(existsSync(packages + suite) && readFileSync(packages + suite, "utf8").includes(story))).map(([file, { suite, story }]) => `${file}: ${suite} tells no "${story}"`), []);
+});
+
+test("CONTROL: a planted write counts, and one a comment names does not", () => {
+  assert.equal(sitesIn("await store.put(record);\n// store.put(old)\n/* home.remove(title) */\nconst x = 1;"), 1);
+  assert.equal(sitesIn("await landRecords(home, puts); await layer.writeFamily([], []);"), 2);
+});
