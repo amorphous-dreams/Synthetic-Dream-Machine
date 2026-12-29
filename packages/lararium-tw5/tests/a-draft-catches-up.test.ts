@@ -209,7 +209,7 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
       .toEqual([["moved"], ["caption", "text"], [], ["ben"], ["one\nTWO ana\nthree\nFOUR ben\n"], []]);
     expect(ask("lar.draft.state[]", SOUP), "a page that drafts nothing answers nothing").toEqual([]);
     let press: (event: { param?: string; paramObject?: { seen?: string } }) => boolean = () => true;
-    stand({ wiki: k.a.wiki as never, rootWidget: { addEventListener: (_type, hear) => { press = hear; } } });
+    stand({ wiki: k.a.wiki as never, rootWidget: { addEventListener: (type, hear) => { if (type === "lar-draft-accept") press = hear; } } });
     expect(press({ param: D, paramObject: { seen: ask("lar.draft.seen[]")[0]! } })).toBe(false); await k.a.rest();
     expect([ask("lar.draft.state[]"), ask("lar.draft.seen[]"), k.a.says(D)]).toEqual([["still"], [], "one\nTWO ana\nthree\nFOUR ben\n"]);
   });
