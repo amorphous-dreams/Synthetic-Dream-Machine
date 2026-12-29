@@ -3,6 +3,7 @@
  *
  * NO CLOCK ENDS A WAIT. What the walk waits for ends it, or the page's own close; a slow machine only makes the walk longer.
  */
+import { writeSync } from "node:fs";
 import type { Page } from "playwright";
 
 interface RestingHouse {
@@ -11,10 +12,13 @@ interface RestingHouse {
 }
 
 const SAYS_EVERY_MS = 30_000;
-/** Hands a wait back untouched, and says what it still wants, with a fresh reading beside it, for as long as it stands. */
+/**
+ * Hands a wait back untouched, and says what it still wants, with a fresh reading beside it, for as long as it stands. The
+ * runner holds a console line until its test ends, and a hung test never ends, so these words go straight to the error stream.
+ */
 export async function named<T>(what: string, wait: Promise<T>, reading?: () => Promise<unknown>): Promise<T> {
   const says = setInterval(() => {
-    void Promise.resolve(reading?.()).then((at) => { console.error(`[walk] still waiting: ${what}${at === undefined ? "" : `: ${JSON.stringify(at)?.slice(0, 600)}`}`); }, () => undefined);
+    void Promise.resolve(reading?.()).then((at) => { writeSync(2, `[walk] still waiting: ${what}${at === undefined ? "" : `: ${JSON.stringify(at)?.slice(0, 600)}`}\n`); }, () => undefined);
   }, SAYS_EVERY_MS);
   try { return await wait; } finally { clearInterval(says); }
 }

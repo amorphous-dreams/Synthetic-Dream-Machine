@@ -26,6 +26,7 @@ import { RecordingDocument, RecordingNode, cameraContainer, cameraDocument, fire
 import { toBlocks, toLabelHtml, toText, type Block } from "./recording-serialisers.js";
 import { mountCamera } from "./tw5-camera.js";
 import { islandVerbTable, runIslandCall } from "./island-call.js";
+import { leaveTheWalk } from "./leave-the-walk.js";
 import type { VerbTable, VerbContext } from "./verb-dispatcher.js";
 import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
@@ -495,7 +496,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       }
       // The vessel kept none of it: every title answers refused by name.
       const rested = hold?.done(landing ? [...ctx.handles.keys()] : null, { titles });
-      if (landing && rested && (await rested) === false) refuse(records, "receipt-refused");
+      const said = await rested;
+      if (landing && rested && said !== true) refuse(records, said === "waits" ? "save-waits" : "receipt-refused");
     } catch (error) {
       console.error("[record-port] a page's write failed", error);
       refuse(records, reasonOf(error));
@@ -610,7 +612,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         flush(ctx);
         const cursor = renderCursor();
         const rendered = { cursor, stale: false, affordances: affordanceNodes(blocks, container), stop: () => {
-          ctx.tw5.$tw.wiki.removeEventListener("change", changed);
+          leaveTheWalk(ctx.tw5.$tw.wiki, changed);
           unmount();
         } };
         const changed = () => { rendered.stale = true; };
@@ -759,7 +761,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         }
       };
       if (typeof engineWiki?.addEventListener === "function") engineWiki.addEventListener("change", onEngineChange);
-      return () => { unsubscribe(); unsubscribePresence(); engineWiki?.removeEventListener?.("change", onEngineChange); for (const id of [...ports.keys()]) drop(id); };
+      return () => { unsubscribe(); unsubscribePresence(); if (engineWiki) leaveTheWalk(engineWiki, onEngineChange); for (const id of [...ports.keys()]) drop(id); };
     },
     onSignal(type, raw, ctx) {
       if (type === "cas:arrived") { if ([...ports.values()].some((port) => port.owed.size > 0)) arrivals.mark(ctx); return false; }

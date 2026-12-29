@@ -31,6 +31,9 @@ const SHARED = ["@lararium/mesh", "@lararium/keyhive"];
  * carry the reason and the ruling's citation. An exemption is a DECLARED ACT: guard 5 retires one the
  * moment both shores actually compose the capability, so the set cannot silently accumulate dead weight.
  */
+/** The shared composer a shore may take a part through: the shore composes `symbol`, and `file` composes the part. */
+const OPERATOR_ISLAND = { symbol: "makeOperatorDaemonBehavior", file: "packages/lararium-keyhive/src/operator-daemon-behavior.ts" };
+
 const ROSTER = [
   {
     symbol: "climbNexusBoards",
@@ -42,11 +45,15 @@ const ROSTER = [
     pkg: "@lararium/mesh",
     why: "the carry that unbricks a hearth seated after founding. Sat on the node shore for a day while the leaf carried a byte-identical fail-closed gate and no cure.",
   },
-  {
-    symbol: "makeOperatorDaemonBehavior",
-    pkg: "@lararium/keyhive",
-    why: "the daemon behaviour both island entries wire byte-identically — which is why it lives once in keyhive.",
-  },
+  /* A node vessel runs its house verbs in an operator island (`makeOperatorDaemonBehavior`); a browser vessel runs them on its own
+   * thread (`vessel-bindings.ts`). Both seat these same parts, so each part binds both shores by itself. */
+  { symbol: "standHouseVerbs", pkg: "@lararium/keyhive", through: OPERATOR_ISLAND, why: "the table of verbs a house answers. A shore that writes its own table answers other words than its peer." },
+  { symbol: "standHouseReads", pkg: "@lararium/keyhive", through: OPERATOR_ISLAND, why: "a face's intents and a Nexus's offers, read the same way on every vessel." },
+  { symbol: "houseVerifier", pkg: "@lararium/keyhive", through: OPERATOR_ISLAND, why: "who may write where. Two verifiers would let one vessel land what its peer refuses." },
+  { symbol: "wikiGrants", pkg: "@lararium/keyhive", through: OPERATOR_ISLAND, why: "the grant a wiki's island runs a verb under." },
+  { symbol: "faceBindings", pkg: "@lararium/keyhive", through: OPERATOR_ISLAND, why: "which face speaks, read the same way on every vessel." },
+  { symbol: "faceVotums", pkg: "@lararium/keyhive", through: OPERATOR_ISLAND, why: "what one face leaves for another." },
+  { symbol: "faceJoinEffect", pkg: "@lararium/keyhive", through: OPERATOR_ISLAND, why: "the act that seats a joining device's face." },
   {
     symbol: "nexusIdentity",
     pkg: "@lararium/mesh",
@@ -137,9 +144,9 @@ const ROSTER = [
 ];
 
 /** The roster floor. A gate that stops seeing its subject reports the cleanest run it ever produced. */
-const ROSTER_FLOOR = 16;
+const ROSTER_FLOOR = 22;
 /** And the floor under the LAW's own arm: entries that must actually reach every shore. */
-const BOTH_SHORES_FLOOR = 12;
+const BOTH_SHORES_FLOOR = 18;
 
 /* ── THE READING ────────────────────────────────────────────────────────────────────────────────── */
 
@@ -183,6 +190,9 @@ function composedSymbols(shoreDir) {
   }
   return found;
 }
+
+/** Whether a shared composer's code calls this part. */
+const callsPart = (file, symbol) => new RegExp(`\\b${symbol}(?:<[^>]*>)?\\(`).test(readFileSync(join(REPO, file), "utf8"));
 
 /** Does a shared package actually EXPORT this symbol? A vanished subject must go red, never quiet. */
 function sharedExports(pkg) {
@@ -239,7 +249,10 @@ for (const entry of ROSTER) {
   }
 
   const all = SHORES.map((s) => s.name);
-  const holders = SHORES.filter((s) => composed.get(s.name).has(entry.symbol)).map((s) => s.name);
+  // A part taken through a shared composer counts where the shore composes that composer, and the composer calls the part.
+  const carries = entry.through !== undefined && callsPart(entry.through.file, entry.symbol);
+  if (entry.through && !carries) failures.push(`COMPOSER LOST ITS PART — ${entry.through.file} no longer calls \`${entry.symbol}\`.`);
+  const holders = SHORES.filter((s) => composed.get(s.name).has(entry.symbol) || (carries && composed.get(s.name).has(entry.through.symbol))).map((s) => s.name);
   const absent = all.filter((n) => !holders.includes(n));
 
   /* A DECLARED ASYMMETRY — ruled or owed. Both are PINNED: the measured holder set must match the

@@ -37,8 +37,8 @@ import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { FloorBag, FloorHold } from "@lararium/mesh/floor-bag";
 
-/** WAVE ZERO's hand to a boot: given the boot set's preloads, the composition's records in the nalu form (`readIslandSeed`). */
-export type SeedFor = (bootPreloads: readonly Record<string, unknown>[]) => Promise<readonly Record<string, unknown>[]>;
+/** WAVE ZERO's hand to a boot: given the boot set's preloads and the digests set aside for the wiki, the composition's records in the nalu form (`readIslandSeed`). */
+export type SeedFor = (bootPreloads: readonly Record<string, unknown>[], aside?: readonly string[]) => Promise<readonly Record<string, unknown>[]>;
 
 /** Boot a fresh engine from the island's own boot set, over the records `seedFor` answers (`TW5BootOptions.seedTiddlers`). */
 export type FaceBoot = (seedFor: SeedFor) => Promise<TW5Engine>;
@@ -100,7 +100,7 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   // Each boot runs the wiki's startup modules, so each names its wiki and its host once (the kernel names a wiki's own island).
   console.info(`[engine] ${source.recipe.wikiSlug}: boots in the daemon`);
   try {
-    tw5 = await source.boot(async (bootPreloads) => (seed = await readIslandSeed(composite, bootPreloads, { warded: isWardBoundWiki(source.recipe.wikiSlug) })).preloads);
+    tw5 = await source.boot(async (bootPreloads, aside) => (seed = await readIslandSeed(composite, bootPreloads, { warded: isWardBoundWiki(source.recipe.wikiSlug), ...(aside ? { aside } : {}) })).preloads);
   } catch (error) {
     seed?.release();
     throw error;

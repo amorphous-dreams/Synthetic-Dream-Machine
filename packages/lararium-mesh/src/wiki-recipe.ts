@@ -295,7 +295,7 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
 /**
  * THE SLOTS A MOUNT NAMES AND HAS NOT READ (`CompositeStore.markUnreached`): a library no catalog resolves yet, a document still on its
  * way, a bag this face does not reach. Each may hold any title, so a delete above one counts it as holding a copy
- * (recipe-layer-model#/the-delete). An instance slot with no document holds no record yet, temp lives in the island alone, and a slot the
+ * (recipe-layer-model#/delete-reveals-or-shadows). An instance slot with no document holds no record yet, temp lives in the island alone, and a slot the
  * mount withholds on purpose (`withheld`) comes to no reader of it.
  */
 export function slotsUnread(recipe: WikiRecipe, holds: (slot: SlotUri) => boolean): { readonly order: readonly SlotUri[]; readonly unread: readonly SlotUri[] } {

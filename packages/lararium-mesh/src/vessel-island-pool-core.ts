@@ -196,15 +196,15 @@ interface ActivationPlan {
   readonly recipe:      WikiRecipe;
   readonly grants:      IslandGrants;
   /** The plugin CIDs, or the refusal that fails the activation. */
-  pluginCids(): Promise<{ readonly ok: true; readonly pluginCids: readonly string[] } | { readonly ok: false; readonly error: string }>;
+  pluginCids(): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly aside?: readonly string[] } | { readonly ok: false; readonly error: string }>;
   /** The session surface this activation mounts, or null for an island outside any session. */
   readonly surface:     { readonly parts: IslandKeyParts; readonly mount: SurfaceMount } | null;
   /** The unworn hat this activation mounts, or absent. */
   readonly hat?:        HatMount;
 }
 
-/** The documents a hat's mount names as that hat's own: its slot layers and its daemon canon. */
-const hatDocsOf = (grants: Partial<IslandGrants>, named = false): string[] =>
+/** The documents a mount's grants name: its slot layers and its canon; `named`: its wiki's own and its face's catalog too. */
+const grantDocsOf = (grants: Partial<IslandGrants>, named = false): string[] =>
   [grants.workingUrl, grants.personalUrl, grants.canonUrl, ...(named ? [grants.wikiUrl, grants.faceCatalogUrl] : [])].flatMap((url) => documentIdOfUrl(url) ?? []);
 
 interface ColdSlot {
@@ -369,7 +369,7 @@ export interface VesselIslandPoolCoreOptions {
   floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
   /** `island` names the mount by its whole id, so one hat's wiki loads what that hat approved. */
   resolvePluginCids: (recipe: WikiRecipe, island: string) => Promise<
-    | { readonly ok: true; readonly pluginCids: readonly string[] }
+    | { readonly ok: true; readonly pluginCids: readonly string[]; readonly aside?: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
   /**
@@ -424,7 +424,7 @@ const specMoved = (a: WikiMountSpec | undefined, b: WikiMountSpec): string => {
   const mirrors = (s: WikiMountSpec): string => [...(s.recipe.mirrorBags ?? [])].sort().join(" ");
   return [...words, ...(a.coreHash === b.coreHash ? [] : ["engine changed"]), ...(mirrors(a) === mirrors(b) ? [] : ["mirrors changed"])].join(", ");
 };
-/** What a standing wiki takes in place: its slot layers, and the lit face's catalog, since a herm wakes before any face lights. */
+/** What a standing wiki takes in place: its slot layers, and the catalog of a face that lights after it woke. */
 const GAINABLE = ["workingUrl", "personalUrl", "faceCatalogUrl"] as const;
 /** What `next` adds to a mount it otherwise equals, or null where anything else moved (another face's catalog mounts again). */
 const layersGained = (stood: WikiMountSpec | undefined, next: WikiMountSpec): Partial<IslandGrants> | null => {
@@ -483,8 +483,8 @@ export class VesselIslandPoolCore {
   // later REFERENCE re-mounts it byte-for-byte (Orleans activation-on-reference: the
   // grain identity outlives its physical activation). `ensureWiki` reads this.
   private readonly _mountSpecs = new Map<string, { spec: WikiMountSpec; pinned: boolean }>();
-  /** Each unworn hat's own documents, as its island's reach reads them (`wiki-island-reach`). */
-  private readonly _hatDocs = new Map<string, Set<string>>();
+  /** The documents each island's grants name, as its reach reads them (`wiki-island-reach`). */
+  private readonly _grantDocs = new Map<string, Set<string>>();
   /** The spec each wiki island booted on, so a spec that moves reads against what stands and not against what is kept. */
   private readonly _bootSpecs = new Map<string, WikiMountSpec>();
   /** The wikis whose seat moved under a standing island, each until its new island stands or fails: a call placed meanwhile waits on it. */
@@ -543,7 +543,7 @@ export class VesselIslandPoolCore {
   /** Each island still waking: a closing pool ends these waits, since a waking island may wait on a document only a standing vessel serves. */
   private readonly _wakes = new Set<AbortController>();
   // OTP intensity bookkeeping — per-wiki consecutive failure COUNT (no clock window); a clean mount or the operator's remount clears it.
-  private readonly _mountFailures = new Map<string, number>();
+  private readonly _mountFailures = new Map<string, { readonly n: number; readonly why: string }>();
   private readonly _maxMountFailures:     number;
 
   constructor(opts: VesselIslandPoolCoreOptions) {
@@ -737,8 +737,8 @@ export class VesselIslandPoolCore {
     const slot = this._slots.get(wikiId);
     if (slot?.temperature !== "wela" || slot.surface) return false;
     this._slotGrants.set(slot.worker, { grants: spec.grants, view: null });
-    // A hat's reach widens to the layers it gains before the island asks for them.
-    for (const id of hatDocsOf(gained)) this._hatDocs.get(wikiId)?.add(id);
+    // Its reach widens to the layers it gains before the island asks for them.
+    for (const id of grantDocsOf(gained)) this._grantDocs.get(wikiId)?.add(id);
     const urls = Object.fromEntries(GAINABLE.flatMap((slot) => (gained[slot] ? [[slot, gained[slot]]] : [])));
     try { await this._parked({ key: wikiId, verb: "the layers' join", reads: false, title: null }, (requestId) => slot.worker.post({ type: "wiki:stand-again", requestId, gained: urls })); }
     catch (err) {
@@ -761,7 +761,7 @@ export class VesselIslandPoolCore {
    * down and spends none of its mount tries: the seat moved, and no reference failed.
    */
   private async _standAgain(wikiId: string, pinned: boolean, by: MoveBy): Promise<void> {
-    const failures = this._failuresOf(wikiId);
+    const failures = this._mountFailures.get(wikiId);
     let why: unknown;
     for (let mount = 0; mount < (pinned || by.held?.() ? 2 : 1) && !this._disposing; mount++) {
       try {
@@ -769,7 +769,7 @@ export class VesselIslandPoolCore {
         return;
       } catch (err) { why = err; }
     }
-    if (failures > 0) this._mountFailures.set(wikiId, failures); else this._mountFailures.delete(wikiId);
+    if (failures) this._mountFailures.set(wikiId, failures); else this._mountFailures.delete(wikiId);
     const words = why instanceof Error ? why.message : "the pool closes";
     throw new Error(`${pinned ? "this pinned wiki stands down" : "the wiki stands down"}: its old island left for a moved seat and no new one mounted (${words}); the next reference mounts it on the moved seat`);
   }
@@ -866,13 +866,13 @@ export class VesselIslandPoolCore {
     if (inFlight) { await inFlight; return key; }
     const floor = mount.recipe.slots.find((slot) => slot.slot === FLOOR_BAG)?.document;
     if (!floor) throw new SurfaceMountError("surface-recipe-floor-absent");
-    const pluginCids = mount.recipe.pluginCids;
+    const { pluginCids, aside } = mount.recipe;
     this._activatingSurfaces.set(key, { parts, view: null });
     const activation = this._activate(key, {
       wikiUri: mount.recipe.wikiId, coreHash: mount.recipe.coreHash, recipe: mount.recipe.recipe,
       grants: { islandUrl: floor },
       // The one resolver already selected and byte-checked the plugins; the pool resolves nothing again.
-      pluginCids: async () => ({ ok: true, pluginCids }),
+      pluginCids: async () => ({ ok: true, pluginCids, aside }),
       surface: { parts, mount },
     }, opts);
     this._activating.set(key, activation);
@@ -1027,8 +1027,9 @@ export class VesselIslandPoolCore {
     return this._shadowChain;
   }
 
-  private _failuresOf(wikiId: string): number { return this._mountFailures.get(wikiId) ?? 0; }
-  private _countMountFailure(wikiId: string): void { this._mountFailures.set(wikiId, this._failuresOf(wikiId) + 1); }
+  private _failuresOf(wikiId: string): number { return this._mountFailures.get(wikiId)?.n ?? 0; }
+  /** One more failed mount, and why: the cap's own refusal names the last one, or nobody could tell what to mend. */
+  private _countMountFailure(wikiId: string, why: unknown): void { this._mountFailures.set(wikiId, { n: this._failuresOf(wikiId) + 1, why: why instanceof Error ? why.message : String(why) }); }
 
   /** The operator's remount: forget one grain's failure count so its next mount tries afresh. The cap clears on this
    *  or on a clean mount, never on elapsed time. */
@@ -1046,7 +1047,7 @@ export class VesselIslandPoolCore {
       throw new Error(
         `[vessel-pool] mount intensity cap for ${wikiId} — ` +
         `${this._failuresOf(wikiId)} failures in a tiddler; ` +
-        `the operator's remount clears it (forgetMountFailures)`,
+        `the last: ${this._mountFailures.get(wikiId)?.why}; the operator's remount clears it (forgetMountFailures)`,
       );
     }
 
@@ -1066,7 +1067,7 @@ export class VesselIslandPoolCore {
     const resolved = await plan.pluginCids().catch((err: unknown) => { warm?.worker.terminate(); throw err; });
     if (!resolved.ok) {
       warm?.worker.terminate();
-      this._countMountFailure(wikiId);
+      this._countMountFailure(wikiId, resolved.error);
       throw new Error(`[vessel-pool] ${wikiId} plugin resolution refused: ${resolved.error}`);
     }
     const pluginCids = resolved.pluginCids;
@@ -1098,7 +1099,7 @@ export class VesselIslandPoolCore {
           ...(plan.surface.mount.referencesContent ? { referencesContent: plan.surface.mount.referencesContent } : {}),
         });
       } catch (err) {
-        this._countMountFailure(wikiId);
+        this._countMountFailure(wikiId, err);
         throw err;
       }
       // The fence reaches this view from here on, though no slot holds it yet.
@@ -1112,9 +1113,9 @@ export class VesselIslandPoolCore {
     let endService = (): void => {};
     if (this._mainRepo) {
       // Every face's daemon wiki lays bags of the same names, the worn face's among them, so each names the documents its own face owns.
-      const own = plan.hat || wikiId === DAEMON_WIKI_SLUG ? new Set(hatDocsOf(plan.grants, plan.recipe.wikiSlug !== DAEMON_WIKI_SLUG)) : undefined;
-      if (own) this._hatDocs.set(wikiId, own); else this._hatDocs.delete(wikiId);
-      const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe), ...(own ? { own } : {}) };
+      const granted = new Set(grantDocsOf(plan.grants, plan.recipe.wikiSlug !== DAEMON_WIKI_SLUG));
+      this._grantDocs.set(wikiId, granted);
+      const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe), granted, ...(plan.hat || wikiId === DAEMON_WIKI_SLUG ? { own: granted } : {}) };
       endService = serveIsland(this._mainRepo, mainPort, view ? view.reach : wikiIslandReach(mount, this._docBooks!));
       void view?.whenClosed().then(endService);
     }
@@ -1141,6 +1142,7 @@ export class VesselIslandPoolCore {
       {
         ...(diskMirrors.length ? { diskMirrors } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
+        ...(resolved.aside?.length ? { aside: resolved.aside } : {}),
         ...(floorCid ? { floorCid } : {}),
         hearth: plan.hat ? plan.hat.hearth : this._hearth(),
         ...(plan.surface && view ? { view: true, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),
@@ -1197,7 +1199,7 @@ export class VesselIslandPoolCore {
       worker.terminate();
       view?.close();
       endService(); mainPort.close();
-      this._countMountFailure(wikiId);
+      this._countMountFailure(wikiId, err);
       // The island never breathed: the vessel hears why on the ready word's road. A listener's own throw never masks the fault.
       if (!plan.surface && !this._disposing) { try { this._onIslandFault?.(wikiId, err instanceof Error ? err.message : String(err)); } catch (heard) { console.error(`[vessel-pool] ${wikiId}: the fault's listener threw`, heard); } }
       throw err;

@@ -1002,8 +1002,11 @@ describe("the island pool keys by the whole session key", () => {
     doomed.add("*");
     const mount = { sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe };
     await expect(pool.mountSurface(mount)).rejects.toThrow();
-    await expect(pool.mountSurface(mount)).rejects.toThrow();
-    await expect(pool.mountSurface(mount)).rejects.toThrow(/mount intensity cap/);       // the cap tripped for THIS key
+    const why = await pool.mountSurface(mount).then(() => "", (err: Error) => err.message);
+    const capped = await pool.mountSurface(mount).then(() => "", (err: Error) => err.message);
+    expect(capped).toContain("mount intensity cap");       // the cap tripped for THIS key
+    expect(why).not.toBe("");
+    expect(capped, "the cap names what failed last").toContain(why);
     const spawned = islands.length;
     doomed.clear();
     // Another session mounting the same wiki under the same face stands outside that ledger.

@@ -16,6 +16,7 @@ import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
 import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { pageRested } from "./page-rest.js";
 
 let baseUrl = "";
 let preview: ChildProcess | undefined;
@@ -86,14 +87,13 @@ test("H3 (L5): a load after one that never painted says so and offers safe mode;
   const after = await splashOf(first);
   assert.equal(after.offered, true, "the next load offers safe mode");
   assert.match(after.line, /ended before the wiki painted/, "and says the last load ended unpainted");
-  // SAFE MODE, as the button asks for it: TiddlyWiki boots the core and the house's own plugins, which carry the road to
-  // the documents (`safe-boot.ts`).
+  // SAFE MODE, as the button asks for it: TiddlyWiki boots the core and the house's own plugins, which carry the road to the documents (`safe-boot.ts`).
   const safe = await context.newPage();
   await safe.goto(baseUrl + "/#:safe");
   await safe.waitForFunction(() => (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT })
     .catch(async () => { throw new Error(`safe mode never stood: ${await safe.evaluate(() => document.body.textContent?.trim().slice(0, 300))}`); });
   const mode = await safe.evaluate(() => { const tw = (window as unknown as Tw).$tw; return { safe: tw.safeMode === true, plugin: tw.wiki.isShadowTiddler("lar:///ha.ka.ba/lararium/tw5/modules/wiki-links"), painted: document.querySelector(".tc-page-container") !== null }; });
-  assert.deepEqual(mode, { safe: true, plugin: true, painted: true }, "safe mode stands and paints, with the house's page plugin left on beside the core");
+  assert.deepEqual(mode, { safe: true, plugin: true, painted: true }, "safe mode stands and paints, with the house plugin left on beside the core");
 }));
 
 test("H4 (L4, C14, L6): the storage answer and the boot's notes stand as info tiddlers, and the control panel's House tab words them", () => inContext("house-info", async (context) => {

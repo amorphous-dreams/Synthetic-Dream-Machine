@@ -64,6 +64,8 @@ export interface RepoHomes {
    * meets the homes kept at that Nexus (`nexus`), since their people read and write there together. Nobody else learns of one.
    */
   links(group?: string, nexus?: string): readonly LinkHome[];
+  /** The key of every home that stands lit: those of the face `group`, its homes at other Nexuses among them, or every face's. The place's never shows. */
+  keys(group?: string): readonly string[];
   /** One lit face's home as its link reads it, for the face's own dial; null where the face stands dark. */
   linkOf(key: string): LinkHome | null;
 }
@@ -110,10 +112,18 @@ const NONE: ReadonlySet<string> = new Set();
 export async function standRepoHomes({ place: { key: placeKey, ...place }, rests, acts, planes = () => [], boards = () => NONE, aside, lit, fault }: RepoHomesPorts): Promise<RepoHomes> {
   const wireOf = async (seed: () => Promise<Uint8Array>): Promise<LinkHome["key"]> => { const held = await seed(); try { return wireKey(held); } finally { held.fill(0); } };
   const placeWire = await wireOf(place.seed);
-  const hives = await standVesselHives({ ...place, rests: await rests(placeKey) }, fault);
+  const homesLit = await standVesselHives({ ...place, rests: await rests(placeKey) }, fault);
+  let closing: Promise<void> | null = null;
+  // A LIGHT UNDER WAY HOLDS ITS FACE'S FILES BEFORE THE HIVES KNOW OF IT, so the close waits for each one, and none begins after.
+  const hives: VesselHives = { ...homesLit, close: () => closing ??= (async () => {
+    await Promise.allSettled([...lighting.values(), ...[...abroad.values()].map(({ home }) => home)]);
+    await homesLit.close();
+  })() };
+  const openFor = (): void => { if (closing) throw new Error("hives-closed: this vessel's homes have gone to rest"); };
   const repo = openRepo({ backend: hives.backend }), wires = new Map<string, Record<"caller" | "answerer", LinkHome>>(), lighting = new Map<string, Promise<LitHome>>();
   hives.onDark((key) => { wires.delete(key); });
   const stand = async (key: string, atomSeed: Uint8Array, group: string, archive?: Uint8Array): Promise<LitHome> => {
+    openFor();
     await hives.dark(key);   // a face lit again while its last life still closes waits for its files
     nameFaceDocuments(hives, key, group, await planes(group));   // named before the home lights, so no open document passes through the place
     // THE SEED STANDS THE HOME AND LEAVES: the hive opens on one copy, the wire key grows from another, and none stays while the face stands lit.
@@ -144,6 +154,7 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
   hives.onDark((dark) => { for (const [key, { face }] of abroad) if (key === dark) abroad.delete(key); else if (face === dark) void hives.darken(key).catch((error: unknown) => { fault(key, error); }); });
   const standAbroad = async (key: string, seed: Uint8Array, wire: LinkHome["key"], nexus: string, named: (hive: Hive) => Promise<string>): Promise<HomeAbroad> => {
     try {
+      openFor();
       await hives.dark(key);
       const locks = new Set<string>();
       let circle = "";
@@ -176,6 +187,10 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       { key: placeWire, backend: hives.place.backend }, ...[...wires.values()].map(({ answerer }) => answerer),
       ...[...abroad.values()].flatMap(({ face, nexus: at, link }) => link && (at === nexus || group !== undefined && groups.get(face) === bareId(group)) ? [link] : []),
     ],
+    keys: (group) => {
+      const own = [...wires.keys()].filter((key) => group === undefined || groups.get(key) === bareId(group));
+      return [...own, ...[...abroad].filter(([, home]) => own.includes(home.face)).map(([key]) => key)];
+    },
     linkOf: (key) => wires.get(key)?.caller ?? null,
   };
   STOOD.set(repo, homes);

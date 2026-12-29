@@ -288,29 +288,20 @@ describe("the worn face's wikis turn with it", () => {
     return { rig, pool, cap, grants, unbind: () => { off(); }, bind: () => { now = bo; off = standLitFaceCatalog(FLOOR, bo.face); }, restarted: () => { restarted(); }, off: () => off() };
   }
 
-  test("a rest takes every island of the face down; the herm wakes on the place alone, names no face's catalog, and takes the next face's catalog where it stands", async () => {
+  test("a rest takes every wiki of the face down and leaves the herm standing: it names no face's catalog, so it boots once however often a face turns", async () => {
     const v = await worn();
+    const herms = () => v.rig.islands.filter((i) => i.grants?.["workingUrl"] === url("place") && i.grants["personalUrl"] === url("place-personal"));
+    const herm = herms().at(-1)!, booted = herms().length;
+    expect(herm.grants["faceCatalogUrl"], "the herm serves every face alike").toBeUndefined();
     await v.cap.worn.rest();
-    expect([v.pool.has("herm"), v.pool.has(WIKI)]).toEqual([false, false]);
-    v.unbind();
-    await v.cap.worn.placeAlone();
-    const herm = v.rig.islands.at(-1)!;
-    expect(herm.grants).toMatchObject({ workingUrl: url("place"), personalUrl: url("place-personal") });
-    expect(herm.grants["faceCatalogUrl"], "nothing of the face that left").toBeUndefined();
+    expect([v.pool.has("herm"), v.pool.has(WIKI)]).toEqual([true, false]);
+    expect(await v.cap.ensureActive("herm"), "it answers between two faces").toEqual({ ok: true });
     expect(await v.cap.ensureActive(WIKI), "a wiki waits for the next face, by name").toMatchObject({ ok: false, detail: expect.stringMatching(/^face-turning: /) });
-    const mounts = v.rig.islands.length;
-    v.bind(); v.cap.worn.stand(); v.restarted();
-    await vi.waitFor(() => { expect(herm.heard("wiki:stand-again").map((m) => m["gained"])).toEqual([{ faceCatalogUrl: bo.face }]); });
-    expect(v.rig.islands.length, "the herm mounts once in a wear").toBe(mounts);
+    v.unbind(); v.bind(); v.cap.worn.stand(); v.restarted();
+    await v.cap.seatsMoved();
+    expect([herms().length, herm.heard("wiki:stand-again"), herm.heard("teardown")]).toEqual([booted, [], []]);
     expect(await v.cap.ensureActive(WIKI)).toEqual({ ok: true });
     expect(v.rig.islands.at(-1)!.grants).toMatchObject({ personalUrl: bo.personal, faceCatalogUrl: bo.face });
-    v.off();
-  });
-
-  test("the herm refuses by name from the moment its face's island is down until it reads the place", async () => {
-    const v = await worn();
-    await v.cap.worn.rest();
-    expect(await v.cap.ensureActive("herm")).toMatchObject({ ok: false, detail: expect.stringMatching(/^face-turning: /) });
     v.off();
   });
 });

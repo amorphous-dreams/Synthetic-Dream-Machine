@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { trailKeyOf } from "@lararium/mesh/face-who";
-import { rig, everywhere, doorOver } from "./door-rig.js";
+import { DAEMON, rig, everywhere, doorOver } from "./door-rig.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 
 describe("a page keeps the writer's trail", () => {
@@ -49,7 +49,7 @@ describe("a page keeps the writer's trail", () => {
     expect((await r.composite.storeForBag("lar:///ha.ka.ba/bags/daemon")!.get(title))?.tiddler.modifier).toBeUndefined();
   });
 
-  test.each([["daemon", true, "in a lane"], ["daemon", true, "in its own engine"], ["herm", false, "in a lane"], ["herm", false, "in its own engine"]] as const)("a leave into the %s layer keeps the sender's key: %s, %s", async (wiki, stamps, road) => {
+  test.each([["daemon", true, "in a lane"], ["daemon", true, "in its own engine"], ["forge", false, "in a lane"], ["forge", false, "in its own engine"], ["herm", false, "in a lane"], ["herm", false, "in its own engine"]] as const)("a leave into the %s layer keeps the sender's key: %s, %s", async (wiki, stamps, road) => {
     const r = await rig(), bag = `lar:///ha.ka.ba/wikis/${wiki}/working`, title = `lar:///t/lane-${wiki}`;
     const store = new MemoryTiddlerStore(bag);
     r.composite.addLayer({ bagId: bag, store, writable: true });
@@ -57,6 +57,13 @@ describe("a page keeps the writer's trail", () => {
     const key = trailKeyOf("sender");
     await put({ bag, because: "sibling-lane", title, text: "left", leftBy: "visitor", leftKey: key }, { cap: everywhere, lineage: "recipient" });
     expect((await store.get(title))?.tiddler.modifier).toBe(stamps ? key : undefined);
+  });
+
+  test("a rename another face left in the daemon wiki names them on its forwarder", async () => {
+    const r = await rig({ shore: true, relink: true }), key = trailKeyOf("sender");
+    await r.seat(DAEMON, { title: "Soup", text: "one" });
+    expect(await r.rename({ title: "Soup", to: "Stew", leftBy: "visitor", leftKey: key }, { cap: everywhere, lineage: "recipient" })).toMatchObject({ decision: "renamed" });
+    expect(r.fields("Soup")).toMatchObject({ "forward-to": "Stew", modifier: key });
   });
 
   test.each([["forge", "forge/working", true], ["forge", "forge/personal", true], ["herm", "herm/working", false]] as const)("a save at the %s wiki's %s layer signs as a page there signs: %s", async (_wiki, slot, signs) => {

@@ -52,12 +52,19 @@ unless a platform-specific surface requires something mesh does not re-export.
 ''AL-2 — automerge-repo lives in mesh.''
 `@automerge/automerge-repo` sits in direct dependency position for `@lararium/mesh`.
 `DocHandle`, `Repo`, `Heads`, and related types surface through mesh's public exports.
-Vessel packages import these from `@lararium/mesh`, not directly from automerge-repo.
+Vessel packages import these from `@lararium/mesh/automerge-repo`, not directly from automerge-repo.
 
 ''AL-3 — Shared contracts live in mesh.''
 Vessel law, pool law, worker lease contracts, tiddler store interfaces, causal island
 types, and projection contracts all live in `@lararium/mesh`. If a type needs to cross
 the node↔browser boundary, it belongs in mesh, not in either vessel package.
+
+''AL-3a — Each reader names the mesh module it uses.''
+No source file imports the bare `@lararium/mesh`, since the barrel loads every module it names
+(`tools/mesh-barrel-witness.test.mjs`). Mesh's `exports` map opens its modules by one pattern (`./*`) and
+names the ones that stay shut with `null`, so ''a new mesh module stands open until the map shuts it''. Keep
+the map short: Node parses it whole at every import that names mesh, and a list of 438 modules cost each
+island's start about two seconds. A tool that asks whether a path stands open reads `tools/exports-map.mjs`.
 
 ''AL-4 — TW5 VM concerns live in `@lararium/tw5`, not in mesh.''
 The TW5 engine, MemeRecipeVm, TW5WorkerProxy, plugin build pipeline, and all
@@ -122,6 +129,6 @@ These items name known inconsistencies in the current tree. Each carries a resol
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;beYSd9-YuZoCuEUGkecLMX66VX7yuqcoDLzQWXi5_w0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D6WhT21zkyTbxhcfznn9FyqlJz1sH1Eeeo4Vyd5k12E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

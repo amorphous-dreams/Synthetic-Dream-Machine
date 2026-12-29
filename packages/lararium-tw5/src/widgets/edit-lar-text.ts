@@ -22,6 +22,7 @@ module-type: widget
  * draft's screen refresh back while a person types, and a save may arrive inside that wait. A title no call can name (`lar:`
  * half typed, a plain title) leaves the calls at the last page that could.
  */
+import { leaveTheWalk } from "../leave-the-walk.js";
 import { callsShort, callsWhole } from "../meme-ast/ahu-scan.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
@@ -91,7 +92,7 @@ function follow(widget: EditText): void {
 }
 
 function unhear(widget: EditText): void {
-  widget.hearing?.wiki.removeEventListener("change", widget.hearing.listener);
+  if (widget.hearing) leaveTheWalk(widget.hearing.wiki, widget.hearing.listener);
   widget.hearing = undefined;
 }
 
@@ -100,7 +101,7 @@ EditLarTextWidget.prototype.render = function (this: EditText, parent: unknown, 
   this.callsUnder = undefined;
   core.render.call(this, parent, nextSibling);
   if (this.editIndex || this.editField !== "text") return;
-  const listener = (changes: Changes): void => { if (this.editTitle in changes) follow(this); };
+  const listener = (changes: Changes): void => { if (this.hearing?.listener === listener && this.editTitle in changes) follow(this); };
   this.wiki.addEventListener("change", listener);
   this.hearing = { wiki: this.wiki, listener };
 };

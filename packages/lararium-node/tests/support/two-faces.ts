@@ -34,12 +34,17 @@ export interface TwoFaces {
   /** One verb placed by its own name, as the terminal places it. */
   place(verb: string, args: Record<string, unknown>): Promise<string>;
   wear(face: number): Promise<void>;
+  /** The face's custody key drops, or every key opens again, as the lock door and the unlock door do it. */
+  dropKey(face?: number): Promise<void>;
+  openKeys(): Promise<void>;
+  /** The same house stood again over the same store, by the same process; `vessel` names the new one. */
+  standAgain(): Promise<void>;
   close(): Promise<void>;
 }
 
 export async function standTwoFaces(): Promise<TwoFaces> {
   let vessel: NodeVesselResult, requestedBy: string, front: ReturnType<typeof serveUdsFront>;
-  let release = (): void => {};
+  let release = (): void => {}, custody: ReturnType<typeof makeCustodyHolder>;
   let asks = 0;
   const call = (params: Record<string, unknown>, verb = "get"): Promise<string> => new Promise((resolve, reject) => {
     const sock = createConnection(vessel.storeClaim.socketPath);
@@ -62,6 +67,22 @@ export async function standTwoFaces(): Promise<TwoFaces> {
     setMountedFace(face);
     expect(await vessel.wearMounted()).toEqual({ turned: true });
   };
+  /** Open the house and serve its door. */
+  const stand = async (): Promise<void> => {
+    vessel = await openNodeVessel({
+      hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS,
+      seatAsked: () => { void vessel.seatWorn(); },
+    });
+    front = serveUdsFront({ claim: vessel.storeClaim });
+    front.attach(makeUdsSeat({
+      standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
+      floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
+      mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
+      wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(),
+      wornCarries: (slug) => vessel.wornCarries(slug),
+      seatWorn: async () => { const out = await vessel.seatWorn(); if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`); },
+    }));
+  };
 
     mkdirSync(STORAGE, { recursive: true });
     cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
@@ -70,32 +91,26 @@ export async function standTwoFaces(): Promise<TwoFaces> {
       await foundSeedCharter({ name: "two hats", readBack: async () => {} });
       for (const [handleIndex, petname] of [[0, "ana"], [1, "ben"]] as const) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
       const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
-      const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
+      const holder = custody = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
       seatCustody(holder);
       await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
       await holder.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
       requestedBy = `0x${await loadVesselVerifyingKey()}`;
       setMountedFace(0);
-      vessel = await openNodeVessel({
-        hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS,
-        seatAsked: () => { void vessel.seatWorn(); },
-      });
-      front = serveUdsFront({ claim: vessel.storeClaim });
-      front.attach(makeUdsSeat({
-        standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
-        floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
-        mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
-        wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(),
-        wornCarries: (slug) => vessel.wornCarries(slug),
-        seatWorn: async () => { const out = await vessel.seatWorn(); if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`); },
-      }));
+      await stand();
       // The second face takes the seat once, so its daemon wiki holds a layer of its own from here on.
       await wear(1);
       expect(vessel.mountOrdinal(), "a face no wear ever seated takes the seat").toBe(1);
       await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([0]); }, { timeout: 60_000 });
     })).release;
+  const openKeys = async (): Promise<void> => {
+    await custody.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+    await custody.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+  };
   return {
-    vessel: vessel!, root: ROOT, call, place, wear,
+    get vessel() { return vessel; }, root: ROOT, call, place, wear, openKeys,
+    dropKey: async (face) => { if (face === undefined) await custody.lock(); else await custody.lockFace((await custody.faceStanding({ ordinal: face }))!.custodyId); },
+    standAgain: stand,
     close: async () => { try { await front?.close(); await vessel?.teardown(); } finally { release(); rmSync(ROOT, { recursive: true, force: true }); } },
   };
 }

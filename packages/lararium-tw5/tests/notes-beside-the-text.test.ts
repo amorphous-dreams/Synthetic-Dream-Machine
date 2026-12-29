@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { deserializeCarrier } from "../src/deserializer.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { makeBesideStore } from "../src/beside-store.js";
+import { viewWiki } from "../src/wiki-view.js";
 import { followLandings } from "../src/modules/note-landing.js";
 import { DAEMON, MEME, rig } from "./door-rig.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -108,7 +108,7 @@ describe.skipIf(wikiSkip)(`a note beside the text${skipNote}`, () => {
   });
 
   test("a wiki that stands beside the face, holding the face's shadows alone, seats the margin and names itself", () => {
-    const beside = makeBesideStore(e.$tw as never).wiki as unknown as typeof e.wiki, tw = e.$tw as unknown as { Tiddler: new (fields: Record<string, string>) => never };
+    const beside = viewWiki(e.$tw as never, "camp").wiki as unknown as typeof e.wiki, tw = e.$tw as unknown as { Tiddler: new (fields: Record<string, string>) => never };
     for (const title of [SECTION, "draws"]) beside.addTiddler(new tw.Tiddler({ title, text: title === "draws" ? `${GLOBAL_IMPORT}<$let currentTiddler="${SECTION}" storyTiddler="lar://camp/x" lar-wiki="camp"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/html" $mode="block"/></$let>` : "The section holds a stone." }));
     beside.addTiddler(new tw.Tiddler({ title: N1, "note-of": SECTION, "annotate-text": "holds a stone", text: "camp's own note" }));
     const html = beside.renderTiddler("text/html", "draws") as string;

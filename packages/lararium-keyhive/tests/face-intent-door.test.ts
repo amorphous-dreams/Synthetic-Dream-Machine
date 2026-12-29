@@ -11,7 +11,7 @@ import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-sc
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { faceDoors } from "../src/face-doors.js";
+import { facesOpening, faceDoors } from "../src/face-doors.js";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, requestFaceJoin, witnessedStandings } from "../src/face-intent-door.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { kairosActEffect } from "../src/kairos-act.js";
@@ -952,5 +952,31 @@ describe("a face leaves a thing for a sibling face at once (a-face-leaves-things
     expect(paid.mock.calls[0]![0]).toMatchObject({ title: "Left note", fields: { modifier: "face-b" } });
     const idStale = await vow(left("Stale note"));
     expect(await door.outcomeOf(idStale)).toMatchObject({ status: "refused", detail: expect.stringMatching(/base-stale/) });
+  });
+});
+
+describe("a leave waits for the faces still opening", () => {
+  test("the wait lasts through every opening of the face it names, or of any face, and a refused one ends it", async () => {
+    const opening = facesOpening(), order: string[] = [], engineer = (group: string) => group === "engineer";
+    await opening.ended(engineer);
+    const first = opening.begin("engineer"), second = opening.begin("engineer");
+    const waits = opening.ended(engineer).then(() => { order.push("reads the door"); });
+    await opening.ended((group) => group === "referee");
+    order.push("another face answered");
+    first(); await settle();
+    order.push("the first stand ended");
+    const third = opening.begin("engineer");
+    second(); await settle();
+    order.push("the second stand ended");
+    third(); await waits;
+    expect(order).toEqual(["another face answered", "the first stand ended", "the second stand ended", "reads the door"]);
+    const anyone = opening.begin("referee"); let all = false;
+    const everybody = opening.ended(() => true).then(() => { all = true; });
+    await settle(); expect(all, "a wait for any face waits for each").toBe(false);
+    anyone(); await everybody;
+    const failing = (async () => { const stood = opening.begin("engineer"); try { await settle(); throw new Error("no planes"); } finally { stood(); } })().catch(() => {});
+    await opening.ended(engineer);
+    order.push("the failed stand let go"); await failing;
+    expect(order.at(-1)).toBe("the failed stand let go");
   });
 });

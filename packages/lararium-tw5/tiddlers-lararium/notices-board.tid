@@ -1,0 +1,34 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/notices-board
+tags: $:/tags/PageTemplate
+list-after: $:/core/ui/PageTemplate/alerts
+type: text/vnd.tiddlywiki
+caption: the house's notices
+
+<!-- The house's notices: every alert tiddler that carries `alert-kind` (a page that still stands, copies of one's own, words the
+     house covered, a landing that failed, a `far-write` a wiki beside did not take, a `far-stays` page that a wiki beside
+     kept after a delete or a refused rename), and every alert a wiki beside raises
+     (`lar.far.alerts`). The corner counts them on a quiet mark (templates/hud/glyph); this board draws them
+     only after a person's press there, each through the core's own alert template, so each keeps its own buttons and its close.
+
+     A NOTICE NEVER COVERS WHAT A PERSON WORKS ON. A press lists the notices it opens over (`$:/temp/lares/notices-open`). A notice
+     that arrives later stands outside that list, so the board shuts and the mark counts it, as the wait board does. -->
+\whitespace trim
+<$let _unseen={{{ [all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]] [lar.far.alerts[]] -[list[$:/temp/lares/notices-open]] +[count[]] }}}>
+<%if [[$:/temp/lares/notices-open]is[tiddler]] :filter[<_unseen>match[0]] %>
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]] [lar.far.alerts[]] +[limit[1]]" variable="-">
+<div class="lar-notices-board" role="region" aria-label="the house's notices">
+<$list filter="[all[shadows+tiddlers]tag[$:/tags/Alert]has[alert-kind]!is[draft]sort[]]">
+<div class="lar-notice" data-lar-alert-kind={{!!alert-kind}}><$transclude $tiddler="$:/core/ui/AlertTemplate" $mode="block"/></div>
+</$list>
+<!-- A wiki beside draws its notices inside its own scope, so each close button removes the notice in that wiki. -->
+<$list filter="[lar.far.alerts[]lar.far.wiki[]]" variable="word">
+<$lar-wiki address={{{ [<word>addprefix[lar://]addsuffix[/]] }}}>
+<$list filter="[all[tiddlers]tag[$:/tags/Alert]!is[draft]]">
+<div class="lar-notice" data-lar-alert-kind={{!!alert-kind}} data-lar-wiki=<<word>>><div class="lar-notice-of"><$text text={{{ [<word>addprefix[in ]addsuffix[:]] }}}/></div><$transclude $tiddler="$:/core/ui/AlertTemplate" $mode="block"/></div>
+</$list>
+</$lar-wiki>
+</$list>
+</div>
+</$list>
+<%endif%>
+</$let>

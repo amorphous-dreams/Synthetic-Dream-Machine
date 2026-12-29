@@ -1479,7 +1479,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     });
     // A local process can name its own hand; this device's click carries the operator's gesture.
     const who = { kind: "hand" as const, id: atom.key };
-    const api = promotePanelApi({ who, boardDoor,
+    const api = promotePanelApi({ who, boardDoor, reload: (wiki) => Promise.resolve(wiring.restart(wiki)),
       // Each face approves into the wikis it runs awake here, its daemon wiki first.
       wikis: async () => [...new Set(["daemon", ...vmManager.inspect().filter((slot) => slot.temperature === "wela" && hatOfWikiId(slot.wikiId) === face.hearth).map((slot) => hatSlugOf(slot.wikiId) ?? slot.wikiId)])],
       promotionsFor: (wiki) => promotions({ wiki, ...stores, who, items: () => wiring.itemsOf(wiki), board: wiring.board, cas,
@@ -1657,10 +1657,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const availableBags = [BAG_IDS.lararium, BAG_IDS.crossroads]
       .filter((b) => !inRecipe.has(b));
     for (const face of only === undefined ? facesOnPages() : [only]) {
-      const catalog = catalogOf(face), named = wikisNamed(catalog);
+      const catalog = catalogOf(face), named = wikisNamed(catalog), handed = handedWikisOf(catalog);
       paintPanel(face, "switcher-state", {
         wikis:         [...new Set([...named, ...active])].join(" "),
-        names:         wordsInVessel(named, handedWikisOf(catalog)),
+        names:         wordsInVessel(named, handed),
+        handed,
         active:        active.join(" "),
         held:          [...wikiActivation.held(BROWSER_WIKI_HOLDER)].join(" "),
         surface:       islands.shownBy(face),
@@ -2521,6 +2522,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         board: () => board.doc(),
         readBytes: readCasBlobFromOpfs,
         promoted: promotes.promotedFor,
+        aside: promotes.asideFor,
       });
       // R4 — TWO WIKIS IN ONE VESSEL: each mount resolves its OWN recipe's plugin-offerings
       // through the selector + OPFS CAS (`island-plugins`), never one vessel-wide
@@ -2580,7 +2582,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         repo,
         binding: { resolveBinding: (...ask) => bindings!.pageSeat.resolveBinding(...ask) }, pool: () => vmManager,
         floorDocument: assembly.islandHandle.url, floorCid: floorOf,
-        plugins: (island) => ({ lookup: offeringLookup(board.doc()), readBytes: readCasBlobFromOpfs, coreHash: serving.coreHash(assembly.coreHash), islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs), promoted: () => promotes.promotedFor(island) }),
+        plugins: (island) => ({ lookup: offeringLookup(board.doc()), readBytes: readCasBlobFromOpfs, coreHash: serving.coreHash(assembly.coreHash), islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs), promoted: () => promotes.promotedFor(island), aside: () => promotes.asideFor(island) }),
       });
       // Wire the pool through the SHARED residency factory: resolveWikiSpec (the UNKNOWN-grain
       // branch of the true multi-wiki swap) + the activation-on-reference cap (browser's minimal

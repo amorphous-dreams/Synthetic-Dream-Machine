@@ -27,6 +27,8 @@ export function promoteClass(item: Promotable): PromoteClass[] {
   if (normalizedMimeType(f["type"] ?? "") === "application/wasm") classes.push("wasm");
   return classes;
 }
+/** Whether a boot defines or runs this tiddler as code: a module, a plugin whose modules TiddlyWiki unpacks, or a StartupAction. */
+export const promoteRuns = (item: Promotable): boolean => promoteClass(item).some((c) => c === "module-type" || c === "plugin" || c === "startup-action");
 export const promotePreloadEntry = (item: Promotable): Record<string, string> => ({ ...item.fields, title: item.title, text: item.text });
 export const promotePreloadBytes = (item: Promotable): Uint8Array => canonicalJsonBytes(promotePreloadEntry(item));
 export const promoteDigest = (item: Promotable): string => sha256HexBytesSync(promotePreloadBytes(item));

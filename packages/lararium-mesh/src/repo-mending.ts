@@ -11,7 +11,8 @@
  */
 import { diff, getHeads, hasHeads, type Doc } from "@automerge/automerge";
 import type { DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
-import { BackendError, type DocumentAddress, type DocumentBackend, type RecordBatch } from "./document-backend.js";
+import { BackendError, restsOrWaits, type DocumentAddress, type DocumentBackend, type RecordBatch } from "./document-backend.js";
+import { mergeGuarded } from "./prototype-key-shore.js";
 
 type Handle = DocHandle<Record<string, unknown>>;
 type Callable = Record<string, (...args: unknown[]) => unknown>;
@@ -77,7 +78,7 @@ export function mendingBackend(backend: DocumentBackend, ids: { idAt(address: st
     const letGo = repo.removeFromCache.bind(repo), flush = repo.flush.bind(repo), shutdown = repo.shutdown.bind(repo);
     /** Documents on their way out: the library flushes each as it goes, and that flush tries nothing again. */
     const leaving = new Set<DocumentAddress>();
-    const evict = (documentId: DocumentId): Promise<void> => { const id = ids.addressOf(documentId); leaving.add(id); return letGo(documentId).finally(() => { leaving.delete(id); }); };
+    const evict = (documentId: DocumentId): Promise<void> => { const id = ids.addressOf(documentId); leaving.add(id); return restsOrWaits(letGo(documentId)).finally(() => { leaving.delete(id); }); };
 
     /** Hand the store what it refused. A batch leaves the list only once it rests. */
     const pour = async (id: DocumentAddress): Promise<void> => {
@@ -98,7 +99,7 @@ export function mendingBackend(backend: DocumentBackend, ids: { idAt(address: st
       const fresh = await repo.find<Record<string, unknown>>(documentId) as Handle;
       if (fresh === old) throw new Error(`the document ${documentId} did not close, so it opens on the next ask`);
       const before = old.doc()!, was = getHeads(before);
-      const merged = hasHeads(fresh.doc()!, was) ? Promise.resolve() : fresh.merge(old);
+      const merged = hasHeads(fresh.doc()!, was) ? Promise.resolve() : mergeGuarded(fresh, old, "a faulted document opens again");
       follow(old, fresh, before, was);
       closed.delete(id); shut.delete(id);
       await merged;

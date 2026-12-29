@@ -511,23 +511,23 @@ export function faceJoinNonce(atomKey: string, audience: { readonly mode: string
   return audience.mode === "pinned" && audience.atom ? `${atom}:${audience.atom.toLowerCase()}` : atom;
 }
 
-/** One face's intent plane as the shore's vow reaches it: its group, its plane, and the atom on this vessel that signs and answers. */
+/** One face's intent plane as a vow reaches it: its group, its plane, and the atom on this vessel that signs and answers. */
 export interface FaceVowSeat { readonly group: string; readonly plane: DocHandle<LarDoc>; readonly atom: IntentSigner }
 
-/** A write the island shore hands the plane (`ShoreVotum` in @lararium/tw5): the holder, the vower, the door verb and its arguments. */
+/** A write one face vows onto another's plane (the `leave` door): the holder, the vower, the door verb and its arguments. */
 export interface ShoreVowInput {
   readonly holder: string; readonly vower: string | null;
   readonly verb: ShoreVotumVerb; readonly args: Readonly<Record<string, unknown>>; readonly act: string;
 }
 
 /**
- * CUSTODY FACE AGAINST FACE (comms-ux-enacts landing 13): the shore's vow, written as a votum on the HOLDER's own intent plane,
+ * CUSTODY FACE AGAINST FACE (comms-ux-enacts landing 13): one face's vow, written as a votum on the HOLDER's own intent plane,
  * pinned to the holder's atom on this vessel, so the holder's own door drains it under mayAct and pays it through its declared
  * door verb (`tiddler-put` / `tiddler-delete` / `tiddler-rename`, idempotent: the base a write carries, or the votum's own mark in the change, makes a second answer converge). THE VOWER
  * SIGNS ITS OWN WORD: its atom signs the holder, the verb and the arguments (`vowShoreVotum`), and the drain checks that proof
  * and the vower's own grant on the bag before it pays (`readShoreVotum`), so the plane never reads a vow as the holder's own
  * assent. The act rides the arguments, so the outcome answers by which act. A holder or a vower no seat of this vessel reaches
- * refuses by name and lands nothing (the shore keeps the write owed on its alert rail).
+ * refuses by name and lands nothing.
  */
 export function faceShoreVow(input: { readonly seatOf: (holder: string) => FaceVowSeat | null; readonly vowerOf: (vower: string | null) => IntentSigner | null; readonly verbs: IntentVerbRegistry }): (votum: ShoreVowInput) => Promise<string> {
   return async (votum) => {

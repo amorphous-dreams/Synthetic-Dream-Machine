@@ -32,7 +32,7 @@ import {
   islandShore, wordsOwed, WORDS_OWED_VERB, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
-  bindShoreCustody, wikiWearsFace, startKairosBridge,
+  wikiWearsFace, startKairosBridge,
   askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
@@ -162,7 +162,7 @@ import { kahuReachSourceOf, sentinelSeat } from "./kahu-reach-source.js";
 export class WorkingLayerAttachRefusal extends Error {
   constructor(slot: string, cause: unknown) {
     const detail = cause instanceof Error ? cause.message : String(cause);
-    super(`[daemon] WorkingLayerAttachRefusal: working layer "${slot}" could not attach (${detail}); start the vessel again from a fresh store (delete its store directory by hand), which re-seeds every document from the bags.`);
+    super(`[daemon] WorkingLayerAttachRefusal: working layer "${slot}" could not attach (${detail}); nothing here gets deleted: cure the cause this line names, then stand the vessel again.`);
     this.name = "WorkingLayerAttachRefusal";
   }
 }
@@ -362,25 +362,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     evict: (ctx, ids) => { for (const id of ids) void ctx.repo.removeFromCache(id as never).catch(() => {}); },
     onStop: (stop) => { stops.push(stop); }, log: (line) => console.log(`[daemon] ${line}`),
   });
-  const seatShoreCustody = (ctx: IslandContext, worn: string): void => {
-    wikiWearsFace(ctx.tw5, worn);
-    bindShoreCustody(ctx.tw5, {
-      // WHAT THE HOUSE KNOWS TODAY: a bag the worn face's own composition mounts writable is its own write; a bag the lit set
-      // resolves as another lit face's own lane (its vessel state naming that face the owner) belongs to that face. A shared
-      // wiki's working layer steward is named by no record this island reads, so such a bag answers no holder here (the write stands
-      // as the face's own, and its cap decides at the store).
-      holderOf: async (bag, face) => {
-        if (ctx.composite.writableStoreForBag(bag)) return null;
-        for (const sibling of litSiblings.values()) {
-          if (sibling.personaGroupId === face || typeof sibling.handleIndex !== "number") continue;
-          const lane = await litFaceTargetOf(ctx)(sibling.handleIndex, bag).catch(() => null);
-          if (lane && lane.owner === sibling.handleIndex) return sibling.personaGroupId;
-        }
-        return null;
-      },
-      vow: vota.shoreVow(),
-    });
-  };
   /** A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null). */
   const wikisOfAsker = (ctx: IslandContext) => async (at: { readonly presenter?: string }): Promise<FaceWikis | null> => {
     const handleIndex = callingFace(at)?.handleIndex;
@@ -1127,6 +1108,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     },
     onHostMessage: (msg, ctx) => {
       const face = bareKey(msg.type === "daemon:face-lit" ? msg.entry.atom.key : msg.atomKey);
+      const opened = msg.type === "daemon:face-lit" ? vota.opens(msg.entry.personaGroupId) : undefined;
       const change = (faceChanges.get(face) ?? Promise.resolve()).then(async () => {
         if (msg.type === "daemon:face-lit") {
           try { await lightJoinedFace(msg.entry, ctx); }
@@ -1161,7 +1143,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       });
       const tail = change.catch(() => {});
       faceChanges.set(face, tail);
-      void tail.then(() => { if (faceChanges.get(face) === tail) faceChanges.delete(face); });
+      void tail.then(() => { opened?.(); if (faceChanges.get(face) === tail) faceChanges.delete(face); });
       return change;
     },
     // THE COMPOSITION'S CLOSE DROPS EVERY ENGINE POOL: no clock expires an engine, so the island's own teardown closes each
@@ -1199,7 +1181,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const faceJoinVia = (args: unknown, at: { readonly intentId: string; readonly pinnedAtom: string }): Promise<unknown> =>
           faceJoin ? faceJoin((args ?? {}) as Record<string, unknown>, at) : Promise.reject(new VerbRefusal("waking-floor", "face-join: lightAFace before admitting another atom"));
         await vota.standWorn(ctx, seatStand, new Map([["face-join", faceJoinVia]]), ({ atom, plane, group }) => {
-          seatShoreCustody(ctx, group);
+          wikiWearsFace(ctx.tw5, group);
           paintIntentCap = () => {
             if (intentVerifier) void intentVerifier.verify({ presenter: atom.key, bagUrl: intentsBag, access: "read", channel: "local" })
               .then((proof) => ctx.tw5.setTiddler({ title: INTENT_VIEW_CAP, text: proof.ok ? "1" : "0" }))
@@ -1225,6 +1207,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       for (const face of daemonAuth.joinedFaces ?? []) {
         const key = bareKey(face.atom.key), after = prior;
         lightRefused.delete(key);
+        // Its light and its door open as one: a leave that names this face waits for both.
+        const opened = vota.opens(face.personaGroupId);
         const lit = onFaceQueue(key, async () => {
           await after;
           try { await bootWait(`island-face-${typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12)}`, "a joined face's light: its keyhive boot, its bags' registration and its archive's rest", lightJoinedFace(face, ctx)); }
@@ -1249,7 +1233,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           try { await vota.standSibling(face, ctx); }
           catch (error) { console.log(`[daemon] face ${key.slice(0, 12)}… stands no intent door: ${String(error)}`); }
           vota.doors.turn(key);
-        });
+        }).finally(opened);
       }
       // The Kahu predicate stands in the verifier as well: a verb routed into a wiki island clears its cap HERE.
       intentVerifier = houseVerifier({

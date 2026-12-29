@@ -268,6 +268,31 @@ describe("W2d — the commit seam over the pool's git history", () => {
     expect(git("show", "--name-only", "--format=", "HEAD")).toBe("bags/daemon/memory/heron.tid");
   });
 
+  test("RED: a face that turns away waits on no commit: the leave answers while the pool's own hook still runs, and a second sitting on that tree commits behind the first", async () => {
+    initPool();
+    const gate = join(dirname(pool), "hook-ends");
+    writeFileSync(join(pool, ".git", "hooks", "pre-commit"), `#!/bin/sh\nwhile [ ! -e '${gate}' ]; do sleep 0.05; done\n`, { mode: 0o755 });
+    const sitting = async (name: string, lines: string[]): Promise<ReturnType<WatchCore["armFacePoolWatch"]>> => {
+      const host = wc.armFacePoolWatch({ pool, watch: fakeWatch().watch, cookie: async () => true, log: (l) => lines.push(l), ports: { catchUp: async () => {}, wave: async () => {} } });
+      await host.armed;
+      put(`bags/daemon/memory/${name}.tid`, tid(name));
+      return host;
+    };
+    const first: string[] = [], second: string[] = [];
+    await (await sitting("heron", first)).leave("lock");
+    expect(first.filter((l) => l.includes("the sitting closes")), "the hook still runs").toEqual([]);
+    await (await sitting("egret", second)).leave("lock");
+    let sealed = false;
+    const rests = wc.sittingsSealed().then(() => { sealed = true; });
+    await settle();
+    expect(sealed, "a vessel that goes down waits the commits out").toBe(false);
+    writeFileSync(gate, "");
+    await rests;
+    for (const lines of [first, second]) expect(lines.filter((l) => l.includes("the pool commits")), lines.join("\n")).toHaveLength(1);
+    expect(git("log", "--format=%s").split("\n")).toHaveLength(2);
+    expect(git("ls-files").split("\n").sort()).toEqual(["bags/daemon/memory/egret.tid", "bags/daemon/memory/heron.tid"]);
+  });
+
   test("a pool with no history commits nothing, by name", async () => {
     put("bags/daemon/memory/heron.tid", tid("memory/heron"));
     expect(await wc.poolCommitSeam(pool, "down")).toEqual({ committed: false, why: "no-pool-history" });

@@ -11,7 +11,7 @@
  * caller names exactly as it names a refusal on the direct path.
  */
 
-import { owedLine } from "./verb-result.js";
+import { owedLine } from "./house-reading.js";
 import { wardTicketFor } from "./ward-door.js";
 import { VesselUnavailable, VESSEL_LOCKED, PLACE_FACELESS } from "@lararium/mesh/answer-home";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";

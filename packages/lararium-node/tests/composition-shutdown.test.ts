@@ -89,12 +89,11 @@ describe("composition shutdown owns its last wave and store", () => {
     })).rejects.toMatchObject({ storeClosed: false, errors: [boot, close] });
   });
 
-  test("the vessel owns dial, sibling, keeper and overtaken mint disposal", () => {
+  test("the vessel owns dial, sibling and overtaken mint disposal", () => {
     expect(vessel).toContain('phase: "signers", down: dropCompositionSessions');
     expect(vessel).toContain("for (const group of [...siblings.keys()]) dropSiblingSession(group)");
     expect(vessel).toContain("ownDialPresentation(dialPresentationNow, dialSessions.table)");
     expect(vessel).toContain("dropDialPresentation?.()");
-    expect(vessel).toContain("for (const keeper of siblingBasesKeepers.values()) keeper.stop()");
     expect(vessel).toContain("if (!live()) { disposePresentation(); return; }");
     expect(vessel).toContain('what: "the face pool\'s watch", phase: "producers"');
     expect(vessel).toContain('what: "the role caps", phase: "signers"');

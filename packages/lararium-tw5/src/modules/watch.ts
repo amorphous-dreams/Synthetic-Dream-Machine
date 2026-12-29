@@ -35,6 +35,7 @@ module-type: startup
  */
 // THE LEND COMES FIRST: this module's imports hash at load, before `modules/host-globals` runs its startup lend.
 import "../host-globals-now.js";
+import { leaveTheWalk } from "../leave-the-walk.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { answerDigestOf } from "../filter-page.js";
@@ -135,7 +136,8 @@ export class WatchBook {
   private readonly quiet = new Set<string>();
   /** Every filter run the book made, across its watches. */
   runs = 0;
-  private readonly listener = (changed: ChangeMap): void => this.heard(changed);
+  private closed = false;
+  private readonly listener = (changed: ChangeMap): void => { if (!this.closed) this.heard(changed); };
 
   constructor(private readonly wiki: WatchWiki) {
     wiki.addEventListener("change", this.listener);
@@ -186,8 +188,9 @@ export class WatchBook {
 
   /** Stop hearing the wiki: every watch drops with its record. */
   close(): void {
+    this.closed = true;
     for (const id of this.ids()) this.end(id);
-    this.wiki.removeEventListener?.("change", this.listener);
+    leaveTheWalk(this.wiki, this.listener);
   }
 
   /** The titles a watch's `until` answers over its view, counted as a run. */

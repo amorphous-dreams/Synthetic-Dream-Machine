@@ -1,13 +1,9 @@
 /**
  * unsent-writes — THE WRITES THIS PAGE STILL OWES THE HOUSE, kept where the next page finds them.
  *
- * The page's vessel and its wiki islands run in workers the page built, and they end with the page. A write crosses a tick of
- * the wiki, two worker hops and the island's own rest before `port:written` answers it; a reload, a closed tab or a tab the
- * phone ends inside that road took the write with it. So the port adaptor keeps each title's word here in the turn the store
- * takes it (`GlassJournal`, `glass-port-adaptor.ts`), drops it at the island's answer, and the next page sends what still rests.
- * A write the house refused rests with its code (`refused`) and the titles refused beside it (`beside`): the next page shows it and
- * sends it at a person's word alone. A refused save too large for the store keeps a small entry with no words (`lost`, their weight in
- * bytes), so the next page still says which tiddler the house refused and that its words left with the page.
+ * NO ADAPTOR KEEPS A WORD HERE: a wiki beside the face sends each save by the house's call, and a save that waits rests in the page's
+ * memory (`far-writes.ts`). This module holds what an earlier page kept, counts what waits for other faces, and leaves with the
+ * page's entry that stands it.
  *
  * THE STORE: `localStorage`, since a write to it completes in the turn that asks, with no event to wait on. One key holds one
  * title's latest word: `lares:unsent:<tab>:<wiki>:<title>`, with `@<face>` ahead of the wiki where the page's port stood
@@ -28,13 +24,19 @@
  * sent later would overwrite a newer one, and no next page knows whether the house took it; a browser without Web Locks sends its own tab's writes and takes no other's, and
  * there a duplicated tab shares its twin's name.
  */
-import type { GlassJournal } from "@lararium/tw5/page";
+import type { PortWriteRecord } from "@lararium/mesh/record-port";
 import { claimTabName, documentTabClaim, tabLockName, type TabClaim } from "./tab-name.js";
 
 const PREFIX = "lares:unsent:";
 const TAKE_LOCK = "lares:unsent-take";
 
-type Kept = ReturnType<GlassJournal["read"]>[number];
+/** One write at rest. `refused` names the code the house turned it down with, `beside` the titles refused with it, `lost` the bytes of words that rested nowhere. */
+export type Kept = PortWriteRecord & { readonly refused?: string; readonly beside?: readonly string[]; readonly lost?: number };
+export interface UnsentJournal {
+  read(): readonly Kept[];
+  keep(record: Kept): void;
+  drop(title: string): void;
+}
 
 /** The few lock calls this module makes, as `navigator.locks` offers them. */
 export interface UnsentLocks {
@@ -51,7 +53,7 @@ export interface UnsentWritesEnv {
   readonly claim?: () => Promise<TabClaim>;
 }
 
-const NONE: GlassJournal = { read: () => [], keep: () => {}, drop: () => {} };
+const NONE: UnsentJournal = { read: () => [], keep: () => {}, drop: () => {} };
 const ORDINAL = "lares:unsent-face:";
 /** An encoded face or wiki word holds no colon and no `@`, so the `@` segment reads as a face alone. */
 const keyOf = (tab: string, face: string, wiki: string, title: string): string => `${PREFIX}${tab}:${face === "" ? "" : `@${encodeURIComponent(face)}:`}${encodeURIComponent(wiki)}:${title}`;
@@ -79,7 +81,7 @@ const recordOf = (text: string | null, title: string): Kept | null => {
 
 /** One journal per wiki, and every edit this tab still holds, by the wiki it names (`left`): the line lists those of a wiki no port here serves. */
 export interface UnsentWrites {
-  (wiki: string): GlassJournal;
+  (wiki: string): UnsentJournal;
   left(): { readonly wiki: string; readonly title: string; readonly refused?: string }[];
   /** This page's face stands at ordinal `h` in the faces list. */
   seat(h: number): void;
@@ -126,7 +128,7 @@ export async function standUnsentWrites(env: UnsentWritesEnv = {
     try { record = recordOf(local.getItem(key), at.title); } catch { /* unreadable: its wiki's own read drops it */ }
     return record ? [{ wiki: at.wiki, title: at.title, ...(record.refused === undefined ? {} : { refused: record.refused }) }] : [];
   });
-  return Object.assign((wiki: string): GlassJournal => ({
+  return Object.assign((wiki: string): UnsentJournal => ({
     read(): Kept[] {
       const kept: Kept[] = [];
       for (const key of keys()) {

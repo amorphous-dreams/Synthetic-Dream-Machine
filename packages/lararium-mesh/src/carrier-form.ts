@@ -2,7 +2,7 @@
  * carrier-form — THE ONE DEFINITION OF A RECORD'S CARRIER FORM, and the carrier identity hashed over it.
  *
  * A record's carrier identity (`carrierHash`, `crypto.ts`, tagged `sha256:<hex>`) names the bytes TW5 would write for the
- * record: the disk projector's Synced tree, the INGEST gate and the face bases compare it for every carrier, and an
+ * record: the disk projector's Synced tree and the INGEST gate compare it for every carrier, and an
  * override's fork base (`override-base.ts`) names it for the canon record the copy forked from. Two computations of those
  * bytes agree today and part the day one changes, so the form has one author: this file. It stands synchronous, engine-free
  * and host-neutral (node and browser import it alike), and it ports the pure half of `$tw.Tiddler` and the filesystem

@@ -1,7 +1,7 @@
 // DAM: imports the door call; holds the command's owed span and answered face.
 import type { HouseReading } from "../../house-reading.js";
 import { runDoor, type DoorPlan } from "../door-call.js";
-import { owedLine } from "../../verb-result.js";
+import { owedLine } from "../../house-reading.js";
 import type { ParsedArgs } from "../../parse-args.js";
 import { DoorUsage } from "../door-call.js";
 import { SpiritRefusal } from "@lararium/mesh/spirit-shrine";

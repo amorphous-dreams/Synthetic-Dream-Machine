@@ -18,6 +18,10 @@ type: text/vnd.tiddlywiki
      The fold's state rests page-local at `$:/temp/lares/search/<the page>`. Every other line stands as the core wrote it; a
      test pins the core body's digest (a-result-folds-its-sections).
 
+     IN OTHER WIKIS. Under the core's two lists, the pages of the wikis that stand beside answer by the same words, apart from
+     this wiki's own: they rest under their full address, which the core's lists pass by. A far wiki's system pages and drafts
+     stay out. The section draws only where one answers.
+
      COST. One more pass of the search for each of the two lists, to gather the sections that match; then for each entry a
      prefix test over that gathering, and the address reader over the few that pass. No draw reads a text. -->
 \procedure lar-result(list)
@@ -61,6 +65,20 @@ type: text/vnd.tiddlywiki
 <<lar-result list:"-secondaryList">>
 </$list>
 </$let>
+</$list>
+
+<$list filter="[<userInput>minlength[1]]" variable="ignore">
+<$list filter="[all[tiddlers]prefix[lar://]!prefix[lar:///]!search:title:literal[/#$%3A]!has[draft.of]search<userInput>limit[1]]" variable="ignore2">
+<div class="lar-far-results">
+//<small>In other wikis</small>//
+
+<$list filter="[all[tiddlers]prefix[lar://]!prefix[lar:///]!search:title:literal[/#$%3A]!has[draft.of]search<userInput>sort[title]limit[250]]" variable="hit">
+<$let word={{{ [<hit>removeprefix[lar://]split[/]first[]] }}}>
+<div class="tc-menu-list-item lar-far-hit" data-lar-address=<<hit>> style="white-space: normal; overflow-wrap: anywhere;"><$link to=<<hit>>><$text text={{{ [<hit>removeprefix[lar://]removeprefix<word>removeprefix[/]removeprefix[#]decodeuricomponent[]] }}}/></$link>&#32;<small><$text text=<<word>>/></small></div>
+</$let>
+</$list>
+</div>
+</$list>
 </$list>
 
 \end

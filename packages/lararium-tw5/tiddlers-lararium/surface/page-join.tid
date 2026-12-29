@@ -1,17 +1,8 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/page-join`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-caption   = "Join"
-role      = "The control panel's Join tab: a person brings a face from another browser here, or invites this one onto another"
-tags      = ["$:/tags/ControlPanel/Info"]
-title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-join"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lararium/tw5/ui/page-join"
-```
+title: lar:///ha.ka.ba/lararium/tw5/ui/page-join
+caption: Join
+role: The control panel's Join tab: a person brings a face from another browser here, or invites this one onto another
+surface-tags: $:/tags/ControlPanel/Info
+type: text/vnd.tiddlywiki
 
 \procedure join.typed(slot, hint)
 <$edit-text tiddler=`$:/temp/lares/join/$(slot)$` tag="textarea" default="" placeholder=<<hint>> class="tc-edit-texteditor"/>
@@ -104,7 +95,3 @@ They send you a reply. Paste it here, and your ward's passphrase signs their wel
 </$list>
 
 <<join.shown slot=`welcome`>>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KIJBGYt1CkixF0rnAJM7H3n3PLJh0Do-DutFAcXb0Xw`>>
-
-<<^ code=`&#x0004;` to=`?`>>

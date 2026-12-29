@@ -308,7 +308,7 @@ const hearthGroups = new Map<string, string>();
 export function stagedHearthRelation(root: string): string {
   // Persona zero's label (`config/face-labels/<F>.json`, handle 0); the toml index burned with the reorg.
   const dir = join(root, "config", "face-labels");
-  const relation = readdirSync(dir).filter((n) => n.endsWith(".json") && !n.endsWith(".bases.json"))
+  const relation = readdirSync(dir).filter((n) => n.endsWith(".json"))
     .map((n) => JSON.parse(readFileSync(join(dir, n), "utf8")) as { relation?: unknown; handleIndex?: unknown })
     .find((l) => l.handleIndex === 0 && typeof l.relation === "string")?.relation as string | undefined;
   if (!relation) throw new Error("no face label names persona zero's relation");

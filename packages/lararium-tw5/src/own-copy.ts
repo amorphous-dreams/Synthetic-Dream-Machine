@@ -55,7 +55,7 @@ const OWN_COPY = `\\function copies() [list[!!list]] :filter[lar.bag[]match<laye
 /** The words over pages a person deleted or renamed and may not take from the others. Hiding raises a mark in the person's own layer, so a page leaves the list as it leaves their view. */
 const STILL_STANDS = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
   `You deleted or renamed these pages, and they still stand. Others share them, and you may not take them away for everybody. You can hide them from your own view.</$list>` +
-  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-call $word="delete" title=<<currentTiddler>> way="kapae"/>Hide it from my view</$button></li></$list></ul></$let>`;
+  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-call $word="delete" title=<<currentTiddler>> way="kapae" family="true"/>Hide it from my view</$button></li></$list></ul></$let>`;
 
 /** The words over pages the wiki ships, deleted by a person who may write it. Hiding one there hides it from every reader, so the line offers no press for it. */
 const SHIPPED_STANDS = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +

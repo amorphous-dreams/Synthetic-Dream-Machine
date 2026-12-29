@@ -6,6 +6,7 @@ import { forwarderAt } from "../src/relink-caught.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { stand } from "../src/modules/draft-accept.js";
 import type { DraftAnswers } from "../src/draft-fork.js";
+import { wikiStateTitle } from "../src/beside-scope.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { BAGS, openDraft, peerWrite, remote, saveSequence, shore, stopShores, typeInto, type Rig } from "./wiki-shore-rig.js";
 
@@ -227,5 +228,30 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     stand({ wiki: k.a.wiki as never, rootWidget: { addEventListener: (type, hear) => { if (type === "lar-draft-accept") press = hear; } } });
     expect(press({ param: D, paramObject: { seen: ask("lar.draft.seen[]")[0]! } })).toBe(false); await k.a.rest();
     expect([ask("lar.draft.state[]"), ask("lar.draft.seen[]"), k.a.says(D)]).toEqual([["still"], [], "one\nTWO ana\nthree\nFOUR ben\n"]);
+  });
+
+  test("ANOTHER WIKI'S PAGE: a draft of it hears that page move, previews and accepts, and asks nothing while its wiki sleeps", async () => {
+    const k = await kitchen(), FAR = "lar://camp/#Soup", DF = `Draft of '${FAR}'`, { wiki } = k.a;
+    const open = (status: string) => wiki.addTiddler({ title: wikiStateTitle("camp"), status });
+    open("open"); wiki.addTiddler({ title: FAR, text: TEXT, caption: "old" });
+    openDraft(k.r, FAR, TEXT); wiki.addTiddler({ ...wiki.getTiddler(DF)!.fields, caption: "old" }); await k.a.rest();
+    typeInto(k.r, DF, "one\nTWO ana\nthree\nfour\n"); await k.a.rest();
+    expect([k.state(DF), k.fork(DF)?.page]).toEqual(["still", { text: TEXT, caption: "old" }]);
+    wiki.addTiddler({ title: FAR, text: "one\ntwo\nthree\nFOUR ben\n", caption: "ben" });
+    const answer = k.asks(DF);
+    expect([answer.state, answer.changed, answer.side("merged", "text")]).toEqual(["moved", ["caption", "text"], "one\nTWO ana\nthree\nFOUR ben\n"]);
+    expect(k.answers().accept(DF, answer.seen)).toBe(true); await k.a.rest();
+    expect([k.a.says(DF), k.state(DF)]).toEqual(["one\nTWO ana\nthree\nFOUR ben\n", "still"]);
+    wiki.deleteTiddler(FAR); expect(k.state(DF), "its wiki stands open without it").toBe("page-gone");
+    open("shut"); expect(k.state(DF), "nobody here can say").toBeUndefined();
+  });
+
+  test("ANOTHER WIKI'S PAGE: words laid down as a draft after a save that did not land begin at the page their hand saw", async () => {
+    const k = await kitchen(), FAR = "lar://camp/#Soup", DF = `Draft of '${FAR}'`, { wiki } = k.a;
+    wiki.addTiddler({ title: wikiStateTitle("camp"), status: "open" });
+    wiki.addTiddler({ title: FAR, text: "one\ntwo\nthree\nFOUR ben\n" });
+    k.answers().began(DF, { title: FAR, text: TEXT });
+    wiki.addTiddler({ title: DF, "draft.of": FAR, "draft.title": FAR, text: "one\nTWO ana\nthree\nfour\n" }); await k.a.rest();
+    expect([k.state(DF), k.asks(DF).side("merged", "text"), k.fork(DF)?.page]).toEqual(["moved", "one\nTWO ana\nthree\nFOUR ben\n", { text: TEXT }]);
   });
 });

@@ -4,9 +4,9 @@ import path from "path";
 import { readFileSync } from "fs";
 
 const root = new URL(".", import.meta.url).pathname;
-const meshExports = JSON.parse(readFileSync(path.resolve(root, "../lararium-mesh/package.json"), "utf8")).exports as Record<string, { import: string }>;
+const meshExports = JSON.parse(readFileSync(path.resolve(root, "../lararium-mesh/package.json"), "utf8")).exports as Record<string, { import: string } | null>;
 const meshReseated = Object.entries(meshExports).flatMap(([key, target]) => {
-  const seat = key === "." ? null : /^\.\/dist\/(.+)\.js$/.exec(target.import)?.[1];
+  const seat = key === "." ? null : /^\.\/dist\/(.+)\.js$/.exec(target?.import ?? "")?.[1];
   return seat && seat !== key.slice(2) ? [{ find: `@lararium/mesh/${key.slice(2)}`, replacement: path.resolve(root, "../lararium-mesh/src", `${seat}.ts`) }] : [];
 });
 

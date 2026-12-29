@@ -34,7 +34,7 @@ import { bareId as bareKey } from "./bare-id.js";
 import { intentDoorStandings } from "./board-dyad-reader.js";
 import { requireDyadReader, type DyadReader } from "./dyad-reader.js";
 import type { FaceBindings, SeatStand } from "./face-bindings.js";
-import { faceDoors, type FaceDoors } from "./face-doors.js";
+import { facesOpening, faceDoors, type FaceDoors } from "./face-doors.js";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, VotumWaits, type FaceIntentDoorPorts, type FaceVowSeat, type VotumOutcome } from "./face-intent-door.js";
 import { crossLeave, doorArgsOfVotum, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer, type PlaneRests } from "./face-leave.js";
 import { makeSeatSummons, standingOfReading } from "./face-seat-summons.js";
@@ -87,9 +87,9 @@ export interface FaceVotums<C> {
   readonly litFaces: () => FaceOrdinal[];
   /** Leave a thing for another face (`LeaveInput`). */
   readonly leave: (ctx: C) => (input: LeaveInput) => Promise<LeaveAnswer>;
-  /** The vow a writer lays on another lit face's plane, under its own atom. */
-  readonly shoreVow: () => ReturnType<typeof faceShoreVow>;
   readonly standSibling: (face: JoinedFaceAuth, ctx: C) => Promise<void>;
+  /** A face begins to open here; the returned call ends it. A leave waits for every opening before it reads a face as locked. */
+  readonly opens: (group: string) => () => void;
   readonly standWorn: (ctx: C, seat: SeatStand, effects: Effects, onSeated?: (at: WornVota) => () => void) => Promise<void>;
   /** The worn face's door heeds again, and its seat summons with it. */
   readonly heedWorn: () => void;
@@ -112,6 +112,8 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
    * names, re-checked here (`sibling-plane-mount`), and never turns the worn slot.
    */
   const intentDoors = faceDoors(ports.log);
+  /** The faces still opening, by PersonaGroup: a leave waits for them before it reads who stands lit. */
+  const opening = facesOpening();
   /**
    * CUSTODY FACE AGAINST FACE AT THE SHORE (comms-ux-enacts landing 13): each lit face's intent plane and its atom on this vessel,
    * by PersonaGroup, kept while its door stands. The daemon engine's shore reads them: a write that routes into a layer another
@@ -134,7 +136,14 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
   const vowLeave = async (entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: ShoreVotumVerb }, holderGroup: string): Promise<LeaveAnswer> => {
     const vow = shoreVow();
     let crossed: CrossAnswer;
-    try { crossed = await crossLeave({ vow, outcomeOf: async (holder, id) => leaveDoors.get(holder)?.outcomeOf(id) ?? { status: "owed" } }, holderGroup, entry); }
+    try { crossed = await crossLeave({ vow, outcomeOf: async (holder, id) => {
+      // A door that began again while its pass ran answered nothing: the one that stands now answers.
+      for (;;) {
+        await opening.ended((group) => group === holder);
+        const door = leaveDoors.get(holder), read: VotumOutcome = await door?.outcomeOf(id) ?? { status: "owed" };
+        if (read.status !== "owed" || leaveDoors.get(holder) === door) return read;
+      }
+    } }, holderGroup, entry); }
     catch (cause) {
       const detail = cause instanceof Error ? cause.message : String(cause);
       return { status: "refused", reason: /^([a-z][a-z0-9-]*):/.exec(detail)?.[1] ?? "votum-refused", detail };
@@ -166,6 +175,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
   const planeRestsOf = (ctx: C): PlaneRests => (plane) => ctx.repo.flush([plane.documentId]);
   const leaveOver = (ctx: C) => async (input: LeaveInput): Promise<LeaveAnswer> => {
     const vowerGroup = callingFace(input.ctx as { presenter?: string })?.personaGroupId;
+    if (vowerGroup && !vowSeats.has(vowerGroup)) await opening.ended((group) => group === vowerGroup);
     if (vowerGroup === undefined || vowerGroup === null || !vowSeats.has(vowerGroup)) {
       return { status: "refused", reason: "votum-vower-unseated", detail: "votum-vower-unseated: this call wears no face of this house that holds an atom to sign the leave, so nothing left; `lares wear` names the face to leave it as" };
     }
@@ -183,7 +193,12 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
     const act = leaveAct(input.face, input.ctx);
     const entry = { vowerGroup, bag, args: base, act, verb: input.verb };
-    const holderGroup = input.dark || input.ordinal === null ? null : groupOfLit(input.ordinal);
+    // THE LEAVE READS WHO STANDS LIT WHEN IT ACTS. The call that asks counted the lit faces as it began (`input.dark`), and a face beside the
+    // worn one may have lit since: a face with no seat here gets looked up again once every face still opening has ended. The sender's own
+    // opening stays out of that wait, since a leave its own door pays would hold the very pass its next door waits out.
+    const holderNow = (): string | null => input.dark || input.ordinal === null ? holderOfPet(input.face) : groupOfLit(input.ordinal);
+    let holderGroup = holderNow();
+    if (holderGroup === null || !vowSeats.has(holderGroup)) { await opening.ended((group) => group !== vowerGroup); holderGroup = holderNow(); }
     if (holderGroup === null || !vowSeats.has(holderGroup)) {
       // THE RECEIVING FACE STANDS LOCKED: the put rests, signed, on the sender's own plane and crosses when both stand lit.
       // `owed` answers only once the vessel's store holds the leave; a store that does not take it refuses, and nothing got left.
@@ -356,6 +371,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
     const attachDoor = async (): Promise<void> => {
       if (doorStop || doorAttaching || stopped || !auth.atom) return;
       doorAttaching = true;
+      const stood = opening.begin(group);
       try {
         const [intentsUrl, personaUrl] = [await catalog.urlOf(intentsBag), await catalog.urlOf(personaBagIdFor(group))];
         if (!intentsUrl || !personaUrl) return;
@@ -419,7 +435,7 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
         summon();
         doorStop = () => { stopSeated(); void intentDoors.drop(turnKey); personaPlane.off("change", wake); plane.off("change", summon); };
       } catch (error) { ports.log(`the face intent door waits: ${String(error)}`); }
-      finally { doorAttaching = false; }
+      finally { doorAttaching = false; stood(); }
     };
     const doorCatalog = await catalog.handle();
     const doorCatalogWake = (): void => { if (!doorStop) void attachDoor(); };
@@ -429,7 +445,10 @@ export function faceVotums<C extends { readonly repo: Repo }>(ports: FaceVotumPo
     void attachDoor();
   };
   return {
-    doors: intentDoors, litFaces, leave: leaveOver, shoreVow, standSibling: standSiblingDoor, standWorn, heedWorn: () => heedWorn(), flush: flushOwedLeaves,
+    doors: intentDoors, opens: opening.begin, litFaces, leave: leaveOver, standSibling: async (face, ctx) => {
+      const stood = opening.begin(face.personaGroupId);
+      try { await standSiblingDoor(face, ctx); } finally { stood(); }
+    }, standWorn, heedWorn: () => heedWorn(), flush: flushOwedLeaves,
     shows: (group) => leaveDoors.get(group)?.show ?? null,
     left: (group) => { vowSeats.delete(group); leaveDoors.delete(group); },
   };

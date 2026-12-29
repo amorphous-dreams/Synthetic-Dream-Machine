@@ -26,6 +26,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, basename, extname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { exportEntry, importOf } from "./exports-map.mjs";
 
 export const DEFAULT_ENTRY = "packages/lararium-web/src/page/entry.ts";
 export const FORBIDDEN_PACKAGES = ["@lararium/keyhive"];
@@ -87,20 +88,14 @@ function fileOf(base) {
   return null;
 }
 
-function exportTarget(entry) {
-  if (typeof entry === "string") return entry;
-  if (entry && typeof entry === "object") return entry.import ?? entry.default ?? entry.types ?? null;
-  return null;
-}
-
 /** A workspace package specifier's source file, or null. */
 function resolveWorkspace(pkg, subpath) {
   const key = subpath ? "./" + subpath : ".";
   let target = null;
   if (pkg.exports && typeof pkg.exports === "object" && !Array.isArray(pkg.exports) && Object.keys(pkg.exports).some((k) => k.startsWith("."))) {
-    target = exportTarget(pkg.exports[key]);
+    target = exportEntry(pkg.exports, key);
   } else if (key === ".") {
-    target = exportTarget(pkg.exports) ?? pkg.main;
+    target = importOf(pkg.exports) ?? pkg.main;
   }
   const candidates = [];
   if (target) {

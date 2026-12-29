@@ -53,7 +53,7 @@ import type {
   CreateAction,
   IngestCarrier,
 } from "@lararium/mesh/residency-actions";
-import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
+import { wikiSavingIn, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
 import { STAMP_FIELDS, withoutStamps, compareValue } from "@lararium/mesh/field-form";
@@ -2192,22 +2192,28 @@ async function forkingOverrideBase(access: BagAccess, workingBag: string): Promi
 /**
  * A FOLDER HOLDS WHOLE MEMES, AND A PERSON MENDED ONE SLOT. A wave into a working layer that names the canon its folder lay over
  * (`canonFloor`) lands each slot that says other words than that canon did, whole, over whatever canon says now; a slot that says the
- * same stays out, so no old copy of canon covers the new. A floor nobody here can open holds nothing back, and says so.
+ * same stays out, so no old copy of canon covers the new. EACH EDIT NAMES THE CANON IT BEGAN AS, read off that floor and never off canon
+ * now, so the glass weighs it for review where canon moved and rests quiet where it stood still; a slot the layer holds live keeps the
+ * base it named. A floor nobody here can open holds nothing back and names no base, and says so.
  */
 async function editsOver(access: BagAccess, action: IngestAction, resolveByCid: ActionHandlerOptions["resolveByCid"]): Promise<BagAccess> {
-  if (action.canonFloor === undefined || !isWorkingLayerBag(action.toBag)) return access;
-  const cidOf = resolveByCid ? await floorCidsAt(action.canonFloor, resolveByCid) : null;
+  const wiki = wikiSavingIn(action.toBag);
+  if (action.canonFloor === undefined || wiki === null) return access;
+  const cidOf = resolveByCid ? await floorCidsAt(action.canonFloor, wiki, resolveByCid) : null;
   if (cidOf === null) {
     console.warn(`[ingest] ${action.sourceUri} lay over canon ${action.canonFloor.slice(0, 12)}…, which rests in no store here: every slot of its files lands as an edit`);
     return access;
   }
-  /** Does `r` say what the canon beneath its folder said, stamps aside? */
-  const untouched = async (r: LarTiddlerRecord): Promise<boolean> => {
-    if (r.meta?.deleted === true) return false;
+  /** `r` as the edit it makes, naming its base; null where it says what the canon beneath its folder said, stamps aside. */
+  const editIn = async (store: LarTiddlerStore, r: LarTiddlerRecord): Promise<LarTiddlerRecord | null> => {
+    if (r.meta?.deleted === true) return r;
     const title = String(r.tiddler.title), cid = cidOf(title), bytes = cid === null ? null : await resolveByCid!(cid);
-    if (cid === null || !bytes) return false;
-    const plain = (record: LarTiddlerRecord): Record<string, unknown> => floorPlainForm(floorEntryOf(title, record)!).tiddler as Record<string, unknown>;
-    return wordsOf(plain(r)) === wordsOf(plain(openFloorEnvelope(bytes, cid)));
+    if (cid === null || !bytes) return r;
+    const began = openFloorEnvelope(bytes, cid), plain = (record: LarTiddlerRecord): Record<string, unknown> => floorPlainForm(floorEntryOf(title, record)!).tiddler as Record<string, unknown>;
+    if (wordsOf(plain(r)) === wordsOf(plain(began))) return null;
+    if (overrideBaseOf(r) !== null) return r;
+    const held = await store.get(title), own = held && held.meta?.deleted !== true ? overrideBaseOf(held) : null;
+    return { ...r, meta: { ...(r.meta ?? {}), ...(own !== null ? { [OVERRIDE_BASE_META]: own } : forkMarks(began)) } };
   };
   return {
     read: (bag) => access.read(bag),
@@ -2217,11 +2223,11 @@ async function editsOver(access: BagAccess, action: IngestAction, resolveByCid: 
       if (!store || bag !== action.toBag) return store;
       return new Proxy(store, {
         get(target, prop, receiver) {
-          if (prop === "put") return async (record: LarTiddlerRecord, ...rest: [ChangeOrigin, ...unknown[]]) => { if (!(await untouched(record))) await (target.put as (...a: unknown[]) => Promise<void>)(record, ...rest); };
+          if (prop === "put") return async (record: LarTiddlerRecord, ...rest: [ChangeOrigin, ...unknown[]]) => { const edit = await editIn(target, record); if (edit !== null) await (target.put as (...a: unknown[]) => Promise<void>)(edit, ...rest); };
           if (prop === "writeFamily" && typeof target.writeFamily === "function") {
             return async (puts: readonly LarTiddlerRecord[], ...rest: unknown[]) => {
-              const same = await Promise.all(puts.map(untouched));
-              return (target.writeFamily as (...a: unknown[]) => Promise<void>)(puts.filter((_, at) => !same[at]), ...rest);
+              const edits = await Promise.all(puts.map((record) => editIn(target, record)));
+              return (target.writeFamily as (...a: unknown[]) => Promise<void>)(edits.filter((edit) => edit !== null), ...rest);
             };
           }
           const v = Reflect.get(target, prop, receiver) as unknown;

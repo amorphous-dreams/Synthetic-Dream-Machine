@@ -11,7 +11,7 @@
  * slept, a checkout, an amend, a revert) names itself (`filesMovedSince`), and its carrier gets a look; so whichever commit answers
  * across a merge, its heads and its files speak of one moment.
  *
- * AN EDIT OF CANON OUTLIVES ITS HOUSE. A layer that lies over the house's canon names one thing more: the floor its files were drawn
+ * AN EDIT OF CANON OUTLIVES ITS HOUSE. The layer a wiki saves in names one thing more: the floor its files were drawn
  * over (`canon`, the floor's CID). A house founded again reads the folder in and asks that name where each slot began (`canonDrawnOver`).
  */
 
@@ -29,12 +29,12 @@ export interface SettledMark {
   readonly doc: string;
   readonly heads: readonly string[];
   readonly render: string;
-  /** The floor these files lay over, by CID, where the layer lies over the house's canon. */
+  /** The floor these files lay over, by CID, where a wiki saves in this bag. */
   readonly canon?: string;
 }
 
 const TRAILER = "Lares-Settled";
-/** The layer that holds the edits of the house's canon: the one whose closing line names the canon it lies over. */
+/** The layer that holds the edits of the house's canon. */
 export const CANON_EDITS: string = workingLayerOfCanon(LARARIUM_DOC_URI)!;
 const HEAD = /^[0-9a-f]{64}$/;
 

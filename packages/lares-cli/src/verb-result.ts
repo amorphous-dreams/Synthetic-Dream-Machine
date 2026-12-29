@@ -10,7 +10,7 @@
  */
 
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
-import { VESSEL_RISING } from "./house-reading.js";
+import { owedLine, VESSEL_RISING } from "./house-reading.js";
 
 export interface SubmitOptions {
   /**
@@ -61,16 +61,6 @@ export interface SubmitResult {
   readonly effectOf?: string;
   /** What the person still owes this device, each as one sentence. */
   readonly waits?: readonly string[];
-}
-
-/**
- * NO SILENT LOSS: a write whose answer says `rested: false` landed in the vessel's memory and nowhere else, and reads as this refusal
- * line; null where its words rest. A title no layer keeps (`restCode: "unrouted"`) owes nothing.
- */
-export function owedLine(output: Readonly<Record<string, unknown>>): string | null {
-  if (output["rested"] !== false || output["restCode"] === "unrouted") return null;
-  const why = typeof output["restWhy"] === "string" ? output["restWhy"] : "the vessel named no reason";
-  return `owed: the write stands in the house's memory and rests on no disk: ${why}. A stop before it rests loses it; keep your words and send them again.`;
 }
 
 export function summaryOutput(result: SubmitResult): Record<string, unknown> | undefined {

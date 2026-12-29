@@ -52,6 +52,18 @@ describe("the hand's click", () => {
   });
 });
 
+describe("the wiki loads what the hand changed", () => {
+  test("a commit, a drop and an orphan dropped each reload the named wiki; a kept orphan, a raise and a lower ask for none; a reload that fails leaves the act standing and says why", async () => {
+    const seen: string[] = [], door = { promote: async () => ({ digest: D }), unpromote: async () => {}, decideOrphan: async () => {} } as never;
+    const over = (reload: (wiki: string) => Promise<unknown>) => promotePanelApi({ who: HAND, wikis: async () => [], promotionsFor: () => door, boardDoor: { kapae: async () => ({}) } as never, reload });
+    const a = over(async (wiki) => { seen.push(wiki); });
+    await a.commit("daemon", D); await a.drop("garden", D); await a.orphan("side", D, "drop");
+    await a.orphan("kept", D, "keep"); await a.raise("raised", D); await a.lower("lowered", D);
+    expect(seen).toEqual(["daemon", "garden", "side"]);
+    expect(await over(async () => { throw new Error("no room"); }).commit("daemon", D)).toEqual({ digest: D, restart: "failed", reason: "no room" });
+  });
+});
+
 describe("a quiet snapshot writes nothing at boot (the second-boot law: a boot mints no content head)", () => {
   test("RED: a snapshot with no rite waiting, promoted or shadowed anywhere reads quiet; CONTROL: a waiting rite, a promoted tiddler, a shadow or an error tiddler each read busy", async () => {
     const { isQuietSnapshot } = await import("../src/promote-panel-api.js");

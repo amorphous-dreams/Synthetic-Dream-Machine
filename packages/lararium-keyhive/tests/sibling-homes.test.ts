@@ -18,13 +18,13 @@ afterEach(async () => { for (const vessel of vessels.splice(0)) await vessel.clo
 /** One home's rest, which outlives each opening of it. */
 function resting(seed: number) {
   let archive: Uint8Array | null = null;
-  const pieces = new Map<string, Map<string, Uint8Array>>(), locks: [string, string][] = [], at = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
+  const disk = { full: false }, pieces = new Map<string, Map<string, Uint8Array>>(), locks: [string, string][] = [], at = (s: string) => pieces.get(s) ?? pieces.set(s, new Map()).get(s)!;
   const rests = (): HiveRests => ({
     archive: { read: async () => archive, swap: async (next) => { archive = Uint8Array.from(next); } },
-    pieces: { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); } },
+    pieces: { names: async (s) => [...at(s).keys()], read: async (s, n) => at(s).get(n) ?? null, write: async (s, n, p) => { if (disk.full) throw new Error("ENOSPC: no space left on device"); at(s).set(n, Uint8Array.from(p)); }, drop: async (s) => { pieces.delete(s); } },
     folds: { read: async () => [], write: async () => {}, drop: async () => {} }, locks: { all: async () => [...locks], add: async (s, l) => { locks.push([s, l]); } }, close: () => {},
   });
-  return { rests, lit: (circle?: string): HomeLit => ({ seed: async () => new Uint8Array(32).fill(seed), rests: rests(), ...(circle === undefined ? {} : { circle }) }) };
+  return { disk, rests, lit: (circle?: string): HomeLit => ({ seed: async () => new Uint8Array(32).fill(seed), rests: rests(), ...(circle === undefined ? {} : { circle }) }) };
 }
 const stand = async (place: HomeLit): Promise<VesselHives> => { const vessel = await standVesselHives(place, (_where, error) => { faults.push(error); }); vessels.push(vessel); return vessel; };
 const rest = async (vessel: VesselHives): Promise<void> => { vessels.splice(vessels.indexOf(vessel), 1); await vessel.close(); };
@@ -88,4 +88,58 @@ test("RED: a layer its own face shared outward answers for that face first on a 
   expect(layer).toMatchObject({ url, owner: null });
   await expect.poll(async () => (await repo.find<Note>(url as never).catch(() => null))?.doc()?.["bread"] ?? null).toBe("the steward's");
   await repo.shutdown(); await wrote.shutdown();
+});
+
+test("RED: a document two lit faces hold stays open when the face it read through goes dark: a word written after reads back at the other's home", async () => {
+  const url = privateDocUrl("a realm's register"), docId = parseAutomergeUrl(url).documentId, at = addressOfDocument(docId);
+  const vessel = await stand(resting(0x81).lit()), own = await vessel.light("steward", resting(0x82).lit()), guest = await vessel.light("engineer", resting(0x83).lit());
+  await vessel.begins(docId, "steward");
+  const repo = openRepo({ backend: vessel.backend }), register = await repo.import<Note>(automergeSave(pinnedDoc<Note>({ bread: "the steward's" })), { docId });
+  await repo.flush();
+  const address = await own.backend.locks(at);
+  await own.hive.meet(await guest.hive.card()); await guest.hive.meet(await own.hive.card());
+  await own.hive.seat(address[0]!, guest.hive.id, "edit"); await own.backend.news();
+  await guest.backend.handed(at, address);
+  await expect.poll(async () => ({ ...await readAtRest(guest.backend, at) })).toMatchObject({ bread: "the steward's" });
+
+  await vessel.darken("steward");
+  await register.change((d) => { d["salt"] = "written with the steward dark"; });
+  await repo.flush();
+  expect(await readAtRest(guest.backend, at)).toMatchObject({ bread: "the steward's", salt: "written with the steward dark" });
+  await repo.shutdown();
+});
+
+test("RED: a document one face alone holds waits while that face sleeps: the same handle writes again once the face lights, and a word refused meanwhile rests then", async () => {
+  const url = privateDocUrl("a register one face holds"), docId = parseAutomergeUrl(url).documentId, at = addressOfDocument(docId), steward = resting(0x92);
+  const vessel = await stand(resting(0x91).lit());
+  await vessel.light("steward", steward.lit());
+  await vessel.begins(docId, "steward");
+  const repo = openRepo({ backend: vessel.backend }), register = await repo.import<Note>(automergeSave(pinnedDoc<Note>({ bread: "the steward's" })), { docId });
+  await repo.flush();
+
+  await vessel.darken("steward");
+  await expect((async () => { await register.change((d) => { d["oil"] = "written in the dark"; }); })()).rejects.toThrow();
+  const again = await vessel.light("steward", steward.lit());
+  await vessel.begins(docId, "steward");
+  await register.change((d) => { d["salt"] = "written after the face lit again"; });
+  await repo.flush();
+  expect(await readAtRest(again.backend, at)).toMatchObject({ bread: "the steward's", oil: "written in the dark", salt: "written after the face lit again" });
+  await repo.shutdown();
+});
+
+test("RED: a document whose founding a full disk refused founds at the face's next home", async () => {
+  const url = privateDocUrl("a wiki the disk refused"), docId = parseAutomergeUrl(url).documentId, steward = resting(0xa2), vessel = await stand(resting(0xa1).lit());
+  await vessel.light("steward", steward.lit());
+  await vessel.begins(docId, "steward");
+  const repo = openRepo({ backend: vessel.backend }), found = async () => { const wiki = await repo.import<Note>(automergeSave(pinnedDoc<Note>({ bread: "the first page" })), { docId }); await repo.flush([docId]); return wiki; };
+  steward.disk.full = true;
+  await expect(found()).rejects.toThrow();
+  steward.disk.full = false;
+
+  await vessel.darken("steward");
+  const again = await vessel.light("steward", steward.lit());
+  await vessel.begins(docId, "steward");
+  await found();
+  expect(await readAtRest(again.backend, addressOfDocument(docId))).toMatchObject({ bread: "the first page" });
+  await repo.shutdown();
 });

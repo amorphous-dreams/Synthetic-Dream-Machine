@@ -172,6 +172,66 @@ tags: $:/tags/Stylesheet
 	color: <<colour muted-foreground>>;
 }
 
+/* THE NOTICES' MARK AND THEIR BOARD (ui/notices-board), in the wait board's family and the draft notice's quiet: each notice reads
+   as a line of the page, its mark in the dirty colour, never as the core's red rail. */
+.lar-notices-mark {
+	position: relative;
+	min-width: 32px;
+	min-height: 32px;
+	font-size: 16px;
+	color: <<colour dirty-indicator>>;
+}
+
+.lar-notices-board {
+	position: fixed;
+	top: 3em;
+	right: 0.6em;
+	z-index: 1101;
+	box-sizing: border-box;
+	width: min(28em, calc(100vw - 1.2em));
+	max-height: 70vh;
+	overflow-y: auto;
+	padding: 0.5em 0.7em;
+	border: 1px solid <<colour tiddler-border>>;
+	border-radius: 4px;
+	background: <<colour tiddler-background>>;
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+}
+
+.lar-notices-board .tc-alert {
+	margin: 0.4em 0;
+	border: 0;
+	border-left: 3px solid <<colour dirty-indicator>>;
+	background-color: transparent;
+}
+
+.lar-notices-board button:not(.tc-btn-invisible) { color: <<colour tiddler-link-foreground>>; }
+
+/* THE CORE'S RELOAD BAR, raised when a plugin gets approved or set aside, stands in the same corner as the notices and covers no
+   river. The core's words and close button stay. */
+.tc-plugin-reload-warning {
+	position: fixed;
+	top: 3em;
+	right: 0.6em;
+	left: auto;
+	z-index: 1102;
+	box-sizing: border-box;
+	width: min(28em, calc(100vw - 1.2em));
+	padding: 0.5em 0.7em;
+	border: 1px solid <<colour tiddler-border>>;
+	border-radius: 4px;
+	background: <<colour tiddler-background>>;
+	font-size: 0.9em;
+	text-align: left;
+}
+
+/* The bar's second sentence follows the core's own dirty class: where words still wait in this page, it says so in place of the
+   sentence that says every word rests in the house. */
+.lar-reload-owed { display: none; }
+body.tc-dirty .lar-reload-owed { display: inline; }
+body.tc-dirty .lar-reload-rested { display: none; }
+
 /* A STANDING WAIT'S MARK AND ITS BOARD (ui/wait-board). The board opens under the mark on a person's press alone. */
 .lar-waits-mark {
 	position: relative;

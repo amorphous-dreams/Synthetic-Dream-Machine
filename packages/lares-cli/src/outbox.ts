@@ -44,8 +44,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readRefusal } from "./house-reading.js";
-import { owedLine } from "./verb-result.js";
+import { owedLine, readRefusal } from "./house-reading.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
@@ -135,7 +134,7 @@ export function wornFace(env: NodeJS.ProcessEnv = process.env): number | null {
 function* faceLabels(env: NodeJS.ProcessEnv): Generator<{ readonly petname: string; readonly ordinal: number }> {
   for (const config of configRoots(env)) {
     let files: string[];
-    try { files = readdirSync(join(config, "face-labels")).filter((name) => name.endsWith(".json") && !name.endsWith(".bases.json")); } catch { continue; }
+    try { files = readdirSync(join(config, "face-labels")).filter((name) => name.endsWith(".json")); } catch { continue; }
     for (const file of files) {
       try {
         const label = JSON.parse(readFileSync(join(config, "face-labels", file), "utf8")) as { petname?: unknown; handleIndex?: unknown };

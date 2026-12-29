@@ -1,5 +1,5 @@
 import {
-  PromoteRefused, promoteClass, promoteDigest, promoteEdgeKey, promotePreloadBytes,
+  PromoteRefused, promoteClass, promoteRuns, promoteDigest, promoteEdgeKey, promotePreloadBytes,
   ledgerCommit, ledgerUnpromote, ledgerDecideOrphan, reconcilePromotions, verifyPromotionEntries, isWardBoundWiki, signPromotionWard,
   type PromoteWho, type PromotionLedger, type PromotionTombstone, type PromotionWardFace,
 } from "./promote.js";
@@ -101,7 +101,11 @@ export function promotions(ports: PromotionPorts) {
         const prep = prepared.find(p => p.digest === digest);
         return [{ title: item.title, digest, revision: item.revision, classes, origin: item.origin, ...(prep ? { prepared: prep } : {}) }];
       });
-      return { entries, waiting, shadowed: [...shadowed].sort() };
+      // ONLY THE HERM HOLDS CODE BACK (memory-stage#/promote): there a tiddler waits for a hand. In every other wiki the same tiddler runs, so it
+      // reads as running, and a hand may set it aside.
+      const held = isWardBoundWiki(wiki), running = held ? [] : waiting.filter((item) => items.some((one) => one.title === item.title && promoteRuns(one)))
+        .map((item) => ({ ...item, shadowed: shadowed.has(item.digest) }));
+      return { entries, waiting: held ? waiting : [], running, shadowed: [...shadowed].sort() };
     },
     async promote({ digest }: { digest: string }) {
       if (ports.who.kind !== "hand") throw new PromoteRefused("promote-needs-hand", "a hand must decide");

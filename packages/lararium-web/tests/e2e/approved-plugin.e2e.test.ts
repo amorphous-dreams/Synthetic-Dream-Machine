@@ -1,11 +1,13 @@
 /**
- * e2e/approved-plugin — A PERSON APPROVES CODE ON THEIR OWN PAGE, AND TIDDLYWIKI'S RELOAD BAR SAYS WHAT COMES NEXT, walked in a real
+ * e2e/approved-plugin — A PERSON SETS CODE ASIDE ON THEIR OWN PAGE, AND TIDDLYWIKI'S RELOAD BAR SAYS WHAT COMES NEXT, walked in a real
  * Chromium on a scratch profile.
  *
- *   A1  a startup module a person writes in their daemon wiki rests as words and runs nothing; the approvals panel lists it.
- *   A2  the approve press asks for the person's password, and the page keeps its engine and an unfinished word: the core's own reload
+ *   A1  two startup modules a person writes in their daemon wiki run at the next load, as TiddlyWiki runs them; the panel lists both as
+ *       running and asks approval for neither: the herm alone holds code back (lar:///ha.ka.ba/lares/docs/pono/memory-stage#/promote).
+ *   A2  the set-aside press asks for the person's password, and the page keeps its engine and an unfinished word: the core's own reload
  *       bar stands, and nothing reloads by itself.
- *   A3  the bar's own button reloads the page, and the approved module runs there. CONTROL: a second module nobody approved stays still.
+ *   A3  the bar's own button reloads the page: the module set aside stays still and readable, its neighbour runs, and "let it run again"
+ *       brings it back at the load after.
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
@@ -18,7 +20,7 @@ import { armTestCustody } from "../../../lararium-node/probes/browser-test-custo
 
 type Tw = { $tw: any; lares: any };
 const PANEL = "$:/lares/ui/promote", BAR = ".tc-plugin-reload-warning";
-const APPROVED = "$:/walk/startup-approved", LEFT = "$:/walk/startup-left", RAN = "$:/temp/walk/ran/";
+const STILL = "$:/walk/startup-aside", LEFT = "$:/walk/startup-left", RAN = "$:/temp/walk/ran/";
 let baseUrl = "";
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
@@ -30,7 +32,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
-test("A1 · A2 · A3 an approved startup module waits for the person's reload, and the core's own bar offers it", async () => {
+test("A1 · A2 · A3 a startup module set aside stays still from the person's reload, and the core's own bar offers it", async () => {
   const context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 } }));
   await armTestCustody(context, "approved-plugin");
   const page = await context.newPage(), said: string[] = [];
@@ -51,24 +53,42 @@ test("A1 · A2 · A3 an approved startup module waits for the person's reload, a
     const { $tw } = window as unknown as Tw;
     for (const title of titles) $tw.wiki.addTiddler(new $tw.Tiddler({ title, type: "application/javascript", "module-type": "startup",
       text: `exports.name = ${JSON.stringify(title)}; exports.after = ["startup"]; exports.synchronous = true; exports.startup = function () { $tw.wiki.addTiddler({ title: ${JSON.stringify(mark + title)}, text: "yes" }); };` }, $tw.wiki.getCreationFields()));
-    $tw.wiki.addTiddler({ title: "$:/StoryList", list: ["$:/lares/ui/promote"] });
-  }, { titles: [APPROVED, LEFT], mark: RAN });
+  }, { titles: [STILL, LEFT], mark: RAN });
+  assert.deepEqual([await ran(STILL), await ran(LEFT), await page.locator(BAR).count()], ["", "", 0], "a module written into a standing engine runs nothing and raises no bar");
   await rested();
-  await page.waitForSelector(`[data-tiddler-title="${PANEL}"]`);
-  await page.locator(`[data-tiddler-title="${PANEL}"] button`, { hasText: "refresh" }).click();
-  const waiting = page.locator(`[data-tiddler-title="${PANEL}"] section[data-wiki] div`, { hasText: APPROVED });
-  await waiting.locator(`button[data-act="commit"]`).waitFor();
-  assert.deepEqual([await ran(APPROVED), await ran(LEFT), await page.locator(BAR).count()], ["", "", 0], "words nobody approved run nothing and raise no bar");
+  await Promise.all([page.waitForEvent("load"), page.reload()]);
+  await stood();
+  assert.deepEqual([await ran(STILL), await ran(LEFT)], ["yes", "yes"], "a face's own wiki runs its own modules at a load");
+
+  const listed = page.locator(`[data-tiddler-title="${PANEL}"] section[data-wiki="daemon"] div`, { hasText: STILL });
+  const press = async (act: "raise" | "lower"): Promise<void> => {
+    await page.evaluate((panel) => { (window as unknown as Tw).$tw.wiki.addTiddler({ title: "$:/StoryList", list: [panel] }); }, PANEL);
+    await page.waitForSelector(`[data-tiddler-title="${PANEL}"]`);
+    await page.locator(`[data-tiddler-title="${PANEL}"] button`, { hasText: "refresh" }).click();
+    await listed.locator(`button[data-act="${act}"]`).click();
+  };
+  const loadByTheBar = async (): Promise<void> => {
+    await page.locator(BAR).waitFor();
+    await rested();
+    await Promise.all([page.waitForEvent("load"), page.locator(`${BAR} button[aria-label="refresh"]`).click()]);
+    await stood();
+  };
+  const heard = () => `said: ${said.filter((line) => /promot|plugin|refus|kapae/i.test(line)).slice(-6).join(" | ")}`;
 
   await page.evaluate(() => { const w = window as unknown as Tw & { __same?: boolean }; w.__same = true; w.$tw.wiki.addTiddler({ title: "Draft of 'Soup'", "draft.of": "Soup", "draft.title": "Soup", text: "half a line" }); });
-  await waiting.locator(`button[data-act="commit"]`).click();
+  await press("raise");
   await page.locator(BAR).waitFor();
+  assert.equal(await page.locator(`[data-tiddler-title="${PANEL}"] section[data-wiki="daemon"] button[data-act="commit"]`).count(), 0, "a face's own wiki asks approval for nothing");
   assert.deepEqual(await page.evaluate(() => { const w = window as unknown as Tw & { __same?: boolean }; return [w.__same, w.$tw.wiki.getTiddlerText("Draft of 'Soup'")]; }), [true, "half a line"], "the page kept its engine and the unfinished line");
-  assert.equal(await ran(APPROVED), "", "an approval runs nothing in the engine that stands");
+  await loadByTheBar();
+  assert.deepEqual([await ran(STILL), await ran(LEFT)], ["", "yes"], `the module set aside stays still and its neighbour runs; ${heard()}`);
+  assert.match(await page.evaluate((title) => (window as unknown as Tw).$tw.wiki.getTiddlerText(title) ?? "", STILL), /exports\.startup/, "its words stay readable");
 
+  await press("lower");
+  await listed.locator(`button[data-act="raise"]`).waitFor();
   await rested();
-  await Promise.all([page.waitForEvent("load"), page.locator(`${BAR} button[aria-label="refresh"]`).click()]);
+  await Promise.all([page.waitForEvent("load"), page.reload()]);
   await stood();
-  assert.deepEqual([await ran(APPROVED), await ran(LEFT)], ["yes", ""], `the approved module runs after the reload, and the other stays still; said: ${said.filter((line) => /promot|plugin|refus/i.test(line)).slice(-6).join(" | ")}`);
+  assert.equal(await ran(STILL), "yes", `a module let go again runs at the next load; ${heard()}`);
   await context.close();
 });

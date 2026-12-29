@@ -22,6 +22,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { test } from "node:test";
+import { exportEntry } from "./exports-map.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SELF = "tools/mesh-barrel-witness.test.mjs";
@@ -129,14 +130,24 @@ test("LIVE: no reader loads the barrel beyond the named exceptions, and each exc
   assert.deepEqual(healed, [], "these exceptions no longer load the barrel; take them off EXCEPTIONS");
 });
 
+/** Every module mesh writes, as the subpath that would name it; dist may keep files whose source left. */
+const meshModules = (dir) => readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith(".ts") && !f.endsWith(".d.ts")).map((f) => f.slice(0, -3)).sort();
+
+test("the exports map opens a module by its pattern, and holds shut what it names", () => {
+  const map = { ".": { import: "./dist/index.js" }, "./a": { import: "./dist/a-door.js" }, "./*": { import: "./dist/*.js" }, "./inner/*": null, "./inner/open": { import: "./dist/inner/open.js" }, "./b": null };
+  assert.deepEqual(["a", "b", "c", "inner/x", "inner/open"].map((sub) => exportEntry(map, `./${sub}`)), ["./dist/a-door.js", null, "./dist/c.js", null, "./dist/inner/open.js"]);
+});
+
 test("LIVE: every subpath a reader names stands in mesh's exports map", () => {
-  const exportsMap = JSON.parse(readFileSync(join(ROOT, "packages/lararium-mesh/package.json"), "utf8")).exports;
+  const MESH = join(ROOT, "packages/lararium-mesh");
+  const exportsMap = JSON.parse(readFileSync(join(MESH, "package.json"), "utf8")).exports;
+  const stands = (sub) => { const target = exportEntry(exportsMap, `./${sub}`); return !!target && existsSync(join(MESH, target)); };
   // Every (subpath, file) pair is judged: an internal subpath a suite may reach stays barred from every src file.
   const named = [];
   for (const [rel, text] of liveTree()) if (!SUBPATH_FIXTURES.has(rel)) for (const sub of new Set(subpathsNamed(text))) named.push([sub, rel]);
   assert.ok(new Set(named.map(([sub]) => sub)).size > 100, "the scan reads too few subpaths; an empty scan would pass vacuously");
-  const missing = named.filter(([sub, rel]) => !(`./${sub}` in exportsMap) && !(INTERNAL_SUBPATHS.has(sub) && !rel.includes("/src/"))).map(([sub, rel]) => `${sub} (named in ${rel})`);
-  assert.deepEqual(missing, [], "add each to packages/lararium-mesh/package.json `exports`, or name the module's door (`<module>-door`) when the module holds more than the barrel lends");
+  const missing = named.filter(([sub, rel]) => !stands(sub) && !(INTERNAL_SUBPATHS.has(sub) && !rel.includes("/src/"))).map(([sub, rel]) => `${sub} (named in ${rel})`);
+  assert.deepEqual(missing, [], "packages/lararium-mesh/package.json `exports` holds each shut, or no module answers it: open it there, or name the module's door (`<module>-door`) when the module holds more than the barrel lends");
 });
 
 /**
@@ -160,13 +171,16 @@ test("LIVE: no exported subpath lends a reader more at run time than the barrel 
   const barrel = await import(join(MESH, "dist/index.js"));
   const lent = new Set(Object.values(barrel));
   const wide = [];
-  for (const [sub, target] of Object.entries(pkg.exports)) {
-    if (sub === "." || PRE_REWRITE_WIDE.has(sub)) continue;
-    const ns = await import(join(MESH, target.import));
+  const named = Object.keys(pkg.exports).filter((sub) => sub !== "." && !sub.includes("*")).map((sub) => sub.slice(2));
+  const open = new Map([...new Set([...meshModules(join(MESH, "src")), ...named])].map((sub) => [`./${sub}`, exportEntry(pkg.exports, `./${sub}`)]).filter(([, target]) => !!target));
+  assert.ok(open.size > 400, "the map opens too few modules; an empty read would pass vacuously");
+  for (const [sub, target] of open) {
+    if (PRE_REWRITE_WIDE.has(sub)) continue;
+    const ns = await import(join(MESH, target));
     const extra = Object.keys(ns).filter((k) => !(k in barrel && barrel[k] === ns[k]) && !((typeof ns[k] === "function" || (typeof ns[k] === "object" && ns[k] !== null)) && lent.has(ns[k])));
     if (extra.length) wide.push(`${sub}: ${extra.join(" ")}`);
   }
   assert.deepEqual(wide, [], "each subpath lends only what the barrel lent from that module: seat a `<module>-door.ts` carrying the barrel's lines and export the door instead");
-  const healed = [...PRE_REWRITE_WIDE.keys()].filter((sub) => !(sub in pkg.exports));
+  const healed = [...PRE_REWRITE_WIDE.keys()].filter((sub) => !open.has(sub));
   assert.deepEqual(healed, [], "these pre-rewrite subpaths left the exports map; take them off PRE_REWRITE_WIDE");
 });

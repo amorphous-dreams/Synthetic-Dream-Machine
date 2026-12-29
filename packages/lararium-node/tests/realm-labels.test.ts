@@ -23,7 +23,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ensureRealmLabel, findRealmLabel, healOwnWikis, markWikiFounded, moveWikiToRealm, nameRealm, renameWikiOwner, wikiOwnerOf, placeInRealm, readRealmLabels, realmLabelPath, realmPlacement, RealmRefused, REALM_LABEL_SCHEMA, settleRealmMoves,
+  ensureRealmLabel, findRealmLabel, healOwnWikis, markWikiFounded, moveWikiToRealm, nameRealm, renameWikiOwner, wikiOwnerOf, placeInRealm, readRealmLabels, realmLabelPath, realmPlacement, RealmRefused, REALM_LABEL_SCHEMA, realmMoveWaits, settleRealmMoves,
 } from "../src/realm-labels.js";
 import { realmRoot, REALMS_PROJECTION_DIR } from "../src/bag-paths.js";
 
@@ -89,7 +89,9 @@ describe("the realm label", () => {
     ]);
     // Until the quiet point, the wiki reads where it stands: no mount lays a second folder.
     expect(realmPlacement(p).wikisBase("notes")).toBe(join(p, "realms", "Garden", "wikis"));
+    expect(realmMoveWaits(p)).toBe(true);
     expect(settleRealmMoves(p).moved).toEqual([{ from: join(p, "realms", "Garden", "wikis", "notes"), to: join(p, "realms", "Forge", "wikis", "notes") }]);
+    expect(realmMoveWaits(p)).toBe(false);
     expect(existsSync(join(p, "realms", "Forge", "wikis", "notes", ".git")), "the history moves with the folder").toBe(true);
     expect(existsSync(join(p, "realms", "Garden")), "an emptied realm folder leaves").toBe(false);
     expect(realmPlacement(p).wikisBase("notes")).toBe(join(p, "realms", "Forge", "wikis"));
@@ -154,7 +156,9 @@ describe("the realm label", () => {
     expect(readRealmLabels(p).map((l) => [l.petName, l.realms.map((x) => x.slug)])).toEqual([["Orchard", ["notes"]]]);
     expect(realmPlacement(p).wikisBase("notes"), "read where it stands until the quiet point").toBe(join(p, "realms", "Garden", "wikis"));
     // The realm's whole root moves in one rename (its one tree with it), since every folder it holds goes to one realm none holds yet.
+    expect(realmMoveWaits(p)).toBe(true);
     expect(settleRealmMoves(p).moved).toEqual([{ from: join(p, "realms", "Garden"), to: join(p, "realms", "Orchard") }]);
+    expect(realmMoveWaits(p)).toBe(false);
     expect(existsSync(join(p, REALMS_PROJECTION_DIR, "Garden"))).toBe(false);
     expect(readFileSync(join(realmRoot(p, "Orchard"), "wikis", "notes", "a.tid"), "utf8")).toContain("x");
     // Both places standing: nothing moves, and the settle names it.

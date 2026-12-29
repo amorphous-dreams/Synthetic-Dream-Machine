@@ -5,6 +5,7 @@
  * road); the core's dirty state reads what the page still owes; a refused write keeps its words; the page's alerts ride the
  * core's alert rail; a draft takes the words typed into it. The caller boots the engine and hands in each road.
  */
+import { leaveTheWalk } from "./leave-the-walk.js";
 import { standRefusedWords, type RefusedWrite } from "./refused-words.js";
 import { draftsTakeWords } from "./draft-takes-words.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -43,6 +44,9 @@ export function seatStockPage(options: SeatPageOptions) {
     return reply.answer;
   };
   lares["callDoor"] = (plan: CallPlan) => asked(plan.address, plan.said ?? plan.params);
+  // Iris-Sprite's domain (lar:///ha.ka.ba/shrine/sprite/iris): messages passed between causal islands, or to and from the whole causal
+  // island of the Lararium. The answer crosses as the house said it, a refusal by code; the wikis beside send their saves through it.
+  lares["crossingDoor"] = (word: string, params: Readonly<Record<string, string>>) => options.call(word, params);
   // A WORD THIS WIKI SPELLS NOWHERE GOES TO THE HOUSE AS SPOKEN: a face's daemon wiki holds no command card, and the house reads every card
   // off the herm. The refusal came of the plan alone, so nothing ran before the house hears it.
   const own = lares["call"] as ((word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>) | undefined;
@@ -59,13 +63,17 @@ export function seatStockPage(options: SeatPageOptions) {
   // core counts nothing; here `isDirty` answers from what this page still owes.
   const saver = (tw as { saverHandler?: { isDirty(): boolean; updateDirtyStatus(): void } }).saverHandler;
   if (saver) {
-    saver.isDirty = () => !closed && unkept().length > 0;
+    // The wikis shown beside keep words of their own on the way, and a reload loses those too.
+    const beside = (): number => (lares["wikis"] as { unkept?: () => readonly string[] } | undefined)?.unkept?.().length ?? 0;
+    saver.isDirty = () => !closed && (unkept().length > 0 || beside() > 0);
     const repaint = (): void => { if (!closed) saver.updateDirtyStatus(); };
     stops.push(options.onRested(repaint));
+    // A wiki beside says when a save of its own lands, which no tiddler change tells.
+    lares["repaintDirty"] = repaint;
     // Repaint once now and once after the writer's own microtasks ran.
-    const onChange = (): void => { repaint(); queueMicrotask(repaint); };
+    const onChange = (): void => { if (closed) return; repaint(); queueMicrotask(repaint); };
     tw.wiki.addEventListener("change", onChange);
-    stops.push(() => tw.wiki.removeEventListener("change", onChange));
+    stops.push(() => leaveTheWalk(tw.wiki, onChange));
     repaint();
   }
   // THE PAGE'S WORD TO THE PERSON rides the core's alert tiddlers: one title per subject, so a repeat replaces its last.

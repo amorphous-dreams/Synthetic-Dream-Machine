@@ -75,6 +75,8 @@ export interface MemeSink {
   land(fields: TiddlerFields, base?: readonly string[], message?: string): MaybePromise<void>;
   /** Where the holder keeps history: true where a change of its document carries `message` (a leave's mark rides its change). */
   carriesMessage?(message: string): Promise<boolean>;
+  /** The heads of the change that carries `message`, or null where none does. */
+  headsSaying?(message: string): readonly string[] | null;
   /** True where the holder keeps the title as a raised kāpae: the page reads absent while its words rest beneath the mark. */
   setAside?(title: string): Promise<boolean>;
   /** Where the holder keeps history: the document's heads now, whether it holds given heads in its past, and a record as it stood at them. */

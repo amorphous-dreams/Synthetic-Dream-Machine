@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { makeBesideStore } from "../src/beside-store.js";
+import { viewWiki } from "../src/wiki-view.js";
 import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const TITA = "123456789abc", SAM = "81b0aaaaaaaa", OTHER_SAM = "c44faaaaaaaa";
@@ -87,7 +87,7 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
   });
 
   test("a wiki beside saves by the face's book, and its own page of that title keeps its link", () => {
-    const beside = makeBesideStore(tw), camp = beside.wiki as any;
+    const beside = viewWiki(tw, "camp"), camp = beside.wiki as any;
     tw.lares.wikis = { list: () => [{ wiki: camp }] };
     expect(save("[[Tita]]", {}, camp)).toBe(`[[${TITA}]]`);
     camp.addTiddler(new tw.Tiddler({ title: "Tita", text: "their page" }));
@@ -97,7 +97,7 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
   });
 
   test("the toolbar's name list shows each name, parts two alike, and puts the bare key at the caret", () => {
-    for (const wiki of [tw.wiki, makeBesideStore(tw).wiki as any]) {
+    for (const wiki of [tw.wiki, viewWiki(tw, "yard").wiki as any]) {
       const root = wiki.makeWidget(wiki.parseText("text/vnd.tiddlywiki", `${GLOBAL_IMPORT}<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/pen/name-list" $mode="block"/>`), { document: tw.fakeDocument });
       const sent: string[] = [];
       root.addEventListener("tm-edit-text-operation", (event: any) => { sent.push(`${event.param}:${event.paramObject.text}`); return false; });

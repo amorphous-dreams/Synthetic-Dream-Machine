@@ -68,7 +68,8 @@ describe("main says the reach face's two lines", () => {
 describe("main hands no receipt ring to its channels", () => {
   test("both compositions seat the door with no ring, and no config dial sizes one", () => {
     expect(SOURCE).not.toMatch(/ratedReceiptRing|receiptRing|ringBytes|receipts\.ring/);
-    expect(SOURCE.match(/front\.attach\(makeUdsSeat\(\{/g)).toHaveLength(2);
+    expect(SOURCE.match(/makeUdsSeat\(\{/g)).toHaveLength(2);
+    expect(SOURCE.match(/front\.attach\(/g)).toHaveLength(2);
   });
 });
 

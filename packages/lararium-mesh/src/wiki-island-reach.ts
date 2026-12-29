@@ -33,6 +33,9 @@ export interface WikiIslandMount {
   readonly bags: readonly string[];
   /** A HAT'S ISLAND names the documents that hat owns: every hat holds a wiki of this name, so a layer's name alone tells no two apart. */
   readonly own?: ReadonlySet<string>;
+  /** Every document this mount's grants name. A wiki shared between two faces rests as ONE document under each face's own word for it, so
+   *  the bag the vessel files it under may name the other face's; the grant decides. */
+  readonly granted?: ReadonlySet<string>;
 }
 
 /** The wiki and slot kind a bag id names (`wikis/<slug>/<kind>`), or null for any other bag. */
@@ -66,7 +69,7 @@ export function wikiIslandReach(mount: WikiIslandMount, books: VesselDocBooks): 
   return (act, documentId) => {
     if (documentId === null) return act === "create";
     if (act === "delete") return false;
-    if (mount.own?.has(documentId)) return true;
+    if (mount.own?.has(documentId) || mount.granted?.has(documentId)) return true;
     return !books.vesselOnly(documentId) && !wikiIslandWithholds(mount, books.bagOf(documentId), documentId);
   };
 }

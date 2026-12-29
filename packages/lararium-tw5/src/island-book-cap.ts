@@ -76,6 +76,18 @@ export function islandBookShadows(wiki: BookWiki, slugs: Iterable<string>, group
   return [...derivedIslandLabels(slugs, standingLabels(wiki), handed, handed.find((h) => h.slug === here)?.maker ?? null), ...(group ? [islandRingRecord(group)] : [])];
 }
 
+/** The wikis a vessel named to a standing engine that reads no catalog, and the laying that hears them (`nameWikis`). */
+const namedTo = new WeakMap<object, { wikis: FaceWikis; lay?: () => void }>();
+
+/**
+ * THE VESSEL NAMES A PAGE'S WIKIS: a page opens no catalog, so its book derives a label for each wiki the vessel's own push names
+ * (`page-panels`, the switcher's list). Said before the book lays or after, the book reads the newest list.
+ */
+export function nameWikis(engine: object, wikis: FaceWikis): void {
+  const held = namedTo.get(engine);
+  if (held) { held.wikis = wikis; held.lay?.(); } else namedTo.set(engine, { wikis });
+}
+
 /** Lay the island book's derived labels and ring into this island; withdraw them at teardown. */
 export function hasIslandBook(): IslandCap {
   return {
@@ -89,21 +101,25 @@ export function hasIslandBook(): IslandCap {
       let catHandle = await openCatalog();
       const sysHandle = floor ? await floor.handle().catch(() => null) : null;
       let laid = "";
+      const named: { wikis: FaceWikis; lay?: () => void } = namedTo.get(engine) ?? { wikis: { slugs: [], handed: [] } };
+      namedTo.set(engine, named);
       const lay = (): void => {
         const slugs = [
           ...(catHandle ? [CATALOG_SLUG] : []),
           ...recipeSlugsOf(sysHandle?.doc()?.tiddlers, "floor"),
           ...recipeSlugsOf(catHandle?.doc()?.tiddlers, "catalog"),
+          ...named.wikis.slugs,
         ];
         const face = ctx.wornFace?.() ?? null;
         const group: IslandGroup | null = face && /^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$/.test(face.group) ? { kind: "persona-group", id: face.group } : null;
-        const records = islandBookShadows(wiki, slugs, group, handedWikisOf(catHandle?.doc()), ctx.recipe?.wikiSlug);
+        const records = islandBookShadows(wiki, new Set(slugs), group, [...handedWikisOf(catHandle?.doc()), ...named.wikis.handed], ctx.recipe?.wikiSlug);
         const said = JSON.stringify(records);
         if (said === laid) return;
         laid = said;
         engine.setShadowTiddlers!(ISLAND_BOOK_PLUGIN, records);
       };
       lay();
+      named.lay = lay;
       const onChange = (): void => lay();
       catHandle?.on("change", onChange);
       sysHandle?.on("change", onChange);
@@ -122,6 +138,7 @@ export function hasIslandBook(): IslandCap {
         sysHandle?.off("change", onChange);
         offFace();
         offCatalog();
+        delete named.lay;
         if (laid !== "") engine.setShadowTiddlers!(ISLAND_BOOK_PLUGIN, []);
       };
     },

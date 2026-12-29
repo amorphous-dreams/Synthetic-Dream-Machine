@@ -11,12 +11,13 @@ import { PROMOTE_PANEL_VERBS, promoteMainVerbs } from "@lararium/mesh/promote-ma
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
 import { PROMOTE_PANEL_TITLE, PROMOTE_STATE_TITLE, makePromoteStateReactor, seedPromoteUiTiddlers } from "../src/promote-ui-tiddlers.js";
 
-const D = "d".repeat(64), E = "e".repeat(64);
+const D = "d".repeat(64), E = "e".repeat(64), F = "f".repeat(64);
 const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
 const SNAPSHOT = { wikis: [
-  { wiki: "daemon", shadowed: [E], waiting: [{ title: "rites/field-notes", digest: D, revision: "r", classes: ["module-type", "startup-action"], origin: { seat: "s", device: "d", session: "s-1" } }],
+  { wiki: "herm", shadowed: [E], waiting: [{ title: "rites/field-notes", digest: D, revision: "r", classes: ["module-type", "startup-action"], origin: { seat: "s", device: "d", session: "s-1" } }],
     entries: [{ wiki: "daemon", digest: E, title: "rites/old", revision: "r", state: "orphaned", classes: ["module-type"], shadowed: true }] },
   { wiki: "garden", shadowed: [], entries: [], waiting: [] },
+  { wiki: "daemon", shadowed: [F], entries: [], waiting: [], running: [{ title: "rites/aide", digest: D, shadowed: false }, { title: "rites/noisy", digest: F, shadowed: true }] },
   { wiki: "broken", error: "wiki unreadable" },
 ] };
 
@@ -44,7 +45,7 @@ describe.skipIf(wikiSkip)(`the promote panel as tiddlers${skipNote}`, () => {
     expect(renderWikitext(engine, `{{${PROMOTE_PANEL_TITLE}}}`)).toContain("no promote state yet");
     await makePromoteStateReactor(engine)({ data: JSON.stringify(SNAPSHOT) } as never, undefined as never);
     const html = renderWikitext(engine, `{{${PROMOTE_PANEL_TITLE}}}`);
-    for (const needle of ["Rites waiting here", "daemon", "garden", "broken", "rites/field-notes", D.slice(0, 12), "module-type", "startup-action", "s-1", "no rites waiting", "wiki unreadable", "orphaned", "set aside"]) {
+    for (const needle of ["Code in these wikis", "waits for your approval", "herm", "rites/aide", "runs here", "rites/noisy", "let it run again", "daemon", "garden", "broken", "rites/field-notes", D.slice(0, 12), "module-type", "startup-action", "s-1", "no code waits or runs here", "wiki unreadable", "orphaned", "set aside"]) {
       expect(html, needle).toContain(needle);
     }
   });
@@ -68,19 +69,19 @@ describe.skipIf(wikiSkip)(`the promote panel as tiddlers${skipNote}`, () => {
       (widget as unknown as { render(parent: unknown, next: unknown): void }).render(fake.createElement("div"), null);
     } finally { proto.addEventListener = realAdd; }
     const acts = buttons.map((b) => b.act);
-    for (const act of ["commit", "orphan-keep", "orphan-drop", "drop", "lower"]) expect(acts, act).toContain(act);
+    for (const act of ["commit", "orphan-keep", "orphan-drop", "drop", "lower", "raise"]) expect(acts, act).toContain(act);
     for (const b of buttons) b.click();
     const summoned = verbTiddlers(engine).map((t) => engine.wiki.getTiddler(t)!.fields);
     const verbs = new Set(summoned.map((f) => String(f["verb"])));
     expect([...verbs].every((v) => (PROMOTE_PANEL_VERBS as readonly string[]).includes(v))).toBe(true);
-    expect(verbs).toEqual(new Set(["promote-commit", "promote-drop", "promote-keep", "promote-orphan-drop", "kapae-lower"]));
+    expect(verbs).toEqual(new Set(["promote-commit", "promote-drop", "promote-keep", "promote-orphan-drop", "kapae-lower", "kapae-raise"]));
     const commit = summoned.find((f) => f["verb"] === "promote-commit")!;
-    expect(commit).toMatchObject({ "lares-dispatch": "1", "arg-recipe": "daemon", "arg-digest": D });
-    // Each button's own args, handed to the handler that runs them: the act lands in the wiki its section names, never in the herm.
+    expect(commit).toMatchObject({ "lares-dispatch": "1", "arg-recipe": "herm", "arg-digest": D });
+    // Each button's own args, handed to the handler that runs them: the act lands in the wiki its section names.
     const landed: string[] = [], act = async (wiki: string): Promise<object> => { landed.push(wiki); return {}; };
     const run = promoteMainVerbs({ api: { snapshot: async () => ({}), commit: act, drop: act, orphan: act, raise: act, lower: act } as never, push: async () => {} });
     for (const f of summoned) await run[String(f["verb"])]!(Object.fromEntries(Object.entries(f).filter(([k]) => k.startsWith("arg-")).map(([k, v]) => [k.slice(4), v])));
-    expect(landed).toEqual(summoned.map(() => "daemon"));
+    expect(landed).toEqual(summoned.map((f) => (f["arg-digest"] === F || f["verb"] === "kapae-raise" ? "daemon" : "herm")));
   });
 
   test("RED: the panel text names the six hand-only verbs and `promote-refresh`, and no other island verb; CONTROL: the six are exactly the mesh's list", async () => {

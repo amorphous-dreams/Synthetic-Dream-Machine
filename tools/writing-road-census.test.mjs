@@ -29,7 +29,7 @@ const TABLE = {
   "keyhive/keyhive-provider.ts": own(2, "key events"),
   "keyhive/resolve-binding.ts": own(2, "a document's mint"),
   "keyhive/share-apply.ts": told(1, ["lararium-keyhive/tests/share-apply.test.ts", "both fields stand after the merge"]),
-  "keyhive/guest-wiki.ts": own(4, "a shared wiki leaving, or staying ended on, its guest's own catalog"),
+  "keyhive/guest-wiki.ts": own(5, "a shared wiki or bag leaving, or staying ended on, its guest's own catalog"),
   "keyhive/wiki-shell-ports.ts": own(2, "a retired wiki, cleared by the act that retired it"),
   "mesh/answer-home.ts": own(1, "answers, in memory"),
   "mesh/automerge-doc-store.ts": keeps(2),

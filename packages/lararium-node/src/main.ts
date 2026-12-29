@@ -1,5 +1,7 @@
 import { lineWaits } from "./line-waits.js";
+import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { speakFacesFromShelf } from "./face-labels.js";
+import { landHiveWaits } from "./hive-waits.js";
 import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdown.js";
 /**
  * Lararium Node Vessel — local-first relay + TW5 engine entrypoint.
@@ -184,6 +186,10 @@ function parseArgs(): { port: number; storageDir: string; genesisDir: string; ge
  * vessel that cannot write this still serves, and a caller that finds nothing simply learns nothing.
  */
 const standingDropArmed = new Set<string>();
+/** This process ends: the sealed files a full disk refused try once more, and whoever's still wait gets named, since they end with it. */
+async function sayWhatWaits(): Promise<void> {
+  for (const { who, files } of await landHiveWaits()) console.error(`[lararium] ending now loses words of ${who}: the disk still refuses ${files} sealed file(s) that waited here since a lock`);
+}
 function publishStanding(storageDir: string, standing: string, faceLit: boolean): void {
   const uid = process.getuid?.() ?? 0;
   const at = standingPath({ root: storageDir, uid });
@@ -494,7 +500,9 @@ async function main(): Promise<void> {
   // The fall's flush reaches whichever composition stands when the engine falls (`engine-fall`, armed at the top of `main`).
   flushOnFall = () => composition?.shoreFlush?.() ?? Promise.resolve(null);
   /** A floor that itself refuses ends the process: nothing lower stands to fall back to. */
+  let floorFell = false;
   const floorRefused = async (err: unknown): Promise<never> => {
+    floorFell = true;
     await front.close();
     if (!(err instanceof CompositionShutdownError) || err.storeClosed) await floor.release();
     throw err;
@@ -632,9 +640,10 @@ async function main(): Promise<void> {
     lightFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); return await composition.lightFace(ordinal); },
     // THE SEAT LEAVES A FACE BEFORE IT CLOSES where another face wears: the closing one then goes as any lit face does.
     dropFace: async (ordinal) => {
+      const waits = await composition?.sealForLock?.(ordinal) ?? null;
       if (composition?.mountOrdinal?.() === ordinal && composition.wornOrdinal?.() !== ordinal) await seatWorn("the close of the seated face", true);
       if (!composition) throw new Error("composition unavailable");
-      await composition.dropFace(ordinal);
+      return await composition.dropFace(ordinal) ?? waits;
     },
     wearsInPlace: async (ordinal) => await composition?.wearsInPlace?.(ordinal) ?? false, seatWorn: () => seatWorn("a pour", true),
     seatedBeside: () => { const seat = composition?.mountOrdinal?.() ?? null; return seat !== null && composition?.wornOrdinal?.() !== seat ? seat : null; },
@@ -651,7 +660,7 @@ async function main(): Promise<void> {
     armRecard: (ordinal) => { if (!composition?.armRecard) throw new Error("composition unavailable"); composition.armRecard(ordinal); },
     disarmRecard: (ordinal) => composition?.disarmRecard?.(ordinal),
     // A WHOLE LOCK CLOSES EVERY FACE THROUGH ITS ACTOR before its key drops: a face whose saves did not seal rejects, and the key stays open.
-    closeFaces: async () => { await composition?.closeFaces?.(); },
+    closeFaces: async () => (await composition?.closeFaces?.())?.waits ?? null,
     // A SEALED RECORD'S ACT RUNS HERE, on the main thread, against the one seated holder: the act table decides
     // what it reads and answers, and the standing composition lends it the board it may read a KEL head from.
     runAct: async (act, args) => { if (typeof act === "string" && SEATED_ACTS.has(act)) await seatWorn(act); return runSealedAct(act, args, {
@@ -699,7 +708,8 @@ async function main(): Promise<void> {
   }
   // ONE pair of handlers for the process (armed with the keeper): a signal reaches whichever composition stands when it
   // lands. A signal reaching a fallen engine never arrives here: the keeper reads it as the hand's stop (`handStop`).
-  onStop = (sig) => { if (composition) composition.onSignal(sig); else signalHeld = sig; };
+  // Once the floor itself refused, no composition comes to hear the signal, so it ends the process here.
+  onStop = (sig) => { if (composition) composition.onSignal(sig); else if (floorFell) void sayWhatWaits().finally(() => process.exit(1)); else signalHeld = sig; };
 }
 
 
@@ -748,7 +758,8 @@ interface StandingComposition {
   readonly wearsInPlace?: (ordinal: number) => Promise<boolean>;
   readonly mountOrdinal?: () => number | null;
   readonly wornOrdinal?: () => number | null;
-  readonly dropFace: (ordinal: number) => Promise<void>;
+  readonly dropFace: (ordinal: number) => Promise<string | null>;
+  readonly sealForLock?: (ordinal: number | null) => Promise<string | null>;
   /** Lift the hold a lock's close set on a face. Absent at the floor. */
   readonly releaseFace?: (ordinal: number) => void;
   /** Lift every hold (a whole lock that did not lock its key). Absent at the floor. */
@@ -770,7 +781,7 @@ interface StandingComposition {
   readonly disarmRecard?: (ordinal: number) => boolean;
   /** Close every face through its actor, holding each dark (a whole lock, ahead of the key); rejects where a face did not close
    *  whole. Absent at the floor. */
-  readonly closeFaces?: () => Promise<unknown>;
+  readonly closeFaces?: () => Promise<{ readonly waits?: string }>;
   /** Hear the mounted face close at its custody's word: the vessel stands again. Absent at the floor. */
   readonly onMountClosed?: (listener: () => void) => () => void;
   /** Ask every island that mounts a disk shore to flush (`shore` op `flush`). Absent where the composition mounts none. */
@@ -962,6 +973,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     } catch (e) {
       console.error("[herm] shutdown error:", e instanceof Error ? e.message : String(e));
     } finally {
+      await sayWhatWaits();
       process.exit(0);
     }
   };
@@ -969,7 +981,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     standing: "herm",
     floorStanding: herm.floorStanding,
     island: { state: herm.daemonIslandState, restart: herm.restartDaemonIsland },
-    lightFace: herm.lightFace, dropFace: herm.dropFace,
+    lightFace: herm.lightFace, dropFace: herm.dropFace, sealForLock: herm.sealForLock,
     onSignal: (sig) => void hermShutdown(sig),
     teardown: async () => { await front.detach(); await herm.teardown(); },
     personaSelves: herm.personaSelves,
@@ -1088,7 +1100,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     siblingFaceOf: (presenter) => result.siblingFaceOf(presenter),
     get signers() { return result.sessionSigns; },   // a wear lifts the next face over a fresh book
     // A leaving signer's words rest before its key drops.
-    beforeSignerDrops: async () => { await result.repo.flush(); },
+    beforeSignerDrops: () => restsOrWaits(result.repo.flush()),
     switchActs:   nodeSwitchActLog,
     sessionVerbs: STORE_DOOR_FACE_VERBS,
     handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS,
@@ -1202,7 +1214,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       dispatcher.dispose();
       lanSocket()?.close();
       httpServer.close();
-      await step("main-flush", () => result.repo.flush(), (ms) =>
+      await step("main-flush", () => restsOrWaits(result.repo.flush()), (ms) =>
         console.log(`[lararium] main replica flushed durably (main-flush ${ms}ms)`));
       const closed = await step("composition", () => result.teardown(() => front.close()));
       // THE CLEAN GOODBYE (sealed-store#/the-lit-set): only where every face closed whole through its actor (its saves drained)
@@ -1210,6 +1222,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       // whole says no goodbye, and a goodbye unheard changes nothing: either leaving reads as a drop.
       await step("goodbye", () => goodbye(closed));
       await floor.release();
+      await sayWhatWaits();
       // A CLEAN STOP CLEARS THE RESTART COUNT (`engine-fall`): this life ran and closed whole.
       clearEngineFalls(storageDir);
       console.log(`[lararium] shutdown complete — composition closed durably (${spans.join(" · ")})`);
@@ -1217,6 +1230,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       process.exit(0);
     } catch (e) {
       console.error("[lararium] shutdown error:", e instanceof Error ? e.message : String(e));
+      await sayWhatWaits();
       shoreLog?.close();
       process.exit(shutdownExitCode(e));
     }
@@ -1226,7 +1240,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     wearMounted: result.wearMounted, seatWorn: result.seatWorn, wearsInPlace: result.wearsInPlace, mountOrdinal: result.mountOrdinal, wornOrdinal: result.wornOrdinal,
     floorStanding: result.floorStanding,
     island: { state: result.daemonIslandState, restart: result.restartDaemonIsland },
-    lightFace: result.lightFace, dropFace: result.dropFace,
+    lightFace: result.lightFace, dropFace: result.dropFace, sealForLock: result.sealForLock,
     releaseFace: result.releaseFace, releaseFaces: result.releaseFaces, holdFace: result.holdFace, holdFaces: result.holdFaces, refusedLights: result.refusedLights, refusedCloses: result.refusedCloses, replayLight: result.replayLight, poolSettled: result.poolSettled, armRecard: result.armRecard, disarmRecard: result.disarmRecard,
     closeFaces: () => result.closeFaces("a whole lock closes every face", { strict: true }), onMountClosed: result.onMountClosed,
     onSignal: (sig) => void shutdown(sig),

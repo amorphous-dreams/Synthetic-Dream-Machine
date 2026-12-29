@@ -28,7 +28,6 @@ describe("the wire names", () => {
   });
 
   test("the package exports the subpath", () => {
-    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { exports: Record<string, unknown> };
-    expect(pkg.exports["./wire-names"]).toEqual({ import: "./dist/wire-names.js", types: "./dist/wire-names.d.ts" });
+    expect(import.meta.resolve("@lararium/mesh/wire-names")).toMatch(/wire-names\.[jt]s$/);
   });
 });

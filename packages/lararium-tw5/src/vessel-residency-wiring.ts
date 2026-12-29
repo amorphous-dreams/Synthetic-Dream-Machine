@@ -167,13 +167,11 @@ export interface VesselResidency {
   wireToPool(args: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis; readonly runGranted: GrantedVerbRoad };
 }
 
-/** THE WORN FACE'S WIKIS TURN WITH IT: each carries that face's own layers, so none outlasts its wear. */
+/** THE WORN FACE'S WIKIS TURN WITH IT: each carries that face's own layers, so none outlasts its wear. The herm carries no face's, and stands through. */
 export interface WornWikis {
-  /** Every wiki but the unworn hats' own goes down with its writes settled, the herm among them, and none wakes. Its layers leave
-   *  with the island that held them, so no page of the face outlives this in any island's memory. */
+  /** Every wiki but the herm and the unworn hats' own goes down with its writes settled, and none wakes. Its layers leave with the
+   *  island that held them, so no page of the face outlives this in any island's memory. */
   rest(): Promise<void>;
-  /** The herm wakes on the place's layers alone. Resolves once it stands; the next face's layers join it there. */
-  placeAlone(): Promise<void>;
   /** The daemon island answers for the next face: a call wakes a wiki again, under that face's layers. */
   stand(): void;
 }
@@ -283,10 +281,10 @@ export function makeVesselResidency(
       const hat = hatOfWikiId(wikiId);
       return hat === null || litHats.has(hatWikiId(hat)) ? null : { ok: false, cause: "no-read-grant", detail: "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here" };
     };
-    /** Which wikis no face's layers stand to bind, between one wear and the next: every one, then all but the herm. */
-    let turning: "all" | "but-herm" | null = null;
+    /** Between one wear and the next no face's layers stand to bind a wiki on; the herm binds on the place's own. */
+    let turning = false;
     const shut = (wikiId: string): { ok: false; cause: "no-read-grant"; detail: string } | null => darkHat(wikiId)
-      ?? (turning !== null && !(turning === "but-herm" && isHermWiki(slugFromUri(wikiId))) && hatOfWikiId(wikiId) === null
+      ?? (turning && !isHermWiki(slugFromUri(wikiId)) && hatOfWikiId(wikiId) === null
         ? { ok: false, cause: "no-read-grant", detail: `face-turning: the vessel turns to another face, and ${wikiId} answers once it stands` } : null);
     const resolveWikiSpec: ResolveWikiSpec = async (wikiId) => {
       const dark = shut(wikiId);
@@ -516,7 +514,7 @@ export function makeVesselResidency(
     };
     const worn: WornWikis = {
       rest: async () => {
-        turning = "all";
+        turning = true;
         const leaving = pool.keptWikis().filter((id) => !isHermWiki(slugFromUri(id)) && hatOfWikiId(id) === null);
         await Promise.all(leaving.map(async (id) => {
           residency.dropLit(door(slugFromUri(id)));   // a verb still inside ends by name with its island
@@ -524,16 +522,8 @@ export function makeVesselResidency(
           if (pool.has(id)) await residency.cool(id, "reclaimed");
           if (pool.has(id)) throw new Error(`the wiki ${id} still stands under the face that leaves`);
         }));
-        await pool.unmountWiki(HERM_WIKI_SLUG, "island-remounted");
-        if (pool.has(HERM_WIKI_SLUG)) throw new Error("the herm still stands under the face that leaves");
       },
-      placeAlone: async () => {
-        turning = "but-herm";
-        await activation.seatsMoved([HERM_WIKI_SLUG]);   // it stands down, so its next mount names no catalog of the face that left
-        const woke = await activation.ensureActive(HERM_WIKI_SLUG);
-        if (!woke.ok) throw new Error(`the herm did not stand on its place: ${woke.cause}: ${woke.detail}`);
-      },
-      stand: () => { turning = null; },
+      stand: () => { turning = false; },
     };
     return Object.assign(wikiActivation, { hats, worn, runGranted });
   };

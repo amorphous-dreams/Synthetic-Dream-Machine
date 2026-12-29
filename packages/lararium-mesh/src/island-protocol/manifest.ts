@@ -80,6 +80,8 @@ export interface IslandMsg_Manifest {
    * always is).
    */
   pluginCids?: readonly string[];
+  /** The digests a hand set aside for this wiki: the boot holds each back as data where it rests, and runs none of them. */
+  aside?: readonly string[];
   /**
    * The floor manifest CID the island mounts as its `@floor` read-face: the recipe's ACCEPTED floor
    * (`floor-pin` `floorCidToMount`, the place's accept for the recipe's Nexus). Absent, the island mounts the floor its genesis seed names
