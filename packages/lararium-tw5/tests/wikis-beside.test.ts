@@ -623,6 +623,17 @@ describe.skipIf(wikiSkip)(`the face's own port beside another wiki's pages${skip
 describe.skipIf(wikiSkip)(`a wiki beside rests in the page's one store only while it stands${skipNote}`, () => {
   const far = (tw: any): string[] => tw.wiki.filterTiddlers("[prefix[lar://camp/]]");
 
+  test("a segment read out of the face's own plugin by `$subtiddler` draws inside a wiki beside, so a far draft keeps its title box", async () => {
+    const { tw, paint, openCamp } = await page();
+    const camp = await openCamp();
+    const SEGMENT = "$:/core/ui/EditTemplate/title";
+    expect(tw.wiki.getSubTiddler("$:/core", SEGMENT), "CONTROL: the face reads the segment out of the core plugin").toBeTruthy();
+    expect((camp.wiki as any).getSubTiddler("$:/core", SEGMENT)?.fields.text).toBe(tw.wiki.getSubTiddler("$:/core", SEGMENT).fields.text);
+    camp.wiki.addTiddler(new tw.Tiddler({ title: "Draft of 'Room 4'", "draft.of": "Room 4", "draft.title": "Room 4", text: "" }));
+    const drawn = paint(`<$lar-wiki address="lar://camp/"><$tiddler tiddler="Draft of 'Room 4'"><$transclude $tiddler="$:/core" $subtiddler="${SEGMENT}" $mode="block"/></$tiddler></$lar-wiki>`);
+    expect(drawn.html()).toContain("tc-titlebar");
+  });
+
   test("an unpin closes the port first, then clears every record at that address; pin, unpin, pin answers nothing stale", async () => {
     const { tw, wikis, roads, openCamp } = await page();
     const count = (): number => tw.wiki.allTitles().length;
