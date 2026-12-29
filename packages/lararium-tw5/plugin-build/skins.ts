@@ -139,8 +139,8 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   // The house handlers load with the Relink offering.
   "relink/relink-sigil", "relink/relink-address", "relink/relink-memetic",
   // what a house surface adds, in every wiki on every vessel: links that name their wiki, the face form, waits, the boot's
-  // info readings, and saving by the port. A module that touches a window names `platforms` or asks for one.
-  "modules/wiki-links", "modules/found-face", "modules/boot-info", "modules/end-waits", "modules/saves-through-port",
+  // info readings, and the pack a standing surface lays. A module that touches a window names `platforms` or asks for one.
+  "modules/wiki-links", "modules/found-face", "modules/boot-info", "modules/end-waits", "modules/house-surface",
 ].map((rest) => `${TW5}${rest}`));
 
 /** The forge's modules: its kilo passes, then the laws its hands read, one to a tiddler (`src/raise/`, `src/breath/`). */

@@ -48,9 +48,9 @@ describe.skipIf(wikiSkip)(`the tab reads the name${skipNote}`, () => {
     remove("$:/lares/history/face");
   });
 
-  test("no save button stands among the page controls", () => {
+  test("where no house surface stands, the core's save button stands among the page controls", () => {
     const controls = e.wiki.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/PageControls]]") as string[];
     expect(controls.length).toBeGreaterThan(5);
-    expect(controls).not.toContain("$:/core/ui/Buttons/save-wiki");
+    expect(controls).toContain("$:/core/ui/Buttons/save-wiki");
   });
 });
