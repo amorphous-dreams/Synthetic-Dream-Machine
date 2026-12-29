@@ -155,7 +155,7 @@ export const BROWSER_DIM = Object.freeze({
   }),
   lit: "BROWSER_LIT as a step of the cli-mesh cell; packages/lararium-web/tests/vessel-host-face-fence.test.ts and vessel-host-which-tab.test.ts, on Chromium, as a step of the web-tw5 cell; packages/lararium-web/tests/e2e/page-stands.e2e.test.ts, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens",
   alsoDark: Object.freeze([
-    "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its three e2e files and its ci.yml step)",
+    "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its four e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files, and the one Chromium describe of meme-routes.e2e (skips loudly on the bare runner)",
     ".github/workflows/ci.yml: the Chromium pull, and every browser suite of the web-tw5 and cli-mesh cells that no lit list names",
   ]),

@@ -16,7 +16,7 @@ import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from
 import { makeCatalogAccessor } from "@lararium/tw5";
 import { readFaceAddressSecret } from "../fleet-join-custody.js";
 import { nodePromoteCas, nodePromoteStores } from "../promoted-store.js";
-import { vesselHeldHomes } from "../held-git.js";
+import { vesselHeldHomes } from "../vessel-held-homes.js";
 
 export async function runPromoteVerb(opts: {
   repo: Repo; catalogUrl?: string; face?: number; action: PromoteCommandRequest["action"];

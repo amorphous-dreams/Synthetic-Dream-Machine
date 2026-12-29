@@ -37,8 +37,8 @@ import { readPromotionApproval } from "@lararium/mesh/promotion-approval";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readNexusDoc } from "../nexus-doc.js";
 import { readGenesisSeed } from "../genesis-artifact.js";
-import { readVerifiedCasBlobFromFs } from "../node-cas.js";
-import { holdStagedFloors, vesselHeldHomes } from "../held-git.js";
+import { holdStagedFloors, houseBodyReader } from "../held-git.js";
+import { vesselHeldHomes } from "../vessel-held-homes.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { heldSeatSigners } from "../held-quorum.js";
@@ -99,17 +99,18 @@ export async function runFloorRelease(opts: {
   const board = await publicationBoard(opts.repo, core, opts.vesselKey);
 
   const manifest = sha256HexBytesSync(manifestBytes);
+  const homes = vesselHeldHomes(opts.casDir), held = houseBodyReader(homes);
   {
     // The blobs every mount needs, as the genesis this hearth ships declares them: a release may change the plugins, never drop these.
     const required = floorRequiredBlobIds(readGenesisSeed()?.blobs);
-    // RESOLVE BEFORE STAGING: the manifest answers from these bytes, everything else from the CAS; the manifest stages only once
+    // RESOLVE BEFORE STAGING: the manifest answers from these bytes, everything else from this house's one reader; the manifest stages only once
     // the release counts, beside the entry. A refused release writes nothing.
-    const whole = await resolveFloorWhole(manifest, async (cid) => (cid === manifest ? manifestBytes : readVerifiedCasBlobFromFs(cid, opts.casDir)), { required });
-    if ("refusal" in whole) throw new NexusCabalError(`the floor this manifest names does not stand whole in this hearth's CAS, so no release names it: ${whole.refusal} (${whole.reason}).`);
+    const whole = await resolveFloorWhole(manifest, async (cid) => (cid === manifest ? manifestBytes : held(cid)), { required });
+    if ("refusal" in whole) throw new NexusCabalError(`the floor this manifest names does not stand whole in this hearth, so no release names it: ${whole.refusal} (${whole.reason}).`);
   }
   // The same verified prior chain serves publisher and reader; an unverified entry cannot choose a release's parent.
   const standing = await foldFloorReleases({ entries: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus,
-    manifestBytesOf: (cid) => cid === manifest ? manifestBytes : readVerifiedCasBlobFromFs(cid, opts.casDir) });
+    manifestBytesOf: (cid) => cid === manifest ? manifestBytes : held(cid) });
   if (standing.standing === "unsettled") throw new NexusCabalError(`the release chain stands unsettled (${standing.heads.length} heads); the cabal settles the fork before another release builds on it.`);
   // An unread prior cannot silently turn a continuing chain into a new genesis.
   if (standing.refused.length) throw new NexusCabalError(`the release chain refuses entries: ${standing.refused.map((r) => `${r.keyCid}: ${r.reason}`).join(", ")}`);
@@ -127,7 +128,7 @@ export async function runFloorRelease(opts: {
     throw new NexusCabalError(`the release counts nothing here: ${describe(verdict.reason)}`);
   }
   // The released manifest holds its floor's closure under `refs/held/staging/<manifest>`, read from this CAS, until the floor collect reads the board entry below (held-git.ts).
-  holdStagedFloors([{ cid: manifest, bytes: manifestBytes }], vesselHeldHomes(opts.casDir));
+  holdStagedFloors([{ cid: manifest, bytes: manifestBytes }], homes);
   await landFloorRelease(board, release);
   return { nexus: core.nexus, release, counted: verdict.counted, threshold: verdict.threshold };
 }

@@ -303,8 +303,9 @@ export function makeNodeCasResolver(opts: {
   /** Every realm's offerings (`offeredBlobReader`): the fourth local tier, read in place, so a cache dropped whole refetches an
    *  offered body from git. */
   readonly offered?: (cid: string) => Uint8Array | null;
-  /** The holding realm's held refs (`heldBlobReader`): the fifth local tier, so a body a live record pins (a founding member, a
-   *  held floor's closure, promoted code) refetches from git once the cache drops whole. */
+  /** The house's git (`houseGitReader`): the fifth local tier, so a body a live record pins (a founding member, a held floor's
+   *  closure, promoted code) refetches from the holding realm's refs once the cache drops whole, and a canon page a floor names
+   *  reads out of the checkout's own history. */
   readonly held?: (cid: string) => Uint8Array | null;
   /** The forge's shards (`shardBlobReader`): the sixth local tier, so a shard's text reads from the checkout's git and rests nowhere else. */
   readonly shards?: (cid: string) => Uint8Array | null;
@@ -320,12 +321,12 @@ export function makeNodeCasResolver(opts: {
 }
 
 /**
- * A BODY OFF THE SHELF, ELSE OUT OF GIT, laid back as it reads. The shelf serves as a cache, and an island opens its files by cid with
+ * A BODY OFF THE SHELF, ELSE OUT OF GIT, laid back as it reads; a shelved file that hashes to another name reads as gone. The shelf serves as a cache, and an island opens its files by cid with
  * no git at hand: so a start that finds a floor's manifest, offering or plugin gone lays it back before any island asks for it.
  */
 export function shelfOrHeld(casDir: string, held: (cid: string) => Uint8Array | null, laid: (cid: string) => void): (cid: string) => Uint8Array | null {
   return (cid) => {
-    const shelved = readCasBlobFromFs(cid, casDir);
+    const shelved = readVerifiedCasBlobFromFs(cid, casDir);
     if (shelved !== null) return shelved;
     const bytes = held(cid);
     if (bytes === null) return null;

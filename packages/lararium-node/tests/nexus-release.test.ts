@@ -126,7 +126,7 @@ describe("a release names a floor this hearth holds whole", () => {
     const approval = await approve(f.file);
     const go = () => release(0, f.file, approval);
     writeCasEntriesFs(f.bags[0]!, cas);                                                              // one bag alone
-    await expect(go()).rejects.toThrow(/does not stand whole in this hearth's CAS/);
+    await expect(go()).rejects.toThrow(/does not stand whole in this hearth/);
     expect(readCasBlobFromFs(f.cid, cas), "a refused release stages nothing").toBeNull();
     expect(await standing(0, new Map([[f.cid, f.bytes]]))).toMatchObject({ standing: "absent" });
     writeCasEntriesFs(f.bags[1]!, cas);                                                              // every bag
