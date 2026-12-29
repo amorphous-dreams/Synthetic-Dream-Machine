@@ -45,6 +45,10 @@
       "import": "./dist/src/verb-gate.js",
       "types": "./dist/src/verb-gate.d.ts"
     },
+    "./reached-wikis": {
+      "import": "./dist/src/reached-wikis.js",
+      "types": "./dist/src/reached-wikis.d.ts"
+    },
     "./house-verbs": {
       "import": "./dist/src/house-verbs.js",
       "types": "./dist/src/house-verbs.d.ts"

@@ -6,6 +6,10 @@
  * record, never from the island. Another wiki's verb crosses to that wiki's island; a verb of the house runs on the vessel's table; what
  * neither holds goes to `rest`.
  *
+ * A VISIT CROSSES THE SAME WAY: a read that names another lit face runs in that face's own wiki, under that face's own grant, over the
+ * layers it shares (`WikiGrantAsked.visit`), and the visitor's door (`crossFaceReactor`) refuses what no visit reaches. An ask that lists the
+ * wikis, or visits every one, runs in the asker's own wiki beside the census this vessel took, and asks back for each wiki by name.
+ *
  * THE NAME DIES WITH THE CALL: an ask for a call that ended refuses `call-closed`. AN ASK NEVER WIDENS ITS CALL: it runs for the same
  * asker under the reach that call's grant was read in, and once that reach turns it refuses `wiki-grant-stale`.
  *
@@ -17,6 +21,7 @@ import {
   asksAVisit, asksForCards, crossGranted, gateRoutedVerb, LEAVE_FOR_FACE, makeCapVerify, needsGrant, refuseSeatCanonRouted, routedAddressesWiki,
   type GrantedVerbRoad, type LeaveAnswer, type LeaveInput, type SessionWorn, type VerbContext, type VerbTable,
 } from "@lararium/tw5";
+import type { WikiGrantCards } from "@lararium/mesh/island-protocol";
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
@@ -24,6 +29,7 @@ import type { Hand } from "@lararium/mesh/session-contract";
 import { repoReach, seatCallRoad } from "@lararium/mesh/repo-wear";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { crossFaceReactor } from "./face-lane.js";
 import type { FaceNames, WikiGrants } from "./wiki-grants.js";
 
 /** Who asks, as the door that heard the call settled it. */
@@ -61,7 +67,11 @@ export interface CallRoadPorts {
   readonly wake: (island: string, who: CallAsker) => Promise<void>;
   /** Leave a thing for another face, at the doors this vessel answers. */
   readonly leave: (input: LeaveInput) => Promise<LeaveAnswer>;
-  /** What no wiki's island and no house verb answers yet: a visit to another face, the cards of every wiki. */
+  /** The atom key of the face lit under a handle index, or null where none stands. */
+  readonly faceAt: (handleIndex: number) => string | null;
+  /** Every wiki the lit faces reach, as this asker names them. */
+  readonly census: (who: CallAsker) => Promise<WikiGrantCards>;
+  /** What no wiki's island and no house verb answers yet. */
   readonly rest: (verb: string, args: Readonly<Record<string, unknown>>, who: CallAsker, signal: AbortSignal) => Promise<Record<string, unknown>>;
   readonly names?: FaceNames | null;
 }
@@ -107,21 +117,54 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
     return { ...(who.lineage ? { lineage: who.lineage } : {}), ...(visits ? { visits: { self: visits.self, lit: visits.lit, dark: visits.dark } } : {}) };
   };
 
+  /** Run `cross` as a named call, so the island it reaches may ask back while it runs. */
+  const named = async <T>(who: CallAsker, at: AskedWiki, requestId: string, ending: AbortController, run: (call: string, ride: (under: string | null) => void) => Promise<T>): Promise<T> => {
+    const call = crypto.randomUUID();
+    try { return await run(call, (under) => { running.set(call, { who, at, under, requestId, ending }); }); }
+    finally { running.delete(call); ending.abort(); }   // a verb still running for a call that ended leaves with it
+  };
+  /** An ending of one's own that also ends with `signal`. */
+  const endingWith = (signal: AbortSignal | undefined): { readonly ending: AbortController; readonly leave: () => void } => {
+    const ending = new AbortController(), end = (): void => ending.abort(signal?.reason);
+    if (signal?.aborted) end(); else signal?.addEventListener("abort", end, { once: true });
+    return { ending, leave: () => signal?.removeEventListener("abort", end) };
+  };
+
+  /** A read in another lit face's wiki: that face's own island answers, by its own standing read. */
+  const visit = (who: CallAsker, verb: string, args: Readonly<Record<string, unknown>>, context: VerbContext, home: () => Promise<Record<string, unknown>>, linksAt: string | undefined): Promise<Record<string, unknown>> =>
+    crossFaceReactor<{ readonly face: number; readonly wiki: string }>(verb, home, ({ face, wiki }) => async (said) => {
+      const host: CallAsker = { presenter: `0x${ports.faceAt(face)}`, ...(who.page === undefined ? {} : { page: who.page }) };
+      const there = await ports.wikiAt(host, wiki);
+      return cross(host, there, verb, contextOf(host, verb, { ...said, recipe: wiki === DAEMON_WIKI_SLUG ? "default" : there.slug }, context.invocation.requestId, context.signal!), { visit: true, ...(linksAt === undefined ? {} : { linksAt }) });
+    }, {
+      mountedKey: () => who.presenter, mountedOrdinal: () => who.worn?.ordinal ?? null, lit: () => null, stands: (face) => ports.faceAt(face) !== null,
+      view: async (face) => ({ face, wiki: DAEMON_WIKI_SLUG }), wikiView: async (face, wiki) => ({ face, wiki }),
+      readAs: (face) => makeCapVerify(ports.verifier() ?? undefined, `0x${ports.faceAt(face)}`, true),
+    })(args, context);
+
   /** Run one verb for whoever asks: in its wiki's island, on the vessel's table, or past both. `at` names the wiki of the call that asks. */
   const answer = async ({ who, at, requestId, signal, linksAt }: { readonly who: CallAsker; readonly at: AskedWiki | null; readonly requestId: string; readonly signal: AbortSignal; readonly linksAt?: string | undefined },
     verb: string, args: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> => {
     const context = contextOf(who, verb, args, requestId, signal);
-    const past = verb === LEAVE_FOR_FACE || args["target"] !== undefined || asksAVisit(args) || asksForCards(args), granted = !past && needsGrant(verb);
-    const own = past || granted ? undefined : ports.house.get(verb);
+    const granted = needsGrant(verb), own = verb === LEAVE_FOR_FACE || granted ? undefined : ports.house.get(verb);
     // A PRESS OF THE HOUSE'S OWN VERB meets the fence only where it aims at a wiki, as each verb a door hands the house does: the hand codes and the cap stand.
     const fenced = at !== null || own === undefined || ports.asksItself(verb) || routedAddressesWiki(context.invocation);
     if (fenced) await ports.gate.settled(verb, context);
     ports.gate.admitRouted(verb, context, fenced);
+    // Every verb a wiki's island serves reads a `target` as a face; any other verb's `target` means what that verb says.
+    if (granted && args["target"] !== undefined) {
+      const { target: _face, ...home } = args;
+      return visit(who, verb, args, context, () => answer({ who, at, requestId, signal, linksAt }, verb, home), linksAt);
+    }
     if (granted) {
       const name = typeof args["recipe"] === "string" ? args["recipe"].trim() : "";
       const wiki = verb === "course-leave" || name === "" || name === "default" ? DAEMON_WIKI_SLUG : name;
       const there = wiki === at?.slug ? at : await ports.wikiAt(who, wiki);
-      return cross(who, there, verb, context, { ...rides(who), ...(linksAt === undefined ? {} : { linksAt }) });
+      const asked = { ...rides(who), ...(linksAt === undefined ? {} : { linksAt }) };
+      if (!asksAVisit(args) && !asksForCards(args)) return cross(who, there, verb, context, asked);
+      const cards = await ports.census(who), { ending, leave } = endingWith(signal);
+      try { return await named(who, there, requestId, ending, (call, ride) => cross(who, there, verb, { ...context, signal: ending.signal }, { ...asked, cards, call }, ride)); }
+      finally { leave(); }
     }
     if (verb === LEAVE_FOR_FACE) return await ports.leave({ ...(args as unknown as Omit<LeaveInput, "ctx">), ctx: context }) as unknown as Record<string, unknown>;
     if (own === undefined) return ports.rest(verb, args, who, signal);
@@ -145,19 +188,13 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
 
   const road: WikiCallRoad = {
     call: async (who, name, args, signal) => {
-      const at = await ports.wikiAt(who, name === "" || name === "default" ? DAEMON_WIKI_SLUG : name), requestId = crypto.randomUUID(), call = crypto.randomUUID();
-      const ending = new AbortController(), leave = (): void => ending.abort(signal?.reason);
-      if (signal?.aborted) leave(); else signal?.addEventListener("abort", leave, { once: true });
+      const at = await ports.wikiAt(who, name === "" || name === "default" ? DAEMON_WIKI_SLUG : name), requestId = crypto.randomUUID(), { ending, leave } = endingWith(signal);
       try {
         const context = contextOf(who, "call", args, requestId, ending.signal);
         await ports.gate.settled("call", context);
         ports.gate.admitRouted("call", context);
-        return await cross(who, at, "call", context, { ...rides(who), call }, (under) => { running.set(call, { who, at, under, requestId, ending }); });
-      } finally {
-        running.delete(call);
-        signal?.removeEventListener("abort", leave);
-        ending.abort();   // a verb still running for a call that ended leaves with it
-      }
+        return await named(who, at, requestId, ending, (call, ride) => cross(who, at, "call", context, { ...rides(who), call }, ride));
+      } finally { leave(); }
     },
     run: async (who, verb, args, signal = new AbortController().signal) => verb === "call"
       ? road.call(who, typeof args["here"] === "string" ? args["here"] : "", args, signal) : answer({ who, at: null, requestId: crypto.randomUUID(), signal }, verb, args),

@@ -7,12 +7,12 @@ const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve)
 
 function vessel() {
   const pages: string[] = [], log: string[] = [];
-  let worker = false, most = 0;
-  const one = oneEngine({ page: (_wiki, asked) => (asked !== undefined && pages.includes(asked) ? asked : pages.at(-1)), pages: () => pages, worker: () => worker,
+  let worker = false, lent = false, most = 0;
+  const one = oneEngine({ page: (_wiki, asked) => (asked !== undefined && pages.includes(asked) ? asked : pages.at(-1)), pages: () => pages, worker: () => worker, lent: () => lent,
     cool: async () => { log.push("cool"); await turn(); worker = false; } });
   const count = (): number => { const now = one.engines("daemon").length; most = Math.max(most, now); return now; };
   return {
-    one, pages, log, count, most: () => most, cools: () => { worker = false; },
+    one, pages, log, count, most: () => most, cools: () => { worker = false; }, lend: (on: boolean) => { lent = on; },
     errand: (name: string, until: Promise<unknown> = Promise.resolve(), asked?: string) => one.errand("daemon", asked, {
       page: async (session) => { log.push(`${name}@${session}`); count(); return session; },
       worker: async () => { worker = true; log.push(`${name}@worker`); count(); await until; count(); return "worker"; },
@@ -58,5 +58,15 @@ test("a page that never stands leaves the wiki to a worker, and the asking page 
   expect(await v.errand("read")).toBe("worker");
   await v.arrive("p1"); await v.arrive("p2");
   expect(await v.errand("read", undefined, "p1")).toBe("p1");
+  expect(v.one.engines("daemon")).toEqual(["p1", "p2"]);
+});
+
+test("RED two views people hold open count two engines, a page's own and the worker its port reads; errands run in the page alone", async () => {
+  const v = vessel();
+  await v.errand("port opens"); v.lend(true);
+  await v.arrive("p1");
+  expect([v.one.engines("daemon"), v.log]).toEqual([["p1", "worker"], ["port opens@worker"]]);
+  expect(await v.errand("read")).toBe("p1");
+  v.lend(false); await v.arrive("p2");
   expect(v.one.engines("daemon")).toEqual(["p1", "p2"]);
 });

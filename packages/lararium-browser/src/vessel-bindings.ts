@@ -35,6 +35,7 @@ import { faceVotums, type FaceVotums } from "@lararium/keyhive/face-votums";
 import { hivesOverPort, serveHives } from "@lararium/keyhive/hive-port";
 import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
 import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
+import { censusOf, reachedWikis } from "@lararium/keyhive/reached-wikis";
 import { gateOf } from "@lararium/keyhive/verb-gate";
 import { standCallRoad, type CallAsker, type CallRoadPorts } from "@lararium/keyhive/wiki-call-road";
 import { faceNamesOf, floorVerifier, houseVerifier, wikiGrants, type FaceRealms } from "@lararium/keyhive/wiki-grants";
@@ -200,6 +201,20 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
         if (isPlaceWiki(name)) return { slug: name };
         const index = face?.handleIndex ?? auth.handleIndex, slug = name === DAEMON_WIKI_SLUG || typeof index !== "number" ? name : await bindings.slugAtFace(ctx, index, name);
         return face === undefined ? { slug } : { slug, hat: hearthName(key) };
+      },
+      faceAt: (handleIndex) => faceAt(handleIndex),
+      // EACH CARD SAYS HOW TO ASK FOR ITS WIKI: the slug each seated face runs it under, and that face where another one asks.
+      census: async (who) => {
+        const caller = bindings.callingFace(who)?.handleIndex ?? null, worn = auth.handleIndex ?? null;
+        const besides = [...siblings.values()].flatMap((face) => typeof face.handleIndex === "number" ? [face.handleIndex] : []);
+        const { wikis, asker, locked, unread, reach } = await reachedWikis<{ readonly recipe: string; readonly target?: number }>({
+          ...await censusOf({ ctx, bindings, worn, siblings: besides, realms: [] }), caller, worn, siblings: besides,
+          names: { faces: names?.faceRealms(who), visits: names?.visits(who) },
+          stands: (face) => face === null || faceAt(face) !== null,
+          open: async (face, slug, visited) => ({ recipe: slug ?? "default", ...(visited !== undefined && face !== null ? { target: face } : {}) }),
+        });
+        return { asker, locked, unread, reach, wikis: await Promise.all(wikis.map(async ({ open, ...card }) =>
+          ({ ...card, opens: Object.fromEntries(await Promise.all(card.faces.map(async (face) => [face, (await open(face))!] as const))) }))) };
       },
       place: at.place, wake: at.wake, rest: at.rest, leave: (input) => vota!.leave(ctx)(input),
     });
