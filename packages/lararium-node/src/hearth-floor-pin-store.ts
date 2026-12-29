@@ -10,12 +10,13 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { readGateBundlePin, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
-import { admitBundlePathFor } from "./admit-bundle.js";
+import { NEXUS_AID_PATTERN } from "@lararium/mesh/wax-stamp";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 
 /** Where a joinee keeps its hearth's floor pins at one Nexus: `<sealHome>/nexus/hearth-floor-pins/<aid>.json`. */
 export function hearthFloorPinsPathFor(sealHome: string, aid: string): string {
-  return join(dirname(admitBundlePathFor(sealHome, aid)), "..", "hearth-floor-pins", `${aid}.json`);
+  if (!NEXUS_AID_PATTERN.test(aid)) throw new Error(`"${aid}" cannot name a Nexus here — an AID is a single path-safe token.`);
+  return join(sealHome, "nexus", "hearth-floor-pins", `${aid}.json`);
 }
 
 /** Keep the floor pins a signed answer carried, replacing any kept for the same Nexus. */

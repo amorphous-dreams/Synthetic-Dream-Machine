@@ -1,5 +1,5 @@
 /**
- * admit-bundle — the CARRIED admit: a joinee's quorum-signed admit, delivered by hand, kept per Nexus, and
+ * admit-bundle — the CARRIED admit: a joinee's quorum-signed admit, delivered by hand, kept per face at each Nexus, and
  * presented at the hearth that issued it.
  *
  * ── WHY IT TRAVELS BY HAND ────────────────────────────────────────────────────────────────────────
@@ -30,8 +30,8 @@
  *     (offline: it consults no board) — its opening hashes to the commitment the quorum signed, and the
  *     bundle's gate key equals the opened pin;
  *   · the admit's nym is one of this vessel's OWN leaves for that AID.
- * It then writes the bundle atomically at `<sealHome>/nexus/carriage-admit/<aid>.json`, beside the kept
- * consent. The write touches no sealed carrier.
+ * It then writes the bundle atomically at `<sealHome>/nexus/carriage-admit/<aid>.<nym>.json`, beside the kept
+ * consent. Each face keeps its own there, so one face's landing leaves another's admit whole. The write touches no sealed carrier.
  *
  * ── THE DIALED NEXUS (F2) ─────────────────────────────────────────────────────────────────────────
  * A dial presents an admit only for the Nexus POSITIVELY tied to the gate key it dials (`dialedNexusAid`).
@@ -113,12 +113,15 @@ export function isAdmitBundle(v: unknown): v is AdmitBundle {
     (x["seat"] === undefined || (typeof x["seat"] === "string" && readNexusAdmission(x["seat"]) !== null));
 }
 
-/** Where the bundle for one Nexus is kept: `<sealHome>/nexus/carriage-admit/<aid>.json`, beside the consent. */
-export function admitBundlePathFor(sealHome: string, aid: string): string {
+const keptIn = (sealHome: string): string => join(sealHome, "nexus", "carriage-admit");
+
+/** Where one face's bundle at one Nexus is kept: `<sealHome>/nexus/carriage-admit/<aid>.<nym>.json`, beside the consent. */
+export function admitBundlePathFor(sealHome: string, aid: string, nym: string): string {
   if (!AID_RE.test(aid) || aid.includes("..")) {
     throw new AdmitBundleError(`"${aid}" cannot name a Nexus here — an AID is a single path-safe token.`);
   }
-  return join(sealHome, "nexus", "carriage-admit", `${aid}.json`);
+  if (!KEY_RE.test(nym)) throw new AdmitBundleError("the admit names no face key, so no file keeps it.");
+  return join(keptIn(sealHome), `${aid}.${nym}.json`);
 }
 
 /** A bundle off its text, or null where it reads torn. Shape only. */
@@ -126,22 +129,34 @@ export function readAdmitBundleText(text: string): AdmitBundle | null {
   try { const raw = JSON.parse(text) as unknown; return isAdmitBundle(raw) ? normalized(raw) : null; } catch { return null; }
 }
 
-/** The kept bundle for one Nexus, or null when none reads whole. Shape only — `admitBundleHolds` judges it. */
-export function readKeptAdmitBundle(sealHome: string, aid: string): AdmitBundle | null {
-  try { const kept = readAdmitBundleText(readFileSync(admitBundlePathFor(sealHome, aid), "utf8")); return kept?.aid === aid ? kept : null; } catch { return null; }
-}
+const admitKey = (b: AdmitBundle): string => `${b.aid}.${b.admit.nym.toLowerCase()}`;
 
-/** Every kept bundle that reads whole under its own AID. */
+/**
+ * Every kept bundle that reads whole, one for each face at each Nexus. The bytes name the face, so a file kept under its Nexus alone
+ * answers for the face it names until that face's next take writes its own. Shape only — `admitBundleHolds` judges it.
+ */
 export function readKeptAdmitBundles(sealHome: string): readonly AdmitBundle[] {
   let names: string[];
-  try { names = readdirSync(join(sealHome, "nexus", "carriage-admit")); } catch { return []; }
-  const out: AdmitBundle[] = [];
+  try { names = readdirSync(keptIn(sealHome)); } catch { return []; }
+  const out = new Map<string, AdmitBundle>();
   for (const name of names.sort()) {
-    if (!name.endsWith(".json")) continue;
-    const kept = readKeptAdmitBundle(sealHome, name.slice(0, -".json".length));
-    if (kept) out.push(kept);
+    let kept: AdmitBundle | null = null;
+    try { kept = readAdmitBundleText(readFileSync(join(keptIn(sealHome), name), "utf8")); } catch { continue; }
+    if (kept === null) continue;
+    const key = admitKey(kept);
+    if (name === `${key}.json` || (name === `${kept.aid}.json` && !out.has(key))) out.set(key, kept);
   }
-  return out;
+  return [...out.values()];
+}
+
+/** The bundles this vessel's faces keep at one Nexus. */
+export function readKeptAdmitsAt(sealHome: string, aid: string): readonly AdmitBundle[] {
+  return readKeptAdmitBundles(sealHome).filter((kept) => kept.aid === aid);
+}
+
+/** The bundle the face `nym` keeps at one Nexus, or null when none reads whole. */
+export function readKeptAdmitBundle(sealHome: string, aid: string, nym: string): AdmitBundle | null {
+  return readKeptAdmitsAt(sealHome, aid).find((kept) => kept.admit.nym.toLowerCase() === nym.toLowerCase()) ?? null;
 }
 
 function normalized(b: AdmitBundle): AdmitBundle {
@@ -175,7 +190,7 @@ export interface AdmitTakeResult {
 }
 
 /**
- * Verify a bundle offline and keep it for its Nexus, replacing any bundle kept for the same Nexus. REFUSES,
+ * Verify a bundle offline and keep it for its face at its Nexus, replacing the one that face kept there. REFUSES,
  * writing nothing, on a malformed bundle, an AID with no charter held, an admit that does not hold at that
  * charter's head, or a nym that is not one of this vessel's own leaves for the AID.
  */
@@ -230,7 +245,7 @@ export async function takeAdmitBundle(opts: {
       "another vessel's admit grants this one nothing. Nothing was kept.",
     );
   }
-  const path = admitBundlePathFor(opts.sealHome, bundle.aid);
+  const path = admitBundlePathFor(opts.sealHome, bundle.aid, nym);
   try {
     mkdirSync(dirname(path), { recursive: true });
     atomicWriteFileSync(path, JSON.stringify(bundle, null, 2));

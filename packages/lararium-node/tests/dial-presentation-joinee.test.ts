@@ -116,7 +116,7 @@ async function standJoinee(opts: { joined?: boolean } = {}): Promise<Joinee> {
   const quorum = await Promise.all(KAHU.slice(0, 2).map(async (s) => ({ signer: await pubOf(s), sign: signerOf(s) })));
   const consent = await signCarriageContract(scope.faceKey, charter.sealEpochCid!, signerOf(FACE));
   const admit = await signCarriageQuorum({ nym: scope.faceKey, action: "admit", parents: [], sealEpochCid: charter.sealEpochCid!, carriageCommit: admitCarriageCommit(opening) }, quorum, consent);
-  const path = admitBundlePathFor(sealHome, aid);
+  const path = admitBundlePathFor(sealHome, aid, scope.faceKey);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify({ aid, gatePubKey: bundle.pin.signingKey, admit, lineage: [], opening }));
   // The vessel wears the face: its anchors name GROUP. It holds no root and no roster line.

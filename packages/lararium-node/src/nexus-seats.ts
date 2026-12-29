@@ -79,11 +79,12 @@ async function keepWay(sealHome: string, face: number | null, group: string, por
     try { importCarriedCharter(sealHome, charter); } catch (error) { if (home === null || !(error instanceof CarriedCharterError)) throw error; }   // the held one moved on past it
   }
   if (face !== null && await loadPersonaGroupRootVerifyingKey(face) === undefined) return await holdPassAbroad(sealHome, face, group, ports);
-  const said = consent === null ? null : readConsentText(consent), kept = readKeptAdmitBundle(sealHome, nexus), text = kept && JSON.stringify(kept);
+  const said = consent === null ? null : readConsentText(consent);
   if (!said || !(await heldNexusLeaves(nexus)).some(({ verifyingKey }) => verifyingKey === said.nym)) return;
   if (readConsent(sealHome, nexus) === null) writeConsent(sealHome, nexus, said);
+  const kept = readKeptAdmitBundle(sealHome, nexus, said.nym), text = kept && JSON.stringify(kept);
   if (admit !== null && admit !== text) await takeAdmitBundle({ sealHome, raw: admit });
-  else if (admit === null && text && kept.admit.nym.toLowerCase() === said.nym) await record.say((draft) => { sayWayAbroad(draft, nexus, { admit: text }); });
+  else if (admit === null && text) await record.say((draft) => { sayWayAbroad(draft, nexus, { admit: text }); });
 }
 
 const admitted = new WeakMap<HomeAbroad, string>(), open = new WeakSet<HomeAbroad>();
@@ -140,13 +141,12 @@ export async function nexusCardOf(repo: Repo, sealHome: string, handleIndex: num
 
 /** Say the admit this vessel just took in the record of the face it answers, so that face's other devices hear the keeper too. */
 export async function sayAdmitAbroad(repo: Repo, sealHome: string, nexus: string): Promise<void> {
-  const kept = readKeptAdmitBundle(sealHome, nexus);
-  if (!kept) return;
   for (const index of await listAnchoredPersonas()) {
     const group = (await loadIdentityAnchors(index))?.personaGroupId, key = group && await faceKeyOf(group);
     if (!group || !key || !await faceLitOn(repo, key)) continue;
     const { record } = (await faceWays(repo, group, key)).at(nexus), { consent } = record.read();
-    if (consent !== null && readConsentText(consent)?.nym === kept.admit.nym.toLowerCase()) await record.say((draft) => { sayWayAbroad(draft, nexus, { admit: JSON.stringify(kept) }); });
+    const nym = consent === null ? undefined : readConsentText(consent)?.nym, kept = nym === undefined ? null : readKeptAdmitBundle(sealHome, nexus, nym);
+    if (kept) await record.say((draft) => { sayWayAbroad(draft, nexus, { admit: JSON.stringify(kept) }); });
   }
 }
 

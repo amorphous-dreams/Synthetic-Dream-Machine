@@ -321,7 +321,7 @@ import { hexToBytes as carriageHexToBytes } from "@lararium/mesh/crypto";
 import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
-import { readKeptAdmitBundle, readKeptAdmitBundles } from "./admit-bundle.js";
+import { readKeptAdmitBundles, readKeptAdmitsAt } from "./admit-bundle.js";
 import { readCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
 import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
@@ -1710,7 +1710,12 @@ async function prepareNodeBootOn(
   let dialSiblings: () => void = () => {};
   /** Dial the gate of each Nexus the vessel's own dial leaves out, from the home this face keeps there (set once that dial had its turn). */
   let dialFar: () => void = () => {};
+  const callBeside = (entry: JoinedFaceAuth): Promise<void> => dialBeside(entry).catch((e: unknown) => { console.warn(`[nexus-join] ${faceWho(entry.handleIndex!)}'s call did not stand: ${e instanceof Error ? e.message : String(e)}`); });
   const farDials = new Map<string, () => void>();
+  /** Dial the hearth from a face lit beside the worn one, under that face's own admit and session (set where the dial has its turn). */
+  let dialBeside: (entry: JoinedFaceAuth) => Promise<void> = async () => {};
+  /** What each face beside the worn one presents, by its atom's key: it drops as the face darkens or the dial leaves. */
+  const besidePresented = new Map<string, () => void>();
   /** What this device waits for a person to do, as each true of the homes elsewhere leaves it: every read says so (`waits`). */
   let waiting: readonly string[] = [];
   const stopFar = (): void => { dialFar = () => {}; for (const stop of farDials.values()) stop(); farDials.clear(); };
@@ -2176,6 +2181,8 @@ async function prepareNodeBootOn(
   // The operator's OWN light leaf identity (cached ContactCard + bare-Ed25519 signer). A missing card (never
   // `lares found`-ed) → skip the dial rather than crash the boot (fail-open to inert; a dial needs a real card).
   let nexusDial: NexusClientDial | null = null;
+  /** Whether the worn face itself calls there. A face beside it may hold the dial alone. */
+  let wornDials = false;
   /** The pin the face dial stands at, once its own presentation composed there; none means the place anchor. */
   const dialAnchor = dialAnchorCell();
   // V6: THE VESSEL'S OWN SESSION. The dial's presentation opens a session of the daemon mount at the Nexus it dials; while it
@@ -2417,7 +2424,9 @@ async function prepareNodeBootOn(
     const closing = faceEntries.get(ordinal);
     if (closing) {
       dropSiblingPlanes(closing.personaGroupId);
-      if (!standsDown) void hives.darken(closing.atom.key).catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s hive did not close: ${e instanceof Error ? e.message : String(e)}`));
+      besidePresented.get(closing.atom.key)?.();
+      besidePresented.delete(closing.atom.key);
+      if (!standsDown) void (nexusDial?.dials ?? hives).darken(closing.atom.key).catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s hive did not close: ${e instanceof Error ? e.message : String(e)}`));
     }
     // THE CUSTODY ID STAYS PAST DARK: the lit set sweep the return to dark replays reads it to skip a face its pūlama names closing
     // (the next light reads it afresh).
@@ -2658,7 +2667,10 @@ async function prepareNodeBootOn(
     dialTurn += 1;
     representIfMoved = null;
     nexusDial?.stop();
-    nexusDial = null; dialSiblings = () => {}; stopFar();
+    nexusDial = null; wornDials = false; dialSiblings = () => {}; stopFar();
+    dialBeside = async () => {};
+    for (const drop of besidePresented.values()) drop();
+    besidePresented.clear();
     try { dropDialPresentation?.(); }
     finally { dropDialPresentation = null; dialSession = null; dialAnchor.clear(); }
   };
@@ -3398,7 +3410,8 @@ async function prepareNodeBootOn(
     // board reads the settled verdict, never the doc — measured as a fatal `slot bags/crossroads unavailable —
     // the peer answered WITHOUT doc` on a cross-operator dial (a foreign hearth answers a stranger fast). The
     // dial follows the boards, so no peer can answer for a doc this vessel mints itself.
-    // WHAT THE DIAL PRESENTS — one face per vessel per Nexus, and three shapes:
+    // EACH LIT FACE'S HOME CALLS ON ITS OWN LINK, under its own admit and its own session, so no far end learns which faces share a device.
+    // WHAT A FACE'S DIAL PRESENTS — three shapes:
     //   · A LEAF ADMIT, for the Nexus POSITIVELY tied to the dialed gate key (`dialPresentation`: a bundle the
     //     hearth at that key wrote and this vessel took, or the hearth pin's charter island). The kept bundle
     //     presents, or the board's admit head when it descends from the kept admit; the dial carries its closed
@@ -3459,15 +3472,37 @@ async function prepareNodeBootOn(
         // AT ANOTHER PERSON'S NEXUS THE FACE DIALS FROM THE HOME IT KEEPS THERE, so that gate never meets the first home's key.
         const atom = hats.worn()?.atom ?? null, home = atom ? hives.face(atom.key) : null, group = wornGroup();
         const farNexus = dialPin ? nexusAidOfPin(dialPin) : null, away = farNexus ? (await homesAbroad()).get(farNexus) : undefined;
-        nexusDial = maybeStartNexusClientDial({
-          repo: { find: (url) => repo.find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
-          homes: away && dialPresentationNow ? [{ home: away.key, ...away.link, presentation: dialPresentationNow, seeks: away.seeks }] : atom && home && group && dialPresentationNow
-            ? [{ home: atom.key, ...linkOf(atom.key)!, presentation: dialPresentationNow, seeks: () => circleSeeks(home.hive, group) }] : [],
+        void nexusDial?.stop();
+        for (const drop of besidePresented.values()) drop();
+        besidePresented.clear();
+        const gate = {
+          repo: { find: (url: string) => repo.find(url as AutomergeUrl) }, syncUrl: hd.syncUrl, pins: gatePins, hearth: hearthNameOf(hd.syncUrl!), nexus: dialNexus, hives,
           ...(joinDocUrl ? { docUrl: joinDocUrl } : {}),
-          onLog: (line) => console.log(`[nexus-join] ${line}`),
+          onLog: (line: string) => console.log(`[nexus-join] ${line}`),
           // THE RETURN: a link that stands again re-folds the boards a partition staled.
           onReconnect: async () => { await afterRoll(); },
+        };
+        nexusDial = maybeStartNexusClientDial({ ...gate,
+          homes: away && dialPresentationNow ? [{ home: away.key, ...away.link, presentation: dialPresentationNow, seeks: away.seeks }] : atom && home && group && dialPresentationNow
+            ? [{ home: atom.key, ...linkOf(atom.key)!, presentation: dialPresentationNow, seeks: () => circleSeeks(home.hive, group) }] : [],
         });
+        wornDials = nexusDial !== null;
+        // A FACE LIT BESIDE THE WORN ONE CALLS THE HEARTH THAT ENROLLED IT, and no other: elsewhere that gate meets a home it keeps apart.
+        dialBeside = async (entry) => {
+          const beside = entry.personaGroupId, key = entry.atom.key, lit = (): boolean => dialLives() && faceEntries.get(entry.handleIndex!)?.atom.key === key && !besidePresented.has(key);
+          if (!lit() || dialPin === null || farNexus === null || beside === wornGroup() || entry.deviceEdge.hearthTrueName !== farNexus) return;
+          const own = hives.face(key), link = linkOf(key);
+          if (!own || !link) return;
+          const table = new SessionTable(`dial-${globalThis.crypto.randomUUID()}`);
+          const shown = await composeDialPresentation({ sealHome, pin: dialPin, personaGroup: beside, table, binding: sessionBinding("socket"), profile: "face" });
+          if (!("presentation" in shown)) { console.log(`[nexus-join] ${faceWho(entry.handleIndex!)} calls nobody: ${shown.refusal}`); return; }
+          const drop = ownDialPresentation(shown.presentation, table);
+          if (!lit()) { drop(); return; }
+          besidePresented.set(key, drop);
+          const named = { home: key, ...link, presentation: shown.presentation, seeks: () => circleSeeks(own.hive, beside) };
+          if (nexusDial) nexusDial.stand(named); else nexusDial = maybeStartNexusClientDial({ ...gate, homes: [named] });
+        };
+        for (const entry of faceEntries.values()) void callBeside(entry);
         // ONE FACE'S DEVICES MEET ELSEWHERE THROUGH THE HEARTH THEY SHARE: where this dial reaches the hearth that enrolled this device, each
         // home the face keeps at another Nexus calls there too, and seeks its siblings alone. No other gate meets such a home.
         const dial = nexusDial, enrolledAt = group ? (await loadAnchorsOfGroup(group))?.deviceEdge?.hearthTrueName : undefined;
@@ -3506,9 +3541,9 @@ async function prepareNodeBootOn(
     let farTurn: Promise<unknown> = Promise.resolve();
     const farSaid = new Map<string, string>();
     const standFar = async (nexus: string, home: HomeAbroad): Promise<void> => {
-      const bundle = readKeptAdmitBundle(sealHome, nexus);
-      if (!bundle?.syncUrl || !dialLives()) return;
-      const { syncUrl, pin, filings } = chooseHearthDial({ explicitUrl: bundle.syncUrl, kept: [bundle] });
+      const kept = readKeptAdmitsAt(sealHome, nexus), explicitUrl = kept.find((bundle) => bundle.syncUrl)?.syncUrl;
+      if (!explicitUrl || !dialLives()) return;
+      const { syncUrl, pin, filings } = chooseHearthDial({ explicitUrl, kept });
       if (syncUrl === null || pin === null || pin.nexus === dialledNexus) return;
       const table = new SessionTable(`dial-${globalThis.crypto.randomUUID()}`);
       const composed = await composeDialPresentation({ sealHome, pin, personaGroup: personaGroupId, table, binding: sessionBinding("socket"), profile: "face" });
@@ -3534,7 +3569,7 @@ async function prepareNodeBootOn(
     // that already stands keeps what it presents (a moved board re-dials through the adapter). A herm dials no hearth, and a floor
     // composition holds no key to present with, so its attempt names `CustodyLocked` and stands nothing.
     if (placeClass !== "herm") {
-      representIfMoved = lateDialOnce({ standing: () => nexusDial !== null, tornDown: () => !dialLives(), stand: (live, ward, nexusAid) => standLateTake({
+      representIfMoved = lateDialOnce({ standing: () => wornDials, tornDown: () => !dialLives(), stand: (live, ward, nexusAid) => standLateTake({
         choose: () => chooseHearthDial({
           explicitUrl: opts.joinSyncUrl ?? null,
           hearthPin:   hearthPin ? { syncUrl: hearthPin.syncUrl, ...(hearthPin.gatePin ? { gatePin: hearthPin.gatePin } : {}) } : null,
@@ -3806,6 +3841,7 @@ async function prepareNodeBootOn(
       catch (error) { if (current()) removeSibling(group, mine); throw error; }
       if (!current()) return;
       hats.dress(group, { session: { place: face } });
+      void callBeside(entry);
       if (gatesArmed) void refoldGates().catch((e: unknown) => console.warn(`[lar-gate] the gates did not read ${faceWho(mine.ordinal)}'s records: ${e instanceof Error ? e.message : String(e)}`));
       void standSiblingPromotes(entry, current).catch((e: unknown) => { if (current()) console.warn(`[promote] ${faceWho(mine.ordinal)}'s own approvals stand not yet: ${e instanceof Error ? e.message : String(e)}`); });
       if (relation === null) return;
