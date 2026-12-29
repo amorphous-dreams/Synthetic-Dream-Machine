@@ -11,7 +11,7 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { seatStockPage } from "../src/page-stand.js";
 import { standWikisBeside, type WikisBesideOptions } from "../src/wikis-beside.js";
 import { CANON, callRig, everywhere } from "./door-rig.js";
-import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
 type Fields = Record<string, string>;
@@ -198,8 +198,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     expect(p.face.getTiddlerList("$:/StoryList")).toEqual([title]);
   });
 
-  // THE GRAMMAR ARM'S JOINT (`far-writes.ts`): the alert names its kind, and the house's notices board lists every alert that does.
-  test.fails("a far write's alert carries `alert-kind` far-write and stands on the notices board", async () => {
+  test("a far write's alert carries `alert-kind` far-write and stands on the notices board", async () => {
     const p = await scene();
     p.next.push(async () => ({ status: "refused", reason: "cap-denied" }));
     await p.type("Soup", { text: "refused words" });
@@ -218,5 +217,32 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     await expect.poll(() => p.drafts().length).toBe(1);
     await tick();
     expect([p.view().getTiddler("Soup")!.fields["tags"], p.calls.length]).toEqual([["hot", "in a pot"], 1]);
+  });
+
+  test("a notice of a wiki beside counts on the corner's mark, draws on the board under that wiki's name, and its close button removes it there", async () => {
+    const p = await scene({ working: [{ title: "Soup", text: "one" }, { title: "Camp notice", tags: "$:/tags/Alert", component: "camp", text: "the kettle boils over" }] });
+    const find = (widget: any, hit: (widget: any) => boolean): any => hit(widget) ? widget : (widget.children ?? []).map((child: any) => find(child, hit)).find(Boolean);
+    const classed = (name: string) => (widget: any): boolean => String(widget.domNodes?.[0]?.getAttribute?.("class") ?? "").includes(name);
+    const paint = (title: string) => {
+      const box = p.tw.fakeDocument.createElement("div");
+      const root = p.face.makeWidget(p.face.parseText("text/vnd.tiddlywiki", `${GLOBAL_IMPORT}<$transclude $tiddler="${title}" $mode="block"/>`), { document: p.tw.fakeDocument });
+      root.render(box, null);
+      return { root, html: (): string => String(box.innerHTML) };
+    };
+    const glyph = paint("lar:///ha.ka.ba/lararium/templates/hud/glyph");
+    const mark = find(glyph.root, classed("lar-notices-mark"));
+    expect(mark, "the corner draws its notices mark").toBeTruthy();
+    expect(glyph.html()).toContain(`aria-label="1 notice stands"`);
+    mark.invokeActionString(mark.actions, mark, {}, {});
+    await tick();
+    const board = paint("lar:///ha.ka.ba/lararium/tw5/ui/notices-board");
+    const said = board.html().replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    expect(said).toContain("in camp:");
+    expect(said).toContain("the kettle boils over");
+    const close = find(find(board.root, classed("tc-alert-toolbar")), (widget) => widget.parseTreeNode?.type === "button");
+    close.invokeActions(close, {});
+    await expect.poll(() => p.calls.map(({ word, params }) => [word, params["title"]])).toEqual([["delete", "lar://camp/#Camp%20notice"]]);
+    await p.camp.rest();
+    expect([p.view().tiddlerExists("Camp notice"), p.far("Camp notice")]).toEqual([false, null]);
   });
 });
