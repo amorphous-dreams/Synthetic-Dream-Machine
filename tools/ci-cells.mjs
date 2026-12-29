@@ -79,6 +79,7 @@ export const BROWSER_LIT = Object.freeze([
   // the page runs its own wiki, whole, over the documents the vessel serves it
   "tests/page-holds-its-wiki.test.ts",
   "tests/page-wiki-in-a-vessel.test.ts",
+  "tests/a-save-crosses-to-a-named-wiki.test.ts",
   "tests/browser-two-faces-named-wiki.test.ts",
   "tests/browser-two-faces-visit.test.ts",
   // only a keeper holds the keys, and no secret rests in the clear
