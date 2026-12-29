@@ -45,6 +45,7 @@
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casKeyOfCanonicalUri } from "@lararium/mesh/pointer-address";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
+import { shelfRead } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 
@@ -163,6 +164,7 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
       // THE MARKER LEAVES WITH THE LANDING: TW5's `getTiddlerText` tests `_is_skinny` and never the text (wiki.js:1491),
       // so a body landed beside the marker would read "loading" forever. `textCid` stays: the projector reads the handle by it.
       const { _is_skinny: _landed, ...handle } = fields as Record<string, string>;
+      shelfRead(tw5.$tw, cid, text);
       land(title, { ...handle, text, ...(blobUrl ? { _canonical_uri: blobUrl } : {}) });
     } finally {
       inflight.delete(title);

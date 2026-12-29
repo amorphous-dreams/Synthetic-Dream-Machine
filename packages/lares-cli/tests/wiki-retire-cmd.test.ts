@@ -34,6 +34,7 @@ const calls: Array<{ verb: string; args: Record<string, unknown>; face: number }
 const realmDoors = (): RealmDoors => ({ projections: () => projections, seat: async () => ({ house: "seated" }), wikis: async () => null, out: () => {}, err: () => {} });
 const retireDoors: RetireDoors = {
   wornFace: async () => 2,
+  petname: async () => "Heron",
   call: async (verb, args, face) => {
     calls.push({ verb, args, face });
     return answer.status === "error" ? { status: "error", requestId: "r", errorMessage: answer.errorMessage! }
@@ -112,7 +113,7 @@ test("RED (referee walk #5, the record of leaving stays) --dry-run and the lande
   answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogEntries: ["a"], records: { working: 0, draft: 0, personal: 0, effects: 1 }, total: 0, carryTo: where } };
   expect(await run("dry-run=true")).toBe(0);
   expect(text).toMatch(/authored records: 0 \(working 0, draft 0, personal 0\)/);
-  expect(text).toMatch(/effect records:\s+1 \(the house's own residency records; carried to lar:\/\/\/ha\.ka\.ba\/lararium\/shell-leavings\/elyncia-referee in lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/personal before the shell goes\)/);
+  expect(text).toMatch(/effect records:\s+1 \(the house's own residency records; carried to lar:\/\/\/ha\.ka\.ba\/lararium\/shell-leavings\/elyncia-referee in lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/working before the shell goes\)/);
   text = "";
   answer = retired();
   (answer.output!["records"] as Record<string, number>)["effects"] = 1;
@@ -121,7 +122,7 @@ test("RED (referee walk #5, the record of leaving stays) --dry-run and the lande
   expect(await run()).toBe(0);
   expect(text).toMatch(/left behind:\s+1 effect record\(s\) landed after the carry and stay in the shell's documents\n\s+lar:\/\/\/ha\.ka\.ba\/wikis\/elyncia-referee\/working\/ledger\/residency\/late/);
   expect(text).toMatch(/records destroyed:\s+none authored/);
-  expect(text).toMatch(/effect records:\s+1 carried to lar:\/\/\/ha\.ka\.ba\/lararium\/shell-leavings\/elyncia-referee \(lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/personal; 1 new\), then erased with the shell/);
+  expect(text).toMatch(/effect records:\s+1 carried to lar:\/\/\/ha\.ka\.ba\/lararium\/shell-leavings\/elyncia-referee \(lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/working; 1 new\), then erased with the shell/);
 });
 
 test("RED (the record of leaving stays) a carry that cannot land refuses by its code and exits 1; nothing local runs", async () => {

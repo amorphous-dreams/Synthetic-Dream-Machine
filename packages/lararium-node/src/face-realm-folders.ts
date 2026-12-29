@@ -8,19 +8,18 @@
  * second folder for the same layer pours nothing and names itself (`settleFaceFolders`, `poolIngestPorts` `realmOf`).
  */
 import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { DAEMON_SHELF_SLUG, FACE_ROOT_SHELVES, FACE_UNNAMED_SHELVES, FACES_PROJECTION_DIR, facePrivateFolders, facePrivateRel, faceSegmentRefusal, TEMP_LAYER_DIR, type FacePrivatePlace } from "./bag-paths.js";
 import { commitFaceMoves } from "./pool-tree.js";
-import { realmPlacement } from "./realm-labels.js";
 import type { SyncedTree } from "./synced-tree.js";
-import { faceLeafShelf } from "./wiki-leaves.js";
+import { wikiHomeOf } from "./wiki-home.js";
 
-/** The realm folder a wiki's private layers rest under inside every face root: the folder its realm stands at now, or null where
+/** The realm folder a wiki's private layers rest under inside the root of `face`: the folder its realm stands at now, or null where
  *  no label names the wiki yet. */
-export function faceRealmOf(projections: string, slug: string): string | null {
-  if (faceLeafShelf(projections, slug, "wikis") !== null) return DAEMON_SHELF_SLUG;
-  const base = realmPlacement(projections).wikisBase(slug);
-  return base === null ? null : basename(dirname(base));
+export function faceRealmOf(projections: string, slug: string, face: string | null): string | null {
+  const home = wikiHomeOf(projections, slug, face);
+  if (home?.holder === "face") return DAEMON_SHELF_SLUG;
+  return home?.shelf("wikis") == null ? null : home.pet;
 }
 
 /** What a settle did: each folder it moved with the agreements that went along, and each it left standing, by why. */
@@ -49,7 +48,7 @@ const standingBases = (tree: SyncedTree, dir: string, files = dir): number =>
  * deleted. A place already holding a folder moves nothing and names itself. An empty folder leaves. Run it only where no vessel
  * holds the folders, after `settleRealmMoves`. `realmOf` answering null leaves a folder where it stands: no label names its wiki yet.
  */
-export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf: (slug: string) => string | null = (slug) => faceRealmOf(projections, slug)): FaceSettle {
+export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf: (slug: string, face: string) => string | null = (slug, face) => faceRealmOf(projections, slug, face)): FaceSettle {
   const moved: Array<{ from: string; to: string; bases: number }> = [], held: string[] = [];
   const faces = join(projections, FACES_PROJECTION_DIR);
   for (const face of dirs(faces)) {
@@ -62,7 +61,7 @@ export function settleFaceFolders(projections: string, tree: SyncedTree, realmOf
     for (const { rel, slug, layer } of standing) {
       const from = join(root, rel);
       if (dropEmpty(from)) continue;
-      const realm = realmOf(slug);
+      const realm = realmOf(slug, face);
       if (realm === null) continue;
       const to = facePrivateRel({ realm, slug, layer });
       if (to === rel) continue;

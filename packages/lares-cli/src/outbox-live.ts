@@ -67,7 +67,7 @@ const HOME_WRITES = MSG_HEADS;
 /**
  * A WRITE QUEUED IN THE OLDER WORDS STILL LANDS: `put`, `delete` and `rename` take no `recipe`, so an entry that rested with one pours with the wiki in its
  * title and every other param whole, and a msg pours without its `recipe=default`; one that named another wiki pours as queued, and
- * the door's refusal says where a msg lands. A title that already names a place, or a visit, pours as queued, and the door answers it by name.
+ * the door's refusal says where a msg lands. A title that already names a place pours as queued, and the door answers it by name.
  */
 export function pouredIntent(intent: OutboxEntry["intent"]): OutboxEntry["intent"] {
   if (intent.kind === "call" && intent.verb === "call" && HOME_WRITES.has(String(intent.args["verb"]))) {
@@ -76,7 +76,7 @@ export function pouredIntent(intent: OutboxEntry["intent"]): OutboxEntry["intent
   }
   if (intent.kind !== "call" || intent.verb !== "call" || !ADDRESSED_WRITES.has(String(intent.args["verb"]))) return intent;
   const params = intent.args["params"] as Record<string, unknown> | undefined;
-  if (typeof params?.["recipe"] !== "string" || typeof params["title"] !== "string" || params["target"] !== undefined) return intent;
+  if (typeof params?.["recipe"] !== "string" || typeof params["title"] !== "string") return intent;
   const { recipe, title, ...rest } = params as { recipe: string; title: string };
   const read = readQualifiedLar(title);
   if (read.ok && (read.lar.owner !== null || read.lar.slug !== null || read.lar.who !== null)) return intent;

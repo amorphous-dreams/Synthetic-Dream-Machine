@@ -1,6 +1,6 @@
 /**
  * THE VERB DOOR'S SEAT (`makeUdsSeat`): one composition's hold on the verb socket. It reads each line or session frame,
- * gates it (the engine's fall, a locked or faceless vessel, the hand and seat walls, the chore face, a visit's target, the
+ * gates it (the engine's fall, a locked or faceless vessel, the hand and seat walls, the chore face, the
  * face's actor), arbitrates its request id in memory (`AskBook`, beside the answer ring and a write's verdict entry), hands
  * the invocation to the daemon island over the direct channel, and answers once the outcome lands. No receipt rests: a
  * same-id re-ask reads the ring or the entry, joins a running ask, or runs again where neither names it.
@@ -8,7 +8,7 @@
  */
 
 import type { Socket } from "node:net";
-import { crossFaceTargetAtDoor, faceRefOrdinal, namedFaceOf, seatFaceRefusal, seatKindOf, seatRefusalClass } from "../seat-hand.js";
+import { faceRefOrdinal, namedFaceOf, seatFaceRefusal, seatKindOf, seatRefusalClass } from "../seat-hand.js";
 import { peerKindOf, peerSeatOf, type PeerKind } from "../uds-peer.js";
 import { handRefusalOf } from "../hand-act-gate.js";
 import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-roster-read.js";
@@ -25,12 +25,12 @@ import { faceScopedId } from "@lararium/mesh/face-scoped-id";
 import { switchSession, type SwitchIntent, type SwitchOutcome } from "@lararium/mesh/session-switch";
 import { ingestWaveRefusal } from "@lararium/mesh/ingest-wave-budget";
 import { inCallScope, ridesAnswerRing, takeCallSteps, READ_VERBS, type CallStep } from "@lararium/mesh/call-touches";
-import type { VisitTicket, WorkTicket } from "@lararium/mesh/face-lifecycle";
+import type { WorkTicket } from "@lararium/mesh/face-lifecycle";
 import { ENGINE_TERMINATED, engineTerminatedRefusal } from "../engine-watch.js";
 import { AskBook } from "./ask-book.js";
 import { serveUdsFront } from "./front.js";
 import { makeOutcomeReads } from "./outcome-reads.js";
-import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, reusedWithChangedInput, toldOutcome, withheldVisit } from "./outcome.js";
+import { heldAsk, inputDigestOf, isCancelQuery, isReceiptQuery, isVisitOutcome, reusedWithChangedInput, toldOutcome, visitedFaceOf, withheldVisit } from "./outcome.js";
 import { makeDoorReceipts } from "./receipts.js";
 import { sameAnchor, SLOW_DOOR_CALL_MS, type DoorGate, type Invocation, type SessionAnchor, type UdsChannel, type UdsChannelOptions, type UdsSeat, type UdsSessionSigner, type UdsSessionSupply } from "./shapes.js";
 
@@ -152,6 +152,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     sessionReply(sock, { kind: "session:refused", ...(requestId !== undefined && { requestId }), refusal, ...(message !== undefined && { message }) });
   /** The daemon mount's ordinal, or null where no mount reads (no reader, or the floor): the chore gate then stands aside. */
   const mountOf = (): number | null => opts.mountOrdinal?.() ?? null;
+  /** The opening a face stands lit under now, or null. */
+  const openingOf = (face: number): string | null => { const at = opts.faceLife?.state(face); return at?.kind === "lit" ? at.opening : null; };
   /** The refusal a face the actor will not admit reads: composing while the whole composition gives way to the next (every face closes
    *  then and lights again, so the caller asks again and an outbox keeps the write), closing while its close runs, dark by name where its light refused, shut otherwise. */
   const shutRefusal = (face: number, what: string): { readonly ok: false; readonly refusal: string; readonly message: string } => {
@@ -173,42 +175,6 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     await Promise.all(named.filter((o) => life.known(o) && life.state(o).kind === "lighting").map((o) => life.light(o)));
   };
   /**
-   * The face a call VISITS: a visit verb naming, as its resolved `target`, a face other than the one it wears; else null. THE
-   * GATE READS THE INNER VERB, as the door does (`crossFaceTargetAtDoor`): a `call` visits by the verb its word names
-   * (`callInnerVerbOf`) and the target among its params, which the door resolved to its `h<N>` spelling.
-   */
-  const visitTargetOf = (worn: number | null, verb: string, args: Record<string, unknown> | undefined): number | null => {
-    const inner = callInnerVerbOf(verb, args);
-    const params = inner === verb ? args : args?.["params"];
-    if (!opts.visitVerbs?.has(inner) || params === null || typeof params !== "object" || Array.isArray(params)) return null;
-    const raw = (params as Record<string, unknown>)["target"];
-    const target = typeof raw === "number" ? raw : inner !== verb && typeof raw === "string" && /^h(0|[1-9]\d*)$/.test(raw) ? Number(raw.slice(1)) : null;
-    return target !== null && target !== worn ? target : null;
-  };
-  /**
-   * A LIT FACE RECEIVES VISITS (`crossFaceTargetAtDoor`): a target named by ordinal or pet name resolves to its ordinal, a private
-   * bag refuses first, a target naming the worn face leaves the args, and a write naming another face refuses, all before the
-   * gate; whether the target stands lit its own actor answers (`gateFor`). Answers the args the call carries on, or a refusal.
-   */
-  const resolveTarget = (verb: string, args: Record<string, unknown> | undefined, worn: number | null) =>
-    crossFaceTargetAtDoor({ verb, args, worn, ...(opts.petnames ? { petnames: opts.petnames } : {}) });
-  /**
-   * The gate a session call meets at its dispatch: a VISIT (a visit verb naming another face as its numeric `target`) admits on
-   * the target's actor; any other call admits as work on the face the session wears. A face the vessel never knew passes ungated.
-   */
-  const gateFor = (worn: number, verb: string, args: Record<string, unknown>): DoorGate | null => {
-    const life = opts.faceLife;
-    if (!life) return null;
-    const target = visitTargetOf(worn, verb, args);
-    if (target !== null) {
-      return { visit: true, admit: (refuse) => {
-        const visit = life.admitVisit(target, refuse);
-        return visit !== null ? { ok: true, visit } : shutRefusal(target, "visit");
-      } };
-    }
-    return workGate(worn);
-  };
-  /**
    * WORK ON A FACE HOLDS ITS CLOSE, whichever door it came by: a session's verb on the face it wears, or a one-shot line's verb
    * on the face it acts as (the face it names, or the mount). It admits on that face's actor at dispatch, so no write enters a
    * drain, and a held ask hears the close and ends; a face closing refuses `face-closing`, a shut one `face-not-open`. A face the vessel never knew passes ungated.
@@ -216,7 +182,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const workGate = (face: number): DoorGate | null => {
     const life = opts.faceLife;
     if (!life?.known(face)) return null;
-    return { visit: false, admit: (_refuse, closing) => {
+    return { admit: (closing) => {
       const work = life.admitWork(face, closing);
       return work !== null ? { ok: true, work } : shutRefusal(face, "verb");
     } };
@@ -390,17 +356,11 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       composed: opts.composedOrdinals?.() ?? [],
       hand: state.hand ?? "cli", session: checked.session.sessionId, generation: checked.session.generation });
     if (chore !== null && !chore.ok) return sessionRefuse(sock, chore.refusal, requestId, chore.message);
-    // A LIT FACE RECEIVES VISITS: a read naming another face as its `target` keeps the face this SESSION wears (never the mount).
-    const resolved = await resolveTarget(frame["verb"], frame["args"] as Record<string, unknown>, state.supply.ordinal);
-    if (!resolved.ok) return sessionRefuse(sock, resolved.refusal, requestId, resolved.message);
     if (closing || sock.destroyed || !state.supply) return;
-    const args = resolved.args ?? {};
+    const args = (frame["args"] ?? {}) as Record<string, unknown>;
     const face = checked.session.face.proofSubject;
-    // EACH FACE LIVES ONE LIFE: the call admits on its face's actor at its dispatch, after arbitration (`gateFor`); a visit admits
-    // on its target's actor, and its answer delivers through that actor's mailbox.
-    const visited = visitTargetOf(state.supply.ordinal, frame["verb"], args);
-    if (visited !== null) { await lightSettled(visited); if (closing || sock.destroyed || !state.supply) return; }
-    const gate = gateFor(state.supply.ordinal, frame["verb"], args);
+    // EACH FACE LIVES ONE LIFE: the call admits as work on the face the session wears, at its dispatch, after arbitration.
+    const gate = workGate(state.supply.ordinal);
     // THE SIGN DOOR'S BOOKING: the daemon island signs a sealed record through the session that placed this call, for
     // the call's life and under its verb alone; the booking drops when the call concludes or its socket goes.
     const release = opts.signers && state.signer && state.supply
@@ -591,8 +551,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     // The receipt mark of a dispatched chore (`ChoreReceiptMark`: the acting face, the asker's hand, its session), carried on
     // its answer as `chore`; unset for a read or a refusal. A session's door hands it in; a one-shot's deferred tick reads it.
     let choreMark: ChoreReceiptMark | undefined = mark;
-    /** The visit this call admitted: its reply delivers through the target's actor, at the write. */
-    let visit: VisitTicket | null = null;
+    /** The opening each lit face stands under as this call begins: a face that closed since answers nothing it read, even lit again. */
+    const openings = new Map([mountOf(), ...(opts.composedOrdinals?.() ?? [])].flatMap((o) => { const at = o === null ? null : openingOf(o); return at === null ? [] : [[o, at] as const]; }));
     /** A session line written as its own frame (a refusal the actor answered first, or the reply itself). */
     const writeLine = (payload: Record<string, unknown>): void => {
       try {
@@ -601,19 +561,27 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         else sock.write(line);
       } catch { /* gone */ }
     };
-    const refusedVisit = (reason: string): Record<string, unknown> => ({
-      ...(sessionRequestId !== undefined ? { kind: "session:result", requestId: sessionRequestId } : {}),
-      status: "error", errorMessage: reason, refusal: { reason: "face-not-open" } });
-    /** EVERY ANSWER OF A VISIT RIDES THE ACTOR'S ONE DELIVERY TURN (its reply, its failure, a fault): exactly one reaches the asker. */
+    /**
+     * A LIT FACE RECEIVES VISITS, AND ITS ACTOR HANDS THE ANSWER OVER. The island reads whose place an address names and answers with
+     * that face (`visitedFaceOf`), so the door reads no name of its own: the answer leaves through the visited face's one delivery turn,
+     * and a face that shut, or began to close, answers its own refusal and no body. A visit that names no face this vessel holds refuses.
+     */
     const answerLine = (payload: Record<string, unknown>): void => {
-      if (visit !== null) visit.deliver(() => writeLine(payload), (reason) => writeLine(refusedVisit(reason)));
-      else writeLine(payload);
+      if (!isVisitOutcome(payload)) return writeLine(payload);
+      const face = visitedFaceOf(payload), life = opts.faceLife;
+      const refused = (refusal: string, message: string): void => writeLine({
+        ...(sessionRequestId !== undefined ? { kind: "session:result", requestId: sessionRequestId } : {}), status: "error", errorMessage: message, refusal: { reason: refusal } });
+      if (face === null || !life?.known(face)) return refused("visit-face-unknown", "visit-face-unknown: the answer read another face and names none this vessel holds, so nothing it carried crossed; ask again");
+      const closed = (why: string): void => refused("face-not-open", why);
+      const stood = openings.get(face);
+      const visit = stood === undefined || openingOf(face) === stood ? life.admitVisit(face, closed) : null;
+      if (visit !== null) return visit.deliver(() => writeLine(payload), closed);
+      if (stood !== undefined) return closed(`face-not-open: face h${face} closed before its answer left, so nothing it holds crossed`);
+      const shut = shutRefusal(face, "visit");
+      refused(shut.refusal, shut.message);
     };
-    /** A session refusal by its code, through the visit's delivery turn where the call visits. */
-    const refuseSession = (refusal: string): void => {
-      if (visit !== null) answerLine({ kind: "session:refused", requestId: sessionRequestId, refusal });
-      else sessionRefuse(sock, refusal, sessionRequestId);
-    };
+    /** A session refusal by its code. */
+    const refuseSession = (refusal: string): void => sessionRefuse(sock, refusal, sessionRequestId);
     /** The admitted work's release: the face's close waits out every admitted dispatch until it settles. */
     let settled = (): void => {};
     /** Release the work when the verb itself settles: a caller that left withdraws its ask. */
@@ -641,21 +609,13 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     /**
      * THE CALL ADMITS ON THE FACE'S ACTOR before its arbitration, with no await between the actor's yes and the book's turn: a
      * refusal answers and nothing runs. Admitted work holds the face's close (its drain waits) until it settles, so no
-     * write enters a drain. A visit's reply rides its own request id: the session reads its next frame at once, and a peer that
-     * leaves drops it.
+     * write enters a drain.
      */
     const admit = (holds: boolean): boolean => {
       if (!gate) return true;
-      const ticket = gate.admit((reason) => { if (!sock.destroyed) writeLine(refusedVisit(reason)); },
-        holds ? () => { faceClosed = true; withdrawHeld?.(); } : undefined);
+      const ticket = gate.admit(holds ? () => { faceClosed = true; withdrawHeld?.(); } : undefined);
       if (!ticket.ok) { fail(ticket.message, ticket.refusal); return false; }
-      if (ticket.visit) {
-        visit = ticket.visit;
-        const held = ticket.visit;
-        sock.once("close", () => held.drop());
-        onSessionReply?.();
-      }
-      if (ticket.work) settled = () => ticket.work!.done();
+      settled = () => ticket.work.done();
       return true;
     };
     const respond = (answer: Record<string, unknown>): void => {
@@ -664,7 +624,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         const payload = sessionRequestId === undefined ? named : {
           kind: "session:result", ...named, requestId: sessionRequestId,
         };
-        // THE CHECK AND THE WRITE IN ONE TURN: past every await, the target's actor reads its opening and writes, or refuses.
+        const visited = visitedFaceOf(payload);
+        if (visited !== null) await lightSettled(visited);
+        // THE CHECK AND THE WRITE IN ONE TURN: past every await, the visited face's actor reads its opening and writes, or refuses.
         answerLine(payload);
       })().catch((error) => {
         log(`session reply failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -836,20 +798,12 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           if (opts.siblingFaceOf?.(inv.requestedBy) !== undefined) {
             return fail("presenter-rides-a-session: this one-shot line names a lit sibling face as its presenter; the line presents the worn face alone, and a sibling acts on a session of its own (`face=N`)", "presenter-rides-a-session");
           }
-          // A LIT FACE RECEIVES VISITS on the one-shot line too: the face it wears is the mount, and a visit admits on the
-          // target's actor (`gateFor`) exactly as a session's does, its answer delivered through that actor's mailbox.
-          const resolved = await resolveTarget(inv.verb, inv.args, mount);
-          if (!resolved.ok) return fail(resolved.message, resolved.refusal);
-          if (resolved.args !== undefined) inv.args = resolved.args;
-          // ONE GATE PER ONE-SHOT, decided once: a visit admits on its target's actor (`gateFor`); otherwise a write (a chore, or a
-          // chore-free write into the daemon layer such as realm-feed: `entersADrain`) admits as work on the face it acts as (the
-          // face it names, or the mount), as a session's verb does on the face it wears, so no one-shot write enters that face's
-          // drain. ONLY A WRITE ENTERS A DRAIN: a read, or an entry of the place, that visits no face keeps its path.
+          // ONLY A WRITE ENTERS A DRAIN: a write (a chore, or a chore-free write into the daemon layer such as realm-feed:
+          // `entersADrain`) admits as work on the face it acts as (the face it names, or the mount), as a session's verb does on the
+          // face it wears, so no one-shot write enters that face's drain. A read, or an entry of the place, keeps its path.
           const acts = named ?? mount;
-          for (const face of [named, visitTargetOf(mount, inv.verb, inv.args)]) if (face !== null) await lightSettled(face);
-          gate = mount !== null && visitTargetOf(mount, inv.verb, inv.args) !== null ? gateFor(mount, inv.verb, inv.args ?? {}) ?? undefined
-            : acts !== null && entersADrain(inv.verb) ? workGate(acts) ?? undefined
-            : undefined;
+          if (named !== null) await lightSettled(named);
+          gate = acts !== null && entersADrain(inv.verb) ? workGate(acts) ?? undefined : undefined;
         }
         if (oneShotChore) {
           const chore = choreAtDoor({ verb: inv.verb, face: named ?? mount!, mount, lit, hand: seat !== null ? "seat" : "cli", session: null, generation: null });

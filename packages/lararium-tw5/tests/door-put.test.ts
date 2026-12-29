@@ -168,13 +168,24 @@ describe.skipIf(wikiSkip)(`a put into a layer of the wiki's own${skipNote}`, () 
   test("bag=personal asks no reason: the words land in the private layer alone, read back there, and leave by the same word", async () => {
     await r.seat(DAEMON, { title: WORDS, text: "shared" });
     const put = await r.put({ bag: "personal", title: WORDS, text: "kept close" }, everywhere);
-    expect(put).toMatchObject({ decision: "put", bag: PERSONAL, layer: "personal" });
+    expect(put, "a private page over a shared one says what it covers").toMatchObject({ decision: "put", bag: PERSONAL, layer: "personal", covers: DAEMON });
+    expect(await r.put({ bag: "personal", title: `${WORDS} alone`, text: "nobody shared this", create: true }, everywhere)).not.toHaveProperty("covers");
+    expect(await r.put({ bag: DAEMON, because: "genesis", title: WORDS, text: "shared" }, everywhere)).not.toHaveProperty("covers");
     expect(put).not.toHaveProperty("because");
     expect([await r.layer(PERSONAL, WORDS), await r.layer(DAEMON, WORDS)]).toEqual(["kept close", "shared"]);
     expect((await r.get({ bag: "personal", title: WORDS }, everywhere))["tiddler"].fields).toMatchObject({ text: "kept close" });
     expect(await r.del({ bag: "personal", title: WORDS }, everywhere)).toMatchObject({ decision: "removed", bag: PERSONAL });
     expect(await r.layer(DAEMON, WORDS)).toBe("shared");
     expect(await r.layer(PERSONAL, WORDS)).toBeNull();
+  });
+
+  test("a private copy begins as the page shows, and a later put with no layer names the layer it lands in", async () => {
+    r = await rig({ personal: true, shore: true });
+    await r.seat(DAEMON, { title: WORDS, text: "shared", caption: "ours" });
+    expect(await r.put({ bag: "personal", title: WORDS, fields: { status: "mine" } }, everywhere)).toMatchObject({ decision: "put", covers: DAEMON });
+    expect((await r.get({ title: WORDS }, everywhere))["tiddler"].fields, "one field never blanks the page").toMatchObject({ text: "shared", caption: "ours", status: "mine" });
+    expect(await r.put({ title: WORDS, text: "finished" }, everywhere)).toMatchObject({ decision: "put", bag: PERSONAL });
+    expect([await r.layer(PERSONAL, WORDS), await r.layer(DAEMON, WORDS)]).toEqual(["finished", "shared"]);
   });
 
   test("a daemon wiki still waiting for its private layer says so, and nothing lands", async () => {

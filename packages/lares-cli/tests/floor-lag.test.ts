@@ -36,7 +36,7 @@ describe("the floor's disk lag", () => {
   /** The live doors with the vessel-side reads answered here: the seat and the faces. */
   async function doors(seat: { writeSlot: "working" | "personal" | null; bound: boolean }): Promise<LagDoors> {
     const { LIVE_LAG_DOORS } = await import("../src/floor-lag.js");
-    return { ...LIVE_LAG_DOORS, faces: async () => [], benchSeat: async () => seat, shareEntries: () => [{ kind: "wiki", slug: "shared", owner: "someone" } as never] };
+    return { ...LIVE_LAG_DOORS, faces: async () => [], benchSeat: async () => seat, shareEntries: () => [{ kind: "wiki", slug: "shared", read: "", write: "", owner: "someone" }] };
   }
 
   it("the owner gate: worn face \"me\", sourced notes unbound, a share entry naming another owner: the lag never offers its working layer", async () => {
@@ -46,7 +46,7 @@ describe("the floor's disk lag", () => {
     const owned: LagDoors = {
       ...base,
       faces: async () => [{ handleIndex: 1, petname: "me", relation: "f".repeat(64), mounted: true }],
-      shareEntries: () => [{ kind: "wiki", slug: "notes", owner: "someone-else" } as never],
+      shareEntries: () => [{ kind: "wiki", slug: "notes", read: "", write: "", owner: "someone-else" }],
     };
     const lag = await readHouseLag(owned);
     expect(lag.benches[0]).toMatchObject({ slug: "notes", mounts: false, why: expect.stringMatching(/someone-else/) });

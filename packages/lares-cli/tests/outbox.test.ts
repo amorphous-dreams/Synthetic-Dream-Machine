@@ -110,8 +110,8 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     expect(pouredIntent(queued({ title: "Room 4", recipe: "forge", base: "sha256-1" }, "delete"))).toEqual(queued({ title: "lar://forge/#Room%204", base: "sha256-1" }, "delete"));
     expect(pouredIntent(queued({ title: "Room 4", to: "Room Four", recipe: "forge" }, "rename"))).toEqual(queued({ title: "lar://forge/#Room%204", to: "Room Four" }, "rename"));
     expect(pouredIntent(queued({ stream: "tern", recipe: "default", note: "kept" }, "msg"))).toEqual(queued({ stream: "tern", note: "kept" }, "msg"));
-    // CONTROLS: a title that already names a place, a visit, a read and a put with no such word pour as queued.
-    for (const as of [queued({ stream: "tern", recipe: "herm", note: "kept" }, "msg"), queued({ title: "lar://herm/ha.ka.ba/x", recipe: "forge", text: "kept" }), queued({ title: "Room 4", recipe: "forge", target: "h1", text: "kept" }),
+    // CONTROLS: a title that already names a place, a read and a put with no such word pour as queued.
+    for (const as of [queued({ stream: "tern", recipe: "herm", note: "kept" }, "msg"), queued({ title: "lar://herm/ha.ka.ba/x", recipe: "forge", text: "kept" }),
       queued({ title: "Room 4", recipe: "forge" }, "get"), queued({ title: "Room 4", text: "kept" })]) expect(pouredIntent(as)).toBe(as);
   });
 

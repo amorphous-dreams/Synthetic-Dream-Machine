@@ -892,6 +892,10 @@
       "import": "./dist/intent-verbs.js",
       "types": "./dist/intent-verbs.d.ts"
     },
+    "./name-for": {
+      "import": "./dist/name-for.js",
+      "types": "./dist/name-for.d.ts"
+    },
     "./promote-act": {
       "import": "./dist/promote-act.js",
       "types": "./dist/promote-act.d.ts"

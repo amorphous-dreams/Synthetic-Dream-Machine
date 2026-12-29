@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { volatileVmUri } from "@lararium/mesh/lar-uris";
+import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { installLazyResolver } from "../src/lazy-resolver.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { canonBag, landWhole, personalBag, remote, shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
@@ -116,6 +117,46 @@ describe.skipIf(wikiSkip)(`a store's change lands${skipNote}`, () => {
     await vi.waitFor(() => expect(s.says(X)).toBe(body));
     await s.rest();
     expect(s.sent()).toEqual([]);
+    off();
+  });
+
+  test("a person who pastes the lost text back over a pointer no shelf here ever read keeps the paste as words", async () => {
+    const body = "the only copy", cid = createHash("sha256").update(body).digest("hex");
+    const s = await shore({ working: [{ title: X, type: "text/plain", _is_skinny: "yes", textCid: cid }] });
+    const off = installLazyResolver(s.engine, async () => null);
+    s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(X)!.fields, { text: body })); await s.rest();
+    const stored = (await s.working.get(X))!.tiddler as Record<string, unknown>;
+    expect(stored["text"]).toBe(body);
+    expect([stored["textCid"], stored["_is_skinny"]]).toEqual([undefined, undefined]);
+    off();
+  });
+
+  test("a tag on a page whose file opens with a byte-order mark leaves the pointer standing", async () => {
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0x68, 0x69]), cid = createHash("sha256").update(bytes).digest("hex");
+    const s = await shore({ working: [{ title: X, type: "text/plain", _is_skinny: "yes", textCid: cid }] });
+    const off = installLazyResolver(s.engine, async () => bytes);
+    (s.wiki as unknown as { dispatchEvent(name: string, title: string): void }).dispatchEvent("lazyLoad", X);
+    await vi.waitFor(() => expect(s.says(X)).toBe("hi"));
+    s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(X)!.fields, { tags: ["seen"] })); await s.rest();
+    const stored = (await s.working.get(X))!.tiddler as Record<string, unknown>;
+    expect([stored["textCid"], stored["text"]]).toEqual([cid, undefined]);
+    off();
+  });
+
+  test.each([["text/plain", "the whole body", "my own words"], ["image/png", "cGljdHVyZQ==", "bmV3IHBpY3R1cmU="]])("a hand on a %s page whose bytes arrived: a tag leaves the pointer standing, new words take its place", async (type, body, typed) => {
+    const bytes = Buffer.from(body, type === "image/png" ? "base64" : "utf8"), cid = createHash("sha256").update(bytes).digest("hex");
+    const s = await shore({ working: [{ title: X, type, _is_skinny: "yes", textCid: cid, _integrity: niUriSha256FromHex(cid), size: String(bytes.length) }] });
+    const off = installLazyResolver(s.engine, async () => new Uint8Array(bytes), { objectUrl: () => "blob:this-tab" });
+    (s.wiki as unknown as { dispatchEvent(name: string, title: string): void }).dispatchEvent("lazyLoad", X);
+    await vi.waitFor(() => expect(s.says(X)).toBe(body));
+    const stored = async (): Promise<Record<string, unknown>> => (await s.working.get(X))!.tiddler as Record<string, unknown>;
+    s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(X)!.fields, { tags: ["seen"] })); await s.rest();
+    expect(await stored()).toMatchObject({ textCid: cid, _is_skinny: "yes", size: String(bytes.length) });
+    expect((await stored())["tags"]).toBeDefined();
+    expect([(await stored())["text"], (await stored())["_canonical_uri"]], "the store holds no copy of the bytes, nor this tab's address").toEqual([undefined, undefined]);
+    s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(X)!.fields, { text: typed })); await s.rest();
+    expect(await stored()).toMatchObject({ text: typed, type });
+    for (const name of ["_is_skinny", "textCid", "_canonical_uri", "_integrity", "size"]) expect((await stored())[name], name).toBeUndefined();
     off();
   });
 });

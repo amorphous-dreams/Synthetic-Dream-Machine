@@ -22,15 +22,19 @@
  *   R8 — a refused edit too large for the page's storage still says so after a reload, and that its words left.
  *   R9 — an edit left for a wiki this page has not opened stands on the line, and its press opens that wiki.
  *
+ * ONE TAB, ONE NAME (`tab-name.ts`), in Chromium and in Firefox (T-a and T-b stand in `a-tab-keeps-its-name.e2e.test.ts`):
+ *   T-c — reload after reload, some back to back: no loading document finds the leaving one still holding the name.
+ *
  * Every wait reads the page's own word (the story painted, the port adaptor at rest); a timeout only bounds a wait.
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
-import { chromium, type BrowserContext, type Page } from "playwright";
+import { chromium, firefox, type BrowserContext, type Page } from "playwright";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { helloName, logged, watchName } from "./tab-name-watch.js";
 
 let baseUrl = "";
 const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
@@ -245,3 +249,57 @@ test("R9: an edit left for a wiki this page has not opened stands on the line, a
   await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/wikis/library"), undefined, { timeout: 30_000 })
     .catch(() => { throw new Error("R9: the press opened no wiki"); });
 }));
+
+/**
+ * A walk of the tab's name waits on the hello, which the page posts while its vessel boots. A full stand takes more than the
+ * name asks, and the built page paints no story in this host's headless Firefox; Chromium alone also waits for the story.
+ */
+for (const [engine, type] of [["chromium", chromium], ["firefox", firefox]] as const) {
+  const named = async (label: string, walk: (context: BrowserContext, page: Page) => Promise<void>): Promise<void> => {
+    const launched = await type.launch({ headless: true });
+    try {
+      const context = await launched.newContext();
+      await armTestCustody(context, `${label}-${engine}`);
+      await context.addInitScript(watchName);
+      const page = await context.newPage();
+      page.on("pageerror", (e) => console.error(`[${label}-${engine}] ${e.message}`));
+      await page.goto(baseUrl);
+      await helloName(page);
+      if (engine === "chromium") await stands(page, label);
+      await walk(context, page);
+    } finally { await launched.close(); }
+  };
+  /** Reload and wait for the loading document's hello. */
+  const reloaded = async (page: Page): Promise<string> => { await page.reload(); return helloName(page); };
+
+  test(`T-c (${engine}): a run of reloads, some back to back: no document finds the leaving one still holding the name`, () => named("name-run", async (_context, page) => {
+    const first = await helloName(page);
+    // Reloads of a page whose story painted (Chromium), then reloads that wait for the hello alone.
+    for (let i = 0; i < 6; i++) { await reloaded(page); if (engine === "chromium") await stands(page, `T-c standing ${i}`); }
+    for (let i = 0; i < 6; i++) await reloaded(page);
+    // Bursts that ask the next reload before the loading document has said anything. A reload the engine drops mid-load
+    // counts for nothing below: the claims count the documents that reached the lock.
+    for (let i = 0; i < 8; i++) {
+      for (let j = 0; j < 3; j++) await page.reload({ waitUntil: i % 2 === 0 ? "commit" : "domcontentloaded" }).catch(() => {});
+      await reloaded(page);
+    }
+    // Reloads the page asks of itself, the turn its own hello left.
+    for (let i = 0; i < 10; i++) {
+      await page.evaluate(() => { (window as unknown as PageHouse).__larLeft = true; location.reload(); }).catch(() => {});
+      await page.waitForFunction(() => (window as unknown as PageHouse).__larLeft !== true && ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: WAIT });
+    }
+    const claims = await logged(page, "walk:claims");
+    console.log(`[T-c ${engine}] documents that asked to hold the stored name: ${claims.length}, found it held: ${claims.filter((c) => c === "held").length}, names minted: ${(await logged(page, "walk:minted")).length}`);
+    assert.ok(claims.length >= 20, `the run reached the lock at least twenty times (${claims.length})`);
+    assert.equal(claims.filter((c) => c === "held").length, 0, "no loading document found the name held");
+    assert.deepEqual(await logged(page, "walk:minted"), [first], "one name for the whole run");
+    assert.equal(await helloName(page), first);
+    // A READING, NOT A CLAIM: what the same tab's next navigation, and the way back, find. The leaving document may rest in
+    // the engine's back cache and keep its lock there.
+    await page.goto(`${baseUrl}/?next`);
+    const next = await helloName(page);
+    await page.goBack();
+    const back = await helloName(page);
+    console.log(`[T-c ${engine}] same-tab navigation keeps the name: ${next === first}; the way back keeps it: ${back === next}; found held in all: ${(await logged(page, "walk:claims")).filter((c) => c === "held").length}`);
+  }));
+}

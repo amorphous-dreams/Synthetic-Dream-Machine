@@ -845,17 +845,9 @@ describe("lares meme sitting — the fire is CALLED, and this call burns nothing
   });
 });
 
-describe("a lit face receives visits: target= reads, and a write naming one rides to the carrier that refuses it (Sol M1)", () => {
-  test("a read carries target=; a put (a slot's too) and a delete carry it as written, and the write carrier refuses it in the VM", async () => {
-    expect((await callPlan(parseArgs(["get", "meme=true", "target=h1"]), NO_SOURCES)).plan).toEqual(sent("get", { meme: "true", target: "h1" }));
-    for (const verb of ["put", "delete"] as const) {
-      expect((await callPlan(parseArgs([verb, "title=lar:///t/x", "target=h1"]), NO_SOURCES)).plan, verb).toEqual(sent(verb, { title: "lar:///t/x", target: "h1" }));
-    }
-    expect((await callPlan(parseArgs(["put", "title=lar:///t/x", "target=h1", "slot=#/a", "text=n"]), NO_SOURCES)).plan).toEqual(sent("put", { title: "lar:///t/x", target: "h1", slot: "#/a", text: "n" }));
-    // The refusal the VM answers crosses back by its own code.
-    h.refuse = "param-unknown: the put carrier takes no target";
-    const out = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", "target=h1", "text=x")));
-    expect(out.json).toMatchObject({ ok: false, error: { hint: "refusal: param-unknown" } });
-  });
+test("RED: a line that still says target= meets the vessel's own param-unknown", async () => {
+  h.refuse = "param-unknown: the get carrier takes no target";
+  const out = await said(() => cmdCall(callArgs("get", "title=lar:///t/x", "target=h1")));
+  expect(out.json).toMatchObject({ ok: false, error: { hint: "refusal: param-unknown" } });
 });
 

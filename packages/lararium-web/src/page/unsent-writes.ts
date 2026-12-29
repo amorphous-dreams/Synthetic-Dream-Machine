@@ -12,22 +12,21 @@
  * THE STORE: `localStorage`, since a write to it completes in the turn that asks, with no event to wait on. One key holds one
  * title's latest word: `lares:unsent:<tab>:<wiki>:<title>`.
  *
- * WHOSE WRITES A PAGE SENDS. Each tab names itself once (`sessionStorage`, which a reload and a restored tab keep) and holds a
- * Web Lock under that name for its document's life. A page sends its own tab's writes: the document that kept them ended when
+ * WHOSE WRITES A PAGE SENDS. Each tab carries one name and holds a Web Lock under it for its document's life (`tab-name.ts`):
+ * a reload and a restored tab keep the name, and a duplicate of a living tab takes its own. A page sends its own tab's writes: the document that kept them ended when
  * this one loaded. It also takes the writes of every tab whose lock nobody holds or asks for: that tab ended, with or without a
  * `pagehide`. A tab that still lives keeps its own, since its newer word may already ride its port. No clock reads here.
  *
  * WHAT THIS LEAVES OPEN, each by name: a browser that withholds `localStorage` keeps no write (the core's unload warning still
  * stands); an unanswered word past the storage quota rests nowhere, and its earlier word leaves the store too, since a stale word
- * sent later would overwrite a newer one, and no next page knows whether the house took it; a browser without Web Locks sends its own tab's writes and takes no other's; a
- * duplicated tab shares its twin's name until one of them reloads.
+ * sent later would overwrite a newer one, and no next page knows whether the house took it; a browser without Web Locks sends its own tab's writes and takes no other's, and
+ * there a duplicated tab shares its twin's name.
  */
 import type { GlassJournal } from "@lararium/tw5/page";
+import { claimTabName, documentTabClaim, tabLockName, type TabClaim } from "./tab-name.js";
 
 const PREFIX = "lares:unsent:";
-const TAB_KEY = "lares:unsent-tab";
 const TAKE_LOCK = "lares:unsent-take";
-const tabLock = (tab: string): string => `lares:unsent-tab:${tab}`;
 
 type Kept = ReturnType<GlassJournal["read"]>[number];
 
@@ -42,6 +41,8 @@ export interface UnsentWritesEnv {
   readonly session: () => Pick<Storage, "getItem" | "setItem">;
   readonly locks: UnsentLocks | undefined;
   readonly mint: () => string;
+  /** The document's own claim on its tab name, where one stands for the whole page; absent, the claim reads from this env. */
+  readonly claim?: () => Promise<TabClaim>;
 }
 
 const NONE: GlassJournal = { read: () => [], keep: () => {}, drop: () => {} };
@@ -68,33 +69,28 @@ export interface UnsentWrites {
   left(): { readonly wiki: string; readonly title: string; readonly refused?: string }[];
 }
 /**
- * Stand the page's unsent writes: name this tab, hold its lock, take what ended tabs left, and answer one journal per wiki.
+ * Stand the page's unsent writes: claim this tab's name, take what ended tabs left, and answer one journal per wiki.
  * It never rejects: a browser that withholds a store answers journals that keep nothing.
  */
 export async function standUnsentWrites(env: UnsentWritesEnv = {
-  local: () => localStorage, session: () => sessionStorage, mint: () => crypto.randomUUID(),
+  local: () => localStorage, session: () => sessionStorage, mint: () => crypto.randomUUID(), claim: documentTabClaim,
   locks: typeof navigator === "undefined" ? undefined : navigator.locks as unknown as UnsentLocks | undefined,
 }): Promise<UnsentWrites> {
   let local: ReturnType<UnsentWritesEnv["local"]>;
-  try { local = env.local(); local.getItem(TAB_KEY); } catch { return Object.assign(() => NONE, { left: () => [] }); }
+  try { local = env.local(); local.getItem(PREFIX); } catch { return Object.assign(() => NONE, { left: () => [] }); }
   const keys = (): string[] => { try { return Array.from({ length: local.length }, (_, i) => local.key(i) ?? "").filter((key) => key.startsWith(PREFIX)); } catch { return []; } };
   const remove = (key: string): void => { try { local.removeItem(key); } catch { /* a store that refuses the removal keeps the word; its next page sends it */ } };
-  let tab: string | null = null;
-  try { tab = env.session().getItem(TAB_KEY); } catch { /* no tab store: this document names itself afresh, and the take below finds its earlier words */ }
-  if (tab === null) { tab = env.mint(); try { env.session().setItem(TAB_KEY, tab); } catch { /* as above */ } }
-  const mine = tab;
+  const { name: mine } = await (env.claim ? env.claim() : claimTabName(env));
   if (env.locks) {
     const locks = env.locks;
     try {
-      // This document lives: held or still asked for, the lock says so until the document ends. The request never settles.
-      void locks.request(tabLock(mine), () => new Promise(() => {})).catch(() => {});
       // One tab takes at a time, so two loading tabs never both send an ended tab's write.
       await locks.request(TAKE_LOCK, async () => {
         const said = await locks.query();
         const live = new Set([...(said.held ?? []), ...(said.pending ?? [])].map((lock) => lock.name));
         for (const key of keys()) {
           const at = partsOf(key);
-          if (!at || at.tab === mine || live.has(tabLock(at.tab))) continue;
+          if (!at || at.tab === mine || live.has(tabLockName(at.tab))) continue;
           const own = keyOf(mine, at.wiki, at.title);
           // This tab's own word of the title stands over an ended tab's: the order between the two reads from no clock.
           try { if (local.getItem(own) === null) local.setItem(own, local.getItem(key) ?? ""); } catch { continue; }
