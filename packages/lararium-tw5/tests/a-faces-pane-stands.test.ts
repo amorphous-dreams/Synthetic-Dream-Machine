@@ -78,6 +78,18 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
     expect(html).not.toContain("lar-faces-owed");
   });
 
+  test("a refused switch says its reason beside the face asked, on the pane and on the HUD", () => {
+    e.setTiddler({ title: "$:/temp/lares/faces/refused", ordinal: "2", text: "Close the other tab first, then switch." });
+    e.setTiddler({ title: "$:/temp/lares/aperture/hud", text: "measure" });
+    for (const html of [draw(PANE), draw(DOOR)]) {
+      expect(words(line(html, 2))).toContain("Close the other tab first, then switch.");
+      expect(line(html, 1)).not.toContain("Close the other tab");
+    }
+    e.wiki.deleteTiddler("$:/temp/lares/faces/refused");
+    e.wiki.deleteTiddler("$:/temp/lares/aperture/hud");
+    expect(draw(PANE)).not.toContain("Close the other tab");
+  });
+
   test("a standing the vessel left unsaid says so", () => {
     face(2, { stands: "unsaid" });
     expect(line(draw(PANE), 2)).toMatch(/has not said how it stands/i);

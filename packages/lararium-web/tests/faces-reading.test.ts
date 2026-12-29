@@ -12,8 +12,8 @@ type Face = { h: number; mine: boolean; lit?: boolean; worn?: boolean; name?: st
 
 function rig(faces: Face[]) {
   const store = new Map<string, Fields>(), asked: string[][] = [];
-  const state = { faces };
-  const verb = async (argv: readonly string[]): Promise<unknown> => { asked.push([...argv]); return argv[1] === "faces" ? { faces: state.faces } : { op: "choose" }; };
+  const state: { faces: Face[]; refuses?: Error } = { faces };
+  const verb = async (argv: readonly string[]): Promise<unknown> => { asked.push([...argv]); if (argv[1] === "choose" && state.refuses) throw state.refuses; return argv[1] === "faces" ? { faces: state.faces } : { op: "choose" }; };
   const engine = {
     Tiddler: class { fields: Fields; constructor(fields: Fields) { this.fields = fields; } },
     wiki: {
@@ -92,3 +92,17 @@ test("every held face carries its pet name in page temp state, and no sibling's 
   expect(travels.map(([title]) => title), "the tab's own entry in its own book alone").toEqual([BOOK]);
   expect(JSON.stringify(travels), "no sibling's name and no joining of faces").not.toMatch(/moth|heron|face h|h1|h2/);
 });
+
+test("a switch refused for another open tab rests as one line on the face asked, and the next press or return clears it", async () => {
+  const r = rig([{ h: 0, mine: true, lit: true, worn: true }, { h: 1, mine: false, lit: false, worn: false }]);
+  await r.open();
+  const refusal = Object.assign(new Error("face-switch-needs-lone-tab: Close the other tab first."), { refusal: "face-switch-needs-lone-tab" });
+  r.state.refuses = refusal;
+  await r.reading.choose(1);
+  expect(r.store.get("$:/temp/lares/faces/refused")).toMatchObject({ ordinal: "1", text: "Close the other tab first." });
+  await r.reading.returned();
+  expect(r.store.get("$:/temp/lares/faces/refused")).toBeUndefined();
+  r.state.refuses = Object.assign(new Error("face-not-held: none"), { refusal: "face-not-held" });
+  await expect(r.reading.choose(1)).rejects.toThrow("face-not-held");
+});
+
