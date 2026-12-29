@@ -179,7 +179,7 @@ export interface PourVerdict {
   /** How the pour's tiddlers entered, by the layer they landed in (`Roads`). */
   readonly roads?: NonNullable<PourReading["roads"]>;
   readonly why: readonly string[];
-  /** Each folder that waits for a wiki this face does not hold yet, by name; absent where none waits. */
+  /** What waits whole on the disk, by name: a folder whose wiki this face does not hold yet, a file whose title belongs elsewhere. */
   readonly waits?: readonly string[];
 }
 
@@ -202,6 +202,7 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
     if (r.waveRefused !== undefined) why.push(`${l.leaf}: the island refused the wave (${r.waveRefused.why})`);
     if (r.refused.length > 0) why.push(`${l.leaf}: ${r.refused.length} carrier(s) refused (${r.refused.slice(0, 3).map((c) => `${c.uri}: ${c.why}`).join("; ")}${r.refused.length > 3 ? "; …" : ""})`);
     for (const w of r.waits ?? []) waits.push(`${l.leaf}: its folder "${w.folder}" waits, whole on the disk: ${w.why}`);
+    if (r.strays?.length) waits.push(`${l.leaf}: ${r.strays.length} file(s) rest unread, whole on the disk, each stating a title that belongs elsewhere: ${r.strays.join(", ")}`);
     if (r.standsOff.length > 0) why.push(`${l.leaf}: ${r.standsOff.length} carrier(s) stand off (\`lares shore\` names each)`);
     if (r.unanswered > 0) why.push(`${l.leaf}: ${r.unanswered} carrier(s) took no answer`);
   }

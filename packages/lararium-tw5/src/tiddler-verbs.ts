@@ -121,6 +121,7 @@ import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
+import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { landsInLayer, type LayerChange } from "./layer-landing.js";
@@ -480,7 +481,7 @@ function refuseCardWrite(args: Readonly<Record<string, unknown>>, verb: string):
 }
 
 /** Whether a read may look at a card: a card's own title, or words that list the wikis. The other reads take no census. */
-const asksForCards = (args: Readonly<Record<string, unknown>>): boolean =>
+export const asksForCards = (args: Readonly<Record<string, unknown>>): boolean =>
   (typeof args["title"] === "string" && wikiCardOf(args["title"]) !== null)
   || [args["filter"], args["text"]].some(asksTheDirectory);
 
@@ -2092,14 +2093,17 @@ interface PutSeat {
   rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string; readonly filed?: boolean; readonly noFile?: readonly { readonly title: string; readonly why: string }[] }>;
 }
 
-/** Only a face's daemon wiki carries its writer trail; other places await their own key. */
+/**
+ * EVERY SAVE IN A WIKI NAMES ITS WRITER'S KEY, as TiddlyWiki's own save does from `$:/status/UserName`: the terminal and the page sign alike
+ * (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username). A place wiki (the herm) serves every face of this vessel, so
+ * its layers name none, and a bag outside a wiki's own layers names none either: canon travels with no writer.
+ */
 function writerKeyForPlace(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbContext, args: Readonly<Record<string, unknown>>): string | null {
-  // A leave names its layer by the bag alone, so the landing answers beside the recipe.
-  const ownWiki = !opts.wiki && (seat.answered["recipe"] === "default" || wikiSlotKindOf(DAEMON_WIKI_SLUG, seat.landing.bag) !== null);
+  const slot = wikiSlotOf(seat.landing.bag), signs = slot === null ? !opts.wiki && seat.answered["recipe"] === "default" : !isPlaceWiki(slot.slug);
   const key = speakerOf(ctx)["speaker-key"];
   // A leave runs under the receiving face, so its sender supplies a separate trail key.
   const leftKey = args["leftKey"];
-  if (!ownWiki) return null;
+  if (!signs) return null;
   if (typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey)) return leftKey;
   return !args["leftBy"] && key !== "" ? key : null;
 }
@@ -3986,6 +3990,8 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
     verb: "share-set",
     fold: ({ recipe, ...args }) => ({ ...args, ...(recipe !== undefined ? { slug: recipe } : {}), kind: "wiki" }),
   },
+  // A guest's own act on a shared wiki. A switch reaches the act as a plain yes or nothing.
+  "lar:///engine.wiki.leaves": { verb: "leave-wiki", fold: ({ back, list, ...args }) => ({ ...args, ...(flagOn(back) ? { back: true } : {}), ...(flagOn(list) ? { list: true } : {}) }) },
   // A CALL THAT NAMES NO WIKI READS THE VESSEL'S SURVEY; one that names any reads that wiki's layers.
   "lar:///engine.layer.reads": { verb: "wiki-status", verbOf: (args) => (["recipe", "title", "bag", "target"].some((name) => args[name] !== undefined) ? "wiki-status" : "wiki-survey") },
   "lar:///engine.record.reads": {

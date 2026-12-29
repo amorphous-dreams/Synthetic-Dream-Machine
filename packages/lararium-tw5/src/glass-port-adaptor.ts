@@ -22,6 +22,8 @@ export interface GlassWiki {
   tiddlerExists?(title: string): boolean;
   /** TiddlyWiki's own count of a title's changes, the pattern its syncer tells a landing from typing by. */
   getChangeCount(title: string): number;
+  /** TiddlyWiki's own free title for a draft of a page. */
+  generateDraftTitle?(title: string): string;
   readonly changeCount?: Readonly<Record<string, number>>;
   readonly changedTiddlers?: Readonly<Record<string, unknown>>;
   addTiddler(tiddler: unknown): void;
@@ -419,9 +421,28 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     road = "shut";
     say({ title: opts.wikiUri, reason, shut: () => { if (!closed && road === "shut") open(); } });
   };
+  /**
+   * WORDS TYPED BEFORE THIS PAGE EVER HEARD THE WIKI, over a page that stands there: no reading holds them together, so a save would take the
+   * standing words unseen. The page keeps what stands, and the typed words open beside it as TiddlyWiki's own draft
+   * (lar:///ha.ka.ba/memory/rulings/a-draft-remembers-which-page-it-left). Settings and drafts travel as they stand.
+   */
+  let heardWhole = false;
+  const besideTheUnseen = (records: readonly PortWireRecord[]): void => {
+    if (heardWhole) return;
+    heardWhole = true;
+    for (const { title, fields: { title: _name, ...stands }, deleted } of records) {
+      const own = deleted || !holds(title) || title.startsWith("$:/") ? null : ownFields(wiki, title);
+      if (own === null || own["draft.of"] !== undefined || sameFields(own, stands)) continue;
+      const words = wiki.getTiddler(title)!.fields;
+      sent.delete(title); waiting.delete(title); seen.set(title, wiki.getChangeCount(title)); opts.journal?.drop(title);
+      // After this crest closes, as a hand's own act: the island never wrote this draft.
+      queueMicrotask(() => { if (!closed) wiki.addTiddler(new Tiddler({ ...words, title: wiki.generateDraftTitle?.(title) ?? `Draft of '${title}'`, "draft.of": title, "draft.title": title })); });
+    }
+  };
   /** The wiki whole, as the island reads it: every title this page owes nothing takes it, then what the page still owes goes once, as it reads now. */
   const whole = (records: readonly PortWireRecord[], at: readonly PortHeads[] | undefined): void => {
     const titles = new Set(records.map((record) => record.title));
+    besideTheUnseen(records);
     // Words still owed began at an earlier reading, and keep it; every other title reads by this snapshot.
     const owing = new Map([...landed.keys(), ...titles, ...sent.keys(), ...waiting].filter(holds).map((title) => [title, heard.get(title) ?? snapshotAt]));
     heard.clear();

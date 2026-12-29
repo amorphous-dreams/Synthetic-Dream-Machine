@@ -19,7 +19,7 @@ function filesUnder(dir: string): string[] {
 function registeredVerbs(): string[] {
   const names = new Set<string>();
   for (const dir of SOURCES) for (const file of filesUnder(join(ROOT, dir))) {
-    for (const m of readFileSync(file, "utf8").matchAll(/\.register\(\s*"([a-zA-Z][a-zA-Z0-9:_-]*)"/g)) names.add(m[1]!);
+    for (const m of readFileSync(file, "utf8").matchAll(/\bregister\(\s*"([a-zA-Z][a-zA-Z0-9:_-]*)"/g)) names.add(m[1]!);
   }
   return [...names].sort();
 }

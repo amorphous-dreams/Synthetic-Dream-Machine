@@ -337,9 +337,9 @@ describe("the boundary acquires asynchronously, then observes in one synchronous
   });
 
   test("RED: the daemon's intent door reads its chain and standings LIVE, never the boot's captured chain or an async port; CONTROL: the census finds planted forms", () => {
-    const source = readFileSync(new URL("../src/operator-daemon-behavior.ts", import.meta.url), "utf8");
-    const captured = /kelChain\s*:\s*daemonAuth\.personaKel!?\.chain\b/, adocsPort = /\bstanding\s*:\s*async\b/, live = /kelChain\s*:\s*\(\)\s*=>/;
-    expect(captured.test("kelChain: daemonAuth.personaKel!.chain, anchor")).toBe(true);
+    const source = readFileSync(new URL("../src/face-votums.ts", import.meta.url), "utf8");
+    const captured = /kelChain\s*:\s*(?:daemonA|a)uth\.personaKel!?\.chain\b/, adocsPort = /\bstanding\s*:\s*async\b/, live = /kelChain\s*:\s*\(\)\s*=>/;
+    expect(captured.test("kelChain: auth.personaKel!.chain, anchor")).toBe(true);
     expect(adocsPort.test("standing: async (device) => x")).toBe(true);
     expect(live.test("kelChain: () => chainNow()")).toBe(true);
     // ONE DOOR SHAPE FOR EVERY FACE: the mounted door and each lit sibling's stand through `faceIntentDoorOver`.
@@ -413,12 +413,12 @@ describe("the door wakes on its authority and keeps what settled", () => {
   });
 
   test("RED: the daemon's intent door folds its standings over the documents it witnesses, never through an external dyad reader; CONTROL: the census finds planted forms", () => {
-    const source = readFileSync(new URL("../src/operator-daemon-behavior.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../src/face-votums.ts", import.meta.url), "utf8");
     const external = /\bdyadRead(?:er\s*\(|ing\b)/, composed = /\bintentDoorStandings\s*\(/;
     expect(external.test("requireDyadReader(dyadReader(ctx, liveFace()), x)")).toBe(true);
     expect(external.test("requireDyadReader(dyadReading, x)")).toBe(true);
     expect(composed.test("const standings = intentDoorStandings({ repo })")).toBe(true);
-    const shape = source.slice(source.indexOf("const faceIntentDoorOver = async"), source.indexOf("return makeFaceIntentDoor({"));
+    const shape = source.slice(source.indexOf("const faceIntentDoorOver = async"), source.indexOf("makeFaceIntentDoor({", source.indexOf("const faceIntentDoorOver = async")));
     expect(shape.length).toBeGreaterThan(0);
     expect(shape).not.toMatch(external);
     expect(shape).toMatch(composed);
@@ -765,7 +765,7 @@ describe("each lit face stands its own door: the lit life bounds it, and every w
   });
 
   test("L2 RED: a lit sibling's door opens its intents plane only after its pair re-reads against its own log and KEL, and stands only through the lot; CONTROL: the census finds the planted order", () => {
-    const source = readFileSync(new URL("../src/operator-daemon-behavior.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../src/face-votums.ts", import.meta.url), "utf8");
     const start = source.indexOf("const standSiblingDoor = async"), end = source.indexOf("intentDoors.stand(key", start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
@@ -775,7 +775,7 @@ describe("each lit face stands its own door: the lit life bounds it, and every w
     expect(recheck).toBeGreaterThan(read);
     expect(opensIntents, "the intents plane opens after the re-check").toBeGreaterThan(recheck);
     expect(block).toMatch(/if \(!recheck\.ok\) return refuse\(/);
-    expect(block).toMatch(/hold: \(pending\) => holding\(provider, pending\)/);
+    expect(block).toMatch(/hold: \(pending\) => ports\.hold\(key, pending\)/);
     // A sibling's door pays idempotent declared verbs alone (no effects map), so an outcome that misses the vessel's drain answers again whole.
     expect(block).not.toMatch(/\beffects:/);
     // EDGE B: every refusal after opening evicts what it opened (the standing door's own kept), and so does a throw.

@@ -265,4 +265,40 @@ describe("uds front", () => {
       await repo.shutdown();
     }
   });
+
+  test("an ask a beginning composition kept from running waits for the next seat, which answers it once; CONTROL: a seat no front takes back from refuses", async () => {
+    for (const again of [true, false]) {
+      const repo = openRepo({ backend: new MemoryBackend() });
+      const daemonHandle = await repo.create<LarDoc>(emptyLarDoc());
+      const claim = await setup();
+      const front = serveUdsFront({ claim });
+      const placed: string[] = [];
+      let fall!: () => void;
+      const waits = new Promise<void>((resolve) => { fall = resolve; });
+      const holds = arrival<void>("the first seat holding the ask");
+      // The first seat's worn face stands beside it, so the ask waits for the seat to turn, and a composition begins instead.
+      const falling: UdsSeat = makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo,
+        placeVerb: (o) => { placed.push(`first ${o.verb}`); }, mountOrdinal: () => 0, wornOrdinal: () => 1, wornCarries: () => false,
+        seatWorn: async () => { holds.arrive(); await waits; throw new Error("vessel-composing: the vessel recomposes, and nothing ran; run it again"); },
+        ...(again ? { askAgain: (parsed: unknown, sock: Socket) => front.again(falling, parsed, sock) } : {}) });
+      front.attach(falling);
+      const caller = dial(claim.socketPath, { verb: "slow", args: {}, requestedBy: "did:key:test", requestId: `front-again-${again}` });
+      const ended = new Promise<void>((resolve) => { caller.sock.once("end", () => { resolve(); }); });
+      await caller.sent;
+      await holds.arrived;
+      const leaving = front.detach();
+      fall();
+      await leaving;   // the retiring seat waits on no ask it handed back
+      front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, placeVerb: (o) => {
+        placed.push(`next ${o.verb}`);
+        landAnswer(daemonHandle, { tiddler: { title: `${OUTCOME_URI_PREFIX}${o.requestId}`, status: "done", requestId: o.requestId, results: "{}" }, meta: {} } as never);
+      } }));
+      await ended;
+      expect(placed).toEqual(again ? ["next slow"] : []);
+      expect(JSON.parse(caller.read())).toMatchObject(again ? { status: "done" } : { status: "error", refusal: { reason: "vessel-composing" } });
+      await front.close();
+      await claim.release();
+      await repo.shutdown();
+    }
+  });
 });
