@@ -5,7 +5,8 @@
  *   A1  a startup module a person writes in their daemon wiki rests as words and runs nothing; the approvals panel lists it.
  *   A2  the approve press asks for the person's password, and the page keeps its engine and an unfinished word: the core's own reload
  *       bar stands, and nothing reloads by itself.
- *   A3  the bar's own button reloads the page, and the approved module runs there. CONTROL: a second module nobody approved stays still.
+ *   A3  the bar's own button reloads the page, and both modules run there: a face's own wiki runs its code as TiddlyWiki
+ *       does, approved or not, and the herm alone holds code back (lar:///ha.ka.ba/lares/docs/pono/memory-stage#/promote).
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
@@ -58,7 +59,7 @@ test("A1 · A2 · A3 an approved startup module waits for the person's reload, a
   await page.locator(`[data-tiddler-title="${PANEL}"] button`, { hasText: "refresh" }).click();
   const waiting = page.locator(`[data-tiddler-title="${PANEL}"] section[data-wiki] div`, { hasText: APPROVED });
   await waiting.locator(`button[data-act="commit"]`).waitFor();
-  assert.deepEqual([await ran(APPROVED), await ran(LEFT), await page.locator(BAR).count()], ["", "", 0], "words nobody approved run nothing and raise no bar");
+  assert.deepEqual([await ran(APPROVED), await ran(LEFT), await page.locator(BAR).count()], ["", "", 0], "a module written into a standing engine runs nothing and raises no bar");
 
   await page.evaluate(() => { const w = window as unknown as Tw & { __same?: boolean }; w.__same = true; w.$tw.wiki.addTiddler({ title: "Draft of 'Soup'", "draft.of": "Soup", "draft.title": "Soup", text: "half a line" }); });
   await waiting.locator(`button[data-act="commit"]`).click();
@@ -69,6 +70,6 @@ test("A1 · A2 · A3 an approved startup module waits for the person's reload, a
   await rested();
   await Promise.all([page.waitForEvent("load"), page.locator(`${BAR} button[aria-label="refresh"]`).click()]);
   await stood();
-  assert.deepEqual([await ran(APPROVED), await ran(LEFT)], ["yes", ""], `the approved module runs after the reload, and the other stays still; said: ${said.filter((line) => /promot|plugin|refus/i.test(line)).slice(-6).join(" | ")}`);
+  assert.deepEqual([await ran(APPROVED), await ran(LEFT)], ["yes", "yes"], `a face's own wiki runs its own modules after the reload; said: ${said.filter((line) => /promot|plugin|refus/i.test(line)).slice(-6).join(" | ")}`);
   await context.close();
 });
