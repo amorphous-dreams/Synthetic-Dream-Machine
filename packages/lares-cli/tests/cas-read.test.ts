@@ -54,7 +54,7 @@ describe("lares bag cas — blobs · referenced · unreferenced · bytes, refere
     for (const s of [held, orphan, core]) writeFileSync(join(CAS, cidOf(s)), s);
     const bagDir = join(ROOT, "bags/lararium/t.w.b");
     mkdirSync(bagDir, { recursive: true });
-    writeFileSync(join(bagDir, "photo.tid"), `_is_skinny: yes\ntextCid: ${cidOf(held)}\ntitle: lar:///t.w.b/photo\ntype: image/png\n\n`);
+    writeFileSync(join(bagDir, "photo.tid"), `textCid: ${cidOf(held)}\ntitle: lar:///t.w.b/photo\ntype: image/png\n\n`);
     const genesisDir = join(ROOT, "genesis");
     mkdirSync(genesisDir, { recursive: true });
     writeFileSync(join(genesisDir, "seed.json"), JSON.stringify(seedFor(cidOf(core))));

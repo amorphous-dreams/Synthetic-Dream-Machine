@@ -94,7 +94,7 @@ describe.skipIf(wikiSkip)(`the island admits a disk wave by placement alone${ski
 
 describe.skipIf(wikiSkip)(`a pointer's file edited by hand${skipNote}`, () => {
   const BAG = "lar:///ha.ka.ba/wikis/notes/working", TITLE = "lar:///ha.ka.ba/notes/reef", CID = "a".repeat(64);
-  const head = `title: ${TITLE}\ntype: text/plain\ncaption: Reef\n_is_skinny: yes\ntextCid: ${CID}\nsize: 9\n`;
+  const head = `title: ${TITLE}\ntype: text/plain\ncaption: Reef\ntextCid: ${CID}\nsize: 9\n`;
   test.each([
     ["a .tid whose headers name the bytes", { text: `${head}\nwords typed under the headers` }],
     ["a text file whose sidecar names them", { text: "words typed under the headers", ext: ".txt", meta: head }],
@@ -109,7 +109,7 @@ describe.skipIf(wikiSkip)(`a pointer's file edited by hand${skipNote}`, () => {
     };
     const landed = await pour(file);
     expect(landed).toMatchObject({ text: "words typed under the headers", caption: "Reef" });
-    expect(["_is_skinny", "textCid", "size"].map((name) => landed[name])).toEqual([undefined, undefined, undefined]);
+    expect(["textCid", "size"].map((name) => landed[name])).toEqual([undefined, undefined]);
   });
 
   test("CONTROL: the pointer's own file, with nothing typed, lands the pointer still", async () => {
@@ -118,6 +118,6 @@ describe.skipIf(wikiSkip)(`a pointer's file edited by hand${skipNote}`, () => {
     registerActionReactors(table, { composite, tw5: makeTw5Deserializer(engine) });
     const args = { "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "reef", carriers: [{ uri: TITLE, file: "/scratch/reef.tid", text: `${head}\n`, ext: ".tid", diskHash: carrierHash(head), syncedHash: null }] };
     await table.get("INGEST")!(args, ctx(composite, args));
-    expect((await store.get(TITLE))!.tiddler).toMatchObject({ textCid: CID, _is_skinny: "yes" });
+    expect((await store.get(TITLE))!.tiddler).toMatchObject({ textCid: CID });
   });
 });

@@ -1472,7 +1472,6 @@ async function seatPointer(title: string, before: Record<string, string> | null,
   const authored = { ...next };
   next["textCid"] = cid;
   next["_integrity"] = integrity;
-  delete next["_is_skinny"];
   const canonical = next["_canonical_uri"];
   if (canonical !== undefined && isContentAddress(canonical) && ridesAsPointer(next["type"] ?? "")) delete next["_canonical_uri"];
   const bytes = cas ? await cas(cid) : null;

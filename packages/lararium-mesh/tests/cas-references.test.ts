@@ -17,7 +17,7 @@ import { casReferences, summarizeCas, type CasReferenceEntry } from "../src/inde
 const CID_A = "a".repeat(64);
 const CID_B = "b".repeat(64);
 const pointer = (title: string, cid: string): Record<string, unknown> =>
-  ({ title, _is_skinny: "yes", textCid: cid, _integrity: "ni:///sha-256;x", type: "image/png" });
+  ({ title, textCid: cid, _integrity: "ni:///sha-256;x", type: "image/png" });
 
 const entry = (bagId: string, fields: Record<string, unknown>): CasReferenceEntry =>
   ({ title: String(fields["title"]), bagId, record: { tiddler: fields } });
@@ -40,8 +40,8 @@ describe("casReferences — cid → the records that hold it, derived", () => {
   test("an inline record and a web2 _canonical_uri reference nothing; a lar cid _canonical_uri does", () => {
     const refs = casReferences([
       entry("lararium", { title: "inline", text: "hello" }),
-      entry("lararium", { title: "web2", _is_skinny: "yes", _canonical_uri: "https://example.org/x.png" }),
-      entry("lararium", { title: "lar", _is_skinny: "yes", _canonical_uri: `lar:///ha.ka.ba/cid/${CID_B}` }),
+      entry("lararium", { title: "web2", _canonical_uri: "https://example.org/x.png" }),
+      entry("lararium", { title: "lar", _canonical_uri: `lar:///ha.ka.ba/cid/${CID_B}` }),
     ]);
     expect(refs.size).toBe(1);
     expect(refs.get(CID_B)?.size).toBe(1);
