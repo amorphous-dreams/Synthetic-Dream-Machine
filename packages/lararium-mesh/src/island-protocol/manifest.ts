@@ -33,7 +33,7 @@ import type { IslandGrants, IslandRestGrant } from "./storage-grants.js";
  * Prerequisite fields (island cannot think without these — not cargo):
  *   - `recipe` is the WikiRecipe slot structure (wikiSlug + optional libraryBags).
  *   - `grants` carries the island's typed structural capabilities (engine doc,
- *     own bag, keyhive-bound personal/draft, catalog registry ACCESS). Library bags
+ *     own bag, keyhive-bound personal/working, catalog registry ACCESS). Library bags
  *     never ride the manifest: the island resolves them itself from the catalog registry
  *     (recipe-watch reconcile — boot runs the same path as live composition).
  *

@@ -5,14 +5,13 @@
  *     wiki/              the face's daemon working layer
  *     canon/             the face's daemon canon
  *     <realm>/wikis/<slug>/personal/  personal layers over shared wikis (the face's overlay, never a copy of the working layer)
- *     <realm>/wikis/<slug>/draft/  unsaved drafts in shared wikis
- *     temp/<slug>/       a shared wiki's consented temp layer, beside recovery
+ *     temp/<slug>/       a shared wiki's consented temp layer, beside personal
  *
  * A relation id changes at every re-found, so a relation-keyed folder orphans; the pet name carries across.
  *
  *   R1 every per-face mirror sites under `faces/<pet name>/` (daemon working, canon, stage, temp; the daemon VM's one list)
- *   R2 a shared working layer's `recovery/` and `temp/` move to the writing face's root, never under the shared `wikis/<slug>/`;
- *      the personal grant roots at `faces/<pet name>/<realm>/wikis/<slug>/personal`; no face worn: none of the three
+ *   R2 a shared wiki's `temp/` rests in the writing face's root, never under the shared `wikis/<slug>/`;
+ *      the personal grant roots at `faces/<pet name>/<realm>/wikis/<slug>/personal`; no face worn: neither
  *   R3 the pet-name segment rule: each refusal by name; otherwise the pet name as written (spaces, Unicode, NFC)
  *   R4 a re-minted face under the same pet name sites the SAME folder (the relation never enters a face path)
  *   R5 no index file rests under `faces/`; no two faces share a root
@@ -49,10 +48,10 @@ describe("R1 — every per-face mirror sites under faces/<pet name>/", () => {
 
   test("the daemon VM's one list: each private mirror under the face root; no face worn, none", () => {
     const list = daemonDiskMirrors({ projectionRoot: P, face: heron, canon: true, temp: true });
-    expect(list.map((m) => m.mirrorRoot).sort()).toEqual([`${P}/faces/Heron/bags/daemon`, `${P}/faces/Heron/daemon/wikis/daemon/draft`, `${P}/faces/Heron/daemon/wikis/daemon/personal`, `${P}/faces/Heron/wikis/daemon`, `${P}/faces/Heron/wikis/daemon/temp`]);
+    expect(list.map((m) => m.mirrorRoot).sort()).toEqual([`${P}/faces/Heron/bags/daemon`, `${P}/faces/Heron/daemon/wikis/daemon/personal`, `${P}/faces/Heron/wikis/daemon`, `${P}/faces/Heron/wikis/daemon/temp`]);
     for (const m of list) expect(m.mirrorRoot).not.toMatch(/daemon-/);
     // Each layer answers one folder, and the place read back off that folder names the same layer.
-    for (const layer of ["personal", "draft"] as const) {
+    for (const layer of ["personal"] as const) {
       const at = list.find((m) => m.bagId === wikiSlotUri("daemon", layer))!.mirrorRoot.slice(`${P}/faces/Heron/`.length);
       expect(facePrivatePlaceOf(`${at}/ha.ka.ba/x.tid`)).toEqual({ realm: "daemon", slug: "daemon", layer });
     }
@@ -60,26 +59,24 @@ describe("R1 — every per-face mirror sites under faces/<pet name>/", () => {
   });
 });
 
-describe("R2 — personal layers, drafts and temp of a shared wiki rest in the writing face's root", () => {
+describe("R2 — personal layers and temp of a shared wiki rest in the writing face's root", () => {
   const grant = (segment: string | null): DiskMirrorGrant => [
     { bagId: "working",  mirrorRoot: `${P}/wikis`, scope: "working",  wikiSlot: "working" },
     { bagId: "personal", mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => segment, faceRealm: () => "Garden" },
-    { bagId: "draft",    mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "draft", wikiSlot: "draft", faceFolder: () => segment, faceRealm: () => "Garden" },
     { bagId: "temp",     mirrorRoot: `${P}/${FACES_PROJECTION_DIR}`, scope: "temp", wikiSlot: "temp", consentSlugs: ["notes"], faceFolder: () => segment, faceRealm: () => "Garden" },
   ];
-  const designation = ["working", "personal", "draft", "temp"].map((k) => wikiSlotUri("notes", k as "working"));
+  const designation = ["working", "personal", "temp"].map((k) => wikiSlotUri("notes", k as "working"));
 
-  test("worn face: <realm>/wikis/<slug>/{personal,draft,temp}; the working layer stays at wikis/<slug>", () => {
+  test("worn face: <realm>/wikis/<slug>/{personal,temp}; the working layer stays at wikis/<slug>", () => {
     const resolved = resolveDiskMirrors(grant("Heron"), designation, "notes");
     const root = (scope: string): string | undefined => resolved.find((m) => m.scope === scope)?.mirrorRoot;
     expect(root("working")).toBe(`${P}/wikis/notes`);
     expect(root("personal")).toBe(`${P}/faces/Heron/Garden/wikis/notes/personal`);
-    expect(root("draft")).toBe(`${P}/faces/Heron/Garden/wikis/notes/draft`);
     expect(root("temp")).toBe(`${P}/faces/Heron/Garden/wikis/notes/temp`);
     for (const m of resolved) expect(m.mirrorRoot.startsWith(`${P}/wikis/notes/`), `${m.scope} never under the shared working layer`).toBe(false);
   });
 
-  test("no face worn: no personal layer, no draft, no temp mirror; the working layer still stands", () => {
+  test("no face worn: no personal layer, no temp mirror; the working layer still stands", () => {
     expect(resolveDiskMirrors(grant(null), designation, "notes").map((m) => m.scope)).toEqual(["working"]);
   });
 });

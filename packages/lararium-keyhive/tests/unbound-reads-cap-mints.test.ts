@@ -44,8 +44,8 @@ describe("the unbound instrument reads a cap's unpointed mint", () => {
   });
 
   test("the binding mints still read as before, beside the cap mints", async () => {
-    const entries = new Map([[`${DAEMON_BAG_ID}/x-minted/f/doc`, { tiddler: { title: "m", text: "automerge:loose", kind: "binding-mint", "binding-kind": "draft-binding", fingerprint: "f" } }]]);
+    const entries = new Map([[`${DAEMON_BAG_ID}/x-minted/f/doc`, { tiddler: { title: "m", text: "automerge:loose", kind: "binding-mint", "binding-kind": "personal-binding", fingerprint: "f" } }]]);
     const store = { entries: async () => [...entries].map(([title, record]) => ({ title, record, bagId: DAEMON_BAG_ID })) } as unknown as CompositeStore;
-    expect(await unboundMints(store)).toEqual([{ kind: "draft-binding", fingerprint: "f", url: "automerge:loose" }]);
+    expect(await unboundMints(store)).toEqual([{ kind: "personal-binding", fingerprint: "f", url: "automerge:loose" }]);
   });
 });

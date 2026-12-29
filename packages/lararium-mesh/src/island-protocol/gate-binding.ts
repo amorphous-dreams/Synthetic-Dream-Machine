@@ -1,5 +1,5 @@
 /**
- * island-protocol/gate-binding — peer class, the personal and draft binding resolve, the gate verb and the binding gate's verdict.
+ * island-protocol/gate-binding — peer class, the personal and working binding resolve, the gate verb and the binding gate's verdict.
  *
  * One cut of `island-protocol.ts`; the barrel re-exports it, so every importer keeps its address.
  *
@@ -26,19 +26,19 @@ import type { HatLayers } from "../wiki-recipe.js";
 export type PeerClass = "same-operator" | "contracted" | "walker" | "stranger";
 
 // ---------------------------------------------------------------------------
-// personal / draft binding resolution (isomorphic-vessel epic, Stage 1)
+// personal / working binding resolution (isomorphic-vessel epic, Stage 1)
 // ---------------------------------------------------------------------------
 // resolveOrMintBinding mints + delegates via keyhive, which lives in the daemon
 // island after Stage 1. The host posts a request with the recipe fingerprint;
 // the island mints/reuses against its Repo + keyhive and returns the doc URLs.
 
-/** Vessel → island: resolve (or mint+delegate) the personal/draft binding pair. */
+/** Vessel → island: resolve (or mint+delegate) the personal/working binding pair. */
 export interface DaemonMsg_ResolveBindingRequest {
   type: "daemon:resolve-binding-request";
   requestId: string;
   fingerprint: string;
   recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] };
-  /** The wiki's slug — the draft floor doc keys under `wikis/{slug}/drafts/{did}` when no seat stands. */
+  /** The wiki's slug: each layer's address and each floor name derives from it. */
   wikiSlug: string;
 }
 
@@ -85,7 +85,6 @@ export interface DaemonMsg_ResolveBindingResult {
   type: "daemon:resolve-binding-result";
   requestId: string;
   personalUrl?: string;
-  draftUrl?: string;
   workingUrl?: string;
   /**
    * THE STOOD WORKING DOCUMENT, carried with its name (cabal-realm#/the-working-layer): the bytes of the realm working layer the island
@@ -142,7 +141,6 @@ export function mkDaemonGateVerbResult(opts: { requestId: string; error?: string
 export function mkDaemonResolveBindingResult(opts: {
   requestId:    string;
   personalUrl?: string;
-  draftUrl?:    string;
   workingUrl?:  string;
   workingDoc?:  Uint8Array;
   writeSlot?:   "personal";
@@ -155,7 +153,6 @@ export function mkDaemonResolveBindingResult(opts: {
     requestId: opts.requestId,
   };
   if (opts.personalUrl !== undefined) msg.personalUrl = opts.personalUrl;
-  if (opts.draftUrl    !== undefined) msg.draftUrl    = opts.draftUrl;
   if (opts.workingUrl  !== undefined) msg.workingUrl  = opts.workingUrl;
   if (opts.workingDoc  !== undefined) msg.workingDoc  = opts.workingDoc;
   if (opts.writeSlot   !== undefined) msg.writeSlot   = opts.writeSlot;

@@ -22,10 +22,9 @@ import { DAEMON_BAG_ID, FLOOR_BAG, daemonFaceCanonBag, wikiBagUri, wikiSlotUri }
 const REL = "11111111-1111-4111-8111-111111111111";
 
 describe("a lit face receives visits: the PRIVATE classification", () => {
-  test("X1 RED: every draft layer and every personal layer but the daemon's read PRIVATE; canon, working and libraries read visitable", () => {
+  test("X1 RED: every personal layer but the daemon's reads PRIVATE; canon, working and libraries read visitable", () => {
     for (const slug of ["daemon", "garden", "lararium"]) {
       expect(bagReachOf(wikiSlotUri(slug, "personal")), slug).toBe(slug === "daemon" ? "visitable" : "private");
-      expect(isPrivateBag(wikiSlotUri(slug, "draft")), `${slug} draft`).toBe(true);
       expect(isPrivateBag(wikiSlotUri(slug, "working")), `${slug} working`).toBe(false);
       expect(isPrivateBag(wikiBagUri(slug)), `${slug} canon`).toBe(false);
     }
@@ -38,7 +37,7 @@ describe("a lit face receives visits: the PRIVATE classification", () => {
   test("X2 RED: the cross-face view composes the daemon's personal layer, canon, working, the libraries and the floor alone", () => {
     const daemon = crossFaceViewSlots({ wikiSlug: "daemon", canonBag: daemonFaceCanonBag(REL), libraryBags: ["lar:///ha.ka.ba/bags/shared-lib"] });
     expect(daemon).toEqual([wikiSlotUri("daemon", "personal"), wikiSlotUri("daemon", "working"), daemonFaceCanonBag(REL), "lar:///ha.ka.ba/bags/shared-lib", FLOOR_BAG]);
-    for (const out of [wikiSlotUri("daemon", "draft"), wikiSlotUri("daemon", "temp"), DAEMON_BAG_ID]) {
+    for (const out of [wikiSlotUri("daemon", "temp"), DAEMON_BAG_ID]) {
       expect(daemon, out).not.toContain(out);
     }
     const garden = crossFaceViewSlots({ wikiSlug: "garden" });
@@ -57,18 +56,18 @@ describe("a lit face receives visits: the PRIVATE classification", () => {
   });
 
   test("X4 RED: a private bag's refusal names its class and the bag; a visitable bag refuses nothing", () => {
-    expect(crossFacePrivateRefusal(wikiSlotUri("daemon", "draft"))).toMatch(/^cross-face-private: /);
+    expect(crossFacePrivateRefusal(wikiSlotUri("notes", "personal"))).toMatch(/^cross-face-private: /);
     expect(crossFacePrivateRefusal(wikiSlotUri("garden", "personal"))).toContain(wikiSlotUri("garden", "personal"));
     for (const open of [wikiSlotUri("daemon", "personal"), wikiSlotUri("daemon", "working")]) expect(crossFacePrivateRefusal(open)).toBeNull();
   });
 
   test("X5 RED: case and a trailing slash never hide a private layer, and another wiki's private layer stays private as a library", () => {
-    for (const spelled of ["LAR:///HA.KA.BA/WIKIS/GARDEN/PERSONAL", "lar:///ha.ka.ba/wikis/garden/personal/", "lar:///ha.ka.ba/wikis/Garden/Draft//"]) {
+    for (const spelled of ["LAR:///HA.KA.BA/WIKIS/GARDEN/PERSONAL", "lar:///ha.ka.ba/wikis/garden/personal/", "lar:///ha.ka.ba/wikis/Garden/Personal//"]) {
       expect(isPrivateBag(spelled), spelled).toBe(true);
     }
-    const slots = crossFaceViewSlots({ wikiSlug: "daemon", libraryBags: [wikiSlotUri("garden", "draft"), "LAR:///ha.ka.ba/wikis/garden/personal/", "lar:///ha.ka.ba/bags/shared-lib"] });
+    const slots = crossFaceViewSlots({ wikiSlug: "daemon", libraryBags: [wikiSlotUri("garden", "personal"), "LAR:///ha.ka.ba/wikis/garden/personal/", "lar:///ha.ka.ba/bags/shared-lib"] });
     expect(slots).toContain("lar:///ha.ka.ba/bags/shared-lib");
-    for (const out of [wikiSlotUri("garden", "draft"), "LAR:///ha.ka.ba/wikis/garden/personal/"]) expect(slots, out).not.toContain(out);
+    for (const out of [wikiSlotUri("garden", "personal"), "LAR:///ha.ka.ba/wikis/garden/personal/"]) expect(slots, out).not.toContain(out);
   });
 
   test("X6 RED: an unknown kind beneath a wiki's address reads private, and no view lays it", () => {

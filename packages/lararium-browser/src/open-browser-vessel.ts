@@ -1813,7 +1813,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       return {
         activeWikiId: slug, wikiSlug: facets.wikiSlug,
         wikiKey: facets.wikiKey, wikiBagId: facets.wikiBagId,
-        draftBagId: facets.draftBagId, workingBagId: facets.workingBagId,
+        workingBagId: facets.workingBagId,
       };
     },
 

@@ -42,7 +42,7 @@ describe("joined face authentication", () => {
     const [one] = await joinedFaceAuth({ ...ports, relation: async (g) => (g === "group-1" ? relation : null) });
     expect(one!.handleIndex).toBe(1);
     expect(one!.faceRelation).toBe(relation);
-    expect(one!.registerBags).toEqual(expect.arrayContaining([wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "draft"), wikiSlotUri("daemon", "personal"), daemonFaceCanonBag(relation)]));
+    expect(one!.registerBags).toEqual(expect.arrayContaining([wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "personal"), daemonFaceCanonBag(relation)]));
     expect(one!.registerBags.some((b) => /\/wikis\/(?!daemon\/)/.test(b))).toBe(false);
   });
   test("L2 RED: a sibling with no proven pair carries no planes and registers neither plane bag; CONTROL: a proven pair rides the entry and its two bags, and no other plane kind", async () => {

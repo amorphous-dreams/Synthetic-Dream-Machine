@@ -155,7 +155,7 @@ An agent off every device of the face (a cloud sandbox, another machine) never h
 
 |! An act |! Where it goes |
 | a keystroke in a tiddler | working memory; never written as an entry |
-| a draft mid-edit | `wikis/<slug>/draft`, the daemon wiki's among them |
+| a draft mid-edit | the layer its page saves in, `wikis/<slug>/working` or `personal`, the daemon wiki's among them |
 | saving a tiddler in the face's own wiki | that wiki's bag and its own sync; no intent |
 | "move this carrier to the crossroads" | an `intent`, its `outcome` on the plane |
 | "admit this new device to the face" | an `intent` pinned to the hearth that holds the root |
@@ -207,6 +207,6 @@ Road item `I1` at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-roa
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yQzoafKjLwzbEsyvoLzMWxXMEQzDO53DYkaHq1_KRto`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z92DkPYUlxGTTNWMVE4tdAC-b5FCKBd0uLestt8pABM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

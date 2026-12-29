@@ -105,7 +105,7 @@ export interface PrimaryMountPool {
   prewarmWiki?(id: string): void;
 }
 
-/** Any daemon vessel that can resolve the operator's personal/draft/working
+/** Any daemon vessel that can resolve the operator's personal/working
  *  binding — island-side, where keyhive lives. Both vessels expose this (pair 2). */
 export interface BindingResolver {
   resolveBinding(
@@ -116,7 +116,7 @@ export interface BindingResolver {
 }
 
 /** A wiki's instance slots as the daemon answered them: a null names a layer that stands nowhere for this face. */
-export interface SlotBindings { personalUrl: string | null; draftUrl: string | null; workingUrl: string | null; writeSlot?: "personal"; hat?: HatLayers }
+export interface SlotBindings { personalUrl: string | null; workingUrl: string | null; writeSlot?: "personal"; hat?: HatLayers }
 
 export interface PrimaryMountInputs {
   activeWikiId: string;
@@ -151,7 +151,7 @@ export function recipeRecordOf(
 
 /** Canonical disk-mirror DESIGNATION (system canon). A pool's held grant decides
  *  whether it actually mirrors (node holds a disk grant; browser's empty grant
- *  ignores). The per-wiki draft, working layer and own canon append at mount (slug-scoped). */
+ *  ignores). The per-wiki temp, working and personal layers and own canon append at mount (slug-scoped). */
 const PRIMARY_MIRROR_BAGS: readonly string[] = [LARARIUM_DOC_URI];
 
 /**
@@ -163,9 +163,9 @@ const PRIMARY_MIRROR_BAGS: readonly string[] = [LARARIUM_DOC_URI];
  * resolve; the caller mounts (boot pins; a reference activates unpinned).
  */
 /**
- * Resolve a wiki's three instance-slot docs through the daemon's resolver — the ONE call every
+ * Resolve a wiki's instance-slot docs through the daemon's resolver — the ONE call every
  * site makes (the host wiki mount, the island mount spec), so host and island bind one doc per slot.
- * personal + draft + working bind TOGETHER per recipe-fingerprint (Q11). The fingerprint covers
+ * personal + working bind TOGETHER per recipe-fingerprint (Q11). The fingerprint covers
  * wikiDocId + libraryBags only (the lararium bag excluded per Q4); the live wiki carries
  * no libraryBags in its trace, so it keys on the wiki doc url alone.
  */
@@ -181,12 +181,12 @@ export async function resolveSlotDocs(
 export async function buildWikiMountSpec(
   binding: BindingResolver,
   inputs:  PrimaryMountInputs,
-): Promise<{ spec: WikiMountSpec; personalUrl: string | null; draftUrl: string | null; workingUrl: string | null }> {
+): Promise<{ spec: WikiMountSpec; personalUrl: string | null; workingUrl: string | null }> {
   const { wikiSlug } = inputs.recipe;
   // AN UNSEATED HAT'S WIKI asks under its own id: the daemon names its layers, and for a wiki beside its daemon wiki the record, the canon
   // and the catalog that hat reads it by.
   const ofHat = hatOfWikiId(inputs.activeWikiId) !== null;
-  const { personalUrl, draftUrl, workingUrl, writeSlot, hat } = await resolveSlotDocs(binding, { wikiSlug: ofHat ? inputs.activeWikiId : wikiSlug, wikiUrl: inputs.wikiUrl });
+  const { personalUrl, workingUrl, writeSlot, hat } = await resolveSlotDocs(binding, { wikiSlug: ofHat ? inputs.activeWikiId : wikiSlug, wikiUrl: inputs.wikiUrl });
   if (ofHat && !hat) throw new Error(`hat-not-lit: ${inputs.activeWikiId}: the daemon names no layers for this hat`);
 
   // Typed structural grants — no slot dictionary. Library bags never ride the
@@ -202,7 +202,6 @@ export async function buildWikiMountSpec(
     ...(faceCatalogUrl ? { faceCatalogUrl } : {}),
     ...(isFloorCanonAddress(wikiUrl) ? {} : { wikiUrl }),
     ...(personalUrl     ? { personalUrl } : {}),
-    ...(draftUrl        ? { draftUrl    } : {}),
     ...(workingUrl      ? { workingUrl  } : {}),
     // A face that holds no writer's seat in the wiki's working layer writes its own `personal` slot (cabal-realm#/the-working-layer).
     ...(writeSlot       ? { writeSlot   } : {}),
@@ -221,10 +220,10 @@ export async function buildWikiMountSpec(
     // per face (`faceFolder`); plaintext survives for it as for every other layer that holds content.
     // ONE FOLDER ANSWERS A WORKING LAYER, and a seated writer's wear writes it: a face that holds no writer's seat (seated `read`,
     // or seated nowhere) designates no working mirror, so its mount writes nothing into the workspace's folder.
-    mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(wikiSlug, "temp"), wikiSlotUri(wikiSlug, "draft"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(wikiSlug, "working")]), wikiSlotUri(wikiSlug, "personal"), wikiBagUri(wikiSlug)],
+    mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(wikiSlug, "temp"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(wikiSlug, "working")]), wikiSlotUri(wikiSlug, "personal"), wikiBagUri(wikiSlug)],
   };
 
-  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: wikiUrl, ...(hat ? { hat: { hearth: hat.hearth, ...(named?.seatSlug ? { seatSlug: named.seatSlug } : {}), ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, draftUrl, workingUrl };
+  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: wikiUrl, ...(hat ? { hat: { hearth: hat.hearth, ...(named?.seatSlug ? { seatSlug: named.seatSlug } : {}), ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, workingUrl };
 }
 
 /**
@@ -243,7 +242,7 @@ export async function rebindWikiSpec(binding: BindingResolver, kept: WikiMountSp
 /**
  * Mount the primary wiki island — the isomorphic keystone both vessels run.
  *
- * Every keeper, on every platform, binds its sovereign personal/draft slots
+ * Every keeper, on every platform, binds its sovereign personal/working slots
  * (resolved island-side per recipe-fingerprint) and mounts a pinned primary.
  * Persona/office divergence lives only in DATA + held capability: mirrorBags is
  * a universal designation a pool's disk-grant may or may not honor; pinned is a
@@ -253,9 +252,9 @@ export async function mountPrimaryWiki(
   pool:    PrimaryMountPool,
   binding: BindingResolver,
   inputs:  PrimaryMountInputs,
-): Promise<{ personalUrl: string | null; draftUrl: string | null; workingUrl: string | null }> {
+): Promise<{ personalUrl: string | null; workingUrl: string | null }> {
   console.info(`[mount] binding ${inputs.activeWikiId}`);
-  const { spec, personalUrl, draftUrl, workingUrl } = await buildWikiMountSpec(binding, inputs);
+  const { spec, personalUrl, workingUrl } = await buildWikiMountSpec(binding, inputs);
   console.info(`[mount] binding ready ${inputs.activeWikiId}; awaiting ea`);
   // The herm stands before the daemon answers, on a new house with no shared layer: it takes the layers this binding minted, and
   // holds the engine, recipe and grants it mounted from.
@@ -264,6 +263,6 @@ export async function mountPrimaryWiki(
     await pool.replaceSpec(inputs.activeWikiId, kept ? await rebindWikiSpec(binding, kept, inputs.activeWikiId) : spec);
   }
   console.info(`[mount] ea ${inputs.activeWikiId}`);
-  return { personalUrl, draftUrl, workingUrl };
+  return { personalUrl, workingUrl };
 }
 

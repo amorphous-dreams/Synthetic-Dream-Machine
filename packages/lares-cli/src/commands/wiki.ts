@@ -136,8 +136,6 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
       console.log(`  wiki URI:  ${result["wikiUri"]}`);
       console.log(`  canon bag: ${result["canonBag"]}`);
       console.log(`  canon doc: ${result["wikiDocUrl"]}`);
-      console.log(`  draft URI: ${result["draftBagId"]}`);
-      console.log(`  draft doc: ${result["draftDocUrl"]}`);
       console.log(`  recipe:    ${result["recipeUri"]}`);
       if (hold) console.log(`  hold:      ${hold.note}`);
       if (placed) console.log(`  realm:     ${placed.petName} (its working layer lays under realms/${placed.petName}/wikis/${slug}/)`);
@@ -211,8 +209,8 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   }
   const result = summaryOutput(r) ?? {};
   const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
-  const records = (result["records"] ?? {}) as { working?: number; draft?: number; personal?: number; effects?: number };
-  const counted = `working ${records.working ?? 0}, draft ${records.draft ?? 0}, personal ${records.personal ?? 0}`;
+  const records = (result["records"] ?? {}) as { working?: number; personal?: number; effects?: number };
+  const counted = `working ${records.working ?? 0}, personal ${records.personal ?? 0}`;
   const effects = records.effects ?? 0;
   const where = (v: unknown): { title?: string; bag?: string; records?: number; added?: number } | null => (v && typeof v === "object" ? v as never : null);
   if (dryRun) {

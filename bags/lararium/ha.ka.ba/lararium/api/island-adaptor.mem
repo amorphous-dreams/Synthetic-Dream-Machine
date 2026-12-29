@@ -81,7 +81,7 @@ gap, a bare boot's whole seed) and live changes share the queue and its slices.
 `saveTiddler` refuses a title that never persists (`neverPersists` in `island-adaptor.ts` decides which,
 ahead of any cascade edit), teaches the draft book when the tiddler carries `draft.of`,
 and marks the title in the Drain. The flight reads the title's state in the wiki (a direct caller that hands in a tiddler the wiki does not hold rides pinned, its value standing in), routes BY KIND
-through the cascade (`lar-bag-paths.tid`): a `draft.of` tiddler to the draft slot, `$:/temp/*` and
+through the cascade (`lar-bag-paths.tid`): a `draft.of` tiddler to the layer its page saves in, `$:/temp/*` and
 most `$:/state/*` to the temp store, the personal kind to the personal slot, the catch-all to
 `current-wiki-bag`. `_settle` accepts only a layer the composition mounts at or above the working
 layer and refuses every other answer by name (`UnroutedSaveRefusal`, raised on the alert rail). The
@@ -154,6 +154,6 @@ whose topmost record the join moves, nothing for a title a higher layer already 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;20y9EgZ4JrjMRv_I2orayaUfURY4V_hlIHFDSRk9ulY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AUMXTrnCfHlaIwqf6A3G5ASZWy3gglsrBFlDxb-0foE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

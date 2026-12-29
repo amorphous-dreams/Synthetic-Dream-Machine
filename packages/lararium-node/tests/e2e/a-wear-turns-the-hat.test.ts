@@ -138,7 +138,7 @@ describe("a wear turns the hat over a standing vessel", () => {
         const anchors = (await loadIdentityAnchors(face))!;
         groups.push(anchors.personaGroupId);
         const secret = (await readFaceAddressSecret(anchors.personaGroupId))!;
-        layers.push((["personal", "working", "draft"] as const).map((kind) => layerDocUrl(wikiAddressKey(secret, "daemon"), kind).replace(/^automerge:/, "")));
+        layers.push((["personal", "working"] as const).map((kind) => layerDocUrl(wikiAddressKey(secret, "daemon"), kind).replace(/^automerge:/, "")));
         planes.push(...Object.values(personaScopedBagIds(anchors.personaGroupId)).flatMap((bag) => (typeof bag === "string" && entries[bag]?.text ? [`${face}|${entries[bag]!.text}`] : [])));
       }
       const at = deterministicDocUrl("wear-control-board");

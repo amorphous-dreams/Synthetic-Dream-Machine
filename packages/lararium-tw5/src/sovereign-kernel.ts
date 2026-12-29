@@ -20,7 +20,6 @@ import type { SlotAnswer } from "@lararium/mesh/island-protocol";
  *   `mountIslandShore()` mounts the shore on the booted engine:
  *
  *     temp        (MemoryTiddlerStore, volatile)
- *     draft       (CRDT, high-churn drafts)
  *     @<wikiSlug>  (CRDT, operator's edits)
  *     libraryBags[]  (CRDT, optional content libraries resolved from the catalog registry)
  *     oracle       (read-only floor bags over the live oracle seed)
@@ -383,7 +382,6 @@ export function runSovereignKernel(
     let grants = msg.grants;
     const slotUrl = async (slot: SlotUri): Promise<string | null> => {
       if (resolved) return slot === FLOOR_BAG ? grants.islandUrl : resolved[slot] ?? null;
-      if (slot === wikiSlotUri(slug, "draft"))    return grants.draftUrl    ?? null;
       if (slot === wikiSlotUri(slug, "working"))  return grants.workingUrl  ?? null;
       if (slot === wikiSlotUri(slug, "personal")) return grants.personalUrl ?? null;
       // A canon that follows the face (`canonBag`) mounts from its own grant; the wiki's own bag then rides as vessel state.
@@ -607,7 +605,7 @@ export function runSovereignKernel(
       grants = { ...grants, ...widened };
       const arrived = await arrive();
       if (arrived) await standLayers(arrived);
-      for (const kind of ["draft", "personal", "working"] as const)
+      for (const kind of ["personal", "working"] as const)
         if (widened[`${kind}Url`] && !laid.composite.hasBag(wikiSlotUri(slug, kind))) throw new Error(`the ${kind} layer never arrived`);
       // The catalog comes last, so whatever stands again over it reads every layer in place.
       if (widened.faceCatalogUrl && _ctx) {

@@ -320,9 +320,6 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(data(filter)["titles"], "the filter finds the private record").toContain(PRIVATE);
     const named = await walk.cli(["get", `title=${there("sibling-face", PRIVATE)}`, `bag=${PERSONAL}`, "meme=true", "mu=!0", "json=true"]);
     expect(named.code, out(named)).toBe(0);
-    const drafts = await walk.cli(["get", `title=${there("sibling-face", PRIVATE)}`, "bag=lar:///ha.ka.ba/wikis/daemon/draft", "meme=true", "mu=!0", "json=true"]);
-    expect(drafts.code).not.toBe(0);
-    expect(out(drafts), "naming the draft bag refuses before any read").toContain("cross-face-private");
     // The worn face's own private daemon layer answers face 1's visit the same way.
     const WORN_PRIVATE = "lar:///ha.ka.ba/memory/walk/worn-private";
     const wornFile = join(scratch, "worn-private.mem");

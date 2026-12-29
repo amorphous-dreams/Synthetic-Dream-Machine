@@ -24,10 +24,10 @@ export const FLOOR_VERBS: ReadonlySet<string> = new Set<string>([
   ...STORE_DOOR_VERBS.filter((verb) => !STORE_DOOR_FACE_VERBS.has(verb)),
 ]);
 
-/** The wiki-minting and composing verbs a veil floor answers as itself (the island's gate names the same four). */
-export const VEIL_FLOOR_VERBS: readonly string[] = ["init-wiki", "prune-stale", "add-bag", "remove-bag"];
+/** The wiki-minting and composing verbs a veil floor answers as itself (the island's gate names the same three). */
+export const VEIL_FLOOR_VERBS: readonly string[] = ["init-wiki", "add-bag", "remove-bag"];
 
-/** The verbs the verb door runs at a floor: the floor's own, and the veil's four where the floor's rest key stands. */
+/** The verbs the verb door runs at a floor: the floor's own, and the veil's three where the floor's rest key stands. */
 export function floorVerbsFor(floorKeyStands: boolean): ReadonlySet<string> {
   return floorKeyStands ? new Set<string>([...FLOOR_VERBS, ...VEIL_FLOOR_VERBS]) : FLOOR_VERBS;
 }

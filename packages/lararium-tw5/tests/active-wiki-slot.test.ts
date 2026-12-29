@@ -11,7 +11,6 @@ describe("wiki host facets ⋈ recipe expansion", () => {
       wikiSlug:     "test-wiki",
       wikiKey:      "lar:///ha.ka.ba/wikis/test-wiki",
       wikiBagId:    "lar:///ha.ka.ba/bags/test-wiki",
-      draftBagId:   "lar:///ha.ka.ba/wikis/test-wiki/draft",
       workingBagId: "lar:///ha.ka.ba/wikis/test-wiki/working",
     });
   });
@@ -23,9 +22,6 @@ describe("wiki host facets ⋈ recipe expansion", () => {
     // The canon the host resolves == the canon slot in the island stack.
     expect(slots).toContain(facets.wikiBagId);
     expect(facets.wikiBagId).toBe(wikiBagUri(slug));
-    // The draft layer the host registers == the island's per-wiki draft slot.
-    expect(slots).toContain(facets.draftBagId);
-    expect(facets.draftBagId).toBe(wikiSlotUri(slug, "draft"));
     // The working layer the host names == the island's default writable.
     expect(slots).toContain(facets.workingBagId);
     expect(facets.workingBagId).toBe(wikiSlotUri(slug, "working"));
@@ -36,7 +32,7 @@ describe("wiki host facets ⋈ recipe expansion", () => {
   test("expandRecipe lays the per-wiki live layers above the canon bag", () => {
     const slug = "ember-hall";
     const slots = expandRecipe({ wikiSlug: slug });
-    for (const kind of ["temp", "draft", "personal", "working"] as const) {
+    for (const kind of ["temp", "personal", "working"] as const) {
       expect(slots).toContain(wikiSlotUri(slug, kind));
     }
     // working (live write) sits ABOVE canon (read-only) in the top-wins order.

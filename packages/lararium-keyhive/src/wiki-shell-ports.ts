@@ -7,7 +7,7 @@
  *
  *   · `shared` — the circles the face's hive seats on its own working layer beside the face's own, and the share entries naming
  *                the slug. A relay carries and reads nothing, so it reaches no shell.
- *   · `contents` / `clear` — the face's own working, draft and personal layers, the house's effect records counted apart from
+ *   · `contents` / `clear` — the face's own working and personal layers, the house's effect records counted apart from
  *                authored ones; a read that faults THROWS, never a zero. A layer another face shared never counts or clears.
  *   · `effects` / `carry` / `carryHome` — the record of leaving: the shell's effect records, verbatim, carried into one
  *                retirement record per slug (`retiredShellUri`) in the face's daemon wiki working layer and read back, before
@@ -57,7 +57,7 @@ export function isHouseEffectRecord(bags: readonly string[], title: string, reco
  * The bags whose ledger a layer of `slug` may hold: the layer's own slot bag, and the wiki's canon bag (a gated ingest into
  * canon lands its residency entry beside the layer's records, `bags/<slug>/ledger/residency/*`, as the referee walk met it).
  */
-export const ledgerBagsOf = (slug: string, kind: "working" | "draft" | "personal"): readonly string[] => [wikiSlotUri(slug, kind), wikiBagUri(slug)];
+export const ledgerBagsOf = (slug: string, kind: "working" | "personal"): readonly string[] => [wikiSlotUri(slug, kind), wikiBagUri(slug)];
 
 /** A layer's live records, split: the authored ones and the house's effect records for that layer's slot bag. */
 export function liveRecordSplit(doc: LarDoc | undefined | null, bags: readonly string[]): { readonly authored: number; readonly effects: number } {
@@ -72,7 +72,7 @@ export function liveRecordSplit(doc: LarDoc | undefined | null, bags: readonly s
 /** A layer document as the shell ports read and clear it. */
 export interface ShellLayerDoc { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown }
 
-export type ShellLayerKind = "working" | "draft" | "personal";
+export type ShellLayerKind = "working" | "personal";
 
 export interface WikiShellPortsArgs {
   /** The face's circle, which names it in the record of leaving and sits on each of its own layers. */
@@ -97,7 +97,7 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
     const url = await args.ownLayer(slug, kind);
     return url === null ? null : args.open(url);
   };
-  const layers = async (slug: string) => ({ working: await layerOf(slug, "working"), draft: await layerOf(slug, "draft"), personal: await layerOf(slug, "personal") });
+  const layers = async (slug: string) => ({ working: await layerOf(slug, "working"), personal: await layerOf(slug, "personal") });
   /** The layer the face's daemon wiki saves in, where the record of leaving rests. */
   const home = (): Promise<ShellLayerDoc | null> => layerOf(DAEMON_WIKI_SLUG, "working");
   const homeBag = defaultWritableSlot(DAEMON_WIKI_SLUG);
@@ -113,13 +113,13 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
     },
     contents: async (slug) => {
       const l = await layers(slug);
-      const w = liveRecordSplit(l.working?.doc(), ledgerBagsOf(slug, "working")), d = liveRecordSplit(l.draft?.doc(), ledgerBagsOf(slug, "draft")), p = liveRecordSplit(l.personal?.doc(), ledgerBagsOf(slug, "personal"));
-      return { working: w.authored, draft: d.authored, personal: p.authored, effects: w.effects + d.effects + p.effects };
+      const w = liveRecordSplit(l.working?.doc(), ledgerBagsOf(slug, "working")), p = liveRecordSplit(l.personal?.doc(), ledgerBagsOf(slug, "personal"));
+      return { working: w.authored, personal: p.authored, effects: w.effects + p.effects };
     },
     effects: async (slug) => {
       const l = await layers(slug);
       const out: CarriedEffectRecord[] = [];
-      for (const [kind, layer] of [["working", l.working], ["draft", l.draft], ["personal", l.personal]] as const) {
+      for (const [kind, layer] of [["working", l.working], ["personal", l.personal]] as const) {
         for (const [title, r] of Object.entries(layer?.doc()?.tiddlers ?? {})) {
           if (storedDeleted(r as never) || !isHouseEffectRecord(ledgerBagsOf(slug, kind), title, r)) continue;
           out.push({ layer: kind, title, fields: carriedFields(plainRecord(r as StoredLarRecord).tiddler as Record<string, unknown>) });
@@ -152,7 +152,7 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
     clear: async (slug, what) => {
       const l = await layers(slug);
       const carried = new Set(what.effects);
-      for (const [kind, layer] of [["working", l.working], ["draft", l.draft], ["personal", l.personal]] as const) {
+      for (const [kind, layer] of [["working", l.working], ["personal", l.personal]] as const) {
         const bags = ledgerBagsOf(slug, kind);
         const doomed = Object.entries(layer?.doc()?.tiddlers ?? {})
           .filter(([title, r]) => (isHouseEffectRecord(bags, title, r) ? carried.has(title) : what.authored))

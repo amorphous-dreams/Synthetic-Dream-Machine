@@ -106,9 +106,9 @@ describe("W3 — the ledger binds a slug once per realm, and names every realm a
 });
 
 describe("W5 — one recipe for every wiki: the working slot holds the realm working layer", () => {
-  test("canon -> working -> personal -> draft -> temp, the working slot the one default writable", () => {
+  test("canon -> working -> personal -> temp, the working slot the one default writable", () => {
     expect(expandRecipe({ wikiSlug: "notes" })).toEqual([
-      wikiSlotUri("notes", "temp"), wikiSlotUri("notes", "draft"), wikiSlotUri("notes", "personal"),
+      wikiSlotUri("notes", "temp"), wikiSlotUri("notes", "personal"),
       wikiSlotUri("notes", "working"), wikiBagUri("notes"), FLOOR_BAG,
     ]);
     expect(defaultWritableSlot("notes")).toBe(wikiSlotUri("notes", "working"));

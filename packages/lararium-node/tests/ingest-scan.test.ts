@@ -34,6 +34,7 @@ import { dirname, join } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
+import { settleFaceFolders } from "../src/face-realm-folders.js";
 import { armFacePoolWatch } from "../src/watch-core.js";
 import { IslandVerbRefused } from "../src/island-verb-ask.js";
 
@@ -189,16 +190,20 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
   });
 });
 
-describe("I13 — an unfinished edit pours into its wiki's draft layer", () => {
-  test("RED: a fresh house takes the draft back as TiddlyWiki wrote it; its temp file stays out", async () => {
+describe("I13 — an older house's draft folder pours into the personal layer", () => {
+  const SOUPS = "lar:///ha.ka.ba/wikis/elyncia/personal";
+  test("RED: the quiet point folds the folder and the pour takes the draft back as TiddlyWiki wrote it; its temp file stays out", async () => {
     const title = "Draft of 'Soup' by heron";
-    put(`elyncia/wikis/elyncia/draft/${title}.tid`, `title: ${title}\ndraft.of: Soup\ndraft.title: Soup\n\nhalf a fix`);
+    const old = put(`elyncia/wikis/elyncia/draft/${title}.tid`, `title: ${title}\ndraft.of: Soup\ndraft.title: Soup\n\nhalf a fix`);
     put("elyncia/wikis/elyncia/personal/Aside.tid", tid("Aside"));
     put("elyncia/wikis/elyncia/temp/Passing.tid", tid("Passing"));
+    // The old house poured this file into the layer that left, and agreed on its bytes there.
+    tree.set(syncedTreeKey(SOUPS.replace(/personal$/, "draft"), title), old, carrierHash(readFileSync(old, "utf8")));
+    settleFaceFolders(dirname(dirname(pool)), tree, () => "elyncia");
     const wiki = island();
     const { sense } = shore();
     await is.poolIngestPorts({ pool, bags: {}, submit: island().submit, sense, did: "did:vessel", tree: () => tree, personal: () => ({ submit: wiki.submit, sense }), log: () => {} }).catchUp();
-    expect(wiki.waves.map((w) => [w.toBag.split("/").pop(), w.candidates.map((c) => c.uri)]).sort()).toEqual([["draft", [title]], ["personal", ["Aside"]]]);
+    expect(wiki.waves.map((w) => [w.toBag, w.candidates.map((c) => c.uri).sort()])).toEqual([[SOUPS, ["Aside", title]]]);
     expect(JSON.stringify(wiki.waves)).toContain("draft.of: Soup");
   });
 });

@@ -61,12 +61,11 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
         recipePlane: effective.plane,
       };
     }
-    const draftBagId = wikiSlotUri(slug, "draft");
     const workingBagId = wikiSlotUri(slug, "working");
     // A HOUSE CANON WIKI STANDS OVER THE KAHU REALM'S DOCUMENT (the elyncia realm ruling, 2026-12-04): its canon rests in the
     // realm, so the init mints no canon document and writes no catalog canon entry. The realm's document answers, else the catalog
     // entry, else the floor address; the init stands the recipe entry, the face's own layers and the working layer alone.
-    if (isHouseCanonBag(canonBag)) return initHouseCanonWiki(opts, slug, canonBag, stackUri, workingBagId, draftBagId);
+    if (isHouseCanonBag(canonBag)) return initHouseCanonWiki(opts, slug, canonBag, stackUri, workingBagId);
     // The user's wiki recipe is REGISTRY data (the user's composition choice) —
     // it lives in the user's catalog registry, NOT the lararium bag (protocol substrate). Read
     // it through the accessor (access≠load), like the wiki oracle. The record spells the SAME
@@ -107,10 +106,6 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       });
     }
 
-    // The draft doc resolves through THE ONE resolver — a face binding when the vessel holds a seat,
-    // the device floor when not — the same doc the mounts and `lares put bag=<a wiki slot>` reach.
-    const draft = await opts.resolveDraftDoc(slug);
-
     // The face's own working layer has an address from its first word (`layer-address`), so an init founds none.
     // A layer needs no cap minted: the face's own layers stand at addresses its private name computes, and its hive guards them.
     const completed = !!existingWikiUrl && !existingRecipeRec;
@@ -123,17 +118,14 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       canonBag,
       wikiDocUrl: wikiHandle.url,
       writableBag: workingBagId,
-      draftBagId,
-      draftDocUrl: draft.url,
-      draftReach: draft.reach,
       recipeUri: recipeTitle,
     };
   };
 }
 
-/** `init-wiki` over a house canon slug: the recipe entry, the working and draft bags; never a canon document. */
+/** `init-wiki` over a house canon slug: the recipe entry and the working layer; never a canon document. */
 async function initHouseCanonWiki(
-  opts: WikiMintHandlerOptions, slug: string, canonBag: string, stackUri: string, workingBagId: string, draftBagId: string,
+  opts: WikiMintHandlerOptions, slug: string, canonBag: string, stackUri: string, workingBagId: string,
 ): Promise<Record<string, unknown>> {
   const wikiDocUrl = houseCanonUrl(await resolveHouseCanon<string>(canonBag, { realm: opts.systemCanonUrl, entry: () => opts.catalog.urlOf(canonBag) }))
     ?? floorCanonAddress(canonBag);
@@ -143,7 +135,6 @@ async function initHouseCanonWiki(
     const catalogHandle = await opts.catalog.handle();
     await landRecords(catalogHandle, { [recipeTitle]: storedLarRecord(recipeTitle, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init") });
   }
-  const draft = await opts.resolveDraftDoc(slug);
   return {
     slug,
     status: !existingRecipeRec ? "minted" : "already-exists",
@@ -152,9 +143,6 @@ async function initHouseCanonWiki(
     canonBag,
     wikiDocUrl,
     writableBag: workingBagId,
-    draftBagId,
-    draftDocUrl: draft.url,
-    draftReach: draft.reach,
     recipeUri: recipeTitle,
   };
 }
@@ -172,8 +160,8 @@ export class WikiRetireRefusal extends Error {
   }
 }
 
-const totalOf = (c: WikiShellCounts): number => c.working + c.draft + c.personal;
-const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.working === b.working && a.draft === b.draft && a.personal === b.personal && a.effects === b.effects;
+const totalOf = (c: WikiShellCounts): number => c.working + c.personal;
+const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.working === b.working && a.personal === b.personal && a.effects === b.effects;
 
 /**
  * RETIRE A WIKI SHELL (`lares wiki retire <slug>`, the owner face's hand, never the AI seat): unmint what one face's
@@ -205,7 +193,7 @@ const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.workin
  * nothing orphans silently. Every retire that carries appends its own outcome; a re-run carries no record twice. The answer
  * names where they went (`carried`), and `dry-run` names where they would go (`carryTo`).
  *
- * A working, draft or personal layer holding a live authored record refuses `wiki-not-empty`
+ * A working or personal layer holding a live authored record refuses `wiki-not-empty`
  * (naming no count: `dry-run` reads the counts, and the refusal never carries the forcing line). `force` with no `count`
  * refuses `retire-count-missing`; a `count` other than the total refuses `retire-count-moved`; the very total retires and
  * clears those layers' documents, so a later mint at the same deterministic address opens empty. The counts read twice, the
@@ -255,7 +243,7 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
       return { slug, status: "would-retire", catalogEntries: entries, records: counts, total, carryTo, kept: { canonBag } };
     }
     if (total > 0 && !force) {
-      throw new WikiRetireRefusal("wiki-not-empty", `"${slug}" holds records in its working, draft or personal layer; nothing retired. Carry them out first`);
+      throw new WikiRetireRefusal("wiki-not-empty", `"${slug}" holds records in its working or personal layer; nothing retired. Carry them out first`);
     }
     if (total > 0 && args["count"] === undefined) {
       throw new WikiRetireRefusal("retire-count-missing", `a forced retire of "${slug}" names the record count it destroys (\`count=\`); nothing retired`);

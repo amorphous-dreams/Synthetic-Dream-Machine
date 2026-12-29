@@ -17,7 +17,7 @@
  *     FETCH gate answers the share verdict. It closes when the peer leaves.
  *
  * THE WORN FACE'S BOOKS: A BRIDGE UNTIL O1. A vessel tags no wiki, catalog or bag document by face today: it wears
- * ONE face, and its catalog, its wikis (their working, personal and draft slot docs, minted under the daemon's
+ * ONE face, and its catalog, its wikis (their working and personal slot docs, minted under the daemon's
  * store) and every private bag it registers are that face's (`deriveRegisterBags` already counts the catalog's
  * bags under the worn group alone). The persona-scoped planes are the one thing the vessel tells apart by face.
  * So a session of the mounted face reads its own planes and every other document this vessel holds, save the

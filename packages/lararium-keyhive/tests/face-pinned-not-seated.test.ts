@@ -45,10 +45,10 @@ describe("a face pinned is not a face seated", () => {
   });
 
   test("V3 CONTROL — the floor's binding reused leaves `vessel-only` standing: nothing mints and nothing gets written", async () => {
-    const key = "lar:///ha.ka.ba/bags/daemon/draft-bindings/" + "f".repeat(64);
+    const key = "lar:///ha.ka.ba/bags/daemon/personal-bindings/" + "f".repeat(64);
     const put: unknown[] = [];
     const r = await resolveOrMintBinding({
-      kind: "draft-binding", prefix: "lar:///ha.ka.ba/bags/daemon/draft-bindings", fingerprint: "f".repeat(64),
+      kind: "personal-binding", prefix: "lar:///ha.ka.ba/bags/daemon/personal-bindings", fingerprint: "f".repeat(64),
       repo: { create: async () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
       daemonStore: {
         get: async () => ({ tiddler: { title: key, text: "automerge:earlierBinding", "face-reach": "vessel-only" }, meta: { authority: "personal-bindings" } }),

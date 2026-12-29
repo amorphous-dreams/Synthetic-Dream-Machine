@@ -9,13 +9,13 @@
  *   canon  — lares/ carriers (resident in canon, long-lived)
  *   wiki   — shared live wiki edits (CRDT-backed)
  *   user   — operator private notes and personal overlays
- *   session — drafts, focus state, $:/temp/*, cursors (personal)
+ *   session — focus state, $:/temp/*, cursors (personal)
  *
  * Priority order: core < canon < wiki < user < session
  *
  * Hard rules:
  *   - wiki layer may override canon for live view; must not mutate canon.
- *   - session layer must not leak $:/temp/* or "Draft of ..." into shared state.
+ *   - session layer must not leak $:/temp/* into shared state; a draft rests beside its page.
  *   - canon promotion is disabled until a Keyhive-backed proposal/receipt graph
  *     exists; store.put() never writes to lares/.
  *   - tombstone() marks deletion in live wiki state; no hard delete by default.
@@ -258,7 +258,7 @@ export interface LarTiddlerStore {
    * Returns titles of all non-deleted tiddlers visible under current authority.
    * Applies wiki recipe + Orichalcum ability checks.
    * Never returns $:/temp/* (session-local scratch).
-   * "Draft of ..." titles get returned — drafts are identity-scoped, not session-scoped.
+   * "Draft of ..." titles get returned — a draft rests beside its page and its title names its writer.
    *
    * `under` names a prefix: a store that can skips every other title before it weighs one, and any store may answer more, so a
    * caller still reads each title it takes.

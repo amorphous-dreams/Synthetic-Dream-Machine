@@ -40,7 +40,7 @@ test("the catalog names a shared layer first and the seat lands later, as news f
   await nameWikiStore(catalog as never, "recipes", SHARED, "share-apply", { owner: owner.circle, locks: [lock] });
   const read = async () => {
     const { stands } = await layerStanding({ hive: async () => door, catalog: doc, own: () => OWN, begun: () => false }, "recipes");
-    return { personalUrl: "automerge:p", draftUrl: "automerge:d", workingUrl: stands.url };
+    return { personalUrl: "automerge:p", workingUrl: stands.url };
   };
   const posted: string[][] = [];
   const watch = watchWikiSeats({ read: () => read(), post: (slugs) => { posted.push([...slugs]); } });

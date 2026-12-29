@@ -12,7 +12,7 @@ vi.mock("../src/verb-call.js", () => ({
   verbFailure: () => null,
   runVerb: async (name: string) => {
     sent.push(name);
-    const output = name === "init-wiki" ? { status: minted, ...extra, wikiUri: "u", wikiDocUrl: "d", draftBagId: "b", draftDocUrl: "e", recipeUri: "r" }
+    const output = name === "init-wiki" ? { status: minted, ...extra, wikiUri: "u", wikiDocUrl: "d", recipeUri: "r" }
       : name === "wiki-active" ? { active: [], held, holdBudget: budget, activationCap: 4 }
       : holdOut ?? { held: true, holds: [...held, "fresh"], budget };
     return { status: "done", requestId: "r", results: { summary: { ok: true, output } } };

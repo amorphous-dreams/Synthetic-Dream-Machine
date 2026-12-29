@@ -79,7 +79,7 @@ describe("★ the floor's verb gate names the held key, never a seated face ★"
   ] as const) {
     test(`RED ${name} still refuses the mint and compose verbs by naming the lift, and writes nothing`, async () => {
       const f = await floor(grant);
-      for (const verb of ["init-wiki", "add-bag", "remove-bag", "prune-stale"]) {
+      for (const verb of ["init-wiki", "add-bag", "remove-bag"]) {
         const refused = await f.run(verb, { slug: "tabs" }).then(() => null, (e: unknown) => e);
         expect(isVerbRefusal(refused), verb).toBe(true);
         expect(String((refused as Error).message), verb).toMatch(FLOOR);
