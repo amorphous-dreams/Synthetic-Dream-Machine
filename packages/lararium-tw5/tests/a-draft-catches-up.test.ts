@@ -123,13 +123,48 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     expect([k.a.held("draft", D), k.fork(), k.state()]).toEqual(["one\nTWO ana!\nthree\nFOUR ben\n", JSON.parse(seen), "still"]);
   });
 
-  test("a floor page keeps no history: still while it says the same, and once it moves the draft compares by eye", async () => {
-    const k = await kitchen({}, { working: [], canon: [{ title: SOUP, text: TEXT }] }), read = k.r.canon.readNow.bind(k.r.canon);
-    k.r.canon.readNow = (title) => ({ record: read(title).record });
-    await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
-    expect([k.state(), k.fork()?.heads, k.fork()?.words?.length]).toEqual(["still", [], 64]);
-    await k.ben({ text: "one\ntwo\nthree\nFOUR canon\n" }, BAGS.canon);
-    expect([k.state(), k.asks().seen]).toEqual(["no-fork-point", ""]);
+  describe("canon keeps no history in the wiki", () => {
+    const floor = async (more: Record<string, unknown> = {}): ReturnType<typeof kitchen> => {
+      const k = await kitchen(more, { working: [], canon: [{ title: SOUP, text: TEXT, tags: "stew hot" }] }), { canon } = k.r, read = canon.readNow.bind(canon);
+      canon.readNow = (title) => ({ record: read(title).record }); canon.getAt = () => null; canon.holdsHeads = () => false;
+      return k;
+    };
+    test("canon moves under Ana's draft: she sees what changed, takes it, and her save covers canon with both", async () => {
+      const k = await floor(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
+      expect([k.state(), k.fork()?.heads, k.fork()?.page?.["text"]]).toEqual(["still", [], TEXT]);
+      await k.ben({ text: "one\ntwo\nthree\nFOUR canon\n", tags: "stew hot fresh" }, BAGS.canon);
+      expect([k.state(), k.asks().changed, k.asks().side("merged", "text"), k.asks().side("merged", "tags")]).toEqual(["moved", ["tags", "text"], "one\nTWO ana\nthree\nFOUR canon\n", "stew hot fresh"]);
+      expect(k.answers().accept(D, k.asks().seen)).toBe(true); await k.a.rest();
+      expect([k.state(), k.fork()?.page?.["text"]]).toEqual(["still", "one\ntwo\nthree\nFOUR canon\n"]);
+      await k.save(); expect([k.a.held("working", SOUP), k.a.held("canon", SOUP)]).toEqual(["one\nTWO ana\nthree\nFOUR canon\n", "one\ntwo\nthree\nFOUR canon\n"]);
+    });
+    test("canon moves again while she reads the preview: she takes the reading she saw", async () => {
+      const k = await floor(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
+      await k.ben({ text: "one\ntwo\nthree\nFOUR canon\n", tags: "stew hot" }, BAGS.canon); const { seen } = k.asks();
+      await k.ben({ text: "ONE canon\ntwo\nthree\nFOUR canon\n", tags: "stew hot" }, BAGS.canon); expect(k.state()).toBe("moved");
+      expect(k.answers().accept(D, seen)).toBe(true); await k.a.rest();
+      expect([k.a.says(D), k.state()]).toEqual(["one\nTWO ana\nthree\nFOUR canon\n", "moved"]);
+    });
+    test("Ben covers the canon page with his own copy while Ana drafts it: the fork point still tells what he changed", async () => {
+      const k = await floor(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
+      await k.ben({ text: "one\ntwo\nthree\nFOUR ben\n", tags: "stew hot" });
+      expect([k.state(), k.asks().changed, k.asks().side("merged", "text")]).toEqual(["moved", ["text"], "one\nTWO ana\nthree\nFOUR ben\n"]);
+    });
+    test("Ana opens the draft on a device whose floor never held the page she copied", async () => {
+      const k = await floor(); await k.open(); await k.types("one\nTWO ana\nthree\nfour\n");
+      const b = await shore({ canon: [{ title: SOUP, text: "one\ntwo\nthree\nFOUR canon\n", tags: "stew hot" }] }, { docs: { draft: k.a.saved().draft } });
+      const answer = (b.wiki as unknown as { draftAnswers: DraftAnswers }).draftAnswers.of(D)!;
+      expect([answer.state, answer.side("merged", "text")]).toEqual(["moved", "one\nTWO ana\nthree\nFOUR canon\n"]);
+    });
+  });
+
+  test("another device accepts what this one already typed: the page hears, though no word moved", async () => {
+    const k = await kitchen(); await k.open(); await k.types("one\nTWO ana\nthree\nFOUR ben\n");
+    await k.ben({ text: "one\ntwo\nthree\nFOUR ben later\n", caption: "old" }); const at = JSON.parse(k.asks().seen) as Record<string, unknown>;
+    expect(k.state()).toBe("clash"); let heard: string[] = [];
+    k.a.wiki.addEventListener("change", (changes) => { heard = [...heard, ...Object.keys(changes as object)]; });
+    await k.a.peer("draft", async (store) => { await store.put({ tiddler: store.readNow(D).record!.tiddler, meta: { fork: at as never } }, { kind: "crdt-remote", edgeIsland: "desk" }); }); await k.a.rest();
+    expect([k.state(), heard.filter((title) => title.startsWith("$:/temp/lares/draft-moved/"))]).toEqual(["still", [`$:/temp/lares/draft-moved/${D}`]]);
   });
 
   test("two desks hold Ana's draft and both accept: one draft, each line once, and nothing left to ask", async () => {
@@ -142,6 +177,26 @@ describe.skipIf(!!wikiSkip)(`a draft catches up with its page${skipNote}`, () =>
     expect(b.says(D)).toBe(k.a.says(D));
     expect([k.a.says(D), k.state(), desk.of(D)?.state]).toEqual(["one\nNEW ben\nTWO ana\nthree\nFOUR ben\n", "still", "still"]);
     expect(k.drafts()).toEqual(b.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]"));
+  });
+
+  test("Ben splits one section and removes another while Ana drafts the page: her page takes the calls, and each section says its own", async () => {
+    const PAGE = "lar:///t.split.page/soup", five = `${PAGE}#/five`;
+    const slot = (name: string, words: string): string => `<<~ ahu slot=\`#/${name}\`>>\n${words}\n<<~/ahu>>\n`;
+    const k = await kitchen();
+    k.a.type(PAGE, `intro\n\n${slot("three", "stock and salt")}\nbetween\n\n${slot("five", "serve")}\nend\n`); await k.a.rest();
+    const whole = k.a.says(PAGE)!, sections = (): string[] => k.a.wiki.filterTiddlers(`[prefix[${PAGE}#/]!has[draft.of]sort[]]`);
+    expect(sections()).toEqual([five, `${PAGE}#/three`]);
+    const draft = await k.open(whole, PAGE), of5 = await k.open(k.a.says(five)!, five);
+    typeInto(k.r, draft, whole.replace("intro", "INTRO ana")); typeInto(k.r, of5, "serve ANA\n"); await k.a.rest();
+    const b = await shore({}, { hearth: "desk", docs: k.a.saved() });
+    b.type(PAGE, `intro\n\n${slot("three", "stock")}\n${slot("four", "salt")}\nbetween\n\nend\n`); await b.rest();
+    k.a.handles[BAGS.working]!.merge(b.handles[BAGS.working]!); await k.a.rest();
+    expect(sections()).toEqual([`${PAGE}#/four`, `${PAGE}#/three`]);
+    expect([k.state(draft), k.state(of5), k.asks(draft).side("merged", "text")]).toEqual(["moved", "page-gone", k.a.says(PAGE)!.replace("intro", "INTRO ana")]);
+    k.answers().accept(draft, k.asks(draft).seen); await k.a.rest();
+    saveSequence(k.r, draft); await k.a.rest();
+    const call = (name: string): string => `<<~ kahea ahu slot=\`${PAGE}#/${name}\`>>`;
+    expect([k.a.says(PAGE), sections().map((title) => k.a.says(title))]).toEqual([`INTRO ana\n\n${call("three")}\n\n${call("four")}\n\nbetween\n\nend\n`, ["salt", "stock"]]);
   });
 
   test("the page asks by filter and accepts by message", async () => {

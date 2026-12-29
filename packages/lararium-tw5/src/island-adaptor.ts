@@ -1178,6 +1178,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    */
   private _noteOwnWrite(change: LarTiddlerChange): void {
     if (change.redelivery) return;
+    if (change.record?.meta?.fork && change.origin.kind !== "tw-local") this.forks?.hears(change.title, change.record);
     if (change.origin.kind === "tw-local" && change.origin.instanceId === this.instanceId) {
       if (change.origin.act !== undefined && this.beneath.get(change.origin.act)?.has(change.title)) return;
       this.writeAcks.set(change.title, (this.writeAcks.get(change.title) ?? 0) + 1);
