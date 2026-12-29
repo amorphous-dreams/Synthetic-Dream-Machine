@@ -40,7 +40,8 @@ describe.skipIf(!stagedTarget)("a guest joins from a browser", () => {
 
   const until = async <T,>(what: string, read: () => Promise<T>, settled: (it: T) => boolean): Promise<T> => {
     let it = await read();
-    const looks = async (): Promise<T> => { while (!settled(it)) { await new Promise((done) => setTimeout(done, 500)); it = await read(); } return it; };
+    // A press the vessel refused, or a panel the page could not draw, ends the walk by its own words.
+    const looks = async (): Promise<T> => { while (!settled(it)) { const fault = lines.find((line) => /did not run:|did not take its|^\[pageerror\]/.test(line)); if (fault) throw new Error(`${what}: ${fault}`); await new Promise((done) => setTimeout(done, 500)); it = await read(); } return it; };
     return named(what, looks(), async () => ({ it, page: lines.slice(-6) }));
   };
   const did = async (...args: string[]): Promise<Record<string, any>> => {
@@ -49,7 +50,7 @@ describe.skipIf(!stagedTarget)("a guest joins from a browser", () => {
     return (r.json?.["data"] ?? {}) as Record<string, any>;
   };
   const maraReads = async (word: string): Promise<string> => said(await mara!.cli(["get", `title=${at(word)}`, "bag=ford", "mu=!0", "json=true"]));
-  const maraWrites = (word: string, text: string) => did("put", `title=${at(word)}`, "bag=ford", "because=the-ledger-grows", `text=${text}`, "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`);
+  const maraWrites = (word: string, text: string) => did("put", `title=${at(word)}`, "bag=ford", "because=realm-book", `text=${text}`, "create=true", `fields=${JSON.stringify({ type: "text/plain" })}`);
 
   const stood = async (): Promise<void> => {
     await page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT })
@@ -77,7 +78,7 @@ describe.skipIf(!stagedTarget)("a guest joins from a browser", () => {
     await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SHORE, { timeout: LIMIT });
   };
   const kaiReads = (word: string): Promise<string | null> => page.evaluate(([w, t]) => { const store = (window as unknown as Tw).$tw.lares.wikis.get(w).wiki; return store.tiddlerExists(t) ? String(store.getTiddlerText(t, "")) : null; }, [SHORE, own(word)] as const);
-  const kaiWrites = (word: string, text: string): Promise<string> => page.evaluate(([title, words]) => (window as unknown as Tw).$tw.lares.call("put", { title, bag: "ford", because: "the-ledger-grows", text: words, create: "true" })
+  const kaiWrites = (word: string, text: string): Promise<string> => page.evaluate(([title, words]) => (window as unknown as Tw).$tw.lares.call("put", { title, bag: "ford", because: "realm-book", text: words, create: "true" })
     .then((answer: unknown) => JSON.stringify(answer), (e: Error) => `refused: ${e.message}`), [at(word), text] as const);
 
   beforeAll(async () => {
@@ -89,8 +90,8 @@ describe.skipIf(!stagedTarget)("a guest joins from a browser", () => {
     port = mara.port; await new Promise<void>((done) => relay.listen(0, "127.0.0.1", done)); wire = (relay.address() as AddressInfo).port;
     await did("lar:///carriage.bag.creates", `bag=${BAG}`, "yes=true");
     await did("wiki", "init", SHORE); await did("wiki", "add-bag", SHORE, BAG);
+    await did("nexus", "realm-bag", "ford");   // a book takes words by hand once a realm holds it
     await maraWrites("salt", "two sacks of salt");
-    await did("nexus", "realm-bag", "ford");
 
     ({ child: preview, baseUrl } = await standPreview(dist));
     browser = await chromium.launch({ headless: true });
