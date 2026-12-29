@@ -78,24 +78,24 @@ describe.skipIf(!!wikiSkip)(`a draft of a text named by its hash${skipNote}`, ()
 
   const theirs = `${LINES[0]}\n${LINES[1]}\nThe last line, from Ben.`;
   test.each([["typed on the page", { title: TITLE, type: page["type"]!, text: theirs }], ["laid as another file", named(bytesOf(theirs))]])(
-    "another hand's line %s weaves with the draft's own, by the text the draft began from", async (_name, moved) => {
+    "a save replaces the page whole, another hand's line %s included, and no draft stands", async (_name, moved) => {
       const { h, p } = await stand(page, bytesOf(BOOK), bytesOf(theirs)), draft = p.open(TITLE);
       await h.idle();
       p.draftType(draft, { text: BOOK.replace("The first line.", "The first line, from Mara.") }); await h.idle();
       await h.s.peer("working", (store) => store.put({ tiddler: moved }, other)); await h.idle();
       p.save(draft); await h.idle();
-      expect([h.held(TITLE, "text"), h.held(TITLE, "textCid"), p.drafts()]).toEqual(["The first line, from Mara.\nThe middle line.\nThe last line, from Ben.", undefined, {}]);
+      expect([h.held(TITLE, "text"), h.held(TITLE, "textCid"), p.drafts()]).toEqual(["The first line, from Mara.\nThe middle line.\nThe last line.", undefined, {}]);
       await h.close();
     });
 
   test.each([["typed on the page", { title: TITLE, type: page["type"]!, text: "Ben's words." }], ["laid as another file", named(bytesOf("Ben's words."))]])(
-    "two hands on one line both stay: %s", async (_name, moved) => {
+    "a page made over whole, then saved from a draft, says the draft's words: %s", async (_name, moved) => {
       const { h, p } = await stand(named(bytesOf("One line.")), bytesOf("One line."), bytesOf("Ben's words.")), draft = p.open(TITLE);
       await h.idle();
       p.draftType(draft, { text: "Mara's words." }); await h.idle();
       await h.s.peer("working", (store) => store.put({ tiddler: moved }, other)); await h.idle();
       p.save(draft); await h.idle();
-      expect([p.text(TITLE), ...Object.values(p.drafts(TITLE))].sort()).toEqual(["Ben's words.", "Mara's words."]);
+      expect([p.text(TITLE), ...Object.values(p.drafts(TITLE))]).toEqual(["Mara's words."]);
       await h.close();
     });
 

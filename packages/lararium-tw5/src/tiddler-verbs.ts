@@ -156,7 +156,6 @@ import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
 import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHasShore, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiLandsWhole, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
-import { draftBaseFields, followedBase, readDraftBase } from "./draft-book.js";
 import { pointerOrWords } from "./pointer-or-words.js";
 import { WAITING_DRAFT_ALERT_PREFIX } from "./record-port-projection.js";
 import { closedOver, filedDraft, savesPrivate, sayWaiting, waitingDraft, wordsAsPage, type Closed } from "./closed-layer.js";
@@ -2877,17 +2876,12 @@ async function putWaits(opts: TiddlerVerbOptions, seat: PutSeat, title: string, 
   const stay = [...shadow.overlay].flatMap(([gone, next]) => next === null ? [gone] : []);
   const answer = { ...said, ...(planned["decision"] === "put" ? { decision: "draft" } : {}), bag: layer, ...(slot ? { layer: slot } : {}), waitsFor, ...(stay.length > 0 ? { note: `a draft takes nothing away, so these still stand: ${stay.join(", ")}` } : {}) };
   if (dry !== null) return dryAnswer(answer, dry, await baseNeeded(seat, title), dry === "diff" ? await dryDiffOf(shadow, seat) : null);
-  // The draft begins at the heads the caller read, where the shared layer holds them, else where that layer stands now.
-  const store = opts.composite.storeForBag(waitsFor), read = typeof args["base"] === "string" ? headsOfBase(args["base"]) : null;
-  const heads = read !== null && store?.holdsHeads?.(read) === true ? read : store?.headsNow?.() ?? [];
   const drafts: { page: string; draft: string }[] = [];
   for (const [page, next] of shadow.overlay) {
     if (next === null) continue;
     const draft = await waitingDraft(opts.composite, opts.tw5, page, next.strings);
     if (!draft.stood) {
-      // Newer words in the draft of an earlier put keep where that one began.
-      const begun = draft.renews ? readDraftBase((await opts.composite.get(draft.title))?.tiddler as Record<string, unknown> ?? {}) : undefined;
-      await wikiLandsWhole(opts.tw5, { act: actOf(ctx), ...wornOrigin(ctx.worn), bag: layer, puts: [{ ...draft.fields, ...draftBaseFields(begun ?? { baseBag: waitsFor, baseHeads: heads, absent: false }) }], leaves: [] });
+      await wikiLandsWhole(opts.tw5, { act: actOf(ctx), ...wornOrigin(ctx.worn), bag: layer, puts: [draft.fields], leaves: [] });
     }
     await sayWaiting(opts.composite, draft, waitsFor);
     drafts.push({ page, draft: draft.title });
@@ -3519,15 +3513,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         }
         if (typeof args["hermLinks"] === "string") return refused(HERM_UNANSWERED, `${hermUnansweredWords(title, args["hermLinks"])}. Nothing moved.`);
         const family = new Set(members);
-        // A DRAFT'S BASE RESTS IN ITS STORE RECORD ALONE (`withoutDraftBase`), so a draft the move touches carries it across.
-        const layer = opts.composite.storeForBag(anchor.bag) as { readNow?: (name: string) => { readonly record: LarTiddlerRecord | null } } | null;
-        const landing = (from: string, record: Record<string, unknown>): Record<string, string> => {
-          const next = readRecord(new Tiddler(record)).fields;
-          if (next["draft.of"] === undefined) return next;
-          const held = layer?.readNow?.(from).record?.tiddler as Record<string, unknown> | undefined;
-          const base = held && readDraftBase(held);
-          return base ? { ...next, ...draftBaseFields(followedBase(base, String(held["draft.of"]), next["draft.of"])) } : next;
-        };
+        const landing = (record: Record<string, unknown>): Record<string, string> => readRecord(new Tiddler(record)).fields;
         const standsAs = (name: string): Record<string, string> => readRecord(captured.get(name) ?? wiki.getTiddler(name)!).fields;
         const relinks = [...captured.keys()].filter((name) => !family.has(name));
         // THE PAGE THAT MOVED AND EACH PAGE WHOSE LINKS FOLLOWED TAKE THE DATE, as TW5's own `renameTiddler` stamps them; a section carried along keeps its own.
@@ -3535,10 +3521,10 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         const leftKey = args["leftKey"];
         return {
           puts: [
-            ...members.map((member) => ({ title: target(member), fields: landing(member, { ...retitled(standsAs(member), target(member)), ...(member === title ? { modified: moment } : {}) }) })),
-            ...relinks.map((name) => ({ title: name, fields: landing(name, { ...standsAs(name), modified: moment }) })),
+            ...members.map((member) => ({ title: target(member), fields: landing({ ...retitled(standsAs(member), target(member)), ...(member === title ? { modified: moment } : {}) }) })),
+            ...relinks.map((name) => ({ title: name, fields: landing({ ...standsAs(name), modified: moment }) })),
             // WHO LEFT IT: a rename another face left keeps its sender's trail key on the forwarder, in the house's writer field.
-            { title, fields: landing(title, { ...forwarderAt(title, to), created: moment, modified: moment, ...(typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey) ? { modifier: leftKey } : {}) }) },
+            { title, fields: landing({ ...forwarderAt(title, to), created: moment, modified: moment, ...(typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey) ? { modifier: leftKey } : {}) }) },
           ],
           leaves: members.filter((member) => member !== title),
           members, relinkedMembers: members.filter((member) => captured.has(member)), relinks, root: read.position === "root", skipped, answers,

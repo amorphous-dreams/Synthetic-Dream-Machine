@@ -7,12 +7,11 @@
  * same change would write carry the same fields byte for byte, so the shore reads them as the same (`same`) and
  * writes nothing.
  *
- * A LEAF MODULE. The packed startup module imports this by a relative path and bundles it into CJS, so it reaches nothing but
- * `draft-book.ts` (itself import-free): no barrel, no automerge, no host global (the barrel warning in `nalu-engine.ts`).
+ * A LEAF MODULE. The packed startup module imports this by a relative path and bundles it into CJS, so it reaches nothing:
+ * no barrel, no automerge, no host global (the barrel warning in `nalu-engine.ts`).
  *
  * Meme: lar:///ha.ka.ba/lararium/api/nalu-engine
  */
-import { withoutDraftBase } from "./draft-book.js";
 
 /** What the form reads off a change: its title and its record's tiddler fields. A `LarTiddlerChange` fits. */
 export interface NaluFormInput {
@@ -28,13 +27,13 @@ export function naluLands(change: NaluFormInput): boolean {
 
 /**
  * The wiki fields a landing change takes. A CRDT record stores its title as the document key, so the form restores `title` from
- * the envelope, and the draft-base fields live on the store record alone and never reach the wiki (`draft-book.ts`). The bag rides
+ * the envelope. The bag rides
  * the envelope and never the tiddler: the shore's landing book holds it, and `wiki.bagOf` answers it. `bag` stays user space: an
  * author's own field rides through untouched. The caller asks only for a change that lands (`naluLands`).
  */
 export function naluFieldsOf(change: NaluFormInput): Record<string, unknown> & { title: string } {
   return {
-    ...withoutDraftBase({ ...change.record!.tiddler }),
+    ...change.record!.tiddler,
     title: change.title,
   };
 }

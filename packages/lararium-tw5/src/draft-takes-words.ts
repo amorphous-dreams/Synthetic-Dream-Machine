@@ -4,7 +4,7 @@
  * TiddlyWiki's pencil copies a page's fields into its draft, so the draft of a page that names its body by hash opens with no words of its
  * own. Every road that makes such a draft, and every draft that arrives from another device or an earlier visit, passes through the wiki's
  * change event; here each one asks for its body, and takes it as `text` once it stands. From then on the draft holds its own words, and the
- * pointer's fields leave it (`pointer-or-words.ts`). Its beginning stays the page as it read then (`draft-book.ts`).
+ * pointer's fields leave it (`pointer-or-words.ts`).
  *
  * Until the words come the draft still names a hash, so the editor draws a line in the box's place (`draft/body-waits`) and takes no typing.
  * A sound, a picture or any body that reads as no words keeps that drawing. So does a text whose bytes do not come back from its letters one

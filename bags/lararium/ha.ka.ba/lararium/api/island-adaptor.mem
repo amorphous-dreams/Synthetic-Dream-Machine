@@ -45,7 +45,6 @@ own invariants and no more.
 | Hold every owed hand write, send one at a time awaiting the durable ack, close at teardown | IslandAdaptor through `Drain` (`drain.ts`) |
 | Outbound save → the meme family through `store.writeFamily` in the layer the cascade names at or above the working layer, or the higher layer where the title already lives | IslandAdaptor (`_saveBag`, `_writeMeme`) |
 | Outbound delete → `tombstoneInBag` in the bag the composition's layer order picks | IslandAdaptor (`_tombstoneBag`) |
-| A draft's target, wanted title and draft-open base | IslandAdaptor (the draft book, `draft-book.ts`) |
 | Echo guard for a synchronous caller during an apply | `$tw.lares.isApplyingNalu()` |
 
 !! Wiring — One Projection, One Door
@@ -155,6 +154,6 @@ whose topmost record the join moves, nothing for a title a higher layer already 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MGw6SMssDMzOhfPJ3aoPQ-lRZkUCWTVGphm1DZIC0HM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;20y9EgZ4JrjMRv_I2orayaUfURY4V_hlIHFDSRk9ulY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

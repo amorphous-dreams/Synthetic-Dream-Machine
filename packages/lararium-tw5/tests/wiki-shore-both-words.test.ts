@@ -107,13 +107,13 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     }
   });
 
-  test("where a draft opened over canon, and another device's first copy landed before its save, keep both", async () => {
+  test("a draft opened over canon replaces another device's first copy that landed before its save", async () => {
     const s = await shore({ canon: [{ title: X, text: "old" }] });
     const draft = await s.draftOf(X, "mine");
     await s.peer("working", put("theirs")); await s.rest();
     expect(s.says(X)).toBe("theirs");
     s.save(draft); await s.rest();
-    expect(await standing(s)).toEqual(["mine", "theirs"]);
+    expect(await standing(s)).toEqual(["mine"]);
   });
 
   test("three times over, each refused by the store, keep each hand's words: a later draft takes no earlier one's place", async () => {
@@ -201,27 +201,25 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     expect([s.says(X), s.fields(X)["note"], s.kept(X)]).toEqual(["two", "theirs", []]);
   });
 
-  test("a draft opened on one device and saved on another meets what changed since it opened", async () => {
+  test("a draft opened on one device and saved on another replaces the page it finds there", async () => {
     for (const moved of [false, true]) {
       const a = await shore({ working: [{ title: X, text: "old" }] });
       const draft = await a.draftOf(X, "mine");
-      expect(Object.keys(a.fields(draft)).filter((name) => name.startsWith("lar-draft-base")), "the page's draft carries no base field").toEqual([]);
       if (moved) await a.peer("working", put("theirs"));
       const b = await shore({}, { instanceId: "device-b", docs: { working: a.export("working"), draft: a.export("draft") } });
-      expect(Object.keys(b.fields(draft)).filter((name) => name.startsWith("lar-draft-base")), "nor does the page's draft on the next device").toEqual([]);
       b.save(draft); await b.rest();
-      expect([moved, await standing(b), b.says(draft), b.held("draft", draft)]).toEqual([moved, moved ? ["mine", "theirs"] : ["mine"], null, null]);
+      expect([moved, await standing(b), b.says(draft), b.held("draft", draft)]).toEqual([moved, ["mine"], null, null]);
     }
   });
 
-  test("a draft that still holds the page's older words, saved over a newer edit, leaves page and store agreeing and the newer words standing", async () => {
+  test("a draft that still holds the page's older words, saved over a newer edit, replaces it on the page and in the store alike", async () => {
     for (const layer of ["canon", "working", "personal"] as const) {
       const s = await shore({ [layer]: [{ title: X, text: "old" }] });
       const draft = await s.draftOf(X, "old");
       s.type(X, "newer"); await s.rest();
       s.save(draft); await s.rest();
       expect([layer, s.says(X)]).toEqual([layer, (await s.composite.getLive(X))!.tiddler.text]);
-      expect([layer, await standing(s)]).toEqual([layer, expect.arrayContaining(["newer"])]);
+      expect([layer, await standing(s)]).toEqual([layer, ["old"]]);
       await s.stop();
     }
   });

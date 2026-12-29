@@ -125,10 +125,10 @@ describe.skipIf(wikiSkip)(`a save with no bag to land in refuses by name${skipNo
   test("an unrouted bridge save raises one alert and the alert title resolves quietly", async () => {
     const warnings: string[] = [];
     const warn = vi.spyOn(console, "warn").mockImplementation((...args) => { warnings.push(args.map(String).join(" ")); });
-    const destination = (adaptor as unknown as { _destination(title: string): string | null })._destination.bind(adaptor);
-    const destinationSpy = vi.spyOn(adaptor as unknown as { _destination(title: string): string | null }, "_destination").mockImplementation((candidate) => {
+    const destination = (adaptor as unknown as { _saveBag(title: string, ...more: unknown[]): string | null })._saveBag.bind(adaptor);
+    const destinationSpy = vi.spyOn(adaptor as unknown as { _saveBag(title: string, ...more: unknown[]): string | null }, "_saveBag").mockImplementation((candidate, ...more) => {
       if (candidate.startsWith("$:/temp/lares/alert/")) throw new UnroutedSaveRefusal(candidate, "alert refusal", POINTER_TEMP);
-      return destination(candidate);
+      return destination(candidate, ...more);
     });
     const title = "lar:///t/refusal/alert-quiet";
     wiki.addTiddler(new Tiddler({ title, text: "needs a route" }));

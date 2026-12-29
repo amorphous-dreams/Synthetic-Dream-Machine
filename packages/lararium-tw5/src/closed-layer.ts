@@ -14,7 +14,6 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { isFragmentTitle, rootAddressOf } from "@lararium/mesh/family";
 import { routeBag, type CascadeWiki } from "./bag-cascade.js";
-import { withoutDraftBase } from "./draft-book.js";
 import { WAITING_DRAFT_ALERT_PREFIX } from "./record-port-projection.js";
 import type { TW5Engine } from "./tw5-vm.js";
 
@@ -50,7 +49,7 @@ export async function closedOver(layers: Layers, wiki: CascadeWiki, title: strin
 
 const NOT_WORDS = new Set(["title", "draft.of", "draft.title", "created", "modified", "modifier"]);
 const wordsOf = (fields: Readonly<Record<string, string>>): string =>
-  JSON.stringify(Object.entries(withoutDraftBase({ ...fields })).filter(([name]) => !NOT_WORDS.has(name)).sort(([a], [b]) => (a < b ? -1 : 1)));
+  JSON.stringify(Object.entries(fields).filter(([name]) => !NOT_WORDS.has(name)).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 /** A draft's fields as TiddlyWiki writes them: the words, under the draft's title, of the page they mean. */
 export const draftFields = (draft: string, page: string, fields: Readonly<Record<string, string>>): Record<string, string> & { title: string } =>
