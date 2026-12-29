@@ -353,7 +353,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect(heard).not.toHaveBeenCalled();
     seated = true;
     for (const hear of [...news]) hear();
-    await expect.poll(() => heard.mock.calls.length, "the seat's own news tells whoever waited").toBe(1);
+    await expect.poll(() => heard.mock.calls.length, { message: "the seat's own news tells whoever waited" }).toBe(1);
     expect(stopped).not.toHaveBeenCalled();
     const page = await opens();
     expect([page.personalUrl, page.workingUrl], "the face's own page begins them").toEqual([ownFaceLayerUrl("daemon", "personal", 0x9e), ownLayerUrl("daemon", 0x9e)]);
