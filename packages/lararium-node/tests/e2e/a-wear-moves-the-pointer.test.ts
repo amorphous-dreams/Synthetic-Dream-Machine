@@ -9,6 +9,7 @@
  *   P7  RED: a face worn beside the seat writes its other wikis in place, at the door and on disk
  *   P8  RED: a face worn beside the seat founds a wiki of its own, lists it and writes there, and the seat stays
  *   P9  RED: a face worn beside the seat retires its own wiki, and the other face's wiki of the same word stands
+ *   P10 an edit in a workspace folder, which the seat's own island writes, lands with the face whose wiki it holds, whoever wears
  *   P5  asks placed while the pointer moves answer for one face whole, and none lands in both
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
@@ -29,6 +30,7 @@ import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { holdLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
+import { SHARE_CONFIG_FILE, serializeShareFile } from "@lararium/mesh/share-config";
 import { houseFaceCard } from "../support/test-face-card.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
@@ -98,6 +100,10 @@ describe("a wear moves the pointer among lit faces", () => {
       await direct(runInit)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } });
       await foundSeedCharter({ name: "two hats", readBack: async () => {} });
       for (const [handleIndex, petname] of [[0, "one"], [1, "two"]] as const) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
+      // One wiki of the second face works in a folder the operator named.
+      mkdirSync(join(ROOT, "workspaces", "workbench"), { recursive: true });
+      mkdirSync(join(ROOT, "config"), { recursive: true });
+      writeFileSync(join(ROOT, "config", SHARE_CONFIG_FILE), serializeShareFile([{ slug: "workbench", kind: "wiki", read: "", write: "", workspace: "workbench" }]));
       const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
       const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
       seatCustody(holder);
@@ -305,6 +311,38 @@ describe("a wear moves the pointer among lit faces", () => {
     await wear(1);
     expect(await place("list-wikis", {})).toContain('"almanac"');
     expect(await reads(title)).toContain("two's day");
+  });
+
+  test("P10 an edit in a workspace folder lands with the face whose wiki it holds, whichever face wears and whichever sits", async () => {
+    await seats(1);
+    expect(await place("init-wiki", { slug: "workbench" })).toContain('"status":"done"');
+    const title = "lar://workbench/ha.ka.ba/memory/a-plank";
+    const put = await call({ title, text: "a plank rests" }, "put");
+    expect(put, put.slice(0, 600)).toContain('"status":"done"');
+    const file = join(ROOT, "workspaces", "workbench", "ha.ka.ba", "memory", "a-plank.tid");
+    await expect.poll(() => { try { return readFileSync(file, "utf8"); } catch { return ""; } }, { timeout: 60_000 }).toContain("a plank rests");
+    // Its face sits, and the other wears: the seat's own watch takes the edit.
+    await wear(0);
+    seated = 0;
+    edits(file, "a plank rests", "a plank sawn");
+    await new Promise((done) => setTimeout(done, 3_000));
+    await wear(1);
+    expect(await reads(title), "it landed while the other face wore").toContain("a plank sawn");
+    expect([seated, vessel.mountOrdinal()]).toEqual([0, 1]);
+    // The other face sits: the edit reaches no wiki of that face, and lands once its own face wears.
+    await seats(0);
+    edits(file, "a plank sawn", "a plank planed");
+    await new Promise((done) => setTimeout(done, 3_000));
+    expect(await place("list-wikis", {})).not.toContain('"workbench"');
+    expect(await reads(title)).not.toContain("a plank");
+    await wear(1);
+    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank planed");
+    expect(readFileSync(file, "utf8")).toContain("a plank planed");
+    // Worn beside the seat, the face edits the folder again.
+    await seats(0);
+    await wear(1);
+    edits(file, "a plank planed", "a plank oiled");
+    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank oiled");
   });
 
   test("P5 asks placed while the pointer moves each land in one face alone", async () => {
