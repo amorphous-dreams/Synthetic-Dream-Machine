@@ -2,20 +2,22 @@
  * e2e/a-key-reads-as-my-name — THE RECORDS KEEP KEYS, AND THE PAGE DRAWS THE READER'S NAMES
  * (lar:///ha.ka.ba/course/names-at-the-shore).
  *
- * The built page boots in a real Chromium on a fresh origin, with no face founded; every key here is a scratch word. A page that
- * wears no face holds no `$:/status/UserName`, so the walk writes a scratch key there, where a worn face's key would rest. One page
- * walks the steps in order and the first failing step ends the walk, naming its step, with the picture and the console lines.
+ * The built page boots in a real Chromium on a fresh origin. N1 to N7 found no face: a page that wears none holds no
+ * `$:/status/UserName`, so they write a scratch key there, where a worn face's key would rest. N8 founds a face on its scratch
+ * house. One page walks each test's steps in order, and the first failing step ends it, naming the step, with the picture.
  *
  *   N1 the book names a key; a bare link draws the name     N5 a raw view of a title shows the key
  *   N2 a draft's title, linked, draws the name in it        N6 a typed name saves as the bare key, and a second page draws the name
  *   N3 the info fields draw creator and modifier            N7 under a wiki beside, the same key draws the same name
  *   N4 the sidebar Drafts tab draws the reader's own draft
+ *   N8 a worn face's key rests as UserName; its own draft lists under Drafts with no name, and a key the book names draws it
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
+import { pageRested } from "./page-rest.js";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 
@@ -35,8 +37,8 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
 type Tw = {
-  lares: { page?: { unkept(): readonly string[] } };
-  $tw: { wiki: { addTiddler(tiddler: unknown): void; getTiddlerText(title: string): string | null; findDraft(title: string): string | undefined }; Tiddler: new (fields: Record<string, unknown>) => unknown; utils: { stringifyList(list: string[]): string } };
+  lares: { page?: unknown; foundFace(name: string): Promise<unknown> };
+  $tw: { wiki: { addTiddler(tiddler: unknown): void; getTiddlerText(title: string): string | null; findDraft(title: string): string | undefined }; lares: { trailKey(): string }; Tiddler: new (fields: Record<string, unknown>) => unknown; utils: { stringifyList(list: string[]): string } };
 };
 
 const put = (page: Page, ...records: Array<Record<string, unknown>>): Promise<void> => page.evaluate((all) => {
@@ -47,11 +49,6 @@ const story = (page: Page, ...titles: string[]): Promise<void> => page.evaluate(
   const { $tw } = window as unknown as Tw;
   $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList(list) }));
 }, titles);
-/** Every write rests in the vessel: asked after one turn of the page's loop, so a change batched this turn counts. */
-const landed = async (page: Page): Promise<void> => {
-  await page.evaluate(() => new Promise<void>((done) => { setTimeout(done, 0); }));
-  await page.waitForFunction(() => (window as unknown as Tw).lares.page!.unkept().length === 0, undefined, { timeout: STEP });
-};
 const stood = (page: Page): Promise<unknown> => page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as Tw).lares.page !== undefined, undefined, { timeout: WAIT });
 const frame = (page: Page, title: string) => page.locator(`.tc-story-river [data-tiddler-title="${title}"]`).first();
 const reads = async (page: Page, selector: string, words: string): Promise<void> => {
@@ -138,7 +135,7 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
     await edit.locator(`button[class*="Buttons%2Fsave"]`).first().click({ timeout: STEP });
     await page.waitForFunction((w) => (window as unknown as Tw).$tw.wiki.getTiddlerText("Letter") === w, `Dear [[${FRIEND}]]`, { timeout: STEP });
     await reads(page, `.tc-story-river [data-tiddler-title="Letter"] .tc-tiddler-body a`, NAME);
-    await landed(page);
+    await pageRested(page);
     await page.close();
     page = await open();
     await put(page, { title: "$:/status/UserName", text: me });
@@ -154,6 +151,44 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
     await shot("n7-beside");
   } catch (error) {
     await shot("failed");
+    throw new Error(`${step}: ${error instanceof Error ? error.message : String(error)}\nconsole: ${said.filter((l) => /error|warn|refus|fail|cannot/i.test(l)).slice(-25).map((l) => l.slice(0, 300)).join("\n")}`);
+  } finally { await context.close(); }
+});
+
+test("N8: a worn face signs by its key, and its own draft lists with no name", async () => {
+  const context = await browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: "reduce" });
+  await armTestCustody(context, "key-reads-as-name-worn");
+  const said: string[] = [];
+  const page = await context.newPage();
+  page.on("pageerror", (e) => said.push(`[pageerror] ${e.message}`));
+  page.on("console", (m) => said.push(`[${m.type()}] ${m.text()}`));
+  let step = "N8 the face founds";
+  try {
+    await page.goto(baseUrl);
+    await stood(page);
+    await Promise.all([page.waitForEvent("load"), page.evaluate(() => (window as unknown as Tw).lares.foundFace("gecko"))]);
+    await stood(page);
+    step = "N8 the worn face's key rests as UserName";
+    const me = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { name: String($tw.wiki.getTiddlerText("$:/status/UserName") ?? ""), key: $tw.lares.trailKey() }; });
+    assert.match(me.name, /^[0-9a-f]{12}$/);
+    assert.equal(me.name, me.key, "it reads as the key the page's trail wears");
+    step = "N8 the face's own draft names its key";
+    await put(page, { title: `$:/lares/names/${FRIEND}`, text: NAME }, { title: "Stew", text: "stew" }, { title: "Friends", text: `Ask [[${FRIEND}]].` },
+      { title: `Draft of 'Soup' by ${FRIEND}`, "draft.of": "Soup", "draft.title": "Soup", text: "soup, seasoned" }, { title: "$:/config/AnimationDuration", text: "0" });
+    await story(page, "Stew", "Friends");
+    await frame(page, "Stew").locator(`button[class*="Buttons%2Fedit"]`).first().click({ timeout: STEP });
+    const draft = String(await (await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.findDraft("Stew"), undefined, { timeout: STEP })).jsonValue());
+    assert.equal(draft, `Draft of 'Stew' by ${me.name}`);
+    await reads(page, `.tc-story-river [data-tiddler-title="Friends"] .tc-tiddler-body a`, NAME);
+    step = "N8 the Drafts tab draws the face's own draft with no name";
+    await page.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click({ timeout: STEP });
+    await page.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click({ timeout: STEP });
+    await reads(page, ".tc-sidebar-lists a.tc-tiddlylink", "draft of Stew");
+    const tab = await page.locator(".tc-sidebar-lists").first().innerText();
+    assert.ok(!tab.includes(me.name), `no key on the tab: ${tab}`);
+    assert.equal(await page.locator(".tc-sidebar-lists a.tc-tiddlylink", { hasText: "Soup" }).count(), 0, "another hand's draft stays off the tab");
+  } catch (error) {
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/failed-n8.png` });
     throw new Error(`${step}: ${error instanceof Error ? error.message : String(error)}\nconsole: ${said.filter((l) => /error|warn|refus|fail|cannot/i.test(l)).slice(-25).map((l) => l.slice(0, 300)).join("\n")}`);
   } finally { await context.close(); }
 });
