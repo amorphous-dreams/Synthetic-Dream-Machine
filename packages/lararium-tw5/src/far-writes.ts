@@ -183,6 +183,9 @@ const shut = (word: string, { why }: Opened): string => `the wiki ''${word}'' di
 /** Why a wiki turned a save down, in its own words where it gave some. */
 const turned = (word: string, said: CrossingAnswer): string => {
   if (said.status === "refused") return `the wiki ''${word}'' turned it down (${said.detail ?? said.reason}).`;
-  const { decision, restWhy, restCode } = said.answer;
-  return decision === "exists" ? `a page of that name already stands in ''${word}''.` : `the wiki ''${word}'' turned it down (${String(restWhy ?? restCode ?? decision)}).`;
+  const { decision, refusal, why, restWhy, restCode } = said.answer;
+  if (decision === "exists") return `a page of that name already stands in ''${word}''.`;
+  // The delete door names the page a hand holds no copy of: it rests with others, or came with the wiki.
+  if (refusal === "delete-mode-needed" || refusal === "reveal-top-unwritable") return `you hold no copy of it in ''${word}'' to take away. Others share that page, or it came with the wiki, so it stays.`;
+  return `the wiki ''${word}'' turned it down (${String(why ?? restWhy ?? restCode ?? decision)}).`;
 };

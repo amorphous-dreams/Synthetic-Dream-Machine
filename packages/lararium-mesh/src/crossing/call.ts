@@ -45,9 +45,12 @@ export const saveCall = ({ address, once, fields: { title: _address, text, ...fi
 export const wordsOf = ({ params: { text, fields } }: CrossingCall): Record<string, string> =>
   ({ ...(fields === undefined ? {} : JSON.parse(fields) as Record<string, string>), ...(text === undefined ? {} : { text }) });
 
-/** Iris-Sprite's domain: the call that takes a far page away as TiddlyWiki's own delete does, or hides it (`kapae`), from the reading it began at. */
+/**
+ * Iris-Sprite's domain: the call that takes a far page away as TiddlyWiki's own delete does, or hides it (`kapae`), from the reading it began at.
+ * A hand that deletes a page means the page with its sections, so the call names the family; a page without sections reads that as nothing.
+ */
 export const leaveCall = (address: string, began?: Began, way?: "kapae", once?: string): CrossingCall =>
-  ({ word: "delete", params: { title: address, ...(began === undefined ? {} : { base: beganWord(began) }), ...(way === undefined ? {} : { way }), ...(once === undefined ? {} : { once }) } });
+  ({ word: "delete", params: { title: address, family: "true", ...(began === undefined ? {} : { base: beganWord(began) }), ...(way === undefined ? {} : { way }), ...(once === undefined ? {} : { once }) } });
 
 /** Whether the words stand in the far wiki for good, so their writer may let its own copy go: a landing, or words already there, at rest. */
 export const landed = (said: CrossingAnswer): boolean => said.status === "answered" && said.answer["rested"] !== false

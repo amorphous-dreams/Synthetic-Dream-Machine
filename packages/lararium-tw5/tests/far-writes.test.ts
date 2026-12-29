@@ -113,8 +113,11 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     await arrives(SOUP, { text: "one" }, ["h1"]); await arrives("lar://camp/#Bread", { text: "rye" }, ["h1"]);
     answers.push(REFUSED);
     face.deleteTiddler(SOUP); copies.delete("lar://camp/#Bread"); face.deleteTiddler("lar://camp/#Bread"); await tick();
-    expect(calls).toEqual([{ word: "delete", params: { title: SOUP, base: "heads:h1", once: expect.any(String) } }]);
+    expect(calls).toEqual([{ word: "delete", params: { title: SOUP, family: "true", base: "heads:h1", once: expect.any(String) } }]);
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP)]).toEqual(["one", [], expect.stringContaining("only reads there")]);
+    answers.push({ status: "answered", answer: { decision: "refused", refusal: "delete-mode-needed", why: "a sentence for a terminal" } });
+    face.deleteTiddler(SOUP); await tick();
+    expect([face.getTiddlerText(SOUP), says(SOUP)], "a page others share comes back, and the line says why").toEqual(["one", expect.stringContaining("you hold no copy of it in ''camp''")]);
   });
 
   test("a page typed back to how it stood, or made again after a delete, crosses too, before the far wiki spoke", async () => {
