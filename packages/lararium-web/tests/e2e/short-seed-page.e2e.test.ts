@@ -16,7 +16,8 @@ import { openStaged, stageDir, type LarInstance } from "../../../../tests/harnes
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 
 const REPO = resolve(import.meta.dirname, "../../../..");
-const GENESIS = join(REPO, "genesis");
+/** The seed under test: the tracked one, or a bake `SEED_UNDER_TEST` names. */
+const GENESIS = process.env["SEED_UNDER_TEST"] ?? join(REPO, "genesis");
 const WAIT = Number(process.env["PAGE_WAIT"] ?? 120_000);
 const PAGE = "lar:///ha.ka.ba/lares/ref/RFC-2119", WORDS = "never invented";
 
