@@ -2,8 +2,9 @@
  * browser-two-faces-named-wiki — TWO LIT FACES WRITE ONE NAMED WIKI IN ONE REAL VESSEL, each in its own layers of it
  * (lar:///ha.ka.ba/lares/api/pono/session-contract#/rulings).
  *
- * The walk founds faces A and B in one browser store and boots the whole vessel wearing A, B lit beside it and never yet worn. Each
- * face's page opens the wiki `lararium` over its own surface and saves one title there. The vessel then boots wearing B.
+ * The walk founds faces A and B in one browser store and boots the whole vessel once wearing B, as a founding does, so B's catalog
+ * stands here. It then boots wearing A, B lit beside it. Each face's page opens the wiki `lararium` over its own surface and saves one
+ * title there. The vessel then boots wearing B.
  *
  *   NW1 RED the save of a face lit beside the worn one lands, in that face's own layer; each face reads its own words, and the other's
  *       page hears nothing of them
@@ -60,7 +61,7 @@ async function page(v: BrowserVesselResult, group: string, wiki: string, binding
   const place = (msg: Record<string, unknown>): void => { const placed = surface.place(wiki, binding, { portId: binding, ...msg } as never); if (!placed.ok) throw new Error(`${binding} ${String(msg["type"])}: ${placed.reason}`); };
   expect(await surface.wake(wiki, binding), `${binding} wakes ${wiki}`).toBeNull();
   place({ type: "port:open", wikiUri: wiki, width: "story", actor: binding, edits: true, maxBatchBytes: 1 << 20 });
-  await once(binding, (m) => m.type === "port:snapshot" && m["i"] === m["n"] - 1);
+  await once(binding, (m) => m.type === "port:snapshot" && m["i"] === m["n"]);
   let asks = 0;
   return {
     save: async (title: string, text: string): Promise<Record<string, any>> => {
@@ -97,6 +98,7 @@ beforeAll(async () => {
   } as unknown as BrowserVesselOptions);
   const unserve = serveGenesis();
   try {
+    await (await boot(b)).close();
     const v = await boot(a);
     try {
       expect(await v.faceProviders.lit(b)).toBe("lit");
