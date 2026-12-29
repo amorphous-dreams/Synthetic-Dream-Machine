@@ -19,8 +19,12 @@ export function pageCeremonyRefusal(env: PageCeremonyEnv): string | null {
   return null;
 }
 
-/** The broker as it stands: its active worker, or the refusal that keeps it down. */
-export type CeremonyBroker = { readonly worker: ServiceWorker } | { readonly refusal: string };
+/**
+ * The broker as it stands, or the refusal that keeps it down. The browser takes a newer broker script while a tab stays open, and
+ * the worker of the tab's own load then hears nothing more: `worker` reads the page's controller at each use, so nobody keeps an
+ * old one. `renewed` tells each later change; whatever word still waits on an answer goes again there.
+ */
+export type CeremonyBroker = { readonly worker: ServiceWorker; renewed(listener: () => void): void } | { readonly refusal: string };
 
 /**
  * Register the broker and stand as its controlled page (the broker's `matchAll` reads controlled windows alone).
@@ -38,14 +42,19 @@ export async function standCeremonyBroker(env: { readonly isSecureContext: boole
   const { container } = env;
   const refusal = pageCeremonyRefusal({ isSecureContext: env.isSecureContext, hasServiceWorker: container !== null });
   if (refusal || !container) return { refusal: refusal ?? "ceremony-broker-absent" };
+  /** Between two controllers the page reads none: the last one stands in, and `renewed` follows. */
+  const stand = (first: ServiceWorker): CeremonyBroker => {
+    let last = first;
+    return { get worker() { return last = container.controller ?? last; }, renewed: (listener) => container.addEventListener("controllerchange", listener) };
+  };
   try {
     const registration = await container.register(CEREMONY_BROKER_PATH, { scope: "/", type: "classic" });
-    if (container.controller) return { worker: container.controller };
+    if (container.controller) return stand(container.controller);
     return await new Promise<CeremonyBroker>((resolve) => {
       const changed = (): void => {
         if (!container.controller) return;
         container.removeEventListener("controllerchange", changed);
-        resolve({ worker: container.controller });
+        resolve(stand(container.controller));
       };
       container.addEventListener("controllerchange", changed);
       changed();

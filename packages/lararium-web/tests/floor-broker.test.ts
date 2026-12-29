@@ -25,6 +25,9 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { expect, test } from "vitest";
+import { standCeremonyBroker, type CeremonyBroker } from "../src/ceremony-page.js";
+import type { BrokerToPage } from "../src/ceremony-protocol.js";
+import { standFloorTab } from "../src/floor-tab.js";
 import { client, standBroker, type Client } from "./fixtures/broker-scope.js";
 
 const wanted = (c: Client) => c.posted.map((p) => p.msg as { t?: string; claimId?: string; tabSession?: string }).filter((m) => m.t === "vessel:want");
@@ -144,4 +147,56 @@ test("FB7 RED — a page's `broker:claim` word has the broker claim its clients:
   await broker.send(page, { t: "vessel:withdraw", tabSession: "tab-a" });
   await broker.send(client("rite", "/ceremony.html"), { t: "broker:claim" });
   expect(broker.claims.count).toBe(1);
+});
+
+/** Two tabs of one origin over the broker's own bytes; `renew` puts a newer broker in the old one's place, as the browser does. */
+async function twoTabs() {
+  const windows: Client[] = [], lockName = `floor-broker:${crypto.randomUUID()}`, changed = new Set<() => void>();
+  const serve = () => { const scope = standBroker(windows); return { scope, of: (c: Client) => ({ postMessage: (msg: unknown, ports: MessagePort[] = []) => { if (serving.scope === scope) scope.send(c, msg, ports); } }) }; };
+  let serving = { scope: null as unknown as ReturnType<typeof standBroker>, of: (_c: Client): unknown => null };
+  serving = serve();
+  const open = async (id: string) => {
+    const hears = new Set<(msg: BrokerToPage, ports: readonly MessagePort[]) => void>();
+    const c: Client = { ...client(id, "/"), postMessage: (msg, transfer = []) => { for (const hear of hears) hear(msg as BrokerToPage, transfer as MessagePort[]); } };
+    windows.push(c);
+    let at = serving, mine = at.of(c);
+    const container = {
+      get controller() { if (at !== serving) { at = serving; mine = at.of(c); } return mine; }, register: async () => ({}),
+      addEventListener: (_type: string, hear: () => void) => { changed.add(hear); }, removeEventListener() {},
+    };
+    const broker = await standCeremonyBroker({ isSecureContext: true, container: container as never }) as Extract<CeremonyBroker, { worker: unknown }>;
+    const follows: MessagePort[] = [], minted = new MessageChannel();
+    const tab = standFloorTab({
+      locks: navigator.locks, lockName, tabSession: id, pageLife: () => () => {},
+      broker: { post: (m, ports) => broker.worker.postMessage(m, ports ?? []), renewed: broker.renewed, listen: (hear) => { hears.add(hear); return () => hears.delete(hear); } },
+      lead: () => ({ mintPort: async () => answers ? minted.port2 : null }), follow: (port) => { follows.push(port); },
+    });
+    return { tab, follows, minted };
+  };
+  let answers = true;
+  const reads = async (ok: () => boolean) => { for (let i = 0; i < 60 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); };
+  return { open, reads, answer: (yes: boolean) => { answers = yes; }, renew: () => { serving = serve(); for (const hear of changed) hear(); } };
+}
+
+test("FB8 RED — tab one stands, the browser takes a newer broker, tab two opens and gets its port", async () => {
+  const b = await twoTabs(), one = await b.open("one");
+  await b.reads(() => one.tab.role() === "owner");
+  b.renew();
+  const two = await b.open("two");
+  await b.reads(() => two.follows.length > 0);
+  expect([one.tab.role(), two.tab.role(), two.follows]).toEqual(["owner", "follower", [one.minted.port2]]);
+});
+
+test("FB9 RED — the newer broker comes while tab two still waits: its claim goes again and its port arrives", async () => {
+  const b = await twoTabs(), one = await b.open("one");
+  await b.reads(() => one.tab.role() === "owner");
+  b.answer(false);
+  const two = await b.open("two");
+  await b.reads(() => two.tab.role() === "claiming");
+  await new Promise((r) => setTimeout(r, 50));
+  expect(two.follows).toEqual([]);
+  b.answer(true);
+  b.renew();
+  await b.reads(() => two.follows.length > 0);
+  expect(two.follows).toEqual([one.minted.port2]);
 });
