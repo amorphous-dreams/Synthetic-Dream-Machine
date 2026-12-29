@@ -1,0 +1,71 @@
+title: lar:///ha.ka.ba/lararium/templates/card-map/tab
+tags: $:/tags/TiddlerInfo
+caption: Map
+list-after: $:/core/ui/TiddlerInfo/References
+type: text/vnd.tiddlywiki
+
+<!-- THE CARD'S SMALL MAP, a tab of the core's info panel: the pages above, beside and beneath this card by its address, what it
+     links to, what links to it and its tags (templates/card-map/filters), each in the glyph the icon cascade answers, or else the core's own image for a section, a tag or a page. TW5-Graph
+     (Flibbles, BSD-3-Clause) draws it with its own widgets and whichever engine the wiki holds. A node opens its page in the
+     river at a double-click or double-tap, the engine's own gesture for a node's actions. A wiki without the plugin reads the
+     same neighbours as links. Colour comes from the palette, and a line's colour and dash say how the neighbour stands.
+
+     THE COUNT: at most three places above, six beneath, three beside, four links, four backlinks and two tags, a neighbour drawn
+     once under the first relation that names it, and a line beneath says how many stay off. -->
+\whitespace trim
+\procedure lar-map-open() <$action-navigate $to=<<nodeTiddler>>/>
+
+\procedure lar-map-node()
+<$let _bare={{{ [<currentTiddler>regexp[#]then[$:/core/images/permalink-button]] [enlist<marks>match<currentTiddler>then[$:/core/images/tag-button]] ~[[$:/core/images/file]] }}}>
+<$let _glyph={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] +[!is[blank]] ~[<_bare>] }}}
+	_name={{{ [<currentTiddler>removeprefix<card>prefix[#]] ~[<currentTiddler>lar.name[]] }}}
+	_ink={{{ [<currentTiddler>match<card>then[primary]] ~[[foreground]] }}}
+	_size={{{ [<currentTiddler>match<card>then[30]] ~[[18]] }}}>
+<$node label=<<_name>> image=<<_glyph>> color=<<_ink>> size=<<_size>>/>
+</$let>
+</$let>
+\end
+
+\procedure lar-map-edge(from, to, color, stroke:"solid")
+<$let toTiddler=<<to>>>
+<$tiddler tiddler=<<from>>>
+<$edge color=<<color>> stroke=<<stroke>>/>
+</$tiddler>
+</$let>
+\end
+
+<$let card=<<currentTiddler>>
+	above={{{ [function[lar.map.above],<currentTiddler>] +[last[3]format:titlelist[]join[ ]] }}}
+	beneath={{{ [function[lar.map.beneath],<card>] -[enlist<above>] -[<card>] +[limit[6]format:titlelist[]join[ ]] }}}
+	beside={{{ [function[lar.map.beside],<card>] -[enlist<above>] -[enlist<beneath>] +[limit[3]format:titlelist[]join[ ]] }}}
+	links={{{ [function[lar.map.links],<card>] -[enlist<above>] -[enlist<beneath>] -[enlist<beside>] +[limit[4]format:titlelist[]join[ ]] }}}
+	cited={{{ [function[lar.map.backlinks],<card>] -[enlist<above>] -[enlist<beneath>] -[enlist<beside>] -[enlist<links>] +[limit[4]format:titlelist[]join[ ]] }}}
+	marks={{{ [<card>tags[]] -[enlist<above>] -[enlist<beneath>] -[enlist<beside>] -[enlist<links>] -[enlist<cited>] +[limit[2]format:titlelist[]join[ ]] }}}
+	shown={{{ [<card>] [enlist<above>] [enlist<beneath>] [enlist<beside>] [enlist<links>] [enlist<cited>] [enlist<marks>] +[format:titlelist[]join[ ]] }}}
+	parent={{{ [enlist<above>last[]] ~[<card>] }}}>
+<$let reached={{{ [<card>] [function[lar.map.above],<card>] [function[lar.map.beneath],<card>] [function[lar.map.beside],<card>] [function[lar.map.links],<card>] [function[lar.map.backlinks],<card>] [<card>tags[]] +[count[]] }}}
+	drawn={{{ [enlist<shown>count[]] }}}>
+<%if [[$:/plugins/flibbles/graph]!is[shadow]!is[tiddler]] %>
+<div class="lar-map-list"><$list filter="[enlist<shown>] -[<card>]"><div><$link/></div></$list></div>
+<%else%>
+<div class="lar-map">
+<$graph>
+<$properties $for="nodes" actions=<<lar-map-open>>>
+<$list filter="[enlist<shown>]"><<lar-map-node>></$list>
+</$properties>
+<$list filter="[enlist<above>]" variable="step">
+<$transclude $variable="lar-map-edge" from=<<step>> to={{{ [enlist<above>after<step>] ~[<card>] }}} color="muted-foreground"/>
+</$list>
+<$list filter="[enlist<beneath>]" variable="other"><$transclude $variable="lar-map-edge" from=<<card>> to=<<other>> color="muted-foreground"/></$list>
+<$list filter="[enlist<beside>]" variable="other"><$transclude $variable="lar-map-edge" from=<<parent>> to=<<other>> color="muted-foreground"/></$list>
+<$list filter="[enlist<links>]" variable="other"><$transclude $variable="lar-map-edge" from=<<card>> to=<<other>> color="primary"/></$list>
+<$list filter="[enlist<cited>]" variable="other"><$transclude $variable="lar-map-edge" from=<<other>> to=<<card>> color="primary" stroke="dashed"/></$list>
+<$list filter="[enlist<marks>]" variable="other"><$transclude $variable="lar-map-edge" from=<<card>> to=<<other>> color="muted-foreground" stroke="dotted"/></$list>
+</$graph>
+</div>
+<%endif%>
+<%if [<reached>subtract<drawn>compare:number:gt[0]] %>
+<p class="lar-map-rest"><$text text={{{ [<reached>subtract<drawn>addsuffix[ more stand off this map.]] }}}/></p>
+<%endif%>
+</$let>
+</$let>

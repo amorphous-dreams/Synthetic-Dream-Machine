@@ -1,0 +1,14 @@
+title: lar:///ha.ka.ba/lararium/templates/card-map/style
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE CARD MAP (templates/card-map/tab): the canvas takes the panel's width and a fixed height, so the engine has a box to fill. */
+.lar-map .graph-canvas {
+	height: 26em;
+}
+
+.lar-map-rest {
+	font-size: 0.9em;
+	color: <<colour muted-foreground>>;
+}
