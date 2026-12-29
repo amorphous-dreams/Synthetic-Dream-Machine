@@ -132,7 +132,7 @@ describe.skipIf(wikiSkip)(
 
   test("a rehydrated skinny handle STRIPS the body — no re-overflow to disk", () => {
     const title = "lar:///ha.ka.ba/bags/crossroads/library/rehydrated-book";
-    shelfRead(engine.$tw, "cafef00d", engine.$tw.wiki.getTiddlerText(title)!);
+    shelfRead(engine.$tw, "cafef00d", String(engine.$tw.wiki.getTiddler(title)!.fields["text"]));
     const file = exportCarrierFile(engine, title);
     expect(file).not.toBeNull();
     // even with `text` present in the VM, the projected handle omits the body entirely
