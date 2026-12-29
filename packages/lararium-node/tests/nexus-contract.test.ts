@@ -251,7 +251,7 @@ describe("nexus admit — the RAISE side end-to-end (Build-2)", () => {
     // The joinee's door (here the same vessel, which holds leaf 3): the take verifies offline and keeps it.
     const took = await takeAdmitBundle({ sealHome: sealHome(), raw: JSON.stringify(again.bundle) });
     expect(took.nym).toBe(joinerNym);
-    expect(readKeptAdmitBundle(sealHome(), aid!)?.admit).toEqual(again.bundle!.admit);
+    expect(readKeptAdmitBundle(sealHome(), aid!, again.bundle!.admit.nym)?.admit).toEqual(again.bundle!.admit);
   });
 
   it("does not parent a new act to policy-rejected same-nym evidence", async () => {

@@ -24,6 +24,7 @@ module-type: startup
  *
  * DAM: no clock, no state beyond the one save.
  */
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { bookOf, type BookWiki } from "../filters/lar-book.js";
 import { namesTurned } from "../typed-names.js";
 
@@ -46,7 +47,7 @@ declare const $tw: {
   readonly Tiddler: new (...parts: unknown[]) => Saved;
 };
 
-const WIKITEXT = ["", "text/vnd.tiddlywiki", "text/memetic-wikitext+tiddlywiki"];
+const WIKITEXT = ["", "text/vnd.tiddlywiki", CARRIER_TYPE];
 const ALERT = "$:/temp/lares/alert/pen/";
 /** The attributes that name a page, by widget. */
 const NAMES: Readonly<Record<string, readonly string[]>> = { link: ["to"], transclude: ["$tiddler", "tiddler"], tiddler: ["tiddler"] };

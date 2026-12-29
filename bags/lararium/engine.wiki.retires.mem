@@ -67,7 +67,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`system-bag` params=`~ the slug names a house system bag`>>
 <<has entity=`refusal` name=`wiki-face-private` params=`~ the daemon wiki never retires`>>
 <<has entity=`refusal` name=`no-such-wiki` params=`~ the vessel binds no wiki to the slug; the local half still runs`>>
-<<has entity=`refusal` name=`not-the-owner` params=`~ another face owns the shell`>>
+<<has entity=`refusal` name=`not-the-owner` params=`cure/[[engine.wiki.leaves slug/garden]] ~ another face owns the shell; the face it was shared with leaves it`>>
 <<has entity=`refusal` name=`wiki-shared` params=`~ the wiki stands shared; remove the shares first`>>
 <<has entity=`refusal` name=`wiki-not-empty` params=`cure/[[engine.wiki.retires slug/works dry-run/true]] ~ the shell holds authored records; read the count, then force=true count=`>>
 <<has entity=`refusal` name=`retire-count-missing` params=`~ force=true rode with no count=`>>
@@ -110,13 +110,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/edges`>>
 
-!! edges ~ affordance · cabal-realm
+!! edges ~ affordance · cabal-realm · engine.wiki.leaves
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/cabal-realm`>>
+<<~ loulou uri=`lar:///engine.wiki.leaves`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pnmuMrobNgdHaET3IMjSpCUKzc3HC1cQiZldCCtrJUU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zAOec_GRuKQc9tnYpcbQK1MfxdOWwH8Upx5ewr9tR5A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

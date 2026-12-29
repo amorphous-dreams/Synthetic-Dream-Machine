@@ -184,21 +184,10 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 </$let>
 \end
 
-\procedure waking-card.work-slot()
-<$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
-<$list filter="[waking-card.worded[]first[]] :filter[<waking-card.rank>!match[pulse]]" variable="any" emptyMessage=<<waking-card.work-pointer>>>The intent drives; its streams, each breathing its one act by its bearing:
-<$list filter="[waking-card.worded[]sort[title]]">
-<$text text={{{ [all[current]removeprefix<prefix>] }}}/>:
-<$transclude $tiddler=<<currentTiddler>> $mode="inline"/><$list filter="[all[current]addsuffix[/ah/]]" variable="ahs"><$list filter="[prefix<ahs>has[bearing]sort[created]]" variable="entry">
-<$transclude $tiddler=<<entry>> $mode="inline"/></$list></$list>
-</$list></$list>
-</$let>
-\end
-
 \procedure waking-card.streams()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
-<!-- the acts om read off the shrine's streams ride in whole; the streams themselves answer where om read none; streams that stand answer their pointer at pulse, and none standing names the owed stream's road -->
-<$list filter="[waking-card.rank[]!match[pulse]] :filter[<acts>!is[blank]]" variable="rank" emptyMessage=<<waking-card.work-slot>>>The intent drives; its open acts in the streams under <$text text=<<prefix>>/>, each breathing its one act by its bearing:
+<!-- the acts om read off the shrine's streams ride in whole; where om read none, one line names the read of the streams, since their words outgrow any card; none standing names the owed stream's road -->
+<$list filter="[waking-card.rank[]!match[pulse]] :filter[<acts>!is[blank]]" variable="rank" emptyMessage=<<waking-card.work-pointer>>>The intent drives; its open acts in the streams under <$text text=<<prefix>>/>, each breathing its one act by its bearing:
 <$text text=<<acts>>/></$list>
 </$let>
 \end

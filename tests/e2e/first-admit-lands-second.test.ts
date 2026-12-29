@@ -7,13 +7,15 @@
  *   L2 RED  `lock --face 1` never slides the mount onto the pending h0, and a second unnamed `unlock --all` wears h1 again and
  *           stands sovereign: a `held: true` answer means the vessel wears a face.
  *   L3 RED  h0's join lands second, and h0 lights beside the worn h1, though nobody ever wore it on B.
- *   L4 RED  a fresh unnamed `unlock --all` wears h0 (it holds anchors now) and the vessel stands on h0's
+ *   L4 RED  h0's own home calls A from beside the seat, so what h0 did on A arrives here.
+ *           Two calls stand, one for each face, and each face keeps an admit of its own.
+ *   L5 RED  a fresh unnamed `unlock --all` wears h0 (it holds anchors now) and the vessel stands on h0's
  *           own planes, never the planes the bootstrap pin a sibling's landing left names.
  *
  * Scratch roots alone (`openStagedJoinee`), the test custody route, A with two faces.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cliFor, openStaged, openStagedJoinee, awaitRendezvous, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
 
@@ -119,7 +121,23 @@ describe("e2e/first-admit-lands-second", () => {
     expect(B!.bootLog()).not.toContain("SET ASIDE");
   });
 
-  test("L4 RED: a fresh unlock --all wears h0 and stands on h0's own planes", async () => {
+  test("L4 RED: h0 hears its other device from beside the seat, and nobody wore it here", async () => {
+    // The roster reads each lit face's own log. None of h0's stood here as it lit, so whatever shows came over h0's own call.
+    expect(B!.bootLog()).toContain("planes mount nothing: no proof of its pair stands");
+    const roster = async (): Promise<string> => (await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout;
+    const heard = async (): Promise<string> => /^.*\bh0 +last heard at .*$/m.exec(await roster())?.[0] ?? "";
+    await expect.poll(heard, { timeout: 120_000, message: B!.bootLog().slice(-3000) }).toContain("stands");
+    expect(await roster(), "nobody moved the seat").toContain("wears h1");
+    // One link for each home, and one admit for each face: neither names the other.
+    const calls = new Set([...B!.bootLog().matchAll(/crossing open → \S+ \(home (\S+)…\)/g)].map((m) => m[1]!));
+    expect(calls.size).toBe(2);
+    const kept = join(B!.root, "hearth"), admits = readdirSync(kept, { recursive: true, encoding: "utf8" }).filter((path) => /carriage-admit\/[^/]+\.json$/.test(path));
+    const names = admits.map((path) => (JSON.parse(readFileSync(join(kept, path), "utf8")) as { admit: { nym: string } }).admit.nym);
+    expect(new Set(names).size).toBe(2);
+    for (const [i, path] of admits.entries()) expect(readFileSync(join(kept, path), "utf8")).not.toContain(names[1 - i]);
+  });
+
+  test("L5 RED: a fresh unlock --all wears h0 and stands on h0's own planes", async () => {
     await B!.stopDaemonOnly();
     B = await openStaged({ tag: "admit-second-first-B2", root: joinee.rootB, port: joinee.portB, found: async () => {}, locked: true });
     const fresh = await send({ op: "unlock", credentials: route, all: true });

@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-gate-binding"
 role          = "code-meme: names peer class, the binding resolve, the gate verb and the binding gate's verdict"
 source-file   = "packages/lararium-mesh/src/island-protocol/gate-binding.ts"
-source-sha256 = "sha256:2ecce1534a3b6b0c7666f6ee44796079597507b0f7353da5d7cab8ac4218cb19"
+source-sha256 = "sha256:8239f17025c605d79c482ca712ed4b7fc763f395555f28436e7fcd4722e176cd"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YrOCHWpHHgLH4Dk1VQKqxBGYDSSH_zO2keywgPqhgiI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZEMBfoBWYFOBf9ht8aqMq6BYpV83DDVrQRJZJIzI17U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

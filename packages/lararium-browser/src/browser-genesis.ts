@@ -281,17 +281,20 @@ export async function landCasBlobInOpfs(cid: string, bytes: Uint8Array): Promise
   sayCasArrived([cid]);
 }
 
+/** The store's folder, held once opened: a floor names thousands of pages, and each opening asks the browser's own process twice. */
+let casFolder: Promise<FileSystemDirectoryHandle> | null = null;
+const openCasFolder = (): Promise<FileSystemDirectoryHandle> =>
+  casFolder = navigator.storage.getDirectory().then((root) => root.getDirectoryHandle(OPFS_CAS_DIR));
+
 /** Read content-addressed bytes by CID from the OPFS CAS. Null if absent/unavailable.
- *  This IS the worker's resolveByCid shore (OPFS origin-shared, no IPC). */
+ *  This IS the worker's resolveByCid shore (OPFS origin-shared, no IPC). A read that finds nothing asks once more through the
+ *  folder opened afresh, since a store cleared and made again answers nothing through the folder held before. */
 export async function readCasBlobFromOpfs(cid: string): Promise<Uint8Array | null> {
-  let bytes: Uint8Array | null;
-  try {
-    const root  = await navigator.storage.getDirectory();
-    const cas   = await root.getDirectoryHandle(OPFS_CAS_DIR);
-    bytes = await readStored(cas, cid);
-  } catch {
-    return null;
-  }
+  const held = casFolder;
+  const through = async (folder: Promise<FileSystemDirectoryHandle>): Promise<Uint8Array | null> => {
+    try { return await readStored(await folder, cid); } catch { return null; }
+  };
+  const bytes = (held ? await through(held) : null) ?? await through(held === casFolder ? openCasFolder() : casFolder!);
   if (bytes && !verifyCidBytes(bytes, cid)) throw new Error(`corrupt-bytes: CID mismatch for ${cid}`);
   return bytes;
 }

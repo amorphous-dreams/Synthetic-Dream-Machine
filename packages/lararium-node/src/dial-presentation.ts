@@ -5,7 +5,7 @@
  * the bundle this vessel TOOK for that Nexus (`admit-bundle`), read again at the Nexus's charter held here: the verdict
  * the dial presents is the held-root reader's own (`presentedAdmitReader`), never one this module spelled.
  *
- * WHICH FACE PRESENTS. The face this vessel WEARS, named by `personaGroup`, and no other: the face whose anchors name that
+ * WHICH FACE PRESENTS. The face `personaGroup` names, worn or lit beside the worn one, under its own kept admit, and no other: the face whose anchors name that
  * group (`loadIdentityAnchors`). Where this vessel holds that face's root it is the face's FOUNDER, and its leaf is that
  * face's own held Nexus key whose admitted key is the admit's nym (`readFounderFaceProof`, the lazy self-certificate). A
  * leaf of ANOTHER face that answers the nym refuses `leaf-other-face`: a grant for group A is never signed with face B's
@@ -28,7 +28,7 @@ import { presentedAdmitReader } from "@lararium/mesh/face-gate-door";
 import { readFaceScope, type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { type JoinedFaceTarget } from "@lararium/mesh/session-face";
 import { type PresentationArm } from "@lararium/mesh/gate-exchange-door";
-import { readKeptAdmitBundle } from "./admit-bundle.js";
+import { readKeptAdmitsAt, type AdmitBundle } from "./admit-bundle.js";
 import { charterHomeFor, readKeyLine } from "./carried-set.js";
 import { readFaceJoinRecord } from "./fleet-join-custody.js";
 import { ensureFounderCertificate, FounderCertificateRefused, type FounderCertificateDoors } from "./founder-self-certificate.js";
@@ -129,18 +129,19 @@ async function faceAtNexus<R>(aid: string, args: Omit<DialFaceArgs, "pin">,
   const doors = args.doors ?? {};
   if (!args.personaGroup) return { refusal: "face-group-absent" };
   const personaGroup = args.personaGroup;
-  const kept = readKeptAdmitBundle(args.sealHome, aid);
-  if (kept === null) return { refusal: "admit-absent" };
+  const keptHere = readKeptAdmitsAt(args.sealHome, aid);
+  if (keptHere.length === 0) return { refusal: "admit-absent" };
   const home = charterHomeFor(args.sealHome, aid);
   const root = heldNexusRoot({ nexus: aid, charter: home ? readNexusDoc(home) : null, denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
   if ("absent" in root) return { refusal: "charter-absent", detail: root.absent };
-  const arm = { kind: "admit", admit: kept.admit, lineage: kept.lineage } as const;
-  const admit = await presentedAdmitReader(() => root).read({ admit: kept.admit, lineage: kept.lineage });
-  if ("refusal" in admit) return { refusal: "admit-unread", detail: admit.refusal };
-  const nym = kept.admit.nym.toLowerCase();
   const line = readKeyLine(args.sealHome, aid);
-  const answers = (key: string): boolean => admittedKeyOf({ nexus: aid, key, carried: line }) === nym;
-  const present = (scope: FaceScope, founder: { readonly face: number } | null) => presentAt(scope, founder, admit, arm);
+  // EACH FACE PRESENTS ITS OWN ADMIT: the kept one whose nym its key answers. Another face's admit here leaves it nothing to present.
+  const admitOf = (key: string): AdmitBundle | undefined => keptHere.find((kept) => admittedKeyOf({ nexus: aid, key, carried: line }) === kept.admit.nym.toLowerCase());
+  const answers = (key: string): boolean => admitOf(key) !== undefined;
+  const present = async (scope: FaceScope, founder: { readonly face: number } | null): Promise<R | NodeFacePresentationRefusal> => {
+    const { admit, lineage } = admitOf(scope.faceKey)!, read = await presentedAdmitReader(() => root).read({ admit, lineage });
+    return "refusal" in read ? { refusal: "admit-unread", detail: read.refusal } : await presentAt(scope, founder, read, { kind: "admit", admit, lineage });
+  };
 
   const worn = await (doors.faceOfGroup ?? faceOfGroup)(personaGroup);
   const rootHeld = doors.rootHeld ?? (async (face: number) => (await loadPersonaGroupRootVerifyingKey(face)) !== undefined);

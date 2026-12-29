@@ -95,8 +95,8 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     // StandTheHouse: the weave folded at measure
     expect(card).toContain("<<~ has name=`#/slots`");
     expect(card).toContain("The intent drives, never a stream.");
-    // WorkDrives
-    expect(card).toContain("# compose the card from transclusions");
+    // WorkDrives: om hands the open acts in; with none handed, one line names the read of the streams
+    expect(card).toContain("The intent drives: read its streams, each breathing its one act by its bearing: lares get filter=");
     // CommsRideTheEwer: the one msg shape lands under the shrine; no polling line
     expect(card).toContain("Comms ride Iris's ewer: it pours what moved");
     expect(card).toContain(`* luna -> ${SHRINE}/course (om, caused by luna@0123456789abcdef)`);
@@ -212,7 +212,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     const card = render("measure");
     expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* message.receives (instance) set\n* feed.mail.moves (instance) set");
     for (const value of ["secret-box", "abc123", "read a PR cold"]) expect(card).not.toContain(value);
-    expect(card.indexOf("The stack it holds")).toBeLessThan(card.indexOf("The intent drives;"));
+    expect(card.indexOf("The stack it holds")).toBeLessThan(card.indexOf("The intent drives:"));
     expect(render("pulse")).toContain("The stack it holds:\n* lane.holds (instance) set");
   });
 

@@ -54,6 +54,19 @@ describe("the browser's store fills from its house", () => {
     expect(await h.visit()).toBe(1);
   });
 
+  test("a wiki reading its whole floor opens the store's folder once, never once a page; a folder made again answers too", async () => {
+    const h = house(300);
+    await h.visit();
+    const folder = vi.spyOn(FileSystemDirectoryHandle.prototype, "getDirectoryHandle");
+    await Promise.all(h.envelopes.map(async (cid) => { expect(sha256HexBytesSync((await readCasBlobFromOpfs(cid))!)).toBe(cid); }));
+    expect(folder.mock.calls.length).toBeLessThanOrEqual(1);
+    const root = await navigator.storage.getDirectory(), held = (await readCasBlobFromOpfs(h.members[0]!))!;
+    await root.removeEntry("cas", { recursive: true });
+    const again = await (await (await root.getDirectoryHandle("cas", { create: true })).getFileHandle(h.members[0]!, { create: true })).createWritable();
+    await again.write(held.slice()); await again.close();
+    expect(await readCasBlobFromOpfs(h.members[0]!)).toEqual(held);
+  });
+
   test("bytes that miss their CID refuse, and that broken-off visit leaves every envelope to verify again: a torn one mends", async () => {
     const h = house();
     const last = h.envelopes.at(-1)!, bytes = h.serves.get(last)!;

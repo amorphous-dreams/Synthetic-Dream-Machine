@@ -10,9 +10,9 @@ import { tmpdir } from "node:os";
 const membershipOf = (group: string): string => `lar:///ha.ka.ba/bags/persona/membership/${group}`;
 const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], gateless: false, startedOn: null as string | null }));
 
-const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-a", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
+const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
 vi.mock("../src/face-household-admit.js", () => ({ ensureFaceHouseholdLeaf: async () => ({ seed: new Uint8Array(32) }), ensureFaceHouseholdAdmit: async () => HOUSEHOLD }));
-vi.mock("../src/admit-bundle.js", () => ({ admitBundlePathFor: (h: string, aid: string) => `${h}/nexus/carriage-admit/${aid}.json`, takeAdmitBundle: async () => { seam.writes.push("bundle"); } }));
+vi.mock("../src/admit-bundle.js", () => ({ takeAdmitBundle: async () => { seam.writes.push("bundle"); } }));
 vi.mock("../src/hearth-sovereign-pin.js", () => ({ stoodFloorPins: () => [] }));
 vi.mock("../src/nexus-doc.js", () => ({ nexusCharterDocPath: () => seam.bootstrapPath, parseNexusDoc: () => ({}) }));
 vi.mock("../src/fs-atomic.js", () => ({ atomicWriteFileSync: () => { seam.writes.push("floor-pins"); } }));
@@ -49,8 +49,8 @@ const meshStubs = vi.hoisted(() => {
       ownEntry: (map: Record<string, unknown> | null | undefined, key: string) => (map && key !== "__proto__" && Object.hasOwn(map, key) ? map[key] : undefined),
       gateBundleDigest: (pin: unknown) => JSON.stringify(pin),
       admitGatePinDigest: () => "a".repeat(64),
-      nexusAidOf: () => "nexus-a",
-      heldNexusRoot: () => ({ nexus: "nexus-a" }),
+      nexusAidOf: () => "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      heldNexusRoot: () => ({ nexus: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }),
       makeMultiSigQuorumVerifier: () => ({}),
       verifySignedAdmitBundle: async () => ({ carriage: {} }),
       readGateBundlePin: () => ({ refusal: "pin-malformed" }),
@@ -61,7 +61,7 @@ const meshStubs = vi.hoisted(() => {
         personaGroup: "group-two", certificates: [], grants: [], edge: { hearthTrueName: "" }, carriage: null,
         reach: { syncUrl: null }, charter: null, admit: null, floorPins: [],
       } : {
-        personaGroup: "group-two", certificates: [], grants: [], edge: { hearthTrueName: "nexus-a" }, carriage: { gatePin: { signingKey: "k" }, canon: {} },
+        personaGroup: "group-two", certificates: [], grants: [], edge: { hearthTrueName: "nexus-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }, carriage: { gatePin: { signingKey: "k" }, canon: {} },
         reach: { syncUrl: null }, charter: "charter", admit: { admit: { nym: "d" }, lineage: [], salt: "s" }, floorPins: [],
       }, addressSecret: new Uint8Array(32) }),
     };

@@ -74,7 +74,7 @@ import type { HeldNexusRoot } from "@lararium/mesh/held-nexus-root";
 import { carriedReadings, charterHomeFor, readKeyLine } from "./carried-set.js";
 import { nodeNexusIsland } from "./nexus-standing.js";
 import { heldNexusLeaves, type NexusLeaf } from "./nexus-leaf.js";
-import { admitBundleHolds, dialedNexusAid, readKeptAdmitBundle } from "./admit-bundle.js";
+import { admitBundleHolds, dialedNexusAid, readKeptAdmitsAt } from "./admit-bundle.js";
 
 /** A verifying-key nym reads clean only at the exact ed25519 length — a stray value never seats a member. */
 const NYM_RE = /^[0-9a-f]{64}$/;
@@ -336,9 +336,9 @@ async function ownPresentationFor(opts: {
     const line = keyLineAt(opts.sealHome, aid, board);
     const admittedOf = (leaf: NexusLeaf): string | null => admittedKeyOf({ nexus: aid, key: leaf.verifyingKey, carried: line });
 
-    const kept = readKeptAdmitBundle(opts.sealHome, aid);
-    const keptLeaf = kept ? held.find((l) => admittedOf(l) === kept.admit.nym.toLowerCase()) : undefined;
-    if (kept && keptLeaf && (await admitBundleHolds(kept, doc))) {
+    for (const kept of readKeptAdmitsAt(opts.sealHome, aid)) {
+      const keptLeaf = held.find((l) => admittedOf(l) === kept.admit.nym.toLowerCase());
+      if (!keptLeaf || !(await admitBundleHolds(kept, doc))) continue;
       const head = await present(board, kept.admit.nym.toLowerCase(), roster, doc?.sealLineage);
       const keptCid = carriageEntryActCid(kept.admit);
       const extends_ = head !== null &&
