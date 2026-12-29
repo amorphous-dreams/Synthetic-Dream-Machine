@@ -24,7 +24,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview, vite } from "./preview.js";
 import { pageRested } from "./page-rest.js";
-import { LIMIT, reportsWaits } from "./walk-waits.js";
+import { reportsWaits } from "./walk-waits.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
@@ -46,7 +46,7 @@ beforeAll(async () => {
   browser = await chromium.launch({ headless: true });
   context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 } }));
   await armTestCustody(context, "view-seat");
-}, LIMIT);
+});
 afterAll(async () => {
   if (SAID) writeFileSync(SAID, `${said.join("\n")}\n${JSON.stringify(counts)}\n`);
   await browser?.close(); preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true });
@@ -79,7 +79,7 @@ const step = (name: string, walk: () => Promise<void>): void => {
       if (two) await shot(two, `FAILED-${name.slice(0, 2)}-tab-two`).catch(() => {});
       throw error;
     }
-  }, LIMIT);
+  });
 };
 
 const AT = "lar://lararium/#Room%204";

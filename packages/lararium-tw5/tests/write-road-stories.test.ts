@@ -5,7 +5,7 @@
  *
  * Story 12 (a file edited on disk) stands where the disk capture lives: lararium-node/tests/write-road-disk.test.ts.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { stopShores, turns, workingBag } from "./wiki-shore-rig.js";
 import { house, twoHouses } from "./write-road-rig.js";

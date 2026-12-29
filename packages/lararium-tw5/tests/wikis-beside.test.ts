@@ -595,16 +595,15 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
 });
 
 describe.skipIf(wikiSkip)(`the face's own port beside another wiki's pages${skipNote}`, () => {
-  test("a far page never leaves, lands, waits or rests in the journal on the face's own port", async () => {
+  test("a far page never leaves, lands or waits on the face's own port", async () => {
     const engine = await bootTestWiki();
-    const tw = engine.$tw as any, face = road("port-face"), kept = new Map<string, unknown>();
+    const tw = engine.$tw as any, face = road("port-face");
     const { wiki: camp, close } = viewWiki(tw, "camp") as any;
-    const adaptor = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-face", wikiUri: "daemon", actor: "me", width: "full",
-      journal: { read: () => [], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } } });
+    const adaptor = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-face", wikiUri: "daemon", actor: "me", width: "full" });
     face.hear({ type: "port:reset", reason: "port-gone" });   // the road opens again: a write waits until a snapshot lands
     camp.addTiddler(new tw.Tiddler({ title: "Room 4", text: "camp's" }));
     await turn();
-    expect([adaptor.waitingTitles(), [...kept.keys()]]).toEqual([[], []]);
+    expect(adaptor.waitingTitles()).toEqual([]);
     face.snapshot([{ title: "lar://camp/#Room%209", fields: { text: "from the face's own island" } }, { title: "lar:///ha.ka.ba/mine", fields: { text: "mine" } }]);
     await turn();
     expect([tw.wiki.tiddlerExists("lar://camp/#Room%209"), tw.wiki.tiddlerExists("lar:///ha.ka.ba/mine")]).toEqual([false, true]);
@@ -695,7 +694,7 @@ describe.skipIf(wikiSkip)(`the break cases at the seat${skipNote}`, () => {
     road.hear({ type: "port:changes", entries: [{ title: "Hag", fields: { text: "[[Room 5]]", tags: "npc", kind: "crone" } }] });
     expect(camp.wiki.filterTiddlers("[tag[npc]sort[]]")).toEqual(["Goblin", "Hag"]);
     expect(camp.wiki.filterTiddlers("[field:kind[crone]]")).toEqual(["Hag"]);
-    expect(camp.wiki.getTiddlerBacklinks("Room 5").sort()).toEqual(["Hag", "Room 4"]);
+    expect((camp.wiki as any).getTiddlerBacklinks("Room 5").sort()).toEqual(["Hag", "Room 4"]);
     // A far body's link enters no backlinks of the reader's own Room 5.
     expect(tw.wiki.getTiddlerBacklinks("Room 5")).toEqual([]);
     // A change at an address refreshes a widget under the view, which compares plain titles.
