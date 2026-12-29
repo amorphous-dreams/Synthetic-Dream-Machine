@@ -38,13 +38,13 @@ describe.skipIf(gaps.length > 0)("a house over a checkout wakes in its second fa
     ({ sendCustodyFrame: frame } = await import(join(REPO_ROOT, "tools/unlock-test-custody.mjs")) as { sendCustodyFrame: typeof frame });
     lar = await openStaged({ tag: "wakes", found: async (cli, root) => { await foundStagedHearth(cli, root, "steward", ["engineer"]); } });
     if (!(await awaitRendezvous(lar))) throw new Error(`the daemon bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
-  }, 900_000);
+  });
   afterAll(async () => {
     try { await lar?.stop(); } finally {
       if (prior["LAR_BAGS"] === undefined) delete process.env["LAR_BAGS"]; else process.env["LAR_BAGS"] = prior["LAR_BAGS"];
       if (checkout) rmSync(checkout, { recursive: true, force: true });
     }
-  }, 120_000);
+  });
 
   test("RED: after a restart the engineer wakes the house alone, the steward locked: it stands wearing the engineer, reads canon, and a save lands", async () => {
     const { root, port } = lar;
@@ -68,5 +68,5 @@ describe.skipIf(gaps.length > 0)("a house over a checkout wakes in its second fa
     const canon = await lar.cli(["get", "title=lar:///ha.ka.ba/lares/api/noosphere-boot", "json=false"]);
     console.log(`[walk] canon (rc ${canon.code}): ${canon.stdout.slice(0, 200)}${canon.stderr.slice(0, 400)}`);
     expect(canon.code, canon.stderr).toBe(0);
-  }, 600_000);
+  });
 });
