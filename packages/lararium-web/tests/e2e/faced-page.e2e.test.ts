@@ -6,6 +6,8 @@
  *       the ask's button answers a press all the same. The page stands again with the face made.
  *   F2  the herm window answers as the plugin's shadow alone, and a tiddler a person adds rests across a reload.
  *
+ *   N   the worn face's key rests as `$:/status/UserName`; its own draft lists under Drafts with no name, and a key the reader's
+ *       book names draws that name.
  *   F3  a faceless page stands in the herm with a single store; the founded page stands on the face's daemon wiki, and a
  *       reload keeps it there.
  *
@@ -59,6 +61,14 @@ const NOWHERE = "lar:///ha.ka.ba/walk/nobody-holds-this", HERM_STATE = "$:/temp/
 // clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
 const FOREVER = { timeout: 0 };
 
+/** Every write of the page rests at the vessel: its own unsaved mark reads empty, asked after TiddlyWiki told its listeners. */
+const landed = (page: Page, what: string): Promise<unknown> =>
+  page.evaluate(() => new Promise<void>((told) => { setTimeout(told, 0); }))
+    .then(() => page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, { timeout: 60_000 }))
+    .catch(async () => { throw new Error(`${what}: still only in this page: ${JSON.stringify(await page.evaluate(() => (window as unknown as Tw).lares.page.unkept()))}`); });
+/** The page's writes and those of each wiki beside it rest at the vessel. */
+const rested = (page: Page, what: string): Promise<unknown> =>
+  landed(page, what).then(() => page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0, undefined, { timeout: 60_000 }));
 /** A context whose page founds the face `gecko` through the page's own door; the test door answers each ceremony. */
 async function founded(label: string): Promise<{ context: BrowserContext; page: Page; stood: (on?: Page) => Promise<unknown>; asked: Set<string>; faceless: { here: unknown; list: string[]; said: unknown; stores: number } }> {
   const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
@@ -104,11 +114,30 @@ test("F1 · F2 a founding's ask answers a press above the splash; the faced page
   const shadow = await page.evaluate((title) => { const { $tw } = window as unknown as Tw; return { shadow: $tw.wiki.isShadowTiddler(title), own: $tw.wiki.tiddlerExists(title) }; }, WINDOW);
   assert.deepEqual(shadow, { shadow: true, own: false }, "the herm window answers as the plugin's shadow alone");
   await page.evaluate((title) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title, text: "kept" }, $tw.wiki.getCreationFields(), $tw.wiki.getModificationFields())); }, NOTE);
-  await page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  await landed(page, "F2");
   await page.reload();
   await stood();
   assert.equal(await page.evaluate((title) => (window as unknown as Tw).$tw.wiki.getTiddlerText(title), NOTE), "kept", "the typed tiddler rests across a reload");
   assert.equal((await where(page)).here, "daemon", "a reload keeps the face's page");
+  // N: A WORN FACE SIGNS BY ITS KEY, AND THE READER DRAWS NAMES. The face's key rests in `$:/status/UserName`, its own draft lists
+  // under Drafts with no name and no key, and a key the book names draws that name.
+  const FRIEND = "123456789abc";
+  const me = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { name: String($tw.wiki.getTiddlerText("$:/status/UserName") ?? ""), key: $tw.lares.trailKey() }; });
+  assert.match(me.name, /^[0-9a-f]{12}$/, "the worn face's key rests as UserName");
+  assert.equal(me.name, me.key, "and it reads as the key the page's trail wears");
+  await page.evaluate((friend) => { const { $tw } = window as unknown as Tw;
+    for (const fields of [{ title: `$:/lares/names/${friend}`, text: "Tita" }, { title: "Stew", text: "stew" }, { title: "Friends", text: `Ask [[${friend}]].` },
+      { title: `Draft of 'Soup' by ${friend}`, "draft.of": "Soup", "draft.title": "Soup", text: "soup, seasoned" }]) $tw.wiki.addTiddler(new $tw.Tiddler(fields));
+    $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", text: "", list: $tw.utils.stringifyList(["Stew", "Friends"]) })); }, FRIEND);
+  await page.locator(`.tc-story-river .tc-tiddler-frame[data-tiddler-title="Stew"] button[class*="Buttons%2Fedit"]`).first().click();
+  const draft = await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.findDraft("Stew"), undefined, FOREVER).then((handle) => handle.jsonValue());
+  assert.equal(draft, `Draft of 'Stew' by ${me.name}`, "the face's own draft names its key");
+  await page.locator(`[data-tiddler-title="Friends"] .tc-tiddler-body a`, { hasText: "Tita" }).waitFor({ state: "visible", ...FOREVER });
+  await page.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click();
+  await page.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click();
+  await page.locator(".tc-sidebar-lists a.tc-tiddlylink", { hasText: "draft of Stew" }).first().waitFor({ state: "visible", ...FOREVER });
+  const tab = await page.locator(".tc-sidebar-lists").first().innerText();
+  assert.ok(!tab.includes(me.name) && !tab.includes("Soup"), `the tab lists the face's own draft alone, with no key: ${tab}`);
   await context.close();
 });
 
@@ -163,7 +192,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   await shot(page, "t7-editing");
   await drawn.locator('button[class*="Buttons%2Fsave"]').first().click();
   await page.waitForFunction((t) => String((window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.getTiddlerText(t)).includes("A line a person typed."), CANON, FOREVER);
-  await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  await rested(page, "T7");
   assert.match(await drawn.innerText(), /A line a person typed\./, "the frame draws the saved words");
   // T8, second half: the saved page reads edited and its frame says so; the section nobody touched still reads held, so the save
   // rewrote the one title it carried; no field named canon rests in the saved record.
@@ -202,7 +231,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   assert.deepEqual(bags.fresh, [], "a title the page made and has heard no answer for names no bag");
   assert.equal(bags.herm.length, 1); assert.match(bags.herm[0]!, /^lar:\/\/\//, `the herm's page names its bag by address (${bags.herm[0]})`);
   assert.equal(bags.short, 0, "no herm title names a bag by a short word");
-  await page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  await landed(page, "T9");
   const own = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { made: $tw.wiki.filterTiddlers("[[A page for the bag walk]lar.bag[]]"), all: $tw.wiki.filterTiddlers("[all[tiddlers]lar.bag[]]"), short: $tw.wiki.filterTiddlers("[all[tiddlers]] :filter[lar.bag[]!prefix[lar:]]").length }; });
   assert.equal(own.made.length, 1); assert.match(own.made[0]!, /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\//, `the page's own tiddler names its bag by address (${own.made[0]})`);
   assert.equal(own.short, 0, "no title of the daemon wiki names a bag by a short word");
@@ -217,7 +246,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   assert.equal(await page.evaluate((t) => (window as unknown as Tw).$tw.wiki.getTiddlerText(t), SETTING), "the face's choice");
   // T4: an edit of the herm's page leaves on the herm's port.
   await page.evaluate((t) => { const { $tw } = window as unknown as Tw; const herm = $tw.lares.wikis.get("herm").wiki; const held = herm.getTiddler(t); herm.addTiddler(new $tw.Tiddler(held, { text: `${held.fields.text}\n\nA line the walk added.` })); }, CANON);
-  await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  await rested(page, "T4");
   // T6: a second tab opens on the daemon wiki too, and changes a page of the herm beneath it.
   const second = await context.newPage();
   await second.goto(baseUrl);
@@ -274,7 +303,7 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   console.log("[faced-page] t11 offered");
   assert.match(await again.innerText(), /^Show canon's head again$/);
   assert.equal(await page.evaluate((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.tiddlerExists(t), SECTION), false, "the hidden section holds no copy in the herm's store");
-  await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  await rested(page, "T11");
   await page.reload();
   await stood();
   await hermOpen(page);
@@ -299,8 +328,8 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   assert.equal(floorHeld.length, 2, "the daemon wiki holds two pages on the floor for the two deletes");
   const [HIDDEN, PLAIN] = floorHeld as [string, string];
   await page.evaluate(([plain]) => { const { $tw } = window as unknown as Tw; $tw.lares.wikis.get("herm").wiki.deleteTiddler("A page the second tab wrote"); $tw.wiki.deleteTiddler(plain); }, [PLAIN]);
-  const hid = await page.evaluate((t) => (window as unknown as Tw).lares.page.adaptor.raiseKapae(t), HIDDEN);
-  await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  const hid = await page.evaluate((t) => (window as unknown as Tw).$tw.lares.callDoor({ address: "lar:///engine.record.removes", params: { title: t, way: "kapae" } }), HIDDEN);
+  await rested(page, "the deletes");
   await page.reload();
   await stood();
   await hermOpen(page);
@@ -324,8 +353,7 @@ test("C1 four starts beside an open tab leave each document one whole copy at re
   await page.reload();
   await stood();
   await hermOpen(page);
-  const rested = (on: Page) => on.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
-  await rested(page);
+  await rested(page, "C1 start");
   const census = () => page.evaluate(async () => {
     const ask = <T,>(request: IDBRequest<T>) => new Promise<T>((done, fail) => { request.onsuccess = () => done(request.result); request.onerror = () => fail(request.error); });
     const out: Array<{ db: string; store: string; docs: number; chunks: number; bytes: number; wholeCopies: number; mostCopies: number; sample: string }> = [];
@@ -358,9 +386,9 @@ test("C1 four starts beside an open tab leave each document one whole copy at re
     await tab.goto(baseUrl);
     await stood(tab);
     await hermOpen(tab);
-    await rested(tab);
+    await rested(tab, `C1 tab ${start}`);
     await tab.close();
-    await rested(page);
+    await rested(page, `C1 page ${start}`);
     readings.push({ start, stores: await census() });
   }
   for (const { start, stores } of readings) console.log(`[faced-page] copies start=${start} ${JSON.stringify(stores)}`);
