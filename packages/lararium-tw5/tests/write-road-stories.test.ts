@@ -101,6 +101,15 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
 });
 
 describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
+  test("words typed before the page heard its wiki open as a draft beside what stands there; a new page and equal words go as they stand", async () => {
+    const h = await house({ working: [standing, { title: "Same", text: "one" }] });
+    const p = await h.page("p", { early: [{ title: X, text: "typed blind" }, { title: "Same", text: "one" }, { title: "New", text: "first words" }] });
+    await h.idle();
+    expect({ stands: h.held(X, "text"), page: p.text(X), tags: sorted(h.held(X, "tags")), drafts: Object.values(p.drafts(X)), all: Object.keys(p.drafts()).length, fresh: h.held("New", "text"), unsent: p.unsent() })
+      .toEqual({ stands: standing.text, page: standing.text, tags: sorted(standing.tags), drafts: ["typed blind"], all: 1, fresh: "first words", unsent: [] });
+    await h.close();
+  });
+
   test("story 6: a save whose answer got lost goes again and lands once", async () => {
     const h = await house({ working: [standing] }), p = await h.page("p");
     p.road.lose = true;
