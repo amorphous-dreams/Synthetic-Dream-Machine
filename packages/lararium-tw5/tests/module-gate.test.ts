@@ -144,7 +144,7 @@ describe("local module grants", () => {
 vi.mock("../src/tw5-host-bridge.js", () => ({
   normalizeCoreBootBlob: () => undefined,
   verifyCoreBootBlob: () => {},
-  prepareHostBootInstance: async () => ({ instance: { modules: { define: () => undefined } }, isBrowser: false }),
+  prepareHostBootInstance: async () => ({ instance: { hooks: { addHook: () => {} }, modules: { define: () => undefined } }, isBrowser: false }),
   bootWithHostBridge: async (_instance: unknown, _browser: boolean, ready: () => Promise<void>) => ready(),
 }));
 
