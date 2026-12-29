@@ -195,14 +195,17 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
       let answer!: (said: CrossingAnswer) => void; p.answers.push(new Promise((resolve) => { answer = resolve; }));
       await saves(p, SOUP, STEW, { text: "one" });
       const at = (one: Page, title: string) => one.calls.filter(({ params }) => params["title"] === title);
-      expect([at(p, STEW).length, at(p, SOUP).length, p.writes.waiting().includes(SOUP)]).toEqual([1, 0, true]);
-      answer(PUT); await tick();
+      expect([at(p, STEW).length, at(p, SOUP).length, p.writes.waiting().includes(SOUP), tags(p, "My list")]).toEqual([1, 0, true, [SOUP, "mine"]]);
+      answer(PUT); await tick(); await tick();
+      expect(tags(p, "My list"), "links turn once the page landed").toEqual([STEW, "mine"]);
       expect(at(p, SOUP)).toEqual([expect.objectContaining({ word: "put", params: expect.objectContaining({ fields: expect.stringContaining('"forward-to":"Stew"') }) })]);
       const q = await open(); q.answers.push(REFUSED); await saves(q, SOUP, "lar://shore/#Soup", { text: "one" });
-      expect([q.face.getTiddlerText(SOUP), q.calls.some(({ word }) => word === "delete" || word === "rename")]).toEqual(["one", false]);
+      expect([q.face.getTiddlerText(SOUP), q.calls.length, tags(q, "My list")], "turned down, no link moved").toEqual(["one", 1, [SOUP, "mine"]]);
       const r = await open(); await saves(r, SOUP, "lar://nowhere/#Soup", { text: "one" });
-      expect([r.face.getTiddlerText(SOUP), at(r, SOUP)]).toEqual(["one", []]);
-      expect(at(r, "lar://camp/#Menu").map(({ params }) => JSON.parse(params["fields"]!).tags), "a page of a third wiki keeps its whole address").toEqual(["lar://nowhere/#Soup"]);
+      expect([r.face.getTiddlerText(SOUP), r.calls.length, tags(r, "My list")]).toEqual(["one", 0, [SOUP, "mine"]]);
+      const s = await open(); await saves(s, SOUP, "lar://shore/#Soup", { text: "one" }); await tick();
+      expect(tags(s, "My list")).toEqual(["lar://shore/#Soup", "mine"]);
+      expect(at(s, "lar://camp/#Menu").map(({ params }) => JSON.parse(params["fields"]!).tags), "a page of a third wiki keeps its whole address").toEqual(["lar://shore/#Soup"]);
     });
   });
 

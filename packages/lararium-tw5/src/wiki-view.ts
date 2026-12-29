@@ -70,8 +70,8 @@ export interface ViewedWiki {
   isShadowTiddler(title: string): boolean;
   isSystemTiddler(title: string): boolean;
   relinkTiddler?(from: string, to: string, options?: unknown): void;
-  /** Seated by the far writes: whether the wiki that holds the page at this address renames it now, so no link of that wiki turns here. */
-  farRenames?(address: string): boolean;
+  /** Seated by the far writes: whether the links to the far page at this address wait for its new name to land. `turn` turns them. */
+  linksWait?(address: string, turn: () => void): boolean;
   /** Seated by the first view: whether a title rests here for another wiki. */
   restsForAnotherWiki?(title: string): boolean;
   renderTiddler(type: string, title: string, options?: RenderOptions): string;
@@ -219,9 +219,9 @@ export function viewWiki<W extends ViewedWiki = ViewedWiki>(tw: ViewTw<W>, word:
     getCacheForTiddler: <T>(title: string, name: string, make: () => T) => { settle(); return stock.one(title, name, make); },
   });
 
-  // A WIKI TURNS ITS OWN LINKS: where it renames the page itself, its Relink runs there, and the turned pages arrive.
+  // LINKS TURN ONCE THE NEW NAME LANDED. Where this wiki renames the page itself, its own Relink runs there, and the turned pages arrive.
   const relinks = view.relinkTiddler?.bind(view);
-  if (relinks) view.relinkTiddler = (from, to, options) => { if (face.farRenames?.(at(from)) !== true) relinks(from, to, options); };
+  if (relinks) view.relinkTiddler = (from, to, options) => { const turn = (): void => relinks(from, to, options); if (face.linksWait?.(at(from), turn) !== true) turn(); };
 
   // THE FACE SAYS WHAT MOVED BY ADDRESS; the view tells its own widgets by title, in the write's own turn, so its change count rises there as a
   // plain store's does: a port reads that count to tell what it landed from what a hand wrote. A shadow or a reader's title crosses as a shadow change.

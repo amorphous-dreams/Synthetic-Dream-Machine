@@ -21,7 +21,7 @@
  * every link it holds, takes the sections along and leaves a forwarder. The links of this face's own pages turn once that landed. A rename
  * turned down leaves the page at its first name with the hand's words in it.
  *
- * NO WIKI RENAMES A PAGE INTO ANOTHER WIKI, NOR ONTO A STANDING ONE. There the new page gets saved, and the first one's delete waits until that landed.
+ * NO WIKI RENAMES A PAGE INTO ANOTHER WIKI, NOR ONTO A STANDING ONE. There the new page gets saved; the first one's delete, and every link to it, waits until that landed.
  *
  * DAM: no clock; one listener on the face's store and two on TiddlyWiki's hooks, all removed by `close`.
  */
@@ -94,6 +94,8 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   const views = (): ReadonlyArray<{ readonly word: string; readonly wiki: ViewedWiki }> => (tw as unknown as Hooked).lares?.wikis?.list() ?? [];
   /** The renames TiddlyWiki named in this turn: the address a page leaves, and the one it takes. */
   const named = new Map<string, { readonly to: string; readonly by: "its wiki" | "a save" }>();
+  /** The links that turn once the page saved at this address landed, each as TiddlyWiki asked for it. */
+  const links = new Map<string, Array<() => void>>();
   /** TiddlyWiki renames `before` to what `next` says: hear which far page that means. */
   const hears = <T extends { readonly fields: Loose }>(next: T, before: { readonly fields: Loose } | undefined, from: string): T => {
     const to = String(next.fields["title"] ?? "").trim();
@@ -144,7 +146,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
       return;
     }
     draft(address, road, why);
-    roads.delete(address);
+    roads.delete(address); links.delete(address);
     back(address, road.word);
     for (const [left, waits] of [...roads]) {
       if (!waits.after?.has(address)) continue;
@@ -162,6 +164,9 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   };
   /** A page landed: what waited for it alone goes now. */
   const lets = (address: string): void => {
+    const turns = links.get(address) ?? [];
+    links.delete(address);
+    for (const turn of turns) turn();
     for (const [left, leave] of [...roads]) {
       if (!leave.after?.delete(address) || leave.after.size > 0) continue;
       delete leave.after;
@@ -301,9 +306,13 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     }
   };
   face.addEventListener("change", onChange);
-  face.farRenames = (address) => named.get(address)?.by === "its wiki";
+  face.linksWait = (address, turn) => {
+    const pair = named.get(address);
+    if (pair?.by === "a save") links.set(pair.to, [...links.get(pair.to) ?? [], turn]);
+    return pair !== undefined;
+  };
   const own = face.relinkTiddler?.bind(face);
-  if (own) face.relinkTiddler = (from, to, asked) => { if (face.farRenames!(from) !== true) own(from, to, asked); };
+  if (own) face.relinkTiddler = (from, to, asked) => { const turn = (): void => own(from, to, asked); if (!face.linksWait!(from, turn)) turn(); };
   const { hooks } = tw as unknown as Hooked;
   const saves: Hear = (next, was) => hears(next, was, String(was?.fields["draft.of"] ?? "").trim()), renamesOne: Hear = (next, was) => hears(next, was, String(was?.fields["title"] ?? ""));
   hooks?.addHook("th-saving-tiddler", saves); hooks?.addHook("th-renaming-tiddler", renamesOne);
