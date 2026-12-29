@@ -6,7 +6,7 @@
  * recipe a reader runs). Each vessel runs a replica of that island as its own causal island, as of its last sync.
  *
  * THE KEY DERIVES FROM THE GROUP, NEVER FROM THE RECIPE FINGERPRINT. The fingerprint moves whenever the stack below canon moves,
- * which suits layer sharing (two stacks, two `draft`/`personal` layers) and would rename an island at every recipe edit. So the
+ * which suits layer sharing (two stacks, two `personal` layers) and would rename an island at every recipe edit. So the
  * fingerprint keeps guarding which replicas share a layer, and the island's stable key reads `sha256(ISLAND_KEY_DOMAIN, group kind, group
  * id, space slug)`: the same group running the same space names one island across every device and every recipe edit.
  *

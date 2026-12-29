@@ -54,7 +54,6 @@ export interface IslandGrants {
   wikiUrl?:     string | null;
   /** Keyhive-bound sovereign slots (daemon resolveBinding grants). */
   personalUrl?: string | null;
-  draftUrl?:    string | null;
   /** working — the SAVED live write layer (PersonaGroup×fingerprint-bound, like
    *  personal); normal edits route here, canon publishes on a promotion MOVE. */
   workingUrl?:  string | null;

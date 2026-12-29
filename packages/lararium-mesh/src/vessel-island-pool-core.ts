@@ -206,7 +206,7 @@ interface ActivationPlan {
 
 /** The documents a hat's mount names as that hat's own: its slot layers and its daemon canon. */
 const hatDocsOf = (grants: Partial<IslandGrants>, named = false): string[] =>
-  [grants.workingUrl, grants.draftUrl, grants.personalUrl, grants.canonUrl, ...(named ? [grants.wikiUrl, grants.faceCatalogUrl] : [])].flatMap((url) => documentIdOfUrl(url) ?? []);
+  [grants.workingUrl, grants.personalUrl, grants.canonUrl, ...(named ? [grants.wikiUrl, grants.faceCatalogUrl] : [])].flatMap((url) => documentIdOfUrl(url) ?? []);
 
 interface ColdSlot {
   temperature: "anu";
@@ -223,7 +223,7 @@ export type DiskMirrorGrant = readonly {
   sourcedRoots?: Readonly<Record<string, string>>; consentSlugs?: readonly string[]; tempLayer?: boolean;
   /** A wiki's WORKING grant: the operator's workspace dir per slug (`/lar/workspaces/<name>`), where its share tiddler names one. */
   workspaceRoots?: Readonly<Record<string, string>>;
-  /** A FACE-ROOTED grant (a wiki's personal layer, its drafts, its temp layer): the face root's folder of the face the composition
+  /** A FACE-ROOTED grant (a wiki's personal layer, its temp layer): the face root's folder of the face the composition
    *  wears (its pet-name segment, `faces/<pet name>`), read at each mount, under the grant's `mirrorRoot` (`<root>/faces`);
    *  none: no mirror. */
   faceFolder?: () => string | null;
@@ -260,10 +260,10 @@ export type DiskMirrorGrant = readonly {
  *
  *  A `temp` slot entry projects the wiki's user temp layer and yields only for a slug its `consentSlugs` names (the
  *  operator's consent tiddler, keyed by slug); the resolved entry carries `tempLayer`, so the projector bars the layer's
- *  internal volatile titles by namespace. A temp or draft entry holds one face's hand, so a FACE-ROOTED one (`faceFolder`)
- *  lands in the writing face's root (`faces/<pet name>/<realm>/wikis/{slug}/temp`, `…/draft`), never under the
+ *  internal volatile titles by namespace. A temp entry holds one face's hand, so a FACE-ROOTED one (`faceFolder`)
+ *  lands in the writing face's root (`faces/<pet name>/<realm>/wikis/{slug}/temp`), never under the
  *  shared `wikis/{slug}/`; with no face worn it yields no mirror. A wiki whose layers the place holds (`placeRoot`, the herm)
- *  lands both in its realm's own root instead, under every face and under none.
+ *  lands them in its realm's own root instead, under every face and under none.
  *
  *  A wiki's WORKING slot rests in its realm working layer (cabal-realm#/the-working-layer), and its grant may name a workspace for the
  *  slug (`workspaceRoots`): a shared wiki's workspace mirror then roots there. ONE FOLDER ANSWERS A WORKING LAYER, whichever
@@ -313,11 +313,11 @@ export function resolveDiskMirrors(
       const { sourcedRoots: _sourced, consentSlugs: _consent, workspaceRoots: _workspaces, faceFolder: _face, faceRealm: _faceRealm, placeRoot: _place, realmBase: _realm, folderOf: _folder, ...held } = g;
       if (g.faceFolder !== undefined) {
         const place = g.placeRoot?.(wikiSlug);
-        const at = place ? `${place}/${g.wikiSlot === "draft" ? "recovery" : g.wikiSlot}/${wikiSlug}` : `${g.mirrorRoot}/${g.faceFolder()}/${g.faceRealm!(wikiSlug)}/wikis/${wikiSlug}/${g.wikiSlot}`;
+        const at = place ? `${place}/${g.wikiSlot}/${wikiSlug}` : `${g.mirrorRoot}/${g.faceFolder()}/${g.faceRealm!(wikiSlug)}/wikis/${wikiSlug}/${g.wikiSlot}`;
         return { ...held, bagId: perWikiBag(g), mirrorRoot: at, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) };
       }
       if (g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) return { ...held, bagId: perWikiBag(g), mirrorRoot: g.workspaceRoots![wikiSlug]! };
-      const leaf = g.wikiSlot === "temp" ? "/temp" : g.wikiSlot === "draft" ? "/recovery" : "";
+      const leaf = g.wikiSlot === "temp" ? "/temp" : "";
       return (g.selfCanon || g.wikiSlot)
         ? { ...held, bagId: perWikiBag(g), mirrorRoot: `${base}/${g.folderOf?.(wikiSlug) ?? wikiSlug}${leaf}`, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) }
         : g.perWikiSlug
@@ -426,7 +426,7 @@ const specMoved = (a: WikiMountSpec | undefined, b: WikiMountSpec): string => {
   return [...words, ...(a.coreHash === b.coreHash ? [] : ["engine changed"]), ...(mirrors(a) === mirrors(b) ? [] : ["mirrors changed"])].join(", ");
 };
 /** What a standing wiki takes in place: its slot layers, and the lit face's catalog, since a herm wakes before any face lights. */
-const GAINABLE = ["workingUrl", "draftUrl", "personalUrl", "faceCatalogUrl"] as const;
+const GAINABLE = ["workingUrl", "personalUrl", "faceCatalogUrl"] as const;
 /** What `next` adds to a mount it otherwise equals, or null where anything else moved (another face's catalog mounts again). */
 const layersGained = (stood: WikiMountSpec | undefined, next: WikiMountSpec): Partial<IslandGrants> | null => {
   if (stood === undefined) return null;

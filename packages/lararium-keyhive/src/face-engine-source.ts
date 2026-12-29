@@ -109,7 +109,7 @@ export async function composeCrossFaceViewSource(deps: CrossFaceViewDeps): Promi
 }
 
 /** The binding kinds the resolver writes for a PRIVATE slot kind (`resolve-binding` `BindingKind`: `<kind>-binding`). */
-const PRIVATE_BINDING_KINDS: ReadonlySet<string> = new Set([...PRIVATE_SLOT_KINDS].map((kind): BindingKind => `${kind as "personal" | "draft"}-binding`));
+const PRIVATE_BINDING_KINDS: ReadonlySet<string> = new Set([...PRIVATE_SLOT_KINDS].map((kind): BindingKind => `${kind as "personal"}-binding`));
 
 /** Where the documents a private slot names rest on this island. */
 export interface CrossFacePrivateDocsDeps {
@@ -132,10 +132,10 @@ export interface CrossFacePrivateDocs {
 }
 
 /**
- * THE DOCUMENTS A VISIT NEVER COMPOSES: every document a PRIVATE slot names here. Each lit face's daemon draft
- * document (the worn face's as its island mounted it, every face's at the address its private name computes), and each personal or
- * draft binding the daemon document records for any wiki: a binding entry's `kind`, or a mint entry's `binding-kind`, read as the
- * resolver writes them (`BindingKind`: `personal-binding`, `draft-binding`).
+ * THE DOCUMENTS A VISIT NEVER COMPOSES: every document a PRIVATE slot names here. Each lit face's private daemon
+ * layer (the worn face's as its island mounted it, every face's at the address its private name computes), and each personal
+ * binding the daemon document records for any wiki: a binding entry's `kind`, or a mint entry's `binding-kind`, read as the
+ * resolver writes them (`BindingKind`: `personal-binding`).
  * IT FAILS CLOSED (`unread`): a deny set that cannot read a source (no daemon store), or
  * that meets a private record naming no document it can read (a face whose private name this island lacks, or a binding whose url names none), cannot vouch that a
  * binding stands outside every private layer, so the view refuses (`composeCrossFaceView`, `cross-face-private-unread`).
@@ -152,7 +152,7 @@ export async function crossFacePrivateDocs(deps: CrossFacePrivateDocsDeps): Prom
   };
   const kinds = [...PRIVATE_SLOT_KINDS].filter((kind) => isPrivateBag(wikiSlotUri("daemon", kind)));
   for (const kind of kinds) add(deps.mounted(wikiSlotUri("daemon", kind))?.documentId);
-  for (const face of deps.faces) for (const kind of kinds) named(`face h${face.handleIndex}'s daemon ${kind} layer`, deps.layer(face.handleIndex, kind as "personal" | "draft"));
+  for (const face of deps.faces) for (const kind of kinds) named(`face h${face.handleIndex}'s daemon ${kind} layer`, deps.layer(face.handleIndex, kind as "personal"));
   if (deps.daemon === null) unread.push("the daemon document (each wiki's slot bindings)");
   else {
     for (const title of await deps.daemon.listVisible()) {

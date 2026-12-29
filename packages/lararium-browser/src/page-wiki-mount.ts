@@ -48,8 +48,8 @@ export class PageWikiRefused extends Error {
 
 /** The recipe one face's page mounts: its layers, its canon and the floor, and nothing the page may not open. */
 export async function pageWikiRecipe(ports: PageWikiPorts, face: PageWikiFace): Promise<SurfaceRecipe> {
-  const { personalUrl, draftUrl, workingUrl, hat } = await (face.layers?.() ?? resolveSlotDocs(ports.binding, { wikiSlug: face.wiki, wikiUrl: face.wikiUrl }));
-  const layers: Record<string, string | null> = { personal: personalUrl, draft: draftUrl, working: workingUrl };
+  const { personalUrl, workingUrl, hat } = await (face.layers?.() ?? resolveSlotDocs(ports.binding, { wikiSlug: face.wiki, wikiUrl: face.wikiUrl }));
+  const layers: Record<string, string | null> = { personal: personalUrl, working: workingUrl };
   // A PAGE WITH NO WORKING LAYER SAVES NOWHERE, so it stands no wiki at all.
   if (workingUrl === null) throw new PageWikiRefused("working-layer-absent", `this vessel holds no working layer of ${face.slug} for this page yet`);
   const canon = hat?.canonBag && hat.canonUrl ? { bag: hat.canonBag, url: hat.canonUrl } : face.canon;

@@ -326,8 +326,8 @@ export function parseMeshScale(s: string | null | undefined): MeshScale | undefi
   return typeof s === "string" && (MESH_SCALES as readonly string[]).includes(s) ? (s as MeshScale) : undefined;
 }
 
-// The wiki canon/draft URI builders live in wiki-recipe.ts (wikiBagUri /
-// wikiDraftBagUri). The bag/wiki/cid minters they build on sit above the Content
+// The wiki canon and slot URI builders live in wiki-recipe.ts (wikiBagUri /
+// wikiSlotUri). The bag/wiki/cid minters they build on sit above the Content
 // plane consts (those consts call bagUri at module-init, so the minters precede them).
 
 // ── Daemon bag + Persona bag ─────────────────────────────────────────────────
@@ -540,15 +540,14 @@ export function handleIndexFromSelfTiddlerUri(title: string): number | null {
   return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
-// ── personal / draft binding tiddler prefixes ───────────────────────────
+// ── personal binding tiddler prefix ─────────────────────────────────────
 // The (PersonaGroup × recipe-fingerprint) → docUrl bindings live as tiddlers
-// under these prefixes in one vessel's daemon document (`DAEMON_BAG_ID`), which no other device receives.
-// One fingerprint produces a personal and a draft binding that share a lifecycle. A FACE's binding tiddler rides at
+// under this prefix in one vessel's daemon document (`DAEMON_BAG_ID`), which no other device receives.
+// A FACE's binding tiddler rides at
 // `${PREFIX}/${group}/${fingerprintHex}` and the faceless floor's at `${PREFIX}/${fingerprintHex}` (`slotBindingKey`);
 // its `text` carries the bound URL.
 // Canon: lar:///ha.ka.ba/lararium/api/personal-slot#/core-claim
 export const PERSONAL_BINDINGS_PREFIX = `${PERSONA_NAMESPACE}/personal-bindings`;
-export const DRAFT_BINDINGS_PREFIX    = `${PERSONA_NAMESPACE}/draft-bindings`;
 
 /**
  * The title of one (PersonaGroup × recipe-fingerprint) binding tiddler. The daemon document serves every face a vessel holds and
@@ -566,7 +565,7 @@ export function slotBindingKey(prefix: string, fingerprint: string, group?: stri
 /**
  * Vessel-wide system bag URIs. These exist once per vessel and serve all wikis.
  *
- * Per-wiki recipe slots (`temp`, `draft`, `@<wiki-slug>`, library bags) live
+ * Per-wiki recipe slots (`temp`, `personal`, `working`, library bags) live
  * in `wiki-recipe.ts` — slot URIs in the same lar:///ha.ka.ba/bags/<name>
  * namespace. Structural slots arrive as typed IslandGrants on the manifest;
  * the live `lararium` document rests in the Kahu realm (the realm's standing registration names it, no

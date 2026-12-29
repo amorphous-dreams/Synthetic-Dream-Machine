@@ -39,7 +39,7 @@ export const DOC_REF_KINDS = [
   "catalog",       // the catalog pointer, or an entry of the catalog document
   "slot",          // a slot pointer entry (`…/wikis/<slug>/<kind>`, `daemon-slot/…`)
   "binding-mint",  // a binding-mint entry of the daemon document (`…-minted/…`)
-  "binding",       // a personal or draft binding entry
+  "binding",       // a personal binding entry
   "keyhive-bag",   // a keyhive bag-doc entry (`lar:///ha.ka.ba/keyhive/bag-doc/…`)
   "derived",       // a derived address the composition computed (`deterministicDocUrl`)
   "pointer",       // a pointer the composition reads back (the bootstrap's daemon document, and kin)
@@ -187,7 +187,7 @@ const SLOT_TITLE = /\/wikis\/[^/]+\/[^/]+$|daemon-slot\//;
 export function refKindOf(role: string | undefined, title: string, fields: Readonly<Record<string, unknown>>): DocRefKind {
   const kind = typeof fields["kind"] === "string" ? fields["kind"] : "";
   if (kind === "binding-mint" || title.includes("-minted/")) return "binding-mint";
-  if (kind === "personal-binding" || kind === "draft-binding") return "binding";
+  if (kind === "personal-binding") return "binding";
   if (title.startsWith(KEYHIVE_BAG_DOC)) return "keyhive-bag";
   if (SLOT_TITLE.test(title) || kind.endsWith("slot")) return "slot";
   if (role === "catalog") return "catalog";

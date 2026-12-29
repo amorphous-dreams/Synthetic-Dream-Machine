@@ -35,10 +35,10 @@ export class SessionViewError extends Error {}
 
 /**
  * The layer a facet document stands in. `oracle` names the system floor; `library` a bag a recipe composes;
- * `canon` the wiki's own bag; `working`, `personal` and `draft` the wiki's live layers; `plane` one of the
+ * `canon` the wiki's own bag; `working` and `personal` the wiki's live layers; `plane` one of the
  * face's own planes.
  */
-export const FACET_LAYERS = ["floor", "library", "canon", "working", "personal", "draft", "plane"] as const;
+export const FACET_LAYERS = ["floor", "library", "canon", "working", "personal", "plane"] as const;
 export type FacetLayer = (typeof FACET_LAYERS)[number];
 
 /** The four things the view gates. */
@@ -48,12 +48,12 @@ export type ViewVerb = (typeof VIEW_VERBS)[number];
 /**
  * THE ONE WRITE TABLE: the layers each profile may write. No profile writes `oracle`, `library` or `canon`:
  * those reach a session read-only. A seat writes the working layer alone; the watcher ingests into the
- * working layer and surfaces drafts.
+ * working layer, where the drafts it surfaces rest too.
  */
 const WRITE_LAYERS: Readonly<Record<CapabilityProfile, ReadonlySet<FacetLayer>>> = Object.freeze({
-  face:   new Set<FacetLayer>(["working", "personal", "draft", "plane"]),
-  verb:   new Set<FacetLayer>(["working", "personal", "draft", "plane"]),
-  ingest: new Set<FacetLayer>(["working", "draft"]),
+  face:   new Set<FacetLayer>(["working", "personal", "plane"]),
+  verb:   new Set<FacetLayer>(["working", "personal", "plane"]),
+  ingest: new Set<FacetLayer>(["working"]),
   seat:   new Set<FacetLayer>(["working"]),
 });
 /** The layers some profile may write: a write to any other layer refuses as `read-only-layer` for every hand. */

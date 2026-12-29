@@ -8,9 +8,8 @@
  * Recipe expansion (top wins; laid, seeded, booted, then mounted) — per-wiki live
  * layers above, canon + libraries + floor below:
  *   wikis/{slug}/temp     (volatile per-island)
- *   wikis/{slug}/draft    (CRDT, drafts)
  *   wikis/{slug}/personal (CRDT, cross-device view state)
- *   wikis/{slug}/working  (CRDT, operator's saved edits route here)
+ *   wikis/{slug}/working  (CRDT, operator's edits route here, drafts beside their pages)
  *   bags/{slug}           (CRDT, the wiki's canon; read-only, promotion target)
  *   libraryBags            (CRDT, optional content libraries: the lararium and lares bags)
  *   oracle                 (CRDT, engine core + plugins — the universal floor)

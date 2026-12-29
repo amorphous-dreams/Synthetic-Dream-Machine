@@ -18,7 +18,7 @@ import {
   makeDaemonBehavior, makeWhereReactor, makeListWikisReactor,
   registerActionReactors, makeOverrideBasesReactor, makeTw5Deserializer,
   makeCatalogAccessor, findOrThrow,
-  makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
+  makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor,
   makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
   makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor,
   makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, addressBookFor, foldedDoorArgs, type FaceWikis, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS, coveredMsgOf,
@@ -382,7 +382,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     } } : {}),
   });
   const { asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, daemonLayerOf, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
-    announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, faceComposed } = bindings;
+    announced, floorOf, slotDocsOf, seatWatchOf, standSeat, seatOver, faceComposed } = bindings;
 
   // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
   const kahuReachOf = (ctx: IslandContext) => kahuReachSourceOf({
@@ -739,7 +739,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * A WIKI THAT ANSWERS IN THIS ISLAND STANDS IN ITS OWN ENGINE (`wiki-engine`): the herm, the forge, the TW5 docs, a visited wiki, and
    * every wiki where the vessel wakes no island for a door (`atHome` names the rest). Each engine stands
    * composed on its first ask over that wiki's recipe as the worn face sees it (canon by reference, the shared working layer,
-   * its own personal and draft layers) through the meme door's own reaches, booted from the island's own boot set, and closed
+   * its own personal layer) through the meme door's own reaches, booted from the island's own boot set, and closed
    * when cold. The mount never changes on this island, so the engines answer its face alone; each engine's floor follows the
    * island's live floor swap.
    */
@@ -767,7 +767,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /**
    * A LIT FACE'S NAMED WIKI RECEIVES A VISIT (`B@notes/x`, the prefix naming no asker): the wiki composes under THAT face's own
    * catalog half (its recipe and canon reaches) and the layer it stands in, never the worn face's. Every face owns a working
-   * layer of every wiki but the place's own (`cross-face-wiki-unseated` there), and its personal and draft layers never lay (`cross-face-private`). Where this house cannot open the face's catalog
+   * layer of every wiki but the place's own (`cross-face-wiki-unseated` there), and its personal layer never lays (`cross-face-private`). Where this house cannot open the face's catalog
    * half or compose the wiki, `cross-face-wiki-unreached` names that gap, which says nothing of what the face holds.
    * The engine lays read-only, opens the catalog half for reading alone (nothing writes it), and closes with the face.
    */
@@ -852,7 +852,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const reaches = reachesOf(ctx, catalogUrl);
       const source = await composeWikiEngineSource({
         recipeOf: reaches.recipeOf ?? (async () => null),
-        // Only the shared working layer lays, the one this face stands in; the personal and draft layers answer none.
+        // Only the shared working layer lays, the one this face stands in; the personal layer answers none.
         slotStore: async (_slug, kind, bag) => {
           if (kind !== "working") return null;
           const handle = await openVisitedWorkingLayer({
@@ -868,7 +868,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         boot: (recipe) => bootForRecipe(ctx, recipePlugins, recipe),
       }, slug, { mint: false });
       if (source === null) return null;
-      // PRIVATE BY DOCUMENT, as the daemon wiki's view: no binding stands on a document a lit face's personal or draft layer names.
+      // PRIVATE BY DOCUMENT, as the daemon wiki's view: no binding stands on a document a lit face's personal layer names.
       const guard = await crossFacePrivateDocs({
         faces: [...(asLit(daemonAuth) ? [asLit(daemonAuth)!] : []), ...litSiblingFaces()],
         mounted: (slot) => ctx.handles.get(slot) ?? null,
@@ -924,10 +924,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return recipe !== undefined && !storedDeleted(recipe as never) && !wasHanded(recipe as never);
   };
   /**
-   * THE DAEMON WIKI'S THREE LAYERS, each at the address the worn face's private name computes (`SlotDocResolver`), or the floor's own
+   * THE DAEMON WIKI'S TWO LAYERS, each at the address the worn face's private name computes (`SlotDocResolver`), or the floor's own
    * with no face. The daemon island mounts them over its composition once custody stands: the working layer its saves land in
-   * (`defaultWritableSlot`) first, so a stand that fails names the layer the words need. TW5's own routing writes each `Draft of …` to the draft layer and
-   * the face layout's story list to the personal one (`current-wiki-draft`, `current-wiki-personal`).
+   * (`defaultWritableSlot`) first, so a stand that fails names the layer the words need. The routing writes a draft beside
+   * its page and the face layout's story list to the personal layer (`current-wiki-personal`).
    *
    * A FLOOR THAT CANNOT SEAL FAILS CLOSED: a floor whose rest key does not stand (a locked hearth, a herm) names no document and mints
    * none, and a face's layer waits the same way on a home the vessel cannot open. The layer then rests in this island's memory
@@ -935,7 +935,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    */
   const attachDaemonLayers = async (ctx: IslandContext): Promise<void> => {
     const slug = ctx.recipe.wikiSlug;
-    for (const kind of ["working", "personal", "draft"] as const) {
+    for (const kind of ["working", "personal"] as const) {
       const bag = wikiSlotUri(slug, kind);
       try {
         if (ctx.composite.hasBag(bag)) continue;
@@ -1712,8 +1712,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // Every other daemon verb reaches USER registry data in the catalog plane (wiki oracles,
       // recipes) via the accessor over ctx.repo/ctx.catalogUrl — access≠load. The daemon
       // recipe NEVER loads the catalog registry as tiddlers. All ride the verify-then-delegate gate.
-      // vesselDid mints through `didFromVerifyingKey` wherever a draft key derives, so those keys never drift —
-      // the PLACE is what asks, never the persona root.
       if (ctx.catalogUrl) {
         const catalog = makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl);
         // The oracle accessor supplies default system recipes; the catalog supplies their document pointers.
@@ -1729,7 +1727,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           ...(sysPlane ? { floor: sysPlane } : {}),
           rootDir:     "",
           vesselDid: async () => didFromVerifyingKey(wornHand().key),
-          resolveDraftDoc: (slug: string) => slotDocsOf(ctx).draft(slug),
         };
         // The wiki-minting and composing verbs write under the face's reach, so a floor refuses them by
         // naming the lift, as it does the ACTION verbs.
@@ -1769,7 +1766,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             ...wikiMintOpts,
             // A face's canon document begins in the face's own home, as its layers do: the place's home crosses to no other device of the face.
             ...(beside === null || key === null ? wornCanonHome(ctx) : {
-              catalog: beside.catalog, vesselDid: async () => didFromVerifyingKey(key), resolveDraftDoc: (slug: string) => hatSlotsOf(ctx, beside.lit).draft(slug),
+              catalog: beside.catalog, vesselDid: async () => didFromVerifyingKey(key),
               ...canonHomeAt(ctx, key, () => beside.lit.faceAddressSecret),
             }),
           })(args, vctx) as { slug?: unknown; status?: unknown; houseCanon?: unknown };
@@ -1822,7 +1819,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             }),
           })(args, vctx);
         } : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog entries) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
-        registry.register("prune-stale", underFace("prune-stale", makePruneStaleReactor(wikiMintOpts)));
         const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
         registry.register("list-wikis", async (args, vctx) => {
           const beside = besideTheSeat(vctx);

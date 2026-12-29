@@ -130,7 +130,7 @@ export interface DaemonBehaviorOptions {
    */
   lineageOf?: (presenter: string, bound: boolean) => string | null;
   /**
-   * Resolve (or mint+delegate) the personal/draft binding pair island-side —
+   * Resolve (or mint+delegate) the personal/working binding pair island-side —
    * the mint needs keyhive + the island Repo. The platform entry supplies this
    * closing over the booted keyhive; it calls `resolveOrMintBinding` with
    * `ctx.repo` + `ctx.composite`. Opaque so tw5 stays keyhive-free.
@@ -224,7 +224,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     }
     opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug)
       .then((r) => post(mkDaemonResolveBindingResult({
-        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(r.draftUrl ? { draftUrl: r.draftUrl } : {}), ...(!r.personalUrl || !r.draftUrl ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
+        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(!r.personalUrl ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
         // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
         ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
         ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),

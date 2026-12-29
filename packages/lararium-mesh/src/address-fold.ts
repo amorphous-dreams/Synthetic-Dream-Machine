@@ -148,7 +148,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // THE PREFIX ALWAYS HOLDS A REALM, and a daemon face reads as a realm inside the house, so its pet name stands in that slot (the operator, 2026-12-19).
   // ANOTHER FACE'S REALM IS A VISIT (lar:///ha.ka.ba/memory/forge/design/lit-faces; faces-are-one-human): every face belongs to one human,
   // a lit face answers and a dark one refuses. The fold hands the standing cross-face reactor its own form (`target=h<N>`), whose laws
-  // hold unchanged: the face's own engine answers, its personal and draft layers refuse, a write asks that face.
+  // hold unchanged: the face's own engine answers, its personal layers refuse, a write asks that face.
   // WHO@ NAMES THE SEAT (lar:///ha.ka.ba/memory/rulings/the-prefix-names-the-realm-who-names-the-seat): the prefix names a realm and never an
   // asker; who@ names the face whose seat and names the ask uses, and a blank who means the worn face. Naming a seat never grants it: a
   // lit face answers through the standing visit, a dark one refuses, and the house's own check of that seat stands at the door.

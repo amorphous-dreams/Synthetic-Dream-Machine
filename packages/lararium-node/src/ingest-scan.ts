@@ -202,7 +202,7 @@ export interface MirrorDirs { readonly bags: string; readonly wikis: string; rea
  *
  * A FACE ROOT (`<root>/faces/<pet name>/`) reads as its own planes: the root holds the `wiki` and `canon`
  * folders, and each realm folder holds that face's `personal` layer per wiki
- * (`<realm>/wikis/<slug>/personal`) and its `draft` layer beside it. A `temp` layer never reads back. Every plane
+ * (`<realm>/wikis/<slug>/personal`). A `temp` layer never reads back. Every plane
  * reads through the projector's siting run backward (`siteMirrorFile`), so a plain-title file derives its title as a loci
  * carrier derives its address; `tree` lends rule 0, the base at the path.
  */
@@ -1673,7 +1673,7 @@ type PoolWavePlane = typeof POOL_WAVE_PLANES[number];
  * whose records moved too, conflict, and those go to the disk shore's look (`sense`), where the keyed alert rises and a person
  * settles each (`lares shore`; W4 merges a both-moved carrier per slot). A vanished file tombstones nothing: it stays in the
  * vanished set (a later arrival of its bytes re-links it, paired by content), and the shore's whole look sees it pending. A
- * private layer's file (`personal`, `draft`) rides its own wiki's island; a plane no mirror grants and a body that rides a pointer (the vessel
+ * private layer's file (`personal`) rides its own wiki's island; a plane no mirror grants and a body that rides a pointer (the vessel
  * stages no CAS blob) take the shore's look too.
  *
  * The catch-up reads every file of each granted plane through the same wave (the `liveLay` read of the whole pool), then asks
@@ -1826,8 +1826,8 @@ async function folderWave(
   };
 }
 
-/** A private layer whose files read back into the wiki: what a face keeps, and what it left half written. A temp layer never does. */
-const poursBack = (at: FacePrivatePlace): boolean => at.layer !== TEMP_LAYER_DIR;
+/** The private layer whose files read back into the wiki. A temp layer never does, and an older house's `draft/` empties into `personal/` first (`settleFaceFolders`). */
+const poursBack = (at: FacePrivatePlace): at is FacePrivatePlace & { readonly layer: "personal" } => at.layer === "personal";
 
 export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave" | "waitingFor"> {
   const log = o.log ?? (() => {});
@@ -1841,8 +1841,8 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     vanished.get(plane)!, touched, { submit: o.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(o.base ? { base: o.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
   );
 
-  // EACH PRIVATE LAYER POURS IN ITS OWN WIKI'S ISLAND: `<realm>/wikis/<slug>/{personal,draft}/` lands in that wiki's layer of the same
-  // word, so an unfinished edit comes back to the editor as the page beside it does (its `draft.of` and `draft.title` ride as fields), its vanished
+  // EACH PRIVATE LAYER POURS IN ITS OWN WIKI'S ISLAND: `<realm>/wikis/<slug>/personal/` lands in that wiki's personal
+  // layer, so an unfinished edit resting there comes back to the editor as a page does (its `draft.of` and `draft.title` ride as fields), its vanished
   // carriers kept per slug, and what it owes goes to that wiki's own shore.
   const privateGone = new Map<string, Map<string, { syncedHash: string; file: string }>>();
   const placeOf = new Map<string, FacePrivatePlace>();
@@ -1853,7 +1853,7 @@ export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catc
     privateGone.set(rel, gone);
     // The daemon wiki runs in the daemon island, so its wave names no wiki to be carried into.
     return folderWave(
-      { dir: join(o.pool, rel), bag: wikiSlotUri(slug, at.layer), ...(slug === "daemon" ? {} : { wiki: slug }), site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
+      { dir: join(o.pool, rel), bag: wikiSlotUri(slug, "personal"), ...(slug === "daemon" ? {} : { wiki: slug }), site: (file, tree) => siteFaceFile(o.pool, file, tree), label: `${rel}/` },
       gone, touched, { submit: ports.submit, did: o.did, ...(o.tree ? { tree: o.tree } : {}), ...(ports.base ? { base: ports.base } : {}), ...(o.heads ? { heads: o.heads } : {}), log },
     );
   };

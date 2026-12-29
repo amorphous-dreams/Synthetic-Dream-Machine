@@ -179,7 +179,6 @@ export function namedBagMirror(
  *     wikis/daemon/      the face's daemon working layer (`daemon` the house's reserved slug), its temp layer at `temp/` inside
  *     bags/daemon/       the face's daemon canon (`bags/daemon-<F>`: the BAG keeps its relation, the folder never does)
  *     <realm>/wikis/<slug>/personal/   the face's personal layer over a wiki that realm holds (an overlay, never a copy of the working layer)
- *     <realm>/wikis/<slug>/draft/      the face's unsaved drafts there
  *     <realm>/wikis/<slug>/temp/       that wiki's consented temp layer
  *
  * A PRIVATE LAYER NAMES ITS REALM (operator, 2026-12-28): two realms may each hold a wiki of one name, so a face's own layers over a
@@ -216,7 +215,8 @@ export const FACE_PLANES = {
   wiki: `${ENTITY_SHELVES.wikis}/${DAEMON_SHELF_SLUG}`,
   canon: `${ENTITY_SHELVES.bags}/${DAEMON_SHELF_SLUG}`,
 } as const;
-/** The layers a face keeps for itself over a wiki a realm holds, each the last folder of its path. */
+/** The folders a face root holds over a wiki a realm holds, each the last folder of its path. `draft` names an older house's folder
+ *  alone: no layer projects there, and `settleFaceFolders` moves its files into `personal/`. */
 export const FACE_PRIVATE_LAYERS = ["personal", "draft", TEMP_LAYER_DIR] as const;
 export type FacePrivateLayer = typeof FACE_PRIVATE_LAYERS[number];
 export type FacePlane = keyof typeof FACE_PLANES | FacePrivateLayer;
@@ -354,11 +354,11 @@ export function daemonWikiMirror(projectionRoot: string, face: FaceSite): BagMir
 }
 
 /**
- * The daemon wiki's private layers (`personal`, `draft`), each at the place any wiki's private layer rests:
+ * The daemon wiki's private layer (`personal`), at the place any wiki's private layer rests:
  * `<root>/faces/<pet name>/daemon/wikis/daemon/<layer>/`, the realm word `daemon` naming the face's own.
  */
 export function daemonPrivateMirrors(projectionRoot: string, face: FaceSite): readonly DaemonDiskMirror[] {
-  return (["personal", "draft"] as const).map((layer) => ({
+  return (["personal"] as const).map((layer) => ({
     bagId: wikiSlotUri("daemon", layer), scope: `daemon-${layer}`,
     mirrorRoot: facePrivateDir(projectionRoot, face.segment, { realm: DAEMON_SHELF_SLUG, slug: DAEMON_SHELF_SLUG, layer }),
   }));
@@ -616,7 +616,7 @@ export function houseExcludeLines(): string[] {
 
 /**
  * A WORKSPACE'S OWN RULES, beside the house's list: a shared wiki's `recovery/` and `temp/` at the top of its folder (each face's
- * drafts rest in its own root, `faces/<pet name>/<realm>/wikis/<slug>/draft/`). A workspace the operator binds holds its tree at its own top,
+ * private layers rest in its own root, `faces/<pet name>/<realm>/wikis/<slug>/`). A workspace the operator binds holds its tree at its own top,
  * so the rules anchor there (`WORKSPACE_EXCLUDE_LINES`); a realm's one tree roots at `realms/<pet name>/`, so they anchor under each
  * wiki folder it holds (`REALM_EXCLUDE_LINES`), and the realm's bare mirrors (`repos/`, the forge's) stay out of its history.
  * A realm's lanai (`lanai/<pet>/`, the porch where a doors-only body lives off the workshop) holds each body's harness home,

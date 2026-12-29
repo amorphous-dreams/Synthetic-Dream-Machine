@@ -780,7 +780,7 @@ interface FoldedRead {
 
 /** Whether the seat a grant speaks for meets a layer of its wiki that no island laid in this life yet. */
 const unregistered = ({ wiki, place, face }: WikiGrant): boolean =>
-  (["working", "draft", "personal"] as const).some((kind) => { const { edit } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return edit?.ok === false && edit.kind === "layers-unlaid"; });
+  (["working", "personal"] as const).some((kind) => { const { edit } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return edit?.ok === false && edit.kind === "layers-unlaid"; });
 
 /** One verb leaving the door for a wiki's own island, and what the door alone reads for it; `mints` marks one that opens its wiki to write. */
 export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly hat?: string; readonly asked?: Omit<WikiGrantAsked, "act"> }
