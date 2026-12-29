@@ -103,6 +103,14 @@ const forwardedSeats = (to: NonNullable<FaceBindingPorts["watchesAtVessel"]>): W
   settled: async () => {},
 });
 
+/** The worn face's seat as it stands: its group, its device edge, the catalog its planes read by, and each change of the daemon document. */
+export interface SeatStand {
+  readonly group: string; readonly edge: NonNullable<DaemonAuth["deviceEdge"]>;
+  readonly catalog: ReturnType<typeof makeCatalogAccessor>;
+  /** Hears each daemon-layer change after the seat's own wakes (ea's door retries its attach here). */
+  readonly onDaemonChange: (hear: () => void) => void;
+}
+
 /** THE WORN FACE PROVES ITSELF: Gate A, the Binding Gate and the sealed anchor, over the face's own hive. A face with no pins refuses before any door gets asked. */
 export async function standWornIdentity(at: { readonly auth: DaemonAuth; readonly doorOf: (key: string) => Promise<HiveDoor>; readonly lease: LeaseFrontier; readonly dyadReading?: DyadReader | undefined }): Promise<void> {
   const { auth } = at;
@@ -422,12 +430,6 @@ export function faceBindings(ports: FaceBindingPorts) {
   // the keyhive, the catalog, the secret home and the Repo, and no engine, so its verdict lands before the daemon's TW5 boot. Every
   // binding a face composition answers waits on this verdict (`seatReading`); the face's intent door, which reads the engine,
   // stands at ea over the same seat. Null where the composition stands no seat (the floor, or a face without its lineage).
-  type SeatStand = {
-    readonly group: string; readonly edge: NonNullable<typeof daemonAuth.deviceEdge>;
-    readonly catalog: ReturnType<typeof makeCatalogAccessor>;
-    /** Hears each daemon-layer change after the seat's own wakes (ea's door retries its attach here). */
-    readonly onDaemonChange: (hear: () => void) => void;
-  };
   const seatStands = new WeakMap<object, Promise<SeatStand | null>>();
   const standSeat = (ctx: BindingContext): Promise<SeatStand | null> => {
     const standing = seatStands.get(ctx);
