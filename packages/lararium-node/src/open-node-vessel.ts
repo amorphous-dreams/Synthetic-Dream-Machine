@@ -3844,28 +3844,28 @@ async function prepareNodeBootOn(
       promotes.watch(group);
     };
     /**
-     * A FACE LIT BEFORE ITS LOG OR ITS NAME CAME HERE lights again as they arrive, and nobody asks. Its own home hears each arrival
-     * (`onceArrived`): once the log proves the pair, or the name this device lacked stands, the face closes, and its return to dark lights it whole.
+     * A FACE LIT AHEAD OF ITS OWN PLANES OR ITS NAME lights again as they arrive, and nobody asks. The join hands over what proves the
+     * face, and its log, its intents and its name follow over its own call. Its home hears each arrival (`onceArrived`): once the planes
+     * rest here, or the name where they already rested, the face closes, and its return to dark lights it whole.
      */
     const heedArrival = async (entry: JoinedFaceAuth, current: () => boolean): Promise<void> => {
-      const group = entry.personaGroupId, ordinal = entry.handleIndex!, home = hives.face(entry.atom.key), plane = bootstrap.personaPlanes.find((candidate) => candidate.personaGroupId === group);
-      const nameless = await petnameOf(ordinal, group) === null, logless = entry.facePlanes === undefined;
-      if (!plane || !home || !nameless && !logless || !current() || arrivals.has(group)) return;
-      const stop = onceArrived(home.backend, [...(logless ? [plane.url] : []), ...(nameless ? [selvesRecordOf(group).url] : [])].map((url) => addressOfDocument(documentIdOfUrl(url)!)), async () => {
+      const group = entry.personaGroupId, ordinal = entry.handleIndex!, home = hives.face(entry.atom.key), planes = entry.facePlanes;
+      const lacks = async (): Promise<"planes" | "name" | null> => {
+        if (planes) for (const url of [planes.persona, planes.intents]) if (await docAtRest(repo, url) === null) return "planes";
+        return await petnameOf(ordinal, group) === null ? "name" : null;
+      };
+      const owed = await lacks();
+      if (!home || owed === null || !current() || arrivals.has(group)) return;
+      const awaited = owed === "planes" ? [planes!.persona, planes!.intents] : [selvesRecordOf(group).url];
+      arrivals.set(group, onceArrived(home.backend, awaited.map((url) => addressOfDocument(documentIdOfUrl(url)!)), async () => {
         if (!current()) return true;
-        if (logless ? !(await proofOfOtherFace(plane))?.planes?.intents : await petnameOf(ordinal, group) === null) return false;
+        if (await lacks() === owed) return false;
         // The light under way ends first, so whoever asked for it hears it lit.
         if (await faceLife.light(ordinal) !== "lit" || !current()) return true;
-        if (logless) {
-          provenPlanes.set(group, plane.url);
-          personaSelves = null;   // the next ask reads this face's record too
-          registerPersonaPlanes([plane], provenPlanes, registerInCatalogOf);
-        }
-        console.log(`[lit-set] ${logless ? "the log" : "the name"} of ${faceWho(ordinal)} came from another device; it lights again, whole`);
-        void faceLife.close(ordinal, `its ${logless ? "log" : "name"} arrived`).catch((e: unknown) => console.warn(`[lit-set] ${faceWho(ordinal)} did not light again: ${e instanceof Error ? e.message : String(e)}`));
+        console.log(`[lit-set] the ${owed} of ${faceWho(ordinal)} came from another device; it lights again, whole`);
+        void faceLife.close(ordinal, `its ${owed} arrived`).catch((e: unknown) => console.warn(`[lit-set] ${faceWho(ordinal)} did not light again: ${e instanceof Error ? e.message : String(e)}`));
         return true;
-      }, (e) => { console.warn(`[lit-set] an arrival for ${faceWho(ordinal)} did not read: ${e instanceof Error ? e.message : String(e)}`); });
-      if (current()) arrivals.set(group, stop); else stop();
+      }, (e) => { console.warn(`[lit-set] an arrival for ${faceWho(ordinal)} did not read: ${e instanceof Error ? e.message : String(e)}`); }));
     };
     const litSibling = async (entry: JoinedFaceAuth, live: () => boolean): Promise<void> => {
       if (!live() || placeAid === null || entry.personaGroupId === wornLit()?.group || typeof entry.handleIndex !== "number") return;
@@ -4007,7 +4007,10 @@ async function prepareNodeBootOn(
      * Each step reads `live()` (the actor still waits on this light); work cut short after the island took the face hands its
      * atom key back, so the close drops that entry.
      */
-    lightSlow = (ordinal, _opening, live) => armedLight(recardArmed, ordinal, async (recard) => {
+    lightSlow = (ordinal, opening, live) => armedLight(recardArmed, ordinal, async (recard) => {
+      // A face that joined since this vessel woke names its planes in the boot record alone.
+      faceBootTiddlers = readBootTiddlers(bootstrapPath) ?? {};
+      bootstrap = { ...bootstrap, personaPlanes: bootFacePlanes(faceBootTiddlers, null).personaPlanes };
       if (!siblingPorts) throw new Error(`face ${faceWho(ordinal)} cannot light without a mounted face`);
       const custody = await noteCustody(ordinal);
       const [proved] = await joinedFaceAuth({ ...siblingPorts, ordinals: () => [ordinal], current: () => live() });
@@ -4035,7 +4038,8 @@ async function prepareNodeBootOn(
         dropSiblingPlanes(entry.personaGroupId);
         throw error;
       };
-      await litSibling(entry, live).catch(release);
+      // The actor stops waiting as the light settles; what stands beside the face stays for as long as this light does.
+      await litSibling(entry, () => live() || faceLife.opening(ordinal) === opening).catch(release);
       if (!live()) return lit;
       const group = entry.personaGroupId;
       await registerFacePlanesForRelay({ group,
