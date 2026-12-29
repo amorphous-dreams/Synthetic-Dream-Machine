@@ -22,7 +22,7 @@ import * as Automerge from "@automerge/automerge";
 import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
 import { handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
-import { storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
+import { setFields, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { householdShareEntries, SHARE_PENDING_PREFIX, type ShareEntry } from "@lararium/mesh/share-config";
 import { applyShares, handedEntry, handedLocks, madeItsOwn, type ShareLitFace } from "../src/share-apply.js";
@@ -404,6 +404,73 @@ describe("the share config lands", () => {
     expect(granteeRecipe()).toContain("third");
     expect(await run("both"), "a replay over an unchanged entry moves nothing").toMatchObject({ granted: 1, moved: 0 });
   });
+
+  /** One device of the reader: its own fresh load of the reader's catalog half. */
+  const deviceOf = (bytes: Uint8Array, actor?: string) => {
+    let doc = Automerge.load<LarDoc>(bytes, actor === undefined ? {} : { actor });
+    return { doc: () => doc, change: (fn: (d: LarDoc) => void) => { doc = Automerge.change(doc, fn); }, bytes: () => Automerge.save(doc) };
+  };
+  const metBothWays = (a: Uint8Array, b: Uint8Array) => [[a, b], [b, a]].map(([x, y]) => Automerge.merge(Automerge.load<LarDoc>(x!), Automerge.load<LarDoc>(y!)));
+  /** The owner's entry lands in the reader's half: both halves open at once, or carried and lifted at the reader's wear. */
+  const landWay = (way: "open" | "carried", ownerHalf: ReturnType<typeof half>) => async (readerHalf: ReturnType<typeof deviceOf>) => {
+    const carried = new Map<string, { bag: string; entry: unknown }>();
+    const carry = { put: async (_g: string, bag: string, entry: unknown) => { carried.set(bag, { bag, entry }); },
+      list: async (g: string) => (g === "g1" ? [...carried.values()] as never : []), clear: async (_g: string, bag: string) => { carried.delete(bag); } };
+    const run = (worn: 0 | 1 | "both") => applyShares({
+      entries: async () => [{ slug: "notes", kind: "wiki", read: "reader", write: "" }], salt: "salt", ...(way === "open" ? {} : { carry }),
+      faces: [
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn !== 0 ? readerHalf : null) },
+      ],
+      grant: async () => ({ fresh: false }), flag: { set: async () => {}, clear: async () => {} },
+    });
+    if (way === "open") return run("both");
+    await run(0);
+    return run(1);
+  };
+  const RECIPE_AT = recipeUri("catalog", "notes");
+  const ownerSays = (ownerHalf: ReturnType<typeof half>, fields: Record<string, string>) =>
+    ownerHalf.change((d) => { d.tiddlers[RECIPE_AT] = storedLarRecord(RECIPE_AT, { kind: "recipe", ...fields }, "test") as never; });
+
+  for (const way of ["open", "carried"] as const) {
+    test(`RED SA14 (${way}) — a reader's phone names a caption while its laptop takes the owner's newer entry: both fields stand after the merge`, async () => {
+      const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
+      ownerSays(ownerHalf, { text: "first" });
+      const land = landWay(way, ownerHalf);
+      const laptop = deviceOf(Automerge.save(Automerge.from(emptyLarDoc() as never)));
+      await land(laptop);
+      const phone = deviceOf(laptop.bytes());
+      phone.change((d) => { setFields(d, THEIR_RECIPE, { caption: "mine" }); });
+      ownerSays(ownerHalf, { text: "second" });
+      await land(laptop);
+      for (const met of metBothWays(phone.bytes(), laptop.bytes())) {
+        expect(plainRecordOrNull(met.tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "second", caption: "mine" });
+      }
+    });
+
+    test(`RED SA15 (${way}) — two devices take two different newer entries apart: what they meet as still reads as handed, so the owner's next entry lands on it; CONTROL: the reader's own edit still stands`, async () => {
+      for (const actors of [["aa", "bb"], ["bb", "aa"]] as const) {
+        const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
+        ownerSays(ownerHalf, { text: "first", caption: "one" });
+        const land = landWay(way, ownerHalf);
+        const start = deviceOf(Automerge.save(Automerge.from(emptyLarDoc() as never)));
+        await land(start);
+        const laptop = deviceOf(start.bytes(), actors[0].repeat(16)), phone = deviceOf(start.bytes(), actors[1].repeat(16));
+        ownerSays(ownerHalf, { text: "second", caption: "one" });
+        await land(laptop);
+        ownerSays(ownerHalf, { text: "third", caption: "three" });
+        await land(phone);
+        const met = deviceOf(Automerge.save(metBothWays(laptop.bytes(), phone.bytes())[0]!));
+        ownerSays(ownerHalf, { text: "fourth", caption: "four" });
+        expect((await land(met)).kept, "nobody edited this copy").toBeUndefined();
+        expect(plainRecordOrNull(met.doc().tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "fourth", caption: "four" });
+        met.change((d) => { setFields(d, THEIR_RECIPE, { caption: "mine" }); });
+        ownerSays(ownerHalf, { text: "fifth", caption: "five" });
+        expect((await land(met)).kept, "CONTROL").toEqual([THEIR_RECIPE]);
+        expect(plainRecordOrNull(met.doc().tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "fourth", caption: "mine" });
+      }
+    });
+  }
 
   test("RED SA13 — a grantee's own edit stands: a refresh writes only over a copy that still reads as handed; an edited copy stays and the landing names it, and an older carry never overwrites a newer edit; CONTROL: an untouched copy refreshes", async () => {
     const RECIPE = recipeUri("catalog", "notes");

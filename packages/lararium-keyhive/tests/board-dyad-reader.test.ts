@@ -8,7 +8,7 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/me
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { signEdgeKapae, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
-import { edgeKapaeKey } from "../../lararium-mesh/src/edge-kapae.js";
+import { edgeKapaeKeys } from "../../lararium-mesh/src/edge-kapae.js";
 import { markRaiseRolled } from "../../lararium-mesh/src/edge-ledger.js";
 import { signSeatRoll } from "../../lararium-mesh/src/seat-duties.js";
 import { fleetFixture } from "./fleet-fixture.js";
@@ -33,7 +33,7 @@ describe("the island's fleet board dyad reader", () => {
       await fx.found(board);
       const act = await signEdgeKapae({ edgeId: deviceEdgeId(root, device), raised: true, hand: "holder", parents: [] },
         [{ signer: root, sign: ed25519SignerFromSeed(rootSeed) }]);
-      const entry = edgeKapaeKey(act);
+      const entry = edgeKapaeKeys(act)[0]!;
       board.change((draft) => writeEdgeKapae(draft, act));
       await fx.register(board, [act.actCid]);
       const ledger = await repo.create(emptyLarDoc());
