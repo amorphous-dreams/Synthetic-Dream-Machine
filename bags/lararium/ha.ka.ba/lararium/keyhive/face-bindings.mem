@@ -1,0 +1,30 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/face-bindings`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: which documents a wiki lays under a face, and the one seat, floor lift and watch that decide it on each vessel"
+source-file = "packages/lararium-keyhive/src/face-bindings.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/face-bindings"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/face-bindings"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! face-bindings ~ which documents a wiki lays under a face
+
+* ''One module answers every slot'' a vessel's wikis ask for (`resolveBinding`): the worn face's layers, each lit hat's own, or the floor's where no face sits. It reads documents, catalogs and hives, and boots no engine.
+* ''One seat, one lift, one watch stand per vessel.'' A node's daemon island stands them beside its engine, and a browser's vessel worker with no engine at all. A second stand would sit the face twice and lift its floor records twice.
+* ''The worn face proves itself first'' (`standWornIdentity`): its own hive, the device edge and the sealed anchor. A face with no pins refuses before any door gets asked.
+* ''A wiki whose documents moved hears it by name'' (`seatsMoved`). Whoever stands the engine then lays the layers again.
+
+In a browser: <<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/vessel-bindings`>>. The verbs that write what it reads: <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/house-verbs`>>. Proof: `packages/lararium-keyhive/tests/binding-reads-the-composition.test.ts`, `packages/lararium-keyhive/tests/sibling-homes.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kSeXpHd4KLWT6tm3ZoJcyEBpdNFBonvlE3uulT8e7MM`>>
+
+<<^ code=`&#x0004;` to=`?`>>

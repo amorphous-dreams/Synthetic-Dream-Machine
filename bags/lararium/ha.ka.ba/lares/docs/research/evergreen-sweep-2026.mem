@@ -25,7 +25,6 @@ After the long buildout the operator called a deep Aftermath and Evergreen pass 
 
 !! The operator's rulings (2026-10-18, approving the controller's leans)
 
-# ''`prune-stale` keeps its idle report.'' The report decides nothing and prunes nothing (`wiki-draft-handlers.ts`); a person reads it as a mirror, never as a judge, and the evergreen witness lists it as an allowed exception with its reason beside it.
 # ''A persisted time rides as optional display metadata, and no parser refuses for its lack.'' `parseEffectRecord` and `parseRetirementRecord` read a record whole without `timestamp` or `retiredAt`; order rides the request id and causal links, so a device clock set to 1970 or 3000 changes what a person sees and never whether a record stands.
 # ''A reader tolerates every grammar it will meet, named as an archive set.'' Capture keeps reading the heads a written turn may carry (`focus`, `feedback`) as a named archive set beside the live grammar, its comment stating the set and never its history. `rotate-recipe` keeps its prior canon readable, addressed by the doc's CID and a `rotated-from` link; `canon/vN` and `rotation-gen` leave.
 # ''The numbered preimages and formats rename together, in one deliberate re-genesis before the second operator.'' `engine/v1`, `plugins/v1`, `grammar/v1`, `lararium-genesis-seed/v1` and `lararium-genesis-cas/v1` take semantic names in the bake that closes `W26`, never by search and replace and never mid-slice, since each rename moves every CID the floor carries.
@@ -133,7 +132,6 @@ Each lane fits one reviewable PR. “Red” names the failing test or static wit
 !! Open questions for the operator
 
 
-# Should advisory `prune-stale` keep wall-based `daysIdle`/candidate selection for humans (`packages/lararium-tw5/src/wiki-draft-handlers.ts:65-73,87-115`), or should even the report use an explicit abandonment/review queue? No automatic deletion exists in the current code.
 # Which persisted times stay as clearly display-only metadata: effect `timestamp` (`packages/lararium-mesh/src/effect-record.ts:132-133,208-218`), verb `requested-at`/`completed-at` (`verb-tiddler.ts:473,541`), draft `drafted-at` (`packages/lararium-tw5/src/wiki-draft-handlers.ts:40-61`), mailbox stamps (`packages/lararium-node/src/vessel-mailbox.ts:39-73`), and sensorium `retiredAt` (`packages/lararium-mesh/src/sensorium-lifecycle.ts:129-145`)? A required timestamp in a parser currently makes clock metadata a validity gate.
 # Are earlier transcript heads supported input forever, or may capture drop `focus`/`feedback` (`packages/lararium-mesh/src/capture/turn-harvest.ts:202-207`)? Is prior canonical readability a standing rotate-recipe feature (`packages/lararium-tw5/src/compaction-handlers.ts:138-154,230-235`)?
 # May a new founding invalidate existing generated genesis CIDs and document bytes (`packages/lararium-mesh/src/genesis-doc.ts:469-520,686-697`), or must frozen hash preimages and seed/manifest format strings continue to read old artifacts?
@@ -147,6 +145,6 @@ The inventory's 68 cross-package-name entries are search leads, not 68 isomorphi
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/history/spirit-handback-evergreen-sweep`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WmF-XFho-3uqyktcHaI6Rn0TvzdpMI1qz9gKMUoV1_0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YtgZqDDo7Bn6W7yf0xZHCp2FYw0IOFZHRnoJwpJslAQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

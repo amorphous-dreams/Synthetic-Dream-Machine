@@ -1,0 +1,28 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/dyad-reader`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+role        = "code-meme: the reader of one device's standing in one fleet, and the refusal where none stands"
+source-file = "packages/lararium-keyhive/src/dyad-reader.ts"
+title       = "lar:///ha.ka.ba/lararium/keyhive/dyad-reader"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/keyhive/dyad-reader"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+! dyad-reader ~ a device's standing in its fleet
+
+* ''The vessel answers from its own fold of the fleet's board:'' this root, this device key, this standing.
+* ''A missing reader never reads as clear.'' Each gate that binds or seats a device asks through `requireDyadReader`, which refuses `DyadReaderAbsent` and names the gate, so nobody gets seated on a reading nobody took.
+
+Asked by <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-join-effect`>> and <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-bindings`>>.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dukFuYZn63Dg_prIcnCjxr2KtvDeui7vWB3TLho_Yik`>>
+
+<<^ code=`&#x0004;` to=`?`>>

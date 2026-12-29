@@ -558,11 +558,14 @@ copy OUT of canon ask nothing.
 ''THE LIVE HOUSE-CANON DOCUMENTS REST IN THE REALM.'' The house canon holds `lararium` on every vessel and
 every other disk-sourced holding but the public board `crossroads` (`houseCanonSlugs`). The founding mints one document
 per house-canon bag and registers each as a realm bag of the hearth's realm, sealed by persona zero's per-Nexus key as the steward (`kahu-realm.ts`,
-`landKahuRealm`; tier `contract`, kept by that one name). A document's id derives from the steward's own seed, a MAC under persona zero's per-Nexus seed over the Nexus and the bag (`kahuBagDocUrl`), so no peer can pre-seed the canon a founding adopts and a founding retried under that leaf registers the same document. A reader never recomputes it: the Kahu canon counts only registrations sealed by exactly that steward, the hearth keeps each registration it sealed and the kept copy stands first where it verifies, and the steward's seals over two documents for one bag stand none. What stays owed (roadmap item `P26`): a member's synced change counts only under Kahu reach, the steward's succession across a leaf reissue and a paper restore, and a whole-record conflict resolution verb. A vessel NAMES them at boot only where the board carries a
-counted admission for the Kahu realm's group (`standKahuCanon`): the registrations come off the realm doc folded and
+`landKahuRealm`; tier `contract`, kept by that one name). A document's id derives from the steward's own seed, a MAC under persona zero's per-Nexus seed over the Nexus and the bag (`kahuBagDocUrl`), so no peer can pre-seed the canon a founding adopts and a founding retried under that leaf registers the same document. A reader never recomputes it: the Kahu canon counts only registrations sealed by exactly that steward, the hearth keeps each registration it sealed and the kept copy stands first where it verifies, and the steward's seals over two documents for one bag stand none. What stays owed (roadmap item `P26`): a member's synced change counts only under Kahu reach, the steward's succession across a leaf reissue and a paper restore, and a whole-record conflict resolution verb. A vessel NAMES them only where the board carries a counted
+admission for the group of a face that vessel carries, lit or locked, whichever face it wears, or where the household keeps the canon itself
+(`standKahuCanon`). Every face a vessel carries stands as one operator's hat, so a turn between two of them moves no canon. The worn face's own
+admission decides the steward's acts alone, such as landing a bag the set gained. While the steward's face rests locked, the hearth's own kept
+registrations name the documents (`keptCanon`), and that reading lands nothing. The registrations come off the realm doc folded and
 seal-verified, the keel mounts exactly what it names (`keel.systemCanon`), and the registered bag set, the house-canon disk
 mirrors under `bags/` and the canon wikis' document urls follow the same naming; a bag the set gains after the founding
-lands at the steward's next boot. The live documents rest at CONTRACT and their published snapshots read public
+lands when the steward's face next stands worn. The live documents rest at CONTRACT and their published snapshots read public
 (operator, 2026-11-11: //"veil ⊂ persona-group ⊂ contract ⊂ public -> Those note the 'access posture' for CRDTs, and the
 CRDTs for the canon rest under Kahu cabal contract. The CIDs are public."//). A vessel outside the cabal holds no
 pointer and no layer for any house-canon bag, projects nothing under `bags/`, and reads the floor through `@floor`. No
@@ -709,6 +712,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LCxHiFVRW4VgpNjcvqYk_XV8gUYModaay-G8ErFZYn0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;M-Fvehvj1CjSB5EimvPl9WMzKS5cCBRSexng7FTjoLI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
