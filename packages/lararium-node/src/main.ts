@@ -1016,6 +1016,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     hearthPlanes: hearthPlanesOver((face) => readHearthPlane(result.repo, result.catalogHandleUrl, face)),
     // THE AI SEAT ACTS INSIDE THE LIT SET (`seat-hand`): a call marked `seat: "ai"` naming a face outside it refuses.
     mountOrdinal:  () => result.mountOrdinal(),
+    waits:         () => result.waits(),
     pourReturns:   pourReturnsTo,
     litOrdinals: () => unlockedFaceOrdinals(),
     // EACH HAT REACHED BY NAME: a lit sibling's session carries its own lane's chores as itself and books its own face key.

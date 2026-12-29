@@ -884,7 +884,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
             // A WRITE'S VERDICT ENTRY STOOD BESIDE ITS ANSWER: the last settled wave a fall names.
             opts.engine?.settled([]);
           }
-          respond(outcome);
+          const waits = sessionRequestId === undefined ? opts.waits?.() ?? [] : [];
+          respond(waits.length > 0 ? { ...outcome, waits } : outcome);
         }, waitFailed);
       })().catch((error: unknown) => {
         // A fault before the dispatch (the digest, or the entry's read) dispatched nothing; the caller hears a fixed code

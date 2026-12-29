@@ -221,7 +221,7 @@ export class HiveBackend implements DocumentBackend {
         }).catch((error: unknown) => { ports.fault(store, error); });
       },
       none: (peer, lock) => { this.#hasSpoken(peer, lock); },
-      greet: async (peer) => { await this.#noted; this.#told.set(peer, new Set()); this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
+      greet: async (peer, again) => { await this.#noted; this.#told.set(peer, new Set()); if (!again) this.#greeted.delete(peer); return await this.#newsFor(peer) ?? new Uint8Array(0); },
       told: (peer, news) => this.#hearNews(peer, eventsOf(news)),
       fault: ports.fault,
     });
@@ -319,6 +319,8 @@ export class HiveBackend implements DocumentBackend {
     if (isOpenGround(id)) return Promise.resolve([]);
     return this.#turn(id, async () => { const shelf = await this.#shelf(id); await this.#sealsUnder(id, shelf); return [...shelf.trusted].sort(); });
   }
+  /** The locks this hive trusts on a document as it stands. It lays none, so whoever only looks at another hearth's book leaves it as it was. */
+  trusts(id: DocumentAddress): Promise<readonly string[]> { return this.#turn(id, async () => [...(await this.#shelf(id)).trusted].sort()); }
 
   store(id: DocumentAddress, batch: RecordBatch): Promise<void> {
     try { this.#standing("store"); this.#served("store", id); } catch (error) { return Promise.reject(error as Error); }

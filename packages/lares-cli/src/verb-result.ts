@@ -59,6 +59,8 @@ export interface SubmitResult {
    * ran for real.
    */
   readonly effectOf?: string;
+  /** What the person still owes this device, each as one sentence. */
+  readonly waits?: readonly string[];
   /** NO SILENT LOSS (sealed-store#/owed): a write whose document still waits unsealed after the vessel's flush answers
    *  `rest: { band: "owed", documents }`; the change stands in memory and rests nowhere until a session seals it. */
   readonly rest?: RestOwedReading;

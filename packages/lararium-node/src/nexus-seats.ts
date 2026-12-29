@@ -9,15 +9,21 @@
  * the circle seats each device that still sits in the face's first circle, and says the news beside it. Two devices that each
  * accepted while apart founded a circle each: once they meet, both sit in both, and the first by name speaks for the face.
  *
- * THE KEEPER admits: the founding face's own home holds the register, seats the card's circle there, and writes which circle stands
- * behind which contracted key. From then on one act trues the seats, whoever asks and however often: every admitted member's circle
- * reads each book on the register that this home keeps, whoever a registration names writes in it, and a member whose admit ended
- * loses both.
+ * THE KEEPER admits: its home at that Nexus holds a lock on the register, seats the card's circle there, and writes which circle
+ * stands behind which contracted key. The hearth that founded a Nexus alone keeps it from the founding face's own home; each of
+ * several founders keeps it from the home the face holds at that Nexus.
+ *
+ * THE HEARTH THAT MADE A BOOK KEEPS ITS SEATS, whoever founded the Nexus. One act trues them, on every hearth alike and however
+ * often: each admitted member's circle reads each book this home holds, whoever a registration names writes in it, and a member whose
+ * admit ended loses both. So two founders never have to agree on one keeper, and neither has to stay awake for the other's books.
+ *
+ * A BOOK GOES TO THE HOME THAT SHOWS IT. Shared at a Nexus where the face keeps a second home, it leaves the first home for that one
+ * and gets sealed there afresh, so nobody at that Nexus meets the first home's key.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/nexus-seats
  */
 import { readFileSync } from "node:fs";
-import type { Repo } from "@lararium/mesh/automerge-repo";
+import type { AutomergeUrl, DocumentId, Repo } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
@@ -25,17 +31,18 @@ import { realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { NOWHERE_ABROAD, facesAbroad, sayWayAbroad, type FaceAbroad } from "@lararium/mesh/face-abroad";
 import { landOn } from "@lararium/mesh/land-on";
+import { addressOfDocument } from "@lararium/mesh/automerge-repo";
 import { landRealmMember, realmMembersFromDoc } from "@lararium/mesh/realm-members";
 import { bareId } from "@lararium/keyhive/bare-id";
 import { hearNewsAbroad, seatSiblingsAbroad, standSeatAbroad, type AbroadPorts } from "@lararium/keyhive/face-abroad-seats";
-import { NexusSeatWaits, admitGuest, nexusAdmissionText, nexusCardText, readNexusAdmission, readNexusCard, seatMembers, type KeeperHome, type HomeAbroad } from "@lararium/keyhive/nexus-home";
+import { NexusSeatWaits, admitGuest, bookSeats, nexusAdmissionText, nexusCardText, readNexusAdmission, readNexusCard, seatMembers, type KeeperHome, type HomeAbroad } from "@lararium/keyhive/nexus-home";
 import { faceLitOn, homesOf } from "@lararium/keyhive/repo-homes";
 import { readAdmitBundleText, readKeptAdmitBundle, takeAdmitBundle } from "./admit-bundle.js";
 import { CarriedCharterError, charterHomeFor, importCarriedCharter, primaryNexusAid, readConsent, readConsentText, writeConsent, type CarriageConsent } from "./carried-set.js";
 import { faceOfGroup } from "./dial-presentation.js";
 import { faceDevicesRecord } from "./face-devices-record.js";
 import { faceKeyOf, nexusHomeOn, standFaceOn } from "./face-keeper.js";
-import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
+import { listAnchoredPersonas, loadAnchorsOfGroup, loadIdentityAnchors } from "./identity-anchors.js";
 import { hearthCustodyGroup } from "./kahu-realm.js";
 import { nexusCharterDocPath } from "./nexus-doc.js";
 import { heldNexusLeaves } from "./nexus-leaf.js";
@@ -143,21 +150,37 @@ export async function sayAdmitAbroad(repo: Repo, sealHome: string, nexus: string
   }
 }
 
-/** The founding face's home as the keeper of this hearth's register; null where the face stands dark. */
-async function keeperOf(repo: Repo): Promise<KeeperHome | null> {
+/** The founding face's own home, which keeps the Nexus this hearth founded alone; null where the face stands dark. */
+export async function foundingHome(repo: Repo): Promise<KeeperHome | null> {
   const group = await hearthCustodyGroup(), atom = group === null ? null : await standFaceOn(repo, group);
   if (!atom) return null;
   const homes = homesOf(repo), home = await homes.standing(atom.key);
   return home && { hive: home.hive, backend: home.backend, circle: bareId(group!), begins: (id) => homes.hives.begins(id, atom.key) };
 }
+/** The home a founder keeps at a Nexus several hearths founded: the face that already went there keeps it, else the founding face goes now. */
+async function sharedHome(repo: Repo, nexus: string): Promise<HomeAbroad | null> {
+  const founding = await hearthCustodyGroup(), groups = new Set<string>();
+  for (const index of await listAnchoredPersonas()) { const group = (await loadIdentityAnchors(index))?.personaGroupId; if (group) groups.add(group); }
+  let first: { readonly group: string; readonly ports: AbroadPorts } | null = null;
+  for (const group of groups) {
+    const key = await faceKeyOf(group);
+    if (!key || !(group === founding ? await standFaceOn(repo, group) : await faceLitOn(repo, key))) continue;
+    const ports = (await faceWays(repo, group, key)).at(nexus);
+    if (ports.record.read().circles.size > 0) return await standSeatAbroad(ports);
+    if (group === founding) first = { group, ports };
+  }
+  return first && await standSeatAbroad(first.ports, { cardKey: (await loadAnchorsOfGroup(first.group))?.circle?.key });
+}
 
 /** Seat a joiner's circle on the register and answer what the admit bundle carries home. */
-export async function seatJoiner(repo: Repo, nexus: string, nym: string, cardText: string): Promise<string> {
+export async function seatJoiner(repo: Repo, sealHome: string, nexus: string, nym: string, cardText: string): Promise<string> {
   const card = readNexusCard(cardText);
   if (!card) throw new Error("nexus-card-malformed: the card behind the contract-in does not read; ask for the whole text accept-carriage printed");
-  const keeper = await keeperOf(repo);
+  const register = realmDocUrl(nexus), shared = nexus === primaryNexusAid(sealHome) ? null : await sharedHome(repo, nexus);
+  await shared?.keepsRegister(register);
+  const keeper = shared ?? (nexus === primaryNexusAid(sealHome) ? await foundingHome(repo) : null);
   if (!keeper) throw new Error("hive-dark: the founding face stands dark, so nobody here can seat a member on the register");
-  const register = realmDocUrl(nexus), doc = await materializeSharedLarDoc(repo, register, "realm");
+  const doc = await materializeSharedLarDoc(repo, register, "realm");
   const admission = await admitGuest(keeper, register, card);
   await landRealmMember(doc, nexus, nym, card.circle);
   return nexusAdmissionText(admission);
@@ -166,19 +189,48 @@ export async function seatJoiner(repo: Repo, nexus: string, nym: string, cardTex
 /** The books a realm opens to whoever joins it. The house's own live canon stays with the Kahu: a member reads its published floor. */
 export const booksForMembers = <T extends Pick<RealmBagRegistration, "bagUri">>(books: Iterable<T>): T[] => [...books].filter(({ bagUri }) => !isHouseCanonBag(bagUri));
 
-/** True every member's seats on the books this hearth keeps: `admittedKeys` names whoever the members' board admits now. */
-export async function trueMemberSeats(repo: Repo, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>): Promise<boolean> {
-  const register = realmDocUrl(nexus), members = realmMembersFromDoc((await materializeSharedLarDoc(repo, register, "realm")).doc());
+const membersOf = async (repo: Repo, nexus: string): Promise<ReadonlyMap<string, readonly string[]>> => realmMembersFromDoc((await materializeSharedLarDoc(repo, realmDocUrl(nexus), "realm")).doc());
+
+/** True every member's seats on what this home holds at a Nexus: `admittedKeys` names whoever the members' board admits now. */
+export async function trueMemberSeats(repo: Repo, keeper: KeeperHome, nexus: string, books: Iterable<RealmBagRegistration>, admittedKeys: () => Promise<readonly string[]>): Promise<boolean> {
+  const register = realmDocUrl(nexus), members = await membersOf(repo, nexus);
   if (members.size === 0) return false;
-  const keeper = await keeperOf(repo);
-  if (!keeper) return false;
   const keys = new Set(await admittedKeys()), here: string[] = [], gone: string[] = [];
   for (const [nym, circles] of members) (keys.has(nym) ? here : gone).push(...circles);
   const kept = booksForMembers(books).map(({ docUrl, keptBy }) => ({ url: docUrl, writers: new Set(keptBy.flatMap((name) => members.get(name.toLowerCase()) ?? [])) }));
   return await seatMembers(keeper, register, kept, here, gone);
 }
 
-/** Name each book of another person's realm to the home that waits for it there, before anybody opens it. */
-export async function booksBeginAbroad(home: HomeAbroad, books: Iterable<RealmBagRegistration>): Promise<void> {
-  for (const { docUrl } of booksForMembers(books)) if (documentIdOfUrl(docUrl)) await home.keeps(docUrl);
+/**
+ * Name each book of a realm to the home this face keeps there, before anybody opens it. A book the face's `first` home began goes
+ * over with its words: the home there lays a lock of its own, and the words get sealed again under it.
+ */
+export async function booksBeginAbroad(repo: Repo, first: Pick<KeeperHome, "backend"> | null, home: HomeAbroad, books: Iterable<RealmBagRegistration>): Promise<void> {
+  for (const { docUrl } of booksForMembers(books)) {
+    const id = documentIdOfUrl(docUrl);
+    if (!id) continue;
+    const at = addressOfDocument(id), goes = first !== null && await first.backend.holds(at);
+    if (goes) { await repo.find(docUrl as AutomergeUrl); await home.backend.locks(at); }   // opened where its words rest, so they travel as it moves
+    await home.keeps(docUrl);
+    if (goes) await repo.flush([id as DocumentId]);
+  }
+}
+
+/** Who opens one shared book, by the key each member shows this Nexus. */
+export interface BookReaders {
+  readonly reads: readonly { readonly name: string; readonly writes: boolean }[];
+  /** Admitted, and still without a seat: `card` where nobody here ever saw the member's card, `seat` where the maker's hearth has yet to seat it. */
+  readonly waits: readonly { readonly name: string; readonly for: "card" | "seat" }[];
+}
+/** Read who opens a book now and who still waits, off the locks as this home's own hive reads them. The keys this vessel holds itself stay out. */
+export async function bookReaders(repo: Repo, home: KeeperHome, nexus: string, docUrl: string, admittedKeys: readonly string[]): Promise<BookReaders> {
+  const own = new Set((await heldNexusLeaves(nexus)).map(({ verifyingKey }) => verifyingKey.toLowerCase())), members = await membersOf(repo, nexus), seats = await bookSeats(home, docUrl);
+  const reads: { name: string; writes: boolean }[] = [], waits: { name: string; for: "card" | "seat" }[] = [];
+  for (const name of [...admittedKeys].sort()) {
+    const circles = members.get(name) ?? [], powers = circles.flatMap((circle) => seats.get(circle) ?? []);
+    if (own.has(name) || circles.includes(home.circle)) continue;
+    if (powers.length > 0) reads.push({ name, writes: powers.includes("edit") });
+    else waits.push({ name, for: circles.length === 0 ? "card" : "seat" });
+  }
+  return { reads, waits };
 }

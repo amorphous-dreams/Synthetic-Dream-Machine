@@ -457,7 +457,11 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources, sent?: { rea
     // envelope verbatim, on a terminal or a pipe.
     const prose = swordAlone(params) ? { ...args, flags: { ...args.flags, json: true } }
       : args;
-    const ran = await runDoor(prose, typeof plan.args["verb"] === "string" ? plan.args["verb"] : "-", plan, sent === undefined ? {} : { requestId: sent.requestId, heard: sent.heard });
+    const ran = await runDoor(prose, typeof plan.args["verb"] === "string" ? plan.args["verb"] : "-", plan, {
+      ...(sent === undefined ? {} : { requestId: sent.requestId }),
+      // A READ SAYS WHAT THE DEVICE WAITS FOR, on stderr beside the answer or the refusal, since the page a person looks for may wait on it.
+      heard: (answer) => { if (given.command === "get") for (const line of answer.waits ?? []) console.error(line); sent?.heard(answer); },
+    });
     if (!ran.ok) return ran.exit;
     // A DOOR THE TERMINAL RUNS (landing 9): the vessel bound the act by its address and answered `handler/host` with the bound
     // params; the terminal's own door runs them (a residency act reads host files and asks y/N; the draft pull), a `_` carry

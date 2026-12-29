@@ -74,9 +74,9 @@ import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
 import { faceDevicesRecord } from "./face-devices-record.js";
 import { asksWaiting, waitingLine } from "./pass-abroad.js";
-import { faceWays, opensAbroad, booksBeginAbroad, passSiblings, standHomesAbroad, trueMemberSeats } from "./nexus-seats.js";
+import { bookReaders, booksBeginAbroad, faceWays, foundingHome, opensAbroad, passSiblings, standHomesAbroad, trueMemberSeats, type BookReaders } from "./nexus-seats.js";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
-import type { HomeAbroad } from "@lararium/keyhive/nexus-home";
+import type { HomeAbroad, KeeperHome } from "@lararium/keyhive/nexus-home";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "path";
 import type { Server }                  from "node:http";
@@ -756,6 +756,8 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   dropFace: (ordinal: number) => Promise<void>;
   /** THE WORN FACE's ordinal (the mounted face, lit), or null at the floor: the AI seat acts as it alone (`seat-hand`). */
   mountOrdinal: () => number | null;
+  /** What the worn face's person still owes this device, each as one sentence. */
+  waits: () => readonly string[];
   /** EACH HAT REACHED BY NAME: the ordinals of the sibling faces lit beside the mount, each with its own place session. */
   composedOrdinals: () => readonly number[];
   /** EACH FACE LIVES ONE LIFE: the face actors the door admits work and visits through (`face-lifecycle`). */
@@ -993,6 +995,8 @@ interface NodeBootPrep {
   lightFace: (ordinal: number) => Promise<LightAnswer | void>;
   dropFace: (ordinal: number) => Promise<void>;
   mountOrdinal: () => number | null;
+  /** What the worn face's person still owes this device, each as one sentence. */
+  waits: () => readonly string[];
   composedOrdinals: () => readonly number[];
   faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped" | "light">;
   closeFaces: (reason: string, options?: { readonly strict?: boolean; readonly stop?: boolean }) => Promise<FacesClosed>;
@@ -1345,7 +1349,7 @@ async function prepareNodeBootOn(
   // THE FLOOR PIN SET (house ruling "The admit's gate pin": a floor route's full pin travels through an authenticated
   // relation): each sovereign session hears, at open, the floor pins this
   // hearth stands at the Nexus that seated it, the same pins the floor gates below derive (`hearthFloorPins`).
-  const gateSync = gateSyncServer({ homes: ({ face }) => answeringHomes(face?.personaGroup), stood: (link, peer) => seatPeer(link, peer), floorPins: async (nexus) => hearthFloorPins(nexus, await vesselFloorKeyDoor()), floorProof: hearthFloorProof });
+  const gateSync = gateSyncServer({ homes: ({ face, scope }) => answeringHomes(face?.personaGroup, scope?.nexus), stood: (link, peer) => seatPeer(link, peer), floorPins: async (nexus) => hearthFloorPins(nexus, await vesselFloorKeyDoor()), floorProof: hearthFloorProof });
   const syncSessions = gateSessionRegistry((channel, session) => gateSync.onOpen(channel, session));
   const gateServer = faceGateServer({
     onRefuse: (path, refusal) => console.warn(`[lar-gate] an upgrade on ${path.slice(0, 24)}… refused before any 101 (${refusal})`),
@@ -1633,7 +1637,9 @@ async function prepareNodeBootOn(
   let dialSiblings: () => void = () => {};
   /** Dial the gate of each Nexus the vessel's own dial leaves out, from the home this face keeps there (set once that dial had its turn). */
   let dialFar: () => void = () => {};
-  const farDials = new Map<string, () => void>(), saidWaiting = new Set<string>();
+  const farDials = new Map<string, () => void>();
+  /** What this device waits for a person to do, as each true of the homes elsewhere leaves it: every read says so (`waits`). */
+  let waiting: readonly string[] = [];
   const stopFar = (): void => { dialFar = () => {}; for (const stop of farDials.values()) stop(); farDials.clear(); };
   stood.push({ what: "the calls to other Nexuses", down: stopFar });
   const abroadMoved = (): void => {
@@ -1644,7 +1650,7 @@ async function prepareNodeBootOn(
   const homesAbroad = (): Promise<ReadonlyMap<string, HomeAbroad>> => {
     const run = abroadTurn.then(async () => {
       const group = wornGroup();
-      if (group === null || !hats.worn()?.atom) return abroad = new Map();
+      if (group === null || !hats.worn()?.atom) { waiting = []; return abroad = new Map(); }
       if (!abroadHeard.has(group)) {
         const record = await faceDevicesRecord(repo, group), moved = (): void => { abroadMoved(); };
         record.on("change", moved);
@@ -1657,13 +1663,23 @@ async function prepareNodeBootOn(
         // A SIBLING THAT CALLED BEFORE THIS HOME STOOD met the place in its stead: its call ends here, and its dial calls again.
         for (const sibling of await home.siblings()) peerLinks.get(sibling)?.close();
       }
-      for (const nexus of asksWaiting((await faceWays(repo, group, wornAtomKey())).all(), wornAtomKey())) if (!saidWaiting.has(nexus)) { saidWaiting.add(nexus); console.log(`[nexus-join] ${waitingLine(nexus)}`); }
+      const said = new Set(waiting);
+      waiting = asksWaiting((await faceWays(repo, group, wornAtomKey())).all(), wornAtomKey()).map(waitingLine);
+      for (const line of waiting) if (!said.has(line)) console.log(`[nexus-join] ${line}`);
       return abroad;
     });
     abroadTurn = run.catch(() => {});
     return run;
   };
   const refreshRealms = async (): Promise<void> => { if (realmPlane) { await homesAbroad(); await realmPlane.refresh(readNexusDoc(sealHome)); void trueSeats(); dialSiblings(); dialFar(); } };
+  /** The home that keeps this hearth's seats at a Nexus: the one the worn face holds there, else the founding face's own at the Nexus this hearth founded alone. */
+  const homeAt = async (realm: string): Promise<KeeperHome | null> => abroad.get(realm) ?? (realm === realmPlane?.realmId() ? await foundingHome(repo) : null);
+  const membersAt = async (realm: string): Promise<readonly string[]> => (await runNexusMembersList({ sealHome, repo, aid: realm })).members;
+  /** Who opens a shared book now and who still waits; null in a realm no Nexus stands behind. */
+  const readersOf = async (realm: string, docUrl: string): Promise<BookReaders | null> => {
+    const home = await homeAt(realm);
+    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm));
+  };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
   let seating: Promise<void> = Promise.resolve(), seatingOwed = false;
@@ -1673,9 +1689,10 @@ async function prepareNodeBootOn(
     return seating = seating.then(async () => {
       seatingOwed = false;
       for (const realm of realmPlane?.realms() ?? []) {
-        const plane = realmPlane!.plane(realm), books = [...(await plane?.standing() ?? new Map()).values()], away = abroad.get(realm);
-        if (away) await booksBeginAbroad(away, books);
-        else if (realm === realmPlane!.realmId()) await trueMemberSeats(repo, realm, books, async () => (await runNexusMembersList({ sealHome, repo })).members);
+        const books = [...(await realmPlane!.plane(realm)?.standing() ?? new Map()).values()], away = abroad.get(realm), home = await homeAt(realm);
+        if (!home) continue;
+        if (away) await booksBeginAbroad(repo, hives.face(wornAtomKey()), away, books);
+        await trueMemberSeats(repo, home, realm, books, () => membersAt(realm));
       }
     }).catch((e: unknown) => { console.warn(`[realm] the members' seats wait for the next fold: ${e instanceof Error ? e.message : String(e)}`); });
   };
@@ -4710,11 +4727,13 @@ async function prepareNodeBootOn(
     registry.register("realm-bag", (args) => runRealmBag({
       plane: realmPlane, args,
       registryDocs: () => [assembly.islandHandle.doc(), assembly.catalogHandle.doc()],
+      // The seats true before the answer leaves, so it names who reads the book now.
+      readers: async (realm, docUrl) => { await trueSeats(); return await readersOf(realm, docUrl); },
     }));
     // realm-bags — the STANDING registrations a realm carries (counted and folded; an equivocal bag never
     // lists): the realm the verb names, or the charter-derived realm with none named. Verdict-free: it reads
     // the realm doc as-of-last-sync, and a read never enters a realm.
-    registry.register("realm-bags", (args) => runRealmBags({ plane: realmPlane, args }));
+    registry.register("realm-bags", (args) => runRealmBags({ plane: realmPlane, args, readers: readersOf }));
 
     // nexus-rekey — the resource's own charter quorum signs its lease advance under its verified seal
     // lineage. The vessel's atom signs nothing here; each held seat signs only through its custody door.
@@ -5827,7 +5846,7 @@ async function prepareNodeBootOn(
     residency, carriageRelay, nexusDial, bulb, emit, orchestration,
     openDaemon, wireVerbs, afterDaemon,
     realmStanding:    async () => (realmPlane ? await realmPlane.standing() : new Map()),
-    lightFace: (ordinal) => lightFace(ordinal), dropFace, mountOrdinal: () => mountFace,
+    lightFace: (ordinal) => lightFace(ordinal), dropFace, mountOrdinal: () => mountFace, waits: () => waiting,
     // A lit sibling counts once its actor reads lit and its own place session stands: its lane books under its own chain, or not at all.
     composedOrdinals: () => [...siblingFaces].filter(([group, f]) => faceLife.state(f.ordinal).kind === "lit" && siblingSessions.get(group)?.cell.session() != null).map(([, f]) => f.ordinal),
     faceLife,
@@ -6002,7 +6021,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     daemon: p.daemonVm(),
     restartDaemonIsland: p.restartDaemonIsland,
     daemonIslandState: p.daemonIslandState,
-    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, replayLight: p.replayLight, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
+    lightFace: p.lightFace, dropFace: p.dropFace, mountOrdinal: p.mountOrdinal, waits: p.waits, composedOrdinals: p.composedOrdinals, faceLife: p.faceLife, closeFaces: p.closeFaces, releaseFace: p.releaseFace, releaseFaces: p.releaseFaces, holdFace: p.holdFace, holdFaces: p.holdFaces, refusedLights: p.refusedLights, refusedCloses: p.refusedCloses, replayLight: p.replayLight, poolSettled: p.poolSettled, armRecard: p.armRecard, disarmRecard: p.disarmRecard, onMountClosed: p.onMountClosed, siblingFaceOf: p.siblingFaceOf, restartWiki: p.restartWiki, promoteActs: p.promoteActs,
     wikiDocUrl:       result.wikiHandle?.url ?? null,
     catalogHandleUrl: p.catalogHandle.url,
     daemonDocUrl:     p.daemonDocUrl(),
