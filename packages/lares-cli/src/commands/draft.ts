@@ -1,14 +1,14 @@
 /**
  * `lares lar:///carriage.draft.pulls uri=<uri> [to=<bag>] [yes=true]` (the host door the call answers `handler/host` for)
  *
- * Pull-into-draft ceremony — copies a tiddler currently resolving from a
- * lower bag into a writable draft bag (default: the active wiki draft /
- * composite default writable). The source bag stays intact; the new copy
+ * Pull-into-a-layer ceremony — copies a tiddler currently resolving from a
+ * lower bag into a writable layer (default: the active wiki's
+ * default writable layer, working). The source bag stays intact; the new copy
  * overlays via composite priority. Operator can then edit the draft and
  * land it into another bag through a residency ACTION verb (`lares lar:///carriage.record.adds …` and its siblings).
  *
  * Flags:
- *   to=<bag>       target draft bag (default: active wiki draft)
+ *   to=<bag>       target layer (default: the active wiki's working layer)
  *   yes=true       skip confirmation
  */
 

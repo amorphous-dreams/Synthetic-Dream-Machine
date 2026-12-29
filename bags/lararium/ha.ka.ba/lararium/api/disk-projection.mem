@@ -49,7 +49,7 @@ Disk projection serves ''content'' bags (definitions + instances). State and vie
 | `@floor` | ''runtime system island'' — genesis-loaded engine BLOBs + bag→doc oracle + genesis-cid | ''none'' — genesis-loaded + federated read-only; regenerable (see #oracle-split) |
 | `@personal` | one face's view-state AND what it keeps for itself over the wiki's shared working layer | `<root>/faces/<pet name>/<realm>/wikis/{slug}/personal/`, in the face's root (see #personal) |
 | `@working` | per-wiki ''saved'' working layer, resting in the wiki's realm (cabal-realm#/the-working-layer) | `<root>/realms/<realm pet name>/wikis/{slug}/`, in the realm's one tree (the daemon wiki's: `faces/<pet name>/wikis/daemon/`) — live, tracked; or the operator workspace the wiki's share share entry names (`/lar/workspaces/<name>`) |
-| `@draft` | per-wiki ''unsaved'' drafts (TW5 draft state) | `faces/<pet name>/<realm>/wikis/{slug}/draft/`, the writing face's root, an ordinary mirror of the layer with each draft its own file; never canon or publication, never under the shared realm working layer |
+| `@draft` | per-wiki ''unsaved'' drafts (TW5 draft state) | the folder of the layer its page rests in, working or personal, each draft its own file beside its page; never canon or publication |
 | `@temp` | volatile session layer | `faces/<pet name>/<realm>/wikis/{slug}/temp/` (the daemon wiki's beside its working top, `faces/<pet name>/wikis/daemon/temp/`) only where the recipe designates it and the operator's consent consent entry names the slug (`projection.temp.<slug>`); its internal volatile state never |
 | `@daemon` | operator's sovereign authority doc | ''none'' — private; syncs to operator devices via the admin-doc surface |
 
@@ -263,6 +263,6 @@ between casual chat-use and the defined parser core.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cGYaJIswjVhVY6QeRMyouqi5PUp9xhoIz1mRPvBg_hE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nxQ6OcX2IQGSQp8qzkh1gYVxRVzwwm0yQSq-z6-nvfw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
