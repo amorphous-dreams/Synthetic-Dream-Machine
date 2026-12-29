@@ -20,7 +20,7 @@ import { vesselHeldHomes } from "../vessel-held-homes.js";
 
 export async function runPromoteVerb(opts: {
   repo: Repo; catalogUrl?: string; face?: number; action: PromoteCommandRequest["action"];
-  args: Readonly<Record<string, unknown>>; casDir: string; restartWiki?: (wiki: string) => Promise<void>;
+  args: Readonly<Record<string, unknown>>; casDir: string; restartWiki?: (wiki: string, face: number) => Promise<void>;
   /** The place's daemon document, which names the herm's working layer. */
   place?: () => Promise<LarDoc | null | undefined>;
   /** The face's ward route for this act: a herm commit and a kāpae-lower sign under it alone (seat-harness#/the-ward). */
@@ -61,7 +61,7 @@ export async function runPromoteVerb(opts: {
   const digest = value("digest"), why = value("why"), decision = value("decision");
   const result = await promoteCommand({ action: opts.action, recipe: wiki, ...(digest !== undefined && { digest }), ...(why !== undefined && { why }), ...(decision !== undefined && { decision }) }, { who, promotionsFor, boardDoor });
   if (opts.restartWiki && (opts.action === "commit" || opts.action === "drop" || (opts.action === "orphan" && value("decision") === "drop"))) {
-    try { await opts.restartWiki(wiki); }
+    try { await opts.restartWiki(wiki, index); }
     catch (e) { return { ...result, restart: "failed", reason: e instanceof Error ? e.message : String(e) }; }
   }
   return { ...result };

@@ -748,7 +748,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   /** Settles once the lit face's home-preference read ends: `activeWikiId` then names the wiki it opened, or the boot's own
    *  where none stands or its wiki refused. Settles at once where no face lit. */
   homeWikiSettled: () => Promise<void>;
-  restartWiki: (wiki: string) => Promise<void>;
+  restartWiki: (wiki: string, face?: number) => Promise<void>;
   /** The promote and kapae session acts in flight: main begins each one, the channel ends it once the reply left. */
   promoteActs: PromoteActGate;
   restartDaemonIsland: (reason: string) => Promise<{ restarts: number }>;
@@ -925,7 +925,7 @@ interface NodeBootPrep {
   readBody: (cid: string) => Uint8Array | null;
   /** The canon in this house's git history: it names the page a door lacks. */
   canon: CanonGit | undefined;
-  restartWiki: (wiki: string) => Promise<void>;
+  restartWiki: (wiki: string, face?: number) => Promise<void>;
   promoteActs: PromoteActGate;
   mountFace: () => { readonly face: number; readonly personaGroup: string } | null;
   repo:             Repo;
@@ -2352,7 +2352,9 @@ async function prepareNodeBootOn(
     }
   };
   // The store door's own verbs (commit, drop) run INSIDE the act that asks for the reload, so the daemon reload follows that act's completion.
-  const reloadWikiAfterVerb = async (wiki: string) => {
+  // `face` names whose act it ran as: a face lit beside the seat reloads its own island of that wiki, and a dark one reloads nothing.
+  const reloadWikiAfterVerb = async (wiki: string, face?: number) => {
+    if (face !== undefined && face !== mountFace && !isPlaceWiki(wiki)) { const keyId = hatKeyIds.get(face); if (keyId !== undefined) await restartWikiIsland(hatWikiId(keyId, wiki)); return; }
     if (wiki !== "daemon") { await restartWikiIsland(wiki); return; }
     if (!promoteActs.after(["promote-commit", "promote-drop", "promote-orphan"], restartDaemonDeferred)) restartDaemonDeferred();
   };
