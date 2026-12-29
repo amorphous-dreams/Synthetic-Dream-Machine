@@ -109,6 +109,7 @@ import { FLOOR_BASE_META, floorBaseOf } from "@lararium/mesh/floor-overlay";
 import { floorCidsAt } from "@lararium/mesh/floor-manifest";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
+import { pointerOrWords } from "./pointer-or-words.js";
 import type { VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
 import { findOrThrow, makeCatalogAccessor } from "./catalog-accessor.js";
@@ -190,6 +191,8 @@ export interface Tw5Deserializer {
    *  stamps the result in its `type` field so a rehydrated body renders native (the operator
    *  correction: TW5's `type`, never a `_lar_type` shadow). Undefined for an unknown extension. */
   contentTypeFromExt(ext: string): string | undefined;
+  /** A file's record as it lands: words typed into a pointer's file stand as words, and no field names other bytes (`pointer-or-words`). */
+  ownWords?(fields: Record<string, unknown>): Record<string, unknown>;
   /** THE MEMETIC CONGRUENCE AS THE ENGINE CARRIES IT: the three-way gate's ops from the VM's own place-meme library,
    *  so INGEST's gate reads a carrier where LOAD does — the VM's deserializer lays the floor and splits the records,
    *  and the wiki's grammar grades the parse. A host copy of the ops would read the host's deserializer and a grammar
@@ -215,6 +218,8 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
       ((engine.$tw.wiki.deserializeTiddlers(typeOrExt, text, fields) ?? []) as Array<Record<string, unknown>>)
         .map((record) => respellCalls(callsWhole, String(record["title"] ?? ""), record)),
     configText: (title) => engine.$tw.wiki.getTiddlerText(title) || undefined,
+    // A pointer's own file holds headers and an empty body, which says nothing was typed.
+    ownWords: (fields) => typeof fields["text"] === "string" && fields["text"].trim() !== "" ? pointerOrWords(engine.$tw, fields as Record<string, string>) : fields,
     parseFields: (metaText) => {
       const utils = engine.$tw.utils as { parseFields?: (t: string, f?: Record<string, unknown>) => Record<string, unknown> };
       return typeof utils.parseFields === "function" ? (utils.parseFields(metaText) ?? {}) : {};
@@ -1273,6 +1278,7 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deseri
         if (carrier.title) delete metaFields["title"];
         fieldsList[0] = { ...fieldsList[0], ...metaFields };
       }
+      fieldsList.forEach((fields, at) => { fieldsList[at] = tw5.ownWords?.(fields) ?? fields; });
     }
     const tear = parsed.tear;
     if (tear !== null) {
@@ -1635,7 +1641,8 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       if (carrier.meta && fieldsList.length > 0) fieldsList[0] = { ...fieldsList[0], ...metaFields };
       freshRecords = fieldsList.map((fields) => {
         const own = typeof fields["title"] === "string" ? (fields["title"] as string) : "";
-        return { ...fields, title: own || uri };
+        const record = { ...fields, title: own || uri };
+        return tw5.ownWords?.(record) ?? record;
       });
       // A NATIVE CARRIER NEVER LANDS A FRAMED ROOT WHOLE. A record the registry read whose fields name the carrier type over a
       // framed body (a `.tid` header saying `type: text/memetic-wikitext+tiddlywiki`) refuses before anything lands: the meme
