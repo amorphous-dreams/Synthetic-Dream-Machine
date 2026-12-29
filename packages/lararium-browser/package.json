@@ -12,6 +12,10 @@
       "import": "./dist/page.js",
       "types": "./dist/page.d.ts"
     },
+    "./page-island": {
+      "import": "./dist/page-island.js",
+      "types": "./dist/page-island.d.ts"
+    },
     "./browser-wiki-worker": {
       "import": "./dist/browser-wiki-worker.js"
     },

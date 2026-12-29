@@ -1,7 +1,8 @@
 /**
  * entry — the served page's one script.
  *
- * It boots this tab's vessel (`vessel-boot.ts`) and seats the house on the page's TiddlyWiki engine (`seatStockPage`); each wiki
+ * It boots this tab's vessel (`vessel-boot.ts`), stands this tab's own wiki on this thread over the vessel's documents
+ * (`standPageIsland`), and seats the house on that engine (`seatStockPage`); each wiki
  * that stands beside the face rides a record port of its own (`wikis-beside-ports.ts`). The page shell
  * (`lar:///ha.ka.ba/lararium/tw5/ui/page-shell`) carries a splash inside `tc-remove-when-wiki-loaded`; the core's own `render`
  * startup removes it when the wiki paints.
@@ -28,7 +29,8 @@
  */
 import { paintCeremonyAsk, settleCeremonyAsk } from "../ceremony-page.js";
 import { bootVessel, type StoodVessel } from "./vessel-boot.js";
-import { seatStockPage, standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
+import { pageCallOf, seatStockPage, standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
+import { standPageIsland } from "@lararium/browser/page-island";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
 import { ISLAND_FAULT_PHASE } from "@lararium/mesh/lararium-vessel";
@@ -225,7 +227,16 @@ const stand = async (stood: StoodVessel): Promise<void> => {
       wiki = at;
       // The wiki this page stands in, for the page plugin's startups, which run before the engine's own `$tw.lares.here` seats.
       house["here"] = at;
-      return seatStockPage({ here: at });
+      const { port1, port2 } = new MessageChannel();
+      const standing = standPageIsland({ port: port1, ownPreloads: [pageWiki.plugin],
+        ended: () => { page?.alert("wiki", `The house closed this page's wiki. What you change from here stays in this page alone.\n\n${RELOAD}`); } });
+      // Whichever half refuses first speaks: the vessel by its own code, or the engine by its fault.
+      const refused = stood.vessel.standWiki(at, port2).then(() => new Promise<never>(() => {}));
+      const { context } = await Promise.race([standing, refused]);
+      return seatStockPage({ tw: context.tw5.$tw, here: at, call: pageCallOf(context),
+        unkept: () => context.owedTitles?.() ?? [], onRested: (hear) => context.onRested?.(hear) ?? (() => {}),
+        // The shore keeps a refused save's words in this wiki and raises its own alert, so the page hears no second word of it.
+        onRefused: () => () => {} });
     }, () => page === null);
     if (fell !== null) { console.warn(`[page] ${fell}`); say(fell, "err"); }
     page = made;

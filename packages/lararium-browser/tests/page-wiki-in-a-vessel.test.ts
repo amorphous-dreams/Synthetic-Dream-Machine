@@ -7,6 +7,7 @@
  *   V1 A's page stands its wiki, and a save there rests in the vessel past a whole restart
  *   V2 B's page stands B's own wiki: it reads nothing A wrote, and A's page reads nothing of B's
  *   V3 the page holds no document of the vessel's own bag, and names no face's plane
+ *   V5 a page that stands the herm holds the place's canon and saves into the herm's own working layer
  *   V4 a page that left stands no wiki again under its old session, and the vessel still closes
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
@@ -39,9 +40,9 @@ const halted = (extra: Partial<BrowserVesselOptions>): BrowserVesselOptions =>
 
 
 /** One tab of one face: its session, and the wiki its page stands. */
-async function tab(v: BrowserVesselResult, face: string, session: string): Promise<PageIsland> {
+async function tab(v: BrowserVesselResult, face: string, session: string, surface = "daemon"): Promise<PageIsland> {
   const { port1, port2 } = new MessageChannel();
-  const [, island] = await Promise.all([v.surfaceOf(face)!.standWiki(session, port1), standPageIsland({ port: port2, ownPreloads: [] })]);
+  const [, island] = await Promise.all([v.surfaceOf(face)!.standWiki(session, surface, port1), standPageIsland({ port: port2, ownPreloads: [] })]);
   return island;
 }
 const save = (island: PageIsland, title: string, text: string): void => { const { $tw } = island.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler({ title, text })); };
@@ -84,6 +85,13 @@ beforeAll(async () => {
       seen["a after b"] = reads(atA, TITLE);
       await v.pool.closeSession("tab-a");
       await v.endPageWiki("tab-b", "the tab closed");
+      mark = performance.now();
+      const atHerm = await tab(v, a, "tab-herm", "herm");
+      seen["herm stands in ms"] = Math.round(performance.now() - mark);
+      seen["herm pages"] = (atHerm.context.tw5 as any).$tw.wiki.filterTiddlers("[all[tiddlers+shadows]prefix[lar:///ha.ka.ba/]count[]]")[0];
+      save(atHerm, TITLE, "words of the place");
+      seen["herm reads"] = reads(atHerm, TITLE);
+      await v.pool.closeSession("tab-herm");
       seen["again"] = await tab(v, b, "tab-b").then(() => "stands", (err: unknown) => String(err));
     } finally { await v.close(); }
     const again = await boot(a);
@@ -98,5 +106,9 @@ test("V3 the page holds its layers, its canon and the floor, and no bag of the v
   const bags = seen["bags"] as string[];
   expect(bags).toContain("lar:///ha.ka.ba/wikis/daemon/working");
   expect(bags.filter((bag) => bag === "lar:///ha.ka.ba/bags/daemon" || /persona-|secret/.test(bag))).toEqual([]);
+});
+test("V5 the herm stands on a page too", () => {
+  expect(seen["herm reads"]).toBe("words of the place");
+  expect(Number(seen["herm pages"])).toBeGreaterThan(100);
 });
 test("V4 a page that left stands nothing under its old session", () => { expect(seen["again"]).toContain("session-ended"); });

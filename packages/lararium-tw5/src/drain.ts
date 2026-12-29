@@ -44,6 +44,8 @@ export interface DrainDeps {
   write(title: string, gen: number): Promise<void | DrainSettling>;
   /** Run `run` on a later macrotask. The default yields through `setImmediate` (node) or a MessageChannel (browser). */
   schedule?(run: () => void): void;
+  /** A write of `title` met its terminal word: null where it rests, else the refusal that keeps it owed. */
+  landed?(title: string, error: Error | null): void;
 }
 
 /** A submitted write's durable receipt, still to answer: the title stays in flight until it settles. */
@@ -105,6 +107,7 @@ export function macrotask(): (run: () => void) => void {
 export class Drain {
   readonly #write: (title: string, gen: number) => Promise<void | DrainSettling>;
   readonly #schedule: (run: () => void) => void;
+  readonly #landed: ((title: string, error: Error | null) => void) | undefined;
   readonly #slots = new Map<string, Slot>();
   readonly #blocked = new Set<Slot>();
   /** One waiter per (title or whole drain, generation); a call for a standing key shares it. */
@@ -120,6 +123,7 @@ export class Drain {
   constructor(deps: DrainDeps) {
     this.#write = deps.write;
     this.#schedule = deps.schedule ?? macrotask();
+    this.#landed = deps.landed?.bind(deps);
   }
 
   /** The title owes the store its latest state at a fresh generation. Never starts a write. */
@@ -353,6 +357,7 @@ export class Drain {
     if (slot.owedFrom === 0 && this.#slots.get(slot.title) === slot) this.#slots.delete(slot.title);
     this.#settle();
     this.#ask();
+    this.#landed?.(slot.title, error);
   }
 
   #status(slot: Slot, generation: number): Status {

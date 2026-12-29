@@ -203,7 +203,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       close(binding: string) { post({ t: "port:close", binding }); },
     } satisfies PortTransportDoors,
     /** Stand this tab's own wiki on the page: the vessel takes one end of its island's channel. */
-    standWiki: (port: MessagePort) => call<void>((callId) => ({ t: "wiki:stand", callId, port }), [port]),
+    standWiki: (surface: string, port: MessagePort) => call<void>((callId) => ({ t: "wiki:stand", callId, surface, port }), [port]),
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),

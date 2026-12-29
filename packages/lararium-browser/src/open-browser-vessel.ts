@@ -571,9 +571,9 @@ export interface FaceSurface {
    *  stands. The binding answers the port's own policy first, so no refused page warms a wiki. Answers null once the wiki
    *  stands, else the refusal by name; a wiki this vessel never mounted wakes for no port. */
   wake(surface: string, binding: string): Promise<string | null>;
-  /** STAND THIS FACE'S DAEMON WIKI IN THE PAGE behind `port` (`page-wiki-mount`): resolves once the page's engine stands, else rejects
+  /** STAND THIS PAGE'S WIKI IN THE PAGE behind `port`: this face's daemon wiki, or the herm where `surface` names it (`page-wiki-mount`): resolves once the page's engine stands, else rejects
    *  by name. The session holds one, until `endPageWiki`. */
-  standWiki(session: string, port: MessagePort): Promise<void>;
+  standWiki(session: string, surface: string, port: MessagePort): Promise<void>;
   /** The core hash and plugin CIDs a surface's island boots from, for the page's own engine; null for an unmounted surface, or
    *  inputs the vessel cannot name. */
   mirrorInputs(surface: string): Promise<{ coreCid: string; pluginCids: readonly string[] } | null>;
@@ -1569,13 +1569,20 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
    *  this resolver with that wiki's own recipe. Set in openDaemon, ahead of every asker. */
   let recipePlugins!: ReturnType<typeof islandPluginReader>;
   let pageWikis: PageWikis | null = null;
+  /** The herm as a page stands it: the place's own layers, and the canon its floor carries. */
+  const pageHerm = (): PageWikiFace | null => placeDaemonHandle && {
+    slug: HERM_WIKI_SLUG, wiki: HERM_WIKI_SLUG, wikiUrl: floorCanonAddress(wikiBagUri(HERM_WIKI_SLUG)), facePlane: placeDaemonHandle.url,
+    layers: () => standHermLayers(repo, placeDaemonHandle!, vesselIdentity.verifyingKey),
+    canon: { bag: canonBagOf(HERM_WIKI_SLUG), url: floorCanonAddress(canonBagOf(HERM_WIKI_SLUG)) },
+    read: (plane, title) => ownEntry((plane === "floor" ? floorAtBoot?.doc() : catalogHandle.doc())?.tiddlers, title),
+  };
   /** The names a page's wiki reads by; null until the face's own plane stands proved here. */
   const pageWikiFaceOf = (face: SessionFace): PageWikiFace | null => {
     const hat = islands.hatOf(face), worn = face === wornFace();
     const facePlane = worn ? hat?.docs.plane?.url : face === null ? undefined : social.faces?.[face]?.personaUrl;
     if (!hat?.atom || !facePlane) return null;
     return {
-      wiki: worn ? DAEMON_SURFACE_ID : hatWikiId(hearthName(hat.atom.key)), wikiUrl: worn ? social.daemonUrl : floorCanonAddress(wikiBagUri(DAEMON_SURFACE_ID)), facePlane,
+      slug: DAEMON_SURFACE_ID, wiki: worn ? DAEMON_SURFACE_ID : hatWikiId(hearthName(hat.atom.key)), wikiUrl: worn ? social.daemonUrl : floorCanonAddress(wikiBagUri(DAEMON_SURFACE_ID)), facePlane,
       canon: worn && wornDaemonCanon ? { bag: hat.docs.canonBag!, url: wornDaemonCanon.url } : null,
       read: (plane, title) => ownEntry((plane === "floor" ? floorAtBoot?.doc() : catalogOf(face))?.tiddlers, title),
     };
@@ -2645,7 +2652,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(workerScriptUrl ? { workerScriptUrl } : {}),
       });
       pageWikis = standPageWikis({
-        binding: bindings.pageSeat, pool: () => vmManager,
+        binding: { resolveBinding: (...ask) => bindings!.pageSeat.resolveBinding(...ask) }, pool: () => vmManager,
         floorDocument: assembly.islandHandle.url, floorCid: floorOf,
         plugins: (island) => ({ lookup: offeringLookup(board.doc()), readBytes: readCasBlobFromOpfs, coreHash: serving.coreHash(assembly.coreHash), islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs), promoted: () => promotes.promotedFor(island) }),
       });
@@ -2788,9 +2795,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (portPolicy(binding, island) === null) return "port-not-granted";
       return island === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(island));
     },
-    standWiki: async (session, port) => {
-      const wiki = pageWikiFaceOf(face);
-      if (pageWikis === null || wiki === null) { port.close(); throw new PageWikiRefused("face-not-proved", "this face's own plane stands nowhere here yet"); }
+    standWiki: async (session, surface, port) => {
+      const wiki = surface === HERM_WIKI_SLUG ? pageHerm() : surface === DAEMON_SURFACE_ID ? pageWikiFaceOf(face) : null;
+      if (pageWikis === null || wiki === null) {
+        port.close();
+        throw surface === HERM_WIKI_SLUG || surface === DAEMON_SURFACE_ID ? new PageWikiRefused("face-not-proved", "this face's own plane stands nowhere here yet")
+          : new PageWikiRefused("surface-unknown", `a page stands its face's daemon wiki or the herm, and ${surface} runs in its own worker`);
+      }
       await pageWikis.stand(session, wiki, port);
     },
     // The page's own engine boots from these names: the core and plugin CIDs its island booted from.

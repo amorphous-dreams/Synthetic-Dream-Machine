@@ -8,15 +8,19 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
  */
-import { resolveSlotDocs, type BindingResolver } from "@lararium/tw5";
+import { resolveSlotDocs, type BindingResolver, type SlotBindings } from "@lararium/tw5";
 import { resolveSurfaceRecipe, type SurfaceRecipe, type SurfaceRecipeInput } from "@lararium/mesh/surface-recipe-door";
-import { DAEMON_WIKI_SLUG, type SlotUri } from "@lararium/mesh/wiki-recipe";
+import { canonBagOf, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { BrowserVesselIslandPool } from "./browser-vessel-island-pool.js";
 import { pageIslandBody, type PageIslandBody } from "./page-island.js";
 
-/** What the vessel reads for one face's page. */
+/** What the vessel reads for one page's wiki: a face's daemon wiki, or the herm where no face stands open. */
 export interface PageWikiFace {
-  /** The id its daemon wiki binds under (`DAEMON_WIKI_SLUG` for the booted face, the hat's own id for one lit beside it). */
+  /** The wiki's own word. */
+  readonly slug: string;
+  /** The layers a place holds for a wiki every face shares (the herm); absent, the face's binding names them. */
+  readonly layers?: () => Promise<SlotBindings>;
+  /** The id its daemon wiki binds under (`daemon` for the booted face, the hat's own id for one lit beside it). */
   readonly wiki: string;
   /** The address the wiki's bindings key on. */
   readonly wikiUrl: string;
@@ -44,15 +48,16 @@ export class PageWikiRefused extends Error {
 
 /** The recipe one face's page mounts: its layers, its canon and the floor, and nothing the page may not open. */
 export async function pageWikiRecipe(ports: PageWikiPorts, face: PageWikiFace): Promise<SurfaceRecipe> {
-  const { personalUrl, draftUrl, workingUrl, hat } = await resolveSlotDocs(ports.binding, { wikiSlug: face.wiki, wikiUrl: face.wikiUrl });
+  const { personalUrl, draftUrl, workingUrl, hat } = await (face.layers?.() ?? resolveSlotDocs(ports.binding, { wikiSlug: face.wiki, wikiUrl: face.wikiUrl }));
   const layers: Record<string, string | null> = { personal: personalUrl, draft: draftUrl, working: workingUrl };
   // A PAGE WITH NO WORKING LAYER SAVES NOWHERE, so it stands no wiki at all.
-  if (workingUrl === null) throw new PageWikiRefused("working-layer-absent", "this face holds no working layer of its daemon wiki here yet");
+  if (workingUrl === null) throw new PageWikiRefused("working-layer-absent", `this vessel holds no working layer of ${face.slug} for this page yet`);
   const canon = hat?.canonBag && hat.canonUrl ? { bag: hat.canonBag, url: hat.canonUrl } : face.canon;
-  if (canon === null) throw new PageWikiRefused("canon-absent", "this face's daemon canon stands nowhere here yet");
-  const floorCid = await ports.floorCid(DAEMON_WIKI_SLUG);
+  if (canon === null) throw new PageWikiRefused("canon-absent", `the canon of ${face.slug} stands nowhere here yet`);
+  const floorCid = await ports.floorCid(face.slug);
   const verdict = await resolveSurfaceRecipe({
-    wikiSlug: DAEMON_WIKI_SLUG, recipe: { wikiSlug: DAEMON_WIKI_SLUG, canonBag: canon.bag as SlotUri }, profile: "face",
+    wikiSlug: face.slug, profile: "face",
+    recipe: { wikiSlug: face.slug, ...(canon.bag === canonBagOf(face.slug) ? {} : { canonBag: canon.bag as SlotUri }) },
     planes: {
       floorDocument: ports.floorDocument,
       read: (plane, title) => plane === "catalog" && title === canon.bag ? { tiddler: { title, text: canon.url } } as unknown as ReturnType<PageWikiFace["read"]> : face.read(plane, title),
@@ -83,7 +88,7 @@ export function standPageWikis(ports: PageWikiPorts) {
         standing.set(session, body);
         const generation = generations.get(session) ?? 0;
         generations.set(session, generation + 1);
-        await ports.pool().mountSurface({ sessionId: session, generation, surfaceId: DAEMON_WIKI_SLUG, recipe: await pageWikiRecipe(ports, face), body }, { pinned: true });
+        await ports.pool().mountSurface({ sessionId: session, generation, surfaceId: face.slug, recipe: await pageWikiRecipe(ports, face), body }, { pinned: true });
       } catch (err) {
         if (standing.get(session) === body) standing.delete(session);
         body.terminate();

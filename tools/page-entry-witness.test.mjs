@@ -37,8 +37,8 @@ test("RED: a page that reaches custody through a workspace package names the mod
     "packages/lararium-browser/src/browser-custody.ts": "export {};\n",
   });
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stdout, /reaches 2 vessel module\(s\)/);
-  assert.match(r.stdout, /@automerge\/automerge-repo\n\s+packages\/lararium-web\/src\/page\/entry\.ts -> packages\/lararium-browser\/src\/index\.ts -> packages\/lararium-browser\/src\/open\.ts -> @automerge\/automerge-repo/);
+  assert.match(r.stdout, /reaches 1 vessel module\(s\)/);
+  assert.doesNotMatch(r.stdout, /@automerge\/automerge-repo/, "the page runs its own wiki over the documents");
   assert.match(r.stdout, /browser-custody\n\s+.*open\.ts -> packages\/lararium-browser\/src\/browser-custody\.ts/);
 });
 

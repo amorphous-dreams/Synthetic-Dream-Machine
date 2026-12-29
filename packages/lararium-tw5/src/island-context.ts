@@ -55,6 +55,10 @@ export interface IslandContext {
   deleteBagOf?: (title: string) => string | null;
   /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */
   landingIdle?: () => Promise<void>;
+  /** The titles whose latest state no durable receipt covers yet. Absent where the island stands no adaptor. */
+  owedTitles?: () => string[];
+  /** Hear each write rest or refuse; answers the hand that stops hearing. Stands beside `owedTitles`. */
+  onRested?: (hear: () => void) => () => void;
   /**
    * The island-side Automerge Repo. Island behaviors that mint docs (e.g. the
    * daemon island's personal/draft binding resolver) create them here; the docs
