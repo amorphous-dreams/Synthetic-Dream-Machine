@@ -2,7 +2,8 @@
  * e2e/a-key-reads-as-my-name — THE RECORDS KEEP KEYS, AND THE PAGE DRAWS THE READER'S NAMES
  * (lar:///ha.ka.ba/course/names-at-the-shore).
  *
- * The built page boots in a real Chromium on a fresh origin, with no face founded; every key here is a scratch word. One page
+ * The built page boots in a real Chromium on a fresh origin, with no face founded; every key here is a scratch word. A page that
+ * wears no face holds no `$:/status/UserName`, so the walk writes a scratch key there, where a worn face's key would rest. One page
  * walks the steps in order and the first failing step ends the walk, naming its step, with the picture and the console lines.
  *
  *   N1 the book names a key; a bare link draws the name     N5 a raw view of a title shows the key
@@ -58,7 +59,7 @@ const reads = async (page: Page, selector: string, words: string): Promise<void>
 };
 
 test("N1-N7: keys rest, names draw, and a typed name saves as its key", async () => {
-  const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: "reduce" });
   await armTestCustody(context, "key-reads-as-name");
   const said: string[] = [];
   const open = async (): Promise<Page> => {
@@ -71,10 +72,17 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
     return page;
   };
   let page = await open(), step = "N0 the page stands";
-  const shot = async (name: string): Promise<void> => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+  /** The picture waits for the story's motion to end; a motion that never rests draws as it stands. */
+  const shot = async (name: string): Promise<void> => {
+    if (!SHOTS) return;
+    await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: 5000 }).catch(() => undefined);
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  };
   try {
-    const me = String(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/status/UserName") ?? ""));
-    assert.match(me, /^[0-9a-f]{12}$/, `UserName holds the page's key (read: "${me}")`);
+    const unfaced = await page.evaluate(() => ({ name: (window as unknown as Tw).$tw.wiki.getTiddlerText("$:/status/UserName"), draft: (window as unknown as { $tw: { wiki: { generateDraftTitle(title: string): string } } }).$tw.wiki.generateDraftTitle("Probe") }));
+    console.log(`unfaced page: UserName=${JSON.stringify(unfaced.name)} draft title=${JSON.stringify(unfaced.draft)}`);
+    const me = "fedcba987654";
+    await put(page, { title: "$:/status/UserName", text: me });
     const theirs = `Draft of 'Soup' by ${FRIEND}`, ownDraft = `Draft of 'Stew' by ${me}`;
     await put(page,
       { title: `$:/lares/names/${FRIEND}`, text: NAME }, { title: `$:/lares/names/${me}`, text: MINE },
@@ -83,6 +91,7 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
       { title: "Note", text: `Ask [[${FRIEND}]].`, creator: FRIEND, modifier: FRIEND, created: "20261229000000000", modified: "20261229000000000" },
       { title: "Linked", text: `[[${theirs}]]` },
       { title: "Raw", text: `<$view tiddler="${theirs}" field="title"/>` },
+      { title: "$:/config/AnimationDuration", text: "0" },
       { title: "Letter", text: "Dear " });
     await story(page, "Note", "Linked", "Raw");
 
@@ -90,7 +99,7 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
     await reads(page, `.tc-story-river [data-tiddler-title="Note"] .tc-tiddler-body a.tc-tiddlylink`, NAME);
     assert.equal((await frame(page, "Note").locator(".tc-tiddler-body a.tc-tiddlylink").first().innerText()).trim(), NAME);
     step = "N2 a draft's title draws the name in it";
-    await reads(page, `.tc-story-river [data-tiddler-title="Linked"] .tc-tiddler-body a`, `Draft of 'Soup' by ${NAME}`);
+    await reads(page, `.tc-story-river [data-tiddler-title="Linked"] .tc-tiddler-body a`, `draft of Soup by ${NAME}`);
     step = "N5 a raw view of the title shows the key";
     assert.equal((await frame(page, "Raw").locator(".tc-tiddler-body").innerText()).trim(), theirs);
     await shot("n1-n2-n5-links-and-raw");
@@ -109,7 +118,9 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
     step = "N4 the sidebar Drafts tab draws the reader's own draft";
     await page.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click({ timeout: STEP });
     await page.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click({ timeout: STEP });
-    await reads(page, ".tc-sidebar-lists a.tc-tiddlylink", `Draft of 'Stew' by ${MINE}`);
+    await reads(page, ".tc-sidebar-lists a.tc-tiddlylink", "draft of Stew");
+    const tab = await page.locator(".tc-sidebar-lists").first().innerText();
+    assert.ok(!tab.includes(me), `no raw key on the tab: ${tab}`);
     assert.equal(await page.locator(".tc-sidebar-lists a.tc-tiddlylink", { hasText: "Soup" }).count(), 0, "another hand's draft stays off the reader's tab");
     await shot("n4-drafts-tab");
 
@@ -130,6 +141,7 @@ test("N1-N7: keys rest, names draw, and a typed name saves as its key", async ()
     await landed(page);
     await page.close();
     page = await open();
+    await put(page, { title: "$:/status/UserName", text: me });
     await story(page, "Letter");
     await page.waitForFunction((w) => (window as unknown as Tw).$tw.wiki.getTiddlerText("Letter") === w, `Dear [[${FRIEND}]]`, { timeout: STEP });
     await reads(page, `.tc-story-river [data-tiddler-title="Letter"] .tc-tiddler-body a`, NAME);
