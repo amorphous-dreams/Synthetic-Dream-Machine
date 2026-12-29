@@ -13,8 +13,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { layIslandComposition } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
+import { canonBodyReader } from "../src/canon-from-files.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { GENESIS_FLOOR_TIDDLER, floorSlugs, resolveFloor } from "@lararium/mesh/floor-manifest";
+import { GENESIS_FLOOR_TIDDLER, floorSlugs, readFloorIndex, resolveFloor, type FloorIndex } from "@lararium/mesh/floor-manifest";
 import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
@@ -72,10 +73,18 @@ describe("the floor reaches the island through its seed", () => {
     const seed = JSON.parse(readFileSync(`${root}seed.json`, "utf8")) as { tiddlers: Record<string, { tiddler: { cid?: string } }>; blobs: Record<string, { sha256: string; mimeType: string }> };
     const floorCid = seed.tiddlers[GENESIS_FLOOR_TIDDLER]?.tiddler.cid;
     expect(typeof floorCid).toBe("string");
-    const fromCas = (cid: string) => { try { return new Uint8Array(readFileSync(`${root}cas/${cid}`)); } catch { return null; } };
-    // The envelopes rest in genesis/cas by their own CIDs, each named by its bag's record index.
+    const onDisk = (path: string) => { try { return new Uint8Array(readFileSync(path)); } catch { return null; } };
+    // The doors' envelopes rest in genesis/cas by their own CIDs; every other page reads out of the canon file beside it, as a house reads it.
+    const indexes: Record<string, FloorIndex> = {};
+    for (const [id, { sha256 }] of Object.entries(seed.blobs)) {
+      const slug = /^floor-(.+)\.index$/.exec(id)?.[1], read = slug === undefined ? null : readFloorIndex(onDisk(`${root}cas/${sha256}`)!, sha256);
+      if (slug !== undefined && read && "index" in read) indexes[slug] = read.index;
+    }
+    const canon = canonBodyReader(indexes, (path) => onDisk(fileURLToPath(new URL(`../../../${path}`, import.meta.url))));
+    const fromCas = (cid: string) => onDisk(`${root}cas/${cid}`) ?? canon(cid);
     const opened: string[] = [];
-    const floor = await resolveFloor(floorCid!, async cid => { opened.push(cid); return fromCas(cid); });
+    // A page edited since the last bake stays out of this mount, so an edit on a bench turns nothing red here.
+    const floor = await resolveFloor(floorCid!, async cid => { opened.push(cid); return fromCas(cid); }, { partial: true });
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
     const composite = new CompositeStore();
     layIslandComposition({ composite, recipe: { wikiSlug: "lararium" },

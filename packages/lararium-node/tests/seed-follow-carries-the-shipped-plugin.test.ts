@@ -22,6 +22,7 @@ import { floorRequiredBlobIds, resolveFloorOffering, signFloorOffering } from "@
 import { floorCidToMount, followSeedFloor, type FloorPinPorts } from "@lararium/mesh/floor-pin";
 import { LARES_LARARIUM_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import LARES_LARARIUM_PLUGIN from "../../lararium-tw5/plugins/lares-lararium.json" with { type: "json" };
+import { shelfReader } from "./short-seed-shelf.js";
 import { GENESIS_SEED } from "./genesis-test-source.js";
 
 const GENESIS_DIR = join(GENESIS_SEED, "..");
@@ -35,9 +36,8 @@ function modulesOf(plugin: PluginTiddler): string[] {
   return Object.entries(inner.tiddlers ?? {}).filter(([, t]) => typeof t["module-type"] === "string").map(([title]) => title).sort();
 }
 
-function readCas(cid: string): Uint8Array | null {
-  try { return new Uint8Array(readFileSync(join(CAS_DIR, cid))); } catch { return null; }
-}
+/** As the house reads a floor: the seed's own shelf, then the canon beside it. */
+const readCas = shelfReader(CAS_DIR);
 
 describe("the floor a boot mounts carries the plugin the checkout ships, even where the seed moved the engine", () => {
   test("RED: the follow over a base naming another engine and an older house plugin mounts the shipped module set (kilo, no herm-eyes)", async () => {

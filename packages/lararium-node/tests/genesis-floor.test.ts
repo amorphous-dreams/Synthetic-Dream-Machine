@@ -10,7 +10,7 @@ vi.mock("@lararium/tw5", async (importOriginal) => {
 });
 import { forgetCarrierFiles } from "@lararium/tw5";
 // The one placement function every INGEST door lays through (the tw5 barrel keeps it host-internal).
-import { carryGenesisFloor, cutGenesisFloor } from "../src/genesis-floor.js";
+import { carryGenesisFloor, checkoutCanonCids, cutGenesisFloor } from "../src/genesis-floor.js";
 import { readFloorIndex, type FloorBagCut, type FloorIndex } from "@lararium/mesh/floor-manifest";
 
 /** The titles one bag's record index names, off its verified bytes. */
@@ -244,6 +244,24 @@ describe("genesis floor carry", () => {
     expect(carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toEqual(short);
     rmSync(join(dir, "cas", short.bags["lararium"]!.envelopes[0]!.cid));
     expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*holds no such member/);
+  });
+
+  test("a page that canon moved past comes back into the short seed, and leaves again once canon cuts it; where nobody holds it, the bake refuses", () => {
+    const files = fixture([realA, realC, readFileSync(join(REPO, "bags/lararium/carriage.bag.clears.mem"), "utf8")]);
+    const whole = cutGenesisFloor(opts(root)), short = cutGenesisFloor({ ...opts(root), doorsAlone: true }), dir = standGenesis(short);
+    const history = new Map(whole.bags["lararium"]!.envelopes.map((e) => [e.cid, e.bytes]));
+    const carry = (bodyOf: (cid: string) => Uint8Array | null) => { forgetCarrierFiles(root); return carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64), canon: { cuts: checkoutCanonCids(root), bodyOf } }); };
+    const none = () => null, git = (cid: string) => history.get(cid) ?? null;
+    expect(carry(none)).toEqual(short);
+
+    fixtureFiles = files.slice(1); forgetCarrierFiles(root);
+    const cuts = checkoutCanonCids(root), healed = carry(git).bags["lararium"]!.envelopes.map((e) => e.cid);
+    expect(healed.length).toBeGreaterThan(short.bags["lararium"]!.envelopes.length);
+    expect([...history.keys()].filter((cid) => !cuts.has(cid) && !healed.includes(cid)), "seed and canon together hold every page").toEqual([]);
+    expect(() => carry(none)).toThrow(/genesis-floor-uncarried.*whole history/);
+
+    fixtureFiles = files;
+    expect(carry(none)).toEqual(short);
   });
 
   test("the checkout's tracked genesis carries the floor its seed names", () => {
