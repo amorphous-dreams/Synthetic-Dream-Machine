@@ -247,6 +247,34 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     });
   });
 
+  describe.each(["COPY", "ADD"] as const)("%s of a canon page over a copy a hand has since edited", (verb) => {
+    const X = "lar:///ha.ka.ba/probe/soup", page = (text: string) => ({ tiddler: { title: X, text } }) as never;
+    /** Canon says `began` and gets copied down; a hand saves `mine` over the copy, canon then says `theirs`, and canon gets copied down again. */
+    const again = async (began: string, mine: string, theirs: string) => {
+      const r = await rig([]), canon = r.stores.get(canonBag)!, working = r.stores.get(workingBag)!;
+      const down = () => r.run({ title: X, "from-bag": canonBag, "to-bag": workingBag }, verb) as Promise<{ drafts?: { draft: string; fields: string }[] }>;
+      await canon.put(page(began), hand); await down();
+      await r.composite.put(page(mine), hand);
+      if (theirs !== began) await canon.put(page(theirs), hand);
+      const answer = await down(), text = async (title: string) => (await working.get(title))?.tiddler["text"];
+      return { shows: await text(X), draft: answer.drafts?.[0] && await text(answer.drafts[0].draft), r };
+    };
+    test("canon that never moved leaves the hand's words standing, and no draft", async () => {
+      const seen = await again("one\ntwo", "one mine\ntwo", "one\ntwo");
+      expect([seen.shows, seen.draft]).toEqual(["one mine\ntwo", undefined]);
+    });
+    test("other lines weave, no draft stands, and a promotion after it doubles nothing", async () => {
+      const seen = await again("one\ntwo\nthree", "one mine\ntwo\nthree", "one\ntwo\nthree theirs\nfour");
+      expect([seen.shows, seen.draft]).toEqual(["one mine\ntwo\nthree theirs\nfour", undefined]);
+      const up = await seen.r.run({ title: X }, "MOVE") as { drafts?: unknown };
+      expect([(await seen.r.stores.get(canonBag)!.get(X))?.tiddler["text"], up.drafts]).toEqual(["one mine\ntwo\nthree theirs\nfour", undefined]);
+    });
+    test("one line both changed takes canon's as asked, and the hand's stand in a draft", async () => {
+      const seen = await again("one\ntwo", "one mine\ntwo", "one theirs\ntwo");
+      expect([seen.shows, seen.draft]).toEqual(["one theirs\ntwo", "one mine\ntwo"]);
+    });
+  });
+
   test.each(["MOVE", "COPY", "ADD"] as const)("%s from a layer that names no beginning lands as asked, and the words it covers stand in a draft", async (verb) => {
     const X = "lar:///ha.ka.ba/probe/soup", from = "lar:///ha.ka.ba/bags/pantry", r = await rig([], from), canon = r.stores.get(canonBag)!;
     await canon.put({ tiddler: { title: X, text: "standing words", tags: ["a b", "c"], caption: "kept" } } as never, hand);

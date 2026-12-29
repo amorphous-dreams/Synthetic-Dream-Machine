@@ -2470,11 +2470,16 @@ interface Crossing { readonly record: LarTiddlerRecord; readonly base?: readonly
  * A COPY MEETS WHAT ITS TARGET SAYS NOW. A page of a wiki's working layer names the canon it began from (`override-base.ts`). Where canon
  * still says that, the copy lands whole. Where canon moved, that beginning weaves the two (`floorMerge`): a place both changed keeps
  * canon's words, and the copy's stand in a draft. Where nobody can open the beginning, every field that differs stands in the draft.
- * A copy from any other layer names no beginning, so it lands as its hand asked, and the words it covers stand in a draft in the target's
- * own wiki: a page copied again and again still takes each new word.
+ * CANON COPIED DOWN INTO ITS OWN WORKING LAYER NAMES THAT CANON AS ITS BEGINNING. A later copy over words a hand has saved since weaves from
+ * there, and only a place both changed stands in a draft: the copy lands there as its hand asked, and the words it covers wait beside it.
+ * Where neither side names a beginning the copy lands whole, and every field it covers stands in a draft in the target's own wiki.
  */
-async function crossingOf(access: Pick<BagAccess, "read" | "write">, from: string, to: string, copy: LarTiddlerRecord): Promise<Crossing> {
-  const canon = await access.read(to), title = String(copy.tiddler.title);
+async function crossingOf(access: Pick<BagAccess, "read" | "write">, from: string, to: string, brought: LarTiddlerRecord): Promise<Crossing> {
+  const canon = await access.read(to), title = String(brought.tiddler.title);
+  const beneath = from === canonOfWorkingLayer(to) ? await access.read(from) : null, heads = beneath?.headsNow?.(), source = await beneath?.get(title);
+  // The mark names words the source still says: a page that moved while the act read it leaves unmarked, as a copy with no beginning.
+  const marks = source && basesEqual(carrierHashOf(source.tiddler), carrierHashOf(brought.tiddler)) ? forkMarks(title, source, heads) : null;
+  const copy: LarTiddlerRecord = marks ? { ...brought, meta: { ...(brought.meta ?? {}), ...marks } } : brought;
   const base = canon?.headsNow?.() ?? undefined, stands = canon ? await canon.get(title) : null;
   if (!canon || !stands || stands.meta?.deleted === true) return { record: copy };
   const now = carrierHashOf(stands.tiddler), said = carrierHashOf(copy.tiddler);
@@ -2483,10 +2488,15 @@ async function crossingOf(access: Pick<BagAccess, "read" | "write">, from: strin
   const draftBy = (who: string, merge: FloorMerge): LarTiddlerRecord =>
     ({ tiddler: { ...floorDraftOf(title, merge).tiddler, title: clashDraftTitle(title, who, named), "lar-conflict-actor": who } });
   if (!isWorkingLayerBag(from)) {
+    const wiki = workingLayerOfCanon(to), home = wiki !== null && await access.write(wiki).catch(() => null) ? wiki : to;
+    const began = beneath && marks ? beganFrom(stands, beneath) : null;
+    if (began) {
+      const merge = floorMerge(title, began, stands, copy), record = { ...copy, tiddler: merge.merged as LarTiddlerRecord["tiddler"] };
+      return merge.conflicts.length === 0 ? { record, base } : { record, base, draft: { record: draftBy(COVERED, merge), home } };
+    }
     const { set, gone } = movedFields(stands, copy).fields;
     const conflicts = [...Object.keys(set).filter((key) => Object.hasOwn(stands.tiddler, key)), ...gone].filter((key) => key !== "title" && !STAMP_FIELDS.has(key));
     if (conflicts.length === 0) return { record: copy };
-    const wiki = workingLayerOfCanon(to), home = wiki !== null && await access.write(wiki).catch(() => null) ? wiki : to;
     return { record: copy, draft: { record: draftBy(COVERED, { merged: copy.tiddler, conflicts, ours: stands.tiddler, settlesToTheirs: false }), home } };
   }
   if (basesEqual(now, overrideBaseOf(copy))) return { record: copy, base };

@@ -35,7 +35,7 @@ module-type: library
  * Meme: lar:///ha.ka.ba/lararium/tw5/place-meme
  */
 
-import { parallelDraftTitle } from "@lararium/mesh/draft-title";
+import { clashDraftTitle } from "@lararium/mesh/draft-title";
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { conflictWhy, decideIngest, QUOTEBLOCKED_CODE, retitled } from "./ingest-gate.js";
 import type { IngestOps } from "./ingest-gate.js";
@@ -47,7 +47,7 @@ import { gradeOf, MEMETIC_SOURCE } from "./meme-ast/diagnostics.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { expandMemeRefs } from "./deserializer.js";
 import type { TW5Wiki } from "./types/tiddlywiki.js";
-import { compareValue, datedWords } from "@lararium/mesh/field-form";
+import { compareValue, datedWords, withoutStamps } from "@lararium/mesh/field-form";
 
 import { carrierMarkPattern, headUriOf, maskedExec } from "@lararium/memetic-frame";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
@@ -56,7 +56,7 @@ import {
   componentsBeneath, consequence, familyOf, familyParentOf, isFamilyRoot, isFragmentTitle, memeOrphanAlertTitle, partOwnerOf, rootAddressOf, tombstonesOf,
   type Consequence, type FamilyFields, type FamilyReading, type FamilyReference, type FamilyView,
 } from "@lararium/mesh/family";
-import { carrierHash } from "@lararium/mesh/crypto";
+import { carrierHash, sha256HexSync } from "@lararium/mesh/crypto";
 
 /** The memetic congruence this library carries inside the engine — the one a host door asks the engine for
  *  (`Tw5Deserializer.memeticOps`), so the gate it runs parses through the VM's deserializer and grammar. */
@@ -380,8 +380,9 @@ const fieldsIn = (wiki: Pick<FamilyRenameWiki, "getTiddler">, title: string): Re
 
 /**
  * THE SECTIONS FOLLOW THEIR ROOT. Re-title every section and part beneath `from` under `to`, whether or not `from` itself still stands: the
- * words that call them stand at `to` once a stock rename moved the root. Where `to` already holds a section of that name, theirs stands and
- * ours waits beside it as a parallel draft naming the page it left; the same words wait nowhere. Answers the addresses the sections go by now. A stock rename of a root re-titles the one record and strands every section beneath it; this carries them.
+ * words that call them stand at `to` once a stock rename moved the root. Where `to` already holds a section of that name, each field one side
+ * alone holds stays on it. A field both hold with other words keeps theirs, and ours waits beside it in a draft naming the page it left. The two
+ * share no beginning, so this answers as `oneMerge` does from an empty one; the module rides into the page, where no Automerge runs. Answers the addresses the sections go by now. A stock rename of a root re-titles the one record and strands every section beneath it; this carries them.
  */
 export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: string): string[] {
   const moved: string[] = [];
@@ -396,10 +397,15 @@ export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: str
     const next = to + old.slice(from.length);
     const ours = retitled(fields, next), theirs = fieldsIn(wiki, next);
     if (theirs === undefined) wiki.addTiddler(ours);
-    else if (theirs["text"] !== ours["text"]) {
-      let title = parallelDraftTitle(next, from);
-      for (let n = 2; wiki.getTiddler(title) !== undefined; n++) title = parallelDraftTitle(next, `${from} (${n})`);
-      wiki.addTiddler({ ...ours, title, "draft.of": next, "draft.title": next, "lar-conflict-fields": "*", "lar-conflict-live": "", "lar-conflict-actor": from });
+    else {
+      const said = (fields: Record<string, unknown>, name: string): string => JSON.stringify(compareValue(name, fields[name], fields));
+      const names = Object.keys(withoutStamps(ours)).filter((name) => name !== "title"), kept = names.filter((name) => theirs[name] === undefined);
+      const clash = names.filter((name) => theirs[name] !== undefined && said(theirs, name) !== said(ours, name)).sort();
+      if (kept.length > 0) wiki.addTiddler({ ...theirs, ...Object.fromEntries(kept.map((name) => [name, ours[name]])) });
+      if (clash.length > 0) {
+        const words = sha256HexSync(JSON.stringify(clash.map((name) => [name, said(ours, name), said(theirs, name)])));
+        wiki.addTiddler({ ...theirs, ...ours, title: clashDraftTitle(next, from, words), "draft.of": next, "draft.title": next, "lar-conflict-fields": clash.join(" "), "lar-conflict-live": "", "lar-conflict-actor": from });
+      }
     }
     wiki.deleteTiddler(old);
     moved.push(next);
