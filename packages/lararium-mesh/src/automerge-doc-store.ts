@@ -39,6 +39,8 @@ import { plainField, plainRecord, plainRecordOrNull, plainValue, storedDeleted, 
 import { storedRecord } from "./stored-record.js";
 import { contentEquals, mergeRecord, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
+import { joinsOwed } from "./automerge-doc-store/made-apart.js";
+import { isContainer } from "./field-form.js";
 import { lostInHistory, lostSince, recordAt, valuesEver, type UnseenWords } from "./automerge-doc-store/unseen.js";
 import { bornMerge } from "./automerge-doc-store/born.js";
 import { landOn } from "./land-on.js";
@@ -180,7 +182,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       void this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
       // This store's own delete sat over everything it held, so it asks no history.
-      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) ? [String(p.path[0])] : []), patchInfo.before);
+      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) || _writtenAnew(p.path, patchInfo.before!) ? [String(p.path[0])] : []), patchInfo.before);
     };
     handle.on("change", this._onChange);
   }
@@ -222,7 +224,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
   /**
    * THE CONTAINER FOLD (`automerge-doc-store/fold.ts`): a patch that touches a members or structure field may have left two
    * containers on one key (two vessels each created it at once). The store folds the losing container's items into the
-   * winner in its own change, and the fold owes nothing the second time (idempotent by intent), so it raises no draft. A
+   * winner in its own change, and what a record made apart alone says into the one that shows (`made-apart.ts`). The fold owes nothing the second time (idempotent by intent), so it raises no draft. A
    * read-only handle folds nothing and says so.
    */
   private _folding = false;
@@ -242,7 +244,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     for (const [title, only] of wanted) {
       const fields = ownEntry(ownEntry(this.handle.doc()?.tiddlers, title) as { tiddler?: Record<string, unknown> } | undefined, "tiddler") as Record<string, unknown> | undefined;
       if (!fields) continue;
-      const owed = foldsOwed(this.handle.doc(), title, fields, only ?? undefined);
+      const owed = [...foldsOwed(this.handle.doc(), title, fields, only ?? undefined), ...joinsOwed(this.handle.doc(), title)];
       if (owed.length === 0) continue;
       this._folding = true;
       // The change and its events run inside this call; a fold starts off a change event, so no writer holds its promise.
@@ -762,4 +764,11 @@ export class AutomergeDocStore implements LarTiddlerStore {
 }
 
 /** A record's words, as two sides compare them. */
+/** Does this arriving patch set a field anew where a container of lines, members or keys stood? */
+function _writtenAnew(path: readonly unknown[], before: LarDoc): boolean {
+  if (path.length !== 3 || path[1] !== "tiddler") return false;
+  const stood = (ownEntry(before.tiddlers, String(path[0])) as unknown as { tiddler?: Record<string, unknown> } | undefined)?.tiddler;
+  return stood !== undefined && hasOwnEntry(stood, String(path[2])) && isContainer(stood[String(path[2])]);
+}
+
 const _wordsOf = (record: LarTiddlerRecord): string => wordsOf(plainRecord(record as unknown as StoredLarRecord).tiddler as Record<string, unknown>);

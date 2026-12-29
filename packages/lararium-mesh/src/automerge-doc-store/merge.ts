@@ -12,7 +12,7 @@
 
 import type { LarTiddlerRecord } from "../tiddler-store.js";
 import { plainValue, hasOwnEntry, isPrototypeKey, type StoredLarRecord } from "../stored-value.js";
-import { storedValue, writeField, PROTOTYPE_KEY_CODE } from "../stored-record.js";
+import { storedValue, typeThenText, writeField, PROTOTYPE_KEY_CODE } from "../stored-record.js";
 import { compareValue } from "../field-form.js";
 import { canonicalJson } from "../field-form-structure.js";
 import { VerbRefusal } from "../verb-refusal.js";
@@ -85,7 +85,7 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
   for (const key of Object.keys(t)) {
     if (!hasOwnEntry(record.tiddler, key)) delete t[key];
   }
-  for (const [key, raw] of Object.entries(record.tiddler)) {
+  for (const [key, raw] of typeThenText(record.tiddler)) {
     if (hasOwnEntry(t, key) && sameValue(key, t[key], raw, record.tiddler)) continue;
     writeField(t, record.tiddler, key, raw, based);
   }

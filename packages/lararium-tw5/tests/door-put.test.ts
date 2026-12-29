@@ -382,9 +382,10 @@ describe.skipIf(wikiSkip)(`two hands on one canon page${skipNote}`, () => {
     // The whole carrier from the same read: the sections this hand never moved keep the words that stand.
     expect(await put({ title: MEME, text: meme.text.replace("body of a", "a fourth hand"), base: meme.base })).toMatchObject({ decision: "put" });
     expect(words(s, B_SLOT)).toHaveLength(2);
-    // Two first edits of one canon section share no copy in this layer, so each stands whole: one shows, the other waits.
+    // Two first edits of one canon section share no copy in this layer: what one alone said joins the page, and words both said wait beside it.
     const copies = s.engine.wiki.allTitles().filter((name: string) => name === A_SLOT || s.fields(name)["draft.of"] === A_SLOT).map((name: string) => s.fields(name));
-    expect(copies.map((f) => f["caption"] ?? String(f["text"]).match(/a fourth hand/)?.[0]).sort()).toEqual(["a fourth hand", "one hand"]);
+    expect(s.fields(A_SLOT)["caption"]).toBe("one hand");
+    expect(copies.filter((f) => String(f["text"]).includes("a fourth hand"))).toHaveLength(1);
   });
 
   test("a section read and put back carries its fields as fields, however often a hand adds a line", async () => {

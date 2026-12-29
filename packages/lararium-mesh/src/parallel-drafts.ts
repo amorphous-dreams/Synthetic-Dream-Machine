@@ -24,8 +24,8 @@
  *
  * A draft's fields:
  *   - every field of the live record, overlaid with THIS actor's value for each conflicted field
- *     (a whole-record conflict — two actors creating one title concurrently — takes the actor's whole
- *     record instead);
+ *     (a whole-record conflict — two actors creating one title concurrently, who say some field two
+ *     ways — takes the actor's whole record instead; `automerge-doc-store/made-apart.ts` joins the rest);
  *   - `lar-conflict-actor`  — the Automerge actor that wrote these values;
  *   - `lar-conflict-ops`    — the operation ids grouped into this draft;
  *   - `lar-conflict-fields` — the conflicted field names, space-separated (`*` for a whole record);
@@ -48,9 +48,11 @@ import type { LarTiddlerRecord } from "./tiddler-store.js";
 import type { LarDoc } from "./base-doc.js";
 import { ownEntry, plainRecord, plainValue } from "./stored-value.js";
 import { STAMP_FIELDS, compareValue, formOf, isContainer } from "./field-form.js";
-import { canonicalJson } from "./field-form-structure.js";
+import { canonicalJson, restedText } from "./field-form-structure.js";
 import { sha256HexSync } from "./crypto.js";
-import { foldsByIntent } from "./automerge-doc-store/fold.js";
+import { clashesIn, foldsByIntent, wovenAt } from "./automerge-doc-store/fold.js";
+import { apartFrom } from "./automerge-doc-store/made-apart.js";
+import { WOVEN_APART } from "./automerge-doc-store/weave-value.js";
 import { holdsLines, lineSides, textOfLines } from "./line-text.js";
 import { clashDraftTitle } from "./draft-title.js";
 
@@ -139,13 +141,33 @@ function plain(value: unknown): unknown {
 /** One side's value of a field as a draft holds it: a field resting as lines reads as its words. */
 const fieldAt = (fields: Record<string, unknown>, field: string, value: unknown): unknown => {
   const held = plain(value);
-  return formOf(fields, field) === "lines" && holdsLines(held) ? textOfLines(held) : held;
+  const form = formOf(fields, field);
+  if (form === "structure" && isContainer(held)) return restedText(fields, held);
+  return form === "lines" && holdsLines(held) ? textOfLines(held) : held;
 };
 const readText = (fields: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(fields).map(([field, value]) => [field, fieldAt(fields, field, value)]));
 
 function same(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return a === undefined || b === undefined ? a === b : canonicalJson(a) === canonicalJson(b);
 }
+
+/**
+ * A structure two hands wrote apart, one side a hand: its whole container with that hand's value at each place no weaving settles.
+ * A place the store's fold settles (`wovenAt`) raises nothing.
+ */
+function structureSides(doc: unknown, title: string, field: string, resting: unknown): Array<{ readonly ops: string[]; readonly held: unknown }> {
+  const clashes = clashesIn(resting).filter((clash) => wovenAt(doc, title, field, clash) === WOVEN_APART);
+  const actors = [...new Set(clashes.flatMap(({ ops }) => ops.map(([op]) => actorOf(op))))];
+  return actors.map((actor) => {
+    const held = plain(resting) as Record<string | number, unknown>, own: string[] = [];
+    for (const { at, ops } of clashes) for (const [op, value] of ops) if (actorOf(op) === actor) { own.push(op); held[at] = value; }
+    return { ops: own, held };
+  });
+}
+
+/** Two containers made apart fold where they agree at every key both hold (a list's items always join). */
+const agree = (values: readonly unknown[]): boolean => values.every((value) => Array.isArray(value)) || values.every((value, at) => values.slice(at + 1).every((other) =>
+  Object.keys(value as object).every((key) => !Object.hasOwn(other as object, key) || canonicalJson((value as Record<string, unknown>)[key]) === canonicalJson((other as Record<string, unknown>)[key]))));
 
 /**
  * Read every concurrent value standing on `tiddlers[title]` and answer one draft per grouped operation set.
@@ -166,11 +188,13 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
   // A whole-record conflict: two actors created this title concurrently, each map a separate value.
   const whole = getConflicts(map as never, title as never) as Conflicts;
   if (whole && Object.keys(whole).length > 1) {
-    const liveRecord = plain(record);
+    const liveRecord = plain(record), apart = apartFrom({ tiddlers: map as never }, title, doc);
+    if (apart.size === 0) return [];
     for (const [opId, value] of Object.entries(whole)) {
       const v = plain(value) as { tiddler?: Record<string, unknown>; meta?: { deleted?: unknown } } | undefined;
       // A raised kāpae shadows the other side's words, which rest beneath it: the mark stands as no draft.
       if (v?.meta?.deleted === true) continue;
+      if (!apart.has(opId) && !same(v, liveRecord)) continue;
       const draft: Draft = {
         actor: actorOf(opId),
         opIds: [opId],
@@ -199,6 +223,12 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
       const ops = getConflicts(tiddler as never, field as never) as Conflicts;
       if (!ops || Object.keys(ops).length < 2) {
         const resting = tiddler[field];
+        if (doc !== undefined && formOf(liveFields, field) === "structure" && isContainer(resting)) {
+          const sides = structureSides(doc, title, field, resting);
+          for (const side of sides) beside.set(side.ops[0]!, side.ops);
+          if (sides.length > 1) conflictedOps.set(field, sides.map((side) => [side.ops[0]!, side.held]));
+          continue;
+        }
         if (!holdsLines(resting) || formOf(liveFields, field) !== "lines") continue;
         const sides = lineSides(resting, (list, at) => getConflicts(list as never, at as never) as Conflicts);
         for (const side of sides) beside.set(side.ops[0]!, side.ops);
@@ -210,7 +240,8 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
       const values = Object.values(ops).map((value) => fieldAt(liveFields, field, value));
       if (values.every((v) => same(v, values[0]))) continue;
       const form = formOf(liveFields, field);
-      if ((form === "members" || form === "structure") && values.every(isContainer) && doc !== undefined && foldsByIntent(doc, title, tiddler as Record<string, unknown>, field)) continue;
+      const containers = Object.values(ops).map(plain);
+      if ((form === "members" || form === "structure") && containers.every(isContainer) && agree(containers) && doc !== undefined && foldsByIntent(doc, title, tiddler as Record<string, unknown>, field)) continue;
       conflictedOps.set(field, Object.entries(ops));
     }
     const settleable = [...conflictedOps.keys()].some((field) => !STAMP_FIELDS.has(field));
@@ -229,7 +260,9 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
           }
           draftByOp.set(opId, draft);
         }
-        const v = fieldAt(liveFields, field, value);
+        // A side that also gave the page another type reads its text in that type.
+        const type = Object.entries((getConflicts(tiddler as never, "type" as never) as Conflicts) ?? {}).find(([op]) => actorOf(op) === actor)?.[1];
+        const v = fieldAt(type === undefined ? liveFields : { ...liveFields, type: plain(type) }, field, value);
         draft.fields[field] = v;
         for (const op of beside.get(opId) ?? [opId]) if (!draft.opIds.includes(op)) draft.opIds.push(op);
         if (!draft.conflicted.includes(field)) draft.conflicted.push(field);

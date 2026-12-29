@@ -1,7 +1,7 @@
 /**
  * edits-outlive-a-founding — MONDAY, TUESDAY, WEDNESDAY. On Monday a person mends one slot of a canon meme, and the house closes its
  * folder naming the canon it lay over. On Tuesday canon rewrites another slot. On Wednesday the house gets founded again and
- * reads the folder in. Monday's mending and Tuesday's canon both stand.
+ * reads the folder in. Monday's mending and Tuesday's canon both stand: the mended slot lies whole over canon, and the untouched one stays out.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -12,7 +12,6 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { cutFloor, floorCutMembers, floorEntryOf, resolveFloor } from "@lararium/mesh/floor-manifest";
-import { floorDraftTitle } from "@lararium/mesh/floor-overlay";
 import { parseResidencyAction } from "@lararium/mesh/residency-actions";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
@@ -64,10 +63,12 @@ async function wednesday(folder: string, now: string, drawnOver?: string) {
   const bag = floor.bags["lararium"]!, layer = await layerOf(WORKING), composite = new CompositeStore();
   composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [bag] }), writable: false, defaultWritable: false });
   await readIn(layer, WORKING, folder, composite, drawnOver === undefined ? {} : { "canon-floor": drawnOver });
-  await settleEditsUnderCanon(layer, { bagFor: () => bag, openBase: (cid) => bag.openCid(cid) });
+  await settleEditsUnderCanon(layer, { bagFor: () => bag });
   const words = async (slot: string): Promise<string> => String((await composite.get(`${URI}#/${slot}`))?.tiddler["text"]).trim();
   return { a: await words("a"), b: await words("b"), edits: (await layer.listVisible()).filter((t) => t.includes("#/")), layer };
 }
+
+const drafts = async (layer: AutomergeDocStore): Promise<string[]> => (await layer.listVisible()).filter((title) => title.startsWith("Draft of"));
 
 describe("an edit of canon outlives a founding", () => {
   test("Monday's mending and Tuesday's canon both stand; the slot nobody touched leaves the layer", async () => {
@@ -77,23 +78,23 @@ describe("an edit of canon outlives a founding", () => {
     expect(house.edits).toEqual([`${URI}#/a`]);
   });
 
-  test("CONTROL: a folder that names no canon stands no edit: the mending and the untouched slot both fall into drafts", async () => {
+  test("CONTROL: a folder that names no canon lands every slot it holds, and no draft stands", async () => {
     const house = await wednesday(meme("a typo", "old b"), await canonOf(meme("a tpyo", "new b")));
-    expect([house.a, house.b]).toEqual(["a tpyo", "new b"]);
-    const drafts = await Promise.all(["a", "b"].map(async (s) => String((await house.layer.get(floorDraftTitle(`${URI}#/${s}`)))?.tiddler["text"]).trim()));
-    expect(drafts).toEqual(["a typo", "old b"]);
+    expect([house.a, house.b]).toEqual(["a typo", "old b"]);
+    expect(await drafts(house.layer)).toEqual([]);
   });
 
-  test("a slot both moved shows canon, and the person's words stand whole in a draft", async () => {
+  test("a slot both moved shows the person's words whole, over canon's, and no draft stands", async () => {
     const monday = await canonOf(meme("a", "old b")), house = await wednesday(meme("a", "my b"), await canonOf(meme("a", "new b")), monday);
-    expect(house.b).toBe("new b");
-    expect(String((await house.layer.get(floorDraftTitle(`${URI}#/b`)))?.tiddler["text"]).trim()).toBe("my b");
+    expect([house.a, house.b]).toEqual(["a", "my b"]);
+    expect(house.edits).toEqual([`${URI}#/b`]);
+    expect(await drafts(house.layer)).toEqual([]);
   });
 
-  test("a meme the person made, whose title canon took since, never covers canon in silence", async () => {
+  test("a meme the person made, whose title canon took since, keeps the person's words", async () => {
     const house = await wednesday(meme("mine", "mine too"), await canonOf(meme("canon's", "canon's too")), await canonOf(null));
-    expect([house.a, house.b]).toEqual(["canon's", "canon's too"]);
-    expect(String((await house.layer.get(floorDraftTitle(`${URI}#/a`)))?.tiddler["text"]).trim()).toBe("mine");
+    expect([house.a, house.b]).toEqual(["mine", "mine too"]);
+    expect(await drafts(house.layer)).toEqual([]);
   });
 
   test("a canon no store here holds says so; a name that spells no CID refuses the wave", async () => {

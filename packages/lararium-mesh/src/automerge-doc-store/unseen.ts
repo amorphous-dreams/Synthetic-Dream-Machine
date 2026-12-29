@@ -7,6 +7,10 @@
  * delete saw: where one of them read the same, that hand let these very words go; where none did, those words went unseen. A removed page's
  * come back as a draft; a marked page's rest beneath the mark, and a line says so (`marked`).
  *
+ * A FIELD WRITTEN ANEW takes its container the same way. A tiddler may turn to any type, and a JSON text to any shape, at any save: the
+ * new value then stands whole where those stood, and an edit made beside it inside the lines, list or keys leaves no conflict.
+ * Those words come back as a draft too, in the type they were written under (`Drop.field`).
+ *
  * NOTHING BUT THE HISTORY ANSWERS: no saved heads, no clock, no earlier reading. Two devices that hold one history read one answer.
  *
  * ONLY A FORK GETS DECODED. A change that everything else came before or after (`forks`) crossed nothing, so a delete there saw every word.
@@ -19,7 +23,7 @@ import type { LarTiddlerRecord } from "../tiddler-store.js";
 type Meta = Pick<ReturnType<typeof getChangesMetaSince>[number], "hash" | "deps">;
 type Decoded = Pick<ReturnType<typeof decodeChange>, "ops" | "deps" | "actor" | "startOp"> & { readonly hash: string };
 /** One delete, or one overwrite, of a page: the page's own object, and the change that let it go. */
-interface Drop { /** The page rests under a mark, words and all. */ readonly marked?: true; readonly title: string; readonly page: string; readonly hash: string; readonly deps: readonly string[] }
+interface Drop { /** The page rests under a mark, words and all. */ readonly marked?: true; /** The one field a hand wrote anew, where the page itself stayed. */ readonly field?: string; readonly title: string; readonly page: string; readonly hash: string; readonly deps: readonly string[] }
 
 /** A page's words no delete saw: the record as it would stand, the page's object, and the hand that wrote last beside the deletes. */
 export interface UnseenWords { /** The words still rest, beneath a mark. */ readonly marked: boolean; readonly title: string; readonly page: string; readonly record: LarTiddlerRecord; readonly actor: string }
@@ -76,8 +80,23 @@ function marksIn(doc: LarDoc, changes: readonly Decoded[], tiddlers: string): Dr
   }));
 }
 
-/** Every delete `changes` made, by either form. */
-const lettingGo = (doc: LarDoc, changes: readonly Decoded[], tiddlers: string): Drop[] => [...dropsIn(changes, tiddlers), ...marksIn(doc, changes, tiddlers)];
+/** The containers a page's fields let go when a hand wrote the field anew: its lines, its list, its keys. */
+function fieldsIn(doc: LarDoc, changes: readonly Decoded[], tiddlers: string): Drop[] {
+  const backend = getBackend(doc), places = new Map<string, readonly unknown[] | undefined>();
+  return changes.flatMap(({ hash, deps, ops }) => ops.flatMap((op) => {
+    if (typeof op.key !== "string" || op.obj === "_root" || (op.pred ?? []).length === 0) return [];
+    if (!places.has(op.obj)) { try { places.set(op.obj, backend.objInfo(op.obj, [hash]).path); } catch { places.set(op.obj, undefined); } }
+    const path = places.get(op.obj);
+    if (path?.length !== 3 || path[0] !== "tiddlers" || path[2] !== "tiddler") return [];
+    const title = String(path[1]), field = op.key;
+    const held = backend.getAll(op.obj, field, deps as string[]).some(([kind]) => kind === "map" || kind === "list");
+    const page = held ? backend.getAll(tiddlers, title, [hash]).map(([, record]) => record as string).find((record) => backend.getAll(record, "tiddler", [hash]).some(([, fields]) => fields === op.obj)) : undefined;
+    return page === undefined ? [] : [{ title, page, field, hash, deps }];
+  }));
+}
+
+/** Every delete `changes` made, by either form, and every field written anew over its container. */
+const lettingGo = (doc: LarDoc, changes: readonly Decoded[], tiddlers: string): Drop[] => [...dropsIn(changes, tiddlers), ...marksIn(doc, changes, tiddlers), ...fieldsIn(doc, changes, tiddlers)];
 
 /** One stretch as the judge walks it: who follows whom, and each change's ops, read once and only where some page's words come back. */
 class Stretch {
@@ -131,13 +150,20 @@ function objectsOf(doc: LarDoc, obj: string, heads: string[]): string[] {
 /** Judge each page `drops` took, over the stretch of history that holds everything beside them. */
 function judge(doc: LarDoc, drops: readonly Drop[], stretch: Stretch, wordsOf: (record: LarTiddlerRecord) => string): UnseenWords[] {
   const pages = new Map<string, Drop[]>();
-  for (const drop of drops) { const held = pages.get(drop.page); if (held) held.push(drop); else pages.set(drop.page, [drop]); }
+  for (const drop of drops) { const at = drop.field === undefined ? drop.page : `${drop.page} ${drop.field}`, held = pages.get(at); if (held) held.push(drop); else pages.set(at, [drop]); }
   const out: UnseenWords[] = [];
-  for (const [page, took] of pages) {
+  for (const took of pages.values()) {
+    const { page, field } = took[0]!;
     const left = stretch.without(took.map(({ hash }) => hash)), record = recordAt(doc, page, left.heads);
     if (record?.tiddler === undefined || record.meta?.deleted === true) continue;
-    const words = wordsOf(record);
-    if (took.some(({ deps }) => wordsOf(recordAt(doc, page, deps)) === words)) continue;
+    // A field's words stand beside the type that reads them; the rest of its page lost nothing.
+    const said = (at: LarTiddlerRecord | undefined, type: unknown = at?.tiddler?.["type"]): string => field === undefined ? wordsOf(at!) : wordsOf({ ...at, tiddler: { ...(type === undefined ? {} : { type }), [field]: at?.tiddler?.[field] ?? "" } } as never);
+    const words = said(record);
+    if (took.some(({ deps }) => said(recordAt(doc, page, deps)) === words)) continue;
+    if (field !== undefined) {
+      const now = recordAt(doc, page, getHeads(doc));
+      if (now?.tiddler === undefined || now.meta?.deleted === true || record.tiddler[field] === undefined || said(now, record.tiddler["type"]) === words) continue;
+    }
     out.push({ marked: took.some((drop) => drop.marked === true), title: took[0]!.title, page, record, actor: stretch.lastHand(objectsOf(doc, page, left.heads), took, left.out) ?? page.slice(page.indexOf("@") + 1) });
   }
   return out;
