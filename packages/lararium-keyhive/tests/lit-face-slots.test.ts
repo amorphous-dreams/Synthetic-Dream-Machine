@@ -14,7 +14,6 @@
  */
 import { memoryRepo } from "./memory-repo.js";
 import { describe, expect, test } from "vitest";
-import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
@@ -31,13 +30,13 @@ import { slotAnnouncer } from "../src/slot-announcer.js";
 
 const SAVES = wikiSlotUri("daemon", "working");
 /** Each lit face's own daemon layers, at the addresses its private name computes: h0 holds name 1, h1 name 2, h2 name 3. */
-const layer = (face: number, kind: "working" | "draft" | "personal"): string => (kind === "working" ? ownLayerUrl("daemon", face + 1) : ownFaceLayerUrl("daemon", kind, face + 1));
+const layer = (face: number, kind: "working" | "personal"): string => (kind === "working" ? ownLayerUrl("daemon", face + 1) : ownFaceLayerUrl("daemon", kind, face + 1));
 const R0 = "11111111-1111-4111-8111-111111111110", R1 = "11111111-1111-4111-8111-111111111111";
 
 /** One seated face's resolver over the vessel's shared stores. */
 const faceSlots = (repo: ReturnType<typeof memoryRepo>, home: CompositeStore, group: string, fill: number, more: Partial<SlotDocResolverArgs> = {}) => makeSlotDocResolver({
   repo, daemonStore: home, catalog: null, personaGroupId: group, faceLayer: ownFaceLayer(fill),
-  mintedByHex: () => "a0".repeat(32), vesselDid: () => didFromVerifyingKey("ab".repeat(32)), faceSeated: async () => true, workingLayer: ownLayer(fill), ...more,
+  mintedByHex: () => "a0".repeat(32), faceSeated: async () => true, workingLayer: ownLayer(fill), ...more,
 });
 
 function stand() {
@@ -72,7 +71,7 @@ describe("every lit face resolves its own slots", () => {
     const worn = faceSlots(repo, control, "group-h0", 1), sibling = faceSlots(repo, control, "group-h1", 2);
     expect((await worn.slotDoc("garden", "working"))?.url).toBe(ownLayerUrl("garden", 1));
     expect((await sibling.slotDoc("garden", "working"))?.url).toBe(ownLayerUrl("garden", 2));
-    for (const kind of ["personal", "working", "draft"] as const) {
+    for (const kind of ["personal", "working"] as const) {
       expect([(await worn.slotDoc("daemon", kind))?.url, (await sibling.slotDoc("daemon", kind))?.url], kind).toEqual([layer(0, kind), layer(1, kind)]);
     }
     expect(await control.listVisible()).toEqual([]);
@@ -95,7 +94,7 @@ describe("every lit face resolves its own slots", () => {
 
   test("L2 — a sibling's daemon layer its home here keeps no word of resolves nothing, and nothing mints", async () => {
     const r = await targetRig();
-    for (const kind of ["working", "personal", "draft"] as const) {
+    for (const kind of ["working", "personal"] as const) {
       expect(await r.target(1, wikiSlotUri("daemon", kind)), `the sibling's ${kind} slot resolves nothing`).toBeNull();
     }
     expect(Object.keys(r.repo.handles), "no document opened for the sibling").toEqual([r.wornHandle.documentId]);
@@ -149,7 +148,7 @@ describe("every lit face resolves its own slots", () => {
     expect(notices.some((n) => `automerge:${n.documentId}` === own!.url)).toBe(true);
   });
 
-  test("L7 — a named wiki's working layer resolves through the one opener for a lit, unmounted face, owned by that face; a face that holds no seat, and the personal and draft layers, resolve nothing", async () => {
+  test("L7 — a named wiki's working layer resolves through the one opener for a lit, unmounted face, owned by that face; a face that holds no seat, and the personal layer, resolve nothing", async () => {
     const { repo, control } = stand();
     const worn: LitFace = { handleIndex: 0, group: "group-h0", relation: R0 };
     const sib: LitFace = { handleIndex: 1, group: "group-h1", relation: R1 };
@@ -168,7 +167,6 @@ describe("every lit face resolves its own slots", () => {
     expect(opened).toEqual([[1, "mine", bag]]);
     expect(await target(1, wikiSlotUri("theirs", "working")), "a face that holds no seat in the wiki resolves nothing").toBeNull();
     expect(await target(1, wikiSlotUri("mine", "personal")), "the personal layer stays out of reach").toBeNull();
-    expect(await target(1, wikiSlotUri("mine", "draft")), "the draft layer stays out of reach").toBeNull();
   });
 
   test("L8 — a leave opens a named layer for a writer's seat alone: a reader's seat, a shut face, no seat and an unreadable roster each keep their own words, and nothing opens", async () => {
@@ -193,7 +191,7 @@ describe("every lit face resolves its own slots", () => {
     const out = await r.target(1, SAVES);
     expect((out!.store as unknown as { documentId: string }).documentId).toBe(own.documentId);
     expect(out!.owner, "its owner reads as the sibling").toBe(1);
-    expect(await r.target(1, wikiSlotUri("daemon", "draft")), "a kind its home keeps no word of").toBeNull();
+    expect(await r.target(1, wikiSlotUri("daemon", "personal")), "a kind its home keeps no word of").toBeNull();
     expect((await r.target(0, SAVES))?.store ?? null, "CONTROL: the worn face's slot still reads the composite alone").toBe(r.wornStore);
   });
 });
@@ -207,8 +205,8 @@ describe("L8 what an unworn hat's island mounts", () => {
     const kept = new Set([layer(1, "personal"), layer(2, "personal")]);
     const docs = makeLitFaceDocs({ worn: () => ({ handleIndex: 0, group: "group-h0", relation: R0 }), siblings: () => [face1, face2], state: () => control as never, layer, rests: async (_face, url) => kept.has(url) });
     const folder = { bagId: SAVES, mirrorRoot: "/h1", scope: "working" }, before = Object.keys(repo.handles).length;
-    expect(await hatLayersOf({ face: face1, docs, diskMirrors: [folder], hearth: "one" })).toEqual({ personalUrl: layer(1, "personal"), draftUrl: null, workingUrl: null, hat: { hearth: "one", diskMirrors: [folder], canonBag: daemonFaceCanonBag(R1), canonUrl: canon1 } });
-    expect(await hatLayersOf({ face: face2, docs, hearth: null })).toEqual({ personalUrl: layer(2, "personal"), draftUrl: null, workingUrl: null, hat: { hearth: null } });
+    expect(await hatLayersOf({ face: face1, docs, diskMirrors: [folder], hearth: "one" })).toEqual({ personalUrl: layer(1, "personal"), workingUrl: null, hat: { hearth: "one", diskMirrors: [folder], canonBag: daemonFaceCanonBag(R1), canonUrl: canon1 } });
+    expect(await hatLayersOf({ face: face2, docs, hearth: null })).toEqual({ personalUrl: layer(2, "personal"), workingUrl: null, hat: { hearth: null } });
     expect(Object.keys(repo.handles).length).toBe(before);
   });
 });

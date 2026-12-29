@@ -17,7 +17,7 @@ export const ISLAND_BODY = `(say) => { let grants = {}; return (m) => {
   if (m.type === "manifest") { grants = m.grants; say({ type: "ea", wikiUri: m.wikiUri }); }
   else if (m.type === "teardown") say({ type: "teardown:ack" });
   else if (m.type === "wiki:stand-again") { grants = { ...grants, ...m.gained }; say({ type: "wiki:verb-result", requestId: m.requestId, result: {} }); }
-  else if (m.type === "wiki:place-verb") say({ type: "wiki:verb-result", requestId: m.requestId, result: { writeSlot: grants.writeSlot ?? "working", draft: grants.draftUrl ?? null } });
+  else if (m.type === "wiki:place-verb") say({ type: "wiki:verb-result", requestId: m.requestId, result: { writeSlot: grants.writeSlot ?? "working", personal: grants.personalUrl ?? null } });
 }; }`;
 
 const portPolicy: PortPolicy = (binding) => ({ faceId: "face", actor: binding, edits: false, bags: [], admin: false });
@@ -30,7 +30,7 @@ export async function seatFollowScenario(makePool: (portPolicy: PortPolicy) => V
     const daemon = {
       resolveBinding: async (_f: string, _t: unknown, slug: string) => {
         const layer = `${face}/${slug}`;
-        return { personalUrl: url(`${layer}/personal`), draftUrl: url(`${layer}/draft`), workingUrl: url("shared"), ...seat };
+        return { personalUrl: url(`${layer}/personal`), workingUrl: url("shared"), ...seat };
       },
       onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, daemonHandle: {}, onWikiSeatsMoved: (fn: typeof moved) => { moved = fn; },
     };
@@ -66,7 +66,7 @@ export async function seatFollowScenario(makePool: (portPolicy: PortPolicy) => V
 }
 
 export const SEAT_FOLLOW_ANSWERS = {
-  before: { writeSlot: "personal", draft: url("ada/garden/draft") }, after: { writeSlot: "working", draft: url("ada/garden/draft") },
-  opened: { writeSlot: "working", draft: url("ada/notes/draft") },
-  underAPage: ["garden", "herm", "notes", "orchard"], pageGone: ["herm", "notes", "orchard"], keptAtRotation: [], rotated: { writeSlot: "personal", draft: url("bo/garden/draft") },
+  before: { writeSlot: "personal", personal: url("ada/garden/personal") }, after: { writeSlot: "working", personal: url("ada/garden/personal") },
+  opened: { writeSlot: "working", personal: url("ada/notes/personal") },
+  underAPage: ["garden", "herm", "notes", "orchard"], pageGone: ["herm", "notes", "orchard"], keptAtRotation: [], rotated: { writeSlot: "personal", personal: url("bo/garden/personal") },
 };

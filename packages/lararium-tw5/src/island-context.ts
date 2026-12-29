@@ -50,14 +50,20 @@ export interface IslandContext {
    */
   standLayers?: (arrived: readonly RecipeReadyBinding[], over?: WikiRecipe) => Promise<void>;
   /** Run the start's procedure again over widened grants: the layers they name, and the catalog of a face that lit since. Absent where no kernel stands the island. */
-  standAgain?: (widened?: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string }) => Promise<void>;
+  standAgain?: (widened?: { readonly workingUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string }) => Promise<void>;
   /** Where a hand's delete of `title` would land: the layer its record rests in. Stands beside `saveBagOf`. */
   deleteBagOf?: (title: string) => string | null;
   /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */
   landingIdle?: () => Promise<void>;
+  /** The titles whose latest state no durable receipt covers yet. Absent where the island stands no adaptor. */
+  owedTitles?: () => string[];
+  /** Hear each write rest or refuse; answers the hand that stops hearing. Stands beside `owedTitles`. */
+  onRested?: (hear: () => void) => () => void;
+  /** Wait until these titles rest or a store refuses one; neither answer rejects. */
+  titlesRested?: (titles: readonly string[]) => Promise<unknown>;
   /**
    * The island-side Automerge Repo. Island behaviors that mint docs (e.g. the
-   * daemon island's personal/draft binding resolver) create them here; the docs
+   * daemon island's personal/working binding resolver) create them here; the docs
    * sync to the host relay via the manifest docsPort. Isomorphic-vessel Stage 1.
    */
   repo:      Repo;

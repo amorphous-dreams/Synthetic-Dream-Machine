@@ -29,6 +29,9 @@ import type { TW5CoreBootInput } from "./tw5-host-bridge.js";
 
 export type { TW5CoreBootBlob } from "./tw5-host-bridge.js";
 
+/** The core's page paint: the startup that renders the page template into the document's body and removes the splash. */
+const STOCK_RENDER = "$:/core/modules/startup/render.js";
+
 /** What a boot carries beside the core and the boot set's preloads. */
 export interface TW5BootOptions {
   onInstance?: (instance: TW5Instance) => void;
@@ -64,15 +67,18 @@ export class TW5Engine {
    * The core evaluates only once its bytes hash to `coreBlob.sha256`. Past that, TiddlyWiki boots natively: it unpacks every
    * preloaded plugin and defines every module the preloads carry, as it does with a store a server hands it.
    */
-  boot(coreBlob?: TW5CoreBootInput, preloadedTiddlers?: Array<Record<string, unknown>>, mirrorToken?: symbol, options?: TW5BootOptions): Promise<void> {
+  boot(coreBlob?: TW5CoreBootInput, preloadedTiddlers?: Array<Record<string, unknown>>, options?: TW5BootOptions): Promise<void> {
     if (this._bootPromise) return this._bootPromise;
     this._bootPromise = (async () => {
       // The bridge's one evaluation door (`loadTiddlyWikiFromBlob`) verifies the core's pin before a byte runs.
-      const { instance, isBrowser, release } = await prepareHostBootInstance(normalizeCoreBootBlob(coreBlob), mirrorToken);
+      const { instance, isBrowser, release } = await prepareHostBootInstance(normalizeCoreBootBlob(coreBlob));
       this._tw = instance;
       options?.onInstance?.(instance);
 
-      const allPreloads = preloadedTiddlers ?? [];
+      // THE PAGE PAINTS BY THE CORE'S OWN `render`: the boot set carries an empty stand-in over that module for the engines that paint
+      // nothing (`lararium-boot-shadows`), and an engine over a real document leaves the stand-in out.
+      const paints = isBrowser && typeof document !== "undefined";
+      const allPreloads = (preloadedTiddlers ?? []).filter((t) => !paints || t["title"] !== STOCK_RENDER);
       const preloadedTitles = new Set(allPreloads.map(t => String(t["title"] ?? "")));
       const grantedRecords = new Map<string, Record<string, unknown>>();
       const titleCounts = new Map<string, number>();

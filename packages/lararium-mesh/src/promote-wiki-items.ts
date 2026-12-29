@@ -1,25 +1,25 @@
 import { parseAutomergeUrl, type AutomergeUrl } from "@automerge/automerge-repo";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { ownEntry, plainEntries } from "./stored-value.js";
-import { DAEMON_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
+import { isHermWiki, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
 import { layerDocUrl, wikiAddressKey } from "./layer-address.js";
 import { floorSlotTitle } from "./device-daemon-docs.js";
 import { promoteDigest } from "./promote.js";
 import { stringifyList } from "./field-form.js";
 import type { PromoteItem } from "./promote-door.js";
 
-/** The daemon wiki's layers by bag, each at the address the face's secret computes; none where no secret stands here. */
-async function daemonLayers(addressSecret: () => Promise<Uint8Array | null>): Promise<ReadonlyMap<string, string>> {
+/** A wiki's own layers by bag, each at the address the face's secret computes; none where no secret stands here. */
+async function ownLayers(wiki: string, addressSecret: () => Promise<Uint8Array | null>): Promise<ReadonlyMap<string, string>> {
   const secret = await addressSecret();
   if (secret === null) return new Map();
-  try { return new Map((["draft", "personal", "working"] as const).map((kind) => [wikiSlotUri(DAEMON_WIKI_SLUG, kind), layerDocUrl(wikiAddressKey(secret, DAEMON_WIKI_SLUG), kind)])); }
+  try { return new Map((["personal", "working"] as const).map((kind) => [wikiSlotUri(wiki, kind), layerDocUrl(wikiAddressKey(secret, wiki), kind)])); }
   finally { secret.fill(0); }
 }
 
 /**
  * Read a wiki's promotion candidates through its catalog pointers. The herm's working layer belongs to the place, so its pointer reads
- * from the place's daemon document (`floor/slot/herm/working`), whichever face asks. The daemon wiki's layers stand at addresses the
- * face's own secret computes (`addressSecret`), in no catalog. The layers read top first, as the wiki stacks them, and a deleted tiddler offers nothing and hides the copy beneath it.
+ * from the place's daemon document (`floor/slot/herm/working`), whichever face asks. Every other wiki's own layers stand at addresses
+ * the face's secret computes (`addressSecret`); a layer another maker handed over stands where the catalog says. The layers read top first, as the wiki stacks them, and a deleted tiddler offers nothing and hides the copy beneath it.
  *
  * IT READS WHAT RESTS AND OPENS NOTHING (`read`): a boot asks before the island names its layers' homes, and a document opened
  * then would wait at the place's home, where the face's own words must never rest.
@@ -29,9 +29,9 @@ export function promoteWikiItems(opts: { read: (url: string) => Promise<LarDoc |
     const catalog = opts.catalog();
     const items = new Map<string, PromoteItem>(), seen = new Set<string>();
     const working = wikiSlotUri(wiki, "working"), place = isHermWiki(wiki) ? await opts.place() : null;
-    const own = wiki === DAEMON_WIKI_SLUG ? await daemonLayers(opts.addressSecret) : null;
-    for (const bag of [wikiSlotUri(wiki, "draft"), wikiSlotUri(wiki, "personal"), working, wikiBagUri(wiki)]) {
-      const url = own?.get(bag) ?? tiddlerText(place && bag === working ? ownEntry(place.tiddlers, floorSlotTitle(wiki, "working")) : ownEntry(catalog?.tiddlers, bag));
+    const own = isHermWiki(wiki) ? null : await ownLayers(wiki, opts.addressSecret);
+    for (const bag of [wikiSlotUri(wiki, "personal"), working, wikiBagUri(wiki)]) {
+      const url = tiddlerText(place && bag === working ? ownEntry(place.tiddlers, floorSlotTitle(wiki, "working")) : ownEntry(catalog?.tiddlers, bag)) ?? own?.get(bag);
       if (!url) continue;
       try {
         parseAutomergeUrl(url as AutomergeUrl);

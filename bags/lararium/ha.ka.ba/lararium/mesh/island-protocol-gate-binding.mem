@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-gate-binding"
 role          = "code-meme: names peer class, the binding resolve, the gate verb and the binding gate's verdict"
 source-file   = "packages/lararium-mesh/src/island-protocol/gate-binding.ts"
-source-sha256 = "sha256:a05ea3e12c3a977ad3f65da16369ac857355bd4e7269aa41640cef41d05a2291"
+source-sha256 = "sha256:2ecce1534a3b6b0c7666f6ee44796079597507b0f7353da5d7cab8ac4218cb19"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
 
 <<~ ahu slot=`#/purpose`>>
 
-`PeerClass` sorts an admitted socket; the resolve-binding pair mints or reuses the personal and draft documents; the gate-verb pair clears a face record; `IslandMsg_GateClear` and `IslandMsg_GateRefused` carry the binding gate's verdict. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
+`PeerClass` sorts an admitted socket; the resolve-binding pair mints or reuses the personal and working documents; the gate-verb pair clears a face record; `IslandMsg_GateClear` and `IslandMsg_GateRefused` carry the binding gate's verdict. The DAM checklist (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol-dam`>>) carries its observations.
 
 <<~/ahu>>
 
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-gate-binding"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;29a85ZwWMibmobs-t5pWhH8eIibs7OvGUxRrSRCwhLI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YrOCHWpHHgLH4Dk1VQKqxBGYDSSH_zO2keywgPqhgiI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

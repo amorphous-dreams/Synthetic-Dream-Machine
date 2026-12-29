@@ -47,9 +47,9 @@ async function islandAnswer(island: Repo, carry: boolean) {
   const url = realmWorkingLayerDocUrl(privateCabalRealmId("ab".repeat(16), "lararium"), "lararium");
   const stood = await materializeSharedLarDoc(island, url, "board:working-layer");
   stood.change((doc) => { doc.tiddlers["lar:///weld/stood"] = { tiddler: { title: "lar:///weld/stood", text: "the island stood it" } } as never; });
-  const draft = await island.create<LarDoc>(emptyLarDoc());
+  const personal = await island.create<LarDoc>(emptyLarDoc());
   return mkDaemonResolveBindingResult({
-    requestId: "r1", personalUrl: draft.url, draftUrl: draft.url, workingUrl: url,
+    requestId: "r1", personalUrl: personal.url, workingUrl: url,
     ...(carry ? { workingDoc: stoodDocumentBytes(stood) } : {}),
   });
 }
@@ -58,17 +58,16 @@ async function islandAnswer(island: Repo, carry: boolean) {
 async function hostMount(host: Repo, answer: ReturnType<typeof mkDaemonResolveBindingResult>): Promise<CompositeStore> {
   await landBindingDocuments(host, answer);
   const wikiHandle = await host.create<LarDoc>(emptyLarDoc());
-  const draftHandle = await host.create<LarDoc>(emptyLarDoc());
   const composite = new CompositeStore();
   const keel = {
     repo: host,
     catalogHandle: await host.create<LarDoc>(emptyLarDoc()),
-    waitHandle: async () => draftHandle,
+    waitHandle: async () => null,
     tempStore: () => new MemoryTiddlerStore(),
   } as never;
   await mountWikiSlot(keel, composite,
-    { wikiSlug: "lararium", wikiKey: wikiHandle.url, wikiBagId: wikiBagUri("lararium"), draftBagId: wikiSlotUri("lararium", "draft") },
-    async () => draftHandle.url, async () => answer.workingUrl ?? null, wikiHandle);
+    { wikiSlug: "lararium", wikiKey: wikiHandle.url, wikiBagId: wikiBagUri("lararium") },
+    async () => answer.workingUrl ?? null, wikiHandle);
   return composite;
 }
 
@@ -83,8 +82,8 @@ describe("the stood working document crosses with its name", () => {
 
   test("C1 CONTROL: the faceless floor names and carries no working document, and mounts with no default writable", async () => {
     const { host, island } = vesselPair();
-    const draft = await island.create<LarDoc>(emptyLarDoc());
-    const answer = mkDaemonResolveBindingResult({ requestId: "r0", personalUrl: draft.url, draftUrl: draft.url });
+    const personal = await island.create<LarDoc>(emptyLarDoc());
+    const answer = mkDaemonResolveBindingResult({ requestId: "r0", personalUrl: personal.url });
     expect(answer.workingDoc).toBeUndefined();
     const composite = await hostMount(host, answer);
     expect(composite.hasBag(wikiSlotUri("lararium", "working"))).toBe(false);

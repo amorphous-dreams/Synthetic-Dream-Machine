@@ -1,4 +1,5 @@
 import type { RefusedWrite } from "./refused-words.js";
+import { isReaderTitle } from "./beside-store.js";
 import { SEALED_MESSAGE_MAX_BYTES } from "@lararium/mesh/sealed-carriage";
 import { PORT_ARRIVING_PREFIX, PORT_OPEN_REFUSALS, readPortVesselMsg } from "@lararium/mesh/record-port";
 import type { PortHeads, PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, PortWidthName, PortWriteRecord, PortWrittenRecord } from "@lararium/mesh/record-port";
@@ -74,13 +75,6 @@ export interface GlassPortOptions {
    */
   titles?: { toStore(wireTitle: string): string; toWire(storeTitle: string): string };
   /**
-   * The port already stands open and its first whole snapshot already landed: the mirror's boot read it (`glass-handoff.ts`).
-   * `preloaded` names the records the engine booted with, which this adaptor holds as landed and never lands again; `held` names
-   * the records the boot census kept out of the engine's boot, which land now as ordinary records (after boot TW5 evaluates no
-   * module from a record, so a held plugin stands as data). The adaptor sends no `port:open` of its own.
-   */
-  opened?: { preloaded: readonly PortWireRecord[]; held: readonly PortWireRecord[]; at?: readonly PortHeads[] };
-  /**
    * THE ENGINE'S CREST DOOR (`$tw.lares.applyNaluCrest`): every record a port message lands crosses it, through the crest's own
    * land hand, so a glass landing meets the wiki through the same door, the same nalu form and the same crest law as an island
    * shore's slice. Absent (an engine whose applier carries no door), each message lands bare in one synchronous run.
@@ -142,11 +136,11 @@ const staysHere = (fields: Readonly<Record<string, string>>): boolean => {
 const unreadable = (record: PortWriteRecord): string | null =>
   readPortVesselMsg({ type: "port:write", portId: "p", records: [record] }) ? null
     : record.title.length > 1024 ? "title-too-long" : Object.keys(record.fields).length > 256 ? "too-many-fields" : "port-malformed";
-/** The one `port:open` a mirror sends, whoever sends it: the boot's handoff (with `boot`) or the adaptor's own open after a reset. */
-export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" | "actor" | "width" | "localFilter">, boot = false): Record<string, unknown> {
+/** The `port:open` this adaptor sends, at its stand and after each reset. */
+export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" | "actor" | "width" | "localFilter">): Record<string, unknown> {
   return { type: "port:open", portId: opts.portId, wikiUri: opts.wikiUri, actor: opts.actor,
     width: opts.width, edits: true, presence: true, maxBatchBytes: GLASS_BATCH_BYTES,
-    ...(opts.localFilter ? { localFilter: opts.localFilter } : {}), ...(boot ? { boot: true } : {}) };
+    ...(opts.localFilter ? { localFilter: opts.localFilter } : {}) };
 }
 /**
  * A title the island speaks and the page only shows: a bag's arriving tiddler (`PORT_ARRIVING_PREFIX`), and what the island says of
@@ -155,7 +149,7 @@ export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" 
 export const glassFedTitle = (title: string): boolean => title.startsWith(PORT_ARRIVING_PREFIX) || islandSays(title);
 /** True for a title the glass keeps to itself: its own story and history, and the tier-local prefixes. */
 export function glassLocalTitle(title: string, localFilter: readonly string[] = []): boolean {
-  return title === "$:/StoryList" || title === "$:/HistoryList" ||
+  return title === "$:/StoryList" || title === "$:/HistoryList" || isReaderTitle(title) ||
     LOCAL.some(prefix => title === prefix || title.startsWith(`${prefix}/`)) || localFilter.some(prefix => title.startsWith(prefix));
 }
 type Change = { title: string; fields: Record<string, string>; deleted?: true };
@@ -224,7 +218,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
    * and a write at rest keeps its reading in its own journal entry.
    */
   const heard = new Map<string, readonly PortHeads[]>();
-  let snapshotAt: readonly PortHeads[] | undefined = opts.opened?.at;
+  let snapshotAt: readonly PortHeads[] | undefined;
   /** What the herm says each title holds of canon (`held`, `edited`), kept beside the store and never in a tiddler's fields: no save carries it. */
   const canon = new Map<string, "held" | "edited">();
   /** Per title, the writes no island has answered. */
@@ -248,7 +242,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   /** Titles a named act hides, and who waits on each answer (`raiseKapae`). */
   const hiding = new Map<string, Array<(answer: GlassCallAnswer) => void>>();
   /** `opening` until a whole snapshot arrives; `shut` once an open got refused, until a hand or another vessel asks again. */
-  let road: "opening" | "open" | "shut" = opts.opened ? "open" : "opening";
+  let road: "opening" | "open" | "shut" = "opening";
   /** Titles this page asked the island to hand back whole (a leave held behind a refused save), by ask; and those no open road has carried yet. */
   const loading = new Map<string, string>();
   const unasked: string[] = [];
@@ -590,12 +584,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
 
   // WHAT THIS WIKI DID BEFORE THE PORT TOOK IT stands as seen, save an edit TiddlyWiki has yet to tell of: that one goes with the rest.
   for (const [title, count] of Object.entries(wiki.changeCount ?? {})) if (!Object.hasOwn(wiki.changedTiddlers ?? {}, title)) seen.set(title, count);
-  // What the engine booted with stands as landed before the port's next message can arrive.
-  for (const { title, bag, deleted, canon: word } of (opts.opened?.preloaded ?? []).map(inStore)) if (!local(title)) { if (!deleted) landed.set(title, bag); if (word !== undefined) canon.set(title, word); }
-  for (const record of (opts.opened?.preloaded ?? []).map(inStore)) if (!record.deleted && !local(record.title) && staysHere(record.fields)) tell(record.title);
-  crested(() => { for (const record of opts.opened?.held ?? []) show(inStore(record)); });
   const unsubscribe = transport.onMessage(onMessage);
-  if (!opts.opened) transport.send(glassPortOpen(opts));
+  transport.send(glassPortOpen(opts));
   transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat: 0 });
   /** One call through the island's door: `subject` names the verb word, an address or a whole call sigil; `params` its named values. */
   const call = (subject: string, params: Readonly<Record<string, unknown>> = {}): Promise<GlassCallAnswer> => {
@@ -657,7 +647,6 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       }
     }
   }
-  if (opts.opened) { replayed = true; again(); }
   return {
     call,
     raiseKapae,

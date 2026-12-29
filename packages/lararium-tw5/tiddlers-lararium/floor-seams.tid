@@ -37,7 +37,7 @@ DARK packages/lararium-tw5/tests/filter-cts-chromium.e2e.test.ts packages/larari
 SEAM projector-base-pin trunk
 MOVES projector-base-pin n disk-projector* disk-projector/* disk-capture* heads-rest* synced-tree* projection-gate* carrier-render* native-landing* partial-landing* temp-layer*
 MOVES projector-base-pin m projection-* mirror-paths* pinned-doc* override-base*
-MOVES projector-base-pin t tw5-projection* landed-ledger* wave-landing* override-bases*
+MOVES projector-base-pin t landed-ledger* wave-landing* override-bases*
 MOVES projector-base-pin c commands/refresh*
 GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk book-put-then-promote wikis-ingest-back catfood-memory-restand
 GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-entry.test.ts packages/lares-cli/tests/shore-*.test.ts
@@ -141,14 +141,14 @@ SEAM tiddler-meme-doors
 MOVES tiddler-meme-doors t routes/** meme-write* meme-project* delete-gate* read-gradient* modules/meme-* meme-grade* filters/meme-pin* house-filters*
 MOVES tiddler-meme-doors c commands/call* commands/meme* commands/read*
 MOVES tiddler-meme-doors m meme-provider*
-GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth recipe-parity meme-realm-bag one-face-two-vessels book-put-then-promote
+GUARDS tiddler-meme-doors e2e tiddler-door mcp-seat-binds-the-hearth meme-realm-bag one-face-two-vessels book-put-then-promote
 
 SEAM recipe-wiki-bag
 MOVES recipe-wiki-bag m recipe recipe-* wiki-recipe* wiki-activation* surface-recipe* bag-* catalog-* register-bags* working layer* domains*
 MOVES recipe-wiki-bag t bag-cascade* island-recipe* recipe-watch* wiki-compose-handlers* wiki-mint-handlers* home-wiki*
 MOVES recipe-wiki-bag n bag-declare* bag-tracker* wiki-switch-verb*
 MOVES recipe-wiki-bag c commands/wiki* commands/bag*
-GUARDS recipe-wiki-bag e2e recipe-parity face-catalog-split smoke one-face-two-vessels
+GUARDS recipe-wiki-bag e2e face-catalog-split smoke one-face-two-vessels
 GUARDS recipe-wiki-bag node-e2e composer-mounts-working-first lit-face-home-wiki
 
 SEAM face-lifecycle
@@ -280,7 +280,7 @@ MOVES sensorium-capture-recall c commands/analyze* commands/capture/** commands/
 
 MOVES island-vessel-boot m vessel-* host-task* node readiness* repo-root* repo-wear* answer-home* house-canon-doc* stood-document* cold-boot-ceremony* wiki-island-reach* find-or-throw* lar-ws-client-adapter* doctor-sweep* call-touches*
 MOVES island-vessel-boot n bulb* kindle* composition-shutdown* daemon-island-* doctor* engine-* node-host* node-call-scope* node-plugin-resolution* sovereign-island-model* vessel-* stop-receipt-fence* face-record-door* hat-wake* commands/host* http-face-dispatcher* readiness-face* reach-face-watch* repo-helpers* fs-atomic* test-scratch-notice* switch-act-log* call-heads*
-MOVES island-vessel-boot t daemon-behavior* daemon-protocol-seed* engine-watch* face-engine* fake-dom* host-globals-lend* modules/host-globals* bodies-by-cid* module-pins* wiki-engine* wiki-behavior* wiki-handler-options* worker-data-verbs* vessel-residency-wiring* view-channel* slot-wait* generated-tw5-version* types/** modules/lar-root-services* modules/lararium-writable* lar-field-engine*
+MOVES island-vessel-boot t daemon-behavior* daemon-protocol-seed* engine-watch* face-engine* host-globals-lend* modules/host-globals* bodies-by-cid* module-pins* wiki-engine* wiki-behavior* wiki-handler-options* worker-data-verbs* vessel-residency-wiring* view-channel* slot-wait* generated-tw5-version* types/** modules/lar-root-services* modules/lararium-writable* lar-field-engine*
 MOVES island-vessel-boot c build-freshness* house-down-get* container-target* host-bridge* integration-check* link-bin* shim-locate* stand-page* stand-socket-wait* surface-env* vessel-condition* commands/host-cmd* commands/surface* commands/scripted* commands/posture-plan* commands/lay* hook-pause* commands/hooks*
 
 MOVES sealed-store-rest m ciphertext-cas* content-handle* stored-value* field-form* durability-receipt* receipt-with-heads* doc-census* doc-load-probe-contract* protected-doc-guard* anchor-store* held-rest-key* frontier-carry* agile-digest* plane-labels*
@@ -362,7 +362,7 @@ MOVES disk-shore c commands/draft*
 MOVES projector-base-pin c commands/partial-file*
 MOVES ingest-gate m executable-class*
 MOVES ingest-gate c tag-blobs*
-MOVES glass-record-port m record-port* lar-camera*
+MOVES glass-record-port m record-port*
 MOVES cli-door-table c bin/** commands/door-call* commands/tunnel-door*
 
 BOTH island-vessel-boot cli-door-table e2e-root

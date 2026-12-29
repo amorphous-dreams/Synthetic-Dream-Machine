@@ -30,8 +30,8 @@
  *
  * EVERY WIKI ITS ENGINE. `recipe: "default"` answers through the daemon island's live `$tw.wiki`, the daemon mount's daemon
  * wiki. `recipe: <slug>` answers in THAT wiki's own island where the vessel wakes one, or through an engine here (`wiki-engine`: the one per-face engine machinery laid over
- * the wiki's recipe as the face sees it, its canon by reference, the shared working layer and the face's personal and draft
- * layers), which the island's door (`wikis`) composes on the first ask and closes when cold; a write lands in that engine's
+ * the wiki's recipe as the face sees it, its canon by reference, the shared working layer and the face's personal
+ * layer), which the island's door (`wikis`) composes on the first ask and closes when cold; a write lands in that engine's
  * write layer (`working`, or the face's `personal` where it holds no writer's seat). A wiki the door reaches no engine for
  * (no recipe names it, none of its layers stands for the face, or the island holds no door) refuses `wiki-unreached` by
  * name; `recipe: "daemon"` refuses the same way, since the daemon wiki answers to `default` alone. A reactor reads exactly one
@@ -896,7 +896,7 @@ async function entriesOver(opts: TiddlerVerbOptions, window: readonly string[], 
 const unsearched = (bag: string): boolean => isPrivateBag(bag) || /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/temp$/.test(bag);
 
 /**
- * A WIKI AS ITS SHARED LAYERS READ IT: each record a personal, draft or temp layer answered (or hid under a tombstone) reads from the
+ * A WIKI AS ITS SHARED LAYERS READ IT: each record a personal or temp layer answered (or hid under a tombstone) reads from the
  * next shared layer beneath it, or reads absent. A wiki those layers leave untouched answers itself.
  */
 async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<Anchor> {
@@ -1426,7 +1426,7 @@ async function recordRead(engine: Engine, held: Record<string, string>, title: s
 
 /**
  * THE HEADS A READ HANDS BACK name the layer a write of the title lands in: its own layer where a hand writes there (the wiki's working
- * layer, a draft's), else the working layer, which holds nothing of the title yet. A save from them starts where the reader stood.
+ * layer), else the working layer, which holds nothing of the title yet. A save from them starts where the reader stood.
  */
 const writtenHeads = (opts: TiddlerVerbOptions, anchor: Anchor, layer: string | null | undefined): readonly string[] | null =>
   opts.composite.storeForBag(layer != null && opts.composite.layerIndexOf(layer) > opts.composite.layerIndexOf(anchor.bag) ? layer : anchor.bag)?.headsNow?.() ?? null;
@@ -2055,7 +2055,7 @@ interface PutSeat {
   readonly moment?: string;
   /** The container an answer names first: `recipe` for a wiki; a bag's answer names its `bag` alone. */
   readonly answered: Record<string, unknown>;
-  /** The bag the put lands in, and the slot of a named wiki that bag stands as (`working`, `personal`, `draft`). */
+  /** The bag the put lands in, and the slot of a named wiki that bag stands as (`working`, `personal`). */
   readonly landing: { readonly bag: string; readonly layer?: string };
   /** A title as a cure's call spells it in this container: its address, and the layer beside it where the call named one. */
   readonly calls: (title: string) => string;
@@ -2268,7 +2268,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
 
 
 /**
- * THE REASONS A PUT STANDS BELOW THE ENGINE. A wiki's own layers (`bag=personal`, `bag=draft`, `bag=working`) take any hand its gates
+ * THE REASONS A PUT STANDS BELOW THE ENGINE. A wiki's own layers (`bag=personal`, `bag=working`) take any hand its gates
  * let in, and ask no reason: the write enters the wiki and lands in that layer (`shownLayerSink`). Beneath them a tiddler moves by
  * the residency verbs, and a `bag=` write stands only where the call names why (`because=`); the receipt echoes the reason.
  */
@@ -2419,7 +2419,7 @@ async function crossedAnswer(crossed: readonly Crossing[], heads: readonly strin
     ...(lost.length > 0 ? [`${by}'s ${lost.join(", ")} reads live, and yours ${rests(first.ours)}`] : []),
   ].join("; ");
   const more = met.length > 1 ? ` ${met.length - 1} more of its records crossed too.` : "";
-  const words = `the page moved since you read it: ${said}. A draft rests in the page's own wiki, in a private layer its own face alone opens.${more}${won.length > 0 && at !== null ? ` To read ${by}'s words as they stood: lares get ${seat.calls(title)} at=${at}` : ""}`;
+  const words = `the page moved since you read it: ${said}. A draft rests beside its page, and whoever reads that layer may open it.${more}${won.length > 0 && at !== null ? ` To read ${by}'s words as they stood: lares get ${seat.calls(title)} at=${at}` : ""}`;
   const slug = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\//.exec(seat.landing.bag)?.[1] ?? DAEMON_WIKI_SLUG;
   return { covered: { named: [{ title, by }], ...(at !== null ? { at } : {}), words, stepped: won.length > 0,
     ...(first.theirs !== undefined ? { draft: calledIn(slug === DAEMON_WIKI_SLUG ? "default" : slug, first.theirs) } : {}) } };

@@ -123,7 +123,7 @@ export async function bootTestWiki(opts: {
   await engine.boot(vendoredCore(), [
     ...(grammarOnly ? [LARES_MEMETIC_WIKITEXT_PLUGIN as unknown as Record<string, unknown>] : houseSkins()),
     ...(opts.extraPlugins ?? []),
-  ], undefined, opts.seed ? { seedTiddlers: opts.seed } : undefined);
+  ], opts.seed ? { seedTiddlers: opts.seed } : undefined);
   for (const t of opts.tiddlers ?? []) engine.setTiddler(t);
   return engine;
 }

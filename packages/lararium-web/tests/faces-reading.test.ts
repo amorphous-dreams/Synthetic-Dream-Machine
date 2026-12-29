@@ -10,7 +10,7 @@ const KEY = "0123456789ab", BOOK = `$:/lares/names/${KEY}`;
 type Fields = Record<string, unknown>;
 type Face = { h: number; mine: boolean; lit?: boolean; worn?: boolean; name?: string };
 
-function rig(faces: Face[]) {
+function rig(faces: Face[], unsent?: { seat(h: number): void; waiting(): { h: number | null; n: number }[] }) {
   const store = new Map<string, Fields>(), asked: string[][] = [];
   const state: { faces: Face[]; refuses?: Error } = { faces };
   const verb = async (argv: readonly string[]): Promise<unknown> => { asked.push([...argv]); if (argv[1] === "choose" && state.refuses) throw state.refuses; return argv[1] === "faces" ? { faces: state.faces } : { op: "choose" }; };
@@ -22,7 +22,7 @@ function rig(faces: Face[]) {
       getTiddler: (title: string) => store.get(title),
     },
   };
-  const reading = makeFacesReading({ readFace: () => "https://porch.example" });
+  const reading = makeFacesReading({ readFace: () => "https://porch.example", ...(unsent ? { unsent: () => unsent } : {}) });
   const stood = (trailKey: string | null = KEY): void => reading.hear({ kind: "stood", stood: { vessel: { verb }, trailKey } } as unknown as VesselBootEvent);
   const status = (s: Fields): void => reading.hear({ kind: "status", status: s } as unknown as VesselBootEvent);
   const face = (n: number): Fields | undefined => store.get(`${FACES_PREFIX}h${n}`);
@@ -104,5 +104,15 @@ test("a switch refused for another open tab rests as one line on the face asked,
   expect(r.store.get("$:/temp/lares/faces/refused")).toBeUndefined();
   r.state.refuses = Object.assign(new Error("face-not-held: none"), { refusal: "face-not-held" });
   await expect(r.reading.choose(1)).rejects.toThrow("face-not-held");
+});
+
+test("writes that wait for another face land their count on that face's line, and the worn face takes its ordinal", async () => {
+  const seated: number[] = [];
+  const r = rig([{ h: 0, mine: true, lit: true, worn: true }, { h: 1, mine: false, lit: false, worn: false }], { seat: (h) => { seated.push(h); }, waiting: () => [{ h: 1, n: 2 }, { h: null, n: 3 }] });
+  await r.open();
+  expect(seated).toContain(0);
+  expect(r.face(1)).toMatchObject({ owed: "2" });
+  expect(r.face(0)?.["owed"]).toBeUndefined();
+  expect(r.store.get(FACES_READING)).toMatchObject({ bare: "3" });
 });
 

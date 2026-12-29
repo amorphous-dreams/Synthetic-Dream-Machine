@@ -34,8 +34,8 @@ describe.skipIf(!existsSync(CORE_PATH))("a recipe's own floor plugins join the e
     const { engineCid, pluginCids, forge } = stand();
     const from = { bootSet: { engineCid, pluginCids: [...pluginCids, forge] }, resolveByCid: async (cid: string) => cas.get(cid) ?? null };
     const plugins: RecipePlugins = async (recipe) => ({ ok: true, pluginCids: recipe.wikiSlug === "forge" ? [...pluginCids, forge] : pluginCids });
-    expect(await passesOf(bootForRecipe(from, plugins, FORGE))).toEqual(["kairos", "talos", "vulcan"]);
-    expect(await passesOf(bootForRecipe(from, plugins, { wikiSlug: "notes" }))).toEqual([]);
+    expect(await passesOf(bootForRecipe(from, plugins, FORGE))).toEqual(["kairos", "sections", "talos", "vulcan"]);
+    expect(await passesOf(bootForRecipe(from, plugins, { wikiSlug: "notes" }))).toEqual(["sections"]);
   });
 
   test("B2 RED: a recipe whose plugins refuse is named, and the engine still boots; a set that refuses twice boots nothing", async () => {

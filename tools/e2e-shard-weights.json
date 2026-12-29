@@ -45,7 +45,6 @@
     "outbound-bridge.e2e.test.ts": 48,
     "promote-probe.test.ts": 516,
     "realm-select.test.ts": 151,
-    "recipe-parity.test.ts": 42,
     "residency-create.test.ts": 32,
     "sealed-wiki-restart.test.ts": 164,
     "session-wears-the-lit-face.test.ts": 292,

@@ -33,7 +33,6 @@ import { backendOf, openRepo } from "../src/automerge-repo.js";
 import { MemoryBackend } from "../src/document-backend.js";
 import { makeIslandRepo } from "../src/island-repo.js";
 import { mkEa, mkFault, mkTeardownAck, type IslandMsg_Manifest } from "../src/island-protocol.js";
-import { mkLarControlEvent, mkLarFrame } from "../src/lar-camera.js";
 import { recipeUri, wikiUri } from "../src/lar-uris.js";
 import { pluginOfferingCid, signPluginOffering, type OfferedBlob, type PluginOffering } from "../src/plugin-offering.js";
 import { storedLarRecord } from "../src/stored-record.js";
@@ -113,8 +112,8 @@ async function vessel() {
   const floor = await doc("floor"), catalog = await doc("catalog");
   const canon = await doc("canon"), shared = await doc("shared"), referee = await doc("referee"), lararium = await doc("lararium"), later = await doc("later");
   const faces = {
-    player:  { plane: await doc("player-plane"),  working: await doc("player-working"),  draft: await doc("player-draft"),  personal: await doc("player-personal") },
-    referee: { plane: await doc("referee-plane"), working: await doc("referee-working"), draft: await doc("referee-draft"), personal: await doc("referee-personal") },
+    player:  { plane: await doc("player-plane"),  working: await doc("player-working"),  personal: await doc("player-personal") },
+    referee: { plane: await doc("referee-plane"), working: await doc("referee-working"),personal: await doc("referee-personal") },
   };
   const point = async (handle: DocHandle<LarDoc>, title: string, url: string): Promise<void> => {
     await handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: url }, "test"); });
@@ -177,7 +176,6 @@ describe("one function resolves a session's effective recipe at surface mount", 
     const recipe = await resolved(inputOf(v, "player"));
     expect(recipe.slots).toEqual([
       { slot: wikiSlotUri(SLUG, "temp"),     layer: "temp",     document: null },
-      { slot: wikiSlotUri(SLUG, "draft"),    layer: "draft",    document: v.faces.player.draft.url },
       { slot: wikiSlotUri(SLUG, "personal"), layer: "personal", document: v.faces.player.personal.url },
       { slot: wikiSlotUri(SLUG, "working"),  layer: "working",  document: v.faces.player.working.url },
       { slot: wikiBagUri(SLUG),              layer: "canon",    document: v.canon.url },
@@ -194,7 +192,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
     const facets = facetsOfSurfaceRecipe(recipe);
     expect(facets.content).toEqual([CORE_CID, GRAMMAR_CID]);
     expect(facets.documents.map((f) => f.document).sort()).toEqual(
-      [v.faces.player.draft, v.faces.player.personal, v.faces.player.working, v.canon, v.shared, v.lararium, v.floor, v.faces.player.plane].map((h) => h.url).sort());
+      [v.faces.player.personal, v.faces.player.working, v.canon, v.shared, v.lararium, v.floor, v.faces.player.plane].map((h) => h.url).sort());
     // The catalog document itself never joins the facets, and neither does the other face's anything.
     for (const beyond of [v.catalog, v.referee, v.faces.referee.plane, v.faces.referee.working]) {
       expect(facets.documents.map((f) => f.document)).not.toContain(beyond.url);
@@ -915,8 +913,8 @@ describe("the island pool keys by the whole session key", () => {
     const surfaceDoor: Array<[IslandKeyParts, unknown]> = [];
     const pool = new VesselIslandPoolCore({
       host, mainRepo: v.owner, docBooks: BOOKS, resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }),
-      onWorkerEvent: (wikiId, msg) => { vesselDoor.push([wikiId, "payload" in msg ? msg.payload : msg.type]); },
-      onSurfaceEvent: (surface, msg) => { surfaceDoor.push([surface, "payload" in msg ? msg.payload : msg.type]); },
+      onWorkerEvent: (wikiId, msg) => { vesselDoor.push([wikiId, msg.payload]); },
+      onSurfaceEvent: (surface, msg) => { surfaceDoor.push([surface, msg.payload]); },
     });
     pools.push(pool);
     const key = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
@@ -930,12 +928,6 @@ describe("the island pool keys by the whole session key", () => {
     // CONTROL: the same event from an island outside any session reaches the vessel's door.
     islands[1]!.reply(event("lar:///ha.ka.ba/wikis/outside"));
     expect(vesselDoor).toEqual([["lar:///ha.ka.ba/wikis/outside", { verb: "vault-unlock", uri: "lar:///synthetic" }]]);
-    // A session island's camera frame takes the surface door too, and never the vessel's.
-    const frame = mkLarFrame({ wikiUri: WIKI, cameraId: "lar:story", mountEpoch: 1, keys: [{ key: "lar:surface", rev: 1, html: "<p/>" }], sensedRevision: {} });
-    islands[0]!.reply(frame);
-    expect(surfaceDoor).toHaveLength(3);
-    expect(surfaceDoor[2]).toEqual([pool.surfaceOf(key), "lar:frame"]);
-    expect(vesselDoor).toHaveLength(1);
     // With no surface door supplied, a session island's event drops.
     const bare = poolOver(v);
     await bare.pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
@@ -963,9 +955,7 @@ describe("the island pool keys by the whole session key", () => {
     expect(await place(mine)).toContain("the placing session holds no such surface");
     expect(await place(WIKI, me)).toContain("no session holds this island");
     expect([verbsAt(islands[0]!), verbsAt(islands[1]!), verbsAt(islands[2]!)]).toEqual([1, 0, 0]);
-    // Every other placement door reads the same binding.
-    pool.placeControlEvent(theirs, mkLarControlEvent({ eventId: "e", cameraId: "lar:story", mountEpoch: 0, kind: "lar:act", renderId: "r", action: "lar:click", seenFrameRev: 0 }), me);
-    pool.resendProjection(theirs, "lar:story", me);
+    // The sensorium door reads the same binding.
     expect(() => pool.placeSensoriumSignal(theirs, { signal: "sensorium:read" as never, requestId: "q" }, me)).toThrow("the placing session holds no such surface");
     expect(islands[1]!.posted.length).toBe(1);                                           // its manifest, and nothing since
     // The listing names no surface: a status read learns no session and no face plane from it.

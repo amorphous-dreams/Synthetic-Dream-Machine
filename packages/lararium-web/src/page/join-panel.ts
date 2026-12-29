@@ -1,0 +1,145 @@
+/**
+ * join-panel — how a person joins a face to this browser, or invites it onto another, from tiddlers alone
+ * (`lar:///ha.ka.ba/lararium/tw5/ui/page-join`, `lar:///ha.ka.ba/course/the-join-road`).
+ *
+ * Three pieces of text cross by the people's own hands: the invitation, the reply, the welcome. The pane keeps each as a page-local
+ * tiddler and sends one message, `tm-lares-join`, whose param names the press:
+ *
+ *   the one who joins   `offer`   the invitation and a pet name go in; the reply to send back comes out
+ *                       `answer`  the welcome goes in; the vessel turns this tab, which loads again wearing the joined face
+ *                       `finish`  a landed welcome whose unlock the person declined: this tab turns to that face again
+ *                       `leave`   the join that waits leaves this browser
+ *   the one who invites `invite`  an invitation for the face this tab wears
+ *                       `reply`   their reply goes in; the welcome to send them comes out
+ *
+ *   `$:/temp/lares/join/{name,offer,answer,their-reply}`  what the person typed
+ *   `$:/temp/lares/join/{request,invitation,welcome}`     what the person sends on
+ *   `$:/temp/lares/join/state`                            `step`: `start`, `answer`, `boot` or `in`; `who` once in
+ *   `$:/temp/lares/join/said`                             the last press's `outcome` and words
+ *
+ * `seatJoin` takes a standing engine and a send, and reads nothing else, so it stands over whichever engine the page boots.
+ * `joinRoad` builds that send over the vessel's port. A pet name rests in this browser alone and rides no text that crosses.
+ */
+import type { WaitingFleetJoin } from "@lararium/browser";
+import { defaultReadFace } from "../live-status.js";
+import { selectTabFace } from "../vessel-port.js";
+import { faceWhoOf, petNameOf } from "./found-face.js";
+
+export const JOIN_MESSAGE = "tm-lares-join";
+export const JOIN_PREFIX = "$:/temp/lares/join/";
+const JOINED_KEY = "lares:joined-as";
+
+export type JoinAsk =
+  | { readonly act: "standing" }
+  | { readonly act: "offer"; readonly text: string; readonly name: string }
+  | { readonly act: "answer" | "reply"; readonly text: string }
+  | { readonly act: "finish" | "leave" | "invite" };
+/** `text` carries what the person sends on. `standing` answers what waits here, and the pet name of a face this tab just joined. */
+export interface JoinSaid { readonly text?: string; readonly waits?: "answer" | "boot" | null; readonly joined?: string | null }
+export type JoinSend = (ask: JoinAsk) => Promise<JoinSaid>;
+
+export interface JoinEngine {
+  wiki: { addTiddler(tiddler: unknown): void; deleteTiddler(title: string): void; getTiddlerText(title: string, fallback?: string): string | undefined };
+  Tiddler: new (fields: Record<string, unknown>) => unknown;
+  rootWidget: { addEventListener(type: string, listener: (event: { param?: string }) => boolean): void };
+}
+
+/** Seat the pane's one listener on a standing engine, and say where a join stands here. */
+export function seatJoin(tw: JoinEngine, send: JoinSend): { readonly standing: Promise<void>; press(act: string): Promise<void> } {
+  const put = (name: string, fields: Record<string, unknown>): void => tw.wiki.addTiddler(new tw.Tiddler({ ...fields, title: `${JOIN_PREFIX}${name}` }));
+  const typed = (name: string): string => (tw.wiki.getTiddlerText(`${JOIN_PREFIX}${name}`, "") ?? "").trim();
+  const needs = (name: string, words: string): string => { const text = typed(name); if (text === "") throw new Error(words); return text; };
+  const drop = (...names: string[]): void => { for (const name of names) tw.wiki.deleteTiddler(`${JOIN_PREFIX}${name}`); };
+
+  const stand = async (): Promise<void> => {
+    const { waits, joined } = await send({ act: "standing" });
+    if (!joined) { put("state", { step: waits ?? "start" }); return; }
+    const who = faceWhoOf(joined);
+    put("state", { step: "in", who });
+    // The tab loaded again to join, so the words that end the walk stand where any page shows them.
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/alert/joined", tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), who, text: "You are in, as <$text text={{!!who}}/>." }));
+  };
+  const acts: Record<string, () => Promise<string>> = {
+    offer: async () => {
+      const named = petNameOf(typed("name"));
+      if ("refused" in named) throw new Error(named.refused);
+      const { text = "" } = await send({ act: "offer", name: named.name, text: needs("offer", "Paste the invitation first.") });
+      put("request", { text }); put("state", { step: "answer" });
+      return "Your reply stands below. Send it to the one who invited you.";
+    },
+    answer: async () => {
+      await send({ act: "answer", text: needs("answer", "Paste the welcome they sent first.") });
+      return "Welcome. The page loads again and asks for the passphrase you chose.";
+    },
+    finish: async () => { await send({ act: "finish" }); return "The page loads again and asks for the passphrase you chose."; },
+    leave: async () => { await send({ act: "leave" }); drop("request", "answer", "offer"); put("state", { step: "start" }); return "The join left this browser."; },
+    invite: async () => { put("invitation", { text: (await send({ act: "invite" })).text ?? "" }); drop("welcome", "their-reply"); return "The invitation stands below. Send it to the one who joins."; },
+    reply: async () => { put("welcome", { text: (await send({ act: "reply", text: needs("their-reply", "Paste their reply first.") })).text ?? "" }); return "The welcome stands below. Send it, and they are in."; },
+  };
+  const press = async (act: string): Promise<void> => {
+    const run = Object.hasOwn(acts, act) ? acts[act] : undefined;
+    if (!run) return;
+    drop("said");
+    try { put("said", { outcome: "done", act, text: await run() }); }
+    catch (error) { put("said", { outcome: "refused", act, text: error instanceof Error ? error.message : String(error) }); }
+  };
+  tw.rootWidget.addEventListener(JOIN_MESSAGE, (event) => { void press(event.param ?? ""); return true; });
+  const standing = stand().catch((error: unknown) => { put("state", { step: "start" }); console.warn(`[page] where a join stands here went unread: ${error instanceof Error ? error.message : String(error)}`); });
+  return { standing, press };
+}
+
+/** The vessel's port, as far as a join asks it. */
+export interface JoinPort {
+  joinOffer(text: string, name?: string): Promise<{ readonly text: string }>;
+  joinAnswer(text: string): Promise<unknown>;
+  joinAbandon(face: string): Promise<unknown>;
+  readonly fleetRoot: { offer(personaGroup: string): Promise<string>; answer(personaGroup: string, text: string): Promise<string> };
+  /** The face this tab wears, and the joins that wait in this browser. */
+  session(): { readonly face: string | null; readonly joins: readonly WaitingFleetJoin[] };
+  verb(argv: readonly string[], readFace: string): Promise<unknown>;
+}
+export interface JoinRoadEnv {
+  /** Turn this tab to a face and load it again. */
+  readonly wear: (face: string) => void;
+  readonly readFace: () => string;
+  /** This tab's sessionStorage, or null where the browser withholds it. */
+  readonly storage: () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
+}
+
+const thisTab: JoinRoadEnv = {
+  wear: (face) => { selectTabFace(face); location.reload(); },
+  readFace: () => defaultReadFace(location),
+  storage: () => { try { return sessionStorage; } catch { return null; } },
+};
+
+/** The send a page hands `seatJoin`: each press over the vessel `standing` names at that moment, or null where none stands. */
+export function joinRoad(standing: () => JoinPort | null, env: JoinRoadEnv = thisTab): JoinSend {
+  const port = (): JoinPort => { const at = standing(); if (!at) throw new Error("No vessel stands under this page yet."); return at; };
+  const waiting = (): WaitingFleetJoin => { const [join] = port().session().joins; if (!join) throw new Error("No join waits in this browser."); return join; };
+  const mine = (): string => { const { face } = port().session(); if (!face) throw new Error("This tab wears no face, so it has none to invite onto another browser. Make a face first."); return face; };
+  const wears = async (): Promise<string | null> => {
+    const read = await port().verb(["vessel", "faces"], env.readFace()) as { faces?: ReadonlyArray<{ mine?: boolean; name?: string }> } | null;
+    return read?.faces?.find((one) => one.mine)?.name ?? null;
+  };
+  return async (ask) => {
+    switch (ask.act) {
+      case "standing": {
+        const { face } = port().session(), joined = face !== null && env.storage()?.getItem(JOINED_KEY) === face ? await wears() : null;
+        if (joined !== null) env.storage()?.removeItem(JOINED_KEY);
+        return { waits: port().session().joins[0]?.waitsOn ?? null, joined };
+      }
+      case "offer": return { text: (await port().joinOffer(ask.text, ask.name)).text };
+      case "answer": {
+        // The welcome turns this tab before any answer reaches the page, so the tab notes which face it joins ahead of the ask.
+        const at = port(), face = (JSON.parse(ask.text) as { personaGroup?: unknown } | null)?.personaGroup;
+        if (typeof face === "string") env.storage()?.setItem(JOINED_KEY, face);
+        try { await at.joinAnswer(ask.text); } catch (error) { env.storage()?.removeItem(JOINED_KEY); throw error; }
+        return {};
+      }
+      case "finish": { const { face } = waiting(); env.storage()?.setItem(JOINED_KEY, face); env.wear(face); return {}; }
+      case "leave": await port().joinAbandon(waiting().face); return {};
+      case "invite": return { text: await port().fleetRoot.offer(mine()) };
+      case "reply": return { text: await port().fleetRoot.answer(mine(), ask.text) };
+    }
+  };
+}

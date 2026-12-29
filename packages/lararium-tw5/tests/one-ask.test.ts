@@ -112,7 +112,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
       "mara:lar:///#Mara%27s%20boat",
     ]);
     expect(out["total"]).toBe(7);
-    expect(out["visited"]).toEqual({ asked: 4, found: [{ wiki: "engineer:lar:///", total: 2 }, { wiki: "engineer:lar://yard/", total: 1 }, { wiki: "lar://notes/", total: 3 }, { wiki: "mara:lar:///", total: 1 }], failed: [], locked: ["quiet"], unsearched: ["personal", "draft", "temp"] });
+    expect(out["visited"]).toEqual({ asked: 4, found: [{ wiki: "engineer:lar:///", total: 2 }, { wiki: "engineer:lar://yard/", total: 1 }, { wiki: "lar://notes/", total: 3 }, { wiki: "mara:lar:///", total: 1 }], failed: [], locked: ["quiet"], unsearched: ["personal", "temp"] });
     expect(h.opened, "the worn face asks where it holds a seat, else the first lit face that does").toEqual(expect.arrayContaining(["mara@notes", "engineer@yard"]));
     // Every address goes back in: the fold hands each to the wiki that answered it.
     const book = islandBookOf({ labels: { notes: "notes", default: "default" } });
@@ -144,11 +144,10 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     expect((await h.ask("[all[wikis]] :visit[prefix[Shelf]]"))["titles"]).toEqual(["lar://shelf/#Shelf%20boat"]);
   });
 
-  test("personal, draft and temp layers stay unread, and the shared record beneath one answers in its place", async () => {
+  test("personal and temp layers stay unread, and the shared record beneath one answers in its place", async () => {
     const h = await house([{ ...NOTES, layers: {
       working: [boat("Plain"), boat("Covered", "the shared boat"), boat("Hidden", "a shared boat she put away")],
-      personal: [boat("Mine alone"), boat("Covered", "my private boat"), { title: "Hidden", kapae: "yes" }],
-      draft: [{ ...boat("Draft of 'Plain'"), "draft.of": "Plain", "draft.title": "Plain" }],
+      personal: [boat("Mine alone"), boat("Covered", "my private boat"), { title: "Hidden", kapae: "yes" }, { ...boat("Draft of 'Plain'"), "draft.of": "Plain", "draft.title": "Plain" }],
     } }], { shelf: [] });
     const out = await h.ask("[all[wikis]wiki[notes]] :visit[search[boat]sort[title]]", { fields: ["text"] });
     expect((out["entries"] as { title: string; fields: { text: string } }[]).map((e) => [e.title, e.fields.text])).toEqual([

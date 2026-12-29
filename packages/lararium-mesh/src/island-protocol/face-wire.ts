@@ -32,8 +32,8 @@ export const isDaemonFaceDrop = (v: VesselToIslandMsg): v is DaemonMsg_FaceDrop 
  * on the mounted face's hive (durably, as the boot's own) and answers `daemon:face-settled` with op `bags` under the
  * mounted atom's key. A bag already registered registers once.
  */
-export interface DaemonMsg_FaceBags { type: "daemon:face-bags"; atomKey: string; bags: readonly string[]; }
-export const mkDaemonFaceBags = (atomKey: string, bags: readonly string[]): DaemonMsg_FaceBags => ({ type: "daemon:face-bags", atomKey, bags: [...bags] });
+export interface DaemonMsg_FaceBags { type: "daemon:face-bags"; atomKey: string; bags: readonly string[]; /** The wikis whose layers the vessel bound under that face. */ laid?: readonly string[]; }
+export const mkDaemonFaceBags = (atomKey: string, bags: readonly string[], laid: readonly string[] = []): DaemonMsg_FaceBags => ({ type: "daemon:face-bags", atomKey, bags: [...bags], ...(laid.length > 0 ? { laid: [...laid] } : {}) });
 export const isDaemonFaceBags = (v: VesselToIslandMsg): v is DaemonMsg_FaceBags => v.type === "daemon:face-bags";
 
 /**

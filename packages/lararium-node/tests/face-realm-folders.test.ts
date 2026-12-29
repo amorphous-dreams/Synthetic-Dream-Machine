@@ -9,7 +9,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { faceRealmOf, settleFaceFolders } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, nameRealm, placeInRealm, settleRealmMoves } from "../src/realm-labels.js";
 import { poolIngestPorts } from "../src/ingest-scan.js";
-import { SyncedTree } from "../src/synced-tree.js";
+import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 
 const made: string[] = [];
 afterEach(() => { for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -67,15 +67,31 @@ describe("the quiet point's moves", () => {
     const h = seeded();
     const now = join(h.face, "notes/wikis/notes/personal/Aside.tid");
     const did = settleFaceFolders(h.at, h.tree);
-    expect([did.moved.map((m) => m.bases), did.held]).toEqual([[1, 0], []]);
+    expect([did.moved.map((m) => m.bases), did.held]).toEqual([[1, 0, 0], []]);
     expect(readFileSync(now, "utf8")).toContain("mine");
-    expect(existsSync(join(h.face, "notes/wikis/notes/draft/Draft of Aside.tid"))).toBe(true);
+    expect(readFileSync(join(h.face, "notes/wikis/notes/personal/Draft of Aside.tid"), "utf8")).toContain("half");
     expect([existsSync(join(h.face, "personal")), existsSync(join(h.face, "recovery")), existsSync(join(h.face, "wikis/daemon/Stays.tid"))]).toEqual([false, false, true]);
     const after = h.tree;
     for (const t of [after, new SyncedTree(join(h.at, "synced"))]) expect(t.bases(`${NOTES} Aside`)).toMatchObject([{ path: now, disk: "h1", doc: "doc-1", heads: ["head-1"] }]);
     expect(h.git("show", "-M", "--name-status", "--format=%s", "HEAD").match(/^R100/gm)).toHaveLength(2);
     expect(h.git("status", "--porcelain")).toBe("");
     expect(settleFaceFolders(h.at, h.tree)).toEqual({ moved: [], held: [] });
+  });
+
+  test("RED: an older house's draft folder empties into personal beside it: sidecars go along, old agreements leave, and a taken name waits by name", () => {
+    const h = house(), at = (layer: string, name: string): string => join(h.face, "forge/wikis/notes", layer, name);
+    const said = h.put("forge/wikis/notes/draft/Draft of Pond.tid", "title: Draft of Pond\n\nhalf");
+    h.put("forge/wikis/notes/draft/Draft of Map.png", "bytes"); h.put("forge/wikis/notes/draft/Draft of Map.png.meta", "title: Draft of Map");
+    h.put("forge/wikis/notes/draft/Draft of Twin.tid", "title: Draft of Twin\n\nolder"); h.put("forge/wikis/notes/personal/Draft of Twin.tid", "title: Draft of Twin\n\nmine");
+    const tree = h.tree(), key = syncedTreeKey(wikiSlotUri("notes", "working").replace(/working$/, "draft"), "Draft of Pond");
+    tree.set(key, said, "h1", "doc-1", ["head-1"]);
+    const did = settleFaceFolders(h.at, tree, () => "forge");
+    expect(did.moved.map((m) => [m.from, m.to])).toEqual([[dirname(at("draft", "x")), dirname(at("personal", "x"))]]);
+    expect(["Draft of Pond.tid", "Draft of Map.png", "Draft of Map.png.meta"].map((n) => [existsSync(at("personal", n)), existsSync(at("draft", n))])).toEqual([[true, false], [true, false], [true, false]]);
+    expect(tree.bases(key), "the pour meets the words as new").toEqual([]);
+    expect([did.held.length, did.held[0]]).toEqual([1, expect.stringContaining("Draft of Twin.tid")]);
+    expect([readFileSync(at("draft", "Draft of Twin.tid"), "utf8"), readFileSync(at("personal", "Draft of Twin.tid"), "utf8")].map((t) => t.split("\n\n")[1])).toEqual(["older", "mine"]);
+    expect(settleFaceFolders(h.at, tree, () => "forge").moved, "a second settle moves nothing").toEqual([]);
   });
 
   test("a folder tree holding no file leaves, and mints no realm label", () => {

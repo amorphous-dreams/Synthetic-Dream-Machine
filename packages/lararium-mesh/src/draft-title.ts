@@ -11,7 +11,7 @@ export function parallelDraftTitle(title: string, who: string): string {
  */
 export const clashDraftTitle = (title: string, who: string, digest: string): string => parallelDraftTitle(title, `${who} #${digest.slice(0, 8)}`);
 
-/** Who a hearth's own draft names: the hand, and the hearth it moved at, so two hearths that stood apart never write one title. A place with no face lit holds no draft layer and names the hand alone. */
+/** Who a hearth's own draft names: the hand, and the hearth it moved at, so two hearths that stood apart never write one title. A place with no face lit names the hand alone. */
 export const handAt = (hand: string, hearth: string | undefined): string => hearth ? `${hand} at ${hearth}` : hand;
 
 /** The draft of words a delete never saw: `digest` names the page's own object and the words, and the writer stands in its `modifier` alone. */

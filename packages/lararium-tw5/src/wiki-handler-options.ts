@@ -30,9 +30,6 @@ export interface WikiMintHandlerOptions {
   /** The live doc url of a house canon bag THIS vessel holds, from the Kahu realm's standing registration; null where it
    *  holds none (a vessel outside the Kahu cabal). A house canon wiki's canon doc rests in the Kahu realm, never in the catalog. */
   readonly systemCanonUrl?: (bagUri: string) => Promise<string | null>;
-  /** The VESSEL's DID (`0x`+verifying key) — the PLACE that asks. Distinct from the persona
-   *  root (the human), which signs delegation edges and never rides a verb request. */
-  readonly vesselDid: () => Promise<string> | string;
   readonly rootDir:     string;
   /**
    * THE VEIL FLOOR'S MINT (the-veil-ladder#/the-base-model): present where the vessel wears no face and holds its own key
@@ -40,18 +37,12 @@ export interface WikiMintHandlerOptions {
    * document as the vessel's own BEFORE its first byte rests (the mark and the seal travel together). Absent: a face mints.
    */
   readonly veilFloor?: { readonly mintedBy: string; readonly nameCanon: (slug: string, documentId: string, url: string) => Promise<void> };
-  /**
-   * THE ONE DRAFT RESOLVER (`resolveSlotDoc`, seated in the keyhive-holding daemon): the wiki's draft
-   * doc — the PersonaGroup × fingerprint binding when the vessel holds a seat, else the device floor
-   * keyed by the vessel DID — and which of the two it reached. Every site that names the draft doc
-   * (wiki init, prune-stale, lares put bag=<a wiki slot>, the mounts) reads through it; none keys its own.
-   */
-  readonly resolveDraftDoc: (slug: string) => Promise<{ readonly url: string; readonly reach: SlotReach }>;
 }
 
-/** prune-stale reads the resolved draft document; callers also carry the daemon composite. */
+/** `prune-stale` walks a document of drafts. No vessel holds one and none registers the verb; these options leave with its reactor. */
 export interface PruneStaleOptions extends WikiMintHandlerOptions {
   readonly composite: CompositeStore;
+  readonly resolveDraftDoc: (slug: string) => Promise<{ readonly url: string; readonly reach: SlotReach }>;
 }
 
 /** Options for recipe-composition operations (add-bag / remove-bag). Pono web3:
@@ -76,20 +67,20 @@ export interface DraftHandlerOptions {
 
 /**
  * THE SHELL A FACE'S MINT LEFT, as `retire-wiki` reaches it (the keyhive-holding daemon supplies each port; tw5 stays
- * keyhive-free). Every port acts for the WORN face alone. A read port that cannot read THROWS: no fault ever reads as empty.
+ * keyhive-free). Every port acts for the face that asks, alone. A read port that cannot read THROWS: no fault ever reads as empty.
  */
 export interface WikiShellPorts {
   /** Who else reaches the shell: the circles the face's hive seats on its own working layer beside the face's own, and the share entries naming the slug. */
   shared(slug: string): Promise<{ readonly seats: readonly string[]; readonly shares: readonly string[] }>;
-  /** How many live records the face's working (working layer), draft and personal layers of the slug hold, the house's effect records
+  /** How many live records the face's working and personal layers of the slug hold, the house's effect records
    *  counted apart from the authored ones; a layer no document stands for reads 0. */
   contents(slug: string): Promise<WikiShellCounts>;
-  /** The house's effect records those three layers hold, each with the layer it rests in and its fields exactly as stored: what
+  /** The house's effect records those two layers hold, each with the layer it rests in and its fields exactly as stored: what
    *  a retire carries out before it erases them. A read that faults throws. */
   effects(slug: string): Promise<readonly CarriedEffectRecord[]>;
   /**
    * CARRY THE RECORD OF LEAVING (residency-model#/effect-record-surface): write `records` into the retirement record for `slug`
-   * (`retiredShellUri`) in the worn face's durable home, its daemon wiki working layer, with `outcome` appended, and read the
+   * (`retiredShellUri`) in that face's durable home, its daemon wiki working layer, with `outcome` appended, and read the
    * entry back. Answers where the records went (`title`, `bag`), how many this retire carried, and how many the write added to the
    * record (0: every one already stood; the retire's outcome still appends). A home that holds no durable document, a write that
    * faults, a read-back missing any record, or a carried title standing under other fields THROWS: the retire then erases nothing.
@@ -97,25 +88,23 @@ export interface WikiShellPorts {
   carry(slug: string, records: readonly CarriedEffectRecord[], outcome: Omit<RetireOutcome, "face">): Promise<RetiredShellCarry>;
   /** Where `carry` would land the records for `slug`, or null where no durable home stands (a dry run names it). */
   carryHome(slug: string): Promise<{ readonly title: string; readonly bag: string } | null>;
-  /** Delete records in those three layers' documents: every authored record where `authored` (a forced retire), and the effect
+  /** Delete records in those two layers' documents: every authored record where `authored` (a forced retire), and the effect
    *  records named in `effects` (the ones a carry landed), so a later mint at the same address opens empty. An effect record no
    *  carry named stays where it rests. */
   clear(slug: string, what: { readonly authored: boolean; readonly effects: readonly string[] }): Promise<void>;
-  /** Drop the face's draft and personal slot binding entries for the slug: the titles dropped. */
-  unbindSlots(slug: string): Promise<readonly string[]>;
-  /** The shell's layers left: whoever composed over these bags closes what it composed. */
-  released(bags: readonly string[]): Promise<void>;
+  /** The shell's layers left: whoever composed over them closes what it composed. */
+  released(slug: string): Promise<void>;
 }
 
 /**
- * The live records each layer of a shell holds. `working`, `draft` and `personal` count AUTHORED records (what a person or a
- * seat wrote); `effects` counts the house's own effect records across the three layers (a gated ingest's residency entry): an entry
+ * The live records each layer of a shell holds. `working` and `personal` count AUTHORED records (what a person or a
+ * seat wrote); `effects` counts the house's own effect records across the two layers (a gated ingest's residency entry): an entry
  * that reads back exactly as the effect recorder writes it for a bag that layer's ledger holds (its title under that bag's
  * `ledger/residency/`, its `bag` field naming that bag, no text, no field beside the schema). The shape alone proves nothing, so
  * no hand's door writes a residency ledger (`refuseEffectLedgerWrite`): audit the house minted, which a retire carries out into the
  * face's retirement record (`retiredShellUri`) before the shell leaves, unforced.
  */
-export interface WikiShellCounts { readonly working: number; readonly draft: number; readonly personal: number; readonly effects: number }
+export interface WikiShellCounts { readonly working: number; readonly personal: number; readonly effects: number }
 
 /** Where a retire's carry landed the shell's effect records. */
 export interface RetiredShellCarry { readonly title: string; readonly bag: string; readonly records: number; readonly added: number }

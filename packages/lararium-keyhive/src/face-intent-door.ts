@@ -545,7 +545,7 @@ export function faceShoreVow(input: { readonly seatOf: (holder: string) => FaceV
 }
 
 /** A face's own layer of a wiki, where no other face leaves anything. */
-const PRIVATE_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:personal|draft)$/;
+const PRIVATE_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/personal$/;
 
 /**
  * THIS HOUSE'S ROSTER OF FACES, as the drain reads it: `siblingOf(key, face)` answers true where `key` stands as the atom of a face
@@ -588,13 +588,13 @@ export async function admitShoreVotum(holder: string, verb: string, args: Readon
   if (!(await holds(bag))) throw new VerbRefusal("votum-bag-unheld", `votum-bag-unheld: ${verb} names ${bag}, a layer face ${holder.slice(0, 12)}… holds no seat in, so its plane pays nothing; no seat in that wiki: the wiki's owner seats the face (\`lares wiki share\`) before a put can leave a record there.`);
   // A FACE LEAVES A THING FOR ANOTHER FACE OF THE SAME HOUSE (lar:///ha.ka.ba/memory/rulings/a-face-leaves-things-for-another-at-once): the
   // vower's own key, read off this house's roster at the drain (never a claim the votum carries), names a sibling face, and a sibling's put
-  // lands in the holder's working layer with no standing grant. A personal or draft layer refuses; a delete in the working layer lands the same way (the lock is the gate), and a delete elsewhere asks the grant.
+  // lands in the holder's working layer with no standing grant. A personal layer refuses; a delete in the working layer lands the same way (the lock is the gate), and a delete elsewhere asks the grant.
   const sibling = roster !== undefined ? await roster.siblingOf(read.vower.key, read.vower.face) : false;
   if (sibling === "waits") throw new VotumWaits(`the vower's face stands locked, so its atom reads again when it lights; the put waits for it`);
   if (sibling) {
     // THE LAYER A WIKI SAVES IN takes what a sibling face leaves.
     if (wikiSavingIn(bag) !== null) return read.args;
-    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the face's own daemon wiki, under its pet name (\`<realm>:lar:///<path>\`), nothing paid.`);
+    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal layer, which no other face leaves anything in; leave it in the face's own daemon wiki, under its pet name (\`<realm>:lar:///<path>\`), nothing paid.`);
   }
   const proof = await grant(read.vower.key, bag);
   if (!proof.ok) throw new VerbRefusal("votum-vower-ungranted", `votum-vower-ungranted: the vower ${read.vower.key.slice(0, 12)}… holds no write on ${bag} (${proof.reason ?? "no grant"}), so the holder pays nothing it asked; \`lares trust list\` names the grants.`);

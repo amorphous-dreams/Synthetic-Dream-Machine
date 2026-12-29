@@ -16,7 +16,9 @@ type: text/vnd.tiddlywiki
      THE PRESS. A window that still stands and still holds the card brings its tab forward; else the card opens in its river. A
      section's draft opens its card, never the draft alone. The card takes the noted stop (arc where no note stands), the card and
      its band unfold, the card becomes the page under reading, and the editor takes focus
-     (`$:/temp/lares/draft-focus`, which the editor itself answers). -->
+     (`$:/temp/lares/draft-focus`, which the editor itself answers).
+
+     A draft whose page moved wears its notice's glyph beside the line (templates/draft/words); a press opens the preview and goes to the draft. -->
 \function lar.draft.folded() [all[current]lar.kind[]match[document]then<currentTiddler>lar.lens[drawn]] :filter[enlist[pulse beat]match<currentTiddler>]
 \function lar.draft.listed() [all[current]] -[list[$:/StoryList]] [lar.draft.folded[]then<currentTiddler>]
 \function lar.drafts.waiting() [has[draft.of]!sort[modified]] :filter[lar.draft.listed[]]
@@ -66,6 +68,19 @@ type: text/vnd.tiddlywiki
 </$let>
 \end
 
+\procedure lar-draft-notice-mark()
+<$let _words={{{ [lar.notice.words<currentTiddler>] }}} _glyph={{{ [lar.notice.glyph<currentTiddler>] }}}>
+<%if [<_glyph>!is[blank]] %>
+<$button class="tc-btn-invisible lar-draft-notice-mark" actions=<<lar-draft-notice-open>> tooltip=<<_words>> aria-label=<<_words>>><$text text=<<_glyph>>/></$button>
+<%endif%>
+</$let>
+\end
+
+\procedure lar-draft-notice-open()
+<$action-setfield $tiddler={{{ [<currentTiddler>addprefix[$:/temp/lares/draft-notice/open/]] }}} intent="look" seen={{{ [<currentTiddler>lar.draft.seen[]] }}}/>
+<<lar-draft-back-press>>
+\end
+
 \whitespace trim
 <$lar-draft-home sweep="yes"/>
 <$reveal state="$:/status/IsReadOnly" type="nomatch" text="yes" tag="div" class="tc-drafts-list">
@@ -73,9 +88,10 @@ type: text/vnd.tiddlywiki
 <$list filter="[lar.drafts.shown[]]">
 <span class="lar-draft-line">
 <$button tag="a" class="tc-tiddlylink tc-tiddlylink-resolves lar-draft-back" actions=<<lar-draft-back-press>> data-lar-draft=<<currentTiddler>>>
-{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] }}}/>
+{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/><$text text={{{ [[]function[lar.shown.others],<currentTiddler>] }}}/>
 </$button>
 <<lar-draft-where>>
+<<lar-draft-notice-mark>>
 </span>
 </$list>
 </span>

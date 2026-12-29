@@ -127,11 +127,14 @@ export interface VesselResidencyConfig {
 /** One verb, run in the herm's island under a no-face grant that reads and never writes. */
 export type PlaceInHerm = (verb: VesselAlertVerbOpts) => Promise<Record<string, unknown>>;
 
+/** What the wiring asks of the daemon. A vessel that answers the bindings itself lays its own `resolveBinding` and `onWikiSeatsMoved` here. */
+export type WiredDaemon = Pick<DaemonVmCore, "resolveBinding" | "onWikiSeatsMoved" | "onEvictRequest" | "onResidencyOp" | "onWikiAlert" | "onGrantedVerb">;
+
 /** The now-live pieces `wireToPool` composes over — supplied inside the vessel's makePool, once
  *  the pool + daemon + genesis assembly stand. */
 export interface WireToPoolArgs {
   /** The sovereign daemon core — carries resolveBinding (for the resolver) + the residency/alert shores; a promise where the pool stands ahead of it. */
-  daemon: DaemonVmCore | Promise<DaemonVmCore>;
+  daemon: WiredDaemon | Promise<WiredDaemon>;
   /** The herm's three layers, stood from the place's own daemon document (`standHermLayers`): the herm binds on them at every ask,
    *  whether or not a daemon has joined. */
   hermLayers?: () => Promise<HermLayers>;
@@ -227,7 +230,7 @@ export function makeVesselResidency(
   const wireToPool = ({ daemon: core, hermLayers, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands, onceStands }: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands; readonly worn: WornWikis } => {
     // THE HERM WAITS ON NO DAEMON AND ON NO FACE: every binding of it reads the place's own three layers. Every other wiki's binding goes
     // to the daemon.
-    let joined: DaemonVmCore | null = "then" in core ? null : core;
+    let joined: WiredDaemon | null = "then" in core ? null : core;
     // Whether the place named the herm's working layer before this start. A fresh layer may hold older words than a page the disk
     // still lays in it: `onHermStands` says which.
     let hermHoldsEdits: boolean | null = null;
@@ -245,9 +248,9 @@ export function makeVesselResidency(
       },
     };
     /** Hear the daemon on one of its shores: now where it has joined, else the moment it joins. */
-    const joins: ((core: DaemonVmCore) => void)[] = [];
+    const joins: ((core: WiredDaemon) => void)[] = [];
     const hear = <K extends "onWikiSeatsMoved" | "onEvictRequest" | "onResidencyOp" | "onWikiAlert" | "onGrantedVerb">(shore: K, ...listener: Parameters<DaemonVmCore[K]>): void => {
-      const attach = (c: DaemonVmCore): void => { (c[shore] as (...l: Parameters<DaemonVmCore[K]>) => unknown)(...listener); };
+      const attach = (c: WiredDaemon): void => { (c[shore] as (...l: Parameters<DaemonVmCore[K]>) => unknown)(...listener); };
       if (joined) attach(joined); else joins.push(attach);
     };
     // ── B. resolveWikiSpec — the UNKNOWN-grain branch of activation-on-reference (the true

@@ -14,7 +14,6 @@ describe("working layer residency", () => {
   test("the host mount routes bagless writes into the working Repo document", async () => {
     const repo = openRepo({ backend: new MemoryBackend() });
     const wikiHandle = await repo.create<LarDoc>(emptyLarDoc());
-    const draftHandle = await repo.create<LarDoc>(emptyLarDoc());
     const workingHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const keel = {
@@ -28,7 +27,6 @@ describe("working layer residency", () => {
       keel,
       composite,
       { ...recipeHostFacets("host"), wikiKey: wikiHandle.url },
-      async () => draftHandle.url,
       async () => workingHandle.url,
       wikiHandle,
     );
@@ -49,7 +47,6 @@ describe("working layer residency", () => {
    */
   async function mountingOf(slug: string) {
     const repo = openRepo({ backend: new MemoryBackend() });
-    const draftHandle = await repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const catalogHandle = await repo.create<LarDoc>(emptyLarDoc());
     const keel = { repo, catalogHandle, waitHandle: async <T>(url: string) => repo.find(url as never) as unknown as Promise<T>, tempStore: () => new MemoryTiddlerStore() } as never;
@@ -57,8 +54,7 @@ describe("working layer residency", () => {
     const mount = () => mountWikiSlot(
       keel, composite,
       recipeHostFacets(slug),
-      async (address) => { keyedOn.push(address); return draftHandle.url; },
-      async () => null,
+      async (address) => { keyedOn.push(address); return null; },
     );
     return { mount, repo, composite, catalogHandle, keyedOn };
   }

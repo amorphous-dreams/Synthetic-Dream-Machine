@@ -6,7 +6,7 @@
  * of them (node) missing the Ui/Persona/Circle seeds, the asymmetry the browser file's own comment flagged.
  *
  * seedDaemonProtocol folds all four seeds into ONE hull-gated call. makeDaemonBehavior runs it once (in
- * onEa, the hook BOTH boots reach), so neither entry re-seeds: the browser entry drops to mountProjection,
+ * onEa, the hook BOTH boots reach), so neither entry re-seeds: the browser entry seeds nothing,
  * the node entry drops its lone flow seed. The vessel supplies its own `runnableHulls` — a ts-only vessel
  * (browser / TW5 VM) seeds only the flows it can enact (crystal); a full node vessel seeds all three. The
  * Ui/Persona/Circle seeds ride every vessel (they carry no hull).

@@ -148,7 +148,7 @@ function serveCeremonyPolicy(): Plugin {
 // native build that snagged pnpm's pre-run deps-check).
 /**
  * The page's own TiddlyWiki plugin (`scripts/pack-page-wiki.mjs`), served to the page's script as `virtual:lares-page-wiki`:
- * packed from `src/page/wiki/*.js` and the canon's `page-*.mem` carriers at each build, with no packed file on disk.
+ * packed from `src/page/wiki/` (`*.js`, `*.tid` and the `page-*.mem` carriers) at each build, with no packed file on disk.
  */
 function servePageWiki(): Plugin {
   const id = "virtual:lares-page-wiki";

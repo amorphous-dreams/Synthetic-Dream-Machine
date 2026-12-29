@@ -14,23 +14,22 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const packages = fileURLToPath(new URL("../packages/", import.meta.url));
-const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.#])(?:naluOut|landRecords|wikiLandsWhole|wikiLandsWaves|carryOver)\(/g;
+const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.#])(?:naluOut|landRecords|wikiLandsWhole|wikiLandsWaves|carryOver(?=\((?:access,|\{)))\(/g;
 
 const told = (sites, ...stories) => ({ sites, stories }), own = (sites, whose) => ({ sites, whose }), keeps = (sites) => ({ sites, whose: "a store" });
 const TABLE = {
   "browser/browser-seed-follow.ts": own(1, "the canon this vessel took"),
   "browser/browser-ward-tree.ts": own(1, "ward bytes, by path"),
-  "keyhive/anon-lift.ts": told(8, ["lararium-keyhive/tests/veil-floor-lift.test.ts", "RED V4b"]),
+  "keyhive/anon-lift.ts": told(7, ["lararium-keyhive/tests/veil-floor-lift.test.ts", "RED V4b"]),
   "keyhive/bag-doc-ledger.ts": own(3, "which document holds a bag"),
   "keyhive/ceremony-core.ts": own(2, "key events"),
   "keyhive/daemon-event-store.ts": own(2, "key events"),
   "keyhive/face-join-operation.ts": own(1, "a face's join"),
   "keyhive/face-operation-record.ts": own(1, "a face's operation"),
   "keyhive/keyhive-provider.ts": own(2, "key events"),
-  "keyhive/operator-daemon-behavior.ts": own(1, "a retired wiki's shell"),
   "keyhive/resolve-binding.ts": own(2, "a document's mint"),
   "keyhive/share-apply.ts": told(1, ["lararium-keyhive/tests/share-apply.test.ts", "both fields stand after the merge"]),
-  "keyhive/wiki-shell-ports.ts": own(3, "a retired wiki, cleared by the act that retired it"),
+  "keyhive/wiki-shell-ports.ts": own(2, "a retired wiki, cleared by the act that retired it"),
   "mesh/answer-home.ts": own(1, "answers, in memory"),
   "mesh/automerge-doc-store.ts": keeps(2),
   "mesh/canon-under-edit.ts": told(1, ["lararium-mesh/tests/canon-under-edit.test.ts", "the copy stands as written, nothing gets written and no draft stands"]),

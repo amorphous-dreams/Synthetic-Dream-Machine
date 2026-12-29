@@ -20,7 +20,6 @@ import type { SlotAnswer } from "@lararium/mesh/island-protocol";
  *   `mountIslandShore()` mounts the shore on the booted engine:
  *
  *     temp        (MemoryTiddlerStore, volatile)
- *     draft       (CRDT, high-churn drafts)
  *     @<wikiSlug>  (CRDT, operator's edits)
  *     libraryBags[]  (CRDT, optional content libraries resolved from the catalog registry)
  *     oracle       (read-only floor bags over the live oracle seed)
@@ -135,6 +134,18 @@ export interface IslandHostShore {
    */
   readonly resolveByCid?: CidReader;
   /**
+   * This host reads bodies by CID itself, under a view as well: a page of the vessel's own origin shares its content store, so the
+   * view gates its documents and names alone. Absent, a session island asks its view for every body.
+   */
+  readonly readsContent?: boolean;
+  /**
+   * What THIS HOST adds beside the boot set, as preloads (a page's own plugin). They rest in no document and no save carries them; they
+   * join no grant, so the trusted-module walk reads the boot set alone.
+   */
+  readonly ownPreloads?: readonly Record<string, unknown>[];
+  /** The key of the face this host wears, where its manifest carries no face (a session's island): a draft's title carries it. */
+  readonly faceKey?: string;
+  /**
    * Ask for the one hand over this wiki, where several engines of one browser stand over its documents. The host calls `take` when the
    * hand comes here, and the answer gives it back. Omitted: this engine stands alone and holds it always.
    */
@@ -184,6 +195,8 @@ export function runSovereignKernel(
   let _adaptor: import("./island-adaptor.js").IslandAdaptor | null = null;
   let _activeWikiUri                    = "";
   let _floorArrived: (() => void) | null = null;
+  /** A body landed while the first mount still settled, so the follow asks once as it stands. */
+  let _floorEarly = false;
   // A session island's two asked gates (catalog names, content addresses) ride this channel; null outside a session.
   let _view: ViewChannel | null         = null;
   // THE SECRET HOME rides the daemon manifest alone (`daemonAuth.secretUrl`); a wiki island's manifest carries no
@@ -204,7 +217,7 @@ export function runSovereignKernel(
     if (raw.type === "slot:answer") { for (const listener of _slotAnswers) listener(raw); return; }
     // The vessel's store took a body this island asked for: a floor that still lacks pages tries them again.
     // A picture that waits asks again, and the behavior's ports tell the pages that wait on one.
-    if (raw.type === "cas:arrived") { _floorArrived?.(); _bodies?.again(); if (_ctx) behavior?.onSignal(raw.type, raw, _ctx); return; }
+    if (raw.type === "cas:arrived") { if (_floorArrived) _floorArrived(); else _floorEarly = true; _bodies?.again(); if (_ctx) behavior?.onSignal(raw.type, raw, _ctx); return; }
     if (_view?.settleAnswer(raw)) return;
 
     if (raw.type === "manifest") {
@@ -342,7 +355,7 @@ export function runSovereignKernel(
     // with the bytes or a refusal. The host's own resolver never gets asked. Each caller below re-checks the
     // bytes against the address, as it does for bytes from any store.
     const view = _view;
-    const resolveByCid: IslandHostShore["resolveByCid"] = view ? (cid) => view.content(cid) : host.resolveByCid;
+    const resolveByCid: IslandHostShore["resolveByCid"] = view && !host.readsContent ? (cid) => view.content(cid) : host.resolveByCid;
     _composite = new CompositeStore();
 
     // §6 — bytes travel via the lararium CRDT; manifest carries only integrity gate.
@@ -369,7 +382,6 @@ export function runSovereignKernel(
     let grants = msg.grants;
     const slotUrl = async (slot: SlotUri): Promise<string | null> => {
       if (resolved) return slot === FLOOR_BAG ? grants.islandUrl : resolved[slot] ?? null;
-      if (slot === wikiSlotUri(slug, "draft"))    return grants.draftUrl    ?? null;
       if (slot === wikiSlotUri(slug, "working"))  return grants.workingUrl  ?? null;
       if (slot === wikiSlotUri(slug, "personal")) return grants.personalUrl ?? null;
       // A canon that follows the face (`canonBag`) mounts from its own grant; the wiki's own bag then rides as vessel state.
@@ -548,7 +560,7 @@ export function runSovereignKernel(
       // Two more events raise the step a change does: an ask for a travelling page, and the vessel's word that a missed body came. One
       // that lands before the follow stands waits for it.
       const asks = new Set<() => void>();
-      let early = false;
+      let early = _floorEarly;
       const again = (): void => { early = asks.size === 0; for (const fn of asks) fn(); };
       _floorArrived = again;
       floorAsked = (title) => { if (held.arriving().some(({ arriving }) => arriving!.titles.length === 0 || arriving!.titles.includes(title))) again(); };
@@ -585,7 +597,7 @@ export function runSovereignKernel(
       floorBags: floorHeld ?? floorBags,
       ...(msg.grants.writeSlot ? { writeSlot: msg.grants.writeSlot } : {}),
       ...(msg.hearth ? { hearth: msg.hearth } : {}),
-      ...(kel ? { faceKey: trailKeyOf(kel.prefix) } : {}),
+      ...(kel ? { faceKey: trailKeyOf(kel.prefix) } : host.faceKey ? { faceKey: host.faceKey } : {}),
     });
     const standLayers = standLayersOf(laid, _handles);
     /** The grants widened, or the keys opened: run the start's procedure again over what now answers. */
@@ -593,7 +605,7 @@ export function runSovereignKernel(
       grants = { ...grants, ...widened };
       const arrived = await arrive();
       if (arrived) await standLayers(arrived);
-      for (const kind of ["draft", "personal", "working"] as const)
+      for (const kind of ["personal", "working"] as const)
         if (widened[`${kind}Url`] && !laid.composite.hasBag(wikiSlotUri(slug, kind))) throw new Error(`the ${kind} layer never arrived`);
       // The catalog comes last, so whatever stands again over it reads every layer in place.
       if (widened.faceCatalogUrl && _ctx) {
@@ -624,7 +636,7 @@ export function runSovereignKernel(
     try {
       // The core boots under its manifest coreHash and each plugin blob already rehashed to its CID; TiddlyWiki then unpacks the
       // plugins and defines their modules natively.
-      await handler.bootTw5(msg.wikiUri, { bytes: coreBytes, sha256: msg.coreHash }, pluginTiddlers, {
+      await handler.bootTw5(msg.wikiUri, { bytes: coreBytes, sha256: msg.coreHash }, [...pluginTiddlers, ...host.ownPreloads ?? []], {
         grantedDigests: new Set(msg.pluginCids ?? []),
         seedTiddlers: seed.preloads,
         onInstance(instance) {
@@ -670,7 +682,7 @@ export function runSovereignKernel(
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
               // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
-              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
+              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), owedTitles: () => _adaptor?.owedTitles() ?? [], onRested: (hear: () => void) => _adaptor?.onRested(hear) ?? (() => {}), titlesRested: (titles: readonly string[]) => _adaptor?.titlesRested(titles) ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
               // A page that names its body by hash draws from this island's own copy of it (`bodies-by-cid.ts`), off the shore engine and plugin
               // bytes come by. The page keeps its fields as written.
               _bodies = seatBodies(tw5, resolveByCid);

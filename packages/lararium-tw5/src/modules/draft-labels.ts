@@ -10,7 +10,8 @@ module-type: startup
  *
  * A WAITING VERSION NEVER ANSWERS AS THE HAND'S OWN DRAFT. TiddlyWiki's pencil asks `findDraft` for a page's draft and opens the one it
  * hears, so another hand's version would open as if the page itself did, and the check mark would put it over the page unasked. Here
- * `findDraft` passes over every draft that carries the mark; the badge opens those by name.
+ * `findDraft` passes over every draft that carries a mark: a writer's (`lar-conflict-actor`), or the words' own
+ * (`lar-conflict-words`), which a copy kept by an accept carries alone. The badge and the notice open those by name.
  *
  * NOR DOES ANOTHER PERSON'S DRAFT. Every member of a shared wiki sees the drafts that rest beside its pages, and a draft's title names whose
  * it is by key. The pencil opens this face's own, or one that names nobody.
@@ -29,7 +30,7 @@ export function startup(): void {
   $tw.Wiki.prototype.findDraft = function (target) {
     const me = this.getTiddlerText("$:/status/UserName");
     let own: string | undefined;
-    this.each(({ fields }, title) => { if (fields["draft.title"] && fields["draft.of"] === target && !fields["lar-conflict-actor"] && [null, me].includes(drafterOf(title))) own = title; });
+    this.each(({ fields }, title) => { if (fields["draft.title"] && fields["draft.of"] === target && !fields["lar-conflict-actor"] && !fields["lar-conflict-words"] && [null, me].includes(drafterOf(title))) own = title; });
     return own;
   };
   $tw.hooks.addHook("th-saving-tiddler", (next) => {

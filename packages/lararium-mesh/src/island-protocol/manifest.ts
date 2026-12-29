@@ -33,7 +33,7 @@ import type { IslandGrants, IslandRestGrant } from "./storage-grants.js";
  * Prerequisite fields (island cannot think without these — not cargo):
  *   - `recipe` is the WikiRecipe slot structure (wikiSlug + optional libraryBags).
  *   - `grants` carries the island's typed structural capabilities (engine doc,
- *     own bag, keyhive-bound personal/draft, catalog registry ACCESS). Library bags
+ *     own bag, keyhive-bound personal/working, catalog registry ACCESS). Library bags
  *     never ride the manifest: the island resolves them itself from the catalog registry
  *     (recipe-watch reconcile — boot runs the same path as live composition).
  *
@@ -137,6 +137,8 @@ export interface IslandMsg_Manifest {
     /** THIS VESSEL STANDS A WIKI'S OWN ISLAND, so a verb asked of a wiki at the door runs there. A locked vessel and a relay
      *  stand the herm's. */
     wikisAtHome?:          true;
+    /** THE VESSEL ANSWERS EACH WIKI'S BINDING and stands the worn face's seat, its lift and its watch: this island stands none of them. */
+    bindsAtVessel?:        true;
     /** THIS STAND OF THE VESSEL: a random id its open mints once, the same at every re-open of this island inside it. Two stands
      *  compare equal or not, and nothing reads an order from them. Absent: the lift carries and burns nothing. */
     stand?:                string;

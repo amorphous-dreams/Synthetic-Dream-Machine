@@ -9,6 +9,6 @@ type: text/vnd.tiddlywiki
 <$let history={{{ [{$:/layout}match[lar:///ha.ka.ba/lararium/tw5/layout/face]then[$:/lares/history/face]] ~[[$:/HistoryList]] }}}
 	page={{{ [<history>get[current-tiddler]] }}}
 	here={{{ [[$:/temp/lares/wikis]get[here]] }}}>
-<%if [<page>!is[blank]] %><$text text={{{ [<page>lar.name[]] }}}/>&#32;·&#32;<%endif%>
+<%if [<page>!is[blank]] %><$text text={{{ [<page>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/>&#32;·&#32;<%endif%>
 <%if [<here>!is[blank]] %><$text text=<<here>>/><%else%>{{$:/SiteTitle}}<%endif%>
 </$let>

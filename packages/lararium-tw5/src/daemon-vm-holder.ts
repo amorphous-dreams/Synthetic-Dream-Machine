@@ -24,6 +24,11 @@ export class DaemonRestarting extends Error {
   }
 }
 
+/** Place one event on the island. An event that meets a restarting island drops, and `dropped` hears it; any other fault reaches the caller. */
+export function placeOrDrop(place: () => void, dropped: () => void = () => {}): void {
+  try { place(); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; dropped(); }
+}
+
 /** Hold a stable facade; prepare boot inputs before disrupting the current VM. A refused
  * preparation leaves its state and pending calls untouched. */
 export function holdDaemonVm<P = void>(o: {
@@ -65,7 +70,7 @@ export function holdDaemonVm<P = void>(o: {
   let shutdown: Promise<{ acked: boolean }> | undefined;
   const registrations = new Map<string, (vm: DaemonVmCore) => void | Promise<void>>();
   const asyncMethods = new Set(["runAsFace", "lightFace", "dropFace", "registerFaceBags", "worldlineCompare", "worldlineTrajectory", "resolveBinding"]);
-  const registrationMethods = new Set(["mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onGrantedVerb", "onWikiSeatsMoved", "onFrame", "onControlResult", "onVerbEvent"]);
+  const registrationMethods = new Set(["mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onGrantedVerb", "onWikiSeatsMoved", "onVerbEvent"]);
 
   // A restart's resolution and its queued follow-up never wait on listeners: the replacement is ready, the follow-up starts, and the listeners are
   // told after, in restart order, on their own chain. A listener that never settles, or one that awaits a restart, stalls only later notices.

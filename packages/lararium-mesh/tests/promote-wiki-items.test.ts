@@ -31,6 +31,8 @@ async function world(edit?: (working: Record<string, unknown>) => void, secretFi
   other.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/foreign"] = storedLarRecord("rites/foreign", { text: "x", "module-type": "startup" }, "t"); });
   const kept = await materializeSharedLarDoc(repo, layerDocUrl(wikiAddressKey(new Uint8Array(32).fill(7), "daemon"), "personal"), "t:kept");
   await kept.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/kept"] = storedLarRecord("rites/kept", { text: "x", "module-type": "startup" }, "t"); });
+  const typed = await materializeSharedLarDoc(repo, layerDocUrl(wikiAddressKey(new Uint8Array(32).fill(7), "shed"), "working"), "t:typed");
+  await typed.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/typed"] = storedLarRecord("rites/typed", { text: "x", "module-type": "startup" }, "t"); });
   const catalog = { tiddlers: {
     [wikiBagUri("garden")]: storedLarRecord(wikiBagUri("garden"), { text: canonUrl }, "t"),
     [wikiSlotUri("garden", "working")]: storedLarRecord(wikiSlotUri("garden", "working"), { text: workingUrl }, "t"),
@@ -53,6 +55,11 @@ describe("a wiki's own items", () => {
   test("RED: a daemon wiki answers from the private layer its saves land in, at the address the face's own secret computes; CONTROL: another secret reaches nothing", async () => {
     expect((await (await world())("daemon")).map((i) => i.title)).toEqual(["rites/kept"]);
     expect(await (await world(undefined, 9))("daemon")).toEqual([]);
+  });
+
+  test("RED: a wiki the face founded offers what its own working layer holds, though no catalog names that layer; CONTROL: another secret reaches nothing", async () => {
+    expect((await (await world())("shed")).map((i) => i.title)).toEqual(["rites/typed"]);
+    expect(await (await world(undefined, 9))("shed")).toEqual([]);
   });
 
   test("RED: the garden's canon and working bags answer their tiddlers with title, text and the remaining fields; CONTROL: another wiki's bag never answers here", async () => {

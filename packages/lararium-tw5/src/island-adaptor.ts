@@ -620,8 +620,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     return new Drain({
       write: (title) => this._drainWrite(title),
       schedule: this._yield,
+      landed: () => { for (const hear of this.restHears) hear(); },
     });
   }
+
+  private readonly restHears = new Set<() => void>();
+  /** The titles whose latest state no durable receipt covers yet: what closing this engine now could lose. */
+  owedTitles(): string[] { return this.drain.titles().filter((title) => !neverPersists(title)); }
+  /** Hear each write rest or refuse (`owedTitles` moved with no tiddler changing); answers the hand that stops hearing. */
+  onRested(hear: () => void): () => void { this.restHears.add(hear); return () => { this.restHears.delete(hear); }; }
 
   /** THE one resting loop while a boundary drain pends: every further boundary or handsRested caller joins it, none starts its own. */
   private _resting: Promise<DrainOutcome> | null = null;

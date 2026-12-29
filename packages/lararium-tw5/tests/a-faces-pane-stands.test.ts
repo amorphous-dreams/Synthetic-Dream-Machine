@@ -90,6 +90,23 @@ describe.skipIf(wikiSkip)(`the faces pane${skipNote}`, () => {
     expect(draw(PANE)).not.toContain("data-lar-refusal");
   });
 
+  test("writes that wait for a face say so on its line, by the pane's naming rule, on the pane and on the HUD", () => {
+    face(2, { stands: "dark", name: "heron", owed: "2" });
+    face(1, { stands: "lit", owed: "1" });
+    e.setTiddler({ title: "$:/temp/lares/aperture/hud", text: "measure" });
+    for (const html of [draw(PANE), draw(DOOR)]) {
+      expect(words(line(html, 2))).toContain("2 unsent writes wait for heron");
+      expect(words(line(html, 1))).toContain("1 unsent write waits for face h1");
+      expect(line(html, 0)).not.toContain("unsent");
+    }
+    e.wiki.deleteTiddler("$:/temp/lares/aperture/hud");
+    face(2, { stands: "dark" });
+    face(1, { stands: "lit" });
+    e.setTiddler({ title: READING, known: "yes", drawn: "here", bare: "3", text: "" });
+    expect(words(draw(PANE))).toContain("3 unsent writes wait for a page with no face");
+    e.setTiddler({ title: READING, known: "yes", drawn: "here", text: "" });
+  });
+
   test("a standing the vessel left unsaid says so", () => {
     face(2, { stands: "unsaid" });
     expect(line(draw(PANE), 2)).toMatch(/has not said how it stands/i);

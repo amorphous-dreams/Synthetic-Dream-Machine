@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "mint a wiki: its canonical bag, its draft bag and its recipe"
+role      = "mint a wiki: its canonical bag and its recipe"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///engine.wiki.mints"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,7 @@ uri-path  = "engine.wiki.mints"
 
 ! engine.wiki.mints ~ a fresh wiki, idempotent over a partial shell
 
-`lares wiki init <slug>` asks the daemon to mint the wiki's canonical bag, its per-wiki draft bag and its recipe, holds the mint and lays its working layer at `realms/<slug>/wikis/<slug>/` (the realm's default pet name, the slug). `realm=<pet>` places it in an existing realm first (`lares realm list`). Over a shell a partial init left, it stands what is missing and answers `completed` naming each; run again, it answers `already-exists` and changes nothing.
+`lares wiki init <slug>` asks the daemon to mint the wiki's canonical bag and its recipe, holds the mint and lays its working layer at `realms/<slug>/wikis/<slug>/` (the realm's default pet name, the slug). `realm=<pet>` places it in an existing realm first (`lares realm list`). Over a shell a partial init left, it stands what is missing and answers `completed` naming each; run again, it answers `already-exists` and changes nothing.
 
 This act alone founds a wiki; a boot never does. A vessel stood on a wiki its catalog names nowhere (`lares vessel stand foreground=true wiki=<slug>`) refuses it as `wiki-not-founded`, writes nothing, and stands whole on its floor wiki, the herm, with every other wiki answering: the slug may hold a typo, or the entry may still travel from another device of the face.
 
@@ -75,7 +75,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ minted
 
 ```memetic-wikitext
-<<has entity=`band` name=`minted` params=`exit/0 fields/[[slug status wikiUri canonBag wikiDocUrl draftBagId draftDocUrl recipeUri held holdNote realm]] ~ status reads minted, completed or already-exists`>>
+<<has entity=`band` name=`minted` params=`exit/0 fields/[[slug status wikiUri canonBag wikiDocUrl recipeUri held holdNote realm]] ~ status reads minted, completed or already-exists`>>
 ```
 
 <<~/ahu>>
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3WGLc3uvCzeY12dw41gtL1EC_htJKHOLzb8RCv5qUFk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;neu-ILIKdENWYhurUKcSFA6PwjFA7JDCQ2sWAKvk1e4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

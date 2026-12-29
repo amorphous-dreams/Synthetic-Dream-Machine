@@ -31,7 +31,7 @@ export interface LitFace {
 }
 
 /** A layer of the daemon wiki a face holds. */
-export type DaemonLayerKind = "working" | "draft" | "personal";
+export type DaemonLayerKind = "working" | "personal";
 
 export interface LitFaceTargetDeps {
   /** The worn (mounted) face, or null at the floor. */
@@ -55,7 +55,7 @@ export interface LitFaceTargetDeps {
   readonly namedWorking?: (face: number, slug: string, bag: string) => Promise<LarTiddlerStore | null>;
 }
 
-const SLOT = /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/(working|draft|personal)$/;
+const SLOT = /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/(working|personal)$/;
 const NAMED = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/working$/;
 const CANON = /^lar:\/\/\/ha\.ka\.ba\/bags\/daemon-([^/]+)$/;
 const canonTitle = daemonCanonTitle;
@@ -111,14 +111,15 @@ export function makeLitFaceDocs(deps: Pick<LitFaceTargetDeps, "worn" | "siblings
 
 /**
  * WHAT AN UNWORN HAT'S ISLAND MOUNTS: the hat's own daemon layers, its canon, the folders its light named and its hearth's name.
- * Each document answers only where this hat owns it. A layer its wear never made answers null, and nothing mints.
+ * Each document answers only where this hat owns it. A layer its wear never made answers null, and nothing mints: only the hat's own
+ * page begins them (`face-bindings`, `seatBinding`).
  */
 export async function hatLayersOf(deps: {
   readonly face: LitFace;
   readonly docs: LitFaceDocs;
   readonly diskMirrors?: HatLayers["diskMirrors"];
   readonly hearth: string | null;
-}): Promise<{ personalUrl: string | null; draftUrl: string | null; workingUrl: string | null; hat: HatLayers }> {
+}): Promise<{ personalUrl: string | null; workingUrl: string | null; hat: HatLayers }> {
   const { face } = deps;
   const own = async (bag: string): Promise<string | null> => {
     const doc = await deps.docs(face.handleIndex, bag);
@@ -128,7 +129,7 @@ export async function hatLayersOf(deps: {
   const canonBag = face.relation !== null ? daemonFaceCanonBag(face.relation) : null;
   const canonUrl = canonBag !== null ? await own(canonBag) : null;
   return {
-    personalUrl: await slot("personal"), draftUrl: await slot("draft"), workingUrl: await slot("working"),
+    personalUrl: await slot("personal"), workingUrl: await slot("working"),
     hat: { hearth: deps.hearth, ...(deps.diskMirrors ? { diskMirrors: deps.diskMirrors } : {}), ...(canonBag !== null ? { canonBag } : {}), ...(canonUrl !== null ? { canonUrl } : {}) },
   };
 }
@@ -142,7 +143,7 @@ export function makeLitFaceTarget(deps: LitFaceTargetDeps): FaceTargetResolver {
     const target = face === null ? worn : [...(worn ? [worn] : []), ...deps.siblings()].find((f) => f.handleIndex === face) ?? null;
     if (target === null) return null;
     // A NAMED WIKI'S WORKING LAYER under a lit face that stands unmounted: the face's own seat opens it, the layer's owner reads as that face
-    // (the seat check stands in the opener), and the personal and draft layers of a named wiki resolve nothing here.
+    // (the seat check stands in the opener), and the personal layer of a named wiki resolves nothing here.
     if (named && named[1] !== "daemon" && !(worn !== null && target.handleIndex === worn.handleIndex)) {
       const store = deps.namedWorking ? await deps.namedWorking(target.handleIndex, decodeURIComponent(named[1]!), bag) : null;
       return store === null ? null : { store, owner: target.handleIndex, worn: worn?.handleIndex ?? null };

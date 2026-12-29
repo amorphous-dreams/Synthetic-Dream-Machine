@@ -136,8 +136,6 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
       console.log(`  wiki URI:  ${result["wikiUri"]}`);
       console.log(`  canon bag: ${result["canonBag"]}`);
       console.log(`  canon doc: ${result["wikiDocUrl"]}`);
-      console.log(`  draft URI: ${result["draftBagId"]}`);
-      console.log(`  draft doc: ${result["draftDocUrl"]}`);
       console.log(`  recipe:    ${result["recipeUri"]}`);
       if (hold) console.log(`  hold:      ${hold.note}`);
       if (placed) console.log(`  realm:     ${placed.petName} (its working layer lays under realms/${placed.petName}/wikis/${slug}/)`);
@@ -166,7 +164,7 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
 
 /**
  * `lares wiki retire <slug>` — THE OWNER FACE'S UNMINT: the shell the worn face's `wiki init` laid over a slug (its catalog
- * entries and its slot bindings) leaves, so the slug mints again cleanly under the face that should hold it. The canon bag's document and its files stay.
+ * entries) leaves, so the slug mints again cleanly under the face that should hold it. The canon bag's document and its files stay.
  *
  * A HAND ACT: it rides a session of the worn face opened by the `cli` hand, so a seat session refuses at the
  * socket and the island refuses any ask no hand placed. `dry-run=true` reads what would leave and the record counts, writing
@@ -211,8 +209,8 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   }
   const result = summaryOutput(r) ?? {};
   const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
-  const records = (result["records"] ?? {}) as { working?: number; draft?: number; personal?: number; effects?: number };
-  const counted = `working ${records.working ?? 0}, draft ${records.draft ?? 0}, personal ${records.personal ?? 0}`;
+  const records = (result["records"] ?? {}) as { working?: number; personal?: number; effects?: number };
+  const counted = `working ${records.working ?? 0}, personal ${records.personal ?? 0}`;
   const effects = records.effects ?? 0;
   const where = (v: unknown): { title?: string; bag?: string; records?: number; added?: number } | null => (v && typeof v === "object" ? v as never : null);
   if (dryRun) {
@@ -234,7 +232,6 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
       console.log("");
       console.log(`wiki: ${slug}  status: ${result["status"]}${result["forced"] === true ? " (forced)" : ""}`);
       console.log(`  catalog entries removed:${list(result["catalogEntries"]).length}${list(result["catalogEntries"]).map((t) => `\n    ${t}`).join("")}`);
-      console.log(`  slot bindings removed: ${list(result["slotBindings"]).length}`);
       console.log(`  records destroyed:     ${result["forced"] === true ? counted : "none authored"}`);
       const carried = where(result["carried"]);
       if (carried) console.log(`  effect records:        ${carried.records ?? effects} carried to ${carried.title} (${carried.bag}; ${carried.added ?? 0} new), then erased with the shell`);

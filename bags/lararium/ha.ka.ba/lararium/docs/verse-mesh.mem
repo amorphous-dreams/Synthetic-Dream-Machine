@@ -139,12 +139,6 @@ Outbound writes — when a user saves a tiddler from any camera — go through
 No new write-back machinery is necessary for additional cameras.
 
 On the page an act fires the widget TW5 itself bound; only a write crosses, through the record port.
-A surface that runs no TiddlyWiki relays each act as a
-`lar:control-event`, addressed by the render-id the island stamped on the node and carrying the frame
-revision it saw and, for a field, the whole current value; the island invokes the handler TW5 itself
-bound, from there the widget tree runs as if the event had fired locally, and the island answers the
-act with a `lar:control-result` (`lar:///ha.ka.ba/lararium/mesh/lar-camera`).
-
 The TW5 Story River stands as the ''first camera'' — the primary rendered view
 into the Verse graph for browser peers.
 It does not occupy the only camera slot.
@@ -216,19 +210,15 @@ fires `change` on its own `nextTick` schedule, apart from the shore's slices;
 every mounted widget tree sees it, and only trees depending on the changed tiddlers repaint.
 
 ```typescript
-// Beside a headless engine (packages/lararium-tw5/src/tw5-projection.ts):
+// A headless rendering (packages/lararium-tw5/src/record-port-handler.ts):
 const stop = mountCamera(engine, {
   rootTiddler: TW5_ROOT_TEMPLATE,
-  document:    $tw.fakeDocument,     // VM-side: this surface runs no TiddlyWiki
+  document:    recordingDocument,
   container:   storyContainer,
 });
-// Each wiki `change` marks a coalesce gate; the gate posts the newest keyed frame as one
-// `lar:frame`, each key whole under its own monotone rev within the mount epoch.
 ```
 
-No browser island mounts a story camera this way: the page's own engine draws it. The road serves a
-surface that runs no TiddlyWiki. Its coalesce window stays pinned near one display frame:
-newest wins, and a burst of changes collapses to one post.
+No browser island mounts a story camera: the page's own engine draws it. The record port renders one title's label or blocks this way.
 
 ''What stays unbuilt.''
 * A second camera on one island, and with it a document per camera beyond `$tw.fakeDocument`.
@@ -266,6 +256,6 @@ The mesh's Verse web: [[ue6-verse-shore|lar:///ha.ka.ba/lararium/docs/ue6-verse-
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WxAS3RnNt9hXAMVywuG7VW7XKfJ2yCnUnSpmp9yq9gI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rb2h84cgROFOaD7EkMVRP_zPsaPczIVB_XSjIdVIqBA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

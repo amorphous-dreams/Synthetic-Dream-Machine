@@ -1,6 +1,6 @@
 // page-entry-witness — the page reaches no vessel module (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices).
-// The page holds the DOM, the projection sink, the mirror, the ask forms and Worker construction alone; the
-// vessel (the Repo, custody, identity, the ward's records, the seed wrap) runs on the vessel worker's own thread. This instrument walks
+// The page holds the DOM, its own wiki's engine, the ask forms and Worker construction; the
+// vessel (the resting store, custody, identity, the ward's records, the seed wrap) runs on the vessel worker's own thread. This instrument walks
 // the page entry's import graph and names every vessel module the page's main thread still loads.
 //
 // THE WALK, from `packages/lararium-web/src/page/entry.ts`:
@@ -13,8 +13,9 @@
 //              (`./dist/x.js` and `./dist/src/x.js` both read `src/x.ts`).
 //   external   a package outside the workspace counts as reached by name and is not walked.
 //
-// THE VESSEL MODULES the page must never reach (FORBIDDEN): `@automerge/automerge-repo` (the name or a subpath),
-// `@lararium/keyhive` (the name, or any file of its package), and the files `browser-custody`, `browser-vessel-identity`,
+// THE PAGE RUNS ITS OWN WIKI over the vessel's documents, so `@automerge/automerge-repo` loads here as in any island.
+//
+// THE VESSEL MODULES the page must never reach (FORBIDDEN): `@lararium/keyhive` (the name, or any file of its package), and the files `browser-custody`, `browser-vessel-identity`,
 // `ward-core`, `seed-wrap-prf` wherever they stand.
 //
 // SILENT-ZERO GUARD: a relative or workspace specifier that resolves to no file reads red by name (exit 2), since an
@@ -27,7 +28,7 @@ import { dirname, join, relative, resolve, basename, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const DEFAULT_ENTRY = "packages/lararium-web/src/page/entry.ts";
-export const FORBIDDEN_PACKAGES = ["@automerge/automerge-repo", "@lararium/keyhive"];
+export const FORBIDDEN_PACKAGES = ["@lararium/keyhive"];
 export const FORBIDDEN_FILES = ["browser-custody", "browser-vessel-identity", "ward-core", "seed-wrap-prf"];
 
 const CODE_EXT = [".ts", ".tsx", ".mts", ".js", ".mjs"];

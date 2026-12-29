@@ -17,7 +17,7 @@ import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-doo
 import { houseCanonIsHousehold, houseCanonSlugsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { type Repo } from "@lararium/mesh/automerge";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
-import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
+import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type PortHolderMsg } from "@lararium/mesh/record-port";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
@@ -56,9 +56,8 @@ export interface VesselIslandPoolOptions {
   caps: CapabilityRecord;
   /** Compiled island entry script. Defaults to node-wiki-island.js alongside this module. */
   workerScriptUrl?: URL;
-  /** Called when an island outside any session emits an `event` (RE reaction) or one of the camera's kinds
-   *  (`lar:frame`, `lar:control-result`, `lar:service`); a session island's traffic reaches its own surface door instead. */
-  onWorkerEvent?: (wikiId: string, msg: IslandMsg_Event | LarIslandToVesselMsg) => void;
+  /** Called when an island outside any session emits a verse-event reaction; a session island's traffic reaches its own surface door instead. */
+  onWorkerEvent?: (wikiId: string, msg: IslandMsg_Event) => void;
   /** Called when the island's ea declaration lands — the mailbox drain rides the breath. */
   onEa?: (wikiId: string) => void;
   /** Called when an island faulted before its ea: the wiki and the fault's words, on the road `onEa` takes. */

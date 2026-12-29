@@ -41,7 +41,6 @@ export { mountCamera } from "./tw5-camera.js";
 export { makeGlassPortAdaptor } from "./glass-port-adaptor.js";
 export { preloadsFromCasBlob } from "./cas-preloads.js";
 export { BLOB_PIN_MISMATCH, casBlobPreloads } from "./module-pins.js";
-export { mountProjection, dispatchLarControlEvent, resendLarCamera } from "./tw5-projection.js";
 export { browserWikiIslandOnBoot } from "./browser-island-boot.js";
 export {
   mountCoherenceProjection,
@@ -141,8 +140,6 @@ export {
 } from "./place-meme.js";
 export type { CarrierFile } from "./meme-write.js";
 
-export { tw5ElementToVdom, tw5ElementToHtml } from "./fake-dom.js";
-export type { VDomNode, TW5FakeElement, TW5FakeTextNode, TW5FakeNode } from "./fake-dom.js";
 
 export { TW5_VERSION, TW5_CORE_SCRIPT_FILENAME, TW5_CORE_DIR, TW5_CORE_SHA256 } from "./generated-tw5-version.js";
 
@@ -183,7 +180,7 @@ export { seedShadows, DAEMON_SEED_PLUGIN_PREFIX } from "./daemon-ui-tiddlers.js"
 export { IslandKernel } from "./island-kernel.js";
 export { runSovereignKernel } from "./sovereign-kernel.js";
 export type { IslandHostShore } from "./sovereign-kernel.js";
-export { addSubstrateLayer, addReadOnlyLayer, seedVesselDefaults, mountPrimaryWiki, buildWikiMountSpec, rebindWikiSpec } from "./vessel-steps.js";
+export { addSubstrateLayer, addReadOnlyLayer, seedVesselDefaults, mountPrimaryWiki, buildWikiMountSpec, rebindWikiSpec, resolveSlotDocs } from "./vessel-steps.js";
 export type { ResolveBagHandle, PrimaryMountPool, BindingResolver, SlotBindings, PrimaryMountInputs } from "./vessel-steps.js";
 export {
   makeVesselResidency,
@@ -276,7 +273,7 @@ export type {
   WikiSlotComponent, DaemonCapDeps,
 } from "./core-caps.js";
 export { openDaemonVmCore } from "./daemon-vm-core.js";
-export { holdDaemonVm, DaemonRestarting, KAPAE_EMERGENCY_REASON, PROMOTE_RESTART_REASON } from "./daemon-vm-holder.js";
+export { holdDaemonVm, placeOrDrop, DaemonRestarting, KAPAE_EMERGENCY_REASON, PROMOTE_RESTART_REASON } from "./daemon-vm-holder.js";
 export type { DaemonVmHolder } from "./daemon-vm-holder.js";
 export type {
   DaemonVmHost,

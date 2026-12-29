@@ -29,12 +29,15 @@ import { ownFaceLayerUrl, ownLayerUrl } from "./own-layer.js";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { mkEa, mkTeardownAck } from "@lararium/mesh/island-protocol";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { daemonFaceCanonBag, hatWikiId, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { VerbTable, layIslandComposition, standLayersOf } from "@lararium/tw5";
 import { makeVesselResidency } from "../../lararium-tw5/src/vessel-residency-wiring.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import type { DocHandle } from "@lararium/mesh/automerge";
+import { standVesselBindings } from "../../lararium-browser/src/vessel-bindings.js";
+import type { PortHomes } from "../src/hive-port.js";
 import { testFaceCard } from "./test-face-card.js";
 
 /** The next key the test face's inception commits, off a card no test signs with. */
@@ -73,7 +76,7 @@ afterAll(async () => { if (repo) await repo.shutdown(); });
 /** The worn face's hive as its founding left it, behind a vessel's port. */
 const wornHive = (holds?: (address: string) => boolean) => faceHivePort({ ...(holds ? { holds } : {}), atom: { seed: Buffer.from(ceremony.atomSeed).toString("hex"), key: ceremony.founderEdge.deviceVerifyingKey }, group: ceremony.personaGroupId, archive: ceremony.veilArchive });
 
-async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: boolean; hivePort?: MessagePort } = {}) {
+async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: boolean; hivePort?: MessagePort; bindsAtVessel?: true; secret?: number } = {}) {
   const composite = new CompositeStore();
   const daemonStore = new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: daemonStore, writable: true });
@@ -95,9 +98,9 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
     return Reflect.get(target, key, receiver);
   } });
   const daemonAuth = {
-    placeVerifyingKey: verifyingKey, registerBags: [DAEMON_BAG_ID], archiveOpens: false,
+    placeVerifyingKey: verifyingKey, registerBags: [DAEMON_BAG_ID], archiveOpens: false, ...(options.bindsAtVessel ? { bindsAtVessel: true as const, handleIndex: 0 } : {}),
     ...(options.floor ? {} : {
-      personaGroupId: ceremony.personaGroupId, faceAddressSecret: "7a".repeat(32), meshCabalDocIdHex: ceremony.meshCabalDocIdHex,
+      personaGroupId: ceremony.personaGroupId, faceAddressSecret: (options.secret ?? 0x7a).toString(16).repeat(32), meshCabalDocIdHex: ceremony.meshCabalDocIdHex,
       signerDid: ceremony.signerDid, personaKel: kel, deviceEdge: ceremony.founderEdge,
       faceAnchor: mintFaceAnchor({ personaGroup: ceremony.personaGroupId, personaKelPrefix: ceremony.personaKelPrefix,
         personaRootDid: ceremony.founderEdge.personaRootDid, edge: ceremony.founderEdge, leaseEpoch: 0 }),
@@ -117,9 +120,36 @@ async function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?
     ask: () => options_.resolveBinding!(ctx as never, "fingerprint", trace, "daemon"),
     stand: () => options_.verifierFactory!(ctx as never),
     composed: () => options_.onComposed!(ctx as never),
-    ctx, options_,
+    ctx, options_, daemonAuth,
   };
 }
+
+/** A browser's vessel (`vessel-bindings`) over its daemon island: the vessel answers each binding, and the island hands on what may have moved. */
+async function vesselAndIsland(rig: { port: MessagePort; homes: PortHomes }, secret?: number) {
+  const at = await island({ catalogs: true, hivePort: rig.port, bindsAtVessel: true, ...(secret ? { secret } : {}) });
+  const { catalogUrl, faceCatalogUrl } = at.ctx as unknown as { catalogUrl: string; faceCatalogUrl: string };
+  let ea!: () => void;
+  const workerEa = new Promise<void>((settle) => { ea = settle; });
+  const vessel = standVesselBindings({
+    repo, auth: at.daemonAuth as never, daemon: daemonHandle as never, secretHome: secretHandle, hives: rig.homes, dyadReading: async () => "clear" as const, fileSlot: () => {},
+    grants: { catalogUrl, faceCatalogUrl, floorUrl: null, floorKey: "stands" },
+    island: () => ({
+      workerEa: workerEa as never,
+      registerFaceBags: async (atomKey, bags, laid) => { await at.options_.onHostMessage!({ type: "daemon:face-bags", atomKey, bags, ...(laid ? { laid } : {}) }, at.ctx as never); },
+      onWikiSeatsMoved: (fn) => { at.hear((m) => { if (m.type === "daemon:wiki-seats-moved") fn(m.slugs ?? [], m.left ?? [], []); }); },
+    }),
+  });
+  let post: (m: { type: string; slugs?: readonly string[]; left?: readonly string[] }) => void = () => {};
+  vessel.shores.onWikiSeatsMoved((slugs, left) => post({ type: "daemon:wiki-seats-moved", slugs, left }));
+  return {
+    ...at, vessel,
+    bind: (slug: string) => vessel.shores.resolveBinding(`fingerprint-${slug}`, { wikiDocId: `automerge:${slug}-wiki`, libraryBagDocIds: [] }, slug),
+    stand: async () => { vessel.stand(); const verifier = await at.stand(); ea(); return verifier; },
+    hear: (fn: typeof post) => { post = fn; },
+  };
+}
+/** The two places a vessel's bindings stand: a node's daemon island, a browser's vessel worker. */
+const PLACES = [["the daemon island", (rig: Awaited<ReturnType<typeof wornHive>>) => island({ catalogs: true, hivePort: rig.port })], ["the vessel worker", (rig: Awaited<ReturnType<typeof wornHive>>) => vesselAndIsland(rig)]] as const;
 
 /** One host task: every microtask the island queued has run. A scheduler yield, never a clock that decides. */
 const hostTask = () => new Promise<"waits">((resolve) => setImmediate(() => resolve("waits")));
@@ -135,7 +165,7 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     const late = await ask();
     expect(answered).toEqual(late);                      // one answer, early or late: never the floor's by default
     // The answer names the FACE's own layers, at the addresses its private name computes; the vessel state names none.
-    expect([answered.personalUrl, answered.workingUrl, answered.draftUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a), ownFaceLayerUrl("daemon", "draft", 0x7a)]);
+    expect([answered.personalUrl, answered.workingUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a)]);
   });
 
   test("custody stands over the composition: the keyhive, its holder and the seat answer the binding before any engine boots", async () => {
@@ -145,13 +175,13 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     // Only the composition laid: no writable marker, no ea, no engine. The binding settles on custody alone.
     composed();
     const answered = await early;
-    expect([answered.personalUrl, answered.workingUrl, answered.draftUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a), ownFaceLayerUrl("daemon", "draft", 0x7a)]);
+    expect([answered.personalUrl, answered.workingUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a)]);
   });
 
-  test("the herm answers all three layers while its vessel stays locked and its face never stands, and a seat that lands moves none", async () => {
+  test("the herm answers both its layers while its vessel stays locked and its face never stands, and a seat that lands moves none", async () => {
     const { bind, stand, posts } = await island();
     const early = await bind("herm");
-    expect([early.workingUrl, early.draftUrl, early.personalUrl].every(Boolean), "the place holds all three").toBe(true);
+    expect([early.workingUrl, early.personalUrl].every(Boolean), "the place holds both").toBe(true);
     expect(await Promise.race([bind("garden").then(() => "answered" as const), hostTask()]), "a face's wiki still waits").toBe("waits");
 
     await stand();
@@ -213,17 +243,17 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await stand();
     const stands = () => JSON.stringify([Object.keys(daemonDoc().tiddlers).sort(), Object.keys(repo.handles).sort()]);
     const first = await bind("garden");
-    expect(first.personalUrl && first.draftUrl && first.workingUrl).toBeTruthy();
+    expect(first.personalUrl && first.workingUrl).toBeTruthy();
     const before = stands();
     expect(await bind("garden")).toEqual(first);
     expect(stands(), "a second ask lays nothing").toBe(before);
     expect(posts().filter((m) => m.type === "daemon:wiki-seats-moved"), "the vessel already holds the answer it asked for").toEqual([]);
   });
 
-  test("a share another face lands moves the wiki's standing island onto the shared layer, once the hive seats this face there", async () => {
+  test.each(PLACES)("bound at %s, a share another face lands moves the wiki's standing island onto the shared layer, once the hive seats this face there", async (_at, place) => {
     const open = (fill: number) => Hive.open({ seed: async () => new Uint8Array(32).fill(fill), rest: { read: async () => null, swap: async () => {} } });
     const rig = await wornHive(), mine = rig.hives.get(ceremony.founderEdge.deviceVerifyingKey)!, owner = await open(0x72);
-    const { bind, stand, hear, ctx } = await island({ catalogs: true, hivePort: rig.port });
+    const { bind, stand, hear, ctx } = await place(rig);
     await stand();
     const { pool, cap, grants } = vesselOver("orchard", bind, hear);
     expect((await cap.ensureActive("orchard")).ok).toBe(true);
@@ -248,15 +278,15 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   test("a wiki that wakes before the seat's lift stands on the face's own layers already, so the lift moves no island", async () => {
     // The place stood the wiki at its floor, before any face.
     const floor = await (await island({ floor: true, floorKey: "stands" })).bind("meadow");
-    expect(floor.draftUrl && floor.personalUrl).toBeTruthy();
+    expect(floor.personalUrl).toBeTruthy();
     const { bind, composed, stand, hear } = await island({ floorKey: "stands", catalogs: true });
     // Each layer the lift mints raises a membership act of its own; this test leaves those unheard, so the lift's own word carries it.
     const unheard = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
     composed();   // custody and the seat stand; the lift still waits on the working layer's attach
     const { pool, cap, grants } = vesselOver("meadow", bind, hear);
     expect((await cap.ensureActive("meadow")).ok).toBe(true);
-    // The face's own three layers stand from the first moment, never the floor's, so the lift pours into documents the island reads.
-    const layers = ["personalUrl", "draftUrl", "workingUrl"] as const, own = { ...grants[0]! };
+    // The face's own layers stand from the first moment, never the floor's, so the lift pours into documents the island reads.
+    const layers = ["personalUrl", "workingUrl"] as const, own = { ...grants[0]! };
     for (const layer of layers) expect(own[layer], layer).toEqual(expect.not.stringMatching(floor[layer]!));
     await stand();
     expect(await bind("meadow")).toMatchObject(Object.fromEntries(layers.map((layer) => [layer, own[layer]])));
@@ -265,10 +295,54 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await pool.disposeAll();
   });
 
-  test("retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async () => {
+  test("the vessel worker answers a wiki's layers while no island stands, and the island's verifier then answers for them", async () => {
+    const rig = await wornHive(), at = await vesselAndIsland(rig), presenter = `0x${ceremony.founderEdge.deviceVerifyingKey}`;
+    at.vessel.stand();
+    const bound = await at.bind("garden");
+    expect([bound.personalUrl, bound.workingUrl]).toEqual([ownFaceLayerUrl("garden", "personal", 0x7a), ownLayerUrl("garden", 0x7a)]);
+    const verifier = await at.stand() as { verify(ask: unknown): Promise<{ ok: boolean; kind?: string; reason?: string }> };
+    const edits = async (bagUrl: string) => { const { ok, kind, reason } = await verifier.verify({ presenter, bagUrl, access: "edit", action: "test" }); return [ok, ok ? null : kind ?? reason]; };
+    for (const kind of ["working", "personal"] as const) expect(await edits(wikiSlotUri("garden", kind)), kind).toEqual([true, null]);
+    expect(await edits(wikiSlotUri("unbound", "working")), "a wiki nobody bound asks for its mount").toEqual([false, "layers-unlaid"]);
+    at.vessel.stop(); rig.shut();
+  });
+
+  test("the vessel worker begins the worn face's own daemon wiki where its layers never stood, and names a face beside it by its canon", async () => {
+    const beside = { handleIndex: 7, personaGroupId: "0x" + "9c".repeat(32), faceRelation: "9d9d9d9d-9d9d-4d9d-9d9d-9d9d9d9d9d9d", faceAddressSecret: "9e".repeat(32), atom: { key: "9f".repeat(32) } };
+    const rig = await wornHive(), other = await faceHivePort({ atom: { seed: "91".repeat(32), key: beside.atom.key }, holds: () => false });
+    let seated = false;
+    const hiveBeside = other.hives.get(beside.atom.key)!, know = vi.spyOn(hiveBeside, "knows").mockImplementation(async () => seated);
+    const homes = { ...rig.homes, face: (key: string) => rig.homes.face(key) ?? other.homes.face(key) };
+    const { vessel, bind } = await vesselAndIsland({ port: rig.port, homes }, 0x5b), layers = [ownFaceLayerUrl("daemon", "personal", 0x5b), ownLayerUrl("daemon", 0x5b)];
+    const held = () => layers.map((url) => Object.hasOwn(repo.handles, url.replace("automerge:", "")));
+    expect(held(), "no layer of this face stood here").toEqual([false, false]);
+    vessel.stand();
+    const bound = await bind("daemon");
+    expect([bound.personalUrl, bound.workingUrl]).toEqual(layers);
+    expect(held()).toEqual([true, true]);
+
+    const wiki = hatWikiId(hearthName(beside.atom.key));
+    await expect(bind(wiki), "a face that stands shut").rejects.toThrow(/face-not-open/);
+    vessel.lit(beside as never);
+    expect((await bind(wiki)).hat).toMatchObject({ hearth: hearthName(beside.atom.key), canonBag: daemonFaceCanonBag(beside.faceRelation) });
+    const seen = await bind(wiki);
+    expect([seen.personalUrl, seen.workingUrl], "a look begins nothing").toEqual([null, null]);
+    const opens = () => vessel.pageSeat.resolveBinding("fingerprint", { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] }, wiki);
+    await expect(opens(), "a face its circle never seated here").rejects.toThrow(/face-unseated/);
+    seated = true;
+    const page = await opens();
+    expect([page.personalUrl, page.workingUrl], "the face's own page begins them").toEqual([ownFaceLayerUrl("daemon", "personal", 0x9e), ownLayerUrl("daemon", 0x9e)]);
+    expect(page.hat).toEqual(seen.hat);
+    expect(await repo.find<LarDoc>(page.workingUrl as AutomergeUrl).then((layer) => layer.isReady())).toBe(true);
+    vessel.dark(beside.atom.key);
+    await expect(bind(wiki)).rejects.toThrow(/face-not-open/);
+    vessel.stop(); rig.shut(); other.shut(); know.mockRestore();
+  });
+
+  test.each(PLACES)("bound at %s, retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async (_at, place) => {
     // The face's hive at the vessel: its home here keeps no layer of the wiki yet, so nobody else can sit on one.
     const rig = await wornHive(() => false), mine = rig.hives.get(ceremony.founderEdge.deviceVerifyingKey)!;
-    const { bind, stand, hear, ctx, options_ } = await island({ catalogs: true, hivePort: rig.port });
+    const { bind, stand, hear, ctx, options_ } = await place(rig);
     await stand();
     const { pool, cap } = vesselOver("willow", bind, hear);
     expect((await cap.ensureActive("willow")).ok).toBe(true);
