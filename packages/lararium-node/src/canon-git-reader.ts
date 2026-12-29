@@ -10,8 +10,8 @@
  *                                      carried `genesis/cas/<index>` holds every page a shipped seed names
  *
  * EACH BODY ANSWERS ONLY WHERE IT HASHES TO ITS CID, so a wrong commit costs a read and never a wrong word. The CID names a form the
- * house's own code computes: once that code reads a carrier another way, an old commit answers nothing for the old CID. So a body
- * read here enters the holding realm's git with its floor (`holdNamed`), and git stays the place it comes from, never the only one.
+ * house's own code computes, so a house whose code cuts a carrier another way draws other CIDs out of the same commit. A body
+ * read here therefore enters the holding realm's git with its floor (`holdNamed`), and git stays the place it comes from, never the only one.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/blob-carriage
  */

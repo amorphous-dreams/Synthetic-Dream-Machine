@@ -44,7 +44,7 @@ The floor law reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w26-floor
 |followed |daemon doc `floor/followed/<Nexus>` (seed, act) |the follow, on an answered adopt |the follow alone |load for one law: a hand's move since the follow stands, and the same seed never re-adopts over it |
 |attempt |daemon doc `floor/attempt/<Nexus>` |the claim (one per boot) |the claim (spent), the settle (cause); the settle deletes it |load (crash safety) |
 |settlement |daemon doc `floor/settle/<Nexus>` |the settle |the follow (a reverted seed stands followed); status |load for that one rule, else report |
-|checkout cut |the runtime CAS, and the pointer `checkout-floor` beside it; both outlive a restart |the boot's cut, the hints, the house floor's carry |a checkout house's every mount |load |
+|checkout cut |the runtime CAS, and the pointer `checkout-floor` beside it, which names the manifest and the commit the cut stood at; both outlive a restart |the boot's cut, the hints, the house floor's carry |a checkout house's every mount |load |
 |house code + cut -> floor |`house-floor` (memory, one per boot) |the boot cut, `carry` |every re-cut; the settle's reading (`floorOf`) |load |
 |floor mount entries |`bags/floor/mount/<slug>` |`publishFloorMounts` |every island's live swap |load |
 |carried head |none (computed per mount) |`carriedFloorOf` |the herm's mounts |load (herm only) |
@@ -53,6 +53,20 @@ The floor law reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w26-floor
 |shadow tally |the vessel's shadow file |each boot |status, the card |report |
 |floor card |memory state `floor-<vessel>-<Nexus>` |`lares vessel floor status` |the operator |report |
 |reboot alert, restand proposal |the alert pool; `herm/floor/restand-waits` |adopt, accept |the operator |report |
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/a-body-by-cid`>>
+
+!! A body by CID ~ one place answers
+
+Every caller that wants a floor's bytes asks `houseBodyReader` (`packages/lararium-node/src/held-git.ts`): the vessel's cas door, a page's `/cas` door, the boot census and the floor acts. It looks on the shelf, then in the holding realm's git, then cuts the page out of the checkout's own history (`canon-git-reader.ts`). Each body hashes to its CID before anyone gets it.
+
+''Which commit.'' The one beside the pointer, then the checkout's head, then the one that first carried the record index: a release commits its indexes beside the pages it cut them from. So a seed may ship its indexes and leave pages out, and a house beside that history still finds each one.
+
+''Git stays the source, never the only home.'' An envelope's CID names a form the house's code computes. Once that code reads a carrier another way, an old commit no longer answers for an old CID. So the census writes each page it took from history into the holding realm's git, and the shed never counts on a second cut.
+
+''A page nobody holds'' gets named once for each cause, by title and CID: at the boot census, and at the `/cas` door. A stranger's CID draws the closed door and no line.
 
 <<~/ahu>>
 
@@ -90,6 +104,6 @@ A release house and a herm mount a manifest whole: the pin's, or the carried one
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-rJgj6eCMSMus9crVPFJLmbfJzZLYnICUBwsVcpJ9s0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RcJfw6xOMJD2vS_m33qGInRtAv5cbBbMZIDHugvk_zo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
