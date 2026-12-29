@@ -4,23 +4,25 @@ type: text/vnd.tiddlywiki
 
 <!-- WHAT A NOTICE SAYS, AND WHEN A SAVE WAITS ON IT. One state, one quiet glyph, one line of words: the frame's mark, the red pencil and the
      bottom drafts line all read them here. The answers come from the store half, `[<draft>lar.draft.state[]]` and its kin (filters/lar-draft):
-     `moved`, `clash`, `page-gone` and `no-fork-point` wait on a person; `still` and `copy` draw nothing, and so does a wiki no layers feed.
+     the page moved in `moved`, `clash` and `page-gone`, and those alone hold a save; `no-fork-point`, where nobody can say, draws one quiet line
+     and holds nothing; `still` and `copy` draw nothing, and so does a wiki no layers feed.
 
      The save gate (`lar-draft-save-gate`) answers a `tm-save-tiddler` a messagecatcher holds (templates/draft/frame, templates/ahu/edit). Under a
      waiting notice it opens the preview, holding the reading that preview draws (`lar.draft.seen`), and writes nothing; else it sends the same
      message on, which the catcher lets through. The preview's own "save yours as it is" lays a pass flag first, and the gate honours it. -->
 \function lar.notice.state(draft) [<draft>lar.draft.state[]] :filter[enlist[moved clash page-gone no-fork-point]match<currentTiddler>]
+\function lar.notice.gates(draft) [lar.notice.state<draft>!match[no-fork-point]]
 \function lar.notice.copies(page) [all[tiddlers]has[lar-conflict-words]field:draft.of<page>]
 \function lar.notice.glyph(draft) [lar.notice.state<draft>match[moved]then[⇅]] ~[lar.notice.state<draft>match[clash]then[⇅]] ~[lar.notice.state<draft>match[page-gone]then[⊘]] ~[lar.notice.state<draft>match[no-fork-point]then[?]]
 \function lar.notice.changed(draft) [<draft>lar.draft.changed[]join[, ]addprefix[the page changed since this draft began: ]]
 \function lar.notice.clashed(draft) [<draft>lar.draft.clashes[]join[, ]addprefix[; you both changed: ]]
 \function lar.notice.moved(draft) [lar.notice.changed<draft>] [lar.notice.clashed<draft>] +[join[]]
-\function lar.notice.words(draft) [lar.notice.state<draft>regexp[^(moved|clash)$]then<draft>] :map[lar.notice.moved<currentTiddler>] ~[lar.notice.state<draft>match[page-gone]then[the page is gone; its save brings the page back]] ~[lar.notice.state<draft>match[no-fork-point]then[the page may have changed]]
+\function lar.notice.words(draft) [lar.notice.state<draft>regexp[^(moved|clash)$]then<draft>] :map[lar.notice.moved<currentTiddler>] ~[lar.notice.state<draft>match[page-gone]then[the page is gone; its save brings the page back]] ~[lar.notice.state<draft>match[no-fork-point]then[the page may have changed since]]
 
 \procedure lar-draft-save-gate()
 \whitespace trim
 <$let _draft={{{ [<event-param>!is[blank]] ~[<event-tiddlerTitle>] ~[<currentTiddler>] }}} _stay=<<event-paramObject-suppressNavigation>>>
-<%if [lar.notice.state<_draft>] :filter[<_draft>addprefix[$:/temp/lares/draft-notice/pass/]!is[tiddler]] %>
+<%if [lar.notice.gates<_draft>] :filter[<_draft>addprefix[$:/temp/lares/draft-notice/pass/]!is[tiddler]] %>
 <$action-setfield $tiddler={{{ [<_draft>addprefix[$:/temp/lares/draft-notice/open/]] }}} intent="save" stay=<<_stay>> seen={{{ [<_draft>lar.draft.seen[]] }}}/>
 <%else%>
 <$action-sendmessage $message="tm-save-tiddler" $param=<<_draft>> suppressNavigation=<<_stay>>/>
