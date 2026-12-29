@@ -54,6 +54,14 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([says(AT), door.waiting()]).toEqual([undefined, []]);
   });
 
+  test("a question or a story list of another wiki opens nothing and waits for nobody", async () => {
+    const { beside, door, turns, write, says } = await page();
+    await write("lar://camp/#$%3A/temp/confirm/1"); await write("lar://camp/#$%3A/StoryList");
+    expect([[...beside.keys()], door.waiting()]).toEqual([[], []]);
+    await write("lar://camp/#Room"); await turns("camp", "shut", "its vessel sleeps"); await write("lar://camp/#$%3A/temp/confirm/2");
+    expect([door.waiting(), says("lar://camp/#$%3A/temp/confirm/2")]).toEqual([["lar://camp/#Room"], undefined]);
+  });
+
   test("the face's own wiki spelled out takes the page under its plain title, and never over a page that stands", async () => {
     const { face, door, write, says } = await page();
     await write("lar://daemon/#Room%206"); await write("lar://daemon/#Room%205", "typed over");

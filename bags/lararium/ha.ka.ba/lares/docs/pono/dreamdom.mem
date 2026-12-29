@@ -415,6 +415,7 @@ Evidence: `docs/pono/two-way-interaction-scout` §4; `docs/pono/tw5-vm-gaps-scou
 
 # ''One mechanism, three places.'' The Node server's browser client, the single-file wiki and the island under a projected frame run the same wikitext and the same handlers. No code asks which host it stands in.
 # ''The question never persists and never syncs.'' `$:/temp/` falls outside TiddlyWiki's sync and saver filters, and the shore's `neverPersists` names `$:/temp/confirm/` and `$:/temp/alerts/`, so neither takes a store call. The question stays in the VM that raised it: two tabs over one shared island both see it and either may answer; another device never sees it.
+# ''A wiki shown beside asks in its own store.'' The page draws that question once, inside that wiki's scope and under its name (lar:///ha.ka.ba/lararium/tw5/ui/far-questions), and the answer reaches the wiki that asked.
 # ''One question stands at a time.'' A newer ask withdraws the older. An answer to a withdrawn question, to one whose own tiddler no longer reads exactly as asked, or to one whose subject tiddlers changed in content since the ask, does nothing and says so on the alert rail. The comparison ignores the fields `$:/config/ConfirmIgnoredFields` lists; the grammar plugin sets that list to the landing envelope's fields, so a draft that lands while its question stands still answers.
 # ''The dialog reads as a modal by markup alone.'' The `$dialog` widget marks its element `aria-modal="true"` and sets `inert` on every sibling of itself and of each ancestor, again on each refresh and once more after the refresh cycle ends, so a node rendered while the question stands takes the mark too. Over the fake document those marks ride the frame, and the page's real nodes turn inert as the frame paints. The page keeps three generic rules, and none knows what a modal asks: a painted sibling the island's document could not mark (raw markup) takes the mark on the page; a frame that brings an `aria-modal` element moves focus to its first control (the declining button), and the frame that drops it returns focus by render-id; a keydown for Escape, or for any key pressed with ctrl, meta or alt, crosses on the click leg's own message and bubbles up the island's tree to the keyboard widget.
 # ''Headless, nobody presses.'' A message no person raised parks its question like any other, and the act does not happen. A script reads `[all[tiddlers]tag[$:/tags/Confirmation]]` and answers with `tm-confirm`; the verb doors (`lares lar:///<address> … yes=true`) remain the headless road.
@@ -654,6 +655,6 @@ The lateral web: writes travel as writes, and a branch-to-branch act travels as 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pz5tf2LzGQvBfTjSZxcwX-fGCF-wkGo3MYRYTQx1ubc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;msnjdlfsFYsT3VHBmZuhtBgtFg8YGXMDDgkUS8r8jkY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

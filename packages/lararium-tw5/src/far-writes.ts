@@ -8,6 +8,7 @@
  * DAM: no clock, no road of its own; one listener on the face's store, removed by `close`.
  */
 import { isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
+import { localFilter } from "./record-port-projection.js";
 import { asItsWikiSays, type ViewedWiki, type ViewTw } from "./wiki-view.js";
 
 interface Opened { readonly wiki: { enqueueTiddlerEvent(title: string): void }; readonly status: "opening" | "open" | "shut"; readonly why: string }
@@ -48,6 +49,8 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
         face.deleteTiddler(address);
         continue;
       }
+      // A story list, a question or an alert of that wiki belongs to this page and waits for nobody.
+      if (localFilter(place.title)) continue;
       const beside = options.standing(place.word);
       if (beside !== null) { if (beside.status === "shut") follow(address, place.word, beside); continue; }
       const opened = options.open(place.word);
