@@ -62,6 +62,9 @@ describe.skipIf(wikiSkip)(`a wiki read through the page's one store${skipNote}`,
       const saved: string = face.renderTiddler("text/plain", "$:/core/save/all", { variables });
       expect([saved.includes("words of mine"), saved.includes("[[Nowhere]]"), saved.includes('"title":"lar://camp/'), saved.includes('"title":"My Npc"')]).toEqual([true, false, false, variables === undefined]);
     }
+    const PAGE = "$:/core/ui/Buttons/export-page", filter = /exportFilter="([^"]+)"/.exec(face.getTiddlerText(PAGE))![1]!;
+    const exported: string = face.renderTiddler("text/plain", "$:/core/templates/exporters/JsonFile", { variables: { exportFilter: filter } });
+    expect([exported.includes("words of mine"), exported.includes('"title":"lar://camp/')], "the export button's whole page").toEqual([true, false]);
     expect(camp.getTiddlerText("Room 5"), "CONTROL: the far page stands in the page all the while").toContain("[[Nowhere]]");
   });
 
