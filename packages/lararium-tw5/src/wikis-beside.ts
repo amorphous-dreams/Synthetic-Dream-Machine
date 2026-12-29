@@ -2,10 +2,14 @@
  * wikis-beside — the wikis that stand beside the face on one page, each over its own record port.
  *
  * The page's engine belongs to the worn face's wiki. Any other wiki the vessel can open stands BESIDE it: opened on demand,
- * several at once, each with a store of its own (`beside-store.ts`) and the same record port adaptor the face's own wiki rides
- * (`glass-port-adaptor.ts`), seated on that store. So a write goes by the address's wiki and nothing more: a tiddler saved in
- * the store of `camp` leaves on camp's port as a whole tiddler under its local title, exactly as the face's writes leave on
- * the face's port. This module adds no base, stamp, ledger or check to that road.
+ * several at once. Its tiddlers rest in the page's one store under their full address, and a view reads them by their own titles
+ * (`wiki-view.ts`); the record port adaptor the face's own wiki rides (`glass-port-adaptor.ts`) sits on that view. So a write goes
+ * by the address's wiki and nothing more: a tiddler saved in the view of `camp` leaves on camp's port as a whole tiddler under its
+ * local title. A page written at an address from anywhere else reaches its wiki the same way (`far-writes.ts`). This module adds no
+ * base, stamp, ledger or check to that road.
+ *
+ * ONLY WHILE IT STANDS. A wiki's records rest in the page from its port's opening until its closing: a let-go closes the port first,
+ * so nothing of the clearing travels and nothing lands behind it, and then every record at that wiki's address leaves the store.
  *
  * WHAT IT SEATS on `$tw.lares`:
  *   `wikis`        the door the `<$lar-wiki>` widget and the switcher read: `wordOf`, `open`, `pin`, `unpin`, `list`;
@@ -28,7 +32,8 @@
  */
 import { seatLayerAnswers } from "./bag-of.js";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
-import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
+import { viewWiki, type ViewedWiki, type ViewTw } from "./wiki-view.js";
+import { sendFarWrites } from "./far-writes.js";
 import { addressIn, placeOfAddress, wikiStateTitle, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { FOOT_LINE } from "./refused-words.js";
 import { glassLocalTitle, makeGlassPortAdaptor, SAVING_PREFIX, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
@@ -56,16 +61,12 @@ const PIN_SUFFIX = "/pin";
 export const pinTitle = (word: string): string => `${SKIN_PREFIX}${word}${PIN_SUFFIX}`;
 
 interface ServiceDoor { ask(kind: string, args: Record<string, string>, settle: (status: string) => void): void }
-interface PageStore extends StockWiki {
-  addTiddler(tiddler: unknown): void;
-  deleteTiddler(title: string): void;
+interface PageStore extends ViewedWiki {
   enqueueTiddlerEvent(title: string): void;
   getTiddlerText(title: string, fallback?: string): string | undefined;
   filterTiddlers(filter: string): string[];
-  each(callback: (tiddler: { fields: Record<string, unknown> }, title: string) => void): void;
 }
-export interface BesidePageTw extends BesideTw<PageStore> {
-  Tiddler: new (...fields: Array<Record<string, unknown>>) => unknown;
+export interface BesidePageTw extends ViewTw<PageStore> {
   Story: new (options: { wiki: unknown; storyTitle?: string; historyTitle?: string }) => { navigateTiddler(to: string, from?: string): void };
   utils: { stringifyList(list: readonly string[]): string };
   lares?: Record<string, unknown>;
@@ -236,7 +237,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       if (standing.rank !== "beneath" && (rank === "beneath" || RANKS.indexOf(rank) > RANKS.indexOf(standing.rank))) { standing.rank = rank; show(standing); if (standing.status === "open") lay(standing); options.moved?.(standing, "ranked"); }
       return standing;
     }
-    const store = makeBesideStore<PageStore>(tw);
+    const store = viewWiki<PageStore>(tw, word);
     const entry: Entry = { word, wiki: store.wiki, rank, status: "opening", why: "", laid: "", wantsReload: "", store, adaptor: null, early: new Set(), hearEarly: null, stops: [] };
     beside.set(word, entry);
     // The vessel may take a while to wake the wiki, and no port hears its store until then.
@@ -266,13 +267,16 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     for (const stop of entry.stops) stop();
     entry.hearEarly?.();
     entry.adaptor?.close();
+    options.released?.(word);
     unlay(entry);
     entry.store.close();
+    // The port stands shut, so nothing lands behind this clearing and nothing of it leaves.
+    const lead = addressIn(word, "");
+    for (const title of face.allTitles()) if (title.startsWith(lead)) face.deleteTiddler(title);
     face.deleteTiddler(wikiStateTitle(word));
     showList();
     showLeft();
     options.moved?.(entry, "closed");
-    options.released?.(word);
     return true;
   };
 
@@ -298,6 +302,9 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   };
   face.addEventListener("change", onPin as never);
 
+  // A PAGE WRITTEN AT AN ADDRESS, by a list, an import or a hand in the face's own story, goes to the wiki the address names.
+  const sends = sendFarWrites(tw, { here: options.here, standing: (word) => beside.get(word) ?? null, open: (word) => open(word) });
+
   const wikis = {
     here: options.here,
     /** The wiki word an address names (`lar://camp/`, `lar://camp/#Room%204`, or the bare word), or null. */
@@ -317,9 +324,9 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     },
     /** Every title that stands only in this page, per wiki beside: a write no island has answered yet, one made
      *  before the wiki's port stood, or words an island refused. */
-    unkept: (): string[] => [...beside.values()].flatMap((entry) => [...new Set([...entry.early, ...(entry.adaptor?.waitingTitles() ?? []), ...(entry.adaptor?.unkeptDrafts() ?? [])])].map((title) => addressIn(entry.word, title))),
+    unkept: (): string[] => [...new Set([...sends.waiting(), ...[...beside.values()].flatMap((entry) => [...new Set([...entry.early, ...(entry.adaptor?.waitingTitles() ?? []), ...(entry.adaptor?.unkeptDrafts() ?? [])])].map((title) => addressIn(entry.word, title)))])],
     /** Close every wiki beside the face (the page's own close). */
-    close(): void { closed = true; face.removeEventListener("change", onSkin as never); face.removeEventListener("change", onLeft as never); face.removeEventListener("change", onPin as never); for (const word of [...beside.keys()]) close(word); showLeft(); },
+    close(): void { closed = true; sends.close(); face.removeEventListener("change", onSkin as never); face.removeEventListener("change", onLeft as never); face.removeEventListener("change", onPin as never); for (const word of [...beside.keys()]) close(word); showLeft(); },
   };
 
   // THE ROUTE DOOR: `lar-navigate` asks it wherever a link names another wiki.

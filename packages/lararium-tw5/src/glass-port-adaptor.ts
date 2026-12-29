@@ -22,6 +22,8 @@ export interface GlassWiki {
   tiddlerExists?(title: string): boolean;
   /** TiddlyWiki's own count of a title's changes, the pattern its syncer tells a landing from typing by. */
   getChangeCount(title: string): number;
+  /** Seated on the face's own store once a view reads another wiki through it (`wiki-view.ts`): whether a title rests there for that wiki. */
+  restsForAnotherWiki?(title: string): boolean;
   /** TiddlyWiki's own free title for a draft of a page. */
   generateDraftTitle?(title: string): string;
   readonly changeCount?: Readonly<Record<string, number>>;
@@ -258,7 +260,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   let askNumber = 0;
   let closed = false;
   // A title another port owns reads as local here: this adaptor neither sends it, lands it nor sweeps it. A fed title lands and never leaves.
-  const local = (title: string) => (glassLocalTitle(title, opts.localFilter) && !glassFedTitle(title)) || !owns(title);
+  // ANOTHER WIKI'S PAGE in the face's own store belongs to that wiki's port, so the face's port passes it by; a view holds none.
+  const local = (title: string) => (glassLocalTitle(title, opts.localFilter) && !glassFedTitle(title)) || !owns(title) || wiki.restsForAnotherWiki?.(title) === true;
   const mute = (title: string) => local(title) || glassFedTitle(title);
   const real = (title: string): boolean => standsReal(wiki, title);
   const mark = (title: string): void => { seen.set(title, wiki.getChangeCount(title)); };
@@ -405,6 +408,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   // already holds it; a shadow's change and a title this port never carries rest nowhere.
   const untap = opts.journal ? tapStore(wiki, (title, isShadow) => { if (!closed && !isShadow && hand === null && !mute(title)) { replays.delete(title); pressed.delete(title); rest(title); } }) : false;
   wiki.addEventListener("change", onChange);
+  // A SHADOW'S CHANGE COUNTS AS NO HAND'S EDIT. TiddlyWiki raises a title's one count for it, and marks a turn's changes together: a
+  // copy that left in the same turn its shadow moved (a bundle laid again) would else read as typed here and leave as a delete.
+  const unshade = tapStore(wiki, (title, isShadow) => { if (isShadow && seen.has(title) && wiki.getChangeCount(title) === seen.get(title)! + 1) mark(title); });
 
   /**
    * THE PORT OPENS ONCE each time its island or its vessel leaves: the open wakes the wiki, and the snapshot it answers with stands in for everything
@@ -709,7 +715,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       refusedListeners.add(listener); return () => refusedListeners.delete(listener);
     },
     postPresence(beat: number, state?: unknown) { transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat, state }); },
-    close() { if (closed) return; closed = true; draftsRest(); bodies.stop(); wiki.removeEventListener("change", onChange); savingWiki.removeEventListener("change", onAsk); [...told.keys()].forEach(tell); unsubscribe(); if (untap) untap();
+    close() { if (closed) return; closed = true; draftsRest(); bodies.stop(); wiki.removeEventListener("change", onChange); savingWiki.removeEventListener("change", onAsk); [...told.keys()].forEach(tell); unsubscribe(); if (untap) untap(); if (unshade) unshade();
       for (const settle of [...calling.values(), ...[...hiding.values()].flat()]) settle({ status: "refused", reason: "port-closed" });
       calling.clear(); hiding.clear();
       transport.send({ type: "port:close", portId }); },
