@@ -18,6 +18,7 @@ type: text/vnd.tiddlywiki
 	own={{{ [<tv-story-list>addprefix[$:/temp/lares/aperture-card/]addsuffix[/]] }}}
 	lens={{{ [<tv-story-list>lar.lens[window]] }}}>
 <$let now={{{ [prefix<own>] :filter[get[text]!match<lens>] +[count[]match[0]then<lens>] ~[[mixed]] }}}>
+<span class="lar-river-turns">
 <span class="lar-river-all" aria-hidden="true">all</span>
 <span class="lar-dial lar-river-dial" role="group" aria-label="how much of every page shows" data-lar-grain=<<now>>>
 <<lar-river-stop rank="pulse" says="every page at pulse: a table of contents">>
@@ -27,5 +28,6 @@ type: text/vnd.tiddlywiki
 <<lar-river-stop rank="theme" says="every page with its country">>
 </span>
 <span class="lar-river-grain"><$text text=<<now>>/></span>
+</span>
 </$let>
 </$let>

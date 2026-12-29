@@ -35,9 +35,12 @@ tags: $:/tags/Stylesheet
 	font-weight: normal;
 }
 
-/* The word `all`, the dial and the stop's name end the line. */
-.lar-river-all {
-	margin: 0 -0.5em 0 auto;
+/* The word `all`, the dial and the stop's name end the line, and wrap as one piece. */
+.lar-river-turns {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5em;
+	margin-left: auto;
 }
 
 .lar-river-line .lar-river-dial {

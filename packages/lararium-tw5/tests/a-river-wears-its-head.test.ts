@@ -156,6 +156,13 @@ describe.skipIf(wikiSkip)(`a river wears its head${skipNote}`, () => {
     expect(card(NOTE)).not.toContain("lar-river-all");
   });
 
+  test("`all`, the dial and the stop's name stand in one piece, so a narrow line wraps them together", () => {
+    open(CH[0]!);
+    expect(head()).toMatch(/<span[^>]*class="lar-river-turns"[^>]*>\s*<span[^>]*class="lar-river-all"/);
+    const css = e.wiki.renderTiddler("text/plain", "lar:///ha.ka.ba/lararium/tw5/styles/river-head");
+    expect(css).toMatch(/\.lar-river-turns\s*\{[^}]*display: inline-flex;[^}]*margin-left: auto;/);
+  });
+
   test("the river dial sets every open card, and a card's own dial still moves after", () => {
     cardPress(NOTE, "beat");
     riverPress("pulse");
