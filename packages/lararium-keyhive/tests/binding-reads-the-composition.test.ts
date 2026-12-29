@@ -6,6 +6,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-seeding (#/waves "split")
  */
+import { userIdOf } from "@lararium/mesh/user-id";
 import { homeOnRepo } from "./face-home-fixture.js";
 import { standHermLayers } from "@lararium/mesh/herm-layers";
 import type { Repo } from "@lararium/mesh/automerge-repo";
@@ -321,6 +322,8 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     at.vessel.stand();
     const bound = await at.bind("garden");
     expect([bound.personalUrl, bound.workingUrl]).toEqual([ownFaceLayerUrl("garden", "personal", 0x7a), ownLayerUrl("garden", 0x7a)]);
+    expect(bound.userId, "the wiki's engine hears whom the face signs as").toBe(userIdOf("7a".repeat(32), "garden"));
+    expect(await at.vessel.userIds(ceremony.founderEdge.deviceVerifyingKey, ["daemon", "garden", "herm"])).toEqual({ daemon: userIdOf("7a".repeat(32), "daemon"), garden: bound.userId });
     at.vessel.stop(); rig.shut();
   });
 

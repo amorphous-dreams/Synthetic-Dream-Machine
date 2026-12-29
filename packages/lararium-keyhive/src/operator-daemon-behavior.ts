@@ -405,6 +405,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         recipeOf: reaches.recipeOf ?? (async () => null),
         slotStore: reaches.slotStore ?? (async () => null),
         ...(reaches.writeSlot ? { writeSlot: reaches.writeSlot } : {}),
+        userIdOf: (at) => slotDocsOf(ctx).userId(at),
         ...(reaches.reach ? { reach: (key: string, bag: string) => reaches.reach!(key, bag) } : {}),
         // The floor's own entries for each house canon bag: the engine lays them beneath the live canon document, and follows
         // each live swap of this island's floor.
@@ -555,6 +556,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         throw new WorkingLayerAttachRefusal(bag, cause);
       }
     }
+    const signs = await slotDocsOf(ctx).userId(slug);
+    if (signs !== null) await ctx.signAs?.(signs);
     const saves = defaultWritableSlot(slug);
     if (ctx.composite.defaultWritableBagId() !== saves) throw new WorkingLayerAttachRefusal(saves, new Error("the daemon wiki's saves land in no layer of its own"));
     console.log(`[daemon] layers attached; saves land in ${saves}`);

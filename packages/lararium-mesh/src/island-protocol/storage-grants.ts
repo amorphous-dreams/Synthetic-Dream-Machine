@@ -60,6 +60,8 @@ export interface IslandGrants {
   /** The layer this face's saves of the wiki land in where it holds no writer's seat in the wiki's working layer: its own
    *  `personal` slot (cabal-realm#/the-working-layer). Absent: the working slot, where one stands. */
   writeSlot?:   "personal";
+  /** Whom the seated face signs as in this wiki (`userIdOf`): the engine lays it as `$:/status/UserName`. Absent: it signs nobody. */
+  userId?:      string;
   /** THE PLACE'S OWN DAEMON DOCUMENT, granted to the daemon island where the worn face brings another one: the floor's registry
    *  rests here (`floor-registry`), so one place names one floor whatever face sits. Absent: the island's daemon document serves. */
   placeDaemonUrl?: string | null;

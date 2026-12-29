@@ -12,10 +12,11 @@ import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavio
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type LarDoc } from "@lararium/mesh/base-doc";
+import { userIdOf } from "@lararium/mesh/user-id";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { leaveTheWalk } from "../../lararium-tw5/src/leave-the-walk.js";
 import { bridgeWikiToAdaptor } from "../../lararium-tw5/src/outbound-bridge.js";
-import { seedDrained, standLayersOf } from "../../lararium-tw5/src/island-recipe.js";
+import { seedDrained, signAs, standLayersOf } from "../../lararium-tw5/src/island-recipe.js";
 import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
 
 const POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
@@ -30,7 +31,7 @@ describe("the real attach points a real wiki's saves at the working document", (
     const st = await standFoundedIsland(teardown, { composite });
     const { tw5, adaptor, laid } = await standIslandOverSeed({ composite, recipe: { wikiSlug: "daemon" }, ready: [{ slot: wikiBagUri("daemon"), handle: st.daemonHandle }] });
     engine = tw5;
-    Object.assign(st.ctx as object, { tw5: engine, standLayers: standLayersOf(laid, (st.ctx as unknown as { handles: Map<string, never> }).handles) });
+    Object.assign(st.ctx as object, { tw5: engine, standLayers: standLayersOf(laid, (st.ctx as unknown as { handles: Map<string, never> }).handles), signAs: (userId: string) => signAs(laid, userId) });
     teardown.push(() => engine.dispose());
     teardown.push(bridgeWikiToAdaptor(engine, adaptor));
     await seedDrained(engine);
@@ -51,6 +52,8 @@ describe("the real attach points a real wiki's saves at the working document", (
     const kh = await operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() }).verifierFactory!(st.ctx);
     teardown.push(() => { void (kh as { dispose?: () => Promise<void> }).dispose?.(); });
     await pointerLands;
+    // THE ISLAND SIGNS AS THE FACE IN THIS WIKI, by the word every device of the face computes, and by none of its keys.
+    await expect.poll(() => wiki.getTiddlerText("$:/status/UserName", "")).toBe(userIdOf(st.daemonAuth.faceAddressSecret, "daemon"));
     expect(composite.defaultWritableBagId()).toBe(working);
 
     const title = "lar:///ha.ka.ba/t/daemon/hand-save";

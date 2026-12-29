@@ -147,10 +147,10 @@ export interface WikiMsg_CallAsk { type: "wiki:call-ask"; requestId: string; cal
 export interface WikiMsg_CallAnswer { type: "wiki:call-answer"; requestId: string; result?: Record<string, unknown>; error?: string; refusal?: string }
 
 /**
- * Vessel → wiki island: a standing wiki takes the slot layers it gained, and the catalog of a face that lit since, each by its granted address. The vessel's own act, and no
+ * Vessel → wiki island: a standing wiki takes the slot layers it gained, the catalog of a face that lit since, and the word that face signs by, each as granted. The vessel's own act, and no
  * verb, so no door names it. The island answers `wiki:verb-result` under the same id.
  */
-export interface WikiMsg_StandAgain { type: "wiki:stand-again"; requestId: string; gained: { readonly workingUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string } }
+export interface WikiMsg_StandAgain { type: "wiki:stand-again"; requestId: string; gained: { readonly workingUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string; readonly userId?: string } }
 
 /**
  * Vessel → island: place a wiki-scope verb invocation into a wiki island's TW5 wiki.

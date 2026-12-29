@@ -15,6 +15,7 @@
  *   G10 a held watch ends when its face turns; a write that landed before the turn never reads as refused, and one after it lands nothing
  *   G13 a held watch answers as its wiki mounts again, and goes on over the new island with no missed change
  *   G14 a write whose island dies before it answers reads as one that may have landed, and the wiki wakes again
+ *   G15 a face that takes its seat signs where the wiki stands, with no second engine, and a wiki mounted afterwards signs from its boot
  *   G6  CONTROL: an act verb and an alert run with no grant, as the daemon's routed gate cleared them; an unknown verb answers so
  */
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
@@ -281,5 +282,18 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(lost).toMatchObject({ reason: "write-unanswered", message: expect.stringMatching(/may already stand.* title='LastWords'/) });
     expect(await pool.ensureWiki(KEY)).toBe(true);
     expect(await place("tiddler-get", { recipe: SLUG, title: "LastWords" }, whole)).toMatchObject({ tiddler: { fields: { text: "hello" } } });
+  });
+
+  test("G15 RED: a seat that lands signs in place, and the next engine signs from its boot", async () => {
+    const reader = await grantFor({ [CANON]: "read", [WORKING]: "read", [PERSONAL]: "read" }), kept = pool.keptSpec(KEY)!, { userId: _none, ...unsigned } = kept.grants;
+    const signs = async (): Promise<unknown> => (await place("wiki-filter", { recipe: SLUG, filter: "[[$:/status/UserName]get[text]]" }, reader))["titles"];
+    await pool.replaceSpec(KEY, { ...kept, grants: unsigned }); await pool.ensureWiki(KEY);
+    expect(await signs(), "no seat, no name").toEqual([]);
+    const seated = { ...kept, grants: { ...unsigned, userId: "0123456789ab" } };
+    expect(await pool.replaceSpec(KEY, seated)).toBe("joined");
+    expect(await signs()).toEqual(["0123456789ab"]);
+    await pool.unmountWiki(KEY); await pool.mountWiki(KEY, seated);
+    expect(await signs(), "a fresh engine").toEqual(["0123456789ab"]);
+    for (const layer of [working]) expect(Object.keys(layer.doc()?.tiddlers ?? {}), "no layer keeps the name").not.toContain("$:/status/UserName");
   });
 });

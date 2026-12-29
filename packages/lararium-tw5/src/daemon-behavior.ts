@@ -199,6 +199,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
         ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
         ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),
+        ...(r.userId ? { userId: r.userId } : {}),
         ...(r.hat ? { hat: r.hat } : {}),
       })))
       .catch((err: unknown) => post(mkDaemonResolveBindingResult({

@@ -104,6 +104,8 @@ export interface VesselBindings {
   dark(atomKey: string): Promise<void>;
   /** Whether this device holds a seat in that face's own circle. */
   seated(atomKey: string): Promise<boolean>;
+  /** Whom that face signs as in each of these wikis, by slug (`userIdOf`); a wiki it signs nowhere in stays out. */
+  userIds(atomKey: string, slugs: readonly string[]): Promise<Record<string, string>>;
   /** Hear that seat land, once, now or later; answers the hand that stops hearing. */
   onSeated(atomKey: string, hear: () => void): () => void;
   /** Every door heeds again: a wiki's engine stood, so what waited on one runs. */
@@ -316,6 +318,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     pageSeat: { resolveBinding: (fingerprint, trace, slug) => bindings.seatBinding(ctx, fingerprint, trace, slug) },
     lit: (face) => { siblings.set(bareId(face.atom.key), face); void standDoor(face); },
     seated: (atomKey) => seated(atomKey),
+    userIds: (atomKey, slugs) => bindings.userIdsOf(ctx, atomKey, slugs),
     onSeated: (atomKey, hear) => {
       let over = false, off = (): void => {};
       const end = (): void => { over = true; off(); };
