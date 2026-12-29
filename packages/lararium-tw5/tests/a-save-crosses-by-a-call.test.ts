@@ -9,7 +9,7 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { CANON, MEME, callRig, everywhere, memeText, type CallRig } from "./door-rig.js";
 import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { shore, stopShores, workingBag } from "./wiki-shore-rig.js";
+import { canonBag as CANON_THERE, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
 
 const SOUP = "lar://camp/#Soup";
 
@@ -107,8 +107,11 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
 
   test("a page this hand holds no copy of stays, and the answer says so in its own word", async () => {
     const answer = await say(leaveCall("lar://camp/#Shared", undefined, undefined, "s1"));
-    expect(answer).toMatchObject({ decision: "refused", refusal: "delete-mode-needed" });
+    expect(answer).toMatchObject({ decision: "refused", refusal: "delete-mode-needed", "hides-in": workingBag });
     expect(landed({ status: "answered", answer })).toBe(false);
     expect(camp.says("Shared")).toBe("everybody's");
+    expect(await say(leaveCall("lar://camp/#Shared", undefined, "kapae", "s2")), "hidden on asking").toMatchObject({ decision: "removed" }); await camp.rest();
+    expect(camp.wiki.getTiddler("Shared")).toBeUndefined();
+    expect((await camp.composite.storeForBag(CANON_THERE)!.get("Shared"))?.tiddler["text"], "the shared page keeps its words").toBe("everybody's");
   });
 });

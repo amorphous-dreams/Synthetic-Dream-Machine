@@ -115,9 +115,6 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     face.deleteTiddler(SOUP); copies.delete("lar://camp/#Bread"); face.deleteTiddler("lar://camp/#Bread"); await tick();
     expect(calls).toEqual([{ word: "delete", params: { title: SOUP, family: "true", base: "heads:h1", once: expect.any(String) } }]);
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP)]).toEqual(["one", [], expect.stringContaining("only reads there")]);
-    answers.push({ status: "answered", answer: { decision: "refused", refusal: "delete-mode-needed", why: "a sentence for a terminal" } });
-    face.deleteTiddler(SOUP); await tick();
-    expect([face.getTiddlerText(SOUP), says(SOUP)], "a page others share comes back, and the line says why").toEqual(["one", expect.stringContaining("you hold no copy of it in ''camp''")]);
   });
 
   test("a renamed page: the new name crosses first, and the page before it leaves only once that landed", async () => {
@@ -146,6 +143,27 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     const nowhere = await page(); await nowhere.arrives(SOUP, { text: "one" }, ["h1"]);
     await renames(nowhere, "lar://nowhere/#Stew");
     expect([went(nowhere), nowhere.face.getTiddlerText(SOUP)], "no wiki takes the new page").toEqual([[], "one"]);
+  });
+
+  test("a page others share comes back after a delete, and its line offers to hide it only where the hiding rests with this person alone", async () => {
+    const kept = (bag: string): CrossingAnswer => ({ status: "answered", answer: { decision: "refused", refusal: "delete-mode-needed", why: "a sentence for a terminal", "hides-in": bag } });
+    const { tw, face, answers, arrives, copies, says } = await page();
+    const drawn = (): string => face.renderText("text/html", "text/vnd.tiddlywiki", says(SOUP)!) as string;
+    await arrives(SOUP, { text: "one" }, ["h1"]);
+    answers.push(kept("lar:///ha.ka.ba/wikis/camp/working")); face.deleteTiddler(SOUP); await tick();
+    expect(face.getTiddlerText(SOUP)).toBe("one");
+    expect([drawn().includes("still stands"), drawn().includes("<button")], "a shared layer would hide it from everybody").toEqual([true, false]);
+    answers.push(kept("lar:///ha.ka.ba/wikis/camp/personal")); face.deleteTiddler(SOUP); await tick();
+    expect(drawn()).toMatch(/<button[^>]*>Hide it from my view<\/button>/);
+    // The page's own door hides it there, and the far wiki's next word takes the page from here.
+    const pressed: unknown[] = []; face.callDoor = async (word: string, params: unknown) => { pressed.push([word, params]); return {}; };
+    const root = tw.fakeDocument.createElement("div"), parser = face.parseText("text/vnd.tiddlywiki", says(SOUP)), widget = face.makeWidget(parser, { document: tw.fakeDocument });
+    widget.render(root, null);
+    const find = (at: any): any => at.children?.map((child: any) => child.parseTreeNode?.type === "button" ? child : find(child)).find(Boolean);
+    find(widget).invokeActions(find(widget), {}); await tick();
+    expect(pressed).toEqual([["delete", { title: SOUP, way: "kapae", family: "true" }]]);
+    copies.delete(SOUP); face.deleteTiddler(SOUP); await tick();
+    expect(says(SOUP), "hidden, the line leaves").toBeUndefined();
   });
 
   test("a page typed back to how it stood, or made again after a delete, crosses too, before the far wiki spoke", async () => {

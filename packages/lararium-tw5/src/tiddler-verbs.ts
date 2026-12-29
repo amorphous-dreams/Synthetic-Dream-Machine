@@ -3826,8 +3826,8 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     // strands no slot.
     const layers = await layerFactsFor(opts, anchor, ctx.cap, view, mayRead, title, ctx.asker);
     const read: Consequence = consequence(familyViewAt(anchor, view, layers), { kind: "delete", title, mode });
-    const refused = (refusal: string, why: string): Record<string, unknown> =>
-      ({ recipe: anchor.recipe, title, decision: "refused", mode: modeName, refusal, why: `${refusal}: ${why}`, tombstoned: [], retracted: [], hash, consequence: read });
+    const refused = (refusal: string, why: string, more: Record<string, unknown> = {}): Record<string, unknown> =>
+      ({ recipe: anchor.recipe, title, decision: "refused", mode: modeName, refusal, why: `${refusal}: ${why}`, tombstoned: [], retracted: [], hash, consequence: read, ...more });
     const tombstones = tombstonesOf(read);
     const retracts = retractsOf(read);
     const moves = tombstones.length + retracts.length;
@@ -3863,7 +3863,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
         ?? read.leaves.find((entry) => entry.why.startsWith("reveal-keeps:"))?.title;
       if (kept !== undefined) {
         const rests = layers.of.get(kept)?.find((layer) => layer.state === "live")?.bag ?? bag ?? "a lower layer";
-        return refused("delete-mode-needed", `"${kept}" rests in ${rests}, a layer this face's delete cannot remove it from, so a plain delete would leave it standing. \`way=kapae\` raises a tombstone in ${anchor.bag} that hides it; ${rests} keeps its record. Nothing moved.`);
+        return refused("delete-mode-needed", `"${kept}" rests in ${rests}, a layer this face's delete cannot remove it from, so a plain delete would leave it standing. \`way=kapae\` raises a tombstone in ${anchor.bag} that hides it; ${rests} keeps its record. Nothing moved.`, { "hides-in": anchor.bag });
       }
     }
     if (read.refusals.length > 0) {

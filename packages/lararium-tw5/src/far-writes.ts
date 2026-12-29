@@ -25,6 +25,7 @@ import { landed, leaveCall, saveCall, type Began, type CrossingAnswer, type Cros
 import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
 import type { DraftAnswers } from "./draft-fork.js";
+import { holdsOwnCopies } from "./own-copy.js";
 import { localFilter } from "./record-port-projection.js";
 import { asItsWikiSays, atItsAddress, type ViewedWiki, type ViewTw } from "./wiki-view.js";
 
@@ -68,8 +69,8 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
   const strings = (fields: Record<string, unknown>): Record<string, string> => (new tw.Tiddler(fields) as unknown as { getFieldStrings(): Record<string, string> }).getFieldStrings();
   /** An arrived copy as this wiki holds it. It comes as strings, and its lists must read as lists before their titles turn. */
   const held = (address: string, word: string, fields: Fields): Record<string, unknown> => ({ ...atItsAddress(word, new tw.Tiddler(fields).fields), title: address });
-  const say = (address: string, why: string): void => put({ title: farAlertTitle(address), tags: ["$:/tags/Alert"], component: "lararium", "alert-kind": "far-write", ...face.getModificationFields(),
-    text: `<$text text="${address.replace(/"/g, "&quot;")}"/> did not land: ${why}` });
+  const say = (address: string, why: string, kind: "far-write" | "far-stays" = "far-write"): void => put({ title: farAlertTitle(address), tags: ["$:/tags/Alert"], component: "lararium", "alert-kind": kind, ...face.getModificationFields(),
+    text: kind === "far-stays" ? why : `<$text text="${quoted(address)}"/> did not land: ${why}` });
   const handAt = (address: string, word: string): Hand | null => {
     const held = face.getTiddler(address);
     return held === undefined ? null : { page: held.fields, words: strings(asItsWikiSays(word, held.fields)) };
@@ -136,7 +137,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
         catch (fault) { if (!closed) draft(address, road, `no answer came from its wiki ''${road.word}'' (${fault instanceof Error ? fault.message : String(fault)}). It goes again as that wiki opens.`); return; }
         if (closed) return;
         delete road.flight;
-        if (!landed(answer)) { ends(address, road, turned(road.word, answer)); return; }
+        if (!landed(answer)) { ends(address, road, turned(road.word, answer)); const line = hand === null ? stays(address, road.word, answer) : null; if (line !== null) say(address, line, "far-stays"); return; }
         last = hand;
         road.began = hand === null ? null : { after: call.params["once"]! };
       }
@@ -178,6 +179,8 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
       const arrived = options.arrived(address), road = roads.get(address), hand = handAt(address, place.word);
       // The far wiki's own copy, come in: whatever this hand landed before stands in it.
       if (arrived !== road?.seen && (arrived === null ? hand === null : hand !== null && same(hand.words, arrived.fields))) {
+        // A page that left this person's view leaves nothing for its line to speak of.
+        if (hand === null && face.getTiddler(farAlertTitle(address))?.fields["alert-kind"] === "far-stays") drop(farAlertTitle(address));
         if (road !== undefined && !road.flies && !road.moved && road.flight === undefined) roads.delete(address);
         continue;
       }
@@ -204,13 +207,24 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     close: (): void => { closed = true; face.removeEventListener("change", onChange); },
   };
 }
+const quoted = (address: string): string => address.replace(/"/g, "&quot;");
+/**
+ * The line for a page the far wiki kept after a hand deleted it, since that hand holds no copy there to take away; null for any other answer.
+ * The door names the layer a hiding mark would land in (`hides-in`). In the person's own layer it hides the page from them alone, so the line
+ * offers the press the wiki's own page offers (`own-copy.ts`); in a shared layer it would hide it from every reader, and no press stands.
+ */
+const stays = (address: string, word: string, said: CrossingAnswer): string | null => {
+  if (said.status === "refused" || said.answer["refusal"] !== "delete-mode-needed") return null;
+  const page = `<$text text="${quoted(address)}"/>`;
+  return holdsOwnCopies(String(said.answer["hides-in"] ?? ""))
+    ? `${page} still stands. Others share it in ''${word}'', and you may not take it away for everybody. <$button class="tc-btn-invisible tc-tiddlylink"><$action-call $word="delete" title="${quoted(address)}" way="kapae" family="true"/>Hide it from my view</$button>`
+    : `${page} came with ''${word}'' or rests with others there, so it still stands. To change what everybody reads, edit it.`;
+};
 const shut = (word: string, { why }: Opened): string => `the wiki ''${word}'' did not open (${why}). It goes again as that wiki opens.`;
 /** Why a wiki turned a save down, in its own words where it gave some. */
 const turned = (word: string, said: CrossingAnswer): string => {
   if (said.status === "refused") return `the wiki ''${word}'' turned it down (${said.detail ?? said.reason}).`;
-  const { decision, refusal, why, restWhy, restCode } = said.answer;
+  const { decision, why, restWhy, restCode } = said.answer;
   if (decision === "exists") return `a page of that name already stands in ''${word}''.`;
-  // The delete door names the page a hand holds no copy of: it rests with others, or came with the wiki.
-  if (refusal === "delete-mode-needed" || refusal === "reveal-top-unwritable") return `you hold no copy of it in ''${word}'' to take away. Others share that page, or it came with the wiki, so it stays.`;
   return `the wiki ''${word}'' turned it down (${String(why ?? restWhy ?? restCode ?? decision)}).`;
 };
