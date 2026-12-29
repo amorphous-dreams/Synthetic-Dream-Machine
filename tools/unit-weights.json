@@ -1591,7 +1591,6 @@
   "tests/daemon-surface-origin.test.ts": 6.9,
   "tests/daemon-surface-state-routes-temp.test.ts": 0,
   "tests/daemon-verse-one-forward.test.ts": 1,
-  "tests/daemon-vm-camera-doors.test.ts": 0.1,
   "tests/daemon-vm-floor-crossing.test.ts": 0.1,
   "tests/daemon-vm-floor-pin.test.ts": 0.1,
   "tests/daemon-vm-holder.test.ts": 0,

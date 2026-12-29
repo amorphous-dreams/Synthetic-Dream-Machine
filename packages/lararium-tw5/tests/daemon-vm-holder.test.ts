@@ -71,10 +71,6 @@ function fakeVm(pluginCids: readonly string[] = []): Fake {
     onWikiAlert: () => { registered.push("onWikiAlert"); },
     onGrantedVerb: () => { registered.push("onGrantedVerb"); },
     onWikiSeatsMoved: () => { registered.push("onWikiSeatsMoved"); },
-    onFrame: () => { registered.push("onFrame"); },
-    onControlResult: () => { registered.push("onControlResult"); },
-    sendControlEvent: () => { calls.push("sendControlEvent"); },
-    resend: () => { calls.push("resend"); },
     onVerbEvent: () => { registered.push("onVerbEvent"); },
   };
   return self as unknown as Fake;
@@ -188,7 +184,7 @@ describe("a restart never waits on a call in flight: it rejects the pending call
 });
 
 describe("the consumers' registrations replay onto the new VM", () => {
-  test("verbs, camera, residency doors and lit faces replay in order; a dropped face does not", async () => {
+  test("verbs, residency doors and lit faces replay in order; a dropped face does not", async () => {
     const first = fakeVm();
     const next = fakeVm();
     const held = holdDaemonVm({ vm: first, reopen: async () => next });
@@ -198,15 +194,13 @@ describe("the consumers' registrations replay onto the new VM", () => {
     held.vm.onWikiAlert(() => undefined);
     held.vm.onGrantedVerb(async () => ({}));
     held.vm.onWikiSeatsMoved(() => undefined);
-    held.vm.onFrame(() => undefined);
-    held.vm.onControlResult(() => undefined);
     held.vm.onVerbEvent(() => undefined);
     await held.vm.lightFace(entry("a1"));
     await held.vm.lightFace(entry("a2"));
     await held.vm.dropFace("a1");
     await held.restart("r");
     expect(next.registered).toEqual([
-      "mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onGrantedVerb", "onWikiSeatsMoved", "onFrame", "onControlResult", "onVerbEvent", "lightFace:a2",
+      "mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onGrantedVerb", "onWikiSeatsMoved", "onVerbEvent", "lightFace:a2",
     ]);
     // CONTROL: the first VM saw its registrations live, including the dropped face, so the replay above filtered it.
     expect(first.registered).toContain("lightFace:a1");
@@ -425,11 +419,11 @@ describe("restart against a direct shutdown, and against a replay that throws (L
     live = 0;
     const first = fakeVm();
     const broken = fakeVm();
-    broken.onFrame = () => { throw new Error("replay refused"); };
+    broken.onVerbEvent = () => { throw new Error("replay refused"); };
     const third = fakeVm();
     let opens = 0;
     const held = holdDaemonVm({ vm: first, reopen: async () => (++opens === 1 ? broken : third) });
-    held.vm.onFrame(() => undefined);
+    held.vm.onVerbEvent(() => undefined);
     await expect(held.restart("r")).rejects.toThrow(/replay refused/);
     expect(broken.downs).toBe(1);
     expect(() => held.vm.placeVerb({ origin: "channel", verb: "x", args: {} } as never)).toThrow(/daemon-down/);
@@ -552,10 +546,10 @@ describe("Sol train read: dispose wins, an emergency fails closed, the node repl
   test("#1 a holder told the manifest carries the faces replays none, and records none", async () => {
     const next = fakeVm();
     const held = holdDaemonVm({ vm: fakeVm(), faces: "manifest", reopen: async () => next });
-    held.vm.onFrame(() => undefined);
+    held.vm.onVerbEvent(() => undefined);
     await held.vm.lightFace(entry("a1"));
     await held.restart("r");
-    expect(next.registered).toEqual(["onFrame"]);
+    expect(next.registered).toEqual(["onVerbEvent"]);
   });
 });
 

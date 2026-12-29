@@ -111,8 +111,6 @@ import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/l
 import { admittedCanonDocs, hearthCrossingOf, provenCrossingPlanes, seatHearthCanon, type HearthCanonDocs } from "./hearth-canon.js";
 import { makeSurfaceReturnLeg, type ReturnLegVerdict } from "./surface-return-leg.js";
 import {
-  readLarControlResult,
-  readLarFrame,
   type LarMsg_ControlEvent,
   type LarMsg_ControlResult,
   type LarMsg_Frame,
@@ -1567,7 +1565,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     ...recipeSlugsOf(catalogHandle?.doc()?.tiddlers, "catalog"), ...recipeSlugsOf(floorAtBoot?.doc()?.tiddlers, "floor")])];
   /** Point one face's gate at one surface. Its frames dropped at the gate until now, so it paints whole under a fresh epoch. */
   const showSurface = (surfaceId: string, face: SessionFace = wornFace()): void => {
-    if (islands.show(face, surfaceId)) returnLegOf(face).resend(surfaceId);
+    if (islands.show(face, surfaceId) && islands.islandOf(face, surfaceId) !== DAEMON_SURFACE_ID) returnLegOf(face).resend(surfaceId);
   };
   /** Wake a wiki and show it to one face: null once it shows, else why it stays shut, whether the wake refuses or throws. The booted
    *  face's switcher list, which the daemon island paints, says it too. */
@@ -2616,21 +2614,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         islandUrl:     assembly.islandHandle.url,
         catalogHandle: assembly.catalogHandle,
       });
-      // The daemon inherits the render cap (dormant-mounted at boot). Forward its frames into the SAME
-      // #projection sink the pool wikis use — gated on the active-surface pointer, so a summoned daemon paints
-      // and otherwise its frames drop. One sink, the daemon a peer surface among the wikis (KA·BA braid).
-      void daemonStood.then(() => {
-      daemon.onFrame((raw) => {
-        const faces = islands.hearersOf(DAEMON_SURFACE_ID);
-        if (!faces.length) return;
-        const frame = readLarFrame(raw);
-        if (frame) onFrame?.({ ...frame, surface: DAEMON_SURFACE_ID }, faces);
-      });
-      daemon.onControlResult((raw) => {
-        const result = readLarControlResult(raw);
-        if (result) onControlResult?.(DAEMON_SURFACE_ID, result, [wornFace()]);
-      });
-      });
       /** Every lit face's sessions, or the one whose own wiki spoke. */
       const facesOf = (island: string): SessionFace[] => { const owner = islands.ownerOf(island); return owner !== undefined ? [owner] : [...new Set<SessionFace>([wornFace(), ...hats.all().map((hat) => hat.group)])]; };
       /**
@@ -2706,8 +2689,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
 
   /** One face's return leg: each of its page's words routes to that face's own island. */
   const returnLegOf = (face: SessionFace) => makeSurfaceReturnLeg({
-    daemonSurfaceId: face === wornFace() ? DAEMON_SURFACE_ID : null,
-    daemon: () => daemon,
     pool:   () => ({
       has: (word) => { const island = islands.islandOf(face, word); return island !== null && vmManager.has(island); },
       placeControlEvent: (word, ev) => vmManager.placeControlEvent(islands.islandOf(face, word)!, ev),
