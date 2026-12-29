@@ -161,7 +161,7 @@ export { planCall, resolveCall, bindCall, stampAnswer, callReaderOf, callOfSigil
 export { readMu, isMuFault, muWordsOf, canonicalCarry, MU_CARRIES, MU_CARRY_ORDER, MU_TOOLS, type MuCarry, type MuFault } from "./modules/mu.js";
 export { readAperture, isApertureFault, apertureWords, reachesWhole, APERTURE_RANKS, APERTURE_BANDS, type Aperture, type ApertureFault, type ApertureRank } from "./modules/aperture.js";
 export type { VerbContext, VerbReactor, VerbDispatcherOptions, VerbSpec, VerbFence, SessionWorn, LeaveInput, LeaveAnswer } from "./verb-dispatcher.js";
-export { runLocalVerb, makeCapVerify, gateRoutedVerb, refuseSeatCanonRouted } from "./verb-local-dispatch.js";
+export { runLocalVerb, makeCapVerify, gateRoutedVerb, refuseSeatCanonRouted, routedAddressesWiki } from "./verb-local-dispatch.js";
 export type { CapVerify, RunLocalVerbOptions } from "./verb-local-dispatch.js";
 export { makeDaemonBehavior } from "./daemon-behavior.js";
 export type { DaemonBehaviorOptions } from "./daemon-behavior.js";
@@ -172,6 +172,7 @@ export { seedDaemonPersonaTiddlers, makePersonaStateReactor, DAEMON_PERSONA_TIDD
 export { seedDaemonCircleTiddlers, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } from "./daemon-circle-tiddlers.js";
 export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
+export { seatPagePanels } from "./page-panels.js";
 export { seedDaemonRosterTiddlers, DAEMON_ROSTER_TIDDLERS, ROSTER_STATE_TITLE } from "./daemon-roster-tiddlers.js";
 export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";
 export { seedShadows, DAEMON_SEED_PLUGIN_PREFIX } from "./daemon-ui-tiddlers.js";
@@ -211,7 +212,7 @@ export { makeCabalRealmReactors, makeRealmFeedReactor, makeRealmClockReactor } f
 export type { CabalRealmVerbOptions, ResolveDaemonStore } from "./cabal-realm-verbs.js";
 // Verb-plane reactors (composite/repo-only — pono home is tw5, not node; both vessels hold them).
 export { makeInitWikiReactor, makeRetireWikiReactor, WikiRetireRefusal } from "./wiki-mint-handlers.js";
-export { makeDraftReactor, makePruneStaleReactor }    from "./wiki-draft-handlers.js";
+export { makeDraftReactor }    from "./wiki-draft-handlers.js";
 export { bagUriOf, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, readContainer } from "./meme-verbs.js";
 export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneEntries, tagTokens, carrierSlots, carrierSlotText, pageCarrier, memeGradient, slotHasLines, type ApertureEcho, type CarrierSlot, type MemeGradient } from "./read-gradient.js";
 export type { MemeVerbOptions } from "./meme-verbs.js";
@@ -246,7 +247,7 @@ export type { LaresMemeFace, MemeCheck } from "./types/lares-globals.js";
 export { storeMemeSink, compositeMemeSink } from "./meme-sinks.js";
 export { makeAddBagReactor, makeRemoveBagReactor } from "./wiki-compose-handlers.js";
 export type {
-  WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, PruneStaleOptions, WikiComposeOptions, DraftHandlerOptions,
+  WikiMintHandlerOptions, WikiRetireOptions, WikiShellPorts, WikiShellCounts, RetiredShellCarry, WikiComposeOptions, DraftHandlerOptions,
 } from "./wiki-handler-options.js";
 export { earlierCanonUri, joinCanonChains, retiredWikis, standNextCanon, standRetiredWiki, type CanonHome, type RetiredWiki } from "./canon-home.js";
 export { makeRotateRecipeReactor } from "./rotate-recipe.js";
@@ -341,7 +342,7 @@ export {
 export type { CarrierLifecycle, LifecycleStage } from "./carrier-lifecycle.js";
 
 export { DAEMON_HAND_ONLY_CODES, placedAskIsLocal } from "./daemon-behavior.js";
-export { HOUSE_CALL_SEATS, LEAVE_FOR_FACE, needsGrant } from "./wiki-granted-verbs.js";
+export { HOUSE_CALL_SEATS, LEAVE_FOR_FACE, grantedReads, needsGrant } from "./wiki-granted-verbs.js";
 
 export { makePromoteStateReactor, seedPromoteUiTiddlers, PROMOTE_PANEL_TITLE, PROMOTE_STATE_TITLE } from "./promote-ui-tiddlers.js";
 export { makeShareSetReactor, makeShareListReactor, readShareEntries } from "./share-verbs.js";

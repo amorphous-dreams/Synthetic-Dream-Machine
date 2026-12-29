@@ -170,7 +170,7 @@ import { crossFaceReactor, faceEngineReactor, faceLaneReactor, type CrossFacePor
 /** The verbs a lit sibling reaches on its own lane (`face-lane`). */
 export { FACE_LANE_VERBS } from "./face-lane.js";
 import { verbGate } from "./verb-gate.js";
-import { faceNamesOf, houseVerifier, wikiGrants } from "./wiki-grants.js";
+import { floorVerifier, faceNamesOf, houseVerifier, wikiGrants } from "./wiki-grants.js";
 export { FACE_INTENT_ENTRIES, FACE_NEUTRAL_VERBS } from "./verb-gate.js";
 import { waitHandle } from "@lararium/mesh/wait-handle";
 import { unboundMints } from "./resolve-binding.js";
@@ -313,14 +313,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     ownsNow(key, bags);
     for (const wiki of laid) laidAtVessel.add(wiki);
   };
-  // THE FACELESS FLOOR'S VERIFIER. No face stands, so nobody holds a seat to answer from: the place acts on its own
-  // ground. A verb the vessel's own presence channel took (`channel: "local"`) clears on a bag this vessel named at the
-  // floor, and on a working layer the place holds; every other ask, a peer's or one that names a face's bag, answers the waking-floor refusal.
   const ownBags = new Set<string>(daemonAuth?.registerBags ?? []);
-  const floorVerifier: CapabilityVerifier = {
-    verify: async ({ bagUrl, channel }) => channel === "local" && (ownBags.has(bagUrl) || isVesselGround(bagUrl) || PLACE_HELD_BAGS.has(bagUrl))
-      ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
-  };
+  const placeVerifier = floorVerifier((bag) => ownBags.has(bag));
   // EACH LIT FACE ACTS THROUGH ITS OWN DOOR AT THE VESSEL: this island knows the face's public key alone, and asks by named act.
   const handOf = (key: string): FaceHand => faceHand(key, () => doorOf(key));
   const wornHand = (): FaceHand => {
@@ -1576,7 +1570,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     verifierFactory: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
         await attachDaemonLayers(ctx);
-        return floorVerifier;
+        return placeVerifier;
       }
       await standWorking(ctx);
       // THE SEAT STOOD OVER THE COMPOSITION (`standSeat`): ea reads its verdict and stands the face's intent door, which reads the engine.

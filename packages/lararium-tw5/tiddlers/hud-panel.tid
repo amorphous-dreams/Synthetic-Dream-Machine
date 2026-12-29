@@ -44,14 +44,14 @@ Found your face
 <%if [<grain>match[arc]] :else[<grain>match[theme]] %>
 <div class="lar-hud-owes">
 <$let lar-saving-seat="hud"><$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/glass/saving-line" $mode="block"/></$let>
-<$list filter="[all[tiddlers]has[draft.of]limit[1]]" variable="-">
+<$list filter="[all[tiddlers]has[draft.of]lar.draft.mine[]limit[1]]" variable="-">
 <div class="lar-hud-drafts">
-<$list filter="[all[tiddlers]has[draft.of]sort[draft.of]]">
+<$list filter="[all[tiddlers]has[draft.of]lar.draft.mine[]sort[draft.of]]">
 <div><$link>{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] }}}/></$link></div>
 </$list>
 </div>
 </$list>
-<%if [all[tiddlers]prefix[$:/temp/lares/saving/]] [all[tiddlers]has[draft.of]] +[count[]match[0]] %><p class="lar-faces-note">This page owes the house nothing.</p><%endif%>
+<%if [all[tiddlers]prefix[$:/temp/lares/saving/]] [all[tiddlers]has[draft.of]lar.draft.mine[]] +[count[]match[0]] %><p class="lar-faces-note">This page owes the house nothing.</p><%endif%>
 <p class="lar-hud-keeper"><$text text={{{ [[$:/temp/lares/vessel/readings]get[text]regexp["k":"status","v":"ended]then[The vessel ended.]] ~[[$:/config/lares/hud/keeper-stub]get[text]match[holds]then[The keeper holds your keys.]] ~[[$:/config/lares/hud/keeper-stub]get[text]match[ended]then[The keeper ended.]] ~[[This page does not yet read the keeper.]] }}}/></p>
 </div>
 <%endif%>

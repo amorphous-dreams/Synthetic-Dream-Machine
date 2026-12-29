@@ -62,6 +62,7 @@ export function fakeVessel(log: string[] = []) {
     litFaces: () => (o.face ? [o.face] : []),
     siblingSeals: () => [],
     endPageWiki: async () => undefined,
+    paintPanel: () => {},
     floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
     planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
     flush: async () => undefined, close: async () => { log.push("down"); },

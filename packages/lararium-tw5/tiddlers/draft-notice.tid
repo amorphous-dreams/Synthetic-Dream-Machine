@@ -3,7 +3,8 @@ tags: $:/tags/EditTemplate
 list-after: $:/core/ui/EditTemplate/controls
 type: text/vnd.tiddlywiki
 
-<!-- THE NOTICE AT A DRAFT'S HEAD: one quiet glyph, its words on the hover, and a press that opens the preview beneath it. A kept copy of the
+<!-- THE NOTICE AT A DRAFT'S HEAD: one quiet glyph, its words on the hover, and a press that opens the preview beneath it. Where no fork point
+     tells what the page said, the words stand as one quiet line instead, and the save goes ungated. A kept copy of the
      other words stands beside it as a link: a draft of the same page carrying `lar-conflict-words`. The section editor in place draws this same
      tiddler in its foot (templates/ahu/edit).
 
@@ -87,7 +88,9 @@ type: text/vnd.tiddlywiki
 >
 <%if [<_state>!is[blank]] ~[lar.notice.copies<_of>!match<_draft>] %>
 <div class="lar-draft-notice">
-<%if [<_state>!is[blank]] %>
+<%if [<_state>match[no-fork-point]] %>
+<$button class="tc-btn-invisible lar-draft-mark lar-draft-line-quiet" actions=<<lar-draft-notice-press>>><$text text=<<_words>>/></$button>
+<%elseif [<_state>!is[blank]] %>
 <$button class="tc-btn-invisible lar-draft-mark" actions=<<lar-draft-notice-press>> tooltip=<<_words>> aria-label=<<_words>>><$text text=<<_glyph>>/></$button>
 <%endif%>
 <$list filter="[lar.notice.copies<_of>!match<_draft>]" variable="copy">

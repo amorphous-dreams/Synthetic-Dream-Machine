@@ -29,7 +29,6 @@ function daemonOf(island: (o: { verb: string; requestId: string }) => { status: 
     answers,
     placeVerb: (o) => {
       placed.push(o as unknown as Record<string, unknown>);
-      if (o.verb === "hand-state") return;
       const out = island(o);
       if (out === null) return;
       queueMicrotask(() => answerRingOf(answers).put({ tiddler: {
@@ -39,9 +38,9 @@ function daemonOf(island: (o: { verb: string; requestId: string }) => { status: 
       } }));
     },
   };
-  const states = () => placed.filter((p) => p["verb"] === "hand-state").map((p) => (p["args"] as Record<string, string>));
-  const acts = () => placed.filter((p) => p["verb"] !== "hand-state");
-  return { daemon, placed, states, acts };
+  const painted: Record<string, string>[] = [];
+  const paint: GlassHandDeps["paint"] = (args) => { painted.push(args as Record<string, string>); };
+  return { daemon: { daemon, paint }, placed, painted, states: () => painted, acts: () => placed };
 }
 
 test("GH1 the act crosses with tab booked only after the keeper spent its pass, and lands", async () => {
@@ -50,18 +49,18 @@ test("GH1 the act crosses with tab booked only after the keeper spent its pass, 
   await runGlassHand(ASK, {
     glass: { pass: async (act) => { order.push(`pass:${act}`); return { pass: "p1", act }; } },
     spend: async (pass, act) => { order.push(`spend:${pass}:${act}`); expect(d.acts()).toHaveLength(0); },
-    daemon: d.daemon,
+    ...d.daemon,
   });
   expect(order).toEqual(["pass:retire-wiki", "spend:p1:retire-wiki"]);
   expect(d.states().map((s) => s["state"])).toEqual(["asking", "running", "landed"]);
   expect(d.acts()).toHaveLength(1);
   expect(d.acts()[0]).toMatchObject({ origin: "channel", verb: "retire-wiki", args: { slug: "notes" }, asker: "tab" });
-  expect(JSON.stringify(d.placed)).not.toContain(PASSWORD);
+  expect(JSON.stringify([d.placed, d.painted])).not.toContain(PASSWORD);
 });
 
 test("GH2 no glass gestured: refused by name, nothing crosses", async () => {
   const d = daemonOf();
-  await runGlassHand(ASK, { glass: null, spend: async () => { throw new Error("no spend"); }, daemon: d.daemon });
+  await runGlassHand(ASK, { glass: null, spend: async () => { throw new Error("no spend"); }, ...d.daemon });
   expect(d.states()).toEqual([expect.objectContaining({ act: "retire-wiki", state: "refused", code: "hand-no-glass" })]);
   expect(d.acts()).toHaveLength(0);
 });
@@ -73,7 +72,7 @@ test("GH3 a wrong password and a declined window run nothing", async () => {
   ] as const) {
     const d = daemonOf();
     let spent = 0;
-    await runGlassHand(ASK, { glass: { pass: async () => { throw err; } }, spend: async () => { spent++; }, daemon: d.daemon });
+    await runGlassHand(ASK, { glass: { pass: async () => { throw err; } }, spend: async () => { spent++; }, ...d.daemon });
     expect(d.states().map((s) => [s["state"], s["code"]])).toEqual([["asking", undefined], [state, code]]);
     expect(spent).toBe(0);
     expect(d.acts()).toHaveLength(0);
@@ -82,6 +81,6 @@ test("GH3 a wrong password and a declined window run nothing", async () => {
 
 test("GH4 the island's refusal lands as the act's refused state, by its own reason", async () => {
   const d = daemonOf(() => ({ status: "error", refusal: "retire-needs-hand" }));
-  await runGlassHand(ASK, { glass: { pass: async (act) => ({ pass: "p", act }) }, spend: async () => null, daemon: d.daemon });
+  await runGlassHand(ASK, { glass: { pass: async (act) => ({ pass: "p", act }) }, spend: async () => null, ...d.daemon });
   expect(d.states().at(-1)).toMatchObject({ state: "refused", code: "retire-needs-hand" });
 });

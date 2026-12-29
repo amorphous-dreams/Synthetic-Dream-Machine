@@ -1,0 +1,19 @@
+title: $:/core/ui/TiddlerFieldTemplate
+type: text/vnd.tiddlywiki
+
+<!-- This stands over the core's field line in the info panel: `creator` and `modifier` hold a face's key and draw the reader's
+     name for it (`lar.shown`); every other line stands as the core wrote it. A test pins the core body's digest
+     (a-key-reads-as-my-name). -->
+\whitespace trim
+<tr class="tc-view-field">
+<td class="tc-view-field-name">
+<$text text=<<listItem>>/>
+</td>
+<td class="tc-view-field-value">
+<%if [enlist[creator modifier]match<listItem>] %>
+<$text text={{{ [all[current]get<listItem>] :map[function[lar.shown],<currentTiddler>] }}}/>
+<%else%>
+<$view field=<<listItem>>/>
+<%endif%>
+</td>
+</tr>

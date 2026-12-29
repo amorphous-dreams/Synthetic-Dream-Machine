@@ -6,7 +6,7 @@ module-type: filteroperator
 /**
  * What a draft may ask about the page it left (`draft-fork.ts`), each from the draft's own title:
  *
- *   [<draft>lar.draft.state[]]            -> still | moved | clash | page-gone | no-fork-point | copy
+ *   [<draft>lar.draft.state[]]            -> still | moved | clash | page-gone | no-fork-point | copy | renamed
  *   [<draft>lar.draft.changed[]]          -> each field the page moved and the draft has yet to hold
  *   [<draft>lar.draft.clashes[]]          -> each field where both moved one line, or one short value
  *   [<draft>lar.draft.side:theirs[text]]  -> that field as `base`, `mine`, `theirs` or `merged` says it

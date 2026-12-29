@@ -12,6 +12,11 @@ tags: $:/tags/Stylesheet
 	color: <<colour dirty-indicator>>;
 }
 
+.lar-draft-notice .lar-draft-line-quiet {
+	color: <<colour muted-foreground>>;
+	font-size: 0.85em;
+}
+
 .lar-draft-preview {
 	max-height: 50vh;
 	overflow: auto;
@@ -25,3 +30,5 @@ tags: $:/tags/Stylesheet
 .lar-draft-choices button {
 	margin-right: 8px;
 }
+.lar-draft-others-line { text-align: right; }
+.lar-draft-others { color: <<colour muted-foreground>>; cursor: default; }

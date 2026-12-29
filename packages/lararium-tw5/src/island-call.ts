@@ -58,6 +58,7 @@ export function pageCallOf(ctx: Pick<IslandContext, "owedTitles" | "titlesRested
   cross: (subject: string, params: Readonly<Record<string, unknown>>) => Promise<GlassCallAnswer>): typeof cross {
   return async (subject, params) => {
     // TiddlyWiki tells its listeners of a change on its own next turn, and only then does the change read as owed.
+    // clockless: D — the zero timer hands the loop back once.
     await new Promise<void>((told) => { setTimeout(told, 0); });
     const owed = ctx.owedTitles?.() ?? [];
     if (owed.length > 0) await ctx.titlesRested?.(owed);

@@ -290,8 +290,11 @@ describe("a two-founder Nexus contracts across its two vaults", () => {
     expect([seated.asks, cosigned.landed?.bundle?.seat]).toEqual([[], undefined]);
     at(A);
     const landed = await runNexusContractPartial({ partial: courier(cosigned.partial), sealHome: larSealHome(), repo: A.repo, syncUrl: "ws://ford.example/ws" });
-    expect(seated.asks).toEqual([[aid, nym, "the-card"]]);
+    expect(seated.asks).toEqual([[larSealHome(), aid, nym, "the-card"]]);
     expect(landed.landed?.bundle).toMatchObject({ seat: "the keeper's answer", syncUrl: "ws://ford.example/ws" });
+    // The act reached A's board before its file came home: A lands nothing twice, and the guest still gets the bundle and the seat.
+    const home = await runNexusContractPartial({ partial: courier(cosigned.partial), sealHome: larSealHome(), repo: A.repo, syncUrl: "ws://ford.example/ws" });
+    expect([home.verdict, home.signed.length, home.landed?.bundle]).toEqual(["replay", 2, landed.landed?.bundle]);
   });
 
   test("V5 — the store door's records open, cosign and land the act, and a refusal answers by the record's name", async () => {

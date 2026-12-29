@@ -30,7 +30,7 @@ import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
 import { HOUSE_VERBS, standHouseVerbs } from "@lararium/keyhive/house-verbs";
 import { gateOf } from "@lararium/keyhive/verb-gate";
 import { standCallRoad, type CallAsker, type CallRoadPorts } from "@lararium/keyhive/wiki-call-road";
-import { faceNamesOf, houseVerifier, wikiGrants, type FaceRealms } from "@lararium/keyhive/wiki-grants";
+import { faceNamesOf, floorVerifier, houseVerifier, wikiGrants, type FaceRealms } from "@lararium/keyhive/wiki-grants";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { onRepoReach, repoReach, seatRepoReach, turnRepoReach } from "@lararium/mesh/repo-wear";
 import type { Hand } from "@lararium/mesh/session-contract";
@@ -66,8 +66,15 @@ export interface VesselCallPorts extends Pick<CallRoadPorts, "place" | "wake" | 
   readonly faceRealms?: FaceRealms;
 }
 
-/** Runs one page's call in the wiki its button stands in, as the face of that atom key, or as the place with none. `hand` as the door read it. */
-export type VesselCalls = (atomKey: string | null, wiki: string, args: Readonly<Record<string, unknown>>, at?: { readonly hand?: Hand; readonly signal?: AbortSignal }) => Promise<Record<string, unknown>>;
+/** How a door heard an ask: the hand it read, the page that asked, and the caller's leaving. */
+interface AskedAt { readonly page?: string | undefined; readonly hand?: Hand; readonly signal?: AbortSignal }
+/** What a page asks, run as the face of that atom key, or as the place with none. */
+export interface VesselCalls {
+  /** One whole call, in the wiki its button stands in. */
+  call(atomKey: string | null, wiki: string, args: Readonly<Record<string, unknown>>, at?: AskedAt): Promise<Record<string, unknown>>;
+  /** One verb, wherever it answers: a press, or a record the vessel reads for its face. */
+  run(atomKey: string | null, verb: string, args: Readonly<Record<string, unknown>>, at?: AskedAt): Promise<Record<string, unknown>>;
+}
 
 export interface VesselBindings {
   /** Stand the worn face's seat; each binding waits on it. */
@@ -158,7 +165,8 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     const stands = (key: string): boolean => siblings.has(key) || (auth.atom !== undefined && key === bareId(auth.atom.key));
     const names = faceNamesOf({ auth, siblings: () => siblings, callingFace: bindings.callingFace, faceRealms: at.faceRealms });
     const house = { ctx, auth, bindings, siblings: () => siblings, stands };
-    const verifier = auth.atom ? houseVerifier({ ...house, owns: (key, bag) => owned.get(key)?.bags.has(bag) === true }) : null;
+    const placeKey = bareId(auth.placeVerifyingKey), registered = new Set(auth.registerBags), holds = (key: string, bag: string): boolean => owned.get(key)?.bags.has(bag) === true;
+    const verifier = auth.atom ? houseVerifier({ ...house, owns: holds }) : floorVerifier((bag) => registered.has(bag) || holds(placeKey, bag));
     const recipeOf = async (slug: string) => (await effectiveRecipeOf(slug, {
       catalog: ctx.catalogUrl ? makeCatalogAccessor(repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, floor: ctx.floorUrl ? makeCatalogAccessor(repo, ctx.floorUrl) : null,
     }))?.record ?? null;
@@ -176,13 +184,16 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
       place: at.place, wake: at.wake, rest: at.rest, ...(at.standsApart ? { standsApart: at.standsApart } : {}),
     });
     stops.push(road.stop);
-    return (atomKey, wiki, args, { hand, signal } = {}) => {
+    const whoOf = (atomKey: string | null, { hand, page }: AskedAt): CallAsker => {
       const presenter = `0x${bareId(atomKey ?? auth.placeVerifyingKey)}`, face = atomKey === null ? null : bindings.callingFace({ presenter });
-      const who: CallAsker = {
-        presenter, ...(hand ? { asker: hand } : {}), ...(face?.personaKel?.prefix ? { lineage: face.personaKel.prefix } : {}),
+      return {
+        presenter, ...(hand ? { asker: hand } : {}), ...(page === undefined ? {} : { page }), ...(face?.personaKel?.prefix ? { lineage: face.personaKel.prefix } : {}),
         ...(typeof face?.handleIndex === "number" ? { worn: { ordinal: face.handleIndex, presenter, ...(face.personaGroupId ? { group: face.personaGroupId } : {}) } } : {}),
       };
-      return road.call(who, wiki, args, signal);
+    };
+    return {
+      call: (atomKey, wiki, args, at = {}) => road.call(whoOf(atomKey, at), wiki, args, at.signal),
+      run: (atomKey, verb, args, at = {}) => road.run(whoOf(atomKey, at), verb, args, at.signal),
     };
   };
 

@@ -22,7 +22,7 @@ type: text/vnd.tiddlywiki
 
      lar-mark-pencil — A SECTION'S WAY TO ITS DRAFT, beside its mark: a page's own title bar carries the core's pencil, and a
      section drawn in place has no title bar. A press makes the section's draft and leaves the river alone: the section then draws its editor in place
-     (templates/ahu/html, templates/ahu/edit). Where drafts wait on the section or on its page (`draft.of`), the pencil takes the
+     (templates/ahu/html, templates/ahu/edit). Where this person's drafts wait on the section or on its page (`draft.of`, `lar.draft.mine`), the pencil takes the
      palette's dirty colour and its words count them. `listed` answers from the wiki's cached
      listing of `draft.of`, so the sections of a page share one reading of the store.
      Inside a wiki drawn beside the face (`lar-wiki`) the pencil links to the section, since that scope keeps a story of its own.
@@ -78,10 +78,10 @@ type: text/vnd.tiddlywiki
 \procedure lar-mark-pencil(edits:"")
 \whitespace trim
 <$let _page={{{ [<edits>split[#]first[]] }}}>
-<$let _waiting={{{ [<edits>listed[draft.of]] [<_page>listed[draft.of]] +[count[]] }}}>
+<$let _waiting={{{ [<edits>listed[draft.of]] [<_page>listed[draft.of]] +[lar.draft.mine[]count[]] }}}>
 <$let _class={{{ [<_waiting>match[0]then[tc-btn-invisible lar-mark-pencil]] ~[[tc-btn-invisible lar-mark-pencil lar-mark-waiting]] }}}
 	_count={{{ [<_waiting>match[0]then{$:/language/Buttons/Edit/Hint}] ~[<_waiting>match[1]then[1 draft waits on these words]] ~[<_waiting>addsuffix[ drafts wait on these words]] }}}
-	_note={{{ [<edits>listed[draft.of]] [<_page>listed[draft.of]] :map[lar.notice.words<currentTiddler>] +[!is[blank]first[]] }}}>
+	_note={{{ [<edits>listed[draft.of]] [<_page>listed[draft.of]] +[lar.draft.mine[]] :map[lar.notice.words<currentTiddler>] +[!is[blank]first[]] }}}>
 <$let _says={{{ [<_count>] [<_note>!is[blank]addprefix[; ]] +[join[]] }}}>
 <%if [<tv-config-static>match[yes]] %>
 <%elseif [<lar-wiki>!is[blank]] %>

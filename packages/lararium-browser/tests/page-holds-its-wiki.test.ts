@@ -74,7 +74,7 @@ async function stand() {
   if (!verdict.ok) throw new Error(`${verdict.refusal}: ${verdict.detail}`);
   const pool = new BrowserVesselIslandPool({ mainRepo: repo, docBooks: { bagOf: () => null, vesselOnly: () => false }, resolvePluginCids: async () => ({ ok: true, pluginCids: [] }) });
   const { port1, port2 } = new MessageChannel();
-  const mounting = pool.mountSurface({ sessionId: "tab-1", generation: 0, surfaceId: "page", recipe: verdict.recipe, body: pageIslandBody(port1) });
+  const mounting = pool.mountSurface({ sessionId: "tab-1", generation: 0, surfaceId: "page", recipe: verdict.recipe, body: pageIslandBody(port1, repo) });
   const island = await standPageIsland({ port: port2, ownPreloads: [{ title: "$:/page/own", text: "the page's own" }] });
   return { island, key: await mounting, working, canon, pool };
 }

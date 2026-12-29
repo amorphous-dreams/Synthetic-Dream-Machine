@@ -373,7 +373,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     /** The island's half of the ask, over the vessel's one answerer. */
     let hear: (msg: unknown) => void = () => {}, seq = 0;
     const answers = new Map<string, (msg: { result?: Record<string, unknown>; refusal?: string }) => void>();
-    const deaf = answerWikiIslandAsks({ post: (msg) => answers.get((msg as { requestId: string }).requestId)?.(msg as never), listen: (cb) => { hear = cb; return () => {}; } }, repo);
+    const unhear = answerWikiIslandAsks({ post: (msg) => answers.get((msg as { requestId: string }).requestId)?.(msg as never), listen: (cb) => { hear = cb; return () => {}; } }, repo);
     const ask = (call: string, verb: string, args: Record<string, unknown>) => new Promise<{ result?: Record<string, unknown>; refusal?: string }>((done) => {
       const requestId = `ask-${++seq}`; answers.set(requestId, done); hear({ type: "wiki:call-ask", requestId, call, verb, args });
     });
@@ -383,7 +383,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
       named = grant.ask!.call!;
       return { list: await ask(named, "share-list", {}), herm: await ask(named, "tiddler-get", { recipe: "herm", title: "x" }), self: await ask(named, "call", {}), visit: await ask(named, "tiddler-get", { title: "x", target: "elsewhere" }) };
     };
-    const answer = await calls(key, "", { verb: "list", params: {} }, { hand: "cli" });
+    const answer = await calls.call(key, "", { verb: "list", params: {} }, { hand: "cli" });
     // The grant opens the face's own daemon wiki, which no catalog names.
     expect(placed[0]).toMatchObject({ verb: "call", requestedBy: `0x${key}`, asker: "cli", grant: { wiki: "daemon", face: { group: ceremony.personaGroupId } } });
     expect(answer).toMatchObject({ list: { result: { shares: [] } }, herm: { result: { ran: "tiddler-get" } }, self: { refusal: "call-nested" }, visit: { result: { rested: "tiddler-get" } } });
@@ -394,9 +394,15 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect((await ask(named, "share-list", {})).refusal, "the call ended, and its name with it").toBe("call-closed");
     expect((await ask("never-placed", "share-list", {})).refusal).toBe("call-closed");
     inside = async ({ grant }) => { turnRepoReach(repo, key); return { late: await ask(grant.ask!.call!, "share-list", {}) }; };
-    expect(await calls(key, "", {}), "the face's reach turned while its call ran").toMatchObject({ late: { refusal: "wiki-grant-stale" } });
+    expect(await calls.call(key, "", {}), "the face's reach turned while its call ran").toMatchObject({ late: { refusal: "wiki-grant-stale" } });
     expect(house).toHaveLength(1);
-    deaf(); vessel.stop(); rig.shut();
+
+    // A PRESS takes the same road with no call around it: the house's own verb runs here, a record's read in the wiki that holds it.
+    expect(await calls.run(key, "share-list", {})).toEqual({ shares: [] });
+    expect(await calls.run(key, "tiddler-get", { recipe: "default", title: "x" })).toEqual({ ran: "tiddler-get" });
+    expect(placed.at(-1)).toMatchObject({ grant: { wiki: "daemon", face: { group: ceremony.personaGroupId } } });
+    await expect(calls.run("ab".repeat(32), "tiddler-get", { title: "x" }), "a face this house never lit").rejects.toMatchObject({ reason: "content-mounted-only" });
+    unhear(); vessel.stop(); rig.shut();
   });
 
   test.each(PLACES)("bound at %s, retire-wiki takes the wiki's island down and drops its kept spec through the daemon's own hook", async (_at, place) => {

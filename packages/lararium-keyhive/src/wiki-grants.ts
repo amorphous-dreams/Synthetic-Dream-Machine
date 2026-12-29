@@ -16,6 +16,7 @@ import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import type { IslandMsg_Manifest, JoinedFaceAuth, WikiGrant } from "@lararium/mesh/island-protocol";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { editsCanon, isHouseCanonBag, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
+import { isVesselGround } from "@lararium/mesh/register-bags";
 import { repoReach } from "@lararium/mesh/repo-wear";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, hatWikiId, isPlaceWiki, recipeFromRecord } from "@lararium/mesh/wiki-recipe";
@@ -23,7 +24,7 @@ import { bareId } from "./bare-id.js";
 import type { BindingContext, FaceBindings } from "./face-bindings.js";
 import { hiveVerifier } from "./hive-verifier.js";
 import { withKahuReach } from "./kahu-reach-source.js";
-import { placeHeldVerifier } from "./place-held-verifier.js";
+import { PLACE_HELD_BAGS, placeHeldVerifier } from "./place-held-verifier.js";
 
 type DaemonAuth = NonNullable<IslandMsg_Manifest["daemonAuth"]>;
 
@@ -49,6 +50,15 @@ export interface HouseVerifierPorts extends LitHouse {
   /** Whether a wiki of the worn face had its layers laid by another hand than `bindings`. */
   readonly laid?: (slug: string) => boolean;
 }
+
+/**
+ * THE VERIFIER OF A HOUSE WITH NO FACE. Nobody holds a seat to answer from, so the place acts on its own ground: a verb the vessel's own
+ * channel took clears on a bag this vessel named (`owns`) and on a working layer the place holds. Every other ask answers `waking-floor`.
+ */
+export const floorVerifier = (owns: (bag: string) => boolean): CapabilityVerifier => ({
+  verify: async ({ bagUrl, channel }) => channel === "local" && (owns(bagUrl) || isVesselGround(bagUrl) || PLACE_HELD_BAGS.has(bagUrl))
+    ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
+});
 
 /**
  * THE VERIFIER OF A HOUSE WITH A FACE. The herm's working layer rests in the place's own floor document, so no face owns it: a face lit

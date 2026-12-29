@@ -15,7 +15,8 @@
  * never weighs a disk byte. It reads canon under each working copy before and after the gate ran.
  */
 
-import { basesEqual, canonOfWorkingLayer, overrideBaseOf } from "@lararium/mesh/override-base";
+import { STAMP_FIELDS } from "@lararium/mesh/field-form";
+import { basesEqual, canonOfWorkingLayer, isWorkingLayerBag, overrideBaseOf } from "@lararium/mesh/override-base";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { isEffectRecordUri } from "@lararium/mesh/effect-record";
 import { carrierHashOf } from "@lararium/mesh/carrier-form";
@@ -32,6 +33,9 @@ export interface FresherCanon {
   readonly canonHash: string | null;
 }
 
+/** The base of a copy a person kept after canon let the page go: it holds while canon stays without one. */
+export const NOTHING_BENEATH = "none";
+
 const live = (r: LarTiddlerRecord | null | undefined): r is LarTiddlerRecord => r !== null && r !== undefined && r.meta?.deleted !== true;
 const carrierOf = (r: LarTiddlerRecord | null | undefined): string | null => (live(r) ? carrierHashOf(r.tiddler) : null);
 
@@ -40,7 +44,7 @@ export function fresherThanBase(bag: string, working: string, title: string, cop
   const base = overrideBaseOf(copy);
   if (base === null) return null;
   const canonHash = carrierOf(canon);
-  return basesEqual(canonHash, base) ? null : { bag, working, title, base, canonHash };
+  return basesEqual(canonHash, base) || (canonHash === null && base === NOTHING_BENEATH) ? null : { bag, working, title, base, canonHash };
 }
 
 /** The live non-ledger titles a working layer holds, with their records. */
@@ -90,7 +94,11 @@ export interface FresherWord extends FresherCanon {
 }
 
 /** What a wiki answers of one title's working copy; undefined where canon still says the copy's base, or no copy lies over canon. */
-export type FresherOf = (title: string) => FresherWord | undefined;
+export interface FresherOf {
+  (title: string): FresherWord | undefined;
+  /** The record that stands beneath the copy, and the copy; null where a layer holds none. */
+  records(word: FresherWord): { readonly beneath: LarTiddlerRecord | null; readonly copy: LarTiddlerRecord | null };
+}
 
 /**
  * ASKED OF THE LAYERS AS THEY STAND: does this title's working copy shadow a fresher canon record? It reads the two layers and writes nothing.
@@ -98,6 +106,9 @@ export type FresherOf = (title: string) => FresherWord | undefined;
  * A COPY THAT NAMES NO BASE can never raise the fresher warning, and its true base cannot be recovered after the fact (a door wrote it
  * straight into the layer, or a carry brought it so). Where its bytes differ from live canon it reads `base-unknown`, for a person to
  * review. A copy equal to canon and a working-only title stay out.
+ *
+ * WHAT LIES BENEATH READS AS THE WRITER READ IT (`CompositeStore`, the fork remembers its base): the first record under the copy, in
+ * whichever layer. The herm and the daemon lay several canon bags under one working layer, so no layer's name says where canon rests.
  */
 export function fresherOfLayers(layers: Pick<CompositeStore, "storeForBag" | "layerIds">): FresherOf {
   type Now = { readNow?(title: string): { record: LarTiddlerRecord | null } };
@@ -105,14 +116,23 @@ export function fresherOfLayers(layers: Pick<CompositeStore, "storeForBag" | "la
     const store = layers.storeForBag(bag) as Now | null;
     return store === null ? null : store.readNow?.(title).record;
   };
-  return (title) => {
+  /** The first record under `working`; undefined where a layer on the way cannot answer. */
+  const under = (working: string, title: string): { readonly bag: string; readonly record: LarTiddlerRecord | null } | undefined => {
+    const ids = layers.layerIds;
+    for (let at = ids.indexOf(working) - 1; at >= 0; at--) {
+      const record = now(ids[at]!, title);
+      if (record === undefined) return undefined;
+      if (record !== null) return { bag: ids[at]!, record: live(record) ? record : null };
+    }
+    return { bag: canonOfWorkingLayer(working) ?? working, record: null };
+  };
+  const of = (title: string): FresherWord | undefined => {
     if (isEffectRecordUri(title)) return undefined;
     for (const working of layers.layerIds) {
-      const bag = canonOfWorkingLayer(working);
-      if (bag === null || !layers.layerIds.includes(bag)) continue;
+      if (!isWorkingLayerBag(working)) continue;
       const copy = now(working, title);
       if (copy !== undefined && !live(copy)) continue;
-      const canon = copy === undefined ? undefined : now(bag, title);
+      const beneath = copy === undefined ? undefined : under(working, title), bag = beneath?.bag ?? canonOfWorkingLayer(working) ?? working, canon = beneath?.record;
       if (copy === undefined || canon === undefined) return { bag, working, title, base: null, canonHash: null, state: "unread" };
       const fresher = fresherThanBase(bag, working, title, copy, canon);
       if (fresher !== null) return { ...fresher, state: "fresher" };
@@ -122,6 +142,13 @@ export function fresherOfLayers(layers: Pick<CompositeStore, "storeForBag" | "la
     }
     return undefined;
   };
+  return Object.assign(of, { records: ({ bag, working, title }: FresherWord) => ({ beneath: bag === working ? null : now(bag, title) ?? null, copy: now(working, title) ?? null }) });
+}
+
+/** The fields canon and the copy say apart, the stamps of who wrote and when left out. */
+export function partedFields(beneath: LarTiddlerRecord | null, copy: LarTiddlerRecord | null): string[] {
+  const [a, b] = [beneath, copy].map((record) => (live(record) ? record.tiddler : {}) as Record<string, unknown>) as [Record<string, unknown>, Record<string, unknown>];
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((name) => name !== "title" && !STAMP_FIELDS.has(name) && JSON.stringify(a[name] ?? "") !== JSON.stringify(b[name] ?? "")).sort();
 }
 
 /** Seat the answer on the wiki its layers feed; the returned hand takes away this answer alone. */

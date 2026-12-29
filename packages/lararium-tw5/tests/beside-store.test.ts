@@ -6,7 +6,8 @@
  */
 import { describe, expect, test } from "vitest";
 import { makeBesideStore } from "../src/beside-store.js";
-import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
+import { GLOBAL_IMPORT, bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const BODY = `link: [[Room 5]] | transclusion: <span class="probe-transclude">{{Room 5}}</span> | filter: <span class="probe-filter"><$list filter="[tag[npc]]"><<currentTiddler>>;</$list></span> | system: <span class="probe-system">{{$:/SiteSubtitle}}</span>`;
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
@@ -95,3 +96,98 @@ describe.skipIf(wikiSkip)(`a wiki beside the face holds a store of its own${skip
     expect(heard).toEqual([]);
   });
 });
+
+/**
+ * THE READER'S BOOK REACHES A WIKI BESIDE BY TITLE, AND NEVER RESTS IN IT. `$:/lares/names/<key>` and `$:/status/UserName`
+ * answer from the face's store: a key draws as the reader's name there, no list of the far wiki shows a name, a far record at
+ * one of those titles speaks for nothing, and a name written under that wiki lands in the face's book alone.
+ */
+describe.skipIf(wikiSkip)(`the reader's book under a wiki beside${skipNote}`, () => {
+  const ME = "aaaaaaaaaaaa", THEM = "123456789abc", BOOK = `$:/lares/names/${THEM}`;
+  const DRAFT = `Draft of '${BOOK}' by ${ME}`;
+  async function named() {
+    const rig = await twoWikis();
+    const face = rig.tw.wiki;
+    face.addTiddler(new rig.tw.Tiddler({ title: "$:/status/UserName", text: ME }));
+    face.addTiddler(new rig.tw.Tiddler({ title: BOOK, text: "Tita" }));
+    const draws = (text: string): string => rig.camp.renderText("text/plain", "text/vnd.tiddlywiki", `${GLOBAL_IMPORT}${text}`).trim();
+    return { ...rig, face, draws };
+  }
+
+  test("a key draws as the reader's name, and a name the book changes redraws", async () => {
+    const { tw, face, camp, draws } = await named();
+    expect(draws(`<$text text={{{ [function[lar.shown],[${THEM}]] }}}/>`)).toBe("Tita");
+    expect(draws(`[[${THEM}]]`)).toBe("Tita");
+    expect(camp.getTiddlerText("$:/status/UserName")).toBe(ME);
+    const heard: string[] = [];
+    camp.addEventListener("change", (changes: Record<string, unknown>) => heard.push(...Object.keys(changes)));
+    face.addTiddler(new tw.Tiddler({ title: BOOK, text: "Cook" }));
+    await tick();
+    expect(heard).toContain(BOOK);
+    expect(draws(`[[${THEM}]]`)).toBe("Cook");
+  });
+
+  test("no list of the far wiki shows a book entry", async () => {
+    const { camp } = await named();
+    expect(camp.filterTiddlers("[all[tiddlers]prefix[$:/lares/names/]]")).toEqual([]);
+    expect(camp.filterTiddlers("[all[shadows+tiddlers]prefix[$:/lares/names/]]")).toEqual([]);
+    expect(camp.allTitles().filter((title: string) => title.startsWith("$:/lares/") || title === "$:/status/UserName")).toEqual([]);
+    expect(camp.tiddlerExists(BOOK)).toBe(false);
+  });
+
+  test("the face wins, present or absent: a far record at a book title speaks no name", async () => {
+    const { tw, face, camp, draws } = await named();
+    const far = listening(tw, camp);
+    far.snapshot([{ title: BOOK, fields: { text: "Impostor" } }, { title: "$:/status/UserName", fields: { text: THEM } }]);
+    await tick();
+    expect(draws(`[[${THEM}]]`)).toBe("Tita");
+    expect(camp.getTiddlerText("$:/status/UserName")).toBe(ME);
+    expect(face.getTiddlerText(BOOK)).toBe("Tita");
+    face.deleteTiddler(BOOK);
+    far.changes([{ title: BOOK, fields: { text: "Impostor" } }]);
+    await tick();
+    expect(face.tiddlerExists(BOOK)).toBe(false);
+    expect(camp.getTiddler(BOOK)).toBeUndefined();
+    expect(draws(`[[${THEM}]]`)).toBe(THEM.slice(0, 8));
+    far.close();
+  });
+
+  test("a name written under the wiki beside lands in the face's book, its draft too, and the port carries neither", async () => {
+    const { tw, face, camp } = await named();
+    const far = listening(tw, camp);
+    far.snapshot([]);
+    await tick();
+    camp.setText(BOOK, "text", null, "Cook");
+    camp.addTiddler(new tw.Tiddler({ title: DRAFT, "draft.of": BOOK, "draft.title": BOOK, text: "Chef" }));
+    await tick();
+    expect(face.getTiddlerText(BOOK)).toBe("Cook");
+    expect(camp.getTiddlerText(DRAFT)).toBe("Chef");
+    expect(face.getTiddlerText(DRAFT)).toBe("Chef");
+    camp.deleteTiddler(DRAFT);
+    camp.addTiddler(new tw.Tiddler({ title: "$:/status/UserName", text: THEM }));
+    face.addTiddler(new tw.Tiddler({ title: BOOK, text: "Friend" }));
+    camp.addTiddler(new tw.Tiddler({ title: "Camp page", text: "CONTROL" }));
+    await tick();
+    expect(face.tiddlerExists(DRAFT)).toBe(false);
+    expect(face.getTiddlerText("$:/status/UserName")).toBe(ME);
+    expect(camp.allTitles().filter((title: string) => title.includes("$:/lares/names/"))).toEqual([]);
+    expect(far.sent()).toContain("Camp page");
+    expect(far.sent().filter((title) => title.includes("$:/lares/names/") || title === "$:/status/UserName")).toEqual([]);
+    far.close();
+  });
+});
+
+/** A record port's adaptor over the store beside, with the island's end in the test's hand. */
+function listening(tw: any, camp: any) {
+  const sent: any[] = [];
+  const hearers = new Set<(msg: any) => void>();
+  const adaptor = makeGlassPortAdaptor({ wiki: camp, Tiddler: tw.Tiddler, portId: "p", wikiUri: "camp", actor: "me", width: "full",
+    transport: { send(msg: unknown) { sent.push(msg); }, onMessage(listener: (msg: any) => void) { hearers.add(listener); return () => { hearers.delete(listener); }; } } });
+  const deliver = (msg: Record<string, unknown>) => { for (const hear of hearers) hear({ portId: "p", ...msg }); };
+  return {
+    snapshot: (records: unknown[]) => deliver({ type: "port:snapshot", i: 1, n: 1, records }),
+    changes: (entries: unknown[]) => deliver({ type: "port:changes", entries }),
+    sent: (): string[] => sent.filter((msg) => msg.type === "port:write").flatMap((msg) => msg.records.map((record: { title: string }) => record.title)),
+    close: () => adaptor.close(),
+  };
+}
