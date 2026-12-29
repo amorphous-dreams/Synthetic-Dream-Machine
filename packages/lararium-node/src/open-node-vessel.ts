@@ -273,7 +273,7 @@ import type { SessionSignDoor } from "@lararium/mesh/capability-record";
 import type { SparseFormVector } from "@lararium/mesh/worldline-trajectory";
 import type { FederationPosture, NexusMembership } from "@lararium/mesh/federation-gate";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
-import { petnameInSelves, selvesRecordOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
+import { petnameEverHeld, petnameInSelves, selvesRecordOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, } from "./vessel-private.js";
 import { makeAntigenRingHolder } from "./antigen-ring.js";
 import { makePersonaKelRingHolder, carryPersonaKelUpTheGradient, personaKelIslandOf } from "./persona-kel-ring.js";
@@ -2517,8 +2517,15 @@ async function prepareNodeBootOn(
    */
   const shareName = async (handleIndex: number): Promise<void> => {
     if (!await loadPersonaGroupRootVerifyingKey(handleIndex)) return;
-    const petname = await (await makeNodePersonaPetnameStore()).get(handleIndex), plane = selvesPlane();
-    if (petname && plane && await plane.restOf(handleIndex) === "sealed") await plane.write(handleIndex, "petname", petname, { fill: true });
+    const petname = await (await makeNodePersonaPetnameStore()).get(handleIndex), group = (await loadIdentityAnchors(handleIndex))?.personaGroupId;
+    // Most lights find the name there already, and that answer comes from rest: an open record would outstay the face.
+    if (!petname || group === undefined || petnameEverHeld(await docAtRest(repo, selvesRecordOf(group).url))) return;
+    const plane = selvesPlane(), id = documentIdOfUrl(selvesRecordOf(group).url)!;
+    if (!plane || await plane.restOf(handleIndex) !== "sealed") return;
+    await plane.write(handleIndex, "petname", petname, { fill: true });
+    if (group === hats.worn()?.group) return;   // the worn face's record leaves with its hat
+    if (personaSelves === plane) personaSelves = null;
+    await leaveDocuments([id]);
   };
   const sharesName = (handleIndex: number): void => { void shareName(handleIndex).catch((e: unknown) => console.warn(`[faces] the name of ${faceWho(handleIndex)} rests on this device alone: ${e instanceof Error ? e.message : String(e)}`)); };
   let selvesCatalogEntry: ((record: SelvesRecordRef) => void) | null = null;   // each record's entry in its own face's catalog
