@@ -112,7 +112,7 @@ test("W1 two tabs stand under two faces, and each writes in its own daemon wiki"
   await one.evaluate((face) => sessionStorage.setItem("lares:tab-face", face), gecko); await one.reload(); await stood(one);
   two = await open();
   await two.goto(baseUrl); await stood(two);
-  assert.ok((await two.evaluate(() => (window as unknown as Tw).heard!)).length > 0, "CONTROL: the page's ear hears its vessel");
+  assert.ok((await two.evaluate(() => (window as unknown as Tw).heard!)).length > 0, "CONTROL: the page hears its vessel");
   if ((await worn(two)) !== newt) { await two.evaluate((face) => sessionStorage.setItem("lares:tab-face", face), newt); await two.reload(); await stood(two); }
   assert.deepEqual([await worn(one), await worn(two)], [gecko, newt]);
   assert.deepEqual([await one.evaluate(() => (window as unknown as Tw).lares.here), await two.evaluate(() => (window as unknown as Tw).lares.here)], ["daemon", "daemon"]);

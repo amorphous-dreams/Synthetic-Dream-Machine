@@ -75,6 +75,7 @@ export const BROWSER_LIT = Object.freeze([
   "tests/vessel-face-holds.test.ts",
   "tests/vessel-face-fences.test.ts",
   "tests/vessel-face-records.test.ts",
+  "tests/browser-two-faces-approvals.test.ts",
   "tests/browser-two-faces-visit.test.ts",
   // only a keeper holds the keys, and no secret rests in the clear
   "tests/browser-keeper-worker.test.ts",
