@@ -36,7 +36,7 @@ export type WikiGrantAsk = Pick<VerbContext, "presenter" | "cap" | "local" | "wo
 
 export interface WikiGrantInput extends Pick<VerbContext, "asker"> {
   readonly ground: WikiGround;
-  /** The unworn hat whose own daemon wiki the grant opens; its island alone serves under it. */
+  /** The unseated hat whose own wiki the grant opens; that hat's island alone serves under it. */
   readonly hat?: string;
   /** The place's key, and the daemon's own answers where no worn face speaks: a bag a face holds answers no here. */
   readonly place: { readonly key: string; readonly cap: Cap };
@@ -79,7 +79,7 @@ async function faceLayer(face: WikiGrantFaceInput, wiki: string, stack: readonly
 }
 
 /** The island a grant runs in, by the id its pool holds it under: a hat's own, or the wiki's. */
-export const islandOfGrant = ({ wiki, hat }: Pick<WikiGrant, "wiki" | "hat">): string => (hat === undefined ? wiki : hatWikiId(hat));
+export const islandOfGrant = ({ wiki, hat }: Pick<WikiGrant, "wiki" | "hat">): string => (hat === undefined ? wiki : hatWikiId(hat, wiki));
 
 /** The grant for one asker in one wiki: the place's reach over the wiki's stack, and above it the worn face's. */
 export async function wikiGrantOf(input: WikiGrantInput): Promise<WikiGrant> {

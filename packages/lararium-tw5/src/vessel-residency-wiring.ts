@@ -39,7 +39,7 @@ import { grantedReads, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
 import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "./wiki-grant.js";
 import type { HermLayers } from "@lararium/mesh/herm-layers";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatSlugOf, hatWikiId, isHermWiki, slugFromUri, wikiBagUri, type HatMount } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { deriveWikiRecipe } from "@lararium/mesh/surface-recipe-door";
@@ -112,6 +112,8 @@ export interface VesselResidencyConfig {
    * teaches the pool nothing. A consult that throws refuses too. Absent, no document reads as private here.
    */
   wikiDocRefused?: (wikiUrl: string) => string | null;
+  /** The folders an unseated hat's island writes for a wiki beside its daemon wiki. Absent, it writes none. */
+  hatMirrors?: (keyId: string, recipe: { readonly slug: string; readonly writeSlot?: "personal"; readonly seatSlug?: string }) => HatMount["diskMirrors"];
   /** Hear of a wiki another face handed over before it mounts, so the host gives its folders their place. */
   wikiHanded?: (wiki: HandedWiki) => void;
   /**
@@ -235,7 +237,10 @@ export function makeVesselResidency(
           hermHoldsEdits ??= recorded;
           return layers;
         }
-        return (joined ?? await core).resolveBinding(fingerprint, trace, slug);
+        const bound = await (joined ?? await core).resolveBinding(fingerprint, trace, slug), keyId = hatOfWikiId(slug), of = hatSlugOf(slug);
+        if (!bound.hat?.named || keyId === null || of === null) return bound;
+        const diskMirrors = config.hatMirrors?.(keyId, { slug: of, ...(bound.writeSlot ? { writeSlot: bound.writeSlot } : {}), ...(bound.hat.named.seatSlug ? { seatSlug: bound.hat.named.seatSlug } : {}) });
+        return { ...bound, hat: { ...bound.hat, ...(diskMirrors?.length ? { diskMirrors } : {}) } };
       },
     };
     /** Hear the daemon on one of its shores: now where it has joined, else the moment it joins. */
@@ -270,7 +275,7 @@ export function makeVesselResidency(
     const litHats = new Set<string>();
     const darkHat = (wikiId: string): { ok: false; cause: "no-read-grant"; detail: string } | null => {
       const hat = hatOfWikiId(wikiId);
-      return hat === null || litHats.has(wikiId) ? null : { ok: false, cause: "no-read-grant", detail: "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here" };
+      return hat === null || litHats.has(hatWikiId(hat)) ? null : { ok: false, cause: "no-read-grant", detail: "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here" };
     };
     /** Which wikis no face's layers stand to bind, between one wear and the next: every one, then all but the herm. */
     let turning: "all" | "but-herm" | null = null;
@@ -281,8 +286,11 @@ export function makeVesselResidency(
       const dark = shut(wikiId);
       if (dark) return dark;
       const hat = hatOfWikiId(wikiId);
-      const slug = hat !== null ? DAEMON_WIKI_SLUG : slugFromUri(wikiId);
-      const { wikiUrl, derived } = await recipeOfSlug(slug, hat !== null);
+      const slug = hatSlugOf(wikiId) ?? slugFromUri(wikiId);
+      // A hat's named wiki reads its record and its canon off that hat's own catalog, which the daemon names with its layers.
+      const { wikiUrl, derived } = hat !== null && slug !== DAEMON_WIKI_SLUG
+        ? { wikiUrl: floorCanonAddress(wikiBagUri(slug)), derived: { ok: true as const, recipe: { wikiSlug: slug } } }
+        : await recipeOfSlug(slug, hat !== null);
       if (!derived.ok) return derived;
       if (!wikiUrl) return { ok: false, cause: "no-such-bag", detail: wikiBagUri(slug) };
       if (config.wikiDocRefused) {
@@ -299,6 +307,8 @@ export function makeVesselResidency(
         catalogUrl:   catalogHandle.url,
         ...(config.floorJudgeSlugs?.includes(slug) ? { floorJudge: true as const } : {}),
       });
+      const named = spec.grants.wikiUrl;
+      if (hat !== null && named && config.wikiDocRefused?.(named)) return { ok: false, cause: "no-read-grant", detail: `${wikiBagUri(slug)} names a document this vessel keeps for itself` };
       return { ok: true, spec };
     };
 
@@ -430,6 +440,10 @@ export function makeVesselResidency(
         // The cap may have called its place in before the hold stood.
         if (!pool.has(slug)) await wake();
         if (leavesState(verb.verb, verb.args)) residency.keepMemory(slug);
+        // WHERE TWO FACES STAND IN ONE WORKING LAYER, the seated face's island writes its folder: it wakes beside the hat's, and its sync carries
+        // the words to the disk.
+        const twin = hatOfWikiId(slug) === null ? undefined : pool.keptSpec(slug)?.hat?.seatSlug;
+        if (twin !== undefined && !grantedReads(verb.verb, verb.args)) void wikiActivation.ensureActive(twin).catch(() => {});
         return await pool.placeWikiVerb(slug, { ...verb, held: verb.verb === "filter-watch", reads: grantedReads(verb.verb, verb.args) }, undefined, signal);
       } finally {
         const others = inside.get(slug)! - 1;
@@ -481,8 +495,12 @@ export function makeVesselResidency(
         return inHatTurn(id, async () => {
           try {
             residency.dropLit(`hat:${keyId}`);
-            await wikiActivation.wikiLeft(id);
-            await residency.cool(id, "reclaimed");
+            // Every wiki of the hat leaves with its daemon wiki, each island's last saves settled first.
+            await Promise.all([id, ...pool.keptWikis().filter((one) => one !== id && hatOfWikiId(one) === keyId)].map(async (one) => {
+              residency.dropLit(door(one));
+              await wikiActivation.wikiLeft(one);
+              await residency.cool(one, "reclaimed");
+            }));
           } finally { closing.delete(id); }
         });
       },

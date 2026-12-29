@@ -166,7 +166,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     for (;;) {
       const worn = wornOf();
       if (worn === null || worn === mountOf()) return null;
-      const reach = wornReachOf(verb, args);
+      const reach = wornReachOf(verb, args, opts.wornCarries);
       if (reach === "place") return null;
       if (reach === "own") {
         await lightSettled(worn);
@@ -373,7 +373,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     if (opCode !== null && state.unattested) return sessionRefuse(sock, "hand-unattested", requestId);
     if (opts.unattendedIngest && (state.supply.profile === "seat" || state.unattested)) frame["args"] = opts.unattendedIngest(frame["verb"], frame["args"]) as Record<string, unknown>;
     // A SESSION OF THE WORN FACE BRINGS THE SEAT for an act only the seated hat carries; any other face's session keeps its own lane.
-    if (state.supply.ordinal === wornOf() && state.supply.ordinal !== mountOf() && opts.seatWorn && wornReachOf(frame["verb"], frame["args"] as Record<string, unknown>) === "seat") {
+    if (state.supply.ordinal === wornOf() && state.supply.ordinal !== mountOf() && opts.seatWorn && wornReachOf(frame["verb"], frame["args"] as Record<string, unknown>, opts.wornCarries) === "seat") {
       try { await opts.seatWorn(actWord(frame["verb"], frame["args"] as Record<string, unknown>)); }
       catch (error) { return sessionRefuse(sock, "face-not-seated", requestId, error instanceof Error ? error.message : String(error)); }
       if (await anchorLeft(sock, state, requestId) || !state.supply) return;

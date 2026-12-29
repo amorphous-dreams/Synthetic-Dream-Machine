@@ -4,10 +4,11 @@
  * The daemon island stands seated under one hat, and every other lit hat keeps an island of its own. A wear moves the pointer alone, so
  * the worn hat may stand beside the seat. A call that names no face acts as the worn face, by one of three roads:
  *
- *   own    the worn hat answers in its own daemon wiki, as a session of that face would: nothing closes
+ *   own    the worn hat answers in a wiki of its own (its daemon wiki, or another the vessel says it `carries`), as a session of that face
+ *          would: nothing closes
  *   place  the call reads or tends the vessel itself and touches no face's words, so whoever sits there answers it alike
- *   seat   the act needs what the seated hat alone holds (its named wikis, its catalog, its realm's boards): the seat follows the
- *          pointer first, and only then does the act run
+ *   seat   the act needs what the seated hat alone holds (a wiki beside the checkout, its catalog's writes, its realm's boards): the seat
+ *          follows the pointer first, and only then does the act run
  *
  * A CALL NOBODY PLACED HERE TAKES THE SEAT. That road costs a turn of the hat, and it never lands one face's words in another's wiki.
  * DAM: pure; no clock, no IO.
@@ -21,7 +22,7 @@ import { DAEMON_WIKI_SLUG, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 
 export type WornReach = "own" | "place" | "seat";
 
-/** The verbs that run in a lit hat's own daemon wiki, each on its own island. */
+/** The verbs that run in a lit hat's own wikis, each on its own island. */
 const OWN_WIKI: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast", "msg"]);
 /** The verbs any face runs alike: the calendar, the realm's lease clock and the vessel's own readings. */
 const OF_THE_PLACE: ReadonlySet<string> = new Set([
@@ -30,14 +31,15 @@ const OF_THE_PLACE: ReadonlySet<string> = new Set([
 /** The params whose value may name another place. */
 const NAMES_A_PLACE = ["title", "to", "uri"] as const;
 
-/** Whether a wiki word names the hat's own daemon wiki, or one every face shares. */
-const nearby = (slug: string | null): boolean => slug === null || slug === "" || slug === "default" || slug === DAEMON_WIKI_SLUG || isPlaceWiki(slug);
+/** Whether a wiki word names the hat's own daemon wiki, one every face shares, or one the vessel says the hat carries. */
+const nearbyTo = (carries: (slug: string) => boolean) => (slug: string | null): boolean => slug !== null && carries(slug) || slug === null || slug === "" || slug === "default" || slug === DAEMON_WIKI_SLUG || isPlaceWiki(slug);
 
 /** Whether a call only reads which carrier its words name (`bind`), and runs no verb. */
 export const bindsAlone = (verb: string, args: Readonly<Record<string, unknown>> | undefined): boolean => verb === "call" && args?.["bind"] === true;
 
 /** The road a call that names no face takes, read off its verb and the places its params name. */
-export function wornReachOf(verb: string, args: Readonly<Record<string, unknown>> | undefined): WornReach {
+export function wornReachOf(verb: string, args: Readonly<Record<string, unknown>> | undefined, carries: (slug: string) => boolean = () => false): WornReach {
+  const nearby = nearbyTo(carries);
   const inner = callInnerVerbOf(verb, args);
   if (OF_THE_PLACE.has(inner)) return "place";
   // A call that only binds its words to a carrier runs nothing; the ask it binds comes back and takes its own road.

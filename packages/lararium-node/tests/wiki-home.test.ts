@@ -10,7 +10,7 @@ import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { realmWikiLabels } from "../src/realm-wiki-labels.js";
-import { handedWords, keepsItsOwn, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "../src/wiki-home.js";
+import { fillsFolder, handedWords, keepsItsOwn, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "../src/wiki-home.js";
 
 let house: string;
 beforeEach(() => { house = mkdtempSync(join(tmpdir(), "wiki-home-")); });
@@ -30,6 +30,13 @@ describe("two faces of one house each make a `notes`", () => {
     expect(["Heron", "Egret"].map((face) => faceRealmOf(house, "notes", face)), "each face's private folders follow").toEqual(["notes", "daemon"]);
     expect([settleOwnWiki(house, "notes", HERON), settleOwnWiki(house, "notes", EGRET)], "told again, nothing moves").toEqual(["stands", "stands"]);
     expect(keepsItsOwn(house, "notes", "Heron")).toBe(false);
+  });
+
+  test("WH1b — a face fills the folder it founded or keeps in its own root, and never another maker's or one nobody founded", () => {
+    settleOwnWiki(house, "notes", HERON); settleOwnWiki(house, "notes", EGRET);
+    ensureRealmLabel(house, "tides", {});
+    const fills = (slug: string) => [HERON, EGRET, { folder: "Moth" }].map((face) => fillsFolder(house, slug, face));
+    expect([fills("notes"), fills("tides"), fills("herm"), fills("daemon")]).toEqual([[true, true, false], [false, false, false], [false, false, false], [false, false, false]]);
   });
 
   test("WH2 — a founder whose own root declares the wiki keeps it there, beside a second maker's", () => {

@@ -22,7 +22,7 @@ import {
   wikiSlotUri,
   type WikiRecipe,
   type WikiMountSpec,
-  hatOfWikiId, type HatLayers, type SlotUri,
+  hatOfWikiId, recipeFromRecord, type HatLayers, type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
@@ -183,7 +183,8 @@ export async function buildWikiMountSpec(
   inputs:  PrimaryMountInputs,
 ): Promise<{ spec: WikiMountSpec; personalUrl: string | null; draftUrl: string | null; workingUrl: string | null }> {
   const { wikiSlug } = inputs.recipe;
-  // AN UNWORN HAT'S DAEMON WIKI asks under its own id and mints nothing: the daemon names the layers that hat's own wear made.
+  // AN UNSEATED HAT'S WIKI asks under its own id: the daemon names its layers, and for a wiki beside its daemon wiki the record, the canon
+  // and the catalog that hat reads it by.
   const ofHat = hatOfWikiId(inputs.activeWikiId) !== null;
   const { personalUrl, draftUrl, workingUrl, writeSlot, hat } = await resolveSlotDocs(binding, { wikiSlug: ofHat ? inputs.activeWikiId : wikiSlug, wikiUrl: inputs.wikiUrl });
   if (ofHat && !hat) throw new Error(`hat-not-lit: ${inputs.activeWikiId}: the daemon names no layers for this hat`);
@@ -193,12 +194,13 @@ export async function buildWikiMountSpec(
   // so the live composition path and the boot path can never diverge.
   // The lit face's own catalog rides beside the floor's (sealed-store#/owed, U1): the face this vessel stands lit over its
   // floor catalog, none at the floor or on a herm.
-  const faceCatalogUrl = litFaceCatalogOf(inputs.catalogUrl);
+  const named = hat?.named ?? null, wikiUrl = named?.wikiUrl ?? inputs.wikiUrl;
+  const faceCatalogUrl = named?.catalogUrl ?? litFaceCatalogOf(inputs.catalogUrl);
   const grants: IslandGrants = {
     islandUrl:  inputs.islandUrl,
     catalogUrl: inputs.catalogUrl,
     ...(faceCatalogUrl ? { faceCatalogUrl } : {}),
-    ...(isFloorCanonAddress(inputs.wikiUrl) ? {} : { wikiUrl: inputs.wikiUrl }),
+    ...(isFloorCanonAddress(wikiUrl) ? {} : { wikiUrl }),
     ...(personalUrl     ? { personalUrl } : {}),
     ...(draftUrl        ? { draftUrl    } : {}),
     ...(workingUrl      ? { workingUrl  } : {}),
@@ -213,7 +215,7 @@ export async function buildWikiMountSpec(
   // sits in PRIMARY via a literal grant, so resolveDiskMirrors skips the dup.
   // The temp slot rides the designation too; its grant yields only for a slug the operator's consent entry names.
   const recipe: WikiRecipe = {
-    ...inputs.recipe,
+    ...(named ? recipeFromRecord(named.record, wikiSlug) : inputs.recipe),
     ...(hat?.canonBag ? { canonBag: hat.canonBag as SlotUri } : {}),
     // The personal slot rides the designation too: it holds the face's own overlay over the working layer, and its grant roots
     // per face (`faceFolder`); plaintext survives for it as for every other layer that holds content.
@@ -222,7 +224,7 @@ export async function buildWikiMountSpec(
     mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(wikiSlug, "temp"), wikiSlotUri(wikiSlug, "draft"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(wikiSlug, "working")]), wikiSlotUri(wikiSlug, "personal"), wikiBagUri(wikiSlug)],
   };
 
-  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: inputs.wikiUrl, ...(hat ? { hat: { hearth: hat.hearth, ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, draftUrl, workingUrl };
+  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: wikiUrl, ...(hat ? { hat: { hearth: hat.hearth, ...(named?.seatSlug ? { seatSlug: named.seatSlug } : {}), ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, draftUrl, workingUrl };
 }
 
 /**

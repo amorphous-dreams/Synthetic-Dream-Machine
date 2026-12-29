@@ -31,6 +31,8 @@ export interface UdsChannelOptions {
   readonly wornOrdinal?: () => number | null;
   /** The bare atom key of a worn face lit beside the seat; null where it sits there, or stands dark. */
   readonly wornBeside?: () => string | null;
+  /** Whether that face runs the wiki of this slug in an island of its own (`worn-reach`); absent, each named wiki brings the seat. */
+  readonly wornCarries?: (slug: string) => boolean;
   /** Bring the seat to the worn face, for an act only the seated hat carries (`worn-reach`). It rejects by name where the seat will not move. */
   readonly seatWorn?: (act: string) => Promise<void>;
   /** The face a pour returns the mount to (`pour-mount`), or null where no pour borrows it: a write naming no place then refuses `mount-pours`. */

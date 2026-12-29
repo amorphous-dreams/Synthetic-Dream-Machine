@@ -25,6 +25,14 @@ describe("the reach of a call that names no face", () => {
     expect(call("get", { title: "x", recipe: "forge" })).toBe("seat");
     expect(call("rename", { title: "a", to: "lar://forge/ha.ka.ba/b" })).toBe("seat");
   });
+  test("a wiki the vessel says the hat carries stays with the worn hat; its realm's acts still take the seat", () => {
+    const carries = (slug: string): boolean => slug === "forge";
+    const at = (verb: string, params: Record<string, unknown>) => wornReachOf("call", { verb, params }, carries);
+    for (const params of [{ title: "lar://forge/ha.ka.ba/x", text: "w" }, { title: "x", recipe: "forge" }]) expect(at("put", params)).toBe("own");
+    expect(at("put", { title: "lar://kahu/ha.ka.ba/x" })).toBe("seat");
+    expect(at("put", { title: "elyncia:lar://forge/ha.ka.ba/x" })).toBe("seat");
+    expect(wornReachOf("init-wiki", { slug: "forge" }, carries)).toBe("seat");
+  });
   test("an unknown word takes the seat, and a bind of that word runs nothing", () => {
     expect(call("wiki seat", { name: "x" })).toBe("seat");
     expect(wornReachOf("persona-list", {})).toBe("seat");

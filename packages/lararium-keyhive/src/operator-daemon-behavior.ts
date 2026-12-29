@@ -39,7 +39,7 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
-  askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
+  askedAtDoor, asksAVisit, bagUriOf, catalogCanonAddress, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 import { applyShares, liftCarriedShares, madeItsOwn, wasHanded } from "./share-apply.js";
@@ -57,7 +57,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatOfWikiId, hatSlugOf, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
@@ -92,7 +92,7 @@ import type { DocHandle, AutomergeUrl } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
-import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import type { LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 
 /** Vessel-injected daemon shore the platform entry supplies (node folds the telemetry capture SINK here; a
  *  browser/node entry folds the projection `onBoot` mount so the daemon inherits the wiki render cap).
@@ -997,14 +997,67 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const layer = await findOrThrow(ctx.repo, url, "the face's own working layer").catch((error: unknown) => { if (error instanceof DocumentUnavailableRefusal) return null; throw error; }) as DocHandle<LarDoc> | null;
     return Object.keys(layer?.doc()?.tiddlers ?? {}).length > 0;
   };
-  /** The worn face's catalogs whose shares this island listens to: one that lands may move where a mounted wiki stands. */
+  /** The lit faces' catalogs whose shares this island listens to: one that lands may move where a mounted wiki stands. */
   const sharesHeard = new WeakSet<DocHandle<LarDoc>>();
+  /**
+   * EACH LIT HAT BESIDE THE SEAT RESOLVES ITS OWN LAYERS of a wiki: its own private name, its own shares, its own home. Nothing of the seated
+   * face stands in: no floor registry, no binding entry, and each layer registers on that hat's own reach before any write asks.
+   */
+  const hatSlots = new WeakMap<JoinedFaceAuth, { readonly docs: SlotDocResolver; readonly bags: Set<string> }>();
+  const hatSlotsOf = (ctx: IslandContext, lit: JoinedFaceAuth): { readonly docs: SlotDocResolver; readonly bags: Set<string> } => {
+    const held = hatSlots.get(lit);
+    if (held) return held;
+    const at = litFaceOf(ctx, lit.handleIndex!), bags = new Set<string>();
+    const names = slotAnnouncer(slotNotices, "sibling", { registers: async (bagId) => { bags.add(bagId); } });
+    const docs = names.announcing(makeSlotDocResolver({
+      repo: ctx.repo, daemonStore: ctx.composite,
+      catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, at.catalogUrl) : null,
+      vesselDid: () => didFromVerifyingKey(at.key), mintedByHex: () => at.key, personaGroupId: at.group,
+      faceSeated: async () => (await doorOf(at.key)).knows(bareKey(at.group)).catch(() => false),
+      faceLayer: async (slug, kind) => {
+        if (!at.secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its ${kind} layer of "${slug}" has no address`);
+        return ownLayerUrl(at.secret, slug, kind);
+      },
+      announceLayer: (slug, kind, url) => names.announced(slug, kind, url), announceWorking: (slug, url) => names.announced(slug, "working", url),
+      workingLayer: layerOfFace(ctx, at), workingLayerRests: restsWith(at.key), faceHome: homeOf(ctx, at.key),
+      workingLayerDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:working-layer"),
+    }));
+    const slots = { docs, bags };
+    hatSlots.set(lit, slots);
+    return slots;
+  };
+  /** The recipe record a lit face reads a wiki by: its own catalog's, else the house floor's. */
+  const recipeAtFace = async (ctx: IslandContext, handleIndex: number, slug: string): Promise<LarTiddlerRecord | null> => {
+    const { catalogUrl } = litFaceOf(ctx, handleIndex);
+    return catalogUrl === null ? null : await reachesOf(ctx, catalogUrl).recipeOf?.(slug) ?? null;
+  };
+  /** The slug the seated face runs a hat's working layer under, where one share stands both in it; null where the layer belongs to that hat alone. */
+  const seatSlugOf = async (ctx: IslandContext, lit: JoinedFaceAuth, slug: string, url: string): Promise<string | null> => {
+    if (!daemonAuth.atom || !ctx.faceCatalogUrl) return null;
+    const worn = layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl }), mine = daemonAuth.faceRelation ?? null;
+    const words = [slug, ...(lit.faceRelation ? [handedSlugOf(lit.faceRelation, slug)] : []),
+      ...(mine === null ? [] : recipeSlugsOf((await catalogOfFace(ctx, { catalogUrl: ctx.faceCatalogUrl }))?.doc()?.tiddlers, "catalog").filter((own) => handedSlugOf(mine, own) === slug))];
+    for (const word of new Set(words)) if ((await worn(word).catch(() => null))?.url === url) return word;
+    return null;
+  };
+  /** What an unseated hat's island mounts for a wiki beside its daemon wiki. */
+  const hatWikiBindings = async (ctx: IslandContext, lit: JoinedFaceAuth, keyId: string, slug: string, mint: boolean): Promise<SlotBindings> => {
+    const at = litFaceOf(ctx, lit.handleIndex!), record = await recipeAtFace(ctx, lit.handleIndex!, slug);
+    if (record === null || at.catalogUrl === null || !ctx.catalogUrl) throw new VerbRefusal("wiki-unreached", `no-such-bag: ${faceWho(lit.handleIndex!)} reads no wiki named "${slug}" here`);
+    const wikiUrl = await catalogCanonAddress(makeCatalogAccessor(ctx.repo, ctx.catalogUrl, at.catalogUrl), wikiBagUri(slug));
+    if (wikiUrl === null) throw new VerbRefusal("wiki-unreached", `no-such-bag: ${wikiBagUri(slug)}`);
+    const { docs, bags } = hatSlotsOf(ctx, lit);
+    const bound = await docs.bindings("", { wikiDocId: wikiUrl, libraryBagDocIds: [] }, slug, { mint });
+    for (const kind of ["draft", "personal"] as const) if (bound[`${kind}Url`] !== null) bags.add(wikiSlotUri(slug, kind));
+    const seatSlug = bound.workingUrl === null ? null : await seatSlugOf(ctx, lit, slug, bound.workingUrl);
+    return { ...bound, hat: { hearth: keyId, named: { record, wikiUrl, catalogUrl: at.catalogUrl, ...(seatSlug === null ? {} : { seatSlug }) } } };
+  };
   /** WHICH LAYER OF A WIKI A LIT FACE STANDS IN (`layerStanding`), its shares judged by that face's own hive at the vessel. */
   const layerOfFace = (ctx: IslandContext, face: { readonly key: string; readonly secret: string | undefined; readonly catalogUrl: string | null }) => async (slug: string): Promise<HeldLayer> => {
     const { secret, catalogUrl } = face;
     if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
     const named = catalogUrl ? await findOrThrow(ctx.repo, catalogUrl, "the face's catalog, which names its shares") as DocHandle<LarDoc> : null, catalog = named?.doc() ?? null;
-    if (named && catalogUrl === ctx.faceCatalogUrl && !sharesHeard.has(named)) { sharesHeard.add(named); onStoresNamed(named, () => seatWatch?.moved()); }
+    if (named && !sharesHeard.has(named)) { sharesHeard.add(named); onStoresNamed(named, () => seatWatch?.moved()); }
     return (await layerStanding({
       catalog, own: (wiki) => ownLayerUrl(secret, wiki), begun: holdsWords(ctx, face.key), hive: () => doorOf(face.key),
     }, slug)).stands;
@@ -1036,6 +1089,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   let seatWatch: WikiSeatWatch | null = null;
   const seatWatchOf = (ctx: ComposedIslandContext): WikiSeatWatch => (seatWatch ??= watchWikiSeats({
     read: async (slug) => {
+      const hat = hatOfWikiId(slug), lit = hat === null ? null : litByKeyId(hat);
+      if (hat !== null) {
+        if (lit === null) throw new Error("its face stands shut");
+        return hatWikiBindings(ctx as IslandContext, lit, hat, hatSlugOf(slug)!, false);
+      }
       const slots = slotDocsOf(ctx as IslandContext), trace = boundTraces.get(slug)!;
       return slots.bindings(trace.fingerprint, trace.recipeTrace, slug, { mint: false });
     },
@@ -1519,6 +1577,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // A named wiki's island lays the worn face's layers, so a sibling draws a grant in the herm alone. Its OWN daemon wiki stands in its own
       // island (`hat`), and that hat alone draws the grant that opens it.
       grantOf = async (slug, vctx, hat) => {
+        if (hat !== undefined && slug !== DAEMON_WIKI_SLUG) {
+          const lit = litByKeyId(hat), held = typeof lit?.handleIndex === "number" ? await recipeAtFace(ctx, lit.handleIndex, slug) : null;
+          if (held === null) throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${vctx.invocation.action}: that face reads no wiki named "${slug}", so no grant opens it`);
+          return grantOn(groundOfRecipe(recipeFromRecord(held, slug)), vctx, hat);
+        }
         if (hat !== undefined) {
           const relation = litByKeyId(hat)?.faceRelation ?? null;
           return grantOn(groundOfRecipe({ wikiSlug: DAEMON_WIKI_SLUG, ...(relation !== null ? { canonBag: daemonFaceCanonBag(relation) } : {}) }), vctx, hat);
@@ -1532,7 +1595,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
         await lighting.get(asks);
         const sibling = litSiblings.get(asks);
-        if (hat !== undefined && (sibling === undefined || hearthName(asks) !== hat)) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: ${hatWikiId(hat)} opens to that face alone, lit on this island; nothing ran`);
+        if (hat !== undefined && (sibling === undefined || hearthName(asks) !== hat)) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: ${hatWikiId(hat, slug)} opens to that face alone, lit on this island; nothing ran`);
         // THE HERM STANDS UNDER EVERY FACE: any lit face reads and writes there by its own keys, as the worn one does. Every other wiki lays the
         // worn face's layers, so another face draws no grant there.
         const shared = sibling !== undefined && hat === undefined && isPlaceWiki(slug);
@@ -1632,6 +1695,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (wiki === "" || wiki === "default" || AWAY_FROM_HOME.has(wiki)) return null;
         return await memeOpts.recipeOf?.(wiki) ? wiki : null;
       };
+      /** The same, for a face lit beside the seat: the slug it runs that name under, where its own catalog or the floor holds it. */
+      const atFace = async (face: number, name: string): Promise<string | null> => {
+        const said = name.trim();
+        if (daemonAuth?.wikisAtHome !== true || cross === undefined || said === "" || said === "default" || AWAY_FROM_HOME.has(said) || isPlaceWiki(said)) return null;
+        const slug = await slugAtFace(ctx, face, said);
+        return await recipeAtFace(ctx, face, slug) === null ? null : slug;
+      };
       /** Whether a wiki's own island holds the bag a call names: its slots, and its canon where neither the house nor a realm carries it. */
       const mounts = async (slug: string, bag: string): Promise<boolean> =>
         wikiSlotKindOf(slug, bag) !== null || (bag === wikiBagUri(slug) && !isHouseCanonBag(bag) && !await memeOpts.realmReadable?.(bag));
@@ -1645,9 +1715,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       const packOf = keepPacks();
       const carriers = async (name: string, vctx: VerbContext): Promise<CallReader | null> => {
-        const slug = await atHome(name);
-        return slug === null ? null : packOf(slug, async (wiki, as) =>
-          await cross!({ verb: "wiki-carriers", args: { recipe: wiki, ...(as === undefined ? {} : { as }) }, slug: wiki }, vctx) as { pack?: CallPack });
+        const asker = callingFace(vctx), beside = asker !== undefined && asker !== null && asker !== daemonAuth && typeof asker.handleIndex === "number" && asker.handleIndex !== daemonAuth.handleIndex ? asker : null;
+        const hat = beside === null || isPlaceWiki(name.trim()) ? null : hearthName(bareKey(vctx.presenter!));
+        const slug = hat === null ? await atHome(name) : await atFace(beside!.handleIndex!, name);
+        return slug === null ? null : packOf(hat === null ? slug : hatWikiId(hat, slug), async (_at, as) =>
+          await cross!({ verb: "wiki-carriers", args: { recipe: slug, ...(as === undefined ? {} : { as }) }, slug, ...(hat === null ? {} : { hat }) }, vctx) as { pack?: CallPack });
       };
       const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers, get: (args: Record<string, unknown>, vctx: VerbContext) => homeGet(args, vctx) } };
       const { libraryWritable: _shut, ...storeOpts } = { ...doorOpts, bagsAlone: true as const };
@@ -1658,13 +1730,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const relation = litFaces().find((f) => f.handleIndex === face)?.relation ?? null;
           return wikiSlotKindOf(DAEMON_WIKI_SLUG, bag) !== null || (relation !== null && bag === daemonFaceCanonBag(relation));
         },
-        // A hat mints no layer here: its own wear made them (`hatLayersOf`).
-        run: async (face, verb, args, vctx) => {
+        wikiOf: atFace,
+        // A hat mints no layer of its daemon wiki here: its own wear made them (`hatLayersOf`).
+        run: async (face, verb, args, vctx, slug = DAEMON_WIKI_SLUG) => {
           if (cross === undefined) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: this island holds no road to the wiki of ${faceWho(face)}; nothing ran.`);
           await wakingByHandle(face);
           const key = faceKeyOf(face);
           if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: ${faceWho(face)} stands shut on this island; nothing ran.`);
-          return cross({ verb, args, slug: DAEMON_WIKI_SLUG, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
         },
         view: (face) => crossPorts.view(face),
       };
@@ -2406,6 +2479,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             litInputs.delete(key);
             const dropped = litSiblings.get(key);
             litSiblings.delete(key);
+            for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) { boundTraces.delete(wikiId); seatWatch?.left(wikiId); }
             if (dropped?.personaGroupId) { vowSeats.delete(dropped.personaGroupId); leaveDoors.delete(dropped.personaGroupId); }
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
             if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
@@ -2608,7 +2682,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           return {
             door: () => doorOf(key),
             catalog: async () => lit ? (await catalogOfFace(ctx, lit))?.doc() : null,
-            owns: (bag) => owned.has(bag),
+            owns: (bag) => owned.has(bag) || (sibling !== undefined && hatSlots.get(sibling)?.bags.has(bag) === true),
             ...(lit ? { working: async (slug: string) => {
               // A SIBLING ANSWERS FOR THE LAYER IT STANDS IN: its writes run on its own lane, so none reaches the worn face's.
               return standsIn(slug) ? layerOfFace(ctx, lit)(slug) : null;
@@ -2651,12 +2725,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // A binding reads no engine: it may arrive over the composed context (the kernel fills that same object in at the marker).
     resolveBinding: async (composed: ComposedIslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string) => {
       const ctx = composed as IslandContext;
-      // AN UNWORN HAT'S OWN DAEMON WIKI (`hatWikiId`): its layers stand off its own light, and a hat that stands shut refuses by name.
+      // AN UNSEATED HAT'S OWN WIKI (`hatWikiId`): its layers stand off its own light, and a hat that stands shut refuses by name.
       const hat = hatOfWikiId(wikiSlug);
       if (hat !== null) {
         await wakingByKeyId(hat);
         const lit = litByKeyId(hat), face = lit && asLit(lit);
         if (!face || !lit) throw new VerbRefusal("face-not-open", "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here");
+        if (hatSlugOf(wikiSlug) !== DAEMON_WIKI_SLUG) {
+          boundTraces.set(wikiSlug, { fingerprint, recipeTrace });
+          return seatWatchOf(composed).answer(wikiSlug, () => hatWikiBindings(ctx, lit, hat, hatSlugOf(wikiSlug)!, true));
+        }
         return hatLayersOf({
           face, docs: makeLitFaceDocs(litDaemonDocs(ctx)),
           ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,

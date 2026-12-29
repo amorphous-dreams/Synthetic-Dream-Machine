@@ -30,7 +30,7 @@ import { wikiIslandReach, type VesselDocBooks } from "./wiki-island-reach.js";
 import { awaitIslandMsg } from "./vessel-host.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import type { EndableWait } from "./nalu/waits.js";
-import { SYSTEM_BAGS, expandRecipe, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "./wiki-recipe.js";
+import { DAEMON_WIKI_SLUG, SYSTEM_BAGS, expandRecipe, hatSlugOf, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "./wiki-recipe.js";
 import { isFaceScopedBag } from "./persona-scope.js";
 import type { VesselWorkerHandle, VesselIslandHost } from "./vessel-host.js";
 import {
@@ -200,8 +200,8 @@ interface ActivationPlan {
 }
 
 /** The documents a hat's mount names as that hat's own: its slot layers and its daemon canon. */
-const hatDocsOf = (grants: Partial<IslandGrants>): string[] =>
-  [grants.workingUrl, grants.draftUrl, grants.personalUrl, grants.canonUrl].flatMap((url) => documentIdOfUrl(url) ?? []);
+const hatDocsOf = (grants: Partial<IslandGrants>, named = false): string[] =>
+  [grants.workingUrl, grants.draftUrl, grants.personalUrl, grants.canonUrl, ...(named ? [grants.wikiUrl, grants.faceCatalogUrl] : [])].flatMap((url) => documentIdOfUrl(url) ?? []);
 
 interface ColdSlot {
   temperature: "anu";
@@ -1106,7 +1106,7 @@ export class VesselIslandPoolCore {
     // (`wiki-island-reach`), so another wiki's layers, the daemon document and a face's planes stay out of both.
     let endService = (): void => {};
     if (this._mainRepo) {
-      const own = plan.hat ? new Set(hatDocsOf(plan.grants)) : undefined;
+      const own = plan.hat ? new Set(hatDocsOf(plan.grants, hatSlugOf(wikiId) !== DAEMON_WIKI_SLUG)) : undefined;
       if (own) this._hatDocs.set(wikiId, own); else this._hatDocs.delete(wikiId);
       const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe), ...(own ? { own } : {}) };
       endService = serveIsland(this._mainRepo, mainPort, view ? view.reach : wikiIslandReach(mount, this._docBooks!));
