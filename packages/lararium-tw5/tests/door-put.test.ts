@@ -250,13 +250,13 @@ describe("a put at an older version", () => {
   });
 
   test("a visitor who saves twice over their own words hears their own name, and rings nobody; another writer's key reads short", async () => {
-    const steward = { leftBy: "steward", leftKey: "123456789abc" }, h = await historyRig({ bag: "lar:///ha.ka.ba/wikis/daemon/working" });
+    const steward = { leftBy: "steward", leftAs: "123456789abc" }, h = await historyRig({ bag: "lar:///ha.ka.ba/wikis/daemon/working" });
     const base = (await h.put({ title, text: "read", create: true }))["base"];
     const first = (await h.put({ title, text: "the visitor's first", base, ...steward }))["base"];
     const second = await h.put({ title, text: "the visitor's second", base, ...steward });
     expect(second["covered"]).toMatchObject({ stepped: true, named: [{ by: "steward" }] });
     expect(coveredMsgOf("steward", "mara", title, second["covered"])).toBeNull();
-    await h.put({ title, text: "a referee's words", base: first, leftBy: "referee", leftKey: "abcdefabcdef" });
+    await h.put({ title, text: "a referee's words", base: first, leftBy: "referee", leftAs: "abcdefabcdef" });
     expect((await h.put({ title, text: "late", base: first, ...steward }))["covered"]).toMatchObject({ named: [{ by: "abcdefab" }] });
   });
 

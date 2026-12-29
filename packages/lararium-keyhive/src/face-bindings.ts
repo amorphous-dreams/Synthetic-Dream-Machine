@@ -608,13 +608,18 @@ export function faceBindings(ports: FaceBindingPorts) {
     const docs = lit === undefined ? slotDocsOf(ctx) : hatSlotsOf(ctx, lit);
     return Object.fromEntries((await Promise.all(slugs.map(async (slug) => [slug, await docs.userId(slug)] as const))).filter((one): one is readonly [string, string] => one[1] !== null));
   };
+  /** Whom the face that asks signs as in a wiki, off the presenter its door settled; null where it signs nobody there. */
+  const signsAs = async (ctx: BindingContext, at: { readonly presenter?: string }, slug: string): Promise<string | null> => {
+    const key = at.presenter ?? daemonAuth.atom?.key;
+    return key === undefined || callingFace(at) === null ? null : (await userIdsOf(ctx, key, [slug]))[slug] ?? null;
+  };
   /** A wiki's shell retired: its kept spec drops. */
   const wikiLeft = (wikiId: string): void => { if (boundTraces.delete(wikiId)) seatWatch?.left(wikiId); };
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
     mintedByHex, callingFace, wikisOfFace, slugAtFace, canonHomeAt, wornCanonHome, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
-    announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, wikiLeft, faceLeft,
+    announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, signsAs, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },
     /** Whether this stand answered that wiki's layers. */

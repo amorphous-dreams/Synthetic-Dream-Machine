@@ -327,6 +327,14 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     at.vessel.stop(); rig.shut();
   });
 
+  test("a call signs by the presenter its door settled: the worn face by its id in each wiki, a stranger, the herm and an unbound claim by none", async () => {
+    const at = await island({ catalogs: true });
+    await at.stand();
+    const mine = ceremony.founderEdge.deviceVerifyingKey, signs = (presenter: string, bound: boolean, slug: string) => at.options_.signsAs!(at.ctx as never, presenter, bound, slug);
+    expect([await signs(mine, true, "garden"), await signs(mine, false, "daemon"), await signs(mine, true, "herm")]).toEqual([userIdOf("7a".repeat(32), "garden"), userIdOf("7a".repeat(32), "daemon"), null]);
+    expect([await signs(`0x${"5e".repeat(32)}`, true, "garden"), await signs(`0x${"5e".repeat(32)}`, false, "garden")]).toEqual([null, null]);
+  });
+
   test("the vessel worker begins the worn face's own daemon wiki where its layers never stood, and names a face beside it by its canon", async () => {
     const beside = { handleIndex: 7, personaGroupId: "0x" + "9c".repeat(32), faceRelation: "9d9d9d9d-9d9d-4d9d-9d9d-9d9d9d9d9d9d", faceAddressSecret: "9e".repeat(32), atom: { key: "9f".repeat(32) } };
     const rig = await wornHive(), other = await faceHivePort({ atom: { seed: "91".repeat(32), key: beside.atom.key }, holds: () => false });
@@ -400,6 +408,8 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect(house).toEqual([{ presenter: `0x${key}`, asker: "cli" }]);
     expect(placed[1]).toMatchObject({ verb: "tiddler-get", requestedBy: `0x${key}`, asker: "cli", grant: { wiki: "herm" } });
     expect(rest).toEqual(["seat-duties"]);
+    // WHOM THE FACE SIGNS AS crosses with the ask, and a place's wiki hears the id from home.
+    expect(placed.slice(0, 2).map(({ grant }) => [grant.wiki, grant.ask?.signsAs])).toEqual([["daemon", userIdOf("7a".repeat(32), "daemon")], ["herm", userIdOf("7a".repeat(32), "daemon")]]);
 
     expect((await ask(named, "share-list", {})).refusal, "the call ended, and its name with it").toBe("call-closed");
     expect((await ask("never-placed", "share-list", {})).refusal).toBe("call-closed");
@@ -433,7 +443,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
 
     // A second shore over the same plane and face, which runs no verb: it reads what the vessel paid.
     const paid = vi.fn(async () => ({})), key = ceremony.founderEdge.deviceVerifyingKey, hives = await wornHive(), hiveAt = hivesOverPort(hives.port), doorOf = async (atom: string) => hiveAt(atom), stops: (() => void)[] = [];
-    const seats = faceVotums<{ repo: Repo }>({ auth: daemonAuth as never, siblings: () => new Map(), callingFace: () => null as never, doorOf: doorOf as never, dyadReading: async () => "clear" as const,
+    const seats = faceVotums<{ repo: Repo }>({ auth: daemonAuth as never, siblings: () => new Map(), callingFace: () => null as never, signsAs: async () => null, doorOf: doorOf as never, dyadReading: async () => "clear" as const,
       handOf: (atom) => faceHand(atom, () => doorOf(atom) as never), petOf: () => null, stands: () => true, runs: () => false, run: paid, edits: async () => ({ ok: true }), wornWrites: async () => true, laneOf: async () => null,
       hold: (_key, pending) => pending, onStop: (stop) => { stops.push(stop); }, log: (line) => { console.log(`[seats] ${line}`); } });
     let seated!: (door: { outcomeNow(id: string): Promise<{ status: string }> }) => void;

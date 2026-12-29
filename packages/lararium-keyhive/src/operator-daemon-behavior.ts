@@ -310,7 +310,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     seatsMoved: (slugs, left) => seatsPost?.(mkDaemonWikiSeatsMoved(slugs, left)),
     onStop: (stop) => { stops.push(stop); },
   });
-  const { callingFace, wikisOfFace, slugAtFace, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, 
+  const { callingFace, signsAs, wikisOfFace, slugAtFace, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, 
     announced, slotDocsOf, standSeat, seatOver, faceComposed } = bindings;
 
   // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
@@ -344,7 +344,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   let paintIntentCap: (() => void) | null = null;
   /** Each lit face's own door for what it vowed (`face-votums`): it pays through this island's table. */
   const vota = faceVotums<IslandContext>({
-    auth: daemonAuth, siblings: () => litSiblings, callingFace: (at) => callingFace(at), doorOf: (key) => doorOf(key), dyadReading, handOf,
+    auth: daemonAuth, siblings: () => litSiblings, callingFace: (at) => callingFace(at), signsAs: (...asked) => signsAs(...asked), doorOf: (key) => doorOf(key), dyadReading, handOf,
     petOf: (face) => Object.keys(faceRealms?.({ caller: face, others: [] }).own ?? {})[0] ?? null,
     stands: (key) => litLives.has(key),
     runs: (verb) => intentRegistry?.get(verb) !== undefined && intentVerifier !== null,
@@ -363,6 +363,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     onStop: (stop) => { stops.push(stop); }, log: (line) => console.log(`[daemon] ${line}`),
   });
   /** A lit sibling that asks brings its own catalog's wikis to the address fold; the worn face's stand in this engine already (null). */
+  /** Whether the face this island mounts asks, by the presenter its door settled. */
+  const wearsMount = (at: { readonly presenter?: string }): boolean => callingFace(at) === daemonAuth;
   const wikisOfAsker = (ctx: IslandContext) => async (at: { readonly presenter?: string }): Promise<FaceWikis | null> => {
     const handleIndex = callingFace(at)?.handleIndex;
     return typeof handleIndex !== "number" || handleIndex === daemonAuth.handleIndex ? null : wikisOfFace(ctx, handleIndex).catch(() => null);
@@ -660,11 +662,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // at the floor the place presents as itself and reaches floor acts only. A claim naming any other DID stays that
     // DID, so the verifier judges it as the stranger it is, and a synced summons never borrows the local channel.
     presenterOf: (invocation, local) => presenterFor({ invocation, local, auth: { ...daemonAuth, holds: (group) => [...litLives.values()].some((face) => face.group === group), atomOf: (group) => [...litLives.entries()].find(([, face]) => face.group === group)?.[0] ?? null } }),
-    lineageOf: (presenter, bound) => {
-      const key = bareKey(presenter);
-      if (daemonAuth.atom && bareKey(daemonAuth.atom.key) === key) return daemonAuth.personaKel?.prefix ?? null;
-      return bound ? [...litSiblings].find(([atom]) => bareKey(atom) === key)?.[1].personaKel.prefix ?? null : null;
-    },
+    signsAs: async (ctx, presenter, bound, slug) => bound || wearsMount({ presenter }) ? signsAs(ctx, { presenter }, slug) : null,
     // Sovereign-worker data-plane: register the read-only reactors in-worker over the
     // IslandContext composite (verify-then-delegate gate inherited); the residency
     // ACTION reactors register alongside them below.
@@ -858,7 +856,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           },
         });
       };
-      const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: vota.leave(ctx), wikisOf: wikisOfAsker(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory };
+      const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: vota.leave(ctx), wikisOf: wikisOfAsker(ctx), wearsBook: wearsMount, ...(realmLabels === undefined ? {} : { realmLabels }), directory };
       /**
        * A WIKI RUNS IN ONE ENGINE, ITS OWN ISLAND'S, and every verb asked of it here crosses to it, under the worn face or the place
        * alone. The daemon wiki and the catalog answer in this island, and so does a visit.
@@ -885,7 +883,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (slug === null) return here(args, vctx);
         const { bag } = readContainer(args, verb);
         // Any other bag's record reads, lands and leaves by its own store, and no engine of the wiki stands for it.
-        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, vctx, slug) }, vctx);
       };
       const packOf = keepPacks();
       const carriers = async (name: string, vctx: VerbContext): Promise<CallReader | null> => {
@@ -911,7 +909,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           await wakingByHandle(face);
           const key = faceKeyOf(face);
           if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: ${faceWho(face)} stands shut on this island; nothing ran.`);
-          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+          return cross({ verb, args, slug, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx, slug) }, vctx);
         },
         view: (face) => crossPorts.view(face),
       };

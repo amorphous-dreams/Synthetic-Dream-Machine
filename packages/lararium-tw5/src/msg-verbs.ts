@@ -60,7 +60,7 @@ import { parseTitleList, stringifyDate, stringifyList } from "@lararium/mesh/fie
 import { streamRefOf } from "@lararium/mesh/spirit-summons";
 import { PET_NAME_LAW } from "@lararium/mesh/spirit-shrine";
 import { foldAddressParams, placeOf, type AddressReach } from "@lararium/mesh/address-fold";
-import { speakerOf, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
+import { speakerIn, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
 import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, readerViewOf, type CoveredWords, type ReaderViewWiki, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -87,16 +87,16 @@ export function coveredMsgOf(by: string, face: string, title: string, covered: C
   return { recipe: "default", stream: by, to: face, note };
 }
 
-/** The word a person's own stream takes in a call, and the trail every face keeps in each wiki, its key beneath it. */
+/** The word a person's own stream takes in a call, and the trail every face keeps in each wiki, under the id it signs by there. */
 const PERSON = "daemon", TRAIL = "lar:///ha.ka.ba/shrine/daemon";
 
-/** The call as the person who speaks it: their own stream, leaving from their own trail. Every other call passes as given. */
-function spokenBy(args: Record<string, unknown>, ctx: VerbContext): Record<string, unknown> {
+/** The call as the person who speaks it: their own stream, leaving from their own trail in the wiki the msg rests in. Every other call passes as given. */
+async function spokenBy(args: Record<string, unknown>, ctx: VerbContext): Promise<Record<string, unknown>> {
   if (textArg(args, "stream") !== PERSON) return args;
-  const key = speakerOf(ctx)["speaker-key"];
-  if (key === "") throw new CallRefusal("speaker-unknown", "no face speaks, so no key opens a person's stream; wear a face and send the words again. Nothing landed");
+  const { "speaker-id": id } = await speakerIn(ctx, args["recipe"]);
+  if (id === "") throw new CallRefusal("speaker-unknown", "nobody signs in this wiki for the face that speaks, so no person's stream opens; wear a face that holds a seat there and send the words again. Nothing landed");
   const from = textArg(args, "from");
-  return { ...args, stream: `${PERSON}-${key}`, from: from === null || from === TRAIL ? `${TRAIL}/${key}` : from };
+  return { ...args, stream: `${PERSON}-${id}`, from: from === null || from === TRAIL ? `${TRAIL}/${id}` : from };
 }
 
 /**
@@ -396,7 +396,7 @@ export function makeMsgReactor(opts: TiddlerVerbOptions): VerbReactor {
   const put = makeTiddlerPutReactor(opts);
   const del = makeTiddlerDeleteReactor(opts);
   return async (given, ctx) => {
-    const args = spokenBy(summonedArgs(given), ctx);
+    const args = await spokenBy(summonedArgs(given), ctx);
     if (args["read"] === "inbox") return readInbox(opts, args, ctx);
     if (args["retract"] === true) return retract(opts, del, args, ctx);
     return land(opts, put, args, ctx);

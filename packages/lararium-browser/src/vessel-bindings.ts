@@ -230,7 +230,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     const whoOf = (atomKey: string | null, { hand, page }: AskedAt): CallAsker => {
       const presenter = `0x${bareId(atomKey ?? auth.placeVerifyingKey)}`, face = atomKey === null ? null : bindings.callingFace({ presenter });
       return {
-        presenter, ...(hand ? { asker: hand } : {}), ...(page === undefined ? {} : { page }), ...(face?.personaKel?.prefix ? { lineage: face.personaKel.prefix } : {}),
+        presenter, ...(hand ? { asker: hand } : {}), ...(page === undefined ? {} : { page }), ...(face ? { signsAs: (slug: string) => bindings.signsAs(ctx, { presenter }, slug) } : {}),
         ...(typeof face?.handleIndex === "number" ? { worn: { ordinal: face.handleIndex, presenter, ...(face.personaGroupId ? { group: face.personaGroupId } : {}) } } : {}),
       };
     };
@@ -248,7 +248,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     };
     const hand = (key: string) => faceHand(key, () => bindings.doorOf(key));
     vota = faceVotums<BindingContext>({
-      auth, siblings: () => siblings, callingFace: bindings.callingFace, doorOf: bindings.doorOf, dyadReading, handOf: hand,
+      auth, siblings: () => siblings, callingFace: bindings.callingFace, signsAs: bindings.signsAs, doorOf: bindings.doorOf, dyadReading, handOf: hand,
       petOf: (face) => Object.keys(at.faceRealms?.({ caller: face, others: [] }).own ?? {})[0] ?? null,
       stands, runs: () => true,
       // A VERB THAT REACHED NO ENGINE WAITS, and only a refusal by name ends a votum: an island that restarts or a page that left answers neither.

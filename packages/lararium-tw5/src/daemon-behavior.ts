@@ -96,10 +96,10 @@ export interface DaemonBehaviorOptions {
    */
   presenterOf?: (invocation: Verb, local: boolean) => string;
   /**
-   * The lineage name of the lit face a presenter's key belongs to (its persona KEL's prefix), or null where it names none.
+   * Whom the lit face a presenter's key belongs to signs as in a wiki (`userIdOf`), or null where it signs nobody there.
    * `bound` reads true where the vessel's door bound a session to that face; without one the mounted face alone speaks.
    */
-  lineageOf?: (presenter: string, bound: boolean) => string | null;
+  signsAs?: (ctx: IslandContext, presenter: string, bound: boolean, slug: string) => Promise<string | null>;
   /**
    * Resolve (or mint+delegate) the personal/working binding pair island-side —
    * the mint needs keyhive + the island Repo. The platform entry supplies this
@@ -261,10 +261,10 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         choreOf: (inv: Verb) => localAsks.choreOf(inv),
         wornOf: (inv: Verb) => localAsks.wornOf(inv),
         // A synced ask names no speaker: its `requestedBy` stands unsigned.
-        lineageOf: (inv: Verb) => {
-          if (!localAsks.has(inv)) return undefined;
+        signsAs: async (inv: Verb, slug: string) => {
+          if (!localAsks.has(inv)) return null;
           const worn = localAsks.wornOf(inv);
-          return opts.lineageOf?.(worn?.presenter ?? opts.presenterOf?.(inv, true) ?? inv.requestedBy, worn !== undefined) ?? undefined;
+          return await opts.signsAs?.(ctx, worn?.presenter ?? opts.presenterOf?.(inv, true) ?? inv.requestedBy, worn !== undefined, slug) ?? null;
         },
         // A local id serves its own invocation alone: it retires once the verb concludes.
         onConcluded: (requestId) => localAsks.retire(requestId),
