@@ -115,13 +115,17 @@ export function canonGit(o: CanonGitPorts): CanonGit {
   };
 }
 
+/** The folder beside a release's code that holds its canon in git. */
+export const CANON_SHELF = "canon";
+
 /**
  * THE HOUSE'S OWN CANON GIT: the floor its checkout cut and the floor its seed ships, read out of the checkout its canon folder stands
- * in, and out of the one its own code runs from; or out of the `checkouts` a caller names instead. A house that stands in neither names no checkout, and each miss says so.
+ * in, out of the one its own code runs from, and out of the canon a release packs beside its code (`tools/canon-shelf.sh`), so a house with no
+ * checkout and no peer still holds every page; or out of the `checkouts` a caller names instead. Where none stands, each miss says so.
  */
 export function houseCanonGit(o: { readonly casDir: string; readonly genesisDir: string; readonly checkouts?: readonly string[] | undefined }): CanonGit {
   let seeded: string | null | undefined;
-  const checkouts = [...new Set(o.checkouts ?? [dirname(resolve(daemonBagsDir())), repoRoot])].filter((dir) => existsSync(join(dir, ".git")));
+  const checkouts = [...new Set(o.checkouts ?? [dirname(resolve(daemonBagsDir())), repoRoot, join(repoRoot, CANON_SHELF)])].filter((dir) => existsSync(join(dir, ".git")));
   return canonGit({
     floors: () => [readCheckoutFloorPointer(o.casDir), seeded ??= ownEntry(readGenesisSeed(o.genesisDir)?.blobs ?? {}, "floor-manifest")?.sha256 ?? null],
     member: (cid) => readVerifiedCasBlobFromFs(cid, o.casDir) ?? readVerifiedCasBlobFromFs(cid, genesisCasDir(o.genesisDir)),
