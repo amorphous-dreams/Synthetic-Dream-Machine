@@ -7,9 +7,8 @@
  * wears N; a bare `wear` dials alone and lets the vessel mount its own face. A vessel holding no key and no pūlama refuses
  * `custody-locked`: no route opens a vessel here.
  *
- * A wear that lands replays the share landing (`share-apply`): a grant's entries carried for the face now worn
- * lift into its own catalog half, the face already worn among them (its mount stood before the grant landed), and the wear
- * names what moved and what still waits on a shut face.
+ * A wear that lands replays the share landing (`share-apply`): a grant that waited on a face this vessel now holds
+ * lit lands, and the wear names what moved and what still waits on a shut face.
  *
  * A WEAR THAT TURNS THE FACE FLUSHES EVERY SHORE FIRST, inside the vessel (the composition's whole-island flush, the one its
  * teardown runs), while the face it leaves still stands mounted, and its answer carries the reading (`shore`), printed here one
@@ -196,10 +195,8 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
     return refuse(reason, typeof a["errorMessage"] === "string" ? a["errorMessage"] : `the wear refused (${reason})`, a);
   }
   if (typeof a["switchRefused"] === "string") return refuse("wear-refused", wearLine(a), a);
-  // A WEAR REPLAYS THE SHARE LANDING (sealed-store#/the-share-config): the entries a grant carried for the face
-  // now worn lift into its own catalog half, and a grant that waited on a face this vessel now holds lit lands. A wear onto
-  // the face already worn remounts nothing, so this replay alone reaches a grant landed since that face's mount. A replay over
-  // a landed share moves nothing.
+  // A WEAR REPLAYS THE SHARE LANDING (sealed-store#/the-share-config): a grant that waited on a face this
+  // vessel now holds lit lands. A replay over a landed share moves nothing.
   const shares = await replayShares(typeof a["seated"] === "number" ? a["seated"] : undefined);
   // A REALM LEAF THE CAP KEPT OUT POURS AGAIN ONCE THE HOUSEHOLD SEATS LAND (household scope by default, operator ruling
   // 2026-12-09): the wear's pour ran before this landing seated the face, so a settled wear whose pour read a leaf outside or
@@ -222,7 +219,7 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
       if (tornWhy !== null) { console.error("pour: did not land whole:"); for (const why of tornWhy) console.error(`  ${why}`); }
       for (const line of roadLines(verdict?.roads)) console.log(`  ${line}`);
       for (const line of shoreLines(a["shore"])) console.log(line);
-      for (const line of sharesLines(shares.landed, face)) console.log(line);
+      for (const line of sharesLines(shares.landed)) console.log(line);
       if (shares.demoted) console.log(shares.demoted);
       if (shares.unhanded) console.error(shares.unhanded);
       if (shares.waits) console.error(`shares: the share config waits (${shares.waits}); \`lares wiki share list=true\` reads it`);
@@ -260,21 +257,20 @@ async function pourEveryLitFace(args: ParsedArgs): Promise<number> {
 }
 
 /** What a share landing moved, as the wear names it: nothing where it moved nothing. */
-function sharesLines(landed: { granted: number; lifted: number; pending: number } | null, face: number): string[] {
+function sharesLines(landed: { granted: number; pending: number } | null): string[] {
   if (!landed) return [];
   return [
-    ...(landed.lifted > 0 ? [`shares: ${landed.lifted} granted share(s) now stand in ${faceWho(face)}'s catalog`] : []),
     ...(landed.granted > 0 ? [`shares: ${landed.granted} grant(s) landed for the faces this vessel holds lit`] : []),
     ...(landed.pending > 0 ? [`shares: ${landed.pending} grant(s) wait for a dark face (\`lares pulama light N\`)`] : []),
   ];
 }
 
-async function replayShares(seated?: number): Promise<{ landed: { granted: number; lifted: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string }> {
+async function replayShares(seated?: number): Promise<{ landed: { granted: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string }> {
   try {
     const faces = await LIVE_SHARE_DOORS.faces();
     const landed = await landShares(seated === undefined ? LIVE_SHARE_DOORS : shareDoorsAt(seated), faces);
     const unhanded = unhandedLine(landed, faces), demoted = demotedLine(landed, faces);
-    return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), lifted: Number(landed["lifted"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}), ...(demoted !== null ? { demoted } : {}) };
+    return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}), ...(demoted !== null ? { demoted } : {}) };
   } catch (e) {
     return { landed: null, waits: e instanceof Error ? e.message : String(e) };
   }

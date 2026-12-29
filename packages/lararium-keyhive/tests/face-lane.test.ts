@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords } from "@lararium/mesh/island";
-import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_ENGINE_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
+import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_ENGINE_VERBS, FACE_CATALOG_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
 
 const MOUNT = "a".repeat(64), SIB = "b".repeat(64), SHUT = "c".repeat(64);
 const LANE = "lar:///ha.ka.ba/bags/daemon-rel-b";
@@ -41,7 +41,8 @@ describe("each hat reached by name: the island's per-face lane", () => {
   it("the lane carries the family listing and the tiddler door's engine verbs", () => {
     expect([...FACE_ENGINE_VERBS].sort()).toEqual(["carrier-act", "msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
     // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door.
-    expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", "init-wiki", "list-wikis", "retire-wiki", ...FACE_ENGINE_VERBS].sort());
+    expect([...FACE_CATALOG_VERBS].sort()).toEqual(["init-wiki", "list-wikis", "retire-wiki", "share-apply", "share-list", "share-set"]);
+    expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", ...FACE_CATALOG_VERBS, ...FACE_ENGINE_VERBS].sort());
   });
 
   it("LIT SIBLING: its lane verb runs on its own lane (its own document) and the answer names its face", async () => {

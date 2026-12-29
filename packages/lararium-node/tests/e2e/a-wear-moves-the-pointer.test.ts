@@ -77,7 +77,7 @@ describe("a wear moves the pointer among lit faces", () => {
   /** Bring the seat to a face by an act only the seat carries, and wait for the other to stand lit beside it. */
   const seats = async (face: number): Promise<void> => {
     await wear(face);
-    await place("share-list", {});
+    await place("circle-list", {});
     expect(vessel.mountOrdinal()).toBe(face);
     await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1 - face]);
   };
@@ -181,10 +181,10 @@ describe("a wear moves the pointer among lit faces", () => {
     await seats(1);
     await wear(0);
     seated = 0;
-    const told = await place("share-list", {});
+    const told = await place("circle-list", {});
     expect(told, told.slice(0, 600)).toContain('"status":"done"');
     expect([seated, vessel.mountOrdinal(), vessel.wornOrdinal()]).toEqual([1, 0, 0]);
-    await place("share-list", {});
+    await place("circle-list", {});
     expect(seated, "the seat stands with the worn face, so nothing brings it again").toBe(1);
     await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1]);
     // The face that left the seat stands lit beside it, so the way back moves the pointer alone.

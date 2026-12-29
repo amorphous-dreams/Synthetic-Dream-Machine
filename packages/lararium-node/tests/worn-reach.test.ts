@@ -32,7 +32,7 @@ describe("the reach of a call that names no face", () => {
     expect(at("put", { title: "lar://kahu/ha.ka.ba/x" })).toBe("seat");
     expect(at("put", { title: "elyncia:lar://forge/ha.ka.ba/x" })).toBe("seat");
     expect([wornReachOf("init-wiki", { slug: "forge" }, carries), wornReachOf("init-wiki", { slug: "kahu" }, carries), wornReachOf("retire-wiki", { slug: "forge" }, carries), wornReachOf("retire-wiki", { slug: "kahu" }, carries)]).toEqual(["own", "seat", "own", "seat"]);
-    expect(wornReachOf("list-wikis", {}, carries)).toBe("own");
+    for (const verb of ["list-wikis", "share-list", "share-set", "share-apply"]) expect(wornReachOf(verb, {}, carries), verb).toBe("own");
   });
   test("an unknown word takes the seat, and a bind of that word runs nothing", () => {
     expect(call("wiki seat", { name: "x" })).toBe("seat");
