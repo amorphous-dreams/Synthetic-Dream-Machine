@@ -284,7 +284,12 @@ async function standHouse(tag, name, seed = () => {}, faces = []) {
       }, 200);
     });
   };
-  await boot();
+  const stop = () => new Promise((resolve) => {
+    if (child === null || child.exitCode !== null) return resolve();
+    say("the vessel stops");
+    child.once("exit", () => resolve());
+    child.kill("SIGTERM");
+  });
   const unlock = async () => {
     // Every face wearing h0 (`lares wear 0`). A face born after the stand already stands lit, so a second
     // unlock after a `persona new` answers `already-unlocked` and reads the new face open beside the first.
@@ -292,17 +297,20 @@ async function standHouse(tag, name, seed = () => {}, faces = []) {
     assert.ok(a?.held === true || a?.reading === "opens" || a?.reading === "already-unlocked", `${tag} unlock: ${JSON.stringify(a)}`);
     assert.ok((a?.faceReadings ?? []).every((f) => f.reading === "opened"), `${tag} every face opens: ${JSON.stringify(a)}`);
   };
-  await unlock();
-  if (faces.length > 0) {
-    const up = lares(["wear", "pour=true", "json=false"]);
-    assert.equal(up.status, 0, `${tag}: lares wear pour=true (the up's pour)\n${up.stdout}\n${up.stderr}`);
+  // A house that fails to stand says why here and takes its vessel down: a runner waits on a living child, so its report would never print.
+  try {
+    await boot();
+    await unlock();
+    if (faces.length > 0) {
+      const up = lares(["wear", "pour=true", "json=false"]);
+      assert.equal(up.status, 0, `${tag}: lares wear pour=true (the up's pour) exits ${up.status}\n${up.stdout}\n${up.stderr}\n── the vessel's last words\n${log.slice(-6000)}`);
+    }
+  } catch (error) {
+    say(`fails to stand: ${error instanceof Error ? error.message : String(error)}`);
+    await stop();
+    rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
+    throw error;
   }
-  const stop = () => new Promise((resolve) => {
-    if (child === null || child.exitCode !== null) return resolve();
-    say("the vessel stops");
-    child.once("exit", () => resolve());
-    child.kill("SIGTERM");
-  });
   /** Run `lares` here and insist it lands. */
   const must = (args) => { const r = lares(args); assert.equal(r.status, 0, `${tag}: lares ${args.join(" ")}\n${r.stdout}\n${r.stderr}`); return r; };
   const lateFace = async (n, pet) => {

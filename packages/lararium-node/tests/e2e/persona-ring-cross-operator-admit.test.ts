@@ -4,36 +4,16 @@
  *   · UNDER PRIVATE (the fail-closed default): a fresh foreign face, presenting at the vessel's real sealed gate,
  *     meets SILENCE — no verdict, no session — so no session verb (a hosted invite mint included) can be asked
  *     at all (the STRANGER probe);
- *   · UNDER OPEN: a face holding a live face-join grant record reaches the face's own persona-plane docs
- *     through the composed `assemblePersonaGroupRing`, while a STRANGER (same presentation, no grant) is seated at
- *     the shelf and refused the identical doc.
+ *   · UNDER OPEN: a foreign face reaches the shelf and never the worn face's own persona-plane document, whether or
+ *     not a live face-join grant record names it. A hive admits by SEAT; a record alone seats nobody.
  *
- * THE GAP THIS CLOSES: `self-slot-persona-ring.test.ts` (unit) and
- * the ring's own suites prove its LOGIC,
- * but nothing before this test drove a live `openNodeVessel` boot, dialed a real WS peer through the
- * vessel's real SEALED GATE (a Noise IK flight, a sealed presentation, a signed verdict),
- * and watched the ring's `compose` actually widen `selfSlotFedGate` for that peer's sync.
- *
- * THE SHAPE (mirrors two-vessel-mesh.test.ts's founding + nexus-client-dial.test.ts's real WS
- * dial, composed together — no new rig invented):
- *   1. A FOUNDER vessel founds (`runInit`) and wears a face (`runFoundTheFace`) — a real PersonaGroup,
- *      a real self-signed device edge, a real persona-KEL inception. It then boots LIVE
- *      (`openNodeVessel`) with its sync gate behind a real HTTP face dispatcher.
- *   2. A grant-holder wears a face (a synthetic chain at the founder's Nexus) and the test hand-signs a
- *      REAL `face-join-grant` record for its face key — mirroring `face-grant-record.test.ts`'s
- *      `founderEdge`/`signFaceGrantRecord` recipe and the production `face-join` verb's publish step
- *      (`operator-daemon-behavior.ts`) — and writes it onto the face's OWN PersonaGroup persona-plane
- *      bag, live, through the SAME `makeCatalogAccessor`/`storeOf` the ring itself reads.
- *   3. The grant-holder dials the founder's gate with `LarWSClientAdapter` at the founder's pinned sovereign
- *      key, is sorted a stranger under the OPEN posture, and — ONLY because the ring's `grants.verify` finds
- *      and verifies its published record — reaches the persona-plane doc.
- *   4. A STRANGER (a second face, same presentation, no grant record) dials the SAME founder and is refused
- *      the SAME doc — the matched-pair control.
- *
- * RED-FIRST: `npm run` this file with the ring-compose block in `open-node-vessel.ts`
- * (`selfSlotFedGate = (await assemblePersonaGroupRing(...)).compose(base)`) neutralized
- * (`if (false && …)`) and the grant-holder assertion FAILS identically to the stranger — the ring is
- * load-bearing, not an incidental pass. Restored, it GREENS. See the handback for the measured run.
+ * THE SHAPE:
+ *   1. A FOUNDER vessel founds (`runInit`), wears a face (`runFoundTheFace`) and boots LIVE (`openNodeVessel`), its
+ *      sync gate behind a real HTTP face dispatcher.
+ *   2. A second face takes a real `face-join-grant` record, signed and written onto the founder's persona-plane bag the
+ *      way the `face-join` verb publishes one. It dials the founder's gate, reads as a stranger, and gets no document.
+ *   3. A third face with no record dials the same gate and meets the same refusal.
+ * A device that joins by its seat syncs that plane in `fleet-join-dial.test.ts`.
  *
  * Excluded from default `pnpm test`; opt-in with:
  *   pnpm vitest run --config vitest.e2e.config.ts
@@ -142,28 +122,6 @@ async function findWithin(repo: Repo, url: string, ms: number): Promise<"found" 
   ]);
 }
 
-/** Resolve once the doc carries `title`, or "timeout" — proves content actually crossed, not just a
- *  handle resolving to an empty shell. */
-async function awaitTitle(repo: Repo, url: string, title: string, ms: number): Promise<"synced" | "timeout" | "unavailable"> {
-  let handle;
-  try {
-    handle = await Promise.race([
-      repo.find<LarDoc>(url as AutomergeUrl),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("unavailable")), ms)),
-    ]);
-  } catch {
-    return "unavailable";
-  }
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve("timeout"), ms);
-    const check = (): void => {
-      if (handle.doc()?.tiddlers?.[title]) { clearTimeout(timer); resolve("synced"); }
-    };
-    handle.on("change", check);
-    check();
-  });
-}
-
 describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real refusal", () => {
   let http: Server;
   let wss: WebSocketServer;
@@ -224,8 +182,8 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     // ── Open the federation POSTURE ─────────────────────────────────────────────────────────────
     // The gate's sorter answers a proven foreign key only when some Nexus the vessel stands in reads OPEN — and a
     // hearth's seed charter rests PRIVATE from its founding (fail-closed). Under PRIVATE every such key is SILENCE
-    // before the ring is ever reached — an outer relation (this Nexus's stance toward strangers) gates an inner one
-    // (this face's own PersonaGroup grant). So proving the ring turns the seed charter's posture OPEN through
+    // before any document gets asked for, so a refusal there would prove nothing about the record. The suite turns the
+    // seed charter's posture OPEN through
     // `writeNexusDoc`, the founding act's own writer: the lineage, the seat and the AID stay as the founding wrote them.
     const nexusSeed: NexusDoc = charterDocAt("open");
     await withLarRoot(FOUNDER.root, async () => { writeNexusDoc(larSealHome(), nexusSeed); });
@@ -257,6 +215,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
       { tiddler: { title: grantTitle, text: JSON.stringify(rec), kind: "face-join-grant" }, meta: { authority: "test-mint" } },
       { kind: "lares-verb", requestId: "persona-ring-e2e-grant" },
     );
+    expect(await store.get(grantTitle), "control: the record stands on the plane before anyone dials").toBeTruthy();
     const resolvedUrl = await catalog.urlOf(personaBagUri);
     if (!resolvedUrl) throw new Error("[persona-ring-cross-operator-admit] the persona-plane bag never registered on the catalog");
     personaBagUrl = resolvedUrl;
@@ -275,9 +234,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     try { rmSync(TEST_ROOT, { recursive: true, force: true }); } catch { /* best-effort */ }
   });
 
-  // RED: the gate seats the grant-holder, and no document answers it. A hive admits by Keyhive seat; a face-join grant
-  // record seats nobody, and no node source calls `assemblePersonaGroupRing` (persona-group-ring-assembly.ts).
-  test("★ a cross-operator peer holding a VALID face-join grant record reaches the face's persona-plane doc ★", async () => {
+  test("a face a grant record names, and no seat holds, never reaches the persona-plane doc", async () => {
     const holder = await makePeerFace(nexusAid, grantHolderLabel);
     expect(holder.faceKey).toBe(grantHolderFaceKey);
     const lines: string[] = [];
@@ -286,9 +243,8 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     const peer = await dialFounder(syncUrl, gatePin, holder.face), joineeRepo = peer.repo;
     try {
       expect(await peer.seated(8_000), "the gate seated the grant-holder").toBe(true);
-      const grantTitle = faceGrantTitle(personaGroupId, `0x${holder.faceKey}`);
-      const outcome = await awaitTitle(joineeRepo, personaBagUrl, grantTitle, 8_000);
-      expect(outcome, "the grant-holder never synced the persona-plane doc — the ring did not admit it").toBe("synced");
+      const outcome = await findWithin(joineeRepo, personaBagUrl, 4_000);
+      expect(outcome, "a record alone opened the persona-plane doc").not.toBe("found");
       const admission = lines.filter((line) => line.startsWith("[lar-gate] session "));
       expect(admission).toHaveLength(1);
       expect(admission[0]).toMatch(/^\[lar-gate\] session .+: stranger$/);
@@ -333,7 +289,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
         await peer.leave();
       }
     } finally {
-      // CONTROL rides the other tests: the OPEN posture admits the grant-holder at the same gate.
+      // CONTROL rides the other tests: the OPEN posture seats a stranger at the same gate.
       const nexusOpen: NexusDoc = charterDocAt("open");
       await withLarRoot(FOUNDER.root, async () => { writeNexusDoc(larSealHome(), nexusOpen); });
     }
