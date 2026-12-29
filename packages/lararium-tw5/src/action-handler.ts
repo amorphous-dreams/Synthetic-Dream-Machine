@@ -83,7 +83,7 @@ import { clashDraftTitle } from "@lararium/mesh/draft-title";
 import { carrierHashOf } from "@lararium/mesh/carrier-form";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { catalogEntryFor, nameInCatalog } from "@lararium/mesh/catalog-entry";
-import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
 import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
@@ -110,7 +110,7 @@ import {
   beganFrom,
   OVERRIDE_BASE_META,
 } from "@lararium/mesh/override-base";
-import { FLOOR_BASE_META, floorBaseOf, floorDraftOf, floorMerge } from "@lararium/mesh/floor-overlay";
+import { FLOOR_BASE_META, floorBaseOf, floorDraftOf, floorMerge, type FloorMerge } from "@lararium/mesh/floor-overlay";
 import { floorCidsAt } from "@lararium/mesh/floor-manifest";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
@@ -2457,32 +2457,42 @@ function transferRecord(source: LarTiddlerRecord, from: string, to: string): Lar
   return { ...source, tiddler };
 }
 
-/** The hand a promoted copy's own draft names. */
-const PROMOTED = "a copy promoted after canon changed";
+/** Whose words a crossing's draft holds: a promoted copy's own, or the ones a copy landed over. */
+const PROMOTED = "a copy promoted after canon changed", COVERED = "the page as it stood before a copy landed";
 
-/** What one copy brings to the bag it enters: the record that lands, the heads it meets there, and a draft of the words that clashed. */
-interface Crossing { readonly record: LarTiddlerRecord; readonly base?: readonly string[] | undefined; readonly draft?: LarTiddlerRecord }
+/** What one copy brings to the bag it enters: the record that lands, the heads it meets there, and a draft of the words that clashed with the bag it rests in. */
+interface Crossing { readonly record: LarTiddlerRecord; readonly base?: readonly string[] | undefined; readonly draft?: { readonly record: LarTiddlerRecord; readonly home: string } }
 
 /**
  * A COPY MEETS WHAT ITS TARGET SAYS NOW. A page of a wiki's working layer names the canon it began from (`override-base.ts`). Where canon
  * still says that, the copy lands whole. Where canon moved, that beginning weaves the two (`floorMerge`): a place both changed keeps
  * canon's words, and the copy's stand in a draft. Where nobody can open the beginning, every field that differs stands in the draft.
- * A copy from any other layer names no beginning, and lands as its hand asked.
+ * A copy from any other layer names no beginning, so it lands as its hand asked, and the words it covers stand in a draft in the target's
+ * own wiki: a page copied again and again still takes each new word.
  */
 async function crossingOf(access: BagAccess, from: string, to: string, copy: LarTiddlerRecord): Promise<Crossing> {
-  const canon = isWorkingLayerBag(from) ? await access.read(to) : null, title = String(copy.tiddler.title);
+  const canon = await access.read(to), title = String(copy.tiddler.title);
   const base = canon?.headsNow?.() ?? undefined, stands = canon ? await canon.get(title) : null;
   if (!canon || !stands || stands.meta?.deleted === true) return { record: copy };
-  const now = carrierHashOf(stands.tiddler);
-  if (basesEqual(now, overrideBaseOf(copy)) || basesEqual(now, carrierHashOf(copy.tiddler))) return { record: copy, base };
+  const now = carrierHashOf(stands.tiddler), said = carrierHashOf(copy.tiddler);
+  if (basesEqual(now, said)) return { record: copy, base };
+  const named = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([said, now])));
+  const draftBy = (who: string, merge: FloorMerge): LarTiddlerRecord =>
+    ({ tiddler: { ...floorDraftOf(title, merge).tiddler, title: clashDraftTitle(title, who, named), "lar-conflict-actor": who } });
+  if (!isWorkingLayerBag(from)) {
+    const { set, gone } = movedFields(stands, copy).fields;
+    const conflicts = [...Object.keys(set).filter((key) => Object.hasOwn(stands.tiddler, key)), ...gone].filter((key) => key !== "title" && !STAMP_FIELDS.has(key));
+    if (conflicts.length === 0) return { record: copy };
+    const wiki = workingLayerOfCanon(to), home = wiki !== null && await access.write(wiki).catch(() => null) ? wiki : to;
+    return { record: copy, draft: { record: draftBy(COVERED, { merged: copy.tiddler, conflicts, ours: stands.tiddler, settlesToTheirs: false }), home } };
+  }
+  if (basesEqual(now, overrideBaseOf(copy))) return { record: copy, base };
   const merge = floorMerge(title, beganFrom(copy, canon), copy, stands), record = { ...copy, tiddler: merge.merged as LarTiddlerRecord["tiddler"] };
-  if (merge.conflicts.length === 0) return { record, base };
-  const { tiddler } = floorDraftOf(title, merge), named = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify([carrierHashOf(copy.tiddler), now])));
-  return { record, base, draft: { tiddler: { ...tiddler, title: clashDraftTitle(title, PROMOTED, named), "lar-conflict-actor": PROMOTED } } };
+  return merge.conflicts.length === 0 ? { record, base } : { record, base, draft: { record: draftBy(PROMOTED, merge), home: from } };
 }
 
 /**
- * EVERY COPY CROSSES BY ONE ROAD (ADD, COPY, MOVE, a whole layer). The drafts stand first, in the layer the copies come from: where one
+ * EVERY COPY CROSSES BY ONE ROAD (ADD, COPY, MOVE, a whole layer). The drafts stand first: where one
  * cannot be written the act stops there, with nothing landed and every copy still in its layer. Each record keeps its own change-id (its
  * lineage); the gesture's id names the act. Answers the drafts that stood up, each with the fields that clashed.
  */
@@ -2490,8 +2500,9 @@ async function carryOver(access: BagAccess, action: { readonly fromBag: string; 
   const { fromBag, toBag, changeId } = action, crossings: Crossing[] = [], drafts: { title: string; draft: string; fields: string }[] = [];
   for (const copy of copies.values()) crossings.push(await crossingOf(access, fromBag, toBag, transferRecord(copy, fromBag, toBag)));
   for (const { draft } of crossings) if (draft) {
-    await writeIn(access, fromBag, draft, o);
-    drafts.push({ title: String(draft.tiddler["draft.of"]), draft: String(draft.tiddler.title), fields: String(draft.tiddler["lar-conflict-fields"]) });
+    await writeIn(access, draft.home, draft.record, o);
+    const { tiddler } = draft.record;
+    drafts.push({ title: String(tiddler["draft.of"]), draft: String(tiddler.title), fields: String(tiddler["lar-conflict-fields"]) });
   }
   for (const { record, base } of crossings) await landInBag(access, toBag, record, lineageOf(record, changeId), o, base);
   return drafts.length > 0 ? { drafts } : {};
@@ -2591,11 +2602,15 @@ async function executeMove(action: MoveAction, access: BagAccess): Promise<Recor
       const held = await readFromBag(access, action.toBag, t);
       if (held !== null && held.meta?.deleted !== true) carried.push(t); else left.push(t);
     }
+    // A MARK MAKES NO DRAFT: the target's words rest beneath it, whatever they say by now, and the answer names each page that holds some.
+    const beneath: string[] = [];
+    for (const t of carried) { const held = await readFromBag(access, action.toBag, t); if (held && held.meta?.deleted !== true) beneath.push(t); }
     for (const t of carried) await tombstoneIn(access, action.toBag, t, o);
     for (const t of carried) await removeIn(access, action.fromBag, t, o);
     return {
       title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId,
       moved: carried.length, carried: "tombstone", shadow: action.shadow === true && !targetHoldsTitle,
+      ...(beneath.length > 0 ? { beneath } : {}),
       ...(left.length > 0 ? { left, note: `the target holds no record for ${left.length} tombstoned member(s) of this title's group; each stays a tombstone in ${action.fromBag}` } : {}),
     };
   }

@@ -32,6 +32,10 @@
  * answers each render carrier `derived` on its rung (`@lararium/mesh` `rendered-derives.ts`). A source that drops its mark, or leaves, takes its render with it; a render whose source no
  * longer marks it leaves at arm.
  *
+ * AND THE RENDERER WRITES ONLY A RENDERED TIDDLER: where the render's title names a page somebody wrote (it stands with no
+ * `rendered-from`), that page keeps its place and its words, the console names the clash, and the render waits until the
+ * title frees. A render that leaves takes no written page along, and uncovers one a layer beneath holds.
+ *
  * Runs daemon-side and island-side alike (a plain module, never a plugin tiddler).
  *
  */
@@ -108,6 +112,8 @@ interface Render {
   readonly widget: LiveWidget;
   readonly container: FakeNode;
   last: string | null;
+  /** True while a page somebody wrote holds this render's title. */
+  waits: boolean;
 }
 
 /**
@@ -151,12 +157,26 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
 
   const output = (render: Render): string => render.type === "text/html" ? render.container.innerHTML : render.container.textContent;
 
+  // A PAGE SOMEBODY WROTE KEEPS ITS TITLE: asked again as each queued step runs, since a page may arrive while it waits its turn.
+  const written = (title: string): boolean => wiki.tiddlerExists(title) && renderedFromOf(wiki.getTiddler(title)?.fields) === null;
+  const givesWay = (render: Render): boolean => {
+    const waits = written(render.title);
+    if (waits) {
+      render.last = null;
+      if (!render.waits) console.warn(`[rendered-tiddler] ${render.source}: its render's title "${render.title}" names a page somebody wrote; that page stands, and the render waits for another render-title or a free one`);
+    }
+    render.waits = waits;
+    return waits;
+  };
+  const remove = (title: string): void => queue(async () => { if (!written(title)) await ports.remove(title); });
+
   const emit = (render: Render): void => {
+    if (givesWay(render)) return;
     const text = output(render);
     if (text === render.last) return;
     render.last = text;
     const fields = { title: render.title, type: render.type, text, [RENDERED_FROM_FIELD]: render.source };
-    queue(() => ports.write(fields));
+    queue(async () => { if (!givesWay(render)) await ports.write(fields); });
   };
 
   const build = (source: string, fields: Fields): Render | null => {
@@ -173,7 +193,7 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
     // A render that stands already with these very fields writes nothing (a re-armed island, a boot over a standing render).
     const standing = wiki.getTiddler(title)?.fields;
     const same = standing && standing[RENDERED_FROM_FIELD] === source && standing["type"] === type;
-    const render: Render = { source, title, type, widget, container, last: same ? String(standing["text"] ?? "") : null };
+    const render: Render = { source, title, type, widget, container, last: same ? String(standing["text"] ?? "") : null, waits: false };
     renders.set(source, render);
     emit(render);
     return render;
@@ -183,7 +203,7 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
     const render = renders.get(source);
     if (!render) return;
     renders.delete(source);
-    if (render.title !== keep) queue(() => ports.remove(render.title));
+    if (render.title !== keep) remove(render.title);
   };
 
   // THE FIRST PASS: every standing source renders, and a render no source claims any longer leaves.
@@ -193,7 +213,7 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
   }
   const claimed = new Set([...renders.values()].map((render) => render.title));
   for (const title of wiki.filterTiddlers(`[has[${RENDERED_FROM_FIELD}]]`)) {
-    if (!claimed.has(title)) queue(() => ports.remove(title));
+    if (!claimed.has(title)) remove(title);
   }
 
   const onChange = (changes: Changes): void => {
@@ -211,6 +231,8 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
     }
     for (const render of renders.values()) {
       if (rebuilt.has(render.source)) continue;
+      // A written page that takes this render's title, or frees it, moves the render; nothing else that happens there does.
+      if (changes[render.title] && (render.waits || written(render.title))) emit(render);
       // THE RENDER NEVER FEEDS ITS OWN LOOP: its own title leaves the change set before the tree hears it.
       const reach: Changes = { ...changes };
       delete reach[render.title];
@@ -233,14 +255,19 @@ export function hasRenderedTiddlers(): IslandCap {
   return {
     name: "rendered-tiddlers",
     onEa(ctx: IslandContext) {
-      const land = async (source: string, puts: readonly Record<string, string>[], leaves: readonly string[]): Promise<void> => {
+      const land = async (source: string, puts: readonly Record<string, string>[], leaves: readonly string[], retracts?: readonly string[]): Promise<void> => {
         const bag = ctx.composite.defaultWritableBagId();
         if (bag === null) throw new Error(`no working layer stands in this wiki, so the render of "${source}" lands nowhere`);
-        await wikiLandsWhole(ctx.tw5, { act: `rendered#${source}`, bag, puts, leaves });
+        await wikiLandsWhole(ctx.tw5, { act: `rendered#${source}`, bag, puts, leaves, ...(retracts ? { retracts } : {}) });
       };
       return armRenderedTiddlers(ctx.tw5, {
         write: (fields) => land(fields[RENDERED_FROM_FIELD] ?? "", [fields], []),
-        remove: (title) => land(title, [], [title]),
+        // A page somebody wrote in another layer shows again: the render leaves absent there, where a kāpae would hide those words.
+        remove: async (title) => {
+          const own = ctx.composite.defaultWritableBagId();
+          const uncovers = (await ctx.composite.resolveAll(title)).some(({ bagId, record }) => bagId !== own && renderedFromOf(record.tiddler) === null);
+          await land(title, [], [title], uncovers ? [title] : undefined);
+        },
         ownsBag: (bag) => ctx.composite.hasWritableBag(bag),
       });
     },
