@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
 import { materializeGenesisDoc, genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
+import { FLOOR_INDEX_MIME, floorDoorCids, readFloorIndex } from "@lararium/mesh/floor-manifest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { genesisProtectSet, parseGenesisSeed, readGenesisCasManifest, readGenesisSeed } from "../src/genesis-artifact.js";
 
@@ -58,11 +59,19 @@ describe("production genesis bundle — seed + CAS", () => {
       .filter((entry) => entry.isFile())
       .map((entry) => entry.name)
       .sort();
-    // The seed names each blob, and each floor index it names names its envelopes (genesis ships every envelope by
-    // its own CID): the protect set reads that whole inventory off the seed.
+    // The seed names each blob, and each floor index it names names its envelopes: the protect set reads that whole inventory off
+    // the seed. Genesis ships each blob and the doors' pages; every other page travels by its CID.
     const named = genesisProtectSet(GENESIS_DIR);
     expect(named).not.toBe("unreadable");
-    expect(retained).toEqual([...(named as ReadonlySet<string>)].sort());
+    const travels = new Set<string>(), stays = new Set(manifest!.blobs.map(({ cid }) => cid));
+    for (const { cid, mimeType } of manifest!.blobs) {
+      if (mimeType !== FLOOR_INDEX_MIME) continue;
+      const read = readFloorIndex(new Uint8Array(readFileSync(join(GENESIS_DIR, "cas", cid))), cid);
+      if ("refusal" in read) throw new Error(read.reason);
+      const doors = floorDoorCids(read.index);
+      for (const entry of Object.values(read.index)) (doors.has(entry.cid) ? stays : travels).add(entry.cid);
+    }
+    expect(retained).toEqual([...(named as ReadonlySet<string>)].filter((cid) => stays.has(cid) || !travels.has(cid)).sort());
     expect(retained.length).toBeGreaterThan(manifest!.blobs.length);       // the setup took: envelopes ride beside the blobs
   });
 });

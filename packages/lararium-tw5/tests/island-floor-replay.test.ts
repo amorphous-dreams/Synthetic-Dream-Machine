@@ -67,15 +67,15 @@ describe("the floor reaches the island through its seed", () => {
     expect(control.get(SEED_TITLE)?.record?.tiddler.text).toBe("seed");
   });
 
-  test("the tree's genesis floor composes under the lares recipe: the welcome landing and the gruvbox palette slot reach the island", async () => {
+  test("the tree's genesis floor composes under the lares recipe: every page it ships reaches the island with its words", async () => {
     const root = fileURLToPath(new URL("../../../genesis/", import.meta.url));
     const seed = JSON.parse(readFileSync(`${root}seed.json`, "utf8")) as { tiddlers: Record<string, { tiddler: { cid?: string } }>; blobs: Record<string, { sha256: string; mimeType: string }> };
     const floorCid = seed.tiddlers[GENESIS_FLOOR_TIDDLER]?.tiddler.cid;
     expect(typeof floorCid).toBe("string");
     const fromCas = (cid: string) => { try { return new Uint8Array(readFileSync(`${root}cas/${cid}`)); } catch { return null; } };
-    // The envelopes rest in genesis/cas by their own CIDs, each named by its bag's record index.
+    // The doors' envelopes rest in genesis/cas by their own CIDs, each named by its bag's record index; the rest travel.
     const opened: string[] = [];
-    const floor = await resolveFloor(floorCid!, async cid => { opened.push(cid); return fromCas(cid); });
+    const floor = await resolveFloor(floorCid!, async cid => { opened.push(cid); return fromCas(cid); }, { partial: true });
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
     const composite = new CompositeStore();
     layIslandComposition({ composite, recipe: { wikiSlug: "lararium" },
@@ -90,8 +90,8 @@ describe("the floor reaches the island through its seed", () => {
     expect(hollow, "no canon record reaches the engine without its text").toEqual([]);
     expect(lares.titles().length).toBeGreaterThan(1000);
     // A slot's own record arrives too, with its words.
-    const slot = seen.get("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry")?.record?.tiddler;
-    expect(String(slot?.text)).toContain("You wake as");
+    const slot = lares.titles().find((title) => title.includes("#/") && String(lares.read(title)!.tiddler.text ?? "").length > 0)!;
+    expect(seen.get(slot)?.record?.tiddler.text).toBe(lares.read(slot)!.tiddler.text);
   });
 });
 

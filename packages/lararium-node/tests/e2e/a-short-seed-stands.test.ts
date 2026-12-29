@@ -29,6 +29,7 @@ import {
 } from "../../dist/src/index.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { houseCanonGit } from "../../dist/src/canon-git-reader.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import { houseFaceCard } from "../support/test-face-card.js";
 
@@ -161,11 +162,13 @@ describe("a house over a seed with canon's titles, its doors and no other page",
     const family = pages.filter((p) => p.title === PAGE || p.title.startsWith(`${PAGE}#`)).map((p) => p.cid);
     expect(family.length).toBeGreaterThan(0);
     const singly: string[] = [], packs: string[][] = [];
+    // The peer stands beside the canon's history, so it cuts each page the tracked seed left out.
+    const canon = houseCanonGit({ casDir: join(at.root, "peer"), genesisDir: GENESIS });
     const peer = createServer((req, res) => {
       if (req.url !== CAS_PACK_ROUTE) { singly.push(req.url ?? ""); res.statusCode = 404; res.end(); return; }
       void text(req).then((ask) => {
         packs.push(readCasPackAsk(ask));
-        const members = packs.at(-1)!.map((cid) => [cid, new Uint8Array(readFileSync(join(GENESIS, "cas", cid)))] as const);
+        const members = packs.at(-1)!.map((cid) => [cid, canon.bodyOf(cid)!] as const);
         res.write(casPackHeader(members));
         for (const [, bytes] of members) res.write(bytes);
         res.end();
