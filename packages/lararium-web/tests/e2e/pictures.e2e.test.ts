@@ -75,4 +75,4 @@ test("a picture named by its hash waits by name, then paints; the tab's address 
     await show(page, PICTURES.map(([title]) => title));
     for (const [title] of PICTURES) await painted(page, title);
   } finally { await context.close(); }
-}, 600_000);
+});

@@ -39,8 +39,8 @@
   "callSites": [
     "packages/lararium-browser/src/browser-vessel-island-pool.ts: browserSpawnWorker",
     "packages/lararium-browser/src/browser-vessel-island-pool.ts: refuseBrowserDyadAsks",
-    "packages/lararium-browser/src/browser-ward.ts: Worker",
     "packages/lararium-browser/src/open-browser-daemon-vm.ts: browserSpawnWorker",
+    "packages/lararium-browser/src/page-ward.ts: Worker",
     "packages/lararium-browser/src/worker-handle.ts: Worker",
     "packages/lararium-browser/src/worker-handle.ts: browserWorkerHandle",
     "packages/lararium-browser/src/worker-handle.ts: Worker",
@@ -75,8 +75,8 @@
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
-    "packages/lararium-web/src/page/vessel-boot.ts: Worker",
-    "packages/lararium-web/src/page/vessel-boot.ts: Worker",
+    "packages/lararium-web/src/page/vessel-boot.ts: SharedWorker",
+    "packages/lararium-web/src/page/vessel-boot.ts: SharedWorker",
     "packages/lararium-web/src/page/vessel-boot.ts: Worker",
     "packages/lararium-web/src/page/vessel-boot.ts: Worker",
     "packages/lararium-web/src/page/vessel-boot.ts: Worker"

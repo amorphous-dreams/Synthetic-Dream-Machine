@@ -66,10 +66,10 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     }
   });
 
-  test("where one took a field away and the other wrote it keep the written field, and the page without it beside", async () => {
+  test("where one took a field away and the other wrote it keep the written field, and nothing stands beside: no words were lost", async () => {
     const s = await shore({ working: [{ title: X, text: "old", caption: "c" }] });
     await meet(s, "working", put("old", { caption: "theirs" }), () => { const { caption: _c, ...rest } = s.fields(X); s.lay(rest as never); }, "theirs stands unheard");
-    expect([s.fields(X)["caption"], s.kept(X)]).toEqual(["theirs", ["old"]]);
+    expect([s.fields(X)["caption"], s.kept(X)]).toEqual(["theirs", []]);
   });
 
   test.each([

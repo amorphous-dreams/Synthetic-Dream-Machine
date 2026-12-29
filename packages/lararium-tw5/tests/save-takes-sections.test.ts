@@ -131,7 +131,7 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
       .toBe(`${stock} Its sections stay (/one, /two), and the page draws those your words call. Yours join them; where both hold a section of one name, theirs stands and yours waits beside it.`);
   });
 
-  test("a draft waiting on a section, or on the page, follows it; its own title stays, and a draft titled elsewhere keeps that title", async () => {
+  test("ticked, a draft waiting on a section, or on the page, follows it as any reader does; a draft titled elsewhere keeps that title", async () => {
     const half = { type, text: "Half typed." };
     const { wiki, save } = await page(NEW, [
       { title: "Draft of one", ...half, "draft.of": `${OLD}#/one`, "draft.title": `${OLD}#/one` },
@@ -139,12 +139,21 @@ describe.skipIf(wikiSkip)(`the check mark renames a page and its sections togeth
       { title: "Draft of the page, by disk", ...half, "draft.of": OLD, "draft.title": OLD },
       { title: "Draft of another", ...half, "draft.of": `${OLD}er#/one`, "draft.title": `${OLD}er#/one` },
     ]);
-    save("no");
+    save("yes");
     const at = (title: string): unknown[] => { const f = wiki.getTiddler(title).fields; return [f["draft.of"], f["draft.title"], f.text]; };
     expect(at("Draft of one")).toEqual([`${NEW}#/one`, `${NEW}#/one`, "Half typed."]);
     expect(at("Draft of deep")).toEqual([`${NEW}#/one/deep`, "Elsewhere", "Half typed."]);
     expect(at("Draft of the page, by disk")).toEqual([NEW, NEW, "Half typed."]);
     expect(at("Draft of another")).toEqual([`${OLD}er#/one`, `${OLD}er#/one`, "Half typed."]);
+  });
+
+  test("the engine's own rename carries a waiting draft by the same setting; unticked, a draft stays where it stood, its words whole", async () => {
+    const waits = { title: "Draft by disk", type, text: "Half typed.", "draft.of": OLD, "draft.title": OLD }, own = await page(NEW, [waits]), left = await page(NEW, [waits]);
+    own.wiki.renameTiddler(OLD, NEW);
+    left.save("no");
+    const at = ({ wiki }: typeof own): unknown[] => { const f = wiki.getTiddler("Draft by disk").fields; return [f["draft.of"], f["draft.title"], f.text]; };
+    expect(at(own)).toEqual([NEW, NEW, "Half typed."]);
+    expect(at(left)).toEqual([OLD, OLD, "Half typed."]);
   });
 
   test("a new name reads the pages that hold the old one, and none besides", async () => {
