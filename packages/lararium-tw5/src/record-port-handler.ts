@@ -30,7 +30,7 @@ import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } fr
 import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
 import { canonOfLayers, canonStanding, HERM_CANON, type CanonWord } from "./canon-standing.js";
-import { isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { rootAddressOf } from "@lararium/mesh/family";
 
 export interface RecordPortOptions {
@@ -200,6 +200,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const renderCursor = (): string => `${nonce}.${moved}`;
   const presence = new PresenceTracker(opts.lapseRounds);
   const ports = new Map<string, OpenPort>();
+  /** The one face an island of a face's own wiki serves: the first that opened it. A wiki the place holds serves every face, so it keeps none. */
   let islandFace: string | undefined;
   /** The face's scope key: the verifier's stable `id`. A lent lookup that throws or names no string id yields null. */
   const readFace = (portId: string): string | null | undefined => {
@@ -801,7 +802,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         if (!ports.has(msg.portId) && ports.size >= maxPorts) { reset(ctx, msg.portId, "too-many-ports"); return true; }
         const openFace = readFace(msg.portId);
         if (openFace === null || (openFace !== undefined && islandFace !== undefined && openFace !== islandFace)) { reset(ctx, msg.portId, "face-changed"); return true; }
-        if (openFace !== undefined) islandFace ??= openFace;
+        if (openFace !== undefined && !isPlaceWiki(ctx.recipe?.wikiSlug ?? "")) islandFace ??= openFace;
         const lentActor = opts.actorOf?.(msg.portId);
         drop(msg.portId);
         const shape: PortShape = { width: msg.width,

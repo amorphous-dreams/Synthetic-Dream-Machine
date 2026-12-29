@@ -264,6 +264,17 @@ describe("record port handler", () => {
     await r.close(); await bare.close();
   });
 
+  test("RED port-a-place-wiki-serves-every-face: a second face's page opens the herm beside the first's, and each keeps its own port; CONTROL: a wiki of a face's own turns it away", async () => {
+    for (const [wikiSlug, serves] of [["herm", true], ["forge", false]] as const) {
+      const r = await rig({ faceOf: (portId) => ({ id: portId.startsWith("a") ? "first" : "second" }) }, undefined, undefined, { recipe: { wikiSlug } as never });
+      await r.send(openMsg("a1", { actor: "x1" })); await r.send(openMsg("b1", { actor: "x2" }));
+      await vi.waitFor(() => expect(ofType(r.messages, serves ? "port:snapshot" : "port:reset").some(message => message.portId === "b1")).toBe(true));
+      await r.send(askMsg("load", { portId: "a1", askId: "still", titles: ["Ordinary"], fields: ["text"] })); await ioSettle();
+      expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ portId: "a1", askId: "still", status: "answered" });
+      await r.close();
+    }
+  });
+
   test("port-face-key-is-the-stable-id: a renewed proof for the same face reopens; CONTROL: a lookup that throws or names no id opens nothing", async () => {
     let face: Record<string, unknown> | undefined = { id: "alice", proof: { nonce: 1 } };
     let fault = false;

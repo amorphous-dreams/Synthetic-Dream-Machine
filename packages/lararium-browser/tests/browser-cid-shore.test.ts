@@ -3,6 +3,8 @@
  *   · a blob this vessel's OPFS lacks resolves from the house (`<origin>/cas/<cid>`), so a floor accepted after the island
  *     booted swaps live;
  *   · a house answer whose bytes hash to another CID reads absent, never trusted;
+ *   · a house that takes the ask for a floor's lacking pages and never answers keeps no island waiting: each page reads as lacking, and
+ *     the island hears it once the pack lands; a house that answers no pack hands each page over by its own ask;
  *   · CONTROLS: a local blob never reaches the house; no origin reads local alone; a silent house reads absent.
  */
 import { describe, expect, test } from "vitest";
@@ -88,5 +90,49 @@ describe("the browser island's CID shore", () => {
     expect(await read(CID)).toEqual(BYTES);
     expect(heard).toBe(1);
     hearing.stop();
+  });
+
+  describe("a floor's pages travel beside the mount", () => {
+    const other = new TextEncoder().encode("another floor envelope"), OTHER = sha256HexBytesSync(other);
+    const rig = (bring: (store: Map<string, Uint8Array>) => Promise<ReadonlySet<string>>, fetchFn: typeof fetch = house(null, [])) => {
+      const store = new Map([[OTHER, other]]);
+      let heard = 0;
+      const hearing = hearCasArrivals(() => { heard += 1; });
+      const read = hearing.through(browserCidShore({ readLocal: async (cid) => store.get(cid) ?? null, origin: ORIGIN, fetchFn,
+        land: async (cid, bytes) => { store.set(cid, bytes); sayCasArrived([cid]); },
+        pack: { lacks: async (cids) => cids.filter((cid) => !store.has(cid)), bring: () => bring(store) } }));
+      return { store, read, heard: () => heard, stop: () => hearing.stop() };
+    };
+
+    test("RED: a silent house holds no island back, and the island hears the page once the pack lands", async () => {
+      let answers!: () => void;
+      const answered = new Promise<void>((go) => { answers = go; });
+      const r = rig(async (store) => { await answered; store.set(CID, BYTES); sayCasArrived([CID]); return new Set(); });
+      expect(await r.read.gather!([CID, OTHER]), "the held page waits for nothing").toEqual(new Set([CID]));
+      expect(r.heard()).toBe(0);
+      answers();
+      await expect.poll(() => r.heard()).toBe(1);
+      expect(await r.read(CID)).toEqual(BYTES);
+      r.stop();
+    });
+
+    test("RED: a house that answers no pack hands each lacking page over by its own ask", async () => {
+      const asked: string[] = [], r = rig(async () => new Set(), house(BYTES, asked));
+      expect(await r.read.gather!([CID, OTHER])).toEqual(new Set([CID]));
+      await expect.poll(() => r.heard()).toBe(1);
+      expect(asked).toEqual([`${ORIGIN}/cas/${CID}`]);
+      r.stop();
+    });
+
+    test("CONTROL: a page the house's whole pack left out gets no second ask", async () => {
+      const asked: string[] = [];
+      let brought = false;
+      const r = rig(async () => { brought = true; return new Set([CID]); }, house(BYTES, asked));
+      expect(await r.read.gather!([CID])).toEqual(new Set([CID]));
+      await expect.poll(() => brought).toBe(true);
+      await new Promise((next) => setTimeout(next, 20));
+      expect([asked, r.heard()]).toEqual([[], 0]);
+      r.stop();
+    });
   });
 });

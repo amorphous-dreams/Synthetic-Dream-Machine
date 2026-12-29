@@ -26,10 +26,9 @@
  * so no other tab's act answers stale-target. The fold ends with the lit vessel: the lock and each new light
  * retire both. Port traffic rides its binding
  * to its opening session alone; another session's place refuses `binding-not-owned`. Session loss closes only its own bindings.
- * INBOUND SURFACE ACTS WEAR THE LIT FACE: a control event, a surface switch, a place on the daemon surface, a `call` on any
- * port, a write on any wiki and a mirror read from a session admitted for another face refuse `face-not-worn` (a session of a lit sibling face
- * still opens and reads its ports on the other surfaces; one of a dark face refuses `face-dark`); a control event under an eventId
- * still pending refuses.
+ * INBOUND SURFACE ACTS WEAR THEIR SESSION'S FACE: a control event, a surface switch, a port and a mirror read each reach the
+ * surface of the face its session wears (`FaceSurface`), and a session of a dark face refuses `face-dark`; a control event under an
+ * eventId still pending refuses.
  * Owed: the active surface (`set-surface`) stays vessel-wide, one per vessel, not per session.
  *
  * A PAGE SAYS WHICH TAB ASKED (lar:///ha.ka.ba/course/a-page-says-which-tab-asked): a daemon surface button writes its summon
@@ -64,7 +63,7 @@ import {
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { foldLarFrame, readLarFrame } from "@lararium/mesh/lar-camera";
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
-import { mkPortWritten, readPortVesselMsg, type PortVesselToIslandMsg } from "@lararium/mesh/record-port";
+import { readPortVesselMsg, type PortVesselToIslandMsg } from "@lararium/mesh/record-port";
 import { slugFromUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { protocolSkew, VESSEL_PROTOCOL } from "../vessel-protocol.js";
 import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, VesselToPage } from "../vessel-protocol.js";
@@ -917,18 +916,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               const turn: Promise<void> = (placing.get(msg.binding) ?? Promise.resolve()).then(ownSurface).then(async (v) => {
                 const admitted = (): void => { if (!sessionId || conn.session?.sessionId !== sessionId) throw new VesselSessionRefused("session-unadmitted"); };
                 admitted();
-                // EACH FACE'S PAGE REACHES ITS OWN DAEMON WIKI, and a `call` from any surface runs under the asking session's own face
-                // (`FaceSurface.place`). A NAMED WIKI'S ISLAND lays the booted face's layers, so another face's write there would land
-                // under the booted face's name. It answers `port:written` with each title refused: the page keeps it owed and
-                // opens its port no second time, and the answer names no title gone, so a refused delete stays owed too.
+                // EACH FACE'S PAGE REACHES ITS OWN LAYERS of every wiki, and a `call` from any surface runs under the asking session's own
+                // face (`FaceSurface.place`), so a write lands under the name of the face whose tab made it.
                 const asked = readPortVesselMsg(msg.msg);
-                const fenced = (): boolean => {
-                  if (wearsLitFace(conn) || msg.surface === DAEMON_SURFACE_ID || asked?.type !== "port:write") return false;
-                  const records = asked.records.map(({ title }) => ({ title, fields: { title }, refused: "face-not-worn" }));
-                  post({ t: "port-msg", binding: msg.binding, islandKey: msg.surface, msg: mkPortWritten({ portId: asked.portId, records }) });
-                  return true;
-                };
-                if (fenced()) return;
                 if ((msg.msg as { type?: unknown } | null)?.type === "port:open") {
                   const cold = await v.wake(msg.surface, msg.binding);
                   if (cold !== null) { refuse(cold); return; }
