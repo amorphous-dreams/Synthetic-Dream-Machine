@@ -120,6 +120,34 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([face.getTiddlerText(SOUP), says(SOUP)], "a page others share comes back, and the line says why").toEqual(["one", expect.stringContaining("you hold no copy of it in ''camp''")]);
   });
 
+  test("a renamed page: the new name crosses first, and the page before it leaves only once that landed", async () => {
+    const STEW = "lar://camp/#Stew";
+    const renames = async (p: Awaited<ReturnType<typeof page>>, to = STEW): Promise<void> => {
+      p.face.addTiddler(new p.tw.Tiddler({ title: to, text: "one" })); p.face.deleteTiddler(SOUP); await tick();
+    };
+    const went = ({ calls }: Awaited<ReturnType<typeof page>>): unknown[] => calls.map(({ word, params }) => [word, params["title"]]);
+    const lands = await page(); await lands.arrives(SOUP, { text: "one" }, ["h1"]);
+    let answer!: (said: CrossingAnswer) => void; lands.answers.push(new Promise((resolve) => { answer = resolve; }));
+    await renames(lands);
+    expect([went(lands), lands.writes.waiting().sort()], "the delete waits, and the tab knows").toEqual([[["put", STEW]], [SOUP, STEW]]);
+    answer(PUT); await tick();
+    expect([went(lands), lands.face.tiddlerExists(SOUP), lands.writes.waiting()]).toEqual([[["put", STEW], ["delete", SOUP]], false, []]);
+
+    const refused = await page(); await refused.arrives(SOUP, { text: "one" }, ["h1"]); refused.answers.push(REFUSED);
+    await renames(refused);
+    expect([went(refused), refused.face.getTiddlerText(SOUP), refused.writes.waiting()], "turned down, the page before stays in both wikis").toEqual([[["put", STEW]], "one", []]);
+    expect([refused.drafts().map((held) => held["draft.of"]), refused.says(STEW), refused.says(SOUP)]).toEqual([[STEW], expect.stringContaining("only reads there"), undefined]);
+
+    const lost = await page(); await lost.arrives(SOUP, { text: "one" }, ["h1"]); lost.answers.push(new Error("the wiki left"));
+    await renames(lost); expect(went(lost)).toEqual([["put", STEW]]);
+    await lost.turns("camp", "open");
+    expect(went(lost), "the save goes again, then the delete").toEqual([["put", STEW], ["put", STEW], ["delete", SOUP]]);
+
+    const nowhere = await page(); await nowhere.arrives(SOUP, { text: "one" }, ["h1"]);
+    await renames(nowhere, "lar://nowhere/#Stew");
+    expect([went(nowhere), nowhere.face.getTiddlerText(SOUP)], "no wiki takes the new page").toEqual([[], "one"]);
+  });
+
   test("a page typed back to how it stood, or made again after a delete, crosses too, before the far wiki spoke", async () => {
     const { face, calls, write, arrives } = await page();
     await arrives(SOUP, { text: "one" }, ["h1"]);
