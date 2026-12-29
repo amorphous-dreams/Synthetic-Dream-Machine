@@ -16,14 +16,15 @@
  * THE PREFIX NAMES THE REALM, WHO@ NAMES THE SEAT (lar:///ha.ka.ba/memory/rulings/the-prefix-names-the-realm-who-names-the-seat): in
  * `<realm>:lar://<who>@<wiki>/<path>` the prefix says which realm and never an asker, and who says whose seat and names the ask uses.
  * The worn face's own who folds away; another lit face's seat with its `default` wiki folds to the standing visit (`target=h<N>`); a dark
- * face's refuses `face-not-open`; a who this house holds no face for refuses `address-who-unknown`. Naming a seat grants none.
+ * face's refuses `face-not-open`; a who this house holds no face for refuses `address-who-unknown`, or `address-not-here-yet`
+ * while a face lit here still waits for its log or its name. Naming a seat grants none.
  *
  * A LOCAL NAME RIDES THE FRAGMENT (lar:///ha.ka.ba/memory/rulings/local-names-ride-the-fragment): on a wiki's empty path the
  * fragment reads as a title, byte for byte after decoding. `lar://herm/#Room%204` and `lar://herm/#Room 4` read `Room 4` in herm.
  * An unescaped colon divides a title from a filter in TiddlyWiki, so it refuses by name and names the `%3A` cure.
  *
  * Refusals by name, never a literal title: address-out-of-reach, island-recipe-crossed, address-never-stands, address-malformed,
- * address-owner-unknown, address-who-unknown, face-not-open, address-target-crossed, address-names-a-wiki, address-fragment-colon, address-wikis-crossed. A speaker's session form (`lar://alias:grant@host/…`)
+ * address-owner-unknown, address-who-unknown, address-not-here-yet, face-not-open, address-target-crossed, address-names-a-wiki, address-fragment-colon, address-wikis-crossed. A speaker's session form (`lar://alias:grant@host/…`)
  * rides untouched. Pure: no IO, no clock.
  *
  * `target` RIDES INSIDE THE HOUSE ALONE: the fold writes it for the cross-face reactor, and no card takes it from a caller.
@@ -36,6 +37,7 @@ import { carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./re
 import type { IslandBook } from "./island.js";
 import { titleFragment, wikiTitle } from "./wiki-title.js";
 import { isPlaceWiki } from "./wiki-recipe.js";
+import { faceWho } from "./face-who.js";
 
 /** The faces a house holds, as the caller sees them: its own ordinal, each other lit face by pet name and ordinal, each dark one by pet name. */
 export interface FaceVisits {
@@ -45,6 +47,8 @@ export interface FaceVisits {
   readonly lit: Readonly<Record<string, number>>;
   /** The pet names of faces the house holds that stand shut: their realms refuse `face-not-open`. */
   readonly dark: readonly string[];
+  /** Each lit face whose pet name has not reached this house yet; a name nobody here knows may prove to belong to one of them. */
+  readonly arriving?: readonly number[] | undefined;
   /** The pet name a lit face's key-id answers to (`<key-id>@daemon`), one asked at a time: no list joins names to keys. */
   readonly keyed?: ((keyId: string) => string | null) | undefined;
 }
@@ -154,7 +158,10 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // lit face answers through the standing visit, a dark one refuses, and the house's own check of that seat stands at the door.
   const seatKnown = who !== null && ctx.visits !== undefined && (ctx.faces?.[who] !== undefined || ctx.visits.lit[who] !== undefined || ctx.visits.dark.includes(who));
   const seat = seatKnown ? who : null;
-  const unknownSeat: AddressFold = { refusal: { reason: "address-who-unknown", detail: `title=${said} names the seat ${who}, and this house holds no face of that pet name (a who names a face's seat, and a typing slip mints none); drop ${who}@, or name a face this house holds` } };
+  // A NAME THAT MAY STILL BE ON ITS WAY: a face lit here whose log or name has not come yet could be the one this address means.
+  const waits = ctx.visits?.arriving ?? [];
+  const notYet = (name: string): AddressFold | null => waits.length === 0 ? null : { refusal: { reason: "address-not-here-yet", detail: `title=${said} names ${name}, and nothing here answers to that name yet; ${waits.map((ordinal) => faceWho(ordinal)).join(", ")}, lit here, still ${waits.length === 1 ? "waits" : "wait"} for a log and a name from another device of the same person, and this address answers by itself once they arrive` } };
+  const unknownSeat: AddressFold = (who === null ? null : notYet(who)) ?? { refusal: { reason: "address-who-unknown", detail: `title=${said} names the seat ${who}, and this house holds no face of that pet name (a who names a face's seat, and a typing slip mints none); drop ${who}@, or name a face this house holds` } };
   if (seat === null && who !== null && slug !== null && ctx.visits !== undefined && book.spaceOf(`${owner === null ? "" : `${owner}:`}${who}@${slug}`) === null) return unknownSeat;
   // A face named by the prefix (its realm) or by who@ (its seat); the worn face folds away, so its own name beside the other reads as none.
   const face = seat ?? owner;
@@ -211,7 +218,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
       if (space === null) {
         const labelled = labelledRefusal(said, owner, owner, ctx);
         if (labelled !== null) return labelled;
-        return { refusal: { reason: "address-owner-unknown", detail: `title=${said} names the realm ${owner} and no wiki, and this vessel's island book binds no wiki of that pet name and no face wears it (a realm's default wiki bears its pet name; a typing slip mints no realm); name the wiki: ${owner}:lar://<wiki>/…` } };
+        return notYet(owner) ?? { refusal: { reason: "address-owner-unknown", detail: `title=${said} names the realm ${owner} and no wiki, and this vessel's island book binds no wiki of that pet name and no face wears it (a realm's default wiki bears its pet name; a typing slip mints no realm); name the wiki: ${owner}:lar://<wiki>/…` } };
       }
     }
   } else {
@@ -229,6 +236,8 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     const islands = book.petnames();
     // THE CURE KEEPS THE WIKI: a cure without it would read, and write, the asker's own daemon wiki. The worn face's realm alone falls away.
     const cure = own && slug !== null && book.spaceOf(slug) !== null ? said.slice(said.indexOf("lar://")) : null;
+    const awaited = owner !== null && !own ? notYet(owner) : null;
+    if (awaited !== null) return awaited;
     return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…)${cure === null ? "" : `; that wiki stands outside the face ${face}: read title=${cure}`}`, ...(cure === null ? {} : { cure: { title: cure } }) } };
   }
   const named = params["recipe"];

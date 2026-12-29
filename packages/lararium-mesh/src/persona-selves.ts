@@ -7,6 +7,9 @@
 import { personaScopeTag, personaSelvesBagIdFor } from "./persona-scope.js";
 import { privateDocUrl } from "./layer-address.js";
 import { documentIdOfUrl } from "./document-id.js";
+import type { LarDoc } from "./base-doc.js";
+import { personaSelfTiddlerUri } from "./lar-uris.js";
+import { plainField } from "./stored-value.js";
 
 /**
  * One face's SELVES RECORD (persona-selves-sealed#/design): the document that holds the face's two own names, split off
@@ -37,6 +40,12 @@ export function selvesRecordOf(personaGroupId: string): SelvesRecordRef {
     bagId: personaSelvesBagIdFor(personaGroupId),
     url: privateDocUrl(`${SELVES_RECORD_URI}/${personaScopeTag(personaGroupId)}`),
   };
+}
+
+/** The pet name a face's record holds for the face at `handleIndex`; null where it holds none. */
+export function petnameInSelves(record: LarDoc | null, handleIndex: number): string | null {
+  const held = plainField(record?.tiddlers[personaSelfTiddlerUri(handleIndex)], "petname");
+  return typeof held === "string" && held.trim() !== "" ? held.trim() : null;
 }
 
 /** One face lit on a vessel, as the bag map reads it: its group and the subject its session wears. */
