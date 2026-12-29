@@ -116,6 +116,7 @@ export type { WikiEngine, WikiEngineDeps, WikiEngineSource, WikiEngines } from "
 export { CATALOG_SLUG } from "./catalog-wiki.js";
 export { TW5_DEV_BAG, TW5_DOCS_BAG, tw5DocsRecords } from "./tw5-docs-library.js";
 export { islandShore, wordsOwed, WORDS_OWED_VERB } from "./words-owed.js";
+export { askHeldWords, wordsHoldTheTurn, wordsLeftWaiting, type ClosingIsland, type HeldWords } from "./seat-words.js";
 export type { OwedWords, OwingShore } from "./words-owed.js";
 export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngineSource, SeedFor } from "./face-engine.js";
 export { writeOutcome, dispatchVerb, boundOutcomeOutput } from "./verb-vm.js";
@@ -175,6 +176,7 @@ export { seedDaemonCircleTiddlers, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } 
 export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 export { seatPagePanels } from "./page-panels.js";
+export { UNRESTED_TITLE, UNRESTED_VERB } from "./page-unrested.js";
 export { seedDaemonRosterTiddlers, DAEMON_ROSTER_TIDDLERS, ROSTER_STATE_TITLE } from "./daemon-roster-tiddlers.js";
 export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, paintIntents, type IntentSeat, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";
 export { seedShadows, DAEMON_SEED_PLUGIN_PREFIX } from "./daemon-ui-tiddlers.js";

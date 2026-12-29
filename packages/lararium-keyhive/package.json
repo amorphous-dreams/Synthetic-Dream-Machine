@@ -65,6 +65,10 @@
       "import": "./dist/src/resolve-binding.js",
       "types": "./dist/src/resolve-binding.d.ts"
     },
+    "./hive-waits": {
+      "import": "./dist/src/hive-waits.js",
+      "types": "./dist/src/hive-waits.d.ts"
+    },
     "./hive-backend": {
       "import": "./dist/src/hive-backend.js",
       "types": "./dist/src/hive-backend.d.ts"

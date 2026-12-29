@@ -1,7 +1,7 @@
 import { lineWaits } from "./line-waits.js";
 import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { speakFacesFromShelf } from "./face-labels.js";
-import { landHiveWaits } from "./hive-waits.js";
+import { landHiveWaits } from "@lararium/keyhive/hive-waits";
 import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdown.js";
 /**
  * Lararium Node Vessel — local-first relay + TW5 engine entrypoint.
