@@ -320,6 +320,31 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect(heard.b, "the deleter's device").toEqual(heard.a);
   });
 
+  test("a device that comes back to a day of drafts, each made and closed meanwhile, walks no history for them; one hand's late words among them still stand", async () => {
+    const { a, b, ha, hb } = await twoPeers();
+    await a.put(rec("base", "Root"), origin); hb.merge(ha);
+    const heard: LarTiddlerRecord[] = [];
+    b.onParallelDrafts((change) => { heard.push(...draftsOffLive(change.drafts)); });
+    for (let i = 0; i < 100; i++) {
+      const draft = (text: string): LarTiddlerRecord => ({ tiddler: { title: `Draft ${i}`, text } }) as LarTiddlerRecord;
+      await a.put(draft("begun"), origin); await a.put(draft("begun and done"), origin); await a.remove(`Draft ${i}`, origin);
+    }
+    const spent = process.cpuUsage(); hb.merge(ha);
+    const { user, system } = process.cpuUsage(spent);
+    expect(heard).toEqual([]);
+    expect((user + system) / 1e6, "seconds of work").toBeLessThan(3);
+  });
+
+  test("a page made, deleted by one hand and edited beside that by another, all met in one arrival: the late words stand as a draft", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }), ha = await repo.create<LarDoc>(emptyLarDoc()), hb = await repo.clone(ha), hc = await repo.clone(ha);
+    const [a, b, c] = [ha, hb, hc].map((handle) => new AutomergeDocStore(handle, "bag-a")) as [AutomergeDocStore, AutomergeDocStore, AutomergeDocStore], heard: LarTiddlerRecord[] = [];
+    c.onParallelDrafts((change) => { heard.push(...draftsOffLive(change.drafts)); });
+    await a.put(rec("base", "Root"), origin); hb.merge(ha);
+    await b.put(rec("from Bea", "Bea"), origin);
+    await del(a, ha); ha.merge(hb); hc.merge(ha);
+    expect(texts(heard)).toEqual(["from Bea"]);
+  });
+
   test("a later piece of that edit names each shorter reading it stands over, and a hand's own words in the draft count as touched", async () => {
     const { a, b, ha, hb } = await twoPeers();
     await a.put(rec("base", "Root"), origin); hb.merge(ha);
@@ -331,7 +356,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     const words = heard.map(({ draft }) => draft.tiddler["lar-conflict-words"]);
     expect(heard.map(({ earlier }) => [...earlier].sort())).toEqual([[], [words[0]], [words[0], words[1]].sort()]);
     const { tiddler } = heard[0]!.draft;
-    expect([untouchedRescue(tiddler), untouchedRescue({ ...tiddler, text: "written on" })]).toEqual([true, false]);
+    expect([tiddler, { ...tiddler, text: "written on" }, { ...tiddler, "draft.title": "another name" }].map(untouchedRescue)).toEqual([true, false, false]);
   });
 
   test("a second delete that arrives later finds the same draft", async () => {

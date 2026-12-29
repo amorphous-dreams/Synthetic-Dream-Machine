@@ -42,6 +42,16 @@ describe.skipIf(!!wikiSkip)(`a hand on the island, with no writer's seat${skipNo
     expect([s.held("personal", "Mine"), s.alerts()]).toEqual(["new", []]);
   });
 
+  test("somebody deletes the shared page, by either form: the copy stands alone, so the line lets it go and offers no way to lose it", async () => {
+    for (const kapae of [false, true]) {
+      const s = await seatless();
+      s.type(SOUP, "one salt"); s.type(ROAD, "my road"); await s.rest();
+      await s.peer("working", (store) => kapae ? store.tombstone(SOUP, { kind: "crdt-remote", edgeIsland: "brother" }) : store.remove(SOUP, { kind: "crdt-remote", edgeIsland: "brother" })); await s.rest();
+      expect([s.says(SOUP), listed(s)]).toEqual(["one salt", [ROAD]]);
+      await s.stop();
+    }
+  });
+
   test("one copy of two leaves: the alert stays for the other", async () => {
     const s = await seatless();
     s.type(SOUP, "one salt"); s.type(ROAD, "my road"); await s.rest();
@@ -190,6 +200,24 @@ test.skipIf(!!wikiSkip)(`a copy that joins while the question waits stays, for n
   await h.close();
 });
 
+test.skipIf(!!wikiSkip)(`the last of many copies goes home by its own button, though another joins while the question waits${skipNote}`, async () => {
+  const pages = Array.from({ length: 14 }, (_, i) => `Page ${i}`), h = await house({ working: pages.map((title) => ({ title, text: "shared" })) }, undefined, { seatless: true }), p = await h.page("p");
+  seatLayerAnswers(p.wiki, p.adaptor);
+  for (const title of pages.slice(0, 12)) p.type(title, { text: "mine" });
+  await h.idle();
+  const root = p.wiki.makeWidget(p.wiki.parseText("text/vnd.tiddlywiki", `<$tiddler tiddler="${p.alerts()[0]}"><$transclude/></$tiddler>`), { document: p.document });
+  root.render(p.document.createElement("div"), null);
+  p.wiki.addEventListener("change", (changes: unknown) => root.refresh(changes));
+  const buttons = (at: any): any[] => [...(at.parseTreeNode?.type === "button" && at.domNodes[0].textContent === "Use the shared page" ? [at] : []), ...(at.children ?? []).flatMap(buttons)];
+  const last = buttons(root).at(-1), title = last.getVariable("currentTiddler");
+  last.invokeActions(last, {}); await h.idle();
+  const [question] = p.wiki.getTiddlersWithTag("$:/tags/Confirmation") as [string];
+  p.type("Page 13", { text: "mine too" }); await h.idle();
+  p.utils.answerConfirmation(p.wiki, question, true); await h.idle();
+  expect([p.text(title), p.text("Page 13")]).toEqual(["shared", "mine too"]);
+  await h.close();
+});
+
 test.skipIf(!!wikiSkip)(`somebody who may take a shared page away does: the line that said it stands leaves with it${skipNote}`, async () => {
   const h = await house(layers, undefined, { seatless: true }), p = await h.page("p");
   p.wiki.deleteTiddler(SOUP); await h.idle();
@@ -200,7 +228,7 @@ test.skipIf(!!wikiSkip)(`somebody who may take a shared page away does: the line
 });
 
 test("a private copy covers in any shared wiki; the daemon wiki and the shared layers get no word", async () => {
-  const layers = { layerIndexOf: (bag: string) => (bag.endsWith("/personal") ? 2 : 1), resolveAll: async () => [{ bagId: "beneath/working", record: { tiddler: { title: SOUP } } }] } as unknown as Parameters<typeof coversShared>[0];
-  const asks = (slug: string, kind: "working" | "personal") => coversShared(layers, SOUP, wikiSlotUri(slug, kind));
+  const layers = (bag: string) => ({ layerIds: ["beneath/working", bag], storeForBag: () => ({ get: async () => ({ tiddler: { title: SOUP } }) }) }) as unknown as Parameters<typeof coversShared>[0];
+  const asks = (slug: string, kind: "working" | "personal") => coversShared(layers(wikiSlotUri(slug, kind)), SOUP, wikiSlotUri(slug, kind));
   expect([await asks("kitchen", "personal"), await asks("kitchen", "working"), await asks("daemon", "personal")]).toEqual([true, false, false]);
 });
