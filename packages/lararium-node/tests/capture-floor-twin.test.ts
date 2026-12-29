@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import type { TW5Engine } from "@lararium/tw5";
-import { diskCapture, captureWikiOf, captureDraftTitle, type Tw5WikiLike } from "../src/disk-capture.js";
+import { diskCapture } from "../src/disk-capture.js";
 import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { carrierBaseRelPath } from "../src/bag-paths.js";
@@ -35,7 +35,8 @@ const WHOLE: Record<string, Fields> = {
 const floored = (f: Fields): Fields => ({ ...f });
 
 /** A booted TW5's surface as the door reads it. */
-function islandWiki(): { tw: Tw5WikiLike; writes: Fields[] } {
+type TwLike = { readonly wiki: { getTiddler(title: string): { readonly fields: Record<string, unknown> } | undefined } };
+function islandWiki(): { tw: TwLike; writes: Fields[] } {
   const tiddlers = new Map<string, Fields>(Object.entries(WHOLE).map(([t, f]) => [t, floored(f)]));
   const writes: Fields[] = [];
   const listeners = new Set<(c: Record<string, unknown>) => void>();
@@ -48,7 +49,7 @@ function islandWiki(): { tw: Tw5WikiLike; writes: Fields[] } {
     removeEventListener: (_: string, l: (c: Record<string, unknown>) => void) => { listeners.delete(l); },
   };
   class Tiddler { readonly fields: Fields; constructor(...f: Fields[]) { this.fields = Object.assign({}, ...f); } }
-  return { tw: { Tiddler, wiki } as unknown as Tw5WikiLike, writes };
+  return { tw: { Tiddler, wiki } as unknown as TwLike, writes };
 }
 
 /**
@@ -67,11 +68,10 @@ describe("a floor twin dropped into a realm bag leaf of a scratch house", () => 
     const { tw, writes } = islandWiki();
     const captured: string[] = [];
     const door = diskCapture({
-      wiki: captureWikiOf(tw),
+      held: (title) => tw.wiki.getTiddler(title)?.fields,
       land: () => ({ records: Object.values(WHOLE).map((f) => ({ ...f })) }),
       landNative: () => ({ why: "no native carrier here" }),
       pours: async () => { throw new Error("nothing pours here"); },
-      saveBag: () => BAG,
       grants: () => true,
     });
     const tree = (): SyncedTree => new SyncedTree(join(dir, "hearth", "synced-tree"));
@@ -90,7 +90,6 @@ describe("a floor twin dropped into a realm bag leaf of a scratch house", () => 
     expect(readFileSync(twin, "utf8")).toBe(FILE);
     expect(captured).toEqual([]);
     expect(writes.filter((w) => String(w["title"]).startsWith("Draft of "))).toEqual([]);
-    expect(writes.map((w) => w["title"])).not.toContain(captureDraftTitle(URI, undefined));
     expect(tree().bases(syncedTreeKey(BAG, URI))).toEqual([]);
   });
 });

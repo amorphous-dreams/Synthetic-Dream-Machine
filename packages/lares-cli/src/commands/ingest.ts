@@ -53,10 +53,10 @@ export function readFresherCanon(summary: Readonly<Record<string, unknown>>): Fr
 /**
  * THE WAY ON FROM A CONFLICT. The gate landed nothing, the file stays as the hand left it, and no shore verb takes a side:
  * the person reads the records and saves what they keep in the wiki, or brings the file into agreement and names it again.
- * The disk projector never writes over a moved file either: its capture door stands the file's words as parallel drafts
- * beside the records (`disk-capture`, `@lararium/node`) when the projector next writes that carrier.
+ * The disk projector never writes over a moved file either: its capture door puts the file's words in the records
+ * (`disk-capture`, `@lararium/node`) when the projector next writes that carrier.
  */
-export const CONFLICT_WAY_ON = "The records and the file both moved past their last agreement, and the file stays as you left it: read the records (`lares get title=<uri>`) and save the words you keep in the wiki, or bring the file into agreement with them and run `lares ingest` again. When the projector next writes the carrier, its capture door stands the file's words as parallel drafts (\"Draft of '<title>' by disk/<hash>\") beside the records.";
+export const CONFLICT_WAY_ON = "The records and the file both moved past their last agreement, and the file stays as you left it: read the records (`lares get title=<uri>`) and save the words you keep in the wiki, or bring the file into agreement with them and run `lares ingest` again. When the house next writes that page to disk, it takes the file's words in first, and they replace the page.";
 
 export interface IngestRunReading {
   readonly ok: boolean;

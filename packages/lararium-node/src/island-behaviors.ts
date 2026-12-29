@@ -33,7 +33,7 @@ import { PROJECTION_FILTER } from "@lararium/mesh/projection-filter";
 import { larProjectionCheckpointDir, larHouseRoot, larFacesHome, larRealmsHome } from "./vessel-paths.js";
 import { ownerRootHeads } from "./pool-head.js";
 import { nativeCarrierLanding } from "./native-landing.js";
-import { diskCapture, captureWikiOf, type Tw5WikiLike } from "./disk-capture.js";
+import { diskCapture } from "./disk-capture.js";
 import { checkoutTracking } from "./checkout-carriers.js";
 import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
@@ -259,11 +259,9 @@ export function mountDiskProjection(
   // it or last saw it captured, it writes nothing over it and hands it here. Its words land in the records through the
   // ingest grade at the heads the file was drawn from, and the CRDT merges them; a record that names no heads takes them as a plain write, and the projector's next reading renders what the records then say. No wave waits for a hand.
   capture: diskCapture({
-    wiki: captureWikiOf(ctx.tw5.$tw as unknown as Tw5WikiLike),
+    held: (title) => (ctx.tw5.$tw as { wiki: { getTiddler(title: string): { fields: Record<string, unknown> } | undefined } }).wiki.getTiddler(title)?.fields,
     land: carrierLanding,
     landNative: (uri, ext, body, meta) => nativeCarrierLanding(makeTw5Deserializer(ctx.tw5), uri, ext, body, meta),
-    // The save bag the adaptor's cascade names (a probe). An island with no adaptor names none, and its captures draft.
-    saveBag: (title) => ctx.saveBagOf?.(title) ?? null,
     pours: carrierPour({
       composite: ctx.composite, tw5: makeTw5Deserializer(ctx.tw5),
       ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}), ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
@@ -274,7 +272,6 @@ export function mountDiskProjection(
     grants: (bag, path) => mirrors.some((m) => m.bagId === bag && confineMirrorWrite(m.mirrorRoot, relativePath(resolvePath(m.mirrorRoot), resolvePath(path)), m.allowBagsRootFiles).ok),
     // THE SAME WALL INGEST KEEPS: a DROPped bag takes no capture (`bag-retired`).
     retired: async (bagId) => { const store = ctx.composite.storeForBag(bagId); return store !== null && await storeIsRetired(store, bagId).catch(() => true); },
-    ...(manifest.hearth ? { hearth: manifest.hearth } : {}),
     notice: (line) => console.log(line),
   }),
   // A file vanished from the path its base names: the projector wrote nothing back and tombstoned nothing.

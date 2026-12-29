@@ -35,11 +35,11 @@ const KINDS = {
 } as const;
 type Kind = keyof typeof KINDS;
 
-function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: ((real: Door) => Door) | null; hearth?: string } = {}) {
+function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: ((real: Door) => Door) | null } = {}) {
   const root = mkdtempSync(join(tmpdir(), "disk-hand-"));
   roots.push(root);
   const { frame, read } = KINDS[kind];
-  const { door = (d: Door) => d, hearth, ...rest } = options;
+  const { door = (d: Door) => d, ...rest } = options;
   const wiki = new Map<string, Fields>();
   const listeners = new Set<(c: Fields) => void>();
   const bagOf = (title: string): string => title.startsWith("Draft of ") ? DRAFT : CANON;
@@ -73,14 +73,8 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
     return { decision: "ingest", ...(file.syncedHash === null && left.length > 0 ? { kept: left } : {}) };
   };
   const capture = diskCapture({
-    wiki: {
-      get: (t) => { const held = wiki.get(t); return held === undefined ? undefined : Object.fromEntries(Object.entries(held).filter(([k]) => k !== "rig-bag")); },
-      titles: () => [...wiki.keys()],
-      act: async (write) => { const seen: string[] = []; write((f) => { put(f); seen.push(String(f["title"])); }, (t) => { wiki.delete(t); seen.push(t); }); await dispatched(seen); },
-    },
+    held: (t) => { const held = wiki.get(t); return held === undefined ? undefined : Object.fromEntries(Object.entries(held).filter(([k]) => k !== "rig-bag")); },
     land, landNative, pours,
-    saveBag: bagOf,
-    ...(hearth === undefined ? {} : { hearth }),
     grants: () => true,
   });
   const refusals: string[] = [];
@@ -151,7 +145,7 @@ describe.each(Object.keys(KINDS) as Kind[])("a %s file", (kind) => {
     await h.down();
   });
 
-  test("edited while the records moved, over a base that names no heads, keeps every word: the file on the page, the records it covers in a draft", async () => {
+  test("edited while the records moved, over a base that names no heads, shows the file, which replaces the page whole", async () => {
     const h = await agreed(kind);
     await h.write("The page reads thus.");
     // The records move far past the page the second edit began from, and that edit still counts as a fresh one.
@@ -160,8 +154,7 @@ describe.each(Object.keys(KINDS) as Kind[])("a %s file", (kind) => {
       await h.apart(saved, () => h.records(text));
       expect([h.says(), h.onDisk()]).toEqual([saved, saved]);
     }
-    expect(h.drafts()).toEqual(["The page reads so.", "Other words altogether, and many more of them."]);
-    expect(h.draftFiles()).toEqual(["Other words altogether, and many more of them.", "The page reads so."]);
+    expect([h.drafts(), h.draftFiles()]).toEqual([[], []]);
     await h.down();
   });
 
@@ -186,13 +179,13 @@ describe.each(Object.keys(KINDS) as Kind[])("a %s file", (kind) => {
     await h.down();
   });
 
-  test("that stands where no agreement covers it shows its words, and the records' own wait beside", async () => {
+  test("that stands where no agreement covers it replaces the page", async () => {
     const h = await agreed(kind);
     await h.down();
     h.forgetAgreements();
     h.hand("a stranger's words");
     await h.up();
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["a stranger's words", "a stranger's words", ["v0"]]);
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["a stranger's words", "a stranger's words", []]);
     await h.down();
   });
 });
@@ -233,13 +226,13 @@ describe("a body beside its sidecar", () => {
       writeFileSync(`${h.file}.meta${DEAD}`, `title: ${URI}\ncaption: c1\n`);
       writeFileSync(`${h.file}.meta`, byHand);
       await (awake ? h.look() : h.up());
-      expect([awake, h.says(), [...h.wiki.values()].map((f) => f["caption"]).sort()]).toEqual([awake, "v1", ["by hand", "c1"]]);
+      expect([awake, h.says(), [...h.wiki.values()].map((f) => f["caption"])]).toEqual([awake, "v1", ["by hand"]]);
       await h.down();
     }
   });
   test("edited after such a crash still keeps the hand's words", async () => {
     const h = await cut("the hand's words");
-    expect([h.onDisk(), h.says(), h.drafts()]).toEqual(["the hand's words", "the hand's words", ["v1"]]);
+    expect([h.onDisk(), h.says(), h.drafts()]).toEqual(["the hand's words", "the hand's words", []]);
     await h.down();
   });
 });
@@ -258,8 +251,8 @@ describe("a hand saves again and again while the records move", () => {
     await h.down();
     return [...h.wiki.values()].filter((f) => f["draft.of"] !== undefined).map((f) => [f["text"], f["note"]].filter(Boolean).join(" / ")).sort();
   };
-  test("each save covers another version of the page, and each covered version waits as a draft of its own", async () => {
-    expect(await saves(["- buy", "- buy milk", "call Dan"])).toEqual(["records 0", "records 1", "records 2"]);
+  test("each save replaces the page, and no draft stands", async () => {
+    expect(await saves(["- buy", "- buy milk", "call Dan"])).toEqual([]);
   });
 });
 
@@ -287,59 +280,28 @@ describe("the door between the file and the records", () => {
     await h.down();
   });
 
-  test("words the grade cannot read stand raw in a draft, and the records stay", async () => {
+  test("words the grade cannot read stay in the file as the hand left them, and the page stays; once they read, they land", async () => {
     const h = await agreed(".mem");
     h.hand("<<broken");
     await h.look();
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["v0", "v0", ["<<broken"]]);
-    const [draft] = [...h.wiki.values()].filter((f) => f["draft.of"] !== undefined);
-    expect(String(draft!["lar-conflict-why"])).not.toBe("");
+    expect([h.says(), h.onDisk(), h.drafts(), h.refusals.length]).toEqual(["v0", "<<broken", [], 1]);
+    await h.write("v1");
+    expect(h.onDisk()).toBe("<<broken");
+    h.hand("mended");
+    await h.look();
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["mended", "mended", []]);
     await h.down();
   });
 
-  const PAGE = "A page that stands, with words of its own.";
-  test("a copied file whose words its own page already holds takes that page's title; one with a word of its own waits as a draft", async () => {
+  test("a copied file whose words its own page already holds takes that page's title; one with a word of its own stays as it lies", async () => {
     const h = await agreed(".mem");
     h.hand("<<from>>v0");
     await h.look();
     expect([h.says(), h.onDisk(), h.drafts(), h.refusals]).toEqual(["v0", "v0", [], []]);
     h.hand("<<from>>v0 and more");
     await h.look();
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["v0", "v0", ["v0 and more"]]);
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["v0", "<<from>>v0 and more", []]);
     await h.down();
-  });
-
-  test("a hand still saving over one version keeps one draft with its last words; a new version of the page starts another", async () => {
-    const h = await agreed(".mem");
-    await h.write(PAGE);
-    for (const words of ["<<broken", "<<broken and more", "<<broken elsewhere"]) { h.hand(`${PAGE} ${words}`); await h.look(); }
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual([PAGE, PAGE, [`${PAGE} <<broken elsewhere`]]);
-    await h.write("The page moved on.");
-    h.hand("The page moved on. <<broken");
-    await h.look();
-    expect(h.drafts()).toEqual([`${PAGE} <<broken elsewhere`, "The page moved on. <<broken"]);
-    await h.down();
-  });
-
-  test("two records in one file each keep their own drafts", async () => {
-    const h = await agreed(".mem");
-    h.wiki.set(SLOT, { title: SLOT, text: "The slot stands.", "rig-bag": CANON });
-    await h.write("The page stands.");
-    await h.apart("The page stands. One.|The slot stands. Two.", () => h.records("The page stood."));
-    await h.apart("The page stands. One. And more.|The slot stands. Another.", () => h.records("The page stood up."));
-    expect(h.drafts().sort()).toEqual(["The page stood up.", "The page stood.", "The slot stands.", "The slot stands. Two."]);
-    await h.down();
-  });
-
-  test("two hearths that stood apart each name their own drafts, so every covered word stands when their records meet", async () => {
-    const met = new Map<string, Fields>();
-    for (const hearth of ["home", "studio"]) {
-      const h = await agreed(".mem", { hearth });
-      for (const n of [1, 2]) await h.apart(`${String(h.onDisk())} ${n} at ${hearth}.`, () => h.records(`Records ${n}, moved on.`));
-      for (const [title, fields] of h.wiki) if (fields["draft.of"] === URI) met.set(title, fields);
-      await h.down();
-    }
-    expect([...met.values()].map((f) => f["text"])).toEqual(["Records 1, moved on.", "Records 2, moved on.", "Records 1, moved on.", "Records 2, moved on."]);
   });
 
   test("a slot the hand took out of the file it was drawn in leaves the page, with no draft", async () => {
@@ -352,16 +314,15 @@ describe("the door between the file and the records", () => {
     await h.down();
   });
 
-  test("a slot missing from a file no agreement covers stays, with a removal draft beside it", async () => {
+  test("a slot missing from a file no agreement covers stays, and no draft stands", async () => {
     const h = await agreed(".mem");
     h.wiki.set(SLOT, { title: SLOT, text: "a slot", "rig-bag": CANON });
     await h.write("v0");
     await h.apart("the page alone", h.forgetAgreements);
     expect([h.says(), h.wiki.get(SLOT)!["text"]]).toEqual(["the page alone", "a slot"]);
-    expect(h.wiki.get(`Draft of '${SLOT}' by disk`)).toMatchObject({ "draft.of": SLOT, "lar-conflict-removed": "*" });
-    // The slot comes back in the file with words of its own: they show, and the words they cover stand beside the removal.
+    // The slot comes back in the file with words of its own, and they replace it.
     await h.apart("the page alone|a slot again", () => { h.forgetAgreements(); h.records("the page moved"); });
-    expect(h.drafts()).toEqual(expect.arrayContaining(["", "a slot", "the page moved"]));
+    expect([h.says(), h.wiki.get(SLOT)!["text"], h.drafts()]).toEqual(["the page alone", "a slot again", []]);
     await h.down();
   });
 
@@ -387,7 +348,7 @@ describe("the door between the file and the records", () => {
     await h.down();
   });
 
-  test("words that came in, then a newer save, then a stop: the file shows again, and the newer save waits as a draft", async () => {
+  test("words that came in, then a newer save, then a stop: the file shows again, and no draft stands", async () => {
     let cut = true;
     const h = await agreed(".tid", { door: (real) => async (moved) => { const outcome = await real(moved); if (cut) throw new Error("the house stopped here"); return outcome; } });
     // Another layout, so no reading finds the file already drawn and pins it before the stop.
@@ -398,7 +359,7 @@ describe("the door between the file and the records", () => {
     h.records("a newer save");
     cut = false;
     await h.up();
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["a hand's words", "a hand's words", ["a newer save"]]);
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["a hand's words", "a hand's words", []]);
     await h.down();
   });
 
@@ -412,7 +373,7 @@ describe("the door between the file and the records", () => {
     await h.write("a newer save");
     writeFileSync(h.file, words);
     await h.look();
-    expect([h.says(), h.drafts()]).toEqual(["a hand's words", ["a newer save"]]);
+    expect([h.says(), h.drafts()]).toEqual(["a hand's words", []]);
     await h.down();
   });
 
