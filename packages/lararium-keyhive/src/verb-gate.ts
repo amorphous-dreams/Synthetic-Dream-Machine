@@ -51,6 +51,8 @@ export interface GatedHouse {
   /** A face's light that still runs, by its key and by its handle index. */
   readonly light?: (key: string) => Promise<void> | undefined;
   readonly lightOf?: (handleIndex: number) => Promise<void> | undefined;
+  /** Why the last light of a face failed here, by its handle index; undefined where none did. */
+  readonly refused?: (handleIndex: number) => string | undefined;
   /** Hold what a sibling's verb uses until that verb settles. */
   readonly span?: (key: string, run: () => Promise<Record<string, unknown>>) => Promise<Record<string, unknown>>;
 }
@@ -89,6 +91,8 @@ export function verbGate(house: GatedHouse): VerbFence {
         if (face !== wears) {
           if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names ${faceWho(face)}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
           const lit = face === worn.handleIndex || [...siblings.values()].some((f) => f.handleIndex === face);
+          const failed = lit ? undefined : house.refused?.(face);
+          if (failed !== undefined) throw new VerbRefusal("face-light-refused", `face-light-refused: ${verb} — ${faceWho(face)} did not light on this house (${failed}), so nothing ran.`);
           if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — ${faceWho(face)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
         }
       }
