@@ -18,13 +18,15 @@ module-type: filteroperator
  *
  * `lar.glyph` answers titles and never a drawing, so a mind can ask it for a thousand glyphs cheaply.
  *
- * WHERE A BODY RESTS. A light load carries each borrowed glyph as the house's own pointer (`_is_skinny`, `textCid`): its fields and
- * no picture. `lar.glyph.svg` reads the picture off the glyph itself, else off the tiddler named by the picture's content address
- * (`cidUri`), which a full load carries. Where neither stands, reading the pointer fires TiddlyWiki's `lazyLoad`, and the vessel's
- * resolver (`installLazyResolver`) fetches the body by that address and lands it on the glyph.
+ * WHERE A BODY RESTS. A light load carries each borrowed glyph as its fields and the hash of its picture (`textCid`). `lar.glyph.svg`
+ * reads the picture off the glyph itself, else off the tiddler named by the picture's content address (`cidUri`), which a full load carries,
+ * else off this engine's own copy. Where none stands, it asks for the body by that hash (`bodies-by-cid.ts`), and the glyph stays as laid.
  */
 import { cidUri } from "@lararium/mesh/lar-uris";
+import { BODY_PREFIX, pictureCid, type Bodies } from "../bodies-by-cid.js";
 import type { TW5Tiddler, TW5Wiki } from "../types/tiddlywiki.js";
+
+declare const $tw: { lares?: { bodies?: Bodies } };
 
 type Source = (callback: (tiddler: TW5Tiddler | undefined, title: string) => void) => void;
 interface Operator { readonly operand: string }
@@ -109,11 +111,10 @@ export function inlineSvg(file: string, size: string): string | null {
 function svg(source: Source, operator: Operator, { wiki }: Options): string[] {
   const out: string[] = [];
   source((_tiddler, title) => {
-    const cid = wiki.getTiddler(title)?.fields["textCid"];
-    const kept = typeof cid === "string" ? wiki.getTiddler(cidUri(cid))?.fields["text"] : undefined;
-    // Reading a pointer's own text tells the vessel's resolver that a screen wants the body.
-    const file = typeof kept === "string" ? kept : wiki.getTiddlerText(title);
-    const drawing = file ? inlineSvg(file, operator.operand) : null;
+    const fields = wiki.getTiddler(title)?.fields, cid = fields ? pictureCid(fields) : null;
+    const file = cid === null ? fields?.["text"] : (wiki.getTiddler(cidUri(cid)) ?? wiki.getTiddler(BODY_PREFIX + cid))?.fields["text"];
+    if (cid !== null && file === undefined) $tw.lares?.bodies?.ask(cid, String(fields!["type"] ?? ""));
+    const drawing = typeof file === "string" && file !== "" ? inlineSvg(file, operator.operand) : null;
     if (drawing !== null) out.push(drawing);
   });
   return out;

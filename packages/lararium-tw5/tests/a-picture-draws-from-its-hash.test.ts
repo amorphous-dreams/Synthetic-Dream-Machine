@@ -58,6 +58,14 @@ describe.skipIf(wikiSkip)(`a picture named by its hash${skipNote}`, () => {
     expect(draw(e, "{{Shelf}}")).toContain(DRAWN);
   });
 
+  test("a drawing kept as words rests as words, and draws as the core draws one", async () => {
+    const file = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M1 1z"/></svg>', bytes = new TextEncoder().encode(file), cid = createHash("sha256").update(bytes).digest("hex");
+    shelf.set(cid, bytes);
+    e.setTiddler({ title: "Quill", type: "image/svg+xml", textCid: cid });
+    draw(e, "{{Quill}}"); await turns(4);
+    expect(draw(e, "{{Quill}}")).toContain(`src="data:image/svg+xml,${encodeURIComponent(file)}"`);
+  });
+
   test("a picture with its own words or a web address draws the core's way and asks nobody", async () => {
     e.setTiddler({ title: "Whole", type: "image/png", text: "AAAA" });
     e.setTiddler({ title: "Web", type: "image/png", _canonical_uri: "https://example.org/a.png" });

@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { cidUri } from "@lararium/mesh/lar-uris";
-import { installLazyResolver } from "../src/lazy-resolver.js";
+import { seatBodies } from "../src/bodies-by-cid.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -13,7 +13,7 @@ const GROUND = '<path d="M0 0h512v512H0z"/>', INK = "M9 9h400v400z";
 const FILE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${GROUND}<path fill="#fff" d="${INK}"/></svg>`;
 const CID = createHash("sha256").update(FILE).digest("hex");
 const FLAME = "lar:///game-icons.lorc.flame", WAND = "lar:///house.tool.wand";
-const pointer = (title: string, tags = "fire"): Record<string, string> => ({ title, type: "image/svg+xml", _is_skinny: "yes", textCid: CID, "glyph-name": "Flame", artist: "lorc", licence: "CC-BY-3.0", tags });
+const pointer = (title: string, tags = "fire"): Record<string, string> => ({ title, type: "image/svg+xml", textCid: CID, "glyph-name": "Flame", artist: "lorc", licence: "CC-BY-3.0", tags });
 
 describe.skipIf(wikiSkip)(`glyphs${skipNote}`, () => {
   let e: TW5Engine;
@@ -78,38 +78,43 @@ describe.skipIf(wikiSkip)(`glyphs${skipNote}`, () => {
   describe("a borrowed glyph's body", () => {
     const flame = (): string => draw(`<<glyph of:"${FLAME}">>`);
 
-    test("a pointer shows its name and asks for its body; the body landed, it draws with no ground and in the text's colour", () => {
+    /** What the wiki asks its vessel for, nobody answering. */
+    const asks = (): string[] => {
       const asked: string[] = [];
-      (e.wiki as unknown as { addEventListener(name: string, heard: (title: string) => void): void }).addEventListener("lazyLoad", (title) => asked.push(title));
+      Object.assign(e.$tw as object, { lares: { bodies: { ask: (cid: string) => asked.push(cid) } } });
+      return asked;
+    };
+
+    test("a pointer shows its name and asks for its body; the body landed, it draws with no ground and in the text's colour", () => {
+      const asked = asks();
       e.setTiddler(pointer(FLAME));
       expect(flame()).toContain(">Flame<");
       expect(flame()).toContain("its drawing has yet to arrive");
-      expect(asked).toContain(FLAME);
-      const { _is_skinny: _landed, ...held } = pointer(FLAME);
-      e.setTiddler({ ...held, text: FILE });
+      expect(asked).toContain(CID);
+      e.setTiddler({ ...pointer(FLAME), text: FILE });
       expect(flame()).toContain(`<path d="${INK}" fill="currentColor"`);
       expect(flame()).not.toContain("M0 0h512");
       expect(flame()).not.toContain("<img");
       expect(flame()).toContain('title="Flame ~ by lorc, CC-BY-3.0"');
     });
 
-    test("a light load's pointer, laid by a plugin, fetches its body by content address on the first drawing and keeps it", async () => {
+    test("a light load's pointer, laid by a plugin, fetches its body by content address on the first drawing, and stays as the plugin laid it", async () => {
       const { title, ...fields } = pointer(FLAME);
       e = await bootTestWiki({ skins: "grammar", extraPlugins: [{ title: "lar:///t/index", "plugin-type": "plugin", type: "application/json", text: JSON.stringify({ tiddlers: { [title!]: fields } }) }] });
       // The wiki's shore queue, stood in by its one effect here: the record lands.
       Object.assign(e.$tw as object, { lares: { enqueueNalu: ({ record }: { record: { tiddler: Record<string, string> } }) => e.setTiddler(record.tiddler) } });
       const fetched: string[] = [];
-      const rest = installLazyResolver(e, async (cid) => { fetched.push(cid); return new TextEncoder().encode(FILE); });
+      const rest = seatBodies(e, async (cid) => { fetched.push(cid); return new TextEncoder().encode(FILE); });
       expect(flame()).toContain(">Flame<");
       await vi.waitFor(() => expect(flame()).toContain(INK));
       expect(flame()).toContain('title="Flame ~ by lorc, CC-BY-3.0"');
       expect(fetched).toEqual([CID]);
+      expect(ask(`[[${FLAME}]has[text]]`)).toEqual([]);
       rest();
     });
 
     test("a full load's body, named by its content address, draws the pointer and asks for nothing", () => {
-      const asked: string[] = [];
-      (e.wiki as unknown as { addEventListener(name: string, heard: (title: string) => void): void }).addEventListener("lazyLoad", (title) => asked.push(title));
+      const asked = asks();
       e.setTiddler(pointer(FLAME));
       e.setTiddler({ title: cidUri(CID), type: "image/svg+xml", text: FILE });
       expect(flame()).toContain(INK);
@@ -118,7 +123,7 @@ describe.skipIf(wikiSkip)(`glyphs${skipNote}`, () => {
     });
 
     test("a badge's disc leaves and its ring stays; a file with no black ground keeps its colours; a script in a file never draws", () => {
-      const body = (file: string): string => { e.setTiddler({ ...pointer("lar:///a.b.c"), _is_skinny: undefined as never, textCid: "none", text: file }); return draw('<<glyph of:"lar:///a.b.c">>'); };
+      const body = (file: string): string => { e.setTiddler({ ...pointer("lar:///a.b.c"), textCid: "none", text: file }); return draw('<<glyph of:"lar:///a.b.c">>'); };
       const badge = body('<svg viewBox="0 0 256 256"><circle cx="128" cy="128" r="128"/><circle stroke="#fff" stroke-width="18" cx="128" cy="128" r="101"/><path fill="#fff" d="M1 1z" /></svg>');
       expect(badge.match(/<circle/g)).toHaveLength(1);
       expect(badge).toMatch(/<circle[^>]*fill="none"[^>]*stroke="currentColor"/);

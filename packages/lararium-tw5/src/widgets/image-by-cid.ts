@@ -57,7 +57,7 @@ const methods: Partial<Image> & ThisType<Image> = {
       this.domNodes.push(line);
       return;
     }
-    const lent = new $tw.Tiddler(page, { _canonical_uri: body["_canonical_uri"] });
+    const lent = new $tw.Tiddler(page, typeof body["text"] === "string" ? { text: body["text"] } : { _canonical_uri: body["_canonical_uri"] });
     this.wiki = Object.create(wiki, { getTiddler: { value: (title: string) => title === imageSource ? lent : wiki.getTiddler(title) } }) as Wiki;
     try { core.render.call(this, parent, nextSibling); } finally { this.wiki = wiki; }
   },

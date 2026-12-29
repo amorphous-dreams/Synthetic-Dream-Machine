@@ -2,6 +2,7 @@
  * bodies-by-cid: A PICTURE DRAWS FROM THE HASH ITS PAGE NAMES. A page names a picture by the CID of its raw bytes, and stays as its writer left it.
  * What one engine can draw (a `blob:` address in a browser, a `data:` one on node) belongs to that engine alone, so it rests in
  * a tiddler of its own at `$:/temp/lares/body/<cid>`. No field enters or leaves the page, and nothing has to strip one on the way out.
+ * A type the engine keeps as words (an SVG) stands there as `text`; every other type stands as an address.
  *
  * A widget that meets a picture without words asks `$tw.lares.bodies.ask(cid, type)`; the bytes hash to their CID before anything stands, and
  * the answer reaches the page as any changed tiddler does. Bytes that have not come yet stand as `state: waiting`; bytes that hash to
@@ -37,6 +38,7 @@ export function pictureCid(fields: Fields): string | null {
 export function seatBodies(tw5: TW5Engine, bytesOf: (cid: string) => Promise<Uint8Array | null>, address: (bytes: Uint8Array, type: string) => string = objectAddress): () => void {
   const wiki = tw5.$tw.wiki as unknown as { getTiddler(title: string): { readonly fields: Fields } | undefined };
   const lares = ((tw5.$tw as unknown as { lares?: Seat }).lares ??= {});
+  const info = (tw5.$tw as unknown as { config?: { contentTypeInfo?: Record<string, { encoding?: string }> } }).config?.contentTypeInfo;
   const types = new Map<string, string>();
   const say = (cid: string, fields: Record<string, string>): void => {
     const stood = wiki.getTiddler(BODY_PREFIX + cid)?.fields;
@@ -54,7 +56,8 @@ export function seatBodies(tw5: TW5Engine, bytesOf: (cid: string) => Promise<Uin
       const bytes = await bytesOf(cid);
       if (!bytes) return say(cid, { state: "waiting" });
       if (sha256HexBytesSync(bytes) !== cid) return say(cid, { state: "broken" });
-      say(cid, { state: "here", _canonical_uri: address(bytes, types.get(cid) ?? "application/octet-stream") });
+      const type = types.get(cid) ?? "application/octet-stream";
+      say(cid, { state: "here", type, ...(info?.[type]?.encoding === "utf8" ? { text: new TextDecoder().decode(bytes) } : { _canonical_uri: address(bytes, type) }) });
     },
     yieldPort: () => Promise.resolve(),
     report: (error, cid) => { console.error(`[bodies-by-cid] ${String(cid)}: ${error instanceof Error ? error.message : String(error)}`); },
