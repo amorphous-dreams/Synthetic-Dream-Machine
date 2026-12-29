@@ -206,6 +206,31 @@ describe("the share config lands", () => {
     } finally { seatHouseCanon([]); }
   });
 
+  test("RED a house canon wiki whose reader stands shut: an unshare keeps the entry standing and a name taken out stays named, until that face's light ends the share for it", async () => {
+    seatHouseCanon(["referee"]);
+    try {
+      const RECIPE = recipeUri("catalog", "referee"), ownerHalf = half({ [bagUri("referee")]: "automerge:refereeCanon" }), readerHalf = half(), ended: number[] = [];
+      ownerHalf.change((d) => { d.tiddlers[RECIPE] = storedLarRecord(RECIPE, { text: "{\"bags\":[]}", kind: "recipe" }, "test") as never; });
+      const run = (lit: boolean, read: string, more: { unshare?: string[]; retract?: Array<{ slug: string; grantee: number }> }) => applyShares({
+        entries: async () => [{ slug: "referee", kind: "wiki", read, write: "" }], salt: "salt", lander: 0,
+        faces: [
+          { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+          { handleIndex: 2, key: "reader", petname: "the reader", group: lit ? "g2" : null, catalog: async () => (lit ? readerHalf : null) },
+        ],
+        grant: async () => ({ fresh: true }), revoke: async () => {}, ended: async (grantee) => { ended.push(grantee); }, ...more,
+        flag: { set: async () => {}, clear: async () => {}, has: async () => false },
+      });
+      await run(true, "owner reader", {});
+      expect((await run(false, "owner reader", { unshare: ["referee"] })).standing).toEqual(["referee"]);
+      expect(await run(false, "owner", { retract: [{ slug: "referee", grantee: 2 }] })).toMatchObject({ stillGranted: [{ slug: "referee", grantee: 2 }] });
+      expect(ended).toEqual([]);
+      expect((await run(true, "owner reader", { unshare: ["referee"] })).standing).toEqual([]);
+      expect(ended).toEqual([2]);
+      expect((await run(true, "owner", { retract: [{ slug: "referee", grantee: 2 }] })).stillGranted ?? []).toEqual([]);
+      expect(ended).toEqual([2, 2]);
+    } finally { seatHouseCanon([]); }
+  });
+
   /** A house canon wiki's rig with a ledger that binds NO working layer (a landing whose working layer threw after the hand-over). */
   function unboundRig() {
     const REFEREE = bagUri("referee"), RECIPE = recipeUri("catalog", "referee");
