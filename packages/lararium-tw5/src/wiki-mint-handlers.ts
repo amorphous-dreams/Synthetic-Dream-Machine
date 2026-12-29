@@ -212,7 +212,7 @@ const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.workin
  * second right before the first write: a total that moved between refuses `retire-count-moved` with nothing written.
  *
  * EVERY CHECK RUNS BEFORE ANY WRITE, and the writes run in the order that leaves a retry able to finish: the carry of the
- * effect records, the layers' content (the carried effect records, and the authored ones where forced), the slot bindings, and the catalog entries LAST, so a fault midway leaves the entries
+ * effect records, the layers' content (the carried effect records, and the authored ones where forced), and the catalog entries LAST, so a fault midway leaves the entries
  * that name the face as the owner and the same retire runs again to the end.
  *
  * WHAT STAYS: the canon bag's document and every file of it, the face's binding of the canon bag, every other face's entries.
@@ -287,11 +287,10 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
     if (total > 0 || effects.length > 0) await opts.shell.clear(slug, { authored: total > 0, effects: effects.map((e) => e.title) });
     // THE LAST READING: an effect record no carry named stays in its layer; the answer names it, never a silent orphan.
     const leftBehind = (await opts.shell.effects(slug)).map((e) => e.title).sort();
-    const slotBindings = await opts.shell.unbindSlots(slug);
-    await opts.shell.released([wikiSlotUri(slug, "working"), wikiSlotUri(slug, "draft"), wikiSlotUri(slug, "personal")]);
+    await opts.shell.released(slug);
     // The canon this shell leaves stays named, so a wiki made again under this slug begins a fresh one (`standNextCanon`).
     await landRecords(half, canonDoc !== null && entries.includes(canonBag) ? retiredCanonEntry(half.doc(), canonBag, canonDoc, null, "lares-cli:wiki-retire") : {}, entries);
 
-    return { slug, status: "retired", catalogEntries: entries, slotBindings, records: counts, forced: total > 0, carried, leftBehind, kept: { canonBag, canonDoc } };
+    return { slug, status: "retired", catalogEntries: entries, records: counts, forced: total > 0, carried, leftBehind, kept: { canonBag, canonDoc } };
   };
 }

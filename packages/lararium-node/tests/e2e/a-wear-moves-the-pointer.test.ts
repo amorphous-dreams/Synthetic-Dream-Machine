@@ -8,6 +8,9 @@
  *   P6  RED: an edit on disk in the worn face's own daemon folder reaches its page while the face stands beside the seat
  *   P7  RED: a face worn beside the seat writes its other wikis in place, at the door and on disk
  *   P8  RED: a face worn beside the seat founds a wiki of its own, lists it and writes there, and the seat stays
+ *   P9  RED: a face worn beside the seat retires its own wiki, and the other face's wiki of the same word stands
+ *   P10 an edit in a workspace folder, which the seat's own island writes, lands with the face whose wiki it holds, whoever wears
+ *   P11 RED: code one face approved boots in that face's own wiki beside the seat, and in no other face's wiki of the same word
  *   P5  asks placed while the pointer moves answer for one face whole, and none lands in both
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
@@ -22,12 +25,15 @@ import {
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, loadVesselVerifyingKey,
 } from "../../dist/src/index.js";
 import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
+import { runPromoteVerb } from "../../dist/src/commands/promote.js";
+import { readCatalogPointer } from "../../dist/src/vessel-paths.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { holdLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
+import { SHARE_CONFIG_FILE, serializeShareFile } from "@lararium/mesh/share-config";
 import { houseFaceCard } from "../support/test-face-card.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
@@ -76,7 +82,7 @@ describe("a wear moves the pointer among lit faces", () => {
   /** Bring the seat to a face by an act only the seat carries, and wait for the other to stand lit beside it. */
   const seats = async (face: number): Promise<void> => {
     await wear(face);
-    await place("share-list", {});
+    await place("circle-list", {});
     expect(vessel.mountOrdinal()).toBe(face);
     await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1 - face]);
   };
@@ -97,6 +103,10 @@ describe("a wear moves the pointer among lit faces", () => {
       await direct(runInit)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } });
       await foundSeedCharter({ name: "two hats", readBack: async () => {} });
       for (const [handleIndex, petname] of [[0, "one"], [1, "two"]] as const) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
+      // One wiki of the second face works in a folder the operator named.
+      mkdirSync(join(ROOT, "workspaces", "workbench"), { recursive: true });
+      mkdirSync(join(ROOT, "config"), { recursive: true });
+      writeFileSync(join(ROOT, "config", SHARE_CONFIG_FILE), serializeShareFile([{ slug: "workbench", kind: "wiki", read: "", write: "", workspace: "workbench" }]));
       const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
       const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
       seatCustody(holder);
@@ -180,10 +190,10 @@ describe("a wear moves the pointer among lit faces", () => {
     await seats(1);
     await wear(0);
     seated = 0;
-    const told = await place("share-list", {});
+    const told = await place("circle-list", {});
     expect(told, told.slice(0, 600)).toContain('"status":"done"');
     expect([seated, vessel.mountOrdinal(), vessel.wornOrdinal()]).toEqual([1, 0, 0]);
-    await place("share-list", {});
+    await place("circle-list", {});
     expect(seated, "the seat stands with the worn face, so nothing brings it again").toBe(1);
     await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1]);
     // The face that left the seat stands lit beside it, so the way back moves the pointer alone.
@@ -283,6 +293,93 @@ describe("a wear moves the pointer among lit faces", () => {
     await seats(0);
     expect(await place("list-wikis", {})).toContain('"ledger"');
     expect(await reads(title)).toContain("an entry edited on disk");
+  });
+
+  test("P9 RED: a face worn beside the seat retires its own wiki, a draft in it counts, and the other face's wiki of the same word stands", async () => {
+    await seats(1);
+    const title = "lar://almanac/ha.ka.ba/memory/a-day";
+    const lands = async (answer: Promise<string>): Promise<string> => { const said = await answer; expect(said, said.slice(0, 600)).toContain('"status":"done"'); return said; };
+    await lands(place("init-wiki", { slug: "almanac" }));
+    await lands(call({ title, text: "two's day" }, "put"));
+    await wear(0);
+    await lands(place("init-wiki", { slug: "almanac" }));
+    await lands(call({ title: "lar://almanac/#Draft%20of%20a-day", text: "half a day", fields: { "draft.of": "a-day", "draft.title": "a-day" } }, "put"));
+    seated = 0;
+    // A half-typed page rests in the draft layer: the retire names it, and nothing leaves.
+    expect(await lands(place("retire-wiki", { slug: "almanac", "dry-run": true }))).toMatch(/"total":1/);
+    expect(await place("retire-wiki", { slug: "almanac" })).toContain("wiki-not-empty");
+    expect(await lands(place("retire-wiki", { slug: "almanac", force: true, count: 1 }))).toContain('"status":"retired"');
+    expect(await place("list-wikis", {})).not.toContain('"almanac"');
+    expect([seated, vessel.mountOrdinal()], "the seat stayed").toEqual([0, 1]);
+    await wear(1);
+    expect(await place("list-wikis", {})).toContain('"almanac"');
+    expect(await reads(title)).toContain("two's day");
+  });
+
+  test("P10 an edit in a workspace folder lands with the face whose wiki it holds, whichever face wears and whichever sits", async () => {
+    await seats(1);
+    expect(await place("init-wiki", { slug: "workbench" })).toContain('"status":"done"');
+    const title = "lar://workbench/ha.ka.ba/memory/a-plank";
+    const put = await call({ title, text: "a plank rests" }, "put");
+    expect(put, put.slice(0, 600)).toContain('"status":"done"');
+    const file = join(ROOT, "workspaces", "workbench", "ha.ka.ba", "memory", "a-plank.tid");
+    await expect.poll(() => { try { return readFileSync(file, "utf8"); } catch { return ""; } }, { timeout: 60_000 }).toContain("a plank rests");
+    // Its face sits, and the other wears: the seat's own watch takes the edit.
+    await wear(0);
+    seated = 0;
+    edits(file, "a plank rests", "a plank sawn");
+    await new Promise((done) => setTimeout(done, 3_000));
+    await wear(1);
+    expect(await reads(title), "it landed while the other face wore").toContain("a plank sawn");
+    expect([seated, vessel.mountOrdinal()]).toEqual([0, 1]);
+    // The other face sits: the edit reaches no wiki of that face, and lands once its own face wears.
+    await seats(0);
+    edits(file, "a plank sawn", "a plank planed");
+    await new Promise((done) => setTimeout(done, 3_000));
+    expect(await place("list-wikis", {})).not.toContain('"workbench"');
+    expect(await reads(title)).not.toContain("a plank");
+    await wear(1);
+    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank planed");
+    expect(readFileSync(file, "utf8")).toContain("a plank planed");
+    // Worn beside the seat, the face edits the folder again.
+    await seats(0);
+    await wear(1);
+    edits(file, "a plank planed", "a plank oiled");
+    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("a plank oiled");
+  });
+
+  test("P11 RED: code one face approved boots in its own wiki beside the seat, and in no other face's wiki of the same word", async () => {
+    const lands = async (answer: Promise<string>): Promise<void> => { const said = await answer; expect(said, said.slice(0, 600)).toContain('"status":"done"'); };
+    const module = { title: "lar://workshop/ha.ka.ba/rites/a-rite", text: "exports.name=\"a-rite\";exports.startup=function(){};", fields: { type: "application/javascript", "module-type": "startup" } };
+    for (const face of [1, 0]) {
+      await seats(face);
+      await lands(place("init-wiki", { slug: "workshop" }));
+      await lands(call(module, "put"));
+    }
+    // Below the hand's gate: the approval a person gives lands in the first face's own store and on its own board.
+    const promote = (face: number, action: "list" | "prepare" | "commit" | "drop", args: Record<string, unknown> = {}): Promise<Record<string, unknown>> =>
+      runPromoteVerb({ repo: vessel.repo, catalogUrl: readCatalogPointer(STORAGE)!, face, action, args: { recipe: "workshop", ...args }, casDir: larDataDir(), restartWiki: (wiki, at) => vessel.restartWiki(wiki, at) });
+    const waiting = async (face: number): Promise<Array<{ title: string; digest: string }>> => {
+      const said = await promote(face, "list") as { waiting?: Array<{ title: string; digest: string }>; entries?: Array<{ title: string; digest: string }> };
+      return [...said.waiting ?? [], ...said.entries ?? []];
+    };
+    const digest = (await waiting(0)).find((one) => one.title.endsWith("a-rite"))!.digest;
+    await promote(0, "prepare", { digest, why: "the walk wants it" });
+    await promote(0, "commit", { digest });
+    const boots: string[] = [], keep = (line: unknown): void => { if (typeof line === "string" && line.includes("workshop: boots with")) boots.push(line); };
+    const heard = [vi.spyOn(console, "warn"), vi.spyOn(console, "info")];
+    // The seat goes to the other face, whose own wiki of that word wakes beside the first face's.
+    await seats(1);
+    expect(await reads(module.title)).toContain("a-rite");
+    await wear(0);
+    expect(await reads(module.title)).toContain("a-rite");
+    expect(vessel.mountOrdinal()).toBe(1);
+    // A drop named for the face beside the seat reloads that face's island, and the seated face's wiki stands on.
+    await promote(0, "drop", { digest });
+    for (const one of heard) { for (const [line] of one.mock.calls) keep(line); one.mockRestore(); }
+    console.log(`[measured] ${boots.join(" | ")}`);
+    expect(boots.filter((line) => line.includes("@workshop")).map((line) => line.replace(/^.*with /, "").trim()), "the face beside the seat boots its own approval, and reloads once it leaves").toEqual([`1 promoted: ${digest.slice(0, 12)}`, "0 promoted:"]);
+    expect(boots.filter((line) => !line.includes("@workshop")).map((line) => line.replace(/^.*with /, "").trim()), "the seated face approved nothing, and no act of the other reloads its wiki").toEqual(["0 promoted:"]);
   });
 
   test("P5 asks placed while the pointer moves each land in one face alone", async () => {

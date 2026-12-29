@@ -35,7 +35,7 @@ vi.mock("../src/custody-door.js", async (real) => ({
 vi.mock("../src/local-connector.js", async (real) => ({ ...(await real<typeof import("../src/local-connector.js")>()), udsAlive: async () => true }));
 // THE SHARE LANDING a wear replays: a stub that records each landing and answers what the test names.
 const landings: Array<Record<string, unknown>> = [];
-let landed: Record<string, unknown> | null = { granted: 0, lifted: 0, pending: 0 };
+let landed: Record<string, unknown> | null = { granted: 0, pending: 0 };
 vi.mock("../src/share-doors.js", async (real) => ({
   ...(await real<typeof import("../src/share-doors.js")>()),
   LIVE_SHARE_DOORS: { faces: async () => [{ handleIndex: 0, petname: "steward" }, { handleIndex: 2, petname: "referee" }], file: { read: () => null, write: () => {} }, verb: async () => null, out: () => {}, err: () => {} },
@@ -62,7 +62,7 @@ let root: string;
 const ENV_KEYS = ["LAR_PULAMA_SOCKET", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"] as const;
 let priorEnv: Record<string, string | undefined> = {};
 beforeEach(() => {
-  prompts = 0; frames.length = 0; out = []; landings.length = 0; landed = { granted: 0, lifted: 0, pending: 0 };
+  prompts = 0; frames.length = 0; out = []; landings.length = 0; landed = { granted: 0, pending: 0 };
   root = mkdtempSync(join(tmpdir(), "wear-command-"));
   process.env["LAR_ROOT"] = root;
   priorEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
@@ -142,26 +142,26 @@ describe("RED lares wear N", () => {
     }
   });
 
-  it("★ RED a wear onto the face already worn replays the share landing: the entries a grant carried for it lift, by name (the referee walk's `stands worn already` changed nothing) ★", async () => {
+  it("★ RED a wear onto the face already worn replays the share landing: a grant that waited on it lands, by name (the referee walk's `stands worn already` changed nothing) ★", async () => {
     door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 2, held: true, already: true, standing: "hearth" };
-    landed = { granted: 0, lifted: 1, pending: 0 };
+    landed = { granted: 1, pending: 0 };
     expect(await cmdWear(parseArgs(["wear", "2", "json=false"]))).toBe(0);
     expect(landings, "one landing, naming every face by handle index and pet-name").toEqual([{ faces: [{ handleIndex: 0, petname: "steward" }, { handleIndex: 2, petname: "referee" }] }]);
     expect(out.join("\n")).toMatch(/h2 stands worn already/);
-    expect(out.join("\n")).toMatch(/shares: 1 granted share\(s\) now stand in h2's catalog/);
+    expect(out.join("\n")).toMatch(/shares: 1 grant\(s\) landed/);
     // The envelope carries the landing beside the wear's answer.
     out = []; landings.length = 0;
     expect(await wear("2")).toBe(0);
-    expect(answer()).toMatchObject({ ok: true, data: { op: "wear", face: 2, already: true, shares: { lifted: 1, granted: 0, pending: 0 } } });
+    expect(answer()).toMatchObject({ ok: true, data: { op: "wear", face: 2, already: true, shares: { granted: 1, pending: 0 } } });
     expect(landings).toHaveLength(1);
   });
 
   it("a wear's replay that finds a face still shut names the wait; a replay that moves nothing says nothing; a refused wear lands nothing", async () => {
     door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth" };
-    landed = { granted: 0, lifted: 0, pending: 1 };
+    landed = { granted: 0, pending: 1 };
     expect(await cmdWear(parseArgs(["wear", "1", "json=false"]))).toBe(0);
     expect(out.join("\n")).toMatch(/shares: 1 grant\(s\) wait for a dark face/);
-    out = []; landed = { granted: 0, lifted: 0, pending: 0 };
+    out = []; landed = { granted: 0, pending: 0 };
     expect(await cmdWear(parseArgs(["wear", "1", "json=false"]))).toBe(0);
     expect(out).toEqual(["wearing h1: the vessel stands as hearth. This verb asked for no route."]);
     // CONTROL: a refused switch takes no landing.

@@ -166,7 +166,7 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
 
 /**
  * `lares wiki retire <slug>` — THE OWNER FACE'S UNMINT: the shell the worn face's `wiki init` laid over a slug (its catalog
- * entries and its slot bindings) leaves, so the slug mints again cleanly under the face that should hold it. The canon bag's document and its files stay.
+ * entries) leaves, so the slug mints again cleanly under the face that should hold it. The canon bag's document and its files stay.
  *
  * A HAND ACT: it rides a session of the worn face opened by the `cli` hand, so a seat session refuses at the
  * socket and the island refuses any ask no hand placed. `dry-run=true` reads what would leave and the record counts, writing
@@ -234,7 +234,6 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
       console.log("");
       console.log(`wiki: ${slug}  status: ${result["status"]}${result["forced"] === true ? " (forced)" : ""}`);
       console.log(`  catalog entries removed:${list(result["catalogEntries"]).length}${list(result["catalogEntries"]).map((t) => `\n    ${t}`).join("")}`);
-      console.log(`  slot bindings removed: ${list(result["slotBindings"]).length}`);
       console.log(`  records destroyed:     ${result["forced"] === true ? counted : "none authored"}`);
       const carried = where(result["carried"]);
       if (carried) console.log(`  effect records:        ${carried.records ?? effects} carried to ${carried.title} (${carried.bag}; ${carried.added ?? 0} new), then erased with the shell`);

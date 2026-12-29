@@ -15,19 +15,18 @@
  * R7 only a person's hand retires: a seat asker, a watcher and an ask no door read refuse `retire-needs-hand`.
  * R8 a count that moves between the two readings refuses with nothing written; a fault midway leaves the catalog entries, and
  *    the same retire run again finishes.
- * R9 a slot the resolver answered off the floor's entry (the face holds none of its own) neither counts nor clears.
+ * R9 the terminal's hand alone: a seat and an unread asker each refuse.
  * R10 `wiki init` over a shell another init left registers what is missing and names what it completed; the same init again
  *    answers `already-exists` and changes nothing.
  * R11 a gated-ingest residency entry the house minted counts as an effect record, never an authored one.
  * R12 before a retire erases a shell's effect records it carries them, verbatim, into one retirement record per slug in the
  *    face's daemon wiki working layer, and names where they went. A carry that cannot land refuses `retire-carry-unlanded`
  *    and erases nothing.
- * R13 the record's home answers only where the face's own daemon working slot rests in a document; an effect record that lands
- *    between the carry and the erase stays where it rests and the answer names it (`leftBehind`).
+ * R13 an effect record that lands between the carry and the erase stays where it rests and the answer names it (`leftBehind`).
  */
 import { memoryRepo } from "./memory-repo.js";
 import { afterEach, describe, test, expect } from "vitest";
-import { DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX, recipeUri } from "@lararium/mesh/lar-uris";
+import { recipeUri } from "@lararium/mesh/lar-uris";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { makeCatalogView } from "@lararium/mesh/catalog-view";
@@ -36,11 +35,10 @@ import { parseRetiredShellRecord, retiredShellUri } from "@lararium/mesh/shell-l
 import { plainRecord } from "@lararium/mesh/stored-value";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle, type Repo } from "@lararium/mesh/automerge";
-import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { makeCatalogAccessorOver, makeInitWikiReactor, makeRetireWikiReactor, type VerbContext, type WikiShellPorts } from "@lararium/tw5";
 import { Hive } from "../src/hive.js";
 import { landLayerSeats } from "../src/layer-seats.js";
-import { daemonRetiredHome, faceOwnSlot, wikiShellPorts, type ShellLayerDoc } from "../src/wiki-shell-ports.js";
+import { wikiShellPorts, type ShellLayerDoc } from "../src/wiki-shell-ports.js";
 
 const SLUG = "elyncia-referee";
 const ENGINEER = "0x" + "e1".repeat(32);
@@ -84,31 +82,32 @@ async function vessel() {
     const layer = await repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
     let lock: string | null = null;
     const working = async (): Promise<DocHandle<LarDoc> | null> => (lock === null ? null : layer);
-    const faults = { layers: false, unbindSlots: false, clear: false, moveAfterReads: 0, home: "stands" as "stands" | "absent" | "throws" | "drops", onCarry: null as null | (() => void) };
+    const faults = { layers: false, released: false, clear: false, moveAfterReads: 0, home: "stands" as "stands" | "absent" | "throws" | "drops", onCarry: null as null | (() => void) };
     let reads = 0;
     // THE FACE'S DAEMON WORKING LAYER, where the record of a retired shell's leaving rests (its own document per face).
     const daemonWorking = await repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
-    const home = {
-      bag: wikiSlotUri("daemon", "working"),
-      get: async (title: string) => { const r = daemonWorking.doc()?.tiddlers[title]; return r ? plainRecord(r as never) : null; },
-      put: async (record: LarTiddlerRecord) => {
+    const home: ShellLayerDoc = {
+      doc: () => daemonWorking.doc(),
+      change: (fn) => {
         if (faults.home === "throws") throw new Error("document-unavailable: the daemon working layer did not answer");
-        if (faults.home === "drops") return;
+        if (faults.home === "drops") return undefined;
         faults.onCarry?.();
-        daemonWorking.change((d) => { d.tiddlers[record.tiddler.title] = JSON.parse(JSON.stringify(record)) as never; });
+        return daemonWorking.change(fn);
       },
     };
+    const docs: Record<string, ShellLayerDoc> = { [layer.url]: layer, [draft.url]: draft, [personal.url]: personal, [daemonWorking.url]: home };
     const ports = wikiShellPorts({
-      retiredHome: async () => (faults.home === "absent" ? null : home),
       face: group, hive: async () => ({ id: device.id, locks: async () => (lock === null ? [] : [lock]), seats: (on) => device.seats(on) }),
-      ownLayer: async () => (lock === null ? null : layer.url),
-      shares: async (slug) => shareEntries.filter((s) => s === `wiki:${slug}`),
-      layers: async () => {
+      // The home on this device keeps a layer from its first word: the working one once it stands, the daemon's unless the test takes it away.
+      ownLayer: async (slug, kind) => slug === "daemon" ? (faults.home === "absent" ? null : daemonWorking.url)
+        : kind === "draft" ? draft.url : kind === "personal" ? personal.url : lock === null ? null : layer.url,
+      open: async (url) => {
         if (faults.layers) throw new Error("document-unavailable: the working layer did not answer");
-        if (faults.moveAfterReads > 0 && ++reads === faults.moveAfterReads) seed(draft, 1, "late");
-        return { working: await working(), draft, personal };
+        if (url === draft.url && faults.moveAfterReads > 0 && ++reads === faults.moveAfterReads) seed(draft, 1, "late");
+        return docs[url]!;
       },
-      unbindSlots: async () => { if (faults.unbindSlots) throw new Error("slot binding write faulted"); return []; },
+      shares: async (slug) => shareEntries.filter((s) => s === `wiki:${slug}`),
+      released: async () => { if (faults.released) throw new Error("the wiki's island would not close"); },
     });
     const shell: WikiShellPorts = {
       ...ports,
@@ -154,7 +153,7 @@ describe("R1 — two faces never answer for each other", () => {
     expect(retired).toMatchObject({ slug: SLUG, status: "retired", forced: false, kept: { canonBag: wikiBagUri(SLUG), canonDoc } });
     expect(retired["catalogEntries"]).toEqual([wikiBagUri(SLUG), recipeUri("catalog", SLUG)]);
     // No realm id and no ledger rides the answer.
-    expect(Object.keys(retired).sort()).toEqual(["carried", "catalogEntries", "forced", "kept", "leftBehind", "records", "slotBindings", "slug", "status"]);
+    expect(Object.keys(retired).sort()).toEqual(["carried", "catalogEntries", "forced", "kept", "leftBehind", "records", "slug", "status"]);
     expect(engineer.entries()).toEqual([]);
     expect(engineer.left(), "the canon it left stays named").toEqual([`${LEFT}${canonDoc.replace("automerge:", "")}`]);
     expect(JSON.stringify(canon.doc())).toBe(canonBefore);
@@ -258,7 +257,7 @@ describe("R4 — what never retires", () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0x82);
     const floorOnly = makeCatalogAccessorOver(v.repo, makeCatalogView(v.floor as DocHandle<LarDoc>, null));
-    const shell = wikiShellPorts({ retiredHome: async () => null, face: engineer.group, hive: async () => Object.assign(engineer.device, { locks: async () => [] }), ownLayer: async () => null, shares: async () => [], layers: async () => ({ working: null, draft: null, personal: null }), unbindSlots: async () => [] });
+    const shell = wikiShellPorts({ face: engineer.group, hive: async () => Object.assign(engineer.device, { locks: async () => [] }), ownLayer: async () => null, shares: async () => [], open: async () => { throw new Error("no layer rests here"); } });
     await expect(makeRetireWikiReactor({ catalog: floorOnly, shell })({ slug: SLUG }, HAND)).rejects.toThrow(/^no-face:/);
   });
 });
@@ -326,21 +325,21 @@ describe("R8 (M2/M3) — the count holds across the act, and a fault midway fini
     expect(engineer.entries()).toEqual(SHELL_ENTRIES);
   });
 
-  test("a slot binding fault midway leaves the catalog entries (the owner's mark), and the same retire run again finishes", async () => {
+  test("a fault midway leaves the catalog entries (the owner's mark), and the same retire run again finishes", async () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0xc2);
     await engineer.init();
     await engineer.stand();
-    engineer.faults.unbindSlots = true;
-    await expect(engineer.retire()).rejects.toThrow(/slot binding write faulted/);
+    engineer.faults.released = true;
+    await expect(engineer.retire()).rejects.toThrow(/island would not close/);
     expect(engineer.entries()).toEqual(SHELL_ENTRIES);
-    engineer.faults.unbindSlots = false;
+    engineer.faults.released = false;
     expect(await engineer.retire()).toMatchObject({ status: "retired" });
     expect(engineer.entries()).toEqual([]);
   });
 });
 
-describe("R9 (F1/F2) — the CLI hand alone, and the face's own slots alone", () => {
+describe("R9 (F1) — the CLI hand alone", () => {
   test("RED (F1) a seat and an unread asker refuse `retire-needs-hand`: the verb rides a person's hand (terminal or a pass-booked glass) alone", async () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0xd1);
@@ -351,40 +350,6 @@ describe("R9 (F1/F2) — the CLI hand alone, and the face's own slots alone", ()
     expect(engineer.entries()).toEqual(SHELL_ENTRIES);
   });
 
-  test("UNIT (F2) a slot the resolver answered off the floor's entry reads null; an entry under the face's own group keeps it", async () => {
-    const entries = new Map<string, string>([[`${DRAFT_BINDINGS_PREFIX}/fp1`, "automerge:floor-draft"]]);
-    const store = { listVisible: async () => [...entries.keys()], get: async (t: string) => (entries.has(t) ? { tiddler: { text: entries.get(t) } } : null) };
-    expect(await faceOwnSlot(store, DRAFT_BINDINGS_PREFIX, ENGINEER, "automerge:floor-draft")).toBeNull();
-    expect(await faceOwnSlot(store, DRAFT_BINDINGS_PREFIX, ENGINEER, null)).toBeNull();
-    const own = `${DRAFT_BINDINGS_PREFIX}/${encodeURIComponent(ENGINEER)}/fp1`;
-    entries.set(own, "automerge:own-draft");
-    expect(await faceOwnSlot(store, DRAFT_BINDINGS_PREFIX, ENGINEER, "automerge:own-draft")).toEqual({ url: "automerge:own-draft", titles: [own] });
-    // Another face's entry never counts as this face's.
-    expect(await faceOwnSlot(store, DRAFT_BINDINGS_PREFIX, REFEREE, "automerge:own-draft")).toBeNull();
-  });
-
-  test("RED (F2) a face holding no draft or personal entry of its own neither counts nor clears the floor's documents", async () => {
-    const v = await vessel();
-    const engineer = await v.face(ENGINEER, 0xd2);
-    await engineer.init();
-    await engineer.stand();
-    // The floor's vessel-only documents, named by floor entries alone (no entry under the engineer's group).
-    const floorDraft = await v.repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
-    const floorPersonal = await v.repo.create<LarDoc>(emptyLarDoc()) as DocHandle<LarDoc>;
-    seed(floorDraft, 2, "floor draft"); seed(floorPersonal, 1, "floor mine");
-    const entries = new Map<string, string>([[`${DRAFT_BINDINGS_PREFIX}/fp`, floorDraft.url], [`${PERSONAL_BINDINGS_PREFIX}/fp`, floorPersonal.url]]);
-    const store = { listVisible: async () => [...entries.keys()], get: async (t: string) => (entries.has(t) ? { tiddler: { text: entries.get(t) } } : null) };
-    const byUrl = new Map<string, DocHandle<LarDoc>>([[floorDraft.url, floorDraft], [floorPersonal.url, floorPersonal]]);
-    const own = async (prefix: string, url: string) => { const s = await faceOwnSlot(store, prefix, ENGINEER, url); return s ? byUrl.get(s.url)! : null; };
-    const shell = wikiShellPorts({
-      retiredHome: async () => null, face: engineer.group, hive: async () => Object.assign(engineer.device, { locks: async () => [] }), ownLayer: async () => null, shares: async () => [], unbindSlots: async () => [],
-      // The resolver's fallback hands the floor's urls; the port keeps only the face's own.
-      layers: async () => ({ working: await engineer.working(), draft: await own(DRAFT_BINDINGS_PREFIX, floorDraft.url), personal: await own(PERSONAL_BINDINGS_PREFIX, floorPersonal.url) }),
-    });
-    expect(await makeRetireWikiReactor({ catalog: engineer.catalog, shell })({ slug: SLUG, "dry-run": true }, HAND)).toMatchObject({ total: 0 });
-    expect(await makeRetireWikiReactor({ catalog: engineer.catalog, shell })({ slug: SLUG }, HAND)).toMatchObject({ status: "retired", forced: false });
-    expect([live(floorDraft), live(floorPersonal)]).toEqual([2, 1]);
-  });
 });
 
 describe("R10 (referee walk #1/#6) — an init over what the floor laid reuses it", () => {
@@ -589,27 +554,7 @@ describe("R12 (the record of leaving stays) — a retire carries the shell's eff
   });
 });
 
-describe("R13 (#433 cold read) — the home is the face's own slot, every retire leaves its outcome, and nothing orphans silently", () => {
-  const BAG = wikiSlotUri("daemon", "working");
-  const FACE_SLOT = "automerge:face-own-working";
-  const store = { get: async () => null, put: async () => {} };
-  const io = (over: Partial<Parameters<typeof daemonRetiredHome>[0]> = {}): Parameters<typeof daemonRetiredHome>[0] => ({
-    wikiSlug: "daemon", hasBag: () => true, store: () => store as never, handleUrl: () => FACE_SLOT, ownUrl: () => FACE_SLOT, ...over,
-  });
-
-  test("the layer the daemon wiki saves in, at the address the face computes, answers its own store", async () => {
-    expect(await daemonRetiredHome(io())).toMatchObject({ bag: BAG });
-  });
-
-  test("a layer held in memory alone, no layer, another wiki, a face whose name this island lacks, or a handle on another document answers none", async () => {
-    expect(await daemonRetiredHome(io({ handleUrl: () => undefined }))).toBeNull();          // a floor that cannot seal: memory alone
-    expect(await daemonRetiredHome(io({ hasBag: () => false }))).toBeNull();
-    expect(await daemonRetiredHome(io({ store: () => null }))).toBeNull();
-    expect(await daemonRetiredHome(io({ wikiSlug: "elyncia-referee" }))).toBeNull();
-    expect(await daemonRetiredHome(io({ ownUrl: () => null }))).toBeNull();      // this island holds no name for the face
-    expect(await daemonRetiredHome(io({ handleUrl: () => "automerge:floor-working" }))).toBeNull();   // pinned, not yet seated: the floor's slot
-  });
-
+describe("R13 (#433 cold read) — nothing orphans silently", () => {
   test("an effect record landing between the carry and the erase stays where it rests, and the answer names it", async () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0xb1);

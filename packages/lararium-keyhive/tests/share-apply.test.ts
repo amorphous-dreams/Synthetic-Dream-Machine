@@ -3,17 +3,14 @@
  *
  *   SA1 — owner and grantee both lit: the grantee's catalog half takes the owner's entry (its ONE document's url), the owner's
  *         hive delegates (edit for a writer), and no flag stands
- *   SA2 — the grantee stands shut: nothing lifts, an opaque flag stands (it names no face, no bag), and the next light lands it
+ *   SA2 — the grantee stands shut: nothing lands, an opaque flag stands (it names no face, no bag), and the next light lands it
  *         and clears the flag
  *   SA3 — a house canon bag owes no grant (it rests in the Kahu realm); a word no face answers to waits, named
- *   SA9 — a HOUSE CANON wiki's entry delegates no canon, yet hands each grantee the wiki's recipe entry by the one carry and lift
- *         a bag entry rides, so the grantee reaches the wiki (the referee walk's `wiki-unreached` under a written share); a
- *         shut grantee waits behind its flag, a replay moves nothing, and an unshare takes the carry back
+ *   SA9 — a HOUSE CANON wiki's entry delegates no canon, yet hands each grantee the wiki's recipe entry, so the grantee reaches
+ *         the wiki; a shut grantee waits behind its flag, and a replay moves nothing
  *   SA10 — while the ledger binds no working layer, only a NAMED owner (the entry's, or the canon entry's minter) hands the recipe
  *         on or founds the realm: a grantee's replay does neither
- *   SA11 — an unshare drops the carry of every face the entry names, the recipe's holder worn or not
- *   SA12 — a carried entry refreshes: a landing replayed after the owner changed the entry hands the grantee the new entry (the
- *         grantee's open half takes it, or its next wear lifts it over the stale copy); an unchanged entry moves nothing
+ *   SA12 — a handed entry refreshes: a landing replayed after the owner changed the entry hands the grantee the new one
  */
 import { describe, expect, test } from "vitest";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
@@ -58,7 +55,7 @@ function rig(opts: { granteeLit: boolean }) {
 }
 
 describe("the share config lands", () => {
-  test("SA1 — both lit: the entry lifts by reference and the owner delegates", async () => {
+  test("SA1 — both lit: the entry lands by reference and the owner delegates", async () => {
     const r = rig({ granteeLit: true });
     const out = await r.run(true);
     expect(out).toMatchObject({ granted: 1, pending: 0 });
@@ -78,83 +75,42 @@ describe("the share config lands", () => {
     expect(r.flags.size).toBe(0);
   });
 
-  test("RED SA4 — the grantee stands LIT beside the worn owner, and its catalog half opens only while IT stands worn: the grant delegates now, its entry carries in the control document, and the grantee's own wear lifts it", async () => {
-    const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
-    const granteeHalf = half();
-    const flags = new Set<string>();
-    const grants: Array<Record<string, unknown>> = [];
-    const carried = new Map<string, { group: string; bag: string; entry: unknown }>();
-    const carry = {
-      put: async (group: string, bag: string, entry: unknown) => { carried.set(`${group}\n${bag}`, { group, bag, entry }); },
-      list: async (group: string) => [...carried.values()].filter((c) => c.group === group).map((c) => ({ bag: c.bag, entry: c.entry as never })),
-      clear: async (group: string, bag: string) => { carried.delete(`${group}\n${bag}`); },
-    };
-    const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "reader", write: "reader" }];
-    // `worn` names the one face whose catalog half this island opens; a lit sibling's half answers null, at once.
-    const run = (worn: 0 | 1) => applyShares({
-      entries: async () => entries, salt: "salt", carry,
-      faces: [
-        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
-      ],
-      grant: async (g) => { grants.push({ ...g }); },
-      flag: { set: async (t) => { flags.add(t); }, clear: async (t) => { flags.delete(t); } },
-    });
-    // The owner worn: the delegation lands and the entry carries; nothing waits behind a shut face, for none stands shut.
-    expect(await run(0)).toMatchObject({ granted: 1, pending: 0, carried: 1, lifted: 0 });
-    expect(grants).toEqual([{ share: "notes", bag: NOTES, owner: 0, grantee: 1, access: "edit", ownerGroup: "g0", granteeGroup: "g1" }]);
-    expect(flags.size).toBe(0);
-    expect(granteeHalf.doc().tiddlers[NOTES], "no byte of the grantee's sealed half moved while another face stood worn").toBeUndefined();
-    expect([...carried.values()].map((c) => `${c.group} ${c.bag}`)).toEqual([`g1 ${NOTES}`]);
-    // Idempotent: the same landing again carries the same one entry and delegates through the same door.
-    expect(await run(0)).toMatchObject({ granted: 1, pending: 0, carried: 1 });
-    expect(carried.size).toBe(1);
-    // The grantee worn: its own half takes the carried entry by reference, and the carry leaves the control document.
-    expect(await run(1)).toMatchObject({ lifted: 1, pending: 0 });
-    expect(JSON.stringify(granteeHalf.doc().tiddlers[NOTES])).toContain("automerge:notesDoc");
-    expect(carried.size).toBe(0);
-    // A replay lifts nothing.
-    expect(await run(1)).toMatchObject({ lifted: 0 });
+  test("RED SA4 — a grant between two lit faces lands whole in one act, whichever of them asks: the owner's hive delegates and the entry rests in the grantee's own half; a replay moves nothing", async () => {
+    for (const lander of [0, 1]) {
+      const ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), granteeHalf = half();
+      const grants: Array<Record<string, unknown>> = [], flags = new Set<string>();
+      const run = () => applyShares({
+        entries: async () => [{ slug: "notes", kind: "bag", read: "reader", write: "reader" }], salt: "salt", lander,
+        faces: [
+          { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+          { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => granteeHalf },
+        ],
+        grant: async (g) => { grants.push({ ...g }); return { fresh: grants.length === 1 }; },
+        flag: { set: async (t) => { flags.add(t); }, clear: async (t) => { flags.delete(t); } },
+      });
+      expect(await run()).toMatchObject({ granted: 1, moved: 1, pending: 0 });
+      expect(grants).toEqual([{ share: "notes", bag: NOTES, owner: 0, grantee: 1, access: "edit", ownerGroup: "g0", granteeGroup: "g1" }]);
+      expect(flags.size).toBe(0);
+      expect(JSON.stringify(granteeHalf.doc().tiddlers[NOTES])).toContain("automerge:notesDoc");
+      expect(await run()).toMatchObject({ granted: 1, moved: 0, pending: 0 });
+    }
   });
 
-  test("RED SA5 — a WIKI entry hands the grantee the wiki's recipe entry beside its canon's, so the grantee mounts the wiki: both carry, both lift", async () => {
+  test("RED SA5 — a WIKI entry hands the grantee the wiki's recipe entry beside its canon's, both in one change, so the grantee mounts the wiki", async () => {
     const RECIPE = recipeUri("catalog", "notes");
     const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
     ownerHalf.change((d) => { d.tiddlers[RECIPE] = storedLarRecord(RECIPE, { text: "{\"bags\":[]}", kind: "recipe" }, "test") as never; });
     const granteeHalf = half();
-    const carried = new Map<string, { group: string; bag: string; entry: unknown }>();
-    const carry = {
-      put: async (group: string, bag: string, entry: unknown) => { carried.set(`${group}\n${bag}`, { group, bag, entry }); },
-      list: async (group: string) => [...carried.values()].filter((c) => c.group === group).map((c) => ({ bag: c.bag, entry: c.entry as never })),
-      clear: async (group: string, bag: string) => { carried.delete(`${group}\n${bag}`); },
-    };
-    const entries: ShareEntry[] = [{ slug: "notes", kind: "wiki", read: "reader", write: "" }];
-    const run = (worn: 0 | 1) => applyShares({
-      entries: async () => entries, salt: "salt", carry,
-      faces: [
-        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
-      ],
-      grant: async () => {},
-      flag: { set: async () => {}, clear: async () => {} },
-    });
-    expect(await run(0)).toMatchObject({ granted: 1, carried: 1, pending: 0 });
-    expect([...carried.values()].map((c) => c.bag).sort()).toEqual([THEIR_NOTES, THEIR_RECIPE].sort());
-    // The wiki arrives whole: no change leaves its recipe standing without the document it names, whichever entry the carry lists first.
+    // The wiki arrives whole: no change leaves its recipe standing without the document it names.
     const seen: boolean[] = [], land = granteeHalf.change.bind(granteeHalf);
     granteeHalf.change = ((fn: never) => { const landed = land(fn); const held = granteeHalf.doc().tiddlers; seen.push(THEIR_NOTES in held === THEIR_RECIPE in held); return landed; }) as never;
-    expect(await run(1)).toMatchObject({ lifted: 2 });
-    expect(seen, "one change brings both entries").toEqual([true]);
-    expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE])).toContain("recipe");
-    expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_NOTES])).toContain("automerge:notesDoc");
-    // CONTROL: both halves open in one island (a rig, or a face that holds both): the recipe entry lands directly.
-    const direct = half();
     await applyShares({
-      entries: async () => entries, salt: "salt",
-      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => direct }],
+      entries: async () => [{ slug: "notes", kind: "wiki", read: "reader", write: "" }], salt: "salt",
+      faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => granteeHalf }],
       grant: async () => {}, flag: { set: async () => {}, clear: async () => {} },
     });
-    expect(Object.keys(direct.doc().tiddlers).sort()).toEqual([THEIR_NOTES, THEIR_RECIPE].sort());
+    expect(seen, "one change brings both entries").toEqual([true]);
+    expect(Object.keys(granteeHalf.doc().tiddlers).sort()).toEqual([THEIR_NOTES, THEIR_RECIPE].sort());
   });
 
   test("RED SA6 — an entry whose bag no open catalog half names owes nothing here, and the landing names it instead of answering a bare zero", async () => {
@@ -199,136 +155,95 @@ describe("the share config lands", () => {
     expect(await run()).toMatchObject({ granted: 1, pending: 0, moved: 1 });
   });
 
-  test("RED SA8 — a face the entry names as a reader never acts as the bag's owner: under the grantee's own wear its half names the bag by reference, the entry names another face as owner, and the landing owes nothing (a walked hearth logged `grant notes h2 -> h0`); CONTROL: under the owner's wear the grant lands", async () => {
+  test("RED SA8 — a face the entry names as a reader never acts as the bag's owner: while the owner stands shut, the grantee's half names the bag by reference, the entry names another face as owner, and the landing owes nothing (a walked hearth logged `grant notes h2 -> h0`); CONTROL: under the owner's wear the grant lands", async () => {
     const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
     const granteeHalf = half({ [NOTES]: "automerge:notesDoc" });
+    const otherHalf = half();
     const grants: Array<[number, number]> = [];
     const entries: ShareEntry[] = [{ slug: "notes", kind: "wiki", read: "reader other", write: "", owner: "owner" }];
-    const run = (worn: 0 | 1) => applyShares({
+    const run = (ownerLit: boolean) => applyShares({
       entries: async () => entries, salt: "salt",
-      carry: { put: async () => {}, list: async () => [], clear: async () => {} },
       faces: [
-        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn === 1 ? granteeHalf : null) },
-        { handleIndex: 2, key: "other", petname: "the other", group: "g2", catalog: async () => null },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: ownerLit ? "g0" : null, catalog: async () => (ownerLit ? ownerHalf : null) },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => granteeHalf },
+        { handleIndex: 2, key: "other", petname: "the other", group: "g2", catalog: async () => otherHalf },
       ],
       grant: async (g) => { grants.push([g.owner, g.grantee]); return { fresh: true }; },
       flag: { set: async () => {}, clear: async () => {} },
     });
-    expect(await run(1)).toMatchObject({ granted: 0, pending: 0, moved: 0 });
+    expect(await run(false)).toMatchObject({ granted: 0, moved: 0 });
     expect(grants, "the reader delegates nothing, to the owner or to another reader").toEqual([]);
-    expect(await run(0)).toMatchObject({ granted: 2 });
+    expect(await run(true)).toMatchObject({ granted: 2 });
     expect(grants).toEqual([[0, 1], [0, 2]]);
   });
 
-  test("RED SA9 — a HOUSE CANON wiki's entry hands each grantee the wiki's recipe entry (no delegation: canon reads from the floor), through the carry and the wear's lift a bag entry rides; a shut grantee waits behind its flag and lands at its light; a replay moves nothing; an unshare takes the carry back", async () => {
+  test("RED SA9 — a HOUSE CANON wiki's entry hands each grantee the wiki's recipe entry (no delegation: canon reads from the floor); a shut grantee waits behind its flag, and a replay moves nothing", async () => {
     seatHouseCanon(["referee"]);
     try {
       const REFEREE = bagUri("referee"), RECIPE = recipeUri("catalog", "referee");
-      const ownerHalf = half({ [REFEREE]: "automerge:refereeCanon" });
+      const ownerHalf = half({ [REFEREE]: "automerge:refereeCanon" }), granteeHalf = half();
       ownerHalf.change((d) => { d.tiddlers[RECIPE] = storedLarRecord(RECIPE, { text: "{\"bags\":[]}", kind: "recipe" }, "test") as never; });
-      const granteeHalf = half();
-      const flags = new Set<string>();
-      const grants: Array<Record<string, unknown>> = [];
-      const carried = new Map<string, { group: string; bag: string; entry: unknown }>();
-      const carry = {
-        put: async (group: string, bag: string, entry: unknown) => { carried.set(`${group}\n${bag}`, { group, bag, entry }); },
-        list: async (group: string) => [...carried.values()].filter((c) => c.group === group).map((c) => ({ bag: c.bag, entry: c.entry as never })),
-        clear: async (group: string, bag: string) => { carried.delete(`${group}\n${bag}`); },
-      };
-      const entries: ShareEntry[] = [{ slug: "referee", kind: "wiki", read: "owner referee", write: "referee" }];
-      const run = (worn: 0 | 2, opts: { granteeLit?: boolean; unshare?: string[] } = {}) => applyShares({
-        entries: async () => entries, salt: "salt", carry,
+      const flags = new Set<string>(), grants: Array<Record<string, unknown>> = [];
+      const run = (granteeLit: boolean, unshare?: string[]) => applyShares({
+        entries: async () => [{ slug: "referee", kind: "wiki", read: "owner referee", write: "referee" }], salt: "salt", lander: 0,
         faces: [
-          { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-          { handleIndex: 2, key: "referee", petname: "the referee", group: opts.granteeLit === false ? null : "g2", catalog: async () => (worn === 2 && opts.granteeLit !== false ? granteeHalf : null) },
+          { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+          { handleIndex: 2, key: "referee", petname: "the referee", group: granteeLit ? "g2" : null, catalog: async () => (granteeLit ? granteeHalf : null) },
         ],
-        grant: async (g) => { grants.push({ ...g }); return { fresh: true }; },
-        revoke: async () => {},
-        lander: worn,
-        ...(opts.unshare ? { unshare: opts.unshare } : {}),
+        grant: async (g) => { grants.push({ ...g }); return { fresh: true }; }, revoke: async () => {},
+        ...(unshare ? { unshare } : {}),
         flag: { set: async (t) => { flags.add(t); }, clear: async (t) => { flags.delete(t); }, has: async (t) => flags.has(t) },
       });
-      // The grantee SHUT: the hand-over waits behind an opaque flag, named by the count; nothing carries, nothing delegates.
-      expect(await run(0, { granteeLit: false })).toMatchObject({ granted: 0, pending: 1, carried: 0 });
+      expect(await run(false)).toMatchObject({ granted: 0, pending: 1 });
       expect(flags.size).toBe(1);
       expect([...flags][0]).not.toMatch(/referee|owner/);
-      // Its light, the owner worn: the recipe entry carries for the grantee's own wear, the flag clears, and no delegation rides.
-      expect(await run(0)).toMatchObject({ granted: 1, pending: 0, carried: 1, moved: 1 });
+      expect(await run(true)).toMatchObject({ granted: 1, pending: 0, moved: 1 });
       expect(flags.size).toBe(0);
       expect(grants, "house canon delegates nothing: every face reads it from the floor").toEqual([]);
-      expect([...carried.values()].map((c) => `${c.group} ${c.bag}`), "the recipe entry alone carries; the canon's entry stays the owner's").toEqual([`g2 ${RECIPE}`]);
-      // Idempotent: the same landing again holds the same one carry.
-      expect(await run(0)).toMatchObject({ granted: 1, carried: 1 });
-      expect(carried.size).toBe(1);
-      // The grantee worn: its own half takes the recipe entry, and the carry leaves.
-      expect(await run(2)).toMatchObject({ lifted: 1, pending: 0 });
-      expect(JSON.stringify(granteeHalf.doc().tiddlers[RECIPE])).toContain("recipe");
-      expect(granteeHalf.doc().tiddlers[REFEREE]).toBeUndefined();
-      expect(carried.size).toBe(0);
-      // CONTROL: both halves open in one island: the recipe entry lands directly, once; a replay writes nothing more.
-      const direct = half();
-      const both = () => applyShares({
-        entries: async () => entries, salt: "salt",
-        faces: [{ handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf }, { handleIndex: 2, key: "referee", petname: "the referee", group: "g2", catalog: async () => direct }],
-        grant: async () => ({ fresh: true }), flag: { set: async () => {}, clear: async () => {} },
-      });
-      expect(await both()).toMatchObject({ granted: 1, moved: 1 });
-      expect(Object.keys(direct.doc().tiddlers)).toEqual([RECIPE]);
-      expect(await both(), "a replay over a half that names the recipe moves nothing").toMatchObject({ granted: 1, moved: 0 });
-      // THE UNSHARE TAKES THE CARRY BACK: a carried recipe entry the grantee never wore leaves, so no later wear lifts it.
-      await run(0);
-      expect(carried.size).toBe(1);
-      expect(await run(0, { unshare: ["referee"] })).toMatchObject({ granted: 0, carried: 0, standing: [] });
-      expect(carried.size).toBe(0);
+      expect(Object.keys(granteeHalf.doc().tiddlers), "the recipe entry alone; the canon's entry stays the owner's").toEqual([RECIPE]);
+      expect(await run(true), "a replay over a half that names the recipe moves nothing").toMatchObject({ granted: 1, moved: 0 });
+      expect(await run(true, ["referee"])).toMatchObject({ granted: 0, standing: [] });
     } finally { seatHouseCanon([]); }
   });
 
-  /** A house canon wiki's rig with a ledger that binds NO working layer (a landing whose working layer threw after the grants carried). */
+  /** A house canon wiki's rig with a ledger that binds NO working layer (a landing whose working layer threw after the hand-over). */
   function unboundRig() {
     const REFEREE = bagUri("referee"), RECIPE = recipeUri("catalog", "referee");
     const recipeEntry = () => storedLarRecord(RECIPE, { text: "{\"bags\":[]}", kind: "recipe" }, "test") as never;
     const ownerHalf = half({ [REFEREE]: "automerge:refereeCanon" });
     ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry(); });
-    // The grantee's own wear already lifted the recipe entry: its half names the recipe and never the canon's entry.
+    // An earlier landing already handed the recipe entry over: its half names the recipe and never the canon's entry.
     const granteeHalf = half();
     granteeHalf.change((d) => { d.tiddlers[RECIPE] = storedRecord(handedEntry(plainRecordOrNull(recipeEntry())!)) as never; });
-    const carried = new Map<string, { group: string; bag: string; entry: unknown }>();
-    const carry = {
-      put: async (group: string, bag: string, entry: unknown) => { carried.set(`${group}\n${bag}`, { group, bag, entry }); },
-      list: async (group: string) => [...carried.values()].filter((c) => c.group === group).map((c) => ({ bag: c.bag, entry: c.entry as never })),
-      clear: async (group: string, bag: string) => { carried.delete(`${group}\n${bag}`); },
-    };
+    const otherHalf = half();
     const founded: number[] = [];
     const entries: ShareEntry[] = [{ slug: "referee", kind: "wiki", read: "owner referee other", write: "referee" }];
-    const run = (worn: 0 | 1 | 2 | null, opts: { unshare?: string[] } = {}) => applyShares({
-      entries: async () => entries, salt: "salt", carry,
+    const run = (ownerLit: boolean) => applyShares({
+      entries: async () => entries, salt: "salt",
       faces: [
-        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn === 0 ? ownerHalf : null) },
-        { handleIndex: 1, key: "other", petname: "the other", group: "g1", catalog: async () => null },
-        { handleIndex: 2, key: "referee", petname: "the referee", group: "g2", catalog: async () => (worn === 2 ? granteeHalf : null) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: ownerLit ? "g0" : null, catalog: async () => (ownerLit ? ownerHalf : null) },
+        { handleIndex: 1, key: "other", petname: "the other", group: "g1", catalog: async () => otherHalf },
+        { handleIndex: 2, key: "referee", petname: "the referee", group: "g2", catalog: async () => granteeHalf },
       ],
       grant: async () => ({ fresh: true }), revoke: async () => {},
-      ...(opts.unshare ? { unshare: opts.unshare } : {}),
-      // The worn face lands the share.
-      lander: worn,
+      lander: ownerLit ? 0 : 2,
       workingLayer: async (entry, owner) => { founded.push(owner.handleIndex); return { slug: entry.slug, members: 0, removed: [] }; },
       flag: { set: async () => {}, clear: async () => {} },
     });
-    return { RECIPE, carried, founded, run };
+    return { RECIPE, otherHalf, founded, run };
   }
 
-  test("RED SA10 — while the ledger binds no working layer, a grantee whose wear lifted a house canon wiki's recipe entry neither hands it onward nor founds the wiki's realm under itself; CONTROL: the owner who minted the canon entry hands it over and founds", async () => {
+  test("RED SA10 — while the ledger binds no working layer, a grantee that holds a house canon wiki's recipe entry neither hands it onward nor founds the wiki's realm under itself; CONTROL: the owner who minted the canon entry hands it over and founds", async () => {
     seatHouseCanon(["referee"]);
     try {
       const r = unboundRig();
-      // The grantee worn (a wear's replay of the landing): no hand-over leaves its half, and no realm founds under it.
-      expect(await r.run(2)).toMatchObject({ granted: 0, carried: 0, pending: 0 });
-      expect([...r.carried.keys()], "the grantee hands the recipe entry to no face").toEqual([]);
+      // The owner shut, the grantee lands: no hand-over leaves its half, and no realm founds under it.
+      expect(await r.run(false)).toMatchObject({ granted: 0 });
+      expect(Object.keys(r.otherHalf.doc().tiddlers), "the grantee hands the recipe entry to no face").toEqual([]);
       expect(r.founded, "a grantee's replay founds no realm under itself").toEqual([]);
-      // CONTROL: the owner worn, its half minted the canon's entry: it hands the recipe to the other named faces and founds.
-      expect(await r.run(0)).toMatchObject({ granted: 2, carried: 2 });
-      expect([...r.carried.values()].map((c) => `${c.group} ${c.bag}`).sort()).toEqual([`g1 ${r.RECIPE}`, `g2 ${r.RECIPE}`]);
+      // CONTROL: the owner lit, its half minted the canon's entry: it hands the recipe to the other named faces and founds.
+      expect(await r.run(true)).toMatchObject({ granted: 2 });
+      expect(Object.keys(r.otherHalf.doc().tiddlers)).toEqual([r.RECIPE]);
       expect(r.founded).toEqual([0]);
     } finally { seatHouseCanon([]); }
   });
@@ -345,68 +260,38 @@ describe("the share config lands", () => {
           entries: async () => [{ slug: "referee", kind: "wiki", read: "owner referee", write: "referee" }], salt: "salt",
           faces: [
             { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
-            { handleIndex: 2, key: "referee", petname: "the referee", group: "g2", catalog: async () => null },
+            { handleIndex: 2, key: "referee", petname: "the referee", group: "g2", catalog: async () => half() },
           ],
-          carry: { put: async () => {}, list: async () => [], clear: async () => {} },
           grant: async () => ({ fresh: true }), lander: 0,
           workingLayer: async (entry, owner) => { founded.push(owner.handleIndex); return { slug: entry.slug, members: 1, removed: [] }; },
           flag: { set: async () => {}, clear: async () => {} },
         });
-        return { granted: landed.granted, carried: landed.carried, founded };
+        return { granted: landed.granted, founded };
       };
-      expect(await run(holding(recipeEntry))).toEqual({ granted: 1, carried: 1, founded: [0] });
-      expect(await run(holding(storedRecord(handedEntry(plainRecordOrNull(recipeEntry)!))))).toEqual({ granted: 0, carried: 0, founded: [] });
+      expect(await run(holding(recipeEntry))).toEqual({ granted: 1, founded: [0] });
+      expect(await run(holding(storedRecord(handedEntry(plainRecordOrNull(recipeEntry)!))))).toEqual({ granted: 0, founded: [] });
     } finally { seatHouseCanon([]); }
   });
 
-  test("RED SA11 — an unshare of a house canon wiki drops the carry of every face the entry names, while no face that holds the recipe stands worn; the grantee's next wear lifts nothing", async () => {
-    seatHouseCanon(["referee"]);
-    try {
-      const r = unboundRig();
-      await r.run(0);
-      expect(r.carried.size).toBe(2);
-      // No face worn that holds the recipe (a third face stands worn, its half naming nothing): the unshare still drops every carry.
-      await r.run(1, { unshare: ["referee"] });
-      expect(r.carried.size, "every face the entry names loses its carry").toBe(0);
-      expect(await r.run(2), "the grantee's next wear lifts nothing the share took back").toMatchObject({ lifted: 0 });
-    } finally { seatHouseCanon([]); }
-  });
-  test("RED SA12 — a carried entry is no snapshot: the owner changes the wiki's recipe entry after the grantee lifted it, and the next landing hands the grantee the new entry (its next wear lifts it over the stale copy); CONTROL: both halves open, the stale copy refreshes in place, and a replay over an unchanged entry moves nothing", async () => {
+
+  test("RED SA12 — a handed entry is no snapshot: the owner changes the wiki's recipe entry, and the next landing hands the grantee the new one; an unchanged entry moves nothing", async () => {
     const RECIPE = recipeUri("catalog", "notes");
     const recipeEntry = (bags: string) => storedLarRecord(RECIPE, { text: JSON.stringify({ bags: [bags] }), kind: "recipe" }, "test") as never;
-    const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
-    ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("first"); });
-    const granteeHalf = half();
-    const carried = new Map<string, { group: string; bag: string; entry: unknown }>();
-    const carry = {
-      put: async (group: string, bag: string, entry: unknown) => { carried.set(`${group}\n${bag}`, { group, bag, entry }); },
-      list: async (group: string) => [...carried.values()].filter((c) => c.group === group).map((c) => ({ bag: c.bag, entry: c.entry as never })),
-      clear: async (group: string, bag: string) => { carried.delete(`${group}\n${bag}`); },
-    };
-    const entries: ShareEntry[] = [{ slug: "notes", kind: "wiki", read: "reader", write: "" }];
-    const run = (worn: 0 | 1 | "both") => applyShares({
-      entries: async () => entries, salt: "salt", ...(worn === "both" ? {} : { carry }),
+    const ownerHalf = half({ [NOTES]: "automerge:notesDoc" }), granteeHalf = half();
+    const run = () => applyShares({
+      entries: async () => [{ slug: "notes", kind: "wiki", read: "reader", write: "" }], salt: "salt",
       faces: [
-        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
-        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn !== 0 ? granteeHalf : null) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => granteeHalf },
       ],
-      grant: async () => ({ fresh: false }),
-      flag: { set: async () => {}, clear: async () => {} },
+      grant: async () => ({ fresh: false }), flag: { set: async () => {}, clear: async () => {} },
     });
-    const granteeRecipe = () => JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE]);
-    await run(0);
-    await run(1);
-    expect(granteeRecipe()).toContain("first");
-    // The owner changes its recipe entry; the landing replays under its wear, and the grantee's next wear lifts the new entry.
-    ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("second"); });
-    await run(0);
-    expect(await run(1)).toMatchObject({ lifted: 2 });
-    expect(granteeRecipe(), "the lift refreshed the stale copy").toContain("second");
-    // CONTROL: both halves open in one landing: the stale copy refreshes in place and counts as a move.
-    ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("third"); });
-    expect(await run("both")).toMatchObject({ granted: 1, moved: 1 });
-    expect(granteeRecipe()).toContain("third");
-    expect(await run("both"), "a replay over an unchanged entry moves nothing").toMatchObject({ granted: 1, moved: 0 });
+    for (const said of ["first", "second"]) {
+      ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry(said); });
+      expect(await run()).toMatchObject({ granted: 1, moved: 1 });
+      expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE])).toContain(said);
+    }
+    expect(await run(), "a replay over an unchanged entry moves nothing").toMatchObject({ granted: 1, moved: 0 });
   });
 
   /** One device of the reader: its own fresh load of the reader's catalog half. */
@@ -415,106 +300,89 @@ describe("the share config lands", () => {
     return { doc: () => doc, change: (fn: (d: LarDoc) => void) => { doc = Automerge.change(doc, fn); }, bytes: () => Automerge.save(doc) };
   };
   const metBothWays = (a: Uint8Array, b: Uint8Array) => [[a, b], [b, a]].map(([x, y]) => Automerge.merge(Automerge.load<LarDoc>(x!), Automerge.load<LarDoc>(y!)));
-  /** The owner's entry lands in the reader's half: both halves open at once, or carried and lifted at the reader's wear. */
-  const landWay = (way: "open" | "carried", ownerHalf: ReturnType<typeof half>) => async (readerHalf: ReturnType<typeof deviceOf>) => {
-    const carried = new Map<string, { bag: string; entry: unknown }>();
-    const carry = { put: async (_g: string, bag: string, entry: unknown) => { carried.set(bag, { bag, entry }); },
-      list: async (g: string) => (g === "g1" ? [...carried.values()] as never : []), clear: async (_g: string, bag: string) => { carried.delete(bag); } };
-    const run = (worn: 0 | 1 | "both") => applyShares({
-      entries: async () => [{ slug: "notes", kind: "wiki", read: "reader", write: "" }], salt: "salt", ...(way === "open" ? {} : { carry }),
-      faces: [
-        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
-        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn !== 0 ? readerHalf : null) },
-      ],
-      grant: async () => ({ fresh: false }), flag: { set: async () => {}, clear: async () => {} },
-    });
-    if (way === "open") return run("both");
-    await run(0);
-    return run(1);
-  };
+  /** The owner's entry lands in the reader's half. */
+  const landOn = (ownerHalf: ReturnType<typeof half>) => (readerHalf: ReturnType<typeof deviceOf>) => applyShares({
+    entries: async () => [{ slug: "notes", kind: "wiki", read: "reader", write: "" }], salt: "salt",
+    faces: [
+      { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+      { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => readerHalf },
+    ],
+    grant: async () => ({ fresh: false }), flag: { set: async () => {}, clear: async () => {} },
+  });
   const RECIPE_AT = recipeUri("catalog", "notes");
   const ownerSays = (ownerHalf: ReturnType<typeof half>, fields: Record<string, string>) =>
     ownerHalf.change((d) => { d.tiddlers[RECIPE_AT] = storedLarRecord(RECIPE_AT, { kind: "recipe", ...fields }, "test") as never; });
 
-  for (const way of ["open", "carried"] as const) {
-    test(`RED SA14 (${way}) — a reader's phone names a caption while its laptop takes the owner's newer entry: both fields stand after the merge`, async () => {
+  test("RED SA14 — a reader's phone names a caption while its laptop takes the owner's newer entry: both fields stand after the merge", async () => {
+    const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
+    ownerSays(ownerHalf, { text: "first" });
+    const land = landOn(ownerHalf);
+    const laptop = deviceOf(Automerge.save(Automerge.from(emptyLarDoc() as never)));
+    await land(laptop);
+    const phone = deviceOf(laptop.bytes());
+    phone.change((d) => { setFields(d, THEIR_RECIPE, { caption: "mine" }); });
+    ownerSays(ownerHalf, { text: "second" });
+    await land(laptop);
+    for (const met of metBothWays(phone.bytes(), laptop.bytes())) {
+      expect(plainRecordOrNull(met.tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "second", caption: "mine" });
+    }
+  });
+
+  test("RED SA15 — two devices take two different newer entries apart: what they meet as still reads as handed, so the owner's next entry lands on it; CONTROL: the reader's own edit still stands", async () => {
+    for (const actors of [["aa", "bb"], ["bb", "aa"]] as const) {
       const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
-      ownerSays(ownerHalf, { text: "first" });
-      const land = landWay(way, ownerHalf);
-      const laptop = deviceOf(Automerge.save(Automerge.from(emptyLarDoc() as never)));
+      ownerSays(ownerHalf, { text: "first", caption: "one" });
+      const land = landOn(ownerHalf);
+      const start = deviceOf(Automerge.save(Automerge.from(emptyLarDoc() as never)));
+      await land(start);
+      const laptop = deviceOf(start.bytes(), actors[0].repeat(16)), phone = deviceOf(start.bytes(), actors[1].repeat(16));
+      ownerSays(ownerHalf, { text: "second", caption: "one" });
       await land(laptop);
-      const phone = deviceOf(laptop.bytes());
-      phone.change((d) => { setFields(d, THEIR_RECIPE, { caption: "mine" }); });
-      ownerSays(ownerHalf, { text: "second" });
-      await land(laptop);
-      for (const met of metBothWays(phone.bytes(), laptop.bytes())) {
-        expect(plainRecordOrNull(met.tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "second", caption: "mine" });
-      }
-    });
+      ownerSays(ownerHalf, { text: "third", caption: "three" });
+      await land(phone);
+      const met = deviceOf(Automerge.save(metBothWays(laptop.bytes(), phone.bytes())[0]!));
+      ownerSays(ownerHalf, { text: "fourth", caption: "four" });
+      expect((await land(met)).kept, "nobody edited this copy").toBeUndefined();
+      expect(plainRecordOrNull(met.doc().tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "fourth", caption: "four" });
+      met.change((d) => { setFields(d, THEIR_RECIPE, { caption: "mine" }); });
+      ownerSays(ownerHalf, { text: "fifth", caption: "five" });
+      expect((await land(met)).kept, "CONTROL").toEqual([THEIR_RECIPE]);
+      expect(plainRecordOrNull(met.doc().tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "fourth", caption: "mine" });
+    }
+  });
 
-    test(`RED SA15 (${way}) — two devices take two different newer entries apart: what they meet as still reads as handed, so the owner's next entry lands on it; CONTROL: the reader's own edit still stands`, async () => {
-      for (const actors of [["aa", "bb"], ["bb", "aa"]] as const) {
-        const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
-        ownerSays(ownerHalf, { text: "first", caption: "one" });
-        const land = landWay(way, ownerHalf);
-        const start = deviceOf(Automerge.save(Automerge.from(emptyLarDoc() as never)));
-        await land(start);
-        const laptop = deviceOf(start.bytes(), actors[0].repeat(16)), phone = deviceOf(start.bytes(), actors[1].repeat(16));
-        ownerSays(ownerHalf, { text: "second", caption: "one" });
-        await land(laptop);
-        ownerSays(ownerHalf, { text: "third", caption: "three" });
-        await land(phone);
-        const met = deviceOf(Automerge.save(metBothWays(laptop.bytes(), phone.bytes())[0]!));
-        ownerSays(ownerHalf, { text: "fourth", caption: "four" });
-        expect((await land(met)).kept, "nobody edited this copy").toBeUndefined();
-        expect(plainRecordOrNull(met.doc().tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "fourth", caption: "four" });
-        met.change((d) => { setFields(d, THEIR_RECIPE, { caption: "mine" }); });
-        ownerSays(ownerHalf, { text: "fifth", caption: "five" });
-        expect((await land(met)).kept, "CONTROL").toEqual([THEIR_RECIPE]);
-        expect(plainRecordOrNull(met.doc().tiddlers[THEIR_RECIPE])!.tiddler).toMatchObject({ text: "fourth", caption: "mine" });
-      }
-    });
-  }
-
-  test("RED SA13 — a grantee's own edit stands: a refresh writes only over a copy that still reads as handed; an edited copy stays and the landing names it, and an older carry never overwrites a newer edit; CONTROL: an untouched copy refreshes", async () => {
+  test("RED SA13 — a grantee's own edit stands: a refresh writes only over a copy that still reads as handed; an edited copy stays and the landing names it; CONTROL: an untouched copy refreshes", async () => {
     const RECIPE = recipeUri("catalog", "notes");
     const recipeEntry = (bags: string) => storedLarRecord(RECIPE, { text: JSON.stringify({ bags: [bags] }), kind: "recipe" }, "test") as never;
     const ownerHalf = half({ [NOTES]: "automerge:notesDoc" });
     ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("first"); });
     const granteeHalf = half();
-    const carried = new Map<string, { group: string; bag: string; entry: unknown }>();
-    const carry = {
-      put: async (group: string, bag: string, entry: unknown) => { carried.set(`${group}\n${bag}`, { group, bag, entry }); },
-      list: async (group: string) => [...carried.values()].filter((c) => c.group === group).map((c) => ({ bag: c.bag, entry: c.entry as never })),
-      clear: async (group: string, bag: string) => { carried.delete(`${group}\n${bag}`); },
-    };
     const entries: ShareEntry[] = [{ slug: "notes", kind: "wiki", read: "reader", write: "reader" }];
-    const run = (worn: 0 | 1 | "both") => applyShares({
-      entries: async () => entries, salt: "salt", ...(worn === "both" ? {} : { carry }),
+    const run = () => applyShares({
+      entries: async () => entries, salt: "salt",
       faces: [
-        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
-        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn !== 0 ? granteeHalf : null) },
+        { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+        { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => granteeHalf },
       ],
       grant: async () => ({ fresh: false }),
       flag: { set: async () => {}, clear: async () => {} },
     });
     const granteeRecipe = () => JSON.stringify(granteeHalf.doc().tiddlers[THEIR_RECIPE]);
-    await run(0); await run(1);
+    await run();
     expect(granteeRecipe()).toContain("first");
-    // The owner's entry moves and carries; meanwhile the grantee edits its own copy (a layer of its own, `lares wiki add-bag`).
+    // The owner's entry moves; meanwhile the grantee edits its own copy (a layer of its own, `lares wiki add-bag`).
     ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("second"); });
-    await run(0);
     granteeHalf.change((d) => { d.tiddlers[THEIR_RECIPE] = storedLarRecord(THEIR_RECIPE, { text: JSON.stringify({ bags: ["grantee-own"] }), kind: "recipe" }, "test") as never; });
-    // The older carry lifts at the grantee's wear: the newer edit stands, and the landing names the entry.
-    expect(await run(1)).toMatchObject({ kept: [THEIR_RECIPE] });
+    // The landing meets the edit: it stands, and the landing names the entry.
+    expect(await run()).toMatchObject({ kept: [THEIR_RECIPE] });
     expect(granteeRecipe()).toContain("grantee-own");
-    // Both halves open: the edit still stands over the owner's newer entry, named.
+    // The edit still stands over the owner's newer entry, named.
     ownerHalf.change((d) => { d.tiddlers[RECIPE] = recipeEntry("third"); });
-    expect(await run("both")).toMatchObject({ kept: [THEIR_RECIPE] });
+    expect(await run()).toMatchObject({ kept: [THEIR_RECIPE] });
     expect(granteeRecipe()).toContain("grantee-own");
     // CONTROL: the bag entry the grantee never touched still refreshes when its owner moves it.
     ownerHalf.change((d) => { d.tiddlers[NOTES] = storedLarRecord(NOTES, { text: "automerge:notesDocTwo", kind: "registry" }, "test") as never; });
-    await run("both");
+    await run();
     expect(JSON.stringify(granteeHalf.doc().tiddlers[THEIR_NOTES])).toContain("automerge:notesDocTwo");
   });
 
@@ -616,37 +484,30 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
       if (own[NOTES]) granteeHalf.change((d) => { d.tiddlers[RECIPE] = recipeOf("mine"); });
       const mine = () => JSON.stringify([granteeHalf.doc().tiddlers[NOTES], granteeHalf.doc().tiddlers[RECIPE]]);
       const before = mine(), seats: number[] = [], guests: Array<[string, number[]]> = [];
-      const carried = new Map<string, { bag: string; entry: never }>();
-      const run = (worn: 0 | 1 | "both") => applyShares({
+      const run = (readerLit = true) => applyShares({
         entries: async () => [{ slug: "notes", kind: "wiki", read: "reader", write: "reader", owner: "owner" }], salt: "salt",
         faces: [
-          { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => (worn !== 1 ? ownerHalf : null) },
-          { handleIndex: 1, key: "reader", petname: "the reader", group: "g1", catalog: async () => (worn !== 0 ? granteeHalf : null) },
+          { handleIndex: 0, key: "owner", petname: "the owner", group: "g0", catalog: async () => ownerHalf },
+          { handleIndex: 1, key: "reader", petname: "the reader", group: readerLit ? "g1" : null, catalog: async () => (readerLit ? granteeHalf : null) },
         ],
-        carry: {
-          put: async (_group, bag, entry) => { carried.set(bag, { bag, entry: entry as never }); },
-          list: async (group) => group === "g1" ? [...carried.values()] : [],
-          clear: async (_group, bag) => { carried.delete(bag); },
-        },
         grant: async (g) => { const fresh = !seats.includes(g.grantee); seats.push(g.grantee); return { fresh, locks: ["theirLock"] }; },
         workingLayer: async (entry, owner, members) => { guests.push([owner.handedAs, members.map((m) => m.handleIndex)]); return { slug: entry.slug, members: members.length, removed: [] }; },
         flag: { set: async () => {}, clear: async () => {} },
       });
-      if (shut) await run(0);
-      const out = await run(shut ? 1 : "both"), whole = JSON.stringify(granteeHalf.doc().tiddlers);
-      if (shut) await run(0);
-      const again = await run(shut ? 1 : "both");
+      if (shut) await run(false);
+      const out = await run(), whole = JSON.stringify(granteeHalf.doc().tiddlers);
+      const again = await run();
       return { out, again, seats, guests, unmoved: mine() === before, still: JSON.stringify(granteeHalf.doc().tiddlers) === whole, doc: granteeHalf.doc() };
     };
     for (const shut of [false, true]) for (const own of [{ [NOTES]: "automerge:myNotes" }, {}] as Record<string, string>[]) {
-      const at = await land(own, shut), what = `${shut ? "carried" : "at once"}, ${own[NOTES] ? "beside its own" : "CONTROL: with none of its own"}`;
+      const at = await land(own, shut), what = `${shut ? "after a wait" : "at once"}, ${own[NOTES] ? "beside its own" : "CONTROL: with none of its own"}`;
       expect([at.unmoved, at.still], `${what}: its own keeps every byte, and a replay moves nothing`).toEqual([true, true]);
       expect([at.out.sameWord, at.out.kept, at.again.moved], what).toEqual([undefined, undefined, 0]);
       expect(JSON.stringify(at.doc.tiddlers[THEIR_NOTES]), what).toContain("automerge:theirNotes");
       expect(Object.keys(at.doc.tiddlers).sort(), what).toEqual([...(own[NOTES] ? [NOTES, RECIPE] : []), THEIR_NOTES, THEIR_RECIPE].sort());
       expect(handedWikisOf(at.doc), what).toEqual([{ slug: THEIRS, word: "notes", maker: "owner" }]);
       expect(handedLocks(at.doc.tiddlers[THEIR_NOTES] as never), what).toEqual(["theirLock"]);
-      expect([at.seats.length > 0, at.guests[0]], `${what}: the reader takes its seat, and the layer reads under the same slug`).toEqual([true, [THEIRS, [1]]]);
+      expect([at.seats.length > 0, at.guests.at(-1)], `${what}: the reader takes its seat, and the layer reads under the same slug`).toEqual([true, [THEIRS, [1]]]);
     }
   });
 
@@ -682,21 +543,14 @@ describe("a bag's grant rests its locks in the grantee's entry, and only the own
     }
   });
 
-  test("RED SA19 — two makers each hand one face a wiki named `notes`, and it made none: both land, and an unshare of one leaves the other's carry", async () => {
-    const reader = half({}), carried = new Map<string, { bag: string; entry: never }>();
-    const entries: ShareEntry[] = ["zero", "one"].map((owner) => ({ slug: "notes", kind: "wiki", read: "two", write: "", owner }));
-    const land = (open: boolean, unshare?: string[]) => applyShares({
-      entries: async () => entries, salt: "salt", flag, grant: async () => ({ fresh: true, locks: [] }), revoke: async () => {}, ...(unshare ? { unshare } : {}),
-      carry: { put: async (_g, bag, entry) => { carried.set(bag, { bag, entry: entry as never }); }, list: async (g) => g === "g2" ? [...carried.values()] : [], clear: async (_g, bag) => { carried.delete(bag); } },
-      faces: ["zero", "one", "two"].map((key, handleIndex) => ({ handleIndex, key, petname: key, group: `g${handleIndex}`, catalog: async () => handleIndex < 2 ? half({ [NOTES]: `automerge:${key}` }) : open ? reader : null })),
+  test("RED SA19 — two makers each hand one face a wiki named `notes`, and it made none: both land, each under its maker's slug", async () => {
+    const reader = half({});
+    const out = await applyShares({
+      entries: async () => ["zero", "one"].map((owner) => ({ slug: "notes", kind: "wiki" as const, read: "two", write: "", owner })), salt: "salt", flag, grant: async () => ({ fresh: true, locks: [] }),
+      faces: ["zero", "one", "two"].map((key, handleIndex) => ({ handleIndex, key, petname: key, group: `g${handleIndex}`, catalog: async () => handleIndex < 2 ? half({ [NOTES]: `automerge:${key}` }) : reader })),
     });
-    const at = (key: string) => bagUri(handedSlugOf(key, "notes"));
-    expect((await land(false)).sameWord).toBeUndefined();
-    expect([...carried.keys()].sort()).toEqual([at("zero"), at("one")].sort());
-    await land(false, ["zero/notes"]);
-    expect([...carried.keys()]).toEqual([at("one")]);
-    await land(true);
-    expect(Object.keys(reader.doc().tiddlers).sort()).toEqual([at("zero"), at("one")].sort());
+    expect(out.sameWord).toBeUndefined();
+    expect(Object.keys(reader.doc().tiddlers).sort()).toEqual([bagUri(handedSlugOf("zero", "notes")), bagUri(handedSlugOf("one", "notes"))].sort());
   });
 
   test("RED SA16 — two faces each share a `notes` of their own: each landing grants its maker's document, a reader of both keeps the first whole and hears of the second, and one unshare leaves the other", async () => {

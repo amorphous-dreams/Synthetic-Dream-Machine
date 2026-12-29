@@ -76,7 +76,7 @@ export interface DraftHandlerOptions {
 
 /**
  * THE SHELL A FACE'S MINT LEFT, as `retire-wiki` reaches it (the keyhive-holding daemon supplies each port; tw5 stays
- * keyhive-free). Every port acts for the WORN face alone. A read port that cannot read THROWS: no fault ever reads as empty.
+ * keyhive-free). Every port acts for the face that asks, alone. A read port that cannot read THROWS: no fault ever reads as empty.
  */
 export interface WikiShellPorts {
   /** Who else reaches the shell: the circles the face's hive seats on its own working layer beside the face's own, and the share entries naming the slug. */
@@ -89,7 +89,7 @@ export interface WikiShellPorts {
   effects(slug: string): Promise<readonly CarriedEffectRecord[]>;
   /**
    * CARRY THE RECORD OF LEAVING (residency-model#/effect-record-surface): write `records` into the retirement record for `slug`
-   * (`retiredShellUri`) in the worn face's durable home, its daemon wiki working layer, with `outcome` appended, and read the
+   * (`retiredShellUri`) in that face's durable home, its daemon wiki working layer, with `outcome` appended, and read the
    * entry back. Answers where the records went (`title`, `bag`), how many this retire carried, and how many the write added to the
    * record (0: every one already stood; the retire's outcome still appends). A home that holds no durable document, a write that
    * faults, a read-back missing any record, or a carried title standing under other fields THROWS: the retire then erases nothing.
@@ -101,10 +101,8 @@ export interface WikiShellPorts {
    *  records named in `effects` (the ones a carry landed), so a later mint at the same address opens empty. An effect record no
    *  carry named stays where it rests. */
   clear(slug: string, what: { readonly authored: boolean; readonly effects: readonly string[] }): Promise<void>;
-  /** Drop the face's draft and personal slot binding entries for the slug: the titles dropped. */
-  unbindSlots(slug: string): Promise<readonly string[]>;
-  /** The shell's layers left: whoever composed over these bags closes what it composed. */
-  released(bags: readonly string[]): Promise<void>;
+  /** The shell's layers left: whoever composed over them closes what it composed. */
+  released(slug: string): Promise<void>;
 }
 
 /**

@@ -28,6 +28,8 @@ const OWN_WIKI: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "ti
 const OF_THE_PLACE: ReadonlySet<string> = new Set([
   "ddate", "realm-clock", "echo", "status", "residency", "vessel-end",
 ]);
+/** The share acts: every lit face's catalog and hive answer each, whichever face sits. */
+const SHARES: ReadonlySet<string> = new Set(["share-list", "share-set", "share-apply"]);
 /** The params whose value may name another place. */
 const NAMES_A_PLACE = ["title", "to", "uri"] as const;
 
@@ -42,9 +44,9 @@ export function wornReachOf(verb: string, args: Readonly<Record<string, unknown>
   const nearby = nearbyTo(carries);
   const inner = callInnerVerbOf(verb, args);
   if (OF_THE_PLACE.has(inner)) return "place";
-  // A FACE FOUNDS AND LISTS ITS OWN WIKIS in its own catalog; a word the seat's island alone runs is founded there.
-  if (inner === "list-wikis" && verb !== "call") return "own";
-  if (inner === "init-wiki" && verb !== "call") return typeof args?.["slug"] === "string" && args["personaGroup"] === undefined && carries(args["slug"]) ? "own" : "seat";
+  // A FACE FOUNDS, LISTS, RETIRES AND SHARES ITS OWN WIKIS in its own catalog; a wiki the seat's island alone runs takes the seat.
+  if ((inner === "list-wikis" || SHARES.has(inner)) && verb !== "call") return "own";
+  if ((inner === "init-wiki" || inner === "retire-wiki") && verb !== "call") return typeof args?.["slug"] === "string" && args["personaGroup"] === undefined && carries(args["slug"]) ? "own" : "seat";
   // A call that only binds its words to a carrier runs nothing; the ask it binds comes back and takes its own road.
   if (!OWN_WIKI.has(inner) && !bindsAlone(verb, args)) return "seat";
   const given = verb === "call" ? args?.["params"] : args;

@@ -200,7 +200,7 @@ describe("the share door", () => {
     expect(await cmdShare("wiki", prior.doors)(args(["notes"], { read: "h2" }))).toBe(0);
     expect(prior.verbs[0]).toMatchObject({ name: "share-set", args: { slug: "notes", owner: HUMAN } });
     expect(parseShareFile(prior.file()!)[0]?.owner).toBe(HUMAN);
-    const landed = fake({ applied: { granted: 1, carried: 1, pending: 0, waiting: [], workingLayers: [{ slug: "garden", members: 1, owner: 0 }] } });
+    const landed = fake({ applied: { granted: 1, pending: 0, waiting: [], workingLayers: [{ slug: "garden", members: 1, owner: 0 }] } });
     expect(await cmdShare("wiki", landed.doors)(args(["garden"], { read: "h1" }))).toBe(0);
     expect(parseShareFile(landed.file()!)[0]?.owner, "the landing's owner reaches the file").toBe(HUMAN);
     expect(landed.verbs.map((v) => v.name), "the landing's owner reaches the control document").toEqual(["share-set", "share-apply", "share-set"]);
@@ -212,7 +212,7 @@ describe("the share door", () => {
   });
 
   test("SH15 — a realm label that cannot be written never aborts the share: the line names it on stderr, the share exits as it would, and the owner still reaches the file and the control document", async () => {
-    const f = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ slug: "garden", members: 2, owner: 0}] } });
+    const f = fake({ applied: { granted: 1, pending: 0, waiting: [], workingLayers: [{ slug: "garden", members: 2, owner: 0}] } });
     const doors: ShareDoors = { ...f.doors, projections: () => { throw new Error("EACCES: permission denied, open 'realm-labels/garden.json'"); } };
     expect(await cmdShare("wiki", doors)(args(["garden"], { write: "h1" }))).toBe(0);
     expect(f.err.join("\n")).toMatch(/garden took no realm label: EACCES/);
@@ -222,10 +222,10 @@ describe("the share door", () => {
 
   test("SH12 — a seated face whose hand-over refused reads by name with its cure, and the line exits 1, never a bare landing", async () => {
     const cause = "seat-needs-keyholder: the owner's holder handed the new seat no lockbox (fresh-base-unavailable); wear the realm's owner face";
-    const f = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ slug: "garden", members: 1, owner: 0, unhanded: [{ handleIndex: 1, cause }] }] } });
+    const f = fake({ applied: { granted: 1, pending: 0, waiting: [], workingLayers: [{ slug: "garden", members: 1, owner: 0, unhanded: [{ handleIndex: 1, cause }] }] } });
     expect(await cmdShare("wiki", f.doors)(args(["garden"], { write: "h1" }))).toBe(1);
     expect(f.err).toContain(`lares wiki share: joshua-fontany-engineer@daemon holds a seat in the working layer of garden and took no lockbox: ${cause}`);
-    const clean = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ slug: "garden", members: 1, owner: 0 }] } });
+    const clean = fake({ applied: { granted: 1, pending: 0, waiting: [], workingLayers: [{ slug: "garden", members: 1, owner: 0 }] } });
     expect(await cmdShare("wiki", clean.doors)(args(["garden"], { write: "h1" })), "CONTROL: every seat handed exits 0").toBe(0);
   });
 
@@ -234,7 +234,7 @@ describe("the share door", () => {
     expect(demotedLine({ workingLayers: [{ ...bench, demoted: [1] }, { slug: "forge", demoted: [] }] }, FACES)).toBe("shares: garden now reads alone for joshua-fontany-engineer@daemon");
     expect(demotedLine({ workingLayers: [bench] }, FACES)).toBe(null);
     expect(demotedLine(null)).toBe(null);
-    const f = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ ...bench, demoted: [1] }] } });
+    const f = fake({ applied: { granted: 1, pending: 0, waiting: [], workingLayers: [{ ...bench, demoted: [1] }] } });
     expect(await cmdShare("wiki", f.doors)(args(["garden"], { read: "h1" })), "a lost pen names no fault").toBe(0);
     expect(f.out.some((l) => l.includes("garden now reads alone for joshua-fontany-engineer@daemon"))).toBe(true);
   });
