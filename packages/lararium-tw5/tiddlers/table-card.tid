@@ -1,0 +1,44 @@
+title: lar:///ha.ka.ba/lararium/templates/table/card
+type: text/vnd.tiddlywiki
+
+<!-- ONE DEALT CARD (provisional). The list hands the section's address as the current tiddler. Face up, the card draws the
+     name of the section's home page as a small link over the section itself, drawn by the same call a page makes (`~ahu`), so
+     its red mark, its pencil, its fold and its editor come with it. Face down, it draws a glyph and a name, and a press turns
+     it up.
+
+     THE FACE BELONGS TO THE TABLE: `$:/temp/lares/aperture-card/<the story list>/<table>/<section>` holds it, a layer for this
+     instance alone, so a flip here leaves the section's own page card as it stood. Where the table holds none, the card reads
+     the section's lens (`lar.lens`), and the river dial, which clears every state of the window, turns the table too. The glyph reads the section's icon, else its home page's, through TiddlyWiki's icon cascade.
+
+     The home link takes no drag, so a drag from the card carries the section and never its page. -->
+\whitespace trim
+\procedure lar-card-flip()
+<$action-setfield $tiddler=<<state>> text="arc"/>
+\end
+<$let home={{{ [<currentTiddler>lar.uri:bare[]] }}}
+	name={{{ [<currentTiddler>lar.uri:fragment[]removeprefix[#/]] ~[<currentTiddler>lar.uri:name[]] ~[<currentTiddler>] }}}
+	state={{{ [<currentTiddler>addprefix[/]addprefix<table>addprefix[/]addprefix<story>addprefix[$:/temp/lares/aperture-card/]] }}}>
+<$let from={{{ [<home>get[caption]] ~[<home>lar.uri:name[]] ~[<home>] }}}
+	face={{{ [<state>get[text]] ~[<currentTiddler>lar.lens[]] }}}>
+<%if [<face>match[pulse]] %>
+<div class="lar-card lar-card-down" data-lar-card=<<currentTiddler>>>
+<$draggable tiddler=<<currentTiddler>> tag="div">
+<$button class="tc-btn-invisible lar-card-back" actions=<<lar-card-flip>> tooltip="turn this card up">
+<%if [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] :else[<home>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] +[!is[blank]] %>
+<span class="lar-card-glyph"><$transclude $tiddler={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/TiddlerIconFilter]!is[draft]get[text]] :else[<home>] }}} $mode="inline"/></span>
+<%else%>
+<span class="lar-card-glyph">§</span>
+<%endif%>
+<span class="lar-card-name"><$text text=<<name>>/></span>
+<span class="lar-card-from"><$text text=<<from>>/></span>
+</$button>
+</$draggable>
+</div>
+<%else%>
+<div class="lar-card lar-card-up" data-lar-card=<<currentTiddler>>>
+<div class="lar-card-home"><$link to=<<home>> draggable="no"><$text text=<<from>>/></$link></div>
+<$transclude $variable="~ahu" slot=<<currentTiddler>>/>
+</div>
+<%endif%>
+</$let>
+</$let>

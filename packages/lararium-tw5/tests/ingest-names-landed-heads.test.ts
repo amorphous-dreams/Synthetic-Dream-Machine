@@ -74,6 +74,24 @@ describe("the ingest door binds a disk wave to its resting mirror", () => {
   });
 });
 
+describe("a face that only reads a wiki pours none of its folder", () => {
+  const WORKING = "lar:///ha.ka.ba/wikis/notes-8a9ef5583c/working";
+  const wave = (writable: boolean) => {
+    const composite = new CompositeStore();
+    composite.addLayer({ bagId: BAG, store: new MemoryTiddlerStore(), writable: true, defaultWritable: true });
+    composite.addLayer({ bagId: WORKING, store: new MemoryTiddlerStore(), writable, defaultWritable: false });
+    return ingestWithGrant(composite, { title: URI, bag: WORKING, source: "/realms/notes/wikis/notes", mirrors: [{ bagId: BAG, mirrorRoot: "/mirror/notes", scope: "notes" }] });
+  };
+
+  test("the wave refuses by the seat, which a founding's pour reads as another face's folder", async () => {
+    await expect(wave(false)).rejects.toMatchObject({ reason: "cap-denied" });
+  });
+
+  test("CONTROL: a layer this face writes, with no mirror granted, still refuses by placement", async () => {
+    await expect(wave(true)).rejects.toMatchObject({ code: "disk-wave-placement" });
+  });
+});
+
 describe("the ingest entry names the heads it landed", () => {
   test("a file lands as one change: whoever hears its page finds every section standing, and an edit moves its own section alone", async () => {
     const repo = openRepo({ backend: new MemoryBackend() });

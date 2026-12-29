@@ -4,7 +4,7 @@
  *
  *   W1  two tabs of one browser stand side by side, one wearing `gecko` and one `newt`; each writes a tiddler in its own daemon wiki
  *       and neither holds the other's.
- *   W2  with a draft open in newt's tab, gecko's tab chooses newt by `vessel wear`: that tab alone loads again and shows newt's
+ *   W2  with a draft open in newt's tab, gecko's tab chooses newt by `vessel choose`: that tab alone loads again and shows newt's
  *       words. Newt's tab loads nothing, hears nothing, keeps its draft, and saves it.
  *   W3  the choosing tab turns back, and gecko's words stand there. Both tabs load again and both faces' words rest.
  *
@@ -67,7 +67,7 @@ const foundByForm = async (page: Page, name: string): Promise<void> => {
 /** Press a face's line at the console door; the page that pressed loads again under it. */
 const choose = async (page: Page, ordinal: number): Promise<void> => {
   const load = page.waitForEvent("load");
-  await verb(page, "vessel", "wear", `h${ordinal}`).catch((err: unknown) => { if (!/context was destroyed|navigation/.test(String(err))) throw err; });
+  await verb(page, "vessel", "choose", `h${ordinal}`).catch((err: unknown) => { if (!/context was destroyed|navigation/.test(String(err))) throw err; });
   await load; await stood(page);
 };
 

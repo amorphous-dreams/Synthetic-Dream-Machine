@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/templates/hud/corner
+tags: $:/tags/TopRightBar
+type: text/vnd.tiddlywiki
+
+<!-- THE GLYPH BESIDE THE CORE'S CHEVRON. Where the sidebar stands open on a wide page the glyph at its head serves, and the
+     stylesheet rests this one (templates/hud/style). -->
+\whitespace trim
+<span class={{{ [[$:/state/sidebar]get[text]match[no]then[lar-hud-corner]] ~[[lar-hud-corner lar-hud-beside-sidebar]] }}}><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/glyph" $mode="inline"/></span>

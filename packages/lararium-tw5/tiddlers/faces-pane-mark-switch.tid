@@ -1,0 +1,5 @@
+title: $:/lares/faces-pane/mark/switch
+tags: $:/tags/Image
+type: text/vnd.tiddlywiki
+
+<svg class="tc-image-button lar-face-glyph" width="1em" height="1em" viewBox="0 0 16 16"><path d="M2.5 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -36,7 +36,7 @@
     "dev": "tsx src/main.ts",
     "start": "node dist/src/main.js",
     "build:genesis": "pnpm --filter @lararium/tw5 build:plugin && tsx scripts/build-genesis-island.ts",
-    "build:genesis-release": "pnpm --filter @lararium/tw5 build:plugin && tsx scripts/build-genesis-island.ts --release",
+    "build:genesis-release": "pnpm --filter @lararium/tw5 build:plugin && tsx scripts/build-genesis-island.ts --release --doors-alone",
     "test:quine": "tsx scripts/test-quine.ts"
   },
   "dependencies": {

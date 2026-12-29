@@ -161,22 +161,24 @@ tags: $:/tags/Stylesheet
 	font-weight: 500;
 }
 
-.tc-tiddler-frame.lar-at-pulse .tc-tiddler-controls,
-.tc-tiddler-frame.lar-at-beat .tc-tiddler-controls {
+/* A CARD'S BUTTONS REST OUT OF SIGHT, its dial stays: a card's dial turns that card alone, so a card turned down to pulse or
+   beat keeps its way back in sight, with no pointer over it and on a screen with none. */
+.tc-tiddler-frame.lar-at-pulse .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-beat .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial) {
 	opacity: 0;
 	transition: opacity 120ms;
 }
 
-.tc-tiddler-frame.lar-at-pulse:hover .tc-tiddler-controls,
-.tc-tiddler-frame.lar-at-pulse:focus-within .tc-tiddler-controls,
-.tc-tiddler-frame.lar-at-beat:hover .tc-tiddler-controls,
-.tc-tiddler-frame.lar-at-beat:focus-within .tc-tiddler-controls {
+.tc-tiddler-frame.lar-at-pulse:hover .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-pulse:focus-within .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-beat:hover .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+.tc-tiddler-frame.lar-at-beat:focus-within .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial) {
 	opacity: 1;
 }
 
 @media (hover: none) {
-	.tc-tiddler-frame.lar-at-pulse .tc-tiddler-controls,
-	.tc-tiddler-frame.lar-at-beat .tc-tiddler-controls {
+	.tc-tiddler-frame.lar-at-pulse .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial),
+	.tc-tiddler-frame.lar-at-beat .tc-titlebar > .tc-tiddler-controls > :not(.lar-dial) {
 		opacity: 0.55;
 	}
 }

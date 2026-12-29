@@ -79,7 +79,9 @@ bytes forward unchanged, and reads no carrier. A canon edit on develop therefore
 between; the bake prunes every CAS member its seed stops naming. The old `genesis/unbaked.json` declaration retired with it.
 * ''The release bake'' (`pnpm --filter @lararium/node build:genesis-release`, the cut a `main` release makes before its image and
 release manifest, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/harbor#/the-release-manifest`>>) re-cuts the floor from the
-checkout's tracked carriers as well (`cutGenesisFloor`), and lands in one labelled `GENESIS RE-BAKE` commit on the release.
+checkout's tracked carriers as well (`cutGenesisFloor`), and lands in one labelled `GENESIS RE-BAKE` commit on the release. It ships
+every index whole and the doors' pages alone (`--doors-alone`); each other page travels by its CID out of the checkout's history, or
+from a peer, in one pack (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/floor-road-map#/a-body-by-cid`>>).
 
 ''The manifest keeps its code fields.'' The floor manifest names `engine` and `plugins` beside its record indexes (the format road rank
 4h ruled), so a develop bake re-stamps those two fields with the engine and offering it packs. A plugin change moves the
@@ -174,6 +176,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9bu_y8CZVDqYZ4y6y-N3cM1vJfQg7KI9E9ps_a3raws`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TesV8w2_95qRslTVmgRfRKTx2uM1mfHoFe7q_jbPhHU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -430,3 +430,24 @@ test("one altered byte in the first change's piece: the open settles, the fault 
   await expect.poll(() => query.state().status, { timeout: 5000, interval: 10 }).toBe("unavailable");
   expect(laptop.pieces.get(store)).toEqual(before);
 });
+
+test("a device seated by one sibling opens and writes the document another sibling began meanwhile, once all three meet", async () => {
+  const { laptop, phone, circle } = await household(), tablet = await new Vessel(94, () => circle).stand();
+  const mine = await laptop.repo.create<Note>({ words: { early: "before both" } }); await laptop.repo.flush();
+  let near = wire(laptop, phone); await near.open(); await near.settle(); near.cut();
+  // Apart: the phone begins a document, and the laptop seats the tablet. Neither hears of the other's act.
+  const garden = await phone.repo.create<Note>({ words: { salt: "from the phone" } }); await phone.repo.flush();
+  await laptop.hive.meet(await tablet.hive.card()); await tablet.hive.meet(await laptop.hive.card());
+  await laptop.hive.seat(circle, tablet.hive.id, "edit"); await tablet.hive.hear(await laptop.hive.eventsFor(tablet.hive.id));
+  near = wire(laptop, phone); await near.open(); await near.settle();
+  await reads(await laptop.repo.find<Note>(garden.url), { salt: "from the phone" });   // the laptop holds it, so it can pass it on
+  const far = wire(laptop, tablet); await far.open(); await far.settle(); await near.settle();
+  expect(words(await tablet.repo.find<Note>(mine.url)), "CONTROL: what stood at the seating opens").toEqual({ early: "before both" });
+  const theirs = await tablet.repo.find<Note>(garden.url).catch((error: unknown) => { throw new Error(`the tablet opens nothing: ${String(error)}; ${tablet.faults.join(" | ")}`); });
+  await reads(theirs, { salt: "from the phone" });
+  await write(tablet, theirs, "rope", "from the tablet");
+  await reads(garden, { salt: "from the phone", rope: "from the tablet" });
+  await tablet.stand();
+  await reads(await tablet.repo.find<Note>(garden.url), { salt: "from the phone", rope: "from the tablet" });
+  expect([...laptop.faults, ...phone.faults, ...tablet.faults]).toEqual([]);
+});
