@@ -491,9 +491,16 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       if (faceAsksEnded !== null) { reject(new Error(faceAsksEnded)); return; }
       const key = faceKey(atomKey, op);
       const queue = facePending.get(key) ?? [];
-      queue.push({ resolve: () => { resolve(); reportWaits(); }, reject: (e) => { reject(e); reportWaits(); } }); facePending.set(key, queue);
+      const ask = { resolve: () => { resolve(); reportWaits(); }, reject: (e: Error) => { reject(e); reportWaits(); } };
+      queue.push(ask); facePending.set(key, queue);
       reportWaits();
-      try { worker.post(msg); } catch (error) { queue.pop(); if (!queue.length) facePending.delete(key); reject(error); reportWaits(); }
+      // It rides behind the manifest, as every ask does: a word posted ahead of the island's `ready` reaches no listener and answers never.
+      void manifestPosted.then(() => { if (queue.includes(ask)) worker.post(msg); }).catch((error: unknown) => {
+        const at = queue.indexOf(ask);
+        if (at >= 0) queue.splice(at, 1);
+        if (!queue.length && facePending.get(key) === queue) facePending.delete(key);
+        ask.reject(error instanceof Error ? error : new Error(String(error)));
+      });
     });
   }
   // A worker that faults or errors answers nothing further: every ask still pending ends there.
