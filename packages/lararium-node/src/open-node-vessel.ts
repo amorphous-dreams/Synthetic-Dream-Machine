@@ -1445,6 +1445,10 @@ async function prepareNodeBootOn(
   const { fault, ...placeHome } = place;
   // THE DEVICES SET ASIDE from a fleet served here: the edge shadow ring lands each board, and every face's home asks.
   const asideDevices = new AsideDevices();
+  // THE FLOOR STANDS ON A FULL DISK: no person's word gets written at the floor, so what the disk refuses of the house's own record waits
+  // in this process, and a lock always finds a floor to stand on.
+  const floorHold = sovereign ? null : hiveDir(storageDir, placeHome.key);
+  if (floorHold !== null) holdHive(floorHold, "the house's own record");
   const { repo, hives, standing: homeStanding, links: answeringHomes, linkOf, keys: homeKeys } = await standRepoHomes({
     place: placeHome, rests: (key) => openHiveFiles(hiveDir(storageDir, key)), planes: (group) => bootPlanes(larBootstrapPath())(group), lit: () => homeLit(), fault,
     acts: faceActsOf, boards: (group, end) => boardsOfLink(group, end), aside: (device) => asideDevices.holds(device),
@@ -1542,7 +1546,7 @@ async function prepareNodeBootOn(
   // this Repo makes inside it names that call's documents, so the door owes the call's own writes alone (sealed-store#/owed).
   seatNodeCallScope();
   // The Repo stands down after everything that writes through it, and the hives close after the Repo.
-  stood.push({ what: "the hives", phase: "repo", down: async () => { try { await hives.close(); } finally { for (const held of [...lockHolds.keys()]) endLockHold(held); } } });
+  stood.push({ what: "the hives", phase: "repo", down: async () => { try { await hives.close(); } finally { for (const held of [...lockHolds.keys()]) endLockHold(held); if (floorHold !== null) endHold(floorHold); } } });
   stood.push({ what: "the Repo", phase: "repo", down: () => closeCompositionRepo({ flush: () => restsOrWaits(repo.flush()), shutdown: () => repo.shutdown() }) });
   stood.push({ what: "the Repo's final session flush", phase: "flush", down: () => restsOrWaits(repo.flush()) });
   // THE MINT CENSUS, seated on the same Repo: each document a cap creates while it builds and names under no pointer reads

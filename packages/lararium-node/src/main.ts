@@ -500,7 +500,9 @@ async function main(): Promise<void> {
   // The fall's flush reaches whichever composition stands when the engine falls (`engine-fall`, armed at the top of `main`).
   flushOnFall = () => composition?.shoreFlush?.() ?? Promise.resolve(null);
   /** A floor that itself refuses ends the process: nothing lower stands to fall back to. */
+  let floorFell = false;
   const floorRefused = async (err: unknown): Promise<never> => {
+    floorFell = true;
     await front.close();
     if (!(err instanceof CompositionShutdownError) || err.storeClosed) await floor.release();
     throw err;
@@ -706,7 +708,8 @@ async function main(): Promise<void> {
   }
   // ONE pair of handlers for the process (armed with the keeper): a signal reaches whichever composition stands when it
   // lands. A signal reaching a fallen engine never arrives here: the keeper reads it as the hand's stop (`handStop`).
-  onStop = (sig) => { if (composition) composition.onSignal(sig); else signalHeld = sig; };
+  // Once the floor itself refused, no composition comes to hear the signal, so it ends the process here.
+  onStop = (sig) => { if (composition) composition.onSignal(sig); else if (floorFell) void sayWhatWaits().finally(() => process.exit(1)); else signalHeld = sig; };
 }
 
 
