@@ -188,7 +188,7 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
   // A whole-record conflict: two actors created this title concurrently, each map a separate value.
   const whole = getConflicts(map as never, title as never) as Conflicts;
   if (whole && Object.keys(whole).length > 1) {
-    const liveRecord = plain(record), apart = apartFrom(map as unknown as LarDoc["tiddlers"], title, doc);
+    const liveRecord = plain(record), apart = apartFrom({ tiddlers: map as never }, title, doc);
     if (apart.size === 0) return [];
     for (const [opId, value] of Object.entries(whole)) {
       const v = plain(value) as { tiddler?: Record<string, unknown>; meta?: { deleted?: unknown } } | undefined;
@@ -260,7 +260,9 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
           }
           draftByOp.set(opId, draft);
         }
-        const v = fieldAt(liveFields, field, value);
+        // A side that also gave the page another type reads its text in that type.
+        const type = Object.entries((getConflicts(tiddler as never, "type" as never) as Conflicts) ?? {}).find(([op]) => actorOf(op) === actor)?.[1];
+        const v = fieldAt(type === undefined ? liveFields : { ...liveFields, type: plain(type) }, field, value);
         draft.fields[field] = v;
         for (const op of beside.get(opId) ?? [opId]) if (!draft.opIds.includes(op)) draft.opIds.push(op);
         if (!draft.conflicted.includes(field)) draft.conflicted.push(field);

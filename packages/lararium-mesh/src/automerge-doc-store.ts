@@ -40,6 +40,7 @@ import { storedRecord } from "./stored-record.js";
 import { contentEquals, mergeRecord, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { joinsOwed } from "./automerge-doc-store/made-apart.js";
+import { isContainer } from "./field-form.js";
 import { lostInHistory, lostSince, recordAt, valuesEver, type UnseenWords } from "./automerge-doc-store/unseen.js";
 import { bornMerge } from "./automerge-doc-store/born.js";
 import { landOn } from "./land-on.js";
@@ -181,7 +182,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       void this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
       // This store's own delete sat over everything it held, so it asks no history.
-      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) ? [String(p.path[0])] : []), patchInfo.before);
+      if (own === undefined && patchInfo?.before) this._surfaceUnseen(remapped.flatMap((p) => p.path.length === 1 || (p.path[1] === "meta" && (p.path.length === 2 || p.path[2] === "deleted")) || _writtenAnew(p.path, patchInfo.before!) ? [String(p.path[0])] : []), patchInfo.before);
     };
     handle.on("change", this._onChange);
   }
@@ -763,4 +764,11 @@ export class AutomergeDocStore implements LarTiddlerStore {
 }
 
 /** A record's words, as two sides compare them. */
+/** Does this arriving patch set a field anew where a container of lines, members or keys stood? */
+function _writtenAnew(path: readonly unknown[], before: LarDoc): boolean {
+  if (path.length !== 3 || path[1] !== "tiddler") return false;
+  const stood = (ownEntry(before.tiddlers, String(path[0])) as unknown as { tiddler?: Record<string, unknown> } | undefined)?.tiddler;
+  return stood !== undefined && hasOwnEntry(stood, String(path[2])) && isContainer(stood[String(path[2])]);
+}
+
 const _wordsOf = (record: LarTiddlerRecord): string => wordsOf(plainRecord(record as unknown as StoredLarRecord).tiddler as Record<string, unknown>);

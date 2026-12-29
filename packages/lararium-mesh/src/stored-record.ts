@@ -73,7 +73,10 @@ const opsAt = (holder: object, at: string | number): Record<string, unknown> | u
 export const storedSides = (map: object | undefined, key: string): unknown[] => (map === undefined ? [] : Object.values(opsAt(map, key) ?? {}).map(plainValue));
 
 /** Every record a document's history holds at one title: more than one where two devices each made it apart. */
-export const storedSidesAt = (tiddlers: LarDoc["tiddlers"], title: string): StoredLarRecord[] => Object.values(opsAt(tiddlers, title) ?? {}) as StoredLarRecord[];
+export const storedSidesAt = (tiddlers: LarDoc["tiddlers"], title: string): StoredLarRecord[] => storedSidesByOp(tiddlers, title).map(([, record]) => record);
+
+/** The same, each beside the op that made it: a map's op names the map itself. */
+export const storedSidesByOp = (tiddlers: LarDoc["tiddlers"], title: string): Array<[string, StoredLarRecord]> => Object.entries(opsAt(tiddlers, title) ?? {}) as Array<[string, StoredLarRecord]>;
 
 /** Does a string under this form rest as its lines: every plain field, and a structure's text that parses as no data. */
 const byLines = (form: string): boolean => form === "lines" || form === "structure";
@@ -106,6 +109,15 @@ export function storedFields(fields: Record<string, unknown>): unknown {
     out[key] = typeof value === "string" && byLines(formOf(fields, key)) ? restingText(value) : value;
   }
   return storedValue(out);
+}
+
+/**
+ * A record's fields in the order a change writes them: the type, its text right behind, then the rest. Two hands that each gave a page a
+ * new type with its words then stand in one order at both fields, so the page never shows one hand's words under the other's type.
+ */
+export function typeThenText(fields: Readonly<Record<string, unknown>>): Array<[string, unknown]> {
+  const place = (key: string): number => key === "type" ? 0 : key === "text" ? 1 : 2;
+  return Object.entries(fields).sort(([a], [b]) => place(a) - place(b));
 }
 
 /**
@@ -215,7 +227,7 @@ function moveFields(doc: LarDoc, title: string, moved: MovedFields): boolean {
   if (record === undefined) return false;
   const next = { ...(plainValue(record.tiddler) as Record<string, unknown>), ...moved.fields.set };
   for (const key of moved.fields.gone) { delete next[key]; if (Object.hasOwn(record.tiddler, key)) delete record.tiddler[key]; }
-  for (const [key, value] of Object.entries(moved.fields.set)) writeField(record.tiddler, next, key, value, true);
+  for (const [key, value] of typeThenText(moved.fields.set)) writeField(record.tiddler, next, key, value, true);
   if (Object.keys(moved.meta.set).length > 0 && record.meta === undefined) record.meta = {};
   for (const key of moved.meta.gone) if (record.meta !== undefined && Object.hasOwn(record.meta, key)) delete record.meta[key];
   for (const [key, value] of Object.entries(moved.meta.set)) record.meta![key] = storedValue(value);

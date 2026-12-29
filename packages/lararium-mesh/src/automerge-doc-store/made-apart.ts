@@ -9,11 +9,12 @@
  * DAM: no clock, no state beyond what one record once held, which never turns untrue. History gets decoded only where the other record
  * says something the shown one does not hold.
  */
-import { decodeChange, getAllChanges, getChangesMetaSince, getConflicts, getObjectId } from "@automerge/automerge";
+import { decodeChange, getAllChanges, getChangesMetaSince, getObjectId } from "@automerge/automerge";
 import type { LarDoc } from "../base-doc.js";
 import { STAMP_FIELDS, compareValue, formOf } from "../field-form.js";
 import { canonicalJson } from "../field-form-structure.js";
 import { ownEntry, plainValue } from "../stored-value.js";
+import { storedSidesByOp } from "../stored-record.js";
 import type { Owed } from "./fold.js";
 import { recordAt } from "./unseen.js";
 
@@ -42,12 +43,12 @@ function onceHeld(doc: unknown, record: string, said: string): boolean {
 }
 
 /** The records at `title` beside the shown one, a page under a delete mark aside; none where one record stands alone. */
-function besides(tiddlers: LarDoc["tiddlers"], title: string): { readonly shown: Held; readonly others: ReadonlyArray<readonly [string, Held]> } | undefined {
-  const ops = getConflicts(tiddlers as never, title as never) as Record<string, Held> | undefined, shown = ownEntry(tiddlers, title) as Held | undefined;
-  if (ops === undefined || shown?.tiddler === undefined || shown.meta?.deleted === true || Object.keys(ops).length < 2) return undefined;
+function besides(doc: Pick<LarDoc, "tiddlers">, title: string): { readonly shown: Held; readonly others: ReadonlyArray<readonly [string, Held]> } | undefined {
+  const shown = ownEntry(doc.tiddlers, title) as Held | undefined, sides = storedSidesByOp(doc.tiddlers, title);
+  if (shown?.tiddler === undefined || shown.meta?.deleted === true || sides.length < 2) return undefined;
   // A map goes by the op that made it.
   const id = getObjectId(shown as never);
-  return { shown, others: Object.entries(ops).filter(([op, record]) => record?.tiddler !== undefined && record.meta?.deleted !== true && op !== id) };
+  return { shown, others: (sides as unknown as Array<[string, Held]>).filter(([op, record]) => record?.tiddler !== undefined && record.meta?.deleted !== true && op !== id) };
 }
 
 const words = (record: Held): Fields => plainValue(record.tiddler) as Fields;
@@ -55,7 +56,7 @@ const counts = (field: string): boolean => field !== "title" && !STAMP_FIELDS.ha
 
 /** The fields the shown record takes from the others: each it never held, whole, and each list's members it never held. */
 export function joinsOwed(doc: unknown, title: string): Owed[] {
-  const at = besides((doc as LarDoc).tiddlers, title);
+  const at = besides(doc as LarDoc, title);
   if (at === undefined) return [];
   const shown = words(at.shown), record = getObjectId(at.shown.tiddler as never) as string, owed = new Map<string, unknown>();
   for (const [, other] of at.others) for (const [field, value] of Object.entries(words(other))) {
@@ -80,8 +81,8 @@ function madeWith(doc: LarDoc, record: string): Fields {
  * The ops of the records beside the shown one that say a field another way than it does. Words the shown record began with carry no
  * news: its own hands have moved on from them since.
  */
-export function apartFrom(tiddlers: LarDoc["tiddlers"], title: string, doc?: unknown): ReadonlySet<string> {
-  const at = besides(tiddlers, title);
+export function apartFrom(held: Pick<LarDoc, "tiddlers">, title: string, doc?: unknown): ReadonlySet<string> {
+  const at = besides(held, title);
   if (at === undefined) return new Set();
   let began: Fields | undefined;
   const first = (): Fields => began ??= doc === undefined ? {} : madeWith(doc as LarDoc, getObjectId(at.shown as never) as string);
