@@ -998,7 +998,7 @@ interface NodeBootPrep {
   /** The daemon/verb closures the granular herm caps consume (openDaemon takes the slot OPTIONAL). */
   openDaemon:       (a: { assembly: VesselCoreAssembly; slot?: VesselWikiSlot }) => Promise<VesselDaemonVm>;
   wireVerbs:        (registry: Parameters<NonNullable<VesselOrchestration<VesselIslandPool>["wireVerbs"]>>[0], assembly: VesselCoreAssembly) => void;
-  afterDaemon:      (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => void;
+  afterDaemon:      NonNullable<VesselOrchestration<VesselIslandPool>["afterDaemon"]>;
   /** The STANDING realm registrations this vessel's realm carries (empty while it stands in none) — the Herm's
    *  shore reads them to follow the realm's PUBLIC books, and the realm plane is the only hand that folds them. */
   realmStanding:    () => Promise<ReadonlyMap<string, RealmBagRegistration>>;

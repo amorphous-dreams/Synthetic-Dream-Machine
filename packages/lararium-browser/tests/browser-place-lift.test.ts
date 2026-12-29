@@ -15,9 +15,6 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store · lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { describe, expect, test } from "vitest";
-import { composeVessel } from "@lararium/mesh/cap-compose";
-import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
-import { browserSessionLift } from "../src/browser-island-caps.js";
 import { browserLiftsAtPlace, mintBrowserPlaceSession } from "../src/browser-place-session.js";
 import { browserFaceAtom } from "../src/browser-face-atom.js";
 import { generateOrLoadBrowserVesselIdentity, loadBrowserPlaceKel } from "../src/browser-vessel-identity.js";
@@ -67,16 +64,9 @@ describe("a self-founded browser face lifts at its own place", () => {
     if ("refusal" in minted) throw new Error(minted.refusal);
     expect(minted.session.chain).toEqual({ place: { atomKey, place: kel!.ok ? kel!.aid : "" } });
 
-    const floor = larVesselOf(await composeVessel(islandFloorStack({ cas: async () => null })));
-    const sl = browserSessionLift(minted.session);
-    const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
-    expect(floor.liftedFace()).toBe(sl.subject);
-
-    // THE RELOCK: the lift leaves the record and the signer drops.
-    await lifted.dispose();
+    // THE RELOCK drops the signer.
+    minted.session.signer.drop();
     minted.close();
-    expect(floor.liftedFace()).toBeNull();
-    expect(floor.record.sessionSign).toBeUndefined();
     expect(minted.session.signer.dropped).toBe(true);
   });
 

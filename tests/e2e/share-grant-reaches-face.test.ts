@@ -103,6 +103,8 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
 
   test("RED: a wear onto the face already worn replays the landing and moves nothing more; the referee still reaches the wiki", async () => {
     await wear(2);
+    // The test door wears a face and lands no share: the command's first wear lands what waited, and its second one replays.
+    say("h2 lares wear 2, landing", await lar.cli(["wear", "2", "json=false"]));
     const again = await lar.cli(["wear", "2", "json=false"]);
     say("h2 lares wear 2 (worn already)", again);
     expect(again.code, said(again)).toBe(0);

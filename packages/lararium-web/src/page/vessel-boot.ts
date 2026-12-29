@@ -58,7 +58,6 @@ import { standVesselPort, turnTabFace, vesselWorkerOfPort, type VesselAsk, type 
 import type { VesselStatus } from "../vessel-protocol.js";
 // `?worker&url`: Vite builds each worker through its worker pipeline and yields the built file's URL. A URL handed on
 // indirectly would inline as a `data:` URI, where the worker's own dynamic imports cannot resolve.
-import daemonWorkerUrlStr from "../workers/daemon.worker.ts?worker&url";
 import wikiWorkerUrlStr from "../workers/wiki.worker.ts?worker&url";
 import vesselWorkerUrlStr from "../workers/vessel.worker.ts?worker&url";
 import keeperWorkerUrlStr from "../workers/keeper.worker.ts?worker&url";
@@ -187,7 +186,6 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     emit({ kind: "ended", ...endedAs });
   };
 
-  const daemonWorkerUrl = new URL(daemonWorkerUrlStr, import.meta.url);
   const workerScriptUrl = new URL(wikiWorkerUrlStr, import.meta.url);
   const vesselWorkerUrl = new URL(vesselWorkerUrlStr, import.meta.url);
   const keeperWorkerUrl = new URL(keeperWorkerUrlStr, import.meta.url);
@@ -305,7 +303,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     vessel.hello({
       idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "herm",
       ...(boot.seed ? { genesisSeed: boot.seed.genesisSeed, genesisCasBaseUrl: boot.seed.genesisCasBaseUrl } : {}),
-      daemonWorkerUrl: daemonWorkerUrl.href, workerScriptUrl: workerScriptUrl.href,
+      workerScriptUrl: workerScriptUrl.href,
       ...(boot.relayUrl ? { relayUrl: boot.relayUrl } : {}),
       ...(boot.floor ? { floorCard: boot.floor.text } : {}),
       ...(boot.floorAnchor ? { floorAnchor: boot.floorAnchor } : {}),

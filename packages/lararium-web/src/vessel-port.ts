@@ -252,7 +252,6 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     // ── /leaf-fleet ──
     /** The console door's road: one held verb's argv path to the vessel's own table; a refusal rejects by name (`VesselRefused`). */
     verb: (argv: readonly string[], readFace: string) => call<unknown>((callId) => ({ t: "verb", callId, argv: [...argv], readFace })),
-    restartDaemonIsland: (reason: string) => call<{ restarts: number; leg: string }>((callId) => ({ t: "walk:restart", callId, reason })),
     /** A harness-only door (the walk build): the vessel says `ended` to this page by its own post. */
     walkEnd(why: string): void { post({ t: "walk:end", why }); },
     /** A harness-only door (the walk build): one ward act over `bytes`, its passphrase asked through the ceremony. */

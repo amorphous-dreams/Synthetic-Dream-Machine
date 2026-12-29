@@ -143,20 +143,6 @@ const launched: NamedProject[] = [
         },
       },
       {
-        // The browser vessel re-opens its daemon island in process (red 6): this walk BUILDS a walk bundle of the Pronaos
-        // (`LAR_WALK_DOOR=1 vite build` into a scratch dir, the only build that carries the restart door), serves it and the
-        // default dist on two loopback ports, and drives a real Chromium. The build and two previews make it slow, and it
-        // owns the host for its run.
-        plugins: [stillRunning()],
-        test: {
-          name: "daemon-island-reopen-e2e",
-          include: ["tests/e2e/daemon-island-reopen.e2e.test.ts"],
-          fileParallelism: false,
-          environment: "node",
-          browser: { enabled: false },
-        },
-      },
-      {
         // The unlock ceremony (slice 1b): a WALK BUILD of the Pronaos (the walk's ward act rides only that build) served on the
         // loopback, a real Chromium founding, unlocking and signing one ward act through the ceremony document.
         plugins: [stillRunning()],

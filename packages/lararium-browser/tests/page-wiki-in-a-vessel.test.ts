@@ -94,7 +94,6 @@ beforeAll(async () => {
   const genesisSeed = JSON.parse(new TextDecoder().decode(await fromDisk("seed.json")));
   const boot = (face: string) => openBrowserVessel({
     idbName, face, wikiId: "lararium", genesisSeed, genesisCasBaseUrl: GENESIS_BASE, askWardRoute: fixtureWardDialog, onPortMessage: hear,
-    daemonWorkerUrl: new URL("./fixtures/two-faces-daemon.worker.ts", import.meta.url),
     workerScriptUrl: new URL("./fixtures/two-faces-wiki.worker.ts", import.meta.url),
   } as unknown as BrowserVesselOptions);
   const unserve = serveGenesis();
@@ -132,13 +131,11 @@ beforeAll(async () => {
         await v.endPageWiki(`own-${name}`, "the tab closed");
       }
       const NAMED = "lar://lararium/two.faces.visit/named", OWN = "lar:///two.faces.visit/own", KEPT = "lar:///two.faces.visit/kept";
-      const island = v.daemon as unknown as { placeVerb: (o: { verb: string }) => void }, place = island.placeVerb, crossed: string[] = [];
       for (const [face, pet] of [[a, "amber"], [b, "birch"]] as const) {
         for (const title of [NAMED, OWN]) steps(`${pet} puts ${title}`, await v.surfaceOf(face)!.call("daemon", "put", { title, text: `driftwood of ${pet}`, create: "true" }));
         steps(`${pet} keeps`, await v.surfaceOf(face)!.call("daemon", "put", { title: KEPT.replace("lar:///", "lar://lararium/"), layer: "personal", text: `secret of ${pet}`, create: "true" }));
       }
-      island.placeVerb = function (this: unknown, o) { crossed.push(o.verb); return place.call(this, o as never); };
-      try {
+      {
         for (const [face, pet, other] of [[a, "amber", "birch"], [b, "birch", "amber"]] as const) {
           const call = (verb: string, params: Record<string, unknown>) => v.surfaceOf(face)!.call("daemon", verb, params);
           seen[`${pet} visits`] = {
@@ -148,8 +145,7 @@ beforeAll(async () => {
             cards: await call("get", { filter: "[all[wikis]]", all: "true" }), all: await call("get", { filter: "[all[wikis]] :visit[search[driftwood]]", all: "true" }),
           };
         }
-      } finally { island.placeVerb = place; }
-      seen["crossed"] = crossed;
+      }
       mark = performance.now();
       const atHerm = await tab(v, a, "tab-herm", "herm");
       seen["herm stands in ms"] = Math.round(performance.now() - mark);

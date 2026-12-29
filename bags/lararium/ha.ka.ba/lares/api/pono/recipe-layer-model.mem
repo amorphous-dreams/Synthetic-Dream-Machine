@@ -236,7 +236,7 @@ What stays owed beside the model reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/
 
 ''The status door agrees with the mount.'' `act(address="lar:///engine.layer.reads", args={"title": "lar:///"})` lists the daemon composite's own layers (`composite.layerIds`, `packages/lararium-tw5/src/tiddler-verbs.ts`, `makeWikiStatusReactor`), bottom first: `bags/floor`, `bags/daemon`, `bags/crossroads`, `bags/daemon-<F>`, `wikis/daemon/working` (the one its saves land in), `wikis/daemon/personal` and `wikis/daemon/temp`. `temp` reads unwritable through this door, its `why` reading `bag not registered`.
 
-''The browser vessel.'' The same kernel composes the same stacks (`open-browser-vessel.ts`; the daemon recipe at `open-browser-daemon-vm.ts`, its canon under the same `daemonFaceCanonBag` rule); no disk projector runs there, so no layer of either class projects to a folder from a browser.
+''The browser vessel.'' The same kernel composes the same stacks (`open-browser-vessel.ts`); a face's daemon wiki stands in that face's own page (`page-wiki-mount.ts`), its canon under the same `daemonFaceCanonBag` rule; no disk projector runs there, so no layer of either class projects to a folder from a browser.
 
 Two further classes — the derived library and the topic wiki every seated face writes — stand specified and unbuilt; they read at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model#/owed`>>.
 
@@ -356,6 +356,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5xJxvKqctTyh2fCqMbHPaywT44JtMG5zXEz3SJcwfIY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L5YBiw96Yr9aLVKpyWyJ7ekAGqJqyXXRiwKMGx2rwEE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
