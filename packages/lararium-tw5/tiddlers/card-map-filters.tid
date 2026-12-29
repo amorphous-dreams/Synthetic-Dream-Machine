@@ -1,0 +1,18 @@
+title: lar:///ha.ka.ba/lararium/templates/card-map/filters
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- THE NEIGHBOURS OF ONE CARD, read from its address and its links, for the Map tab (templates/card-map/tab).
+     ABOVE: the places its `lar:` address stands under, the trail's own steps (`lar.uri:trail[]`), the blank wiki's root aside.
+     BENEATH: its sections, and the pages one segment deeper. BESIDE: its page's other sections, or the pages sharing its
+     parent. LINKS and BACKLINKS join TiddlyWiki's own with the house's address reading (`lar.refs`), since a page of canon
+     cites by bare address. A title under `$:/` and a draft stay off the map. -->
+\function lar.map.pages(of) [all[shadows+tiddlers]removeprefix<of>prefix[/]] :map[removeprefix[/]split[/]first[]split[#]first[]addprefix[/]addprefix<of>] +[unique[]]
+\function lar.map.sections(of) [all[shadows+tiddlers]removeprefix<of>prefix[#]addprefix<of>]
+\function lar.map.above(of) [<of>lar.uri:trail[]] -[<of>] -[[lar:///]]
+\function lar.map.beneath(of) [function[lar.map.pages],<of>] [function[lar.map.sections],<of>] +[!is[blank]]
+\function lar.map.beside-sections(of) [<of>regexp[#]split[#]first[]] :map:flat[function[lar.map.sections],<currentTiddler>]
+\function lar.map.beside-pages(of) [<of>!regexp[#]] :map:flat[function[lar.map.above],<currentTiddler>] +[last[]] :map:flat[function[lar.map.pages],<currentTiddler>]
+\function lar.map.beside(of) [function[lar.map.beside-sections],<of>] [function[lar.map.beside-pages],<of>] -[<of>] +[!is[blank]]
+\function lar.map.links(of) [<of>links[]] [<of>lar.refs:out[]] -[<of>] -[prefix[$:/]]
+\function lar.map.backlinks(of) [<of>backlinks[]] [<of>lar.refs:in[]] -[<of>] -[prefix[$:/]] -[all[tiddlers]has[draft.of]]
