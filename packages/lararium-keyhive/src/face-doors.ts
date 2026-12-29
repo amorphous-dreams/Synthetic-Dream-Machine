@@ -101,3 +101,30 @@ export function faceDoors(log: (line: string) => void): FaceDoors {
     keys: () => [...doors.keys()].sort(),
   };
 }
+
+/**
+ * A FACE STILL OPENING answers nothing yet, and reads neither locked nor done. A wear says done while the faces beside the worn one still
+ * light, and each one's door stands after its light; a repeat light drops the standing door before the next one stands. Whoever leaves
+ * a thing for a face waits for these openings, then reads the lit faces. An opening that ends in a refusal ends the wait as well.
+ */
+export interface FacesOpening {
+  /** A face begins to open (its light, its door, or both); the returned call ends it. */
+  begin(group: string): () => void;
+  /** Answers once no opening runs of a face `which` picks. */
+  ended(which: (group: string) => boolean): Promise<void>;
+}
+export function facesOpening(): FacesOpening {
+  const running = new Set<{ readonly group: string; readonly end: Promise<void> }>();
+  return {
+    begin(group) {
+      let end!: () => void;
+      const opening = { group, end: new Promise<void>((resolve) => { end = resolve; }) };
+      running.add(opening);
+      return () => { running.delete(opening); end(); };
+    },
+    async ended(which) {
+      const asked = () => [...running].filter((opening) => which(opening.group));
+      for (let now = asked(); now.length > 0; now = asked()) await Promise.all(now.map((opening) => opening.end));
+    },
+  };
+}
