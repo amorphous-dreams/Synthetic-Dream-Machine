@@ -52,15 +52,20 @@ external body.
 
 <<~ ahu slot=`#/tw5-shore`>>
 
-!! The TW5 shore ~ ride the lazy engine, never fork it
+!! The TW5 shore ~ a page draws from the hash it names
 
-TW5 ''already built the lazy engine'' — the design supplies only the resolver. A carrier
-body becomes a ''skinny handle'': `_is_skinny` marks it, and `getTiddlerText` fires
-`dispatchEvent("lazyLoad", title)` and returns null ("loading") at `wiki.js:1485`. The
-syncer sits under this house's hand, so the house answers that one event with the resolver.
-The `_canonical_uri` variant (`wiki.js:1078`, parse-time, per-parser) carries the media-src
-case. the shore rides TW5's own machinery
-verified in TW5 source — the house adds a resolver, never a fork of the lazy path.
+A page that names its body by hash holds `textCid`, `_integrity`, `size` and `type`, and no
+`text`. It stays as its writer left it on every device. Each engine keeps its own copy of the
+body in a tiddler beside it, `$:/temp/lares/body/<cid>`, verified against the hash before it
+stands, and draws from there through TW5's own widgets and parsers
+(`packages/lararium-tw5/src/bodies-by-cid.ts`). The door to the bytes rests on each wiki: an
+island asks `resolveByCid`, and a tab asks its island by the page that names the hash.
+
+A body that has not come draws one plain line that names the page and says why it waits. A
+draft of a text takes the whole text before its box takes a letter
+(`draft-takes-words.ts`), so nobody types over words they cannot see. The house adds a copy
+beside the page, never a fork of TW5's drawing
+(<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/blob-carriage#/proposed-law`>>).
 
 <<~/ahu>>
 
@@ -164,7 +169,7 @@ differing ''only in the extraction boundary'':
   `#source-text` ahus — a book chapter, a full corpus. ''Sub-carrier externalization:'' the
   meme's structure + small ahus stay in the CRDT; the large ahu's content extracts to the
   `cid/` store and the ahu ''becomes a handle'' (`_canonical_uri`/cid + `_integrity`
-  multihash); `resolveByCid` pulls it on render (the `lazyLoad` path this house owns). This
+  multihash); `resolveByCid` pulls it on render (#/tw5-shore). This
   IS the ''pack model at ahu grain'' — a meme reads as a pack whose blob-worthy ahu stands
   a CAS member. Blob-worthiness reads off the KIND the declared `type` names (TW5's own
   `encoding: "base64"` registry, the image·audio·video·font families) — never a size; the `_lar_cas`
@@ -299,6 +304,6 @@ fork ④ stays open: the operator's priors decide it, and wave-3 may reopen any.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-lpxNdpfNys3v2XXDXPNS6hdypN4FEHovtZCuH-5cd8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wYXP0rmFuRInXsCCwh1IkTlEaXJ5k2M-pUitP9oUpx4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
