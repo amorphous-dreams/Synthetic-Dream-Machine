@@ -51,21 +51,9 @@
 
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { isPresentedAdmit } from "@lararium/mesh/leaf-presentation";
-import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
-import { NEXUS_AID_PATTERN } from "@lararium/mesh/wax-stamp";
-import {
-  carriageEntryActCid,
-  readAdmitOpening,
-  admitCarriageCommit,
-  type AdmitOpening,
-  type CarriageEntry,
-  type PresentedLineageAct,
-} from "@lararium/mesh/carriage-registry";
-import { heldNexusRoot, readAdmitAtHeldRoot, verifySignedAdmitBundle } from "@lararium/mesh/held-nexus-root";
+import { admitCarriageCommit, carriageEntryActCid } from "@lararium/mesh/carriage-registry";
 import { admittedKeyOf } from "@lararium/mesh/nexus-key-line";
-import { type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
-import { readNexusAdmission } from "@lararium/keyhive/nexus-home";
+import { AdmitBundleError, judgeAdmitBundle, namesANexus, readAdmitBundleText, type AdmitBundle } from "@lararium/keyhive/nexus-papers";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { readNexusDoc } from "./nexus-doc.js";
 import { charterHomeFor, readKeyLine } from "./carried-set.js";
@@ -73,60 +61,16 @@ import { heldNexusLeaves, type NexusLeaf } from "./nexus-leaf.js";
 import { readHearthDialPin } from "./hearth-dial-pin.js";
 import { larBootstrapPath } from "./vessel-paths.js";
 
-/** A refusal the CLI renders as a clean message. Nothing was written when one is thrown. */
-export class AdmitBundleError extends Error {}
-
-/** One Nexus's admit, carried by hand from the hearth that wrote it. Public bytes only. */
-export interface AdmitBundle {
-  readonly aid:        string;
-  readonly gatePubKey: string;
-  readonly admit:      CarriageEntry;
-  readonly lineage:    readonly PresentedLineageAct[];
-  /** The opening of the admit's carriage commitment; a bundle without one takes nowhere. */
-  readonly opening?:   AdmitOpening;
-  /**
-   * Where the issuing hearth LISTENS (`ws://` or `wss://`): the address the taker dials. It rides beside the admit and
-   * is signed by nothing, and it needs no signature: the dial pins the hearth's keys (the pin the opening carries), so a
-   * wrong address reaches a gate that cannot answer, never a gate that passes for the hearth.
-   */
-  readonly syncUrl?:   string;
-  /**
-   * The keeper's answer to the joiner's card (`nexus-seats`): whose circle keeps the register, its locks, and the records that open
-   * it. Unsigned, as the address is: a hive counts the records by their own signatures, and a false lock opens nothing.
-   */
-  readonly seat?:      string;
-}
-
-/** An AID addresses a file, so only a Nexus AID passes (`NEXUS_AID_PATTERN`): no separator, no dot-segment, no other name. */
-const AID_RE = NEXUS_AID_PATTERN;
 const KEY_RE = /^[0-9a-f]{64}$/;
-
-/** Shape only: a path-safe AID, a 64-hex gate key, and an admit with a lineage `isPresentedAdmit` accepts. */
-export function isAdmitBundle(v: unknown): v is AdmitBundle {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
-  const x = v as Record<string, unknown>;
-  return typeof x["aid"] === "string" && AID_RE.test(x["aid"]) && !x["aid"].includes("..") &&
-    typeof x["gatePubKey"] === "string" && KEY_RE.test(x["gatePubKey"].toLowerCase()) &&
-    isPresentedAdmit({ admit: x["admit"], lineage: x["lineage"] }) &&
-    (x["opening"] === undefined || readAdmitOpening(x["opening"]) !== null) &&
-    (x["syncUrl"] === undefined || (typeof x["syncUrl"] === "string" && /^wss?:\/\/[^\s]+$/.test(x["syncUrl"]))) &&
-    (x["seat"] === undefined || (typeof x["seat"] === "string" && readNexusAdmission(x["seat"]) !== null));
-}
-
 const keptIn = (sealHome: string): string => join(sealHome, "nexus", "carriage-admit");
 
 /** Where one face's bundle at one Nexus is kept: `<sealHome>/nexus/carriage-admit/<aid>.<nym>.json`, beside the consent. */
 export function admitBundlePathFor(sealHome: string, aid: string, nym: string): string {
-  if (!AID_RE.test(aid) || aid.includes("..")) {
+  if (!namesANexus(aid)) {
     throw new AdmitBundleError(`"${aid}" cannot name a Nexus here — an AID is a single path-safe token.`);
   }
   if (!KEY_RE.test(nym)) throw new AdmitBundleError("the admit names no face key, so no file keeps it.");
   return join(keptIn(sealHome), `${aid}.${nym}.json`);
-}
-
-/** A bundle off its text, or null where it reads torn. Shape only. */
-export function readAdmitBundleText(text: string): AdmitBundle | null {
-  try { const raw = JSON.parse(text) as unknown; return isAdmitBundle(raw) ? normalized(raw) : null; } catch { return null; }
 }
 
 const admitKey = (b: AdmitBundle): string => `${b.aid}.${b.admit.nym.toLowerCase()}`;
@@ -159,25 +103,6 @@ export function readKeptAdmitBundle(sealHome: string, aid: string, nym: string):
   return readKeptAdmitsAt(sealHome, aid).find((kept) => kept.admit.nym.toLowerCase() === nym.toLowerCase()) ?? null;
 }
 
-function normalized(b: AdmitBundle): AdmitBundle {
-  return { aid: b.aid, gatePubKey: b.gatePubKey.toLowerCase(), admit: b.admit, lineage: b.lineage, ...(b.opening ? { opening: b.opening } : {}), ...(b.syncUrl ? { syncUrl: b.syncUrl } : {}), ...(b.seat ? { seat: b.seat } : {}) };
-}
-
-/**
- * Does the bundle's admit hold under an offline root built from `charter` alone? The charter must name the
- * bundle's own Nexus. This checks the act itself, never any standing. Never throws.
- */
-export async function admitBundleHolds(
-  bundle: AdmitBundle, charter: NexusDoc | null | undefined,
-): Promise<boolean> {
-  try {
-    const root = heldNexusRoot({ nexus: bundle.aid, charter, denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
-    if ("absent" in root) return false;
-    const read = await readAdmitAtHeldRoot({ admit: bundle.admit, lineage: bundle.lineage }, root);
-    return "verdict" in read && read.verdict.state === "held";
-  } catch { return false; }
-}
-
 export interface AdmitTakeResult {
   readonly aid:        string;
   readonly nym:        string;
@@ -200,51 +125,17 @@ export async function takeAdmitBundle(opts: {
   /** The leaves this vessel's held personas present to a Nexus. Defaults to the persona vault's. */
   readonly leaves?:  (aid: string) => Promise<readonly NexusLeaf[]>;
 }): Promise<AdmitTakeResult> {
-  let parsed: unknown;
-  try { parsed = JSON.parse(opts.raw); } catch {
-    throw new AdmitBundleError("the bundle does not parse as JSON — take the file `lares nexus contract json=true` wrote, whole.");
-  }
-  if (!isAdmitBundle(parsed)) {
-    throw new AdmitBundleError("the bundle is malformed — it needs an `aid`, the issuing hearth's 64-hex `gatePubKey`, an admit entry and its lineage.");
-  }
-  const bundle = normalized(parsed);
-  const home = charterHomeFor(opts.sealHome, bundle.aid);
-  const doc = home ? readNexusDoc(home) : null;
-  const root = heldNexusRoot({ nexus: bundle.aid, charter: doc, denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
-  if ("absent" in root) {
-    throw new AdmitBundleError(`no-held-root (${root.absent}): this vessel holds no charter for ${bundle.aid.slice(0, 18)}… — import it (\`lares nexus seal import\`) before taking its admit.`);
-  }
-  const signed = await verifySignedAdmitBundle(bundle, root);
-  if ("refusal" in signed) {
-    if (signed.refusal === "admit-carries-no-pin") {
-      throw new AdmitBundleError("the admit's quorum signed no gate pin and no canon list, or the bundle opens none — a bundle carries only an admit that names its hearth. This vessel kept nothing.");
-    }
-    if (signed.refusal === "pin-other-nexus") {
-      throw new AdmitBundleError("the admit's gate pin stands at another Nexus than the bundle names — a pin is the hearth's key for one Nexus. This vessel kept nothing.");
-    }
-    if (signed.refusal === "pin-differs") {
-      throw new AdmitBundleError("the bundle's gate key differs from the pin its opening carries — the file names another hearth than its admit. This vessel kept nothing.");
-    }
-    if (signed.refusal === "opening-differs") {
-      throw new AdmitBundleError("the bundle's opening does not answer the commitment the admit's quorum signed — its pin, canon list or salt moved. This vessel kept nothing.");
-    }
-    throw new AdmitBundleError(
-      `the admit does not hold at the charter this vessel holds (${signed.refusal}${signed.state ? `: ${signed.state}` : ""}) — it does not count ` +
-      "under the seated quorum, its carriage commitment moved, its lineage does not chain, or it roots on an epoch no roll anchor it carries " +
-      "reaches the head from. This vessel kept nothing.",
-    );
-  }
-  const nym = bundle.admit.nym.toLowerCase();
-  const leaves = await (opts.leaves ?? heldNexusLeaves)(bundle.aid);
-  // A held key answers for the admit where it IS the admitted nym, or where this vessel's own kept hand-overs lead
-  // from that nym to it (a re-issued face takes its old admit).
-  const line = readKeyLine(opts.sealHome, bundle.aid);
-  if (!leaves.some((leaf) => admittedKeyOf({ nexus: bundle.aid, key: leaf.verifyingKey, carried: line }) === nym)) {
-    throw new AdmitBundleError(
-      `the admit names ${nym.slice(0, 16)}…, which is not a leaf any persona this vessel holds presents to ${bundle.aid.slice(0, 18)}… — ` +
-      "another vessel's admit grants this one nothing. Nothing was kept.",
-    );
-  }
+  const leaves = opts.leaves ?? heldNexusLeaves;
+  const { bundle, nym, canon } = await judgeAdmitBundle({
+    raw: opts.raw,
+    charterOf: (aid) => { const home = charterHomeFor(opts.sealHome, aid); return home ? readNexusDoc(home) : null; },
+    // A held key answers for the admit where it IS the admitted nym, or where this vessel's own kept hand-overs lead
+    // from that nym to it (a re-issued face takes its old admit).
+    answers: async (aid, admitted) => {
+      const line = readKeyLine(opts.sealHome, aid);
+      return (await leaves(aid)).some((leaf) => admittedKeyOf({ nexus: aid, key: leaf.verifyingKey, carried: line }) === admitted);
+    },
+  });
   const path = admitBundlePathFor(opts.sealHome, bundle.aid, nym);
   try {
     mkdirSync(dirname(path), { recursive: true });
@@ -255,7 +146,7 @@ export async function takeAdmitBundle(opts: {
   }
   return {
     aid: bundle.aid, nym, admitCid: carriageEntryActCid(bundle.admit), gatePubKey: bundle.gatePubKey,
-    canon: signed.carriage.canon, lineage: bundle.lineage.length, path,
+    canon, lineage: bundle.lineage.length, path,
   };
 }
 

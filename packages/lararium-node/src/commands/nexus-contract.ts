@@ -134,13 +134,13 @@ import { FaceNotNamed } from "../face-selector.js";
 import { selectHeldQuorumSigners } from "../held-quorum.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { heldNexusLeaves, mintNexusLeaf } from "../nexus-leaf.js";
-import { charterHomeFor, primaryNexusAid, writeConsent, type CarriageConsent } from "../carried-set.js";
+import { charterHomeFor, primaryNexusAid, writeConsent } from "../carried-set.js";
 import { heldSeatSigners } from "../held-quorum.js";
-import { contractInText, nexusCardOf, readContractIn, seatJoiner } from "../nexus-seats.js";
+import { nexusCardOf, seatJoiner } from "../nexus-seats.js";
+import { consentTo, contractInText, readContractIn, type AdmitBundle } from "@lararium/keyhive/nexus-papers";
 import { judgeStillBeforeWrite } from "../partial-landing.js";
 import { realmNexusIn } from "../edge-board.js";
 import { edgeRollAnchorRealms } from "./edge-roll-anchor.js";
-import type { AdmitBundle } from "../admit-bundle.js";
 import { admitCanonDocs, hearthCustodyGroup } from "../kahu-realm.js";
 import { carryBundleFrom, type CarryBundle } from "../carry-bundle.js";
 import { flowFloorPinAt } from "../herm-carriage.js";
@@ -1145,7 +1145,8 @@ export async function runEdgeRollAnchorStanding(opts: { readonly sealHome: strin
  * joined without holding any partner's board. `hasContractedInto(sealHome, aid)` reads one Nexus;
  * `carriedSet(sealHome)` reads them all.
  */
-export { hasContractedInto, type CarriageConsent } from "../carried-set.js";
+export { hasContractedInto } from "../carried-set.js";
+export { type CarriageConsent } from "@lararium/keyhive/nexus-papers";
 
 /**
  * Mint the operator's "accepts carriage" contract-sig for ONE Nexus — run by the JOINING operator on its OWN
@@ -1171,23 +1172,19 @@ export async function runNexusAcceptCarriage(opts: {
   if (!home) {
     throw new NexusContractError(`this vessel holds no charter for ${aid.slice(0, 18)}… — import it (\`lares nexus seal import carry=true\`) before consenting.`);
   }
-  const roster = foundingRoster(readNexusDoc(home));
-  if (roster.sealEpochCid.length === 0) {
-    throw new NexusContractError("no seated charter epoch to bind carriage consent to — the Nexus must seat its charter first.");
-  }
+  const charter = readNexusDoc(home), unseated = "no seated charter epoch to bind carriage consent to — the Nexus must seat its charter first.";
+  if (!charter || foundingRoster(charter).sealEpochCid.length === 0) throw new NexusContractError(unseated);
   if (!(await personaRootExists(opts.handleIndex))) {
     throw new NexusContractError(`this vessel holds no persona at h${opts.handleIndex} — a contract-in signs with a held persona's leaf.`);
   }
-  const leaf = await mintNexusLeaf(opts.handleIndex, aid);
-  const nym  = leaf.verifyingKey;
-  const sig  = await signCarriageContract(nym, roster.sealEpochCid, ed25519SignerFromSeed(leaf.seed));
-  // KEEP IT. The signature travels to the founding kahu, and a copy stays here so this vessel can read
+  // THE CONSENT RESTS HERE TOO. The signature travels to the founding kahu, and a copy stays so this vessel can read
   // its own half of the relation without a partner's board.
-  const consent: CarriageConsent = { nym, sealEpochCid: roster.sealEpochCid, contractSig: sig.sig };
+  const consent = await consentTo(charter, await mintNexusLeaf(opts.handleIndex, aid));
+  if (consent === null) throw new NexusContractError(unseated);
   const card = opts.repo ? await nexusCardOf(opts.repo, opts.sealHome, opts.handleIndex, aid, consent) : null;
   writeConsent(opts.sealHome, aid, consent);
 
-  return { aid, nym, sealEpochCid: consent.sealEpochCid, contractSig: contractInText(sig.sig, card) };
+  return { aid, nym: consent.nym, sealEpochCid: consent.sealEpochCid, contractSig: contractInText(consent.contractSig, card) };
 }
 
 export interface NexusMembersListResult {

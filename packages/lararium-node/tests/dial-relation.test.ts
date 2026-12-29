@@ -38,7 +38,7 @@ import { personaMembershipEntries } from "@lararium/mesh/persona-planes";
 import { admitGatePinDigest } from "@lararium/mesh/admit-gate-pin";
 import { type PeerClass } from "@lararium/mesh/island-protocol";
 import { afterEach } from "vitest";
-import { chooseHearthDial } from "../src/hearth-gate-pins.js";
+import { chooseHearthDial } from "@lararium/keyhive/hearth-gate-pins";
 import { keepFaceJoinRecord, readFaceJoinRecord } from "../src/fleet-join-custody.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { faceFleetViews } from "../src/face-fleet-view.js";

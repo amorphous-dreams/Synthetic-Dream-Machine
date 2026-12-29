@@ -18,6 +18,7 @@ import { makePersonaStateReactor } from "./daemon-persona-tiddlers.js";
 import { makePromoteStateReactor } from "./promote-ui-tiddlers.js";
 import { makeHandStateReactor } from "./daemon-hand-tiddlers.js";
 import { paintCircle } from "./circle-verbs.js";
+import { paintNexusWays } from "./nexus-panel.js";
 import { RELOAD_FLAG } from "./shadow-bundle.js";
 
 /** Seed the panels in this page's wiki, and seat the verbs the vessel paints them by. */
@@ -44,4 +45,5 @@ export const seatPagePanels: NonNullable<WikiBehaviorOptions["verbs"]> = (regist
     return { asked: true };
   });
   registry.register("circle-state", async (args) => { paintCircle(ctx.tw5, args); return { seeded: true }; });
+  registry.register("nexus-state", async (args) => { paintNexusWays(ctx.tw5, args); return { seeded: true }; });
 };

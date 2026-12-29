@@ -37,13 +37,13 @@ import { atomicWriteFileSync } from "./fs-atomic.js";
 import { dirname, join } from "node:path";
 import { admittedKeyOf, readNexusKeyHandOver, type NexusKeyHandOver } from "@lararium/mesh/nexus-key-line";
 import { foundingRoster, nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
-import { NEXUS_AID_PATTERN } from "@lararium/mesh/wax-stamp";
 import { verifyCarriageConsent } from "@lararium/mesh/carriage-registry";
 import { readNexusDoc, parseNexusDoc, nexusCharterDocRelPath } from "./nexus-doc.js";
 import { heldNexusLeaves } from "./nexus-leaf.js";
 import { listPersonaRoots } from "./node-vessel-identity.js";
 import { heldSeatKey } from "./seat-key-store.js";
-import { admitBundleHolds, readKeptAdmitsAt, type AdmitBundle } from "./admit-bundle.js";
+import { readKeptAdmitsAt } from "./admit-bundle.js";
+import { admitBundleHolds, lineageExtends, namesANexus, readConsentText, type AdmitBundle, type CarriageConsent } from "@lararium/keyhive/nexus-papers";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { readFaceJoinRecord } from "./fleet-join-custody.js";
 import { nodeFaceTarget } from "./node-face-presentation.js";
@@ -55,11 +55,8 @@ import { presentedAdmitReader } from "@lararium/mesh/face-gate-door";
 /** A refusal the CLI renders as a clean message. Nothing was written when one is thrown. */
 export class CarriedCharterError extends Error {}
 
-/** An AID addresses a directory, so only a Nexus AID passes (`NEXUS_AID_PATTERN`): no separator, no dot-segment, no other name. */
-const AID_RE = NEXUS_AID_PATTERN;
-
 function aidOrRefuse(aid: string): string {
-  if (!AID_RE.test(aid) || aid.includes("..")) {
+  if (!namesANexus(aid)) {
     throw new CarriedCharterError(`"${aid}" cannot name a Nexus here — an AID is a single path-safe token.`);
   }
   return aid;
@@ -126,23 +123,6 @@ export interface CarriedImportResult {
   /** `landed` — first charter for this AID · `same` — the held head already · `extended` — moved forward. */
   readonly outcome:      "landed" | "same" | "extended";
   readonly path:         string;
-}
-
-/**
- * Whether `incoming`'s verified lineage reaches `heldHead` by walking back from its own head. Equal heads
- * extend trivially. A chain that does not name the held head, or names it only off the walk, does not.
- */
-function lineageExtends(incoming: NexusDoc, incomingHead: string, heldHead: string): boolean {
-  if (incomingHead === heldHead) return true;
-  const byCid = new Map((incoming.sealLineage ?? []).map((e) => [e.epochCid, e] as const));
-  const seen  = new Set<string>();
-  let cursor: string | null = incomingHead;
-  while (cursor !== null && !seen.has(cursor)) {
-    if (cursor === heldHead) return true;
-    seen.add(cursor);
-    cursor = byCid.get(cursor)?.predecessors[0] ?? null;   // a verified lineage runs one predecessor per roll
-  }
-  return false;
 }
 
 /**
@@ -215,7 +195,7 @@ export function readCarriedCharters(sealHome: string): Map<string, NexusDoc> {
   let names: string[];
   try { names = readdirSync(root); } catch { return out; }
   for (const name of names.sort()) {
-    if (!AID_RE.test(name) || name.includes("..")) continue;
+    if (!namesANexus(name)) continue;
     const doc = readNexusDoc(join(root, name));
     if (doc && nexusAidOf(doc) === name) out.set(name, doc);
   }
@@ -224,30 +204,11 @@ export function readCarriedCharters(sealHome: string): Map<string, NexusDoc> {
 
 // ── consent ───────────────────────────────────────────────────────────────────────────────────────
 
-export interface CarriageConsent {
-  /** The per-Nexus leaf nym this vessel signed as. */
-  readonly nym:          string;
-  /** The charter epoch the consent binds to — a consent rooted elsewhere does not carry here. */
-  readonly sealEpochCid: string;
-  /** The signature handed to the founding kahu, kept so the act is reconstructible from this side. */
-  readonly contractSig:  string;
-}
-
 /** Keep this vessel's consent to N, replacing any earlier consent to N. */
 export function writeConsent(sealHome: string, aid: string, consent: CarriageConsent): void {
   const path = carriageConsentPathFor(sealHome, aid);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(consent, null, 2), "utf8");
-}
-
-/** A consent off its text, or null where it reads torn. */
-export function readConsentText(text: string): CarriageConsent | null {
-  try {
-    const raw = JSON.parse(text) as Partial<CarriageConsent>;
-    if (typeof raw.nym !== "string" || typeof raw.sealEpochCid !== "string" || typeof raw.contractSig !== "string") return null;
-    if (raw.nym.length === 0 || raw.sealEpochCid.length === 0) return null;
-    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig };
-  } catch { return null; }
 }
 
 /** This vessel's kept consent to N, or null when it holds none that reads whole. */

@@ -3,13 +3,13 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/face-devices
  */
-import type { AutomergeUrl, DocHandle, Repo } from "@automerge/automerge-repo";
-import type { CircleFile } from "@lararium/mesh/anchor-store";
-import type { LarDoc } from "@lararium/mesh/base-doc";
-import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { closedCircleOf, writeClosedCircle } from "@lararium/mesh/face-devices";
-import { landOn } from "@lararium/mesh/land-on";
-import { selvesRecordOf } from "@lararium/mesh/persona-selves";
+import type { AutomergeUrl, DocHandle, Repo } from "./automerge-repo.js";
+import type { CircleFile } from "./anchor-store.js";
+import type { LarDoc } from "./base-doc.js";
+import { materializeSharedLarDoc } from "./deterministic-doc.js";
+import { closedCircleOf, writeClosedCircle } from "./face-devices.js";
+import { landOn } from "./land-on.js";
+import { selvesRecordOf } from "./persona-selves.js";
 
 export const faceDevicesRecord = (repo: Repo, group: string): Promise<DocHandle<LarDoc>> =>
   materializeSharedLarDoc(repo, selvesRecordOf(group).url as AutomergeUrl, "selves-record");

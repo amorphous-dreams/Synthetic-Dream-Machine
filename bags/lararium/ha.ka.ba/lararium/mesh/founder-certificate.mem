@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/mesh/founder-certificate`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "code-meme: a root certifies this vessel's own key for one face at one Nexus"
+source-file   = "packages/lararium-mesh/src/founder-certificate.ts"
+source-sha256 = "sha256:965fbddfc77b970df5fb14b665298d46899d6c20addd569b8b1ac5d58de3946e"
+title         = "lar:///ha.ka.ba/lararium/mesh/founder-certificate"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/mesh/founder-certificate"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''Two acts under one root.'' `issueOwnCertificate` requests and signs the certificate over this vessel's key for one scope. `grantFaceKey` ties that scope's key to the PersonaGroup's root, for this person's own devices to read.
+
+The vessel hands in its custody and signers; the node and the browser each keep the result in their own store.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Do7pkROmV3N--2QVNe8tMhphVEUrJ2_P9CJsk3lf43o`>>
+
+<<^ code=`&#x0004;` to=`?`>>

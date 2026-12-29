@@ -73,9 +73,10 @@ import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, c
 import { makeConfigCell } from "./config-cell.js";
 import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
-import { faceDevicesRecord } from "./face-devices-record.js";
+import { faceDevicesRecord } from "@lararium/mesh/face-devices-record";
 import { asksWaiting, waitingLine } from "./pass-abroad.js";
-import { bookReaders, booksBeginAbroad, faceWays, foundingHome, opensAbroad, passSiblings, standHomesAbroad, trueMemberSeats, type BookReaders } from "./nexus-seats.js";
+import { faceWays, foundingHome, passSiblings, standHomesAbroad } from "./nexus-seats.js";
+import { bookReaders, booksBeginAbroad, opensAbroad, trueMemberSeats, type BookReaders } from "@lararium/keyhive/face-ways";
 import { runNexusMembersList } from "./commands/nexus-contract.js";
 import type { HomeAbroad, KeeperHome } from "@lararium/keyhive/nexus-home";
 import { nexusAidOfPin } from "@lararium/mesh/gate-bundle-door";
@@ -168,7 +169,7 @@ import { promoteBoardRecords, landPromoteAct } from "@lararium/mesh/promote-boar
 import { islandPluginReader } from "@lararium/mesh/island-plugins";
 import { registerStoreDoorReactors } from "./store-door-registry.js";
 import { makeDurableMailbox, type DurableMailbox } from "./vessel-mailbox.js";
-import { makeRealmPlane, type RealmPlanesHolder } from "./realm-plane.js";
+import { makeRealmPlane, type RealmPlanesHolder } from "@lararium/mesh/realm-plane";
 import { noteVesselRealm, readVesselRealms } from "./edge-board.js";
 import { makeEdgeShadowRing, ringDyadDoor, type EdgeShadowRing } from "./edge-shadow-ring.js";
 import { floorShadowRing } from "./floor-fleet-lanes.js";
@@ -269,7 +270,9 @@ import { raiseFaceFrontier } from "@lararium/mesh/face-anchor";
 import { heldDocOf } from "@lararium/mesh/persona-act-board";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { nodeHandleBookReading, runRealmBag, runRealmBags, stewardGuard } from "./realm-steward.js";
+import { heldNexusLeaves } from "./nexus-leaf.js";
+import { nodeHandleBookReading, nodeStewardVault } from "./node-steward-vault.js";
+import { runRealmBag, runRealmBags, stewardGuard } from "@lararium/keyhive/realm-steward";
 import { LarEventBusImpl, DEFAULT_RINGS } from "./lar-event-bus-impl.js";
 import type { SessionSignDoor } from "@lararium/mesh/capability-record";
 import type { SparseFormVector } from "@lararium/mesh/worldline-trajectory";
@@ -316,7 +319,7 @@ import { joinedFaceAuth, type JoinedFaceAuthPorts } from "@lararium/mesh/joined-
 import { faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "@lararium/mesh/face-lifecycle";
 import { adoptFirstLit, composeRefusalHearing, faceLight, type ComposedFace } from "./face-light.js";
 import { fleetLineageOf } from "./fleet-lineage.js";
-import { hearthGatePins, hearthNameOf, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "./hearth-gate-pins.js";
+import { hearthGatePins, hearthNameOf, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "@lararium/keyhive/hearth-gate-pins";
 import { certifyFounderAt, composeDialPresentation } from "./dial-presentation.js";
 import { dialAnchorCell, nodeSessionDoor } from "./uds-session-door.js";
 import { SessionSignBook } from "./session-sign-door.js";
@@ -1792,7 +1795,7 @@ async function prepareNodeBootOn(
   /** Who opens a shared book now and who still waits; null in a realm no Nexus stands behind. */
   const readersOf = async (realm: string, docUrl: string): Promise<BookReaders | null> => {
     const home = await homeAt(realm);
-    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm));
+    return home && await bookReaders(repo, home, realm, docUrl, await membersAt(realm), (await heldNexusLeaves(realm)).map(({ verifyingKey }) => verifyingKey.toLowerCase()));
   };
   // THE SEATS FOLLOW THE REGISTER: each fold of a realm trues its members' seats, one run at a time, each over the register as it reads
   // at its own turn. A run that finds every seat true moves nothing.
@@ -3464,7 +3467,7 @@ async function prepareNodeBootOn(
         memberAside:      (realmId) => shadowRing.memberAside(realmId),
         // THE STEWARD GUARD: every signer passes it before it seals. It reads the key against this vessel's own
         // material and passes a per-Nexus face key alone (`realm-steward`).
-        stewardGuard:     stewardGuard(),
+        stewardGuard:     stewardGuard(nodeStewardVault),
         // THE HANDLE BOOK: a Handle steward's seal reads against the chain this vessel's own book holds for it.
         // A registration naming one of this vessel's private documents never counts here (lane `ralias`).
         sealReading:      { ...nodeHandleBookReading(), vesselPrivate: (id: string) => vesselPrivate.has(id) },
@@ -4961,7 +4964,7 @@ async function prepareNodeBootOn(
     // realm's Nexus, landed on the realm doc, and announced on the realm-announce board as `{ bagUri, keptBy }` alone. The
     // steward door holds the whole verb (`realm-steward`): it picks the signer, and it never reaches a root.
     // The verb names its realm (`args.realm`); an act in a cabal realm stands the vessel there.
-    registry.register("realm-bag", (args) => runRealmBag({
+    registry.register("realm-bag", (args) => runRealmBag({ vault: nodeStewardVault,
       plane: realmPlane, args,
       registryDocs: () => [assembly.islandHandle.doc(), assembly.catalogHandle.doc()],
       // The seats true before the answer leaves, so it names who reads the book now.

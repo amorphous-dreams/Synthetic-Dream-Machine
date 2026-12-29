@@ -1,5 +1,5 @@
 /** A face keeps a home of its own at each Nexus: two gates share no word about it, and two people there write one book. */
-import { booksBeginAbroad, booksForMembers, readersFrom } from "../src/nexus-seats.js";
+import { booksBeginAbroad, booksForMembers, readersFrom } from "@lararium/keyhive/face-ways";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";

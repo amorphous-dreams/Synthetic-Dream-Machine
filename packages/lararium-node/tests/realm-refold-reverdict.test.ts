@@ -30,7 +30,7 @@ import {
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { type FederationGate, type NexusMembership } from "@lararium/mesh/federation-gate";
-import { makeRealmPlane } from "../src/realm-plane.js";
+import { makeRealmPlane } from "@lararium/mesh/realm-plane";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { arrival, type Arrival } from "../../lararium-mesh/tests/handshake.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";

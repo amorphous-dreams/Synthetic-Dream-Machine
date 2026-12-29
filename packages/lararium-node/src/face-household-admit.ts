@@ -27,7 +27,7 @@ import type { Repo } from "@automerge/automerge-repo";
 import { gateBundleDigest, type CustodyRootDoor } from "@lararium/mesh/gate-bundle-door";
 import { heldNexusRoot, verifySignedAdmitBundle } from "@lararium/mesh/held-nexus-root";
 import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
-import { isAdmitBundle, type AdmitBundle } from "./admit-bundle.js";
+import { isAdmitBundle, type AdmitBundle } from "@lararium/keyhive/nexus-papers";
 import { primaryNexusAid } from "./carried-set.js";
 import { admitCanonDocs, faceCustodyGroup } from "./kahu-realm.js";
 import { runNexusContract } from "./commands/nexus-contract.js";

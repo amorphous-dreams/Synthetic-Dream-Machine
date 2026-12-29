@@ -34,22 +34,14 @@
 
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { signerClass, type HeldKeys } from "@lararium/mesh/signer-class";
-import { stewardClassOf, CABAL_REALM_RE, type RealmBagFoldOptions, type StewardSigner } from "@lararium/mesh/realm-bag";
+import { stewardClassOf, CABAL_REALM_RE, type StewardSigner } from "@lararium/mesh/realm-bag";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { realmStewardMap } from "@lararium/mesh/realm-steward-map";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { heldNexusLeaves, mintFaceNexusLeaf } from "./nexus-leaf.js";
-import { loadNodeHandleBook } from "./node-circle-store.js";
-import { unlockedFaceOrdinals } from "./custody-seat.js";
-import { FaceNotNamed } from "./face-selector.js";
-import {
-  listPersonaRoots, loadPersonaGroupRootVerifyingKey, loadVesselVerifyingKey,
-} from "./node-vessel-identity.js";
-import type { BookReaders } from "./nexus-seats.js";
-import { StewardRefused, type RealmPlanesHolder, type RealmPlaneHolder, type StewardGuard } from "./realm-plane.js";
+import type { BookReaders } from "./face-ways.js";
+import { StewardRefused, type RealmPlanesHolder, type RealmPlaneHolder, type StewardGuard } from "@lararium/mesh/realm-plane";
 
-export { StewardRefused, type StewardGuard, type StewardRefusal } from "./realm-plane.js";
 
 /** The planes a door acts through: the charter-derived realm's own plane, and, where the holder stands many
  *  realms, the doors to them. A holder that stands one realm alone still answers every verb that names none. */
@@ -65,52 +57,11 @@ export interface StewardVault {
   heldKeys(nexusAid: string): Promise<HeldKeys>;
 }
 
-/** The node vault's reading: the acting face's key at the Nexus, and every key class this vessel can name. */
-export const nodeStewardVault: StewardVault = {
-  async faceLeaf(nexusAid, face) {
-    const leaf = await mintFaceNexusLeaf(nexusAid, face);
-    return leaf ? { verifyingKey: leaf.verifyingKey.toLowerCase(), seed: leaf.seed } : null;
-  },
-  async heldKeys(nexusAid) {
-    const personaGroupRoots: string[] = [];
-    for (const index of await listPersonaRoots()) {
-      const key = await loadPersonaGroupRootVerifyingKey(index);
-      if (key) personaGroupRoots.push(key.replace(/^0x/i, "").toLowerCase());
-    }
-    const vesselKey = await loadVesselVerifyingKey().catch(() => "");
-    return {
-      personaGroupRoots,
-      vesselKeys: vesselKey ? [vesselKey.slice(-64).toLowerCase()] : [],
-      nexusScopedKeys: (await heldNexusLeaves(nexusAid)).map((leaf) => leaf.verifyingKey.toLowerCase()),
-      veiledHandles: [],
-    };
-  },
-};
-
-/**
- * What this vessel knows of a Handle that sealed: the chain its own HANDLE BOOK holds for that one prefix (the
- * recogniser's private memory of the cards it verified). The realm plane reads every Handle steward's seal
- * against it, so a seal under a head this vessel saw retired stops counting here. A book that will not open
- * (custody at the floor) throws, and the seal's verifier then reads the seal as no seal.
- */
-export function nodeHandleBookReading(): RealmBagFoldOptions {
-  return {
-    heldChain: async (prefix) => {
-      // Each unlocked face keeps its own book; the chain any of them verified answers.
-      for (const face of await unlockedFaceOrdinals()) {
-        const chain = (await loadNodeHandleBook(face)).get(prefix)?.card?.chain;
-        if (chain) return chain;
-      }
-      return null;
-    },
-  };
-}
-
 /** Read this vessel's own keys, or refuse by name: a vault that will not read (a locked custody seat, a torn
  *  roster) never lets a signer through on a guess, and never reads as a vessel that wears no face. */
 async function readVault<T>(what: string, read: () => Promise<T>): Promise<T> {
   try { return await read(); } catch (err) {
-    if (err instanceof FaceNotNamed) throw new StewardRefused("face-not-named", err.message);
+    if (err instanceof StewardRefused) throw err;
     throw new StewardRefused("steward-key-unreadable", `this vessel's ${what} would not read: ${(err as Error)?.message ?? String(err)}`);
   }
 }
@@ -120,7 +71,7 @@ async function readVault<T>(what: string, read: () => Promise<T>): Promise<T> {
  * `nexusAid`; a HANDLE name passes when its signer carries a chain that opens on that name (the seal's own
  * verifier judges the chain). Everything else throws `StewardRefused`.
  */
-export function stewardGuard(vault: StewardVault = nodeStewardVault): StewardGuard {
+export function stewardGuard(vault: StewardVault): StewardGuard {
   return async (signer, nexusAid) => {
     const name = signer.signer.trim().toLowerCase();
     const klass = stewardClassOf(name);
@@ -142,7 +93,7 @@ export function stewardGuard(vault: StewardVault = nodeStewardVault): StewardGua
  * `face-not-named` when several faces stand and none was named, `face-root-absent` when this vessel holds no root for
  * the face. The signer passes the guard before it leaves this door.
  */
-export async function faceStewardSigner(nexusAid: string, vault: StewardVault = nodeStewardVault, face?: number): Promise<StewardSigner> {
+export async function faceStewardSigner(nexusAid: string, vault: StewardVault, face?: number): Promise<StewardSigner> {
   const leaf = await readVault("acting face", () => vault.faceLeaf(nexusAid, face));
   if (!leaf) throw new StewardRefused("face-root-absent", "this vessel holds no root for the face it acts as: name a face it founded (face=N)");
   const signer: StewardSigner = { signer: leaf.verifyingKey.toLowerCase(), sign: ed25519SignerFromSeed(leaf.seed) };
@@ -179,11 +130,11 @@ export async function runRealmBag(opts: {
   readonly args: Record<string, unknown>;
   /** The registry planes this vessel names a bag's doc on, in reading order. */
   readonly registryDocs: () => ReadonlyArray<LarDoc | undefined | null>;
-  readonly vault?: StewardVault;
+  readonly vault: StewardVault;
   /** Seat whoever may read a book of this realm, then answer who does. */
   readonly readers?: (realm: string, docUrl: string) => Promise<BookReaders | null>;
 }): Promise<RealmBagVerbResult> {
-  const { plane, args, vault = nodeStewardVault } = opts;
+  const { plane, args, vault } = opts;
   const requested = typeof args["realm"] === "string" ? (args["realm"] as string).trim().toLowerCase() : "";
   let target: RealmPlaneHolder | null = plane;
   if (requested && plane) {

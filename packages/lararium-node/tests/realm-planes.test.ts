@@ -58,9 +58,9 @@ import {
 } from "@lararium/mesh/realm-bag";
 import { type FederationGate, type NexusMembership } from "@lararium/mesh/federation-gate";
 import { type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
-import { makeRealmPlane, type NotedRealm } from "../src/realm-plane.js";
+import { makeRealmPlane, type NotedRealm } from "@lararium/mesh/realm-plane";
 import { noteVesselRealm, readVesselRealms } from "../src/edge-board.js";
-import { runRealmBag, runRealmBags, type RealmDoorPlanes, type StewardVault } from "../src/realm-steward.js";
+import { runRealmBag, runRealmBags, type RealmDoorPlanes, type StewardVault } from "@lararium/keyhive/realm-steward";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 
 import type { PeerId } from "@automerge/automerge-repo";

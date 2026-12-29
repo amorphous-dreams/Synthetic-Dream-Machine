@@ -27,13 +27,13 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/realm-bag-brief#/what-the-realm-holds
  */
 
-import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "@lararium/mesh/automerge-repo";
-import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { type NexusDoc, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
-import { type FederationGate, type NexusMembership } from "@lararium/mesh/federation-gate";
-import { type CapTier } from "@lararium/mesh/cap-tier";
+import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "./automerge-repo.js";
+import { materializeSharedLarDoc } from "./deterministic-doc.js";
+import { landRecords, storedLarRecord } from "./stored-record.js";
+import { tiddlerText, type LarDoc } from "./base-doc.js";
+import { type NexusDoc, nexusAidOf } from "./nexus-seal-seed.js";
+import { type FederationGate, type NexusMembership } from "./federation-gate.js";
+import { type CapTier } from "./cap-tier.js";
 import {
   REALM_ID_TIDDLER,
   CABAL_REALM_RE,
@@ -58,9 +58,9 @@ import {
   type RealmCharterConsult,
   type StewardSigner,
   type RealmBagFoldOptions,
-} from "@lararium/mesh/realm-bag";
-import { hex } from "@lararium/mesh/crypto";
-import { ownEntry } from "@lararium/mesh/stored-value";
+} from "./realm-bag.js";
+import { hex } from "./crypto.js";
+import { ownEntry } from "./stored-value.js";
 
 /** Why a seal on this vessel refused. */
 /** One realm the vessel's ledger notes, and the Nexus it stands under there (null where no act named one);
@@ -379,7 +379,7 @@ export function makeRealmPlane(opts: {
         return foldRealmBags(realmHandle.doc(), realmId, opts.sealReading);
       },
       async register({ bagUri, docUrl, readTier, charters, expiry, signers, propose }) {
-        if (signers.length === 0) throw new Error("realm-bag: a bag is kept by a named steward — no signer supplied");
+        if (signers.length === 0) throw new Error("realm-bag: a named steward keeps each bag — no signer supplied");
         for (const s of signers) await opts.stewardGuard?.(s, nexusAid());
         const parts = {
           realmId, bagUri, docUrl, readTier: readTier ?? "contract" as CapTier,

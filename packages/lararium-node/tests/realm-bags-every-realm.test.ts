@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { runRealmBags, type RealmDoorPlanes } from "../src/realm-steward.js";
+import { runRealmBags, type RealmDoorPlanes } from "@lararium/keyhive/realm-steward";
 
 const REALM = `nexus-${"ab".repeat(32)}`;
 const registration = { realmId: REALM, bagUri: "lar:///ha.ka.ba/bags/public-book", docUrl: "automerge:public-book", keptBy: ["face"], readTier: "public" as const };
