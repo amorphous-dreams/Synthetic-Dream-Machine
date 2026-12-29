@@ -144,7 +144,7 @@ describe("RED lares wear N", () => {
 
   it("★ RED a wear onto the face already worn replays the share landing: a grant that waited on it lands, by name (the referee walk's `stands worn already` changed nothing) ★", async () => {
     door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 2, held: true, already: true, standing: "hearth" };
-    landed = { granted: 1, pending: 0 };
+    landed = { granted: 3, moved: 1, pending: 0 };
     expect(await cmdWear(parseArgs(["wear", "2", "json=false"]))).toBe(0);
     expect(landings, "one landing, naming every face by handle index and pet-name").toEqual([{ faces: [{ handleIndex: 0, petname: "steward" }, { handleIndex: 2, petname: "referee" }] }]);
     expect(out.join("\n")).toMatch(/h2 stands worn already/);
@@ -152,7 +152,7 @@ describe("RED lares wear N", () => {
     // The envelope carries the landing beside the wear's answer.
     out = []; landings.length = 0;
     expect(await wear("2")).toBe(0);
-    expect(answer()).toMatchObject({ ok: true, data: { op: "wear", face: 2, already: true, shares: { granted: 1, pending: 0 } } });
+    expect(answer()).toMatchObject({ ok: true, data: { op: "wear", face: 2, already: true, shares: { granted: 3, moved: 1, pending: 0 } } });
     expect(landings).toHaveLength(1);
   });
 
@@ -161,7 +161,7 @@ describe("RED lares wear N", () => {
     landed = { granted: 0, pending: 1 };
     expect(await cmdWear(parseArgs(["wear", "1", "json=false"]))).toBe(0);
     expect(out.join("\n")).toMatch(/shares: 1 grant\(s\) wait for a dark face/);
-    out = []; landed = { granted: 0, pending: 0 };
+    out = []; landed = { granted: 1, moved: 0, pending: 0 };   // a landed share, replayed
     expect(await cmdWear(parseArgs(["wear", "1", "json=false"]))).toBe(0);
     expect(out).toEqual(["wearing h1: the vessel stands as hearth. This verb asked for no route."]);
     // CONTROL: a refused switch takes no landing.

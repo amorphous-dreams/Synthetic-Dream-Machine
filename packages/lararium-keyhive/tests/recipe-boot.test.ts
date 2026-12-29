@@ -44,7 +44,7 @@ describe.skipIf(!existsSync(CORE_PATH))("a recipe's own floor plugins join the e
     const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const refusing: RecipePlugins = async (recipe) => recipe.pluginOfferings ? { ok: false, error: "offering unannounced" } : { ok: true, pluginCids };
-      expect(await passesOf(bootForRecipe(from, refusing, FORGE))).toEqual([]);
+      expect(await passesOf(bootForRecipe(from, refusing, FORGE))).toEqual(["sections"]);
       expect(warned.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("forge") && line.includes("offering unannounced"))).toHaveLength(1);
       await expect(bootForRecipe(from, undefined, FORGE)(async () => [])).rejects.toThrow(/face-engine-unbootable/);
     } finally { warned.mockRestore(); }

@@ -113,6 +113,8 @@ export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
   // a typed page cuts its sections at the check mark, as a carrier does when it arrives
   "modules/save-cuts-sections",
   "modules/save-keeps-its-body",
+  // a page of another wiki stands in neither half of is[system]
+  "modules/is-system",
   // one name everywhere: the name a page goes by as one string, and the link that draws it where an author gave no words
   "filters/lar-name", "widgets/name-link",
   // three link states: the link asks one hook where its target rests (the house answers it, modules/link-rests)

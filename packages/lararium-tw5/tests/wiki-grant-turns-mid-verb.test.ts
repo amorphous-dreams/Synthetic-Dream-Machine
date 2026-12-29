@@ -15,6 +15,9 @@
  *   T11 a verb that broke after its write landed and its face turned answers `partial`, with what landed and why the rest did not
  *   T14 a hearing a later pour moved past stays as that pour left it, though the first pour's face turned
  *   T15 a carrier put into a bag lands whole or not at all
+ *   T17 what this wiki does not hold, a call asks the vessel for by its own name: the vessel's answer or refusal comes home whole, the herm's
+ *       cards cross once until they move, and with no road out the verb refuses where it stands
+ *   T16 a whole call runs each verb this wiki serves: it lands under the grant, meets the same walls, and refuses once its face turned
  */
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
@@ -25,18 +28,21 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { mkWikiPlaceVerb } from "@lararium/mesh/island-protocol";
-import { answerWikiIslandAsks, repoReach, seatRepoReach } from "@lararium/mesh/repo-wear";
+import { answerWikiIslandAsks, repoReach, seatCallRoad, seatRepoReach } from "@lararium/mesh/repo-wear";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { seedDrained } from "../src/island-recipe.js";
 import type { IslandContext } from "../src/island-context.js";
+import { callPackOf } from "../src/modules/call.js";
 import { watchBookOf, type WatchWiki } from "../src/modules/watch.js";
 import { EWER_ACT, EWER_MARKS } from "../src/tiddler-verbs.js";
 import { makeWikiBehavior } from "../src/wiki-behavior.js";
 import { groundOfRecipe, wikiGrantOf } from "../src/wiki-grant.js";
+import { CALL_CANON, restCarrier } from "./door-rig.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
-import { wikiSkip, skipNote } from "./test-wiki.js";
+import { houseCarrier, wikiSkip, skipNote } from "./test-wiki.js";
 
 const SLUG = "turning", WORKING = wikiSlotUri(SLUG, "working");
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -88,8 +94,8 @@ async function rig() {
   const grant = () => wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: SLUG }), place: { key: "place-key", cap: async () => ({ ok: false }) },
     face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), worn: { ordinal: 1, presenter: "asker", group: "group-a" } } });
   let seq = 0;
-  const place = async (verb: string, args: Record<string, unknown>, requestId = `ask-${++seq}`): Promise<Record<string, unknown>> => {
-    const held = await grant();
+  const place = async (verb: string, args: Record<string, unknown>, requestId = `ask-${++seq}`, ask?: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    const held = { ...await grant(), ...(ask ? { ask: { act: { action: verb, requestId }, ...ask } as never } : {}) };
     return new Promise((resolve, reject) => {
       answers.set(requestId, (msg) => (msg.error === undefined ? resolve(msg.result!) : reject(Object.assign(new Error(msg.error), { reason: msg.refusal }))));
       behavior.onSignal!("wiki:place-verb", mkWikiPlaceVerb({ requestId, verb, args: { recipe: SLUG, ...args }, requestedBy: "test", grant: held }), ctx);
@@ -100,7 +106,7 @@ async function rig() {
   const wiki = engine.$tw.wiki as unknown as WatchWiki;
   /** The vessel's word that the reach turned, heard by the island at once. */
   const hearTurn = () => { const under = repoReach(repo, "asker")!; turn(); behavior.onSignal!("wiki:grant-answer", { type: "wiki:grant-answer", requestId: "turned", under, standing: "stale" }, ctx); };
-  return { on, place, turn, hearTurn, wiki, store, adaptor, engine, behavior, ctx, book: watchBookOf(wiki), held: () => Object.keys(working.doc()!.tiddlers) };
+  return { repo, on, composite, place, turn, hearTurn, wiki, store, adaptor, engine, behavior, ctx, book: watchBookOf(wiki), held: () => Object.keys(working.doc()!.tiddlers) };
 }
 const heldStill = Symbol("still held");
 const soon = async <T>(run: Promise<T>): Promise<T | typeof heldStill> => Promise.race<T | typeof heldStill>([run, turns(200).then((): typeof heldStill => heldStill)]);
@@ -302,5 +308,51 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
       expect(await refusalOf(r.place(verb, { title: "Walled", to: "lar:///ha.ka.ba/walled", text: "x", ...args })), `${verb} ${JSON.stringify(args)}`).toBe(reason);
     }
     expect(r.wiki.getTiddler("Walled")).toBeUndefined();
+  });
+
+  test("T16 RED: a whole call writes, reads and deletes in this wiki under its grant, and lands nothing past it", async () => {
+    const r = await rig(), call = (verb: string, params: Record<string, unknown>) => r.place("call", { verb, params, here: SLUG });
+    for (const title of CALL_CANON) await restCarrier({ engine: r.engine, composite: r.composite, wiki: r.engine.wiki }, WORKING, title, houseCarrier(title));
+    const put = await call("put", { title: "Spoken", text: "by a call" });
+    expect(put).toMatchObject({ decision: "put" });
+    expect(await call("get", { title: "Spoken" })).toMatchObject({ tiddler: { fields: { text: "by a call" } } });
+    expect(await call("delete", { title: "Spoken", base: put["hash"], way: "kapae" })).toMatchObject({ decision: "removed" });
+    expect(await refusalOf(call("put", { title: "Walled", text: "x", bag: "catalog", because: "custody" }))).toBe("catalog-read-only");
+    r.on.vouched = r.turn;
+    expect(await refusalOf(call("put", { title: "Late", text: "x" }))).toBe("wiki-grant-stale");
+    expect(r.held()).not.toContain("Late");
+  });
+
+  test("T17 RED: a call asks the vessel by its own name for what this wiki does not hold, and the answer comes home into it", async () => {
+    const r = await rig(), asks: { call: string; verb: string; args: Record<string, unknown> }[] = [];
+    for (const title of CALL_CANON) await restCarrier({ engine: r.engine, composite: r.composite, wiki: r.engine.wiki }, WORKING, title, houseCarrier(title));
+    const call = (verb: string, params: Record<string, unknown>, name: string | null = "running", here = SLUG) => r.place("call", { verb, params, here }, undefined, name === null ? undefined : { call: name });
+    // CONTROL: no road leads out of the vessel yet, and a grant that names no call never asks for one.
+    expect(await refusalOf(call("get", { title: "Page" }, "running", "garden"))).toBe("call-needs-daemon");
+    const pack = callPackOf(r.engine.$tw.wiki as never);
+    const unseat = seatCallRoad(r.repo, async (ask) => {
+      asks.push(ask as never);
+      if (ask.verb === "wiki-carriers") return ask.args["as"] === pack.as ? { as: pack.as } : { pack };
+      if (ask.args["title"] === "Shut") throw new VerbRefusal("call-closed", "call-closed: that call ended");
+      return { tiddler: { fields: { title: ask.args["title"], text: "from the garden" } }, titles: [], total: 0 };
+    });
+    expect(await refusalOf(call("get", { title: "Page" }, null, "garden"))).toBe("wiki-not-anchored");
+    expect(asks).toEqual([]);
+
+    expect(await call("get", { title: "Page" }, "running", "garden")).toMatchObject({ tiddler: { fields: { text: "from the garden" } } });
+    expect(asks.filter(({ verb }) => verb === "tiddler-get").at(-1)).toMatchObject({ call: "running", args: { title: "Page", recipe: "garden" } });
+    // This wiki's own page asks nobody for its words.
+    await r.place("tiddler-put", { title: "Mine", text: "kept here" });
+    const before = asks.filter(({ verb }) => verb !== "wiki-carriers").length;
+    expect(await call("get", { title: "Mine" })).toMatchObject({ tiddler: { fields: { text: "kept here" } } });
+    expect(asks.filter(({ verb }) => verb !== "wiki-carriers")).toHaveLength(before);
+    // The herm's cards crossed whole once; every later call names the hash it holds.
+    const packs = asks.filter(({ verb }) => verb === "wiki-carriers");
+    expect(packs.length).toBeGreaterThan(1);
+    expect(packs.map(({ args }) => args["as"] ?? null)).toEqual([null, ...packs.slice(1).map(() => pack.as)]);
+
+    expect(await refusalOf(call("get", { title: "Shut" }, "running", "garden"))).toBe("call-closed");
+    unseat();
+    expect(await refusalOf(call("get", { title: "Page" }, "running", "garden"))).toBe("call-needs-daemon");
   });
 });

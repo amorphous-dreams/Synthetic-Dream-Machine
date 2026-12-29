@@ -19,11 +19,14 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { WorkingLayerRefusal } from "@lararium/mesh/working-layer";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { recipeUri } from "@lararium/mesh/lar-uris";
+import { isEndedShare } from "@lararium/mesh/left-wiki";
+import { ownEntry } from "@lararium/mesh/stored-value";
 import type { HiveDoor } from "./hive-port.js";
 import { madeItsOwn } from "./share-apply.js";
 
-/** One layer as a face holds it. `owner` names the circle that shared it; the face's own layer carries none. */
-export interface HeldLayer { readonly url: string; readonly owner: string | null; readonly writes: boolean }
+/** One layer as a face holds it. `owner` names the circle that shared it; the face's own layer carries none, and says `ended` where the wiki came by a share that ended. */
+export interface HeldLayer { readonly url: string; readonly owner: string | null; readonly writes: boolean; readonly ended?: true }
 export interface LayerStanding { readonly stands: HeldLayer; readonly aside: readonly HeldLayer[] }
 
 export interface LayerStandingPorts {
@@ -51,7 +54,7 @@ export async function sharedLayers({ hive, catalog }: Pick<LayerStandingPorts, "
 /** Read where a face stands in one wiki. It seats nobody and begins no document; its home learns which handed-over locks to trust. */
 export async function layerStanding({ hive, catalog, own, begun }: LayerStandingPorts, slug: string): Promise<LayerStanding> {
   const shared = await sharedLayers({ hive, catalog }, slug);
-  const mine: HeldLayer = { url: own(slug), owner: null, writes: true };
+  const mine: HeldLayer = { url: own(slug), owner: null, writes: true, ...(isEndedShare(ownEntry(catalog?.tiddlers, recipeUri("catalog", slug))) ? { ended: true } : {}) };
   if (shared.length === 0 || madeItsOwn(catalog ?? undefined, slug) || await begun(mine.url)) return { stands: mine, aside: shared };
   if (shared.length > 1) {
     throw new WorkingLayerRefusal("working-layer-two-realms", `${shared.length} shared layers reach this face under the name "${slug}"; leave one before the wiki opens on another's words`);

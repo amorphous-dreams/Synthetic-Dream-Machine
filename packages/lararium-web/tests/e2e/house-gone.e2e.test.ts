@@ -20,6 +20,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 
 let baseUrl = "";
 const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
@@ -35,22 +36,22 @@ afterAll(async () => { await browser?.close(); house?.kill("SIGTERM"); });
 
 type Note = { readonly tone: "info" | "warn"; readonly text: string };
 type PageHouse = {
-  lares: { page?: { adaptor: { quiescent(): boolean } }; boot: { state(): { notes: { "kept-build"?: Note }; seed: string | null; peerAway: string | null; build: { standing: string | null; waiting: unknown } | null; phases: string[]; ended: unknown } } };
+  lares: { page?: object; boot: { state(): { notes: { "kept-build"?: Note }; seed: string | null; peerAway: string | null; build: { standing: string | null; waiting: unknown } | null; phases: string[]; ended: unknown } } };
   $tw: { wiki: { addTiddler(fields: Record<string, string>): void; getTiddlerText(title: string): string | null; tiddlerExists(title: string): boolean; filterTiddlers(filter: string): string[] } };
 };
 type Walked = Awaited<ReturnType<Awaited<ReturnType<typeof browser.newContext>>["newPage"]>>;
 
 const PEER_ALERT = "$:/temp/lares/alert/page/peer";
 
-/** The stock story painted and the port adaptor seated. */
+/** The stock story painted and the wiki seated. */
 const stands = (page: Walked): Promise<unknown> =>
   page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, { timeout: WAIT });
 const write = (page: Walked, title: string, text: string): Promise<void> =>
   page.evaluate(([t, x]) => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: t!, text: x! }); }, [title, text]);
-/** The page's writes all landed at the vessel: nothing pends and nothing waits its turn. */
+/** The page's writes all landed at the vessel: the page holds none of them alone. */
 const landed = (page: Walked, what: string): Promise<unknown> =>
-  page.waitForFunction(() => (window as unknown as PageHouse).lares.page!.adaptor.quiescent(), undefined, { timeout: 60_000 })
-    .catch(() => { throw new Error(`${what}: the write never landed at the vessel (the adaptor still holds it)`); });
+  pageRested(page)
+    .catch(() => { throw new Error(`${what}: the write never landed at the vessel (this page still holds it alone)`); });
 const textOf = (page: Walked, title: string): Promise<string | null> =>
   page.evaluate((t) => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.tiddlerExists(t) ? wiki.getTiddlerText(t) : null; }, title);
 const peerAlert = (page: Walked): Promise<string | null> =>

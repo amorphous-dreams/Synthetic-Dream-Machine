@@ -65,7 +65,9 @@ Testimony: the door checks; this slot grants nothing.
 \function layer.doc() [<entry>jsonget[automergeUrl]!match[null]] ~[<entry>jsonget[canon]match[floor]then[(canon read through the floor: no live document on this face, which holds no Kahu reach)]] ~[[(no doc)]]
 \function layer.stack() [<entry>jsonget[composition]addprefix[  composition: ]]
 \function layer.differs() [<entry>jsonget[defaultDiffers]match[true]then[ (default differs)]]
-\function layer.kind() [<entry>jsonget[kind]addprefix[ (]addsuffix[)]]
+\function layer.maker() [<entry>jsonget[maker]!match[null]split[]first[8]join[]] ~[[its maker]]
+\function layer.kind() [<entry>jsonget[ended]match[true]then[ (]addsuffix<layer.maker>addsuffix[ ended the share; your own words stay)]] ~[<entry>jsonget[handed]match[true]then[ (shared by ]addsuffix<layer.maker>addsuffix[)]] ~[<entry>jsonget[kind]addprefix[ (]addsuffix[)]]
+\function layer.word() [<entry>jsonget[word]] ~[<entry>jsonget[slug]]
 \function layer.live(key) [<live>jsonget<key>] ~[[?]]
 \function layer.budget() [<live>jsonget[holdBudgetSource]match[herm]then[set by]] ~[<live>jsonget[holdBudgetSource]match[default]then[the default, moved by]] ~[[set in]]
 \function layer.note() [<live>jsonget[holdBudgetNote]addprefix[ (]addsuffix[)]]
@@ -82,7 +84,7 @@ Testimony: the door checks; this slot grants nothing.
 <$list filter="[<answer>jsonextract[catalog]]" variable="catalog"><$let live={{{ [<answer>jsonextract[activation]] }}} grains={{{ [<answer>jsonextract[residency]] }}}>
 <$lar.line text=```wikis (${ [<catalog>jsonindexes[wikis]count[]] }$):```/>
 <$list filter="[<catalog>jsonindexes[wikis]]" variable="at"><$let entry={{{ [<catalog>jsonextract[wikis],<at>] }}}>
-<$lar.line text=```  ${ [function[layer.of],[slug]] }$${ [<layer.kind>] }$ ${ [function[layer.of],[uri]] }$${ [<layer.stack>] }$${ [<layer.differs>] }$```/>
+<$lar.line text=```  ${ [<layer.word>] }$${ [<layer.kind>] }$ ${ [function[layer.of],[uri]] }$${ [<layer.stack>] }$${ [<layer.differs>] }$```/>
 <$lar.line text=```    ↳ ${ [<layer.doc>] }$```/>
 </$let></$list>
 <$lar.line text=```wela wikis (${ [<live>jsonindexes[active]count[]] }$/${ [function[layer.live],[activationCap]] }$; 📌 held, exempt from cooling; each other wiki cools to anu when idle):```/>
@@ -159,6 +161,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nCc92nwJfVQQOegal5tYEMe_3cgOnAaotX6Dbt0JvbQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-kQzdOXHOU0S04aBzMa4T_xbhAVpNo_dWOZQ_IhMah0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

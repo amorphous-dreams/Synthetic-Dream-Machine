@@ -39,9 +39,9 @@ describe("the cap-event variant a ceremony writes", () => {
     // `put` is first-writer-wins by content hash, so a hand-rolled entry written before the ingest masks the
     // variant the handler would have stamped. A ceremony hands the whole bundle to `absorbCapEvents`, which ingests, settles
     // the handler's writes, and only then backstops what keyhive refused. The daemon hands its bundle to the face's own hive.
-    for (const f of ["ceremony-core.ts", "operator-daemon-behavior.ts"]) expect(SRC(f), `${f} stamps a cap-event variant by hand`).not.toContain("CAP_EVENT_VARIANT_UNKNOWN");
+    for (const f of ["ceremony-core.ts", "operator-daemon-behavior.ts", "face-bindings.ts"]) expect(SRC(f), `${f} stamps a cap-event variant by hand`).not.toContain("CAP_EVENT_VARIANT_UNKNOWN");
     expect(SRC("ceremony-core.ts")).toContain("absorbCapEvents(");
-    expect(SRC("operator-daemon-behavior.ts")).toContain("await hive.hear(record.capEvents.map(base64ToBytes))");
+    expect(SRC("face-bindings.ts")).toContain("await hive.hear(record.capEvents.map(base64ToBytes))");
   });
 
   test("CONTROL — the sentinel still reaches a record (the field is a presence gate the store reads back)", () => {

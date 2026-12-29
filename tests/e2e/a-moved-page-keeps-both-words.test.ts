@@ -155,7 +155,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     say("h0 reads the page", visited);
     const asked = await bound("the visitor filters drafts", lar.cli(["get", "title=engineer:lar:///", "filter=[has[draft.of]]", "fields=title,text", "all=true", "json=false"]), 90_000);
     say("h0 filters the engineer's drafts", asked);
-    expect(said(asked), "the visit names the layers it never opened").toMatch(/unsearched: .*draft/);
+    expect(said(asked), "the visit names the layers it never opened").toMatch(/unsearched: .*temp/);
     const names = /"(Draft of [^"]+)"/.exec(said(second))?.[1];
     expect(names, `the save names the draft: ${said(second)}`).toBeDefined();
     expect(said(second)).toMatch(/(your text reads live, and steward's|steward's text reads live, and yours) rests whole as the draft .*engineer alone opens/);

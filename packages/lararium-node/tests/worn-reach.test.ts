@@ -4,6 +4,8 @@
  */
 import { describe, expect, test } from "vitest";
 import { bindsAlone, wornReachOf } from "../src/worn-reach.js";
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
+import { FACE_LANE_CHORES } from "../src/chore-face.js";
 
 const call = (verb: string, params: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => wornReachOf("call", { verb, params, ...more });
 
@@ -33,6 +35,14 @@ describe("the reach of a call that names no face", () => {
     expect(at("put", { title: "elyncia:lar://forge/ha.ka.ba/x" })).toBe("seat");
     expect([wornReachOf("init-wiki", { slug: "forge" }, carries), wornReachOf("init-wiki", { slug: "kahu" }, carries), wornReachOf("retire-wiki", { slug: "forge" }, carries), wornReachOf("retire-wiki", { slug: "kahu" }, carries)]).toEqual(["own", "seat", "own", "seat"]);
     for (const verb of ["list-wikis", "share-list", "share-set", "share-apply"]) expect(wornReachOf(verb, {}, carries), verb).toBe("own");
+  });
+  test("a guest leaves a wiki on its own lane, by the bare act and by every spelling of its card", () => {
+    expect([wornReachOf("leave-wiki", { slug: "garden" }), FACE_LANE_CHORES.has(callInnerVerbOf("leave-wiki", {}))]).toEqual(["own", true]);
+    for (const word of ["wiki leave", "lares wiki leave", "lar:///engine.wiki.leaves", "engine.wiki.leaves"]) {
+      expect(call(word, { slug: "garden" }), word).toBe("own");
+      expect(FACE_LANE_CHORES.has(callInnerVerbOf("call", { verb: word })), word).toBe(true);
+    }
+    expect(call("wiki hold", { slug: "garden" })).toBe("seat");
   });
   test("an unknown word takes the seat, and a bind of that word runs nothing", () => {
     expect(call("wiki seat", { name: "x" })).toBe("seat");

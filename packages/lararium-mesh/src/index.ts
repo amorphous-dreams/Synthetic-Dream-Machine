@@ -209,7 +209,7 @@ export * from "./chore-ask.js";
 export * from "./lar-event-bus.js";
 export * from "./social-tiddlers.js";
 export * from "./automerge-doc-store.js";
-export { onRepoReach, answerWikiIslandAsks, hearRepoReach, repoReach, seatRepoReach, turnRepoReach } from "./repo-wear.js";
+export { onRepoReach, seatCallRoad, type CallRoad, answerWikiIslandAsks, hearRepoReach, repoReach, seatRepoReach, turnRepoReach } from "./repo-wear.js";
 export * from "./parallel-drafts.js";
 export * from "./lar-vessel.js";
 export * from "./lararium-vessel.js";
@@ -220,7 +220,8 @@ export {
 } from "./persona-group-ring.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export { nameFor, shortKey, type NameAsk } from "./name-for.js";
-export { handedSlugOf, handedWikiOf, handedWikisOf, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
+export { handedSlugOf, handedWikiOf, handedWikisOf, wasHanded, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
+export { handedSlugsMeant, hasLeftWiki, isEndedShare, leftWikiOf, leftWikiRecord, leftWikisOf, leftWikiUri, type LeftBy, type LeftWiki } from "./left-wiki.js";
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";
 export { PULAMA_BOARD, boardLinesOf, boardText, leiBoardLines, leiBoardVerb, leiKey, type LeiBoardLine, type LeiGiver, type LeiShowLine } from "./pulama-board.js";

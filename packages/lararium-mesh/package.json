@@ -904,6 +904,10 @@
       "import": "./dist/handed-wiki.js",
       "types": "./dist/handed-wiki.d.ts"
     },
+    "./left-wiki": {
+      "import": "./dist/left-wiki.js",
+      "types": "./dist/left-wiki.d.ts"
+    },
     "./name-for": {
       "import": "./dist/name-for.js",
       "types": "./dist/name-for.d.ts"

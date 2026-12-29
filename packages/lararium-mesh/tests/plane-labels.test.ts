@@ -45,7 +45,7 @@ describe("★ one constant names every plane ★", () => {
       daemon: "daemon-plane", crossroads: "crossroads-plane", catalog: "catalog-plane",
       persona: "persona-plane", circles: "circles-plane", identities: "identities-plane",
       sessions: "sessions-plane", intents: "intents-plane", floor: "floor",
-      personal: "personal-slot", working: "working-slot", draft: "draft-slot", temp: "temp-slot",
+      personal: "personal-slot", working: "working-slot", temp: "temp-slot",
       lararium: "lararium",
     });
     expect(planeLabelOf("circles", "kin")).toBe("circles-plane-kin");

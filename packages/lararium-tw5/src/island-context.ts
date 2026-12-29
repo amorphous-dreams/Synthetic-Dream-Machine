@@ -124,8 +124,7 @@ export interface IslandContext {
    */
   resolveByCid?: (cid: string) => Promise<Uint8Array | null>;
   /**
-   * The boot set this island's engine stood up from: the engine blob's CID and each plugin blob's CID, in boot order. A port that
-   * opens with `boot` receives these same bytes (`port:boot`), so a projection's engine boots from what this one booted from.
+   * The boot set this island's engine stood up from: the engine blob's CID and each plugin blob's CID, in boot order. An engine a face stands of its own boots from these same bytes.
    */
   bootSet?: { readonly engineCid: string; readonly pluginCids: readonly string[] };
   /** The island's half of the vessel's receipt capability: a save act's result and the coherence fold wait on it. Absent where no vessel issues one. */

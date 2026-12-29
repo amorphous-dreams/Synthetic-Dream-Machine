@@ -234,12 +234,14 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       if (floorDoc || !mint) return floorDoc;
       throw new WorkingSlotRefusal("no-face", `"${slug}" rests its working layer under a face, and this vessel wears none`);
     }
-    const { url } = await args.workingLayer(slug);
+    const { url, owner } = await args.workingLayer(slug);
     if (!mint && !stood.has(url) && !((await args.workingLayerRests?.(url)) ?? true)) return null;
     // THE NAMING LEADS THE FIRST BYTE: the vessel's map names this document under the face's working bag before it materializes.
     args.announceWorking?.(slug, url);
     if (args.workingLayerDoc && !stood.has(url)) {
-      await args.faceHome?.begins(documentIdOfUrl(url) ?? url);
+      // A layer another face shared belongs to that face's home. A guest that named its own would take the maker's words on one vessel
+      // through the guest's hive, and once the guest's seat ended nothing would seal them.
+      if (owner === null) await args.faceHome?.begins(documentIdOfUrl(url) ?? url);
       const handle = await args.workingLayerDoc(url, slug);
       await args.repo.flush([handle.documentId]);
       stood.add(url);
@@ -259,8 +261,11 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     return binding(fingerprint, recipeTrace);
   };
 
-  /** A seated face's write layer: `working`, and `personal` where the working layer it stands in only lets it read. */
-  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => (await args.workingLayer!(slug)).writes ? "working" : "personal";
+  /**
+   * A seated face's write layer: `working`, and `personal` where the working layer it stands in only lets it read. A wiki whose share
+   * ended goes on in `personal`, so a share that stands again lies under those words and never steps aside for them.
+   */
+  const seatedWriteSlot = async (slug: string): Promise<"working" | "personal"> => { const { writes, ended } = await args.workingLayer!(slug); return writes && !ended ? "working" : "personal"; };
 
   const traceOf = async (slug: string): Promise<{ fingerprint: string; recipeTrace: RecipeTrace }> => {
     const known = mounted.get(slug);

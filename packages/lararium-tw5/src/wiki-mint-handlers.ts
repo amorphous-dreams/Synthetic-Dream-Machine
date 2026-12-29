@@ -7,6 +7,8 @@ import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { isFacePrivateSlug } from "@lararium/mesh/working-layer";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { ownEntry } from "@lararium/mesh/stored-value";
+import { handedWikiOf, wasHanded } from "@lararium/mesh/handed-wiki";
+import { handedSlugsMeant } from "@lararium/mesh/left-wiki";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
 import { refuseCatalogReserved } from "./catalog-wiki.js";
@@ -163,6 +165,10 @@ export class WikiRetireRefusal extends Error {
 const totalOf = (c: WikiShellCounts): number => c.working + c.personal;
 const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.working === b.working && a.personal === b.personal && a.effects === b.effects;
 
+/** A guest retires nothing, and the refusal names what it may do instead. */
+const guestRefusal = (slug: string, word: string): WikiRetireRefusal => new WikiRetireRefusal("not-the-owner",
+  `"${slug}" came to this face because another face shared it, and its maker alone retires it; nothing moved here. \`lares wiki leave ${word}\` takes it off this face's list and keeps this face's own words`);
+
 /**
  * RETIRE A WIKI SHELL (`lares wiki retire <slug>`, the owner face's hand, never the AI seat): unmint what one face's
  * `init-wiki` laid over a slug, so the slug mints again cleanly under the face that should hold it.
@@ -172,8 +178,8 @@ const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.workin
  * (a synced summons) refuse `retire-needs-hand`.
  *
  * THE OWNER RETIRES, AND THE FACE'S OWN CATALOG SAYS WHO OWNS. The worn face owns the shell where its own catalog half names the
- * wiki's canon bag or its recipe. A wiki this face holds only as a layer another face shared with it (`sharedWikiStores`), or one
- * that rests on the floor's half, refuses `not-the-owner`. A retire reaches the face's own layers alone: a layer another face
+ * wiki's canon bag or its recipe, in an entry no share handed over (`wasHanded`). A wiki this face holds by another face's share,
+ * its entries or its layer alone (`sharedWikiStores`), or one that rests on the floor's half, refuses `not-the-owner`. A retire reaches the face's own layers alone: a layer another face
  * shared under the same name stays as it stands. A shell another face reaches (a circle the face's hive seats on its own working
  * layer, or a share entry naming the slug) refuses `wiki-shared`: the shares leave first.
  *
@@ -224,9 +230,15 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
     const own = (title: string): boolean => Object.hasOwn(half.doc()?.tiddlers ?? {}, title);
     const entries = [canonBag, recipeTitle].filter(own);
 
+    // AN ENTRY A SHARE HANDED OVER names another face's wiki, so its holder retires nothing: not the entry, not a word saved beside it.
+    if (entries.some((title) => wasHanded(ownEntry(half.doc()?.tiddlers, title)))) {
+      throw guestRefusal(slug, handedWikiOf(slug, ownEntry(half.doc()?.tiddlers, recipeTitle))?.word ?? slug);
+    }
     if (entries.length === 0) {
       const sharers = sharedWikiStores(half.doc(), slug).size;
-      if (sharers > 0) throw new WikiRetireRefusal("not-the-owner", `"${slug}" reaches this face as a layer ${sharers === 1 ? "another face" : `${sharers} other faces`} shared; its owner retires it, and this face leaves it by asking the owner to end the share`);
+      if (sharers > 0) throw new WikiRetireRefusal("not-the-owner", `"${slug}" reaches this face as a layer ${sharers === 1 ? "another face" : `${sharers} other faces`} shared; its maker alone retires it; nothing moved here. \`lares wiki leave ${slug}\` takes it off this face's list and keeps this face's own words`);
+      // The word a person types means the handed wiki where this face made none of that word.
+      if (handedSlugsMeant(half.doc(), slug).length > 0) throw guestRefusal(slug, slug);
       if (ownEntry(handle.doc()?.tiddlers, canonBag)) throw new WikiRetireRefusal("not-the-owner", `"${slug}" rests on another half of the catalog (the floor's), not this face's; this face minted no shell of it`);
       throw new WikiRetireRefusal("no-such-wiki", `this face holds no shell of "${slug}": its catalog names no canon bag and no recipe of it`);
     }
