@@ -64,6 +64,15 @@ export function wikiLeavesOf(root: string, face: string | null): WikiLeaf[] {
   return out;
 }
 
+/** Every wiki folder the house holds, whichever face wears: each face's own, its daemon wiki's among them, and each realm's. */
+export function everyWikiLeafOf(root: string): WikiLeaf[] {
+  const faces = join(root, FACES_PROJECTION_DIR);
+  return [
+    ...names(faces).filter((pet) => faceSegmentRefusal(pet) === null && isDir(join(faces, pet))).flatMap((pet) => leavesOf("face", pet, join(faces, pet))),
+    ...wikiLeavesOf(root, null),
+  ].filter((leaf) => leaf.malformed !== true);
+}
+
 /**
  * THE BAG LEAVES A POUR READS under the house root `root`: each `realms/<pet>/bags/<slug>/`, a realm wiki's canon as the realm
  * holds it on disk, realm by realm. Each pours into its wiki's canon bag where the vessel grants that realm's `bags/` shelf the

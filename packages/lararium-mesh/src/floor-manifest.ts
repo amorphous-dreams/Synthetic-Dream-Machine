@@ -485,21 +485,24 @@ const PLACED: ReadonlySet<string> = new Set([...SYSTEM_CANON_SLUGS, TW5_DOCS_SLU
  */
 export function floorBagsFor(floor: Pick<ResolvedFloor, "bags">, wikiSlug: string): FloorBag[] {
   return Object.keys(floor.bags).sort()
-    .filter((slug) => !PLACED.has(slug) || floorAdmits(wikiSlug, bagUri(slug)))
+    .filter((slug) => laidOn(wikiSlug, slug))
     .map((slug) => floor.bags[slug]!);
 }
 
+/** Does `wikiSlug`'s floor lay the bag `slug`? */
+const laidOn = (wikiSlug: string, slug: string): boolean => !PLACED.has(slug) || floorAdmits(wikiSlug, bagUri(slug));
+
 /**
- * WHAT A FLOOR NAMED, BY TITLE, with no page opened: the envelope CID each index of `manifestCid` gives a title, null where that floor
- * carries none. Null whole where the manifest or an index rests in no CAS this shore reaches: nobody can say what that floor held.
+ * WHAT A FLOOR NAMED FOR ONE WIKI, BY TITLE, with no page opened: the envelope CID `manifestCid` gives a title in the bags `wikiSlug`
+ * lays (`floorBagsFor`), null where they carry none. Null whole where the manifest or an index rests in no CAS this shore reaches: nobody can say what that floor held.
  */
-export async function floorCidsAt(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<((title: string) => string | null) | null> {
+export async function floorCidsAt(manifestCid: string, wikiSlug: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<((title: string) => string | null) | null> {
   const bytes = await resolveByCid(manifestCid);
   if (!bytes || sha256HexBytesSync(bytes) !== manifestCid) return null;
   const opened = readFloorManifest(bytes);
   if ("refusal" in opened) return null;
   const indexes: FloorIndex[] = [];
-  for (const slug of floorSlugs(opened.manifest)) {
+  for (const slug of floorSlugs(opened.manifest).filter((one) => laidOn(wikiSlug, one))) {
     const cid = opened.manifest.records[slug]!, held = await resolveByCid(cid);
     const read = held ? readFloorIndex(held, cid) : null;
     if (!read || "refusal" in read) return null;
