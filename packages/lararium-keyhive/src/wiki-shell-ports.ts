@@ -28,7 +28,7 @@ import {
   type CarriedEffectRecord,
 } from "@lararium/mesh/shell-leaving-record";
 import { isHouseEffectRecordOf } from "@lararium/mesh/effect-record";
-import { plainRecord, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
+import { plainRecord, storedDeleted, type StoredLarRecord, ownEntry } from "@lararium/mesh/stored-value";
 import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri, wikiSlotUri, defaultWritableSlot, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -134,7 +134,7 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
       const doc = await home();
       if (!doc) throw new RetiredShellCarryRefusal("retire-carry-unlanded", "the face's own daemon wiki working layer rests in no document here");
       const title = retiredShellUri(slug);
-      const read = (): LarTiddlerRecord | null => { const r = doc.doc()?.tiddlers[title]; return r === undefined || storedDeleted(r as never) ? null : plainRecord(r as StoredLarRecord); };
+      const read = (): LarTiddlerRecord | null => { const r = ownEntry(doc.doc()?.tiddlers, title); return r === undefined || storedDeleted(r as never) ? null : plainRecord(r as StoredLarRecord); };
       const standing = read();
       // A copy the house re-ingested off disk carries no writer's stamp; its body, read whole, stays in the union and takes the
       // stamp as the carry writes. An entry whose body does not parse whole refuses: the carry never writes over what it cannot read.

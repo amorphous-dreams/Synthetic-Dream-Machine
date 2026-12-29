@@ -73,10 +73,10 @@ describe.skipIf(wikiSkip)(`an ahu slot names which nothing it holds${skipNote}`,
   });
 
   test("TYPED · each mark says its section's name, on an addressed page and on one with a plain title", () => {
-    for (const [page, inner] of [["lar:///test/named", "#/one/two"], ["Band page", "#/two"]] as const) {
+    for (const page of ["lar:///test/named", "Band page"]) {
       e.setTiddler({ title: page, text: "<<~ ahu slot=`#/one`>>\n\nWords.\n\n<<~ ahu slot=`#/two`>>\n\nInner.\n\n<<~/ahu>>\n\n<<~/ahu>>\n" });
       const html = renderWikitext(e, `<$tiddler tiddler="${page}"><$transclude $tiddler="${page}" $mode="block"/></$tiddler>`, PARENT);
-      expect([...html.matchAll(/class="[^"]*lar-mark-word[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]), page).toEqual(["#/one", inner]);
+      expect([...html.matchAll(/class="[^"]*lar-mark-word[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]), page).toEqual(["#/one", "#/one/two"]);
     }
   });
 

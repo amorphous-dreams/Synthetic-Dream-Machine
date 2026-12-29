@@ -35,8 +35,16 @@ describe.skipIf(wikiSkip)(`names draw from the private book${skipNote}`, () => {
     wiki.addTiddler({ title: "Draft", "draft.of": "Page", "draft.title": "Page", "lar-conflict-actor": "actor", modifier: key });
     const badge = wiki.renderText("text/plain", "text/vnd.tiddlywiki", `${globals}\n${body("parallel-drafts-badge")}`, { variables: { currentTiddler: "Page" } });
     expect(badge).toContain("Pal");
+    wiki.addTiddler({ title: "$:/status/UserName", text: key });
     const draftTitle = wiki.renderText("text/plain", "text/vnd.tiddlywiki", body("draft-attribution"), { variables: { "draft-title": "Page" } }).trim();
-    expect(draftTitle).toBe("Draft of 'Page'");
+    expect(draftTitle).toBe(`Draft of 'Page' by ${key}`);
+  });
+  test("a typed name finds its key: a shared name answers both, an unknown one nothing", async () => {
+    const wiki = (await rig()).wiki as any;
+    wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/functions/who", tags: "$:/tags/Global", text: body("who") });
+    for (const [key, name] of [["bf7c7adfb525", "Tita"], ["81b0e2c8ae58", "Sam"], ["140ae733af31", "Sam"]]) wiki.addTiddler({ title: prefix + key, text: name });
+    const keys = (name: string) => wiki.renderText("text/plain", "text/vnd.tiddlywiki", `${body("who")}\n<$text text={{{ [lar.who.keys<name>join[ ]] }}}/>`, { variables: { name } }).trim().split(" ").sort();
+    expect([keys("Tita"), keys("Sam"), keys("bf7c7adfb525"), keys("nobody")]).toEqual([["bf7c7adfb525"], ["140ae733af31", "81b0e2c8ae58"], ["bf7c7adfb525"], [""]]);
   });
   test("the naming button creates a book entry and opens its editor", async () => {
     const house = await rig({ as: "names-button", personal: true, shore: true });

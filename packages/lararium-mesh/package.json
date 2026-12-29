@@ -368,6 +368,10 @@
       "import": "./dist/document-backend.js",
       "types": "./dist/document-backend.d.ts"
     },
+    "./moving-port": {
+      "import": "./dist/moving-port.js",
+      "types": "./dist/moving-port.d.ts"
+    },
     "./backend-port": {
       "import": "./dist/backend-port.js",
       "types": "./dist/backend-port.d.ts"

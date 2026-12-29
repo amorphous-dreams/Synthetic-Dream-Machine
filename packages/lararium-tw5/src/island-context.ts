@@ -59,6 +59,8 @@ export interface IslandContext {
   owedTitles?: () => string[];
   /** Hear each write rest or refuse; answers the hand that stops hearing. Stands beside `owedTitles`. */
   onRested?: (hear: () => void) => () => void;
+  /** Wait until these titles rest or a store refuses one; neither answer rejects. */
+  titlesRested?: (titles: readonly string[]) => Promise<unknown>;
   /**
    * The island-side Automerge Repo. Island behaviors that mint docs (e.g. the
    * daemon island's personal/working binding resolver) create them here; the docs
