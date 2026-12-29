@@ -128,11 +128,22 @@ export async function signEdgeKapae(
 }
 
 /**
- * The key one act rides under — edge, HAND, GESTURE and act CID together, so a raise and a lower written from
- * one frontier land on distinct keys and both survive a merge. The fold adjudicates; the write never does.
+ * The place one act rides under — edge, HAND, GESTURE and act CID together, so a raise and a lower written from
+ * one frontier land apart and both survive a merge. The fold adjudicates; the write never does. Each signature of
+ * the act rests under its own key beneath it (`edgeKapaeKeys`).
  */
-export function edgeKapaeKey(a: Pick<EdgeKapae, "edgeId" | "hand" | "raised" | "actCid">): string {
-  return `${EDGE_KAPAE_PREFIX}${a.edgeId}/${a.hand}/${a.raised ? "raised" : "lowered"}/${a.actCid}`;
+export function edgeKapaePlace(a: Pick<EdgeKapae, "edgeId" | "hand" | "raised" | "actCid">): string {
+  return `${EDGE_KAPAE_PREFIX}${a.edgeId}/${a.hand}/${a.raised ? "raised" : "lowered"}/${a.actCid}/`;
+}
+
+/** One signature's name beneath its act: the signer and the signature's own digest, so a false signature under a true signer's
+ *  name lands beside the true one and never over it. */
+const signatureName = (s: QuorumSignature): string =>
+  `${encodeURIComponent(s.signer.toLowerCase())}/${sha256HexBytesSync(new TextEncoder().encode(s.sig.toLowerCase()))}`;
+
+/** The keys an act rests under on a board, one per signature it carries. */
+export function edgeKapaeKeys(act: EdgeKapae): string[] {
+  return act.signatures.map((s) => `${edgeKapaePlace(act)}${signatureName(s)}`);
 }
 
 /** Distinct signature records, by signer AND bytes: a bad signature under a seat's name never displaces a good one. */
@@ -211,13 +222,22 @@ function quorumOf(bytes: Uint8Array, signatures: readonly QuorumSignature[], ros
   return verified.length >= roster.threshold ? verified : null;
 }
 
-/** Land an act on a board draft, joining its signatures to any the board already holds for the same act.
- *  Call INSIDE a `handle.change()` callback. */
+/**
+ * Land signed words on a board draft, one tiddler per signature, so two signer sets written apart both survive a merge and the
+ * reader gathers them. A signature that already stands writes nothing.
+ */
+function writeSignatures<A extends { readonly signatures: readonly QuorumSignature[] }>(draft: LarDoc, signed: A, place: string, authority: string): void {
+  for (const s of gatherSignatures([], signed.signatures)) {
+    const key = `${place}${signatureName(s)}`, text = new TextDecoder().decode(canonicalJsonBytes({ ...signed, signatures: [s] }));
+    const standing = ownEntry(draft.tiddlers, key);
+    if (standing !== undefined && tiddlerText(standing) === text) continue;
+    draft.tiddlers[key] = storedLarRecord(key, { text }, authority);
+  }
+}
+
+/** Land an act on a board draft beside any signature the board already holds for it. Call INSIDE a `handle.change()` callback. */
 export function writeEdgeKapae(draft: LarDoc, act: EdgeKapae): void {
-  const key = edgeKapaeKey(act);
-  const standing = edgeKapaeActsFromRecords(ownEntry(draft.tiddlers, key) !== undefined ? [ownEntry(draft.tiddlers, key)!] : []);
-  const [merged] = mergeEdgeActs([...standing.filter((a) => a.actCid === act.actCid), act]);
-  draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(merged) }, act.epochCid ?? act.hand);
+  writeSignatures(draft, act, edgeKapaePlace(act), act.epochCid ?? act.hand);
 }
 
 function coerceSignatures(v: unknown): QuorumSignature[] | null {
@@ -280,9 +300,9 @@ export function edgeKapaeActsFromJson(values: Iterable<unknown>): EdgeKapae[] {
   return out;
 }
 
-/** Every well-formed act a document carries. Shape only. */
+/** Every well-formed act a document carries, one per id with the signatures of all its keys gathered. Unjudged: the count verifies. */
 export function edgeKapaeActsFromBoard(doc: LarDoc | undefined | null): EdgeKapae[] {
-  return edgeKapaeActsFromRecords(Object.values(doc?.tiddlers ?? {}));
+  return mergeEdgeActs(edgeKapaeActsFromRecords(Object.values(doc?.tiddlers ?? {})));
 }
 
 // ── the edge roll anchor ─────────────────────────────────────────────────────────────────────────────────
@@ -363,16 +383,14 @@ export async function edgeRollAnchorCounts(anchor: EdgeRollAnchor, opened: KahuQ
   return quorumOf(edgeRollAnchorBytes(anchor), anchor.signatures, opened) !== null;
 }
 
-export function edgeRollAnchorKey(anchor: EdgeRollAnchor): string {
-  return `${EDGE_ROLL_ANCHOR_PREFIX}${edgeRollAnchorCid(anchor)}`;
+/** The place an anchor's signatures rest under, one key each. */
+export function edgeRollAnchorPlace(anchor: EdgeRollAnchor): string {
+  return `${EDGE_ROLL_ANCHOR_PREFIX}${edgeRollAnchorCid(anchor)}/`;
 }
 
-/** Land an anchor on a board draft. Call INSIDE a `handle.change()` callback. */
+/** Land an anchor on a board draft beside any signature the board already holds for it. Call INSIDE a `handle.change()` callback. */
 export function writeEdgeRollAnchor(draft: LarDoc, anchor: EdgeRollAnchor): void {
-  const key = edgeRollAnchorKey(anchor);
-  const standing = edgeRollAnchorsFromRecords(ownEntry(draft.tiddlers, key) !== undefined ? [ownEntry(draft.tiddlers, key)!] : []);
-  const [merged] = mergeEdgeRollAnchors([...standing.filter((a) => edgeRollAnchorCid(a) === edgeRollAnchorCid(anchor)), anchor]);
-  draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(merged) }, anchor.sealEpochCid);
+  writeSignatures(draft, anchor, edgeRollAnchorPlace(anchor), anchor.sealEpochCid);
 }
 
 /** Every well-formed anchor among some stored records. Shape only. */
@@ -382,9 +400,9 @@ export function edgeRollAnchorsFromRecords(records: Iterable<BoardRecord>): Edge
   return out;
 }
 
-/** Every well-formed anchor a document carries. Shape only. */
+/** Every well-formed anchor a document carries, one per id with the signatures of all its keys gathered. Unjudged. */
 export function edgeRollAnchorsFromBoard(doc: LarDoc | undefined | null): EdgeRollAnchor[] {
-  return edgeRollAnchorsFromRecords(Object.values(doc?.tiddlers ?? {}));
+  return mergeEdgeRollAnchors(edgeRollAnchorsFromRecords(Object.values(doc?.tiddlers ?? {})));
 }
 
 // ── counting: which acts carry authority ─────────────────────────────────────────────────────────────────
@@ -674,11 +692,24 @@ export interface EdgeBoardRead {
  * (kapae#/accretion): a raise deleted from the board still stands here, and rides back in `missing`.
  */
 export async function readEdgeBoard(input: EdgeBoardInput): Promise<EdgeBoardRead> {
-  const boardActs = edgeKapaeActsFromBoard(input.board);
-  const boardAnchors = edgeRollAnchorsFromBoard(input.board);
+  const records = Object.values(input.board?.tiddlers ?? {});
+  const boardActs = edgeKapaeActsFromRecords(records);
+  const boardAnchors = edgeRollAnchorsFromRecords(records);
   const sigKey = (s: QuorumSignature): string => `${s.signer.toLowerCase()}:${s.sig.toLowerCase()}`;
-  const boardActSigs = new Map(mergeEdgeActs(boardActs).map((a) => [a.actCid, new Set(a.signatures.map(sigKey))] as const));
-  const boardAnchorSigs = new Map(mergeEdgeRollAnchors(boardAnchors).map((a) => [edgeRollAnchorCid(a), new Set(a.signatures.map(sigKey))] as const));
+  // EVERY signature the board carries, past the few a merge keeps per signer: a true one that stands behind a flood of false ones
+  // stands, so no reader writes it back at each read.
+  const sigsOf = <A extends { readonly signatures: readonly QuorumSignature[] }>(entries: readonly A[], idOf: (a: A) => string): Map<string, Set<string>> => {
+    const out = new Map<string, Set<string>>();
+    for (const a of entries) {
+      const id = idOf(a), have = out.get(id) ?? new Set<string>();
+      for (const s of a.signatures) have.add(sigKey(s));
+      out.set(id, have);
+    }
+    return out;
+  };
+  // A forged body that wears a true act's id carries no true signature here, whatever it copied.
+  const boardActSigs = sigsOf(boardActs.flatMap((a) => mergeEdgeActs([a])), (a) => a.actCid);
+  const boardAnchorSigs = sigsOf(boardAnchors, edgeRollAnchorCid);
   const lacks = (have: ReadonlySet<string> | undefined, want: readonly QuorumSignature[]): boolean =>
     have === undefined || want.some((s) => !have.has(sigKey(s)));
   const acts = new Map(mergeEdgeActs([...(input.kept?.acts ?? []), ...boardActs]).map((a) => [a.actCid, a] as const));

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { createHash } from "node:crypto";
 import { cidUri } from "@lararium/mesh/lar-uris";
-import { BODY_PREFIX, seatBodies } from "../src/bodies-by-cid.js";
+import { BODY_PREFIX, seatBodies, type BodyDoor } from "../src/bodies-by-cid.js";
 import { seatShore } from "../src/island-recipe.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -19,14 +19,14 @@ const draw = (e: TW5Engine, words: string): string => e.wiki.renderText("text/ht
 afterEach(stopShores);
 
 describe.skipIf(wikiSkip)(`a picture named by its hash${skipNote}`, () => {
-  let e: TW5Engine, shelf: Map<string, Uint8Array>, asked: string[], lazy: string[], off: () => void;
+  let e: TW5Engine, shelf: Map<string, Uint8Array>, asked: string[], lazy: string[], door: BodyDoor;
   beforeEach(async () => {
     e = await bootTestWiki(); shelf = new Map([[CID, PNG]]); asked = []; lazy = [];
-    off = seatBodies(e, async (cid) => { asked.push(cid); return shelf.get(cid) ?? null; });
+    door = seatBodies(e, async (cid) => { asked.push(cid); return shelf.get(cid) ?? null; });
     (e.wiki as unknown as { addEventListener(name: string, fn: (title: string) => void): void }).addEventListener("lazyLoad", (title) => lazy.push(title));
     e.setTiddler(PAGE);
   });
-  afterEach(() => off());
+  afterEach(() => door.stop());
 
   test.each([["<$image source='Harbor' alt='boats'/>"], ["{{Harbor}}"], ["[img[Harbor]]"]])("%s waits by name, then draws, and the page keeps its fields", async (words) => {
     expect(draw(e, words)).toContain("Harbor: this picture waits for its bytes.");
@@ -49,6 +49,17 @@ describe.skipIf(wikiSkip)(`a picture named by its hash${skipNote}`, () => {
     await turns(4);
     shelf.set(CID, PNG);
     draw(e, "{{Harbor}}"); await turns(4);
+    expect(draw(e, "{{Harbor}}")).toContain(DRAWN);
+  });
+
+  test("bytes a page may not show say so by name, and the vessel's word that more came asks again", async () => {
+    door.stop();
+    let answer: Uint8Array | "private" | null = "private";
+    door = seatBodies(e, async () => answer as Uint8Array | null);
+    draw(e, "{{Harbor}}"); await turns(4);
+    expect(draw(e, "{{Harbor}}")).toContain("Harbor: this picture rests private; this page may not show it.");
+    await turns(4);
+    answer = PNG; door.again(); await turns(4);
     expect(draw(e, "{{Harbor}}")).toContain(DRAWN);
   });
 
@@ -79,10 +90,10 @@ describe.skipIf(wikiSkip)(`a picture named by its hash${skipNote}`, () => {
 test("the address stays in its engine: drawing a picture writes no layer's document", async () => {
   const s = await shore({ working: [PAGE] });
   seatShore(s.engine, s.adaptor);
-  const off = seatBodies(s.engine, async () => PNG), calls = s.calls.length, before = s.changes(workingBag);
+  const door = seatBodies(s.engine, async () => PNG), calls = s.calls.length, before = s.changes(workingBag);
   draw(s.engine, "{{Harbor}}"); await turns(6); await s.rest();
   expect(s.wiki.getTiddler(BODY_PREFIX + CID)!.fields["state"]).toBe("here");
   expect(s.calls.slice(calls)).toEqual([]);
   expect(s.changes(workingBag)).toBe(before);
-  off();
+  door.stop();
 });

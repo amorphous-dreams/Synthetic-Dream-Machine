@@ -565,15 +565,25 @@ describe("record port handler", () => {
     await publicPort.close();
   });
 
-  test("port-cas-too-large refuses before hashing; CONTROL: a bounded public body answers", async () => {
+  test("port-cas-parts: a heavy body answers in parts that join whole, and a part no body has refuses; CONTROL: a small body answers at once", async () => {
     const small = new TextEncoder().encode("small");
     const digest = await crypto.subtle.digest("SHA-256", small);
     const cid = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
     const r = await rig({ casTierOf: () => "public" });
-    r.ctx.resolveByCid = async () => new Uint8Array(786_433);
+    const heavy = new Uint8Array(786_433).fill(7);
+    const heavyCid = Buffer.from(await crypto.subtle.digest("SHA-256", heavy)).toString("hex");
+    r.ctx.resolveByCid = async () => heavy;
     await r.send(openMsg());
-    await sendAwait(r, askMsg("cas", { subject: cid }));
-    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "refused", reason: "cas-too-large" });
+    const parts: Buffer[] = [];
+    for (const after of [undefined, "786432"]) {
+      await sendAwait(r, askMsg("cas", { subject: heavyCid, ...(after === undefined ? {} : { after }) }));
+      const answer = ofType(r.messages, "port:answer").at(-1) as { status: string; result: { bytesBase64: string; next?: string } };
+      expect([answer.status, answer.result.next]).toEqual(["answered", after === undefined ? "786432" : undefined]);
+      parts.push(Buffer.from(answer.result.bytesBase64, "base64"));
+    }
+    expect(Buffer.concat(parts).equals(heavy)).toBe(true);
+    await sendAwait(r, askMsg("cas", { subject: heavyCid, after: "-1" }));
+    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "refused", reason: "bad-part" });
     r.ctx.resolveByCid = async () => small;
     await sendAwait(r, askMsg("cas", { subject: cid }));
     expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "answered", result: { cid, bytesBase64: "c21hbGw=" } });

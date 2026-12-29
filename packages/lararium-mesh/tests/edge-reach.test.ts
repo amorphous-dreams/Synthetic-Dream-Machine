@@ -6,9 +6,10 @@
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/kapae (#/edge-hands · #/rolls · #/accretion · #/reach)
  */
+import * as Automerge from "@automerge/automerge";
 import { describe, expect, test } from "vitest";
 import {
-  signEdgeKapae, edgeKapaeBytes, edgeKapaeActCid, edgeKapaeKey, writeEdgeKapae, edgeKapaeActsFromBoard, mergeEdgeActs,
+  signEdgeKapae, edgeKapaeBytes, edgeKapaeActCid, edgeKapaeKeys, edgeKapaePlace, writeEdgeKapae, edgeKapaeActsFromBoard, mergeEdgeActs,
   countEdgeActs, foldEdgeReadings, readEdgeBoard, shadowedEdges, edgeShadowStands, edgeLineHeads,
   signEdgeRollAnchor, edgeRollAnchorCid, edgeRollAnchorCounts, edgeRollAnchorParents, writeEdgeRollAnchor, mergeEdgeRollAnchors,
   edgeRollAnchorsFromBoard, EDGE_KAPAE_DOMAIN,
@@ -71,7 +72,7 @@ describe("the act — its id binds hand, gesture, parents and epoch", () => {
   test("a raise and a lower from one frontier land on distinct keys and both survive", async () => {
     const up = await holderAct(EDGE, true), down = await holderAct(EDGE, false);
     const doc = boardOf([up, down]);
-    expect(edgeKapaeKey(up)).not.toBe(edgeKapaeKey(down));
+    expect(edgeKapaePlace(up)).not.toBe(edgeKapaePlace(down));
     expect(edgeKapaeActsFromBoard(doc).map((a) => a.actCid).sort()).toEqual([up.actCid, down.actCid].sort());
     doc.tiddlers["torn"] = mutableLarRecord("torn", { text: "not-json" }, "test");
     doc.tiddlers["foreign"] = mutableLarRecord("foreign", { text: JSON.stringify({ ...up, kind: "foreign/act" }) }, "test");
@@ -88,7 +89,8 @@ describe("one act per id — a second signature joins the first and never replac
     for (const order of [[real, echo], [echo, real]]) {
       const board = emptyLarDoc();
       for (const a of order) writeEdgeKapae(board, a);
-      expect(Object.keys(board.tiddlers)).toHaveLength(1);
+      expect(Object.keys(board.tiddlers), "one key per signature").toHaveLength(2);
+      expect(edgeKapaeActsFromBoard(board)).toHaveLength(1);
       expect((await readEdgeBoard({ board, authorityFor })).readings.get(EDGE)?.verdict).toBe("held");
       // The ledger kept the stranger's copy first; the holder's signature still joins it.
       const ledger = emptyLarDoc();
@@ -117,6 +119,31 @@ describe("one act per id — a second signature joins the first and never replac
     const thin = await readEdgeBoard({ board: boardOf([first]), kept: keptFromLedger(ledger, SCOPE), authorityFor: await both(), charter });
     expect(thin.readings.get(EDGE)?.verdict).toBe("held");
     expect(thin.missing.acts.map((a) => a.signatures.length)).toEqual([2]);
+  });
+
+  test("RED — two devices apart land one act and one anchor under {a,b} and {b,c}: after the merge each reads {a,b,c}", async () => {
+    const { r0, r1, e1 } = await rolled(1);
+    const actBy = (seats: readonly Uint8Array[]) => quorumAct(EDGE, true, r1.sealEpochCid, seats);
+    const parts = { scope: SCOPE, prevEpochCid: r0.sealEpochCid, sealEpochCid: e1.epochCid, prevKeys: r0.keys, prevThreshold: r0.threshold, parents: [] };
+    const start = Automerge.save(Automerge.from(emptyLarDoc() as never));
+    const device = async (seats: readonly Uint8Array[]) => {
+      const act = await actBy(seats), anchor = await signEdgeRollAnchor(parts, await kahuSigners(seats));
+      return Automerge.save(Automerge.change(Automerge.load<LarDoc>(start), (d) => { writeEdgeKapae(d, act); writeEdgeRollAnchor(d, anchor); }));
+    };
+    const one = await device(G1.slice(0, 2)), two = await device(G1.slice(1, 3));
+    const all = (await actBy(G1)).signatures.map((s) => s.signer).sort();
+    expect(all).toHaveLength(3);
+    for (const [a, b] of [[one, two], [two, one]]) {
+      const met = Automerge.merge(Automerge.load<LarDoc>(a!), Automerge.load<LarDoc>(b!));
+      const acts = edgeKapaeActsFromBoard(met), anchors = edgeRollAnchorsFromBoard(met);
+      expect(acts).toHaveLength(1);
+      expect(anchors).toHaveLength(1);
+      expect(acts[0]!.signatures.map((s) => s.signer).sort()).toEqual(all);
+      expect(anchors[0]!.signatures.map((s) => s.signer).sort()).toEqual(all);
+      // A signature that stands writes nothing again: a landing over a whole board moves no head.
+      const heads = Automerge.getHeads(met);
+      expect(Automerge.getHeads(Automerge.change(met, (d) => { writeEdgeKapae(d, acts[0]!); writeEdgeRollAnchor(d, anchors[0]!); }))).toEqual(heads);
+    }
   });
 
   test("★ a false signature under a true signer's name displaces nothing, and a board copy with swapped signatures takes the true ones back ★", async () => {
@@ -170,6 +197,15 @@ describe("one act per id — a second signature joins the first and never replac
     const ledger = emptyLarDoc();
     keepInLedger(ledger, SCOPE, { acts: [real], anchors: [] });
     expect((await readEdgeBoard({ board: boardOf([flood(40)]), kept: keptFromLedger(ledger, SCOPE), authorityFor })).readings.get(EDGE)?.verdict).toBe("held");
+    // A true signature that stands behind a flood of false ones on the board stands: no read writes it back again.
+    const behind = emptyLarDoc();
+    flood(6).signatures.forEach((s, i) => { behind.tiddlers[`false/${i}`] = mutableLarRecord(`false/${i}`, { text: JSON.stringify({ ...real, signatures: [s] }) }, "test"); });
+    writeEdgeKapae(behind, real);
+    expect((await readEdgeBoard({ board: behind, kept: keptFromLedger(ledger, SCOPE), authorityFor })).missing.acts).toEqual([]);
+    // A forged body that copied the true signature under the true id stands for nothing: the true act comes back.
+    const posed = emptyLarDoc();
+    posed.tiddlers["posed"] = mutableLarRecord("posed", { text: JSON.stringify({ ...real, raised: false }) }, "test");
+    expect((await readEdgeBoard({ board: posed, kept: keptFromLedger(ledger, SCOPE), authorityFor })).missing.acts).toHaveLength(1);
     // A record past the size a true act could reach reads as torn.
     const huge = emptyLarDoc();
     huge.tiddlers["x"] = mutableLarRecord("x", { text: JSON.stringify(flood(300)) }, "test");
@@ -441,7 +477,7 @@ describe("acts only accrete — the reader keeps what it counted", () => {
     expect(first.readings.get(EDGE)?.verdict).toBe("held");
     expect(keepInLedger(ledger, SCOPE, first.counted)).toBe(1);
     expect(keepInLedger(ledger, SCOPE, first.counted)).toBe(0);
-    delete (board.tiddlers as Record<string, unknown>)[edgeKapaeKey(up)];
+    for (const key of edgeKapaeKeys(up)) delete (board.tiddlers as Record<string, unknown>)[key];
     // CONTROL: a reader with no ledger reads the edge ABSENT — the hole the ledger closes.
     expect((await readEdgeBoard({ board, authorityFor })).readings.get(EDGE)).toBeUndefined();
     const second = await readEdgeBoard({ board, kept: keptFromLedger(ledger, SCOPE), authorityFor });

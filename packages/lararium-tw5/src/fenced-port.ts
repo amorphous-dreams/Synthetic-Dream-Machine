@@ -87,6 +87,7 @@ export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown
       return () => { closed = true; unhear(); seat?.end(); seat = null; pages.clear(); };
     },
     onSignal(type, raw, ctx) {
+      if (type === "cas:arrived") { if (seat?.stands()) seat.port.onSignal!(type, raw, seat.ctx); return false; }
       if (!type.startsWith("port:")) return false;
       const msg = readPortVesselMsg(raw);
       if (!msg || msg.type !== type || (msg.type === "port:open" && msg.wikiUri !== ctx.wikiUri)) return false;

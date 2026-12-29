@@ -82,7 +82,7 @@ import { casBlobPreloads } from "./module-pins.js";
 import { makeCatalogAccessor, libraryDocUrl } from "./catalog-accessor.js";
 import { liveFace, type WornFace } from "./live-face.js";
 import { installLazyResolver } from "./lazy-resolver.js";
-import { seatBodies } from "./bodies-by-cid.js";
+import { seatBodies, type BodyDoor } from "./bodies-by-cid.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
 import { readStanding } from "./standing-readers.js";
 import { makeViewChannel, type ViewChannel } from "./view-channel.js";
@@ -171,6 +171,8 @@ export function runSovereignKernel(
   /** The signals a behavior's door met before its context stood: each waits here and reaches the behavior once the context stands. */
   const _earlySignals: Array<{ type: string } & Record<string, unknown>> = [];
   let _lazyUnsub: (() => void) | null   = null;
+  /** This engine's door to the pictures its pages name by hash. */
+  let _bodies: BodyDoor | null = null;
   let _bridgeUnsub: (() => void) | null = null;   // the outbound bridge (Road B) — one listener, cancelled at teardown
   let _adaptor: import("./island-adaptor.js").IslandAdaptor | null = null;
   let _activeWikiUri                    = "";
@@ -194,7 +196,8 @@ export function runSovereignKernel(
     if (!isVesselToIslandMsg(raw)) return;
     if (raw.type === "slot:answer") { for (const listener of _slotAnswers) listener(raw); return; }
     // The vessel's store took a body this island asked for: a floor that still lacks pages tries them again.
-    if (raw.type === "cas:arrived") { _floorArrived?.(); return; }
+    // A picture that waits asks again, and the behavior's ports tell the pages that wait on one.
+    if (raw.type === "cas:arrived") { _floorArrived?.(); _bodies?.again(); if (_ctx) behavior?.onSignal(raw.type, raw, _ctx); return; }
     if (_view?.settleAnswer(raw)) return;
 
     if (raw.type === "manifest") {
@@ -664,8 +667,9 @@ export function runSovereignKernel(
               // CAS through the SAME resolveByCid shore the kernel already rides for engine/plugin blobs. The
               // splice runs through the guarded nalu rail, so a rehydrated body never echoes back to the CRDT
               // (content-resolution.mem #tw5-shore). The boot above already refused an island with no CAS resolver.
-              const lazyOff = installLazyResolver(tw5, resolveByCid), bodiesOff = seatBodies(tw5, resolveByCid);
-              _lazyUnsub = () => { lazyOff(); bodiesOff(); };
+              const lazyOff = installLazyResolver(tw5, resolveByCid), bodies = seatBodies(tw5, resolveByCid);
+              _bodies = bodies;
+              _lazyUnsub = () => { lazyOff(); bodies.stop(); _bodies = null; };
               if (floorAsked) (tw5.$tw.wiki as unknown as { addEventListener(type: string, fn: (title: string) => void): void }).addEventListener("lazyLoad", floorAsked);
               // THE SIGNALS THAT MET THE MOUNT reach the behavior now, in arrival order, before its writable stand.
               for (const early of _earlySignals.splice(0)) behavior.onSignal(early.type, early, _ctx!);
