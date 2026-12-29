@@ -19,10 +19,10 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 type Tw = { $tw: any; lares: any; heard?: string[] };
 // clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
-const FOREVER = { timeout: 0 };
 let preview: ChildProcess | undefined, browser: Awaited<ReturnType<typeof chromium.launch>>, context: BrowserContext, one: Page, two: Page, baseUrl = "";
 /** `LAR_WALK_SAYS=<file>` keeps each step and each page's console line as it lands. */
 const say = (line: string): void => { if (process.env["LAR_WALK_SAYS"]) appendFileSync(process.env["LAR_WALK_SAYS"], `${line}\n`); };
@@ -30,7 +30,6 @@ const loads = new Map<Page, number>();
 
 const open = async (): Promise<Page> => {
   const page = await context.newPage();
-  page.setDefaultTimeout(0); loads.set(page, 0);
   page.on("load", () => loads.set(page, loads.get(page)! + 1));
   page.on("console", (m) => say(`[${page === two ? "two" : "one"}] ${m.text().slice(0, 400)}`));
   return page;
@@ -41,11 +40,11 @@ const stood = async (page: Page): Promise<void> => {
     if (document.querySelector(".tc-story-river") !== null && house?.page !== undefined) return "stood";
     const line = document.querySelector("[data-lar-boot-line]")?.textContent ?? "";
     return /did not stand/.test(line) ? line : false;
-  }, undefined, FOREVER).then((handle) => handle.jsonValue());
+  }, undefined, { timeout: LIMIT }).then((handle) => handle.jsonValue());
   assert.equal(said, "stood");
   await page.evaluate(() => (window as unknown as Tw).lares.painted);
 };
-const quiet = (page: Page): Promise<void> => pageRested(page, { ...FOREVER, line: true });
+const quiet = (page: Page): Promise<void> => pageRested(page, { timeout: LIMIT, line: true });
 const words = (page: Page, title: string): Promise<string | null> => page.evaluate((t) => { const { $tw } = window as unknown as Tw; return $tw.wiki.tiddlerExists(t) ? $tw.wiki.getTiddlerText(t) : null; }, title);
 const write = async (page: Page, title: string, text: string): Promise<void> => {
   await page.evaluate(([t, x]) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: t, text: x }, $tw.wiki.getCreationFields())); }, [title, text] as const);
@@ -58,7 +57,7 @@ const worn = (page: Page): Promise<string | null> => page.evaluate(() => session
 /** Control Panel, Info, Face: type a pet name and press the button; the page loads again once. */
 const foundByForm = async (page: Page, name: string): Promise<void> => {
   say(`-- founding ${name}`);
-  await page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.here === "herm" || $tw.lares.wikis?.get("herm")?.status === "open"; }, undefined, FOREVER);
+  await page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.here === "herm" || $tw.lares.wikis?.get("herm")?.status === "open"; }, undefined, { timeout: LIMIT });
   await story(page, "$:/ControlPanel");
   const panel = page.locator('.tc-tiddler-frame[data-tiddler-title="$:/ControlPanel"]');
   await panel.locator(".tc-tab-buttons button", { hasText: /^Info$/ }).first().click();
@@ -78,7 +77,7 @@ beforeAll(async () => {
   const house = await standPreview();
   preview = house.child; baseUrl = house.baseUrl;
   browser = await chromium.launch({ headless: true });
-  context = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  context = reportsWaits(await browser.newContext({ viewport: { width: 1300, height: 900 } }));
   await armTestCustody(context, "two-faces");
   // Each page keeps the kinds of word its vessel says to it; a heartbeat and the wait board speak to every tab.
   await context.addInitScript(() => {
@@ -94,7 +93,7 @@ beforeAll(async () => {
   });
   context.on("page", (p) => { say(`-- a page opens ${p.url()}`); p.on("console", (m) => { if (p !== one && p !== two) say(`[window] ${m.text().slice(0, 300)}`); }); p.on("pageerror", (e) => say(`[error] ${String(e).slice(0, 300)}`)); });
   one = await open();
-  if (process.env["LAR_WALK_SAYS"]) watch = setInterval(() => { for (const [name, page] of context.pages().map((p, i) => [`${i}`, p] as const)) void page.screenshot({ path: `${process.env["LAR_WALK_SAYS"]}.${name}.png`, timeout: 5000 }).catch(() => undefined); }, 15_000);
+  if (process.env["LAR_WALK_SAYS"]) watch = setInterval(() => { for (const [name, page] of context.pages().map((p, i) => [`${i}`, p] as const)) void page.screenshot({ path: `${process.env["LAR_WALK_SAYS"]}.${name}.png`, timeout: LIMIT }).catch(() => undefined); }, 15_000);
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); clearInterval(watch); });
 let watch: ReturnType<typeof setInterval> | undefined;
@@ -125,7 +124,7 @@ test("W1 two tabs stand under two faces, and each writes in its own daemon wiki"
 /** Press the draft's own save, and read what rests. */
 const saveDraft = async (page: Page, title: string): Promise<string | null> => {
   await page.locator('.tc-tiddler-edit-frame button[class*="Buttons%2Fsave"]').first().click();
-  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.tiddlerExists(t), title, FOREVER); await quiet(page);
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.wiki.tiddlerExists(t), title, { timeout: LIMIT }); await quiet(page);
   return words(page, title);
 };
 const draft = async (page: Page, title: string, text: string): Promise<void> => {

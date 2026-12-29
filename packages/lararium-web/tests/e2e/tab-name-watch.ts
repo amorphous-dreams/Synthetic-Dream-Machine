@@ -2,8 +2,8 @@
  * e2e/tab-name-watch — one tab's name, read from outside the page's code, for the walks that press it.
  */
 import type { Page } from "playwright";
+import { LIMIT } from "./walk-waits.js";
 
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 
 /**
  * Watch one tab's name from outside the page's code: every hello the page posts, every name its tab store takes, and each
@@ -37,7 +37,7 @@ export const watchName = (): void => {
 
 /** The name this document's hello sent: the walk waits for the hello itself. */
 export const helloName = async (page: Page): Promise<string> => {
-  await page.waitForFunction(() => ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: WAIT });
+  await page.waitForFunction(() => ((window as unknown as { __larHellos?: string[] }).__larHellos?.length ?? 0) > 0, undefined, { timeout: LIMIT });
   return page.evaluate(() => (window as unknown as { __larHellos: string[] }).__larHellos[0]!);
 };
 export const storedName = (page: Page): Promise<string | null> => page.evaluate(() => sessionStorage.getItem("lares:unsent-tab"));

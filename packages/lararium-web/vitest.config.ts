@@ -94,7 +94,7 @@ const webNode = {
       "tests/faces-reading.test.ts",
       "tests/page-wiki-waits.test.ts", "tests/page-wiki-join.test.ts",
       "tests/page-wiki-links.test.ts",
-      "tests/page-wiki-savers.test.ts",
+      "tests/walk-waits.test.ts",
       "tests/canon-standing.test.ts",
       "tests/vessel-readings-marks.test.ts",
       "tests/wikis-beside-ports.test.ts",

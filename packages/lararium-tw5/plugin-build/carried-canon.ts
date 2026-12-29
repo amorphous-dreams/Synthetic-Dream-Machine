@@ -11,7 +11,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { deserializeCarrier } from "../src/deserializer.js";
 
-export const CARRIED_CANON: readonly string[] = Object.freeze(["lar:///ha.ka.ba/lares/api/pono/weave"]);
+export const CARRIED_CANON: readonly string[] = Object.freeze([
+  "lar:///ha.ka.ba/lares/api/pono/weave",
+  // the surface's panes: every wiki holds them, and each reads `$:/temp/lares/` or `$:/info/` records its vessel writes
+  ...["page-face", "page-house-info", "page-join", "page-orphans", "page-waits", "vessel-console"].map((name) => `lar:///ha.ka.ba/lararium/tw5/ui/${name}`),
+]);
 
 /** The boot seed, which the grammar skin packs. */
 export const GRAMMAR_CANON: readonly string[] = Object.freeze(["lar:///ha.ka.ba/lares/api/noosphere-boot"]);

@@ -1,13 +1,12 @@
 /**
- * page-wiki-links — the links module as the page's packed plugin carries it (`packPageWiki`), started over a small stand-in for
+ * page-wiki-links — the links module as the house plugin carries it, started over a small stand-in for
  * `$tw` whose `th-navigating` hook answers as `lar-navigate` does before any wiki stands beside the page. An address bar that names
  * another wiki hands the core that whole address, so the story draws it beside; a permalink taken inside a wiki beside the face
  * names that wiki.
  */
 import { expect, test } from "vitest";
-import { packPageWiki } from "../scripts/pack-page-wiki.mjs";
+import { moduleText } from "./house-pack.js";
 
-const packed = JSON.parse(packPageWiki().plugin.text) as { tiddlers: Record<string, { text: string }> };
 type Event = { param?: string; tiddlerTitle?: string; widget?: { getVariable(name: string): string | undefined } };
 
 function rig(hash: string, here = "daemon") {
@@ -25,7 +24,7 @@ function rig(hash: string, here = "daemon") {
     rootWidget: { addEventListener: (type: string, listener: (event: Event) => unknown) => { listeners.set(type, listener); } },
   };
   const exports: { startup?: () => void } = {};
-  new Function("exports", "$tw", "window", packed.tiddlers["$:/plugins/lares/page/links.js"]!.text)(exports, tw, { lares: { here }, addEventListener: () => { /* no hash moves here */ } });
+  new Function("exports", "$tw", "window", moduleText("wiki-links"))(exports, tw, { lares: { here }, addEventListener: () => { /* no hash moves here */ } });
   exports.startup!();
   const permalink = (event: Event): string => { listeners.get("tm-permalink")!(event); return event.param!; };
   return { opens: () => decodeURIComponent(tw.locationHash.slice(1)), asked, permalink };

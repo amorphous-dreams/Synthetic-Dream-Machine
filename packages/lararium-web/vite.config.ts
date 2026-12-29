@@ -147,19 +147,15 @@ function serveCeremonyPolicy(): Plugin {
 // so vite-plugin-top-level-await is NOT needed (and dropping it removes the @swc/core
 // native build that snagged pnpm's pre-run deps-check).
 /**
- * The page's own TiddlyWiki plugin (`scripts/pack-page-wiki.mjs`), served to the page's script as `virtual:lares-page-wiki`:
- * packed from `src/page/wiki/` (`*.js`, `*.tid` and the `page-*.mem` carriers) at each build, with no packed file on disk.
+ * `virtual:lares-page-wiki`, a pass-through: every wiki takes the surface's modules and panes from the house plugin, so this
+ * hands the page's script one empty temp tiddler. It goes once no script imports it.
  */
 function servePageWiki(): Plugin {
   const id = "virtual:lares-page-wiki";
   return {
     name: "lararium:page-wiki",
     resolveId(source) { return source === id ? `\0${id}` : null; },
-    async load(loaded) {
-      if (loaded !== `\0${id}`) return null;
-      const { packPageWiki } = await import("./scripts/pack-page-wiki.mjs");
-      return `export default ${JSON.stringify(packPageWiki())};`;
-    },
+    load(loaded) { return loaded === `\0${id}` ? `export default ${JSON.stringify({ plugin: { title: "$:/temp/lares/pass-through", text: "" } })};` : null; },
   };
 }
 

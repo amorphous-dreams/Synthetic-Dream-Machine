@@ -19,6 +19,7 @@ import { chromium } from "playwright";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
 let baseUrl = "";
 let preview: ChildProcess | undefined;
@@ -64,7 +65,7 @@ type Stood = { lares?: { page?: object; boot?: { state(): { phases: readonly str
 const live = (page: Page) => page.waitForFunction(() => {
   const house = (window as unknown as Stood).lares;
   return house?.boot?.state().phases.includes("live") === true && house.page !== undefined && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null;
-}, undefined, { timeout: 240_000 });
+}, undefined, { timeout: LIMIT });
 
 /** The store once three further readings a second apart agree: the boot has finished writing. */
 async function settled(page: Page): Promise<Reading> {
@@ -84,7 +85,7 @@ async function settled(page: Page): Promise<Reading> {
 const documentOf = (piece: string): string => piece.split(" ").slice(0, 2).join(" ");
 
 test("B1/B2/B3 — a browser vessel's second and third boot mint no document, piece or lock and drop none; CONTROL: a saved edit adds a piece, and its words read back", async () => {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await armTestCustody(context, "second-boot");
   const page = await context.newPage();
   const faults: string[] = [];
@@ -98,7 +99,7 @@ test("B1/B2/B3 — a browser vessel's second and third boot mint no document, pi
 
     // CONTROL: a real edit through the page's engine reaches a document that already stood.
     await page.evaluate(([title, text]) => (window as unknown as Stood).$tw.wiki.addTiddler({ title: title!, text: text! }), [TITLE, WORDS]);
-    await pageRested(page);
+    await pageRested(page, { timeout: LIMIT });
     const edited = await settled(page);
     const came = edited.pieces.filter((piece) => !one.pieces.includes(piece));
     assert.ok(came.some((piece) => held.has(documentOf(piece))), "CONTROL: the saved edit adds a piece to a document the first boot already held");

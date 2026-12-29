@@ -26,8 +26,9 @@ import { foundStagedHearth, openStaged, stageDir, stagedTarget, type CliResult, 
 import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 import { pageRested } from "./page-rest.js";
+import { LIMIT, reportsWaits } from "./walk-waits.js";
 
-const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden", MEET_MS = 180_000;
+const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden";
 type Tw = { $tw: any; lares: any };
 interface Layer { readonly layer: string; readonly word: "daemon" | typeof SLUG; readonly wiki: string; readonly at: (word: string) => string }
 const PRIVATE: Layer = { layer: "the private daemon layer", word: "daemon", wiki: "lar:///", at: (word) => `lar:///${word}` };
@@ -66,7 +67,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   let node: LarInstance | undefined, browser: Browser | undefined, context: BrowserContext, page: Page, scratch = "", origin = "";
 
   const until = async <T,>(what: string, read: () => Promise<T>, settled: (at: T) => boolean): Promise<T> => {
-    const deadline = performance.now() + MEET_MS;
+    const deadline = performance.now() + LIMIT;
     for (;;) {
       const at = await read();
       if (settled(at)) return at;
@@ -83,7 +84,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
 
   // ── the page, through its own TiddlyWiki ──
   /** Nothing waits to leave the page: its writes rest at its vessel. */
-  const rested = () => pageRested(page, { timeout: MEET_MS });
+  const rested = () => pageRested(page, { timeout: LIMIT });
   const pageWrites = async (wiki: Layer["word"], title: string, text: string): Promise<void> => {
     await page.evaluate(([word, t, words]) => { const { $tw } = window as unknown as Tw, store = word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki;
       store.addTiddler(new $tw.Tiddler({ type: "text/plain" }, store.getTiddler(t), { title: t, text: words })); }, [wiki, title, text] as const);
@@ -118,7 +119,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
   const join_ = async (): Promise<void> => { wire.mend(); expect(await until("the page's dial returns", crossing, (at) => at === "connected")).toBe("connected"); };
 
   const stood = async (): Promise<void> => {
-    const deadline = page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: MEET_MS });
+    const deadline = page.waitForFunction(() => document.querySelector(".tc-story-river") !== null && (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: LIMIT });
     await deadline.catch(async (error: unknown) => { throw new Error(`the page never stood: ${String(error)}\n${lines.slice(-40).join("\n")}`); });
     await page.evaluate(() => (window as unknown as Tw).lares.painted);
   };
@@ -139,7 +140,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     if (await page.evaluate((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status !== "open", SLUG)) {
       await page.locator("input.lar-wiki-word").fill(SLUG); await page.locator(".lar-wiki-open-word").click();
     }
-    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SLUG, { timeout: MEET_MS });
+    await page.waitForFunction((word) => (window as unknown as Tw).$tw.lares.wikis.get(word)?.status === "open", SLUG, { timeout: LIMIT });
   };
 
   beforeAll(async () => {
@@ -149,7 +150,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
     wire.to = node.port;
     origin = `localhost:${await wire.stand()}`;
     browser = await chromium.launch({ headless: true });
-    context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+    context = reportsWaits(await browser.newContext({ viewport: { width: 1500, height: 1000 } }));
     await armTestCustody(context, "node-and-page");
     page = await context.newPage();
     page.on("console", (line) => { lines.push(line.text().slice(0, 400)); }); page.on("pageerror", (error) => { lines.push(`[pageerror] ${error.message}`); });
