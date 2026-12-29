@@ -78,7 +78,7 @@ describe("the catalogue: a shelf's bodies as one TiddlyWiki plugin", () => {
     const plugin = JSON.parse(text) as { tiddlers: Record<string, Record<string, string>> };
     expect(Object.keys(plugin.tiddlers)).toEqual(["lar:///game-icons.delapouite.bow", "lar:///game-icons.lorc.anvil", "lar:///game-icons.lorc.quill", "lar:///glyphs.game-icons.loose"]);
     expect(plugin.tiddlers["lar:///game-icons.lorc.quill"]).toEqual({
-      type: "image/svg+xml", _is_skinny: "yes", textCid: entries[0]!.cid, size: "12", rests: "shelves/glyphs/game-icons/lorc-quill.svg",
+      type: "image/svg+xml", textCid: entries[0]!.cid, size: "12", rests: "shelves/glyphs/game-icons/lorc-quill.svg",
       source: "https://x/lorc/quill.svg", licence: "CC-BY-3.0", artist: "lorc", tags: "lar:///ha.ka.ba/lares/library/glyphs/game-icons write [[old school]]",
     });
     expect(text.split(A).length - 1, "the commit most bodies share stands once").toBe(1);

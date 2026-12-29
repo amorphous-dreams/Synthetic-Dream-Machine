@@ -107,6 +107,20 @@ describe.skipIf(wikiSkip)(`a picture on a page${skipNote}`, () => {
       expect(srcOf(html(page, "{{Copy}}"))).toContain("data:");
     });
 
+  test.each([["a long text", "text/vnd.tiddlywiki", new TextEncoder().encode("the ''whole'' book"), "this text waits for its bytes", "the <strong>whole</strong> book"], ["a sound", "audio/mpeg", PNG, "this sound waits for its bytes", dataOf(PNG).replace("image/png", "audio/mpeg")]])(
+    "%s waits by name, then reads on the page; a tag and an opened draft leave the record a pointer, never a blank page", async (_name, type, bytes, waits, drawn) => {
+      const { r, shelf, page, stored } = await stand({ title: TITLE, type, textCid: cidOf(bytes), size: String(bytes.length) });
+      shelf.set(cidOf(bytes), bytes);
+      expect(html(page, `{{${TITLE}}}`)).toContain(waits);
+      await vi.waitFor(() => expect(html(page, `{{${TITLE}}}`)).toContain(drawn));
+      const { wiki, Tiddler } = page.$tw, standing = wiki.getTiddler(TITLE)!, DRAFT = `Draft of '${TITLE}'`;
+      wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { title: DRAFT, "draft.of": TITLE, "draft.title": TITLE }));
+      wiki.addTiddler(new Tiddler({ text: "" }, standing.fields, { tags: ["read"] }));
+      await vi.waitFor(async () => { expect((await stored())["tags"]).toBeDefined(); expect(await r.composite.get(DRAFT)).not.toBeNull(); });
+      for (const title of [TITLE, DRAFT]) { const { tiddler } = (await r.composite.get(title))!; expect([title, tiddler["textCid"], tiddler.text]).toEqual([title, cidOf(bytes), undefined]); }
+      expect(html(page, `{{${DRAFT}}}`)).toContain(drawn);
+    });
+
   test("what this tab draws from stays in this tab: the body's own tiddler enters no write and no journal, where a tag beside it enters both", async () => {
     const { shelf, page, stored, kept, written } = await stand(picture(PNG));
     shelf.set(cidOf(PNG), PNG);

@@ -113,7 +113,7 @@ import type { IslandBook } from "@lararium/mesh/island";
 import { PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
-import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, readPointerAddress } from "@lararium/mesh/pointer-address";
+import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, pointerCid, readPointerAddress } from "@lararium/mesh/pointer-address";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
@@ -132,10 +132,9 @@ import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadi
 import { familyAt, stoodFor, stringsOf } from "./family-at.js";
 import { retitled } from "./ingest-gate.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
-import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import { sectionWords, type TiddlerFields } from "./deserializer.js";
-import { arrivingBagOf, arrivingBags } from "./floor-arriving.js";
+import { arrivingBagOf, arrivingBags, PAGE_AWAITED } from "./floor-arriving.js";
 import { canonStanding, HERM_CANON } from "./canon-standing.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf } from "./house-filters.js";
@@ -553,11 +552,11 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
       else if (asksForCards(args)) args = await withCards(active, args, ctx);
       const answer = await (named ? make(named)(args, ctx) : anchor(args, ctx));
       // A PAGE STILL TRAVELLING SAYS SO: a miss names the bag that carries it, and an older copy that stands says a newer one comes. The
-      // ask itself (TiddlyWiki's own event for a body that lacks) has the island try those bytes again.
+      // read asks the island to try those bytes again (`PAGE_AWAITED`).
       if (verb === "tiddler-get" && typeof answer["title"] === "string") {
         const { wiki } = engineOf(active), arriving = arrivingBagOf(wiki, answer["title"]);
         if (arriving !== null) {
-          (wiki as unknown as { dispatchEvent?: (type: string, title: string) => void }).dispatchEvent?.("lazyLoad", answer["title"]);
+          (wiki as unknown as { dispatchEvent?: (type: string, title: string) => void }).dispatchEvent?.(PAGE_AWAITED, answer["title"]);
           if (answer["miss"] !== undefined) return { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
           return { ...answer, note: [answer["note"], newerArrivesWords(arriving)].filter((said) => typeof said === "string").join("; ") };
         }
@@ -1290,9 +1289,9 @@ function base64Of(bytes: Uint8Array): string {
 /** The pointer fields a has line carries verbatim. */
 const POINTER_FIELDS = ["_canonical_uri", "textCid", "_integrity", "size"] as const;
 
-/** A POINTER: a record that names its body by address (`_canonical_uri`, `textCid`, `_is_skinny`) and holds no text of it. */
+/** A POINTER: a record that names its body by address (`_canonical_uri`, `textCid`) and holds no text of it. */
 const isPointer = (fields: Record<string, string>): boolean =>
-  typeof fields["text"] !== "string" && (typeof fields["_canonical_uri"] === "string" || typeof fields["textCid"] === "string" || fields["_is_skinny"] !== undefined);
+  typeof fields["text"] !== "string" && (typeof fields["_canonical_uri"] === "string" || typeof fields["textCid"] === "string");
 
 /** A blob type: a body TiddlyWiki carries as base64 (an image, a font, a binary), which a read leaves home unless asked. */
 function isBlob(engine: Engine, fields: Record<string, string>): boolean {
@@ -1392,7 +1391,7 @@ async function recordRead(engine: Engine, held: Record<string, string>, title: s
     // ONE POINTER NAMES ONE DIGEST: names that disagree refuse before any byte reads.
     const reading = readPointerAddress(held);
     if (reading.kind === "refused" && reading.code === POINTER_INTEGRITY_CODE) throw new VerbRefusal(reading.code, `${reading.code}: "${title}": ${reading.why}. No byte read.`);
-    const cid = skinnyCid(held);
+    const cid = pointerCid(held);
     const web2 = cid === null && typeof held["_canonical_uri"] === "string";
     const integrity = reading.kind === "address" ? reading.integrity : held["_integrity"];
     const names = { ...(cid !== null ? { cid } : {}), ...(web2 ? { uri: held["_canonical_uri"]! } : {}), ...(integrity ? { integrity } : {}) };
@@ -1459,8 +1458,7 @@ function recordAnswer(from: Provenance & { readonly answered: Record<string, unk
 /**
  * A PUT SEATS A POINTER. A record that lands with no `text` and a content address (`_canonical_uri` as `ni:///sha-256;…`,
  * `cid:…` or a `lar:` cid name, or a `textCid`) lands as the pointer every reader in the house already reads (THE BLOB LAW,
- * clause 3): `textCid` carries the CAS key, `_integrity` the RFC 6920 name of the same digest, `_is_skinny` marks the lazy
- * boundary. A type that rides as a pointer by kind (an image, audio, video, a font, a PDF) sheds its content-address
+ * clause 3): `textCid` carries the CAS key, `_integrity` the RFC 6920 name of the same digest. A type that rides as a pointer by kind (an image, audio, video, a font, a PDF) sheds its content-address
  * `_canonical_uri`, which TiddlyWiki's image widget would emit as a dead `src`; a utf8 type keeps the address as written.
  *
  * Names that disagree, or an address under no spelling the house reads, refuse by name and nothing lands. Bytes the content
@@ -1477,7 +1475,7 @@ async function seatPointer(title: string, before: Record<string, string> | null,
   const authored = { ...next };
   next["textCid"] = cid;
   next["_integrity"] = integrity;
-  next["_is_skinny"] = "yes";
+  delete next["_is_skinny"];
   const canonical = next["_canonical_uri"];
   if (canonical !== undefined && isContentAddress(canonical) && ridesAsPointer(next["type"] ?? "")) delete next["_canonical_uri"];
   const bytes = cas ? await cas(cid) : null;
@@ -2527,7 +2525,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     }
     // WORDS PUT OVER A POINTER TAKE ITS PLACE, as the shore lets any such page leave (`pointer-or-words`).
     if (typeof args["text"] === "string" && !POINTER_ADDRESS_FIELDS.some((name) => patch[name] !== undefined)) {
-      const leaves = pointerOrWords(opts.tw5.$tw, next);
+      const leaves = pointerOrWords(next);
       for (const name of Object.keys(next)) if (!Object.hasOwn(leaves, name)) delete next[name];
       Object.assign(next, leaves, patch["size"] === undefined ? {} : { size: patch["size"] });
     }

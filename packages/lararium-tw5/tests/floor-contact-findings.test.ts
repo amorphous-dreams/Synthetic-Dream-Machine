@@ -1,13 +1,9 @@
 /**
- * THE FLOOR'S THREE CONTACT FINDINGS (island-hunt; research lar:///ha.ka.ba/memory/forge/island-hunt/research-floor-lazy-read).
+ * THE FLOOR'S TWO CONTACT FINDINGS (island-hunt; research lar:///ha.ka.ba/memory/forge/island-hunt/research-floor-lazy-read).
  *
- * 1. THE MARKER LIE. Stock TW5's `getTiddlerText` tests `_is_skinny` and never the text (wiki.js:1491): a tiddler holding the
- *    marker beside its landed body reads null ("loading") forever. The house resolver must let the marker leave when the
- *    body lands, so a hydrated tiddler reads its text through TW5's own door. The `textCid` stays: the projector reads the
- *    handle at rest by it (`meme-write.ts`, `place-meme.ts`).
- * 2. READ-SIDE DEDUPE. A live layer entry equal to the floor body reads as the floor (the one equality the store already
+ * 1. READ-SIDE DEDUPE. A live layer entry equal to the floor body reads as the floor (the one equality the store already
  *    holds, `contentEquals`), so no retraction write needs to run. RED: the composite answers the live layer today.
- * 3. A LIVE TOMBSTONE HIDES A FLOOR TITLE. Kāpae: a tombstone above stops the cascade, and the floor title beneath never
+ * 2. A LIVE TOMBSTONE HIDES A FLOOR TITLE. Kāpae: a tombstone above stops the cascade, and the floor title beneath never
  *    surfaces in the resolvers or in what the island boots holding. Holds today; no cure owed.
  */
 
@@ -17,41 +13,11 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { floorBagOfTiddlers, floorReadFace } from "@lararium/mesh/floor-bag";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { LarTiddlerChange, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { installLazyResolver } from "../src/lazy-resolver.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { readIslandSeed } from "../src/island-seed.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
-const flush = () => new Promise<void>((r) => setImmediate(r));
 const BOOT = { kind: "boot" } as never;
-
-describe.skipIf(wikiSkip)(`1 · the marker leaves when the body lands${skipNote}`, () => {
-  test("a hydrated skinny tiddler reads its text through TW5's own getTiddlerText", async () => {
-    const engine = await bootTestWiki();
-    const $tw = engine.$tw as unknown as {
-      wiki: { getTiddlerText(t: string, d?: string): string | null; getTiddler(t: string): { fields: Record<string, unknown> } | undefined };
-      lares?: Record<string, unknown>;
-    };
-    // The shore's landing door, reduced to its effect: the spliced record lands in the wiki.
-    const lares = ($tw.lares ??= {});
-    lares["enqueueNalu"] = (change: LarTiddlerChange) => { if (change.record) engine.setTiddler(change.record.tiddler as never); };
-
-    const title = "lar:///ha.ka.ba/bags/crossroads/library/marker-lie";
-    const body = "the body that left the CRDT for the cid tier";
-    const cid = createHash("sha256").update(body, "utf8").digest("hex");
-    engine.setTiddler({ title, _is_skinny: "yes", textCid: cid, size: String(body.length) });
-    installLazyResolver(engine, async (c) => (c === cid ? new TextEncoder().encode(body) : null));
-
-    expect($tw.wiki.getTiddlerText(title), "a bodyless handle reads loading and raises lazyLoad").toBeNull();
-    await flush();
-
-    const landed = $tw.wiki.getTiddler(title)!.fields;
-    expect(landed["text"], "the splice landed the body").toBe(body);
-    expect(landed["textCid"], "the handle's address stays for the projector").toBe(cid);
-    expect(landed["_is_skinny"], "the marker left with the landing").toBeUndefined();
-    expect($tw.wiki.getTiddlerText(title), "TW5's own door reads the landed body").toBe(body);
-  });
-});
 
 const FLOOR_BAG = bagUri("lararium");
 const LIVE_BAG = "lar:///ha.ka.ba/wikis/test/working";

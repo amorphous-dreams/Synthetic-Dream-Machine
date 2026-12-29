@@ -74,9 +74,8 @@ declare const $tw: { wiki?: TW5Wiki; lares?: Record<string, unknown> } | undefin
 /**
  * Extract ReactionBindings from one lar: tiddler's text (papalohe wires).
  *
- * THE SCAN READS ONLY TEXT THAT STANDS. A pointer (a CAS handle naming its body by `textCid`) holds no `text`, and asking
- * `getTiddlerText` for it fires TW5's `lazyLoad` and reads nothing back, since the lazy answer arrives later. Its wires register
- * when its body lands, on that landing's `change`.
+ * THE SCAN READS ONLY TEXT THAT STANDS. A pointer (a CAS handle naming its body by `textCid`) holds no `text`, so
+ * it registers no wire.
  */
 /**
  * A wire end's address: the kau INSTANCE where the end names one. The edge parser splits a `carrier#frag` end into its uri

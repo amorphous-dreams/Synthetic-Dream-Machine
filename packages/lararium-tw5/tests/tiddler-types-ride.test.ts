@@ -18,7 +18,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri, cidUri } from "@lararium/mesh/lar-uris";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
-import { skinnyCid } from "../src/lazy-resolver.js";
+import { pointerCid } from "@lararium/mesh/pointer-address";
 import { holdsUnreadPointer, type MemeSink } from "../src/place-meme.js";
 import { exportCarrierFile } from "../src/meme-write.js";
 import type { TiddlerFields } from "../src/deserializer.js";
@@ -138,11 +138,11 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     const r = await rig(new Map([[hex, body]]));
     const made = await r.put({ ...A, title: "Words", create: true, fields: { type: "text/plain", _canonical_uri: ni, _integrity: ni } }, ctx());
     expect(made).toMatchObject({ decision: "put", created: true, pointer: { cid: hex, integrity: ni, body: "verified" } });
-    // THE POINTER SHAPE: the address as written, the CAS key, the digest's RFC 6920 name, the lazy mark, the verified size.
+    // THE POINTER SHAPE: the address as written, the CAS key, the digest's RFC 6920 name, the verified size.
     expect(r.engine.wiki.getTiddler("Words")!.getFieldStrings()).toMatchObject({
-      title: "Words", type: "text/plain", _canonical_uri: ni, _integrity: ni, textCid: hex, _is_skinny: "yes", size: String(body.length),
+      title: "Words", type: "text/plain", _canonical_uri: ni, _integrity: ni, textCid: hex, size: String(body.length),
     });
-    expect(r.engine.wiki.getTiddler("Words")!.fields["text"]).toBeUndefined();
+    expect([r.engine.wiki.getTiddler("Words")!.fields["text"], r.engine.wiki.getTiddler("Words")!.fields["_is_skinny"]]).toEqual([undefined, undefined]);
     // A second put of the same pointer moves nothing.
     expect(await r.put({ ...A, title: "Words", fields: { type: "text/plain", _canonical_uri: ni, _integrity: ni } }, ctx())).toMatchObject({ decision: "noop" });
   });
@@ -166,14 +166,14 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     for (const [index, address] of spellings.entries()) {
       const title = `Spelled ${index}`;
       expect(await r.put({ ...A, title, create: true, fields: { type: "text/plain", _canonical_uri: address } }, ctx())).toMatchObject({ decision: "put", pointer: { cid: hex, integrity: ni, body: "verified" } });
-      expect(skinnyCid(r.engine.wiki.getTiddler(title)!.fields)).toBe(hex);
+      expect(pointerCid(r.engine.wiki.getTiddler(title)!.fields)).toBe(hex);
       expect(fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()))["text"]).toBe("the words the pointer names");
     }
     expect(await r.put({ ...A, title: "By Key", create: true, fields: { type: "text/plain", textCid: hex } }, ctx())).toMatchObject({ pointer: { cid: hex, integrity: ni, body: "verified" } });
     // The readers that never pass the door read an authored address too: the lazy resolver's key, the meme face's unread check.
-    expect(skinnyCid({ _canonical_uri: ni })).toBe(hex);
-    expect(skinnyCid({ _canonical_uri: `cid:${hex}` })).toBe(hex);
-    expect(skinnyCid({ _canonical_uri: "https://example.org/a.png" })).toBeNull();
+    expect(pointerCid({ _canonical_uri: ni })).toBe(hex);
+    expect(pointerCid({ _canonical_uri: `cid:${hex}` })).toBe(hex);
+    expect(pointerCid({ _canonical_uri: "https://example.org/a.png" })).toBeNull();
     const sink = { read: async () => ({ title: "x", _canonical_uri: ni } as TiddlerFields) } as Pick<MemeSink, "read">;
     expect(await holdsUnreadPointer("x", sink)).toBe(true);
   });
@@ -241,11 +241,11 @@ describe.skipIf(wikiSkip)(`a pointer tiddler names content-addressed bytes${skip
     const r = await rig(new Map([[blobHex, BLOB]]));
     const title = "lar:///ha.ka.ba/lares/api/native/door-photo";
     const made = await r.put({ ...A, title, create: true, fields: { type: "image/png", _canonical_uri: blobNi, _integrity: blobNi } }, ctx());
-    expect(made).toMatchObject({ decision: "put", pointer: { cid: blobHex, integrity: blobNi, body: "verified", seated: expect.arrayContaining(["_canonical_uri", "textCid", "_is_skinny", "size"]) } });
+    expect(made).toMatchObject({ decision: "put", pointer: { cid: blobHex, integrity: blobNi, body: "verified", seated: expect.arrayContaining(["_canonical_uri", "textCid", "size"]) } });
     const landed = r.engine.wiki.getTiddler(title)!.getFieldStrings();
     // TiddlyWiki's image widget emits `_canonical_uri` as `src`, and no browser fetches a content address: the record carries none.
     expect(landed["_canonical_uri"]).toBeUndefined();
-    expect(landed).toMatchObject({ type: "image/png", textCid: blobHex, _integrity: blobNi, _is_skinny: "yes", size: String(BLOB.length) });
+    expect(landed).toMatchObject({ type: "image/png", textCid: blobHex, _integrity: blobNi, size: String(BLOB.length) });
     const resolved = fieldsOf(await r.get({ ...A, title, aperture: "arc" }, ctx()));
     expect(new Uint8Array(Buffer.from(resolved["text"]!, "base64"))).toEqual(BLOB);
     // THE MIRROR'S SHORE: the pointer the door seated projects as the projector's pointer file, the blob named by its hash.

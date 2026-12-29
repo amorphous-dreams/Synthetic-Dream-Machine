@@ -244,7 +244,7 @@ interface LeavingRider { readonly uri: string; readonly acks: number; readonly s
 interface Leaving { readonly riders: LeavingRider[]; readonly apart: string[] }
 
 function extractFields(tw5: TW5Engine, tiddler: unknown): Record<string, string> {
-  return pointerOrWords(tw5.$tw, toTW5FieldStrings(tw5, tiddler));
+  return pointerOrWords(toTW5FieldStrings(tw5, tiddler));
 }
 
 /** The act a receipt names where no door or act tagged the write: a hand in the wiki (a person's edit, a startup action). */

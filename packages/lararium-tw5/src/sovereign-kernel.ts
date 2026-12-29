@@ -81,7 +81,7 @@ import { openIslandStory } from "./island-story.js";
 import { casBlobPreloads } from "./module-pins.js";
 import { makeCatalogAccessor, libraryDocUrl } from "./catalog-accessor.js";
 import { liveFace, type WornFace } from "./live-face.js";
-import { installLazyResolver } from "./lazy-resolver.js";
+import { PAGE_AWAITED } from "./floor-arriving.js";
 import { seatBodies, type BodyDoor } from "./bodies-by-cid.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
 import { readStanding } from "./standing-readers.js";
@@ -170,8 +170,7 @@ export function runSovereignKernel(
   const _faceCatalogHears = new Set<() => Promise<void>>();
   /** The signals a behavior's door met before its context stood: each waits here and reaches the behavior once the context stands. */
   const _earlySignals: Array<{ type: string } & Record<string, unknown>> = [];
-  let _lazyUnsub: (() => void) | null   = null;
-  /** This engine's door to the pictures its pages name by hash. */
+  /** This engine's door to the bodies its pages name by hash. */
   let _bodies: BodyDoor | null = null;
   let _bridgeUnsub: (() => void) | null = null;   // the outbound bridge (Road B) — one listener, cancelled at teardown
   let _adaptor: import("./island-adaptor.js").IslandAdaptor | null = null;
@@ -488,7 +487,7 @@ export function runSovereignKernel(
     let floorHeld: FloorHold | undefined;
     let floorFollow: IslandContext["floorFollow"];
     let floorSwapped: IslandContext["floorSwapped"];
-    // Whoever asks for a page still travelling (TiddlyWiki's own `lazyLoad` event) has the island ask for its bytes again.
+    // Whoever asks for a page still travelling (`PAGE_AWAITED`) has the island ask for its bytes again.
     let floorAsked: ((title: string) => void) | undefined;
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
       // THE WIKI STARTS ON WHAT ARRIVED: every record opens by CID and verifies before the engine boots, a page whose bytes lack
@@ -662,23 +661,18 @@ export function runSovereignKernel(
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
               // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
               _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
-              // Read-side skinny-handle rehydration: answer TW5's own `lazyLoad` event (fired when
-              // `getTiddlerText` meets a bodyless `_is_skinny` tiddler) by pulling the body from the corpus
-              // CAS through the SAME resolveByCid shore the kernel already rides for engine/plugin blobs. The
-              // splice runs through the guarded nalu rail, so a rehydrated body never echoes back to the CRDT
-              // (content-resolution.mem #tw5-shore). The boot above already refused an island with no CAS resolver.
-              const lazyOff = installLazyResolver(tw5, resolveByCid), bodies = seatBodies(tw5, resolveByCid);
-              _bodies = bodies;
-              _lazyUnsub = () => { lazyOff(); bodies.stop(); _bodies = null; };
-              if (floorAsked) (tw5.$tw.wiki as unknown as { addEventListener(type: string, fn: (title: string) => void): void }).addEventListener("lazyLoad", floorAsked);
+              // A page that names its body by hash draws from this island's own copy of it (`bodies-by-cid.ts`), off the shore engine and plugin
+              // bytes come by. The page keeps its fields as written.
+              _bodies = seatBodies(tw5, resolveByCid);
+              if (floorAsked) (tw5.$tw.wiki as unknown as { addEventListener(type: string, fn: (title: string) => void): void }).addEventListener(PAGE_AWAITED, floorAsked);
               // THE SIGNALS THAT MET THE MOUNT reach the behavior now, in arrival order, before its writable stand.
               for (const early of _earlySignals.splice(0)) behavior.onSignal(early.type, early, _ctx!);
               return await behavior.onWritable?.(_ctx!) ?? { state: "standing" };
               }, async () => {
                 const unsub = _bridgeUnsub;
                 _bridgeUnsub = null;
-                _lazyUnsub?.();
-                _lazyUnsub = null;
+                _bodies?.stop();
+                _bodies = null;
                 await detachFaultedWritable(_adaptor, unsub);
                 _adaptor = null;
                 _ctx = null;
@@ -746,8 +740,8 @@ export function runSovereignKernel(
       receipt?.close();
     }
     _adaptor = null;
-    _lazyUnsub?.();
-    _lazyUnsub = null;
+    _bodies?.stop();
+    _bodies = null;
     if (_ctx && behavior) await behavior.onHooAnu(_ctx);
     handler.teardown();
 
