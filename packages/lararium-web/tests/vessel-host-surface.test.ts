@@ -52,8 +52,8 @@ import { boundFace, fakeVessel as plainVessel, hostOver, ROUTE, until } from "./
 const OTHER_ROUTE = "the other face keeps another";
 
 type SurfaceHooks = {
-  onFrame?: ((frame: unknown) => void) | undefined;
-  onControlResult?: ((surface: string, result: Extract<VesselToPage, { t: "control-result" }>["result"]) => void) | undefined;
+  onFrame?: ((frame: unknown, faces?: readonly (string | null)[]) => void) | undefined;
+  onControlResult?: ((surface: string, result: Extract<VesselToPage, { t: "control-result" }>["result"], faces?: readonly (string | null)[]) => void) | undefined;
   onPortMessage?: ((binding: string, islandKey: string, msg: unknown) => void) | undefined;
 };
 
@@ -83,8 +83,10 @@ function fakeVessel() {
   let rev = 0;
   const acts = new Map<string, { surface: string; mountEpoch: number }>();
   const open = async (o: { idbName: string; face?: string | null } & SurfaceHooks) => {
-    hooks.onFrame = o.onFrame;
-    hooks.onControlResult = o.onControlResult;
+    // Every surface here speaks to the booted face, as that face's own wiki does.
+    const own = [o.face ?? null];
+    hooks.onFrame = (frame) => o.onFrame?.(frame, own);
+    hooks.onControlResult = (surface, result) => o.onControlResult?.(surface, result, own);
     hooks.onPortMessage = o.onPortMessage;
     const listeners = new Set<(state: unknown) => void>();
     connections.push(listeners);
@@ -419,7 +421,7 @@ describe("surface traffic reaches each session over its own port", () => {
     expect(v.placed.map((p) => p.binding), "G's place never reaches a vessel port").toEqual(["bind-a"]);
     expect(v.mirrorReads, "G reads no mirror input of the lit face").toEqual(["a-read"]);
     expect(refusalOf(g, "bind-g"), "G's place refuses by name: its face stands dark here").toMatchObject({ reason: "face-dark" });
-    expect(replyOf(g, "read-g"), "G's mirror read refuses by name").toMatchObject({ ok: false, error: { refusal: "face-not-worn" } });
+    expect(replyOf(g, "read-g"), "G's mirror read refuses by name").toMatchObject({ ok: false, error: { refusal: "face-dark" } });
   });
 
   test("SV7 RED a control event naming another session's pending eventId refuses — CONTROL: its own eventId acts", async () => {

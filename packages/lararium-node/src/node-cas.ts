@@ -318,7 +318,8 @@ export function makeNodeCasResolver(opts: {
   readonly offer?: (bytes: Uint8Array) => void;
   /**
    * THE PAGES THE BOOT'S CENSUS FOUND IN NO HOME, and the peer that may hold them. The first ask for any of them brings them all in one
-   * pack (`gatherCasPack`), and every later ask reads what landed. A peer that sent a whole pack has answered for each page it left
+   * pack (`gatherCasPack`), and nobody waits on it: a house opens on what stands here, whatever a peer does. An ask meanwhile reads a
+   * miss, and whoever missed hears the page land (`awaitCasBody`). A peer that sent a whole pack has answered for each page it left
    * out, so nobody asks it again before the next start; a peer that sent nothing gets asked again.
    */
   readonly travelling?: { readonly pages: ReadonlySet<string>; readonly origin: string };
@@ -330,12 +331,20 @@ export function makeNodeCasResolver(opts: {
   const single = makeCidResolver(local, shore, (cid, bytes) => { offer?.(bytes); writeCasEntriesFs([{ cid, bytes }], cidDir); });
   const { travelling } = opts;
   if (!travelling) return single;
-  let gathered: Promise<ReadonlySet<string> | null> | null = null;
+  let gathering = false, answered: { readonly lacks: ReadonlySet<string> | null } | null = null;
   return async (cid) => {
     if (!travelling.pages.has(cid)) return single(cid);
-    const unheld = await (gathered ??= gatherCasPack(travelling.pages, travelling.origin, (members) => { writeCasEntriesFs(members.map(([at, bytes]) => ({ cid: at, bytes })), cidDir); })
-      .then((lacks) => { if (lacks?.size === travelling.pages.size) gathered = null; return lacks; }));
-    return unheld?.has(cid) ? null : single(cid);
+    const here = local(cid);
+    if (here !== null) return here;
+    // A peer that answers no pack takes each page's own ask.
+    if (answered !== null) return answered.lacks === null ? single(cid) : null;
+    if (!gathering) {
+      gathering = true;
+      void gatherCasPack(travelling.pages, travelling.origin, (members) => { writeCasEntriesFs(members.map(([at, bytes]) => ({ cid: at, bytes })), cidDir); })
+        .then((lacks) => { if (lacks?.size !== travelling.pages.size) answered = { lacks }; }, (e: unknown) => { console.warn(`[carriage] the peer's pack of canon pages came to no rest: ${e instanceof Error ? e.message : String(e)}`); })
+        .finally(() => { gathering = false; });
+    }
+    return null;
   };
 }
 

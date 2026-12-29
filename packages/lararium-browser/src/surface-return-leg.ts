@@ -54,7 +54,8 @@ export interface SurfaceReturnLeg {
 }
 
 export function makeSurfaceReturnLeg(doors: {
-  readonly daemonSurfaceId: string;
+  /** The word the daemon island answers to for this page; null where its face's own wiki runs in the pool. */
+  readonly daemonSurfaceId: string | null;
   readonly daemon: () => DaemonReturnDoor;
   readonly pool:   () => PoolReturnDoor;
   readonly onRefusal?: (line: string) => void;
