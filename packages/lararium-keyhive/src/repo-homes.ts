@@ -64,6 +64,8 @@ export interface RepoHomes {
    * meets the homes kept at that Nexus (`nexus`), since their people read and write there together. Nobody else learns of one.
    */
   links(group?: string, nexus?: string): readonly LinkHome[];
+  /** The key of every home that stands lit: those of the face `group`, its homes at other Nexuses among them, or every face's. The place's never shows. */
+  keys(group?: string): readonly string[];
   /** One lit face's home as its link reads it, for the face's own dial; null where the face stands dark. */
   linkOf(key: string): LinkHome | null;
 }
@@ -176,6 +178,10 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
       { key: placeWire, backend: hives.place.backend }, ...[...wires.values()].map(({ answerer }) => answerer),
       ...[...abroad.values()].flatMap(({ face, nexus: at, link }) => link && (at === nexus || group !== undefined && groups.get(face) === bareId(group)) ? [link] : []),
     ],
+    keys: (group) => {
+      const own = [...wires.keys()].filter((key) => group === undefined || groups.get(key) === bareId(group));
+      return [...own, ...[...abroad].filter(([, home]) => own.includes(home.face)).map(([key]) => key)];
+    },
     linkOf: (key) => wires.get(key)?.caller ?? null,
   };
   STOOD.set(repo, homes);

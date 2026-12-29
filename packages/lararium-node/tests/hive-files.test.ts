@@ -1,10 +1,12 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { openHiveFiles, type HiveFiles } from "../src/hive-files.js";
 import { durableSyncIo } from "../src/fs-atomic.js";
+import { endHold, hiveWaits, holdHive, landHiveWaits } from "../src/hive-waits.js";
+import { flockOn } from "../src/kernel-lock.js";
 import { Hive } from "@lararium/keyhive/hive";
 import { HiveBackend } from "@lararium/keyhive/hive-backend";
 import { pieceName } from "@lararium/mesh/piece-trade";
@@ -94,4 +96,59 @@ test("two restarted hives open the same shared document", async () => {
   expect((await left.repo.find<{ word: string }>(url)).doc()?.word).toBe("hello");
   expect((await right.repo.find<{ word: string }>(url)).doc()?.word).toBe("hello");
   await left.repo.shutdown(); await right.repo.shutdown(); await left.hive.close(); await right.hive.close();
+});
+
+describe("a hive that holds keeps, sealed, what the disk refuses", () => {
+  const full = (): (() => void) => { const spy = vi.spyOn(durableSyncIo, "sync").mockRejectedValue(new Error("ENOSPC")); return () => { spy.mockRestore(); }; };
+
+  test("a key born on the full disk waits with its word: the archive lands first, and the hive opened later reads both", async () => {
+    const { dir, files } = await fresh(), seed = async (): Promise<Uint8Array> => new Uint8Array(32).fill(5), word = new Uint8Array([7, 7]);
+    const hive = await Hive.open({ seed, rest: files.archive }), room = full();
+    await expect(hive.storeBorn(), "a hive that holds nothing refuses to its caller").rejects.toThrow("ENOSPC");
+    holdHive(dir, "ana");
+    const store = await hive.storeBorn(), sealed = await hive.seal(store, word), bare = store.replace(/^0x/, "");
+    await files.pieces.write(bare, pieceName(sealed.bytes), sealed.bytes);
+    await hive.close(); await files.close(); opened.pop();
+    expect(hiveWaits()).toEqual([{ who: "ana", files: 2 }]);
+    await expect(landHiveWaits(), "still full: both wait on").resolves.toEqual([{ who: "ana", files: 2 }]);
+
+    // Opened while the disk still refuses, it reads what waits.
+    const early = await openHiveFiles(dir), reads = await Hive.open({ seed, rest: early.archive });
+    expect((await reads.open(store, (await early.pieces.read(bare, pieceName(sealed.bytes)))!))?.plain).toEqual(word);
+    expect(await early.pieces.names(bare)).toEqual([pieceName(sealed.bytes)]);
+    await reads.close(); await early.close();
+
+    room();
+    const names: string[] = [], rename = durableSyncIo.renameSync;
+    vi.spyOn(durableSyncIo, "renameSync").mockImplementation((from, to) => { names.push(String(to)); rename(from, to); });
+    expect(await landHiveWaits()).toEqual([]);
+    expect(names.map((one) => one.endsWith("/archive")), "the archive first").toEqual([true, false]);
+    const later = await openHiveFiles(dir); opened.push(later);
+    const again = await Hive.open({ seed, rest: later.archive });
+    expect((await again.open(store, (await later.pieces.read(bare, pieceName(sealed.bytes)))!))?.plain).toEqual(word);
+    await again.storeBorn();   // the archive that landed late reads as this hive's own, so the next key moves over it
+    await again.close();
+  });
+
+  test("another process stays out while files wait, and another hive's landed write pours them", async () => {
+    const one = await fresh(), other = await fresh(), room = full();
+    holdHive(one.dir, "ana"); await one.files.pieces.write("aa", "ab", bytes(1)); await one.files.close(); opened.splice(opened.indexOf(one.files), 1);
+    const held = await flockOn(join(one.dir, "lock"), false, "another process");
+    expect(held, "the lock stands held").toBeNull();
+    room();
+    await other.files.pieces.write("aa", "cd", bytes(2));
+    await vi.waitFor(() => { expect(hiveWaits()).toEqual([]); });
+    expect(await readFile(join(one.dir, "pieces", "aa", "ab"))).toEqual(Buffer.from([1]));
+    const free = await flockOn(join(one.dir, "lock"), false, "another process"); expect(free).not.toBeNull(); await free!();
+  });
+
+  test("a hold that ends refuses the next write, lands what waits ahead of it once there is room, and a store let go takes its waits along", async () => {
+    const { dir, files } = await fresh(), room = full();
+    holdHive(dir, "ana"); await files.pieces.write("aa", "ab", bytes(1)); await files.pieces.write("bb", "ab", bytes(3)); endHold(dir);
+    await expect(files.pieces.write("aa", "cd", bytes(2))).rejects.toThrow("ENOSPC");
+    await files.pieces.drop("bb"); expect(await files.pieces.names("bb")).toEqual([]);
+    room();
+    await files.pieces.write("aa", "cd", bytes(2));
+    expect([...await readdir(join(dir, "pieces", "aa"))].sort()).toEqual(["ab", "cd"]); expect(hiveWaits()).toEqual([]);
+  });
 });
