@@ -1,45 +1,21 @@
 /**
  * e2e/second-boot — A BROWSER VESSEL THAT STANDS AGAIN WRITES NOTHING NEW INTO ITS STORE.
  *
- * Three boots of one browser vessel on one origin (a reload each). The law the pin reads: a boot adds no content
- * head to any Document the store holds, mints no Document, and leaves no durable sync line for a peer that will not
- * return. Compaction is maintenance and stays lawful: the pin reads each Document's HEADS (what the chunks load
- * to), never the chunk keys. A returning peer's sync lines stand lawful.
+ * Three boots of one browser vessel on one origin (a reload each). A home rests in one IndexedDB database (`hive-idb.ts`): its sealed
+ * pieces, each under the document it belongs to, and the locks that open them. No key reaches this reader, so it reads by presence:
+ * which documents hold which pieces.
  *
- * The readings come off the real IndexedDB lines of the vessel's repo and daemon stores: every `documents` line
- * carries `[documentId, kind, id]`; `snapshot` and `incremental` chunks load to one Automerge document whose heads
- * are read here, `sync-state` lines name the peer storage id they rest for. Each store also rests its own store id under a
- * one-segment key (`storage-adapter-id`; the vessel's wire-scoped store one per scope, `storage-adapter-id-<scope>`).
+ *   B1 — CONTROL: a saved edit adds a piece to a document the first boot already held, and its words read back after a reload
+ *   B2 — the second and third boot hold the same documents, the same pieces and the same locks: a boot mints nothing and drops nothing
+ *   B3 — the edit's words rest clear in no store of this origin
  *
- * A RETURNING PEER NAMES A STORE THIS ORIGIN HOLDS. A pure local boot meets only the house's own islands (the daemon
- * island's owned store, each wiki island's store), and each presents the store id its own IndexedDB store rests, the same
- * id at every boot. WHICH of a returning peer's sync lines rest stays the engine's timing, not a law: it saves one pending
- * sync state per peer store (a later document's state replaces an earlier one's inside the save window), and the vessel's
- * sealed rest drops a sync state for a document whose bag maps. So a boot can close holding no line at all for an island it
- * met, and the next boot rests that island's first line. The peer law reads every line's peer against the store ids the
- * origin holds: a line for a store no store here rests is a peer that will not return.
- *
- * A SEALED DOCUMENT RESTS AS CIPHERTEXT (its chunks open `SEALED_CHUNK_MARK`: the vessel's held homes; or a pointer at the
- * holder's sealed value: a face's sealed documents, which a self-founded face's lift seals at its place), and no key reaches this reader, so its heads stay unread here: it reads by presence (minted, dropped) and
- * by its sealed chunk set, which the CONTROL may see move. Handing one to Automerge raw threw `Invalid magic bytes` in the
- * READER, never in the vessel.
- *
- *   B1 — CONTROL: a saved edit between boots moves a Document's heads (the instrument reads a real write)
- *   B2 — the second and third boot hold every Document's heads and mint no Document, and no boot rests a sync line
- *        for a peer whose store this origin does not hold
- *   B3 — no island's store rests a clear copy of a Document the vessel holds sealed (a wiki island renders pages and
- *        holds no custody document)
- *
- * The stand reads quiescence by its own event: two consecutive readings of the store that agree, taken after the
- * page reports live.
+ * The stand reads quiescence by its own event: readings of the store that agree, taken after the page reports live.
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { standPreview } from "./preview.js";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium } from "playwright";
-import * as A from "@automerge/automerge";
-import { SEALED_CHUNK_MARK } from "@lararium/mesh/sealed-chunk-door";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 
@@ -54,135 +30,90 @@ beforeAll(async () => {
 });
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
-type Line = { readonly store: string; readonly key: readonly unknown[]; readonly bytes: number[] };
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof chromium.launch>>["newPage"]>>;
+const TITLE = "Second Boot Control", WORDS = "the control writes between boots";
 
-/** Every `documents` line of every IndexedDB database this origin holds. */
-const dump = (page: Page): Promise<Line[]> => page.evaluate(async () => {
-  const out: Array<{ store: string; key: unknown[]; bytes: number[] }> = [];
+/** What the origin's homes hold: each piece as `<home> <document> <piece>`, each lock alike, and every store some words rest clear in. */
+interface Reading { readonly pieces: readonly string[]; readonly locks: readonly string[]; readonly clear: readonly string[] }
+
+const read = (page: Page): Promise<Reading> => page.evaluate(async (words) => {
+  const pieces: string[] = [], locks: string[] = [], clear: string[] = [];
+  const done = <T>(q: IDBRequest<T>) => new Promise<T>((res, rej) => { q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const holds = (value: unknown): boolean => typeof value === "string" ? value.includes(words)
+    : value instanceof Uint8Array || value instanceof ArrayBuffer ? new TextDecoder("latin1").decode(value as Uint8Array).includes(words)
+    : typeof value === "object" && value !== null && Object.values(value).some(holds);
   for (const { name } of await indexedDB.databases()) {
     if (!name) continue;
-    const db = await new Promise<IDBDatabase>((res, rej) => { const o = indexedDB.open(name); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); });
+    const db = await done(indexedDB.open(name));
     try {
-      if (!db.objectStoreNames.contains("documents")) continue;
-      const lines = await new Promise<Array<{ key: unknown[]; binary: Uint8Array }>>((res, rej) => { const q = db.transaction("documents", "readonly").objectStore("documents").getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
-      for (const r of lines) out.push({ store: name, key: r.key, bytes: [...r.binary] });
+      for (const shelf of db.objectStoreNames) {
+        const at = db.transaction(shelf, "readonly").objectStore(shelf);
+        const [keys, values] = await Promise.all([done(at.getAllKeys()), done(at.getAll())]);
+        if (values.some(holds)) clear.push(`${name}/${shelf}`);
+        const into = !name.startsWith("lares-hive-") ? null : shelf === "pieces" ? pieces : shelf === "locks" ? locks : null;
+        for (const key of keys) into?.push([name, ...(key as string[])].join(" "));
+      }
     } finally { db.close(); }
   }
-  return out;
-});
+  return { pieces: pieces.sort(), locks: locks.sort(), clear };
+}, WORDS);
 
-interface Reading { readonly heads: Map<string, string>; readonly sealed: Map<string, string>; readonly peers: Set<string>; readonly stores: Set<string> }
-
-/** A face's sealed document rests a POINTER at its sealed value (the holder keeps the value itself): `lares-sealed-value:<address>`. */
-const SEALED_POINTER = new TextEncoder().encode("lares-sealed-value:");
-/** Whether a chunk rests sealed: it opens with the sealed-chunk mark or names a sealed value, never Automerge's own magic. */
-const sealedChunk = (c: Uint8Array): boolean => SEALED_CHUNK_MARK.every((b, i) => c[i] === b) || SEALED_POINTER.every((b, i) => c[i] === b);
-
-/** The engine's own key for a store's id: bare, or `storage-adapter-id-<scope>` at the vessel's wire-scoped store. */
-const STORE_ID_KEY = "storage-adapter-id";
-/** The store id a sync line's peer names: the vessel's scoped store files it as `<scope>.<store id>`, an island's bare. */
-const storeOf = (peer: string): string => peer.slice(peer.lastIndexOf(".") + 1);
-
-/** Heads per Document (store plus document id), the peer ids the sync lines rest for, and the store ids the origin's stores rest. */
-function read(lines: readonly Line[]): Reading {
-  const chunks = new Map<string, { snaps: Uint8Array[]; incs: Uint8Array[] }>();
-  const peers = new Set<string>();
-  const stores = new Set<string>();
-  for (const { store, key, bytes } of lines) {
-    if (key.length === 1) {
-      if (String(key[0]).startsWith(STORE_ID_KEY)) stores.add(new TextDecoder().decode(Uint8Array.from(bytes)));
-      continue;
-    }
-    const [docId, kind, id] = key as [string, string, string];
-    const k = `${store}|${docId}`;
-    if (kind === "sync-state") { peers.add(String(id)); continue; }
-    const c = chunks.get(k) ?? { snaps: [], incs: [] };
-    if (kind === "snapshot") c.snaps.push(Uint8Array.from(bytes)); else if (kind === "incremental") c.incs.push(Uint8Array.from(bytes));
-    chunks.set(k, c);
-  }
-  const heads = new Map<string, string>();
-  const sealed = new Map<string, string>();
-  for (const [k, { snaps, incs }] of chunks) {
-    const all = [...snaps, ...incs];
-    if (all.some(sealedChunk)) {
-      sealed.set(k, JSON.stringify(all.map((c) => Buffer.from(c).toString("base64")).sort()));
-      continue;
-    }
-    let doc = A.init();
-    for (const c of all) doc = A.loadIncremental(doc, c);
-    heads.set(k, JSON.stringify(A.getHeads(doc)));
-  }
-  return { heads, sealed, peers, stores };
-}
-
-type Stood = { lares?: { page?: { adaptor: { quiescent(): boolean } }; boot?: { state(): { phases: readonly string[] } } }; $tw: { wiki: { addTiddler(fields: Record<string, string>): void } } };
-/** The page reports live and its stock engine stands over the record port (the stock page; the old console's `#phases` burned). */
+type Stood = { lares?: { page?: { adaptor: { quiescent(): boolean } }; boot?: { state(): { phases: readonly string[] } } }; $tw: { wiki: { addTiddler(fields: Record<string, string>): void; getTiddlerText(title: string): string | undefined } } };
+/** The page reports live and its stock engine stands over the record port. */
 const live = (page: Page) => page.waitForFunction(() => {
   const house = (window as unknown as Stood).lares;
   return house?.boot?.state().phases.includes("live") === true && house.page !== undefined && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null;
 }, undefined, { timeout: 240_000 });
 
-/** The signature a reading settles on: every Document's heads and every peer line. */
-const signature = (r: Reading): string => JSON.stringify([[...r.heads].sort(), [...r.sealed].sort(), [...r.peers].sort()]);
-
-/** The store once three readings a second apart agree on heads and peer lines: the boot has finished writing. */
+/** The store once three further readings a second apart agree: the boot has finished writing. */
 async function settled(page: Page): Promise<Reading> {
   await live(page);
-  let now = read(await dump(page));
+  let now = await read(page);
   let agreed = 0;
   for (let look = 0; look < 60; look++) {
     await page.waitForTimeout(1000);
-    const next = read(await dump(page));
-    agreed = signature(next) === signature(now) ? agreed + 1 : 0;
+    const next = await read(page);
+    agreed = JSON.stringify([next.pieces, next.locks]) === JSON.stringify([now.pieces, now.locks]) ? agreed + 1 : 0;
     now = next;
     if (agreed >= 3) return now;
   }
   assert.fail("the store never settled inside 60 s");
 }
 
-const names = (m: Map<string, string>) => [...m.keys()].sort();
+const documentOf = (piece: string): string => piece.split(" ").slice(0, 2).join(" ");
 
-test("B1/B2 — a browser vessel's second and third boot hold every Document's heads, mint none and add no peer line; CONTROL: a saved edit moves heads", async () => {
+test("B1/B2/B3 — a browser vessel's second and third boot mint no document, piece or lock and drop none; CONTROL: a saved edit adds a piece, and its words read back", async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "second-boot");
   const page = await context.newPage();
   const faults: string[] = [];
   page.on("pageerror", (e) => faults.push(`[page] ${e.message}`));
+  const says = () => page.evaluate((title) => (window as unknown as Stood).$tw.wiki.getTiddlerText(title), TITLE);
   try {
     await page.goto(baseUrl);
     const one = await settled(page);
+    const held = new Set(one.pieces.map(documentOf));
+    assert.ok(held.size > 0, "the reader finds the documents a home rests");
 
-    // CONTROL: a real edit through the page's engine and its record port moves a Document's heads.
-    await page.evaluate(() => (window as unknown as Stood).$tw.wiki.addTiddler({ title: "Second Boot Control", text: "the control writes between boots" }));
+    // CONTROL: a real edit through the page's engine and its record port reaches a document that already stood.
+    await page.evaluate(([title, text]) => (window as unknown as Stood).$tw.wiki.addTiddler({ title: title!, text: text! }), [TITLE, WORDS]);
     await page.waitForFunction(() => (window as unknown as Stood).lares!.page!.adaptor.quiescent(), undefined, { timeout: 60_000 });
     const edited = await settled(page);
-    const moved = [...edited.heads].filter(([k, h]) => one.heads.has(k) && one.heads.get(k) !== h).map(([k]) => k);
-    const resealed = [...edited.sealed].filter(([k, c]) => one.sealed.has(k) && one.sealed.get(k) !== c).map(([k]) => k);
-    assert.ok(moved.length + resealed.length > 0, "CONTROL: the saved edit moves the heads (or the sealed chunks) of a Document the first boot already held");
+    const came = edited.pieces.filter((piece) => !one.pieces.includes(piece));
+    assert.ok(came.some((piece) => held.has(documentOf(piece))), "CONTROL: the saved edit adds a piece to a document the first boot already held");
 
     await page.reload();
     const two = await settled(page);
+    assert.equal(await says(), WORDS, "boot 2 reads the edit back");
     await page.reload();
     const three = await settled(page);
+    assert.equal(await says(), WORDS, "boot 3 reads the edit back");
 
-    // B3 — A DOCUMENT THE VESSEL HOLDS SEALED RESTS CLEAR IN NO ISLAND'S STORE (the secret home, a face's sealed documents).
-    for (const [label, r] of [["boot 1", one], ["boot 2", two], ["boot 3", three]] as const) {
-      const sealedIds = new Set([...r.sealed.keys()].map((k) => k.split("|")[1]));
-      const clearCopies = [...r.heads.keys()].filter((k) => sealedIds.has(k.split("|")[1]));
-      assert.deepEqual(clearCopies, [], `${label}: no island store rests a clear copy of a document the vessel holds sealed`);
-    }
     for (const [label, before, after] of [["boot 2", edited, two], ["boot 3", two, three]] as const) {
-      assert.deepEqual(names(after.heads), names(before.heads), `${label} mints no Document and drops none`);
-      assert.deepEqual(names(after.sealed), names(before.sealed), `${label} mints no sealed Document and drops none`);
-      const drifted = [...after.heads].filter(([k, h]) => before.heads.get(k) !== h).map(([k]) => k);
-      assert.deepEqual(drifted, [], `${label} adds no content head to any Document`);
+      assert.deepEqual(after.pieces, before.pieces, `${label} writes no piece and drops none`);
+      assert.deepEqual(after.locks, before.locks, `${label} mints no lock and drops none`);
     }
-    assert.ok(edited.stores.size > 0, "the reader finds the store ids the origin's stores rest (the peer law reads against them)");
-    for (const [label, r] of [["boot 1", edited], ["boot 2", two], ["boot 3", three]] as const) {
-      const strangers = [...r.peers].filter((p) => !r.stores.has(storeOf(p)));
-      assert.deepEqual(strangers, [], `${label} rests no sync line for a peer whose store this origin does not hold (a peer that will not return)`);
-    }
+    for (const [label, r] of [["boot 1", edited], ["boot 2", two], ["boot 3", three]] as const) assert.deepEqual(r.clear, [], `${label}: the edit's words rest clear in no store`);
     assert.deepEqual(faults, [], "no page error in three boots");
   } finally { await context.close(); }
 });
