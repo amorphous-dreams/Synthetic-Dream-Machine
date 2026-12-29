@@ -577,6 +577,8 @@ export interface FaceSurface {
   openWiki(slug: string): Promise<string | null>;
   /** Which of this vessel's wikis an address names, and the title there; or why none answers. It opens nothing. */
   readAddress(address: string): AddressRead;
+  /** The engines that stand one of this face's wikis: each page by its session, and `worker`. */
+  engines(surface: string): readonly string[];
   /** How a lit sibling's act names it at the daemon: its own key and ordinal. Null for the booted face, whose acts the daemon reads as its own. */
   presenter(): { readonly requestedBy: string; readonly ordinal: number } | null;
 }
@@ -1643,7 +1645,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   };
   /** ONE ENGINE PER FACE'S DAEMON WIKI: its page's, or a worker's that wakes for an errand. */
   const engines = oneEngine({
-    page: pageOf, pages: (island) => [...pageStands].filter(([, wiki]) => wiki === island).map(([session]) => session),
+    page: pageOf, pages: (island) => [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session),
     worker: (island) => vmManager.has(island), cool: (island) => residency.cool(island, "reclaimed"),
   });
   const facesOnPages = (): SessionFace[] => [...new Set(pageFaces.values())];
@@ -2861,6 +2863,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       paintPage(session, face);
     },
     activeSurface: () => islands.shownBy(face),
+    engines: (surface) => { const island = islands.islandOf(face, surface); return island === null ? [] : engines.engines(island); },
     openWiki: (slug) => openWiki(slug, face),
     readAddress: (address) => { const catalog = catalogOf(face); return addressInVessel(address, wikisNamed(catalog ?? null), handedWikisOf(catalog)); },
     // Flip this face's gate synchronously (its daemon wiki and the home wiki stand mounted, or wake at their first call). An

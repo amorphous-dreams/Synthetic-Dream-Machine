@@ -67,7 +67,7 @@ export interface VesselBindingsPorts {
 }
 
 /** What a page's calls need of the vessel around these documents. */
-export interface VesselCallPorts extends Pick<CallRoadPorts, "place" | "wake" | "standsApart" | "rest"> {
+export interface VesselCallPorts extends Pick<CallRoadPorts, "place" | "wake" | "rest"> {
   /** The vessel's own table, as `verbs` filled it. */
   readonly registry: VerbTable;
   /** The pet names this browser keeps for its faces. */
@@ -201,7 +201,7 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
         const index = face?.handleIndex ?? auth.handleIndex, slug = name === DAEMON_WIKI_SLUG || typeof index !== "number" ? name : await bindings.slugAtFace(ctx, index, name);
         return face === undefined ? { slug } : { slug, hat: hearthName(key) };
       },
-      place: at.place, wake: at.wake, rest: at.rest, leave: (input) => vota!.leave(ctx)(input), ...(at.standsApart ? { standsApart: at.standsApart } : {}),
+      place: at.place, wake: at.wake, rest: at.rest, leave: (input) => vota!.leave(ctx)(input),
     });
     stops.push(road.stop);
     const whoOf = (atomKey: string | null, { hand, page }: AskedAt): CallAsker => {

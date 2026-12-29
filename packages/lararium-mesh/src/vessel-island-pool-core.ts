@@ -30,7 +30,7 @@ import { wikiIslandReach, type VesselDocBooks } from "./wiki-island-reach.js";
 import { awaitIslandMsg } from "./vessel-host.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import type { EndableWait } from "./nalu/waits.js";
-import { DAEMON_WIKI_SLUG, SYSTEM_BAGS, expandRecipe, hatSlugOf, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "./wiki-recipe.js";
+import { DAEMON_WIKI_SLUG, SYSTEM_BAGS, expandRecipe, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "./wiki-recipe.js";
 import { isFaceScopedBag } from "./persona-scope.js";
 import type { VesselWorkerHandle, VesselIslandHost } from "./vessel-host.js";
 import {
@@ -1111,7 +1111,8 @@ export class VesselIslandPoolCore {
     // (`wiki-island-reach`), so another wiki's layers, the daemon document and a face's planes stay out of both.
     let endService = (): void => {};
     if (this._mainRepo) {
-      const own = plan.hat ? new Set(hatDocsOf(plan.grants, hatSlugOf(wikiId) !== DAEMON_WIKI_SLUG)) : undefined;
+      // Every face's daemon wiki lays bags of the same names, the worn face's among them, so each names the documents its own face owns.
+      const own = plan.hat || wikiId === DAEMON_WIKI_SLUG ? new Set(hatDocsOf(plan.grants, plan.recipe.wikiSlug !== DAEMON_WIKI_SLUG)) : undefined;
       if (own) this._hatDocs.set(wikiId, own); else this._hatDocs.delete(wikiId);
       const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe), ...(own ? { own } : {}) };
       endService = serveIsland(this._mainRepo, mainPort, view ? view.reach : wikiIslandReach(mount, this._docBooks!));

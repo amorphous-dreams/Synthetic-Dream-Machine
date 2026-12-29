@@ -10,6 +10,8 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { hatOfWikiId, hatWikiId, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { buildWikiMountSpec } from "../src/vessel-steps.js";
 import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "../src/wiki-grant.js";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { bootTestWiki, wikiSkip } from "./test-wiki.js";
 import { makeGrantAsker, serveGranted } from "../src/wiki-granted-verbs.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
@@ -72,6 +74,17 @@ describe("a grant that opens one hat's daemon wiki", () => {
     grant = await grantTo();
     expect(islandOfGrant(grant)).toBe("daemon");
     await expect(at(hatWikiId("key1"))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+  });
+
+  test.skipIf(!!wikiSkip)("RED: the worn face's own daemon wiki answers as `default`, as a hat's does; a wiki beside it still refuses `default`", async () => {
+    const tw5 = await bootTestWiki({ tiddlers: [{ title: "Soup", text: "leek" },
+      { title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: "lar:///ha.ka.ba/wikis/daemon/working" }] }), composite = new CompositeStore();
+    const read = async (wikiSlug: string, wikiUri: string, recipe: string, hat?: string) => serveGranted(
+      { recipe: { wikiSlug }, wikiUri, tw5, composite } as never, { ...makeGrantAsker(() => {}), standing: async () => "stands" },
+      "wiki-filter", { recipe, filter: "[title[Soup]get[text]]" }, wikiSlug === "daemon" ? await grantTo(hat) : { ...await grantTo(hat), wiki: wikiSlug } as never, { requestId: "r", args: {} } as never).then((answer) => JSON.stringify(answer), (e: Error) => e.message);
+    expect(await read("daemon", "daemon", "default"), "worn").toContain("leek");
+    expect(await read("daemon", hatWikiId("key1"), "default", "key1"), "beside").toContain("leek");
+    expect(await read("forge", "forge", "default")).toContain("wiki-not-anchored");
   });
 
   test("RED: its verb wakes that hat's island and runs there; a hat that closed refuses", async () => {

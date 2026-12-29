@@ -23,7 +23,7 @@ import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { repoReach, seatCallRoad } from "@lararium/mesh/repo-wear";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { DAEMON_WIKI_SLUG, hatWikiId } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import type { FaceNames, WikiGrants } from "./wiki-grants.js";
 
 /** Who asks, as the door that heard the call settled it. */
@@ -59,8 +59,6 @@ export interface CallRoadPorts {
   readonly place: (verb: Parameters<GrantedVerbRoad>[0], signal: AbortSignal, who: CallAsker) => Promise<Record<string, unknown>>;
   /** Wake a wiki so its layers lay, ahead of the grant that names them. */
   readonly wake: (island: string, who: CallAsker) => Promise<void>;
-  /** Whether a wiki's engine stands or may stand past `rest`. Absent, every wiki's does. */
-  readonly standsApart?: (island: string, who: CallAsker) => boolean;
   /** Leave a thing for another face, at the doors this vessel answers. */
   readonly leave: (input: LeaveInput) => Promise<LeaveAnswer>;
   /** What no wiki's island and no house verb answers yet: a visit to another face, the cards of every wiki. */
@@ -108,7 +106,6 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
     const visits = ports.names?.visits(who);
     return { ...(who.lineage ? { lineage: who.lineage } : {}), ...(visits ? { visits: { self: visits.self, lit: visits.lit, dark: visits.dark } } : {}) };
   };
-  const apart = (who: CallAsker, { slug, hat }: AskedWiki): boolean => ports.standsApart?.(hat === undefined ? slug : hatWikiId(hat, slug), who) !== false;
 
   /** Run one verb for whoever asks: in its wiki's island, on the vessel's table, or past both. `at` names the wiki of the call that asks. */
   const answer = async ({ who, at, requestId, signal, linksAt }: { readonly who: CallAsker; readonly at: AskedWiki | null; readonly requestId: string; readonly signal: AbortSignal; readonly linksAt?: string | undefined },
@@ -124,7 +121,7 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
       const name = typeof args["recipe"] === "string" ? args["recipe"].trim() : "";
       const wiki = verb === "course-leave" || name === "" || name === "default" ? DAEMON_WIKI_SLUG : name;
       const there = wiki === at?.slug ? at : await ports.wikiAt(who, wiki);
-      if (apart(who, there)) return cross(who, there, verb, context, { ...rides(who), ...(linksAt === undefined ? {} : { linksAt }) });
+      return cross(who, there, verb, context, { ...rides(who), ...(linksAt === undefined ? {} : { linksAt }) });
     }
     if (verb === LEAVE_FOR_FACE) return await ports.leave({ ...(args as unknown as Omit<LeaveInput, "ctx">), ctx: context }) as unknown as Record<string, unknown>;
     if (own === undefined) return ports.rest(verb, args, who, signal);
@@ -152,7 +149,6 @@ export function standCallRoad(ports: CallRoadPorts): WikiCallRoad {
       const ending = new AbortController(), leave = (): void => ending.abort(signal?.reason);
       if (signal?.aborted) leave(); else signal?.addEventListener("abort", leave, { once: true });
       try {
-        if (!apart(who, at)) return await ports.rest("call", args, who, ending.signal);
         const context = contextOf(who, "call", args, requestId, ending.signal);
         await ports.gate.settled("call", context);
         ports.gate.admitRouted("call", context);

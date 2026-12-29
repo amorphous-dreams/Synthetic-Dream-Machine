@@ -318,8 +318,8 @@ export async function serveGranted(
   const opts: TiddlerVerbOptions & Pick<MemeVerbOptions, "recipesStacking"> = {
     composite: ctx.composite,
     tw5: ctx.tw5,
-    // A hat's island runs its DAEMON wiki, which every verb reads as its own anchor and never as a wiki named beside it.
-    ...(hat === null || slug !== DAEMON_WIKI_SLUG ? { wiki: { slug, gate: grant.gate } } : {}),
+    // A face's DAEMON wiki, the worn face's or a hat's, answers as every verb's own anchor, and never as a wiki named beside it.
+    ...(slug !== DAEMON_WIKI_SLUG ? { wiki: { slug, gate: grant.gate } } : {}),
     kahuReach: () => { if (kahu !== null && "fault" in kahu) throw new Error(kahu.fault); return kahu; },
     ...(ctx.floorCanon ? { floorCanon: (bag: string) => { const floor = ctx.floorCanon!(bag); return floor ? floorReadFace({ bags: [floor] }) : null; } } : {}),
     ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),

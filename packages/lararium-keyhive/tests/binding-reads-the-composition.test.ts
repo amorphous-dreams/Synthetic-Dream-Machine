@@ -426,7 +426,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     vessel.stand();
     const ran: string[] = [];
     let away = true;
-    vessel.calls({ registry: new VerbTable(), wake: async () => {}, place: async () => ({}), standsApart: () => true,
+    vessel.calls({ registry: new VerbTable(), wake: async () => {}, place: async () => ({}),
       rest: async (verb) => { if (away) throw new Error("the engine left"); ran.push(verb); return { text: "Sweetmorn" }; } });
 
     // The other shore: the same plane, the same face, and no answer of its own.

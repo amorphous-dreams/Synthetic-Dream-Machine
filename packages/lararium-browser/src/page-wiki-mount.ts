@@ -36,7 +36,7 @@ export interface PageWikiPorts {
   /** The vessel's Repo, whose grants and calls each page's wiki asks by. */
   readonly repo: object;
   readonly binding: BindingResolver;
-  readonly pool: () => Pick<BrowserVesselIslandPool, "mountSurface" | "closeSession" | "placeWikiVerb">;
+  readonly pool: () => Pick<BrowserVesselIslandPool, "mountSurface" | "closeSession" | "placeWikiVerb" | "has">;
   readonly floorDocument: string;
   readonly floorCid: (slug: string) => Promise<string | null | undefined>;
   readonly plugins: (island: string) => SurfaceRecipeInput["plugins"];
@@ -106,7 +106,8 @@ export function standPageWikis(ports: PageWikiPorts) {
       return at === undefined ? Promise.reject(new PageWikiRefused("session-ended", "no page wiki stands for this session"))
         : ports.pool().placeWikiVerb(at.key, { verb, args, requestedBy: "vessel", ...granted, reads: grantedReads(verb, args) }, { sessionId: session, generation: at.generation }, signal);
     },
-    stands: (session: string): boolean => mounted.has(session),
+    /** Whether the pool still holds this session's wiki: one whose island ended stands no more, whoever ended it. */
+    stands: (session: string): boolean => { const at = mounted.get(session); return at !== undefined && ports.pool().has(at.key); },
     /** The session dropped, so its page answers nothing more: its body ends first, and the close waits on nobody. */
     async end(session: string, why: string): Promise<void> {
       left.add(session);
