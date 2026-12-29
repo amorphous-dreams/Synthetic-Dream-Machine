@@ -174,6 +174,17 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
       return response(id, `outbox-refused: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
+  /** A write the house took and could not rest: the seat keeps the words, and they pour again on their own. Null for anything else. */
+  function restOwed(id: unknown, params: unknown, said: string): IrisFrame | null {
+    if (!/^(?:Error executing tool [^:]+: )?owed: /.test(said)) return null;
+    const intent = darkWrite(params, env);
+    if (intent === null) return null;
+    const why = said.replace(/^Error executing tool [^:]+: /, "").split(" A stop before it rests loses it")[0]!;
+    try {
+      const rested = enqueue(intent, { hand: "mcp", why, dir: outboxDir(env) });
+      return response(id, `${why} This seat keeps your words at ${rested.path} and sends them again at the next call that lands; send nothing twice.`);
+    } catch { return null; }   // no outbox stands here, so the house's own words ask for them again
+  }
   /** What the seat answers with no house to ask: a write rests owed, a read answers off the disk, anything else names what sleeps. */
   function answerDark(id: unknown, params: unknown, otherwise: IrisFrame = response(id, HEARTH_SLEEPS)): void {
     const rested = restDark(id, params);
@@ -242,6 +253,8 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
             answerDark(id, call);
             break;
           }
+          const owed = call !== undefined && result?.isError === true && typeof first?.text === "string" ? restOwed(id, call, first.text) : null;
+          if (owed !== null) { write(opts.stdout, owed); break; }
           if (call !== undefined && result?.isError !== true && effect.frame["error"] === undefined) pourResting();
           if (call === undefined || (effect.frame as Answer).result?.isError === true || effect.frame["error"] !== undefined) { write(opts.stdout, effect.frame); break; }
           if (opts.pour === undefined) { write(opts.stdout, effect.frame); break; }
