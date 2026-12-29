@@ -466,6 +466,12 @@ jobs:
       - name: Run this cell's package suites
         if: ${{ !cancelled() && steps.holder.outcome == 'success' }}
         run: node tools/ci-cells.mjs run-test "${{ matrix.cell }}" --out "$RUNNER_TEMP/cell" --select "${{ needs.scope.outputs.packages }}"
+      # THE HOUSE'S OWN PYTHON DOORS (the `lares` MCP seat's tools): twelve files, about twenty seconds, no memory store asked.
+      # The suites that drive a store rest with the mempalace lane, and `--runslow` stays off for the four that pour one.
+      - name: Python door tests
+        if: ${{ !cancelled() && steps.holder.outcome == 'success' && matrix.cell == 'cli-mesh' }}
+        working-directory: packages/lararium-sensorium/scripts
+        run: ~/.venv/bin/python3 -m pytest -q test_*_tool.py test_*_tools.py test_lares_*.py test_affordance_skin.py test_house_root.py test_step_in_reading.py
       # THE BUILT PAGE OPENS ONCE IN A REAL CHROMIUM: one browser walk (page-stands) rides the web-tw5 cell while the rest stay dim
       # (tools/ci-cells.mjs BROWSER_DIM `lit`). It reads whether a person who follows an invite meets a page or a blank screen.
       # This step alone enters the pinned Playwright image (tools/pw-container.sh pulls it and mounts the workspace). The image
