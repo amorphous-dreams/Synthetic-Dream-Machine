@@ -315,7 +315,7 @@ describe("an island mounts what its spec grants", () => {
     expect(() => stand({}, { resolvePluginCids: undefined } as never)).toThrow(/resolvePluginCids/);
   });
 
-  test("two hats' daemon wikis stand as two islands: each writes its own folder, and neither receives the other's personal layer or canon", async () => {
+  test("RED each face's daemon wiki stands as its own island, the worn face's among them: it receives its own personal layer and canon, and none of another's", async () => {
     const slotDocs = new Map<string, Set<string>>(), bagOf = vesselDocBags({ slotDocs }), personal = wikiSlotUri("daemon", "personal");
     const mainRepo = openRepo({ backend: new MemoryBackend() });
     const v = stand({}, { mainRepo, docBooks: { bagOf, vesselOnly: (id) => bagOf(id) !== null }, hearth: () => "worn", diskMirrorGrant: [{ bagId: "personal", mirrorRoot: "/worn", scope: "personal", wikiSlot: "personal" }] });
@@ -330,8 +330,13 @@ describe("an island mounts what its spec grants", () => {
       expect([diskMirrors.map((m) => m.mirrorRoot), hearth]).toEqual([[`/h${hat}`], `hat-${hat}`]);
       islands.push(makeIslandRepo({ docsPort }));
     }
+    // The worn face's own stands under the bare slug, with no hat.
+    const worn = { hat: "worn", doc: await mainRepo.create({ words: "worn" }), canon: await mainRepo.create({ words: "canon worn" }) };
+    slotDocs.get(personal)!.add(worn.doc.documentId); slotDocs.set("lar:///ha.ka.ba/bags/daemon-worn", new Set([worn.canon.documentId]));
+    await v.pool.mountWiki("daemon", mountSpec({ personalUrl: worn.doc.url, canonUrl: worn.canon.url }, "daemon"));
+    islands.push(makeIslandRepo({ docsPort: (v.islands.at(-1)!.posted[0]! as never as { docsPort: MessagePort }).docsPort }));
     const reads = async (island: Repo, url: AutomergeUrl) => island.find<{ words: string }>(url).then((h) => h.doc()?.words ?? null, () => null);
-    expect(await Promise.all(islands.map(async (island) => await Promise.all(hats.flatMap(({ doc, canon }) => [reads(island, doc.url), reads(island, canon.url)]))))).toEqual([["h0", "canon 0", null, null], [null, null, "h2", "canon 2"]]);
+    expect(await Promise.all(islands.map(async (island) => await Promise.all([...hats, worn].flatMap(({ doc, canon }) => [reads(island, doc.url), reads(island, canon.url)]))))).toEqual([["h0", "canon 0", null, null, null, null], [null, null, "h2", "canon 2", null, null], [null, null, null, null, "worn", "canon worn"]]);
     expect([hatOfWikiId(hatWikiId("key2")), hatOfWikiId("herm"), hatOfWikiId("daemon")]).toEqual(["key2", null, null]);
     await v.pool.disposeAll();
     await Promise.all([mainRepo, ...islands].map((repo) => repo.shutdown()));

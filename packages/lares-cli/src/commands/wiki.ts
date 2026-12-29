@@ -12,6 +12,7 @@
  *   list                       — enumerate the standing wikis
  *   init / open / sync       — lifecycle: mint, set-active, ingest memes
  *   retire                   — the owner face's unmint of a shell it minted by mistake (canon untouched)
+ *   leave                    — a guest's own act: a wiki another face shared leaves this face's list, or comes back
  *   hold / release           — the worn face's hold list over the vessel's hold budget (a held wiki stands exempt from cooling)
  *   add-bag / remove-bag     — recipe composition (hot-reload via composite.addLayer)
  *   epoch / rotate-recipe    — bound history (snapshot-restart, Nix-generations)
@@ -259,6 +260,15 @@ async function wikiCard(args: ParsedArgs, word: "switch" | "hold" | "release"): 
   return await cmdCard({ ...args, positional: [word, ...args.positional], flags: word === "switch" ? { ...args.flags, remount: true } : args.flags });
 }
 
+/** `lares wiki leave <wiki> [back=true]` · `list=true`: the act on its card (`lar:///engine.wiki.leaves`), whose page draws the answer. */
+async function cmdWikiLeave(args: ParsedArgs): Promise<number> {
+  if (!args.positional[0] && args.flags["list"] !== true) {
+    console.error("usage: lares wiki leave <wiki> [back=true]  |  lares wiki leave list=true");
+    return 2;
+  }
+  return await (await import("./call.js")).cmdCard({ ...args, positional: ["leave", ...args.positional] });
+}
+
 export async function cmdWikiAddBag(args: ParsedArgs): Promise<number> {
   const slug   = args.positional[0];
   const bagUrl = args.positional[1];
@@ -379,6 +389,7 @@ const ofWiki = (verb: WikiSubcommand): WikiSubcommand => async (args) => {
 const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">, WikiSubcommand>> = {
   "init":         (a) => cmdWikiInit(a),
   "retire":       ofWiki((a) => cmdWikiRetire(a)),
+  "leave":        ofWiki(cmdWikiLeave),
   "share":        cmdShare("wiki"),
   "switch":       ofWiki((a) => wikiCard(a, "switch")),
   "hold":         ofWiki((a) => wikiCard(a, "hold")),

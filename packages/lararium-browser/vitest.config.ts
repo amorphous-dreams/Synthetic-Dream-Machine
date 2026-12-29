@@ -43,6 +43,7 @@ const browserNode = {
       "tests/page-ward.test.ts",
       "tests/face-pet-name.test.ts",
       "tests/face-surfaces.test.ts",
+      "tests/one-engine.test.ts",
       "tests/kept-spec-follows-seat.test.ts",
       "tests/alert-drop-diagnostics.test.ts",
       "tests/address-in-vessel.test.ts",

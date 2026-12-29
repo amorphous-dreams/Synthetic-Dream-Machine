@@ -151,6 +151,21 @@ describe("a leaf's catch-up hands back what it poured", () => {
     expect(roadLines(roads)[0]).toBe("lar:///ha.ka.ba/wikis/daemon/working: 0 tiddler(s) by the wiki, 6 by the store where no wiki shows the layer, in 2 change(s)");
   });
 
+  test("a file whose own title belongs at another place rests unread, and the pour names it to a person", async () => {
+    const tree = new SyncedTree(join(house, "tree"));
+    put("realms/notes/wikis/notes/A.tid", tid("A", "a"));
+    const lost = put("realms/notes/wikis/notes/memory/owed.tid", tid("lar:///ha.ka.ba/elsewhere/owed", "words nobody reads"));
+    put("realms/notes/wikis/notes/README", "a file with no filetype");
+    const pour = (): ReturnType<ReturnType<typeof workspaceIngestPorts>["catchUp"]> =>
+      workspaceIngestPorts({ workspace: ws(), slug: "notes", submit: island("ingest") as never, sense: async () => ({}), did: "0xface", tree: () => tree, log: () => {} }).catchUp();
+    const read = await pour();
+    expect(read).toMatchObject({ landed: 1, refused: [], strays: [lost] });
+    const verdict = pourVerdict({ leaves: [{ leaf: "realms/notes/wikis/notes", reading: read! }] });
+    expect(verdict).toMatchObject({ whole: true, why: [] });
+    expect(verdict.waits).toEqual([expect.stringContaining(lost)]);
+    expect((await pour())?.strays, "a second pour with nothing new to land names it still").toEqual([lost]);
+  });
+
   test("a wave the island refuses whole reads its words and reason, never a quiet pour", async () => {
     const tree = new SyncedTree(join(house, "tree"));
     put("realms/notes/wikis/notes/A.tid", tid("A", "a"));

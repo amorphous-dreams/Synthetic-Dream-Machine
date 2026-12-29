@@ -790,6 +790,34 @@ const unregistered = ({ wiki, place, face }: WikiGrant): boolean =>
 /** One verb leaving the door for a wiki's own island, and what the door alone reads for it; `mints` marks one that opens its wiki to write. */
 export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly hat?: string; readonly asked?: Omit<WikiGrantAsked, "act"> }
 
+/** The roads a granted verb crosses by: the grant for its asker, the wiki's island, and the wake of one that sleeps. */
+export interface GrantedRoads {
+  readonly grantOf: (slug: string, ask: VerbContext, hat?: string) => Promise<WikiGrant>;
+  readonly run: (invocation: Verb, signal: AbortSignal | undefined, rides: { readonly asker?: Hand; readonly grant: WikiGrant }) => Promise<Record<string, unknown>>;
+  readonly wake: (island: string, invocation: Verb) => Promise<void>;
+}
+
+/** Run one verb in its wiki's own island, under the grant read for whoever asks. Its door already admitted the ask. */
+export async function crossGranted({ grantOf, run, wake }: GrantedRoads, { verb, args, slug, hat, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
+  const { action, requestId } = context.invocation;
+  for (let said = args, answered: readonly string[] | undefined;;) {
+    const invocation = { ...context.invocation, action: verb, args: said }, read = (): Promise<WikiGrant> => grantOf(slug, { ...context, invocation }, hat);
+    let grant = await read();
+    // A layer registers as its wiki opens. So where one stands unregistered the wiki opens first, whole, and
+    // the grant reads again: a layer still unregistered then stands nowhere.
+    if (unregistered(grant)) {
+      await wake(islandOfGrant(grant), invocation).catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
+      grant = await read();
+    }
+    const answer = await run(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked, ...(answered ? { answered } : {}) } } })
+      .catch((cause: unknown) => { throw verb === "filter-watch" && context.signal?.aborted ? watchWithdrawn(typeof said["id"] === "string" ? said["id"] : undefined) : cause; });
+    // The wiki moved under a held watch, so the watch goes on from where it stood, under a grant that names what the wiki holds now.
+    if (verb !== "filter-watch" || answer["band"] !== "moved") return answer;
+    said = { ...said, id: answer["id"], asOf: answer["asOf"] };
+    answered = answer["had"] as string[];
+  }
+}
+
 export class VerbDispatcher {
   private live = false;
   /** ACTS ACCUMULATE: every ask passes the intake once, in arrival order, and none leaves it unstarted but a withdrawn one. */
@@ -838,28 +866,12 @@ export class VerbDispatcher {
    * AN ACT IN A WIKI'S OWN ISLAND: this table's fence answers first, then the grant gets built, and it crosses to main beside the verb.
    * `context` belongs to the ask the door already runs, so its presenter, its hand and its request id ride on.
    */
-  async routeGranted({ verb, args, slug, hat, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
-    const { grantOf, routeFn, registry } = this.opts;
+  async routeGranted(crossing: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
+    const { grantOf, routeFn, registry } = this.opts, { verb, slug } = crossing;
     if (!grantOf || !routeFn) throw new Error(`no grant stands for "${verb}" in wiki "${slug}"`);
     await registry.settled(verb, context);
     registry.admitRouted(verb, context);
-    const { action, requestId } = context.invocation;
-    for (let said = args, answered: readonly string[] | undefined;;) {
-      const invocation = { ...context.invocation, action: verb, args: said }, read = (): Promise<WikiGrant> => grantOf(slug, { ...context, invocation }, hat);
-      let grant = await read();
-      // A layer registers as its wiki opens. So where one stands unregistered the wiki opens first, whole, and
-      // the grant reads again: a layer still unregistered then stands nowhere.
-      if (unregistered(grant)) {
-        await this.mountAimedWiki(islandOfGrant(grant), invocation).catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
-        grant = await read();
-      }
-      const answer = await routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked, ...(answered ? { answered } : {}) } } })
-        .catch((cause: unknown) => { throw verb === "filter-watch" && context.signal?.aborted ? watchWithdrawn(typeof said["id"] === "string" ? said["id"] : undefined) : cause; });
-      // The wiki moved under a held watch, so the watch goes on from where it stood, under a grant that names what the wiki holds now.
-      if (verb !== "filter-watch" || answer["band"] !== "moved") return answer;
-      said = { ...said, id: answer["id"], asOf: answer["asOf"] };
-      answered = answer["had"] as string[];
-    }
+    return crossGranted({ grantOf, run: routeFn, wake: (island, invocation) => this.mountAimedWiki(island, invocation) }, crossing, context);
   }
 
   /**

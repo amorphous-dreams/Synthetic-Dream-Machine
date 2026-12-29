@@ -13,11 +13,11 @@ type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/tw5/ui/page-join"
 ```
 
-\procedure join.typed(at, hint)
-<$edit-text tiddler=`$:/temp/lares/join/$(at)$` tag="textarea" default="" placeholder=<<hint>> class="tc-edit-texteditor"/>
+\procedure join.typed(slot, hint)
+<$edit-text tiddler=`$:/temp/lares/join/$(slot)$` tag="textarea" default="" placeholder=<<hint>> class="tc-edit-texteditor"/>
 \end
-\procedure join.shown(at)
-<$let shown=`$:/temp/lares/join/$(at)$`><$list filter="[<shown>is[tiddler]]" variable="none"><$codeblock code={{{ [<shown>get[text]] }}}/>
+\procedure join.shown(slot)
+<$let shown=`$:/temp/lares/join/$(slot)$`><$list filter="[<shown>is[tiddler]]" variable="none"><$codeblock code={{{ [<shown>get[text]] }}}/>
 
 <$button message="tm-copy-to-clipboard" param={{{ [<shown>get[text]] }}}>Copy it</$button></$list></$let>
 \end
@@ -56,7 +56,7 @@ A join waits here for their welcome. To read your reply again, paste the invitat
 
 </$list>
 
-<<join.typed at:"offer" hint:"the invitation">>
+<<join.typed slot=`offer` hint=`the invitation`>>
 
 <$edit-text tiddler="$:/temp/lares/join/name" tag="input" default="" placeholder="a pet name"/> <$button message="tm-lares-join" param="offer">Take this invitation</$button>
 
@@ -64,11 +64,11 @@ The page then asks you to choose a passphrase. Your first one locks this browser
 
 !!! 2. What you send back
 
-<<join.shown at:"request">>
+<<join.shown slot=`request`>>
 
 They answer your reply with a welcome. Paste it here.
 
-<<join.typed at:"answer" hint:"the welcome">>
+<<join.typed slot=`answer` hint=`the welcome`>>
 
 <$button message="tm-lares-join" param="answer">Come in</$button>
 
@@ -91,20 +91,20 @@ The welcome already rests here. <$button message="tm-lares-join" param="finish">
 
 <$button message="tm-lares-join" param="invite">Make an invitation</$button>
 
-<<join.shown at:"invitation">>
+<<join.shown slot=`invitation`>>
 
 <$list filter="[[$:/temp/lares/join/invitation]is[tiddler]]" variable="none">
 
 They send you a reply. Paste it here, and your ward's passphrase signs their welcome.
 
-<<join.typed at:"their-reply" hint:"their reply">>
+<<join.typed slot=`their-reply` hint=`their reply`>>
 
 <$button message="tm-lares-join" param="reply">Make their welcome</$button>
 
 </$list>
 
-<<join.shown at:"welcome">>
+<<join.shown slot=`welcome`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IgvRzKWYN9Efi5dvIH8cGyM0XsEQL36RMK_YJ1SNUes`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KIJBGYt1CkixF0rnAJM7H3n3PLJh0Do-DutFAcXb0Xw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

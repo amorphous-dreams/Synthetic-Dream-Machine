@@ -34,17 +34,19 @@ describe("the lease-epoch fence's wiring", () => {
     expect(src).toMatch(/verifyEdgeAgainstPersonaKel\(input\.deviceEdge!,\s*chain,\s*\{\s*expectedEpoch:\s*anchorEpoch\.epoch\s*\}/);
   });
 
-  test("★ operator-daemon-behavior.ts ALSO threads it into the boot-time standFaceIdentity call (Binding Gate door) ★", () => {
+  test("★ the worn face's and each lit sibling's boot ALSO thread it into standFaceIdentity (Binding Gate door) ★", () => {
     const src = KEYHIVE_SRC("operator-daemon-behavior.ts");
     expect(src).toMatch(/bindingGateLease\s*=\s*await readLeaseEpoch\(ctx\.vesselState\)/);
-    expect(src).toMatch(/bindingGateLease\.kind\s*===\s*"epoch"\s*\?\s*\{\s*expectedEpoch:\s*bindingGateLease\.n/);
+    expect(src).toMatch(/standWornIdentity\(\{[^}]*lease:\s*bindingGateLease\b/);
+    expect(KEYHIVE_SRC("face-bindings.ts")).toMatch(/standFaceIdentity\(\{[\s\S]*?at\.lease\.kind\s*===\s*"epoch"\s*\?\s*\{\s*expectedEpoch:\s*at\.lease\.n/);
+    expect(src).toMatch(/standFaceIdentity\(\{[\s\S]*?lease\.kind\s*===\s*"epoch"\s*\?\s*\{\s*expectedEpoch:\s*lease\.n/);
   });
 
   // RECUT (lease-end, road M6): the grant path no longer asks the lease. The joinee's grant-take and the grant verifier read
   // the FOUNDER's standing (its anchor-pinned persona lineage and its remove-wins dyad) instead; these welds keep each
   // door asking for that proof, and keep the lease out of it, so a door that drops either regresses red here.
   test("★ the joinee's grant-take reads the founder's standing through a required dyad reader and hands it to verifyFaceGrantRecord ★", () => {
-    const daemon = KEYHIVE_SRC("operator-daemon-behavior.ts");
+    const daemon = KEYHIVE_SRC("face-bindings.ts");
     expect(daemon).toMatch(/founderStanding:\s*async\s*\(key\)\s*=>\s*requireDyadReader\(dyadReading,\s*"the grant founder"\)\(edge\.personaRootDid,\s*key\)/);
     expect(daemon).toMatch(/verify:\s*verifyFaceGrantRecord/);
     const seat = KEYHIVE_SRC("face-seat.ts");
@@ -77,7 +79,9 @@ describe("the lease-epoch fence's wiring", () => {
     const src = KEYHIVE_SRC("operator-daemon-behavior.ts");
     expect(src).toMatch(/readLeaseUnderFace\(state,\s*daemonAuth\.personaGroupId,/);
     expect(src).not.toMatch(/storeOf\(DAEMON_BAG_ID\)/);
-    expect(src).toMatch(/resolveDaemonStore = async \(\) => \{\s*const store = stateLayerOf\(ctx\.vesselState\)/);
+    const house = KEYHIVE_SRC("house-verbs.ts");
+    expect(house).not.toMatch(/storeOf\(DAEMON_BAG_ID\)/);
+    expect(house).toMatch(/resolveDaemonStore = async \(\) => \{\s*const store = stateLayerOf\(ctx\.vesselState\)/);
   });
 
   test("CONTROL — the assertions are not vacuous: every symbol they grep for is real", () => {

@@ -58,4 +58,11 @@ describe("a page keeps the writer's trail", () => {
     await put({ bag, because: "sibling-lane", title, text: "left", leftBy: "visitor", leftKey: key }, { cap: everywhere, lineage: "recipient" });
     expect((await store.get(title))?.tiddler.modifier).toBe(stamps ? key : undefined);
   });
+
+  test.each([["forge", "forge/working", true], ["forge", "forge/personal", true], ["herm", "herm/working", false]] as const)("a save at the %s wiki's %s layer signs as a page there signs: %s", async (_wiki, slot, signs) => {
+    const r = await rig(), bag = `lar:///ha.ka.ba/wikis/${slot}`, title = "lar:///t/two-pens", store = new MemoryTiddlerStore(bag);
+    r.composite.addLayer({ bagId: bag, store, writable: true });
+    await doorOver({ ...r.opts, faceLane: { bag, store } }).put({ bag, because: "sibling-lane", title, text: "mine" }, { cap: everywhere, lineage: "writer" });
+    expect((await store.get(title))?.tiddler.modifier).toBe(signs ? trailKeyOf("writer") : undefined);
+  });
 });

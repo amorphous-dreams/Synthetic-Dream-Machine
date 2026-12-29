@@ -19,6 +19,7 @@ export const CALL_WORD_VERBS: Readonly<Record<string, string>> = Object.freeze({
   "get": "tiddler-get", "lares get": "tiddler-get", "lar:///engine.record.reads": "tiddler-get", "engine.record.reads": "tiddler-get",
   "lar:///engine.filter.pages": "wiki-filter", "engine.filter.pages": "wiki-filter",
   "rename": "tiddler-rename", "lares rename": "tiddler-rename", "lar:///engine.record.renames": "tiddler-rename", "engine.record.renames": "tiddler-rename",
+  "wiki leave": "leave-wiki", "lares wiki leave": "leave-wiki", "lar:///engine.wiki.leaves": "leave-wiki", "engine.wiki.leaves": "leave-wiki",
   "msg": "msg", "lares msg": "msg", "lar:///engine.msg.lands": "msg", "engine.msg.lands": "msg",
 });
 

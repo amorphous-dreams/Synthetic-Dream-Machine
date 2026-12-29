@@ -58,6 +58,10 @@ export function serveUdsFront(a: {
       try { sock.end(JSON.stringify({ status: "error", requestId: ask.requestId, errorMessage: "vessel-waking: the house wakes and its early door holds no answer for this ask — run again once it stands", refusal: { reason: "vessel-waking" } }) + "\n"); } catch { /* gone */ }
       return;
     }
+    hold(parsed, sock);
+  };
+  /** The park: a frame waits here for the next seat, and leaves with its caller. */
+  const hold = (parsed: unknown, sock: Socket): void => {
     const entry: Held = { parsed, sock, onClose: () => {
       const i = held.indexOf(entry);
       if (i !== -1) held.splice(i, 1);
@@ -172,6 +176,11 @@ export function serveUdsFront(a: {
   });
   a.onLog?.(`uds verb-channel on ${a.claim.socketPath} (perms 0600)`);
   return {
+    again: (from, parsed, sock) => {
+      if (stopped) return refusal(sock);
+      if (seat !== null && seat !== from) return seat.handle(parsed, sock);
+      hold(parsed, sock);
+    },
     attach: (next) => {
       if (stopped) throw new Error("UDS front is closed");
       if (seat) throw new Error("UDS front already has a seat");

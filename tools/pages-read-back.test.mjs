@@ -45,3 +45,12 @@ test("a changed stamp says nothing, a changed field gets counted", () => {
   const { status, said } = read(POURED, [{ ...STORE[0], modified: "2027", tags: "b" }, ...STORE.slice(1)]);
   assert.equal(status, 0); assert.match(said, /'field differs: tags': 1/); assert.doesNotMatch(said, /modified/);
 });
+test("what the house draws for itself never reads as loss, and a page's call to its own section reads alike in either spelling", () => {
+  const page = "faces/ann/wikis/daemon/Call.tid", list = "realms/camp/wikis/camp/ha.ka.ba/forge/repo/shard/a.tid", drawn = "faces/ann/wikis/daemon/out.html";
+  const more = { [page]: "title: lar:///a.b.c/call\n\nslot=`#/x`", [list]: "title: lar:///ha.ka.ba/forge/repo/shard/a\n\nold", [drawn]: "old", [`${drawn}.meta`]: "title: out.html\nrendered-from: Room" };
+  Object.assign(FED, more);
+  const { [list]: _, ...stands } = more;
+  const { status, said } = read({ ...POURED, ...stands }, [...STORE, { title: "lar:///a.b.c/call", text: "slot=`lar:///a.b.c/call#/x`" }]);
+  for (const path of Object.keys(more)) delete FED[path];
+  assert.equal(status, 0, said); assert.match(said, /'drawn by the house': 1/); assert.match(said, /the house's own list, moved on.: 1/);
+});

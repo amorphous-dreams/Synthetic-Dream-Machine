@@ -8,6 +8,7 @@
  *   V2 B's page stands B's own wiki: it reads nothing A wrote, and A's page reads nothing of B's
  *   V3 the page holds no document of the vessel's own bag, and names no face's plane
  *   V5 a page that stands the herm holds the place's canon and saves into the herm's own working layer
+ *   V6 each face's daemon wiki answers from one engine: its page's, or a worker's that an errand wakes and an arriving page sends off
  *   V4 a page that left stands no wiki again under its old session, and the vessel still closes
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
@@ -85,6 +86,16 @@ beforeAll(async () => {
       seen["a after b"] = reads(atA, TITLE);
       await v.pool.closeSession("tab-a");
       await v.endPageWiki("tab-b", "the tab closed");
+      for (const [name, face] of [["worn", a], ["beside", b]] as const) {
+        const surface = v.surfaceOf(face)!, steps: unknown[] = [[...surface.engines("daemon")]];
+        steps.push(await surface.call("daemon", "get", { title: TITLE }), [...surface.engines("daemon")]);
+        // A put runs in the worker as the page arrives; the page then holds the only engine, and reads that put.
+        const put = surface.call("daemon", "put", { title: `${TITLE} at dawn`, text: name, create: "true" }), island = await tab(v, face, `late-${name}`);
+        steps.push(await put, [...surface.engines("daemon")], reads(island, `${TITLE} at dawn`), await surface.call("daemon", "get", { title: `${TITLE} at dawn` }));
+        await v.endPageWiki(`late-${name}`, "the tab closed");
+        steps.push([...surface.engines("daemon")]);
+        seen[name] = steps;
+      }
       mark = performance.now();
       const atHerm = await tab(v, a, "tab-herm", "herm");
       seen["herm stands in ms"] = Math.round(performance.now() - mark);
@@ -110,5 +121,12 @@ test("V3 the page holds its layers, its canon and the floor, and no bag of the v
 test("V5 the herm stands on a page too", () => {
   expect(seen["herm reads"]).toBe("words of the place");
   expect(Number(seen["herm pages"])).toBeGreaterThan(100);
+});
+test.for([["worn", "words of A"], ["beside", "words of B"]])("V6 the %s face's daemon wiki runs in one engine at every step", ([name, words]) => {
+  const [before, got, awake, put, arrived, late, again, after] = seen[name!] as unknown[];
+  expect(before, "no page stands").toEqual([]);
+  expect(JSON.stringify(got), "a worker woke and read the face's own words").toContain(words);
+  expect([awake, put, arrived]).toEqual([["worker"], expect.objectContaining({ status: "answered" }), [`late-${name}`]]);
+  expect([late, again, after]).toEqual([name, expect.objectContaining({ status: "answered" }), []]);
 });
 test("V4 a page that left stands nothing under its old session", () => { expect(seen["again"]).toContain("session-ended"); });

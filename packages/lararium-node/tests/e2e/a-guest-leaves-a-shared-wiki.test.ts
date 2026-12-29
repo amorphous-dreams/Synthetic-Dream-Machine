@@ -68,12 +68,15 @@ describe("a guest leaves a shared wiki, and an owner ends its share", () => {
     expect(await land(), "Ana's landing answers as it did before he left").toEqual(quiet);
     expect(Object.keys(await bensList())).toEqual(["orchard"]);
     expect((await ask("leave-wiki", { list: true }))["left"]).toMatchObject([{ word: "garden" }]);
+    // The same act by its card, as `lares wiki leave` and an AI's `act` place it: the page draws the answer.
+    expect(await call({ slug: "garden" }, "wiki leave")).toContain("garden had left your list before; nothing moved");
+    expect(await call({ list: "true" }, "lar:///engine.wiki.leaves")).toContain("wikis this face left (1):");
     expect(await reads(ANA, "garden", "Rose")).toContain("ana grows a rose");
   });
 
   test("G2 RED: Ben comes back, and the next landing lays his word over Ana's garden", async () => {
     await wear(BEN);
-    expect(await ask("leave-wiki", { slug: "garden", back: true })).toMatchObject({ status: "back" });
+    expect(await call({ slug: "garden", back: "true" }, "wiki leave")).toContain("garden stands on your list again, open on your own words");
     expect(await land()).toMatchObject({ granted: 2 });
     expect((await bensList())["garden"]).toMatchObject({ handed: true });
     expect((await bensList())["garden"]!.ended).toBeUndefined();
@@ -86,6 +89,7 @@ describe("a guest leaves a shared wiki, and an owner ends its share", () => {
     expect((await bensList())["garden"]).toMatchObject({ handed: true, ended: true });
     expect(await reads(BEN, "garden", "Snail")).toContain("ben met a snail");
     expect(await reads(BEN, "garden", "Rose")).not.toContain("ana grows a rose");
+    expect(await call({}, "wiki status"), "the list says whose share ended").toMatch(/garden \([^)]* ended the share; your own words stay\)/);
   };
 
   test("G3 RED: Ana ends both shares: the orchard leaves Ben's list, and the garden opens on his word alone", async () => {

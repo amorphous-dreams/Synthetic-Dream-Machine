@@ -88,16 +88,76 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ what the act did, or each wiki this face left
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function leave.says() [<answer>jsonget[status]]
+\function leave.key() [<entry>jsonget[maker]!match[null]split[]first[8]join[]addprefix[ (shared by ]addsuffix[)]]
+\function leave.other() [<entry>jsonget[slug]] -[<entry>jsonget[word]] +[addprefix[  as lar://]addsuffix[/]]
+<$let word={{{ [<answer>jsonget[word]] ~[<answer>jsonget[slug]] }}}>
+<$list filter="[<leave.says>match[left]]" variable="yes"><$lar.line text=```$(word)$ left your list```/></$list>
+<$list filter="[<leave.says>match[already-left]]" variable="yes"><$lar.line text=```$(word)$ had left your list before; nothing moved```/></$list>
+<$list filter="[<leave.says>match[not-left]]" variable="yes"><$text text=```$(word)$ never left your list; nothing moved```/></$list>
+<$list filter="[<leave.says>match[left]] [<leave.says>match[already-left]] +[limit[1]]" variable="off">
+<$list filter="[<answer>jsonget[ownWords]match[true]]" variable="yes"><$lar.line text="  the words you saved there stay where they rest"/></$list>
+<$text text="  the same act with back=true brings it back"/>
+</$list>
+<$list filter="[<leave.says>match[back]]" variable="yes">
+<$list filter="[<answer>jsonget[ownWords]match[true]]" variable="kept"><$text text=```$(word)$ stands on your list again, open on your own words; its maker's pages follow at the next landing of the share```/></$list>
+<$list filter="[[yes]] -[<answer>jsonget[ownWords]match[true]then[yes]]" variable="none"><$text text=```$(word)$ comes back at the next landing of the share```/></$list>
+</$list>
+</$let>
+<$list filter="[<answer>jsontype[left]match[array]]" variable="listed">
+<$lar.line text=```wikis this face left (${ [<answer>jsonindexes[left]count[]] }$):```/>
+<$list filter="[<answer>jsonindexes[left]]" variable="at" emptyMessage="<$text text='  (none)'/>"><$let entry={{{ [<answer>jsonextract[left],<at>] }}}><$lar.line text=```  ${ [<entry>jsonget[word]] }$${ [<leave.key>] }$${ [<leave.other>] }$```/></$let></$list>
+</$list>
+````
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp · tw5 · console
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares wiki leave
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares wiki leave]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.wiki.leaves#/draws spells/[[lares wiki leave]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.wiki.leaves
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.wiki.leaves#/draws spells/[[act lar:///engine.wiki.leaves]] ~ the seat`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/tw5`>>
+
+!!! action-call
+
+```memetic-wikitext
+<<has entity=`skin` name=`tw5` params=`reads/lar:///engine.wiki.leaves#/draws spells/action-call ~ a page or an action in a wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/console`>>
+
+!!! engine.wiki.leaves
+
+```memetic-wikitext
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.wiki.leaves#/draws spells/engine.wiki.leaves ~ the one call`>>
 ```
 
 <<~/ahu>>
@@ -114,6 +174,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WjMpFjm-IP0hydUJq__ahzUxmJrjQWIO7dXqExQ84Zw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XkoGU1_GKpqoeABkAIaoLdDmHWIB4KmUZ5hMLoXOk1M`>>
 
 <<^ code=`&#x0004;` to=`?`>>
