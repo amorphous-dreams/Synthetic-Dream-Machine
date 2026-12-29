@@ -644,7 +644,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         // THE STOOD DOCUMENT LANDS BEFORE ITS NAME SETTLES: a working document the island stood at a derived address rides this
         // answer, and lands in the vessel's repo here, so the mount that reads `workingUrl` meets the document, never the
         // `unavailable` the vessel gave the island's earlier ask (`stood-document`).
-        void landBindingDocuments(repo, msg).then(() => settleAsk(msg.requestId, { personalUrl: msg.personalUrl ?? null, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}), ...(msg.hat ? { hat: msg.hat } : {}) }),
+        void landBindingDocuments(repo, msg).then(() => settleAsk(msg.requestId, { personalUrl: msg.personalUrl ?? null, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}), ...(msg.userId ? { userId: msg.userId } : {}), ...(msg.hat ? { hat: msg.hat } : {}) }),
           (error: unknown) => settleAsk(msg.requestId, undefined, `the wiki's working document never landed here: ${(error as Error).message}`));
       }
       else settleAsk(msg.requestId, undefined, "resolve-binding-result missing urls");

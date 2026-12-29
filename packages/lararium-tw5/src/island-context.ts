@@ -50,7 +50,9 @@ export interface IslandContext {
    */
   standLayers?: (arrived: readonly RecipeReadyBinding[], over?: WikiRecipe) => Promise<void>;
   /** Run the start's procedure again over widened grants: the layers they name, and the catalog of a face that lit since. Absent where no kernel stands the island. */
-  standAgain?: (widened?: { readonly workingUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string }) => Promise<void>;
+  standAgain?: (widened?: { readonly workingUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string; readonly userId?: string }) => Promise<void>;
+  /** Name whom this engine signs as (`$:/status/UserName`, in memory alone), once the seat that decides it stands. */
+  signAs?: (userId: string) => Promise<void>;
   /** Where a hand's delete of `title` would land: the layer its record rests in. Stands beside `saveBagOf`. */
   deleteBagOf?: (title: string) => string | null;
   /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */

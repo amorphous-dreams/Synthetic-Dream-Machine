@@ -171,6 +171,8 @@ export interface SurfaceMount {
   readonly generation: number;
   readonly surfaceId:  string;
   readonly recipe:     SurfaceRecipe;
+  /** Whom the session's face signs as in this wiki (`userIdOf`). Absent: nobody. */
+  readonly userId?:    string;
   /**
    * THE BODY THIS SURFACE RUNS IN, where the caller holds one: a page runs its own wiki's engine on its main thread, and the pool speaks
    * to it as it speaks to a worker. Absent, the pool spawns a worker. The pool takes the body whole: every end terminates it.
@@ -424,8 +426,8 @@ const specMoved = (a: WikiMountSpec | undefined, b: WikiMountSpec): string => {
   const mirrors = (s: WikiMountSpec): string => [...(s.recipe.mirrorBags ?? [])].sort().join(" ");
   return [...words, ...(a.coreHash === b.coreHash ? [] : ["engine changed"]), ...(mirrors(a) === mirrors(b) ? [] : ["mirrors changed"])].join(", ");
 };
-/** What a standing wiki takes in place: its slot layers, and the catalog of a face that lights after it woke. */
-const GAINABLE = ["workingUrl", "personalUrl", "faceCatalogUrl"] as const;
+/** What a standing wiki takes in place: its slot layers, the catalog of a face that lights after it woke, and whom that face signs as. */
+const GAINABLE = ["workingUrl", "personalUrl", "faceCatalogUrl", "userId"] as const;
 /** What `next` adds to a mount it otherwise equals, or null where anything else moved (another face's catalog mounts again). */
 const layersGained = (stood: WikiMountSpec | undefined, next: WikiMountSpec): Partial<IslandGrants> | null => {
   if (stood === undefined) return null;
@@ -870,7 +872,7 @@ export class VesselIslandPoolCore {
     this._activatingSurfaces.set(key, { parts, view: null });
     const activation = this._activate(key, {
       wikiUri: mount.recipe.wikiId, coreHash: mount.recipe.coreHash, recipe: mount.recipe.recipe,
-      grants: { islandUrl: floor },
+      grants: { islandUrl: floor, ...(mount.userId ? { userId: mount.userId } : {}) },
       // The one resolver already selected and byte-checked the plugins; the pool resolves nothing again.
       pluginCids: async () => ({ ok: true, pluginCids }),
       surface: { parts, mount },

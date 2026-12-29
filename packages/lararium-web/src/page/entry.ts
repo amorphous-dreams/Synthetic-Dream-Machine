@@ -231,7 +231,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
       // The wiki this page stands in, for the house plugin's startups, which run before the engine's own `$tw.lares.here` seats.
       house["here"] = at;
       const { port1, port2 } = new MessageChannel();
-      const standing = standPageIsland({ port: port1, faceKey: stood.trailKey,
+      const standing = standPageIsland({ port: port1,
         ended: () => { page?.alert("wiki", `The house closed this page's wiki. What you change from here stays in this page alone.\n\n${RELOAD}`); } });
       // Whichever half refuses first speaks: the vessel by its own code, or the engine by its fault.
       const refused = stood.vessel.standWiki(at, port2).then(() => new Promise<never>(() => {}));

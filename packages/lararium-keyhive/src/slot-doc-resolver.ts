@@ -113,6 +113,8 @@ export interface SlotDocResolverArgs {
    * one another face shared and the hive seats it on. A face always stands in one, so nothing founds.
    */
   readonly workingLayer?: (slug: string) => Promise<HeldLayer>;
+  /** Whom this face signs as in a wiki (`userIdOf`), or null where this device holds no private name of it. Asked once the seat stands. */
+  readonly userIdOf?: (slug: string) => string | null;
   /** Whether that layer rests on this device already (a read names only what stands). Absent, it reads as standing. */
   readonly workingLayerRests?: (url: string) => Promise<boolean>;
   /** Find or materialize the working layer document at its fixed address, and rest it. */
@@ -135,11 +137,13 @@ export interface SlotDocResolver {
    * Every instance slot's doc for a wiki, by fingerprint — the mount's call. `workingUrl` reads null where the vessel wears no
    * face: a faceless floor stands no wiki working layer (`no-face`), so the mount lays none and the wiki's writes refuse by name.
    */
-  bindings(fingerprint: string, recipeTrace: RecipeTrace, slug: string): Promise<{ personalUrl: string; workingUrl: string | null; writeSlot?: "personal" }>;
+  bindings(fingerprint: string, recipeTrace: RecipeTrace, slug: string): Promise<{ personalUrl: string; workingUrl: string | null; writeSlot?: "personal"; userId?: string }>;
   /** The same answer for a read (`mint: false`): it names the layers that stand, null for each that does not, and mints and founds none. */
   bindings(fingerprint: string, recipeTrace: RecipeTrace, slug: string, opts: { readonly mint: boolean }): Promise<SlotBindings>;
   /** The layer this face's saves of `slug` land in (`WikiWriteSlot`), read without a mint. */
   writeSlot(slug: string): Promise<WikiWriteSlot>;
+  /** Whom this face signs as in that wiki, or null: a place's wiki, a face with no seat here and one with no private name here sign nobody. */
+  userId(slug: string): Promise<string | null>;
   /** One slot's doc by slug. `mint:false` reads what stands and returns null when nothing does. */
   slotDoc(slug: string, kind: WikiSlotKind, opts?: { mint?: boolean }): Promise<SlotDoc | null>;
   /** The anon-veil lift (`anon-lift`): everything this vessel minted at the floor moves under the seated face. Idempotent. */
@@ -346,13 +350,18 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     return standingBinding((await traceOf(slug)).fingerprint);
   };
 
+  /** A face signs where it holds a seat, and nowhere else. */
+  const signer = async (slug: string): Promise<string | null> =>
+    !isPlaceWiki(slug) && args.userIdOf && args.workingLayer && await seated() ? args.userIdOf(slug) : null;
+  const signed = async (slug: string): Promise<{ readonly userId?: string }> => { const userId = await signer(slug); return userId === null ? {} : { userId }; };
+
   /** A wiki's bindings as they stand, every layer read and none minted: what the minting answer names once each layer stands. */
   const standingBindings = async (slug: string): Promise<SlotBindings> => {
     const urlOf = async (kind: "personal" | "working"): Promise<string | null> => (await slotDoc(slug, kind, { mint: false }))?.url ?? null;
     const personalUrl = await urlOf("personal"), workingUrl = await urlOf("working");
     const byRealm = !isPlaceWiki(slug) && !!args.personaGroupId && !!args.workingLayer && await seated();
     const writeSlot = byRealm ? await seatedWriteSlot(slug) : "working";
-    return { personalUrl, workingUrl, ...(writeSlot === "personal" ? { writeSlot } : {}) };
+    return { personalUrl, workingUrl, ...(writeSlot === "personal" ? { writeSlot } : {}), ...await signed(slug) };
   };
 
   return {
@@ -377,8 +386,9 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       // holds no writer's seat writes its `personal` layer, and the mount hears so (`writeSlot`).
       const working  = await workingDoc(slug, true);
       const personalWrites = (await seatedWriteSlot(slug)) === "personal";
-      return { personalUrl: personal.url, workingUrl: working?.url ?? null, ...(personalWrites ? { writeSlot: "personal" as const } : {}) };
+      return { personalUrl: personal.url, workingUrl: working?.url ?? null, ...(personalWrites ? { writeSlot: "personal" as const } : {}), ...await signed(slug) };
     })() as Promise<never>,
+    userId: async (slug) => { await args.seatSettled?.(); return signer(slug); },
     writeSlot: async (slug) => {
       if (isHermWiki(slug)) return floorRegistry.refusalFor(floorSlotTitle(slug, "working")) === null ? "working" : null;
       await args.seatSettled?.();

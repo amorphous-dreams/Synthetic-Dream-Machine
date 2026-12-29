@@ -12,6 +12,7 @@
 import { bootWait } from "@lararium/mesh/boot-wait";
 import { hexToBytes as meshHexToBytes } from "@lararium/mesh/crypto";
 import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import { userIdOf } from "@lararium/mesh/user-id";
 import { onStoresNamed } from "@lararium/mesh/wiki-stores";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { floorRegistryOf, type FloorRegistry } from "@lararium/mesh/floor-registry";
@@ -231,7 +232,7 @@ export function faceBindings(ports: FaceBindingPorts) {
         return ownLayerUrl(at.secret, slug, kind);
       },
       announceLayer: (slug, kind, url) => names.announced(slug, kind, url), announceWorking: (slug, url) => names.announced(slug, "working", url),
-      workingLayer: layerOfFace(ctx, at), workingLayerRests: restsWith(at.key), faceHome: homeOf(ctx, at.key),
+      workingLayer: layerOfFace(ctx, at), userIdOf: (slug) => userIdOf(at.secret, slug), workingLayerRests: restsWith(at.key), faceHome: homeOf(ctx, at.key),
       workingLayerDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:working-layer"),
     }));
     hatSlots.set(lit, docs);
@@ -409,7 +410,7 @@ export function faceBindings(ports: FaceBindingPorts) {
       faceSeated: async () => faceSeat ? faceSeat.seated() : !!(daemonAuth.atom && daemonAuth.personaGroupId && hiveDoor && await (await doorOf(daemonAuth.atom.key)).knows(bareKey(daemonAuth.personaGroupId)).catch(() => false)),
       seatSettled: async () => { await faceSeat?.settled(); },
       // THE WORKING SLOT: the layer the worn face stands in, and whether it rests here already.
-      ...(daemonAuth.atom ? { workingLayer: layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null }) } : {}),
+      ...(daemonAuth.atom ? { workingLayer: layerOfFace(ctx, { key: daemonAuth.atom.key, secret: daemonAuth.faceAddressSecret, catalogUrl: ctx.faceCatalogUrl ?? null }), userIdOf: (slug: string) => userIdOf(daemonAuth.faceAddressSecret, slug) } : {}),
       ...(hiveDoor && daemonAuth.atom ? { workingLayerRests: restsWith(daemonAuth.atom.key), faceHome: homeOf(ctx, daemonAuth.atom.key) } : {}),
       workingLayerDoc: (url) => materializeSharedLarDoc(ctx.repo, url as AutomergeUrl, "board:working-layer"),
     })));
@@ -544,7 +545,9 @@ export function faceBindings(ports: FaceBindingPorts) {
         face, docs: makeLitFaceDocs(litDaemonDocs(ctx)),
         ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,
       });
-      return begun === null ? stood : { ...begun, hat: stood.hat };
+      if (begun !== null) return { ...begun, hat: stood.hat };
+      const userId = await hatSlotsOf(ctx, lit).userId(DAEMON_WIKI_SLUG);
+      return { ...stood, ...(userId === null ? {} : { userId }) };
     }
     const slots = slotDocsOf(ctx);
     const bind = (): Promise<SlotBindings> => slots.bindings(fingerprint, recipeTrace, wikiSlug);
@@ -595,13 +598,23 @@ export function faceBindings(ports: FaceBindingPorts) {
   const resolveBinding = (ctx: BindingContext, ...ask: Ask): Promise<BoundSlots> => settledBinding(ctx, false, ask);
   /** A FACE'S OWN PAGE STANDS ITS DAEMON WIKI: the same answer, and a face lit beside the worn one begins the layers it never had. */
   const seatBinding = (ctx: BindingContext, ...ask: Ask): Promise<BoundSlots> => settledBinding(ctx, true, ask);
+  /**
+   * Whom a face signs as in each of these wikis, by slug: the worn face, or one lit beside it. A wiki it signs nowhere in stays out, and
+   * so does every wiki of a face with no seat or no private name on this device.
+   */
+  const userIdsOf = async (ctx: BindingContext, atomKey: string, slugs: readonly string[]): Promise<Record<string, string>> => {
+    const lit = [...ports.siblings()].find(([key]) => bareKey(key) === bareKey(atomKey))?.[1];
+    if (lit === undefined && (!daemonAuth.atom || bareKey(daemonAuth.atom.key) !== bareKey(atomKey))) return {};
+    const docs = lit === undefined ? slotDocsOf(ctx) : hatSlotsOf(ctx, lit);
+    return Object.fromEntries((await Promise.all(slugs.map(async (slug) => [slug, await docs.userId(slug)] as const))).filter((one): one is readonly [string, string] => one[1] !== null));
+  };
   /** A wiki's shell retired: its kept spec drops. */
   const wikiLeft = (wikiId: string): void => { if (boundTraces.delete(wikiId)) seatWatch?.left(wikiId); };
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
     mintedByHex, callingFace, wikisOfFace, slugAtFace, canonHomeAt, wornCanonHome, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
-    announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, wikiLeft, faceLeft,
+    announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, userIdsOf, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },
     /** Whether this stand answered that wiki's layers. */

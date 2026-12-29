@@ -45,7 +45,7 @@ routes the following TW5 title patterns to temp-slot:
 |---|---|---|
 | `$:/temp/*` | Drafts mid-typing, alerts, HTTP request trackers (`wiki.isTemporaryTiddler`) | TW5 designates these as transient by convention |
 | `$:/temp/volatile/*` | rAF tick markers, animation frames (`wiki.isVolatileTiddler`) | Sub-frame transience; rebuilds every frame |
-| `$:/status/*` | `$:/status/IsLoggedIn`, `$:/status/IsAnonymous`, `$:/status/IsReadOnly`, `$:/status/UserName` | TW5 status flags — per-device login state, not shared identity |
+| `$:/status/*` | `$:/status/IsLoggedIn`, `$:/status/IsAnonymous`, `$:/status/IsReadOnly`, `$:/status/UserName` | TW5 status flags — per-device login state. `UserName` holds the word the face signs by in this wiki, which the vessel hands each engine (`lar:///ha.ka.ba/lararium/mesh/user-id`) |
 | `$:/boot/*` | TW5 boot config set during startup | Boot-time only; rebuilt each session |
 | `$:/HistoryList` | Navigation back-stack (one entry per back-button click) | Per-device interaction history; meaningless across devices |
 | `$:/state/*` | UI fold/expand state, selected tabs, popup open-state | Per-device UI state. The cascade routes the cross-device viewing subset (`$:/state/folded/*`, `$:/state/tab-*`, `$:/StoryList`, `$:/palette`) to the per-wiki personal layer; the rest — genuinely per-device UI state — stays in temp. |
@@ -137,6 +137,6 @@ same change record any AutomergeDocStore would emit.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_WP4KBQxU8eG-1nDI_9NeVqo_5Z2chYlefF7ym49Fr4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NybUFCnMFhG_gofFWtAcad-DlrlJ_Vzre2GbrBvcDsg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -70,8 +70,8 @@ export interface LayIslandCompositionInput {
   writeSlot?: "personal";
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   hearth?: string;
-  /** The key of the face this engine wears (`trailKeyOf`), which a draft's title carries. */
-  faceKey?: string;
+  /** Whom this engine signs as (`userIdOf`): each page's author and each draft's title carry it. Absent: nobody. */
+  userId?: string;
   /**
    * A VIEW THAT TAKES NO WRITE (a cross-face view, `face-engine`): every slot lays read-only, the engine's own temp layer
    * included, and each store the composite hands out refuses a put, a tombstone and a removal (`readOnlyStore`), so no save
@@ -131,7 +131,7 @@ export interface LaidComposition {
   readonly writeLayer: string;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   readonly hearth?: string;
-  readonly faceKey?: string;
+  readonly userId?: string;
 }
 
 /**
@@ -237,7 +237,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
     get writeLayer() { const slot = defaultWritableSlot(slug, writeSlot); return stores.some((s) => s.slot === slot) ? slot : ""; },
     ...(input.hearth ? { hearth: input.hearth } : {}),
-    ...(input.faceKey ? { faceKey: input.faceKey } : {}),
+    ...(input.userId ? { userId: input.userId } : {}),
   };
 }
 
@@ -307,9 +307,14 @@ export function standLayersOf(laid: LaidComposition, handles: Map<string, DocHan
   };
 }
 
-/** TiddlyWiki's own word for who writes here, holding the worn face's key: the core stamps each author and names each draft from it
+/** TiddlyWiki's own word for who writes here, holding the worn face's id in this wiki (`userIdOf`): the core stamps each author and names each draft from it
  *  (lar:///ha.ka.ba/memory/rulings/zookos-triangle-wherever-tw5-wants-a-username). It rests in memory alone. */
 export const USER_NAME = "$:/status/UserName";
+
+/** Name whom a composition signs as, where its seat stood after it was laid. */
+export async function signAs(laid: Pick<LaidComposition, "tempStore">, userId: string): Promise<void> {
+  await laid.tempStore?.put({ tiddler: { title: USER_NAME, text: userId } }, { kind: "canon-hydrate", receipt: "face-signs" });
+}
 
 /** Each composition whose shore reads drafts: its engine, and the layers it asked. */
 const askedLayers = new WeakMap<LaidComposition, { readonly tw5: TW5Engine; readonly asked: WeakSet<LarTiddlerStore> }>();
@@ -380,7 +385,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
       ...layerPointersOf(slug, laid),
       "lar:///ha.ka.ba/lararium/config/current-wiki-temp":     wikiSlotUri(slug, "temp"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-personal": wikiSlotUri(slug, "personal"),
-      ...(laid.faceKey ? { [USER_NAME]: laid.faceKey } : {}),
+      ...(laid.userId ? { [USER_NAME]: laid.userId } : {}),
     };
     for (const [title, text] of Object.entries(configSeed)) {
       void tempStore.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "recipe-boot" });
