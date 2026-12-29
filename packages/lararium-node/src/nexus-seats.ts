@@ -29,7 +29,7 @@ import { landRealmMember, realmMembersFromDoc } from "@lararium/mesh/realm-membe
 import { bareId } from "@lararium/keyhive/bare-id";
 import { hearNewsAbroad, seatSiblingsAbroad, standSeatAbroad, type AbroadPorts } from "@lararium/keyhive/face-abroad-seats";
 import { NexusSeatWaits, admitGuest, nexusAdmissionText, nexusCardText, readNexusAdmission, readNexusCard, seatMembers, type KeeperHome, type HomeAbroad } from "@lararium/keyhive/nexus-home";
-import { homesOf } from "@lararium/keyhive/repo-homes";
+import { faceLitOn, homesOf } from "@lararium/keyhive/repo-homes";
 import { readAdmitBundleText, readKeptAdmitBundle, takeAdmitBundle } from "./admit-bundle.js";
 import { CarriedCharterError, charterHomeFor, importCarriedCharter, primaryNexusAid, readConsent, readConsentText, writeConsent, type CarriageConsent } from "./carried-set.js";
 import { faceDevicesRecord } from "./face-devices-record.js";
@@ -122,7 +122,7 @@ export async function sayAdmitAbroad(repo: Repo, sealHome: string, nexus: string
   if (!kept) return;
   for (const index of await listAnchoredPersonas()) {
     const group = (await loadIdentityAnchors(index))?.personaGroupId, key = group && await faceKeyOf(group);
-    if (!group || !key || !await homesOf(repo).standing(key)) continue;
+    if (!group || !key || !await faceLitOn(repo, key)) continue;
     const { record } = (await faceWays(repo, group, key)).at(nexus), { consent } = record.read();
     if (consent !== null && readConsentText(consent)?.nym === kept.admit.nym.toLowerCase()) await record.say((draft) => { sayWayAbroad(draft, nexus, { admit: JSON.stringify(kept) }); });
   }

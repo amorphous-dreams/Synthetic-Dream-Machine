@@ -84,6 +84,9 @@ export async function faceStandsOn(repo: Repo, key: string): Promise<boolean> {
   return homes === undefined || (await homes.standing(key)) !== null;
 }
 
+/** Whether a face's own home stands lit on `repo`, so its record reads there; a Repo this module never stood keeps none. */
+export async function faceLitOn(repo: Repo, key: string): Promise<boolean> { return (await STOOD.get(repo)?.standing(key) ?? null) !== null; }
+
 /** The card of a face's own hive, read from the home that stands: its files open once, so a second opening beside it refuses. */
 export async function faceCardOn(repo: Repo, key: string): Promise<Uint8Array> {
   const home = await homesOf(repo).standing(key);
