@@ -25,6 +25,7 @@ import { wikiTitle } from "../../../lararium-mesh/src/wiki-title.js";
 import { foundStagedHearth, openStaged, stageDir, stagedTarget, type CliResult, type LarInstance } from "../../../../tests/harness/instance.js";
 import { mintStagedNexusKey } from "../../../../tests/harness/vessel-key.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 
 const REPO = resolve(import.meta.dirname, "../../../.."), SLUG = "garden", MEET_MS = 180_000;
 type Tw = { $tw: any; lares: any };
@@ -82,7 +83,7 @@ describe.skipIf(!stagedTarget)("a node and a Chromium page of one face write apa
 
   // ── the page, through its own TiddlyWiki ──
   /** Nothing waits to leave the page: its writes rest at its vessel. */
-  const rested = () => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.page.adaptor.quiescent() && $tw.lares.wikis.unkept().length === 0; }, undefined, { timeout: MEET_MS });
+  const rested = () => pageRested(page, { timeout: MEET_MS });
   const pageWrites = async (wiki: Layer["word"], title: string, text: string): Promise<void> => {
     await page.evaluate(([word, t, words]) => { const { $tw } = window as unknown as Tw, store = word === "daemon" ? $tw.wiki : $tw.lares.wikis.get(word).wiki;
       store.addTiddler(new $tw.Tiddler({ type: "text/plain" }, store.getTiddler(t), { title: t, text: words })); }, [wiki, title, text] as const);

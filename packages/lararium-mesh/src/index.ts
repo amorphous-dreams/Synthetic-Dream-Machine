@@ -220,7 +220,7 @@ export {
 } from "./persona-group-ring.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export { nameFor, shortKey, type NameAsk } from "./name-for.js";
-export { handedSlugOf, handedWikiOf, handedWikisOf, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
+export { handedSlugOf, handedWikiOf, handedWikisOf, wasHanded, wikiEntryTitle, wikiEntryUnder, type HandedWiki } from "./handed-wiki.js";
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";
 export { PULAMA_BOARD, boardLinesOf, boardText, leiBoardLines, leiBoardVerb, leiKey, type LeiBoardLine, type LeiGiver, type LeiShowLine } from "./pulama-board.js";

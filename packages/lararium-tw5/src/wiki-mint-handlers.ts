@@ -7,6 +7,7 @@ import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { isFacePrivateSlug } from "@lararium/mesh/working-layer";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { ownEntry } from "@lararium/mesh/stored-value";
+import { wasHanded } from "@lararium/mesh/handed-wiki";
 import { sharedWikiStores } from "@lararium/mesh/wiki-stores";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
 import { refuseCatalogReserved } from "./catalog-wiki.js";
@@ -172,8 +173,8 @@ const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.workin
  * (a synced summons) refuse `retire-needs-hand`.
  *
  * THE OWNER RETIRES, AND THE FACE'S OWN CATALOG SAYS WHO OWNS. The worn face owns the shell where its own catalog half names the
- * wiki's canon bag or its recipe. A wiki this face holds only as a layer another face shared with it (`sharedWikiStores`), or one
- * that rests on the floor's half, refuses `not-the-owner`. A retire reaches the face's own layers alone: a layer another face
+ * wiki's canon bag or its recipe, in an entry no share handed over (`wasHanded`). A wiki this face holds by another face's share,
+ * its entries or its layer alone (`sharedWikiStores`), or one that rests on the floor's half, refuses `not-the-owner`. A retire reaches the face's own layers alone: a layer another face
  * shared under the same name stays as it stands. A shell another face reaches (a circle the face's hive seats on its own working
  * layer, or a share entry naming the slug) refuses `wiki-shared`: the shares leave first.
  *
@@ -224,6 +225,10 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
     const own = (title: string): boolean => Object.hasOwn(half.doc()?.tiddlers ?? {}, title);
     const entries = [canonBag, recipeTitle].filter(own);
 
+    // AN ENTRY A SHARE HANDED OVER names another face's wiki, so its holder retires nothing: not the entry, not a word saved beside it.
+    if (entries.some((title) => wasHanded(ownEntry(half.doc()?.tiddlers, title)))) {
+      throw new WikiRetireRefusal("not-the-owner", `"${slug}" came to this face because another face shared it, and its maker alone retires it; nothing moved here`);
+    }
     if (entries.length === 0) {
       const sharers = sharedWikiStores(half.doc(), slug).size;
       if (sharers > 0) throw new WikiRetireRefusal("not-the-owner", `"${slug}" reaches this face as a layer ${sharers === 1 ? "another face" : `${sharers} other faces`} shared; its owner retires it, and this face leaves it by asking the owner to end the share`);

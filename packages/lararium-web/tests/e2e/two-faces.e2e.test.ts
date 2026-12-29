@@ -18,6 +18,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 
 type Tw = { $tw: any; lares: any; heard?: string[] };
 // clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
@@ -44,8 +45,7 @@ const stood = async (page: Page): Promise<void> => {
   assert.equal(said, "stood");
   await page.evaluate(() => (window as unknown as Tw).lares.painted);
 };
-const quiet = (page: Page) => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw;
-  return lares.page.adaptor.quiescent() && $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/saving/]]").length === 0; }, undefined, FOREVER);
+const quiet = (page: Page): Promise<void> => pageRested(page, { ...FOREVER, line: true });
 const words = (page: Page, title: string): Promise<string | null> => page.evaluate((t) => { const { $tw } = window as unknown as Tw; return $tw.wiki.tiddlerExists(t) ? $tw.wiki.getTiddlerText(t) : null; }, title);
 const write = async (page: Page, title: string, text: string): Promise<void> => {
   await page.evaluate(([t, x]) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: t, text: x }, $tw.wiki.getCreationFields())); }, [title, text] as const);
