@@ -146,18 +146,18 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
   test("RED: a person turns between two lit faces by `lares wear`; no wiki closes, no composition stands again, and each face keeps its own page and its own half-typed draft", async () => {
     const page = "The same title", draft = "Draft of 'The same title'";
     const lares = async (...argv: string[]): Promise<string> => { const r = await lar.cli([...argv, "json=false"]); say(argv.join(" "), r); expect(r.code, said(r)).toBe(0); return said(r); };
-    // Each face takes the seat once: an act in a wiki it holds by name brings the seat, and its first wear here made its own layer.
-    for (const face of [0, 2]) { await lares("wear", String(face)); await lares("put", `title=${page}`, "create=true", `text=written by h${face}`); }
-    await lares("wear", "0");
+    // THE STEWARD ALONE READS THE HOUSE'S LIVE CANON in this staged root, so its wear composes whole; the two guests read the same floor.
+    for (const face of [1, 2]) { await lares("wear", String(face)); await lares("put", `title=${page}`, "create=true", `text=written by h${face}`); }
+    await lares("wear", "1");
     await lares("put", `title=${draft}`, "create=true", "text=half a sent");
     const from = lar.bootLog().length, took: number[] = [];
-    for (const face of [2, 0, 2, 0]) {
+    for (const face of [2, 1, 2, 1]) {
       const startedAt = performance.now();
       await lares("wear", String(face));
       took.push(Math.round(performance.now() - startedAt));
       expect(await lares("get", `title=${page}`)).toContain(`written by h${face}`);
       const half = said(await lar.cli(["get", `title=${draft}`, "json=false"]));
-      if (face === 0) expect(half).toContain("half a sent"); else expect(half).not.toContain("half a sent");
+      if (face === 1) expect(half).toContain("half a sent"); else expect(half).not.toContain("half a sent");
     }
     const log = lar.bootLog().slice(from);
     const wears = log.split("\n").filter((line) => line.includes("[wear]"));

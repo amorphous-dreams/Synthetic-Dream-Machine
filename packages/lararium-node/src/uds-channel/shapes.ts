@@ -32,7 +32,7 @@ export interface UdsChannelOptions {
   /** The bare atom key of a worn face lit beside the seat; null where it sits there, or stands dark. */
   readonly wornBeside?: () => string | null;
   /** Bring the seat to the worn face, for an act only the seated hat carries (`worn-reach`). It rejects by name where the seat will not move. */
-  readonly seatWorn?: () => Promise<void>;
+  readonly seatWorn?: (act: string) => Promise<void>;
   /** The face a pour returns the mount to (`pour-mount`), or null where no pour borrows it: a write naming no place then refuses `mount-pours`. */
   readonly pourReturns?: () => number | null;
   /** THE LIT SET: the faces the holder names open (under a pūlama, the set it lights). An AI seat names a face inside it (`seat-hand`). */

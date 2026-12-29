@@ -1,3 +1,4 @@
+import { lineWaits } from "./line-waits.js";
 import { speakFacesFromShelf } from "./face-labels.js";
 import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdown.js";
 /**
@@ -77,7 +78,7 @@ import { isTestScratchRoot, testScratchNotice } from "./test-scratch-notice.js";
 import { bannerMemo, foldedBanner } from "./boot-banner.js";
 import { seatCustody, unlockedFaceOrdinals } from "./custody-seat.js";
 import { custodyFrameHandler, doorDarkLine, type CustodyDoor } from "./custody-frames.js";
-import { SESSION_ACTS, runSealedAct, type PersonaSelvesPlane, type SealedActContext } from "./sealed-acts.js";
+import { SESSION_ACTS, runSealedAct, SEATED_ACTS, type PersonaSelvesPlane, type SealedActContext } from "./sealed-acts.js";
 import { cutFaceBundle, cutFaceBundleBody, type BackupDoor } from "./face-bundle-cut.js";
 import { makeLocalPersonaKelHeadAndSeqResolver } from "./local-persona-kel.js";
 import { FsCustodyIo } from "./custody-io.js";
@@ -470,7 +471,7 @@ async function main(): Promise<void> {
       return cleanGoodbye({ whole: lifeClosed.whole() }, () => standBy.goodbye(), (line) => console.log(`[lararium] ${line}`));
     },
     // THE ACTS THAT ACT AS A FACE ride a session and run on the custody door's one chain (`session:act`).
-    seatWorn: () => seatWorn(),
+    seatWorn: (act) => seatWorn(act),
     sessionActs: { names: SESSION_ACTS, run: async (act, args) => custodyDoor
       ? { ...(await custodyDoor.act(act, args)) }
       : { op: "act", status: "error", errorMessage: "this vessel's custody door runs no acts", refusal: { reason: "acts-unavailable" } } },
@@ -552,28 +553,31 @@ async function main(): Promise<void> {
   /**
    * THE SEAT FOLLOWS THE POINTER, on the same chain, for an act only the seated hat carries. A seat that will not move refuses the act by
    * its own word and stays where it stood; the worn face stays worn. `waits` marks a caller that holds no line of the composition open (a
-   * wear at the custody door), so it may wait while the vessel composes whole.
+   * wear at the custody door), so it may wait while the vessel composes whole; every other wait ends as a composition begins (`line-waits`).
    */
-  const seatWorn = (waits = false): Promise<void> => {
+  const lines = lineWaits();
+  const seatWorn = (act: string, waits = false): Promise<void> => waits ? seatTurn(act, true) : lines.hold(() => seatTurn(act, false));
+  const seatTurn = (act: string, waits: boolean): Promise<void> => {
     const run = recomposing.then(async () => {
+      if (!waits && lines.falling()) return;   // its caller has its answer already
       const standing = composition;
       if (!standing?.seatWorn || standing.wornOrdinal?.() === standing.mountOrdinal?.()) return;
       const startedAt = performance.now();
       const seated = await standing.seatWorn();
       if ("whole" in seated) {
-        // The ask that brought the seat here holds its own line open, and a composition's close waits on every open line: so the vessel
-        // composes behind this answer, and the ask comes again.
+        // The vessel composes behind the refusal an ask on an open line hears, and that ask comes again.
         console.log(`[lararium] the vessel composes whole to seat the worn face: ${seated.whole}`);
         if (waits) {
           const stood = await composeAgain(true);
           if (stood.refused !== undefined) throw new Error(`face-not-seated: ${stood.refused}`);
           return;
         }
+        lines.falls();
         void recompose(true).catch((err: unknown) => console.error(`[lararium] the vessel did not stand again: ${err instanceof Error ? err.message : String(err)}`));
-        throw new Error("vessel-composing: the vessel recomposes to seat the worn face, and nothing ran; run it again");
+        return;
       }
       if (!seated.turned) throw new Error(`face-not-seated: the worn face did not take the seat (${seated.refused}); nothing ran`);
-      console.log(`[wear] the seat followed the worn face in ${Math.round(performance.now() - startedAt)} ms, for an act its own daemon wiki does not carry`);
+      console.log(`[wear] the seat followed the worn face in ${Math.round(performance.now() - startedAt)} ms, for ${act}: its own daemon wiki does not carry it`);
     });
     recomposing = run.catch(() => undefined);
     return run;
@@ -599,12 +603,14 @@ async function main(): Promise<void> {
   const lifeClosed = lifeCloses();
   const composeAgain = async (sovereign: boolean, ward?: WardCredential): Promise<{ standing: string; refused?: string }> => {
     await first;
+    lines.falls();
     const prior = composition;
     composition = null;
     // THE LIFE REMEMBERS: a teardown here that left a face unsealed, or threw, keeps this life's goodbye unsent at its exit.
     if (prior !== null) await lifeClosed.noteTeardown(() => prior.teardown());
     const out = await composeOrFloor(sovereign && sovereignStands() ? seatedSovereignReaders() : null, ward);
     composition = out.stood;
+    lines.stands();
     standAgainOnMountClose(out.stood);
     if (signalHeld !== null) composition.onSignal(signalHeld);
     return { standing: out.stood.standing, ...(out.refused !== undefined ? { refused: out.refused } : {}) };
@@ -626,11 +632,12 @@ async function main(): Promise<void> {
     lightFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); return await composition.lightFace(ordinal); },
     // THE SEAT LEAVES A FACE BEFORE IT CLOSES where another face wears: the closing one then goes as any lit face does.
     dropFace: async (ordinal) => {
-      if (composition?.mountOrdinal?.() === ordinal && composition.wornOrdinal?.() !== ordinal) await seatWorn(true);
+      if (composition?.mountOrdinal?.() === ordinal && composition.wornOrdinal?.() !== ordinal) await seatWorn("the close of the seated face", true);
       if (!composition) throw new Error("composition unavailable");
       await composition.dropFace(ordinal);
     },
-    wearsInPlace: async (ordinal) => await composition?.wearsInPlace?.(ordinal) ?? false, seatWorn: () => seatWorn(true),
+    wearsInPlace: async (ordinal) => await composition?.wearsInPlace?.(ordinal) ?? false, seatWorn: () => seatWorn("a pour", true),
+    seatedBeside: () => { const seat = composition?.mountOrdinal?.() ?? null; return seat !== null && composition?.wornOrdinal?.() !== seat ? seat : null; },
     releaseFace: (ordinal) => { composition?.releaseFace?.(ordinal); },
     releaseFaces: () => { composition?.releaseFaces?.(); },
     // At the floor no face lights, so nothing holds and the lock may land.
@@ -647,15 +654,15 @@ async function main(): Promise<void> {
     closeFaces: async () => { await composition?.closeFaces?.(); },
     // A SEALED RECORD'S ACT RUNS HERE, on the main thread, against the one seated holder: the act table decides
     // what it reads and answers, and the standing composition lends it the board it may read a KEL head from.
-    runAct: async (act, args) => { await seatWorn(); return runSealedAct(act, args, {
+    runAct: async (act, args) => { if (typeof act === "string" && SEATED_ACTS.has(act)) await seatWorn(act); return runSealedAct(act, args, {
       kelHead: composition?.kelHead ?? null, personaSelves: composition?.personaSelves ?? null, walk: composition?.walk ?? null,
       hosting: composition?.hosting ?? null, backup: composition?.backup ?? null, island: composition?.island ?? null,
     }); },
     // A BACKUP'S CUT RUNS HERE TOO, against the same seated holder, once the frame's own route proves: the
     // standing composition lends it the mounted face, its own edge's shadow, the face's circle and the
     // board's key history (custody#/the-cut).
-    backup: async (face, bundleKey, ward) => { await seatWorn(); return cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, ward }); },
-    backupBody: async (face) => { await seatWorn(); return cutFaceBundleBody({ face, door: composition?.backup ?? null, rootAtThePulama: true }); },
+    backup: async (face, bundleKey, ward) => { await seatWorn("a backup"); return cutFaceBundle({ face, bundleKey, door: composition?.backup ?? null, ward }); },
+    backupBody: async (face) => { await seatWorn("a backup"); return cutFaceBundleBody({ face, door: composition?.backup ?? null, rootAtThePulama: true }); },
     standing: () => composition?.standing ?? "recomposing",
     floorStanding: () => composition?.floorStanding() ?? null,
     wikiAwaits: () => composition?.wikiAwaits ?? null,
@@ -722,7 +729,7 @@ interface BootContext {
   /** THE CLEAN GOODBYE to the pūlama, once every save drained at a clean exit: answers whether it was heard. With no pūlama, none. */
   readonly goodbye: (closed: unknown) => Promise<boolean>;
   /** Bring the seat to the worn face for an act only the seated hat carries (one turn at a time, on the recomposition chain). */
-  readonly seatWorn: () => Promise<void>;
+  readonly seatWorn: (act: string) => Promise<void>;
 }
 
 /** One composition's own reading of what it stands as, taken when it composes. */

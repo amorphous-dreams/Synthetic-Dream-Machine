@@ -155,6 +155,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   const mountOf = (): number | null => opts.mountOrdinal?.() ?? null;
   /** The worn face's ordinal: the one an ask that names none acts as. It may stand lit beside the seated face. */
   const wornOf = (): number | null => opts.wornOrdinal?.() ?? mountOf();
+  /** The act a seat's turn names in the log: the verb, and the word a `call` carries. */
+  const actWord = (verb: string, args: Readonly<Record<string, unknown>> | undefined): string => `"${verb}${typeof args?.["verb"] === "string" ? ` ${args["verb"].slice(0, 60)}` : ""}"`;
   /**
    * THE WORN FACE BESIDE THE SEAT CARRIES ITS OWN WORDS: the presenter an ask that names no face goes under, read fresh for that ask. Null
    * where the seated face answers: it wears, or the act touches no face's words, or the act needed the seat and the seat came. A worn face
@@ -174,7 +176,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         return { presenter: `0x${key}`, ordinal: worn };
       }
       if (!opts.seatWorn) throw new Error("face-not-seated: this vessel brings no seat to the worn face; nothing ran");
-      await opts.seatWorn();
+      await opts.seatWorn(actWord(verb, args));
     }
   };
   /** The opening a face stands lit under now, or null. */
@@ -372,7 +374,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     if (opts.unattendedIngest && (state.supply.profile === "seat" || state.unattested)) frame["args"] = opts.unattendedIngest(frame["verb"], frame["args"]) as Record<string, unknown>;
     // A SESSION OF THE WORN FACE BRINGS THE SEAT for an act only the seated hat carries; any other face's session keeps its own lane.
     if (state.supply.ordinal === wornOf() && state.supply.ordinal !== mountOf() && opts.seatWorn && wornReachOf(frame["verb"], frame["args"] as Record<string, unknown>) === "seat") {
-      try { await opts.seatWorn(); }
+      try { await opts.seatWorn(actWord(frame["verb"], frame["args"] as Record<string, unknown>)); }
       catch (error) { return sessionRefuse(sock, "face-not-seated", requestId, error instanceof Error ? error.message : String(error)); }
       if (await anchorLeft(sock, state, requestId) || !state.supply) return;
     }
@@ -818,7 +820,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         let road: Awaited<ReturnType<typeof wornRoad>> = null;
         try {
           if (unaddressed && standing === null) road = await wornRoad(inv.verb, inv.args);
-          else if (sessionRequestId === undefined && standing === null && named !== null && named === wornOf() && named !== mountOf() && isChore(inv.verb)) await opts.seatWorn?.();
+          else if (sessionRequestId === undefined && standing === null && named !== null && named === wornOf() && named !== mountOf() && isChore(inv.verb)) await opts.seatWorn?.(actWord(inv.verb, inv.args));
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           return fail(message, message.slice(0, Math.max(0, message.indexOf(":"))) || "face-not-seated");

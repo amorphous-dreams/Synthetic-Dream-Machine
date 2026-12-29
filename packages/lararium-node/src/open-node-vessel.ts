@@ -5683,7 +5683,7 @@ async function prepareNodeBootOn(
   };
   const turnHat = hatTurn<FaceMount>({ endReach: endHatReach, undress: undressHat, dress: dressHat, bare: standBare, worn: wornGroup });
   /** Whether the house canon reads the same documents for `mount`'s face: the composition holds that canon as its own layers. */
-  const canonHolds = async (mount: FaceMount): Promise<boolean> => {
+  const canonHolds = async (mount: Pick<FaceMount, "personaGroupId">): Promise<boolean> => {
     const vesselKey = await faceKeyOf(mount.personaGroupId);
     if (vesselKey === null) return true;   // the dress names it
     const theirs = await standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: mount.personaGroupId });
@@ -5705,9 +5705,12 @@ async function prepareNodeBootOn(
   };
   const wornBeside = (): string | null => wornBesideAt === null ? null : besideKey(wornBesideAt);
   const wearsInPlace = async (ordinal: number): Promise<boolean> => {
+    if (composed !== null && ordinal === mountFace) return true;   // the way back to the seat closes nothing either
     if (composed === null || mountFace === null || vmManager === undefined || besideKey(ordinal) === null) return false;
-    const keyId = hatKeyIds.get(ordinal);
-    if (keyId === undefined) return false;
+    const keyId = hatKeyIds.get(ordinal), group = [...siblingFaces].find(([, held]) => held.ordinal === ordinal)?.[0];
+    if (keyId === undefined || group === undefined) return false;
+    // A FACE THAT READS OTHER HOUSE CANON takes a whole composition with its seat, so its wear pays that now and no later ask meets it.
+    if (!await canonHolds({ personaGroupId: group })) return false;
     const wikiId = hatWikiId(keyId);
     const awake = await wikiActivation.ensureActive(wikiId);
     // A HAT NO WEAR EVER SEATED HOLDS NO WORKING LAYER HERE, so its words have nowhere to rest: its first wear takes the seat, which makes one.
