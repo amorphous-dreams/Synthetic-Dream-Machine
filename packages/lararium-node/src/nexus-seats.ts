@@ -93,7 +93,7 @@ export async function standHomesAbroad(repo: Repo, sealHome: string, group: stri
       await keepWay(sealHome, ports);
       const home = await standSeatAbroad(ports).catch(waits);
       if (!home) continue;
-      await hearNewsAbroad(ports, home.hive);
+      await hearNewsAbroad(ports, home.hive); await home.backend.news();
       await seatSiblingsAbroad(ports, home);
       const { admit } = ports.record.read(), seat = admit === null ? undefined : readAdmitBundleText(admit)?.seat, read = seat === undefined || admitted.get(home) === seat ? null : readNexusAdmission(seat);
       if (read) { if (!admitted.has(home)) void home.opens.then(() => { open.add(home); opened(); }); await home.admitted(realmDocUrl(nexus), read); admitted.set(home, seat!); }

@@ -205,10 +205,10 @@ export class Hive {
       let mended = false;
       for (const { doc } of await this.kh.reachableDocs()) {
         const keyed = new Set((await doc.cgkaMembers()).map(idOf));
-        if (!keyed.has(this.id) || (await this.#power(doc.docId, circle)) === null) continue;
+        if (!keyed.has(this.id)) continue;
         const gaps = seated.filter((who) => !keyed.has(who)).map((who) => `${idOf(doc.docId)}/${who}`).filter((gap) => !this.#tried.has(gap));
         for (const who of keyed) this.#tried.delete(`${idOf(doc.docId)}/${who}`);
-        if (gaps.length === 0) continue;
+        if (gaps.length === 0 || (await this.#power(doc.docId, circle)) === null) continue;
         for (const gap of gaps) this.#tried.add(gap);
         await this.kh.forcePcsUpdate(doc.docId); this.heard.moved = mended = true;
       }
