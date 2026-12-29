@@ -6,9 +6,9 @@ module-type: startup
 The waits a person may end, as tiddlers, and the one message that ends one.
 
 Each wait the vessel stands (a store another connection holds, a wiki still on its way) rests as `$:/temp/lares/waits/<wait>`
-with the fields `wait`, `waits-on`, `blocker` and `ends`, written and cleared as the vessel's board moves. While any stands, one
-alert (`$:/temp/lares/alert/waits`) shows the list with a button beside each. The button sends `tm-lares-end-wait` with the
-wait's name; the root widget's listener asks the vessel to end it, and the answer lands as an alert of its own.
+with the fields `wait`, `waits-on`, `blocker` and `ends`, written and cleared as the vessel's board moves. A standing wait
+raises no alert, since an alert covers what a person works on: the corner's quiet mark counts it and opens the board
+(templates/hud/glyph, ui/wait-board). The board's list sends `tm-lares-end-wait` with the wait's name; the root widget's listener asks the vessel to end it, and the answer lands as an alert of its own.
 \*/
 
 "use strict";
@@ -18,9 +18,7 @@ exports.platforms = ["browser"];
 exports.after = ["startup"];
 exports.synchronous = true;
 
-var PREFIX = "$:/temp/lares/waits/",
-	ALERT = "$:/temp/lares/alert/waits",
-	LIST = "lar:///ha.ka.ba/lararium/tw5/ui/page-waits";
+var PREFIX = "$:/temp/lares/waits/";
 
 function write(waits) {
 	var standing = {};
@@ -34,13 +32,6 @@ function write(waits) {
 			$tw.wiki.deleteTiddler(title);
 		}
 	});
-	if(waits.length > 0) {
-		if(!$tw.wiki.tiddlerExists(ALERT)) {
-			$tw.wiki.addTiddler(new $tw.Tiddler({title: ALERT, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), text: "{{" + LIST + "}}"}));
-		}
-	} else {
-		$tw.wiki.deleteTiddler(ALERT);
-	}
 }
 
 exports.startup = function() {

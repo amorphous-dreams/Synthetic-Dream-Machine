@@ -138,6 +138,18 @@ step("b: a draft hears another tab change another line, takes it, and saves both
   await waitText(one, "Stew", "one\ntwo\nthree\nFOUR theirs");
   await notice(one, draft).locator(".lar-draft-mark").waitFor({ state: "visible", timeout: WAIT });
   await shot(one, "b1-the-notice");
+  // A standing wait stays quiet: its mark in the corner, no board over the frame until a person asks, and the walk ends no wait.
+  assert.equal(await one.locator(".lar-wait-board").count(), 0, "no wait board covers the frame");
+  const waits = one.locator(".lar-waits-mark").locator("visible=true");
+  said.push(`[one] walk: ${await waits.count()} wait mark(s) stand at the notice`);
+  if ((await waits.count()) > 0) {
+    said.push(`[one] walk: the mark says ${await waits.first().getAttribute("aria-label")}`);
+    await waits.first().click({ timeout: WAIT });
+    await one.locator(".lar-wait-board").waitFor({ state: "visible", timeout: WAIT });
+    await shot(one, "w1-the-board-a-person-opened");
+    await waits.first().click({ timeout: WAIT });
+    await one.locator(".lar-wait-board").waitFor({ state: "detached", timeout: WAIT });
+  }
   await notice(one, draft).locator(".lar-draft-mark").click();
   await notice(one, draft).locator(".lar-draft-preview").waitFor({ state: "visible", timeout: WAIT });
   await shot(one, "b2-the-preview");
@@ -166,6 +178,9 @@ step("c: both change one line, accept keeps the draft's line, a kept copy waits,
   await notice(one, draft).locator(".lar-draft-second").waitFor({ state: "visible", timeout: WAIT });
   assert.equal(await textOf(one, draft), "one\nTWO mine\nthree\nfour", "the draft keeps its own line");
   await shot(one, "c2-a-kept-copy-waits");
+  const mine = String(await textOf(one, "$:/status/UserName")), links = await notice(one, draft).locator(".lar-draft-second").evaluateAll((all) => all.map((link) => decodeURIComponent(link.getAttribute("href") ?? "")));
+  assert.equal(links.length, 1, "the notice links one kept copy");
+  assert.ok(mine !== "" && links[0]!.includes(`by ${mine} #`), "and that copy is this person's own");
   await rested(one);
   const copies = await one.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[all[tiddlers]has[lar-conflict-words]field:draft.of[Broth]]") as string[]);
   assert.equal(copies.length, 1, "one kept copy stands");

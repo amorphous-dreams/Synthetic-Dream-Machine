@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/functions/wait-words
+tags: $:/tags/Global
+type: text/vnd.tiddlywiki
+
+<!-- A WAIT'S WORDS AS THE CORNER AND THE BOARD DRAW THEM: a long run of hex (a face's or a document's key) reads by its first eight. -->
+\procedure lar.wait.long() ([0-9a-f]{8})[0-9a-f]{4,}
+\procedure lar.wait.cut() $1…
+\function lar.wait.short(words) [<words>search-replace:g:regexp<lar.wait.long>,<lar.wait.cut>]
