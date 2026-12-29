@@ -49,7 +49,7 @@ describe("a page keeps the writer's trail", () => {
     expect((await r.composite.storeForBag("lar:///ha.ka.ba/bags/daemon")!.get(title))?.tiddler.modifier).toBeUndefined();
   });
 
-  test.each([["daemon", true, "in a lane"], ["daemon", true, "in its own engine"], ["herm", false, "in a lane"], ["herm", false, "in its own engine"]] as const)("a leave into the %s layer keeps the sender's key: %s, %s", async (wiki, stamps, road) => {
+  test.each([["daemon", true, "in a lane"], ["daemon", true, "in its own engine"], ["forge", false, "in a lane"], ["forge", false, "in its own engine"], ["herm", false, "in a lane"], ["herm", false, "in its own engine"]] as const)("a leave into the %s layer keeps the sender's key: %s, %s", async (wiki, stamps, road) => {
     const r = await rig(), bag = `lar:///ha.ka.ba/wikis/${wiki}/working`, title = `lar:///t/lane-${wiki}`;
     const store = new MemoryTiddlerStore(bag);
     r.composite.addLayer({ bagId: bag, store, writable: true });
