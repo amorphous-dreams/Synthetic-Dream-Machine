@@ -88,10 +88,6 @@
       "import": "./dist/port-lease.js",
       "types": "./dist/port-lease.d.ts"
     },
-    "./lar-camera": {
-      "import": "./dist/lar-camera.js",
-      "types": "./dist/lar-camera.d.ts"
-    },
     "./family": {
       "import": "./dist/family.js",
       "types": "./dist/family.d.ts"
@@ -371,6 +367,10 @@
     "./document-backend": {
       "import": "./dist/document-backend.js",
       "types": "./dist/document-backend.d.ts"
+    },
+    "./moving-port": {
+      "import": "./dist/moving-port.js",
+      "types": "./dist/moving-port.d.ts"
     },
     "./backend-port": {
       "import": "./dist/backend-port.js",

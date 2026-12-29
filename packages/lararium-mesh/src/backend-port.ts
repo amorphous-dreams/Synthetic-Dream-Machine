@@ -16,7 +16,7 @@ import { RecordSession } from "./record-session.js";
 /** What an act asks of the vessel. `create` names one only where its address stands computed already. */
 export type PortAct = "create" | "open" | "store" | "flush" | "delete";
 type Said = { readonly operation: BackendOperation; readonly code: BackendError["code"]; readonly message: string };
-type Ask = { readonly docs: "ask"; readonly n: number; readonly act: PortAct | "shut"; readonly id?: string; readonly ids?: readonly string[]; readonly records?: RecordBatch };
+export type Ask = { readonly docs: "ask"; readonly n: number; readonly act: PortAct | "shut"; readonly id?: string; readonly ids?: readonly string[]; readonly records?: RecordBatch };
 type Answer = { readonly docs: "answer"; readonly n: number; readonly id?: string; readonly fault?: Said };
 type Heard = { readonly docs: "event"; readonly n: number; readonly event: DocumentEvent | { readonly type: "failure"; readonly sequence: number; readonly fault: Said } };
 

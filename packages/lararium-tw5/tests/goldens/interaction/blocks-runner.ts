@@ -4,7 +4,7 @@ import { RecordingDocument, RecordingNode, cameraContainer, cameraDocument, fire
 import { toBlocks, type Affordance, type Block } from "../../../src/recording-serialisers.js";
 import { neverPersists } from "../../../src/island-adaptor.js";
 import { bootTestWiki } from "../../test-wiki.js";
-import type { EngineRunHooks, GoldenScript } from "./engine-runner.js";
+import type { RunHooks, GoldenScript } from "./scripts.js";
 
 export interface BlocksRun {
   readonly failures: string[];
@@ -51,7 +51,7 @@ function attr(node: RecordingNode, key: string): string | null {
   return node.getAttribute(key);
 }
 
-export async function runBlocksGolden(script: GoldenScript, hooks: EngineRunHooks): Promise<BlocksRun> {
+export async function runBlocksGolden(script: GoldenScript, hooks: RunHooks): Promise<BlocksRun> {
   const failures: string[] = [], trace: string[] = [], refusals: { step: number; refused: string }[] = [];
   if (!script.world || script.surfaces) return { failures: ["the blocks sink refuses multi-surface-world"], trace, refusals: [{ step: 0, refused: "multi-surface-world" }] };
   const world = script.world;

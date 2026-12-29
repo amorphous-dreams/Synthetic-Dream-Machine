@@ -19,7 +19,7 @@ import type { VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { type Repo } from "@lararium/mesh/automerge";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
-import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
+import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type PortHolderMsg } from "@lararium/mesh/record-port";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -53,9 +53,8 @@ export interface BrowserVesselIslandPoolOptions {
   docBooks?: VesselDocBooks;
   /** This device's short name, which a kept copy's badge shows beside it. */
   hearth?: () => string | null;
-  /** Called when an island outside any session emits a verse-event reaction or one of the camera's kinds
-   *  (`lar:frame`, `lar:control-result`, `lar:service`); a session island's traffic reaches its own surface door instead. */
-  onWorkerEvent?: (id: string, msg: IslandMsg_Event | LarIslandToVesselMsg) => void;
+  /** Called when an island outside any session emits a verse-event reaction; a session island's traffic reaches its own surface door instead. */
+  onWorkerEvent?: (id: string, msg: IslandMsg_Event) => void;
   /** Called when an island faulted before its ea: the wiki and the fault's words, on the road the ready word takes. */
   onIslandFault?: (id: string, error: string) => void;
   /** R4 — resolve ONE mount's own `recipe` into the CIDs its manifest should carry (the fixed

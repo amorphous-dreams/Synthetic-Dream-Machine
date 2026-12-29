@@ -8,14 +8,11 @@
  * bodies the bake carries (`genesis/cas`, by the pins) and runs the island's boot hook.
  *
  * RED: the island's boot hook stands and tears down with the six present.
- * CONTROL: the story camera over the same engine throws the fault's own words, so the rig would catch a camera's return.
- * CENSUS: neither browser island entry names the story camera.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, test, vi } from "vitest";
 import { browserWikiIslandOnBoot } from "../src/browser-island-boot.js";
-import { mountProjection } from "../src/tw5-projection.js";
 import type { IslandContext } from "../src/island-context.js";
 import { bootTestWiki } from "./test-wiki.js";
 import { CORE_FLOOR_PLUGINS } from "@lararium/mesh/wiki-recipe";
@@ -57,15 +54,4 @@ test("RED: a browser wiki island's boot hook stands with the shelf six present, 
   const stop = browserWikiIslandOnBoot(ctx);
   expect(typeof stop).toBe("function");
   expect(() => stop()).not.toThrow();
-});
-
-test("CONTROL: the story camera over the same engine throws the fault's own words", async () => {
-  const { ctx } = await island();
-  expect(() => mountProjection(ctx)).toThrow(/append is not a function/);
-});
-
-test("CENSUS: neither browser island entry names the story camera", () => {
-  for (const entry of ["packages/lararium-browser/src/browser-wiki-worker.ts", "packages/lararium-browser/src/daemon-island-start.ts"]) {
-    expect(readFileSync(at(entry), "utf8"), entry).not.toMatch(/mountProjection\b/);
-  }
 });

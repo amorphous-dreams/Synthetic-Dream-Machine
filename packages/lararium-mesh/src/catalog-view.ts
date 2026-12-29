@@ -21,7 +21,7 @@ import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { FACE_CATALOG_ADDRESS_DOMAIN } from "./domains.js";
 import { materializeSharedLarDoc } from "./deterministic-doc.js";
 import { privateDocUrl } from "./layer-address.js";
-import { CATALOG_CORPUS_PREFIX, CATALOG_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARARIUM_DOC_URI, FLOOR_DOC_URI, bagUri, isBagId, recipeUri, wikiUri } from "./lar-uris.js";
+import { CATALOG_CORPUS_PREFIX, CATALOG_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARARIUM_DOC_URI, FLOOR_DOC_URI, bagUri, isBagId, recipeUri } from "./lar-uris.js";
 import { storedRecord, storedSidesAt } from "./stored-record.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { ownEntry, plainField, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
@@ -40,7 +40,6 @@ const FLOOR_ENTRIES: ReadonlySet<string> = new Set([
   // The daemon wiki's recipe and canon bag stand on the floor with the daemon document (U1): its slots are D.
   recipeUri("catalog", "daemon"),
 ]);
-const WIKIS_ROOT = `${wikiUri("")}`;
 
 /** The field a bag's catalog entry carries its declared read tier in (the declaring act stamps it). */
 export const CATALOG_ENTRY_TIER_FIELD = "cap-tier";
@@ -56,7 +55,7 @@ export function isPublicBagEntry(title: string, entry: StoredLarRecord | null | 
 /**
  * Which half a catalog entry rests on. F names public, signed infrastructure: the registry's own pointers (catalog,
  * oracle, crossroads), the joined corpora, the live house canon, the realm plane's pointers and standing, the daemon
- * wiki's floor half, and the floor's own vessel-only slot documents (a draft floor, a working floor), which the anon
+ * wiki's floor half, and the floor's own vessel-only slot documents, which the anon
  * lift reads and burns. Every other entry (a user bag, a wiki and its recipe, a face plane, a slot
  * binding, a title nothing classes) rests on the face: an entry that names no class never lands on the floor. A bag entry that
  * carries `cap-tier = public` (the entry `bag declare --tier public` stamps) names a public book and rests on F too, and so
@@ -80,7 +79,6 @@ export function catalogEntryHalf(title: string, entry?: StoredLarRecord | null):
   if (entry !== undefined && entry !== null && isVeilBagEntry(title, entry)) return "floor";
   if (FLOOR_ENTRIES.has(title) || isHouseCanonBag(title)) return "floor";
   if (title.startsWith(CATALOG_CORPUS_PREFIX) || title.startsWith(`${REALM_ROOT}/`)) return "floor";
-  if (title.startsWith(WIKIS_ROOT) && /\/drafts\/[^/]+$/.test(title)) return "floor";
   return "face";
 }
 

@@ -7,7 +7,7 @@
  * worn face's own slot alone, never another face's document (a face's daemon layer belongs to that face, opened at its
  * own wear).
  *
- * A FACE'S OWN LAYER REGISTERS BEFORE ITS NAME LEAVES: a wiki's `personal` layer and `draft` binding (`isFaceSlotBag`) belong to
+ * A FACE'S OWN LAYER REGISTERS BEFORE ITS NAME LEAVES: a wiki's `personal` layer (`isFaceSlotBag`) belongs to
  * the face that resolved them, so the worn announcer registers such a bag on that face's hive (`registers`) first.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/slot-notice
@@ -66,7 +66,6 @@ export function slotAnnouncer(door: SlotNoticeDoor | null | undefined, whose: "w
         const slug = call[2];
         const out: SlotBindings = await (resolver.bindings as (...c: typeof call) => Promise<SlotBindings>)(...call);
         announced(slug, "working", out.workingUrl);
-        await registeredThenAnnounced(slug, "draft", out.draftUrl);
         await registeredThenAnnounced(slug, "personal", out.personalUrl);
         return out as never;
       },
@@ -75,11 +74,6 @@ export function slotAnnouncer(door: SlotNoticeDoor | null | undefined, whose: "w
       slotDoc: async (...call) => {
         const out = await resolver.slotDoc(...call);
         await registeredThenAnnounced(call[0], call[1], out?.url);
-        return out;
-      },
-      draft: async (slug) => {
-        const out = await resolver.draft(slug);
-        await registeredThenAnnounced(slug, "draft", out.url);
         return out;
       },
     }),

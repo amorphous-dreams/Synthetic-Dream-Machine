@@ -26,7 +26,6 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
-import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { faceCatalogDocUrl, openFaceCatalog } from "@lararium/mesh/catalog-view";
 import { faceWho } from "@lararium/mesh/face-who";
@@ -91,7 +90,7 @@ export interface FaceBindingPorts {
   readonly watchesAtVessel?: { readonly moved: (slug?: string) => void; readonly left: (wikiId: string) => void };
 }
 
-const ownSlots = (bound: SlotBindings, slug: string): string[] => (["draft", "personal"] as const).filter((kind) => bound[`${kind}Url`] !== null).map((kind) => wikiSlotUri(slug, kind));
+const ownSlots = (bound: SlotBindings, slug: string): string[] => bound.personalUrl !== null ? [wikiSlotUri(slug, "personal")] : [];
 
 /** The watch of a stand whose vessel keeps the seat: every event goes there. */
 const forwardedSeats = (to: NonNullable<FaceBindingPorts["watchesAtVessel"]>): WikiSeatWatch => ({
@@ -129,8 +128,8 @@ export function faceBindings(ports: FaceBindingPorts) {
   const { auth: daemonAuth, hiveDoor, slotNotices, dyadReading } = ports;
   // A faceless floor labels the documents it binds with the PUBLIC place key; a lit face labels its own.
   const mintedByHex = daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey;
-  // THE ONE SLOT-DOC RESOLVER — every site that names a wiki's draft/working/personal doc reads
-  // through it (the island's slot grants, the host mount by proxy, wiki init, prune-stale,
+  // THE ONE SLOT-DOC RESOLVER — every site that names a wiki's working/personal doc reads
+  // through it (the island's slot grants, the host mount by proxy,
   // `lares put bag=<a wiki slot>`, the daemon's own working layer). Built once the keyhive stands, over the
   // live context; the face-seat read rides the veil's own registry (a pin is standing, a seat is
   // capability), so a binding never delegates to an agent the veil cannot name.
@@ -139,7 +138,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
   const litByKeyId = (keyId: string): JoinedFaceAuth | null => [...ports.siblings()].find(([key]) => hearthName(key) === keyId)?.[1] ?? null;
   /** The address of a face's own working layer of a wiki, computed from its private name. */
-  const ownLayerUrl = (secretHex: string, slug: string, layer: "working" | "draft" | "personal" = "working"): string => {
+  const ownLayerUrl = (secretHex: string, slug: string, layer: "working" | "personal" = "working"): string => {
     const secret = meshHexToBytes(secretHex);
     try { return layerDocUrl(wikiAddressKey(secret, slug), layer); } finally { secret.fill(0); }
   };
@@ -205,7 +204,7 @@ export function faceBindings(ports: FaceBindingPorts) {
     const docs = names.announcing(makeSlotDocResolver({
       repo: ctx.repo, daemonStore: ctx.composite,
       catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, at.catalogUrl) : null,
-      vesselDid: () => didFromVerifyingKey(at.key), mintedByHex: () => at.key, personaGroupId: at.group,
+      mintedByHex: () => at.key, personaGroupId: at.group,
       faceSeated: async () => (await doorOf(at.key)).knows(bareKey(at.group)).catch(() => false),
       faceLayer: async (slug, kind) => {
         if (!at.secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its ${kind} layer of "${slug}" has no address`);
@@ -276,8 +275,8 @@ export function faceBindings(ports: FaceBindingPorts) {
   const catalogOfFace = async (ctx: BindingContext, face: { readonly catalogUrl: string | null }): Promise<DocHandle<LarDoc> | null> =>
     face.catalogUrl ? await findOrThrow(ctx.repo, face.catalogUrl, "the face's catalog") as DocHandle<LarDoc> : null;
   // V3: every slot document the resolver answers reaches the vessel's bag map before any write lands in it
-  // (`slot-notice`): the face's derived working address and a draft binding stand under no catalog entry.
-  // A FACE'S OWN LAYER OF A WIKI (its `personal` layer, its `draft` binding) registers on the mounted face's hive before the
+  // (`slot-notice`): the face's derived layer addresses stand under no catalog entry.
+  // A FACE'S OWN LAYER OF A WIKI (its `personal` layer) registers on the mounted face's hive before the
   // vessel hears its name (`owns`), so the vessel seals it under that face from its first byte. The floor
   // wears no face: its layers file as the vessel's own (`announceFloor`) and register nothing here.
   const wornSlots = slotAnnouncer(slotNotices, "worn", {
@@ -326,7 +325,6 @@ export function faceBindings(ports: FaceBindingPorts) {
   const mintsHeard = (resolver: SlotDocResolver): SlotDocResolver => ({
     ...resolver,
     slotDoc: async (...call) => { const out = await resolver.slotDoc(...call); if (call[2]?.mint !== false) seatWatch?.moved(call[0]); return out; },
-    draft: async (slug) => { const out = await resolver.draft(slug); seatWatch?.moved(slug); return out; },
   });
   const slotDocsOf = (ctx: BindingContext): SlotDocResolver => {
     if (slotDocs) return slotDocs;
@@ -334,26 +332,25 @@ export function faceBindings(ports: FaceBindingPorts) {
       repo: ctx.repo,
       floor: floorOf(ctx),
       // THE VEIL FLOOR'S WIKI SLOT names itself to the vessel as the vessel's own, before its first byte (it seals under the floor's rest key).
-      ...(slotNotices ? { announceFloor: (slug: string, kind: "working" | "draft" | "personal", documentId: string) => nameSlotDoc(slotNotices, wikiSlotUri(slug, kind), documentId, { floor: true }) } : {}),
+      ...(slotNotices ? { announceFloor: (slug: string, kind: "working" | "personal", documentId: string) => nameSlotDoc(slotNotices, wikiSlotUri(slug, kind), documentId, { floor: true }) } : {}),
       ...(slotNotices ? { announceLifted: (slug: string, documentId: string) => nameSlotDoc(slotNotices, wikiBagUri(slug), documentId, { lifted: true }) } : {}),
       // THE WORKING LAYER names itself before it materializes (`workingDoc`), so its first save finds its bag mapped.
       announceWorking: (slug: string, url: string) => announced(slug, "working", url),
       daemonStore: ctx.composite,
       catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null,
-      vesselDid: () => didFromVerifyingKey(mintedByHex),
       mintedByHex: () => mintedByHex,
       ...(daemonAuth.stand ? { stand: daemonAuth.stand } : {}),
-      floorMinter: () => ({ mintedByHex: daemonAuth.placeVerifyingKey, vesselDid: didFromVerifyingKey(daemonAuth.placeVerifyingKey) }),
+      floorMinter: () => ({ mintedByHex: daemonAuth.placeVerifyingKey }),
       ...(daemonAuth.personaGroupId ? { personaGroupId: daemonAuth.personaGroupId } : {}),
-      // THE WORN FACE'S DRAFT AND PERSONAL LAYER of each wiki: its own, at the address its private name computes. No book
-      // names them, and a face whose home holds no name refuses by that word.
+      // THE WORN FACE'S PERSONAL LAYER of each wiki: its own, at the address its private name computes. No book
+      // names it, and a face whose home holds no name refuses by that word.
       ...(daemonAuth.atom ? {
-        faceLayer: async (slug: string, kind: "draft" | "personal") => {
+        faceLayer: async (slug: string, kind: "personal") => {
           const secret = daemonAuth.faceAddressSecret;
           if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for the worn face, so its ${kind} layer of "${slug}" has no address`);
           return ownLayerUrl(secret, slug, kind);
         },
-        announceLayer: (slug: string, kind: "draft" | "personal", url: string) => announced(slug, kind, url),
+        announceLayer: (slug: string, kind: "personal", url: string) => announced(slug, kind, url),
       } : {}),
       faceSeated: async () => faceSeat ? faceSeat.seated() : !!(daemonAuth.atom && daemonAuth.personaGroupId && hiveDoor && await (await doorOf(daemonAuth.atom.key)).knows(bareKey(daemonAuth.personaGroupId)).catch(() => false)),
       seatSettled: async () => { await faceSeat?.settled(); },
@@ -559,7 +556,7 @@ export function faceBindings(ports: FaceBindingPorts) {
   /** A hat shut: every wiki of its own leaves. */
   const faceLeft = (key: string): void => { for (const wikiId of [...boundTraces.keys()]) if (hatOfWikiId(wikiId) === hearthName(key)) wikiLeft(wikiId); };
   return {
-    mintedByHex, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, daemonLayerOf, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+    mintedByHex, faceComposed, asLit, litSiblingFaces, litByKeyId, litFaceOf, doorOf, ownLayerUrl, homeOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
     announced, floorOf, slotDocsOf, hatSlotsOf, seatWatchOf, standSeat, seatOver, resolveBinding, seatBinding, wikiLeft, faceLeft,
     /** An event that may have moved a seat, under one wiki or any. */
     seatsMoved: (slug?: string): void => { seatWatch?.moved(slug); },

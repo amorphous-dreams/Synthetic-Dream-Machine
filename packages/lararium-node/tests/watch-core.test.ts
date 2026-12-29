@@ -139,11 +139,11 @@ describe("W1c — the host watches the pool's planes alone", () => {
       ports: { catchUp: async () => {}, wave: async (files) => { waves.push(...files); }, commit: async () => ({ committed: false, why: "nothing-moved" }) },
     });
     await host.armed;
-    for (const rel of ["wikis/daemon/My Notes.tid", "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "elyncia/wikis/elyncia/draft/Draft.tid", "elyncia/wikis/elyncia/personal/Aside.tid"]) fire(rel);
-    for (const rel of [".git/index", "elyncia/wikis/elyncia/temp/x.tid", "loose.tid", "bags/daemon/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "wikis/daemon/x.tid.lar-tmp-7.48213", "wikis/daemon/x.png.meta.lar-tmp-7", "elyncia/wikis/elyncia/personal/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
+    for (const rel of ["wikis/daemon/My Notes.tid", "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "elyncia/wikis/elyncia/personal/Aside.tid"]) fire(rel);
+    for (const rel of ["elyncia/wikis/elyncia/draft/Draft.tid", ".git/index", "elyncia/wikis/elyncia/temp/x.tid", "loose.tid", "bags/daemon/memory/.heron.tid.swp", "wikis/daemon/x.tid~", "wikis/daemon/x.tid.123.tmp", "wikis/daemon/x.tid.lar-tmp-7.48213", "wikis/daemon/x.png.meta.lar-tmp-7", "elyncia/wikis/elyncia/personal/$__StoryList.tid", "bags/other/x.tid", "wikis/notes/x.tid", "wiki/Old.tid"]) fire(rel);
     await settle(40);
     expect(waves.map((f) => f.slice(pool.length + 1)).sort()).toEqual([
-      "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "elyncia/wikis/elyncia/draft/Draft.tid", "elyncia/wikis/elyncia/personal/Aside.tid", "wikis/daemon/My Notes.tid",
+      "bags/daemon/ha.ka.ba/notes/pond.mem", "bags/daemon/memory/heron.tid", "elyncia/wikis/elyncia/personal/Aside.tid", "wikis/daemon/My Notes.tid",
     ]);
     await host.down("down");
   });

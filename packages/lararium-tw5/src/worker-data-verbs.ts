@@ -34,11 +34,6 @@ import type { VerbReactor, VerbContext } from "./verb-dispatcher.js";
 import { findOrThrow, makeCatalogAccessor, type CatalogAccessor } from "./catalog-accessor.js";
 import type { IngestAlert } from "./action-handler.js";
 
-/** True for a draft floor's registry key (`wikis/<slug>/drafts/<did>`) — a doc the slot walk names. */
-function isDraftFloorKey(key: string): boolean {
-  return /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/drafts\//.test(key);
-}
-
 /** The slug a registry key names when it is a wiki's CANON bag (`bags/<slug>`), else null. */
 function wikiSlugOfBagUri(bagUri: string): string | null {
   const m = /^lar:\/\/\/ha\.ka\.ba\/bags\/([^/]+)$/.exec(bagUri);
@@ -53,7 +48,7 @@ export interface RegistryReach {
   /** The lit face's own catalog laid over `catalogUrl` (sealed-store#/owed, U1). */
   faceCatalogUrl?: string | null;
   floorUrl:  string | null;
-  /** A registered wiki's INSTANCE slot doc (draft · working · personal) by THE ONE slot-doc
+  /** A registered wiki's INSTANCE slot doc (working · personal) by THE ONE slot-doc
    *  resolver — null when none stands. Absent = `where` reaches the registry planes alone. */
   slotDocUrl?: (slug: string, kind: WikiSlotKind, opts: { mint: boolean }) => Promise<string | null>;
   /** A house canon bag's live document, which rests in the Kahu realm (no registry plane names it). */
@@ -61,7 +56,7 @@ export interface RegistryReach {
 }
 
 /** Titles in a registry doc that point at a resolvable doc (an `automerge:` URL) —
- *  the bags/wikis/drafts the accessor can reach. */
+ *  the bags and wikis the accessor can reach. */
 function listRegisteredDocUris(doc: LarDoc | undefined): string[] {
   const out: string[] = [];
   for (const [title, rec] of Object.entries(doc?.tiddlers ?? {})) {
@@ -97,8 +92,7 @@ export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReac
       const regDoc   = (await accessor.handle().catch(() => null))?.doc();
       for (const bagUri of listRegisteredDocUris(regDoc)) {
         const mounted = holding.has(bagUri) || composite.hasBag(bagUri);
-        // A draft FLOOR doc (`wikis/<slug>/drafts/<did>`) answers under its slot name below, never its key.
-        if (!mounted && !isDraftFloorKey(bagUri)) {
+        if (!mounted) {
           const h   = await accessor.find(bagUri).catch(() => null);
           const rec = ownEntry(h?.doc()?.tiddlers, tiddler);
           if (rec && !storedDeleted(rec)) holding.add(bagUri);
@@ -106,10 +100,10 @@ export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReac
         // A registered WIKI's live instance slots — the docs THE ONE slot-doc resolver names (the
         // same docs its island mounts), reached by access, never mounted here. This probe must still
         // run when the wiki's canon bag is mounted: membership of that bag says nothing about its
-        // typed working/personal/draft slots.
+        // typed working/personal slots.
         const slug = wikiSlugOfBagUri(bagUri);
         if (!slug || !reach.slotDocUrl) continue;
-        for (const kind of ["draft", "working", "personal"] as const) {
+        for (const kind of ["working", "personal"] as const) {
           const url = await reach.slotDocUrl(slug, kind, { mint: false }).catch(() => null);
           if (!url) continue;
           const sh  = await findOrThrow(reach.repo, url, `${wikiSlotUri(slug, kind)}`).catch(() => null);
@@ -124,7 +118,7 @@ export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReac
       for (const bagUri of houseCanonBagsSeated()) {
         const slug = wikiSlugOfBagUri(bagUri);
         if (slug && reach.slotDocUrl) {
-          for (const kind of ["draft", "working", "personal"] as const) {
+          for (const kind of ["working", "personal"] as const) {
             const slotUrl = await reach.slotDocUrl(slug, kind, { mint: false }).catch(() => null);
             if (!slotUrl) continue;
             const sh  = await findOrThrow(reach.repo, slotUrl, `${wikiSlotUri(slug, kind)}`).catch(() => null);

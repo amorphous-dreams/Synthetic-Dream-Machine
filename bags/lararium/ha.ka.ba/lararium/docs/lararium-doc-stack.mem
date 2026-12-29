@@ -78,12 +78,7 @@ whatever is available at each phase:
 4. Wiki doc            → repo.find(catalog.wikis[id])  [wiki bag]
    Situated content available. Full wiki operational.
 
-5. Wiki-Drafts doc     → repo.find or create           [draft bag]
-   High-churn edits. Syncs across same-user sessions
-   (BroadcastChannel + WS user-identity scope). Not
-   shared with other users.
-
-6. Projections         → build in-process              [projection bag]
+5. Projections         → build in-process              [projection bag]
    Search index, reaction hints ready.
 ```
 
@@ -152,6 +147,6 @@ infrastructure rather than rolling a separate exporter.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;d5s5Yzwd_ABteEFdmUJTF5WyfCwoH5dZnoJxLHEx57Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wcqb99URCJVd9hx2_2FJWcHVo1ZE--sOL7pdeOFlhJE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

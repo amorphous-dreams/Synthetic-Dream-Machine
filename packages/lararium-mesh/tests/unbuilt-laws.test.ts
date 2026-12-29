@@ -327,10 +327,10 @@ describe("⑧ a joined vessel reads its Nexus's board", () => {
 // mirror is held where the daemon's mirrors are built (node `daemon-working-mirror.test.ts`).
 describe("⑦ the daemon wiki, held to the laws every other wiki obeys", () => {
   test("the recipe already NAMES the slots the daemon is not granted", () => {
-    // Not a gap in the model — `expandRecipe` mints the same five slots for every slug, daemon
+    // Not a gap in the model — `expandRecipe` mints the same slots for every slug, daemon
     // included. The absence is entirely in the grants, which is what makes this a small change.
     const slots = mesh.expandRecipe({ wikiSlug: "daemon" });
-    for (const kind of ["temp", "draft", "personal", "working"] as const) {
+    for (const kind of ["temp", "personal", "working"] as const) {
       expect(slots).toContain(mesh.wikiSlotUri("daemon", kind));
     }
     expect(slots).toContain(mesh.wikiBagUri("daemon"));
@@ -342,7 +342,7 @@ describe("⑦ the daemon wiki, held to the laws every other wiki obeys", () => {
     expect(mesh.slotLayerFlags(mesh.wikiSlotUri("daemon", "working"), "daemon")).toEqual({ writable: true, defaultWritable: true });
     expect(mesh.slotLayerFlags(mesh.wikiSlotUri("daemon", "personal"), "daemon")).toEqual({ writable: true, defaultWritable: false });
     expect([mesh.wikiSavingIn(mesh.wikiSlotUri("daemon", "working")), mesh.wikiSavingIn(mesh.wikiSlotUri("garden", "working"))]).toEqual(["daemon", "garden"]);
-    for (const none of [mesh.wikiSlotUri("daemon", "personal"), mesh.wikiSlotUri("garden", "personal"), mesh.wikiSlotUri("garden", "draft")]) expect(mesh.wikiSavingIn(none), none).toBeNull();
+    for (const none of [mesh.wikiSlotUri("daemon", "personal"), mesh.wikiSlotUri("garden", "personal")]) expect(mesh.wikiSavingIn(none), none).toBeNull();
     expect(mesh.slotLayerFlags(mesh.wikiSlotUri("daemon", "temp"), "daemon").defaultWritable).toBe(false);
   });
 

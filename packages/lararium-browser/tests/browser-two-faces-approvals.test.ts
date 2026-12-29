@@ -17,6 +17,8 @@ import { commands } from "vitest/browser";
 import { docAtRest } from "@lararium/keyhive/repo-homes";
 import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
+import { hatWikiId } from "@lararium/mesh/wiki-recipe";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { promoteDigest } from "@lararium/mesh/promote";
 import { promoteWikiItems } from "@lararium/mesh/promote-wiki-items";
 import { openBrowserVessel, type BrowserVesselOptions, type BrowserVesselResult } from "../src/open-browser-vessel.js";
@@ -100,7 +102,8 @@ beforeAll(async () => {
       // A hat's island wakes at its first call.
       for (const face of faces) await press(again, face, "tiddler-get", { title: face.title, recipe: "default" });
       expect(await again.surfaceOf(b.group)!.openWiki("daemon")).toBeNull();
-      for (const face of faces) booted[face.ordinal] = [...(await again.surfaceOf(face.group)!.mirrorInputs("daemon"))!.pluginCids];
+      booted[a.ordinal] = [...again.daemon.mountInputs()!.pluginCids];
+      booted[b.ordinal] = [...(await again.pool.mountInputsOf(hatWikiId(hearthName(b.key))))!.pluginCids];
       wire = posts.sent.slice(from).map((message) => JSON.stringify(message, (_, value: unknown) => ArrayBuffer.isView(value) || value instanceof MessagePort ? undefined : value) ?? "").filter((text) => text.includes(digests[0]!) || text.includes(digests[1]!));
     } finally { await again.close(); }
   } finally { unserve(); posts.stop(); }

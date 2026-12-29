@@ -56,7 +56,7 @@ async function device(name = NAME, faced = true) {
     open: (url: string) => (url === face.url ? Promise.resolve(face) : canonHome.stand(url, emptyLarDoc())),
     removeBag: (bagUrl: string) => makeRemoveBagReactor({ catalog, floor: null, post: () => {} } as never)({ slug: SLUG, bagUrl }, ctx()),
     addBag: (bagUrl: string) => makeAddBagReactor({ catalog, floor: null, post: () => {} } as never)({ slug: SLUG, bagUrl }, ctx()),
-    init: async () => (await makeInitWikiReactor({ repo, catalog, rootDir: "", vesselDid: () => "did:key:v", ...home, resolveDraftDoc: async () => ({ url: "automerge:draft", reach: "face" as const }) })({ slug: SLUG }, ctx()))["wikiDocUrl"] as string,
+    init: async () => (await makeInitWikiReactor({ repo, catalog, rootDir: "", ...home })({ slug: SLUG }, ctx()))["wikiDocUrl"] as string,
     rotate: async () => (await makeRotateRecipeReactor({ repo, catalog, post: () => {}, ...home })({ slug: SLUG }, ctx()))["newCanonDocUrl"] as string,
     retire: () => makeRetireWikiReactor({ catalog, shell: { shared: async () => ({ seats: [], shares: [] }), contents: async () => none, effects: async () => [], carry: async () => { throw new Error("nothing to carry"); }, carryHome: async () => null, clear: async () => {}, released: async () => {} } })({ slug: SLUG }, ctx()),
     create: async (bag: string) => (await act("CREATE")(bag))["docUrl"] as string,

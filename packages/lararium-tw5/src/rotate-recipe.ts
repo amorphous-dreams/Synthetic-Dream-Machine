@@ -46,9 +46,8 @@ export interface RotateRecipeOptions {
  *      each linked to the one before it by `rotated-from`.
  *   5. Re-pin residency for both URIs.
  *
- * Draft-drain into new canonical is deferred to F-arc routing rules.
- * Today the draft layer continues unchanged; operator can lift
- * draft → new canonical via residency ACTION verbs (`lares lar:///carriage.bag.moves`, `carriage.record.adds`, `carriage.bag.copies`).
+ * The working layer continues unchanged; an operator can lift
+ * its pages → new canonical via residency ACTION verbs (`lares lar:///carriage.bag.moves`, `carriage.record.adds`, `carriage.bag.copies`).
  */
 export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor {
   return async (args) => {

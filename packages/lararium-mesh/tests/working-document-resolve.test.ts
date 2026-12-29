@@ -34,13 +34,12 @@ describe("a working slot resolves its named document", () => {
     const missing = (await origin.create<LarDoc>(emptyLarDoc())).url;
     const lone = openRepo({ backend: new MemoryBackend() });
     const wiki = await lone.create<LarDoc>(emptyLarDoc());
-    const draft = await lone.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     const handlesBefore = new Set(Object.keys(lone.handles));
     await expect(mountWikiSlot(
       await keelOver(lone), composite,
-      { wikiSlug: "gone", wikiKey: wiki.url, wikiBagId: wikiBagUri("gone"), draftBagId: wikiSlotUri("gone", "draft") },
-      async () => draft.url, async () => missing, wiki,
+      { wikiSlug: "gone", wikiKey: wiki.url, wikiBagId: wikiBagUri("gone") },
+      async () => missing, wiki,
     )).rejects.toBeInstanceOf(WorkingDocumentUnavailableRefusal);
     expect(composite.hasBag(wikiSlotUri("gone", "working"))).toBe(false);
     const created = Object.keys(lone.handles).filter((id) => !handlesBefore.has(id));

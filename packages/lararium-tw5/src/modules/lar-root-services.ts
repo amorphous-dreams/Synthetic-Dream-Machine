@@ -22,7 +22,7 @@ module-type: startup
  *                                             `data-lar-focus` beside `data-lar-hint`. The page scrolls and
  *                                             focuses; the island never measures.
  *
- *   HOST DOORS, asked through `$tw.lares.serviceDoor` (the mounted camera posts `lar:service` on `ctx.post`).
+ *   HOST DOORS, asked through `$tw.lares.serviceDoor`, where a host seats one.
  *     tm-copy-to-clipboard → clipboard {text}            the success or failure notification on the answer
  *     tm-download-file     → download {filename, text, type}   the template rendered here, as stock saves it
  *     tm-open-window       → open-surface {title, …}
@@ -166,13 +166,8 @@ export function installRootServices(tw: Tw): void {
     });
   });
 
-  // The node a stock scroller reads off the event: the island names it by the render id the page holds.
-  const ridSelector = (event: WidgetEvent): string | undefined => {
-    const rid = event.target?.attributes?.["data-lar-rid"] ?? event.event?.target?.attributes?.["data-lar-rid"];
-    return rid === undefined ? undefined : `[data-lar-rid="${rid}"]`;
-  };
   root.addEventListener("tm-scroll", (event) => {
-    const selector = event.paramObject?.["selector"] || ridSelector(event);
+    const selector = event.paramObject?.["selector"];
     if (selector) wiki.addTiddler({ title: HINT_SCROLL, selector, seq: next() });
   });
   root.addEventListener("tm-focus-selector", (event) => {

@@ -1,9 +1,9 @@
 /**
- * stock-tab-baseline — the browser-side numbers D0 owes beside `measure:frames`: a STOCK TiddlyWiki tab.
+ * stock-tab-baseline — the browser-side numbers of a STOCK TiddlyWiki tab.
  *
  * Renders a stock single-file wiki from the TW5 fork (`tiddlywiki.js`, `editions/empty`, `--render $:/core/save/all`)
  * holding the house's carriers under `bags/lararium` as the reference corpus (each `.mem` loads as one tiddler of type
- * `text/memetic-wikitext+tiddlywiki`, titled by its toml meta `title`, read the way `frame-baseline.ts` reads them),
+ * `text/memetic-wikitext+tiddlywiki`, titled by its toml meta `title`),
  * with `$:/config/Performance/Instrumentation` = `yes` baked in and a `$:/StoryList` naming the first twelve
  * non-system titles sorted. Stock startup replaces `$:/StoryList` from `$:/DefaultTiddlers`, so the baked
  * `$:/DefaultTiddlers` reads `[list[$:/StoryList]]` and the tab opens the baked story.

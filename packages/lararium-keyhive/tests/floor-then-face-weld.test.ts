@@ -21,7 +21,6 @@ import {
   MESH_CABAL_SENTINEL_URI,
   PERSONA_NAMESPACE,
 } from "@lararium/mesh/lar-uris";
-import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { foundThePlace, meshCabalSentinelUriFor } from "../src/ceremony-core.js";
@@ -105,7 +104,7 @@ describe("the floor stands first and a face lands over it, on every host", () =>
     const refiled: string[] = [];
     const faced = makeSlotDocResolver({
       repo, daemonStore: daemon, state: control, catalog: makeCatalogAccessor(repo, catalogHandle.url),
-      vesselDid: () => didFromVerifyingKey(key), mintedByHex: () => key, personaGroupId: group.groupId, faceSeated: async () => true,
+      mintedByHex: () => key, personaGroupId: group.groupId, faceSeated: async () => true,
       faceLayer: async () => { throw new Error("an unwritten floor asks no face layer"); },
       announceLifted: (slug: string, documentId: string) => { refiled.push(`${slug}:${documentId}`); },
     } as never);

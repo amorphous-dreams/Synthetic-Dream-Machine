@@ -22,7 +22,7 @@ export interface WikiSeatWatch {
   settled(): Promise<void>;
 }
 
-const spell = (b: SlotBindings): string => JSON.stringify([b.personalUrl, b.draftUrl, b.workingUrl, b.writeSlot ?? null]);
+const spell = (b: SlotBindings): string => JSON.stringify([b.personalUrl, b.workingUrl, b.writeSlot ?? null]);
 
 export function watchWikiSeats(ports: {
   /** The wiki's bindings as they stand, read without a mint. */

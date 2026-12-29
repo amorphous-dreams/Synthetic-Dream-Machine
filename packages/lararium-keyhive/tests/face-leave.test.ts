@@ -531,7 +531,6 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     const good = await carried({ group: "face-s", atom: s.atom });
     await expect(admitShoreVotum("face-r", "tiddler-delete", { ...good, title: "Moved" }, null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-vower-forged" });
     await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/garden/personal"), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-layer-private" });
-    await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/daemon/draft"), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-layer-private" });
     // A layer no wiki saves in still asks the grant for a delete.
     await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/daemon/canon"), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
     void one;

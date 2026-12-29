@@ -149,11 +149,11 @@ test("RED: the grant opens what the daemon's own door opens the same asker, bag 
   for (const slug of ["notes", "herm"]) {
     catalog.change((d: LarDoc) => { d.tiddlers[recipeUri("catalog", slug)] = storedLarRecord(recipeUri("catalog", slug), { "bag-stack": wikiBagUri(slug) }, "test"); });
     // The floor's registry names every layer, and a name there opens none: the door's verifier alone does.
-    for (const kind of ["canon", "working", "draft"] as const) await composite.put(mutableLarRecord(floorSlotTitle(slug, kind), { text: "automerge:named" }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
+    for (const kind of ["canon", "working", "personal"] as const) await composite.put(mutableLarRecord(floorSlotTitle(slug, kind), { text: "automerge:named" }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
   }
-  // The same vessel with no face standing: its floor holds one wiki's draft layer.
-  const place = `0x${"a".repeat(64)}`, draft = wikiSlotUri("notes", "draft");
-  const bare = operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: place.slice(2), registerBags: [draft] } } as never);
+  // The same vessel with no face standing: its floor holds one wiki's personal layer.
+  const place = `0x${"a".repeat(64)}`, own = wikiSlotUri("notes", "personal");
+  const bare = operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: place.slice(2), registerBags: [own] } } as never);
   bare.wireWorkerVerbs!(new VerbTable(), ctx);
   const vessels = { faced: [opts, kh], bare: [bare, await bare.verifierFactory!(ctx)] } as const;
   const opened: string[] = [];
@@ -169,13 +169,13 @@ test("RED: the grant opens what the daemon's own door opens the same asker, bag 
       }
     }
   }
-  expect(opened).toEqual(expect.arrayContaining([`faced face here: edit ${wikiSlotUri("herm", "working")}`, `bare place here: edit ${draft}`, `bare place here: read ${FLOOR_BAG}`]));
+  expect(opened).toEqual(expect.arrayContaining([`faced face here: edit ${wikiSlotUri("herm", "working")}`, `bare place here: edit ${own}`, `bare place here: read ${FLOOR_BAG}`]));
   expect(opened.filter((told) => told.startsWith("faced persona") || told.startsWith("bare place afar"))).toEqual([]);
 });
 
 const KEY_VERBS = ["seat-duties"];
 // The verbs that close over the mounted face's mint, slot documents or catalog (Aftermath M1 on PR #110).
-const MOUNTED_MATERIAL = ["add-bag", "remove-bag", "prune-stale", "bag-census", "rotate-recipe", "restamp-bag-tier", "draft"];
+const MOUNTED_MATERIAL = ["add-bag", "remove-bag", "bag-census", "rotate-recipe", "restamp-bag-tier", "draft"];
 
 test("a content verb refuses a presenter that is not the mounted face, by name", async () => {
   const { registry, call, sibling, mounted } = await standTwoFaces();

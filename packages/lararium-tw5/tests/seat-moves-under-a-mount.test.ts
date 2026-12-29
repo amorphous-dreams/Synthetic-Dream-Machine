@@ -16,7 +16,7 @@ import { makeVesselResidency, type PlaceInHerm } from "../src/vessel-residency-w
 
 const WIKI = "garden", MORE = ["w1", "w2", "w3", "w4", "w5"], VERB = { verb: "put", args: {}, requestedBy: "t" };
 const url = (name: string): string => deterministicDocUrl(`seat-moves-${name}`);
-const HERM = { workingUrl: url("herm-working"), draftUrl: url("herm-draft"), personalUrl: url("herm-personal"), recorded: true };
+const HERM = { workingUrl: url("herm-working"), personalUrl: url("herm-personal"), recorded: true };
 type Seat = { workingUrl: string | null; writeSlot?: "personal" };
 const PRIVATE: Seat = { workingUrl: url("shared"), writeSlot: "personal" }, SHARED: Seat = { workingUrl: url("shared") };
 
@@ -35,7 +35,7 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
       asks.push(slug);
       // The seat moves while the daemon still mints the caps, so its word overtakes its answer.
       if (movesInMint) { seat = movesInMint; movesInMint = undefined; moved([WIKI], []); }
-      return { personalUrl: url("personal"), draftUrl: url("draft"), ...answer };
+      return { personalUrl: url("personal"), ...answer };
     },
     onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: (fn: GrantedVerbRoad) => { granted = fn; }, daemonHandle: {}, onWikiSeatsMoved: (fn: typeof moved) => { moved = fn; },
   };
@@ -53,7 +53,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 describe("the herm waits on no daemon", () => {
   // `joined`: a daemon that arrived and still boots, so it answers no binding yet.
-  test.each([["a daemon that never arrives", false], ["a daemon that arrived and still boots", true]])("%s: the herm stands on the three layers the place holds", async (_name, joined) => {
+  test.each([["a daemon that never arrives", false], ["a daemon that arrived and still boots", true]])("%s: the herm stands on the two layers the place holds", async (_name, joined) => {
     const rig = islandRig({}), pool = new VesselIslandPoolCore({ host: rig.host, resolvePluginCids: NO_PLUGINS });
     const shore = (): void => {};
     const booting = { resolveBinding: () => new Promise(() => {}), onWikiSeatsMoved: shore, onEvictRequest: shore, onResidencyOp: shore, onWikiAlert: shore, onGrantedVerb: shore };
@@ -61,7 +61,7 @@ describe("the herm waits on no daemon", () => {
     wireToPool({ daemon: (joined ? Promise.resolve(booting) : new Promise(() => {})) as never, hermLayers: async () => { await turns(); return HERM; }, pool: pool as never,
       coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => ({ tiddlers: {} }), url: url("catalog") } as never });
     await vi.waitFor(() => { expect(pool.has("herm")).toBe(true); });
-    expect(rig.islands.at(-1)!.grants).toMatchObject({ workingUrl: HERM.workingUrl, draftUrl: HERM.draftUrl, personalUrl: HERM.personalUrl });
+    expect(rig.islands.at(-1)!.grants).toMatchObject({ workingUrl: HERM.workingUrl, personalUrl: HERM.personalUrl });
   });
 
   /** Stand the herm on what the place names, the daemon never arriving; answers the early door the vessel heard of. */
@@ -96,7 +96,7 @@ describe("the boot's own mount meets a standing wiki", () => {
   test("a wiki that stood first with no working layer takes the one the boot brings, on the engine and role it stood with, and stays pinned", async () => {
     const v = vessel(SHARED);
     const inputs = { activeWikiId: WIKI, recipe: { wikiSlug: WIKI }, coreHash: "c0", islandUrl: url("island"), wikiUrl: url("canon"), catalogUrl: url("catalog") } as never;
-    const place = { resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: null }) };
+    const place = { resolveBinding: async () => ({ personalUrl: null, workingUrl: null }) };
     await v.pool.mountWiki(WIKI, (await buildWikiMountSpec(place as never, { ...(inputs as object), coreHash: "served", floorJudge: true } as never)).spec);
     await mountPrimaryWiki(v.pool as never, v.daemon as never, inputs);
     expect(v.islands).toHaveLength(1);
@@ -153,7 +153,7 @@ describe("a verb under a grant runs in its wiki's own island", () => {
   test("a sleeping wiki wakes for it: it starts whole for a read, a write finds it standing, and a wiki nobody names refuses by name", async () => {
     const v = vessel(PRIVATE);
     expect(await v.door("tiddler-get")).toEqual({ landed: true });
-    expect(v.last().grants).toMatchObject({ workingUrl: url("shared"), draftUrl: url("draft"), personalUrl: url("personal") });
+    expect(v.last().grants).toMatchObject({ workingUrl: url("shared"), personalUrl: url("personal") });
     expect(v.last().heard("wiki:place-verb")[0]).toMatchObject({ verb: "tiddler-get", grant: { wiki: WIKI } });
     await v.door("tiddler-put");
     expect([v.asks, v.islands.length]).toEqual([[WIKI], 1]);
@@ -270,16 +270,16 @@ describe("the cap counts what stands", () => {
 });
 
 describe("the worn face's wikis turn with it", () => {
-  const FLOOR = url("turn-catalog"), ada = { face: url("ada-catalog"), draft: url("ada-draft") }, bo = { face: url("bo-catalog"), draft: url("bo-draft") };
+  const FLOOR = url("turn-catalog"), ada = { face: url("ada-catalog"), personal: url("ada-personal") }, bo = { face: url("bo-catalog"), personal: url("bo-personal") };
   async function worn() {
     const rig = islandRig({}), pool = new VesselIslandPoolCore({ host: rig.host, resolvePluginCids: NO_PLUGINS });
     let now = ada, off = standLitFaceCatalog(FLOOR, ada.face), restarted!: () => void;
     const shore = (): void => {};
-    const daemon = { resolveBinding: async () => ({ personalUrl: null, draftUrl: now.draft, workingUrl: url("place") }), daemonHandle: {},
+    const daemon = { resolveBinding: async () => ({ personalUrl: now.personal, workingUrl: url("place") }), daemonHandle: {},
       onWikiSeatsMoved: shore, onEvictRequest: shore, onResidencyOp: shore, onWikiAlert: shore, onGrantedVerb: shore };
     const catalog = { tiddlers: { [wikiBagUri(WIKI)]: storedLarRecord(wikiBagUri(WIKI), { text: url("canon") }, "lararium-seed") } } as unknown as LarDoc;
     const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
-    const cap = wireToPool({ daemon: daemon as never, hermLayers: async () => ({ workingUrl: url("place"), draftUrl: url("place-draft"), personalUrl: url("place-personal"), recorded: true }), pool: pool as never, coreHash: "c0", islandUrl: url("island"),
+    const cap = wireToPool({ daemon: daemon as never, hermLayers: async () => ({ workingUrl: url("place"), personalUrl: url("place-personal"), recorded: true }), pool: pool as never, coreHash: "c0", islandUrl: url("island"),
       catalogHandle: { doc: () => catalog, url: FLOOR } as never, onDaemonRestarted: (fn) => { restarted = fn; } });
     await vi.waitFor(() => { expect(pool.has("herm")).toBe(true); });
     await cap.seatsMoved(["herm"]);
@@ -295,7 +295,7 @@ describe("the worn face's wikis turn with it", () => {
     v.unbind();
     await v.cap.worn.placeAlone();
     const herm = v.rig.islands.at(-1)!;
-    expect(herm.grants).toMatchObject({ workingUrl: url("place"), draftUrl: url("place-draft") });
+    expect(herm.grants).toMatchObject({ workingUrl: url("place"), personalUrl: url("place-personal") });
     expect(herm.grants["faceCatalogUrl"], "nothing of the face that left").toBeUndefined();
     expect(await v.cap.ensureActive(WIKI), "a wiki waits for the next face, by name").toMatchObject({ ok: false, detail: expect.stringMatching(/^face-turning: /) });
     const mounts = v.rig.islands.length;
@@ -303,7 +303,7 @@ describe("the worn face's wikis turn with it", () => {
     await vi.waitFor(() => { expect(herm.heard("wiki:stand-again").map((m) => m["gained"])).toEqual([{ faceCatalogUrl: bo.face }]); });
     expect(v.rig.islands.length, "the herm mounts once in a wear").toBe(mounts);
     expect(await v.cap.ensureActive(WIKI)).toEqual({ ok: true });
-    expect(v.rig.islands.at(-1)!.grants).toMatchObject({ draftUrl: bo.draft, faceCatalogUrl: bo.face });
+    expect(v.rig.islands.at(-1)!.grants).toMatchObject({ personalUrl: bo.personal, faceCatalogUrl: bo.face });
     v.off();
   });
 

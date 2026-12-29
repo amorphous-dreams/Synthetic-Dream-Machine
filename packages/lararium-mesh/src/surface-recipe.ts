@@ -206,7 +206,7 @@ export function deriveWikiRecipe(input: { slug: string; record: LarTiddlerRecord
 
 /** Name the wiki that owns a slot or canon bag URI. */
 export function wikiSlugOfBag(bagUri: string): string | null {
-  const match = /^lar:\/\/\/ha\.ka\.ba\/(?:wikis\/([^/]+)\/(?:temp|draft|personal|working)|bags\/([^/]+))$/.exec(bagUri);
+  const match = /^lar:\/\/\/ha\.ka\.ba\/(?:wikis\/([^/]+)\/(?:temp|personal|working)|bags\/([^/]+))$/.exec(bagUri);
   return match?.[1] ?? match?.[2] ?? null;
 }
 

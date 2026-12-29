@@ -16,22 +16,6 @@ export interface TW5CoreBootBlob {
 
 export type TW5CoreBootInput = TW5CoreBootBlob;
 
-/**
- * A projected TW5 event cannot borrow the main Window object. The engine asks its own confirm questions
- * through the wiki (a parked question tiddler, rendered in the frame), so nothing in core reads this view.
- * A plugin that still reaches for `event.view.confirm` meets this worker-local capability, which refuses by
- * name: a blocking prompt holds no place in an island.
- */
-export function makeProjectedViewContract(onRefusal?: (capability: "view.confirm", message: string) => void): { confirm(message: string): boolean } {
-  return {
-    confirm(message: string): boolean {
-      console.warn(`[wiki-worker] capability refused: window.confirm is unavailable in the projected island (${message})`);
-      onRefusal?.("view.confirm", message);
-      return false;
-    },
-  };
-}
-
 /** CSS.escape's identifier serialization for the worker runtime, where utils-browser's window.CSS is absent. */
 export function escapeCssIdentifier(value: string): string {
   const input = String(value);

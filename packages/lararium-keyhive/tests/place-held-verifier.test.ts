@@ -4,7 +4,7 @@
  * refused every `recipe=herm` write (herm-logs: floor runs fell dark, herm-eyes' gauges found no home).
  *
  * Proven: a face lit on this vessel clears each of them for read and admin, where the inner verifier would refuse.
- * CONTROLS: a presenter no lit face names reaches the inner verifier; every other bag, a face's draft of the crossroads
+ * CONTROLS: a presenter no lit face names reaches the inner verifier; every other bag, a personal layer of the crossroads
  * among them, reaches the inner verifier; the Kahu predicate rides through unchanged.
  */
 import { describe, test, expect } from "vitest";
@@ -21,14 +21,14 @@ const gate = placeHeldVerifier(refusing, { lit: (presenter) => lit.has(presenter
 const ask = (presenter: string, bagUrl: string, access: "read" | "edit") => gate.verify({ presenter, bagUrl, access });
 
 describe("a place-held layer clears for a face lit on this vessel", () => {
-  test.each([["herm", "working"], ["herm", "draft"], ["herm", "personal"], ["crossroads", "working"]] as const)("%s/%s clears for a lit face, to read and to administer", async (slug, kind) => {
+  test.each([["herm", "working"], ["herm", "personal"], ["crossroads", "working"]] as const)("%s/%s clears for a lit face, to read and to administer", async (slug, kind) => {
     for (const access of ["read", "edit"] as const) expect(await ask("did:key:zlit", wikiSlotUri(slug, kind), access)).toMatchObject({ ok: true });
   });
 
-  test("CONTROLS: a stranger, another wiki's working layer and a face's draft of the crossroads reach the inner verifier", async () => {
+  test("CONTROLS: a stranger, another wiki's working layer and a personal layer of the crossroads reach the inner verifier", async () => {
     expect(await ask("did:key:zstranger", wikiSlotUri("herm", "working"), "edit")).toMatchObject({ ok: false, kind: "layers-unlaid" });
     expect(await ask("did:key:zlit", wikiSlotUri("garden", "working"), "edit")).toMatchObject({ ok: false, kind: "layers-unlaid" });
-    expect(await ask("did:key:zlit", wikiSlotUri("crossroads", "draft"), "edit")).toMatchObject({ ok: false, kind: "layers-unlaid" });
+    expect(await ask("did:key:zlit", wikiSlotUri("crossroads", "personal"), "edit")).toMatchObject({ ok: false, kind: "layers-unlaid" });
   });
 
   test("CONTROL: the Kahu predicate rides through", () => {

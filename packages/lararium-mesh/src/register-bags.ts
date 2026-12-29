@@ -59,8 +59,8 @@ import { documentIdOfUrl } from "./document-id.js";
  * An entry whose text carries no automerge url names a bag that never minted; it is skipped rather than
  * registered as a doc that cannot resolve.
  *
- * IT ADMITS ONLY BAGS. The catalog holds other kinds keyed the same way — a wiki slot's per-device draft
- * pointer is a `wikis/slug/drafts/<did>` title whose text is an automerge url, indistinguishable from a
+ * IT ADMITS ONLY BAGS. The catalog holds other kinds keyed the same way — a pointer
+ * titled under `wikis/slug/` carries an automerge url as its text too, indistinguishable from a
  * bag entry by shape alone. Registering one mints a Keyhive Document for a thing that is not a bag, and
  * nothing throws. A reader that walks a registry and takes every entry for its own kind will register
  * whatever else was written there, and something else is always written there.
@@ -75,7 +75,7 @@ export function catalogNamedBags(doc: LarDoc | undefined | null): string[] {
 }
 
 /**
- * THE FACE'S OWN LAYERS A CATALOG ANNOUNCES: the `personal` layer and the `draft` binding (`isFaceSlotBag`) of every wiki
+ * THE FACE'S OWN LAYERS A CATALOG ANNOUNCES: the `personal` layer (`isFaceSlotBag`) of every wiki
  * the catalog names by its recipe entry (`catalog/recipes/<slug>`, the entry `wiki init` writes). The catalog a vessel reads
  * merges the WORN face's own entries over the floor's (`catalog-view`), and no other face's catalog binds there, so the
  * answer names the worn face's layers alone. The boot registers each before any slot document opens, so the holder's
@@ -89,7 +89,7 @@ export function catalogFaceSlotBags(doc: LarDoc | undefined | null): string[] {
     if (!title.startsWith(prefix)) continue;
     const slug = title.slice(prefix.length);
     if (!slug || slug.includes("/") || plainMeta(ownEntry(tiddlers, title) as never, "deleted") === true) continue;
-    out.push(...[wikiSlotUri(slug, "personal"), wikiSlotUri(slug, "draft")].filter(isFaceSlotBag));
+    out.push(...[wikiSlotUri(slug, "personal")].filter(isFaceSlotBag));
   }
   return [...new Set(out)];
 }
@@ -163,22 +163,21 @@ export function deriveRegisterBags(input: RegisterBagsInput): string[] {
   return [...new Set(out)];
 }
 
-/** A wiki slot's three bags, as a vessel's mounted slot names them. */
+/** A wiki slot's bags, as a vessel's mounted slot names them. */
 export interface WikiSlotBags {
   readonly wikiBagId: string;
   readonly workingBagId: string;
-  readonly draftBagId: string;
 }
 
 /**
- * THE DAEMON WIKI'S OWN LAYERS: the personal layer its saves land in, its draft layer, and its working layer, which takes no write.
+ * THE DAEMON WIKI'S OWN LAYERS: the working layer its saves and drafts land in, and the personal layer.
  * Each seals under the lit face at the address the face's private name computes. The daemon wiki's
  * canon bag and the daemon document (`DAEMON_BAG_ID`) stand on the floor, clear and signed, and never join this set.
  */
 /** The bag the face's own catalog document answers to (`catalog-view`), sealed under the lit face. */
 export const FACE_CATALOG_BAG_ID = `${CATALOG_DOC_URI}/face`;
 
-export const DAEMON_WIKI_SLOT_BAGS: readonly string[] = [wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "draft"), wikiSlotUri("daemon", "personal")];
+export const DAEMON_WIKI_SLOT_BAGS: readonly string[] = [wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "personal")];
 
 /**
  * The daemon canon bag a worn face stands (`daemonFaceCanonBag`), or null. The canon's document seals under the face, so it
@@ -214,14 +213,13 @@ export function litFaceOwnBags(faceRelation: string | null | undefined, personaG
  * the floor and lit alike, as a wiki stack stands; the daemon wiki's slots register and seal under the lit face alone.
  */
 export function wornFaceWikiBags(input: { readonly slot?: WikiSlotBags | undefined; readonly lit: boolean; readonly daemonCanon?: string; readonly announced?: Iterable<string> }): { readonly registered: string[]; readonly sealed: string[] } {
-  const user = input.slot ? [input.slot.wikiBagId, input.slot.workingBagId, input.slot.draftBagId] : [];
-  // EVERY PERSONAL LAYER AND DRAFT THE WORN FACE'S RESOLVER NAMED (`isFaceSlotBag`): the face's own layers of each wiki, the mount
+  const user = input.slot ? [input.slot.wikiBagId, input.slot.workingBagId, ...personalBeside(input.slot.workingBagId)] : [];
+  // EVERY PERSONAL LAYER THE WORN FACE'S RESOLVER NAMED (`isFaceSlotBag`): the face's own layers of each wiki, the mount
   // slot's and every other wiki's alike, seal under the lit face. The island registers each on the face's hive before it
   // names it (`announceSlotDoc`), so the seal finds the writer capable.
-  // THE MOUNT'S OWN PERSONAL LAYER rides with them from the boot: the slot names the wiki, so the face's `personal` layer of it
-  // derives off the slot's draft, and no naming has to come first.
-  const personal = input.slot ? facePersonalBeside(input.slot.draftBagId) : null;
-  const named = input.lit ? [...new Set([...(personal ? [personal] : []), ...(input.announced ?? [])].filter(isFaceSlotBag))] : [];
+  // THE MOUNT'S OWN PERSONAL LAYER stands wherever its working layer does, from the boot and at the floor alike: a write the working
+  // layer refuses keeps its words there, so no naming has to come first.
+  const named = input.lit ? [...new Set(input.announced ?? [])].filter(isFaceSlotBag) : [];
   // The face's own catalog (U1's D half of the catalog) rides with the daemon wiki's slots: the island registers it at
   // boot, so its holder holds the catalog's key before the lift opens the sealed document. The vessel's control document
   // seals beside the secret home under the vessel's own key (`secret-home`), never under one face.
@@ -233,14 +231,14 @@ export function wornFaceWikiBags(input: { readonly slot?: WikiSlotBags | undefin
   };
 }
 
-/** The `personal` layer of the wiki whose `draft` binding `draftBagId` names, or null where it names no face's layer. */
-function facePersonalBeside(draftBagId: string): string | null {
-  const suffix = "/draft";
-  return isFaceSlotBag(draftBagId) && draftBagId.endsWith(suffix) ? `${draftBagId.slice(0, -suffix.length)}/personal` : null;
+/** The `personal` layer of the wiki whose working layer `workingBagId` names; none where it names no wiki's. */
+function personalBeside(workingBagId: string): string[] {
+  const suffix = "/working";
+  return workingBagId.endsWith(suffix) ? [`${workingBagId.slice(0, -suffix.length)}/personal`].filter(isFaceSlotBag) : [];
 }
 
 /**
- * A FACE'S OWN LAYER OF A WIKI: `wikis/<slug>/personal` or `wikis/<slug>/draft` for any wiki, the daemon's
+ * A FACE'S OWN LAYER OF A WIKI: `wikis/<slug>/personal` for any wiki, the daemon's
  * among them. Each stands at the address the face's private name computes, so it seals under that face. A wiki's working layer stays out: it rests in the wiki's
  * realm working layer, which a realm's faces share.
  */
@@ -251,6 +249,6 @@ export function isFaceSlotBag(bagId: string): boolean {
   const at = rest.lastIndexOf("/");
   if (at <= 0) return false;
   const slug = rest.slice(0, at), kind = rest.slice(at + 1);
-  if (kind !== "personal" && kind !== "draft") return false;
+  if (kind !== "personal") return false;
   return wikiSlotUri(slug, kind) === bagId;
 }

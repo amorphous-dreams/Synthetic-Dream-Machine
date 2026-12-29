@@ -103,9 +103,8 @@ export interface DaemonBehaviorOptions {
   onHooAnu?: (ctx: IslandContext) => void | Promise<void>;
   onHostMessage?: (msg: DaemonMsg_FaceLit | DaemonMsg_FaceDrop | DaemonMsg_FaceBags, ctx: IslandContext) => Promise<void>;
   /**
-   * Projection mount shore — the daemon INHERITS the wiki's render cap (hasProjection). When the worker
-   * entry supplies onBoot (mountProjection), the daemon becomes a surfaceable wiki like any other: the user
-   * pins it to render, the same path any wiki takes (it's the same TW5 VM under the hood). Absent → the cap
+   * Projection mount shore — the daemon INHERITS the wiki's render cap (hasProjection). The worker
+   * entry supplies onBoot, as any wiki's entry does. Absent → the cap
    * stays inert (the daemon runs headless, its historical resting state). role = capability ≠ platform.
    */
   onBoot?: (ctx: IslandContext) => (() => void) | undefined;
@@ -130,7 +129,7 @@ export interface DaemonBehaviorOptions {
    */
   lineageOf?: (presenter: string, bound: boolean) => string | null;
   /**
-   * Resolve (or mint+delegate) the personal/draft binding pair island-side —
+   * Resolve (or mint+delegate) the personal/working binding pair island-side —
    * the mint needs keyhive + the island Repo. The platform entry supplies this
    * closing over the booted keyhive; it calls `resolveOrMintBinding` with
    * `ctx.repo` + `ctx.composite`. Opaque so tw5 stays keyhive-free.
@@ -224,7 +223,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     }
     opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug)
       .then((r) => post(mkDaemonResolveBindingResult({
-        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(r.draftUrl ? { draftUrl: r.draftUrl } : {}), ...(!r.personalUrl || !r.draftUrl ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
+        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(!r.personalUrl ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
         // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
         ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
         ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),
@@ -448,8 +447,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     // A person's hand in the daemon surface lands on the same boundary a pool wiki's does; claims nothing, stands first.
     hasHandBoundary(),
     dispatchCap,
-    // Inherit the wiki's render cap — inert until a worker entry wires onBoot (mountProjection), at which
-    // point the daemon surfaces like any pinned wiki (same VM, same path).
+    // Inherit the wiki's render cap — inert until a worker entry wires onBoot.
     hasProjection(opts.onBoot),
     hasEngineWatch(),
     // A page opens this wiki by its port, over the bags it may see alone. A vessel that names none opens no page here.
