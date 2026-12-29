@@ -6,6 +6,9 @@ type: text/vnd.tiddlywiki
      began (templates/frame/draft-foot). Done and cancel each ask the navigator to leave the river alone, so the page stays
      where the reader stood; the core's own save and cancel keys work inside the box.
 
+     As it draws, the editor notes which card and band it stands in (widgets/lar-draft-home), so the draft's notice along the
+     bottom edge leads back here.
+
      THE TYPO LAW: pencil, type, done. No press beyond those two stands on the road.
 
      EDITING FOLLOWS THE DIAL. Up to arc the section draws the box alone. At theme, the dial's widest stop, it draws the core's
@@ -16,6 +19,9 @@ type: text/vnd.tiddlywiki
 \procedure lar-ahu-done() <$action-sendmessage $message="tm-save-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
 \procedure lar-ahu-cancel() <$action-sendmessage $message="tm-cancel-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
 <$tiddler tiddler=<<_ahu-draft>>>
+<$let _home={{{ [<storyTiddler>!is[blank]] ~[<currentTiddler>get[draft.of]split[#]first[]] }}}>
+<$lar-draft-home draft=<<currentTiddler>> card=<<_home>> band={{!!draft.of}} stop={{{ [<_home>lar.lens[]] }}} whole="yes"/>
+</$let>
 <$keyboard key="((save-tiddler))" actions=<<lar-ahu-done>>>
 <$keyboard key="((cancel-edit-tiddler))" actions=<<lar-ahu-cancel>>>
 <%if [<_ahu-draft>lar.lens[window]match[theme]] %>

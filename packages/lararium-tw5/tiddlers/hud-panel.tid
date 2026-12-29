@@ -13,7 +13,7 @@ type: text/vnd.tiddlywiki
 \end
 <$let grain={{{ [[$:/temp/lares/aperture/hud]get[text]!is[blank]] ~[[pulse]] }}}>
 <%if [<grain>!match[pulse]] %>
-<div class="lar-hud" role="dialog" aria-label="the house" data-lar-grain=<<grain>>>
+<div class={{{ [[$:/state/sidebar]get[text]match[no]then[lar-hud lar-hud-folded]] ~[[lar-hud]] }}} role="dialog" aria-label="the house" data-lar-grain=<<grain>>>
 <div class="lar-hud-head">
 <span class="lar-dial" role="group" aria-label="how much of the house shows" data-lar-grain=<<grain>>>
 <<lar-hud-stop rank="pulse" says="pulse: the glyph alone">>
@@ -26,6 +26,17 @@ type: text/vnd.tiddlywiki
 <div class="lar-faces">
 <%if [[$:/temp/lares/faces/reading]is[tiddler]] %>
 <$let lar-faces-only={{{ [<grain>match[beat]then[yes]] }}}><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/faces-pane/lines" $mode="block"/></$let>
+<%if [<grain>match[beat]] %>
+<%if [all[tiddlers]prefix[$:/temp/lares/faces/face/]field:here[yes]count[]match[0]] %>
+<$button class="tc-btn-invisible tc-tiddlylink lar-hud-found">
+<$action-setfield $tiddler="$:/state/tab-1749438307" text="lar:///ha.ka.ba/lararium/templates/faces-pane/pane"/>
+<$action-setfield $tiddler="$:/temp/lares/faces/naming" text="yes"/>
+<$action-setfield $tiddler="$:/temp/lares/aperture/hud" text="pulse"/>
+<$action-navigate $to="$:/ControlPanel"/>
+Found your face
+</$button>
+<%endif%>
+<%endif%>
 <%else%>
 <p class="lar-faces-note">This page holds no reading of faces.</p>
 <%endif%>

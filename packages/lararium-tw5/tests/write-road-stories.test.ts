@@ -632,6 +632,43 @@ describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skip
     await h.close();
   });
 
+  test("the save lands and its answer gets lost: the page sends it again from where the draft began, and the other hand's words stand", async () => {
+    const { h, a, b, draft } = await opened();
+    b.type(B, { text: "the brother's b" }); await h.idle();
+    a.road.lose = true; a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
+    a.reopen(); await h.idle();
+    expect(h.held(B, "text")?.trim()).toBe("the brother's b");
+    await h.close();
+  });
+
+  test.each(["before the save", "after the refusal"])("a turned-down save goes again from where the draft began: the other hand saved a section %s", async (when) => {
+    const { h, a, b, draft } = await opened();
+    const brother = async (): Promise<void> => { b.type(B, { text: "the brother's b" }); await h.idle(); };
+    if (when === "before the save") await brother();
+    const routes = vi.spyOn(h.s.adaptor, "saveBagOf").mockReturnValue(null as never);
+    a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
+    routes.mockRestore();
+    if (when === "after the refusal") await brother();
+    const refused = (): string[] => a.wiki.filterTiddlers(`[prefix[${SAVING_PREFIX}]field:state[refused]]`) as string[];
+    expect(refused(), "CONTROL: the island turned the save down").not.toEqual([]);
+    for (let presses = 0; presses < 3 && refused().length; presses++) { a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(refused()[0]!), { ask: "again" })); await h.idle(); }
+    expect([refused(), h.held(A, "text")?.trim(), h.held(B, "text")?.trim()]).toEqual([[], "Mended a.", "the brother's b"]);
+    await h.close();
+  });
+
+  test("the save lands, its answer gets lost and the tab dies: the next page sends each section from where the draft began, and its kept write says so", async () => {
+    const kept = new Map<string, KeptWrite>();
+    const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
+    const { h, a, b, draft } = await opened(journal);
+    b.type(B, { text: "the brother's b" }); await h.idle();
+    a.road.lose = true; a.draftType(draft, { text: file("Mended a.", "Old b.") }); a.save(draft); await h.idle();
+    expect([kept.get(B)?.fields["text"]?.trim(), (kept.get(B) as { begins?: boolean } | undefined)?.begins]).toEqual(["Old b.", true]);
+    a.close();
+    await h.page("a2", { journal }); await h.idle();
+    expect([h.held(A, "text")?.trim(), h.held(B, "text")?.trim(), [...kept.keys()]]).toEqual(["Mended a.", "the brother's b", []]);
+    await h.close();
+  });
+
   test("the draft saves on a shut road and the tab dies: the next page sends each section from where the draft began", async () => {
     const kept = new Map<string, KeptWrite>();
     const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };

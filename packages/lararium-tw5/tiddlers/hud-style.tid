@@ -93,6 +93,35 @@ tags: $:/tags/Stylesheet
 	line-height: 1.5;
 }
 
+/* THE BOX OPENS UNDER ITS GLYPH, which stays in sight and takes the press that shuts it. Where the sidebar folds, or a narrow
+   page seats the corner glyph, the box also clears the river's head. A browser with no anchor positioning keeps the seat above. */
+@supports (top: anchor(bottom)) {
+	.lar-hud-corner .lar-hud-glyph,
+	.lar-faces-head .lar-hud-glyph {
+		anchor-name: --lar-hud;
+	}
+
+	.lar-river-head {
+		anchor-name: --lar-river;
+	}
+
+	.lar-hud {
+		position-anchor: --lar-hud;
+		top: anchor(bottom, 3em);
+		max-height: 70vh;
+	}
+
+	.lar-hud-folded {
+		top: max(anchor(bottom, 3em), anchor(--lar-river bottom, 0px));
+	}
+
+	@media (max-width: {{$:/themes/tiddlywiki/vanilla/metrics/sidebarbreakpoint}}) {
+		.lar-hud {
+			top: max(anchor(bottom, 3em), anchor(--lar-river bottom, 0px));
+		}
+	}
+}
+
 .lar-hud-head {
 	display: flex;
 	justify-content: flex-end;
