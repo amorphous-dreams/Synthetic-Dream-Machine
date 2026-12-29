@@ -4,7 +4,7 @@
  * A file that writes to a store either carries words a person may have written, and names the story that shows both hands' words stand
  * (`told`), or writes the house's own records alone, and says whose (`own`). `keeps` names the stores themselves: every road ends there.
  * A file the table misses, a site it does not count and a story that left its suite each turn this red. The cure for a new road:
- * write its story (another hand saves while this one stands open), then name both here.
+ * write its story (another hand saves while this one stands open), cut the line that keeps the words and see that story go red, then name both here.
  *
  * What it cannot see: a write behind a name `SITES` does not know, and whether a story still shows what its title says.
  */
@@ -50,15 +50,18 @@ const TABLE = {
   "tw5/canon-home.ts": own(2, "a wiki's catalog entry"),
   "tw5/circle-verbs.ts": own(2, "a circle's members"),
   "tw5/engine-watch.ts": own(1, "a notice"),
-  "tw5/island-adaptor.ts": told(10, ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep both texts, whatever act carried this one"]),
-  "tw5/island-recipe.ts": told(3, ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "an act over a page whose typed words stand unsaved"]),
-  "tw5/layer-landing.ts": told(6, ["lararium-tw5/tests/a-wave-lands-as-one.test.ts", "the file's section and the hand's section both stand"]),
-  "tw5/meme-sinks.ts": told(6, ["lararium-tw5/tests/door-put.test.ts", "a meme keeps a section each hand moved"]),
+  "tw5/island-adaptor.ts": told(10, ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep both texts, whatever act carried this one"],
+    ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "keep each hearth's words when their drafts meet"],
+    ["lararium-tw5/tests/wiki-shore-both-words.test.ts", "an act over a page whose typed words stand unsaved"]),
+  "tw5/island-recipe.ts": told(3, ["lararium-tw5/tests/island-floor-mount.test.ts", "a floor conflict stands the live words as a draft"]),
+  "tw5/layer-landing.ts": told(6, ["lararium-tw5/tests/a-wave-lands-as-one.test.ts", "a hand that types while the wave decides keeps its words"]),
+  "tw5/meme-sinks.ts": told(6, ["lararium-tw5/tests/door-put.test.ts", "moves only what its hand wrote"]),
   "tw5/persona-selves-plane.ts": own(1, "a persona's own card"),
   "tw5/plugin-watch.ts": own(2, "a notice"),
   "tw5/recipe-watch.ts": own(1, "a notice"),
-  "tw5/record-port-handler.ts": told(2, ["lararium-tw5/tests/write-road-stories.test.ts", "story 3: both rewrite the text"], ["lararium-tw5/tests/a-draft-takes-the-whole-text.test.ts", "two hands on one line both stay: %s"]),
-  "tw5/rendered-tiddler.ts": told(1, ["lararium-tw5/tests/rendered-tiddler.test.ts", "a render never takes the place of a page somebody wrote"]),
+  "tw5/record-port-handler.ts": told(2, ["lararium-tw5/tests/write-road-stories.test.ts", "a draft opened over a page whose newer words the tab never heard"], ["lararium-tw5/tests/a-draft-takes-the-whole-text.test.ts", "two hands on one line both stay: %s"]),
+  "tw5/rendered-tiddler.ts": told(1, ["lararium-tw5/tests/rendered-tiddler.test.ts", "a render never takes the place of a page somebody wrote"],
+    ["lararium-tw5/tests/renders-and-drafts-enter-the-wiki.test.ts", "a render that leaves uncovers the page canon holds beneath it"]),
   "tw5/rotate-recipe.ts": own(1, "a wiki's recipe"),
   "tw5/shore-log-island.ts": own(1, "the shore's log"),
   "tw5/tiddler-verbs.ts": told(5, ["lararium-tw5/tests/door-put.test.ts", "newer words stand, and a field sent back unchanged writes nothing"]),
