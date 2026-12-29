@@ -363,7 +363,8 @@ export interface VesselIslandPoolCoreOptions {
    * null, the island mounts its genesis floor. Both hosts bind the same pick.
    */
   floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
-  resolvePluginCids: (recipe: WikiRecipe) => Promise<
+  /** `island` names the mount by its whole id, so one hat's wiki loads what that hat approved. */
+  resolvePluginCids: (recipe: WikiRecipe, island: string) => Promise<
     | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
@@ -665,7 +666,7 @@ export class VesselIslandPoolCore {
     const activation = this._activate(wikiId, {
       wikiUri: wikiId, coreHash: spec.coreHash, recipe: spec.recipe, grants: spec.grants,
       // R3/R4 — PLUGINS LOAD BY THIS WIKI'S OWN RECIPE, on every platform.
-      pluginCids: () => this._resolvePluginCids(spec.recipe),
+      pluginCids: () => this._resolvePluginCids(spec.recipe, wikiId),
       surface: null, ...(spec.hat ? { hat: spec.hat } : {}),
     }, opts);
     this._activating.set(wikiId, activation);

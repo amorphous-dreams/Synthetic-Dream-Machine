@@ -82,7 +82,7 @@ export interface VesselIslandPoolOptions {
    *  `islandPluginReader` (`island-plugins`) at both its call sites, and
    *  `VesselIslandPoolCore`'s own constructor refuses to build a pool with no resolver at all
    *  (`VesselIslandPoolCoreOptions.resolvePluginCids`, M6). See that module's docblock. */
-  resolvePluginCids: (recipe: WikiRecipe) => Promise<
+  resolvePluginCids: (recipe: WikiRecipe, island: string) => Promise<
     | { readonly ok: true; readonly pluginCids: readonly string[] }
     | { readonly ok: false; readonly error: string }
   >;
