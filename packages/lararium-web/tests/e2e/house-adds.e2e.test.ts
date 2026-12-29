@@ -41,7 +41,11 @@ const inContext = async (label: string, walk: (context: BrowserContext) => Promi
   await armTestCustody(context, label);
   try { await walk(context); } finally { await context.close(); }
 };
-const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, { timeout: 60_000 });
+/** Every write of the page rests at the vessel: its own unsaved mark reads empty, asked after TiddlyWiki told its listeners. */
+const landed = (page: Page, what: string): Promise<unknown> =>
+  page.evaluate(() => new Promise<void>((told) => { setTimeout(told, 0); }))
+    .then(() => page.waitForFunction(() => (window as unknown as Tw).lares.page.unkept().length === 0, undefined, { timeout: 60_000 }))
+    .catch(async () => { throw new Error(`${what}: still only in this page: ${JSON.stringify(await page.evaluate(() => (window as unknown as Tw).lares.page.unkept()))}`); });
 
 const LAW_PAGE = "lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface";
 
@@ -160,7 +164,7 @@ test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core
   assert.equal(during.dirty, true);
   assert.equal(during.leave, during.stock, "the core's own unload task warns in TiddlyWiki's own words");
   assert.equal(during.tasks, 2, "no unload task of the page's own stands beside the core's");
-  await settled(page);
+  await landed(page, "H7");
   await page.waitForFunction(() => !document.body.classList.contains("tc-dirty"), undefined, { timeout: 10_000 }).catch(() => { throw new Error("the landed change left the body dirty"); });
   assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "the landed change reads clean again");
 }));
