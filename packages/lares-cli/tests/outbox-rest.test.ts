@@ -63,7 +63,7 @@ afterEach(() => {
 const done = (output: Record<string, unknown>, more: Record<string, unknown> = {}) => (requestId: string) =>
   ({ status: "done", requestId, results: { [VERB_RESULT_KEY]: { ok: true, output } }, ...more });
 const put = (): Promise<number> => cmdCall(parseArgs(["put", "title=Room 4", "text=kept"]));
-const unsealed = { rest: { band: "owed", documents: [{ documentId: "d", refusal: "save-waiting" }] } };
+const unrested = { rested: false, restCode: "refused", restWhy: "the disk took no word" };
 
 describe("a put or msg rests before it is sent", () => {
   it.each([["put", ["put", "title=Room 4", "text=kept"]], ["msg", ["msg", "to=ahi-nalu", "note=a word"]]])("a waiting %s already rests whole under the request id it rides", async (head, argv) => {
@@ -75,18 +75,19 @@ describe("a put or msg rests before it is sent", () => {
     expect(listOutbox()).toEqual([]);   // landed: burned
   });
 
-  it("owed keeps the entry, and the next call sends it again under the same id until the house says it sealed", async () => {
-    door.answer = done({ decision: "put" }, unsealed);
+  it("owed keeps the entry, and the next call sends it again under a fresh id each time, since a kept id hears its old answer, until the words rest", async () => {
+    door.answer = done({ decision: "put", ...unrested });
     expect(await put()).toBe(6);
     const [kept] = listOutbox();
-    expect(kept!.requestId).toBe(door.sent[0]!.requestId);
+    expect(kept!.requestId).not.toBe(door.sent[0]!.requestId);
     expect(kept!.flight).toBeUndefined();
     const sent: string[] = [];
-    const still = await pour(async (e) => { sent.push(e.requestId); return { state: "owed", message: "save-waiting" }; });
+    const still = await pour(async (e) => { sent.push(e.requestId); return { state: "owed", message: "owed: the disk took no word", ran: true }; });
     expect(still.owed).toHaveLength(1);
     const sealed = await pour(async (e) => { sent.push(e.requestId); return { state: "landed" }; });
     expect(sealed.landed).toEqual([kept!.id]);
-    expect(sent).toEqual([kept!.requestId, kept!.requestId]);
+    expect(sent[0]).toBe(kept!.requestId);
+    expect(new Set([door.sent[0]!.requestId, ...sent]).size).toBe(3);
   });
 
   it("an unknown outcome keeps the entry; a refusal this caller heard burns it", async () => {
