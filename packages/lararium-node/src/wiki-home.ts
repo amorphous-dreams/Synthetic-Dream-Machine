@@ -41,7 +41,7 @@ function declaringFaces(root: string, word: string): string[] {
 }
 
 /** A face as the disk and the labels spell it: its folder, and its pet name where the two could differ in form. */
-const sameFace = (founder: string, face: { readonly folder: string; readonly petname?: string | undefined }): boolean =>
+export const sameFace = (founder: string, face: { readonly folder: string; readonly petname?: string | undefined }): boolean =>
   founder === face.petname || founder.normalize("NFC") === face.folder;
 
 /** Each wiki word a face of this house may have made: one its own root declares, and one a realm label names it the founder of. */
@@ -108,6 +108,18 @@ export function wikiHomeOf(root: string, word: string, worn: string | null): Wik
   const placement = realmPlacement(root), wikis = placement.wikisBase(word), bags = placement.bagsBase(word), base = wikis ?? bags;
   if (base === null) return null;
   return { holder: "realm", pet: basename(dirname(base)), word, shelf: (plane) => plane === "wikis" ? wikis : bags };
+}
+
+/**
+ * WHETHER A FACE'S OWN HAND FILLS THE FOLDER OF A WIKI it runs under `slug`: the folder rests in that face's root, or in the realm whose
+ * label names that face its founder. Two faces may stand lit at once, and one island writes a folder: another maker's folder waits for the seat.
+ */
+export function fillsFolder(root: string, slug: string, face: { readonly folder: string; readonly petname?: string | undefined }): boolean {
+  if (isPlaceWiki(slug) || isPrivateProjectionSlug(slug) || madeHere(root, slug) !== null) return false;
+  const home = wikiHomeOf(root, slug, face.folder);
+  if (home?.holder === "face") return home.pet === face.folder;
+  const founder = wikiOwnerOf(root, slug);
+  return founder !== undefined && sameFace(founder, face);
 }
 
 /** Whether the worn face keeps its own wiki of this word in its own root, apart from any realm's. */

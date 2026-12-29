@@ -1,0 +1,269 @@
+/**
+ * a-wear-moves-the-pointer: A PERSON TURNS BETWEEN TWO LIT FACES AND NOTHING CLOSES. A real vessel holds two faces, each seated once.
+ *
+ *   P1  RED: the wear answers while the herm, the daemon island and every wiki that stood stand on, in the same threads
+ *   P2  each face reads its own page under one title, and a draft one face began waits with that face
+ *   P3  an ask that names a wiki only the seated face holds brings the seat to the worn face, and lands there
+ *   P4  a worn face that went dark refuses by name: no word of its asks falls to the face at the seat
+ *   P6  RED: an edit on disk in the worn face's own daemon folder reaches its page while the face stands beside the seat
+ *   P7  RED: an edit on disk in a wiki only the seat opens brings the seat and lands, made while the face stands worn or before it
+ *   P5  asks placed while the pointer moves answer for one face whole, and none lands in both
+ *
+ * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createConnection } from "node:net";
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import {
+  runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, larSealHome, seatWardGatherer, seatFaceCard, seatFaceRoute,
+  FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, loadVesselVerifyingKey,
+} from "../../dist/src/index.js";
+import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
+import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
+import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
+import { holdLarRoot } from "../../../../tests/harness/with-lar-root.js";
+import { direct } from "../direct-built.js";
+import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
+import { houseFaceCard } from "../support/test-face-card.js";
+
+seatFaceRoute(async () => [TEST_SLOT]);
+seatFaceCard(houseFaceCard);
+seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
+
+const ROOT = mkdtempSync(join(tmpdir(), "a-wear-moves-the-pointer-"));
+const STORAGE = join(ROOT, "hearth", "vessel"), GENESIS = join(ROOT, "genesis");
+const PAGE = "lar:///ha.ka.ba/memory/the-same-title", DRAFT = "Draft of 'a half-typed page'";
+/** Each thread this process runs, by its id: an island that closed and stood again reads under another. */
+const threads = (): Map<string, string> => new Map(readdirSync("/proc/self/task").flatMap((id) => {
+  try { return [[id, readFileSync(`/proc/self/task/${id}/comm`, "utf8").trim()] as const]; } catch { return []; }
+}));
+
+describe("a wear moves the pointer among lit faces", () => {
+  let vessel: NodeVesselResult, requestedBy: string, front: ReturnType<typeof serveUdsFront>;
+  let release = (): void => {};
+  let seated = 0;
+  let asks = 0;
+  const call = (params: Record<string, unknown>, verb = "get"): Promise<string> => new Promise((resolve, reject) => {
+    const sock = createConnection(vessel.storeClaim.socketPath);
+    let buf = "";
+    sock.setEncoding("utf8");
+    sock.on("connect", () => sock.write(JSON.stringify({ verb: "call", args: { verb, params, surface: "cli" }, requestedBy, requestId: `point-${++asks}` }) + "\n"));
+    sock.on("data", (chunk: string) => { buf += chunk; const nl = buf.indexOf("\n"); if (nl !== -1) { sock.end(); resolve(buf.slice(0, nl)); } });
+    sock.on("error", reject);
+  });
+  /** One verb placed by its own name, as the terminal places it. */
+  const place = (verb: string, args: Record<string, unknown>): Promise<string> => new Promise((resolve, reject) => {
+    const sock = createConnection(vessel.storeClaim.socketPath);
+    let buf = "";
+    sock.setEncoding("utf8");
+    sock.on("connect", () => sock.write(JSON.stringify({ verb, args, requestedBy, requestId: `place-${++asks}` }) + "\n"));
+    sock.on("data", (chunk: string) => { buf += chunk; const nl = buf.indexOf("\n"); if (nl !== -1) { sock.end(); resolve(buf.slice(0, nl)); } });
+    sock.on("error", reject);
+  });
+  /** The one file under the faces' folders whose words hold `words`, once the house wrote it. */
+  const fileOf = async (words: string): Promise<string> => {
+    const holding = (): string[] => ["faces", "realms"].flatMap((top) => {
+      try { return readdirSync(join(ROOT, top), { recursive: true, encoding: "utf8" }).map((rel) => join(ROOT, top, rel)); } catch { return []; }
+    }).filter((file) => { try { return !file.includes("/.git/") && readFileSync(file, "utf8").includes(words); } catch { return false; } });
+    await expect.poll(holding, { timeout: 60_000 }).toHaveLength(1);
+    return holding()[0]!;
+  };
+  const edits = (file: string, from: string, to: string): void => writeFileSync(file, readFileSync(file, "utf8").replace(from, to));
+  /** Bring the seat to a face by an act only the seat carries, and wait for the other to stand lit beside it. */
+  const seats = async (face: number): Promise<void> => {
+    await wear(face);
+    await place("list-wikis", {});
+    expect(vessel.mountOrdinal()).toBe(face);
+    await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1 - face]);
+  };
+  const reads = (title = PAGE): Promise<string> => call({ title });
+  const wear = async (face: number): Promise<number> => {
+    const startedAt = performance.now();
+    setMountedFace(face);
+    expect(await vessel.wearMounted()).toEqual({ turned: true });
+    const took = Math.round(performance.now() - startedAt);
+    console.log(`[measured] a wear of h${face} took ${took} ms`);
+    return took;
+  };
+
+  beforeAll(async () => {
+    mkdirSync(STORAGE, { recursive: true });
+    cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), GENESIS, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
+    release = (await holdLarRoot(ROOT, async () => {
+      await direct(runInit)({ storageDir: STORAGE, genesisDir: GENESIS, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } });
+      await foundSeedCharter({ name: "two hats", readBack: async () => {} });
+      for (const [handleIndex, petname] of [[0, "one"], [1, "two"]] as const) await direct(runFoundTheFace)({ storageDir: STORAGE, genesisDir: GENESIS, handleIndex, petname });
+      const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
+      const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
+      seatCustody(holder);
+      await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+      await holder.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+      requestedBy = `0x${await loadVesselVerifyingKey()}`;
+      setMountedFace(0);
+      vessel = await openNodeVessel({
+        hostId: "lararium-node", wikiId: "lararium", storageDir: STORAGE, genesisDir: GENESIS,
+        seatAsked: () => { seated += 1; void vessel.seatWorn(); },
+      });
+      front = serveUdsFront({ claim: vessel.storeClaim });
+      front.attach(makeUdsSeat({
+        standing: vessel.daemon.standing, answers: vessel.daemon.answers, placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
+        floorVerbs: floorVerbsFor(vessel.floorKey === "stands"), faceLife: vessel.faceLife, peerKind: async () => "hand", siblingFaceOf: (p) => vessel.siblingFaceOf(p),
+        mountOrdinal: () => vessel.mountOrdinal(), composedOrdinals: () => vessel.composedOrdinals(),
+        wornOrdinal: () => vessel.wornOrdinal(), wornBeside: () => vessel.wornBeside(),
+        wornCarries: (slug) => vessel.wornCarries(slug),
+        seatWorn: async () => { seated += 1; const out = await vessel.seatWorn(); if (!("turned" in out && out.turned)) throw new Error(`face-not-seated: ${JSON.stringify(out)}`); },
+      }));
+      // The second face takes the seat once, so its daemon wiki holds a layer of its own from here on.
+      await wear(1);
+      expect(vessel.mountOrdinal(), "a face no wear ever seated takes the seat").toBe(1);
+      await vi.waitFor(() => { expect(vessel.composedOrdinals()).toEqual([0]); }, { timeout: 60_000 });
+    })).release;
+  });
+  afterAll(async () => {
+    try { await front?.close(); await vessel?.teardown(); }
+    finally { release(); rmSync(ROOT, { recursive: true, force: true }); }
+  });
+  beforeEach(async () => { await wear(1); });
+
+  test("P1 RED: every island that stood stands on, in its own thread, and the daemon island never restarts", async () => {
+    await reads();
+    const before = threads(), restarts = vessel.daemonIslandState().restarts, handles = Object.keys(vessel.repo.handles);
+    const took: number[] = [];
+    for (const face of [0, 1, 0, 1]) {
+      took.push(await wear(face));
+      expect([vessel.wornOrdinal(), vessel.mountOrdinal()]).toEqual([face, 1]);
+      await reads();
+    }
+    console.log(`[measured] four wears between two lit faces took ${took.join(", ")} ms`);
+    const after = threads();
+    const islands = [...before].filter(([, name]) => name === "herm" || name === "daemon" || name.includes("@da"));
+    expect(islands.length, "CONTROL: the herm, the seated daemon and the lit hat each run a named thread").toBeGreaterThanOrEqual(3);
+    expect(islands.filter(([id]) => !after.has(id)), "islands that closed").toEqual([]);
+    expect(vessel.daemonIslandState().restarts).toBe(restarts);
+    expect(handles.filter((id) => !(id in vessel.repo.handles)), "documents that left the Repo").toEqual([]);
+  });
+
+  test("P2 each face reads its own page under one title, and a half-typed draft waits with the face that began it", async () => {
+    expect(await call({ title: PAGE, text: "written by two" }, "put")).toContain('"status":"done"');
+    await wear(0);
+    expect(await call({ title: PAGE, text: "written by one" }, "put")).toContain('"status":"done"');
+    expect(await call({ title: DRAFT, text: "half a sent", fields: { "draft.of": "a half-typed page", "draft.title": "a half-typed page" } }, "put")).toContain('"status":"done"');
+    expect(await reads()).toContain("written by one");
+    // A rename and a msg rest with the hat that wrote them, as its puts do.
+    const before = "lar:///ha.ka.ba/memory/before-the-rename", after = "lar:///ha.ka.ba/memory/after-the-rename";
+    expect(await call({ title: before, text: "one renames this" }, "put")).toContain('"status":"done"');
+    const renamed = await call({ title: before, to: after }, "rename");
+    expect(renamed, renamed.slice(0, 600)).toContain('"status":"done"');
+    const told = await call({ stream: "moku", note: "one said this" }, "msg");
+    expect(told, told.slice(0, 600)).toContain('"status":"done"');
+    expect(await reads(after)).toContain("one renames this");
+    const said = { filter: "[prefix[lar:///ha.ka.ba/memory/stream/]]", fields: "title,note", all: true };
+    expect(await call(said)).toContain("one said this");
+    expect(vessel.mountOrdinal()).toBe(1);
+    await wear(1);
+    expect(await reads(after)).not.toContain("one renames this");
+    expect(await call(said)).not.toContain("one said this");
+    expect(await reads()).toContain("written by two");
+    expect(await reads(DRAFT), "the draft stays with the face that began it").not.toContain("half a sent");
+    expect(await call({ filter: "[has[draft.of]]", fields: "title,text", all: true })).not.toContain("half a sent");
+    await wear(0);
+    expect(await reads()).toContain("written by one");
+    expect(await reads(DRAFT)).toContain("half a sent");
+    expect(vessel.mountOrdinal(), "not one of these moved the seat").toBe(1);
+  });
+
+  test("P3 an act only the seated face carries brings the seat to the worn face, and lands there", async () => {
+    await seats(1);
+    await wear(0);
+    seated = 0;
+    const minted = await place("init-wiki", { slug: "ledger" });
+    expect(minted, minted.slice(0, 600)).toContain('"status":"done"');
+    expect([seated, vessel.mountOrdinal(), vessel.wornOrdinal()]).toEqual([1, 0, 0]);
+    expect(await place("list-wikis", {})).toContain('"ledger"');
+    expect(seated, "the seat stands with the worn face, so nothing brings it again").toBe(1);
+    await expect.poll(() => vessel.composedOrdinals(), { timeout: 60_000 }).toEqual([1]);
+    // The face that left the seat stands lit beside it, so the way back moves the pointer alone.
+    await wear(1);
+    expect(vessel.mountOrdinal()).toBe(0);
+    expect(await reads()).toContain("written by two");
+  });
+
+  test("P4 a worn face that went dark refuses by name, and its words reach no other face", async () => {
+    const other = vessel.mountOrdinal() === 0 ? 1 : 0;
+    await wear(other);
+    await vessel.dropFace(other);
+    const refused = await call({ title: "lar:///ha.ka.ba/memory/said-in-the-dark", text: "nobody hears" }, "put");
+    vessel.releaseFace(other);
+    expect(await vessel.lightFace(other)).toBe("lit");
+    expect(refused, "the refusal names the face's own state").toMatch(/"reason":"face-(not-open|closing)"/);
+    for (const face of [0, 1]) { await wear(face); expect(await reads("lar:///ha.ka.ba/memory/said-in-the-dark")).not.toContain("nobody hears"); }
+  });
+
+  test("P6 RED: an edit on disk in the worn face's own daemon folder reaches its page, and the seat stays", async () => {
+    await seats(1);
+    await wear(0);
+    const title = "lar:///ha.ka.ba/memory/edited-on-disk";
+    expect(await call({ title, text: "one typed this at the door" }, "put")).toContain('"status":"done"');
+    const file = await fileOf("one typed this at the door");
+    expect(file).toContain("/faces/one/");
+    edits(file, "one typed this at the door", "one typed this in an editor");
+    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("one typed this in an editor");
+    expect(vessel.mountOrdinal(), "the hat's own island took it").toBe(1);
+    // An edit made while the other face wears waits for nobody either, and no word of it reaches that face.
+    await wear(1);
+    edits(file, "one typed this in an editor", "one typed this unworn");
+    expect(await reads(title)).not.toContain("one typed this");
+    await wear(0);
+    await expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain("one typed this unworn");
+  });
+
+  test("P7 RED: a face worn beside the seat writes its other wikis in place, at the door and on disk", async () => {
+    await seats(0);
+    const minted = await place("init-wiki", { slug: "notes" });
+    expect(minted, minted.slice(0, 600)).toContain('"status":"done"');
+    const title = "lar://notes/ha.ka.ba/memory/a-note", bare = "lar:///ha.ka.ba/memory/a-note", beside = "lar://notes/ha.ka.ba/memory/beside-the-seat";
+    const put = await call({ title, text: "a note begun" }, "put");
+    expect(put, put.slice(0, 600)).toContain('"status":"done"');
+    const file = await fileOf("a note begun");
+    console.log(`[measured] the note rests at ${file.slice(ROOT.length)}`);
+    const landed = (words: string): Promise<void> => expect.poll(() => reads(title), { timeout: 60_000, interval: 500 }).toContain(words);
+    // Worn beside the seat, the face writes and reads that wiki in an island of its own.
+    await seats(1);
+    await wear(0);
+    seated = 0;
+    const startedAt = performance.now();
+    const wrote = await call({ title: beside, text: "written beside the seat" }, "put");
+    console.log(`[measured] the first act in a named wiki beside the seat took ${Math.round(performance.now() - startedAt)} ms`);
+    expect(wrote, wrote.slice(0, 600)).toContain('"status":"done"');
+    expect(await reads(beside)).toContain("written beside the seat");
+    expect(await reads(title)).toContain("a note begun");
+    expect(dirname(await fileOf("written beside the seat")), "its words reach the wiki's own folder").toBe(dirname(file));
+    edits(file, "a note begun", "a note edited in place");
+    await landed("a note edited in place");
+    // An edit made while the other face wears lands too, and that face reads no word of the wiki.
+    await wear(1);
+    edits(file, "a note edited in place", "a note edited in the gap");
+    for (const one of [title, bare, beside]) expect(await call({ title: one })).not.toMatch(/a note (begun|edited)|written beside/);
+    await wear(0);
+    await landed("a note edited in the gap");
+    expect([seated, vessel.mountOrdinal()], "not one of these moved the seat").toEqual([0, 1]);
+    // The seat follows, and reads the very same records.
+    await seats(0);
+    expect(await reads(title)).toContain("a note edited in the gap");
+    expect(await reads(beside)).toContain("written beside the seat");
+    expect(readFileSync(file, "utf8")).toContain("a note edited in the gap");
+  });
+
+  test("P5 asks placed while the pointer moves each land in one face alone", async () => {
+    const at = (n: number): string => `lar:///ha.ka.ba/memory/while-it-turns-${n}`;
+    const puts: Promise<string>[] = [];
+    for (let n = 0; n < 12; n += 1) { puts.push(call({ title: at(n), text: `word ${n}` }, "put")); if (n % 3 === 2) await wear(n % 2); }
+    expect((await Promise.all(puts)).filter((out) => !out.includes('"status":"done"'))).toEqual([]);
+    const held: string[] = [];
+    for (const face of [0, 1]) { await wear(face); for (let n = 0; n < 12; n += 1) if ((await reads(at(n))).includes(`word ${n}`)) held.push(String(n)); }
+    expect(held.sort()).toEqual(Array.from({ length: 12 }, (_, n) => String(n)).sort());
+  });
+});

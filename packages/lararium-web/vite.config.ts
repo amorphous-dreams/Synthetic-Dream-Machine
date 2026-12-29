@@ -15,15 +15,15 @@ const PRONAOS_RECORD = resolve(import.meta.dirname, "../../.pronaos-build/pronao
  * which serves both off the genesis root that hearth boots, so the build carries no genesis copy
  * (`tools/genesis-parity-witness.sh` reads one RED). The dev and preview servers hold no hearth, so they route the tree's own genesis.
  * `server.fs.allow` grants vite permission to READ a path and creates no route: without this middleware a request falls
- * through to the SPA fallback and the vessel receives `index.html` where a CAS blob belongs.
+ * through to the SPA fallback and the vessel receives `index.html` where a CAS blob belongs. A body the seed leaves out answers 404.
  *
  * Blobs carry content addresses, so they stay immutable and cacheable forever; `seed.json` answers no-store.
  */
 function serveGenesisInDev(): Plugin {
-  const route: Connect.NextHandleFunction = (req, res, next) => {
+  const route: Connect.SimpleHandleFunction = (req, res) => {
     const rel = normalize(decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/")).replace(/^(\.\.[/\\])+/, "");
     const file = join(GENESIS_DIR, rel);
-    if (!file.startsWith(GENESIS_DIR) || !existsSync(file) || !statSync(file).isFile()) return next();
+    if (!file.startsWith(GENESIS_DIR) || !existsSync(file) || !statSync(file).isFile()) { res.statusCode = 404; res.end("not found"); return; }
     const seedFile = rel.replace(/^[/\\]+/, "") === "seed.json";
     res.setHeader("Content-Type", seedFile ? "application/json" : "application/octet-stream");
     res.setHeader("Cache-Control", seedFile ? "no-store" : "public, max-age=31536000, immutable");

@@ -73,6 +73,7 @@ function serveWeb(): Promise<() => void> {
     const file = rel === "/" || rel === "" ? "index.html" : rel.replace(/^\//, "");
     // `/genesis/*` reads the genesis root, as a hearth's Pronaos serves its own; everything else reads the built surface.
     const path = file.startsWith("genesis/") ? join(GENESIS_DIR, file.slice("genesis/".length)) : join(WEB_DIR, file);
+    if (file.startsWith("genesis/") && !existsSync(path)) { s.writeHead(404); s.end("not found"); return; }
     // A single-page web surface answers its own routes; anything unfound falls back to the shell.
     const served = existsSync(path) && !path.endsWith("/") ? path : join(WEB_DIR, "index.html");
     try {

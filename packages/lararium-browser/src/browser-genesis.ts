@@ -77,11 +77,13 @@ async function fillCounted(cids: Iterable<string>, each: (cid: string, signal: A
   if (failed !== null) throw (failed as { readonly err: unknown }).err;
 }
 
-/** Ask the house until it answers whole: a connection dropped at any byte, or a 5xx, says nothing of the blob, so the lane asks again. A 4xx answers. */
-async function houseAnswer(url: string, signal?: AbortSignal): Promise<{ readonly status: number; readonly bytes: Uint8Array | null }> {
+/** Ask the house until it answers whole: a connection dropped at any byte, or a 5xx, says nothing of the blob, so the lane asks again. A 4xx answers, and so
+ * does a web page: a host that sends its home page for an address it does not know holds no such body. */
+async function houseAnswer(url: string, signal?: AbortSignal): Promise<{ readonly status: number | string; readonly bytes: Uint8Array | null }> {
   for (;;) {
     try {
       const res = await fetch(url, signal ? { signal } : {});
+      if (res.ok && /^text\/html\b/i.test(res.headers.get("content-type") ?? "")) return { status: `${res.status} with a web page`, bytes: null };
       if (res.ok) return { status: res.status, bytes: new Uint8Array(await res.arrayBuffer()) };
       if (res.status < 500) return { status: res.status, bytes: null };
     } catch (err) { if (signal?.aborted) throw err; }
@@ -116,7 +118,7 @@ function writeCasFile(fileH: FileSystemFileHandle, bytes: Uint8Array): Promise<v
  * the SAME cid via readCasBlobFromOpfs. Existing files are re-verified before reuse;
  * fetched bytes are verified before they enter OPFS. A missing, unavailable, or
  * tampered named blob rejects boot, and so does a tampered page. A PAGE THE HOUSE DOES NOT HOLD STOPS NO START: a seed may name
- * canon's pages and ship only some, so a page answered 4xx, or left out of the pack, stays travelling. Returns the count written. Blobs drain
+ * canon's pages and ship only some, so a page the house answers 4xx or with a web page, or leaves out of the pack, stays travelling. Returns the count written. Blobs drain
  * `GENESIS_CAS_IN_FLIGHT` at a time.
  *
  * A FIRST VISIT TAKES ONE PACK (`cas-pack`): a browser pays milliseconds for each request and each file, and a floor names

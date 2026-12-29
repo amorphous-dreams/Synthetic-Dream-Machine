@@ -25,8 +25,16 @@ export interface UdsChannelOptions {
    * vota), and each face whose plane did not read with its cause. Absent: no plane reads, and the roster names each face unread.
    */
   readonly hearthPlanes?: HearthPlanes;
-  /** THE WORN FACE's ordinal (the mounted face), or null at the floor: an AI seat naming no face acts as it, and where no lit set reads, as it alone (`seat-hand`). */
+  /** THE SEATED FACE's ordinal, the hat the daemon island stands under, or null at the floor. */
   readonly mountOrdinal?: () => number | null;
+  /** THE WORN FACE's ordinal: an ask that names no face acts as it. It sits at the mount, or stands lit beside it. Absent: the seated face wears. */
+  readonly wornOrdinal?: () => number | null;
+  /** The bare atom key of a worn face lit beside the seat; null where it sits there, or stands dark. */
+  readonly wornBeside?: () => string | null;
+  /** Whether that face runs the wiki of this slug in an island of its own (`worn-reach`); absent, each named wiki brings the seat. */
+  readonly wornCarries?: (slug: string) => boolean;
+  /** Bring the seat to the worn face, for an act only the seated hat carries (`worn-reach`). It rejects by name where the seat will not move. */
+  readonly seatWorn?: (act: string) => Promise<void>;
   /** The face a pour returns the mount to (`pour-mount`), or null where no pour borrows it: a write naming no place then refuses `mount-pours`. */
   readonly pourReturns?: () => number | null;
   /** THE LIT SET: the faces the holder names open (under a pūlama, the set it lights). An AI seat names a face inside it (`seat-hand`). */

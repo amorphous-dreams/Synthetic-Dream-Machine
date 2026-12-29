@@ -73,8 +73,10 @@ genesis floor), and it moves only at a `main` release (local-first: a founding w
 
 * ''The develop bake'' (`pnpm --filter @lararium/node build:genesis`, the default, and every staged bake a vessel runs)
 re-cuts the code and CARRIES the floor (`carryGenesisFloor`, `packages/lararium-node/src/genesis-floor.ts`): it reads the
-record indexes the checkout's tracked `genesis/` names and every envelope each names, each checked against its CID, carries their
-bytes forward unchanged, and reads no carrier. A canon edit on develop therefore moves no genesis byte. The floor door runs it as a BUILD WRITE (its
+record indexes the checkout's tracked `genesis/` names and the envelopes resting there, each checked against its CID, and carries their
+bytes forward unchanged. ''Seed and canon together hold every page:'' a house that ships with no history reads each page the seed leaves
+out from the canon packed beside it (`tools/canon-shelf.sh`), and canon moves on between releases. So the bake reads that canon, brings
+each page it no longer cuts back into the seed out of git, lets go of one it cuts again, and refuses where nobody holds the page. The floor door runs it as a BUILD WRITE (its
 `genesis-bake` step, after the plugin pack, before `commit-build`), so develop's genesis follows develop's skins with no hand
 between; the bake prunes every CAS member its seed stops naming. The old `genesis/unbaked.json` declaration retired with it.
 * ''The release bake'' (`pnpm --filter @lararium/node build:genesis-release`, the cut a `main` release makes before its image and
@@ -176,6 +178,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TesV8w2_95qRslTVmgRfRKTx2uM1mfHoFe7q_jbPhHU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bcX2w2RwpNrW_t154QpkeryszZQYo88dr9ZWTDZEx1k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

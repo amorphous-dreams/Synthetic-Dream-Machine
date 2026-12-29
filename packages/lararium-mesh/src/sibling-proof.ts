@@ -3,6 +3,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sibling-proof
  */
+import type { PersonaProjection } from "./persona-act.js";
 import type { LarDoc } from "./base-doc.js";
 import type { FaceAnchor } from "./face-anchor.js";
 import { proveFaceFromLog, provenPlaneUrls, type ProvenFacePlanes } from "./face-boot-proof.js";
@@ -92,7 +93,7 @@ export async function proveSiblingFromRest<T>(input: {
   return { proved, plane: reading };
 }
 
-export interface SiblingProof { readonly relation: string | null; readonly planes: ProvenFacePlanes | null; readonly reading: SiblingPlaneReading }
+export interface SiblingProof { readonly projection: PersonaProjection; readonly relation: string | null; readonly planes: ProvenFacePlanes | null; readonly reading: SiblingPlaneReading }
 
 /** Prove one sibling: its anchor, its key chain and its signed log must all vouch for the urls this vessel carries for it. */
 export async function siblingFaceProof(input: {
@@ -105,7 +106,7 @@ export async function siblingFaceProof(input: {
   const { proved, plane } = await proveSiblingFromRest({ read: input.read, personaUrl, group, face: input.face, carried: input.carried ?? [],
     prove: (records) => {
       const proof = proveFaceFromLog({ records, chain, group, anchor, planes: { persona: personaUrl, intents: urls.intents } });
-      return proof.ok ? { planes: provenPlaneUrls(proof.projection, urls), relation: faceRelationOf(proof.projection) } : null;
+      return proof.ok ? { projection: proof.projection, planes: provenPlaneUrls(proof.projection, urls), relation: faceRelationOf(proof.projection) } : null;
     } });
   // A refusal for a shut face, a lock mid-read or a slow store clears at the next ask, which reads the plane afresh.
   if (SIBLING_PLANE_USE[plane] === "refuse") input.warn(`the sibling proof of ${group.slice(0, 8)}… refuses on its plane's reading (${plane}); the carried acts do not stand in`);

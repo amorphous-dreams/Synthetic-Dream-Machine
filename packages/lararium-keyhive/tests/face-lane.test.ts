@@ -146,6 +146,23 @@ describe("each hat reached by name: a lit sibling's own island answers the tiddl
     await expect(reactor({ recipe: "garden", bag: LANE, title: "T" }, ctx)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
   });
 
+  it("ANOTHER WIKI ITS CATALOG REACHES runs in that face's own island of it; a name it reaches none by, or a layer that wiki never mounts, refuses", async () => {
+    const ran: unknown[] = [];
+    const reactor = faceEngineReactor("tiddler-put", async () => ({}), () => async () => ({ via: "mounted" }), {
+      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null), view: async () => null, target: async () => null,
+      wikiOf: async (face: number, name: string) => (face === 1 && name === "garden" ? "garden" : null),
+      run: async (face, _verb, args, _ctx, slug) => { ran.push([face, slug, args["bag"] ?? null]); return { decision: "put" }; },
+    });
+    const ctx = ({ presenter: `0x${SIB}`, local: true }) as never;
+    const working = "lar:///ha.ka.ba/wikis/garden/working";
+    expect(await reactor({ recipe: "garden", title: "T" }, ctx)).toEqual({ decision: "put", face: 1 });
+    expect(await reactor({ recipe: "garden", bag: working, title: "T" }, ctx)).toEqual({ decision: "put", face: 1 });
+    for (const args of [{ recipe: "orchard" }, { recipe: "garden", bag: "lar:///ha.ka.ba/wikis/orchard/working" }, { recipe: "garden", realm: "r" }]) {
+      await expect(reactor({ title: "T", ...args }, ctx), JSON.stringify(args)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
+    }
+    expect(ran).toEqual([[1, "garden", null], [1, "garden", working]]);
+  });
+
   it("ITS OWN WIKI ALONE: a sibling naming another wiki, a bag or a realm refuses face-lane-holds-its-own before any engine runs", async () => {
     const r = engineRig();
     for (const args of [{ title: "lar://garden/" }, { recipe: "garden" }, { bag: "lar:///ha.ka.ba/bags/daemon-rel-b" }, { recipe: "default", realm: "r" }, {}]) {

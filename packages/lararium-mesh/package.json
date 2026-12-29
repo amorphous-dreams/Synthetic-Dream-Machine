@@ -280,6 +280,10 @@
       "import": "./dist/hat-turn.js",
       "types": "./dist/hat-turn.d.ts"
     },
+    "./hat-readers": {
+      "import": "./dist/hat-readers.js",
+      "types": "./dist/hat-readers.d.ts"
+    },
     "./lit-hat": {
       "import": "./dist/lit-hat.js",
       "types": "./dist/lit-hat.d.ts"

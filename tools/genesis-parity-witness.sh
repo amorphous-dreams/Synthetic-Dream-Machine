@@ -33,8 +33,8 @@
 # names the seed's engine region witness; `plugins` names the sha256 of the `floor-plugin-offering` seed
 # entry's bytes, an entry of kind floor carrying the plugin-offering mime; each record index names its
 # `floor-<slug>.index` entry, and the envelopes rest in genesis/cas under their own CIDs: every one an index names, or, in a
-# short floor, exactly those of the doors (each meme tagged `lar:///ha.ka.ba/lares/api`, its slots with it). A floor that lacks
-# some other set lost pages and reads red. The
+# short floor, at least those of the doors (each meme tagged `lar:///ha.ka.ba/lares/api`, its slots with it). A short floor also holds
+# each page the canon beside it leaves uncut; the bake reads that canon and refuses where it finds a page nowhere (`carryGenesisFloor`). The
 # seed's floor witness names the manifest entry. A carrier edit cannot move this floor; only a release cuts
 # and names another index. CAS and git checks cover its files (envelopes included) as every blob.
 #
@@ -252,9 +252,9 @@ if floor_ids or floor_witness is not None:
                             lacking.append((envelope, bid, title))
                         elif sha(member) != envelope:
                             reds.append(f"FLOOR  genesis/cas/{envelope} ({title}) does not hash to its own name")
-                # A FLOOR SHIPS WHOLE OR WITH ITS DOORS ALONE: between the two, pages went missing.
-                if lacking and not (doors and {e for e, _, _ in lacking} == floor_envelopes - doors):
-                    for envelope, bid, title in lacking:
+                # A SHORT FLOOR HOLDS EVERY DOOR. A floor that opens none ships whole.
+                for envelope, bid, title in lacking:
+                    if not doors or envelope in doors:
                         reds.append(f"FLOOR  genesis/cas holds no envelope {envelope} that {bid} names for {title}")
                 title = WITNESS_PREFIX + "engine"
                 witness = seed.get("tiddlers", {}).get(title)
