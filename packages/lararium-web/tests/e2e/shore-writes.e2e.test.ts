@@ -7,6 +7,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 // The published test route answers the custody form a fresh vessel raises (a harness door; never a person's passphrase).
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 
 let baseUrl = process.env.LAR_WEB_E2E_URL ?? "";
 let preview: Awaited<ReturnType<typeof standPreview>>["child"] | undefined;
@@ -38,8 +39,8 @@ afterAll(async () => {
   if (preview && preview.exitCode === null) preview.kill("SIGTERM");
 });
 
-type StockPage = { lares?: { page?: { adaptor: { quiescent(): boolean; waitingTitles(): string[] } }; boot?: { state(): { phases: readonly string[] } } } };
-/** The stock page stands: the vessel reports live, the engine holds its port and the story paints. */
+type StockPage = { lares?: { page?: object; boot?: { state(): { phases: readonly string[] } } } };
+/** The stock page stands: the vessel reports live, the page holds its wiki and the story paints. */
 const stockPageStands = (): Promise<unknown> => page.waitForFunction(() => {
   const house = (window as unknown as StockPage).lares;
   return house?.boot?.state().phases.includes("live") === true && house.page !== undefined && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null;
@@ -59,12 +60,10 @@ test("served wiki saves a draft tiddler without worker errors", async () => {
   await bodyEditor.fill("newer local composition — 漢字");
   // A title edit writes the draft again; the returned echo must not replace the newer text the person typed.
   await title.fill("Shore Write Probe Updated");
-  // The title edit's write goes out first; quiescence read before it would pass on an idle port.
-  await page.waitForFunction(() => (window as unknown as StockPage).lares!.page!.adaptor.waitingTitles().length > 0, undefined, { timeout: 20_000, polling: 5 }).catch(() => undefined);
-  // Wait for the port to go still (no write pending, no edit deferred), never for the value to equal the text: a poll-until-equal would hide the race.
-  await page.waitForFunction(() => (window as unknown as StockPage).lares!.page!.adaptor.quiescent(), undefined, { timeout: 20_000 });
+  // Wait until the page holds no word alone, never for the value to equal the text: a poll-until-equal would hide the race.
+  await pageRested(page);
   assert.equal(await bodyEditor.inputValue(), "newer local composition — 漢字");
-  // The value holds across a further stretch: an echo read as a peer would blank it after the port went still.
+  // The value holds across a further stretch: an echo read as a peer would blank it after the page rested.
   await page.waitForTimeout(500);
   assert.equal(await bodyEditor.inputValue(), "newer local composition — 漢字");
 
@@ -72,7 +71,7 @@ test("served wiki saves a draft tiddler without worker errors", async () => {
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>(".tc-story-river .tc-tiddler-view-frame")]
     .some((frame) => frame.getAttribute("data-tiddler-title") === "Shore Write Probe Updated" && frame.innerText.includes("newer local composition — 漢字")),
     undefined, { timeout: 20_000 });
-  await page.waitForFunction(() => (window as unknown as StockPage).lares!.page!.adaptor.quiescent(), undefined, { timeout: 20_000 });
+  await pageRested(page);
 
   assert.deepEqual(wikiWorkerErrors, [], "the served save walk emits zero [wiki-worker] error lines");
 

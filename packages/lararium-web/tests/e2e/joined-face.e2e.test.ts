@@ -22,6 +22,7 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { pageRested } from "./page-rest.js";
 
 type Tw = { $tw: any; lares: any; walkJoin?: any };
 // clockless: H — every wait below rests on the page's own word; Playwright demands a number, and zero names no limit.
@@ -56,7 +57,7 @@ const stood = async (page: Page): Promise<void> => {
     await seatJoin($tw, joinRoad(() => lares.boot.state().stood?.vessel ?? null)).standing;
   }, panel);
 };
-const quiet = (page: Page) => page.waitForFunction(() => { const { $tw, lares } = window as unknown as Tw; return lares.page.adaptor.quiescent() && $tw.lares.wikis.unkept().length === 0; }, undefined, FOREVER);
+const quiet = (page: Page): Promise<void> => pageRested(page, FOREVER);
 type Wiki = "daemon" | "herm";
 const words = (page: Page, wiki: Wiki, title: string): Promise<string | null> => page.evaluate(([w, t]) => { const { $tw } = window as unknown as Tw, store = w === "daemon" ? $tw.wiki : $tw.lares.wikis.get(w).wiki;
   return store.tiddlerExists(t) ? store.getTiddlerText(t) : null; }, [wiki, title] as const);
