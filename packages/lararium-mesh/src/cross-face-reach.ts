@@ -41,8 +41,8 @@ export const VISIT_UNSEARCHED: readonly WikiSlotKind[] = [...PRIVATE_SLOT_KINDS,
 export const visitUnsearched = (slugs: readonly string[]): readonly WikiSlotKind[] =>
   VISIT_UNSEARCHED.filter((kind) => slugs.some((slug) => kind === "temp" || bagReachOf(wikiSlotUri(slug, kind)) === "private"));
 
-/** The read and render verbs an address may aim at another lit face; every other verb naming another face refuses. */
-export const CROSS_FACE_READ_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "meme-list", "meme-project"]);
+/** The read and render verbs an address may aim at another lit face (`wiki-visited` carries one wiki's half of a `:visit`); every other verb naming another face refuses. */
+export const CROSS_FACE_READ_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "wiki-visited", "meme-list", "meme-project"]);
 
 /**
  * The verbs whose `target` names a FACE: the tiddler door and the meme reads. A read among them visits a lit target; a write

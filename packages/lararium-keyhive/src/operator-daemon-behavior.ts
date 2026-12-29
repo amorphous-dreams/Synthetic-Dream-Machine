@@ -31,14 +31,12 @@ import {
   registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor, HOUSE_CALL_SEATS, LEAVE_FOR_FACE, seatHouseCards, paintCircle,
   composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
-  RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
+  makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, type PortShown, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
   askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { forwardHouseVerbs, lightAFace, standHouseVerbs, wikiIdAt, type AnsweredHouse } from "./house-verbs.js";
-import { mintedWiki } from "./share-apply.js";
-import { bagUri as meshBagUri } from "@lararium/mesh/lar-uris";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { DAEMON_WIKI_SLUG, defaultWritableSlot, daemonFaceCanonBag, hatWikiId, isPlaceWiki, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
@@ -50,14 +48,13 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
 import { materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
-import { reachedWikis } from "./reached-wikis.js";
+import { censusOf, reachedWikis } from "./reached-wikis.js";
 import { openVisitedWorkingLayer, unreached as unreachedRefusal } from "./visited-wiki.js";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { faceWho } from "@lararium/mesh/face-who";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import { wikiAddressOf, type FaceVisits } from "@lararium/mesh/address-fold";
-import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import type { RealmWord } from "@lararium/mesh/island";
 import type { HouseAsk, LeaveAnswer, LeaveInput, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
 import type { IslandMsg_Manifest, JoinedFaceAuth, WikiGrant } from "@lararium/mesh/island-protocol";
@@ -130,9 +127,8 @@ import { requireDyadReader, type DyadReader } from "./dyad-reader.js";
 export { requireDyadReader, type DyadReader } from "./dyad-reader.js";
 import { faceBindings, standWornIdentity } from "./face-bindings.js";
 import { standFaceIdentity } from "./face-identity-gate.js";
-import { sharedWikiSlugs } from "@lararium/mesh/wiki-stores";
 import { hivesOverPort } from "./hive-port.js";
-import { sharedLayers, type HeldLayer } from "./layer-standing.js";
+import type { HeldLayer } from "./layer-standing.js";
 import { faceHand, type FaceHand } from "./face-hand.js";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
@@ -323,7 +319,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       left: (wikiId: string) => { laidAtVessel.delete(wikiId); seatsPost?.(mkDaemonWikiSeatsMoved([], [wikiId])); },
     } } : {}),
   });
-  const { callingFace, wikisOfFace, slugAtFace, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, catalogOfFace,
+  const { callingFace, wikisOfFace, slugAtFace, wornCanonHome, asLit, litSiblingFaces, litFaceOf, doorOf, restsWith, litDaemonDocs, recipeAtFace, layerOfFace, 
     announced, slotDocsOf, standSeat, seatOver, faceComposed } = bindings;
 
   // THE KAHU PREDICATE'S SOURCE: the shore's board plus this island's sentinel read, asked at access.
@@ -871,43 +867,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const directory = async (vctx: VerbContext): Promise<WikiDirectory<VisitedEngine>> => {
         const caller = callerOf(vctx), worn = typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null;
         const siblings = [...litSiblings.values()].flatMap((entry) => typeof entry.handleIndex === "number" ? [entry.handleIndex] : []);
-        // EACH LIT FACE'S OWN CATALOG says which wikis it minted and which another face shared with it; its own hive says which shares open.
-        const catalogs = new Map<number, LarDoc | null>();
-        for (const face of [...(worn === null ? [] : [worn]), ...siblings]) catalogs.set(face, (await catalogOfFace(ctx, litFaceOf(ctx, face)).catch(() => null))?.doc() ?? null);
-        const realms = realmLabels?.();
-        const shelves = new Map<number, NonNullable<Awaited<ReturnType<typeof wikisOfFace>>>>();
-        for (const face of catalogs.keys()) { const held = await wikisOfFace(ctx, face).catch(() => null); if (held) shelves.set(face, held); }
-        const handedAll = new Map([...shelves.values()].flatMap((shelf) => shelf.handed.map((one) => [one.slug, one] as const)));
-        // A wiki goes by the slug its key computes wherever a reader could hold it, so its maker's word and a reader's slug meet in one card.
-        const madeWords = new Map([...shelves.values()].flatMap(({ relation, catalog }) => relation === null ? []
-          : recipeSlugsOf(catalog.tiddlers, "catalog").filter((slug) => mintedWiki(catalog, slug) && !isHouseCanonBag(meshBagUri(slug)) && !isPlaceWiki(slug)).map((slug) => [handedSlugOf(relation, slug), { relation, slug }] as const)));
-        const same = {
-          id: (face: number | null, slug: string) => { const relation = face === null ? null : shelves.get(face)?.relation ?? null, made = relation === null ? "" : handedSlugOf(relation, slug); return madeWords.has(made) ? made : slug; },
-          at: (face: number | null, id: string) => { const made = madeWords.get(id); return made !== undefined && face !== null && shelves.get(face)?.relation === made.relation ? made.slug : id; },
-          word: (id: string) => madeWords.get(id)?.slug ?? handedAll.get(id)?.word ?? id,
-        };
+        const census = await censusOf({ ctx, bindings, worn, siblings, realms: realmLabels?.() ?? [] });
         const spoken = { book: await addressBookFor(doorOpts, vctx) };
         // An engine one ask opens reads alone, so it holds no road to leave a thing for another face.
         const { wikis: _wikis, directory: _directory, leave: _leave, ...ownOpts } = engineOpts;
         return reachedWikis<VisitedEngine>({
           caller, worn, siblings,
           names: { faces: faceRealmsNow?.faceRealms(vctx), visits: faceRealmsNow?.visits(vctx) },
-          recipes: async () => {
-            const planes = { catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, floor: ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : null };
-            const slugs = new Set<string>();
-            for (const plane of RECIPE_PLANES) for (const slug of recipeSlugsOf((await planes[plane]?.handle().catch(() => null))?.doc()?.tiddlers, plane)) slugs.add(slug);
-            const out = new Map<string, Readonly<Record<string, unknown>>>();
-            for (const slug of slugs) { const recipe = await effectiveRecipeOf(slug, planes); if (recipe !== null) out.set(slug, recipe.record.tiddler); }
-            return out;
-          },
-          bound: async () => [...new Set([...catalogs].flatMap(([face, catalog]) => [...sharedWikiSlugs(catalog), ...recipeSlugsOf(catalog?.tiddlers, "catalog")].map((slug) => same.id(face, slug))))],
-          same, spell: (slug) => wikiAddressOf(slug, spoken),
-          seated: async (face, slug) => {
-            if (face === null || !catalogs.has(face)) return false;
-            const catalog = catalogs.get(face);
-            return mintedWiki(catalog, slug) || (await sharedLayers({ catalog, hive: () => doorOf(litFaceOf(ctx, face).key) }, slug)).length > 0;
-          },
-          realmOf: (id) => (realms?.find((label) => label.maker !== true && (label.space ?? label.slug) === id) ?? realms?.find((label) => label.space === id))?.owner ?? null,
+          ...census, spell: (slug) => wikiAddressOf(slug, spoken),
           stands: (face) => face === null || crossPorts.stands(face),
           open: async (face, slug, visited) => {
             const at = { space: slug ?? "default", ...(visited !== undefined ? { visited } : {}) };

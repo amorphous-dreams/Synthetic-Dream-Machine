@@ -10,7 +10,7 @@ import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
-import { holdDaemonVm, placeOrDrop, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHolder, type GrantedVerbRoad } from "@lararium/tw5";
+import { holdDaemonVm, placeOrDrop, recipeSlugsOf, KAPAE_EMERGENCY_REASON, type DaemonVmHolder, type GrantedVerbRoad } from "@lararium/tw5";
 /**
  * openBrowserVessel — local-first browser vessel factory.
  *
@@ -1440,10 +1440,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   });
   /** What an island says to a page's port crosses under the word that page knows it by. */
   const sayPort = opts.onPortMessage && ((binding: string, islandKey: string, msg: PortHolderMsg): void => opts.onPortMessage!(binding, islands.wordOf(islandKey), msg));
-  /** A daemon island mid-restart takes no port message: its pages hear it leave, and wake again. */
-  const daemonPort = (act: () => PortPlacement): PortPlacement => {
-    try { return act(); } catch (err) { if (err instanceof DaemonRestarting) return { ok: false, reason: err.code }; throw err; }
-  };
   /** EACH FACE'S OWN APPROVALS (`hat-readers`): an island boots with what the face its id names approved, a bare slug with the worn face's. */
   const promotes = hatPromotes(() => hats.worn()?.group ?? null);
   /** Each lit face's own panel: the verbs its presses run, and its ward answers. A press meets its own face's ledger and board. */
@@ -1644,9 +1640,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     return asked !== undefined && at.includes(asked) ? asked : island === HERM_WIKI_SLUG ? undefined : at.at(-1);
   };
   /** ONE ENGINE PER FACE'S DAEMON WIKI: its page's, or a worker's that wakes for an errand. */
+  const portsHeld = new Set<string>();
   const engines = oneEngine({
     page: pageOf, pages: (island) => [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session),
-    worker: (island) => vmManager.has(island), cool: (island) => residency.cool(island, "reclaimed"),
+    worker: (island) => vmManager.has(island), lent: (island) => portsHeld.has(island), cool: (island) => residency.cool(island, "reclaimed"),
   });
   const facesOnPages = (): SessionFace[] => [...new Set(pageFaces.values())];
   /** Paint every panel of one page afresh, as its wiki stands. */
@@ -2213,7 +2210,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(hat?.docs.plane ? { personaUrl: hat.docs.plane.url, personaBagId: personaBagIdFor(hat.group) } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
         workerScriptUrl: daemonWorkerUrl,
-        ...(sayPort ? { ports: { key: DAEMON_SURFACE_ID, policy: portPolicy, say: sayPort } } : {}),
         recipe: { wikiSlug: "daemon" } satisfies WikiRecipe,
         faceRelation: hat?.proof?.relation ?? null,
         grants: {
@@ -2405,7 +2401,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             worker: () => wikiActivation.runGranted({ verb, args, ...asked, grant: { ...grant, ...(hat === undefined ? {} : { hat }) } }, signal),
           });
         },
-        // THE DAEMON ISLAND ANSWERS THE REST: a visit to another face, and the cards of every wiki.
+        // THE DAEMON ISLAND ANSWERS THE REST: the house's own reads, which no wiki's island and no vessel verb holds yet.
         rest: async (verb, args, who, signal) => {
           const ask = askIslandVerb({
             answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(who.worn ? { ordinal: who.worn.ordinal } : {}) }); },
@@ -2689,6 +2685,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         onSurfaceEvent: ({ sessionId }, msg) => { pagePressed(sessionId, msg.listenable, msg.payload); },
         ...(workerScriptUrl ? { workerScriptUrl } : {}),
       });
+      vmManager.onPortsHeld((island, held) => { if (held) portsHeld.add(island); else portsHeld.delete(island); });
       pageWikis = standPageWikis({
         repo,
         binding: { resolveBinding: (...ask) => bindings!.pageSeat.resolveBinding(...ask) }, pool: () => vmManager,
@@ -2829,8 +2826,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         void callAs(face, surface, call.subject ?? "", call.args ?? {}).then((said) => opts.onPortMessage?.(binding, surface, portAnswerOf(call, said)));
         return { ok: true };
       }
-      // The booted face's own wiki stands outside the pool, and its island fences what a page reads there (`fenced-port`).
-      if (island === DAEMON_SURFACE_ID) return daemonPort(() => daemon.placePort(binding, msg));
       if (!vmManager.has(island)) return { ok: false, reason: "surface-unknown" };
       // The page names its daemon wiki by its word; the island knows itself by its own id.
       return vmManager.placePort(island, binding, island !== surface && (msg as { type?: unknown } | null)?.type === "port:open" ? { ...(msg as object), wikiUri: island } : msg);
@@ -2842,7 +2837,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // A face lit beside the booted one lights with its own wikis asleep, so each one's first open teaches the pool that wiki.
       if (island === surface && island !== DAEMON_SURFACE_ID && !vmManager.knowsSpec(island)) return "surface-unknown";
       if (portPolicy(binding, island) === null) return "port-not-granted";
-      return island === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(island));
+      return activationRefusal(await wikiActivation.ensureActive(island));
     },
     standWiki: async (session, surface, port) => {
       const wiki = surface === HERM_WIKI_SLUG ? pageHerm() : surface === DAEMON_SURFACE_ID ? pageWikiFaceOf(face) : null;
@@ -3000,7 +2995,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     },
     leaveCanon: () => leaveTakenCanon(placeDaemonHandle, vesselVerifyingKey, async (floor) => { const bytes = await readCasBlobFromOpfs(floor); return bytes !== null && sha256HexBytesSync(bytes) === floor; }),
     surfaceOf,
-    closePort: (binding) => { vmManager.closePortBinding(binding); daemonPort(() => { daemon.closePortBinding(binding); return { ok: true }; }); islands.unbind(binding); },
+    closePort: (binding) => { vmManager.closePortBinding(binding); islands.unbind(binding); },
   };
 }
 

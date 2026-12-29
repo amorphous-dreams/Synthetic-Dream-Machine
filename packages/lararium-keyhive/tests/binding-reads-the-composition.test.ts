@@ -389,15 +389,15 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     let named = "";
     inside = async ({ grant }) => {
       named = grant.ask!.call!;
-      return { list: await ask(named, "share-list", {}), herm: await ask(named, "tiddler-get", { recipe: "herm", title: "x" }), self: await ask(named, "call", {}), visit: await ask(named, "tiddler-get", { title: "x", target: "elsewhere" }) };
+      return { list: await ask(named, "share-list", {}), herm: await ask(named, "tiddler-get", { recipe: "herm", title: "x" }), self: await ask(named, "call", {}), visit: await ask(named, "tiddler-get", { title: "x", target: 7 }), other: await ask(named, "seat-duties", {}) };
     };
     const answer = await calls.call(key, "", { verb: "list", params: {} }, { hand: "cli" });
     // The grant opens the face's own daemon wiki, which no catalog names.
     expect(placed[0]).toMatchObject({ verb: "call", requestedBy: `0x${key}`, asker: "cli", grant: { wiki: "daemon", face: { group: ceremony.personaGroupId } } });
-    expect(answer).toMatchObject({ list: { result: { shares: [] } }, herm: { result: { ran: "tiddler-get" } }, self: { refusal: "call-nested" }, visit: { result: { rested: "tiddler-get" } } });
+    expect(answer).toMatchObject({ list: { result: { shares: [] } }, herm: { result: { ran: "tiddler-get" } }, self: { refusal: "call-nested" }, visit: { refusal: "face-not-open" }, other: { result: { rested: "seat-duties" } } });
     expect(house).toEqual([{ presenter: `0x${key}`, asker: "cli" }]);
     expect(placed[1]).toMatchObject({ verb: "tiddler-get", requestedBy: `0x${key}`, asker: "cli", grant: { wiki: "herm" } });
-    expect(rest).toEqual(["tiddler-get"]);
+    expect(rest).toEqual(["seat-duties"]);
 
     expect((await ask(named, "share-list", {})).refusal, "the call ended, and its name with it").toBe("call-closed");
     expect((await ask("never-placed", "share-list", {})).refusal).toBe("call-closed");

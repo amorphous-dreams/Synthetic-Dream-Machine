@@ -108,7 +108,7 @@ import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { bagsOf, restsIn, type BagOf } from "./bag-of.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
 import { isPrivateBag, visitUnsearched } from "@lararium/mesh/cross-face-reach";
 import { bookRecordsFor, type FaceWikis } from "./island-book-cap.js";
 import type { IslandBook } from "@lararium/mesh/island";
@@ -894,13 +894,13 @@ async function entriesOver(opts: TiddlerVerbOptions, window: readonly string[], 
 // ── :visit ────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The layers a visit leaves unsearched: what one face keeps for itself, its unsaved edits, and one engine's own session. */
-const unsearched = (bag: string): boolean => isPrivateBag(bag) || /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/temp$/.test(bag);
+const keptBack = (bag: string): boolean => isPrivateBag(bag) || /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/temp$/.test(bag);
 
 /**
  * A WIKI AS ITS SHARED LAYERS READ IT: each record a personal or temp layer answered (or hid under a tombstone) reads from the
  * next shared layer beneath it, or reads absent. A wiki those layers leave untouched answers itself.
  */
-async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<Anchor> {
+async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor, unsearched: (bag: string) => boolean = keptBack): Promise<Anchor> {
   const { engine } = anchor, { wiki } = engine, composite = opts.composite;
   const layers = [...composite.layerIds].reverse();
   const shared = layers.filter((bag) => !unsearched(bag));
@@ -947,6 +947,17 @@ async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<A
   view["globalCache"] = Object.create(null);
   view[FLEETING] = true;
   return { ...anchor, engine: Object.create(engine, { wiki: { value: view } }) as Engine };
+}
+
+/**
+ * THE OPTIONS ANOTHER FACE'S VISIT READS BY, in the engine that stands for the wiki: its shared layers alone, over a composition that
+ * holds no other. The daemon document stays out as well, since it holds the vessel's own state. `end` lets the composition go.
+ */
+export async function visitedOptions<O extends TiddlerVerbOptions>(opts: O): Promise<{ readonly opts: O; readonly end: () => void }> {
+  const hidden = (bag: string): boolean => keptBack(bag) || bag === DAEMON_BAG_ID;
+  const { engine } = await sharedWikiOf(opts, anchorOf(opts, { recipe: opts.wiki?.slug ?? "default" }, "wiki-visited"), hidden);
+  const { view, end } = opts.composite.viewOver(opts.composite.layerIds.filter((bag) => !hidden(bag)));
+  return { opts: { ...opts, composite: view, tw5: { $tw: engine as unknown as TW5Engine["$tw"] } }, end };
 }
 
 /** One record a visit found in a wiki, as that wiki tells it: `print` names its fields whole, `built` an address the filter only spelled. */

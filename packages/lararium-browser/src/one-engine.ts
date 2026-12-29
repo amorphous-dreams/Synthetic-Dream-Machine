@@ -6,6 +6,10 @@
  * page that arrives waits out the errands that run, sends that worker's engine away, and only then opens its own. An errand that comes while
  * the page opens waits for the page.
  *
+ * THE RULE SPEAKS OF ERRANDS. A view a person holds open keeps an engine of its own: each tab that stands the wiki does, and so does a page that
+ * shows it beside its own, whose port a worker serves. That worker stays while the port does, whichever page arrives, and errands still run
+ * in the page that stands the wiki.
+ *
  * AN ERRAND JOINS A WORKER THAT STILL RUNS ONE, a page waiting or not: one errand may ask for another in the same wiki, and the page waits
  * for both.
  *
@@ -18,6 +22,8 @@ export interface OneEnginePorts {
   readonly pages: (island: string) => readonly string[];
   /** Whether a worker's engine stands this wiki, and the way to send it off with its saves settled. */
   readonly worker: (island: string) => boolean;
+  /** Whether a page's port reads that worker's engine now. */
+  readonly lent: (island: string) => boolean;
   readonly cool: (island: string) => Promise<unknown>;
 }
 
@@ -47,7 +53,7 @@ export function oneEngine(ports: OneEnginePorts): OneEngine {
       const before = arriving.get(island) ?? Promise.resolve();
       const turn = before.catch(() => {}).then(async () => {
         for (let errands = errandsOf(island); errands.size > 0;) await Promise.allSettled([...errands]);
-        if (ports.worker(island)) await ports.cool(island);
+        if (ports.worker(island) && !ports.lent(island)) await ports.cool(island);
         await open();
       });
       arriving.set(island, turn);
