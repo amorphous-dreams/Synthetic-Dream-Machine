@@ -3,7 +3,7 @@
  * documents (`wiki-shore-rig.ts`). The older port rig stands on a memory store, which holds no history and merges nothing.
  */
 import { hasRecordPort } from "../src/record-port-handler.js";
-import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
+import { makeGlassPortAdaptor, type GlassJournal } from "../src/glass-port-adaptor.js";
 import { standRefusedWords } from "../src/refused-words.js";
 import { seatShore } from "../src/island-recipe.js";
 import type { IslandContext } from "../src/island-context.js";
@@ -51,13 +51,13 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
       still = [...pages].every((p) => p.adaptor.quiescent() || p.road.shut || p.road.lose || p.road.mute || p.road.holdsPosts) ? still + 1 : 0;
     }
   }
-  /** One stock page. `person` signs its edits. */
-  async function page(id: string, more: { person?: string } = {}) {
+  /** One stock page. `person` signs its edits; `journal` rests its unanswered writes outside it, as a browser's storage does. */
+  async function page(id: string, more: { person?: string; journal?: GlassJournal } = {}) {
     const engine = await bootTestWiki(), wiki = engine.$tw.wiki as any, Tiddler = engine.$tw.Tiddler as any;
     let listener: (msg: any) => void = () => {}, clock = 0;
     const road: Road = { holdsPosts: false, lose: false, shut: false, mute: false, shutAfter: Infinity };
     const waiting: any[] = [], writes: any[] = [], count = { opens: -1, posts: 0 };   // the page's own first open stands uncounted
-    const adaptor = makeGlassPortAdaptor({ wiki, Tiddler, portId: id, wikiUri: "wiki", actor: id, width: "full",
+    const adaptor = makeGlassPortAdaptor({ wiki, Tiddler, portId: id, wikiUri: "wiki", actor: id, width: "full", ...(more.journal ? { journal: more.journal } : {}),
       transport: {
         send(msg: any) {
           if (msg.type === "port:open") count.opens++;

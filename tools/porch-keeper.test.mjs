@@ -144,8 +144,11 @@ test('the stand stops the living keeper, then starts one detached on the release
     assert.equal(quiet.release, null, 'no release cut: the keeper takes the host lares');
   } finally { await rm(house, { recursive: true, force: true }); }
 });
-test('the keeper calls the release bin where the stand named one, else the host lares', () => {
-  assert.deepEqual(laresCall({ LARES_BIN: '/r/lares.mjs' }), [process.execPath, ['/r/lares.mjs']]);
+test('RED: a hand calls the release its stand named while it stands, then the one the house runs now, else the host lares', () => {
+  const env = { LARES_BIN: '/h/cli/old/lares.mjs', LAR_ROOT: '/h' }, current = '/h/cli/current/packages/lares-cli/bin/lares.mjs';
+  assert.deepEqual(laresCall(env, () => true), [process.execPath, ['/h/cli/old/lares.mjs']]);
+  assert.deepEqual(laresCall(env, path => path === current), [process.execPath, [current]], 'a raise cleared the old release');
+  assert.deepEqual(laresCall(env, () => false), ['lares', []]);
   assert.deepEqual(laresCall({}), ['lares', []]);
 });
 

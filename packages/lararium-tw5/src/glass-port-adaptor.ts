@@ -218,6 +218,11 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
    */
   const heard = new Map<string, readonly PortHeads[]>();
   let snapshotAt: readonly PortHeads[] | undefined = opts.opened?.at;
+  /**
+   * WHERE EACH DRAFT HERE BEGAN: the page it edits, and the reading this page held of it when the draft first showed. A later reading of
+   * that page moves `heard` and leaves this one, so a draft that waits on a shut road still names the words it opened on.
+   */
+  const began = new Map<string, { readonly page: string; readonly of: readonly PortHeads[] }>();
   /** What the herm says each title holds of canon (`held`, `edited`), kept beside the store and never in a tiddler's fields: no save carries it. */
   const canon = new Map<string, "held" | "edited">();
   /** Per title, the writes no island has answered. */
@@ -357,14 +362,23 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const own = ownFields(wiki, title);
     if (at && (deleted ? own === null : own !== null && sameFields(own, fields))) heard.set(title, at);
   };
+  /** Where a draft began, read at first sight and kept while the draft stands; a title that stands as no draft keeps none. */
+  const draftOf = (title: string, page: string | undefined): readonly PortHeads[] | undefined => {
+    if (!page) { began.delete(title); return undefined; }
+    const kept = began.get(title);
+    if (kept?.page === page) return kept.of;
+    const of = heard.get(page) ?? snapshotAt;
+    if (of) began.set(title, { page, of }); else began.delete(title);
+    return of;
+  };
   /** What a title says now: its tiddler whole, or its leave. A page's own delete reveals, as TiddlyWiki's does, and names the layer it takes from. */
   const recordOf = (title: string): PortWriteRecord => {
-    const fields = ownFields(wiki, title), at = heard.get(title) ?? snapshotAt, page = fields?.["draft.of"], of = page ? heard.get(page) ?? snapshotAt : undefined;
-    const began = { ...(at === undefined ? {} : { at }), ...(of === undefined ? {} : { of }) };
-    if (fields) return { title: toWire(title), fields, ...began };
-    if (hiding.has(title)) return { title: toWire(title), fields: {}, tombstone: true, mode: "kapae", ...began };
+    const fields = ownFields(wiki, title), at = heard.get(title) ?? snapshotAt, of = draftOf(title, fields?.["draft.of"]);
+    const reading = { ...(at === undefined ? {} : { at }), ...(of === undefined ? {} : { of }) };
+    if (fields) return { title: toWire(title), fields, ...reading };
+    if (hiding.has(title)) return { title: toWire(title), fields: {}, tombstone: true, mode: "kapae", ...reading };
     const from = landed.get(title);
-    return { title: toWire(title), fields: {}, tombstone: true, mode: "reveal", ...(from === undefined ? {} : { from }), ...began };
+    return { title: toWire(title), fields: {}, tombstone: true, mode: "reveal", ...(from === undefined ? {} : { from }), ...reading };
   };
   /**
    * EVERY TITLE THAT MOVED LEAVES IN ONE WRITE, saves before leaves: TiddlyWiki lets a draft go before it writes the page, and the island reads
@@ -373,6 +387,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const go = (titles: readonly string[]): void => {
     if (closed || !titles.length) return;
     titles.forEach(mark);
+    for (const title of titles) draftOf(title, ownFields(wiki, title)?.["draft.of"]);
     // A newer word of a refused title takes the refused one's place.
     for (const title of titles) { turnedDown.delete(title); releasing.delete(title); }
     if (road !== "open") {
@@ -586,6 +601,12 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
    * What the house refused goes nowhere by itself: a refused save's words stand on the page as typed, beside its code.
    */
   let replayed = false;
+  /** The readings an earlier page kept beside a write: the title's own, and where its draft began. */
+  function restore({ title, at, of, fields }: KeptWrite): void {
+    if (at) heard.set(title, at);
+    const page = fields["draft.of"];
+    if (page && of) began.set(title, { page, of });
+  }
   function again(): void {
     if (closed) return;
     const left = opts.journal?.read() ?? [];
@@ -599,13 +620,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       const own = mute(title) ? null : ownFields(wiki, title);
       if (mute(title) || (record.tombstone ? own === null : own !== null && sameFields(own, record.fields))) opts.journal!.drop(title);
       else if (record.refused !== undefined) {
-        if (record.at) heard.set(title, record.at);
+        restore(record);
         if (!record.tombstone) { crested(() => hand!({ title, record: { tiddler: { ...record.fields, title } }, origin })); mark(title); unkept.add(title); }
         turnDown(record, title, record.refused, record.beside ?? []);
         tell(title);
       } else {
         // The earlier page's edit began where that page read, never at what this one shows.
-        if (record.at) heard.set(title, record.at);
+        restore(record);
         if (!record.tombstone) wiki.addTiddler(new Tiddler({ ...record.fields, title }));
         else if (record.mode === "kapae") void raiseKapae(title);
         else wiki.deleteTiddler(title);

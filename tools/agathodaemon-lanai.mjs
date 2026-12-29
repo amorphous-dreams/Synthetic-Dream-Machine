@@ -35,8 +35,10 @@ export const porchShores = (house, { shore, island } = {}) => (shore ? [resolve(
   .map(at => ({ shore: at, island: island || islandOfShore(at) }));
 
 /** The answer lands on the stream in the island's space (a vessel-local petname: the island names its space). */
-export const putAnswerOn = (island, [cmd, lead] = laresCall()) => (title, fields) => new Promise((resolvePut, reject) =>
-  execFile(cmd, [...lead, ...answerPutArgs(title, island, fields)], error => (error ? reject(error) : resolvePut())));
+export const putAnswerOn = (island) => (title, fields) => new Promise((resolvePut, reject) => {
+  const [cmd, lead] = laresCall();
+  execFile(cmd, [...lead, ...answerPutArgs(title, island, fields)], error => (error ? reject(error) : resolvePut()));
+});
 
 /** Answer one porch ask: start its body's witness, or land the refusal on its wake. The body's own breaths land through the witness. */
 export async function porchAct(open, land, { launch = witnessBody, house, authFile, shore } = {}) {

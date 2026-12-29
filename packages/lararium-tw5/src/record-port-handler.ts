@@ -522,12 +522,17 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const record = await ctx.composite.get(title), of = record?.tiddler["draft.of"], base = record && !record.meta?.deleted ? readDraftBase(record.tiddler as Record<string, unknown>) : undefined;
         if (typeof of === "string" && base) drafted.set(of, base);
       }
-      // A draft that follows its page to another name keeps its beginning where that page took words since, so its save meets them. Asked
-      // before any layer lands, while the page still stands under its former name.
+      // A draft that follows its page to another name keeps its beginning, unless that name says the words it began from; its save then meets
+      // whatever was written since. Read before any layer lands, while the page still stands under its former name.
       const followed = new Map<string, DraftBase>();
       for (const { title, fields } of stands().filter(record => !record.tombstone && record.fields["draft.of"] !== undefined)) {
-        const held = await ctx.composite.get(title), earlier = String(held?.tiddler["draft.of"] ?? ""), base = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
-        if (base?.baseBag && earlier !== "" && earlier !== fields["draft.of"] && ctx.composite.storeForBag(base.baseBag)?.editedSince?.(earlier, base.baseHeads) != null) followed.set(title, base);
+        const held = await ctx.composite.get(title), earlier = String(held?.tiddler["draft.of"] ?? ""), of = String(fields["draft.of"]);
+        const base = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
+        if (!base?.baseBag || earlier === "" || earlier === of) continue;
+        const began = ctx.composite.storeForBag(base.baseBag)?.getAt?.(earlier, base.baseHeads)?.tiddler;
+        const now = stands().find(record => record.title === of && !record.tombstone)?.fields ?? (await ctx.composite.get(of))?.tiddler;
+        const words = (page: Readonly<Record<string, unknown>>) => String(page["text"] ?? "").split(earlier).join(of);
+        if (began && now && words(began) !== words(now)) followed.set(title, base);
       }
       for (const [bag, all] of layers) {
         if (!faceHolds(ctx, port)) return;
