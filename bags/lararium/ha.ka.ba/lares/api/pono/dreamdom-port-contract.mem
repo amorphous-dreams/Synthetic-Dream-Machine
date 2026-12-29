@@ -74,7 +74,7 @@ The narrow widths and the `filter`, `render` (with `label-html`) and `invoke` as
 
 * `port:write{records}` carries what one tick changed: each tiddler whole, saves ahead of leaves. A record holds `title`, `fields`, and may name `bag`, `at`, and a leave's `tombstone`, `mode`, `from`.
 * ''Gates, in order.'' A write needs `edits` at the open and `mayEdit` from the lease (`edits-not-granted`). A tier-local title refuses `local-title`. A named `bag` needs a bag grant (`bag-not-granted`), Kahu reach on system canon (`kahu-reach` or the predicate's own reason) and a mounted layer (`bag-unavailable`).
-* ''Routing.'' With no `bag`, a save lands where the wiki's cascade sends it (a draft in the draft layer), and a delete in the layer its record rests in; no route refuses `unrouted-save`. Each layer passes its precheck before any layer lands, so a retired bag or a refused title stops it there (as do `non-atomic-layer` and `late-notifying-layer`).
+* ''Routing.'' With no `bag`, a save lands where the wiki's cascade sends it (a draft beside its page, in the working layer), and a delete in the layer its record rests in. A delete of a page this face may not take away moves nothing, answers applied, and one alert names the page that stands; no route refuses `unrouted-save`. Each layer passes its precheck before any layer lands, so a retired bag or a refused title stops it there (as do `non-atomic-layer` and `late-notifying-layer`).
 * ''Each title stands or falls for itself, save one rule:'' where any save refuses, every leave of that write refuses `save-refused`, so a rename loses no words. Layers land one after another; no transaction spans them.
 * ''The `at` reading.'' A snapshot and each record name the heads of the layer a save would land in. The page sends back the reading it last showed, and the island lands the write there, so Automerge merges what the page never heard. A second write of the same reading builds on the page's own last one, so typing ahead makes no draft. A title set aside, or heads the layer never held, give no base. One field moved twice shows one value and stands the other as a draft.
 * ''`port:written` names each title once'', whole and merged, as the wiki holds it after the write settled, with `refused` where the write moved nothing. It leaves after the changes and after the vessel's receipt; a receipt the vessel refuses answers `receipt-refused`.
@@ -176,6 +176,6 @@ The port's authority gate covers `invoke`, `verb` and `call`. The routed-envelop
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ctg74vHmaHhv6R95idxizJerFIQAgSdPCkMEGr4_Qsk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;s07qKQbBvpiFOLSai2jj1XqvUkjIM4EmRWZQB3ICmAs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

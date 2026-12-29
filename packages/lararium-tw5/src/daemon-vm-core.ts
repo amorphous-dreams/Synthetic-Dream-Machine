@@ -255,7 +255,7 @@ export interface DaemonVmCore {
   /** THE LIFT'S RE-REGISTRATION (sealed-store#/owed, U1 · T2): register `bags` (the face's own catalog names them, and it
    *  opens only once this island's holder stands) on the mounted face's hive. A re-opened island reads them off its
    *  manifest, so nothing replays. */
-  registerFaceBags: (atomKey: string, bags: readonly string[], laid?: readonly string[]) => Promise<void>;
+  registerFaceBags: (atomKey: string, bags: readonly string[]) => Promise<void>;
   /** FEED one captured turn to the daemon's telemetry capture cap (the nalu). Fire-and-forget.
    *  `frontier` (optional) carries the turn-DAG fork-frontier so a same-session fork derives a
    *  distinct handle; absent on a non-forked turn. */
@@ -337,8 +337,6 @@ export interface DaemonVmCore {
    * the pool exists. Fire-and-forget; absent → alerts silently dropped.
    */
   onWikiAlert: (fn: (wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) => void;
-  /** Say what a verb run at the vessel moved (`house-verbs`), to the listeners that hear the island say the same. */
-  saysHouse: (msg: DaemonMsg_ResidencyOp | DaemonMsg_WikiAlert) => Promise<void>;
   /** Carry a verb that arrives with a grant to its wiki's own island. Without one, such a verb refuses. */
   onGrantedVerb: (fn: GrantedVerbRoad) => void;
   /** Hear the wikis whose bindings moved with the worn face's seat, and those whose shell retired (`daemon:wiki-seats-moved`). */
@@ -834,7 +832,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       askIsland("binding", (requestId) => mkDaemonResolveBindingRequest({ requestId, fingerprint, recipeTrace, wikiSlug })),
     lightFace: (entry) => askFace(entry.atom.key, "lit", mkDaemonFaceLit(entry)),
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
-    registerFaceBags: (atomKey, bags, laid) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags, laid)),
+    registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),
     retireAsk: (requestId: string) => { sessionAsks.delete(requestId); handAsks.delete(requestId); },
     withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); delegateAborts.get(requestId)?.abort(); },
     waits: () => waitsNow(),
@@ -918,7 +916,6 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     onWikiAlert: (fn: (wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) => {
       _wikiAlertHandler = fn;
     },
-    saysHouse: (msg) => (msg.type === "daemon:residency-op" ? coolBag(msg) : Promise.resolve(tellWiki(msg))),
     onGrantedVerb: (fn: GrantedVerbRoad) => { _grantedHandler = fn; },
     onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[], founded: readonly string[]) => void) => {
       _wikiSeatsHandler = fn;

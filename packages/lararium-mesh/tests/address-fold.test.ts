@@ -10,7 +10,9 @@ import { HANDLE_WORD, qualifiedLarText, readQualifiedLar, WIKI_WORD } from "../s
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
 import { namesWholeWiki } from "../src/realm-prefix.js";
 import { wikiTitle } from "../src/wiki-title.js";
+import { faceRealmsOfLabels } from "../src/face-label.js";
 
+const RELATION = "0b8f6c1e-3f0a-4c55-9d7e-2a4f6b8c0d1e";
 const STREAM = "ha.ka.ba/shrine/spirit/talos-sprite-awakens/talos.crest.hears-ci";
 const HOSTLESS = `lar:///${STREAM}`;
 const BOOK = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
@@ -177,6 +179,28 @@ describe("a realm with a blank wiki folds by name", () => {
     expect(foldAddressParams({ title: `mara-face:lar:///${STREAM}` }, book, { faces: { "mara-face": "default" } })).toEqual({ params: { title: HOSTLESS, recipe: "default" } });
     expect(refusal({ title: `nowhere:lar:///${STREAM}` })).toBe("address-owner-unknown");
     expect(foldAddressParams({ title: `forge:lar:///${STREAM}`, recipe: "default" }, book).refusal?.reason).toBe("island-recipe-crossed");
+  });
+});
+
+describe("a name still on its way says so", () => {
+  const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }]);
+  const seen = faceRealmsOfLabels([{ schema: "lar-face-label", relation: RELATION, petname: "mara", handleIndex: 0 }], { caller: { handleIndex: 0, relation: RELATION }, others: [{ handleIndex: 1, relation: null }] });
+  const { own, ...visits } = seen, ctx = { faces: own, visits };
+
+  test("a lit face with no label yet waits for its log or its name, and an address that may mean it answers `not here yet`", () => {
+    expect(visits.arriving).toEqual([1]);
+    for (const title of [`lar://alpha@notes/${STREAM}`, "lar://alpha@daemon/ha.ka.ba/x", `alpha:lar:///${STREAM}`, `alpha:lar://notes/${STREAM}`]) {
+      const read = foldAddressParams({ title }, book, ctx).refusal;
+      expect(read?.reason, title).toBe("address-not-here-yet");
+      expect(read?.detail, title).toContain("h1");
+    }
+  });
+
+  test("CONTROL: once every lit face wears its name, an unknown one reads as no such name, and the worn face's own names never wait", () => {
+    const all = { faces: own, visits: { ...visits, arriving: [] } };
+    expect(foldAddressParams({ title: `lar://alpha@notes/${STREAM}` }, book, all).refusal?.reason).toBe("address-who-unknown");
+    expect(foldAddressParams({ title: `alpha:lar:///${STREAM}` }, book, all).refusal?.reason).toBe("address-owner-unknown");
+    expect(foldAddressParams({ title: `mara:lar:///${HOSTLESS.slice("lar:///".length)}` }, book, ctx).refusal).toBeUndefined();
   });
 });
 

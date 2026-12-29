@@ -1,0 +1,15 @@
+title: $:/core/ui/MoreSideBar/Drafts
+tags: $:/tags/MoreSideBar
+caption: {{$:/language/SideBar/Drafts/Caption}}
+type: text/vnd.tiddlywiki
+
+<!-- THE SIDEBAR'S DRAFTS TAB NAMES A KEPT COPY. This tiddler stands over the core's tab and keeps the core's own filter and line;
+     a kept copy (`lar-conflict-words`) takes its own quiet glyph before the link, whose words read "kept copy of" (filters/lar-name). -->
+\whitespace trim
+<$list filter={{$:/core/Filters/Drafts!!filter}}>
+<%if [<currentTiddler>has[lar-conflict-words]] %>
+<div class="tc-menu-list-item"><span class="lar-kept-mark">⋔</span>&#32;<$link/></div>
+<%else%>
+<$transclude $tiddler="$:/core/ui/ListItemTemplate"/>
+<%endif%>
+</$list>

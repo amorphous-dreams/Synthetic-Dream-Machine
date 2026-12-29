@@ -39,7 +39,7 @@ The page's main thread paints the DOM and asks the person; the browser vessel ru
 
 At that baseline the passphrase and the ward route arrive from page form closures in `main.ts` and pass to `standBrowserCustody` and `openBrowserVessel`.
 
-Off the page already: the daemon and wiki kernels and the per-act `ward.worker` (`browserWardSign` opens the root there for its one act). The browser builds no `CapabilityRecord`. Node and browser share `composeCoreVessel` (`browser-caps.ts`), but the browser builds its identity, its ceremonies and its dial outside it, and its daemon wrapper lacks the node's `authShore` and `resolveBinding` proxies (`open-browser-daemon-vm.ts`).
+Off the page already: every wiki's kernel but the worn face's daemon wiki, which stands on the page itself, and the per-act `ward.worker` (`browserWardSign` opens the root there for its one act). The browser builds no `CapabilityRecord`. Node and browser share `composeCoreVessel` (`browser-caps.ts`), but the browser builds its identity, its ceremonies and its dial outside it, and it runs no daemon island: `vessel-bindings.ts` answers which documents each wiki lays.
 
 ''Idempotence as measured.'' A reload repeats the custody unlock and the vessel composition; an identity loads when present, and a continuity marker refuses a missing one. Genesis finds the persisted document first; the board climb writes only missing entries. A founding interrupted before the bootstrap write runs again and replaces its archive, which proves nothing about the earlier side effects. A repeated fleet offer returns its kept request, a different pending offer refuses, and the same answer lands again until a booted vessel settles the pending record. Followers resend unanswered writes under their original transaction ids; whether every retried ask lands once stands unmeasured.
 
@@ -263,6 +263,6 @@ Gone already (2026-12-09, Slice 4's `?holder` cut): `?holder`, `holder-routes`' 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2AFEsqvFUNH9h28p_OAKlbGz-LCG9sfaonpuvglADFE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y66mjS_ZXLzxZUThyngzRcAssF17b8QSquz-RcrtDJI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

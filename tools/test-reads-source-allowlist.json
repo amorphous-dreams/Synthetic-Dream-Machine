@@ -1,9 +1,7 @@
 [
-  "packages/lararium-browser/tests/daemon-island-down.test.ts",
   "packages/lararium-browser/tests/guarded-boot.test.ts",
   "packages/lararium-browser/tests/nexus-board-climb-at-leaf.test.ts",
   "packages/lararium-browser/tests/ward-worker.test.ts",
-  "packages/lararium-keyhive/tests/board-dyad-reader.test.ts",
   "packages/lararium-keyhive/tests/cap-event-variant-honest.test.ts",
   "packages/lararium-keyhive/tests/dyad-reader-required.test.ts",
   "packages/lararium-keyhive/tests/face-grant-record.test.ts",

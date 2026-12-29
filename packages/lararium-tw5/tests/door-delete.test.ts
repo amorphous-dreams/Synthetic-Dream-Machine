@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { CANON, DAEMON, MEME, PERSONAL, everywhere, historyRig, memeText, only, reader, restIn, rig, SEALED, type Rig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, PERSONAL, everywhere, historyRig, memeText, only, reader, restIn, rig, SEALED, WORKING_POINTER, type Cap, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 let r: Rig;
@@ -20,6 +20,14 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(await r.del({ title: "Solo" })).toMatchObject({ ...PLAIN, tombstoned: [], retracted: ["Solo"] });
     expect(r.stands("Solo")).toBe(false);
     expect(await r.del({ title: "Solo" })).toMatchObject({ decision: "absent" });
+  });
+
+  test("a face with no seat hides a shared page from its own view: the mark rests in its own layer, and the shared page stands", async () => {
+    await r.seat(DAEMON, { title: "Pie", text: "shared" });
+    r.wiki.addTiddler({ title: WORKING_POINTER, text: PERSONAL } as never);
+    const seatless: Cap = async (access, bag) => (access === "read" || bag === PERSONAL ? { ok: true } : { ok: false, reason: "no-grant" });
+    expect(await r.del({ title: "Pie", mode: "kapae" }, seatless)).toMatchObject({ decision: "removed", tombstoned: ["Pie"], consequence: { acts: [{ act: "tombstone", bag: PERSONAL }] } });
+    expect([r.stands("Pie"), await r.layer(DAEMON, "Pie")]).toEqual([false, "shared"]);
   });
 
   test("a title in three layers: a plain delete takes the top copy and the next one shows, `reveal` says the same, `kapae` shades them all", async () => {
@@ -69,20 +77,29 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(await r.layer(DAEMON, "Solo"), "the replay takes nothing").toBe("written since");
   });
 
-  test("a kāpae that shades nothing leaves whole; over a layer nobody could read it asks the mode", async () => {
+  test("RED: a plain delete over a layer nobody could read takes my copy and says a lower one may show; a kāpae there asks the mode", async () => {
     const UNREAD = "lar:///ha.ka.ba/bags/corpus/unread";
     const seat = async (): Promise<void> => { await r.seat(DAEMON, { title: "Solo", text: "mine" }, { title: "Ghost", text: "gone" }); await r.composite.storeForBag(DAEMON)!.tombstone("Ghost", r.ORIGIN); await r.landed(); };
     for (const [stack, asks] of [[[DAEMON, UNREAD, CANON], true], [[UNREAD, DAEMON, CANON], false]] as const) {
       r = await rig({ shore: true });
       await seat();
       r.composite.markUnreached([...stack], [UNREAD]);
-      for (const title of ["Solo", "Ghost"]) expect(await r.del({ title }), `${title} ${asks}`).toMatchObject(asks ? NEEDS_MODE : { ...PLAIN, retracted: [title] });
+      expect(await r.del({ title: "Ghost" }), `a mark ${asks}`).toMatchObject(asks ? NEEDS_MODE : { ...PLAIN, retracted: ["Ghost"] });
       expect(await r.layer(DAEMON, "Ghost")).toBe(asks ? "(kapae)" : null);
+      const gone = await r.del({ title: "Solo" });
+      expect(gone, `a page ${asks}`).toMatchObject({ ...PLAIN, retracted: ["Solo"], tombstoned: [] });
+      expect(/a layer beneath stands unread here/.test(String(gone["note"]))).toBe(asks);
+      expect([r.stands("Solo"), await r.layer(DAEMON, "Solo")], "no mark rises").toEqual([false, null]);
+      // The same words again: nothing of the delete stands in their way.
+      await r.seat(DAEMON, { title: "Solo", text: "mine" });
+      expect([r.text("Solo"), await r.layer(DAEMON, "Solo")]).toEqual(["mine", "mine"]);
     }
     r = await rig({ shore: true });
     r.composite.addLayer({ bagId: UNREAD, store: Object.assign(new MemoryTiddlerStore(UNREAD), { unknown: () => true }), writable: false }, 1);
     await seat();
-    expect(await r.del({ title: "Solo" }), "a stand-in for an unread document").toMatchObject(NEEDS_MODE);
+    expect(await r.del({ title: "Solo", dry: "summary" })).toMatchObject({ note: expect.stringMatching(/unread/) });
+    expect(await r.del({ title: "Solo" }), "a stand-in for an unread document").toMatchObject({ ...PLAIN, retracted: ["Solo"], note: expect.stringMatching(/unread/) });
+    expect(await r.layer(DAEMON, "Solo")).toBe(null);
   });
 
   test("a session record in the temp slot leaves by the proof its write rode", async () => {

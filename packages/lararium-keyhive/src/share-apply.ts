@@ -349,14 +349,16 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     const maker = deps.faces.find((f) => f.handleIndex === owner)?.key ?? null;
     if (entry.kind === "wiki" && maker !== null && deps.faces.find((f) => f.handleIndex === grantee)?.group) await deps.ended?.(grantee, handedAs(entry, maker), maker);
   };
+  const lit = (index: number): boolean => Boolean(deps.faces.find((f) => f.handleIndex === index)?.group);
   let revoked = 0;
   const standingShares = new Set<ShareEntry>();
   for (const entry of unshared) {
     const bag = shareEntryBag(entry);
     if (isHouseCanonBag(bag)) {
       // Nothing delegated, so nothing gets revoked: the flags leave, each lit grantee's recipe entry goes as any handed entry
-      // does, and the working layer's seat (the write) leaves with the entry.
+      // does, and the working layer's seat (the write) leaves with the entry. A grantee standing shut keeps the entry standing, so its light ends it.
       for (const h of handOvers.filter((o) => o.bag === bag)) {
+        if (!lit(h.grantee)) { standingShares.add(entry); continue; }
         await deps.flag.clear(sharePendingTitle(h, deps.salt));
         try { await endFor(entry, h.owner, h.grantee); }
         catch (e) { standingShares.add(entry); deps.log?.(`[share-apply] ${faceWho(h.grantee)} keeps ${bag} for now: ${e instanceof Error ? e.message : String(e)}`); }
@@ -385,7 +387,8 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const recipe = houseRecipe(entry);
       const holder = recipe === null ? null : holderOf(entry, recipe);
       if (holder !== null) for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: holder, grantee: r.grantee, access }, deps.salt));
-      if (holder !== null && !stillNamed(entry, holder, r.grantee)) {
+      if (holder !== null && !stillNamed(entry, holder, r.grantee) && !lit(r.grantee)) stillGranted.push({ slug: r.slug, grantee: r.grantee });
+      else if (holder !== null && !stillNamed(entry, holder, r.grantee)) {
         try { await endFor(entry, holder, r.grantee); }
         catch (e) { stillGranted.push({ slug: r.slug, grantee: r.grantee }); deps.log?.(`[share-apply] ${faceWho(r.grantee)} keeps ${bag} for now: ${e instanceof Error ? e.message : String(e)}`); }
       }

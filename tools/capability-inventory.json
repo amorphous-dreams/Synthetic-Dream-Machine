@@ -39,7 +39,6 @@
   "callSites": [
     "packages/lararium-browser/src/browser-vessel-island-pool.ts: browserSpawnWorker",
     "packages/lararium-browser/src/browser-vessel-island-pool.ts: refuseBrowserDyadAsks",
-    "packages/lararium-browser/src/open-browser-daemon-vm.ts: browserSpawnWorker",
     "packages/lararium-browser/src/page-island.ts: refuseBrowserDyadAsks",
     "packages/lararium-browser/src/page-ward.ts: Worker",
     "packages/lararium-browser/src/worker-handle.ts: Worker",

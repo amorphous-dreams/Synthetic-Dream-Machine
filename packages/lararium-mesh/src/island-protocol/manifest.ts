@@ -137,8 +137,6 @@ export interface IslandMsg_Manifest {
     /** THIS VESSEL STANDS A WIKI'S OWN ISLAND, so a verb asked of a wiki at the door runs there. A locked vessel and a relay
      *  stand the herm's. */
     wikisAtHome?:          true;
-    /** THE VESSEL ANSWERS EACH WIKI'S BINDING and stands the worn face's seat, its lift and its watch: this island stands none of them. */
-    bindsAtVessel?:        true;
     /** THIS STAND OF THE VESSEL: a random id its open mints once, the same at every re-open of this island inside it. Two stands
      *  compare equal or not, and nothing reads an order from them. Absent: the lift carries and burns nothing. */
     stand?:                string;

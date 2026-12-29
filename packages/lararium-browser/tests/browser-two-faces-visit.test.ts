@@ -3,16 +3,16 @@
  * (kina: lar:///ha.ka.ba/kina/the-house-speaks-part-of-the-address, "No browser test lights two faces").
  *
  * The walk founds face A, then face B beside it, in one browser store (real IndexedDB, real WebCrypto, the real founding
- * ceremony). It boots the whole vessel wearing B, its daemon island a real worker over the tree's own genesis, and B writes one
- * meme/tiddler into its own daemon wiki. It boots again wearing A, lights B through `faceProviders.lit`, and asks the daemon's
- * verb door, as A's session, for B's meme/tiddler by address; then B locks and A asks again. Each face wears a pet name, and its
+ * ceremony). It boots the whole vessel wearing B, each wiki in a real worker over the tree's own genesis, and B writes one
+ * meme/tiddler into its own daemon wiki. It boots again wearing A, lights B through `faceProviders.lit`, and calls, as
+ * A's page does, for B's meme/tiddler by address; then B locks and A asks again. Each face wears a pet name, and its
  * label on this origin's shelf names its seat in an address.
  *
  *   V1  the get answers B's meme/tiddler by address
  *   V2  the documents A's vessel holds keep the same heads across the visit, and A's own wiki still misses the title: nothing copied
  *   V3  once B locks, the same get refuses by the lock's own name (`face-not-open`), where before it answered
  *   V4  the get answers B's meme/tiddler in a named wiki by address, through the vessel's map
- *   V5  no message the vessel posts to any worker carries either face's seed: each island learns public keys alone
+ *   V5  no message the vessel posts to any worker carries either face's seed: each wiki learns public keys alone
  *
  * Each case reads the one walk.
  *
@@ -20,8 +20,6 @@
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import { commands } from "vitest/browser";
-import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
-import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { openBrowserVessel, type BrowserVesselOptions, type BrowserVesselResult } from "../src/open-browser-vessel.js";
 import { keySightings, watchWorkerPosts } from "../../../tests/harness/key-sightings.js";
 import { browserFaceAtom, requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
@@ -56,15 +54,14 @@ function serveGenesis(): () => void {
 const halted = (extra: Partial<BrowserVesselOptions>): BrowserVesselOptions =>
   ({ onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); }, ...extra }) as BrowserVesselOptions;
 
-type Asked = { readonly out?: Record<string, unknown>; readonly reason?: string | null; readonly message?: string };
-interface Face { readonly key: string; readonly ordinal: number }
+type Asked = { readonly out?: Record<string, unknown>; readonly reason?: string | null; readonly message?: string | undefined };
+interface Face { readonly key: string; readonly ordinal: number; readonly group: string }
 
-/** One verb through the daemon's verb door, placed as a session wearing `face` places it. */
-const askAs = (v: BrowserVesselResult, face: Face, verb: string, args: Record<string, unknown>): Promise<Asked> => askIslandVerb({
-  answers: v.daemon.answers,
-  placeVerb: (o) => v.daemon.placeVerb({ ...o, origin: "channel", face: face.key, ordinal: face.ordinal }),
-  verb, args, requestedBy: face.key, requestId: newRequestId(),
-}).answer.then((out) => ({ out }), (e: { reason?: string | null; message?: string }) => ({ reason: e.reason ?? null, message: e.message ?? String(e) }));
+/** One call by the road a page's button takes: the face's own daemon wiki answers it, or hands it on. */
+const askAs = async (v: BrowserVesselResult, face: Face, verb: string, args: Record<string, unknown>): Promise<Asked> => {
+  const said = await v.surfaceOf(face.group)!.call("daemon", verb, args);
+  return said.status === "answered" ? { out: said.answer as Record<string, unknown> } : { reason: said.reason, message: said.detail };
+};
 const said = (r: Asked | undefined): string => !r ? "never asked" : r.out ? JSON.stringify(r.out).slice(0, 300) : `refused ${r.reason ?? "(no name)"}: ${r.message}`;
 /** Does the answer carry B's own text? */
 const carries = (r: Asked | undefined): boolean => JSON.stringify(r?.out ?? null).includes(TEXT);
@@ -72,7 +69,7 @@ const carries = (r: Asked | undefined): boolean => JSON.stringify(r?.out ?? null
 const misses = (r: Asked | undefined): boolean => r?.out !== undefined && r.out["tiddler"] === null && r.out["miss"] !== undefined;
 
 const walk: Record<string, Asked> = {};
-let sightings: { manifests: number; lights: number; paths: string[] } | null = null;
+let sightings: { posts: number; paths: string[] } | null = null;
 let heads: { held: number; moved: string[]; arrived: string[]; arrivedOfB: string[] } | null = null;
 
 beforeAll(async () => {
@@ -84,15 +81,14 @@ beforeAll(async () => {
   await expect(openBrowserVessel(halted({ idbName, foundFace: { beside: [a] }, faceCard: testCardAsk, faceName: "moth", askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
   const b = await foundedGroupOf(idbName);
   for (const group of [a, b]) await bindSyntheticFace(idbName, group);
-  const A: Face = { key: (await browserFaceAtom(idbName, a)).key, ordinal: 0 };
-  const B: Face = { key: (await browserFaceAtom(idbName, b)).key, ordinal: 1 };
+  const A: Face = { key: (await browserFaceAtom(idbName, a)).key, ordinal: 0, group: a };
+  const B: Face = { key: (await browserFaceAtom(idbName, b)).key, ordinal: 1, group: b };
   const petnames = await makeBrowserPersonaPetnameStore(idbName);
   await petnames.set(A.ordinal, "amber");
   await petnames.set(B.ordinal, "birch");
   const genesisSeed = JSON.parse(new TextDecoder().decode(await fromDisk("seed.json")));
   const boot = (face: string) => openBrowserVessel({
     idbName, face, wikiId: "lararium", genesisSeed, genesisCasBaseUrl: GENESIS_BASE, askWardRoute: fixtureWardDialog,
-    daemonWorkerUrl: new URL("./fixtures/two-faces-daemon.worker.ts", import.meta.url),
     workerScriptUrl: new URL("./fixtures/two-faces-wiki.worker.ts", import.meta.url),
   } as unknown as BrowserVesselOptions);
   const unserve = serveGenesis(), posts = watchWorkerPosts(Worker);
@@ -102,35 +98,34 @@ beforeAll(async () => {
     // B's own wear names its daemon slots, and B leaves one meme/tiddler in its own daemon wiki.
     const asB = await boot(b);
     try {
-      walk["bPut"] = await askAs(asB, B, "tiddler-put", { title: PATH, text: TEXT, recipe: "default" });
-      walk["bReads"] = await askAs(asB, B, "tiddler-get", { title: PATH, recipe: "default" });
-      walk["bPutNamed"] = await askAs(asB, B, "tiddler-put", { title: NAMED, text: TEXT });
+      walk["bPut"] = await askAs(asB, B, "put", { title: PATH, text: TEXT, create: "true" });
+      walk["bReads"] = await askAs(asB, B, "get", { title: PATH });
+      walk["bPutNamed"] = await askAs(asB, B, "put", { title: NAMED, text: TEXT, create: "true" });
       for (const id of Object.keys(asB.repo.handles)) bDocs.add(id);
     } finally { await asB.close(); }
 
     const v = await boot(a);
     try {
       walk["lit"] = { out: { lit: await v.faceProviders.lit(b), faces: [...v.litFaces()] } };
-      walk["aOwnBefore"] = await askAs(v, A, "tiddler-get", { title: PATH });
+      walk["aOwnBefore"] = await askAs(v, A, "get", { title: PATH });
       const read = (): Map<string, string> => new Map(Object.entries(v.repo.handles).map(([id, h]) => [id, JSON.stringify(h.heads() ?? null)]));
       const before = read();
-      walk["v1"] = await askAs(v, A, "tiddler-get", { title: ADDRESS });
-      walk["v4"] = await askAs(v, A, "tiddler-get", { title: NAMED_ADDRESS });
+      walk["v1"] = await askAs(v, A, "get", { title: ADDRESS });
+      walk["v4"] = await askAs(v, A, "get", { title: NAMED_ADDRESS });
       const after = read();
       const arrived = [...after.keys()].filter((id) => !before.has(id));
       // A blank document a visit reads past (B's catalog floor at its derived address) holds no record: nothing copied.
       const blank = (id: string): boolean => Object.keys((v.repo.handles[id as keyof typeof v.repo.handles]?.doc() as { tiddlers?: object } | undefined)?.tiddlers ?? {}).length === 0;
       heads = { held: before.size, moved: [...after].filter(([id, h]) => before.has(id) && before.get(id) !== h).map(([id]) => id), arrived, arrivedOfB: arrived.filter((id) => bDocs.has(id) || blank(id)) };
-      walk["aOwnAfter"] = await askAs(v, A, "tiddler-get", { title: PATH });
+      walk["aOwnAfter"] = await askAs(v, A, "get", { title: PATH });
       // B LOCKS: its custody key leaves, and the vessel drops its light as the keeper's close drops it.
       lockFaceCustody(idbName, b);
       await v.faceProviders.drop(b, "the face locked");
-      walk["v3"] = await askAs(v, A, "tiddler-get", { title: ADDRESS });
+      walk["v3"] = await askAs(v, A, "get", { title: ADDRESS });
 
     } finally { await v.close(); }
   } finally { unserve(); posts.stop(); }
-  sightings = { manifests: posts.sent.filter((m) => (m as { daemonAuth?: { atom?: { key?: string } } }).daemonAuth?.atom?.key !== undefined).length,
-    lights: posts.sent.filter((m) => (m as { type?: string }).type === "daemon:face-lit").length,
+  sightings = { posts: posts.sent.length,
     paths: [...new Set(seeds.flatMap((seed) => posts.sent.flatMap((m) => keySightings(m, seed))))] };
   for (const [what, r] of Object.entries(walk)) console.log(`[two-faces] ${what} → ${said(r)}`);
   console.log(`[two-faces] heads → ${JSON.stringify(heads)}`);
@@ -168,7 +163,7 @@ describe("two lit faces in one Chromium vessel: a visit by address", () => {
   });
 
   test("V5: no message to any worker carries a face's seed", () => {
-    expect([sightings?.manifests, sightings?.lights].every((n) => (n ?? 0) > 0), "the worn face's manifest and B's light both crossed").toBe(true);
+    expect(sightings?.posts ?? 0, "the vessel spoke to its workers, so there was something to read").toBeGreaterThan(0);
     expect(sightings?.paths, "each seed stays with the vessel").toEqual([]);
   });
 });

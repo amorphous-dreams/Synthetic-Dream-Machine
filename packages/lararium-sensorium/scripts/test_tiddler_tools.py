@@ -43,7 +43,6 @@ class _FakeDaemon:
         self.answers: list = []
         self.output = None
         self.error: "dict | None" = None
-        self.rest: "dict | None" = None
         self._srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._srv.bind(path)
         open(path[: -len(".sock")] + ".standing", "w").close()  # a vessel that serves publishes its standing
@@ -70,8 +69,7 @@ class _FakeDaemon:
                 elif self.error is not None:
                     receipt = {"status": "error", "requestId": "r1", **self.error}
                 else:
-                    receipt = {"status": "ok", "requestId": "r1", "results": {"summary": {"ok": True, "output": self.output}},
-                               **({"rest": self.rest} if self.rest is not None else {})}
+                    receipt = {"status": "ok", "requestId": "r1", "results": {"summary": {"ok": True, "output": self.output}}}
                 conn.sendall((json.dumps(receipt) + "\n").encode())
 
     def close(self) -> None:
@@ -188,32 +186,29 @@ def test_the_engine_acts_keep_their_own_guards_before_the_wire(daemon):
     assert daemon.lines == []
 
 
-_OWED = {"band": "owed", "documents": [{"documentId": "2hUgpNYoRGAkCcCXTgZGecaQBXsp", "refusal": "save-unsealed",
-                                         "error": "record-refused", "cause": "signer-refused"}]}
+_OWED = {"rested": False, "restCode": "refused", "restWhy": "the disk took no word"}
 
 
-def test_a_write_the_vessel_answers_owed_raises_owed_with_the_band_never_ok(daemon):
-    """NO SILENT LOSS (research/signer-refused): the vessel stamps `rest: {band: owed}` on a write whose save waits
-    unsealed; every seat tool rides the one call wire, so each raises `owed` naming the document and the band, never ok."""
+def test_a_write_the_vessel_answers_owed_raises_owed_with_its_reason_never_ok(daemon):
+    """NO SILENT LOSS (research/signer-refused): a write whose words rest nowhere answers `rested: false`; every
+    seat tool rides the one call wire, so each raises `owed` naming why, never ok."""
     t = _tools()
-    daemon.rest = _OWED
-    daemon.output = {"recipe": "lararium", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
-    with pytest.raises(uds.LaresVerbError, match=r"^owed: .*2hUgpNYoRGAk.*save-unsealed") as put:
+    daemon.output = {"recipe": "lararium", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"], **_OWED}
+    with pytest.raises(uds.LaresVerbError, match=r"^owed: .*the disk took no word") as put:
         t["put"](title="lar://lararium/#T", text="x")
     assert put.value.refusal == "owed"
-    assert '"band":"owed"' in str(put.value) and '"decision":"put"' in str(put.value)
-    daemon.output = {"recipe": "lararium", "title": "T", "decision": "removed", "tombstoned": ["T"]}
+    assert '"decision":"put"' in str(put.value)
+    daemon.output = {"recipe": "lararium", "title": "T", "decision": "removed", "tombstoned": ["T"], **_OWED}
     with pytest.raises(uds.LaresVerbError, match=r"^owed: ") as deleted:
         t["delete"](title="lar://lararium/#T")
     assert deleted.value.refusal == "owed"
-    daemon.rest = None
     daemon.output = {"recipe": "lararium", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
     assert t["put"](title="lar://lararium/#T", text="x")["decision"] == "put"
 
 
 def test_an_act_the_vessel_answers_owed_raises_owed_at_the_session_door(monkeypatch, tmp_path_factory):
-    """An act answers staged: true over a held save; the seat stamps `rest` on the act's answer, and
-    `uds.session_act` (every session act rides it) raises `owed` naming the band, never the bare entry."""
+    """An act answers staged: true over a held save; the act's answer says so, and
+    `uds.session_act` (every session act rides it) raises `owed` naming why, never the bare entry."""
     d = tmp_path_factory.mktemp("uds-act")
     path = os.path.join(d, "daemon.sock")
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -237,7 +232,7 @@ def test_an_act_the_vessel_answers_owed_raises_owed_at_the_session_door(monkeypa
                         reply = {"kind": "session:opened", "requestId": frame["requestId"], "ownerEpoch": "e", "sessionId": "s", "generation": 0, "faceRef": "f"}
                     elif frame.get("op") == "session:act":
                         reply = {"kind": "session:act-result", "requestId": frame["requestId"], "answer": {
-                            "status": "done", "output": {"title": "memo", "staged": True}, "rest": _OWED}}
+                            "status": "done", "output": {"title": "memo", "staged": True, **_OWED}}}
                     else:
                         return
                     conn.sendall((json.dumps(reply) + "\n").encode())
@@ -246,7 +241,7 @@ def test_an_act_the_vessel_answers_owed_raises_owed_at_the_session_door(monkeypa
     monkeypatch.setattr(uds, "socket_path", lambda: path)
     monkeypatch.setattr(uds, "resolve_face", lambda face, timeout=30.0: 1)
     try:
-        with pytest.raises(uds.LaresVerbError, match=r"^owed: the promote-prepare landed .*2hUgpNYoRGAk") as staged:
+        with pytest.raises(uds.LaresVerbError, match=r"^owed: the promote-prepare stands .*the disk took no word") as staged:
             uds.session_act("promote-prepare", {"wiki": "daemon", "titles": ["memo"]})
         assert staged.value.refusal == "owed"
         assert '"staged":true' in str(staged.value)

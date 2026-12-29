@@ -17,11 +17,19 @@
  */
 import { preparePlaceFace } from "@lararium/mesh/session-face";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
-import { type BookedSessionSigner } from "@lararium/mesh/session-sign-book";
 import { loadBrowserPlaceKel } from "./browser-vessel-identity.js";
 import { actSignerOf } from "@lararium/mesh/named-act";
 import { browserFaceKeeping } from "./browser-face-keeper.js";
-import type { BrowserUnlockedSession } from "./browser-island-caps.js";
+import type { BookedSessionSigner } from "@lararium/mesh/session-sign-book";
+import type { SessionOwnChain } from "@lararium/mesh/island-protocol";
+
+/** The unlocked session a lift stands on: its signer, and the vessel's own chain at the session's anchor. A joined face's
+ *  presentation meets the face at a Nexus (`scope`); a self-founded face meets it at this browser's own place (`place`, the
+ *  face's atom at the place KEL the founding armed). */
+export interface BrowserUnlockedSession {
+  readonly signer: BookedSessionSigner;
+  readonly chain: SessionOwnChain;
+}
 
 /** What decides whether a browser's worn face lifts at its own place. */
 export interface PlaceLiftReading {

@@ -5,20 +5,18 @@
  * keeps its circles here. It reads documents, catalogs and hives through `face-bindings`, and holds no engine: a circle's answer
  * names its members, and whoever holds an engine paints them.
  *
- * ONE STAND PER VESSEL. On a node the daemon island stands it on its own table. In a browser the vessel worker stands it, and the
- * daemon island keeps each name on its table and hands the run on (`forwardHouseVerbs`).
+ * ONE STAND PER VESSEL. On a node the daemon island stands it on its own table. In a browser the vessel worker stands it.
  *
- * THE DAEMON ISLAND ADMITS EVERY ASK. The vessel's own table checks nothing: main trusts the road from the island, whose fence, hand
- * codes and verifier stand in front. So each name in `HOUSE_VERBS` stands on the island's table too, and what crosses is the presenter
- * that island settled, by which `callingFace` reads the face that asks.
+ * WHOEVER STANDS IT ADMITS EVERY ASK FIRST: this table checks nothing, so the fence, the hand codes and the verifier stand in front
+ * (a node's daemon island, a browser's call road), and `callingFace` reads the face that asks off the presenter they settled.
  *
  * Meme: lar:///ha.ka.ba/lararium/keyhive/house-verbs
  */
 import {
-  VERB_SURFACE, admitCensus, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor, makeCircleReactors,
+  VERB_SURFACE, joinCanonChains, makeAddBagReactor, makeBagCensusReactor, makeCabalRealmReactors, makeCatalogAccessor, makeCircleReactors,
   makeInitWikiReactor, makeListWikisReactor, makeRemoveBagReactor, makeRestampBagTierReactor, makeRetireWikiReactor, makeRotateRecipeReactor,
   makeShareListReactor, makeShareSetReactor, findOrThrow, readShareEntries, vesselStateOf,
-  type HouseAsk, type IslandContext, type VerbContext, type VerbReactor, type VerbSpec, type VerbTable,
+  type IslandContext, type VerbContext, type VerbReactor, type VerbSpec, type VerbTable,
 } from "@lararium/tw5";
 import { DAEMON_WIKI_SLUG, hatWikiId, wikiBagUri, wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
 import { WorkingLayerRefusal, requireWorkingLayerShareable } from "@lararium/mesh/working-layer";
@@ -97,6 +95,10 @@ export const wikiIdAt = (auth: DaemonAuth, asker: DaemonAuth | JoinedFaceAuth | 
 
 /** What the island that holds the engines does once a verb of the house answered. */
 export type AnsweredHouse = (verb: HouseVerb, answer: Readonly<Record<string, unknown>>, context: VerbContext) => Promise<void>;
+
+/** Did this answer move a seat a named wiki's engine stands on? A listing, and an ask that met its wish already standing, moved none. */
+export const movesASeat = (verb: string, answer: Readonly<Record<string, unknown>>): boolean => verb === "share-apply"
+  || (verb === "leave-wiki" && (answer["status"] === "left" || answer["status"] === "back")) || (verb === "retire-wiki" && answer["status"] === "retired");
 
 /** What the verbs ask of the place that stands them. */
 export interface HouseVerbPorts {
@@ -495,22 +497,4 @@ export function standHouseVerbs(registry: VerbTable, ports: HouseVerbPorts): voi
     }));
     return { ok: true, ...applied, waiting: [...applied.waiting], ...(applied.standing ? { standing: [...applied.standing] } : {}), workingLayers: applied.workingLayers.map((w) => ({ ...w, removed: [...w.removed] })) };
   });
-}
-
-/**
- * THE NAMES ON A DAEMON ISLAND WHOSE VESSEL STANDS THE VERBS: each ask meets this table's hand codes, fence and face hold as it did
- * when the verb ran here, then `house` hands it on under the presenter this island settled.
- */
-export function forwardHouseVerbs(registry: VerbTable, at: { readonly house: HouseAsk; readonly facesSettled: () => Promise<void>; readonly answered: AnsweredHouse }): void {
-  for (const verb of Object.keys(HOUSE_VERBS) as HouseVerb[]) {
-    registry.register(verb, async (args, context) => {
-      // The one cap a verb here asks of a named bag: this island's verifier answers it, since the vessel's table asks nobody.
-      if (verb === "bag-census") await admitCensus(args, context);
-      // A share counts the lit faces, so it waits for the ones still lighting here.
-      if (verb === "share-apply") await at.facesSettled();
-      const answer = await at.house(verb, args, context);
-      await at.answered(verb, answer, context);
-      return answer;
-    }, HOUSE_VERBS[verb]);
-  }
 }

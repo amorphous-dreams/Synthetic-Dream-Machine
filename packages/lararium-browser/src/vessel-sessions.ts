@@ -41,7 +41,7 @@
  * (`browser-face-custody.ts`): every ask the house raises names the face it speaks for (null names this browser itself, the
  * floor's place custody), a face with no tree refuses `no-custody-slot` until a secret's mint binds one (`bind-first`, naming
  * the face), and the face's FCK seats on this thread. The face's first admitted session lights its Keyhive provider through
- * the provider door (`daemon:face-lit` at the daemon, K19), and its last admitted session drops it (`daemon:face-drop`) and
+ * the provider door (K19), and its last admitted session drops it and
  * overwrites that face's key alone, with no clock and no recompose; the vessel comes down only when the last session of
  * every face closes. A session reads only its own face's body (`body`; a port the house never minted refuses
  * `unknown-session`, one it never admitted `session-unadmitted`). A request books the face it acts as, by its id

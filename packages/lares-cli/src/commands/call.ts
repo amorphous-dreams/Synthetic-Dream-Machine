@@ -349,12 +349,13 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
   let keep: string | null = "the send ended with no answer";
   let told = false;
   let landed = false;
+  let ran = false;
   try {
     return await cmdCallLive(given, sources, {
       plan: rested.plan, requestId: entry.requestId,
       heard: (answer) => {
         told = true;
-        if (!answer.ok && answer.owed !== undefined) { keep = answer.message; return; }
+        if (!answer.ok && answer.owed !== undefined) { keep = answer.message; ran = true; return; }
         // A refusal reaches this caller, who holds the words, save where the house judged nothing; an answer is read by its own decision.
         const read = callPourAnswer(answer.ok ? { ok: true, output: answer.output } : { ok: false, error: answer.message, named: answer.named }, head);
         keep = read.state === "owed" || read.state === "waiting" ? read.message : null;
@@ -366,7 +367,7 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
     if (!told) { keep = error instanceof Error ? error.message : String(error); if (!houseStandsSilent(error)) kept(keep); }
     throw error;
   } finally {
-    settle(entry.id, keep !== null ? { keep } : landed ? "landed" : "burn");
+    settle(entry.id, keep !== null ? { keep, ran } : landed ? "landed" : "burn");
     if (told && keep !== null) kept(keep);
   }
 }
@@ -788,7 +789,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
         else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store; no file: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
         else console.log("  rested in the store (no disk projector answered for a file)");
       }
-      if ((decision === "put" || decision === "draft") && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
+      if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
       const crossed = wordsOf(receipt["covered"]);

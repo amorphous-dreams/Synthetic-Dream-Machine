@@ -115,7 +115,10 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   const unbridge = bridgeWikiToAdaptor(tw5, adaptor);
   let closed: Promise<void> | null = null;
   const close = (): Promise<void> => (closed ??= (async () => {
-    try { await adaptor.stop(); } finally { receipt?.close(); unbridge(); tw5.dispose(); }
+    try {
+      const unsaved = await adaptor.stop();
+      if (unsaved.length > 0) console.warn(`[engine] ${source.recipe.wikiSlug}: closes with words its store has not taken: ${unsaved.map((title) => JSON.stringify(title)).join(", ")}`);
+    } finally { receipt?.close(); unbridge(); tw5.dispose(); }
   })());
   try { await seedDrained(tw5); }
   catch (error) { await close().catch(() => {}); throw error; }

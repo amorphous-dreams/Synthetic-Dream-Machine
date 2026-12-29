@@ -61,6 +61,7 @@ import {
   mkDaemonFloorAnswer,
 } from "@lararium/mesh/island-protocol";
 import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
+import { owedTitles } from "@lararium/mesh/automerge-repo";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader, type CidReader } from "@lararium/mesh/floor-manifest";
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
@@ -760,7 +761,9 @@ export function runSovereignKernel(
       const refused: string[] = [];
       if (receipt) await Promise.all([..._handles.keys()].map((slot) => receipt.ack([slot]).catch((error: unknown) => {
         console.warn(`[sovereign-kernel] the last words of ${slot} did not rest: ${String(error)}`);
-        refused.push(`the last heads of ${slot}`);
+        // A verb's direct edit rides no owed title, so the Repo names the words it still holds alone.
+        const handle = _handles.get(slot), titles = _repo && handle ? owedTitles(_repo, handle.documentId) : [];
+        refused.push(...(titles.length > 0 ? titles : [`the last heads of ${slot}`]));
       })));
       if (receipt) unsaved = [...new Set([...unsaved, ...receipt.unrested(), ...refused])];
     } finally {

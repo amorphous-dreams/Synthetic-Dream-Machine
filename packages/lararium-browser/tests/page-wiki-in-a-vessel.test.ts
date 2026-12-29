@@ -95,7 +95,6 @@ beforeAll(async () => {
   const genesisSeed = JSON.parse(new TextDecoder().decode(await fromDisk("seed.json")));
   const boot = (face: string) => openBrowserVessel({
     idbName, face, wikiId: "lararium", genesisSeed, genesisCasBaseUrl: GENESIS_BASE, askWardRoute: fixtureWardDialog, onPortMessage: hear,
-    daemonWorkerUrl: new URL("./fixtures/two-faces-daemon.worker.ts", import.meta.url),
     workerScriptUrl: new URL("./fixtures/two-faces-wiki.worker.ts", import.meta.url),
   } as unknown as BrowserVesselOptions);
   const unserve = serveGenesis();

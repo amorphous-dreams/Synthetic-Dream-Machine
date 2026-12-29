@@ -2,10 +2,13 @@
 import { afterEach, expect, test } from "vitest";
 import { automergeSave } from "@lararium/mesh/automerge";
 import { addressOfDocument, openRepo, parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
-import { privateDocUrl } from "@lararium/mesh/layer-address";
+import { layerDocUrl, privateDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
+import type { PieceLink } from "@lararium/mesh/piece-trade";
 import { readAtRest } from "@lararium/mesh/rest-read";
 import { pinnedDoc } from "@lararium/mesh/pinned-doc";
 import { homesBackend } from "../src/homes-backend.js";
+import { faceBindings, type BindingContext, type FaceBindingPorts } from "../src/face-bindings.js";
+import type { HiveDoor } from "../src/hive-port.js";
 import { standVesselHives, type HiveRests, type HomeLit, type LitHome, type VesselHives } from "../src/vessel-hives.js";
 
 type Note = Record<string, string>;
@@ -57,4 +60,32 @@ test("RED: a word one lit face writes into a shared document reads back at the o
     expect(await again.read(docId), `${face[0]} stands alone and reads both words`).toMatchObject(both);
     await rest(again);
   }
+});
+
+test("RED: a layer its own face shared outward answers for that face first on a second device where the guest sits and its owner stands lit beside it", async () => {
+  // The owner's other device wrote the layer and seated the guest on its lock.
+  const secret = new Uint8Array(32).fill(0x7a), url = layerDocUrl(wikiAddressKey(secret, "notes"), "working"), docId = parseAutomergeUrl(url as never).documentId, at = addressOfDocument(docId);
+  const desk = await stand(resting(0x71).lit()), there = await desk.light("steward", resting(0x72).lit());
+  await desk.begins(docId, "steward");
+  const wrote = openRepo({ backend: desk.backend }); await wrote.import<Note>(automergeSave(pinnedDoc<Note>({ bread: "the steward's" })), { docId }); await wrote.flush();
+  const laptop = await stand(resting(0x73).lit()), guest = await laptop.light("engineer", resting(0x74).lit()), own = await laptop.light("steward", resting(0x75).lit()), [lock] = await there.backend.locks(at);
+  for (const home of [guest, own]) {
+    await there.hive.meet(await home.hive.card()); await home.hive.meet(await there.hive.card());
+    await there.hive.seat(lock!, home.hive.id, "edit");
+    const over = (to: LitHome, back: () => PieceLink): PieceLink => ({ peer: to.hive.id, send: (message) => { void to.backend.trade.hear(back(), message.slice()); } });
+    const out: PieceLink = over(home, () => back), back: PieceLink = over(there, () => out);
+    await Promise.all([there.backend.link(out), home.backend.link(back)]);
+  }
+  await own.backend.handed(at, [lock!]);   // the owner's home vouches for its own lock; the guest took no share under that name
+  await expect.poll(async () => [await guest.backend.holds(at), await own.backend.holds(at)]).toEqual([true, true]);
+
+  const repo = openRepo({ backend: laptop.backend });
+  const bindings = faceBindings({
+    auth: { atom: { key: "engineer" }, faceAddressSecret: "11".repeat(32) }, siblings: () => new Map(), onStop: () => {}, owns: () => {},
+    hiveDoor: async (key: string) => ({ holds: (id: string) => laptop.face(key)!.backend.holds(addressOfDocument(id)), begins: (id: string) => laptop.begins(id, key) }) as unknown as HiveDoor,
+  } as unknown as FaceBindingPorts);
+  const layer = await bindings.layerOfFace({ repo } as unknown as BindingContext, { key: "steward", secret: "7a".repeat(32), catalogUrl: null })("notes");
+  expect(layer).toMatchObject({ url, owner: null });
+  await expect.poll(async () => (await repo.find<Note>(url as never).catch(() => null))?.doc()?.["bread"] ?? null).toBe("the steward's");
+  await repo.shutdown(); await wrote.shutdown();
 });

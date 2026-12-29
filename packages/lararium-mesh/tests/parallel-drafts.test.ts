@@ -13,7 +13,7 @@ import type { DocHandle } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
-import { draftsOffLive, type ParallelDraftsChange, type RestsBeneath } from "../src/parallel-drafts.js";
+import { draftsOffLive, untouchedRescue, type ParallelDraftsChange, type RestsBeneath } from "../src/parallel-drafts.js";
 import { save as automergeSave } from "@automerge/automerge";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
@@ -305,6 +305,33 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     await a.put(rec("from Alice", "Alice"), origin);
     await del(b, hb); ha.merge(hb);
     expect(texts(opened(ha))).toEqual(["from Alice"]);
+  });
+
+  test("RED: an edit that reaches a device after its own delete stands there as a draft too, the one the editor's device makes", async () => {
+    const { a, b, ha, hb } = await twoPeers();
+    await a.put(rec("base", "Root"), origin); hb.merge(ha);
+    const heard = { a: [] as LarTiddlerRecord[], b: [] as LarTiddlerRecord[] };
+    a.onParallelDrafts((change) => { heard.a.push(...draftsOffLive(change.drafts)); });
+    b.onParallelDrafts((change) => { heard.b.push(...draftsOffLive(change.drafts)); });
+    await a.put(rec("from Alice", "Alice"), origin);
+    await del(b, hb);
+    hb.merge(ha); ha.merge(hb);
+    expect(texts(heard.a), "the editor's device").toEqual(["from Alice"]);
+    expect(heard.b, "the deleter's device").toEqual(heard.a);
+  });
+
+  test("a later piece of that edit names each shorter reading it stands over, and a hand's own words in the draft count as touched", async () => {
+    const { a, b, ha, hb } = await twoPeers();
+    await a.put(rec("base", "Root"), origin); hb.merge(ha);
+    const heard: Array<{ draft: LarTiddlerRecord; earlier: readonly string[] }> = [];
+    b.onParallelDrafts((change) => { heard.push({ draft: change.drafts[0]!, earlier: change.earlier!() }); });
+    await del(b, hb);
+    for (const text of ["from", "from Alice", "from Alice, whole"]) { await a.put(rec(text, "Alice"), origin); hb.merge(ha); }
+    expect(texts(heard.map(({ draft }) => draft))).toEqual(["from", "from Alice", "from Alice, whole"]);
+    const words = heard.map(({ draft }) => draft.tiddler["lar-conflict-words"]);
+    expect(heard.map(({ earlier }) => [...earlier].sort())).toEqual([[], [words[0]], [words[0], words[1]].sort()]);
+    const { tiddler } = heard[0]!.draft;
+    expect([untouchedRescue(tiddler), untouchedRescue({ ...tiddler, text: "written on" })]).toEqual([true, false]);
   });
 
   test("a second delete that arrives later finds the same draft", async () => {

@@ -187,7 +187,7 @@ export {
 } from "./vessel-residency-wiring.js";
 export type {
   HatIslands, WornWikis, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
-  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, PlaceInHerm,
+  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, WiredDaemon, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";
@@ -269,7 +269,7 @@ export {
   CORE_CAP,
 } from "./core-caps.js";
 export type {
-  VesselOrchestration, VesselCoreResult, VesselDaemonVm, VesselWikiSlot,
+  VesselOrchestration, VesselCoreResult, VesselDaemonSeat, VesselDaemonVm, VesselWikiSlot,
   WikiSlotComponent, DaemonCapDeps,
 } from "./core-caps.js";
 export { openDaemonVmCore } from "./daemon-vm-core.js";

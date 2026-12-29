@@ -161,8 +161,8 @@ describe("slice 5b: one composer, the same probes", () => {
     await lb.dispose();
   });
 
-  test("P4 RED: both vessel shores compose through the one floor and lift stacks", () => {
-    const shores = ["../../lararium-node/src/open-node-vessel.ts", "../../lararium-browser/src/open-browser-vessel.ts"]
+  test("P4 RED: the vessel that runs a daemon island composes through the one floor and lift stacks", () => {
+    const shores = ["../../lararium-node/src/open-node-vessel.ts"]
       .map((rel) => ({ rel, src: readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8") }));
     for (const { rel, src } of shores) {
       // The control half: each shore still hands its daemon island a record, so an absence below reads the cure.

@@ -1,17 +1,13 @@
 /**
  * vessel-waits — the roads the vessel worker seats on its one wait board (`@lararium/mesh/nalu` waits.ts). Each road reads one
  * kind of standing wait the person may end and keeps that kind's own end behind the board's door: a teardown step ends as one
- * that would not come down (the store lock stays held), the daemon island disposes (a standing teardown answers unacked, a
- * late answer lands nowhere), a seat grant answers `seat-grant-abandoned`, a hung dial cancels and dials once. The wiki islands' road stands in the pool itself
+ * that would not come down (the store lock stays held), a seat grant answers `seat-grant-abandoned`, a hung dial cancels and dials once. The wiki islands' road stands in the pool itself
  * (`waitRoad`). The console's `vessel end <wait>` and the glass's waits list read the same board.
  */
 import type { EndableWait } from "@lararium/mesh/nalu";
 
 /** The step a teardown waits on, with its blocker and its end, as `guarded-boot` hands it. */
 export interface TeardownWait { readonly what: string; readonly waitsOn: string | null; readonly end: () => void }
-
-/** The daemon island as the boot hands it: what it stands waiting on, and its hard stop. */
-export interface DaemonIslandWaits { waits(): string | null; dispose(why?: string): void }
 
 /** THE TEARDOWN'S ROAD: the one step a failed boot's (or a closing vessel's) teardown waits on stands as `teardown`. */
 export function teardownRoad(read: () => TeardownWait | null): () => EndableWait[] {
@@ -23,22 +19,6 @@ export function teardownRoad(read: () => TeardownWait | null): () => EndableWait
       blocker: wait.waitsOn,
       ends: "the step reads as one that would not come down: the store stays locked and the boot refuses by name; reload the page to stand again",
       end: () => { wait.end(); return { step: wait.what }; },
-    }] : [];
-  };
-}
-
-/** THE DAEMON ISLAND'S ROAD: while it waits on its wake, an ask or its teardown, it stands as `island`. */
-export function daemonIslandRoad(read: () => DaemonIslandWaits | null): () => EndableWait[] {
-  return () => {
-    const island = read();
-    const waitsOn = island?.waits() ?? null;
-    return island && waitsOn ? [{
-      wait: "island",
-      // the daemon names its own waits whole ("the island's wake (its ea)", "2 asks of the island (…)")
-      waitsOn,
-      blocker: null,
-      ends: "every wait ends by name, owed writes rest unsaved (never flushed); reload the page to stand again",
-      end: (why: string) => { island.dispose(why); return { disposed: "daemon island" }; },
     }] : [];
   };
 }
