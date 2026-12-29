@@ -8,7 +8,7 @@ import { personaScopeTag, personaSelvesBagIdFor } from "./persona-scope.js";
 import { privateDocUrl } from "./layer-address.js";
 import { documentIdOfUrl } from "./document-id.js";
 import type { LarDoc } from "./base-doc.js";
-import { personaSelfTiddlerUri } from "./lar-uris.js";
+import { PERSONA_SELF_TITLE } from "./lar-uris.js";
 import { ownEntry, plainField } from "./stored-value.js";
 
 /**
@@ -42,9 +42,9 @@ export function selvesRecordOf(personaGroupId: string): SelvesRecordRef {
   };
 }
 
-/** The pet name a face's record holds for the face at `handleIndex`; null where it holds none. */
-export function petnameInSelves(record: LarDoc | null, handleIndex: number): string | null {
-  const held = plainField(ownEntry(record?.tiddlers, personaSelfTiddlerUri(handleIndex)), "petname");
+/** The pet name a face's own record holds, whichever number a device counts the face by; null where it holds none. */
+export function petnameInSelves(record: LarDoc | null): string | null {
+  const held = plainField(ownEntry(record?.tiddlers, PERSONA_SELF_TITLE), "petname");
   return typeof held === "string" && held.trim() !== "" ? held.trim() : null;
 }
 

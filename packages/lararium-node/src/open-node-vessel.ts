@@ -274,7 +274,7 @@ import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
 import { petnameInSelves, selvesRecordOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, } from "./vessel-private.js";
 import { makeAntigenRingHolder } from "./antigen-ring.js";
-import { makePersonaKelRingHolder, carryPersonaKelUpTheGradient } from "./persona-kel-ring.js";
+import { makePersonaKelRingHolder, carryPersonaKelUpTheGradient, personaKelIslandOf } from "./persona-kel-ring.js";
 import { vesselDyads, verifiedFleetOfGroup } from "@lararium/mesh/dyad";
 import { type LarDid } from "@lararium/mesh/lar-did";
 import {
@@ -1217,7 +1217,7 @@ async function prepareNodeBootOn(
   let pourOutcome: () => Promise<PourOutcome> = async () => ({ leaves: [] });
   /** The pet name this device's sealed record gives a face, else the one the face's own selves record brought from another device. */
   const petnameOf = async (handleIndex: number, group: string | null): Promise<string | null> =>
-    await (await makeNodePersonaPetnameStore()).get(handleIndex) ?? (group === null ? null : petnameInSelves(await docAtRest(repo, selvesRecordOf(group).url), handleIndex));
+    await (await makeNodePersonaPetnameStore()).get(handleIndex) ?? (group === null ? null : petnameInSelves(await docAtRest(repo, selvesRecordOf(group).url)));
   /** The folder a face's pet name makes under `faces/`, or null (named in the log) where it makes none. The label names the pet
    *  name where the sealed entry reads none (a locked key); the segment rule reads the other faces' names off the label shelf. */
   const faceSegmentOf = async (relation: string, handleIndex: number, group: string | null): Promise<string | null> => {
@@ -1563,9 +1563,10 @@ async function prepareNodeBootOn(
   });
   const nexusStanding = nexusIdentity(nexusStandsAt);
   const nexusPubkey   = nexusScopeOrThrow(nexusStanding);
-  // A Nexus this vessel stands alone under reads as its own key. A face that dials never names it (`board-link`).
+  // A Nexus this vessel stands alone under reads as its own key, or as a charter it founded. A face that dials another Nexus never names
+  // either (`board-link`): the far end would learn where this device's other faces live.
   let dialledNexus: string | null = null;
-  boardsOfLink = (_group, end) => faceLinkBoards([...new Set([...(end === "answerer" || nexusPubkey !== vesselIdentity.verifyingKey ? [nexusPubkey] : []), ...(end === "caller" && dialledNexus ? [dialledNexus] : [])])]);
+  boardsOfLink = (_group, end) => faceLinkBoards([...new Set([...(end === "answerer" || (nexusPubkey !== vesselIdentity.verifyingKey && nexusStanding.kind !== "charter") ? [nexusPubkey] : []), ...(end === "caller" && dialledNexus ? [dialledNexus] : [])])]);
   console.log(`[nexus] island ${nexusPubkey.slice(0, 18)}… (${nexusStanding.kind}${nexusStanding.shared ? ", shared" : ""}) — ${nexusStanding.reading}`);
 
   const antigenHolder = makeAntigenRingHolder({
@@ -3230,6 +3231,7 @@ async function prepareNodeBootOn(
     // (never a global lookup; a not-yet-synced replica denies).
     const personaKelPrefix = bootMount?.personaKelPrefix ?? undefined;
     let personaKelChain: ReturnType<ReturnType<typeof makePersonaKelRingHolder>["chainForPrefix"]> = null;
+    let personaKelIsland = nexusPubkey;
     // THE PLANES A BOOT MAY REGISTER: only a plane a face proof vouched for (`provenPlanes`, declared with the boot's state above).
     let wornFaceProved = false;
     let wornFaceProjection: Parameters<typeof provenPlaneUrls>[0] | null = null;
@@ -3247,7 +3249,8 @@ async function prepareNodeBootOn(
         repo, nexusPubkey, prefix: personaKelPrefix,
         priorIslands: nexusIslandsBelow(nexusStandsAt),
       });
-      const kelHolder = makePersonaKelRingHolder({ repo, nexusPubkey });
+      personaKelIsland = await personaKelIslandOf(repo, personaKelPrefix, deviceEdge?.hearthTrueName, nexusPubkey);
+      const kelHolder = makePersonaKelRingHolder({ repo, nexusPubkey: personaKelIsland });
       kelHolders.push(kelHolder);
       await kelHolder.ready;
       personaKelChain = kelHolder.chainForPrefix(personaKelPrefix);
@@ -3280,7 +3283,7 @@ async function prepareNodeBootOn(
           if (pinned !== faceAnchor) { await keepFaceAnchorOfGroup(pinned); dress({ anchor: pinned }); }
         }
         dressDocs({ board: adoptedPromoteUrl(adoptPromotePlane(proof.projection, personaGroupId)) });
-        const promoteFace = liveFace({ group: personaGroupId, prefix: personaKelPrefix, bootChain: personaKelChain, anchor: faceAnchor, board: repo.find(personaKelBoardDocUrl(nexusPubkey)) });
+        const promoteFace = liveFace({ group: personaGroupId, prefix: personaKelPrefix, bootChain: personaKelChain, anchor: faceAnchor, board: repo.find(personaKelBoardDocUrl(personaKelIsland)) });
         const devices = new Set(proof.projection.devices);
         const promoteHolder = hatAtom.key, promoteAtom = hatAtom;
         rebuildPromoteWiring = () => {
@@ -3663,6 +3666,11 @@ async function prepareNodeBootOn(
       if (!plane || !intents) { console.log(`[lit-set] ${group.slice(0, 8)}…'s planes mount nothing: no proof of its pair stands`); return null; }
       return { persona: plane.url, intents };
     };
+    /** A face's key log, off the board of the Nexus its signed edge binds, or this vessel's own. */
+    async function kelBoardOf(prefix: string, hearth: string | undefined) { return personaKelBoardDocUrl(await personaKelIslandOf(repo, prefix, hearth, nexusPubkey)); }
+    async function kelChainOf(prefix: string, hearth: string | undefined) {
+      return personaKelChainForPrefix((await materializeSharedLarDoc(repo, await kelBoardOf(prefix, hearth), "board:persona-kel")).doc(), prefix);
+    }
     async function proofOfOtherFace(plane: (typeof bootstrap.personaPlanes)[number]) {
       try {
         // THE BOOTSTRAP NAMES EVERY FACE; THE VESSEL SERVES ITS LIT SET. A face outside what this vessel serves proves nothing here,
@@ -3670,8 +3678,7 @@ async function prepareNodeBootOn(
         if (!await servesFaceOfGroup(plane.personaGroupId)) return null;
         const other = await loadFaceAnchorOfGroup(plane.personaGroupId);
         if (!other) return null;
-        const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(nexusPubkey), "board:persona-kel");
-        const chain = personaKelChainForPrefix(board.doc(), other.personaKelPrefix);
+        const chain = await kelChainOf(other.personaKelPrefix, (await loadAnchorsOfGroup(plane.personaGroupId))?.deviceEdge?.hearthTrueName);
         if (!chain || chain.length === 0) return null;
         const otherFace = faceBootTiddlers ? bootFacePlanes(faceBootTiddlers, plane.personaGroupId) : null;
         if (!otherFace?.intentsUrl) return null;
@@ -3798,13 +3805,11 @@ async function prepareNodeBootOn(
     readDeviceDaemonDocs((await readStateDoc().catch(() => null))?.doc());
     await bootWait("floor-registry", "the floor registry's document and its watch", () => watchFloorRegistry());
     // A sibling's planes need their own face proof before registration; joinedFaceAuth hands each sibling the vessel ground alone.
-    const siblingKel = sovereign ? makePersonaKelRingHolder({ repo, nexusPubkey }) : null;
-    if (siblingKel) kelHolders.push(siblingKel);
-    const siblingPorts: Omit<JoinedFaceAuthPorts, "current"> | null = sovereign && hatAtom && siblingKel ? {
+    const siblingPorts: Omit<JoinedFaceAuthPorts, "current"> | null = sovereign && hatAtom ? {
       ordinals: listFaceOrdinals, mounted: mountedFace,
       unlocked: async (ordinal) => (await standingCustody()?.faceStanding({ ordinal }))?.unlocked === true,
       anchors: loadIdentityAnchors, anchor: loadFaceAnchorOfGroup,
-      chain: async (prefix) => { await siblingKel.ready; return siblingKel.chainForPrefix(prefix); },
+      chain: kelChainOf, board: kelBoardOf,
       atomKey: faceKeyOf,
       addressSecret: readFaceAddressSecret,
       relation: (group: string) => siblingRelationOf(group),
@@ -3830,7 +3835,8 @@ async function prepareNodeBootOn(
       const held = hats.of(group);
       if (held === null) return;
       hats.dress(group, { atom, docs: { ...held.docs, board } });
-      const chain = entry.personaKel.chain, face = liveFace({ group, prefix: entry.personaKel.prefix, bootChain: chain, anchor: entry.faceAnchor, board: repo.find(personaKelBoardDocUrl(nexusPubkey)) });
+      const chain = entry.personaKel.chain;
+      const face = liveFace({ group, prefix: entry.personaKel.prefix, bootChain: chain, anchor: entry.faceAnchor, board: repo.find(entry.personaKel.board as AutomergeUrl) });
       const catalogDoc = siblingCatalogDocOf(entry);
       promotes.stand(group, hearthName(entry.atom.key), hatPromoteWiring({
         repo, group, hearth: hearthName(entry.atom.key), boardUrl: board, devices: new Set(proved.projection.devices),
@@ -4144,7 +4150,7 @@ async function prepareNodeBootOn(
       }),
       ...(faceLit && signerDid ? { signerDid } : {}),
       ...(faceLit && personaKelPrefix && personaKelChain
-        ? { personaKel: { prefix: personaKelPrefix, chain: personaKelChain, board: personaKelBoardDocUrl(nexusPubkey) } }
+        ? { personaKel: { prefix: personaKelPrefix, chain: personaKelChain, board: personaKelBoardDocUrl(personaKelIsland) } }
         : {}),
       ...(faceLit && deviceEdge ? { deviceEdge } : {}),
     });

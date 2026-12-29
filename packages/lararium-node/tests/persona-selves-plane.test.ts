@@ -4,21 +4,20 @@
  *   R1  a write lands in the face's OWN record document, under that record's bag, and a second reader of the
  *       document folds it back; no other document of the Repo moves.
  *   R2  ONE FACE, ONE RECORD. A vessel that carries two faces writes each face's name into that face's record
- *       alone: face 0's record holds nothing of face 1, and the read answers each record for its own face only,
- *       even where a record's document holds a stray tiddler for another index.
+ *       alone: face 0's record holds nothing of face 1, and the read answers each record for its own face only.
  *   R3  a face this vessel carries no record for writes nothing and says so (`plane: false`).
  *   R4  every rename lands whatever its stamp.   R5  `fill` never replaces.
  *   R6  a record whose document this Repo cannot open refuses by throwing.
  *   R7  the Repo's own records: each face's record derives off its group (`selvesRecordOf`), stands on first ask with
  *       no url carried, and a face whose plane no proof vouched for carries none. (W1-W5 stand in `selves-record-*`.)
+ *   R8  RED: a face counted 0 on one device and 1 on another reads one name on both.
  *   R1-R6 run over a rest that seals.
  */
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { personaSelfTiddlerUri } from "@lararium/mesh/lar-uris";
-import { selvesRecordOf } from "@lararium/mesh/persona-selves";
-import { writePersonaSelfName } from "@lararium/tw5";
+import { PERSONA_SELF_TITLE } from "@lararium/mesh/lar-uris";
+import { petnameInSelves, selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { personaSelvesPlaneOver, repoPersonaSelvesPlane } from "../src/persona-selves-plane.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
@@ -43,8 +42,8 @@ describe("each face's persona plane off the main thread's Repo", () => {
     const before = JSON.stringify(bystander.doc());
     expect(await plane.write(0, "petname", "veil-one")).toEqual({ written: true, plane: true });
     const second = new AutomergeDocStore(p0 as never, selvesRecordOf(G0).bagId);
-    expect(((await second.get(personaSelfTiddlerUri(0)))?.tiddler as { petname?: string }).petname).toBe("veil-one");
-    expect(Object.keys(p0.doc()!.tiddlers)).toEqual([personaSelfTiddlerUri(0)]);
+    expect(((await second.get(PERSONA_SELF_TITLE))?.tiddler as { petname?: string }).petname).toBe("veil-one");
+    expect(Object.keys(p0.doc()!.tiddlers)).toEqual([PERSONA_SELF_TITLE]);
     expect(Object.keys(p1.doc()!.tiddlers)).toEqual([]);
     expect(JSON.stringify(bystander.doc())).toBe(before);
   });
@@ -57,8 +56,6 @@ describe("each face's persona plane off the main thread's Repo", () => {
     expect(JSON.stringify(p0.doc()).includes("the-quiet-face") || JSON.stringify(p0.doc()).includes("The Lindwyrm")).toBe(false);
     expect(JSON.stringify(p1.doc()).includes("the-work-face")).toBe(false);
     expect(JSON.stringify(p1.doc()).includes("the-quiet-face")).toBe(true);                    // control: the name reached its own plane
-    // A stray tiddler for index 1 on face 0's plane (an older vessel's write) answers nobody.
-    await writePersonaSelfName(new AutomergeDocStore(p0 as never, selvesRecordOf(G0).bagId), 1, "petname", "a-stray-from-another-face", "t1");
     expect(await plane.read()).toEqual([{ handleIndex: 0, petname: "the-work-face" }, { handleIndex: 1, petname: "the-quiet-face", handle: "The Lindwyrm" }]);
   });
 
@@ -105,10 +102,21 @@ describe("each face's persona plane off the main thread's Repo", () => {
     expect(await plane.write(1, "petname", "unproven")).toEqual({ written: false, plane: false });
     const record = await repo.find<LarDoc>(selvesRecordOf(G0).url as never);
     const second = new AutomergeDocStore(record as never, selvesRecordOf(G0).bagId);
-    expect(((await second.get(personaSelfTiddlerUri(0)))?.tiddler as { petname?: string }).petname).toBe("the-derived-face");
+    expect(((await second.get(PERSONA_SELF_TITLE))?.tiddler as { petname?: string }).petname).toBe("the-derived-face");
     expect(Object.keys(p0.doc()?.tiddlers ?? {}), "the plane takes no name").toEqual([]);
     expect(opened, "the record's catalog entry hears its bag once").toEqual([selvesRecordOf(G0).bagId]);
     expect(await plane.restOf(0)).toBe("sealed");
     expect(await plane.restOf(1)).toBeNull();
+  });
+
+  test("R8 — RED: a face the desk counts first and the laptop counts second bears one name on both", async () => {
+    const repo = openRepo({ backend: new MemoryBackend() }), record = await repo.create<LarDoc>(emptyLarDoc());
+    const device = (handleIndex: number) => personaSelvesPlaneOver(async () => [{ handleIndex, store: async () => new AutomergeDocStore(record as never, selvesRecordOf(G0).bagId), rest: sealed }]);
+    const desk = device(0), laptop = device(1);
+    await desk.write(0, "petname", "alpha");
+    expect(await laptop.read()).toEqual([{ handleIndex: 1, petname: "alpha" }]);
+    expect(petnameInSelves(record.doc()!)).toBe("alpha");
+    await laptop.write(1, "petname", "alpha-abroad");
+    expect(await desk.read()).toEqual([{ handleIndex: 0, petname: "alpha-abroad" }]);
   });
 });
