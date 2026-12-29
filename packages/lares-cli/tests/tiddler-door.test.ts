@@ -630,7 +630,7 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     h.reply = { ...h.reply, layer: "personal" };
     expect((await prose(said("put", "title=T", "text=x"))).out).not.toContain("no writer's seat");
     h.reply = { ...h.reply, bag: "lar:///ha.ka.ba/wikis/notes/personal" };
-    expect((await prose(said("put", "title=T", "text=x"))).out).toContain("your personal layer: this face holds no writer's seat");
+    expect((await prose(said("put", "title=T", "text=x"))).out).toContain("your personal layer, which reaches nobody but you");
     // The heads the put landed at ride back as the base: a write lands at the heads it read (a-write-never-refuses-a-moved-page).
     expect(landed.out).toContain("  base: heads:ab");
     h.reply = { decision: "conflict", hash: "sha256-live", changed: [], ...by("engine.record.puts") };

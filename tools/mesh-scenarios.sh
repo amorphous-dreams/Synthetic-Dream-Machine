@@ -380,7 +380,7 @@ contract_ab() {
   step "B signs her contract-in, A's quorum admits her"
   ACC=$($COMPOSE exec -T lararium-b $LARES nexus accept-carriage nexus="$AID_A" json=true 2>/dev/null)
   NYM=$(printf '%s' "$ACC" | grep -oE '"nym":"[a-f0-9]{64}"' | head -1 | cut -d'"' -f4)
-  SIG=$(printf '%s' "$ACC" | grep -oE '"contractSig":"[a-f0-9]+"' | head -1 | cut -d'"' -f4)
+  SIG=$(printf '%s' "$ACC" | grep -oE '"contractSig":"[0-9A-Za-z._-]+"' | head -1 | cut -d'"' -f4)
   if [ -z "$NYM" ] || [ -z "$SIG" ]; then
     bad "B minted no contract-in"; printf '%s\n' "$ACC" | tail -2 | sed 's/^/      /'; return 1
   fi
@@ -466,7 +466,7 @@ admit_self_a() {
   step "A admits its own face at its own Nexus: accept-carriage → contract → admit-take"
   ACC=$($COMPOSE exec -T lararium-a $LARES nexus accept-carriage json=true 2>/dev/null)
   NYM=$(printf '%s' "$ACC" | grep -oE '"nym":"[a-f0-9]{64}"' | head -1 | cut -d'"' -f4)
-  SIG=$(printf '%s' "$ACC" | grep -oE '"contractSig":"[a-f0-9]+"' | head -1 | cut -d'"' -f4)
+  SIG=$(printf '%s' "$ACC" | grep -oE '"contractSig":"[0-9A-Za-z._-]+"' | head -1 | cut -d'"' -f4)
   if [ -z "$NYM" ] || [ -z "$SIG" ]; then
     bad "A minted no contract-in for its own face"; printf '%s\n' "$ACC" | tail -2 | sed 's/^/      /'; return 1
   fi
@@ -1153,7 +1153,7 @@ run_quorum_realm() {
     AID=$(printf '%s' "$IMP" | grep -oE '"aid":"nexus-[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
     ACC=$($COMPOSE exec -T "$partner" $LARES nexus accept-carriage nexus="$AID" json=true 2>/dev/null)
     NYM=$(printf '%s' "$ACC" | grep -oE '"nym":"[a-f0-9]{64}"' | head -1 | cut -d'"' -f4)
-    SIG=$(printf '%s' "$ACC" | grep -oE '"contractSig":"[a-f0-9]+"' | head -1 | cut -d'"' -f4)
+    SIG=$(printf '%s' "$ACC" | grep -oE '"contractSig":"[0-9A-Za-z._-]+"' | head -1 | cut -d'"' -f4)
     if [ -n "$AID" ] && [ -n "$NYM" ] && [ -n "$SIG" ] \
        && $COMPOSE exec -T lararium-a $LARES nexus contract "$NYM" sig="$SIG" >/dev/null 2>&1; then ok
     else bad "$partner never contracted in"; printf '%s\n' "$IMP" "$ACC" | tail -3 | sed 's/^/      /'; clear_all; return; fi
@@ -1388,12 +1388,10 @@ run_meme() {
   # the realm plane first (reach-by-access) and reads A's doc across the dial — A's wire gate federates the
   # realm doc and the registered bag's doc to a contracted MEMBER and to nobody else.
   step "★ B gets it — the line byte-whole, canonicalHash = A's ★"
-  # A KNOWN GAP READS ONCE (`reads_once`). B's realm reach reads the realm id off B's OWN catalog (`realmStanding`,
-  # meme-verbs.ts), so A's registration never answers B's read: tests/e2e/meme-realm-bag.test.ts (★ get) stands red on that
-  # seam, the face-scoped proof owed to the operator (Y2-b). Every `get` stamps custody lines on B, so a hold over it
-  # wakes itself and ends only at the cell's cancel; the cure that lets B reach brings its own line to hold on.
+  # THE SEAT ARRIVES AFTER THE REGISTRATION: A's hearth seats B's circle on the book once its realm folds, so B holds on the
+  # mesh's own lines until her read carries the slot (`await_meme`).
   local GB crossed=0
-  if GB=$(glance_meme lararium-b "<<~ ahu slot=\`#/a\`>>") \
+  if GB=$(await_meme lararium-b "<<~ ahu slot=\`#/a\`>>") \
      && json_text "$GB" | grep -E "$BAG_RE" >/dev/null && [ "$(json_hash "$GB")" = "$HASH_A" ] \
      && ! json_text "$GB" | grep '\$origin-bag' >/dev/null; then ok; crossed=1
   else
@@ -1482,15 +1480,11 @@ run_meme() {
     printf '      A co-signs: %s\n' "$(printf '%s' "$COSIGN" | tail -1 | cut -c1-220)"
     printf '      B puts:     %s\n' "$(printf '%s' "$PUT" | tail -1 | cut -c1-220)"
     clear_all; return; fi
-  if GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/b\`>>") && json_text "$GA2" | grep -E "$BAG_RE" >/dev/null; then ok
+  if GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/b\`>>") && json_text "$GA2" | grep -E "$BAG_RE" >/dev/null; then ok
   else
-    # MEASURED: B's gate opens a realm-carried doc to a peer her OWN membership names a MEMBER, and B
-    # contracted INTO A's nexus rather than admitting him — her member set is empty, so she announces nothing
-    # back. The realm DOC crosses both ways off the deterministic public shelf; A's private bag doc does not.
-    gap "B's placement stands on the realm doc and never crosses — the RETURN LANE is the seam, not the write"
+    bad "B's words never reached A"
     printf '      B puts:  %s\n' "$(printf '%s' "$PUT" | tail -1 | cut -c1-200)"
     printf '      A reads: %s\n' "$(printf '%s' "$GA2" | tail -1 | cut -c1-200)"
-    printf '      wakes when a proof lets B federate a realm-carried doc back to the charter she holds\n'
   fi
 
   # UNDER PARTITION. B leaves the mesh network — the idiom `herm-mesh-partition.mjs` uses on the relay,

@@ -66,6 +66,8 @@ export interface HiveBackendPorts {
   readonly locks: LockNotes;
   /** The circle a new lock belongs to, and whose devices vouch for a lock by writing under it; without one this hive alone does. */
   readonly circle?: string;
+  /** Other circles whose devices vouch for a lock as this home's own do: the circles seated beside it in one Nexus (`nexus-home`). */
+  readonly kin?: () => Promise<readonly string[]>;
   /** Whether a device stands set aside from this home's fleet. It draws what a stranger draws: no word, no address, no key news. */
   readonly aside?: (device: string) => boolean;
   /** This home may read a document from now on, by a lock a peer claimed or a share handed over. */
@@ -443,12 +445,16 @@ export class HiveBackend implements DocumentBackend {
   }
   /** Does this writer vouch for a lock: this hive, or a device its circle seats today? */
   async #vouches(by: string): Promise<boolean> {
-    const { hive, circle } = this.ports;
+    const { hive, circle, kin } = this.ports;
     if (by === hive.id || circle === undefined) return by === hive.id;
-    if (this.#family?.at !== hive.moves) this.#family = { at: hive.moves, seats: await this.#early.circleKnown() ? await hive.seats(circle) : new Map() };
-    return writes(this.#family.seats.get(by) ?? null);
+    if (this.#family?.at !== hive.moves) {
+      const at = hive.moves, writers = new Set<string>();
+      for (const one of [...await this.#early.circleKnown() ? [circle] : [], ...await kin?.() ?? []]) for (const [who, power] of await hive.seats(one)) if (writes(power)) writers.add(who);
+      this.#family = { at, writers };
+    }
+    return this.#family.writers.has(by);
   }
-  #family: { readonly at: number; readonly seats: ReadonlyMap<string, HivePower> } | null = null;
+  #family: { readonly at: number; readonly writers: ReadonlySet<string> } | null = null;
   /** One store's acts run in turn. A failed act rejects its own caller and the next flush, and the acts behind it still run. */
   #turn<T>(store: string, run: () => Promise<T>): Promise<T> {
     const prior = this.#turns.get(store) ?? Promise.resolve(), turn = prior.then(run, run);

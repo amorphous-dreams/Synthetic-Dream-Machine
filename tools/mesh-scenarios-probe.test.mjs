@@ -212,10 +212,10 @@ test("RED reads_once: a known gap reads once and moves on while the vessels' fol
   } finally { rmSync(h.dir, { recursive: true, force: true }); }
 });
 
-test("RED: every known-gap reading (slot #/b's return lane, slot #/c's reconnect, the crossed faces) reads once, never under held_until", () => {
-  for (const reading of ['GA2=$(glance_meme lararium-a "<<~ ahu slot=\\`#/b\\`>>")', 'GA2=$(glance_meme lararium-a "<<~ ahu slot=\\`#/c\\`>>")', "reads_once faces_crossed"]) {
+test("RED: every known-gap reading (slot #/c's reconnect, the crossed faces) reads once, never under held_until", () => {
+  for (const reading of ['GA2=$(glance_meme lararium-a "<<~ ahu slot=\\`#/c\\`>>")', "reads_once faces_crossed"]) {
     assert.ok(SCRIPT.includes(reading), `the driver reads ${reading}`);
   }
-  assert.doesNotMatch(SCRIPT, /held_until[^\n]*faces_crossed|await_meme lararium-a "<<~ ahu slot=\\`#\/[bc]\\`>>"/);
+  assert.doesNotMatch(SCRIPT, /held_until[^\n]*faces_crossed|await_meme lararium-a "<<~ ahu slot=\\`#\/c\\`>>"/);
   assert.match(SCRIPT, /glance_meme\(\) \{\n[^\n]*\n\s*reads_once meme_carries/);
 });

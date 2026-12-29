@@ -9,12 +9,14 @@
  */
 import { addressOfDocument, openRepo, parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
-import { withBoards } from "@lararium/mesh/board-link";
+import { faceLinkBoards, withBoards } from "@lararium/mesh/board-link";
 import type { LinkHome } from "@lararium/mesh/gate-link";
+import { nexusHomeSeed } from "@lararium/mesh/hive-rest";
 import type { FaceActs } from "@lararium/mesh/named-act";
 import { wireKey } from "@lararium/mesh/proven-wire";
 import { faceHomeOver, nameFaceDocuments, type LightFaceHome } from "./face-home.js";
 import { seatHiveArchive } from "./hive.js";
+import { foundNexusCircle, NexusCircleUnknown, nexusHomeOver, registerCircles, type HomeAbroad } from "./nexus-home.js";
 import { standVesselHives, type HiveRests, type HomeLit, type LitHome, type VesselHives } from "./vessel-hives.js";
 
 /** A home by its key, which names where it rests, and its seed, which opens it. */
@@ -50,6 +52,11 @@ export interface RepoHomes {
   standing(key: string): Promise<LitHome> | null;
   /** A ceremony's road to the home of the face it just made. */
   readonly found: LightFaceHome;
+  /**
+   * A lit face's home at a Nexus another hearth founded (`nexus-home`), on the circle it already founded there, or on a new one where
+   * `circle` reads null. One that stands answers as it stands. It leaves with the face, and it answers at no gate of this vessel.
+   */
+  nexusHome(face: string, ask: { readonly atomSeed: Uint8Array; readonly nexus: string; readonly circle: string | null }): Promise<HomeAbroad>;
   /** Each home that answers a gate, under the wire key it proves: the place first, then every lit face. */
   links(): readonly LinkHome[];
   /** One lit face's home as its link reads it, for the face's own dial; null where the face stands dark. */
@@ -124,12 +131,40 @@ export async function standRepoHomes({ place: { key: placeKey, ...place }, rests
     lighting.set(key, home);
     return home;
   };
+  const abroad = new Map<string, { readonly face: string; readonly home: Promise<HomeAbroad> }>();
+  hives.onDark((dark) => { for (const [key, { face }] of abroad) if (key === dark) abroad.delete(key); else if (face === dark) void hives.darken(key).catch((error: unknown) => { fault(key, error); }); });
+  const standAbroad = async (key: string, seed: Uint8Array, wire: LinkHome["key"], nexus: string, held: string | null): Promise<HomeAbroad> => {
+    try {
+      await hives.dark(key);
+      const locks = new Set<string>();
+      let circle = held;
+      const home = await hives.light(key, {
+        seed: async () => seed.slice(), rests: await rests(key), alone: true,
+        circle: async (hive) => {
+          if (circle !== null && !await hive.knows(circle)) { await hive.close(); throw new NexusCircleUnknown(nexus); }
+          return circle ??= await foundNexusCircle(seed, hive);
+        },
+        kin: async () => [...(await registerCircles(hives.face(key)!.hive, locks)).keys()],
+        ...(aside ? { aside } : {}),
+      });
+      return { ...home, key, nexus, circle: circle!, link: { key: wire, backend: withBoards(key, home.backend, hives.place.backend, () => faceLinkBoards([nexus])) }, ...nexusHomeOver(home, circle!, locks, (id) => hives.begins(id, key)) };
+    } finally { seed.fill(0); }
+  };
   const homes: RepoHomes = {
     repo, hives, light: (key, atomSeed, group) => light(key, atomSeed, group),
     standing: (key) => { const stood = hives.face(key); return lighting.get(key) ?? (stood && Promise.resolve(stood)); },
     found: async ({ key, group, atomSeed, archive }) => {
       const { backend } = await light(key, atomSeed, group, archive);
       return faceHomeOver(repo, { begins: (id) => hives.begins(id, key), holds: (id) => backend.holds(addressOfDocument(id)) });
+    },
+    nexusHome: async (face, { atomSeed, nexus, circle }) => {
+      if (!hives.face(face)) throw new Error("hive-dark: that face stands unlit here, so it keeps no home at another Nexus");
+      const seed = nexusHomeSeed(atomSeed, nexus), wire = wireKey(seed), standing = abroad.get(wire.id);
+      if (standing) { seed.fill(0); return standing.home; }
+      const home = standAbroad(wire.id, seed, wire, nexus, circle);
+      abroad.set(wire.id, { face, home });
+      home.catch(() => { abroad.delete(wire.id); });
+      return home;
     },
     links: () => [{ key: placeWire, backend: hives.place.backend }, ...[...wires.values()].map(({ answerer }) => answerer)],
     linkOf: (key) => wires.get(key)?.caller ?? null,

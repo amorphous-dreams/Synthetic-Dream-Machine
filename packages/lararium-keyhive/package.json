@@ -57,6 +57,14 @@
       "import": "./dist/src/repo-homes.js",
       "types": "./dist/src/repo-homes.d.ts"
     },
+    "./bare-id": {
+      "import": "./dist/src/bare-id.js",
+      "types": "./dist/src/bare-id.d.ts"
+    },
+    "./nexus-home": {
+      "import": "./dist/src/nexus-home.js",
+      "types": "./dist/src/nexus-home.d.ts"
+    },
     "./vessel-hives": {
       "import": "./dist/src/vessel-hives.js",
       "types": "./dist/src/vessel-hives.d.ts"
