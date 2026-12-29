@@ -311,7 +311,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
-  test("a draft saved over newer words the tab never heard: the save puts the page whole, and the draft's words stand", async () => {
+  test("a draft opened over a page whose newer words the tab never heard: both stand once it saves", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b"), draft = `Draft of '${X}'`;
     a.road.holdsPosts = true;
     b.type(X, { text: "newer words" }); await turns(40);
@@ -320,7 +320,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, a.stamp()));
     a.wiki.deleteTiddler(draft); await turns(20);
     a.hear(); await h.idle();
-    expect([b.text(X), ...Object.values(b.drafts())]).toEqual(["the draft's words"]);
+    expect([b.text(X), ...Object.values(b.drafts())].sort()).toEqual(["newer words", "the draft's words"]);
     await h.close();
   });
 
