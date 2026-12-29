@@ -110,7 +110,7 @@
   "tests/secret-event-home.test.ts": 0,
   "tests/session-presents-the-lit-face.test.ts": 0,
   "tests/share-apply.test.ts": 0,
-  "tests/share-reaches-the-lit-sibling.test.ts": 0,
+  "tests/house-verbs.test.ts": 0,
   "tests/share-remove-revokes.test.ts": 0.1,
   "tests/shared-face-docs.test.ts": 1.4,
   "tests/signed-lease-frontier.test.ts": 0.1,

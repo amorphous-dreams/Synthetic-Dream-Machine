@@ -21,6 +21,10 @@
       "import": "./dist/src/lease-frontier.js",
       "types": "./dist/src/lease-frontier.d.ts"
     },
+    "./house-verbs": {
+      "import": "./dist/src/house-verbs.js",
+      "types": "./dist/src/house-verbs.d.ts"
+    },
     "./face-bindings": {
       "import": "./dist/src/face-bindings.js",
       "types": "./dist/src/face-bindings.d.ts"

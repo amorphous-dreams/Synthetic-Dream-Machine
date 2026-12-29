@@ -37,7 +37,7 @@
  * remove of the SAME nym from different replicas — touch disjoint field keys, so Automerge's field-merge
  * keeps every edit: no fleet-mate's off-device follow is ever lost to a whole-field last-writer-wins.
  *
- * These reactors run IN the daemon worker (verify-then-delegate gated), reaching the circles doc by ACCESS (the
+ * These reactors run where the vessel's documents rest (`house-verbs`), behind the daemon island's fence, reaching the circles doc by ACCESS (the
  * catalog registry names it) and writing-then-syncing — access≠load, never a mounted render layer. A follow
  * writes ONLY the circles doc; NO crossroads plane / board / announce shore is reachable here, so the graph never federates
  * by SHAPE. The ONE federated surface stays the glamour a human DELIBERATELY publishes — a separate act.
@@ -63,9 +63,6 @@ export type ResolveCirclesStore = () => Promise<LarTiddlerStore>;
 
 export interface CircleVerbOptions {
   readonly resolveStore: ResolveCirclesStore;
-  /** The daemon TW5 VM — present → a mutation/list RE-RENDERS the daemon follow surface (a browser paints it;
-   *  a headless node daemon rests the temp tiddler, never painting). Absent → pure data verbs, no render. */
-  readonly tw5?: TW5Engine;
   /**
    * THIS vessel's own replica id — minted dots are keyed `<replica>.<n>`, so two devices never collide on
    * the same dot even when neither has seen the other's write. REQUIRED: the
@@ -192,7 +189,7 @@ export function foldMembersDetailed(fields: CircleFields): FoldResult {
   return { present, concurrent };
 }
 
-/** Present nyms alone — the shape every existing reader (circle-list, renderCircle) keys on. */
+/** Present nyms alone — the shape every reader (circle-list, paintCircle) keys on. */
 export function foldMembers(fields: CircleFields): string[] {
   return foldMembersDetailed(fields).present;
 }
@@ -205,11 +202,12 @@ async function readCircle(store: LarTiddlerStore, circle: string): Promise<{ rec
   return { record, fields, members: present, concurrent };
 }
 
-/** Render the daemon follow surface FROM the circles membership (positional fields the surface iterates by
- *  index). Petname/glamour ride BLANK — the worker holds no handle-book (the co-move fork); the follow-graph
- *  itself lands here, which is the recognition surface the operator ruled onto the circles doc. */
-function renderCircle(tw5: TW5Engine | undefined, circle: string, members: readonly string[]): void {
-  if (!tw5) return;
+/** PAINT ONE CIRCLE'S ANSWER on the daemon follow surface (positional fields the surface iterates by index), in the engine of
+ *  whoever holds one: the reactors answer data alone. An answer that names no one circle paints nothing. Petname and glamour
+ *  ride BLANK, since no reactor here reads a handle-book. */
+export function paintCircle(tw5: Pick<TW5Engine, "setTiddler">, answer: Readonly<Record<string, unknown>>): void {
+  const { circle, members } = answer;
+  if (typeof circle !== "string" || !Array.isArray(members)) return;
   const fields: Record<string, string> = {
     title: CIRCLE_STATE_TITLE,
     ts:    new Date().toISOString(),
@@ -217,7 +215,7 @@ function renderCircle(tw5: TW5Engine | undefined, circle: string, members: reado
     count: String(members.length),
     list:  members.map((_, i) => String(i)).join(" "),
   };
-  members.forEach((nym, i) => {
+  members.forEach((nym: string, i) => {
     fields[`nym-${i}`]     = nym;
     fields[`petname-${i}`] = "";
     fields[`glamour-${i}`] = "";
@@ -265,7 +263,6 @@ export function makeCircleAddReactor(opts: CircleVerbOptions): VerbReactor {
     };
     await store.put(next, { kind: "lares-verb", requestId: `circle-add-${dot}-${nym.slice(0, 8)}` });
     const members = foldMembers(next.tiddler as CircleFields);
-    renderCircle(opts.tw5, circle, members);
     return { verb: "circle-add", circle, nym, members, added, federated: false };
   };
 }
@@ -301,14 +298,13 @@ export function makeCircleRemoveReactor(opts: CircleVerbOptions): VerbReactor {
       await store.put(next, { kind: "lares-verb", requestId: `circle-remove-${dot}-${nym.slice(0, 8)}` });
       members = foldMembers(next.tiddler as CircleFields);
     }
-    renderCircle(opts.tw5, circle, members);
     return { verb: "circle-remove", circle, nym, members, removed, federated: false };
   };
 }
 
 /**
  * circle-list — READ the follow-view back from the circles doc's per-nym stamps. `circle` given → that circle's members
- * (+ a render); absent → every circle's membership. A pure read over the circles doc; it announces nothing.
+ *; absent → every circle's membership. A pure read over the circles doc; it announces nothing.
  */
 export function makeCircleListReactor(opts: CircleVerbOptions): VerbReactor {
   return async (args) => {
@@ -316,7 +312,6 @@ export function makeCircleListReactor(opts: CircleVerbOptions): VerbReactor {
     const store  = await opts.resolveStore();
     if (circle) {
       const { members, concurrent } = await readCircle(store, circle);
-      renderCircle(opts.tw5, circle, members);
       return { verb: "circle-list", circle, members, concurrent, federated: false };
     }
     // Every circle: the tiddlers under the namespace prefix. The plane's SELF-POINTER answers to that

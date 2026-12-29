@@ -5,6 +5,9 @@
  * alone. So the worn face's seat, the lift of its floor records and the watch over the kept specs stand here, once per vessel. The
  * daemon island hands on what may have moved a seat, and hears which bags and wikis its verifier answers for.
  *
+ * THE WIKI, SHARE AND CIRCLE VERBS STAND HERE TOO (`house-verbs`), on the vessel's own table. That table checks nothing, so the daemon
+ * island admits each ask first and names the face that asked; the vessel stands none of them for a caller that skipped the island.
+ *
  * Meme: lar:///ha.ka.ba/lararium/browser/vessel-bindings
  */
 import type { DocHandle, Repo } from "@lararium/mesh/automerge";
@@ -21,8 +24,9 @@ import { bareId } from "@lararium/keyhive/bare-id";
 import { faceBindings, standWornIdentity, type BindingContext } from "@lararium/keyhive/face-bindings";
 import { hivesOverPort, serveHives } from "@lararium/keyhive/hive-port";
 import { readLeaseUnderFace } from "@lararium/keyhive/lease-frontier";
+import { standHouseVerbs } from "@lararium/keyhive/house-verbs";
 import type { DyadReader } from "@lararium/keyhive/dyad-reader";
-import { DaemonRestarting, type DaemonVmCore } from "@lararium/tw5";
+import { DaemonRestarting, type DaemonVmCore, type IslandContext, type VerbTable } from "@lararium/tw5";
 
 type SeatsHeard = Parameters<DaemonVmCore["onWikiSeatsMoved"]>[0];
 
@@ -39,7 +43,7 @@ export interface VesselBindingsPorts {
   /** File a slot's document under its bag, ahead of its first byte. */
   readonly fileSlot: (bagId: string, documentId: string) => void;
   /** The daemon island, read as it stands now. */
-  readonly island: () => Pick<DaemonVmCore, "registerFaceBags" | "onWikiSeatsMoved" | "workerEa">;
+  readonly island: () => Pick<DaemonVmCore, "registerFaceBags" | "onWikiSeatsMoved" | "workerEa" | "saysHouse">;
 }
 
 export interface VesselBindings {
@@ -49,6 +53,8 @@ export interface VesselBindings {
   readonly shores: Pick<DaemonVmCore, "resolveBinding" | "onWikiSeatsMoved">;
   /** The layers of the daemon wiki a face's own page stands: they begin here, for the worn face and a face beside it alike. A page's mount asks this alone. */
   readonly pageSeat: Pick<DaemonVmCore, "resolveBinding">;
+  /** Stand the wiki, share and circle verbs on the vessel's own table. */
+  verbs(registry: VerbTable): void;
   /** A face lit beside the worn one, and one that left. */
   lit(face: JoinedFaceAuth): void;
   dark(atomKey: string): void;
@@ -107,18 +113,40 @@ export function standVesselBindings(ports: VesselBindingsPorts): VesselBindings 
     onStop: (stop) => { stops.push(stop); },
   });
 
+  /** A wiki's shell left its face: nothing here answers for its layers. */
+  const left = (wikiId: string): void => { for (const { laid } of owned.values()) laid.delete(wikiId); bindings.wikiLeft(wikiId); };
+  /** What a verb moved reaches the listeners that hear the island say the same. */
+  const post: IslandContext["post"] = (msg) => {
+    if (msg.type === "daemon:wiki-seats-moved") say(msg.slugs, msg.left ?? [], msg.founded ?? []);
+    else if (msg.type === "daemon:wiki-alert" || msg.type === "daemon:residency-op") void ports.island().saysHouse(msg).catch((error: unknown) => {
+      console.warn(`[house-verbs] a change to ${msg.type === "daemon:wiki-alert" ? msg.wikiSlug : msg.bagId} reached no listener: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  };
+
   return {
+    verbs: (registry) => standHouseVerbs(registry, {
+      ctx, auth, bindings, siblings: () => siblings, stands: (key) => siblings.has(key), slotNotices: road(toVessel, toBindings),
+      // The island waits for its own lit faces before it hands a share on, and a face stands here ahead of its island.
+      facesSettled: async () => {},
+      post, left,
+      asks: (context) => async (verb, args = {}) => {
+        const run = registry.get(verb);
+        if (!run) throw new Error(`no handler registered for "${verb}"`);
+        return run(args, context);
+      },
+      onStop: (stop) => { stops.push(stop); },
+    }),
     stand: () => { if (bindings.faceComposed) void bindings.seatOver(ctx).catch(() => {}); },
     shores: {
       resolveBinding: (fingerprint, trace, slug) => bindings.resolveBinding(ctx, fingerprint, trace, slug),
       onWikiSeatsMoved: (hear) => {
         heard.add(hear);
         // THE ISLAND NAMES WHAT MAY HAVE MOVED (`bindsAtVessel`): these wikis, or with none named, every one.
-        ports.island().onWikiSeatsMoved((slugs, left, founded) => {
+        ports.island().onWikiSeatsMoved((slugs, gone, founded) => {
           if (founded.length > 0) say([], [], founded);
-          for (const slug of left) { for (const { laid } of owned.values()) laid.delete(slug); bindings.wikiLeft(slug); }
+          for (const slug of gone) left(slug);
           for (const slug of slugs) bindings.seatsMoved(slug);
-          if (slugs.length + left.length + founded.length === 0) bindings.seatsMoved();
+          if (slugs.length + gone.length + founded.length === 0) bindings.seatsMoved();
         });
       },
     },

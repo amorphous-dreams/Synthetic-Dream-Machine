@@ -10,7 +10,6 @@
   "packages/lararium-keyhive/tests/face-intent-door.test.ts",
   "packages/lararium-keyhive/tests/gate-walk-wired.test.ts",
   "packages/lararium-keyhive/tests/lease-epoch-doors-wired.test.ts",
-  "packages/lararium-keyhive/tests/share-reaches-the-lit-sibling.test.ts",
   "packages/lararium-mesh/tests/bytes-equal.test.ts",
   "packages/lararium-mesh/tests/ciphertext-cas.test.ts",
   "packages/lararium-mesh/tests/cold-key-card.test.ts",
