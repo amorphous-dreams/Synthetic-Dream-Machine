@@ -1,5 +1,4 @@
-import { openRepo } from "@lararium/mesh/automerge-repo";
-import { MemoryBackend } from "@lararium/mesh/document-backend";
+import { overDocument } from "./document-root.js";
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { LARARIUM_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
@@ -22,15 +21,12 @@ const TEMP_BAG = wikiSlotUri(SLUG, "temp");
 
 type Tiddlers = Record<string, LarTiddlerRecord>;
 
-/** A real document root beneath each fake one: a store reads its document's heads as it opens. */
-const ROOT = (await openRepo({ backend: new MemoryBackend() }).create({ tiddlers: {} })).doc()!;
-
 /** Fake DocHandle: mutable tiddlers + manual change firing. */
 function fakeHandle(url: string, tiddlers: Tiddlers = {}) {
   const listeners = new Set<(p: { patches: unknown[] }) => void>();
   const handle = {
     url,
-    doc: () => Object.create(ROOT, { tiddlers: { value: tiddlers, enumerable: true } }) as LarDoc,
+    doc: () => overDocument({ tiddlers }),
     whenReady: async () => {},
     isUnavailable: () => false,
     on:  (_ev: string, fn: (p: { patches: unknown[] }) => void) => { listeners.add(fn); },

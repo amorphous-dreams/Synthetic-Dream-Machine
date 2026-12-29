@@ -220,11 +220,16 @@ export function lostSince(doc: LarDoc, heads: readonly string[], titles: Readonl
  * AN EDIT THAT ARRIVES AFTER ITS PAGE LEFT raises no patch: it lands inside an object the document reads no more. What the changes since
  * `heads` lost that way: an edit of a page, or of one field's container, that stood at the edit's own change, and stood neither at `heads`
  * nor stands now. Where it stood at `heads`, the delete itself arrived, and `lostSince` answers.
+ *
+ * A PAGE WHOSE WHOLE LIFE ARRIVED AT ONCE, made, edited and deleted, lost nothing where one delete stands on every edit of it. A device
+ * back after a day meets one such page for each draft saved meanwhile, so a look along that short life answers, and no history gets walked.
  */
 export function lostLate(doc: LarDoc, heads: readonly string[], wordsOf: (record: LarTiddlerRecord) => string): readonly UnseenWords[] {
   const tiddlers = getObjectId(doc.tiddlers);
   if (!tiddlers || heads.length === 0) return [];
-  const backend = getBackend(doc), now = getHeads(doc), titles = new Set<string>(), late = new Map<string, readonly string[]>();
+  const backend = getBackend(doc), now = getHeads(doc), changes = getChangesMetaSince(doc, heads as string[]);
+  const found: { readonly title: string; readonly page: string; readonly hash: string; readonly deps: readonly string[] }[] = [];
+  const lives = new Map<string, { readonly from: number; readonly deletes: string[] }>();
   const heldAt = (obj: string, key: string, at: readonly string[]): readonly string[] => backend.getAll(obj, key, at as string[]).map(([, value]) => String(value));
   const reads = (title: string, page: string, field: string | undefined, container: string | undefined, at: readonly string[]): boolean =>
     heldAt(tiddlers, title, at).includes(page) && recordAt(doc, page, at).meta?.deleted !== true
@@ -240,11 +245,16 @@ export function lostLate(doc: LarDoc, heads: readonly string[], wordsOf: (record
     }
     return held;
   };
-  for (const { hash, deps } of getChangesMetaSince(doc, heads as string[])) {
+  for (const [at, { hash, deps }] of changes.entries()) {
+    const change = inspectChange(doc, hash) as Decoded | null, seen = new Set<string>();
+    if (!change) continue;
+    for (const [n, op] of change.ops.entries()) if (op.obj === tiddlers) {
+      if (op.action === "makeMap") lives.set(`${change.startOp + n}@${change.actor}`, { from: at, deletes: [] });
+      for (const page of op.pred ?? []) lives.get(page)?.deletes.push(hash);
+    }
     // A change that stands on all this document held crossed no delete of it.
     if (heads.every((head) => deps.includes(head))) continue;
-    const seen = new Set<string>();
-    for (const { obj } of (inspectChange(doc, hash) as Decoded | null)?.ops ?? []) {
+    for (const { obj } of change.ops) {
       if (obj === "_root" || obj === tiddlers || seen.has(obj)) continue;
       seen.add(obj);
       // Nearly every edit lands on a page that stands: one lookup says so.
@@ -257,9 +267,23 @@ export function lostLate(doc: LarDoc, heads: readonly string[], wordsOf: (record
       seen.add(place);
       const page = heldAt(tiddlers, title, [hash])[0]!, container = field === undefined ? undefined : heldAt(heldAt(page, "tiddler", [hash])[0]!, field, [hash])[0];
       if (reads(title, page, field, container, now) || reads(title, page, field, container, heads)) continue;
-      titles.add(title); late.set(hash, deps);
+      found.push({ title, page, hash, deps });
     }
   }
+  const place = new Map(changes.map(({ hash }, at) => [hash, at])), editsOf = new Map<string, string[]>();
+  for (const { page, hash } of found) { const held = editsOf.get(page); if (held) held.push(hash); else editsOf.set(page, [hash]); }
+  /** Whether one delete of `page` stands on every edit of it. The look goes back from the delete no further than the page's making. */
+  const wholeLife = (page: string): boolean => {
+    const life = lives.get(page);
+    return life !== undefined && life.deletes.some((gone) => {
+      const past = new Set<string>(), walk = [gone];
+      for (let hash = walk.pop(); hash !== undefined; hash = walk.pop()) if (!past.has(hash) && (place.get(hash) ?? -1) >= life.from) { past.add(hash); walk.push(...changes[place.get(hash)!]!.deps); }
+      return editsOf.get(page)!.every((edit) => past.has(edit));
+    });
+  };
+  const ended = new Set([...editsOf.keys()].filter(wholeLife)), beside = found.filter(({ page }) => !ended.has(page));
+  if (beside.length === 0) return [];
+  const titles = new Set(beside.map(({ title }) => title)), late = new Map(beside.map(({ hash, deps }) => [hash, deps]));
   // The deletes an edit never saw stand beside the version it was made on. One hand's run of edits asks once, from its first.
   const bases = new Map([...late.values()].filter((deps) => !deps.some((dep) => late.has(dep))).map((deps) => [deps.join(" "), deps]));
   const out = new Map<string, UnseenWords>();

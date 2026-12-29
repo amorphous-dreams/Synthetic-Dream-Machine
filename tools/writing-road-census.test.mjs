@@ -59,7 +59,7 @@ const TABLE = {
   "tw5/layer-landing.ts": told(5, ["lararium-tw5/tests/a-wave-lands-as-one.test.ts", "a hand that types while the wave decides keeps its words"]),
   "tw5/meme-sinks.ts": told(6, ["lararium-tw5/tests/door-put.test.ts", "moves only what its hand wrote"]),
   "tw5/nalu-out.ts": own(1, "the gate a wiki's own changes leave by; each caller stands listed under its own name"),
-  "tw5/own-copy.ts": own(1, "a notice"),
+  "tw5/own-copy.ts": own(2, "a notice"),
   "tw5/persona-selves-plane.ts": own(1, "a persona's own card"),
   "tw5/plugin-watch.ts": own(2, "a notice"),
   "tw5/recipe-watch.ts": own(1, "a notice"),

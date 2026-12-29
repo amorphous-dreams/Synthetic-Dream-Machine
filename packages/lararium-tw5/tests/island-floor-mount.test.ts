@@ -1,3 +1,4 @@
+import { overDocument } from "./document-root.js";
 import { describe, expect, test, vi } from "vitest";
 import { layIslandComposition } from "../src/island-recipe.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -20,7 +21,7 @@ const floorRecords: Readonly<Record<string, LarTiddlerRecord>> = {
 
 function fakeHandle(tiddlers: Record<string, unknown> = {}): DocHandle<LarDoc> {
   // A change hands the handle a new document object, as Automerge's does: a store keeps what it read with the object it read.
-  let doc = { tiddlers } as unknown as LarDoc;
+  let doc = overDocument({ tiddlers });
   return {
     url: "automerge:floor-mount-test",
     doc: () => doc,
