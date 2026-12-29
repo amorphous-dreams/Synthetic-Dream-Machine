@@ -3,10 +3,10 @@
  * The far wiki lands the save at the reading the hand began from, so its own store keeps both hands' words.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { landed, leaveCall, saveCall, type CrossingCall } from "@lararium/mesh/crossing/call";
+import { landed, leaveCall, renameCall, saveCall, type CrossingCall } from "@lararium/mesh/crossing/call";
 import { seatShore } from "../src/island-recipe.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { CANON, MEME, callRig, everywhere, memeText, type CallRig } from "./door-rig.js";
+import { CANON, MEME, callRig, doorOver, everywhere, memeText, rig, type CallRig } from "./door-rig.js";
 import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { canonBag as CANON_THERE, shore, stopShores, workingBag } from "./wiki-shore-rig.js";
@@ -75,7 +75,7 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
 
   test("a writer lets its copy go only where the far wiki says the words stand and rest", () => {
     const said = (answer: Record<string, unknown>) => landed({ status: "answered", answer });
-    expect([said({ decision: "put", rested: true }), said({ decision: "noop" }), said({ decision: "removed" })]).toEqual([true, true, true]);
+    expect([said({ decision: "put", rested: true }), said({ decision: "noop" }), said({ decision: "removed" }), said({ decision: "renamed" })]).toEqual([true, true, true, true]);
     expect([said({ decision: "put", rested: false }), said({ decision: "exists" }), said({ decision: "conflict" }), landed({ status: "refused", reason: "cap-denied" })]).toEqual([false, false, false, false]);
   });
 
@@ -92,6 +92,19 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
     expect(await say(saveCall({ address: SOUP, fields: { ...began.fields, modified: "20200101000000000", modifier: "somebody" }, began }))).toMatchObject({ decision: "noop" });
     expect(await say(leaveCall(SOUP, began))).toMatchObject({ decision: "removed" });
     expect(camp.wiki.getTiddler("Soup") !== undefined).toBe(false);
+  });
+
+  test("the far wiki renames its own page over the hand's words, and answers a second ask as landed", async () => {
+    const base = await rig(); const { faceLane: _lane, ...opts } = base.opts, far = doorOver({ ...opts, tw5: camp.engine, composite: camp.composite }), by = { cap: everywhere };
+    const began = read(), at = `heads:${began.heads.join(",")}`;
+    camp.type("Soup", { text: "one, theirs\ntwo\nthree" }); await camp.rest();
+    expect(await far.put({ title: "Soup", text: "one\ntwo\nthree, mine", base: at, once: "r1" }, by)).toMatchObject({ decision: "put" }); await camp.rest();
+    const { title: _title, ...said } = renameCall(SOUP, "lar://camp/#Stew", "r2").params;
+    expect(await far.rename({ ...said, title: "Soup", to: "Stew" }, by)).toMatchObject({ decision: "renamed" }); await camp.rest();
+    expect([camp.says("Stew"), fields("Soup")["forward-to"]]).toEqual(["one, theirs\ntwo\nthree, mine", "Stew"]);
+    const again = await far.rename({ ...said, title: "Soup", to: "Stew" }, by);
+    expect(again).toMatchObject({ decision: "renamed", already: "once:r2" });
+    expect(await far.put({ title: "Stew", text: "one, theirs\ntwo\nthree, mine\nfour", base: "once:r2" }, by), "the next save stands on the rename").toMatchObject({ decision: "put" });
   });
 
   test("a hand that deletes a meme takes it with its sections, and a section left alone leaves by its own delete", async () => {

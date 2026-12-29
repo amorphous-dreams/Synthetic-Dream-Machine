@@ -36,7 +36,7 @@ An answer names only records this face reads and counts the rest (`withheld`); a
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · to · recipe · mu
+!! takes ~ title · to · recipe · once · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
@@ -49,6 +49,7 @@ An answer names only records this face reads and counts the rest (`withheld`); a
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<old> ~ the record moved, a meme root with its slots`>>
 <<has entity=`arg` name=`to` params=`takes/title needs/required seat/2 as/<new> ~ the title it moves to; a hostless one stays in the wiki title names, and one in another wiki refuses address-wikis-crossed`>>
+<<has entity=`arg` name=`once` params=`takes/word ~ the sender's own word for this one rename: sent again under the same word after an answer went astray, it moves nothing and answers what stands`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 ```
 
@@ -148,6 +149,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EAyreWXCXvkBzFYQGkepMGl8zEWieDPF6svqQjwLcB8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RIuPeGyeSX1sOKL_Q0u9zlukxJMiDccMXxIMpm55S6E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -20,7 +20,7 @@ export type CrossingAnswer =
   | { readonly status: "refused"; readonly reason: string; readonly detail?: string; readonly cure?: string };
 
 /** The words of one call: the card's word and its named arguments. */
-export interface CrossingCall { readonly word: "put" | "delete"; readonly params: Readonly<Record<string, string>> }
+export interface CrossingCall { readonly word: "put" | "delete" | "rename"; readonly params: Readonly<Record<string, string>> }
 
 /** Iris-Sprite's domain: the door a wiki hands its calls to; whatever stands behind it answers. */
 export type CrossingDoor = (word: string, params: Readonly<Record<string, string>>) => Promise<CrossingAnswer>;
@@ -52,6 +52,9 @@ export const wordsOf = ({ params: { text, fields } }: CrossingCall): Record<stri
 export const leaveCall = (address: string, began?: Began, way?: "kapae", once?: string): CrossingCall =>
   ({ word: "delete", params: { title: address, family: "true", ...(began === undefined ? {} : { base: beganWord(began) }), ...(way === undefined ? {} : { way }), ...(once === undefined ? {} : { once }) } });
 
+/** Iris-Sprite's domain: the call that asks a far wiki to rename its own page, as that wiki does at home: its links and the page's sections follow, and a forwarder stays. */
+export const renameCall = (address: string, to: string, once: string): CrossingCall => ({ word: "rename", params: { title: address, to, once } });
+
 /** Whether the words stand in the far wiki for good, so their writer may let its own copy go: a landing, or words already there, at rest. */
 export const landed = (said: CrossingAnswer): boolean => said.status === "answered" && said.answer["rested"] !== false
-  && ["put", "noop", "removed", "absent"].includes(String(said.answer["decision"]));
+  && ["put", "noop", "removed", "absent", "renamed"].includes(String(said.answer["decision"]));

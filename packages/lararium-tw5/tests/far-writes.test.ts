@@ -117,32 +117,93 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP)]).toEqual(["one", [], expect.stringContaining("only reads there")]);
   });
 
-  test("a renamed page: the new name crosses first, and the page before it leaves only once that landed", async () => {
-    const STEW = "lar://camp/#Stew";
-    const renames = async (p: Awaited<ReturnType<typeof page>>, to = STEW): Promise<void> => {
-      p.face.addTiddler(new p.tw.Tiddler({ title: to, text: "one" })); p.face.deleteTiddler(SOUP); await tick();
+  describe("a rename", () => {
+    const STEW = "lar://camp/#Stew", RENAMED: CrossingAnswer = { status: "answered", answer: { decision: "renamed", rested: true } };
+    const no = (refusal: string, why: string): CrossingAnswer => ({ status: "answered", answer: { decision: "refused", refusal, why } });
+    type Page = Awaited<ReturnType<typeof page>>;
+    /** The check mark: TiddlyWiki's own navigator saves a draft that names a new title. */
+    const saves = async (p: Page, from: string, to: string, fields: Fields): Promise<void> => {
+      const draft = `Draft of '${from}'`; p.face.addTiddler(new p.tw.Tiddler({ title: draft, "draft.of": from, "draft.title": to, ...fields })); await tick();
+      const root = p.face.makeWidget(p.face.parseText("text/vnd.tiddlywiki", "<$navigator story='$:/StoryList' history='$:/HistoryList' relinkOnRename='yes'/>"), { document: p.tw.fakeDocument });
+      root.render(p.tw.fakeDocument.createElement("div"), null);
+      const find = (at: any): any => at.handleSaveTiddlerEvent ? at : at.children?.map(find).find(Boolean);
+      find(root).handleSaveTiddlerEvent({ param: draft }); await tick();
     };
-    const went = ({ calls }: Awaited<ReturnType<typeof page>>): unknown[] => calls.map(({ word, params }) => [word, params["title"]]);
-    const lands = await page(); await lands.arrives(SOUP, { text: "one" }, ["h1"]);
-    let answer!: (said: CrossingAnswer) => void; lands.answers.push(new Promise((resolve) => { answer = resolve; }));
-    await renames(lands);
-    expect([went(lands), lands.writes.waiting().sort()], "the delete waits, and the tab knows").toEqual([[["put", STEW]], [SOUP, STEW]]);
-    answer(PUT); await tick();
-    expect([went(lands), lands.face.tiddlerExists(SOUP), lands.writes.waiting()]).toEqual([[["put", STEW], ["delete", SOUP]], false, []]);
+    const went = ({ calls }: Page): unknown[] => calls.map(({ word, params }) => [word, params["title"], params["to"] ?? params["text"]]);
+    const open = async (): Promise<Page> => {
+      const p = await page(); await p.arrives(SOUP, { text: "one" }, ["h1"]); 
+      p.copies.set("lar://camp/#Menu", { fields: { text: "eat [[Soup]]", tags: "Soup" }, heads: ["h1"] }); await p.write("lar://camp/#Menu", { text: "eat [[Soup]]", tags: SOUP });
+      await p.write("My list", { tags: `[[${SOUP}]] mine` }); return p;
+    };
+    const tags = (p: Page, title: string): unknown => p.face.getTiddler(title).fields.tags;
 
-    const refused = await page(); await refused.arrives(SOUP, { text: "one" }, ["h1"]); refused.answers.push(REFUSED);
-    await renames(refused);
-    expect([went(refused), refused.face.getTiddlerText(SOUP), refused.writes.waiting()], "turned down, the page before stays in both wikis").toEqual([[["put", STEW]], "one", []]);
-    expect([refused.drafts().map((held) => held["draft.of"]), refused.says(STEW), refused.says(SOUP)]).toEqual([[STEW], expect.stringContaining("only reads there"), undefined]);
+    test("the far wiki renames its own page after the hand's words land; its pages turn there, the face's own turn here", async () => {
+      const p = await open(); p.answers.push(PUT);
+      let answer!: (said: CrossingAnswer) => void; p.answers.push(new Promise((resolve) => { answer = resolve; }));
+      await saves(p, SOUP, STEW, { text: "one, mine" });
+      expect(went(p)).toEqual([["put", SOUP, "one, mine"], ["rename", SOUP, STEW]]);
+      expect([p.face.getTiddlerText(STEW), p.face.tiddlerExists(SOUP), p.writes.waiting()], "it shows at once, and the tab knows it waits").toEqual(["one, mine", true, [STEW]]);
+      expect(p.face.getTiddler(SOUP).fields["forward-to"], "a ticked rename leaves a forwarder").toBe(STEW);
+      expect(tags(p, "My list")).toEqual([SOUP, "mine"]);
+      answer(RENAMED); await tick();
+      expect([tags(p, "My list"), tags(p, "lar://camp/#Menu"), p.calls.length, p.writes.waiting(), p.says(STEW), p.says(SOUP)]).toEqual([[STEW, "mine"], [SOUP], 2, [], undefined, undefined]);
+      await p.write(STEW, { text: "one, mine, more" });
+      expect(p.calls[2]!.params, "the next save stands on the rename").toMatchObject({ title: STEW, base: `once:${p.calls[1]!.params["once"]}` });
+    });
 
-    const lost = await page(); await lost.arrives(SOUP, { text: "one" }, ["h1"]); lost.answers.push(new Error("the wiki left"));
-    await renames(lost); expect(went(lost)).toEqual([["put", STEW]]);
-    await lost.turns("camp", "open");
-    expect(went(lost), "the save goes again, then the delete").toEqual([["put", STEW], ["put", STEW], ["delete", SOUP]]);
+    test("no word changed: the rename goes alone, and TiddlyWiki's own rename message says the same", async () => {
+      const p = await open(), q = await open(); p.answers.push(RENAMED); q.answers.push(RENAMED);
+      await saves(p, SOUP, STEW, { text: "one" }); q.face.renameTiddler(SOUP, STEW); await tick();
+      expect([went(p), went(q)]).toEqual([[["rename", SOUP, STEW]], [["rename", SOUP, STEW]]]);
+      expect([tags(p, "My list"), tags(q, "My list")]).toEqual([[STEW, "mine"], [STEW, "mine"]]);
+    });
 
-    const nowhere = await page(); await nowhere.arrives(SOUP, { text: "one" }, ["h1"]);
-    await renames(nowhere, "lar://nowhere/#Stew");
-    expect([went(nowhere), nowhere.face.getTiddlerText(SOUP)], "no wiki takes the new page").toEqual([[], "one"]);
+    test("a rename turned down: the page keeps its first name and the hand's words, and the line says why", async () => {
+      const p = await open(); p.answers.push(PUT, no("rename-target-stands", "taken there"));
+      await saves(p, SOUP, STEW, { text: "one, mine" });
+      expect([p.face.getTiddlerText(SOUP), p.face.tiddlerExists(STEW), p.drafts(), tags(p, "My list"), p.writes.waiting()]).toEqual(["one, mine", false, [], [SOUP, "mine"], []]);
+      expect(p.says(SOUP)).toMatch(/keeps its name.*already stands/);
+    });
+
+    test("the words turned down: no rename goes, the page stands as the far wiki holds it, and the words rest in a draft", async () => {
+      const p = await open(); p.answers.push(REFUSED);
+      await saves(p, SOUP, STEW, { text: "one, mine" });
+      expect([went(p), p.face.getTiddlerText(SOUP), p.face.tiddlerExists(STEW)]).toEqual([[["put", SOUP, "one, mine"]], "one", false]);
+      expect(p.drafts()).toEqual([expect.objectContaining(draftOf("one, mine"))]);
+    });
+
+    test("an answer gone astray: the same rename goes again as its wiki opens", async () => {
+      const p = await open(); p.answers.push(new Error("the wiki left")); await saves(p, SOUP, STEW, { text: "one" });
+      expect([p.drafts(), p.says(STEW)]).toEqual([[], expect.stringContaining("the wiki left")]);
+      p.answers.push(RENAMED); await p.turns("camp", "open");
+      expect([p.calls[1], p.says(STEW), p.writes.waiting()]).toEqual([p.calls[0], undefined, []]);
+    });
+
+    test("a meme goes with its sections by one rename, and an edited section lands first under its first name", async () => {
+      const p = await page(), X = "lar://camp/t/x", Y = "lar://camp/t/y";
+      await p.arrives(X, { text: "root" }, ["h1"]); await p.arrives(`${X}#/a`, { text: "a" }, ["h1"]); await p.arrives(`${X}#/b`, { text: "b" }, ["h1"]);
+      p.answers.push(PUT, RENAMED);
+      p.face.addTiddler(new p.tw.Tiddler({ title: `${X}#/b`, text: "b, mine" })); await saves(p, X, Y, { text: "root" });
+      expect(went(p)).toEqual([["put", `${X}#/b`, "b, mine"], ["rename", X, Y]]);
+      const q = await page(); await q.arrives(X, { text: "root" }, ["h1"]); await q.arrives(`${X}#/a`, { text: "a" }, ["h1"]);
+      q.answers.push(RENAMED); q.face.renameTiddler(X, Y); await tick();
+      expect(went(q), "no section leaves by a delete").toEqual([["rename", X, Y]]);
+    });
+
+    test("onto a standing page, or into another wiki: the save goes, and the first page leaves once that landed", async () => {
+      const p = await open(); await p.arrives(STEW, { text: "old stew" }, ["h1"]); (p.tw.utils as any).confirm = () => true;
+      let answer!: (said: CrossingAnswer) => void; p.answers.push(new Promise((resolve) => { answer = resolve; }));
+      await saves(p, SOUP, STEW, { text: "one" });
+      const at = (one: Page, title: string) => one.calls.filter(({ params }) => params["title"] === title);
+      expect([at(p, STEW).length, at(p, SOUP).length, p.writes.waiting().includes(SOUP)]).toEqual([1, 0, true]);
+      answer(PUT); await tick();
+      expect(at(p, SOUP)).toEqual([expect.objectContaining({ word: "put", params: expect.objectContaining({ fields: expect.stringContaining('"forward-to":"Stew"') }) })]);
+      const q = await open(); q.answers.push(REFUSED); await saves(q, SOUP, "lar://shore/#Soup", { text: "one" });
+      expect([q.face.getTiddlerText(SOUP), q.calls.some(({ word }) => word === "delete" || word === "rename")]).toEqual(["one", false]);
+      const r = await open(); await saves(r, SOUP, "lar://nowhere/#Soup", { text: "one" });
+      expect([r.face.getTiddlerText(SOUP), at(r, SOUP)]).toEqual(["one", []]);
+      expect(at(r, "lar://camp/#Menu").map(({ params }) => JSON.parse(params["fields"]!).tags), "a page of a third wiki keeps its whole address").toEqual(["lar://nowhere/#Soup"]);
+    });
   });
 
   test("a page others share comes back after a delete, and its line offers to hide it only where the hiding rests with this person alone", async () => {
