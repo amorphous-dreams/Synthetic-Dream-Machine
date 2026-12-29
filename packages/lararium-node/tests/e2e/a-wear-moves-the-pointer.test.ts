@@ -8,6 +8,7 @@
  *   P6  RED: an edit on disk in the worn face's own daemon folder reaches its page while the face stands beside the seat
  *   P7  RED: a face worn beside the seat writes its other wikis in place, at the door and on disk
  *   P8  RED: a face worn beside the seat founds a wiki of its own, lists it and writes there, and the seat stays
+ *   P9  RED: a face worn beside the seat retires its own wiki, and the other face's wiki of the same word stands
  *   P5  asks placed while the pointer moves answer for one face whole, and none lands in both
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
@@ -283,6 +284,27 @@ describe("a wear moves the pointer among lit faces", () => {
     await seats(0);
     expect(await place("list-wikis", {})).toContain('"ledger"');
     expect(await reads(title)).toContain("an entry edited on disk");
+  });
+
+  test("P9 RED: a face worn beside the seat retires its own wiki, a draft in it counts, and the other face's wiki of the same word stands", async () => {
+    await seats(1);
+    const title = "lar://almanac/ha.ka.ba/memory/a-day";
+    const lands = async (answer: Promise<string>): Promise<string> => { const said = await answer; expect(said, said.slice(0, 600)).toContain('"status":"done"'); return said; };
+    await lands(place("init-wiki", { slug: "almanac" }));
+    await lands(call({ title, text: "two's day" }, "put"));
+    await wear(0);
+    await lands(place("init-wiki", { slug: "almanac" }));
+    await lands(call({ title: "lar://almanac/#Draft%20of%20a-day", text: "half a day", fields: { "draft.of": "a-day", "draft.title": "a-day" } }, "put"));
+    seated = 0;
+    // A half-typed page rests in the draft layer: the retire names it, and nothing leaves.
+    expect(await lands(place("retire-wiki", { slug: "almanac", "dry-run": true }))).toMatch(/"total":1/);
+    expect(await place("retire-wiki", { slug: "almanac" })).toContain("wiki-not-empty");
+    expect(await lands(place("retire-wiki", { slug: "almanac", force: true, count: 1 }))).toContain('"status":"retired"');
+    expect(await place("list-wikis", {})).not.toContain('"almanac"');
+    expect([seated, vessel.mountOrdinal()], "the seat stayed").toEqual([0, 1]);
+    await wear(1);
+    expect(await place("list-wikis", {})).toContain('"almanac"');
+    expect(await reads(title)).toContain("two's day");
   });
 
   test("P5 asks placed while the pointer moves each land in one face alone", async () => {

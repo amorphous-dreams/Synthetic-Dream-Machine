@@ -50,10 +50,10 @@ import { landsUnderAHand } from "./layer-seats.js";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { hiveVerifier } from "./hive-verifier.js";
 import { landSharedLayer, type SharedLayerGuest } from "./share-layer.js";
-import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
+import { wikiShellPorts, type ShellLayerKind } from "./wiki-shell-ports.js";
 import { watchLateWords } from "./late-words.js";
 import { requireWorkingLayerShareable, WorkingLayerRefusal } from "@lararium/mesh/working-layer";
-import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
+import { bagUri as meshBagUri } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
@@ -2128,77 +2128,51 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           if (typeof made.slug === "string" && made.houseCanon !== true && (made.status === "minted" || made.status === "completed")) ctx.post(mkDaemonWikiSeatsMoved([], [], [key === null ? made.slug : hatWikiId(hearthName(key), made.slug)]));
           return made;
         }, makeInitWikiReactor(veilMintOpts)));
-        // THE OWNER'S UNMINT (`lares wiki retire`): a hand act on the worn face's own shell, never the AI seat. It needs a face (the
-        // veil floor mints no shell a face could own), and the content fence keeps a sibling's session off it.
-        const bindingEntries = () => ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null;
-        const ownSlot = async (slug: string, kind: "draft" | "personal") =>
-          faceOwnSlot(bindingEntries(), kind === "draft" ? DRAFT_BINDINGS_PREFIX : PERSONAL_BINDINGS_PREFIX, daemonAuth.personaGroupId!,
-            (await slotDocsOf(ctx).slotDoc(slug, kind, { mint: false }))?.url ?? null);
-        // THE FACE'S OWN WORKING LAYER, never one another face shared: its computed address, only where its home here keeps it.
-        const ownWorking = async (slug: string): Promise<string | null> => {
-          const secret = daemonAuth.faceAddressSecret;
-          if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for the worn face, so its layer of "${slug}" has no address`);
-          const url = ownLayerUrl(secret, slug);
-          return await restsWith(wornHand().key)(url) ? url : null;
+        /** The face that asks, with its own catalog: the seated one, or one lit beside it. */
+        const askingFace = (vctx: VerbContext) => {
+          const beside = besideTheSeat(vctx);
+          return { catalog: beside?.catalog ?? catalog, group: beside?.lit.personaGroupId ?? daemonAuth.personaGroupId!, key: beside?.lit.atom.key ?? wornHand().key,
+            relation: beside ? beside.lit.faceRelation : daemonAuth.faceRelation, secret: beside ? beside.lit.faceAddressSecret : daemonAuth.faceAddressSecret,
+            islandOf: (slug: string) => beside ? hatWikiId(hearthName(beside.lit.atom.key), slug) : slug };
         };
+        // A FACE'S OWN LAYER, never one another face shared: its computed address, only where its home here keeps it.
+        const ownLayerAt = async (secret: string | undefined, key: string, slug: string, kind: ShellLayerKind): Promise<string | null> => {
+          if (!secret) throw new WorkingLayerRefusal("face-name-absent", `this island holds no private name for that face, so its layer of "${slug}" has no address`);
+          const url = ownLayerUrl(secret, slug, kind);
+          return await restsWith(key)(url) ? url : null;
+        };
+        const openShellLayer = async (url: string) => await findOrThrow(ctx.repo, url, "a layer of a wiki its face retires") as DocHandle<LarDoc>;
         // A PAGE ANOTHER DEVICE WROTE BESIDE A RETIRE stands its wiki again (`late-words`).
         if (faceStands) void catalog.handle().then((handle) => {
           const late = watchLateWords({
             catalog: handle,
-            layer: async (slug) => { const url = await ownWorking(slug); return url ? await findOrThrow(ctx.repo, url, `${wikiSlotUri(slug, "working")} (a retired wiki's own layer)`) as DocHandle<LarDoc> : null; },
+            layer: async (slug) => { const url = await ownLayerAt(daemonAuth.faceAddressSecret, wornHand().key, slug, "working"); return url ? openShellLayer(url) : null; },
             fault: (slug, error) => { console.warn(`[late-words] the retired wiki "${slug}" waits: ${String(error)}`); },
           });
           stops.push(late.stop);
           return late.read();
         }).catch((error: unknown) => { console.warn(`[late-words] the catalog opened for no retired wiki: ${String(error)}`); });
-        registry.register("retire-wiki", faceStands ? makeRetireWikiReactor({
-          catalog,
-          shell: wikiShellPorts({
-            face: daemonAuth.personaGroupId!,
-            hive: () => doorOf(wornHand().key),
-            ownLayer: ownWorking,
-            shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug && (!r.owner || !daemonAuth.faceRelation || r.owner === daemonAuth.faceRelation)).map((r) => `${r.kind}:${r.slug}`),
-            // EVERY LOOKUP FAULT THROWS: only a slot no document stands for reads as no layer (never a zero for a fault). A draft or
-            // personal slot reads only where the face's OWN binding entry names it (`faceOwnSlot`): the floor's fallback reads none.
-            layers: async (slug) => {
-              const working = await ownWorking(slug);
-              const draft = await ownSlot(slug, "draft");
-              const personal = await ownSlot(slug, "personal");
-              const found = async (url: string, kind: string) => await findOrThrow(ctx.repo, url, `${wikiSlotUri(slug, kind as never)} (the ${kind} layer a retire reads)`) as DocHandle<LarDoc>;
-              return {
-                working: working ? await found(working, "working") : null,
-                draft: draft ? await found(draft.url, "draft") : null,
-                personal: personal ? await found(personal.url, "personal") : null,
-              };
-            },
-            // THE FACE'S SLOT BINDINGS: its own draft and personal entries (`slotBindingKey` under its group) naming this slug's documents.
-            unbindSlots: async (slug) => {
-              const store = bindingEntries();
-              if (!store) return [];
-              const dropped: string[] = [];
-              for (const kind of ["draft", "personal"] as const) {
-                for (const title of (await ownSlot(slug, kind))?.titles ?? []) {
-                  await store.remove(title, { kind: "lares-verb", requestId: "retire-wiki" });
-                  dropped.push(title);
-                }
-              }
-              return dropped.sort();
-            },
-            // Each named wiki's engine composed over the shell that left: the next ask composes afresh.
-            released: async (bags) => {
-              for (const slug of [...boundTraces.keys()]) if ((["working", "draft", "personal"] as const).some((kind) => bags.includes(wikiSlotUri(slug, kind)))) { boundTraces.delete(slug); seatWatchOf(ctx).left(slug); }
-              await namedWikiEngines?.dropAll().catch(() => undefined); },
-            // THE RECORD OF LEAVING'S HOME: the layer the worn face's daemon wiki saves in, only where the composition holds it in a
-            // document (`ctx.handles`) and that document stands at the address this face computes (`daemonRetiredHome`).
-            retiredHome: () => daemonRetiredHome({
-              wikiSlug: ctx.recipe.wikiSlug,
-              hasBag: (bag) => ctx.composite.hasBag(bag),
-              store: (bag) => ctx.composite.storeForBag(bag),
-              handleUrl: (bag) => ctx.handles.get(bag)?.url,
-              ownUrl: () => typeof daemonAuth.handleIndex === "number" ? daemonLayerOf(ctx)(daemonAuth.handleIndex, "working") : null,
+        // THE OWNER'S UNMINT (`lares wiki retire`): a hand act on the asking face's own shell, never the AI seat. It needs a face, since the
+        // veil floor mints no shell a face could own.
+        registry.register("retire-wiki", faceStands ? async (args, vctx) => {
+          const face = askingFace(vctx);
+          return makeRetireWikiReactor({
+            catalog: face.catalog,
+            shell: wikiShellPorts({
+              face: face.group,
+              hive: () => doorOf(face.key),
+              ownLayer: (slug, kind) => ownLayerAt(face.secret, face.key, slug, kind),
+              open: openShellLayer,
+              shares: async (slug) => (await readShareEntries(vesselStateOf(ctx))).filter((r) => r.slug === slug && (!r.owner || !face.relation || r.owner === face.relation)).map((r) => `${r.kind}:${r.slug}`),
+              // The wiki's island composed over the shell that left: the next ask composes afresh.
+              released: async (slug) => {
+                const id = face.islandOf(slug);
+                if (boundTraces.delete(id)) seatWatchOf(ctx).left(id);
+                await namedWikiEngines?.dropAll().catch(() => undefined);
+              },
             }),
-          }),
-        }) : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog entries and its slot bindings) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
+          })(args, vctx);
+        } : lightAFace("retire-wiki"), { summary: "Retire a wiki shell the worn face minted (its catalog entries) so the slug mints again under another face; the canon bag and its files stay. A person's hand alone; refuses a face that does not own it, a shell another face reaches, and a shell that holds records unless forced with the count.", surfaces: [VERB_SURFACE.cli] });
         registry.register("prune-stale", underFace("prune-stale", makePruneStaleReactor(wikiMintOpts)));
         const listsWikis = makeListWikisReactor(catalog, sysPlane, systemCanonUrl);
         registry.register("list-wikis", async (args, vctx) => {

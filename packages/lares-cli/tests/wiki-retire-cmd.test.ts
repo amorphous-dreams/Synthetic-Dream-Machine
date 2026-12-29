@@ -41,7 +41,7 @@ const retireDoors: RetireDoors = {
       : { status: "done", requestId: "r", results: { summary: { ok: true, output: answer.output ?? {} } } } as never;
   },
 };
-const retired = (): typeof answer => ({ status: "done", output: { slug: SLUG, status: "retired", catalogEntries: ["a", "b"], slotBindings: [], records: { working: 0, draft: 0, personal: 0 }, forced: false, kept: { canonBag: "lar:///ha.ka.ba/bags/s" } } });
+const retired = (): typeof answer => ({ status: "done", output: { slug: SLUG, status: "retired", catalogEntries: ["a", "b"], records: { working: 0, draft: 0, personal: 0 }, forced: false, kept: { canonBag: "lar:///ha.ka.ba/bags/s" } } });
 const folder = (): string => join(projections, "realms", SLUG, "wikis", SLUG);
 const run = (...extra: string[]) => cmdWikiRetire(parseArgs(["wiki", SLUG, "json=false", ...extra]), realmDoors(), retireDoors);
 
