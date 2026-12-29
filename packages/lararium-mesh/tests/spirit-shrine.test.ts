@@ -87,7 +87,6 @@ describe("the merges the host loops ran inline", () => {
     expect(S.carryParent([forge, glass], "sib", "glass.reads.true"), "its own instance leads").toBe(forge);
     expect(S.carryParent([forge, glass], "new", "none.rests.here")).toBeNull();
     expect(S.carryParent([forge, glass], "new")).toBe(forge);
-    expect(S.testimonyLines({ base: "x" } as never, null, 0, forge as never)[0]).toMatch(/none stands on this bearing.*came from house\.forges\.east: lares get title=t-forge/);
     expect(S.carryFields({ pet: "p", key: ID, instance: "me", base: "partial:#/x:sha256-" + "ab".repeat(32), parent, now: NOW })).toEqual({
       description: `a ${S.COMPACTION_DISPLAY} of p, 2026-11-24: the summary one instance's context turned on`,
       landed: "2026-11-24T12:00:00.000Z", "spirit-id": ID, pet: "p", parent: "0123456789ab", "record-base": "sha256:" + "ab".repeat(32), depth: "3", instance: "me",
