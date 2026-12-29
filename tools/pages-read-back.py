@@ -9,6 +9,12 @@ LARES, STEP = shlex.split(os.environ.get("LARES", "lares")), 60
 # A save stamps these, and the layer names itself: none of them carries a person's words.
 STAMPS = {"title", "text", "bag", "revision", "created", "modified", "creator", "modifier"}
 SKIP = {".git", "repos", "shelves", "recovery"}
+# WHAT THE HOUSE DRAWS AGAIN FOR ITSELF, and so may read otherwise with nobody's words lost: the forge's list of one repository's files, a
+# page rendered from another, and TiddlyWiki's own book of where its files lie.
+OURS = re.compile(r"/forge/[^/]+/(shard/|manifest)|^\$:/config/OriginalTiddler|\$__config_OriginalTiddler")
+drawn = lambda title, said: bool(OURS.search(title)) or "rendered-from" in said
+# A page calls its own section by `#/slot` in a file, and by the whole address in the store, where a rename can follow it.
+short_calls = lambda title, text: text.replace("slot=`" + title + "#/", "slot=`#/")
 AHU = re.compile(r"\s*(<<~ ?/?ahu|<<\^|<<!DOCTYPE|```|\"\$[a-z-]+\"\s*=)")
 
 def files(root):
@@ -26,6 +32,7 @@ def disk():
             word = "in personal" if moved and not waits else "waiting" if waits else "NOWHERE"
             seen["old draft " + word] += 1
             if word == "NOWHERE": gone.append(rel)
+        elif not os.path.exists(there) and OURS.search(rel): seen["the house's own list, moved on"] += 1
         elif not os.path.exists(there): seen["gone"] += 1; gone.append(rel)
         else: seen["same" if filecmp.cmp(os.path.join(copy, rel), there, shallow=False) else "changed"] += 1
     return seen, gone
@@ -37,7 +44,7 @@ def page(path):
     except UnicodeDecodeError: return None
     if path.endswith(".mem"):
         title = re.search(r'^title\s*=\s*"(.*)"$', text, re.M)
-        return (title[1], text.split("```\n", 2)[-1] if "```toml meta" in text else text, {}, True) if title else None
+        return (title[1], re.sub(r"```toml meta\n.*?\n```\n", "", text, flags=re.S), {}, True) if title else None
     if path.endswith(".tid"): head, _, body = text.partition("\n\n"); said = fields(head)
     elif os.path.exists(path + ".meta"): said, body = fields(open(path + ".meta", encoding="utf-8").read()), text
     else: return None
@@ -77,6 +84,7 @@ def store(root, address):
         got = {short(e["fields"].get("title", e["title"])): e for a in asks for e in ask("title=" + address, "filter=" + a, "json=true", "all=true", "fields=" + names)}
         for t in part:
             _, body, said, meme = held[t]
+            if drawn(t, said): seen["drawn by the house"] += 1; continue
             if t not in got: found["READS BACK AS NOTHING"].append(t); continue
             family = [e for u, e in got.items() if u == t or (meme and u.startswith(t + "#/"))]
             if any(e.get("omitted") for e in family):
@@ -88,7 +96,7 @@ def store(root, address):
                 text = squeeze(" ".join(e["fields"].get("text") or "" for e in family))
                 if [line for line in body.splitlines() if line.strip() and not AHU.match(line) and squeeze(line.strip()) not in text]: found["a meme's line stands on disk alone"].append(t)
                 continue
-            now = got[t]["fields"]; text = now.get("text") or ""
+            now = got[t]["fields"]; text = short_calls(t, now.get("text") or ""); body = short_calls(t, body)
             if text != body: found["blank space differs" if text.split() == body.split() else "OTHER WORDS"].append(t)
             for name, value in said.items():
                 if name not in STAMPS and str(now.get(name, "")) != value: found["field differs: " + name].append(t)
