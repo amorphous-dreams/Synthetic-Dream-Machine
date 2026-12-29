@@ -58,12 +58,12 @@ export const RECEIPT_SCHEMA = "lar-census-compare";
 /**
  * The plain records a census reads: non-system, no `uri-path` (a meme reads in `memes`, its slot records `<uri>#/…` under its
  * root's hash), and outside the records each house mints for itself: bag plumbing under `lar:///ha.ka.ba/bags/` (descriptors,
- * persona bindings, floor blobs, genesis cids), keyhive bag-docs, the vessel's current-wiki config, the working layer's
+ * persona bindings, floor blobs, genesis cids), keyhive bag-docs, the vessel's current-wiki config, each daemon layer's
  * residency ledger (a pour's own landing writes entries there), and the verb trail
  * `lar:///lararium.local.vm/verbs/<request>`, the volatile VM plane each house mints per call; the filter door keeps that
  * plane home, and the prefix here keeps the census naming the same set whichever door answers.
  */
-export const PLAIN_FILTER = "[!is[system]!has[uri-path]!prefix[lar:///ha.ka.ba/bags/]!prefix[lar:///lararium.local.vm/]!prefix[lar:///ha.ka.ba/keyhive/]!prefix[lar:///ha.ka.ba/lararium/config/]!prefix[lar:///ha.ka.ba/wikis/daemon/personal/ledger/]!regexp[#/]sort[]]";
+export const PLAIN_FILTER = "[!is[system]!has[uri-path]!prefix[lar:///ha.ka.ba/bags/]!prefix[lar:///lararium.local.vm/]!prefix[lar:///ha.ka.ba/keyhive/]!prefix[lar:///ha.ka.ba/lararium/config/]!prefix[lar:///ha.ka.ba/wikis/daemon/working/ledger/]!prefix[lar:///ha.ka.ba/wikis/daemon/personal/ledger/]!regexp[#/]sort[]]";
 const RELATION = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 /** A layer name with each face relation F spelled by the pet-name of the face that carries it (`<F>` where none reads). */
 const byPetname = (s, relationToPetname) => s.replace(RELATION, (rel) => relationToPetname[rel] ?? "<F>");
@@ -78,7 +78,7 @@ export const MAY_DIFFER = [
   { name: "CRDT heads", why: "no CRDT history rides a tree; the pour writes new changes, so every document's heads differ" },
   { name: "Nexus AID", why: "the new house founds a new Nexus; the AID, the charter, the KELs and the seed card are re-minted" },
   { name: "floor pin", why: "signed control records never travel; the floor pin starts again at genesis" },
-  { name: "house plumbing records", why: "bag descriptors, persona bindings, floor blobs and genesis cids (`lar:///ha.ka.ba/bags/…`), keyhive bag-docs, the current-wiki config, the working layer's residency ledger (`…/wikis/daemon/personal/ledger/…`, which a pour's landing writes) and the verb trail (`lar:///lararium.local.vm/verbs/…`) each house mints for itself; the plain class reads around them (`PLAIN_FILTER`)" },
+  { name: "house plumbing records", why: "bag descriptors, persona bindings, floor blobs and genesis cids (`lar:///ha.ka.ba/bags/…`), keyhive bag-docs, the current-wiki config, each layer's residency ledger (`…/wikis/daemon/<layer>/ledger/…`, which a pour's landing writes) and the verb trail (`lar:///lararium.local.vm/verbs/…`) each house mints for itself; the plain class reads around them (`PLAIN_FILTER`)" },
 ];
 
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");
