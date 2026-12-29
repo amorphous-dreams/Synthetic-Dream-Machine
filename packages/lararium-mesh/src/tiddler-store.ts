@@ -86,9 +86,10 @@ export type TW5TiddlerFields = ITW5TiddlerFields;
 /**
  * THE PAGE A DRAFT LEFT: the layer it lay in, the title it wore, and that layer's heads at the copy
  * (lar:///ha.ka.ba/memory/rulings/a-draft-remembers-which-page-it-left). Heads name changes by content; no clock, no version number.
- * A layer that keeps no history (the floor's) answers none, and `words` names what the page said by its hash.
+ * A layer that keeps no history (the floor's) names none, and `page` holds what the page said: a former floor's copy rests in a cache a
+ * sweep may clear, and another device may never have held it.
  */
-export interface ForkPoint { readonly bag: string; readonly title: string; readonly heads: readonly string[]; readonly words?: string }
+export interface ForkPoint { readonly bag: string; readonly title: string; readonly heads: readonly string[]; readonly page?: Readonly<Record<string, unknown>> }
 
 export interface LarTiddlerMeta {
   readonly [key: string]: unknown;
