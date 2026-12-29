@@ -1,0 +1,101 @@
+title: lar:///ha.ka.ba/lararium/templates/draft/notice
+tags: $:/tags/EditTemplate
+list-after: $:/core/ui/EditTemplate/controls
+type: text/vnd.tiddlywiki
+
+<!-- THE NOTICE AT A DRAFT'S HEAD: one quiet glyph, its words on the hover, and a press that opens the preview beneath it. A kept copy of the
+     other words stands beside it as a link: a draft of the same page carrying `lar-conflict-words`. The section editor in place draws this same
+     tiddler in its foot (templates/ahu/edit).
+
+     THE PREVIEW draws one block for each field the page moved (`lar.draft.changed`), on the core's `diff-text`: what accepting does to the draft,
+     and a fold for what the page changed. `text` diffs by line, every other field by word. With no fork point nothing merges: the preview sets
+     the page's words against the draft's.
+
+     A PERSON TAKES ONLY WHAT A PREVIEW SHOWED. Opening the preview holds the reading it draws (`lar.draft.seen`), and Accept sends that held
+     value. A page that moves under an open preview draws its newer words, and Accept gives way to one press that reads them. -->
+\whitespace trim
+\procedure lar-draft-notice-press()
+<%if [<_open>is[tiddler]] %><$action-deletetiddler $tiddler=<<_open>>/><%else%><$action-setfield $tiddler=<<_open>> intent="look" seen={{{ [<_draft>lar.draft.seen[]] }}}/><%endif%>
+\end
+\procedure lar-draft-take()
+<$action-sendmessage $message="lar-draft-accept" $param=<<_draft>> seen=<<_held>>/>
+<$action-deletetiddler $tiddler=<<_open>>/>
+\end
+\procedure lar-draft-yours()
+<$let _pass={{{ [<_draft>addprefix[$:/temp/lares/draft-notice/pass/]] }}}>
+<$action-setfield $tiddler=<<_pass>> text="yes"/>
+<$action-sendmessage $message="tm-save-tiddler" $param=<<_draft>> suppressNavigation={{{ [<_open>get[stay]] }}}/>
+<$action-deletetiddler $tiddler=<<_pass>>/>
+<$action-deletetiddler $tiddler=<<_open>>/>
+</$let>
+\end
+\procedure lar-draft-changes()
+<$list filter="[<_draft>lar.draft.changed[]]" variable="field">
+<$let
+  _mine={{{ [<_draft>lar.draft.side:mine<field>] }}}
+  _merged={{{ [<_draft>lar.draft.side:merged<field>] }}}
+  _base={{{ [<_draft>lar.draft.side:base<field>] }}}
+  _theirs={{{ [<_draft>lar.draft.side:theirs<field>] }}}
+  _mode={{{ [<field>match[text]then[lines]] ~[[words]] }}}
+>
+<div class="lar-draft-change">
+<b><$text text=<<field>>/></b>
+<$diff-text source=<<_mine>> dest=<<_merged>> mode=<<_mode>>><div>what accepting does to your draft</div></$diff-text>
+<details><summary>what the page changed</summary><$diff-text source=<<_base>> dest=<<_theirs>> mode=<<_mode>>>&#32;</$diff-text></details>
+<%if [<_draft>lar.draft.clashes[]match<field>] %><p>You both changed this: yours stays, and theirs waits beside it in a kept copy.</p><%endif%>
+</div>
+</$let>
+</$list>
+\end
+\procedure lar-draft-compare()
+<$let _page={{{ [<_draft>lar.draft.side:theirs[text]] }}} _mine={{{ [<_draft>lar.draft.side:mine[text]] }}}>
+<div class="lar-draft-change"><$diff-text source=<<_page>> dest=<<_mine>> mode="lines"><div>the page as it stands, against your draft</div></$diff-text></div>
+</$let>
+\end
+\procedure lar-draft-choice(takes)
+<%if [<_held>!match<_live>] %>
+<$button actions="<$action-setfield $tiddler=<<_open>> seen={{{ [<_draft>lar.draft.seen[]] }}}/>">the page moved again: read it</$button>
+<%else%>
+<$button actions=<<lar-draft-take>>><$text text=<<takes>>/></$button>
+<%endif%>
+\end
+\procedure lar-draft-preview()
+<$let _intent={{{ [<_open>get[intent]] }}} _held={{{ [<_open>get[seen]] }}} _live={{{ [<_draft>lar.draft.seen[]] }}}>
+<div class="lar-draft-preview">
+<%if [<_state>match[moved]] ~[<_state>match[clash]] %><<lar-draft-changes>><%elseif [<_state>match[no-fork-point]] %><<lar-draft-compare>><%else%><p><$text text=<<_words>>/></p><%endif%>
+<div class="lar-draft-choices">
+<%if [<_intent>match[save]] %>
+<%if [<_state>match[moved]] ~[<_state>match[clash]] %><<lar-draft-choice "take their changes">><%endif%>
+<$button actions=<<lar-draft-yours>>>save yours as it is</$button>
+<$button actions="<$action-deletetiddler $tiddler=<<_open>>/>">back</$button>
+<%else%>
+<%if [<_state>match[moved]] ~[<_state>match[clash]] %><<lar-draft-choice "accept">><%endif%>
+<$button actions="<$action-deletetiddler $tiddler=<<_open>>/>">close</$button>
+<%endif%>
+</div>
+</div>
+</$let>
+\end
+
+<$let _draft=<<currentTiddler>> _of={{!!draft.of}}>
+<%if [<_of>!is[blank]] %>
+<$let
+  _state={{{ [lar.notice.state<_draft>] }}}
+  _words={{{ [lar.notice.words<_draft>] }}}
+  _glyph={{{ [lar.notice.glyph<_draft>] }}}
+  _open={{{ [<_draft>addprefix[$:/temp/lares/draft-notice/open/]] }}}
+>
+<%if [<_state>!is[blank]] ~[lar.notice.copies<_of>!match<_draft>] %>
+<div class="lar-draft-notice">
+<%if [<_state>!is[blank]] %>
+<$button class="tc-btn-invisible lar-draft-mark" actions=<<lar-draft-notice-press>> tooltip=<<_words>> aria-label=<<_words>>><$text text=<<_glyph>>/></$button>
+<%endif%>
+<$list filter="[lar.notice.copies<_of>!match<_draft>]" variable="copy">
+<$link to=<<copy>> class="lar-draft-second" tooltip="the other words wait in a kept copy" aria-label="the other words wait in a kept copy">⋔</$link>
+</$list>
+<%if [<_state>!is[blank]] :filter[<_open>is[tiddler]] %><<lar-draft-preview>><%endif%>
+</div>
+<%endif%>
+</$let>
+<%endif%>
+</$let>

@@ -80,13 +80,16 @@ type: text/vnd.tiddlywiki
 <$let _page={{{ [<edits>split[#]first[]] }}}>
 <$let _waiting={{{ [<edits>listed[draft.of]] [<_page>listed[draft.of]] +[count[]] }}}>
 <$let _class={{{ [<_waiting>match[0]then[tc-btn-invisible lar-mark-pencil]] ~[[tc-btn-invisible lar-mark-pencil lar-mark-waiting]] }}}
-	_says={{{ [<_waiting>match[0]then{$:/language/Buttons/Edit/Hint}] ~[<_waiting>match[1]then[1 draft waits on these words]] ~[<_waiting>addsuffix[ drafts wait on these words]] }}}>
+	_count={{{ [<_waiting>match[0]then{$:/language/Buttons/Edit/Hint}] ~[<_waiting>match[1]then[1 draft waits on these words]] ~[<_waiting>addsuffix[ drafts wait on these words]] }}}
+	_note={{{ [<edits>listed[draft.of]] [<_page>listed[draft.of]] :map[lar.notice.words<currentTiddler>] +[!is[blank]first[]] }}}>
+<$let _says={{{ [<_count>] [<_note>!is[blank]addprefix[; ]] +[join[]] }}}>
 <%if [<tv-config-static>match[yes]] %>
 <%elseif [<lar-wiki>!is[blank]] %>
 <$link to=<<edits>> class={{{ [<_class>removeprefix[tc-btn-invisible ]] }}} tooltip=<<_says>>>{{$:/core/images/edit-button}}</$link>
 <%else%>
 <$button class=<<_class>> actions=<<lar-mark-pencil-press>> tooltip=<<_says>> aria-label=<<_says>>>{{$:/core/images/edit-button}}</$button>
 <%endif%>
+</$let>
 </$let>
 </$let>
 </$let>
