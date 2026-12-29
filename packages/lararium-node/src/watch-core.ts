@@ -31,7 +31,7 @@
  */
 
 import { watch as fsWatch, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync, type FSWatcher, type WatchListener } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { watchFolders, type TreeWatch } from "./folder-watch.js";
 import { randomBytes } from "node:crypto";
 import { isAbsolute, join, resolve, sep } from "node:path";
@@ -208,11 +208,37 @@ export type SeamReading =
 /** One git run in a pool. The hook env (`GIT_DIR`, `GIT_INDEX_FILE`, …) never crosses: a pool reads its own history alone. */
 export type GitRun = (args: readonly string[], cwd: string, input?: string) =>{ readonly code: number; readonly stdout: string; readonly stderr: string };
 
+const gitEnv = (): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
+
 export const runGit: GitRun = (args, cwd) => {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
-  const r = spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd, env, encoding: "utf8" });
+  const r = spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd, env: gitEnv(), encoding: "utf8" });
   return { code: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? (r.error ? r.error.message : "") };
 };
+
+/**
+ * A COMMIT RUNS BESIDE THE VESSEL, never on the thread that serves it: the pool's own hook starts a whole CLI and takes seconds. A
+ * hand's own `git` (a test's) answers in place.
+ */
+const commitBeside = (git: GitRun, args: readonly string[], cwd: string): Promise<ReturnType<GitRun>> => git !== runGit ? Promise.resolve(git(args, cwd)) : new Promise((answer) => {
+  const child = spawn("git", ["-c", "core.quotepath=off", ...args], { cwd, env: gitEnv(), stdio: ["ignore", "pipe", "pipe"] });
+  let stdout = "", stderr = "";
+  child.stdout.setEncoding("utf8").on("data", (part: string) => { stdout += part; });
+  child.stderr.setEncoding("utf8").on("data", (part: string) => { stderr += part; });
+  child.on("error", (error) => answer({ code: 1, stdout, stderr: error.message }));
+  child.on("close", (code) => answer({ code: code ?? 1, stdout, stderr }));
+});
+
+/** The commit under way on each tree: git holds one index lock per tree, so a tree's next sitting waits for the one before. */
+const sealing = new Map<string, Promise<void>>();
+function oneAtATime(tree: string, seal: () => Promise<SeamReading>): Promise<SeamReading> {
+  const at = resolve(tree), before = sealing.get(at), run = before === undefined ? seal() : before.then(seal);
+  const rests = run.then(() => undefined, () => undefined);
+  sealing.set(at, rests);
+  void rests.then(() => { if (sealing.get(at) === rests) sealing.delete(at); });
+  return run;
+}
+/** Resolves once every sitting's commit under way has ended: a vessel that goes down waits here. */
+export async function sittingsSealed(): Promise<void> { while (sealing.size > 0) await Promise.all(sealing.values()); }
 
 const poolHistoryStands = (pool: string): boolean => existsSync(join(pool, ".git"));
 const standingPlanes = (pool: string): string[] => [
@@ -236,11 +262,11 @@ function closeMessage(subject: string, root: string, settled: readonly SettledMa
  * NOTHING MOVED ON DISK, AND NO COMMIT VOUCHES YET: a bag whose files already say its document closes under one commit that moves no
  * file and names it, so the next start skips it. Once a commit vouches for the bag, a close that moved nothing commits nothing.
  */
-function nameUnmoved(subject: string, dir: string, paths: readonly string[], settled: readonly SettledMark[], git: GitRun): SeamReading {
+async function nameUnmoved(subject: string, dir: string, paths: readonly string[], settled: readonly SettledMark[], git: GitRun): Promise<SeamReading> {
   const unnamed = settledUnder(dir, settled).filter((m) => settledAt(dir, m, git) === null);
   const tracked = paths.filter((p) => git(["ls-files", "--", p], dir).stdout !== "");
   if (unnamed.length === 0 || tracked.length === 0) return { committed: false, why: "nothing-moved" };
-  const done = git(["commit", "-q", "--allow-empty", ...closeMessage(subject, dir, unnamed), "--", ...tracked], dir);
+  const done = await commitBeside(git, ["commit", "-q", "--allow-empty", ...closeMessage(subject, dir, unnamed), "--", ...tracked], dir);
   if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
   return { committed: true, sha: git(["rev-parse", "HEAD"], dir).stdout.trim() };
 }
@@ -260,7 +286,7 @@ export async function poolCommitSeam(pool: string, close: SittingClose, git: Git
   if (git(["diff", "--cached", "--quiet", "--", ...planes], pool).code === 0) return nameUnmoved(subject, pool, planes, settled, git);
   // The commit's pathspec names the planes whose index moved; a plane git holds no file for (an empty directory) stands out of it.
   const held = planes.filter((p) => git(["diff", "--cached", "--name-only", "--", p], pool).stdout.trim() !== "");
-  const done = git(["commit", "-q", ...closeMessage(subject, pool, settled), "--", ...held], pool);
+  const done = await commitBeside(git, ["commit", "-q", ...closeMessage(subject, pool, settled), "--", ...held], pool);
   if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
   return { committed: true, sha: git(["rev-parse", "HEAD"], pool).stdout.trim() };
 }
@@ -362,6 +388,12 @@ export interface FacePoolWatch {
   hush(): Promise<void>;
   /** The hush, then the commit seam. A second call answers the first's reading and runs nothing again. */
   down(close: SittingClose): Promise<SeamReading>;
+  /**
+   * THE HUSH, WITH THE COMMIT FOLLOWING BY ITSELF: a face that turns waits on no history. The words rest already, in the store and in
+   * these files, so a vessel that dies before the commit ends loses none: the pool's next close commits them, and the next start looks at
+   * each file, since no commit vouches for them yet. `sittingsSealed` waits the commits out.
+   */
+  leave(close: SittingClose): Promise<void>;
 }
 
 /** What an arm's catch-up did: it ran and poured (its reading, null where the ports count nothing), or it failed, by its words. */
@@ -387,7 +419,7 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
       if (o.owner !== undefined) { const founded = poolTreeLine(ensurePoolTree(o.pool, { face: o.owner })); if (founded !== null) log(founded); }
       const line = tendingLine("the face pool", tendPoolExclude(o.pool, [], git)); if (line !== null) log(line);
     },
-    commit: o.ports.commit ?? ((c: SittingClose) => poolCommitSeam(o.pool, c, git, o.settled?.())),
+    commit: o.ports.commit ?? ((c: SittingClose) => { const settled = o.settled?.(); return oneAtATime(o.pool, () => poolCommitSeam(o.pool, c, git, settled)); }),
     covers: [...WATCHED_PLANES, "<realm>/wikis/<wiki>/personal"].join(", "),
   });
 }
@@ -432,7 +464,7 @@ export async function workspaceCommitSeam(dir: string, close: SittingClose, git:
   if (added.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(added.stderr) };
   const subject = `${WORKSPACE_CLOSE_PREFIX}${close} — the sitting closes at ${close}; the workspace commits as it stands`;
   if (git(["diff", "--cached", "--quiet", "--", ...paths], dir).code === 0) return nameUnmoved(subject, dir, ["."], settled, git);
-  const done = git(["commit", "-q", ...closeMessage(subject, dir, settled), "--", ...paths], dir);
+  const done = await commitBeside(git, ["commit", "-q", ...closeMessage(subject, dir, settled), "--", ...paths], dir);
   if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
   return { committed: true, sha: git(["rev-parse", "HEAD"], dir).stdout.trim() };
 }
@@ -473,7 +505,7 @@ export function armWorkspaceWatch(o: WorkspaceWatchOptions): FacePoolWatch {
       const line = tendingLine(o.name, tendPoolExclude(tree, tree === o.workspace ? WORKSPACE_EXCLUDE_LINES : REALM_EXCLUDE_LINES, git));
       if (line !== null) log(line);
     },
-    commit: o.ports.commit ?? ((c: SittingClose) => workspaceCommitSeam(o.workspace, c, git, tree, o.settled?.())),
+    commit: o.ports.commit ?? ((c: SittingClose) => { const settled = o.settled?.(); return oneAtATime(tree, () => workspaceCommitSeam(o.workspace, c, git, tree, settled)); }),
     covers: `the workspace ${o.name}`,
   });
 }
@@ -639,18 +671,20 @@ function armSeat(o: SeatOptions): FacePoolWatch {
     },
     wikiStands(slug) { if (state !== "down") for (const file of o.ports.waitingFor?.(slug) ?? []) seat.hint(file); },
     hush,
-    down(close) {
-      return (downing ??= (async (): Promise<SeamReading> => {
-        await hush();
-        const reading = await o.commit(close).catch((e: unknown): SeamReading =>
-          ({ committed: false, why: "commit-refused", detail: e instanceof Error ? e.message : String(e) }));
-        log(reading.committed ? `the sitting closes at ${close}: the pool commits ${reading.sha.slice(0, 12)}`
-          : reading.why === "commit-refused" ? `the sitting closes at ${close}: the pool's commit refused (${reading.detail})`
-          : `the sitting closes at ${close}: the pool commits nothing (${reading.why})`);
-        return reading;
-      })());
-    },
+    async down(close) { await hush(); return seal(close); },
+    async leave(close) { await hush(); void seal(close); },
   };
+
+  function seal(close: SittingClose): Promise<SeamReading> {
+    return (downing ??= (async (): Promise<SeamReading> => {
+      const reading = await o.commit(close).catch((e: unknown): SeamReading =>
+        ({ committed: false, why: "commit-refused", detail: e instanceof Error ? e.message : String(e) }));
+      log(reading.committed ? `the sitting closes at ${close}: the pool commits ${reading.sha.slice(0, 12)}`
+        : reading.why === "commit-refused" ? `the sitting closes at ${close}: the pool's commit refused (${reading.detail})`
+        : `the sitting closes at ${close}: the pool commits nothing (${reading.why})`);
+      return reading;
+    })());
+  }
 }
 
 // The vessel's ports over the worn face's pool stand beside the ingest machinery (`poolIngestPorts`, `ingest-scan`): each wave
