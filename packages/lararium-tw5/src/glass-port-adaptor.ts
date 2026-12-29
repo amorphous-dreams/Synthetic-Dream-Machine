@@ -70,7 +70,7 @@ export interface GlassPortOptions {
   /**
    * THE PORT CARRIES ARRIVALS ALONE: a hand's edit of this store leaves by another road (`far-writes.ts`, the put and delete cards),
    * so this adaptor sends no write of it. An arrival over words the page still holds (`held`, or an edit nobody has heard yet) waits, and
-   * `settle` shows it once they rest.
+   * once they rest `settle` asks the island for that title.
    */
   arrivalOnly?: boolean;
   /** Whether this page's own words for a store title still wait on their wiki. */
@@ -181,8 +181,8 @@ export type GlassCallAnswer =
 
 /**
  * ONE WIKI'S RECORDS OVER THE PORT, A THREAD APART. What the island says of a title shows whole in the page's store. A page stands
- * `arrivalOnly`: its hand's saves leave by the put and delete cards (`far-writes.ts`), and an arrival over words still waiting stands by
- * until they rest. Without it the port also sends each tick's changes as one message of whole tiddlers, and while a title's answer waits
+ * `arrivalOnly`: its hand's saves leave by the put and delete cards (`far-writes.ts`), and an arrival over words still waiting sets the title
+ * by: once they rest the port asks the island for it. Without it the port also sends each tick's changes as one message of whole tiddlers, and while a title's answer waits
  * nothing the island says of it shows. The CRDT behind the island compares fields; this compares none.
  */
 export function makeGlassPortAdaptor(opts: GlassPortOptions) {
@@ -212,8 +212,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const unkept = new Set<string>();
   /** The titles the saving tiddlers list. */
   const told = new Set<string>();
-  /** The latest arrival of each title that waits behind words this page holds (`arrivalOnly`). */
-  const later = new Map<string, PortWireRecord>();
+  /** The titles an arrival reached behind words this page holds (`arrivalOnly`). */
+  const later = new Set<string>();
   /** The wiki's copy of each title as this page last showed it, and the heads it stood at: a new value at each arrival. */
   const shown = new Map<string, { readonly fields: Record<string, string>; readonly heads: readonly string[] }>();
   /** Titles a named act hides, and who waits on each answer (`raiseKapae`). */
@@ -288,14 +288,17 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   /** Iris-Sprite's domain: an arrival across, shown at once, or set by until the words this page holds rest. */
   const arrive = (record: PortWireRecord, peer = false): void => {
     if (!holds(record.title)) show(record, peer);
-    else if (opts.arrivalOnly) later.set(record.title, record);
+    else if (opts.arrivalOnly) later.add(record.title);
     else heldBack(record, record.at && [record.at]);
   };
-  /** Show what waited behind words the wiki holds. */
+  /**
+   * Iris-Sprite's domain: once the words that stood in an arrival's way rest, ask the island for the title as it stands then. The
+   * arrival set by may stand older than the save that just landed, so it never shows: the page keeps the person's words until the
+   * island's own answer replaces them.
+   */
   const settle = (): void => {
     if (closed) return;
-    const ready = [...later.values()].filter((record) => !holds(record.title));
-    if (ready.length) crested(() => { for (const record of ready) show(record, true); });
+    for (const title of [...later].filter((one) => !holds(one))) { later.delete(title); ask(title); }
   };
   /** Whether the page's tiddler reads as these strings say, by TiddlyWiki's own `isEqual`: a land of it moves nothing, so it paints nothing. */
   const reads = (title: string, fields: Readonly<Record<string, string>>): boolean =>
@@ -471,8 +474,10 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       const title = loading.get(msg.askId);
       if (title === undefined) return;
       loading.delete(msg.askId);
-      const record = msg.status === "answered" && Array.isArray(msg.result) ? (msg.result as PortWireRecord[]).map(inStore).find((one) => one.title === title) : undefined;
-      if (record && !holds(title)) show(record);
+      if (msg.status !== "answered" || !Array.isArray(msg.result)) return;
+      if (holds(title)) { later.add(title); return; }
+      // An answer that carries no record says no copy stands there.
+      show((msg.result as PortWireRecord[]).map(inStore).find((one) => one.title === title) ?? { title, fields: {}, deleted: true }, true);
     } else if (msg.type === "port:presence" && msg.actorKey !== opts.actor) {
       for (const listener of presenceListeners) listener(msg);
     }

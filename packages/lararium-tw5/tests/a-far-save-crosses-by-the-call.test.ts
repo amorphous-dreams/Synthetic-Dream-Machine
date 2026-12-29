@@ -41,7 +41,7 @@ async function scene(more: { working?: Array<Record<string, string>>; /** The pa
   const sent: Array<Record<string, any>> = [];
   const listeners = new Set<(message: any) => void>();
   const port: WikisBesideOptions["port"] = (word) => ({ portId: `port-${word}`, wikiUri: word, actor: "me", width: "full",
-    transport: { send: (message: Record<string, unknown>) => { sent.push(message); }, onMessage: (next: (message: any) => void) => { listeners.add(next); return () => { listeners.delete(next); }; } } as never });
+    transport: { send: (message: Record<string, unknown>) => { sent.push(message); if (message["type"] === "port:ask" && message["kind"] === "load") queueMicrotask(() => answerLoad(message)); }, onMessage: (next: (message: any) => void) => { listeners.add(next); return () => { listeners.delete(next); }; } } as never });
   if (more.stockPage) seatStockPage({ tw, here: "daemon", call: door as never, unkept: () => [], onRefused: () => () => {}, onRested: () => () => {} });
   const wikis = standWikisBeside(tw, { here: "daemon", port, ...(more.stockPage ? {} : { door }) });
   wikis.open("camp");
@@ -55,6 +55,11 @@ async function scene(more: { working?: Array<Record<string, string>>; /** The pa
     return { title, fields, bag: workingBag, at: reading() };
   };
   const hear = async (message: Record<string, unknown>): Promise<void> => { for (const listener of [...listeners]) listener({ portId: "port-camp", ...message }); await tick(); };
+  /** The far island answers a load with the title as it stands there, and with nothing where none stands. */
+  const answerLoad = (ask: Record<string, unknown>): void => {
+    const now = record(String(ask["subject"]));
+    for (const listener of [...listeners]) listener({ portId: "port-camp", type: "port:answer", askId: ask["askId"], status: "answered", result: now.deleted ? [] : [now] });
+  };
   const says = () => wikis.get("camp")!.wiki;
   const page = {
     tw, face, wikis, camp, calls, sent, next, ask,
@@ -137,7 +142,7 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     await expect.poll(() => p.shows("Soup")).toBe(stood.text);
   });
 
-  test("an arrival never overwrites a page whose save waits, and shows once the save landed", async () => {
+  test("an arrival never overwrites a page whose save waits, and the person's words stay until the merged copy replaces them", async () => {
     const p = await scene();
     let answer!: () => void;
     const held = new Promise<void>((resolve) => { answer = resolve; });
@@ -147,12 +152,26 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     p.camp.type("Soup", { text: "one, theirs\ntwo\nthree" }); await p.camp.rest();
     await p.changed("Soup");
     expect(p.shows("Soup"), "the person's words stay on the page").toBe("one\ntwo\nthree, mine");
+    const seen: Array<string | undefined> = [];
+    p.view().addEventListener("change", () => { seen.push(p.shows("Soup")); });
     answer();
-    await expect.poll(() => p.shows("Soup")).toBe("one, theirs\ntwo\nthree");
-    await p.camp.rest();
+    await expect.poll(() => p.shows("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+    expect(seen.filter((text) => !text?.endsWith("mine")), "no copy without the person's words ever stands on the page").toEqual([]);
     expect(p.far("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+  });
+
+  test("a page taken away over there while a save waits leaves the view once the save lands", async () => {
+    const p = await scene();
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    p.next.push(async (word, params) => { const said = await p.ask(word, params); await held; return said; });
+    await p.type("Soup", { text: "one\ntwo\nthree, mine" });
+    await p.camp.rest();
+    p.camp.wiki.deleteTiddler("Soup"); await p.camp.rest();
     await p.changed("Soup");
-    expect(p.shows("Soup")).toBe("one, theirs\ntwo\nthree, mine");
+    expect(p.shows("Soup"), "the person's words stay while the answer travels").toBe("one\ntwo\nthree, mine");
+    answer();
+    await expect.poll(() => p.shows("Soup")).toBeUndefined();
   });
 
   test("the page's unload reading counts a far save until it lands", async () => {
