@@ -1,5 +1,6 @@
 import type { RefusedWrite } from "./refused-words.js";
 import { isReaderTitle } from "./wiki-view.js";
+import { leaveTheWalk } from "./leave-the-walk.js";
 import { SEALED_MESSAGE_MAX_BYTES } from "@lararium/mesh/sealed-carriage";
 import { PORT_ARRIVING_PREFIX, PORT_OPEN_REFUSALS, readPortVesselMsg } from "@lararium/mesh/record-port";
 import type { PortHeads, PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, PortWidthName, PortWriteRecord, PortWrittenRecord } from "@lararium/mesh/record-port";
@@ -586,7 +587,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       refusedListeners.add(listener); return () => refusedListeners.delete(listener);
     },
     postPresence(beat: number, state?: unknown) { transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat, state }); },
-    close() { if (closed) return; closed = true; draftsRest(); bodies.stop(); wiki.removeEventListener("change", onChange); [...told].forEach(tell); unsubscribe(); if (unshade) unshade(); later.clear(); shown.clear();
+    close() { if (closed) return; closed = true; draftsRest(); bodies.stop(); leaveTheWalk(wiki, onChange); [...told].forEach(tell); unsubscribe(); if (unshade) unshade(); later.clear(); shown.clear();
       for (const settle of [...calling.values(), ...[...hiding.values()].flat()]) settle({ status: "refused", reason: "port-closed" });
       calling.clear(); hiding.clear();
       transport.send({ type: "port:close", portId }); },

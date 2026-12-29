@@ -8,5 +8,6 @@
 type Leaves<L> = { removeEventListener?(type: "change", listener: L): void };
 
 export function leaveTheWalk<L>(wiki: Leaves<L>, listener: L): void {
-  queueMicrotask(() => wiki.removeEventListener?.("change", listener));
+  // A promise's turn, since a TiddlyWiki module's sandbox on a node vessel holds no `queueMicrotask`.
+  void Promise.resolve().then(() => wiki.removeEventListener?.("change", listener));
 }

@@ -36,6 +36,7 @@ module-type: widget
  * under the widget, and as a scope over it where the widget sits inside another wiki's scope. An address no wiki answers
  * to, or a page with no wikis beside it, paints one line saying so.
  */
+import { leaveTheWalk } from "../leave-the-walk.js";
 import { addressIn, scopeOf, WIKIS_OPEN_TITLE, WIKI_RIVER_TITLE, type BesideScope } from "../beside-scope.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
@@ -136,7 +137,8 @@ LarWikiWidget.prototype["execute"] = function (this: LarWiki): void {
     ...setting("relinkOnRename", "$:/config/RelinkOnRename"),
   } }]);
   if (place) this.drawUnder(drawn, word, place.title, beside.wiki);
-  const listener = (changes: Record<string, unknown>): void => { if (this.children.length > 0) this.refreshChildren(changes); };
+  // A widget that let go may still hear one change (`leaveTheWalk`): only the listener it holds acts.
+  const listener = (changes: Record<string, unknown>): void => { if (this.hearing?.listener === listener && this.children.length > 0) this.refreshChildren(changes); };
   beside.wiki.addEventListener("change", listener);
   this.hearing = { wiki: beside.wiki, listener };
 };
@@ -177,7 +179,7 @@ LarWikiWidget.prototype["drawUnder"] = function (this: LarWiki, address: string,
 
 /** Let go of the store's change event (a re-render, or the widget leaving the tree). */
 LarWikiWidget.prototype["unhear"] = function (this: LarWiki): void {
-  this.hearing?.wiki.removeEventListener("change", this.hearing.listener);
+  if (this.hearing) leaveTheWalk(this.hearing.wiki, this.hearing.listener);
   delete this.hearing;
 };
 LarWikiWidget.prototype["onDestroy"] = function (this: LarWiki): void { this.unhear(); };

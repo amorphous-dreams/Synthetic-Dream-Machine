@@ -5,6 +5,7 @@
  * road); the core's dirty state reads what the page still owes; a refused write keeps its words; the page's alerts ride the
  * core's alert rail; a draft takes the words typed into it. The caller boots the engine and hands in each road.
  */
+import { leaveTheWalk } from "./leave-the-walk.js";
 import { standRefusedWords, type RefusedWrite } from "./refused-words.js";
 import { draftsTakeWords } from "./draft-takes-words.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -70,9 +71,9 @@ export function seatStockPage(options: SeatPageOptions) {
     // A wiki beside says when a save of its own lands, which no tiddler change tells.
     lares["repaintDirty"] = repaint;
     // Repaint once now and once after the writer's own microtasks ran.
-    const onChange = (): void => { repaint(); queueMicrotask(repaint); };
+    const onChange = (): void => { if (closed) return; repaint(); queueMicrotask(repaint); };
     tw.wiki.addEventListener("change", onChange);
-    stops.push(() => tw.wiki.removeEventListener("change", onChange));
+    stops.push(() => leaveTheWalk(tw.wiki, onChange));
     repaint();
   }
   // THE PAGE'S WORD TO THE PERSON rides the core's alert tiddlers: one title per subject, so a repeat replaces its last.

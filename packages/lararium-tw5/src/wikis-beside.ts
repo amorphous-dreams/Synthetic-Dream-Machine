@@ -36,6 +36,7 @@
  * DAM: no clock, no timer; state lives in the stores and in the face's own tiddlers. A save that waits rests in this page's memory alone.
  */
 import { seatLayerAnswers } from "./bag-of.js";
+import { leaveTheWalk } from "./leave-the-walk.js";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { viewWiki, type ViewedWiki, type ViewTw } from "./wiki-view.js";
 import { farAlertTitle, sendFarWrites } from "./far-writes.js";
@@ -159,6 +160,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   // A skin switch flipped in the face (here, or on another device of the same face) re-lays that wiki's bundle at once: the
   // vendored TW5 core unpacks the shadows again and every title the bundle holds gets its change event.
   const onSkin = (changes: Record<string, unknown>): void => {
+    if (closed) return;
     for (const entry of beside.values()) if (entry.status === "open" && Object.hasOwn(changes, skinTitle(entry.word))) lay(entry);
   };
   face.addEventListener("change", onSkin as never);
@@ -203,11 +205,12 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     }));
     // Only a record of the wiki's own moves its bundle: a shadow change from the face beneath (`wiki-view.ts`) does not.
     const onChange = (changes: Record<string, { normal?: boolean } | null | undefined>): void => {
+      if (beside.get(entry.word) !== entry) return;
       if (entry.status === "open" && Object.values(changes).some((mark) => mark?.normal)) lay(entry);
       options.moved?.(entry, "changed");
     };
     entry.wiki.addEventListener("change", onChange);
-    entry.stops.push(() => entry.wiki.removeEventListener("change", onChange));
+    entry.stops.push(() => leaveTheWalk(entry.wiki, onChange));
   };
 
   const open = (word: string, rank: BesideRank = "loaded"): WikiBeside | null => {
@@ -268,6 +271,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   };
   // A pin moved by another device of the same face: the wiki opens here, or closes where only that pin kept it.
   const onPin = (changes: Record<string, unknown>): void => {
+    if (closed) return;
     for (const title of Object.keys(changes)) {
       if (!title.startsWith(SKIN_PREFIX) || !title.endsWith(PIN_SUFFIX)) continue;
       const word = title.slice(SKIN_PREFIX.length, -PIN_SUFFIX.length);
@@ -342,7 +346,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     /** Every far page whose save waits in this page's memory, by address. */
     unkept: (): string[] => sends.waiting(),
     /** Close every wiki beside the face (the page's own close). */
-    close(): void { closed = true; sends.close(); face.removeEventListener("change", board as never); face.removeEventListener("change", onSkin as never); face.removeEventListener("change", onPin as never); for (const word of [...beside.keys()]) close(word); },
+    close(): void { closed = true; sends.close(); leaveTheWalk(face, board as never); leaveTheWalk(face, onSkin as never); leaveTheWalk(face, onPin as never); for (const word of [...beside.keys()]) close(word); },
   };
 
   // THE ROUTE DOOR: `lar-navigate` asks it wherever a link names another wiki.
