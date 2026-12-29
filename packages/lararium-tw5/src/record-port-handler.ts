@@ -599,7 +599,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       for (const title of titles) {
         if (!visible(title, port)) continue;
         const now = await standing(ctx, title);
-        if (!now.deleted) results.push({ ...load(now, msg.fields), ...(now.bag === undefined ? {} : { bag: now.bag }), ...(now.canon === undefined ? {} : { canon: now.canon }) });
+        if (!now.deleted) results.push({ ...load(now, msg.fields), ...(now.bag === undefined ? {} : { bag: now.bag }), ...(now.canon === undefined ? {} : { canon: now.canon }), ...(now.at === undefined ? {} : { at: now.at }) });
       }
       answered(results);
     } else if (msg.kind === "render") {

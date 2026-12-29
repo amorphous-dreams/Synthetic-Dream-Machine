@@ -640,6 +640,20 @@ describe.skipIf(!!wikiSkip)(`a whole-file draft and another hand's section${skip
     await h.close();
   });
 
+  test("a turned-down save let go: the page takes the house's copy with its reading, so the next edit takes out a line the other hand wrote", async () => {
+    const h = await house({ working: [{ title: X, text: "one\ntwo\nthree" }] }), a = await h.page("a"), b = await h.page("b");
+    h.grant.edits = false;
+    a.type(X, { text: "one\nmine\nthree" }); await h.idle();
+    h.grant.edits = true;
+    b.type(X, { text: "one\ntwo\nthree\nfour" }); await h.idle();
+    const line = (a.wiki.filterTiddlers(`[prefix[${SAVING_PREFIX}]field:state[refused]]`) as string[])[0]!;
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(line), { ask: "let-go" })); await h.idle();
+    expect([a.text(X), a.unsent()]).toEqual(["one\ntwo\nthree\nfour", []]);
+    a.type(X, { text: "one\ntwo\nthree" }); await h.idle();
+    expect([h.held(X, "text"), b.text(X)]).toEqual(Array(2).fill("one\ntwo\nthree"));
+    await h.close();
+  });
+
   test.each(["before the save", "after the refusal"])("a turned-down save goes again at a press: the other hand saved a section %s", async (when) => {
     const { h, a, b, draft } = await opened();
     const brother = async (): Promise<void> => { b.type(B, { text: "the brother's b" }); await h.idle(); };
