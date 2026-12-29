@@ -34,7 +34,7 @@ describe("two faces of one house each make a `notes`", () => {
 
   test("WH1b — a face fills the folder it founded or keeps in its own root, and never another maker's or one nobody founded", () => {
     settleOwnWiki(house, "notes", HERON); settleOwnWiki(house, "notes", EGRET);
-    ensureRealmLabel(house, "tides", {});
+    ensureRealmLabel(house, "tides");
     const fills = (slug: string) => [HERON, EGRET, { folder: "Moth" }].map((face) => fillsFolder(house, slug, face));
     expect([fills("notes"), fills("tides"), fills("herm"), fills("daemon")]).toEqual([[true, true, false], [false, false, false], [false, false, false], [false, false, false]]);
   });
