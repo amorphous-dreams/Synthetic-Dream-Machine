@@ -20,7 +20,7 @@ async function apart(ours: Words, theirs: Words) {
   const read = async () => {
     const [a, b] = await Promise.all([one, two].map(async (store) => {
       const { title: _t, ...words } = (await store.get("T"))!.tiddler as Words;
-      return { words: { ...words, ...(Array.isArray(words["tags"]) ? { tags: [...words["tags"]].sort() } : {}) }, drafts: draftsOffLive(store.parallelDrafts("T")).map(({ tiddler }) => tiddler.text) };
+      return { words: { ...words, ...(Array.isArray(words["tags"]) ? { tags: [...words["tags"]].sort() } : {}) }, drafts: draftsOffLive(store.parallelDrafts("T")).map(({ tiddler }) => tiddler.text) } as { words: Words; drafts: unknown[] };
     }));
     expect(b, "both devices read alike").toEqual(a);
     return a!;
@@ -58,13 +58,13 @@ describe("a title made on two devices apart", () => {
   });
 
   test("the same words made twice, one edited before they meet: the edit stands or waits, never lost", async () => {
-    for (const [ours, theirs] of [["same, edited", null], [null, "same, edited"]] as const) {
+    for (const editedOnFirst of [true, false]) {
       const repo = openRepo({ backend: new MemoryBackend() });
       const h1 = await repo.create<LarDoc>(emptyLarDoc()), h2 = await repo.clone(h1);
       const one = new AutomergeDocStore(h1, "working"), two = new AutomergeDocStore(h2, "working");
       const say = (store: AutomergeDocStore, text: string) => store.put({ tiddler: { title: "T", text } }, hand, { base: store.headsNow()! });
       await say(one, "same"); await say(two, "same");
-      await say(ours === null ? two : one, "same, edited");
+      await say(editedOnFirst ? one : two, "same, edited");
       h1.merge(h2); h2.merge(h1);
       const seen = [(await one.get("T"))!.tiddler.text, ...one.parallelDrafts("T").map(({ tiddler }) => tiddler.text)];
       expect(seen).toContain("same, edited");

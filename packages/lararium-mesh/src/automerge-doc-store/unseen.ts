@@ -8,7 +8,7 @@
  * come back as a draft; a marked page's rest beneath the mark, and a line says so (`marked`).
  *
  * A FIELD WRITTEN ANEW takes its container the same way. A tiddler may turn to any type, and a JSON text to any shape, at any save: the
- * new value then stands whole in the old one's place, and an edit made beside it inside the old lines, list or keys leaves no conflict.
+ * new value then stands whole where those stood, and an edit made beside it inside the lines, list or keys leaves no conflict.
  * Those words come back as a draft too, in the type they were written under (`Drop.field`).
  *
  * NOTHING BUT THE HISTORY ANSWERS: no saved heads, no clock, no earlier reading. Two devices that hold one history read one answer.
