@@ -39,10 +39,16 @@ const STILL_STANDS = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filte
   `You deleted or renamed these pages, and they still stand. Others share them, and you may not take them away for everybody. You can hide them from your own view.</$list>` +
   `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-call $word="delete" title=<<currentTiddler>> way="kapae"/>Hide it from my view</$button></li></$list></ul></$let>`;
 
+/** The words over pages the wiki ships, deleted by a person who may write it. Hiding one there hides it from every reader, so the line offers no press for it. */
+const SHIPPED_STANDS = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
+  `Each page here comes with this wiki, so it still stands after you deleted or renamed it. To change what everybody reads, edit it: your words then cover the shipped ones.</$list>` +
+  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/></li></$list></ul></$let>`;
+
 const SAYS = {
   "covered-words": { prefix: COVERED_WORDS_ALERT_PREFIX, text: COVERED },
   "own-copy": { prefix: OWN_COPY_ALERT_PREFIX, text: OWN_COPY },
   "still-stands": { prefix: STILL_STANDS_ALERT_PREFIX, text: STILL_STANDS },
+  "shipped-stands": { prefix: STILL_STANDS_ALERT_PREFIX, text: SHIPPED_STANDS },
 } as const;
 
 /** Name `pages` on the alert rail, one alert a layer. It rests in the wiki's temp layer, so an open page hears it too (`islandSays`). The write it speaks of stands whether it does or not. */
