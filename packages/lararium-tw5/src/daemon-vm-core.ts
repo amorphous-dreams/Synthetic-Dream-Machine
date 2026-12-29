@@ -255,7 +255,7 @@ export interface DaemonVmCore {
   /** THE LIFT'S RE-REGISTRATION (sealed-store#/owed, U1 · T2): register `bags` (the face's own catalog names them, and it
    *  opens only once this island's holder stands) on the mounted face's hive. A re-opened island reads them off its
    *  manifest, so nothing replays. */
-  registerFaceBags: (atomKey: string, bags: readonly string[]) => Promise<void>;
+  registerFaceBags: (atomKey: string, bags: readonly string[], laid?: readonly string[]) => Promise<void>;
   /** FEED one captured turn to the daemon's telemetry capture cap (the nalu). Fire-and-forget.
    *  `frontier` (optional) carries the turn-DAG fork-frontier so a same-session fork derives a
    *  distinct handle; absent on a non-forked turn. */
@@ -823,7 +823,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       askIsland("binding", (requestId) => mkDaemonResolveBindingRequest({ requestId, fingerprint, recipeTrace, wikiSlug })),
     lightFace: (entry) => askFace(entry.atom.key, "lit", mkDaemonFaceLit(entry)),
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
-    registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),
+    registerFaceBags: (atomKey, bags, laid) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags, laid)),
     retireAsk: (requestId: string) => { sessionAsks.delete(requestId); handAsks.delete(requestId); },
     withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); delegateAborts.get(requestId)?.abort(); },
     waits: () => waitsNow(),

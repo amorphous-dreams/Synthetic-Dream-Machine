@@ -4,6 +4,7 @@ import { AsideDevices } from "@lararium/mesh/aside-devices";
 import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { serveHives } from "@lararium/keyhive/hive-port";
+import { standVesselBindings, type VesselBindings } from "./vessel-bindings.js";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
@@ -1533,6 +1534,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let wikiActivation!: WikiActivationCap & { readonly hats: HatIslands };     // set in makePool — activation-on-reference cap (minimal grant)
   let daemonHolder!: DaemonVmHolder;
   let daemon!:     DaemonVmCore;      // set in openDaemon
+  let bindings:    VesselBindings | null = null;   // set there too
   let standDaemon: () => void = () => {};
   const daemonStood = new Promise<void>((resolve) => { standDaemon = resolve; });   // the pool stands first; the daemon joins it here
   /** Stand one face's own dial to the hearth, worn or beside it: its home, its presentation, its circle. */
@@ -1988,6 +1990,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const daemonAuth = {
         // Each wiki runs in its own island here too, so the daemon sends an act there and boots no second engine for it.
         wikisAtHome: true as const,
+        // THIS WORKER ANSWERS EACH WIKI'S BINDING (`vessel-bindings`), so the island stands no seat of its own.
+        bindsAtVessel: true as const,
         placeVerifyingKey: vesselIdentity.verifyingKey,
         stand: globalThis.crypto.randomUUID(),
         // A BROWSER VESSEL HOLDS NO SEALED IDENTITY HOME, so no seal stands that could hold the archive-write door shut.
@@ -2128,6 +2132,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return channel.port2;
       };
       held.stood.push({ what: "the island's hive port", down: () => stopHives() });
+      // One place names one floor: a face that brings its own daemon document reads the floor's registry from the place's.
+      const laidGrants = {
+        // The floor registry's gate: the hive seals the floor's documents, so the floor always stands.
+        floorKey: "stands" as const,
+        // ACCESS grant, not a LOAD slot — the worker reaches the catalog registry via the accessor.
+        catalogUrl: catalogHandle.url,
+        ...(wornCatalog ? { faceCatalogUrl: wornCatalog.url } : {}),
+        ...(bootstrap?.floor?.daemonUrl && bootstrap.floor.daemonUrl !== social.daemonUrl ? { placeDaemonUrl: bootstrap.floor.daemonUrl } : {}),
+      };
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
         hivePort: hiveDoorPort(),
         vesselDoor,
@@ -2146,19 +2159,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         recipe: { wikiSlug: "daemon" } satisfies WikiRecipe,
         faceRelation: hat?.proof?.relation ?? null,
         grants: {
-          // The floor registry's gate in the island: the hive seals the floor's documents, so the floor always stands.
-          floorKey:  "stands",
+          ...laidGrants,
           islandUrl: assembly.islandHandle.url,
           // The daemon island's OWN bag (daemon = wikiBagUri("daemon"), one-recipe model).
           wikiUrl:   social.daemonUrl,
-          // ACCESS grant, not a LOAD slot — the worker reaches the catalog registry via the accessor.
-          catalogUrl: catalogHandle.url,
-          ...(wornCatalog ? { faceCatalogUrl: wornCatalog.url } : {}),
           ...(daemonCanon ? { canonUrl: daemonCanon.url } : {}),
-          // The hearth's daemon working document, from the face's signed log and the own-hearth crossing alone (road line `L4f`):
-          // the daemon wiki's working slot mounts it, so a page edit lands in the document the hearth projects.
-          // One place names one floor: a face that brings its own daemon document reads the floor's registry from the place's.
-          ...(bootstrap?.floor?.daemonUrl && bootstrap.floor.daemonUrl !== social.daemonUrl ? { placeDaemonUrl: bootstrap.floor.daemonUrl } : {}),
         },
         // THE LIT SIBLINGS RIDE EVERY OPEN (B2a, `browser-face-lives`): each from the entry its light proved, so a restart re-lights
         // them with no replay and no second proof.
@@ -2168,13 +2173,22 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       await readStateDoc().catch(() => null);
       placeDaemonHandle = await repo.find<LarDoc>((bootstrap?.floor?.daemonUrl ?? social.daemonUrl) as AutomergeUrl);
       watchFloorRegistry(placeDaemonHandle);
-      watchFloorRegistry(await repo.find<LarDoc>(social.daemonUrl as AutomergeUrl));
+      const wornDaemon = await repo.find<LarDoc>(social.daemonUrl as AutomergeUrl);
+      watchFloorRegistry(wornDaemon);
+      const seats = bindings = standVesselBindings({
+        repo, auth: daemonAuth, daemon: wornDaemon, grants: { ...laidGrants, floorUrl: assembly.islandHandle.url },
+        secretHome: secretHome?.handle ?? null, hives, dyadReading: browserDyadDoor(() => [...fleets.values()]), fileSlot, island: () => daemon,
+      });
+      held.stood.push({ what: "the wikis' bindings", down: () => seats.stop() });
       daemonHolder = holdDaemonVm({ vm: await openOnce(await resolveDaemonPlugins()), prepare: () => resolveDaemonPlugins(),
         reopen: (_reason, pluginCids) => openOnce(pluginCids),
         emergency: (reason) => reason === KAPAE_EMERGENCY_REASON,
         // The island's manifest carries every lit face at each open (the worn face's atom, each lit sibling's `joinedFaces`).
         faces: "manifest" });
       daemon = daemonHolder.vm;
+      // A re-opened island hears its bags ahead of every other listener, so no call meets a verifier that lacks them.
+      daemonHolder.onRestarted(() => seats.retell());
+      seats.stand();
       // THE LIT SET (B2a): one actor per sibling face this browser holds custody for, lit through its own proof. The worn face's
       // provider stands in the manifest; each sibling's lights through `faceProviders.lit`, and its drop closes its actor.
       if (hat !== null) {
@@ -2236,6 +2250,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               if (prior && priorKey && bareAtom(priorKey) === atomKey) return;
               if (prior) { siblingSeats.delete(group); prior.close(); if (priorKey) await homeDials.darken(bareAtom(priorKey)); }
               await keeping.stand(repo, group);
+              seats.lit(entry);
               const atom = await keeping.hat(group);
               if (atom === null) throw new FaceAtomMissing(group);
               if (entry.handleIndex === undefined) throw new Error(`face ${group.slice(0, 12)}… names no place in this browser's face index`);
@@ -2270,6 +2285,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const key = hats.of(group)?.atom?.key;
               promotes.leave(group); promotePanels.delete(group);
               hats.leave(group);
+              if (key) seats.dark(key);
               if (key) await homeDials.darken(bareAtom(key));
               if (seat) console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
             },
@@ -2300,7 +2316,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // worker's, locks and flushes while the island still stands.
       held.stood.push({ what: "the lift's flush", down: async () => { await flushLift?.(); } });
 
-      return { workerEa: daemon.workerEa, mountMainVerbs: daemon.mountMainVerbs, resolveBinding: daemon, answers: daemon.answers };
+      return { workerEa: daemon.workerEa, mountMainVerbs: daemon.mountMainVerbs, resolveBinding: seats.shores, answers: daemon.answers };
     },
 
     wireVerbs: (registry, _assembly) => {
@@ -2606,7 +2622,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the keyspace and
       // lose every alert. Browser resolves within its minimal grant exactly like node.
       wikiActivation = residencyWiring.wireToPool({
-        daemon:        daemonStood.then(() => daemon),
+        daemon:        daemonStood.then(() => ({
+          ...bindings!.shores, onEvictRequest: daemon.onEvictRequest, onResidencyOp: daemon.onResidencyOp,
+          onWikiAlert: daemon.onWikiAlert, onGrantedVerb: daemon.onGrantedVerb,
+        })),
         hermLayers:    async () => standHermLayers(repo, await repo.find<LarDoc>((bootstrap?.floor?.daemonUrl ?? social.daemonUrl) as AutomergeUrl), vesselIdentity.verifyingKey),
         pool:          vmManager,
         onDaemonRestarted: (fn) => { void daemonStood.then(() => { daemonHolder.onRestarted(fn); }); },
