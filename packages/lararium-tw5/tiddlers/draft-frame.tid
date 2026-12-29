@@ -1,0 +1,10 @@
+title: lar:///ha.ka.ba/lararium/templates/draft/frame
+type: text/vnd.tiddlywiki
+
+<!-- A DRAFT'S EDIT FRAME, HELD BY THE SAVE GATE. The core's frame stands whole inside a messagecatcher, so every door that saves (the toolbar's
+     check mark, the keyboard, a field's accept, a plugin's button) meets `lar-draft-save-gate` on its way up (templates/draft/words). The story
+     cascade seats this frame for every draft (templates/draft/frame-filter), moved or not: a choice that turned on the page's moving would
+     rebuild the editor mid-typing. A window draws its tab through the view frame (mentat-window-body), which holds no page editor; the one
+     save door it holds, a section's editor in place, carries the gate itself (templates/ahu/edit). -->
+\whitespace trim
+<$messagecatcher $tm-save-tiddler=<<lar-draft-save-gate>>><$transclude $tiddler="$:/core/ui/EditTemplate" $mode="block"/></$messagecatcher>

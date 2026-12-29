@@ -14,7 +14,10 @@ type: text/vnd.tiddlywiki
      EDITING FOLLOWS THE DIAL. Up to arc the section draws the box alone. At theme, the dial's widest stop, it draws the core's
      whole edit frame for the draft (`$:/core/ui/EditTemplate`): the toolbar, the title, the tags, the type, the fields, and
      every segment a plugin tags there. That frame's own save and cancel ask for navigation, so a catcher hears each and sends
-     the section's done or cancel in its place; delete passes through untouched. -->
+     the section's done or cancel in its place; delete passes through untouched.
+
+     A SAVE MEETS THE SAVE GATE (templates/draft/words) at either stop, and the foot draws the draft's notice (templates/draft/notice); at
+     theme the core's frame draws the notice itself. -->
 \whitespace trim
 \procedure lar-ahu-done() <$action-sendmessage $message="tm-save-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
 \procedure lar-ahu-cancel() <$action-sendmessage $message="tm-cancel-tiddler" $param=<<_ahu-draft>> suppressNavigation="yes"/>
@@ -22,6 +25,7 @@ type: text/vnd.tiddlywiki
 <$let _home={{{ [<storyTiddler>!is[blank]] ~[<currentTiddler>get[draft.of]split[#]first[]] }}}>
 <$lar-draft-home draft=<<currentTiddler>> card=<<_home>> band={{!!draft.of}} stop={{{ [<_home>lar.lens[]] }}} whole="yes"/>
 </$let>
+<$messagecatcher $tm-save-tiddler=<<lar-draft-save-gate>>>
 <$keyboard key="((save-tiddler))" actions=<<lar-ahu-done>>>
 <$keyboard key="((cancel-edit-tiddler))" actions=<<lar-ahu-cancel>>>
 <%if [<_ahu-draft>lar.lens[window]match[theme]] %>
@@ -33,9 +37,11 @@ type: text/vnd.tiddlywiki
 <div class="lar-ahu-edit-foot">
 <$button class="tc-btn-invisible lar-ahu-done" actions=<<lar-ahu-done>> tooltip={{$:/language/Buttons/Save/Hint}} aria-label={{$:/language/Buttons/Save/Caption}}>{{$:/core/images/done-button}}</$button>
 <$button class="tc-btn-invisible lar-ahu-cancel" actions=<<lar-ahu-cancel>> tooltip={{$:/language/Buttons/Cancel/Hint}} aria-label={{$:/language/Buttons/Cancel/Caption}}>{{$:/core/images/cancel-button}}</$button>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/draft/notice" $mode="block"/>
 <$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/frame/draft-foot" $mode="inline"/>
 </div>
 <%endif%>
 </$keyboard>
 </$keyboard>
+</$messagecatcher>
 </$tiddler>

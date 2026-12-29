@@ -16,7 +16,7 @@ Another version of&#32;<<what>>&#32;waits, from&#32;
 . Open it to read it: the check mark there puts it in place of&#32;<<place>>, and the cross throws it away.
 \end
 <$let page=<<currentTiddler>> sections={{{ [<currentTiddler>addsuffix[#/]] }}}>
-<$set name="waiting" filter="[all[tiddlers]has[lar-conflict-actor]] :filter[get[draft.of]addsuffix[#/]prefix<sections>]">
+<$set name="waiting" filter="[all[tiddlers]has[lar-conflict-actor]] [all[tiddlers]has[lar-conflict-words]has[draft.of]] :filter[get[draft.of]addsuffix[#/]prefix<sections>]">
 <$list filter="[enlist<waiting>limit[1]]" variable="-">
 <div class="lar-parallel-drafts tc-message-box">
 <$list filter="[enlist<waiting>] :filter[get[draft.of]match<page>] +[limit[1]]" variable="-">
