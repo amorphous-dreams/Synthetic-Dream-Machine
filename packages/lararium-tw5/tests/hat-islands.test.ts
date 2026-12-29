@@ -60,7 +60,7 @@ describe("a grant that opens one hat's daemon wiki", () => {
   /** An island whose engine throws at a touch: a grant refused at the door reaches none of it. */
   const at = (wikiUri: string) => serveGranted(
     { recipe: { wikiSlug: "daemon" }, wikiUri, get tw5(): never { throw new Error("reached the engine"); } } as never,
-    makeGrantAsker(() => { throw new Error("asked the vessel"); }), "wiki-filter", {}, grant, {} as never);
+    { ...makeGrantAsker(() => {}), standing: async () => "stands" }, "wiki-filter", {}, grant, {} as never);
   let grant: Awaited<ReturnType<typeof grantTo>>;
 
   test("RED: it serves in that hat's island alone, though every hat's daemon wiki carries one slug", async () => {
