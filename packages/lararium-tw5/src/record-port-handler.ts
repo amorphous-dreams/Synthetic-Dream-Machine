@@ -522,6 +522,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const record = await ctx.composite.get(title), of = record?.tiddler["draft.of"], base = record && !record.meta?.deleted ? readDraftBase(record.tiddler as Record<string, unknown>) : undefined;
         if (typeof of === "string" && base) drafted.set(of, base);
       }
+      // A draft that follows its page to another name keeps its beginning where that page took words since, so its save meets them. Asked
+      // before any layer lands, while the page still stands under its former name.
+      const followed = new Map<string, DraftBase>();
+      for (const { title, fields } of stands().filter(record => !record.tombstone && record.fields["draft.of"] !== undefined)) {
+        const held = await ctx.composite.get(title), earlier = String(held?.tiddler["draft.of"] ?? ""), base = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
+        if (base?.baseBag && earlier !== "" && earlier !== fields["draft.of"] && ctx.composite.storeForBag(base.baseBag)?.editedSince?.(earlier, base.baseHeads) != null) followed.set(title, base);
+      }
       for (const [bag, all] of layers) {
         if (!faceHolds(ctx, port)) return;
         const standingNow = new Set(stands().map(record => record.title)), records = all.filter(record => standingNow.has(record.title));
@@ -530,7 +537,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         try {
           // A DRAFT REMEMBERS WHERE IT BEGAN, and its page's save merges from there: words another hand saved meanwhile stay.
           for (const put of puts) {
-            const of = put["draft.of"], opened = of ? await draftBegan(ctx, port, put.title, of, records.find(({ title }) => title === put.title)?.of) : undefined;
+            const of = put["draft.of"], opened = of ? followed.get(put.title) ?? await draftBegan(ctx, port, put.title, of, records.find(({ title }) => title === put.title)?.of) : undefined;
             if (opened) Object.assign(put, draftBaseFields(opened));
           }
           landing = true;

@@ -11,7 +11,8 @@ import { describe, test, expect, beforeAll } from "vitest";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
-import { exportCarrierFile } from "../src/meme-write.js";
+import { exportRecordCarrierFile, exportCarrierFile } from "../src/meme-write.js";
+import { shelfRead } from "../src/pointer-or-words.js";
 
 
 describe.skipIf(wikiSkip)(
@@ -130,13 +131,28 @@ describe.skipIf(wikiSkip)(
   });
 
   test("a rehydrated skinny handle STRIPS the body — no re-overflow to disk", () => {
-    const file = exportCarrierFile(engine, "lar:///ha.ka.ba/bags/crossroads/library/rehydrated-book");
+    const title = "lar:///ha.ka.ba/bags/crossroads/library/rehydrated-book";
+    shelfRead(engine.$tw, "cafef00d", String(engine.$tw.wiki.getTiddler(title)!.fields["text"]));
+    const file = exportCarrierFile(engine, title);
     expect(file).not.toBeNull();
     // even with `text` present in the VM, the projected handle omits the body entirely
     expect(file!.body).not.toContain("THE ENTIRE 18MB BOOK BODY");
     expect(file!.body).toContain("cafef00d");
     expect(file!.body).toContain("_is_skinny");
     expect(file!.body.length).toBeLessThan(2000);
+  });
+
+  test.each([["text/plain", ".txt"], ["text/vnd.tiddlywiki", ".tid"]])("a %s record that two devices merged into words beside a hash writes the words to its file", (type, ext) => {
+    // One device typed over the pointer while the other changed its hash, and the document kept both.
+    const title = "lar:///ha.ka.ba/lares/api/native/merged", cid = "c".repeat(64), other = `ni:///sha-256;${"A".repeat(43)}`;
+    for (const names of [{ textCid: cid }, { textCid: cid, _integrity: other }]) {
+      const file = exportRecordCarrierFile(engine, title, new Map([[title, { title, type, caption: "ours", text: "typed over it", ...names, _is_skinny: "yes", size: "9" }]]));
+      expect(file).toMatchObject({ ext });
+      const whole = `${file!.metaBody ?? ""}${file!.body}`;
+      expect(whole).toContain("typed over it");
+      expect(whole).toContain("caption: ours");
+      expect([whole.includes(cid), file!.pointerCid]).toEqual([false, undefined]);
+    }
   });
 
   test("an absent tiddler projects nothing", () => {

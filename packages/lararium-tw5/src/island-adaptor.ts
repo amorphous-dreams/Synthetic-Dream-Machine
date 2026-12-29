@@ -64,6 +64,7 @@
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
+import { DRAFT_BESIDE_ALERT_PREFIX } from "./record-port-projection.js";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
 import { headsEqual, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -72,7 +73,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
 import { WAVE } from "./kilo.js";
-import { draftsOffLive, handAt, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
+import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant } from "@lararium/mesh/parallel-drafts";
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
 import { closedOver, savesPrivate, sayWaiting, waitingDraft } from "./closed-layer.js";
@@ -1217,8 +1218,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    *
    * Nothing here decides: the live value stays the CRDT's merge, and the winner's own draft (every
    * conflicted field live) is the live record, so it is never copied. A disk conflict's drafts arrive by
-   * another road (the disk capture's own wiki writes, `@lararium/node` disk-capture). A surfacing ON the draft bag itself persists nothing —
-   * a draft of a draft is two edit buffers racing, and copying it would mint drafts of drafts.
+   * another road (the disk capture's own wiki writes, `@lararium/node` disk-capture). Words lost inside a draft, where two devices held it, stand
+   * beside it as another draft of the same page, and an alert names the page.
    */
   onParallelDrafts(change: ParallelDraftsChange): Promise<void> {
     // A VISITOR'S VIEW TAKES NO WRITE, so it stands no draft: the page's own wiki hears the same merge and stands it there.
@@ -1282,22 +1283,39 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       let bag: SlotUri | null;
       // A draft with no bag to land in already stands refused on the alert rail; the next draft still gets its turn.
       try { bag = this._draftDestination(draft); } catch (err) { if (err instanceof UnroutedSaveRefusal) { unheld.push(draft); continue; } throw err; }
-      if (bag === null || bag === change.bag) { unheld.push(draft); continue; }
+      if (bag === null) { unheld.push(draft); continue; }
+      const of = String(draft.tiddler["draft.of"] ?? "");
       // These words stood in the draft layer once, here or on another device: a person may have written on in that draft, or closed it.
       const words = draft.tiddler["lar-conflict-words"];
-      if (typeof words === "string" && (this._storeFor(bag) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words)) continue;
-      const of = String(draft.tiddler["draft.of"] ?? "");
+      if (typeof words === "string" && (this._storeFor(bag) as { everHeldWords?: (words: string) => boolean } | null)?.everHeldWords?.(words)) {
+        // The other device stood it first, or this wiki opens anew over it: while it waits, a person hears.
+        if (bag === change.bag && (await this._storeFor(bag)?.get(draft.tiddler.title))) this._sayBeside(of);
+        continue;
+      }
       const draftFace = this._receiptFace(of);
       const draftAct = this.handActs.get(of) ?? PARALLEL_DRAFT_ACT;
       try {
         // CUSTODY HOLDS FOR A SURFACED DRAFT TOO: a draft bag another face holds takes it as a votum there, never as the worn face.
         if (this.caps.custody && await this._rodeAsVotum(draft.tiddler.title, bag, fieldStringsOf(draft.tiddler as never), draftFace, draftAct)) continue;
         await this.store.writeFamily([draft], [], origin, { bag, born: true });
+        if (bag === change.bag) this._sayBeside(of);
         // A PARALLEL DRAFT THE SHORE PERSISTS STAMPS ITS RECEIPT: the hand it keeps, under the act that hand crossed with.
         if (this._collecting(draftAct)) this._stamp({ kind: "save", title: draft.tiddler.title, face: draftFace, before: null, after: shoreRecordHash(fieldStringsOf(draft.tiddler as never)), bag, act: draftAct });
       } catch (err: unknown) { this._surfaceUnkeptDraft(draft, bag, err); }
     }
     return unheld;
+  }
+
+  /** Say on the alert rail that a draft of `page` met another device's words, one alert a page. It lists the drafts as they stand. */
+  private _sayBeside(page: string): void {
+    this._addAlertIfChanged({
+      title: DRAFT_BESIDE_ALERT_PREFIX + page,
+      text: "<$link to={{!!page}}><$text text={{!!page}}/></$link>: two devices held one draft of this page apart. The words one of them would have lost wait beside it" +
+        "<$list filter=\"[all[tiddlers]has[lar-conflict-actor]field:draft.of{!!page}]\" emptyMessage=\", and have left since.\"> · <$link/></$list>",
+      tags: TW5_ALERT_TAG,
+      "alert-kind": "draft-beside",
+      page,
+    });
   }
 
   /**
@@ -1552,19 +1570,19 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       const { title: _title, "draft.of": _of, "draft.title": _wanted, ...own } = fieldStringsOf(draft as never);
       return JSON.stringify(Object.entries(own).filter(([name]) => !name.startsWith("lar-")).sort());
     };
-    // ONE DRAFT PER HAND: an earlier hand's draft that still stands keeps its words, and this one takes the next free name.
-    const who = handAt(this.instanceId, this.hearth);
-    let name = parallelDraftTitle(title, who);
-    for (let n = 2; ; n++) {
+    // ONE DRAFT PER HAND: its words name it, and where a person wrote on in the draft of the same words, theirs join the name.
+    const who = handAt(this.instanceId, this.hearth), page = pageMeant(title, bare), ops = [`cross-bag:${who}`];
+    let name: string;
+    for (;;) {
+      name = clashDraftTitle(page["draft.of"], who, conflictWords(ops, bare));
       const stands = (await this.store.resolveLayered(name))?.record;
       if (!stands || stands.meta?.deleted || words(stands.tiddler as Record<string, unknown>) === words(bare)) break;
-      name = parallelDraftTitle(title, `${who} (${n})`);
+      ops.push(words(stands.tiddler as Record<string, unknown>));
     }
     const draft = toLarTiddlerRecord({
       ...bare,
+      ...page,
       title: name,
-      "draft.of": title,
-      "draft.title": title,
       "lar-conflict-fields": "*",
       "lar-conflict-live": "",
       "lar-conflict-actor": who,

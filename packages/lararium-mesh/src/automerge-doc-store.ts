@@ -33,11 +33,11 @@ import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
-import { parallelDraftTitle, unseenDraftTitle, conflictWords, readParallelDrafts, readsParallelDrafts, readsRestsBeneath, type RestsBeneath, wordsOf, type ParallelDraftsChange } from "./parallel-drafts.js";
+import { unseenDraftTitle, conflictWords, pageMeant, readParallelDrafts, readsParallelDrafts, readsRestsBeneath, type RestsBeneath, wordsOf, type ParallelDraftsChange } from "./parallel-drafts.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainRecordOrNull, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
-import { contentEquals, mergeRecord, sameValue, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
+import { contentEquals, mergeRecord, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { lostInHistory, lostSince, recordAt, valuesEver, type UnseenWords } from "./automerge-doc-store/unseen.js";
 import { bornMerge } from "./automerge-doc-store/born.js";
@@ -301,9 +301,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
       if (marked) { for (const fn of this._beneathListeners) fn({ title, bag: this.bagId, words }); continue; }
       const draft = Object.freeze({ tiddler: Object.freeze({
         ...fields,
-        title: unseenDraftTitle(title, words.slice(0, 8)),
-        "draft.of": title,
-        "draft.title": title,
+        ...pageMeant(title, fields),
+        title: unseenDraftTitle(pageMeant(title, fields)["draft.of"], words.slice(0, 8)),
         "lar-conflict-actor": actor,
         "lar-conflict-ops": page,
         "lar-conflict-fields": "*",
@@ -647,40 +646,12 @@ export class AutomergeDocStore implements LarTiddlerStore {
     if (moved.length === 0 && movedTombstones.length === 0 && movedRetracts.length === 0) { options?.guard?.(); return; }
 
     const based = requestedBase !== undefined && currentHeads !== null && !headsEqual(requestedBase, currentHeads);
-    // A REMOVAL COUNTS AS A CHANGE. A based write removes, at its base, each field the hand's record no
-    // longer carries. Automerge keeps a concurrent SET of that field and records no conflict, so the
-    // removal would vanish without a word: note what this write removes, and after the change read which
-    // of those fields still stand.
-    const removing = new Map<string, { record: LarTiddlerRecord; fields: string[] }>();
-    if (based) {
-      for (const record of moved) {
-        const atBaseRecord = ownEntry(current, record.tiddler.title) as { tiddler?: Record<string, unknown> } | undefined;
-        if (!atBaseRecord?.tiddler || record.meta?.deleted === true) continue;
-        const fields = Object.keys(atBaseRecord.tiddler).filter((key) => !hasOwnEntry(record.tiddler, key));
-        if (fields.length > 0) removing.set(record.tiddler.title, { record, fields });
-      }
-    }
-    // SURFACE FIRST, THEN WRITE. Where the standing document already holds a later value for a field this
-    // write removes, the removal will not stand. The hand's record surfaces as a draft, and its readers
-    // settle, BEFORE the change lands: a vessel that stops between the two keeps the draft, which holds
-    // the hand's whole record. The read after the change stays as the second net.
-    const surfaced = new Map<string, Set<string>>();
-    for (const [title, { record, fields }] of removing) {
-      const base = ownEntry(current, title) as { tiddler: Record<string, unknown> } | undefined;
-      const now = ownEntry(docNow?.tiddlers, title) as { tiddler?: Record<string, unknown> } | undefined;
-      if (!base || !now?.tiddler || _gone(ownEntry(docNow?.tiddlers, title))) continue;
-      const met = fields.filter((field) => hasOwnEntry(now.tiddler, field) && !sameValue(field, ownEntry(now.tiddler, field), ownEntry(base.tiddler, field), plainValue(base.tiddler) as Record<string, unknown>));
-      if (met.length === 0) continue;
-      surfaced.set(title, new Set(met));
-      origin?.fence?.look();
-      await this._surfaceRemoval(title, record, met, origin, requestedBase);
-    }
     // THE WRITE READS ITS OWN TITLES. A stale base forks the whole history only where a title this write touches moved
     // since that base; elsewhere the write lands plain at the current heads, under the writer's own actor. `changeAt`
     // mints an isolation actor per fork, and a document chunk reserves every op written since the base for each one
     // (the daemon working doc: 1,392 of 1,392 isolated writes touched no moved title). A moved title keeps the
     // `changeAt` road unchanged, so a concurrent field value still merges beside the hand's.
-    const atBaseRoad = based && (surfaced.size > 0 || this._titlesMovedSince(requestedBase as string[], [
+    const atBaseRoad = based && (this._titlesMovedSince(requestedBase as string[], [
       ...moved.map((record) => record.tiddler.title), ...movedTombstones, ...movedRetracts,
     ]));
     const change = (doc: LarDoc) => {
@@ -750,46 +721,6 @@ export class AutomergeDocStore implements LarTiddlerStore {
     this.provider.fireFamily(fired);
     // A delete made before its hand heard newer words takes the page, and those words stand as a draft, as one from another device does.
     if (atBaseRoad && movedRetracts.length > 0 && docNow) this._surfaceUnseen(movedRetracts, docNow);
-    for (const [title, { record, fields }] of removing) {
-      const standing = ownEntry(tiddlersNow, title);
-      if (!standing || _gone(standing)) continue;
-      const kept = fields.filter((field) => plainField(standing, field) !== undefined && !surfaced.get(title)?.has(field));
-      if (kept.length > 0) await this._surfaceRemoval(title, record, kept, origin, madeAt);
-    }
-    await saved;
-  }
-
-  /**
-   * A hand removed fields a concurrent writer set. The merged record keeps the concurrent values (the
-   * store decides nothing); the hand's record, WITHOUT those fields, surfaces as one attributed draft in
-   * the parallel-draft shape, so a reader keeps it beside the live record until a person settles it. The
-   * answer settles once every reader has settled.
-   * `lar-conflict-removed` names the fields the hand removed; none of them reads live.
-   */
-  private async _surfaceRemoval(title: string, record: LarTiddlerRecord, fields: readonly string[], origin: ChangeOrigin, madeAt: readonly string[] | undefined): Promise<void> {
-    // Every form surfaces here, members too: a removed key drops a concurrent writer's splice into it, so the loss names an act.
-    if (this._draftListeners.size === 0) return;
-    const by = origin.kind === "tw-local" ? origin.instanceId : origin.kind;
-    const modifier = (record.tiddler as Record<string, unknown>)["modifier"];
-    const who = typeof modifier === "string" && modifier !== "" ? modifier : by;
-    const draft: LarTiddlerRecord = Object.freeze({
-      tiddler: Object.freeze({
-        ...plainRecord(record).tiddler,
-        title: parallelDraftTitle(title, who),
-        "draft.of": title,
-        "draft.title": title,
-        "lar-conflict-actor": by,
-        "lar-conflict-ops": (madeAt ?? []).join(" "),
-        "lar-conflict-fields": fields.join(" "),
-        "lar-conflict-live": "",
-        "lar-conflict-removed": fields.join(" "),
-      }),
-    });
-    const change: ParallelDraftsChange = { title, bag: this.bagId, drafts: [draft] };
-    // A reader's own failure stays its own (it raises its unkept-draft alert); the write goes on.
-    await Promise.all([...this._draftListeners].map(async (fn) => {
-      try { await fn(change); } catch (error) { console.warn(`[AutomergeDocStore] a parallel-drafts reader failed for "${title}": ${String(error)}`); }
-    }));
   }
 
   /** A tombstone is a family of one: one change marking the title deleted, one tombstone fire. */

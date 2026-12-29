@@ -241,16 +241,25 @@ describe("floor conflicts ride drafts, never verbs (road step-5b §A): the moved
     expect(drafts.map((d) => d.tiddler.text)).toEqual(["live edit"]);
   });
 
-  test("base missing from the CAS: two-way, every differing non-stamp field conflicts", async () => {
+  test("base missing from the CAS: what each side alone holds stands together, and words both write differently clash", async () => {
     const doc = await fresh();
-    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "floor text", tags: ["a"], caption: "mine" } }, origin);
-    const next = floorOf({ [T]: { tiddler: { title: T, text: "floor text", tags: ["a", "b"] } } });
+    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "my text", tags: ["a"], caption: "mine" } }, origin);
+    const next = floorOf({ [T]: { tiddler: { title: T, text: "floor text, moved", tags: ["a", "b"] } } });
     const { drafts, standDraft } = drafted();
     expect(await adoptFloorUnder(doc, { bagFor: next.bagFor, standDraft })).toEqual([T]);
-    expect(drafts[0]!.tiddler["lar-conflict-fields"]).toBe("caption tags");
-    // Every differing field took canon's value: the title answers from the floor, the draft holds the live words.
-    expect(await doc.get(T)).toBeNull();
-    expect(drafts[0]!.tiddler).toMatchObject({ caption: "mine", tags: ["a"] });
+    expect(drafts.map(({ tiddler }) => tiddler)).toMatchObject([{ text: "my text", caption: "mine", "lar-conflict-fields": "text" }]);
+    expect((await doc.get(T))?.tiddler).toMatchObject({ text: "floor text, moved", tags: ["a", "b"], caption: "mine" });
+  });
+
+  test("canon moves one line and one tag while a person moved others: both stand, and no draft does", async () => {
+    const doc = await fresh(), text = "one\ntwo\nthree\nfour\n", first = floorOf({ [T]: { tiddler: { title: T, text, tags: ["a"] } } });
+    await floorOverlayStore(doc, first.bagFor).put({ tiddler: { title: T, text: text.replace("one", "ONE"), tags: ["a", "x"] } }, origin);
+    const next = floorOf({ [T]: { tiddler: { title: T, text: text.replace("four", "FOUR"), tags: ["a", "y"] } } });
+    const { drafts, standDraft } = drafted();
+    expect(await adoptFloorUnder(doc, { bagFor: next.bagFor, standDraft, baseAt: (cid) => first.bagFor(T)!.openCid(cid) })).toEqual([T]);
+    expect(drafts).toEqual([]);
+    const held = (await doc.get(T))!.tiddler;
+    expect([held.text, [...held.tags as string[]].sort()]).toEqual(["ONE\ntwo\nthree\nFOUR\n", ["a", "x", "y"]]);
   });
 
   test("the floor withdraws an edited title: the entry clears its base and stands born-live; a later floor re-adding it merges two-way", async () => {

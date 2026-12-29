@@ -54,9 +54,12 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
 
     const drafts = a.parallelDrafts(TITLE);
     expect(drafts.map((d) => d.tiddler.title).sort()).toEqual([
-      `Draft of '${TITLE}' by Alice`,
-      `Draft of '${TITLE}' by Bob`,
+      expect.stringMatching(/^Draft of 'lar:\/\/\/t\/story' by Alice #[0-9a-f]{8}$/),
+      expect.stringMatching(/^Draft of 'lar:\/\/\/t\/story' by Bob #[0-9a-f]{8}$/),
     ]);
+    expect(b.parallelDrafts(TITLE).map((d) => d.tiddler.title), "the other device names them alike once it hears").toEqual([]);
+    hb.merge(ha);
+    expect(b.parallelDrafts(TITLE).map((d) => d.tiddler.title).sort()).toEqual(drafts.map((d) => d.tiddler.title).sort());
     const byWho = Object.fromEntries(drafts.map((d) => [String(d.tiddler.modifier), d.tiddler]));
     expect(byWho["Alice"]!.text).toBe("from Alice");
     expect(byWho["Bob"]!.text).toBe("from Bob");
