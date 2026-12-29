@@ -361,6 +361,16 @@ export type FloorResolveRefusal =
 
 type FloorResolveFault = { readonly refusal: FloorResolveRefusal; readonly reason: string };
 
+/** Bytes by CID, as an island's host answers them. */
+export interface CidReader {
+  (cid: string): Promise<Uint8Array | null>;
+  /**
+   * Bring every one of these the host lacks near in one ask, ahead of the reads that open them; answers the ones nobody held, so no
+   * reader asks for them again one by one. A host whose store stands beside its islands carries none.
+   */
+  readonly gather?: (cids: readonly string[]) => Promise<ReadonlySet<string>>;
+}
+
 /**
  * RESOLVE A FLOOR WHOLE (an island's mount, a swap, accept, release, a porch reader): verify the manifest against its CID, then
  * for each slug read the record index the manifest names, verified by its CID, and open every envelope that index names, each
@@ -372,8 +382,10 @@ type FloorResolveFault = { readonly refusal: FloorResolveRefusal; readonly reaso
  * (`FloorBag.arriving`), so one lacking page keeps no wiki dark. A meme travels as one: where any of its records lacks, the whole
  * family stays out, and no page draws with a hole. Bytes that lie refuse as ever, and so does a manifest nobody holds, since it
  * names no bag to wait for.
+ *
+ * EVERY INDEX OPENS AHEAD OF ANY PAGE, so a reader that gathers (`CidReader.gather`) asks once for all the floor names.
  */
-export async function resolveFloor(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>, opts: { readonly partial?: true } = {}): Promise<ResolvedFloor | FloorResolveFault> {
+export async function resolveFloor(manifestCid: string, resolveByCid: CidReader, opts: { readonly partial?: true } = {}): Promise<ResolvedFloor | FloorResolveFault> {
   try {
     const manifestBytes = await resolveByCid(manifestCid);
     if (!manifestBytes) return { refusal: "floor-absent", reason: `Floor manifest absent: ${manifestCid}` };
@@ -398,10 +410,16 @@ export async function resolveFloor(manifestCid: string, resolveByCid: (cid: stri
       if (!indexBytes) return { refusal: "floor-absent", reason: `Floor index ${slug} absent: ${indexCid}` };
       const read = readFloorIndex(indexBytes, indexCid);
       if ("refusal" in read) return { refusal: read.refusal, reason: `${slug}: ${read.reason}` };
-      const titles = Object.keys(read.index);
+      indexes[slug] = read.index;
+    }
+    const unheld = await resolveByCid.gather?.([...new Set(Object.values(indexes).flatMap((index) => Object.values(index).map(({ cid }) => cid)))]);
+    for (const slug of floorSlugs(manifest)) {
+      if (Object.hasOwn(bags, slug)) continue;
+      const indexCid = manifest.records[slug]!, index = indexes[slug]!;
+      const titles = Object.keys(index);
       const records = await sideBySide(titles, READS_IN_FLIGHT, async (title): Promise<LarTiddlerRecord | FloorResolveFault | null> => {
-        const entry = read.index[title]!;
-        const bytes = await resolveByCid(entry.cid);
+        const entry = index[title]!;
+        const bytes = unheld?.has(entry.cid) ? null : await resolveByCid(entry.cid);
         if (!bytes) return null;
         try { return openIndexedEnvelope(bytes, title, entry); }
         catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
@@ -416,14 +434,13 @@ export async function resolveFloor(manifestCid: string, resolveByCid: (cid: stri
       }
       if (lacking.length > 0 && !opts.partial) {
         const first = lacking[0]!;
-        return { refusal: "floor-envelope-pending", reason: `${slug}: ${lacking.length} of ${titles.length} envelopes rest in no CAS this shore reaches; the first: ${read.index[first]!.cid} (${first})` };
+        return { refusal: "floor-envelope-pending", reason: `${slug}: ${lacking.length} of ${titles.length} envelopes rest in no CAS this shore reaches; the first: ${index[first]!.cid} (${first})` };
       }
       const torn = new Set(lacking.map(rootAddressOf));
       const out = titles.filter((title) => torn.has(rootAddressOf(title)));
       for (const title of out) delete whole[title];
-      indexes[slug] = read.index;
       entries[slug] = Object.freeze(whole);
-      bags[slug] = floorBag(slug, read.index, entries[slug]!, resolveByCid, out.length > 0 ? { version: indexCid, titles: out } : undefined);
+      bags[slug] = floorBag(slug, index, entries[slug]!, resolveByCid, out.length > 0 ? { version: indexCid, titles: out } : undefined);
     }
     return { manifest, indexes, bags, entries };
   } catch (error) {

@@ -66,6 +66,8 @@ Every caller that wants a floor's bytes asks `houseBodyReader` (`packages/larari
 
 ''Git stays the source, never the only home.'' An envelope's CID names a form the house's code computes. Once that code reads a carrier another way, an old commit no longer answers for an old CID. So the census writes each page it took from history into the holding realm's git, and the shed never counts on a second cut.
 
+''One ask brings a pack.'' A browser that opens a floor reads every index first, then posts the CIDs its store lacks to `/cas/pack`, and the house answers one stream of the bodies it holds (`cas-pack.ts`). Each body that hashes to its CID lands, all of them in one file, and every wiki of that browser reads them there. The wikis take turns on the ask, so the second one finds what the first one brought. A connection cut midway keeps each page that came whole and asks for the rest. A page left out of a pack that came whole rests nowhere in that house, so nobody asks for it singly.
+
 ''A page nobody holds'' gets named once for each cause, by title and CID: at the boot census, and at the `/cas` door. A stranger's CID draws the closed door and no line.
 
 <<~/ahu>>
@@ -104,6 +106,6 @@ A release house and a herm mount a manifest whole: the pin's, or the carried one
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RcJfw6xOMJD2vS_m33qGInRtAv5cbBbMZIDHugvk_zo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9DmzIz_slCtQVQFjh0ym3kMB3QRNuaRkXhVV_NE2DG0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

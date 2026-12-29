@@ -18,6 +18,7 @@ import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { assembleFloorRelease, openFloorReleaseBody, writeFloorRelease, type FloorRelease } from "@lararium/mesh/floor-release";
 import { crossroadsDocUrl, publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { CAS_PACK_ROUTE, casPackAsk, casPackIndex } from "@lararium/mesh/cas-pack";
 import { cutFloor, floorCutMembers } from "@lararium/mesh/floor-manifest";
 import { readFloorAnswer } from "@lararium/mesh/floor-answer";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -83,6 +84,14 @@ async function rig(opts: { serveCas?: boolean; inGit?: boolean; seeded?: boolean
   return { c, named, board, crossroads, release, read, origin, porch, ids: { ledger: ledger!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, ledgerEnvelope: ledger!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
 }
 const land = (r: Awaited<ReturnType<typeof rig>>, release: FloorRelease) => r.board.change((d) => writeFloorRelease(d, release));
+/** One ask for these CIDs, and each body the pack brought, checked. */
+async function packOf(origin: string, cids: readonly string[]): Promise<string[]> {
+  const res = await fetch(`${origin}${CAS_PACK_ROUTE}`, { method: "POST", body: casPackAsk(cids) });
+  expect(res.status).toBe(200);
+  const pack = new Uint8Array(await res.arrayBuffer()), index = casPackIndex(pack)!;
+  for (const [cid, [start, end]] of index) expect(sha256HexBytesSync(pack.subarray(start, end))).toBe(cid);
+  return [...index.keys()];
+}
 const bodyOf = async (res: Response) => ({ status: res.status, text: await res.text(), cache: res.headers.get("cache-control") });
 
 /** A house on a short seed: its floor names two canon pages, its shelf holds the indexes alone, and `history` says whether the git that cut them stands. */
@@ -117,6 +126,14 @@ describe("the door over a short seed", () => {
       expect(sha256HexBytesSync(new Uint8Array(await res.arrayBuffer()))).toBe(cid);
     }
     expect(r.lines()).toEqual([]);
+  });
+
+  test("RED: one ask brings every one of those pages, and a page nobody holds stays out of the pack", async () => {
+    const r = await shortSeedRig(true), pages = Object.values(r.floor.bodies);
+    expect(await packOf(r.origin, ["0".repeat(64), ...pages, ...pages])).toEqual([...new Set(pages)]);
+    const bare = await shortSeedRig(false);
+    expect(await packOf(bare.origin, pages)).toEqual([]);
+    expect(bare.lines(), "the house still says which page it lacks").toHaveLength(1);
   });
 
   test("RED: a house with no history says once which page it lacks, by title and CID, however many get asked", async () => {
@@ -161,6 +178,7 @@ describe("the porch answers for the Nexus's floor", () => {
     const r = await rig({ inGit: true, seeded: true });
     const ask = async (cid: string) => (await fetch(`${r.origin}/cas/${cid}`)).status;
     expect(await ask(r.ids.ledgerEnvelope)).toBe(200);
+    expect(await packOf(r.origin, [r.ids.secret, r.ids.ledgerEnvelope, r.ids.manifest]), "a pack opens nothing the door shuts").toEqual([r.ids.ledgerEnvelope]);
     expect(await Promise.all([r.ids.ledger, r.ids.lararium, r.ids.sdm, r.ids.manifest, r.ids.secret].map(ask))).toEqual([404, 404, 404, 404, 404]);
   });
 
@@ -214,6 +232,7 @@ describe("the porch answers for the Nexus's floor", () => {
     land(r, r.release);
     expect((await fetch(`${r.origin}/floor/${r.c.aid}`)).status).toBe(200);
     expect((await bodyOf(await fetch(`${r.origin}/cas/${r.ids.manifest}`))).status).toBe(404);
+    expect((await fetch(`${r.origin}${CAS_PACK_ROUTE}`, { method: "POST", body: r.ids.manifest })).status).toBe(404);
   });
 
   test("a porch whose island reads as no AID answers no Nexus at all", async () => {

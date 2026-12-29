@@ -15,7 +15,7 @@
 // The narrow subpaths, never the mesh barrel: the page's mirror reads the OPFS store through this module (`@lararium/browser/page`).
 import { cidV1Sha256, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casBlobEntries, type CasBlobLike, type GenesisCasManifest } from "@lararium/mesh/cas";
-import { casPackIndex } from "@lararium/mesh/cas-pack";
+import { CAS_PACK_ROUTE, casPackArrived, casPackAsk, casPackHeader, casPackIndex } from "@lararium/mesh/cas-pack";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
@@ -244,6 +244,47 @@ async function readStored(cas: FileSystemDirectoryHandle, cid: string): Promise<
   };
   return await packed()
     ?? await cas.getFileHandle(cid).then(readCasFileBytes, async (absent) => { await packsHeld(cas); const late = await packed(); if (late) return late; throw absent; });
+}
+
+/** The members of one answer whose bytes hash to their names, and whether the answer came whole; null where the house answers no pack. */
+async function askPack(cids: readonly string[], origin: string, doFetch: typeof fetch): Promise<{ readonly members: ReadonlyMap<string, Uint8Array>; readonly whole: boolean } | null> {
+  const parts: Uint8Array[] = [];
+  try {
+    const res = await doFetch(`${origin}${CAS_PACK_ROUTE}`, { method: "POST", body: casPackAsk(cids) });
+    if (!res.ok || !res.body) return res.status >= 400 && res.status < 500 ? null : { members: new Map(), whole: false };
+    const reader = res.body.getReader();
+    for (let read = await reader.read(); !read.done; read = await reader.read()) parts.push(read.value);
+  } catch { /* the connection ended early; what came before stands */ }
+  const pack = new Uint8Array(await new Blob(parts as BlobPart[]).arrayBuffer()), arrived = casPackArrived(pack);
+  const members = new Map([...arrived?.index ?? []].map(([cid, [start, end]]) => [cid, pack.subarray(start, end)] as const).filter(([cid, bytes]) => sha256HexBytesSync(bytes) === cid));
+  return { members, whole: arrived?.whole ?? false };
+}
+
+/**
+ * EVERY PAGE A FLOOR NAMES AND THE STORE LACKS, IN ONE ASK (`CidReader.gather`): the house's pack lands as one file of the members that
+ * hash to their names, and any island of the origin reads them there. The islands take turns, so the next one finds what the first
+ * one brought. A connection cut midway keeps what came whole and asks for the rest, for as long as each answer brings something new.
+ * Answers the ones that never came. A house that answers no pack leaves every one to its own ask.
+ */
+export async function gatherCasPack(cids: readonly string[], origin: string, doFetch: typeof fetch = globalThis.fetch.bind(globalThis)): Promise<ReadonlySet<string>> {
+  return navigator.locks.request("lares:cas-gather", async () => {
+    const cas = await (await navigator.storage.getDirectory()).getDirectoryHandle(OPFS_CAS_DIR, { create: true });
+    const packed = await packsHeld(cas), files = new Set<string>();
+    for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) files.add(name);
+    const owed = new Set(cids.filter((cid) => !packed.has(cid) && !files.has(cid)));
+    while (owed.size > 0) {
+      const answer = await askPack([...owed], origin, doFetch);
+      if (!answer) return new Set<string>();
+      const fresh = [...answer.members].filter(([cid]) => owed.delete(cid));
+      if (fresh.length > 0) {
+        const header = casPackHeader(fresh), name = `${PACK_PREFIX}${sha256HexBytesSync(header)}`;
+        await writeCasFile(await cas.getFileHandle(name, { create: true }), new Uint8Array(await new Blob([header, ...fresh.map(([, bytes]) => bytes)] as BlobPart[]).arrayBuffer()));
+        await namePack(cas, name);
+      }
+      if (answer.whole || fresh.length === 0) break;
+    }
+    return owed;
+  });
 }
 
 /** Rest one verified body in the store under its own CID. */

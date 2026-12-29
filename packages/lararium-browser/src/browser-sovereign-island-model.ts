@@ -29,7 +29,7 @@ import {
 import { mkReady } from "@lararium/mesh/island-protocol";
 import type { IslandMsg_Manifest, IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import type { IslandBehavior } from "@lararium/tw5";
-import { landCasBlobInOpfs, readCasBlobFromOpfs } from "./browser-genesis.js";
+import { gatherCasPack, landCasBlobInOpfs, readCasBlobFromOpfs } from "./browser-genesis.js";
 import { browserCidShore, workerHouseOrigin } from "./browser-cid-shore.js";
 
 export interface BrowserIslandScope {
@@ -52,7 +52,7 @@ export function runBrowserSovereignWorker(
     ready:   () => scope ? scope.ready() : self.postMessage(mkReady()),
     // The breath path: pull engine + plugin bytes by CID from the OPFS CAS the vessel populated on genesis-load, then from
     // the house that served the page (road step-5b §B), each house byte re-hashed: never CRDT-synced over the port.
-    resolveByCid: browserCidShore({ readLocal: readCasBlobFromOpfs, land: landCasBlobInOpfs, origin: workerHouseOrigin() }),
+    resolveByCid: browserCidShore({ readLocal: readCasBlobFromOpfs, land: landCasBlobInOpfs, gather: gatherCasPack, origin: workerHouseOrigin() }),
   };
 
   runSovereignKernel(host, behaviorOrFactory);
