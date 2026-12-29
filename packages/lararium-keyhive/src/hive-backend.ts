@@ -263,14 +263,23 @@ export class HiveBackend implements DocumentBackend {
     if (fresh.length > 0) this.ports.held?.(store);
   }
   readonly #handed = new Map<string, Set<string>>();
-  /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody. */
+  /** Tell every linked peer what moved. A caller runs it after seating or unseating somebody, and after hearing of a seat elsewhere. */
   async news(): Promise<void> {
-    await this.#gather();
+    await this.#gather(); await this.#mend();
     const at = `${this.ports.hive.moves}/${this.#claims}`;
     if (this.#toldAt === at) return;
     this.#toldAt = at;
     for (const peer of this.trade.peers) { const news = await this.#newsFor(peer); if (news) this.trade.tell(peer, news); }
   }
+
+  /** Each move of the hive may join a seat to a lock given apart from it: whoever sits in this home's circle gets a key to both (`Hive.mend`). */
+  async #mend(): Promise<void> {
+    const { hive, circle } = this.ports;
+    if (circle === undefined || this.#mendedAt === hive.moves || !await this.#early.circleKnown()) return;
+    this.#mendedAt = hive.moves;
+    await hive.mend(circle);
+  }
+  #mendedAt = -1;
 
   async create(records: RecordBatch, options: { documentId?: DocumentAddress } = {}): Promise<DocumentAddress> {
     this.#standing("create");

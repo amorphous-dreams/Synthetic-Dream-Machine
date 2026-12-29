@@ -187,19 +187,26 @@ async function cmdCosign(args: ParsedArgs): Promise<number> {
 const endLine = (device: string): string => `lares edge kapae device=${/^[\w-]+$/.test(device) ? device : `'${device}'`} for-good=true`;
 const calls = (d: FaceDevice): string => d.name ?? `${d.key.slice(0, 16)}…`;
 
-/** `lares edge devices [name=<name> [device=<name|key>]]` — list the worn face's devices as a person names them, or give one its name. */
+/** `lares edge devices [name=<name> [device=<name|key>] | pass=true]` — list the worn face's devices as a person names them, or give one its name. `pass=true` lets each device that waits call another person's Nexus by itself. */
 async function cmdDevices(args: ParsedArgs): Promise<number> {
   const { name, device } = args.options;
   if (device !== undefined && name === undefined) return usage(args, "device= says which one takes the name: add name=");
+  if (args.flags["pass"] === true && name !== undefined) return usage(args, "pass=true answers the devices that wait, and names none: run it alone");
   try {
+    if (args.flags["pass"] === true) {
+      const { passed } = (await storeVerb("edge-device-pass", {}, EdgeDeviceError)).output as { passed: number };
+      console.log(passed === 0 ? "None of your devices waits for a pass." : `Done. ${passed} pass${passed === 1 ? "" : "es"} given: each device calls that Nexus by itself from now on.`);
+      return 0;
+    }
     if (name !== undefined) {
       const { device: at } = (await storeVerb("edge-device-name", { name, ...(device !== undefined ? { device } : {}) }, EdgeDeviceError)).output as unknown as { device: FaceDevice };
       console.log(`${at.here ? "This device" : "That device"} goes by "${at.name}" now, on every device of yours.`);
       return 0;
     }
-    const { devices } = (await storeVerb("edge-devices", {}, EdgeDeviceError)).output as unknown as FaceDevices;
+    const { devices, waits } = (await storeVerb("edge-devices", {}, EdgeDeviceError)).output as unknown as FaceDevices;
     console.log("Your devices:");
     for (const d of devices) console.log(`  ${d.name ?? "(no name yet)"}${d.here ? "  — this device" : ""}${d.seated ? d.aside ? "  — set aside" : "" : "  — ended for good"}\n    ${d.key}`);
+    for (const line of waits) console.log(line);
     if (devices.some((d) => d.name === undefined)) console.log("Name one, so you can find it the day you lose it: lares edge devices name='kitchen laptop' device=<its key>");
     return 0;
   } catch (err) {

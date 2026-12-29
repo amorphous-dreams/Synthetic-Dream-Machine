@@ -3,6 +3,7 @@
  *
  * A keeps a book on her realm. B founds a house of his own and joins his phone to it. B accepts A's Nexus on the laptop alone and
  * takes her admit there. Nobody types anything on the phone: it reads A's book, and stands again on the same seat after a restart.
+ * The phone then says what it waits for, B gives it a pass, and it reads A's new pages while the laptop sleeps.
  * Then the phone gets lost, and B's card ends its seat at A's Nexus too.
  *
  * The card belongs in a person's hand. Under an AI launcher that leg skips by name; CI runs it.
@@ -101,6 +102,33 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
   test("A writes on, and both devices read the new page", async () => {
     await writes("tally");
     for (const lar of [laptop, phone]) { const r = await until(lar, READ, holds("tally")); expect(holds("tally")(r), `${said(r).slice(0, 400)}\n${tail(lar)}`).toBe(true); }
+  });
+
+  test("the phone says it waits for a pass, and names the act that gives one", async () => {
+    const r = await until(phone, ["edge", "devices"], (it) => it.stdout.includes("pass=true"), 30_000);
+    expect(r.stdout, `${said(r)}\n${tail(phone)}`).toContain("run `lares edge devices pass=true` once on the device where you joined that Nexus");
+  });
+
+  test("★ with a pass of its own the phone reads A's new pages while the laptop sleeps, after a restart too ★", async () => {
+    const passed = await laptop.cli(["edge", "devices", "pass=true"]); step(`the laptop answered: ${passed.stdout.trim().slice(0, 200)}`);
+    const calls = `crossing open → ws://127.0.0.1:${A.port}/ws`, deadline = performance.now() + 60_000;
+    while (!phone.bootLog().includes(calls) && performance.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 500));
+    await laptop.stopDaemonOnly(); step("the laptop sleeps");
+    await writes("solo");
+    const alone = await until(phone, READ, holds("solo"), 60_000);
+    expect(holds("solo")(alone), `${passed.stdout}${passed.stderr}\n${said(alone).slice(0, 400)}\nPHONE\n${tail(phone)}\nA\n${tail(A)}`).toBe(true);
+    const { root, port } = phone;
+    await phone.stopDaemonOnly();
+    phone = stood[2] = await openStaged({ tag: "seat-phone-alone", root, port, found: async () => {} });
+    if (!(await awaitRendezvous(phone))) throw new Error(`the phone woke and served no door:\n${phone.bootLog().slice(-900)}`);
+    await writes("dusk");
+    const later = await until(phone, READ, holds("dusk"));
+    expect(holds("dusk")(later), `${said(later).slice(0, 400)}\n${tail(phone)}`).toBe(true);
+    const devices = await phone.cli(["edge", "devices"]);
+    expect(devices.stdout).not.toContain("pass=true");
+    laptop = stood[1] = await openStaged({ tag: "seat-B-again", root: laptop.root, port: laptop.port, found: async () => {} });
+    if (!(await awaitRendezvous(laptop))) throw new Error(`the laptop woke and served no door:\n${laptop.bootLog().slice(-900)}`);
+    expect(holds("dusk")(await until(laptop, READ, holds("dusk"))), tail(laptop)).toBe(true);
   });
 
   test.skipIf(seatLaunched)("the phone gets lost: the card ends its seat at A's Nexus, and A's next page reaches the laptop alone", async () => {

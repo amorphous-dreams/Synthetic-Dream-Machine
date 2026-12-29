@@ -174,7 +174,7 @@ export async function ensureFounderCertificate(
       if (readFaceKeyGrant(grant, root.verifyingKey) === null) throw new FounderCertificateRefused("grant-unread", "the root's grant over the face key does not read under the root key.");
     }
 
-    await mergeAtScope({ personaGroup, rootKey: root.verifyingKey, scope, certificate, grant });
+    await keepCertificateAtScope({ personaGroup, rootKey: root.verifyingKey, scope, certificate, grant });
     return { state: "issued" };
   } catch (error) {
     if (error instanceof CustodyRecordUnavailable && (error.reading === "absent" || error.reading === "names-another-key")) {
@@ -190,7 +190,7 @@ export async function ensureFounderCertificate(
  * hold and replaces only the entries at its own scope: every other scope's certificate and grant, and the issued book,
  * stand. A record under another root refuses, and so does a certificate at this scope over another face-scoped key.
  */
-async function mergeAtScope(args: { readonly personaGroup: string; readonly rootKey: string; readonly scope: FaceScope; readonly certificate: unknown; readonly grant: unknown }): Promise<void> {
+export async function keepCertificateAtScope(args: { readonly personaGroup: string; readonly rootKey: string; readonly scope: FaceScope; readonly certificate: unknown; readonly grant: unknown }): Promise<void> {
   const file = faceJoinRecordFile(args.personaGroup);
   const ours = String((args.certificate as { vesselFaceKey?: unknown }).vesselFaceKey ?? "").toLowerCase();
   mkdirSync(larIdentityDir(), { recursive: true, mode: 0o700 });
