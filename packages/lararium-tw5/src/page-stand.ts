@@ -102,7 +102,7 @@ export async function standStockPage(options: StockPageOptions) {
     const unkept = (): string[] => [...new Set(adaptors.flatMap(adaptor => [...adaptor.waitingTitles(), ...adaptor.unkeptDrafts()]))];
     // TIDDLYWIKI'S OWN DIRTY STATE SAYS IT. With no syncer, the core's saver handler holds the page's dirty state: its
     // `isDirty()` feeds the `tc-dirty` class on the body (the core's dirty indicator reads that class) and the core's own unload
-    // task, which warns with TiddlyWiki's "unsaved changes" words. The house's shadows blank the saver's filter, so the core counts
+    // task, which warns with TiddlyWiki's "unsaved changes" words. The page's own plugin blanks the saver's filter, so the core counts
     // nothing; here `isDirty` answers from what this page still owes the house, and the handler repaints the class at every
     // store change (its own listener) and at every port message (an acknowledgement changes no tiddler). No second unload
     // task stands beside the core's.
