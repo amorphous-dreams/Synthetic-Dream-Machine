@@ -5,6 +5,7 @@
  * never here; the veil-archive record family below names only what a vessel retires.
  */
 
+import { CustodyLocked } from "./custody-holder.js";
 import { mkdirSync, statSync } from "node:fs";
 import { faceFilePathSync, readFaceIndexSync } from "./face-index.js";
 import { larIdentityDir } from "./vessel-paths.js";
@@ -104,6 +105,19 @@ export async function listAnchoredPersonas(read: RecordReader = readCustodyRecor
     if (await read("identity", anchorsFile(handleIndex)) !== null) out.push(handleIndex);
   }
   return out;
+}
+
+/** The anchors of the face `group`, or null where no unlocked face here carries it. A sibling's record that does not read never stops
+ *  this face; where no record names the face, the one that did not read may be its own, so its fault stands. */
+export async function loadAnchorsOfGroup(group: string): Promise<IdentityAnchors | null> {
+  let unread: { readonly fault: unknown } | null = null;
+  const lit = await listAnchoredPersonas().catch((fault: unknown): number[] => { if (fault instanceof CustodyLocked) return []; throw fault; });
+  for (const index of lit) {
+    try { const anchors = await loadIdentityAnchors(index); if (anchors?.personaGroupId === group) return anchors; }
+    catch (fault) { if (!(fault instanceof CustodyLocked)) unread ??= { fault }; }
+  }
+  if (unread) throw unread.fault;
+  return null;
 }
 
 /** Every handle index the floor index names a standing face at, ascending: the public list. Opens nothing. */

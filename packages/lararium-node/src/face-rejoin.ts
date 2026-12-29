@@ -22,12 +22,15 @@ import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { landStoodDocument } from "@lararium/mesh/stood-document";
 import { InMemoryEventStore, KeyhiveProvider, runDeviceAdmitEdge, seatFromCard } from "@lararium/keyhive";
+import { seatAbroadByCard, standSeatAbroad } from "@lararium/keyhive/face-abroad-seats";
+import { NexusSeatWaits } from "@lararium/keyhive/nexus-home";
 import { runInit } from "./commands/init.js";
 import { bindFaceCustody, faceStandingCustody } from "./custody-seat.js";
 import { standFaceAtom } from "./face-atom-store.js";
 import { keepClosedCircle } from "./face-devices-record.js";
 import { landFaceAddressSecret } from "./fleet-join-custody.js";
 import { keepNodeVeilLift } from "./node-veil-lift.js";
+import { faceWays } from "./nexus-seats.js";
 import { loadPersonaGroupRootSeed } from "./node-vessel-identity.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 import { vesselFaceTagDoor } from "./vessel-face-tag-store.js";
@@ -47,6 +50,19 @@ export interface FaceRejoin {
   readonly hearthTrueName: string;
   readonly genesisDir?:   string;
   readonly ward?:         WardCredential;
+}
+
+/** Take the new device's seat at each other Nexus the face's record names. One the card cannot open waits for a sibling, and holds nothing else up. */
+async function takeSeatsAbroad(repo: Repo, group: string, device: string, hearth: string, cardSeed: Uint8Array): Promise<void> {
+  const ways = await faceWays(repo, group, device);
+  for (const nexus of ways.all().keys()) {
+    if (nexus === hearth) continue;
+    const ports = ways.at(nexus);
+    try {
+      const stood = await standSeatAbroad(ports).catch((error: unknown) => { if (error instanceof NexusSeatWaits) return null; throw error; });
+      if (!stood) await seatAbroadByCard(ports, cardSeed);
+    } catch (error) { console.warn(`[face-rejoin] this device's seat at ${nexus.slice(0, 18)}… waits for another device of the face: ${error instanceof Error ? error.message : String(error)}`); }
+  }
 }
 
 export async function rejoinFaceByCard(args: FaceRejoin): Promise<void> {
@@ -86,6 +102,7 @@ export async function rejoinFaceByCard(args: FaceRejoin): Promise<void> {
     for (const [url, bytes] of Object.entries(circle.planes)) await landStoodDocument(repo, url, base64ToBytes(bytes));
     // Every later act of the card wakes the circle key as this seat closed it.
     await keepClosedCircle(repo, group, { key: closed.key, archive: bytesToBase64(closed.archive) });
+    await takeSeatsAbroad(repo, group, deviceKey, hearthTrueName, circleSeed);
     await repo.flush(Object.keys(circle.planes).map((url) => documentIdOfUrl(url)! as DocumentId));
   } finally { atomSeed.fill(0); signerSeed.fill(0); await device.dispose(); }
 }

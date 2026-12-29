@@ -6,9 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { Hive } from "@lararium/keyhive/hive";
-import { admitGuest, foundNexusCircle, readNexusAdmission, readNexusCard, nexusAdmissionText, nexusCardText, seatMembers, type KeeperHome, type NexusAdmission, type HomeAbroad } from "@lararium/keyhive/nexus-home";
+import { endSeatAbroad, hearNewsAbroad, sayMissedAbroad, seatAbroadByCard, seatSiblingsAbroad, standSeatAbroad, type AbroadPorts } from "@lararium/keyhive/face-abroad-seats";
+import { admitGuest, foundNexusCircle, NexusSeatWaits, readNexusAdmission, readNexusCard, nexusAdmissionText, nexusCardText, seatMembers, type KeeperHome, type NexusAdmission, type HomeAbroad } from "@lararium/keyhive/nexus-home";
 import { standRepoHomes } from "@lararium/keyhive/repo-homes";
 import { hearthPinIndex } from "@lararium/mesh/admit-gate-pin";
+import * as A from "@automerge/automerge";
+import * as ed from "@noble/ed25519";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { facesAbroad } from "@lararium/mesh/face-abroad";
 import { addressOfDocument, parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { hex } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
@@ -33,11 +38,12 @@ async function founded(dir: string, seed: Uint8Array): Promise<string> {
   const held = circles.get(dir);
   if (held) return held;
   const rests = await openHiveFiles(join(dir, "face")), hive = await Hive.open({ seed: async () => seed.slice(), rest: rests.archive });
-  try { const circle = await foundNexusCircle(seed, hive); circles.set(dir, circle); return circle; } finally { await hive.close(); await rests.close(); }
+  try { const { circle } = await foundNexusCircle(hive); circles.set(dir, circle); return circle; } finally { await hive.close(); await rests.close(); }
 }
 
 /** One vessel as a boot stands it, on rests that outlive each standing. */
-async function house(byte: number, kept?: string) {
+async function house(byte: number, kept?: string, as?: { readonly byte: number }) {
+  if (as) byte = as.byte;
   const dir = kept ?? await mkdtemp(join(tmpdir(), "lar-nexus-home-"));
   if (!kept) downs.push(() => rm(dir, { recursive: true, force: true }));
   const circle = await founded(dir, seedOf(byte + 1));
@@ -47,7 +53,7 @@ async function house(byte: number, kept?: string) {
   downs.push(close);
   const home = await homes.light("face", seedOf(byte + 1), circle);
   const keeper: KeeperHome = { hive: home.hive, backend: home.backend, circle, begins: (id) => homes.hives.begins(id, "face") };
-  return { ...homes, dir, home, circle, keeper, close, at: (nexus: string, held: string | null = null) => homes.nexusHome("face", { atomSeed: seedOf(byte + 1), nexus, circle: held }) };
+  return { ...homes, homes, byte, dir, home, circle, keeper, close, seed: seedOf(byte + 1), at: (nexus: string) => homes.nexusHome("face", { atomSeed: seedOf(byte + 1), nexus, circle: async (hive) => kept ? (await hive.seats(circles.get(`${dir}@${nexus}`)!), circles.get(`${dir}@${nexus}`)!) : foundNexusCircle(hive).then(({ circle: born }) => { circles.set(`${dir}@${nexus}`, born); return born; }) }) };
 }
 
 /** Stand a gate over a vessel's homes. It keeps every message it heard. */
@@ -145,7 +151,7 @@ test("two people keep one book: a member reads it, gains the pen, and both read 
 
   // The guest's vessel stands again: the circle keeps its name, and the admission said again opens the same words with no peer near.
   await guest.close();
-  const again = await house(0x61, guest.dir), stood = await again.at(NEXUS, home.circle);
+  const again = await house(0x61, guest.dir), stood = await again.at(NEXUS);
   expect(stood.key).toBe(home.key);
   await stood.admitted(register, admission); await again.hives.begins(idOf(book), stood.key);
   expect(await words(again.repo, register)).toEqual(["Keeper"]);
@@ -171,13 +177,153 @@ test("a member who left reads no later word, and whoever stays reads on", async 
   expect(await words(leaver.repo, book)).toEqual(["Salt"]);
 });
 
-test("a home stands on the circle it founded and refuses one it never sat in, so another face's consent lights nothing", async () => {
-  const guest = await house(0xa1), home = await guest.at(NEXUS), again = await guest.at(NEXUS, home.circle);
-  expect(again).toBe(home);
-  await expect(guest.at(OTHER, home.circle)).rejects.toThrow(/nexus-circle-unknown/);
+test("a home stands once however often somebody asks, and a dark face keeps none elsewhere", async () => {
+  const guest = await house(0xa1), home = await guest.at(NEXUS);
+  expect(await guest.at(NEXUS)).toBe(home);
   expect((await guest.at(OTHER)).circle).not.toBe(home.circle);
   await guest.hives.darken("face");
-  await expect(guest.at(NEXUS, home.circle), "a dark face keeps no home elsewhere").rejects.toThrow(/hive-dark/);
+  await expect(guest.at(NEXUS)).rejects.toThrow(/hive-dark/);
+});
+
+const CARD = seedOf(0xee), CARD_KEY = hex(await ed.getPublicKeyAsync(CARD));
+/** One face's devices, each with its own copy of the face's record; `meet` stands for the link between them. */
+function devices(names: readonly string[]) {
+  const born = A.from(emptyLarDoc() as unknown as Record<string, unknown>), mine = new Set(names);
+  const copies = new Map(names.map((name) => [name, A.clone(born) as unknown as A.Doc<LarDoc>]));
+  const ports = (name: string, stand: (circle: Parameters<AbroadPorts["stand"]>[0]) => Promise<HomeAbroad | null>): AbroadPorts => ({
+    nexus: NEXUS, device: name, mine: async () => mine, stand,
+    record: { read: () => facesAbroad(copies.get(name)).get(NEXUS) ?? { charter: null, consent: null, admit: null, circles: new Map(), devices: new Map(), news: [] }, say: async (write) => { copies.set(name, A.change(copies.get(name)!, write)); } },
+  });
+  const meet = (): void => { let all = [...copies.values()].reduce((one, other) => A.merge(A.clone(one), other)); for (const name of copies.keys()) { all = A.clone(all); copies.set(name, all); } };
+  return { ports, meet, lose: (name: string) => { mine.delete(name); } };
+}
+type House = Awaited<ReturnType<typeof house>>;
+const standing = (at: House) => (circle: Parameters<AbroadPorts["stand"]>[0]) => at.homes.nexusHome("face", { atomSeed: at.seed, nexus: NEXUS, circle });
+
+/** A keeper with a book, and one person's laptop that joined and holds the pen. */
+async function joinedFromTheLaptop(byte: number) {
+  const keeper = await house(byte), laptop = await house(byte + 2), phone = await house(byte + 4), register = realmDocUrl(NEXUS), book = privateDocUrl("the ford ledger"), face = devices(["laptop", "phone"]);
+  await keeper.keeper.begins(idOf(register)); await say(keeper.repo, register, "Keeper");
+  await keeper.keeper.begins(idOf(book)); await say(keeper.repo, book, "Salt");
+  const one = face.ports("laptop", standing(laptop)), two = face.ports("phone", standing(phone));
+  const home = (await standSeatAbroad(one, { cardKey: CARD_KEY }))!, admission = await joins(keeper.keeper, home, register);
+  await home.keeps(book);
+  await seatMembers(keeper.keeper, register, [{ url: book, writers: new Set([home.circle]) }], [home.circle], []);
+  const far = await gate(keeper.links);
+  await far.dialled(laptop.hives, home.link, home.seeks);
+  await expect.poll(async () => (await home.backend.locks(addressOfDocument(idOf(book)))).length, { timeout: 15_000 }).toBeGreaterThan(0);
+  /** The phone's home as its record seats it, with the keeper's answer said. */
+  const phoneStands = async (): Promise<HomeAbroad> => {
+    face.meet();
+    await expect(standSeatAbroad(two), "nobody seated the phone yet").rejects.toThrow(NexusSeatWaits);
+    face.meet(); await seatSiblingsAbroad(one, home); face.meet();
+    const stood = (await standSeatAbroad(two))!;
+    await stood.admitted(register, admission); await stood.keeps(book);
+    return stood;
+  };
+  return { keeper, laptop, phone, register, book, face, one, two, home, far, admission, phoneStands };
+}
+
+test("a second device of the joiner sits in the same circle, and reads and writes the book through its sibling's hearth", async () => {
+  const { keeper, laptop, phone, register, book, home, one, face, admission, phoneStands } = await joinedFromTheLaptop(0x11), stood = await phoneStands();
+  expect(stood.circle, "one face, one circle").toBe(home.circle);
+  expect(await stood.siblings()).toEqual([home.key]);
+
+  // Its vessel opens the register as the boot does, before any link stands: it begins none of its own beside the keeper's.
+  for (const lock of admission.locks) expect(await stood.hive.knows(lock), "the keeper's answer teaches the phone the register's lock").toBe(true);
+  await doc(phone.repo, register);
+
+  // The laptop's own gate shows that home to its sibling alone.
+  expect(laptop.links().map(({ key }) => key.id)).not.toContain(home.key);
+  expect(laptop.links("another face").map(({ key }) => key.id)).not.toContain(home.key);
+  const hearth = await gate(() => laptop.links(laptop.circle));
+  await hearth.dialled(phone.hives, stood.link, stood.siblings);
+  await expect.poll(hearth.peers, { timeout: 15_000 }).toEqual([stood.key]);
+  await expect.poll(() => words(phone.repo, register), { timeout: 15_000 }).toEqual(["Keeper"]);
+  await expect.poll(() => words(phone.repo, book).catch(() => []), { timeout: 15_000 }).toEqual(["Salt"]);
+  await say(phone.repo, book, "Barley");
+  await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toEqual(["Barley", "Salt"]);
+  await say(keeper.repo, book, "Rope");
+  await expect.poll(() => words(phone.repo, book), { timeout: 15_000 }).toEqual(["Barley", "Rope", "Salt"]);
+
+  // A second run says nothing new.
+  const said = JSON.stringify([...one.record.read().news]);
+  await seatSiblingsAbroad(one, home); face.meet();
+  expect(JSON.stringify([...one.record.read().news])).toBe(said);
+});
+
+test("a phone that took its seat after the card left, and before the keeper answered, reads and writes the book too", async () => {
+  const keeper = await house(0xd1), laptop = await house(0xd3), phone = await house(0xd5), register = realmDocUrl(NEXUS), book = privateDocUrl("the ford ledger"), shelf = privateDocUrl("the ford shelf"), face = devices(["laptop", "phone"]);
+  await keeper.keeper.begins(idOf(register)); await say(keeper.repo, register, "Keeper");
+  await keeper.keeper.begins(idOf(book)); await say(keeper.repo, book, "Salt");
+  await keeper.keeper.begins(idOf(shelf)); await say(keeper.repo, shelf, "Rope");
+  const one = face.ports("laptop", standing(laptop)), two = face.ports("phone", standing(phone)), home = (await standSeatAbroad(one, { cardKey: CARD_KEY }))!, card = await home.card();
+  face.meet(); await expect(standSeatAbroad(two)).rejects.toThrow(NexusSeatWaits);
+  face.meet(); await seatSiblingsAbroad(one, home); face.meet();
+  const stood = (await standSeatAbroad(two))!, admission = await admitGuest(keeper.keeper, register, card);
+  for (const each of [home, stood]) { await each.admitted(register, admission); }
+  await seatMembers(keeper.keeper, register, [{ url: book, writers: new Set([home.circle]) }, { url: shelf, writers: new Set() }], [home.circle], []);
+  for (const each of [home, stood]) { await each.keeps(book); await each.keeps(shelf); }
+  const hearth = await gate(() => laptop.links(laptop.circle)), far = await gate(keeper.links);
+  await hearth.dialled(phone.hives, stood.link, stood.siblings);
+  await far.dialled(laptop.hives, home.link, home.seeks);
+  await stood.opens;   // the laptop hands the key over; only then does a vessel open the register
+  await doc(phone.repo, register);
+  await expect.poll(() => words(laptop.repo, book).catch(() => []), { timeout: 15_000 }).toEqual(["Salt"]);
+  await expect.poll(() => words(phone.repo, register).catch(() => []), { timeout: 15_000 }).toEqual(["Keeper"]);
+  await expect.poll(() => words(phone.repo, book).catch(() => []), { timeout: 15_000 }).toEqual(["Salt"]);
+  await expect.poll(() => words(phone.repo, shelf).catch(() => []), { timeout: 15_000 }).toEqual(["Rope"]);   // a book it only reads
+  await say(phone.repo, book, "Barley");
+  await expect.poll(() => words(keeper.repo, book), { timeout: 15_000 }).toEqual(["Barley", "Salt"]);
+});
+
+test("two devices that each accepted while apart read one circle's name once they meet, and sit in both", async () => {
+  const laptop = await house(0xb1), phone = await house(0xb3), face = devices(["laptop", "phone"]), one = face.ports("laptop", standing(laptop)), two = face.ports("phone", standing(phone));
+  const [a, b] = [(await standSeatAbroad(one, { cardKey: CARD_KEY }))!, (await standSeatAbroad(two, { cardKey: CARD_KEY }))!], both = [a.circle, b.circle].sort();
+  expect(a.circle).not.toBe(b.circle);
+  face.meet(); await seatSiblingsAbroad(one, a); await seatSiblingsAbroad(two, b); face.meet();
+  await hearNewsAbroad(one, a.hive); await hearNewsAbroad(two, b.hive);
+  for (const { hive } of [a, b]) for (const circle of both) expect([...(await hive.seats(circle)).keys()]).toEqual(expect.arrayContaining([a.key, b.key]));
+  // Each vessel stands again: both name the first circle.
+  for (const [vessel, ports] of [[laptop, one], [phone, two]] as const) {
+    await vessel.close();
+    const again = await house(0, vessel.dir, vessel);
+    expect((await standSeatAbroad({ ...ports, stand: standing(again) }))!.circle).toBe(both[0]);
+  }
+});
+
+test("a lost device loses its seat abroad by the card, even the one that joined; whoever it seated reads on", async () => {
+  const { keeper, laptop, phone, register, book, face, two, home, phoneStands } = await joinedFromTheLaptop(0xc1), stood = await phoneStands();
+  const far = await gate(keeper.links);
+  await far.dialled(phone.hives, stood.link, stood.seeks);
+  await expect.poll(() => words(phone.repo, book).catch(() => []), { timeout: 15_000 }).toEqual(["Salt"]);
+  await expect(endSeatAbroad(two, seedOf(0xdd), stood, "laptop"), "another card ends nothing").rejects.toThrow(/circle-abroad-shut/);
+  expect([...(await stood.hive.seats(home.circle)).keys()]).toContain(home.key);
+
+  face.lose("laptop");
+  expect(await endSeatAbroad(two, CARD, stood, "laptop")).toBe(true);
+  expect([...(await stood.hive.seats(home.circle)).keys()]).not.toContain(home.key);
+  expect([...(await stood.hive.seats(home.circle)).keys()]).toContain(stood.key);
+  expect(await endSeatAbroad(two, CARD, stood, "laptop"), "a second run finds nothing left").toBe(false);
+  await expect.poll(async () => [...(await keeper.home.hive.seats(home.circle)).keys()].includes(home.key), { timeout: 15_000 }).toBe(false);
+  await say(keeper.repo, book, "Later");
+  await expect.poll(() => words(phone.repo, book), { timeout: 15_000 }).toEqual(["Later", "Salt"]);
+  expect(await words(laptop.repo, book), "the lost one reads no later word").toEqual(["Salt"]);
+  expect(await words(phone.repo, register)).toContain("Keeper");
+});
+
+test("the card seats a new device abroad where no other device answers, and it opens the earlier words", async () => {
+  const { keeper, book, register, face, one, home, admission } = await joinedFromTheLaptop(0x91), fresh = await house(0x99), more = face.ports("phone", standing(fresh));
+  await sayMissedAbroad(one, home);   // the backup, as the laptop cut it
+  face.meet();
+  await expect(standSeatAbroad(more)).rejects.toThrow(NexusSeatWaits);
+  await seatAbroadByCard(more, CARD);
+  const stood = (await standSeatAbroad(more))!;
+  expect(stood.circle).toBe(home.circle);
+  await stood.admitted(register, admission); await stood.keeps(book);
+  const far = await gate(keeper.links);
+  await far.dialled(fresh.hives, stood.link, stood.seeks);
+  await expect.poll(() => words(fresh.repo, book).catch(() => []), { timeout: 15_000 }).toEqual(["Salt"]);
 });
 
 test("a realm opens its own books to a member and never the house's live canon", () => {

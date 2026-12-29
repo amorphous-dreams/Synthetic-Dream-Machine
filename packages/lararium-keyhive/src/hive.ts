@@ -189,6 +189,33 @@ export class Hive {
   seat(on: string, who: string, power: HivePower): Promise<void> {
     return this.#act(async () => { await this.kh.addMember(this.#person(who), await this.#membered(on), KH.Power.tryFromString(power)!); });
   }
+  /** Whether this hive holds a place in a store's key tree, so it opens and seals words there. A seat alone gives none. */
+  keyed(store: string): Promise<boolean> {
+    return this.#act(async () => { const doc = await this.kh.getDocument(this.#doc(store)); return doc !== undefined && (await doc.cgkaMembers()).some((who) => idOf(who) === this.id); });
+  }
+  /**
+   * Bring everybody a circle seats into the key tree of each store that circle opens; answers whether a tree moved. Two acts done apart
+   * leave a gap there: one hand seats a person in the circle, another seats the circle on a store, and neither knew of the other's.
+   * Any hive that holds the key closes the gap by one fresh key, which hands over the earlier words too. It tries each gap once, so
+   * one that a fresh key leaves open never sets two hives answering each other.
+   */
+  mend(circle: string): Promise<boolean> {
+    return this.#act(async () => {
+      const seated = (await this.#members(circle)).filter((m) => m.can.toString().toLowerCase() !== "relay").map((m) => idOf(m.who));
+      let mended = false;
+      for (const { doc } of await this.kh.reachableDocs()) {
+        const keyed = new Set((await doc.cgkaMembers()).map(idOf));
+        if (!keyed.has(this.id) || (await this.#power(doc.docId, circle)) === null) continue;
+        const gaps = seated.filter((who) => !keyed.has(who)).map((who) => `${idOf(doc.docId)}/${who}`).filter((gap) => !this.#tried.has(gap));
+        for (const who of keyed) this.#tried.delete(`${idOf(doc.docId)}/${who}`);
+        if (gaps.length === 0) continue;
+        for (const gap of gaps) this.#tried.add(gap);
+        await this.kh.forcePcsUpdate(doc.docId); this.heard.moved = mended = true;
+      }
+      return mended;
+    });
+  }
+  readonly #tried = new Set<string>();
   /** End `who`'s seat and the seats it gave. A guest named in `keeping` gets a seat from this hive first, so it stays. */
   unseat(on: string, who: string, keeping: readonly string[] = []): Promise<void> {
     return this.#act(async () => {

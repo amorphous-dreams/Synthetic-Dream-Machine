@@ -16,13 +16,16 @@ import { bytesToBase64 } from "@lararium/mesh/keeper-wire";
 import { fleetEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import type { FaceBundleCircle } from "@lararium/mesh/face-bundle";
 import { fleetFrontierCarriage } from "@lararium/mesh/fleet-frontier";
+import { sayMissedAbroad, standSeatAbroad } from "@lararium/keyhive/face-abroad-seats";
+import { NexusSeatWaits } from "@lararium/keyhive/nexus-home";
 import { homesOf } from "@lararium/keyhive/repo-homes";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { larBootstrapPath } from "./vessel-paths.js";
 import { loadFaceAnchorOfGroup } from "./face-anchor-store.js";
-import { closedCirclesOf } from "./face-devices-record.js";
+import { closedCirclesOf, faceDevicesRecord } from "./face-devices-record.js";
 import { loadIdentityAnchors } from "./identity-anchors.js";
 import { readLocalPersonaKelChain } from "./local-persona-kel.js";
+import { faceWays } from "./nexus-seats.js";
 import { openVesselSecretHomeIfNamed } from "./secret-home-store.js";
 import { readSocialBootstrap } from "./social-bootstrap.js";
 
@@ -48,6 +51,13 @@ export async function readFaceCircle(repo: Repo, handleIndex: number, wornKey: s
     const held = url ? await findOrThrow(repo, url, "a plane of the face").catch(() => null) : null;
     if (held) planes[held.url] = bytesToBase64(stoodDocumentBytes(held));
   }
+  // THE FACE'S OWN RECORD RIDES TOO: it says where the face went beyond its own hearth, and keeps the closed keys of its circles there.
+  const own = await faceDevicesRecord(repo, group), ways = await faceWays(repo, group, wornKey);
+  for (const nexus of ways.all().keys()) {
+    const ports = ways.at(nexus), home = await standSeatAbroad(ports).catch((error: unknown) => { if (error instanceof NexusSeatWaits) return null; throw error; });
+    if (home) await sayMissedAbroad(ports, home);
+  }
+  planes[own.url] = bytesToBase64(stoodDocumentBytes(own));
   const root = signerDid!.toLowerCase().replace(/^0x/, "");
   const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(root), "board:edge-kapae");
   return {

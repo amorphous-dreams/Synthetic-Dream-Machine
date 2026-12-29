@@ -134,7 +134,7 @@ import { FaceNotNamed } from "../face-selector.js";
 import { selectHeldQuorumSigners } from "../held-quorum.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { heldNexusLeaves, mintNexusLeaf } from "../nexus-leaf.js";
-import { charterHomeFor, primaryNexusAid, readConsent, writeConsent, type CarriageConsent } from "../carried-set.js";
+import { charterHomeFor, primaryNexusAid, writeConsent, type CarriageConsent } from "../carried-set.js";
 import { heldSeatSigners } from "../held-quorum.js";
 import { contractInText, nexusCardOf, readContractIn, seatJoiner } from "../nexus-seats.js";
 import { judgeStillBeforeWrite } from "../partial-landing.js";
@@ -499,6 +499,17 @@ async function landEntry(core: ContractCore, repo: Repo, action: CarriageAction,
   };
 }
 
+const cardBehind = (contractIn: string | undefined): string | null => contractIn ? readContractIn(contractIn).card : null;
+/**
+ * THE JOINER'S SEAT FOLLOWS THE ADMIT: the circle on the card behind the contract-in takes its seat on the register, and the answer
+ * rides the bundle. The joiner dials the gate the admit names, so the vessel that stands that gate seats them, and no other.
+ */
+async function seatedByCard(repo: Repo, landed: NexusContractResult, card: string | null, gateDoor?: NexusContractOptions["gateDoor"]): Promise<NexusContractResult> {
+  const { bundle, nym } = landed;
+  if (card === null || !bundle || hearthSovereignPin(bundle.aid, gateDoor).signingKey !== bundle.gatePubKey) return landed;
+  return { ...landed, bundle: { ...bundle, seat: await seatJoiner(repo, bundle.aid, nym, card) } };
+}
+
 /**
  * ADMIT (`admit`) or REVOKE (`revoke`) an operator nym — sign a causal membership act with ≥ threshold held
  * founding seat keys (plus, for admit, the operator's contract-in) and LAND it on the always-carried members
@@ -521,9 +532,7 @@ export async function runNexusContract(opts: NexusContractOptions): Promise<Nexu
       core.contract?.contractSig,
     );
     const landed = await landEntry(core, repo, opts.action, entry, selected.map((s) => s.verifyingKey), undefined, opts.syncUrl);
-    // THE JOINER'S SEAT FOLLOWS THE ADMIT: the card that rode the contract-in gets its circle seated on the register.
-    const card = opts.action === "admit" && opts.contractSig ? readContractIn(opts.contractSig).card : null;
-    return card !== null && landed.bundle ? { ...landed, bundle: { ...landed.bundle, seat: await seatJoiner(repo, landed.bundle.aid, core.nym, card) } } : landed;
+    return await seatedByCard(repo, landed, opts.action === "admit" ? cardBehind(opts.contractSig) : null, opts.gateDoor);
   } finally {
     await repo.flush().catch(() => { /* best-effort final flush */ });
   }
@@ -574,9 +583,10 @@ export async function runNexusContractOpen(opts: NexusContractOptions): Promise<
     );
     const aid = nexusAidOrRefuse(core.home);
     // The opening crosses with the partial, so whichever vault lands the act hands the subject its bundle.
+    const card = family === "admit" ? cardBehind(opts.contractSig) : null;
     const partial = family === "carry"
       ? nexusActPartial(aid, { family, entry, claim: core.floorPin!, kel: core.placeKel })
-      : nexusActPartial(aid, { family, entry, ...(core.opening ? { opening: core.opening } : {}) });
+      : nexusActPartial(aid, { family, entry, ...(core.opening ? { opening: core.opening, ...(card !== null ? { card } : {}) } : {}) });
     const judged = await judgeNexusActPartial(partial, partialReader(aid, core));
     if (judged.verdict !== "ready") throw new NexusContractError(`the partial this vessel signed reads ${judged.verdict} here${judged.why ? `: ${judged.why}` : ""}; nothing crosses.`);
     return { partial, verdict: judged.verdict, signed: judged.signed, landed: null };
@@ -591,7 +601,7 @@ export async function runNexusContractOpen(opts: NexusContractOptions): Promise<
  * not signed it; one that reads `complete` (here, or after those signatures) lands on this vessel's board. Any
  * other verdict refuses by name, and nothing signs or lands.
  */
-export async function runNexusContractPartial(opts: { readonly partial: unknown; readonly sealHome: string; readonly repo: Repo }):
+export async function runNexusContractPartial(opts: { readonly partial: unknown; readonly sealHome: string; readonly repo: Repo; /** Where the joiner dials this hearth, for the bundle it lands. */ readonly syncUrl?: string }):
   Promise<NexusContractPartialResult> {
   const read = readNexusActPartial(opts.partial);
   if (!read || read.act.family === "kapae" || read.act.family === "roll-anchor" || read.act.family === "edge-roll-anchor") {
@@ -633,8 +643,8 @@ export async function runNexusContractPartial(opts: { readonly partial: unknown;
       mark,
       judge: () => judgeNexusActPartial(partial, partialReader(read.aid, { ...fresh, roster: seatedRosterOrRefuse(home) })),
       refuse: (message) => new NexusContractError(message),
-    }));
-    return { partial, verdict: judged.verdict, signed: judged.signed, landed };
+    }), opts.syncUrl);
+    return { partial, verdict: judged.verdict, signed: judged.signed, landed: await seatedByCard(repo, landed, act.family === "admit" && "card" in act ? act.card ?? null : null) };
   } finally {
     await repo.flush().catch(() => { /* best-effort final flush */ });
   }
@@ -1162,12 +1172,11 @@ export async function runNexusAcceptCarriage(opts: {
   const sig  = await signCarriageContract(nym, roster.sealEpochCid, ed25519SignerFromSeed(leaf.seed));
   // KEEP IT. The signature travels to the founding kahu, and a copy stays here so this vessel can read
   // its own half of the relation without a partner's board.
-  const prior = readConsent(opts.sealHome, aid);
-  const seat = opts.repo ? await nexusCardOf(opts.repo, opts.handleIndex, aid, prior?.nym === nym ? prior.circle ?? null : null) : null;
-  const consent: CarriageConsent = { nym, sealEpochCid: roster.sealEpochCid, contractSig: sig.sig, ...(seat ? { circle: seat.circle } : {}) };
+  const consent: CarriageConsent = { nym, sealEpochCid: roster.sealEpochCid, contractSig: sig.sig };
+  const card = opts.repo ? await nexusCardOf(opts.repo, opts.sealHome, opts.handleIndex, aid, consent) : null;
   writeConsent(opts.sealHome, aid, consent);
 
-  return { aid, nym, sealEpochCid: consent.sealEpochCid, contractSig: contractInText(sig.sig, seat?.card ?? null) };
+  return { aid, nym, sealEpochCid: consent.sealEpochCid, contractSig: contractInText(sig.sig, card) };
 }
 
 export interface NexusMembersListResult {

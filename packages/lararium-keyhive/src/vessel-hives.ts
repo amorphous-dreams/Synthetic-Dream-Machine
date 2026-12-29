@@ -72,8 +72,9 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   let moved: (id?: string) => Promise<void> = async () => {};
   const stand = async (lit: HomeLit): Promise<Home> => {
     const { seed, rests, acts = null, circle: named, alone: _alone, ...ports } = lit;
-    try { const hive = await Hive.open({ seed, rest: rests.archive }), circle = typeof named === "function" ? await named(hive) : named; return { hive, rests, acts, backend: new HiveBackend({ ...ports, ...(circle === undefined ? {} : { circle }), hive, rest: rests.pieces, folds: rests.folds, locks: rests.locks, held: (store) => { void moved(store).catch((error: unknown) => { fault(store, error); }); }, fault }) }; }
-    catch (error) { await rests.close(); throw error; }
+    let hive: Hive | null = null;
+    try { hive = await Hive.open({ seed, rest: rests.archive }); const circle = typeof named === "function" ? await named(hive) : named; return { hive, rests, acts, backend: new HiveBackend({ ...ports, ...(circle === undefined ? {} : { circle }), hive, rest: rests.pieces, folds: rests.folds, locks: rests.locks, held: (store) => { void moved(store).catch((error: unknown) => { fault(store, error); }); }, fault }) }; }
+    catch (error) { await hive?.close(); await rests.close(); throw error; }
   };
   const end = async ({ hive, backend, rests }: Home): Promise<void> => { await backend.close(); await hive.close(); await rests.close(); };
   const own = await stand(place), faces = new Map<string, Promise<Home>>(), standing = new Map<string, Home>(), begun = new Map<string, readonly (string | null)[]>();

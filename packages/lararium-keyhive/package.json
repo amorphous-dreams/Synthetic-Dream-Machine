@@ -61,6 +61,10 @@
       "import": "./dist/src/bare-id.js",
       "types": "./dist/src/bare-id.d.ts"
     },
+    "./face-abroad-seats": {
+      "import": "./dist/src/face-abroad-seats.js",
+      "types": "./dist/src/face-abroad-seats.d.ts"
+    },
     "./nexus-home": {
       "import": "./dist/src/nexus-home.js",
       "types": "./dist/src/nexus-home.d.ts"

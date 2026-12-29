@@ -342,6 +342,8 @@ function emitPartial(args: ParsedArgs, step: string, r: NexusContractPartialResu
       if (!path) console.log(`  partial (carry this): ${JSON.stringify(r.partial)}`);
       if (r.landed) {
         console.log(`  landed:      act ${r.landed.evidenceCid.slice(0, 16)}… on this vessel's board (${r.landed.memberHeld ? "MEMBER" : "NOT a member"})`);
+        if (r.landed.bundle?.seat) console.log("  the joiner:  `json=true` emits their bundle as `data.landed.bundle`; it carries their seat, so hand them this one");
+        else if (r.partial.act.family === "admit" && r.partial.act.card) console.log("  the joiner:  their seat comes from the vault that opened this act: hand them the bundle that vault lands");
         console.log("  next:        carry the partial back, so the other vault lands the same act (`lares nexus contract from=<partial>`)");
       } else {
         console.log("  next:        carry the partial to the vault that holds another seat (`lares nexus contract from=<partial> out=<file>`)");
@@ -387,7 +389,7 @@ async function cmdContractOpen(args: ParsedArgs, action: "admit" | "revoke" | "c
  * `contract from=<partial> [out=<file>]` takes a partial the other vault wrote. This vessel judges it against
  * its OWN charter head and board before any signature: `ready` takes the signature of every seat this vessel holds
  * that has not signed, `complete` lands the act on this vessel's board, and any other verdict refuses by name with
- * nothing signed or landed. `out=` writes the grown partial for the other vault.
+ * nothing signed or landed. `out=` writes the grown partial for the other vault; `sync-url=` names where the joiner dials this one.
  */
 async function cmdContractPartial(args: ParsedArgs, action: "admit" | "revoke" | "carry" | "uncarry"): Promise<number> {
   const from = args.options["from"]!;
@@ -398,7 +400,7 @@ async function cmdContractPartial(args: ParsedArgs, action: "admit" | "revoke" |
     let partial: unknown;
     try { partial = JSON.parse(readFileSync(from, "utf8")); }
     catch { throw new NexusContractError(`cannot read ${from} as a partial file`); }
-    const { output } = await storeVerb("nexus-contract-partial", { partial }, NexusContractError);
+    const { output } = await storeVerb("nexus-contract-partial", { partial, ...(args.options["sync-url"] !== undefined ? { syncUrl: args.options["sync-url"] } : {}) }, NexusContractError);
     const r = output as unknown as NexusContractPartialResult;
     return emitPartial(args, "contract from=", r, out !== undefined ? writePartialFile(out, r.partial) : null);
   } catch (err) {

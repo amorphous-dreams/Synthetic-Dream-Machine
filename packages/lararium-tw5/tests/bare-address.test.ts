@@ -73,10 +73,12 @@ describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
   });
 
   test("a draft in the page's own layer follows it; one open in another layer stays as it stands and stops no rename", async () => {
-    await r.seat(DAEMON, { title: FROM, text: "moves" }, { title: "Waits", text: "Half.", "draft.of": FROM, "draft.title": FROM });
+    await r.seat(DAEMON, { title: FROM, text: "moves" }, { title: "Waits", text: "Half.", "draft.of": FROM, "draft.title": FROM, "lar-draft-base-bag": DAEMON, "lar-draft-base-heads": "h1" });
     await r.seat(PERSONAL, { title: "Typing", text: `Half, and ${FROM}.`, "draft.of": FROM, "draft.title": FROM });
     expect(await r.rename({ title: FROM, to: TO })).toMatchObject({ decision: "renamed", relinked: ["Waits"], skipped: 1 });
     expect(r.fields("Waits")).toMatchObject({ text: "Half.", "draft.of": TO, "draft.title": TO });
+    // Its beginning names the page as it stood, so a later save finds the words it began from.
+    expect((await r.composite.storeForBag(DAEMON)!.get("Waits"))!.tiddler).toMatchObject({ "lar-draft-base-heads": "h1", "lar-draft-base-title": FROM });
     expect(r.fields("Typing")).toMatchObject({ text: `Half, and ${FROM}.`, "draft.of": FROM, "draft.title": FROM });
   });
 

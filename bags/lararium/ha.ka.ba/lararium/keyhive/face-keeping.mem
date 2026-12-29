@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: whoever keeps a face's seed for a vessel, asked by named act, on node and in a browser alike"
 source-file   = "packages/lararium-keyhive/src/face-keeping.ts"
-source-sha256 = "sha256:41f537f3797fa85ad5d3ac84d3bd64806f24829be7edc34e51d5571034425421"
+source-sha256 = "sha256:acf631c83f2b4a97e819f2924167b33cddb5f3b7db86b0d7ba6e1d3e81c6c550"
 title         = "lar:///ha.ka.ba/lararium/keyhive/face-keeping"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/face-keeping"
@@ -25,6 +25,6 @@ The ports: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/face-keeper`>> · <<~ l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wpbaT_dxkQWhTi0Okb4-jRJ6UIlWZw0MG7RUwiWuGDE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AZhbaWw1PaZRSfNe1Fksm95isUHPQe9H69hWrnvkZa0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

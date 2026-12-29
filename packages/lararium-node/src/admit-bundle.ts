@@ -121,12 +121,14 @@ export function admitBundlePathFor(sealHome: string, aid: string): string {
   return join(sealHome, "nexus", "carriage-admit", `${aid}.json`);
 }
 
+/** A bundle off its text, or null where it reads torn. Shape only. */
+export function readAdmitBundleText(text: string): AdmitBundle | null {
+  try { const raw = JSON.parse(text) as unknown; return isAdmitBundle(raw) ? normalized(raw) : null; } catch { return null; }
+}
+
 /** The kept bundle for one Nexus, or null when none reads whole. Shape only — `admitBundleHolds` judges it. */
 export function readKeptAdmitBundle(sealHome: string, aid: string): AdmitBundle | null {
-  try {
-    const raw = JSON.parse(readFileSync(admitBundlePathFor(sealHome, aid), "utf8")) as unknown;
-    return isAdmitBundle(raw) && raw.aid === aid ? normalized(raw) : null;
-  } catch { return null; }
+  try { const kept = readAdmitBundleText(readFileSync(admitBundlePathFor(sealHome, aid), "utf8")); return kept?.aid === aid ? kept : null; } catch { return null; }
 }
 
 /** Every kept bundle that reads whole under its own AID. */
