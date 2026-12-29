@@ -15,7 +15,7 @@ import { atomicWriteFileSync } from "./fs-atomic.js";
 
 /** Where a joinee keeps its hearth's floor pins at one Nexus: `<sealHome>/nexus/hearth-floor-pins/<aid>.json`. */
 export function hearthFloorPinsPathFor(sealHome: string, aid: string): string {
-  if (!NEXUS_AID_PATTERN.test(aid)) throw new Error(`"${aid}" cannot name a Nexus here — an AID is a single path-safe token.`);
+  if (!NEXUS_AID_PATTERN.test(aid)) throw new Error(`"${aid}" names no Nexus here: a Nexus AID reads as one path-safe token.`);
   return join(sealHome, "nexus", "hearth-floor-pins", `${aid}.json`);
 }
 

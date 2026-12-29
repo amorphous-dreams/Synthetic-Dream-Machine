@@ -483,4 +483,4 @@ test("a word sealed under a fresh key while a sibling seats a newcomer opens the
     expect([laptop, phone, tablet].map(({ hive }) => hive.moves)).toEqual(moves);
     expect([...laptop.faults, ...phone.faults, ...tablet.faults]).toEqual([]);
   }
-}, 60_000);
+});
