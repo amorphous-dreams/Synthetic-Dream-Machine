@@ -160,7 +160,8 @@ test("F5 chosen words on the face's own page take a note that rests in the daemo
   await page.evaluate((title) => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title, type: "text/memetic-wikitext+tiddlywiki", text: "These plain words of mine wait for a note beside them, on a page the face owns." }, $tw.wiki.getCreationFields())); }, OWN_PAGE);
   await story(OWN_PAGE);
   const chunk = tile(OWN_PAGE).locator(".dynannotate-chunk").first(); await named("the own page's first annotation chunk", chunk.waitFor());
-  await named("every running animation to finish", page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: LIMIT }));
+  // A motion with no end (the HUD mark breathes for as long as it stands) is not one a walk waits out.
+  await named("every running animation to finish", page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getComputedTiming().endTime === Infinity), undefined, { timeout: LIMIT }));
   const at = await chunk.evaluate((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node = walker.nextNode();
     while (node && !(node.textContent ?? "").includes("plain words")) node = walker.nextNode();

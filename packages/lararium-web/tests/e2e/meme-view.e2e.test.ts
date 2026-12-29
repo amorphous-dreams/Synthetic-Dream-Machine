@@ -121,7 +121,8 @@ test("M1 · M2 · M3 a canon page reads like its file: quiet marks in file order
   const opener = await mark.locator(".lar-mark-sigil").textContent();
   const section = meme.locator(`.lar-ahu[data-uri="${SECTION}"]`);
   await section.locator("> header .lar-mark-pencil").click();
-  const box = section.locator("> header ~ * textarea, > header ~ * iframe.tc-edit-texteditor").first();
+  // The framed engine seats a hidden textarea beside its iframe, so the box reads as the iframe or a textarea that shows.
+  const box = section.locator("> header ~ * textarea:not([hidden]), > header ~ * iframe.tc-edit-texteditor").first();
   await box.waitFor({ state: "visible", timeout: LIMIT });
   assert.deepEqual(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList")), [CANON], "the river holds the page alone");
   assert.deepEqual(await page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[is[draft]get[draft.of]]"); }), [SECTION]);

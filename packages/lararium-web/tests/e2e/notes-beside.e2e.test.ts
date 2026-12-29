@@ -102,7 +102,8 @@ test("N0–N11 a note rests as a badge beside the words, outlives a reload, refu
       if (said === before) return now;
       before = said;
       await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-      await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: LIMIT });
+      // A motion with no end (the HUD mark breathes for as long as it stands) is not one a walk waits out.
+      await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getComputedTiming().endTime === Infinity), undefined, { timeout: LIMIT });
     }
   };
   /** Drag the mouse as a hand does, press at one point and release at another. */

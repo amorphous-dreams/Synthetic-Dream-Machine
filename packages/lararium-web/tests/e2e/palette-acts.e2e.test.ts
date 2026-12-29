@@ -72,7 +72,8 @@ test("P1–P4 the palette lists every house act, runs one through the call door,
   for (let before = ""; before !== JSON.stringify(at); at = (await words.boundingBox())!) {
     before = JSON.stringify(at);
     await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-    await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running"), undefined, { timeout: LIMIT });
+    // A motion with no end (the HUD mark breathes for as long as it stands) is not one a walk waits out.
+    await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== "running" || motion.effect?.getComputedTiming().endTime === Infinity), undefined, { timeout: LIMIT });
   }
   await page.mouse.move(at.x + 2, at.y + 8); await page.mouse.down();
   await page.mouse.move(at.x + 260, at.y + 8, { steps: 12 }); await page.mouse.up();
