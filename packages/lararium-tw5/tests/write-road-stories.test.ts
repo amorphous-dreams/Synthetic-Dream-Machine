@@ -507,6 +507,23 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
+  test("a tag another hand put on the page before its rename stands after the draft that followed it saves", async () => {
+    const h = await house({ working: [{ title: "Soup", text: "two salts" }] }), p = await h.page("p"), q = await h.page("q"), draft = p.open("Soup");
+    p.draftType(draft, { text: "one salt" });
+    await h.idle();
+    q.type("Soup", { text: "two salts", tags: "supper" });
+    await h.idle();
+    q.type("Broth", { text: "two salts", tags: "supper" });
+    q.type("Soup", { text: "moved", "forward-to": "Broth" });
+    await h.idle();
+    p.draftType(draft, { "draft.of": "Broth", "draft.title": "Broth" });
+    await h.idle();
+    p.save(draft);
+    await h.idle();
+    expect([p.text("Broth"), p.wiki.getTiddler("Broth").fields.tags, Object.values(p.drafts("Broth"))]).toEqual(["one salt", ["supper"], []]);
+    await h.close();
+  });
+
   // A forwarder stands at the former name, as a ticked rename leaves one; the drafter follows it later, by hand.
   test.each([
     ["words typed in the rename itself meet the draft", "two salts and pepper", "one tick", ["one salt", "two salts and pepper"]],
