@@ -26,12 +26,11 @@
  * leave once every save of that tick rests: each waits on the saves' durable receipts, so words that move between titles always rest under
  * one of them, and a refused save holds the removals back. Every write builds on what its hand last read. A refused write leaves its title owed.
  *
- * THE CROSS-BAG CHECK. A write whose destination bag differs from the bag its base names reads the source
- * bag at the base heads and at its current heads, immediately before the destination write is issued. An
- * unmoved source lands in the destination carrying destination-side heads only where the ledger holds
- * them. A moved source lands nothing: the hand surfaces as a parallel draft in the draft bag (persistence
- * awaited and tracked) and the source's record lands in the wiki again. Source heads never ride into the
- * destination.
+ * A SAVE PUTS A WHOLE TIDDLER IN ONE BAG. The layers beneath stay as they stand, and nothing merges between bags. Inside the
+ * destination's document the CRDT merges from the heads this wiki last heard there.
+ *
+ * A HAND THE STORE REFUSED keeps its words. Where another change lands over that page, the refused words stand as a draft in the
+ * draft bag first, since no store holds them, and the alert stays until a later save of the page is acknowledged.
  *
  * TEARDOWN. `stop()` never drops a hand: it closes the Drain, which writes every owed title (a failure answers
  * by name, never a hang), and awaits parallel-draft persistence. `awaitWikiDispatch()` lets a teardown deliver the wiki's queued `change` dispatch to the
@@ -1431,7 +1430,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   // ---------------------------------------------------------------------------
-  // Bases and the cross-bag check
+  // Heads this wiki heard, bag by bag
   // ---------------------------------------------------------------------------
 
   /**
@@ -1589,7 +1588,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       return JSON.stringify(Object.entries(own).filter(([name]) => !name.startsWith("lar-")).sort());
     };
     // ONE DRAFT PER HAND: its words name it, and where a person wrote on in the draft of the same words, theirs join the name.
-    const who = handAt(this.instanceId, this.hearth), page = pageMeant(title, bare), ops = [`cross-bag:${who}`];
+    const who = handAt(this.instanceId, this.hearth), page = pageMeant(title, bare), ops = [`refused:${who}`];
     let name: string;
     for (;;) {
       name = clashDraftTitle(page["draft.of"], who, conflictWords(ops, bare));
@@ -1605,7 +1604,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       "lar-conflict-live": "",
       "lar-conflict-actor": who,
       ...(this.hearth ? { "lar-conflict-hearth": this.hearth } : {}),
-      "lar-conflict-ops": `cross-bag:${who}`,
+      "lar-conflict-ops": `refused:${who}`,
     });
     let unheld: LarTiddlerRecord[] = [draft];
     await this._track(this.surfacings, this._persistParallelDrafts({ title, bag: sourceBag, drafts: [draft] }).then((left) => { unheld = left; }));
