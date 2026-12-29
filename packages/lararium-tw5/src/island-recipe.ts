@@ -17,6 +17,7 @@
  * stays one shape across platforms.
  */
 
+import { leaveTheWalk } from "./leave-the-walk.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
@@ -282,7 +283,7 @@ export function saveLayerNamed({ composite, recipe, tw5 }: { readonly composite:
   return new Promise((resolve) => {
     const hear = (changes: Record<string, unknown>): void => {
       if (!(pointer in changes) || !named()) return;
-      wiki.removeEventListener("change", hear);
+      leaveTheWalk(wiki, hear);
       resolve();
     };
     wiki.addEventListener("change", hear);

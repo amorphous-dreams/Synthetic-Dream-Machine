@@ -13,6 +13,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
+import { leaveTheWalk } from "../../lararium-tw5/src/leave-the-walk.js";
 import { bridgeWikiToAdaptor } from "../../lararium-tw5/src/outbound-bridge.js";
 import { seedDrained, standLayersOf } from "../../lararium-tw5/src/island-recipe.js";
 import { standFoundedIsland, foundedHivePort } from "./stand-founded-island.js";
@@ -43,7 +44,7 @@ describe("the real attach points a real wiki's saves at the working document", (
     const working = wikiSlotUri("daemon", "working");
     const pointerLands = new Promise<void>((resolve) => {
       const onChange = (changes: Record<string, unknown>): void => {
-        if (POINTER in changes && wiki.getTiddlerText(POINTER, "") === working) { wiki.removeEventListener("change", onChange); resolve(); }
+        if (POINTER in changes && wiki.getTiddlerText(POINTER, "") === working) { leaveTheWalk(wiki, onChange); resolve(); }
       };
       wiki.addEventListener("change", onChange);
     });
@@ -58,7 +59,7 @@ describe("the real attach points a real wiki's saves at the working document", (
     // A barrier tiddler's change reaches the bridge after the hand save's; stopping the adaptor then drains every owed hand.
     await new Promise<void>((resolve) => {
       const onChange = (changes: Record<string, unknown>): void => {
-        if ("$:/test/barrier" in changes) { wiki.removeEventListener("change", onChange); resolve(); }
+        if ("$:/test/barrier" in changes) { leaveTheWalk(wiki, onChange); resolve(); }
       };
       wiki.addEventListener("change", onChange);
       wiki.addTiddler(new Tiddler({ title: "$:/test/barrier", text: "barrier" }));

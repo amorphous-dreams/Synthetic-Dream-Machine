@@ -67,8 +67,11 @@ beforeAll(async () => {
       said["one"] = await call("put", { title: PAGE, text: "bull kelp\nchiton\npurple urchin\n", base: at });
       said["two"] = await call("put", { title: PAGE, text: "bull kelp\nwhelk\npurple urchin\n", base: at });
       said["clash"] = await call("get", { title: PAGE });
-      said["beside"] = await call("get", { filter: "[has[draft.of]]", title: "lar://garden/" });
-      said["again"] = await call("put", { title: PAGE, text: "bull kelp\nwhelk\npurple urchin\n", base: at });
+      const clash = said["clash"] as unknown as { answer: { base: string } };
+      const drafts = await call("get", { filter: "[has[draft.of]]", title: "lar://garden/" }) as unknown as { answer: { titles: string[] } };
+      said["beside"] = await Promise.all(drafts.answer.titles.map((draft) => call("get", { title: `lar://garden/#${encodeURIComponent(draft)}` })));
+      // THE SAME WORDS FROM WHERE THE PAGE NOW READS. A save sent twice from one older reading stays two edits until it carries the sender's word (`once`).
+      said["again"] = await call("put", { title: PAGE, text: "bull kelp\nwhelk\npurple urchin\n", base: clash.answer.base });
       said["after again"] = await call("get", { title: PAGE });
     } finally { await v.close(); }
     const back = await boot();
@@ -80,9 +83,9 @@ beforeAll(async () => {
 test("X1 a page made from the daemon wiki lands in garden", () => { expect(said["made"], JSON.stringify(said["made"])).toMatchObject({ status: "answered", answer: { decision: "put" } }); });
 test("X2 both hands' lines stand", () => { expect(JSON.stringify(said["both"])).toContain("bull kelp\\nlimpet\\npurple urchin"); });
 test("X2b a joined save hands no base back, and the next read names every head", () => { expect(said["read again"]).toEqual([null, expect.stringMatching(/^heads:[0-9a-f]{64}(,[0-9a-f]{64})+$/)]); });
-test("X3 one line, two hands: no word goes missing", () => {
-  const all = JSON.stringify([said["clash"], said["beside"]]);
-  expect([all.includes("chiton"), all.includes("whelk")], all).toEqual([true, true]);
+test("X3 one line, two hands: the later words read live, and the other hand's rest whole as a draft beside them", () => {
+  expect(JSON.stringify(said["clash"])).toContain("whelk");
+  expect(JSON.stringify(said["beside"])).toContain("bull kelp\\nchiton\\npurple urchin");
 });
-test("X4 the same save again changes nothing", () => { expect(JSON.stringify(said["after again"])).toBe(JSON.stringify(said["clash"])); });
+test("X4 the words that already stand, saved again from there, change nothing", () => { expect(JSON.stringify(said["after again"])).toBe(JSON.stringify(said["clash"])); });
 test("X5 the words outlive the vessel", () => { expect(JSON.stringify(said["rested"])).toContain("purple urchin"); });

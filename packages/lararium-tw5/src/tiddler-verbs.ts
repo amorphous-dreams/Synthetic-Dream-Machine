@@ -101,6 +101,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { leaveTheWalk } from "./leave-the-walk.js";
 import { naluOut } from "./nalu-out.js";
 import { pageDrafted, routeBag } from "./bag-cascade.js";
 import { forwarderAt, forwarderText, namedByAny, relinkCaught } from "./relink-caught.js";
@@ -1221,11 +1222,9 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
       return await new Promise<Record<string, unknown>>((resolve, reject) => {
         const watchWiki = wiki as unknown as WatchWiki;
         let settled = false;
-        // THE WIKI WALKS ITS LIVE LISTENER LIST: a listener that leaves inside the walk shifts the next one past it, so a
-        // sibling watch hearing the same batch would miss its change. The listener leaves on the next microtask instead.
         const finish = (): void => {
           settled = true;
-          queueMicrotask(() => watchWiki.removeEventListener?.("change", heard));
+          leaveTheWalk(watchWiki, heard);
           ctx.signal?.removeEventListener("abort", withdrawn);
         };
         // THE HELD CALL HEARS ITS OWN WATCH TIDDLER through the wiki's change event, as a widget's refresh does.
