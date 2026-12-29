@@ -10,13 +10,17 @@ import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-cano
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
+import { oneMerge } from "@lararium/mesh/one-merge";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
-import { draftBaseFields, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
+import { draftBaseFields, followedBase, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
 import { closedLayer, closedOver, draftFields, savesPrivate, sayWaiting, waitingDraft, type Waiting } from "./closed-layer.js";
+import { CoalesceSeat } from "@lararium/mesh/nalu";
+import { base64Of, pictureCid } from "./bodies-by-cid.js";
+import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { islandSays, localFilter, projectRecord, load, portBatches, PORT_MESSAGE_BYTES, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
 import { gateInvoke, type AuthorityResult, type InvokeRequest } from "./record-port-invoke-gate.js";
@@ -83,7 +87,11 @@ interface OpenPort {
    * answer, so its next write of the same reading builds on its own last one, never beside it.
    */
   readonly wrote: Map<string, { readonly said: string; readonly bag: string; readonly heads: readonly string[] }>;
+  /** The pictures this page asked for whose bytes this vessel lacked, by title: the vessel's word that bytes came tells the page again. */
+  readonly owed: Map<string, string>;
 }
+/** What one answer carries of a picture's bytes; a heavier picture crosses in several, and the page joins them. */
+const PORT_CAS_PART_BYTES = 786_432;
 
 export type RecordPortCap = IslandCap & { transportGone(portId: string): void };
 
@@ -235,9 +243,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
    */
   const draftBegan = async (ctx: IslandContext, port: OpenPort, title: string, of: string, said?: readonly PortHeads[]): Promise<DraftBase | undefined> => {
     const held = await ctx.composite.get(title);
-    // A draft that followed its page to another name began on that page, so the base it carries names the wrong one.
-    const kept = held && !held.meta?.deleted && held.tiddler["draft.of"] === of ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
-    if (kept) return kept;
+    const kept = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined, earlier = String(held?.tiddler["draft.of"] ?? "");
+    if (kept && earlier !== "") return followedBase(kept, earlier, of);
     const page = await ctx.composite.resolveLayered(of), bag = landingBag(ctx, of, page?.bagId), shown = bag === null ? undefined : readingOf(ctx, port, of, bag, said);
     const from = shown ? { bag: bag!, heads: shown } : headsOf(ctx, bag);
     return from && { baseBag: from.bag, baseHeads: from.heads, absent: page === null || page.record.meta?.deleted === true };
@@ -522,12 +529,19 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const record = await ctx.composite.get(title), of = record?.tiddler["draft.of"], base = record && !record.meta?.deleted ? readDraftBase(record.tiddler as Record<string, unknown>) : undefined;
         if (typeof of === "string" && base) drafted.set(of, base);
       }
-      // A draft that follows its page to another name keeps its beginning where that page took words since, so its save meets them. Asked
-      // before any layer lands, while the page still stands under its former name.
-      const followed = new Map<string, DraftBase>();
-      for (const { title, fields } of stands().filter(record => !record.tombstone && record.fields["draft.of"] !== undefined)) {
-        const held = await ctx.composite.get(title), earlier = String(held?.tiddler["draft.of"] ?? ""), base = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
-        if (base?.baseBag && earlier !== "" && earlier !== fields["draft.of"] && ctx.composite.storeForBag(base.baseBag)?.editedSince?.(earlier, base.baseHeads) != null) followed.set(title, base);
+      // A DRAFT THAT FOLLOWED ITS PAGE MEETS WHAT THE PAGE SAYS NOW (lar:///ha.ka.ba/kina/a-moved-draft-guesses-where-it-began). The two
+      // names share no history, so the words it began from weave the save with the page here, and it builds on the page as it stands. Where
+      // both claimed one place, the save keeps its old beginning and stands beside the page as any clash does.
+      for (const [of, base] of drafted) {
+        const save = stands().find(record => record.title === of && !record.tombstone), page = await ctx.composite.get(of);
+        const began = base.title && base.baseBag ? ctx.composite.storeForBag(base.baseBag)?.getAt?.(base.title, base.baseHeads)?.tiddler : undefined;
+        const now = headsOf(ctx, base.baseBag ?? null);
+        if (!save || !began || !now || !page || page.meta?.deleted) continue;
+        const { merged, conflicts } = oneMerge(of, withoutDraftBase(began as Record<string, unknown>), page.tiddler, save.fields), fields = fieldStringsOf(merged as never);
+        if (conflicts.length > 0) continue;
+        for (const name of Object.keys(save.fields)) if (fields[name] === undefined) delete (save.fields as Record<string, string>)[name];
+        Object.assign(save.fields, fields);
+        drafted.set(of, { baseBag: now.bag, baseHeads: now.heads, absent: false });
       }
       for (const [bag, all] of layers) {
         if (!faceHolds(ctx, port)) return;
@@ -537,7 +551,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         try {
           // A DRAFT REMEMBERS WHERE IT BEGAN, and its page's save merges from there: words another hand saved meanwhile stay.
           for (const put of puts) {
-            const of = put["draft.of"], opened = of ? followed.get(put.title) ?? await draftBegan(ctx, port, put.title, of, records.find(({ title }) => title === put.title)?.of) : undefined;
+            const of = put["draft.of"], opened = of ? await draftBegan(ctx, port, put.title, of, records.find(({ title }) => title === put.title)?.of) : undefined;
             if (opened) Object.assign(put, draftBaseFields(opened));
           }
           landing = true;
@@ -582,6 +596,46 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     }
     if (faceHolds(ctx, port)) for (const records of portBatches(answer, PORT_MESSAGE_BYTES)) ctx.post(mkPortWritten({ portId: msg.portId, records }));
   };
+  /** The plugin whose pages an ask last read, by its own words: a shelf of pictures names one plugin over and over. */
+  let packed: { readonly text: string; readonly pages: Readonly<Record<string, Record<string, unknown>>> } | undefined;
+  const pageIn = (plugin: Record<string, unknown>, title: string): Record<string, unknown> | undefined => {
+    const text = String(plugin["text"] ?? "");
+    if (packed?.text !== text) {
+      let pages: Record<string, Record<string, unknown>> = {};
+      try { pages = (JSON.parse(text) as { tiddlers?: typeof pages }).tiddlers ?? {}; } catch { /* A plugin with no readable pages names no bytes. */ }
+      packed = { text, pages };
+    }
+    return packed!.pages[title];
+  };
+  /**
+   * THE PAGE ASKS BY PAGE: true where this port carried `title` and that page names `cid`. A page some plugin packs counts where the
+   * port carried the plugin. The reading comes off the store this port reads through, so a fenced page reaches the shown bags alone.
+   */
+  const pageNames = async (ctx: IslandContext, port: OpenPort, title: string, cid: string): Promise<boolean> => {
+    const carriedAt = async (at: string): Promise<Record<string, unknown> | undefined> => {
+      if (!visible(at, port) || [...port.lacking.values()].some((roll) => roll.titles.has(at))) return undefined;
+      const record = (await ctx.composite.resolveLayered(at))?.record;
+      return record && !record.meta?.deleted ? fieldsOf(record) : undefined;
+    };
+    let fields = await carriedAt(title);
+    if (!fields) {
+      const plugin = (ctx.tw5?.$tw?.wiki as { getShadowSource?(title: string): string | null } | undefined)?.getShadowSource?.(title);
+      const pack = plugin && visible(title, port) ? await carriedAt(plugin) : undefined;
+      fields = pack && pageIn(pack, title);
+    }
+    return fields !== undefined && pictureCid(fields) === cid;
+  };
+  /** Bytes came: every page that waits on a picture this vessel holds now hears the picture's record again, and asks once more. */
+  const arrivals = new CoalesceSeat<IslandContext>({
+    run: async (ctx) => {
+      for (const port of [...ports.values()]) for (const [title, cid] of [...port.owed]) {
+        if (!(await ctx.resolveByCid?.(cid).catch(() => null)) || port.closed) continue;
+        port.owed.delete(title);
+        postEntries(ctx, port, [await standing(ctx, title)]);
+      }
+    },
+    yieldPort: () => Promise.resolve(), report: (error) => console.error("[record-port] a picture's arrival never told", error),
+  });
   const ask = async (msg: PortMsg_Ask, ctx: IslandContext, port: OpenPort): Promise<void> => {
     const answered = (result: unknown) => { if (faceHolds(ctx, port)) ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "answered", result })); };
     const refused = (reason: string) => { if (faceHolds(ctx, port)) ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason })); };
@@ -743,26 +797,24 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       const cid = msg.subject ?? "";
       if (!/^[a-fA-F0-9]{64}$/.test(cid)) { refused("bad-cid"); return; }
       let tier: CapTier | undefined;
-      try { tier = opts.casTierOf?.(cid, msg.portId); } catch { /* A failed tier lookup grants nothing. */ }
-      if (tier === undefined) { refused("cas-tier-unknown"); return; }
-      if (tier === "contract") { refused("cas-contract"); return; }
-      if (tier !== "public") { refused("cas-private"); return; }
+      // A TAB ASKS BY PAGE: where this port carried the page the ask names, and that page names the hash, the bytes go. A bare hash meets its tier.
+      const title = msg.titles?.[0], shown = title !== undefined && await pageNames(ctx, port, title, cid.toLowerCase());
+      if (!shown) {
+        try { tier = opts.casTierOf?.(cid, msg.portId); } catch { /* A failed tier lookup grants nothing. */ }
+        if (tier === undefined) { refused("cas-tier-unknown"); return; }
+        if (tier === "contract") { refused("cas-contract"); return; }
+        if (tier !== "public") { refused("cas-private"); return; }
+      }
       if (!ctx.resolveByCid) { refused("cas-unavailable"); return; }
+      const from = msg.after === undefined ? 0 : Number(msg.after);
+      if (!Number.isSafeInteger(from) || from < 0) { refused("bad-part"); return; }
       try {
         const bytes = await ctx.resolveByCid(cid);
-        if (!bytes) { refused("cas-missing"); return; }
-        if (bytes.byteLength > 786_432) { refused("cas-too-large"); return; }
-        const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
-        const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-        if (actual !== cid.toLowerCase()) { refused("cas-corrupt"); return; }
-        let binary = "";
-        for (let offset = 0; offset < bytes.length; offset += 32768)
-          binary += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
-        const result = { cid, bytesBase64: btoa(binary) };
-        if (new TextEncoder().encode(JSON.stringify(result)).length > 1_048_576) {
-          refused("cas-too-large"); return;
-        }
-        answered(result);
+        if (!bytes) { if (shown) port.owed.set(title, cid); refused("cas-missing"); return; }
+        // The first part checks the whole against its hash; the asker checks what it joined.
+        if (from === 0 && sha256HexBytesSync(bytes) !== cid.toLowerCase()) { refused("cas-corrupt"); return; }
+        const next = from + PORT_CAS_PART_BYTES;
+        answered({ cid, bytesBase64: base64Of(bytes.subarray(from, next)), ...(next < bytes.byteLength ? { next: String(next) } : {}) });
       } catch { refused("cas-unavailable"); }
     } else refused("ask-kind-not-wired");
   };
@@ -809,6 +861,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       return () => { unsubscribe(); unsubscribePresence(); engineWiki?.removeEventListener?.("change", onEngineChange); for (const id of [...ports.keys()]) drop(id); };
     },
     onSignal(type, raw, ctx) {
+      if (type === "cas:arrived") { if ([...ports.values()].some((port) => port.owed.size > 0)) arrivals.mark(ctx); return false; }
       if (!type.startsWith("port:")) return false;
       const msg = readPortVesselMsg(raw);
       if (!msg || msg.type !== type) return false;
@@ -825,7 +878,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           ...(msg.localFilter ? { localFilter: msg.localFilter } : {}),
           ...(msg.fields ? { fields: msg.fields } : {}) };
         const port: OpenPort = { open: msg, boundActor: lentActor ?? msg.portId, presenceActor: lentActor ?? msg.actor, shape, closed: false, opening: new Map(),
-          rendered: undefined, faceId: openFace, asksInFlight: 0, lacking: new Map(), wrote: new Map() };
+          rendered: undefined, faceId: openFace, asksInFlight: 0, lacking: new Map(), wrote: new Map(), owed: new Map() };
         ports.set(msg.portId, port);
         void open(msg, ctx, port);
         return true;

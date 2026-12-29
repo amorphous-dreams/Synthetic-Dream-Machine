@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { ownCarrier } from "../harness/own-carriers.js";
 import { stagedTarget, stopChild, targetInstance, unlockStaged, vesselStorageDir, type LarInstance } from "../harness/instance.js";
+import { logReaches } from "../../tools/log-reaches.mjs";
 import { withLarRoot } from "../harness/with-lar-root.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -132,14 +133,7 @@ describe.skipIf(!stagedTarget)("vessel reboot — a hearth survives restarting o
     second.stdout?.on("data", (d) => { secondLog += String(d); });
     second.stderr?.on("data", (d) => { secondLog += String(d); });
 
-    await new Promise<void>((resolve, reject) => {
-      const t0 = performance.now();
-      const poll = setInterval(() => {
-        if (secondLog.includes("phase → live")) { clearInterval(poll); resolve(); }
-        else if (second!.exitCode !== null) { clearInterval(poll); reject(new Error(`reboot daemon exited ${second!.exitCode}:\n${secondLog.slice(-800)}`)); }
-        else if (performance.now() - t0 > 120_000) { clearInterval(poll); reject(new Error(`reboot never reached live:\n${secondLog.slice(-800)}`)); }
-      }, 500);
-    });
+    if (!await logReaches(second, () => secondLog, "phase → live")) throw new Error(`reboot daemon exited ${second.exitCode}:\n${secondLog.slice(-800)}`);
     expect(secondLog).toContain("phase → live");
     process.stderr.write("vessel-reboot reached live\n");
     unlockStaged(lar.root);

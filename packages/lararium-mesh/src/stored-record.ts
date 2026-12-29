@@ -19,7 +19,7 @@ import { mutableLarRecord, type LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
 import { isPlainMap, isPrototypeKey, isWrappedString, ownEntry, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
 import { assertStorableTitle } from "./title-law.js";
-import { formOf, isContainer, parseStructure, spliceItems, spliceMembers, structureKind, vmValue, type MemberList } from "./field-form.js";
+import { compareValue, formOf, isContainer, parseStructure, spliceItems, spliceMembers, structureKind, vmValue, type MemberList } from "./field-form.js";
 import { canonicalJson } from "./field-form-structure.js";
 import { editLines, holdsLines, restingText, textOfLines } from "./line-text.js";
 import { VerbRefusal } from "./verb-refusal.js";
@@ -68,6 +68,9 @@ function vmField(fields: Record<string, unknown>, key: string, raw: unknown): un
 
 /** The engine's concurrent values at one place; none for a record that rests in no document yet (an entry parked for a face). */
 const opsAt = (holder: object, at: string | number): Record<string, unknown> | undefined => getObjectId(holder as never) ? getConflicts(holder as never, at as never) as Record<string, unknown> | undefined : undefined;
+
+/** Every value that stands at one key of a stored map: more than one where two devices each wrote it apart. */
+export const storedSides = (map: object | undefined, key: string): unknown[] => (map === undefined ? [] : Object.values(opsAt(map, key) ?? {}).map(plainValue));
 
 /** Every record a document's history holds at one title: more than one where two devices each made it apart. */
 export const storedSidesAt = (tiddlers: LarDoc["tiddlers"], title: string): StoredLarRecord[] => Object.values(opsAt(tiddlers, title) ?? {}) as StoredLarRecord[];
@@ -178,7 +181,55 @@ export function storedLarRecord(
   return storedRecord(mutableLarRecord(title, fields, authority));
 }
 
-/** Records land by title in one change; each title in `drops` leaves in it. */
-export async function landRecords(doc: Landing<LarDoc>, puts: Readonly<Record<string, unknown>>, drops: readonly string[] = []): Promise<void> {
-  await landOn(doc, (draft) => { for (const [title, record] of Object.entries(puts)) draft.tiddlers[title] = record as never; for (const title of drops) delete draft.tiddlers[title]; });
+/** What moved between two readings of one record: the fields and meta keys that took another value, and the ones that left. */
+export interface MovedFields {
+  readonly fields: { readonly set: Readonly<Record<string, unknown>>; readonly gone: readonly string[] };
+  readonly meta: { readonly set: Readonly<Record<string, unknown>>; readonly gone: readonly string[] };
+}
+
+type FieldMap = Readonly<Record<string, unknown>>;
+const movedKeys = (before: FieldMap, after: FieldMap, said: (map: FieldMap, key: string) => string): MovedFields["fields"] => ({
+  set: Object.fromEntries(Object.entries(after).filter(([key, value]) => value !== undefined && (!Object.hasOwn(before, key) || said(before, key) !== said(after, key)))),
+  gone: Object.keys(before).filter((key) => after[key] === undefined),
+});
+
+/** What `after` says otherwise than `before`, each value compared in the form its field holds. */
+export function movedFields(before: LarTiddlerRecord | StoredLarRecord, after: LarTiddlerRecord | StoredLarRecord): MovedFields {
+  const [from, to] = [before, after].map((record) => {
+    const raw = record as unknown as { tiddler: unknown; meta?: unknown };
+    return { fields: plainValue(raw.tiddler) as FieldMap, meta: (plainValue(raw.meta) ?? {}) as FieldMap };
+  }) as [{ fields: FieldMap; meta: FieldMap }, { fields: FieldMap; meta: FieldMap }];
+  return {
+    fields: movedKeys(from.fields, to.fields, (map, key) => canonicalJson(compareValue(key, map[key], map))),
+    meta: movedKeys(from.meta, to.meta, (map, key) => canonicalJson(map[key])),
+  };
+}
+
+/**
+ * Write `moved` into the record STANDING at `title`, inside a change, so a field another device moves at the same moment stands
+ * beside these. The caller read the standing record in this same tick, so the write names it as its base: a list takes its moved
+ * members alone. Where no record stands it writes nothing and answers false.
+ */
+function moveFields(doc: LarDoc, title: string, moved: MovedFields): boolean {
+  const record = ownEntry(doc.tiddlers, title) as unknown as { tiddler: Record<string, unknown>; meta?: Record<string, unknown> } | undefined;
+  if (record === undefined) return false;
+  const next = { ...(plainValue(record.tiddler) as Record<string, unknown>), ...moved.fields.set };
+  for (const key of moved.fields.gone) { delete next[key]; if (Object.hasOwn(record.tiddler, key)) delete record.tiddler[key]; }
+  for (const [key, value] of Object.entries(moved.fields.set)) writeField(record.tiddler, next, key, value, true);
+  if (Object.keys(moved.meta.set).length > 0 && record.meta === undefined) record.meta = {};
+  for (const key of moved.meta.gone) if (record.meta !== undefined && Object.hasOwn(record.meta, key)) delete record.meta[key];
+  for (const [key, value] of Object.entries(moved.meta.set)) record.meta![key] = storedValue(value);
+  return true;
+}
+
+/**
+ * Records land by title in one change; each title in `drops` leaves in it. A record in `puts` lands WHOLE, for a title nothing
+ * stands at; over a standing record hand the fields that moved (`moves`, `movedFields`), or two devices lose one another's words.
+ */
+export async function landRecords(doc: Landing<LarDoc>, puts: Readonly<Record<string, unknown>>, drops: readonly string[] = [], moves: Readonly<Record<string, MovedFields>> = {}): Promise<void> {
+  await landOn(doc, (draft) => {
+    for (const [title, record] of Object.entries(puts)) draft.tiddlers[title] = record as never;
+    for (const [title, moved] of Object.entries(moves)) moveFields(draft, title, moved);
+    for (const title of drops) delete draft.tiddlers[title];
+  });
 }

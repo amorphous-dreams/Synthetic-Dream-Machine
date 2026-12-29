@@ -27,12 +27,6 @@ describe.skipIf(wikiSkip)(`the image widget over a pointer tiddler${skipNote}`, 
   let engine: TW5Engine;
   beforeAll(async () => { engine = await bootTestWiki(); });
 
-  test("MEASURED: a pointer persisting a lar: _canonical_uri renders a DEAD src (the widget never lazy-loads it)", () => {
-    engine.setTiddler({ title: "lar:///t/dead", _is_skinny: "yes", textCid: CID, _canonical_uri: cidUri(CID), type: "image/png", size: String(PNG.length) });
-    const src = srcOf(render(engine, "lar:///t/dead"));
-    expect(src).toMatch(/^lar:\/\/\//);
-  });
-
   test("★ the house pointer for a base64 family carries NO _canonical_uri — the widget falls to the lazy branch (no src) ★", () => {
     const handle = skinnyHandleTiddler("lar:///t/photo", CID, PNG.length, ".png", "image/png");
     expect(handle["_canonical_uri"]).toBeUndefined();

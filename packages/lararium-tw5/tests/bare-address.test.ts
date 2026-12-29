@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, test } from "vitest";
 import { nextBareAddress, writeAddress } from "../src/bare-address.js";
-import { DAEMON, MEME, rig, type Rig } from "./door-rig.js";
+import { DAEMON, MEME, PERSONAL, rig, type Rig } from "./door-rig.js";
 import { bootTestWiki, renderWikitext, skipNote, wikiSkip } from "./test-wiki.js";
 
 const read = (source: string): string[] => {
@@ -70,6 +70,16 @@ describe.skipIf(wikiSkip)(`a rename carries a bare address${skipNote}`, () => {
     expect(r.fields(note)).toMatchObject({ text: `Why does ${FROM} end here?`, "note-of": TO });
     expect(r.text(filed)).toBe(`It named ${FROM}.`);
     expect(r.fields(filed)!["tags"]).toBe(TO);
+  });
+
+  test("a draft in the page's own layer follows it; one open in another layer stays as it stands and stops no rename", async () => {
+    await r.seat(DAEMON, { title: FROM, text: "moves" }, { title: "Waits", text: "Half.", "draft.of": FROM, "draft.title": FROM, "lar-draft-base-bag": DAEMON, "lar-draft-base-heads": "h1" });
+    await r.seat(PERSONAL, { title: "Typing", text: `Half, and ${FROM}.`, "draft.of": FROM, "draft.title": FROM });
+    expect(await r.rename({ title: FROM, to: TO })).toMatchObject({ decision: "renamed", relinked: ["Waits"], skipped: 1 });
+    expect(r.fields("Waits")).toMatchObject({ text: "Half.", "draft.of": TO, "draft.title": TO });
+    // Its beginning names the page as it stood, so a later save finds the words it began from.
+    expect((await r.composite.storeForBag(DAEMON)!.get("Waits"))!.tiddler).toMatchObject({ "lar-draft-base-heads": "h1", "lar-draft-base-title": FROM });
+    expect(r.fields("Typing")).toMatchObject({ text: `Half, and ${FROM}.`, "draft.of": FROM, "draft.title": FROM });
   });
 
   test("a rename the page makes, past the door, keeps said words too: the engine's own hook holds the law", async () => {

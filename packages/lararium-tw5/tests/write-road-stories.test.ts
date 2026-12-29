@@ -9,7 +9,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { stopShores, turns, workingBag } from "./wiki-shore-rig.js";
 import { house, twoHouses } from "./write-road-rig.js";
-import { SAVING_PREFIX } from "../src/glass-port-adaptor.js";
+import { SAVING_PREFIX, type GlassJournal, type KeptWrite } from "../src/glass-port-adaptor.js";
 
 const X = "Page";
 const sorted = (list: string | undefined): string[] => (list ?? "").split(" ").filter(Boolean).sort();
@@ -324,6 +324,37 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
+  test("a draft opened while the road stood shut, over words another hand saved meanwhile: both stand once it saves", async () => {
+    const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b"), draft = `Draft of '${X}'`;
+    a.road.shut = true; a.road.lose = true;
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(X), { title: draft, "draft.of": X, "draft.title": X }, a.stamp())); await turns(40);
+    b.type(X, { text: "newer words" }); await h.idle();
+    a.reopen(); await h.idle();
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(draft), { text: "the draft's words" }, a.stamp())); await turns(40);
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, a.stamp()));
+    a.wiki.deleteTiddler(draft); await h.idle();
+    expect([b.text(X), ...Object.values(b.drafts())].sort()).toEqual(["newer words", "the draft's words"]);
+    await h.close();
+  });
+
+  test("a draft a dead tab left, over words another hand saved since: the next page's save lets both stand", async () => {
+    const h = await house({ working: [standing] }), draft = `Draft of '${X}'`, kept = new Map<string, KeptWrite>();
+    const journal: GlassJournal = { read: () => [...kept.values()], keep: (record) => { kept.set(record.title, record); }, drop: (title) => { kept.delete(title); } };
+    const a = await h.page("a", { journal }), b = await h.page("b");
+    a.road.shut = true; a.road.lose = true;
+    a.wiki.addTiddler(new a.Tiddler(a.wiki.getTiddler(X), { title: draft, "draft.of": X, "draft.title": X, text: "the draft's words" }, a.stamp())); await turns(40);
+    const began = kept.get(draft)?.of;
+    expect(began, "CONTROL: the journal names where the draft began").toBeDefined();
+    a.close();
+    b.type(X, { text: "newer words" }); await h.idle();
+    const next = await h.page("a2", { journal });
+    expect(next.writes.filter((record: any) => record.fields["draft.of"] === X).map((record: any) => record.of), "the resent draft names where it began").toEqual([began]);
+    next.wiki.addTiddler(new next.Tiddler(next.wiki.getTiddler(draft), { title: X, "draft.of": undefined, "draft.title": undefined }, next.stamp()));
+    next.wiki.deleteTiddler(draft); await h.idle();
+    expect([b.text(X), ...Object.values(b.drafts())].sort()).toEqual(["newer words", "the draft's words"]);
+    await h.close();
+  });
+
   test("a tab deletes a tiddler whose newer words it never heard: the words wait as a draft", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
     a.road.holdsPosts = true;
@@ -454,6 +485,64 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.idle();
     const stands = [p.text("Broth"), ...Object.values(p.drafts("Broth"))].sort();
     expect(stands).toEqual(moved ? ["one salt", "three salts"] : ["one salt"]);
+    await h.close();
+  });
+
+  test.each([
+    ["another line moved", "two salts\nwater", "one salt\nwater", "two salts\nwater and pepper", "one salt\nwater and pepper"],
+    ["the page names itself, and the draft follows with its links", "two salts\nsee [[Soup]]", "one salt\nsee [[Broth]]", "two salts\nsee [[Broth]]", "one salt\nsee [[Broth]]"],
+    ["the page names itself, and the draft holds the old name", "two salts\nsee [[Soup]]", "one salt\nsee [[Soup]]", "two salts\nsee [[Broth]]", "one salt\nsee [[Broth]]"],
+  ])("a draft that follows a renamed page weaves with it: %s", async (_name, began, typed, renamed, reads) => {
+    const h = await house({ working: [{ title: "Soup", text: began }] }), p = await h.page("p"), draft = p.open("Soup");
+    p.draftType(draft, { text: typed });
+    await h.idle();
+    p.type("Broth", { text: renamed });
+    p.type("Soup", { text: "moved", "forward-to": "Broth" });
+    await h.idle();
+    p.draftType(draft, { "draft.of": "Broth", "draft.title": "Broth" });
+    await h.idle();
+    p.save(draft);
+    await h.idle();
+    expect([p.text("Broth"), Object.values(p.drafts("Broth"))]).toEqual([reads, []]);
+    await h.close();
+  });
+
+  test("a tag another hand put on the page before its rename stands after the draft that followed it saves", async () => {
+    const h = await house({ working: [{ title: "Soup", text: "two salts" }] }), p = await h.page("p"), q = await h.page("q"), draft = p.open("Soup");
+    p.draftType(draft, { text: "one salt" });
+    await h.idle();
+    q.type("Soup", { text: "two salts", tags: "supper" });
+    await h.idle();
+    q.type("Broth", { text: "two salts", tags: "supper" });
+    q.type("Soup", { text: "moved", "forward-to": "Broth" });
+    await h.idle();
+    p.draftType(draft, { "draft.of": "Broth", "draft.title": "Broth" });
+    await h.idle();
+    p.save(draft);
+    await h.idle();
+    expect([p.text("Broth"), p.wiki.getTiddler("Broth").fields.tags, Object.values(p.drafts("Broth"))]).toEqual(["one salt", ["supper"], []]);
+    await h.close();
+  });
+
+  // A forwarder stands at the former name, as a ticked rename leaves one; the drafter follows it later, by hand.
+  test.each([
+    ["words typed in the rename itself meet the draft", "two salts and pepper", "one tick", ["one salt", "two salts and pepper"]],
+    ["CONTROL: a bare rename", "two salts", "one tick", ["one salt"]],
+    ["a later follow meets words the new page took", "two salts and pepper", "later", ["one salt", "two salts and pepper"]],
+    ["CONTROL: a later follow onto the same words", "two salts", "later", ["one salt"]],
+  ])("a draft follows a renamed page: %s", async (_name, renamed, when, stands) => {
+    const h = await house({ working: [{ title: "Soup", text: "two salts" }] }), p = await h.page("p");
+    const draft = p.open("Soup"), follow = () => p.draftType(draft, { "draft.of": "Broth", "draft.title": "Broth" });
+    p.draftType(draft, { text: "one salt" });
+    await h.idle();
+    p.type("Broth", { text: renamed });
+    if (when === "one tick") follow();
+    p.type("Soup", { text: "moved", "forward-to": "Broth" });
+    await h.idle();
+    if (when === "later") { follow(); await h.idle(); }
+    p.save(draft);
+    await h.idle();
+    expect([p.text("Broth"), ...Object.values(p.drafts("Broth"))].sort()).toEqual(stands);
     await h.close();
   });
 });

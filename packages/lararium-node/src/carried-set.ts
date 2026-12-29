@@ -231,8 +231,6 @@ export interface CarriageConsent {
   readonly sealEpochCid: string;
   /** The signature handed to the founding kahu, kept so the act is reconstructible from this side. */
   readonly contractSig:  string;
-  /** The circle of the home the consenting face keeps at N (`nexus-seats`); absent where N founded the face's own device. */
-  readonly circle?:      string;
 }
 
 /** Keep this vessel's consent to N, replacing any earlier consent to N. */
@@ -242,14 +240,19 @@ export function writeConsent(sealHome: string, aid: string, consent: CarriageCon
   writeFileSync(path, JSON.stringify(consent, null, 2), "utf8");
 }
 
-/** This vessel's kept consent to N, or null when it holds none that reads whole. */
-export function readConsent(sealHome: string, aid: string): CarriageConsent | null {
+/** A consent off its text, or null where it reads torn. */
+export function readConsentText(text: string): CarriageConsent | null {
   try {
-    const raw = JSON.parse(readFileSync(carriageConsentPathFor(sealHome, aid), "utf8")) as Partial<CarriageConsent>;
+    const raw = JSON.parse(text) as Partial<CarriageConsent>;
     if (typeof raw.nym !== "string" || typeof raw.sealEpochCid !== "string" || typeof raw.contractSig !== "string") return null;
     if (raw.nym.length === 0 || raw.sealEpochCid.length === 0) return null;
-    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig, ...(typeof raw.circle === "string" ? { circle: raw.circle } : {}) };
+    return { nym: raw.nym.toLowerCase(), sealEpochCid: raw.sealEpochCid, contractSig: raw.contractSig };
   } catch { return null; }
+}
+
+/** This vessel's kept consent to N, or null when it holds none that reads whole. */
+export function readConsent(sealHome: string, aid: string): CarriageConsent | null {
+  try { return readConsentText(readFileSync(carriageConsentPathFor(sealHome, aid), "utf8")); } catch { return null; }
 }
 
 /**

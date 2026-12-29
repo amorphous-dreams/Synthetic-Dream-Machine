@@ -142,6 +142,7 @@ import { ownedStore, vesselPlace } from "./owned-store.js";
 import { larDataDir, readCatalogPointer } from "./vessel-paths.js";
 import { readNexusDoc, writeNexusPractice } from "./nexus-doc.js";
 import { takeAdmitBundle, AdmitBundleError } from "./admit-bundle.js";
+import { sayAdmitAbroad } from "./nexus-seats.js";
 import { takeCarryBundle, CarryBundleError } from "./carry-bundle.js";
 import { listPersonaRoots, loadVesselVerifyingKey } from "./node-vessel-identity.js";
 import { listAnchoredPersonas } from "./identity-anchors.js";
@@ -537,7 +538,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
       })),
     })),
     "nexus-contract-partial": (args) => answer("nexus-contract-partial", async () => {
-      const r = await runNexusContractPartial({ partial: args["partial"], sealHome, repo });
+      const r = await runNexusContractPartial({ partial: args["partial"], sealHome, repo, ...opt("syncUrl", str(args["syncUrl"])) });
       if (r.landed) await awaitOnRolled(deps.onRolled?.());
       return { ...r };
     }),
@@ -698,6 +699,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     "nexus-admit-take": (args) => answer("nexus-admit-take", async () => { const ward = wardOf(args);
       const raw = need("nexus-admit-take", args, "raw");
       const r = await takeAdmitBundle({ sealHome, raw });
+      await sayAdmitAbroad(repo, sealHome, r.aid);
       // RE-PRESENT through the live hook when a vessel stands over this entry; `storeDoorDirect` supplies none,
       // so a bundle taken with no vessel standing simply waits for the next boot's dial to present it.
       // `represented` reads `awaitOnRolled`'s OWN claim, never merely whether a vessel stands to call

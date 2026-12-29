@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: which circle of devices stands behind each contracted key, as the register says it"
 source-file   = "packages/lararium-mesh/src/realm-members.ts"
-source-sha256 = "sha256:1f6dbd080cb98e1396c98f6c8d936048b0f4e0d738f879a3d527cdf01a7cc60f"
+source-sha256 = "sha256:21a2be262068f828a093a5254db805d1a9ef9ef1386d3d95acadc5501d857baa"
 title         = "lar:///ha.ka.ba/lararium/mesh/realm-members"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/realm-members"
@@ -15,12 +15,12 @@ uri-path      = "ha.ka.ba/lararium/mesh/realm-members"
 
 <<~ ahu slot=`#/contract`>>
 
-A registration names its keepers by the key each shows this Nexus; a hive seats circles. One entry per key on the realm's register joins the two. The entry holds the key and the circle, and no name. The register opens for its members alone.
+A registration names its keepers by the key each shows this Nexus; a hive seats circles. One entry for each key and circle on the realm's register joins the two. The entry holds the key and the circle, and no name. The register opens for its members alone.
 
-A key that joins anew names its newest circle. Whoever reads the entries passes by one that holds neither a key nor a circle.
+One key may stand before several circles: two devices of one person that each accepted while apart founded one each. The later entry takes no seat from the earlier. Whoever reads the entries passes by one that holds neither a key nor a circle.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zuWpKYfkM6uq83F6Iy8wfL_AgawqfXKqCkWjDg1-aMk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jLHbxgDc8aloQGi3DctCiYWuwBMo22wIdiN2yAAuzhM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

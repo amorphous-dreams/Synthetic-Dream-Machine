@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, readFile, readlink, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, readFile, readlink, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -137,6 +137,24 @@ test('RED words no door takes rest beside the run state, never burned with the r
   assert.match(await readFile(join(dir,name),'utf8'),/only copy of the answer/);
   assert.equal((await stat(join(dir,name))).mode&0o777,0o600);
   assert.ok(await gone(r.body));
+});
+
+test('RED: a hand whose release leaves under it lands its next word through the release that stands', async () => {
+  const house=await mkdtemp(join(tmpdir(),'porch-cleared-')), old=join(house,'cli/old/lares.mjs'), now=join(house,'cli/current/packages/lares-cli/bin/lares.mjs'), said=join(house,'said');
+  const keep={LARES_BIN:process.env.LARES_BIN,LAR_ROOT:process.env.LAR_ROOT};
+  try {
+    for (const [bin,word] of [[old,'old'],[now,'now']]) { await mkdir(join(bin,'..'),{recursive:true}); await writeFile(bin,`import {appendFileSync} from 'node:fs'; appendFileSync(${JSON.stringify(said)},'${word} ');\n`); }
+    Object.assign(process.env,{LARES_BIN:old,LAR_ROOT:house});
+    const {porchHands}=await import('./porch-launch.mjs');
+    const {put}=porchHands('lar:///ha.ka.ba/shrine/spirit/serpent/one','herm');
+    await put({breath:'ah'});
+    await rm(old);
+    await put({breath:'hum'});
+    assert.equal(await readFile(said,'utf8'),'old now ');
+  } finally {
+    for (const [key,value] of Object.entries(keep)) if (value===undefined) delete process.env[key]; else process.env[key]=value;
+    await rm(house,{recursive:true,force:true});
+  }
 });
 
 test('RED the porch\'s ah hand lands through `lares spirit ah` under the body\'s summons; a queued write reads landed',async t=>{

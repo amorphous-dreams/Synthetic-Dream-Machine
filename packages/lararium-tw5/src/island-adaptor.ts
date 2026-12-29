@@ -92,7 +92,7 @@ import { islandTap } from "@lararium/mesh/nalu";
 import { WaveLanding } from "./wave-landing.js";
 import { Drain, macrotask, type DrainOutcome, type DrainSettling } from "./drain.js";
 import {
-  DRAFT_BASE_BAG, DRAFT_BASE_HEADS, contentKey, draftBaseFields, readDraftBase, withoutDraftBase,
+  DRAFT_BASE_BAG, DRAFT_BASE_FIELDS, DRAFT_BASE_HEADS, DRAFT_BASE_TITLE, contentKey, draftBaseFields, readDraftBase, withoutDraftBase,
   type DraftBase,
 } from "./draft-book.js";
 
@@ -347,7 +347,7 @@ export function shoreRecordHashRuns(): number { return recordHashRuns; }
 export function shoreRecordHash(fields: Readonly<Record<string, string>> | null): string | null {
   if (fields === null) return null;
   recordHashRuns++;
-  const { [DRAFT_BASE_BAG]: _baseBag, [DRAFT_BASE_HEADS]: _baseHeads, ...own } = fields;
+  const { [DRAFT_BASE_BAG]: _baseBag, [DRAFT_BASE_HEADS]: _baseHeads, [DRAFT_BASE_TITLE]: _baseTitle, ...own } = fields;
   return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
 }
 
@@ -1800,7 +1800,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         const fields = extractFields(this.tw5, state);
         // A draft's base rests in its store record alone, so the act carries it past the wiki.
         const kept = whole.kept.get(title) ?? {};
-        const draftBase = Object.fromEntries([DRAFT_BASE_BAG, DRAFT_BASE_HEADS].flatMap((name) => kept[name] === undefined ? [] : [[name, kept[name]]]));
+        const draftBase = Object.fromEntries(DRAFT_BASE_FIELDS.flatMap((name) => kept[name] === undefined ? [] : [[name, kept[name]]]));
         puts.push(toLarTiddlerRecord({ ...fields, ...draftBase, title }, whole.metas?.get(title)));
         if (collecting) after.set(title, shoreRecordHash(fields));
       }
@@ -1954,7 +1954,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         return;
       }
       const draft = fields["draft.of"] !== undefined ? this.began.get(title) : undefined;
-      if (fields["draft.of"] !== undefined) { delete fields[DRAFT_BASE_BAG]; delete fields[DRAFT_BASE_HEADS]; }
+      if (fields["draft.of"] !== undefined) for (const name of DRAFT_BASE_FIELDS) delete fields[name];
       if (draft?.baseBag) Object.assign(fields, draftBaseFields(draft));
       let dest: SlotUri | null;
       try { dest = this._saveBag(title); }

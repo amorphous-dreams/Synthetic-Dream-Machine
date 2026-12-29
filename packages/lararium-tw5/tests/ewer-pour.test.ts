@@ -136,6 +136,7 @@ describe("the ewer's act", () => {
     msg("4", "stop, the file reads wrong");
     const words = `· ${AHI} · ${SHRINE}/msg/hear/4 · stop, the file reads wrong`;
     expect(hear({ got: "" }).heard).toBe(words);
+    expect(Object.keys(JSON.parse(tw.wiki.getTiddlerText(`${MARKS}/offered`)!)), "an offer holds the marks it would move, and no other").toEqual([`${SHRINE}/msg/hear/4`]);
     const next: Listener = { got: "" };
     expect(hear(next).heard, "a new listener never got them").toBe(words);
     expect(hear(next)).toEqual({ heard: null, pending: 0 });

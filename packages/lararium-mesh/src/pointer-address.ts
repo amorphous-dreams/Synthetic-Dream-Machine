@@ -42,14 +42,20 @@ export const POINTER_ADDRESS_FIELDS = ["_canonical_uri", "textCid", "_integrity"
 const HEX64 = /^[0-9a-fA-F]{64}$/;
 const NI_SHA256 = /^ni:\/\/\/sha-256;([A-Za-z0-9_-]{43})$/;
 
-/** Decode an unpadded base64url string to bytes; null where it holds a character outside the alphabet. */
+const BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+/**
+ * Decode an unpadded base64url string to bytes; null where it holds a character outside the alphabet. The arithmetic stands here
+ * because a TiddlyWiki module on node runs in a sandbox with no `atob`.
+ */
 function base64UrlBytes(text: string): Uint8Array | null {
-  if (!/^[A-Za-z0-9_-]*$/.test(text)) return null;
-  const padded = text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (text.length % 4)) % 4);
-  let bin: string;
-  try { bin = atob(padded); } catch { return null; }
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  const out = new Uint8Array(Math.floor(text.length * 6 / 8));
+  let held = 0, bits = 0, at = 0;
+  for (const letter of text) {
+    const value = BASE64URL.indexOf(letter);
+    if (value < 0) return null;
+    held = ((held << 6) | value) & 0xffff;
+    if ((bits += 6) >= 8) out[at++] = (held >> (bits -= 8)) & 0xff;
+  }
   return out;
 }
 

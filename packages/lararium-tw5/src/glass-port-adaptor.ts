@@ -4,6 +4,7 @@ import { PORT_ARRIVING_PREFIX, PORT_OPEN_REFUSALS, readPortVesselMsg } from "@la
 import type { PortHeads, PortHolderMsg, PortIslandToVesselMsg, PortWireRecord, PortWidthName, PortWriteRecord, PortWrittenRecord } from "@lararium/mesh/record-port";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
+import { standBodies, type BodyRoad, type BodyState, type BodyWiki } from "./bodies-by-cid.js";
 import { islandSays, portBatches, PORT_MESSAGE_BYTES } from "./record-port-projection.js";
 import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 
@@ -121,6 +122,10 @@ const tapStore = (wiki: GlassWiki, hear: (title: string, isShadow: boolean) => v
   heard.add(hear);
   return () => { heard.delete(hear); };
 };
+/** Pictures one page fetches at once: the island holds a bounded line of asks, and a person's own calls share it. */
+const PICTURE_LANES = 4;
+/** The island's refusals that say more than "not here yet": every other one leaves the picture waiting. */
+const BODY_REFUSALS: Readonly<Record<string, Exclude<BodyState, "here">>> = { "cas-private": "private", "cas-contract": "private", "cas-corrupt": "broken" };
 /** Where one chunk of the snapshot ends and the next begins; a heavier record rides a chunk alone. */
 const GLASS_BATCH_BYTES = 262144;
 /**
@@ -218,6 +223,11 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
    */
   const heard = new Map<string, readonly PortHeads[]>();
   let snapshotAt: readonly PortHeads[] | undefined = opts.opened?.at;
+  /**
+   * WHERE EACH DRAFT HERE BEGAN: the page it edits, and the reading this page held of it when the draft first showed. A later reading of
+   * that page moves `heard` and leaves this one, so a draft that waits on a shut road still names the words it opened on.
+   */
+  const began = new Map<string, { readonly page: string; readonly of: readonly PortHeads[] }>();
   /** What the herm says each title holds of canon (`held`, `edited`), kept beside the store and never in a tiddler's fields: no save carries it. */
   const canon = new Map<string, "held" | "edited">();
   /** Per title, the writes no island has answered. */
@@ -357,14 +367,23 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const own = ownFields(wiki, title);
     if (at && (deleted ? own === null : own !== null && sameFields(own, fields))) heard.set(title, at);
   };
+  /** Where a draft began, read at first sight and kept while the draft stands; a title that stands as no draft keeps none. */
+  const draftOf = (title: string, page: string | undefined): readonly PortHeads[] | undefined => {
+    if (!page) { began.delete(title); return undefined; }
+    const kept = began.get(title);
+    if (kept?.page === page) return kept.of;
+    const of = heard.get(page) ?? snapshotAt;
+    if (of) began.set(title, { page, of }); else began.delete(title);
+    return of;
+  };
   /** What a title says now: its tiddler whole, or its leave. A page's own delete reveals, as TiddlyWiki's does, and names the layer it takes from. */
   const recordOf = (title: string): PortWriteRecord => {
-    const fields = ownFields(wiki, title), at = heard.get(title) ?? snapshotAt, page = fields?.["draft.of"], of = page ? heard.get(page) ?? snapshotAt : undefined;
-    const began = { ...(at === undefined ? {} : { at }), ...(of === undefined ? {} : { of }) };
-    if (fields) return { title: toWire(title), fields, ...began };
-    if (hiding.has(title)) return { title: toWire(title), fields: {}, tombstone: true, mode: "kapae", ...began };
+    const fields = ownFields(wiki, title), at = heard.get(title) ?? snapshotAt, of = draftOf(title, fields?.["draft.of"]);
+    const reading = { ...(at === undefined ? {} : { at }), ...(of === undefined ? {} : { of }) };
+    if (fields) return { title: toWire(title), fields, ...reading };
+    if (hiding.has(title)) return { title: toWire(title), fields: {}, tombstone: true, mode: "kapae", ...reading };
     const from = landed.get(title);
-    return { title: toWire(title), fields: {}, tombstone: true, mode: "reveal", ...(from === undefined ? {} : { from }), ...began };
+    return { title: toWire(title), fields: {}, tombstone: true, mode: "reveal", ...(from === undefined ? {} : { from }), ...reading };
   };
   /**
    * EVERY TITLE THAT MOVED LEAVES IN ONE WRITE, saves before leaves: TiddlyWiki lets a draft go before it writes the page, and the island reads
@@ -373,6 +392,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const go = (titles: readonly string[]): void => {
     if (closed || !titles.length) return;
     titles.forEach(mark);
+    for (const title of titles) draftOf(title, ownFields(wiki, title)?.["draft.of"]);
     // A newer word of a refused title takes the refused one's place.
     for (const title of titles) { turnedDown.delete(title); releasing.delete(title); }
     if (road !== "open") {
@@ -429,6 +449,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     for (const title of [...landed.keys()]) if (!titles.has(title) && !holds(title)) show({ title, fields: {}, deleted: true });
     for (const record of records) if (!holds(record.title)) show(record); else heldBack(record, at);
     road = "open";
+    bodies.again();
     say({ title: opts.wikiUri, reason: "", kept: true });
     const owed = [...new Set([...sent.keys(), ...waiting])];
     sent.clear(); waiting.clear();
@@ -475,12 +496,20 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       for (const record of msg.records) chunks.push(inStore(record));
       if (msg.i === msg.n) whole(chunks.splice(0), msg.at);
     } else if (msg.type === "port:changes") {
-      for (const entry of msg.entries.map(inStore)) if (!holds(entry.title)) show(entry, true); else heldBack(entry, entry.at && [entry.at]);
+      let came = false;
+      for (const entry of msg.entries.map(inStore)) {
+        if (!holds(entry.title)) show(entry, true); else heldBack(entry, entry.at && [entry.at]);
+        // The island says a picture's record again once its bytes came.
+        came ||= bodies.waits(entry.title);
+      }
+      if (came) bodies.again();
     } else if (msg.type === "port:written") {
       const records = msg.records.map(inStore);
       const behind = records.filter(({ title, refused, deleted }) => refused === "save-refused" && !deleted && !hiding.has(title)).map(({ title }) => title);
       const down = records.filter(({ refused }) => refused !== undefined).map(({ title }) => title);
       for (const record of records) answered(record, behind, down);
+      // A picture named in a change still on its way out got no answer by page; the island holds that page now.
+      if (records.some(({ title }) => bodies.waits(title))) bodies.again();
     } else if (msg.type === "port:answer" && calling.has(msg.askId)) {
       const settle = calling.get(msg.askId)!;
       calling.delete(msg.askId);
@@ -546,6 +575,31 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   };
   savingWiki.addEventListener("change", onAsk);
 
+  /** Ask the island and wait for its one answer; an ask in flight as the port reopens or closes hears so. */
+  const settled = (kind: "call" | "cas", words: Record<string, unknown>): Promise<GlassCallAnswer> => {
+    if (closed) return Promise.resolve({ status: "refused", reason: "port-closed" });
+    const askId = `${portId}:${kind}:${++askNumber}`;
+    return new Promise(resolve => { calling.set(askId, resolve); transport.send({ type: "port:ask", portId, askId, kind, ...words }); });
+  };
+  /**
+   * THE PAGE'S OWN ROAD TO A PICTURE'S BYTES. It asks by the page that names them, and the island answers in parts; the door hashes
+   * the whole again before anything draws (`bodies-by-cid.ts`). The address rests under `$:/temp/`, which no write carries out.
+   */
+  const bytesOf: BodyRoad["bytesOf"] = async (cid, title) => {
+    // A page that draws before its road opens waits; the open road asks once more (`whole`).
+    if (road !== "open") return null;
+    const parts: string[] = [];
+    for (let after: string | undefined; ;) {
+      const reply = await settled("cas", { subject: cid, titles: [toWire(title)], ...(after === undefined ? {} : { after }) });
+      if (reply.status === "refused") return BODY_REFUSALS[reply.reason] ?? null;
+      if (typeof reply.answer["bytesBase64"] !== "string") return null;
+      parts.push(atob(reply.answer["bytesBase64"]));
+      if (typeof reply.answer["next"] !== "string") return Uint8Array.from(parts.join(""), (letter) => letter.charCodeAt(0));
+      after = reply.answer["next"];
+    }
+  };
+  const bodies = standBodies(wiki as unknown as BodyWiki, { bytesOf, land: (tiddler) => { if (!closed) wiki.addTiddler(new opts.Tiddler(tiddler)); }, lanes: PICTURE_LANES });
+
   // WHAT THIS WIKI DID BEFORE THE PORT TOOK IT stands as seen, save an edit TiddlyWiki has yet to tell of: that one goes with the rest.
   for (const [title, count] of Object.entries(wiki.changeCount ?? {})) if (!Object.hasOwn(wiki.changedTiddlers ?? {}, title)) seen.set(title, count);
   // What the engine booted with stands as landed before the port's next message can arrive.
@@ -557,12 +611,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat: 0 });
   /** One call through the island's door: `subject` names the verb word, an address or a whole call sigil; `params` its named values. */
   const call = (subject: string, params: Readonly<Record<string, unknown>> = {}): Promise<GlassCallAnswer> => {
-    if (closed) return Promise.resolve({ status: "refused", reason: "port-closed" });
-    const askId = `${portId}:call:${++askNumber}`;
     const args: Record<string, string> = {};
     for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null) args[key] = typeof value === "string" ? value : JSON.stringify(value);
-    return new Promise(resolve => { calling.set(askId, resolve);
-      transport.send({ type: "port:ask", portId, askId, kind: "call", subject, args }); });
+    return settled("call", { subject, args });
   };
   /**
    * THE SECOND MEANING OF DELETE (`lar:///ha.ka.ba/lares/api/pono/kapae` #/core-cut, recipe-layer-model
@@ -586,6 +637,12 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
    * What the house refused goes nowhere by itself: a refused save's words stand on the page as typed, beside its code.
    */
   let replayed = false;
+  /** The readings an earlier page kept beside a write: the title's own, and where its draft began. */
+  function restore({ title, at, of, fields }: KeptWrite): void {
+    if (at) heard.set(title, at);
+    const page = fields["draft.of"];
+    if (page && of) began.set(title, { page, of });
+  }
   function again(): void {
     if (closed) return;
     const left = opts.journal?.read() ?? [];
@@ -599,13 +656,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       const own = mute(title) ? null : ownFields(wiki, title);
       if (mute(title) || (record.tombstone ? own === null : own !== null && sameFields(own, record.fields))) opts.journal!.drop(title);
       else if (record.refused !== undefined) {
-        if (record.at) heard.set(title, record.at);
+        restore(record);
         if (!record.tombstone) { crested(() => hand!({ title, record: { tiddler: { ...record.fields, title } }, origin })); mark(title); unkept.add(title); }
         turnDown(record, title, record.refused, record.beside ?? []);
         tell(title);
       } else {
         // The earlier page's edit began where that page read, never at what this one shows.
-        if (record.at) heard.set(title, record.at);
+        restore(record);
         if (!record.tombstone) wiki.addTiddler(new Tiddler({ ...record.fields, title }));
         else if (record.mode === "kapae") void raiseKapae(title);
         else wiki.deleteTiddler(title);
@@ -656,7 +713,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       refusedListeners.add(listener); return () => refusedListeners.delete(listener);
     },
     postPresence(beat: number, state?: unknown) { transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat, state }); },
-    close() { if (closed) return; closed = true; wiki.removeEventListener("change", onChange); savingWiki.removeEventListener("change", onAsk); [...told.keys()].forEach(tell); unsubscribe(); if (untap) untap();
+    close() { if (closed) return; closed = true; bodies.stop(); wiki.removeEventListener("change", onChange); savingWiki.removeEventListener("change", onAsk); [...told.keys()].forEach(tell); unsubscribe(); if (untap) untap();
       for (const settle of [...calling.values(), ...[...hiding.values()].flat()]) settle({ status: "refused", reason: "port-closed" });
       calling.clear(); hiding.clear();
       transport.send({ type: "port:close", portId }); },

@@ -153,47 +153,36 @@ describe("installLazyResolver — rehydrate on lazyLoad", () => {
   test("★ a base64-family pointer splices the RAW bytes re-encoded as base64 — TW5's own `text` for the type ★", async () => {
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00]);
     const cid = createHash("sha256").update(png).digest("hex");
-    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine({ contentTypeInfo: { "image/png": { encoding: "base64" } } });
-    setTiddler({ title: "lar:///t/photo", _is_skinny: "yes", textCid: cid, type: "image/png", size: String(png.length) });
+    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine({ contentTypeInfo: { "audio/mpeg": { encoding: "base64" } } });
+    setTiddler({ title: "lar:///t/song", _is_skinny: "yes", textCid: cid, type: "audio/mpeg", size: String(png.length) });
 
     installLazyResolver(engine, async (c) => (c === cid ? new Uint8Array(png) : null));
-    fireLazyLoad("lar:///t/photo");
+    fireLazyLoad("lar:///t/song");
     await flush();
 
     expect(enqueued).toHaveLength(1);
     expect(enqueued[0]!.record?.tiddler.text).toBe(png.toString("base64"));
-    // no lar: pointer reaches the VM copy — nothing for the image widget to emit as a dead src
+    // no lar: pointer reaches the VM copy — nothing for a player to take as a dead src
     expect(enqueued[0]!.record?.tiddler._canonical_uri).toBeUndefined();
   });
 
-  test("★ on a BROWSER island a base64-family pointer mints a per-session blob: URL into the VM copy's _canonical_uri — VM only ★", async () => {
-    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00]);
-    const cid = createHash("sha256").update(png).digest("hex");
-    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine({ contentTypeInfo: { "image/png": { encoding: "base64" } } });
-    setTiddler({ title: "lar:///t/browser-photo", _is_skinny: "yes", textCid: cid, type: "image/png" });
-
-    const minted: Array<{ type: string; size: number }> = [];
-    installLazyResolver(engine, async () => new Uint8Array(png), {
-      objectUrl: (bytes, type) => { minted.push({ type, size: bytes.length }); return "blob:https://vessel/0000-1111"; },
-    });
-    fireLazyLoad("lar:///t/browser-photo");
+  test("a picture never lands as text: the image widget draws it from an address", async () => {
+    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
+    setTiddler({ title: "lar:///t/photo", _is_skinny: "yes", textCid: cidOf("a photo"), type: "image/png" });
+    const resolveByCid: CarrierResolver = vi.fn(async () => bytesOf("a photo"));
+    installLazyResolver(engine, resolveByCid);
+    fireLazyLoad("lar:///t/photo");
     await flush();
-
-    expect(minted).toEqual([{ type: "image/png", size: png.length }]);
-    expect(enqueued).toHaveLength(1);
-    const vm = enqueued[0]!.record?.tiddler as Record<string, string>;
-    expect(vm._canonical_uri).toMatch(/^blob:/);
-    expect(vm.text).toBe(png.toString("base64"));
-    // the splice rides the shore landing queue and keeps the blob: URL in the VM only
-    expect(enqueued[0]!.origin).toEqual({ kind: "crdt-remote", edgeIsland: "cas-rehydrate" });
+    expect(resolveByCid).not.toHaveBeenCalled();
+    expect(enqueued).toHaveLength(0);
   });
 
-  test("a utf8 pointer (a text/* body under the _lar_cas override) never mints a blob: URL", async () => {
+  test("a utf8 pointer (a text/* body under the _lar_cas override) keeps the address it carries", async () => {
     const body = "plain prose";
     const cid = cidOf(body);
     const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine({ contentTypeInfo: { "text/plain": { encoding: "utf8" } } });
     setTiddler({ title: "lar:///t/prose", _is_skinny: "yes", textCid: cid, type: "text/plain", _canonical_uri: cidUri(cid) });
-    installLazyResolver(engine, async () => bytesOf(body), { objectUrl: () => "blob:never" });
+    installLazyResolver(engine, async () => bytesOf(body));
     fireLazyLoad("lar:///t/prose");
     await flush();
     expect(enqueued[0]!.record?.tiddler.text).toBe(body);

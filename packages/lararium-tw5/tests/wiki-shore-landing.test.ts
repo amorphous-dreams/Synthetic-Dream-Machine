@@ -143,17 +143,17 @@ describe.skipIf(wikiSkip)(`a store's change lands${skipNote}`, () => {
     off();
   });
 
-  test.each([["text/plain", "the whole body", "my own words"], ["image/png", "cGljdHVyZQ==", "bmV3IHBpY3R1cmU="]])("a hand on a %s page whose bytes arrived: a tag leaves the pointer standing, new words take its place", async (type, body, typed) => {
-    const bytes = Buffer.from(body, type === "image/png" ? "base64" : "utf8"), cid = createHash("sha256").update(bytes).digest("hex");
+  test.each([["text/plain", "the whole body", "my own words"], ["audio/mpeg", "cGljdHVyZQ==", "bmV3IHBpY3R1cmU="]])("a hand on a %s page whose bytes arrived: a tag leaves the pointer standing, new words take its place", async (type, body, typed) => {
+    const bytes = Buffer.from(body, type === "audio/mpeg" ? "base64" : "utf8"), cid = createHash("sha256").update(bytes).digest("hex");
     const s = await shore({ working: [{ title: X, type, _is_skinny: "yes", textCid: cid, _integrity: niUriSha256FromHex(cid), size: String(bytes.length) }] });
-    const off = installLazyResolver(s.engine, async () => new Uint8Array(bytes), { objectUrl: () => "blob:this-tab" });
+    const off = installLazyResolver(s.engine, async () => new Uint8Array(bytes));
     (s.wiki as unknown as { dispatchEvent(name: string, title: string): void }).dispatchEvent("lazyLoad", X);
     await vi.waitFor(() => expect(s.says(X)).toBe(body));
     const stored = async (): Promise<Record<string, unknown>> => (await s.working.get(X))!.tiddler as Record<string, unknown>;
     s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(X)!.fields, { tags: ["seen"] })); await s.rest();
     expect(await stored()).toMatchObject({ textCid: cid, _is_skinny: "yes", size: String(bytes.length) });
     expect((await stored())["tags"]).toBeDefined();
-    expect([(await stored())["text"], (await stored())["_canonical_uri"]], "the store holds no copy of the bytes, nor this tab's address").toEqual([undefined, undefined]);
+    expect([(await stored())["text"], (await stored())["_canonical_uri"]], "the store holds no copy of the bytes").toEqual([undefined, undefined]);
     s.wiki.addTiddler(new s.Tiddler(s.wiki.getTiddler(X)!.fields, { text: typed })); await s.rest();
     expect(await stored()).toMatchObject({ text: typed, type });
     for (const name of ["_is_skinny", "textCid", "_canonical_uri", "_integrity", "size"]) expect((await stored())[name], name).toBeUndefined();

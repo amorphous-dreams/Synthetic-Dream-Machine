@@ -33,8 +33,8 @@ import {
   storeSeatKey, renderNexusDoc, writeNexusDoc, nexusCharterDocPath, carriedCharterHome, readConsent,
   parseNexusDoc,
 } from "@lararium/node";
-import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { generateOrLoadVesselIdentity } from "../../lararium-node/src/node-vessel-identity.js";
+import { landTestRoot } from "../../lararium-node/tests/support/test-face-root.js";
 import { hex } from "@lararium/mesh/crypto";
 import { nexusAidOf, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { heldCharter } from "./seal-rite-fixture.js";
@@ -162,6 +162,7 @@ describe("lares nexus seal import carry=<file> · accept-carriage --nexus · sea
    */
   async function found(): Promise<string[]> {
     if (snapshot === undefined) {
+      await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });   // consent opens the vessel's store
       // Each chair holds a seat key of its own, filed under a face this vessel holds a root for.
       const keys: string[] = [];
       await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });   // a consent reads the vessel's own key

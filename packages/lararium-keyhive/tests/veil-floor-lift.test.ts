@@ -10,6 +10,7 @@
  *   V4 — a replayed lift moves nothing
  *   V5 — a title the working layer already holds otherwise stays at the floor and gets named; a replay still moves nothing
  */
+import * as Automerge from "@automerge/automerge";
 import { ownFaceLayer, ownFaceLayerUrl, ownLayer, ownLayerUrl } from "./own-layer.js";
 import { memoryRepo } from "./memory-repo.js";
 import { describe, test, expect } from "vitest";
@@ -19,6 +20,8 @@ import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@larari
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { setFields, storedLarRecord } from "@lararium/mesh/stored-record";
+import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { floorSlotTitle, FLOOR_LIFTED_ROOT } from "@lararium/mesh/device-daemon-docs";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { VESSEL_LOCKED } from "@lararium/mesh/answer-home";
@@ -141,6 +144,30 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(again.moved).toEqual([]);
     expect(again.finished).toEqual([]);
     expect(await h.read(bench, "Tabs")).toBe("C F G7");
+    await h.done();
+  });
+
+  test("RED V4b — a phone tags a page in the working layer while the laptop lifts the same page out of the floor again: both stand after the merge, and a field the floor dropped leaves", async () => {
+    const h = await house();
+    const at = await h.floor.bindings(h.fingerprint, h.trace, "garden");
+    const floorDoc = await h.repo.find<LarDoc>(at.workingUrl! as never);
+    await floorDoc.change((d) => { d.tiddlers["Page"] = storedLarRecord("Page", { text: "first", caption: "old", rating: "3" }, "test"); });
+    const faced = h.faced();
+    await faced.liftFloor();
+    const bench = await h.repo.find<LarDoc>(ownLayerUrl("garden") as never);
+    // THE PHONE, offline: a fresh load of the layer as it stood, and a tag.
+    const phone = Automerge.change(Automerge.load<LarDoc>(Automerge.save(bench.doc() as never)), (d) => { setFields(d, "Page", { tags: ["seen"] }); });
+    // THE LAPTOP: one more edit lands in the floor copy, and the next pass lifts it.
+    await floorDoc.change((d) => { setFields(d, "Page", { text: "second" }); delete (d.tiddlers["Page"] as unknown as { tiddler: Record<string, unknown> }).tiddler["caption"]; });
+    await faced.liftFloor();
+    expect(await h.read(bench.url, "Page"), "CONTROL: the laptop's lift carried the floor's late words").toBe("second");
+    const one = Automerge.save(phone), two = Automerge.save(bench.doc() as never);
+    for (const [a, b] of [[one, two], [two, one]]) {
+      const met = Automerge.merge(Automerge.load<LarDoc>(a!), Automerge.load<LarDoc>(b!));
+      const page = plainRecordOrNull(met.tiddlers["Page"])!.tiddler as Record<string, unknown>;
+      expect(page).toMatchObject({ text: "second", tags: ["seen"], rating: "3" });
+      expect(page["caption"], "a field the floor dropped leaves the layer too").toBeUndefined();
+    }
     await h.done();
   });
 

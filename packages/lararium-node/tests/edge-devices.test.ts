@@ -7,6 +7,7 @@
  *   D2  the act ends the phone's seat: a later word opens on the laptop and on the tablet that slept through it, never on the
  *       phone; an earlier word still opens on both. The closed key rests in the face's record, and the next backup carries it.
  *   D3  cut after any step, the same act finishes; once it finished, it asks for no card.
+ *   D5  the same act ends the lost phone's seat at another person's Nexus, and a run cut before that finishes there.
  *   D4  a route typed in place of the card, and another person's card, move nothing.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
@@ -17,7 +18,11 @@ import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Repo } from "@automerge/automerge-repo";
 import { Hive, type HiveRest } from "@lararium/keyhive/hive";
+import { seatSiblingsAbroad, standSeatAbroad } from "@lararium/keyhive/face-abroad-seats";
 import { hex } from "@lararium/mesh/crypto";
+import { sayDeviceAbroad } from "@lararium/mesh/face-abroad";
+import { base64ToBytes, bytesToBase64 } from "@lararium/mesh/keeper-wire";
+import { faceWays } from "../src/nexus-seats.js";
 import { faceDevicesRecord } from "../src/face-devices-record.js";
 import * as record from "../src/face-devices-record.js";
 import { closedCircleOf } from "@lararium/mesh/face-devices";
@@ -128,6 +133,44 @@ test("D3 — cut after any step, the same act finishes, and a finished one asks 
     expect((await laptop.seats(group)).has(phone.id)).toBe(false);
     expect((await laptop.seats(group)).has(tablet.id)).toBe(true);
     expect((await runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id })).did).toBe("already-ended");
+  });
+});
+
+test("D5 — the card ends the lost phone's seat at another person's Nexus too, and a run cut before that finishes there", async () => {
+  await household(async ({ repo, laptop, phone, tablet, group, card }) => {
+    const nexus = `nexus-${"ab".repeat(32)}`, ports = (await faceWays(repo, group, laptop.id)).at(nexus);
+    const home = (await standSeatAbroad(ports, { cardKey: (await loadIdentityAnchors(0))!.circle!.key }))!;
+    const away = await Promise.all([[phone, 91], [tablet, 92]].map(async ([device, n]) => {
+      const hive = await Hive.open({ seed: async () => new Uint8Array(32).fill(n as number), rest: rest() }), held = bytesToBase64(await hive.card());
+      await ports.record.say((draft) => { sayDeviceAbroad(draft, nexus, (device as Hive).id, { home: hive.id, card: held }); });
+      return hive;
+    })) as [Hive, Hive];
+    await seatSiblingsAbroad(ports, home);
+    const [phoneAway, tabletAway] = away, news = (hive: Hive) => ports.record.read().news.filter((one) => one.home === hive.id).flatMap(({ events }) => events.map(base64ToBytes));
+    for (const hive of away) { await hive.hear(news(hive)); expect((await home.hive.seats(home.circle)).has(hive.id)).toBe(true); }
+    const store = await home.hive.storeBorn(home.circle);
+    for (const hive of away) await hive.hear(await home.hive.eventsFor(hive.id));
+
+    const act = () => runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id, ward: card()! });
+    const hear = vi.spyOn(home.hive, "hear").mockRejectedValueOnce(new Error("cut before the far seat"));
+    await expect(act()).rejects.toThrow("cut before the far seat");
+    hear.mockRestore();
+    expect((await laptop.seats(group)).has(phone.id)).toBe(false);
+    expect((await home.hive.seats(home.circle)).has(phoneAway.id), "setup: the far seat still stands").toBe(true);
+    expect(await refusal(runEndDeviceSeat({ repo, sealHome: larSealHome(), device: phone.id })), "what still stands asks for the card").toContain("only the face's recovery card");
+    expect((await act()).did).toBe("ended");
+    expect([...(await home.hive.seats(home.circle)).keys()]).toEqual(expect.arrayContaining([home.key, tabletAway.id]));
+    expect((await home.hive.seats(home.circle)).has(phoneAway.id)).toBe(false);
+    expect((await act()).did).toBe("already-ended");
+
+    const later = await home.hive.seal(store, said("past the loss"));
+    await tabletAway.hear(news(tabletAway)); await tabletAway.hear(await home.hive.eventsFor(tabletAway.id)); await phoneAway.hear(await home.hive.eventsFor(phoneAway.id));
+    expect(await reads(tabletAway, store, later.bytes)).toBe("past the loss");
+    expect(await reads(phoneAway, store, later.bytes)).toBeNull();
+    // The phone says its card again, and nobody seats it: the face's first circle no longer counts it.
+    await ports.record.say((draft) => { sayDeviceAbroad(draft, nexus, phone.id, { home: phoneAway.id, card: "" }); });
+    await seatSiblingsAbroad(ports, home);
+    expect((await home.hive.seats(home.circle)).has(phoneAway.id)).toBe(false);
   });
 });
 

@@ -45,6 +45,7 @@ function deriveEntries(): string[] {
 const nameOf = (path: string) => relative(root, path).replaceAll("\\", "/");
 const exceptions: Record<string, string> = {
   "packages/lararium-browser/tests/fixtures/faulting-tab.worker.ts": "This fixture deliberately faults before listening.",
+  "packages/lararium-web/tests/fixtures/keeper-scope-echo.worker.ts": "This fixture speaks one word and hears none.",
 };
 const readyGated: Record<string, string> = {
   "packages/lararium-web/src/workers/daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",
@@ -52,6 +53,10 @@ const readyGated: Record<string, string> = {
   // The two-face visit's own copies of the page's bodies: each loads the same delegate from source.
   "packages/lararium-browser/tests/fixtures/two-faces-daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",
   "packages/lararium-browser/tests/fixtures/two-faces-wiki.worker.ts": "packages/lararium-browser/src/browser-wiki-worker.ts",
+};
+/** Entries that hand their scope to a function whose body registers the listener, and where that body stands. */
+const handsScope: Record<string, { readonly starter: string; readonly body: string }> = {
+  "packages/lararium-web/src/workers/keeper.worker.ts": { starter: "attach", body: "packages/lararium-web/src/workers/keeper-doors.ts" },
 };
 const sharedWorkers = new Set<string>();
 // SharedWorker targets read off their source sites alone: the buffered-shared fixture burned with its model (826f095be).
@@ -79,7 +84,7 @@ test("RED: executable template expressions before a listener are named; CONTROL:
 test("CONTROL: derived census includes known entries and names planted late and missing listeners", () => {
   const entries = deriveEntries().map(nameOf);
   expect(entries.length).toBeGreaterThan(0);
-  for (const name of [...Object.keys(readyGated), ...sharedWorkers, ...Object.keys(exceptions)]) expect(entries).toContain(name);
+  for (const name of [...Object.keys(readyGated), ...Object.keys(handsScope), ...sharedWorkers, ...Object.keys(exceptions)]) expect(entries).toContain(name);
   expect(violation("planted.worker.ts", 'await boot(); self.addEventListener("message", () => {});')).toBe("planted.worker.ts");
   expect(violation("honest.worker.ts", 'self.addEventListener("message", () => {}); await boot();')).toBeNull();
   expect(sharedViolation("nested-shared.worker.ts", 'async function boot() { self.addEventListener("connect", () => {}); }')).toBe("nested-shared.worker.ts: no connect listener");
@@ -105,13 +110,23 @@ test("CONTROL: ready-gated delegates listen before the kernel posts ready", () =
   }
 });
 
+test("CONTROL: a scope handed on gets its listener before the body awaits", () => {
+  for (const [entry, { body }] of Object.entries(handsScope)) {
+    const code = codeOnly(readFileSync(resolve(root, body), "utf8"));
+    const opens = code.indexOf("return (scope) =>"), listens = code.indexOf('scope.addEventListener("message"', opens);
+    expect(opens, entry).toBeGreaterThanOrEqual(0);
+    expect(listens, entry).toBeGreaterThan(opens);
+    expect(code.slice(opens, listens), entry).not.toMatch(/\bawait\b/);
+  }
+});
+
 test("RED: derived worker entries listen before awaiting, including synchronous SharedWorker connect listeners", () => {
   const violations: string[] = [];
   for (const path of deriveEntries()) {
     const name = nameOf(path);
     if (name in exceptions || name in readyGated) continue;
     const source = readFileSync(path, "utf8");
-    const result = sharedWorkers.has(name) ? sharedViolation(name, source) : violation(name, source);
+    const result = sharedWorkers.has(name) ? sharedViolation(name, source) : violation(name, source, name in handsScope ? [handsScope[name]!.starter] : []);
     if (result) violations.push(result);
   }
   expect(violations).toEqual([]);

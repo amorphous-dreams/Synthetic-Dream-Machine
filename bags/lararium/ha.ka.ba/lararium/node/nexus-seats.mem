@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: how a node vessel joins another person's Nexus, and how a keeper seats whoever joins"
 source-file   = "packages/lararium-node/src/nexus-seats.ts"
-source-sha256 = "sha256:4688e10c4a4fa4fe58d362d993072a0cae389bf21c9e479703b1beaab070b251"
+source-sha256 = "sha256:da217cb6756bdbb3f9fb3565fa0ed72c1858ae96ad3858b0ad215bbab95e012e"
 title         = "lar:///ha.ka.ba/lararium/node/nexus-seats"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/node/nexus-seats"
@@ -15,7 +15,9 @@ uri-path      = "ha.ka.ba/lararium/node/nexus-seats"
 
 <<~ ahu slot=`#/contract`>>
 
-''The joiner'' stands a home at the Nexus as they accept carriage (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-home`>>). The contract-in they hand over reads `<signature>.<card>`, one text. The kept consent names the circle; the kept admit bundle carries the keeper's answer under `seat`. Each start stands the home and says that answer before the realm's register opens.
+''The joiner'' stands a home at the Nexus as they accept carriage (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/nexus-home`>>). The contract-in they hand over reads `<signature>.<card>`, one text. The face's own record keeps the charter, the consent, the circle and the keeper's answer (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/face-abroad`>>). Each start stands the home and says that answer before the realm's register opens.
+
+''The joiner's other devices'' read the same record. Each keeps the charter it finds there, stands a home of its own and waits for a sibling's seat; nobody types anything on it. A device that holds the face's key at that Nexus keeps the consent and the admit too, and may dial the keeper itself. A device that joined its face's hearth holds no such key: its home reaches the Nexus through the hearth both devices share. That hearth asleep, the phone waits.
 
 ''The keeper'' seats the card's circle on the register in the same act that admits the key, and writes which circle stands behind it (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/realm-members`>>). Each fold of the register, and each act on the members' board, trues every seat after that. The house's live canon stays with the Kahu; a member reads its published floor.
 
@@ -25,6 +27,6 @@ Proof: `tests/e2e/meme-realm-bag.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;coxz8APhRjgwZT3fIDL41TlDgET_Fph3qhrTdaQFgUw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z9NOYQB4a1SrJO4aHAwvnDB6R_-sclkUbVuDsKtXIA0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
