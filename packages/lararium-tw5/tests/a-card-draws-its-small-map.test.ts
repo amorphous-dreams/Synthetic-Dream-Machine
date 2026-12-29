@@ -13,6 +13,8 @@ const CARD = `${UP}/map-card`;
 const BESIDE = `${UP}/neighbour`;
 const UNDER = `${CARD}/leaf`;
 const SECTION = `${CARD}#/entry`;
+/** The two unseen corners that hold the drawing's frame. */
+const FRAME = "$:/temp/lares/map/";
 const LINKED = "lar:///ha.ka.ba/garden/far/linked";
 const CITER = "lar:///ha.ka.ba/garden/far/citer";
 
@@ -37,8 +39,8 @@ const STANDIN = {
   "plugin-type": "plugin",
   text: JSON.stringify({ tiddlers: Object.fromEntries([
     WIDGET("graph", PASS),
-    WIDGET("properties", PASS),
-    WIDGET("node", `${DOM} put('data-node', this.getVariable('currentTiddler')); put('data-label', this.getAttribute('label')); put('data-image', this.getAttribute('image')); parent.insertBefore(el, next);`),
+    WIDGET("properties", `${DOM} put('data-for', this.getAttribute('$for')); put('data-zoom', this.getAttribute('zoom')); put('data-physics', this.getAttribute('physics')); parent.insertBefore(el, next); ${PASS}`),
+    WIDGET("node", `${DOM} put('data-node', this.getAttribute('$tiddler', this.getVariable('currentTiddler'))); put('data-label', this.getAttribute('label')); put('data-image', this.getAttribute('image')); put('data-pos', this.getAttribute('$pos')); parent.insertBefore(el, next);`),
     WIDGET("edge", `${DOM} put('data-edge', this.getVariable('currentTiddler') + ' > ' + this.getVariable('toTiddler')); parent.insertBefore(el, next);`),
   ].map((t) => [t.title, t])) }),
 };
@@ -49,7 +51,7 @@ describe.skipIf(wikiSkip)(`a card's small map${skipNote}`, () => {
     e.setTiddler({ title: "$:/temp/test/map", type: "text/vnd.tiddlywiki", text: `${GLOBAL_IMPORT}<$tiddler tiddler="${of}"><$transclude $tiddler="${TAB}" $mode="block"/></$tiddler>` });
     return e.wiki.renderTiddler("text/html", "$:/temp/test/map");
   };
-  const nodes = (html: string): string[] => [...html.matchAll(/data-node="([^"]*)"/g)].map((m) => m[1]!);
+  const nodes = (html: string): string[] => [...html.matchAll(/data-node="([^"]*)"/g)].map((m) => m[1]!).filter((title) => !title.startsWith(FRAME));
   const edges = (html: string): string[] => [...html.matchAll(/data-edge="([^"]*)"/g)].map((m) => m[1]!.replace(/&gt;/g, ">"));
 
   beforeAll(async () => {
@@ -127,5 +129,70 @@ describe.skipIf(wikiSkip)(`a card's small map${skipNote}`, () => {
     expect(html).toContain("linked");
     expect(html).not.toContain("data-node");
   });
-});
 
+  const at = (html: string, title: string): number[] => (new RegExp(`<span[^>]*data-node="${title}"[^>]*>`).exec(html)?.[0].match(/data-pos="([^"]*)"/)?.[1] ?? "").split(",").map(Number);
+
+  test("a wheel over the map scrolls the page: the engine's zoom stands off and two buttons zoom in its place", () => {
+    const html = draw(CARD);
+    expect(html).toMatch(/<span[^>]*data-for="graph"[^>]*data-zoom="no"|<span[^>]*data-zoom="no"[^>]*data-for="graph"/);
+    for (const word of ["zoom in", "zoom out"]) expect(html).toContain(`aria-label="${word}"`);
+    expect(String(e.wiki.getTiddlerText(TAB))).toContain('$action-sendmessage $message="graph-move-view" scaleBy=');
+    const style = String(e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/card-map/style"));
+    expect(style).toContain("touch-action: pan-y !important");
+  });
+
+  test("the map lays its nodes by relation across the canvas's width, each at its own place", () => {
+    const html = draw(CARD);
+    expect(html).toContain('data-physics="no"');
+    expect(at(html, CARD)).toEqual([0, 0]);
+    expect(at(html, LINKED)[0]).toBeGreaterThan(200);
+    expect(at(html, CITER)[0]).toBeLessThan(-200);
+    expect(at(html, UP)[1]).toBeLessThan(0);
+    expect(at(html, UNDER)[1]).toBeGreaterThan(0);
+    const places = nodes(html).map((title) => at(html, title).join(","));
+    expect(new Set(places).size).toBe(places.length);
+  });
+
+  test("one quiet line under the map says what each line and mark means", () => {
+    const html = draw(CARD);
+    for (const word of ["links to", "linked from", "holds", "tagged", "page", "section", "tag"]) expect(html, word).toContain(`title="${word}"`);
+  });
+
+  test("a narrow page reads the drawn neighbours as a list beneath the map, grouped by how each stands", () => {
+    const near = /<div class="lar-map-near">[\s\S]*/.exec(draw(CARD))?.[0] ?? "";
+    for (const word of ["above", "holds", "beside", "links to", "linked from", "tagged"]) expect(near, word).toContain(`>${word}<`);
+    expect(near).toContain("linked");
+    expect(String(e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/card-map/style"))).toContain("@media (max-width:");
+  });
+
+  test("a press on the count unfolds the neighbours off the map, grouped by how each stands", () => {
+    for (let i = 0; i < 60; i++) e.setTiddler({ title: `${CARD}/many-${String(i).padStart(2, "0")}`, text: "" });
+    const state = `$:/state/lares/map-rest/${CARD}`;
+    const folded = draw(CARD);
+    expect(folded).toContain("lar-map-more");
+    expect(folded).not.toContain('class="lar-map-off"');
+    e.setTiddler({ title: state, text: "yes" });
+    const off = /<div class="lar-map-off">[\s\S]*/.exec(draw(CARD))?.[0] ?? "";
+    expect(off).toContain(">holds<");
+    expect(off).toContain("many-59");
+    expect(off).not.toContain("many-00<");
+    e.wiki.deleteTiddler(state);
+    for (let i = 0; i < 60; i++) e.wiki.deleteTiddler(`${CARD}/many-${String(i).padStart(2, "0")}`);
+  });
+
+  test("unseen corners hold room for the outer names, so the engine's first fit cuts none", () => {
+    const html = draw(CARD);
+    const corners = [...html.matchAll(/data-node="([^"]*)"/g)].map((m) => m[1]!).filter((title) => title.startsWith(FRAME)).map((title) => at(html, title.replace(/\$/g, "\\$")));
+    expect(corners).toHaveLength(2);
+    const drawn = nodes(html).map((title) => at(html, title));
+    for (const axis of [0, 1]) {
+      expect(Math.min(...corners.map((c) => c[axis]!))).toBeLessThanOrEqual(Math.min(...drawn.map((c) => c[axis]!)) - (axis === 0 ? 70 : 30));
+      expect(Math.max(...corners.map((c) => c[axis]!))).toBeGreaterThanOrEqual(Math.max(...drawn.map((c) => c[axis]!)) + (axis === 0 ? 70 : 40));
+    }
+  });
+
+  test("what stands beside the card rises off the trail's own line, so it reads as no step of the trail", () => {
+    const html = draw(CARD);
+    expect(at(html, BESIDE)[1]).toBeLessThan(at(html, UP)[1]! - 50);
+  });
+});

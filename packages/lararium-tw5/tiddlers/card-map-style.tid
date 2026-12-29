@@ -3,12 +3,98 @@ tags: $:/tags/Stylesheet
 
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
 
-/* THE CARD MAP (templates/card-map/tab): the canvas takes the panel's width and a fixed height, so the engine has a box to fill. */
+/* THE CARD MAP (templates/card-map/tab): the canvas takes the panel's width and a fixed height, so the engine has a box to
+   fill. A swipe over it scrolls the page: the engine asks every touch for itself, and pan-y hands the vertical one back. */
 .lar-map .graph-canvas {
-	height: 26em;
+	height: 30em;
 }
 
-.lar-map-rest {
+.lar-map .vis-network,
+.lar-map .vis-network canvas {
+	touch-action: pan-y !important;
+}
+
+.lar-map-zoom {
+	position: absolute;
+	top: 0.3em;
+	right: 0.3em;
+	z-index: 1;
+	display: flex;
+	gap: 0.3em;
+}
+
+.lar-map-zoom button {
+	width: 1.8em;
+	height: 1.8em;
+	border: 1px solid <<colour tiddler-border>>;
+	background: <<colour tiddler-background>>;
+	color: <<colour muted-foreground>>;
+}
+
+/* THE LEGEND: one quiet line, a mark for each line and each kind, its word on hover. */
+.lar-map-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.9em;
+	margin-top: 0.4em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-map-key {
+	display: inline-block;
+	width: 2em;
+	height: 0.9em;
+	border-bottom: 2px solid <<colour muted-foreground>>;
+	vertical-align: middle;
+}
+
+.lar-map-key-links {
+	border-bottom-color: <<colour primary>>;
+}
+
+.lar-map-key-cited {
+	border-bottom: 2px dashed <<colour primary>>;
+}
+
+.lar-map-key-tagged {
+	border-bottom-style: dotted;
+}
+
+.lar-map-kind svg {
+	width: 0.9em;
+	height: 0.9em;
+	fill: <<colour muted-foreground>>;
+}
+
+.lar-map-more,
+.lar-map-word {
 	font-size: 0.9em;
 	color: <<colour muted-foreground>>;
+}
+
+.lar-map-group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2em 0.8em;
+	margin: 0.3em 0;
+}
+
+.lar-map-word {
+	min-width: 6.5em;
+}
+
+.lar-map-near {
+	display: none;
+}
+
+/* A NARROW PAGE: names on the canvas fall under a readable size, so the map shrinks and the neighbours read as a list. */
+@media (max-width: 599px) {
+	.lar-map .graph-canvas {
+		height: 16em;
+	}
+
+	.lar-map-near {
+		display: block;
+	}
 }
