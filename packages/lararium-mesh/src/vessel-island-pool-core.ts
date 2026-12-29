@@ -424,7 +424,7 @@ const specMoved = (a: WikiMountSpec | undefined, b: WikiMountSpec): string => {
   const mirrors = (s: WikiMountSpec): string => [...(s.recipe.mirrorBags ?? [])].sort().join(" ");
   return [...words, ...(a.coreHash === b.coreHash ? [] : ["engine changed"]), ...(mirrors(a) === mirrors(b) ? [] : ["mirrors changed"])].join(", ");
 };
-/** What a standing wiki takes in place: its slot layers, and the lit face's catalog, since a herm wakes before any face lights. */
+/** What a standing wiki takes in place: its slot layers, and the catalog of a face that lights after it woke. */
 const GAINABLE = ["workingUrl", "personalUrl", "faceCatalogUrl"] as const;
 /** What `next` adds to a mount it otherwise equals, or null where anything else moved (another face's catalog mounts again). */
 const layersGained = (stood: WikiMountSpec | undefined, next: WikiMountSpec): Partial<IslandGrants> | null => {

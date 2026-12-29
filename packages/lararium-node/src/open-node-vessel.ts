@@ -103,6 +103,7 @@ import {
   islandEventPlaced,
   noiAsk,
   NOI_LISTENABLES,
+  wikiUri,
 } from "@lararium/mesh/lar-uris";
 import { layerDocUrl, wikiAddressKey } from "@lararium/mesh/layer-address";
 import { daemonFaceCanonBag, defaultWritableSlot, recipeHostFacets, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -5393,7 +5394,7 @@ async function prepareNodeBootOn(
    * engine holds). A flush places no record: it writes what an island already holds to its mirrors.
    */
   /** `leaving`: which islands go down behind this flush, so each drops the looks its next start makes again (`shedLooks`). `hat`: the
-   *  worn hat's alone; an unworn hat's own island stands on and keeps its looks. */
+   *  worn hat's alone; an unworn hat's own island and the herm stand on and keep their looks. */
   const flushShores = (leaving: "none" | "hat" | "all" = "none"): Promise<ShoreFlushReading> => {
     const requestedBy = `0x${wornAtomKey()}`;
     const asks: ShoreIslandAsk[] = [];
@@ -5405,7 +5406,7 @@ async function prepareNodeBootOn(
     }
     for (const wikiId of mirroredWikis()) {
       const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
-      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving: leaving === "all" || (leaving === "hat" && hatOfWikiId(wikiId) === null) }) });
+      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving: leaving === "all" || (leaving === "hat" && hatOfWikiId(wikiId) === null && !isHermWiki(wikiId)) }) });
     }
     return flushEveryShore(asks);
   };
@@ -5824,8 +5825,6 @@ async function prepareNodeBootOn(
   };
   /** The face a turn puts on next: its own lit life beside the worn face ends as the worn one's does, since it stands as the mount after. */
   let dressing: number | null = null;
-  /** The herm's stand on its place between two hats: a hat dresses beside it, and each opening ends on its answer. */
-  let hermAlone: Promise<void> = Promise.resolve();
   const endLife = async (ordinal: number): Promise<void> => {
     if (faceLife.state(ordinal).kind !== "dark") await faceLife.close(ordinal, "the vessel turns to another face");
     await faceLife.dark(ordinal);
@@ -5851,12 +5850,13 @@ async function prepareNodeBootOn(
   };
   /** WHAT THE WORN HAT ALONE OWNS in this Repo: its planes, its catalog, its selves record, its daemon slots and canon, and its private
    *  layers of other wikis. A realm's layer and a Nexus board belong to no one face, so neither reads here. */
+  const hermBag = (bagId: string): boolean => bagId.startsWith(`${wikiUri(HERM_WIKI_SLUG)}/`);   // the place's, whichever face wears
   const wornDocuments = (): string[] => {
     const worn = hats.worn();
     if (worn === null) return [];
     const { identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl } = bootstrap;
     const urls = [identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, selvesRecordOf(worn.group).url].map((url) => url ? documentIdOfUrl(url) : null);
-    const layers = [...slotDocsNamed].flatMap(([bagId, ids]) => isFaceSlotBag(bagId) ? [...ids] : []);
+    const layers = [...slotDocsNamed].flatMap(([bagId, ids]) => isFaceSlotBag(bagId) && !hermBag(bagId) ? [...ids] : []);
     return [...new Set([...urls, faceCatalogDocId, ...layers])].filter((id): id is string => id !== null && id !== undefined);
   };
   /** The hat's documents leave the Repo with it, each saved first: the next wear reads them from rest. */
@@ -5867,7 +5867,6 @@ async function prepareNodeBootOn(
   };
   const undressHat = async (): Promise<void> => {
     const leaving = mountFace;
-    await hermAlone.catch(() => {});   // a dress that failed may leave the herm still waking
     // Read before the watches hush: their last wave weighs what stands now, and an edit after this reads as new.
     const leavingFolder = hats.worn()?.folder ?? null;
     if (leaving !== null && leavingFolder !== null) folderWeighed.set(leaving, namedFolders(larHouseRoot(), leavingFolder));
@@ -5897,7 +5896,7 @@ async function prepareNodeBootOn(
     personaSelves = null;
     const owned = wornDocuments();
     // Each name the hat's islands gave files under the face worn as it is read, so none outlasts this one.
-    slotDocsNamed.clear();
+    for (const bagId of [...slotDocsNamed.keys()]) if (!hermBag(bagId)) slotDocsNamed.delete(bagId);
     faceCatalogDocId = null;
     awaitPools();
     pourOutcome = async () => ({ leaves: [] });
@@ -5908,9 +5907,6 @@ async function prepareNodeBootOn(
     const worn = hats.worn();
     hats.wear(null);
     if (worn !== null) hats.leave(worn.group);
-    // Nothing of the hat stands bound now, so the herm wakes on its place while the next hat dresses.
-    hermAlone = wikiActivation.worn.placeAlone();
-    hermAlone.catch(() => {});   // `openOver` reads its answer
   };
   /** The bootstrap names the planes of the face worn now; the place's own document never moves. */
   const turnBootstrap = (group: string | null): FacePlaneUrls => {
@@ -5924,7 +5920,6 @@ async function prepareNodeBootOn(
     if (composed === null) throw new Error("no composition stands to wear a face over");
     await openHat({ ...composed, first: false });
     await daemonVm.workerEa;
-    await hermAlone;
     wikiActivation.worn.stand();
   };
   const dressHat = async (mount: FaceMount): Promise<void> => {

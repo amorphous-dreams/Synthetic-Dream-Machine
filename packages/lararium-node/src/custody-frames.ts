@@ -76,6 +76,7 @@ import { SESSION_ACTS, SealedActRefused, isSealedActName } from "./sealed-acts.j
 import { readHand } from "./hand-act-gate.js";
 import type { PeerKind } from "./uds-peer.js";
 import { type ShoreFlushReading } from "./shore-verb.js";
+import { sittingsSealed } from "./watch-core.js";
 
 export type CustodyFrame =
   | { readonly op: "unlock"; readonly credentials: readonly Credential[]; readonly face?: number; readonly all?: boolean }
@@ -956,7 +957,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
         answer(sock, { op, status: "error", errorMessage: "no composition sits to flush its shores: stand the vessel (`lares vessel stand`), or unlock it (`lares wear`) where it rests locked, then ask again", refusal: { reason: "flush-unavailable" } });
         return true;
       }
-      void flushing.then(
+      // THE KEEP ASKS HERE BEFORE IT READS ANY TREE'S HEAD, so a sitting that just closed rides that push: its commit ends first.
+      void flushing.then(async (reading) => { await sittingsSealed(); return reading; }).then(
         (reading) => answer(sock, { op: "shore-flush", reading, standing: deps.standing() }),
         (e) => {
           const why = e instanceof Error ? e.message : String(e);

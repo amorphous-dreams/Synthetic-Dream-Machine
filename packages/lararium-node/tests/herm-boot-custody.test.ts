@@ -42,13 +42,13 @@ function sourceTsconfig(dir: string): string {
   for (const pkgDir of readdirSync(join(REPO, "packages"))) {
     const manifest = join(REPO, "packages", pkgDir, "package.json");
     if (!existsSync(manifest)) continue;
-    const pkg = JSON.parse(readFileSync(manifest, "utf8")) as { name?: string; exports?: Record<string, string | { import?: string }> };
+    const pkg = JSON.parse(readFileSync(manifest, "utf8")) as { name?: string; exports?: Record<string, string | { import?: string } | null> };
     if (!pkg.name || paths[pkg.name]) continue;
     for (const [key, target] of Object.entries(pkg.exports ?? {})) {
-      const dist = typeof target === "string" ? target : target.import;
+      const dist = typeof target === "string" ? target : target?.import;
       const m = dist ? /^\.\/dist\/(?:src\/)?(.+)\.js$/.exec(dist) : null;
       const src = m ? join("packages", pkgDir, "src", `${m[1]}.ts`) : null;
-      if (src && existsSync(join(REPO, src))) paths[key === "." ? pkg.name : `${pkg.name}/${key.slice(2)}`] = [src];
+      if (src && (src.includes("*") || existsSync(join(REPO, src)))) paths[key === "." ? pkg.name : `${pkg.name}/${key.slice(2)}`] = [src];
     }
   }
   const at = join(dir, "tsconfig.source.json");
