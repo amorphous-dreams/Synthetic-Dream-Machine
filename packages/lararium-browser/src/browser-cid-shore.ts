@@ -4,6 +4,9 @@
  * CID it was asked by; a mismatch reads absent, never trusted. So a floor the vessel accepted after this island booted
  * resolves here, and the island swaps it live on its floor record's change (`followFloorMount`) rather than waiting on a restand.
  *
+ * ONE PAGE, ONE ASK. Every island of the origin mounts the same floor and shares one store, so a body the house answers lands there, and
+ * the islands that want one CID take turns on its lock: the first asks, and the next one reads what landed.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin
  */
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -14,19 +17,27 @@ export interface CidShorePorts {
   /** The house origin that serves `/cas/<cid>`, or null where the island knows none (the shore then reads local alone). */
   readonly origin:    string | null;
   readonly fetchFn?:  typeof fetch;
+  /** Rest a verified body in the store `readLocal` reads. */
+  readonly land:      (cid: string, bytes: Uint8Array) => Promise<void>;
 }
 
 /** The shore an island resolves blobs through: local first, then the house, each house byte re-hashed. */
 export function browserCidShore(ports: CidShorePorts): (cid: string) => Promise<Uint8Array | null> {
+  const local = (cid: string): Promise<Uint8Array | null> => ports.readLocal(cid).catch(() => null);
   return async (cid) => {
-    const local = await ports.readLocal(cid).catch(() => null);
-    if (local !== null) return local;
-    if (ports.origin === null) return null;
-    const doFetch = ports.fetchFn ?? globalThis.fetch.bind(globalThis);
-    const res = await doFetch(`${ports.origin}/cas/${cid}`).catch(() => null);
-    if (!res?.ok) return null;
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    return sha256HexBytesSync(bytes) === cid ? bytes : null;
+    const held = await local(cid);
+    if (held !== null || ports.origin === null) return held;
+    return navigator.locks.request(`lares:cas/${cid}`, async () => {
+      const landed = await local(cid);
+      if (landed !== null) return landed;
+      const doFetch = ports.fetchFn ?? globalThis.fetch.bind(globalThis);
+      const res = await doFetch(`${ports.origin}/cas/${cid}`).catch(() => null);
+      const bytes = res?.ok ? await res.arrayBuffer().then((whole) => new Uint8Array(whole), () => null) : null;
+      if (bytes === null || sha256HexBytesSync(bytes) !== cid) return null;
+      // A store with no room keeps nothing, and this island still reads the page.
+      await ports.land(cid, bytes).catch(() => undefined);
+      return bytes;
+    });
   };
 }
 

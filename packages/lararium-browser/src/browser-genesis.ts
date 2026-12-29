@@ -246,6 +246,12 @@ async function readStored(cas: FileSystemDirectoryHandle, cid: string): Promise<
     ?? await cas.getFileHandle(cid).then(readCasFileBytes, async (absent) => { await packsHeld(cas); const late = await packed(); if (late) return late; throw absent; });
 }
 
+/** Rest one verified body in the store under its own CID. */
+export async function landCasBlobInOpfs(cid: string, bytes: Uint8Array): Promise<void> {
+  const cas = await (await navigator.storage.getDirectory()).getDirectoryHandle(OPFS_CAS_DIR, { create: true });
+  await writeCasFile(await cas.getFileHandle(cid, { create: true }), bytes);
+}
+
 /** Read content-addressed bytes by CID from the OPFS CAS. Null if absent/unavailable.
  *  This IS the worker's resolveByCid shore (OPFS origin-shared, no IPC). */
 export async function readCasBlobFromOpfs(cid: string): Promise<Uint8Array | null> {
