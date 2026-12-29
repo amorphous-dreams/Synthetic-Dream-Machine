@@ -3,7 +3,7 @@
  *
  * WHEN A SHARE ENDS, what it handed leaves. A guest that saved no word there keeps no name of it on its list. A guest that did keeps the
  * wiki, marked `shareEnded`, over its own two layers and an empty canon of its own (a wiki opens over a canon document, and the
- * maker's no longer answers here). No word moves: both layers stand at addresses the guest's private name computes.
+ * maker's answers no more to this guest). No word moves: both layers stand at addresses the guest's private name computes.
  *
  * WHEN A GUEST LEAVES (`leave-wiki`), the entries leave its catalog and one record of its own (`left-wiki`) stands in their place. The
  * maker's landings go on seating the guest as they did and write nothing here, so the maker learns nothing. Going back takes that
