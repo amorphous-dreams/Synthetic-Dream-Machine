@@ -47,7 +47,7 @@ export function leafPourOf(leaf: string, slug: string | undefined, caught: Catch
   const refusal = reading?.waveRefused;
   if (refusal !== undefined) {
     if (refusal.reason === "no-such-bag" || NO_WIKI_STANDS.test(refusal.why)) return unheld(refusal.why);
-    if (refusal.reason === "cap-denied" || CAP_DENIED.test(refusal.why)) return { ...at, outside: `this face holds no seat in that wiki (${refusal.why})` };
+    if (refusal.reason === "cap-denied" || CAP_DENIED.test(refusal.why)) return { ...at, outside: `this face holds no writer's seat in that wiki (${refusal.why})` };
   }
   return { ...at, ...(reading !== null ? { reading } : {}) };
 }

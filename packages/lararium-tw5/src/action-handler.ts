@@ -442,10 +442,17 @@ function normalizedAbsolutePath(path: string): string | null {
   return `${drive || "/"}${parts.join("/")}`.replace(/\/$/, drive ? "/" : "") || "/";
 }
 
-function assertDiskWavePlacement(action: IngestAction, mirrors: ActionHandlerOptions["diskMirrors"]): void {
+/**
+ * A disk wave lands only from under its bag's granted mirror. A LAYER THIS FACE ONLY READS takes no mirror, and the refusal says so by the
+ * seat (`cap-denied`): the folder belongs to a face that writes there, whose own wear pours it.
+ */
+function assertDiskWavePlacement(action: IngestAction, { diskMirrors: mirrors, composite }: Pick<ActionHandlerOptions, "diskMirrors" | "composite">): void {
   if (mirrors === undefined) return; // non-vessel unit callers carry no filesystem capability
   const source = normalizedAbsolutePath(action.sourceUri);
   const candidates = mirrors.filter((m) => m.bagId === action.toBag);
+  if (candidates.length === 0 && composite.hasBag(action.toBag) && composite.writableStoreForBag(action.toBag) === null) {
+    throw new VerbRefusal("cap-denied", `cap-denied: this face reads ${action.toBag} and writes nothing there; a face that writes in that wiki pours its folder`);
+  }
   if (source === null || candidates.length === 0) {
     throw new DiskWavePlacementRefusal(action.sourceUri, action.toBag, "the vessel grants no writable mirror for this source and destination");
   }
@@ -668,7 +675,7 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
       if ("fromBag" in action) refuseTw5DocsWrite(action.fromBag, action.verb);
     }
 
-    if (action.verb === "INGEST") assertDiskWavePlacement(action, opts.diskMirrors);
+    if (action.verb === "INGEST") assertDiskWavePlacement(action, opts);
     // THE FACE-NAMED WAVE (the lit set): it lands only in the named face's own document, and only where the device table
     // names THAT face as its owner; an unnamed wave over a face-owned layer lands only where the daemon mount owns it.
     let faceStore: LarTiddlerStore | null = null;
