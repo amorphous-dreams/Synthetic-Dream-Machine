@@ -35,8 +35,8 @@ export interface GateSyncServer {
 }
 
 export interface GateSyncServerOptions {
-  /** Every home this vessel answers from, the place's first; read at each caller's seek. */
-  readonly homes: () => readonly LinkHome[];
+  /** Every home this vessel answers this session from, the place's first; read at each caller's seek. */
+  readonly homes: (session: GateSession) => readonly LinkHome[];
   /** A lar:session message a caller sent. */
   readonly onSession?: (link: GateLink, message: LarSessionMsg) => void;
   /** The other end of `link` proved `peer`. */
@@ -77,7 +77,7 @@ export function gateSyncServer(opts: GateSyncServerOptions): GateSyncServer {
     }
     if (closed || channel.state !== "open") { channel.close(); return; }
     const link: GateLink = linkOverGate(channel, "answerer", {
-      homes: opts.homes,
+      homes: () => opts.homes(session),
       stood: (peer) => { opts.stood?.(link, peer); },
       onSession: (message) => { try { opts.onSession?.(link, message); } catch { /* a listener never decides the channel */ } },
       fault: (where, error) => { (opts.fault ?? ((at, cause) => { console.warn(`[gate-sync-server] ${at}: ${String(cause)}`); }))(where, error); },

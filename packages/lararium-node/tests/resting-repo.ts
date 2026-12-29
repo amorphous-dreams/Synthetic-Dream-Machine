@@ -73,7 +73,7 @@ export async function actAtRest<T>(storageDir: string, act: (repo: Repo) => Prom
       const seed = await loadFaceAtom(face);
       if (!anchors || !seed) throw new Error(`actAtRest: face ${face} holds no anchors or atom record`);
       await homesOf(repo).light(faceAtomKeyFromSeed(seed, anchors.personaGroupId).key, seed, anchors.personaGroupId);
-      await standHomesAbroad(repo, larSealHome(), anchors.personaGroupId, (nexus, error) => { throw new Error(`actAtRest: the home at ${nexus} does not stand`, { cause: error }); });
+      await standHomesAbroad(repo, larSealHome(), anchors.personaGroupId, (nexus, error) => { throw new Error(`actAtRest: the home at ${nexus} does not stand`, { cause: error }); }, () => {});
     }
     return act(repo);
   });

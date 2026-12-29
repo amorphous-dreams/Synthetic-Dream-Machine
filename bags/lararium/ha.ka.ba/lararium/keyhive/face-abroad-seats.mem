@@ -1,0 +1,32 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+role          = "how one face's devices take, give and lose their seats at another person's Nexus"
+source-file   = "packages/lararium-keyhive/src/face-abroad-seats.ts"
+source-sha256 = "sha256:666137fe52463f27eed5bcd52dcd6defe25ef88e39bc501d7fd7d9b33fdedf9f"
+title         = "lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/keyhive/face-abroad-seats"
+```
+
+<<~ ahu slot=`#/contract`>>
+
+''A device says its card and waits.'' Its home at the Nexus opens, says that card in the face's record (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/face-abroad`>>) and stands once it sits in a circle there. It founds a circle only where its person accepts.
+
+''Any device that sits there seats the next.'' It asks the face's first circle who still counts as a device, and leaves the new seat's news in the record. A device whose seat ended at home gets none here.
+
+''Two circles meet.'' Keyhive draws a circle's name by chance, so two devices that accept while apart cannot compute one name. Once the record crosses, each seats the other: both sit in both, and from its next start each stands on the first by name.
+
+''The card ends a seat here as at home,'' the seat of the device that founded the circle too. Whoever the lost device seated stays. The record's last word lands whole, so a run cut before it finishes on the next.
+
+Proof: `packages/lararium-node/tests/nexus-home.test.ts`, `packages/lararium-node/tests/edge-devices.test.ts`, `tests/e2e/a-joiner-keeps-its-seat-on-every-device.test.ts`.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;f_Ic0nJQwYQmr7tymRFFsBosT245LGGVejZBtpou69k`>>
+
+<<^ code=`&#x0004;` to=`?`>>

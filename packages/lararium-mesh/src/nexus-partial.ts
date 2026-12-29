@@ -80,8 +80,9 @@ export type NexusPartialSubject =
 /** The act itself, by family; each keeps its own image. */
 export type NexusPartialAct =
   /** An admit may carry the OPENING of its carriage commitment beside it: the partial crosses between the founders'
-   *  vaults by hand, so whichever vault lands the act can hand the subject its bundle. The board never holds it. */
-  | { readonly family: "admit" | "revoke"; readonly entry: CarriageEntry; readonly opening?: AdmitOpening }
+   *  vaults by hand, so whichever vault lands the act can hand the subject its bundle. The board never holds it. The CARD of the subject's home rides the same way: the vault whose gate
+   *  the opening names seats it on the register. */
+  | { readonly family: "admit" | "revoke"; readonly entry: CarriageEntry; readonly opening?: AdmitOpening; readonly card?: string }
   /** A carry crosses with the place's floor pin claim and the KEL entries that fold to its head. */
   | { readonly family: "carry"; readonly entry: CarriageEntry; readonly claim: PlaceFloorPinStatement; readonly kel: readonly PlaceKelEvent[] }
   | { readonly family: "kapae"; readonly entry: KapaeAntigenEntry }
@@ -220,14 +221,14 @@ export function readNexusActPartial(parsed: unknown): NexusActPartial | null {
   if (!s || !a) return null;
   const family = a["family"];
   if (family === "admit" || family === "revoke" || family === "kapae") {
-    const opened = family === "admit" && "opening" in a;
-    if (!exactKeys(a, opened ? ["family", "entry", "opening"] : ["family", "entry"]) || !exactKeys(s, ["kind", "nym"]) || s["kind"] !== "nym") return null;
+    const opened = family === "admit" && "opening" in a, carded = opened && "card" in a;
+    if (!exactKeys(a, ["family", "entry", ...(opened ? ["opening"] : []), ...(carded ? ["card"] : [])]) || carded && typeof a["card"] !== "string" || !exactKeys(s, ["kind", "nym"]) || s["kind"] !== "nym") return null;
     const entry = family === "kapae" ? readAntigen(a["entry"]) : readCarriage(a["entry"], family);
     if (!entry || s["nym"] !== entry.nym) return null;
     // An opening reads only beside the commitment it opens.
     const opening = opened ? readAdmitOpening(a["opening"]) : null;
     if (opened && (opening === null || !("carriageCommit" in entry) || admitCarriageCommit(opening) !== entry.carriageCommit)) return null;
-    const act = (opening ? { family, entry, opening } : { family, entry }) as NexusPartialAct;
+    const act = (opening ? { family, entry, opening, ...(carded ? { card: a["card"] } : {}) } : { family, entry }) as NexusPartialAct;
     return { kind: NEXUS_PARTIAL_KIND, aid: p["aid"], subject: { kind: "nym", nym: entry.nym }, act };
   }
   if (family === "carry") {

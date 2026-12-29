@@ -4,12 +4,14 @@
  * THE CARD ENDS A SEAT, and no device does (kapae#/keys). The person's own process grows two keys off the card; they reach this
  * act behind a one-use ticket (`wardCardCredential`) and zero-fill as it settles. The card's words never leave that process.
  *
- * FOUR STEPS, IN ONE ORDER, SO A RUN CUT ANYWHERE FINISHES ON THE NEXT:
+ * FIVE STEPS, IN ONE ORDER, SO A RUN CUT ANYWHERE FINISHES ON THE NEXT:
  *   1. the lost device stands aside on the fleet's board, so nobody hands it another word;
  *   2. the circle key wakes, ends the seat and closes, all in memory;
  *   3. the closed key rests in the face's own record, where every device and the next backup find it;
  *   4. this device's hive hears the end, then tells every linked device; one that slept hears it at its next link.
- * The seat, read off this device's hive, tells a finished act from a stopped one, so step 4 lands last.
+ *   5. at each other Nexus the face went to, the same card ends the seat of the lost device's home there (`face-abroad-seats`), and
+ *      the face's record forgets that home as the act's last word.
+ * The seat, read off this device's hive, tells a finished step 4 from a stopped one; a home the record still names tells of step 5.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/keys
  */
@@ -20,11 +22,14 @@ import { base64ToBytes, bytesToBase64 } from "@lararium/mesh/keeper-wire";
 import { landOn } from "@lararium/mesh/land-on";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { endSeat } from "@lararium/keyhive";
+import { CircleAbroadShut, endSeatAbroad, standSeatAbroad } from "@lararium/keyhive/face-abroad-seats";
+import { NexusSeatWaits } from "@lararium/keyhive/nexus-home";
 import { homesOf } from "@lararium/keyhive/repo-homes";
 import { resolveFace } from "../face-selector.js";
 import { loadIdentityAnchors } from "../identity-anchors.js";
 import { loadFaceAtomOfGroup } from "../face-atom-store.js";
 import { closedCirclesOf, faceDevicesRecord, keepClosedCircle } from "../face-devices-record.js";
+import { faceWays } from "../nexus-seats.js";
 import { spendWardCard, wardCardOf, type WardCredential } from "../ward-credential.js";
 import { runEdgeKapae } from "./edge-kapae-cmd.js";
 import { runEdgeSeatFacts, type WornFleet } from "./edge-seats.js";
@@ -58,7 +63,7 @@ async function standing(at: At) {
     const name = names.get(key);
     return { key, ...(name !== undefined ? { name } : {}), here: key === here, aside: aside.has(deviceEdgeId(fleetRoot, key)), seated: seats.has(key) };
   };
-  return { face, anchors, group, home, record, names, seats, device };
+  return { face, anchors, group, here, home, record, names, seats, device };
 }
 type Standing = Awaited<ReturnType<typeof standing>>;
 
@@ -106,25 +111,36 @@ export async function runEndDeviceSeat(at: At & { readonly device: string; reado
   try {
     const s = await standing(at), lost = named(s, at.device), stays = [...s.seats].filter((key) => key !== lost.key);
     if (lost.here) throw new EdgeDeviceError("that names the device you type on. Run this on a device you still hold.");
-    if (!lost.seated) return { device: lost, did: "already-ended", stays: stays.map(s.device) };
+    const ways = await faceWays(at.repo, s.group, s.here), abroad = [...ways.all()].flatMap(([nexus, { devices }]) => devices.has(lost.key) ? [ways.at(nexus)] : []);
+    if (!lost.seated && abroad.length === 0) return { device: lost, did: "already-ended", stays: stays.map(s.device) };
     const card = wardCardOf(at.ward);
     if (!card) throw new EdgeDeviceError("only the face's recovery card ends a seat, and none came with this ask; nothing changed.");
-    if (!lost.aside) await runEdgeKapae({ repo: at.repo, sealHome: at.sealHome, handleIndex: s.face, device: lost.key, raised: true, ward: at.ward! });
-    const files = await closedCirclesOf(at.repo, s.group, s.anchors.circle);
-    if (files.length === 0) throw new EdgeDeviceError("this device holds no copy of the face's circle key, so the card has nothing to wake here. Run this on another device of the face.");
-    const missed = await s.home.hive.eventsFor(files[0]!.key);
-    let ended: Awaited<ReturnType<typeof endSeat>> | null = null, fault: unknown;
-    for (const file of files) {
-      try { ended = await endSeat(card.circleSeed, { key: file.key, archive: base64ToBytes(file.archive), missed }, s.group, lost.key, stays); break; }
-      catch (error) { fault = error; }
+    if (lost.seated) await endSeatAtHome(at, s, lost, stays, card.circleSeed);
+    for (const ports of abroad) {
+      const home = await standSeatAbroad(ports).catch((error: unknown) => { if (error instanceof NexusSeatWaits) return null; throw error; });
+      try { await endSeatAbroad(ports, card.circleSeed, home, lost.key); }
+      catch (error) { if (error instanceof CircleAbroadShut) throw new EdgeDeviceError(`the lost device lost its seat at home, and still sits at ${ports.nexus}: ${error.message}`); throw error; }
     }
-    if (ended === null) throw new EdgeDeviceError(`the card did not open this face's circle key, so the seat still stands: ${fault instanceof Error ? fault.message : String(fault)}`);
-    if (ended.how === "no-authority") throw new EdgeDeviceError("this card does not rule that seat; it still stands, set aside.");
-    await keepClosedCircle(at.repo, s.group, { key: ended.closed.key, archive: bytesToBase64(ended.closed.archive) });
-    // EVERY STAYING DEVICE'S EVENTS REST HERE, this device's own among them: its hive hands each one on as that device links.
-    await s.home.hive.hear([...ended.events.values()].flat());
-    if ([...(await s.home.hive.seats(s.group)).keys()].map(bare).includes(lost.key)) throw new EdgeDeviceError("the end did not land on this device; the lost one stands set aside. Run the same command again.");
-    await s.home.backend.news();
     return { device: { ...lost, aside: true, seated: false }, did: "ended", stays: stays.map(s.device) };
   } finally { spendWardCard(at.ward); }
+}
+
+/** Steps 1 to 4: the lost device's seat in the face's first circle. */
+async function endSeatAtHome(at: At & { readonly sealHome: string; readonly ward?: WardCredential }, s: Standing, lost: FaceDevice, stays: readonly string[], circleSeed: Uint8Array): Promise<void> {
+  if (!lost.aside) await runEdgeKapae({ repo: at.repo, sealHome: at.sealHome, handleIndex: s.face, device: lost.key, raised: true, ward: at.ward! });
+  const files = await closedCirclesOf(at.repo, s.group, s.anchors.circle);
+  if (files.length === 0) throw new EdgeDeviceError("this device holds no copy of the face's circle key, so the card has nothing to wake here. Run this on another device of the face.");
+  const missed = await s.home.hive.eventsFor(files[0]!.key);
+  let ended: Awaited<ReturnType<typeof endSeat>> | null = null, fault: unknown;
+  for (const file of files) {
+    try { ended = await endSeat(circleSeed, { key: file.key, archive: base64ToBytes(file.archive), missed }, s.group, lost.key, stays); break; }
+    catch (error) { fault = error; }
+  }
+  if (ended === null) throw new EdgeDeviceError(`the card did not open this face's circle key, so the seat still stands: ${fault instanceof Error ? fault.message : String(fault)}`);
+  if (ended.how === "no-authority") throw new EdgeDeviceError("this card does not rule that seat; it still stands, set aside.");
+  await keepClosedCircle(at.repo, s.group, { key: ended.closed.key, archive: bytesToBase64(ended.closed.archive) });
+  // EVERY STAYING DEVICE'S EVENTS REST HERE, this device's own among them: its hive hands each one on as that device links.
+  await s.home.hive.hear([...ended.events.values()].flat());
+  if ([...(await s.home.hive.seats(s.group)).keys()].map(bare).includes(lost.key)) throw new EdgeDeviceError("the end did not land on this device; the lost one stands set aside. Run the same command again.");
+  await s.home.backend.news();
 }

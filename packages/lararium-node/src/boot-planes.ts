@@ -11,24 +11,14 @@ import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "@lararium/mesh/
 import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { homesOf } from "@lararium/keyhive/repo-homes";
 import { bootFacePlanes } from "./boot-face-planes.js";
-import { CustodyLocked } from "./custody-holder.js";
 import { standFaceOn } from "./face-keeper.js";
-import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
+import { loadAnchorsOfGroup } from "./identity-anchors.js";
 import { readBootTiddlers } from "./vessel-private.js";
 
-/** A face's edge board and its realm's register, off its own anchors; none while its custody rests locked or before its edge rests. A sibling's record that
- *  does not read never stops this face; where no record names the face, the one that did not read may be its own, so its fault stands. */
+/** A face's edge board and its realm's register, off its own anchors; none while its custody rests locked or before its edge rests. */
 async function edgeDocumentsOf(group: string): Promise<readonly string[]> {
-  let unread: { readonly fault: unknown } | null = null;
-  const lit = await listAnchoredPersonas().catch((fault: unknown): number[] => { if (fault instanceof CustodyLocked) return []; throw fault; });
-  for (const index of lit) {
-    try {
-      const anchors = await loadIdentityAnchors(index);
-      if (anchors?.personaGroupId === group) return anchors.deviceEdge ? [fleetEdgeBoardDocUrl(anchors.deviceEdge.personaRootDid), realmDocUrl(anchors.deviceEdge.hearthTrueName)] : [];
-    } catch (fault) { if (!(fault instanceof CustodyLocked)) unread ??= { fault }; }
-  }
-  if (unread) throw unread.fault;
-  return [];
+  const edge = (await loadAnchorsOfGroup(group))?.deviceEdge;
+  return edge ? [fleetEdgeBoardDocUrl(edge.personaRootDid), realmDocUrl(edge.hearthTrueName)] : [];
 }
 
 export const bootPlanes = (path: string) => async (group: string): Promise<readonly (string | null | undefined)[]> => {

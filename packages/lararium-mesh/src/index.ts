@@ -95,6 +95,7 @@ export * from "./vessel-face-tag.js";
 export * from "./promote.js";
 export * from "./promote-kapae.js";
 export * from "./promote-act.js";
+export * from "./face-abroad.js";
 export * from "./face-devices.js";
 export * from "./land-on.js";
 export * from "./plane-registration.js";

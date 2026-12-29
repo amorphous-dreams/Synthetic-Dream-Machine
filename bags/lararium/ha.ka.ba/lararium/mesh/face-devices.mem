@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/face-devices"
 
 ! What a face's devices tell each other about themselves
 
-Two things rest in the face's own sealed record, the one that also names its selves. Every device of the face reads it, and nobody else does.
+Two things rest here, in the face's own sealed record, which also names its selves and says where the face went (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/face-abroad`>>). Every device of the face reads it, and nobody else does.
 
 # ''A name a person gave a device.'' It finds a key and decides nothing. Two devices never share one.
 # ''The circle key, closed.'' Each act of the card changes that file: a restore seats a device, the end of a seat turns the keys. The act writes the file here, so every device, the next joiner and the next backup carry it as it closed last.
@@ -26,6 +26,6 @@ Two things rest in the face's own sealed record, the one that also names its sel
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pU2QFx9JKd40ij-WCz_C6CJWoZV72ETNa7Q8DMWfjPQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EcZy522f2FWiCN5bieGYyqZpfuSj3AhGFYDzelmxlHs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
