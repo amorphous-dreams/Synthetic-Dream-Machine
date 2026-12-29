@@ -1,0 +1,13 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/far-questions
+tags: $:/tags/PageTemplate
+list-after: $:/core/ui/PageTemplate/alerts
+type: text/vnd.tiddlywiki
+caption: the questions of the wikis that stand beside
+role: Draws the question a wiki beside the page asks before it deletes or discards, once for each wiki, however many places that wiki draws in. The page's own questions draw from TiddlyWiki's root template
+
+<!-- TiddlyWiki parks a question as a tiddler of the wiki that asks (lar:///ha.ka.ba/lares/docs/pono/dreamdom#/the-question), and its
+     answer must come from that same wiki. The root template draws the page's own alone, so each wiki in `$:/temp/lares/wikis`
+     draws its questions here, inside its own scope. The dialog stays the core's; `far-questions-style` sets the asking wiki's name before
+     the words, so a person with two wikis open knows which one asks. -->
+\whitespace trim
+<$list filter="[list[$:/temp/lares/wikis]]" variable="wiki"><$lar-wiki address={{{ [<wiki>addprefix[lar://]addsuffix[/]] }}}><$list filter="[all[tiddlers]tag[$:/tags/Confirmation]!is[draft]]"><div class="lar-far-question" style={{{ [<wiki>addprefix[--lar-asks:"]addsuffix["]] }}}><$transclude $tiddler="$:/core/ui/ConfirmTemplate" $mode="inline"/></div></$list></$lar-wiki></$list>

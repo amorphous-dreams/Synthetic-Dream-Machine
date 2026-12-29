@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/far-questions-style
+tags: $:/tags/Stylesheet
+type: text/css
+caption: a question names the wiki that asks
+
+.lar-far-question .tc-confirm-message::before { content: "In " var(--lar-asks) ": "; font-weight: bold; }
