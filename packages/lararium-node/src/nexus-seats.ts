@@ -222,15 +222,19 @@ export interface BookReaders {
   /** Admitted, and still without a seat: `card` where nobody here ever saw the member's card, `seat` where the maker's hearth has yet to seat it. */
   readonly waits: readonly { readonly name: string; readonly for: "card" | "seat" }[];
 }
-/** Read who opens a book now and who still waits, off the locks as this home's own hive reads them. The keys this vessel holds itself stay out. */
-export async function bookReaders(repo: Repo, home: KeeperHome, nexus: string, docUrl: string, admittedKeys: readonly string[]): Promise<BookReaders> {
-  const own = new Set((await heldNexusLeaves(nexus)).map(({ verifyingKey }) => verifyingKey.toLowerCase())), members = await membersOf(repo, nexus), seats = await bookSeats(home, docUrl);
+/** Sort the admitted keys by the seats their circles hold on a book. `own` names the keys and the circle that stay out: this vessel's. */
+export function readersFrom(admittedKeys: readonly string[], members: ReadonlyMap<string, readonly string[]>, seats: ReadonlyMap<string, "read" | "edit">, own: { readonly keys: ReadonlySet<string>; readonly circle: string }): BookReaders {
   const reads: { name: string; writes: boolean }[] = [], waits: { name: string; for: "card" | "seat" }[] = [];
   for (const name of [...admittedKeys].sort()) {
     const circles = members.get(name) ?? [], powers = circles.flatMap((circle) => seats.get(circle) ?? []);
-    if (own.has(name) || circles.includes(home.circle)) continue;
+    if (own.keys.has(name) || circles.includes(own.circle)) continue;
     if (powers.length > 0) reads.push({ name, writes: powers.includes("edit") });
     else waits.push({ name, for: circles.length === 0 ? "card" : "seat" });
   }
   return { reads, waits };
+}
+/** Read who opens a book now and who still waits, off the locks as this home's own hive reads them. */
+export async function bookReaders(repo: Repo, home: KeeperHome, nexus: string, docUrl: string, admittedKeys: readonly string[]): Promise<BookReaders> {
+  const keys = new Set((await heldNexusLeaves(nexus)).map(({ verifyingKey }) => verifyingKey.toLowerCase()));
+  return readersFrom(admittedKeys, await membersOf(repo, nexus), await bookSeats(home, docUrl), { keys, circle: home.circle });
 }

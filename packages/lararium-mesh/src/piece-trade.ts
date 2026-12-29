@@ -177,6 +177,7 @@ export class PieceTrade {
   open(link: PieceLink): Promise<void> { return this.#take(link, false); }
   #take(link: PieceLink, again: boolean): Promise<void> {
     return this.#inTurn(link, async () => {
+      if (this.#fallen.has(link)) return;
       const news = link.rides ? null : await this.ports.greet?.(link.peer, again) ?? null, seat = seatOf(link);
       if (this.#fallen.has(link)) return;
       this.#links.set(seat, link);
@@ -210,6 +211,9 @@ export class PieceTrade {
     const older = [...standing ?? []].at(-1);
     if (older) void this.#take(older, true);
   }
+
+  /** This vessel leaves: every link counts as fallen, and nothing goes back to an older one. */
+  close(): void { for (const links of this.#standing.values()) for (const link of links) this.#fallen.add(link); this.#standing.clear(); this.#links.clear(); }
 
   /** A message came over `link`. One peer's messages take their turns; a message off a fallen link falls. */
   hear(link: PieceLink, message: Uint8Array): Promise<void> {

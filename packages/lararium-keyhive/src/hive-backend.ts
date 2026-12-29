@@ -371,6 +371,7 @@ export class HiveBackend implements DocumentBackend {
     for (const [store, turn] of [...this.#turns]) await turn.catch((error: unknown) => { this.ports.fault(store, error); });
     for (const standing of this.#shelves.values()) for (const session of [...(await standing).sessions]) session.end();
     this.#shelves.clear();
+    this.trade.close();
   }
 
   #standing(operation: "create" | "open" | "store" | "flush" | "delete"): void { if (this.#closed) throw new BackendError(operation, "closed", "the store stands closed"); }
