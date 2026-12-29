@@ -995,6 +995,11 @@ def test_act_runs_a_seat_act_with_no_new_tool_and_returns_a_plain_answer_unchang
     assert [verb for verb, _ in calls] == ["call", "ddate"]
     assert {k: calls[1][1][k] for k in ("day", "month", "year")} == {"day": 5, "month": 1, "year": 2024}
     assert "today" in calls[1][1] and "zz_shared_default" not in calls[1][1] and "zz-shared-default" not in calls[1][1]
+    # The same word, said by the caller this time, refuses by name before the handler runs.
+    calls.clear()
+    with pytest.raises(ValueError, match="param-unknown.*zz-shared-default"):
+        act(address=dates, args={"day": 5, "month": 1, "year": 2024, "zz_shared_default": "x"})
+    assert [verb for verb, _ in calls] == ["call"]
     calls.clear()
     act(address=render, args={"title": "T", "max_bytes": 9})
     assert calls[0][1]["params"] == {"title": "T", "max-bytes": 9}

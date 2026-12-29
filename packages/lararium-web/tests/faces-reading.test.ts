@@ -1,0 +1,94 @@
+/**
+ * faces-reading — what the page lays down about the faces this browser holds (`src/page/faces-reading.ts`), for the faces pane.
+ * The vessel's `vessel faces` answer feeds it, by short ordinal and with no id; a choice goes back as `vessel choose h<N>`.
+ */
+import { expect, test } from "vitest";
+import { FACES_PREFIX, FACES_READING, makeFacesReading } from "../src/page/faces-reading.js";
+import type { VesselBootEvent } from "../src/page/vessel-boot.js";
+
+const KEY = "0123456789ab", BOOK = `$:/lares/names/${KEY}`;
+type Fields = Record<string, unknown>;
+type Face = { h: number; mine: boolean; lit?: boolean; worn?: boolean; name?: string };
+
+function rig(faces: Face[]) {
+  const store = new Map<string, Fields>(), asked: string[][] = [];
+  const state = { faces };
+  const verb = async (argv: readonly string[]): Promise<unknown> => { asked.push([...argv]); return argv[1] === "faces" ? { faces: state.faces } : { op: "choose" }; };
+  const engine = {
+    Tiddler: class { fields: Fields; constructor(fields: Fields) { this.fields = fields; } },
+    wiki: {
+      addTiddler: (t: unknown) => { const f = (t as { fields: Fields }).fields; store.set(String(f["title"]), f); },
+      deleteTiddler: (title: string) => { store.delete(title); },
+      getTiddler: (title: string) => store.get(title),
+    },
+  };
+  const reading = makeFacesReading({ readFace: () => "https://porch.example" });
+  const stood = (trailKey: string | null = KEY): void => reading.hear({ kind: "stood", stood: { vessel: { verb }, trailKey } } as unknown as VesselBootEvent);
+  const status = (s: Fields): void => reading.hear({ kind: "status", status: s } as unknown as VesselBootEvent);
+  const face = (n: number): Fields | undefined => store.get(`${FACES_PREFIX}h${n}`);
+  const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+  return { store, state, asked, reading, engine, stood, status, face, settle, open: async () => { stood(); reading.seat(engine); await settle(); } };
+}
+
+test("each held face lands as one tiddler: its short form, whether this tab wears it, and how it stands", async () => {
+  const r = rig([{ h: 0, mine: true, lit: true, worn: true }, { h: 1, mine: false, lit: true, worn: false }, { h: 2, mine: false, lit: false, worn: false }]);
+  await r.open();
+  expect(r.face(0)).toMatchObject({ short: "face h0", ordinal: "0", here: "yes", stands: "lit", key: KEY });
+  expect(r.face(1)).toMatchObject({ here: "no", stands: "lit", key: "" });
+  expect(r.face(2)).toMatchObject({ here: "no", stands: "dark", key: "" });
+  expect(r.store.get(FACES_READING)).toMatchObject({ drawn: "here" });
+  expect(r.asked).toEqual([["vessel", "faces"]]);
+});
+
+test("a tab the vessel does not paint keeps no key; a session with nothing open to read leaves its siblings unsaid", async () => {
+  const beside = rig([{ h: 0, mine: true, lit: true, worn: false }, { h: 1, mine: false, lit: true, worn: true }]);
+  await beside.open();
+  expect(beside.face(0)).toMatchObject({ here: "yes", key: "" });
+  expect(beside.store.get(FACES_READING)).toMatchObject({ drawn: "elsewhere" });
+  const waiting = rig([{ h: 0, mine: true }, { h: 1, mine: false }]);
+  await waiting.open();
+  expect([waiting.face(0)?.["stands"], waiting.face(1)?.["stands"]]).toEqual(["unsaid", "unsaid"]);
+});
+
+test("the tab's own pet name writes into the reader's book once, under the worn face's key, and never over an entry", async () => {
+  const faces: Face[] = [{ h: 0, mine: true, lit: true, worn: true, name: "gecko" }];
+  const fresh = rig(faces);
+  await fresh.open();
+  expect(fresh.store.get(BOOK)).toMatchObject({ title: BOOK, text: "gecko" });
+  const kept = rig(faces);
+  kept.store.set(BOOK, { title: BOOK, text: "my own word" });
+  await kept.open();
+  expect(kept.store.get(BOOK)?.["text"]).toBe("my own word");
+  const beside = rig([{ h: 0, mine: true, lit: true, worn: false, name: "gecko" }]);
+  await beside.open();
+  expect(beside.store.get(BOOK)).toBeUndefined();
+});
+
+test("choosing a face asks the vessel by its ordinal, and the face the tab wears asks nothing", async () => {
+  const r = rig([{ h: 0, mine: true, lit: true, worn: true }, { h: 1, mine: false, lit: false, worn: false }]);
+  await r.open();
+  r.asked.length = 0;
+  await r.reading.choose(1);
+  await r.reading.choose(0);
+  await r.reading.choose(7);
+  expect(r.asked).toEqual([["vessel", "choose", "h1"]]);
+});
+
+test("a face the index drops leaves the pane, and a status that moves reads the faces afresh", async () => {
+  const r = rig([{ h: 0, mine: false, lit: true, worn: true }, { h: 1, mine: true, lit: true, worn: false }]);
+  await r.open();
+  r.state.faces = [{ h: 1, mine: true, lit: true, worn: true }];
+  r.status({ unworn: true });
+  await r.settle();
+  expect(r.face(0)).toBeUndefined();
+  expect(r.face(1)).toMatchObject({ key: KEY });
+});
+
+test("every held face carries its pet name in page temp state, and no sibling's name lands outside $:/temp/", async () => {
+  const r = rig([{ h: 0, mine: true, lit: true, worn: true, name: "gecko" }, { h: 1, mine: false, lit: false, worn: false, name: "moth" }, { h: 2, mine: false, lit: false, worn: false, name: "heron" }]);
+  await r.open();
+  expect([0, 1, 2].map((n) => r.face(n)?.["name"])).toEqual(["gecko", "moth", "heron"]);
+  const travels = [...r.store].filter(([title]) => !title.startsWith("$:/temp/"));
+  expect(travels.map(([title]) => title), "the tab's own entry in its own book alone").toEqual([BOOK]);
+  expect(JSON.stringify(travels), "no sibling's name and no joining of faces").not.toMatch(/moth|heron|face h|h1|h2/);
+});

@@ -206,4 +206,65 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     expect(await r.holds(canonBag)).toEqual(["lar:///ha.ka.ba/bags/probe", "lar:///ha.ka.ba/bags/probe#/$postamble"]);
     expect(await r.holds(workingBag)).toEqual(["lar:///ha.ka.ba/probe/docs/one", "lar:///ha.ka.ba/other/two"]);
   });
+
+  describe.each(["MOVE", "COPY", "ADD"] as const)("%s of a page whose canon moved since the copy began", (verb) => {
+    const X = "lar:///ha.ka.ba/probe/soup", page = (text: string) => ({ tiddler: { title: X, text } }) as never;
+    /** Canon says `began`, a hand saves `mine` over it, and canon then says `theirs`. */
+    const promoted = async (began: string, mine: string, theirs: string, between?: (r: Awaited<ReturnType<typeof rig>>) => Promise<unknown>) => {
+      const r = await rig([]), canon = r.stores.get(canonBag)!, working = r.stores.get(workingBag)!;
+      await canon.put(page(began), hand); await r.composite.put(page(mine), hand); await canon.put(page(theirs), hand);
+      await between?.(r);
+      const answer = await r.run({ title: X }, verb) as { drafts?: { title: string; draft: string; fields: string }[] };
+      const draft = answer.drafts?.[0] && (await working.get(answer.drafts[0].draft))?.tiddler;
+      return { canon: (await canon.get(X))?.tiddler["text"], answer, draft, working };
+    };
+    test("other lines weave after a second edit of the copy, and no draft stands", async () => {
+      const seen = await promoted("one\ntwo\nthree", "one mine\ntwo\nthree", "one\ntwo\nthree theirs", (r) => r.composite.put(page("one mine again\ntwo\nthree"), hand));
+      expect([seen.canon, seen.answer.drafts]).toEqual(["one mine again\ntwo\nthree theirs", undefined]);
+    });
+    test("one line both changed keeps canon's words, and the copy's stand in a draft the answer names", async () => {
+      const seen = await promoted("one\ntwo", "one mine\ntwo", "one theirs\ntwo");
+      expect([seen.canon, seen.draft?.["text"], seen.draft?.["draft.of"], seen.answer.drafts?.[0]?.fields]).toEqual(["one theirs\ntwo", "one mine\ntwo", X, "text"]);
+    });
+    test("canon that never moved takes the copy whole", async () => {
+      const seen = await promoted("one\ntwo", "one mine\ntwo", "one\ntwo");
+      expect([seen.canon, seen.answer.drafts]).toEqual(["one mine\ntwo", undefined]);
+    });
+    test("a beginning no document here holds, as after a founding, gives a draft and never a doubled page", async () => {
+      const seen = await promoted("one\ntwo\nthree", "one mine\ntwo\nthree", "one\ntwo\nthree theirs", async (r) => {
+        const store = r.stores.get(workingBag)!, copy = (await store.get(X))!;
+        await store.remove(X, hand);
+        await store.put({ ...copy, meta: { ...copy.meta, overrideHeads: "ab".repeat(32) } } as never, hand);
+      });
+      expect([seen.canon, seen.draft?.["text"]]).toEqual(["one\ntwo\nthree theirs", "one mine\ntwo\nthree"]);
+    });
+    test("a draft that cannot be written stops the act: canon and the copy both stand as they were", async () => {
+      let r!: Awaited<ReturnType<typeof rig>>;
+      await expect(promoted("one\ntwo", "one mine\ntwo", "one theirs\ntwo", async (rigged) => {
+        r = rigged; const store = r.stores.get(workingBag)!; store.put = async () => { throw new Error("disk full"); };
+      })).rejects.toThrow("disk full");
+      expect([(await r.stores.get(canonBag)!.get(X))?.tiddler["text"], (await r.stores.get(workingBag)!.get(X))?.tiddler["text"]]).toEqual(["one theirs\ntwo", "one mine\ntwo"]);
+    });
+  });
+
+  test.each(["MOVE", "COPY", "ADD"] as const)("%s from a layer that names no beginning lands as asked, and the words it covers stand in a draft", async (verb) => {
+    const X = "lar:///ha.ka.ba/probe/soup", from = "lar:///ha.ka.ba/bags/pantry", r = await rig([], from), canon = r.stores.get(canonBag)!;
+    await canon.put({ tiddler: { title: X, text: "standing words", tags: ["a b", "c"], caption: "kept" } } as never, hand);
+    await r.stores.get(from)!.put({ tiddler: { title: X, tags: ["a b", "c"], text: "copied words" } } as never, hand);
+    const answer = await r.run({ title: X }, verb) as { drafts?: { draft: string; fields: string }[] };
+    expect((await canon.get(X))?.tiddler["text"]).toBe("copied words");
+    expect(answer.drafts![0]!.fields.split(" ").sort()).toEqual(["caption", "text"]);
+    expect((await canon.get(answer.drafts![0]!.draft))?.tiddler).toMatchObject({ "draft.of": X, text: "standing words", caption: "kept" });
+    if (verb !== "MOVE") expect((await r.run({ title: X }, verb) as { drafts?: unknown }).drafts, "the same words again").toBeUndefined();
+  });
+
+  test("a promoted delete keeps canon's newer words beneath its mark, and the answer names the page", async () => {
+    const X = "lar:///ha.ka.ba/probe/soup", r = await rig([]), canon = r.stores.get(canonBag)!;
+    await canon.put({ tiddler: { title: X, text: "one" } } as never, hand);
+    await r.stores.get(workingBag)!.tombstone(X, hand);
+    await canon.put({ tiddler: { title: X, text: "one, and newer words" } } as never, hand);
+    expect(await r.run({ title: X })).toMatchObject({ carried: "tombstone", beneath: [X] });
+    const held = await canon.get(X);
+    expect([held?.meta?.deleted, held?.tiddler["text"]]).toEqual([true, "one, and newer words"]);
+  });
 });

@@ -64,7 +64,7 @@ export function startup(): void {
       const at = String(child["title"] ?? ""), left = renamed ? from + at.slice(root.length) : "";
       const stands = wiki.getTiddler(at)?.fields ?? (renamed ? wiki.getTiddler(left)?.fields : undefined);
       const moves = stands !== undefined && stands["title"] !== at;
-      if (stands !== undefined && !moves && stands["text"] === child["text"]) continue;
+      // Every section the typed text holds is written, and names its own beginning on the way out: the merge weighs what moved.
       wiki.addTiddler(new $tw.Tiddler(stands ?? child, { title: at, text: child["text"] }, moves && typeof stands["uri-path"] === "string" && at.startsWith("lar:///") ? { "uri-path": at.slice("lar:///".length) } : {}));
       if (moves) wiki.deleteTiddler(left);
     }

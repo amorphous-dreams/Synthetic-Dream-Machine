@@ -280,6 +280,8 @@ export interface WholeAct {
   /** One title a person moved on a page of this island: it leaves as this wiki's own save does, at what this wiki holds (`_baseFor`). */
   readonly own?: true | undefined;
 }
+/** The value a title held when its hand left or stood aside; null where the hand took the title away. */
+interface SettledHand { readonly value: unknown }
 interface Whole extends WholeAct {
   readonly titles: readonly string[];
   readonly kept: ReadonlyMap<string, Readonly<Record<string, string>>>;
@@ -287,6 +289,8 @@ interface Whole extends WholeAct {
   readonly stood: ReadonlyMap<string, unknown>;
   /** The titles whose own hand still waited on its save before the act: a refusal gives that hand back its place. */
   readonly owed: ReadonlySet<string>;
+  /** The titles whose refused words went to a draft before the act: their alert outlives it. */
+  readonly aside: ReadonlySet<string>;
   refused?: { readonly error: unknown };
   /** True once a layer took the act's change. */
   landed?: boolean;
@@ -447,7 +451,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         landOne: (change) => this._landOne(change),
         prepare: async (change) => {
           const prepared = await this._prepareLanding(change);
-          return () => this._applyLanding(change, prepared, false) === "landed";
+          return () => this._applyLanding(change, prepared) === "landed";
         },
       },
       yieldHost,
@@ -845,9 +849,10 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
 
   /**
    * `landed` when the change landed (or had nothing to land); `hand` when a hand stands and must leave first; `stale` when an
-   * own write moved `sent` since the prepare. Either of the last two writes nothing and takes `_landOne`.
+   * own write moved `sent` since the prepare. Either of the last two writes nothing and takes `_landOne`. `settled` names the one
+   * value whose hand already left or stood aside: the change lands over that value alone, and words typed since stand as a hand.
    */
-  private _applyLanding(change: LarTiddlerChange, prepared: PreparedLanding, handSettled: boolean, cutSettled = false): LandingVerdict {
+  private _applyLanding(change: LarTiddlerChange, prepared: PreparedLanding, settled?: SettledHand, cutSettled = false): LandingVerdict {
     const title = change.title;
     const wiki = this.tw5.$tw.wiki;
     const envelopeHeads = change.heads;
@@ -867,6 +872,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const standing = wiki.getTiddler(title) ?? null;
     if (this.landing?.isStopped()) return "landed";
     // A REMOVAL WAITING BEHIND ITS TICK'S SAVES owns the view of its title: a queued wave of the title's earlier write never lands it back.
+    const handSettled = settled !== undefined && same(standing, settled.value);
     if (!handSettled && standing === null && this.drain.parked(title)) return "landed";
     if (!handSettled && this.unsentHand(title)) return "hand";
     // AN OWN WRITE MOVED SINCE THE PREPARE: the composition the prepare read misses it, so the wave never lands a stale answer over it.
@@ -892,20 +898,20 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   /** The single-change road: prepare and apply back to back, and where a hand stands, the hand leaves through the drain first. */
-  private async _landOne(change: LarTiddlerChange, handSettled = false, heard = false, cutSettled = false): Promise<void> {
+  private async _landOne(change: LarTiddlerChange, settled?: SettledHand, heard = false, cutSettled = false): Promise<void> {
     const title = change.title;
     const wiki = this.tw5.$tw.wiki;
     const prepared = await this._prepareLanding(change);
-    const verdict = this.crested(() => this._applyLanding(change, prepared, handSettled, cutSettled));
+    const verdict = this.crested(() => this._applyLanding(change, prepared, settled, cutSettled));
     if (verdict === "landed") return;
     // The composition moved during the prepare: prepare once afresh, and land that newer cut whatever moves after it (a hot source
     // never holds the title in an endless chase; its own later wave follows).
-    if (verdict === "moved") return this._landOne(change, handSettled, heard, true);
+    if (verdict === "moved") return this._landOne(change, settled, heard, true);
     // An own write moved during the prepare: resolve afresh (the next prepare reads the moved `sent`).
-    if (verdict === "stale") return this._landOne(change, handSettled, heard);
+    if (verdict === "stale") return this._landOne(change, settled, heard);
     // A hand the drain does not owe yet waits on the wiki's own change dispatch, which tells the bridge first: a save's act then
     // owns its draft's removal, and the wave decides again against what the bridge heard.
-    if (!heard && !this.drain.owes(title)) { await this.awaitWikiDispatch(); return this._landOne(change, handSettled, true); }
+    if (!heard && !this.drain.owes(title)) { await this.awaitWikiDispatch(); return this._landOne(change, settled, true); }
     // The hand leaves through the drain ahead of the wave, never around the write in flight: the wave lands only once the hand's
     // own write answers, and a newer hand marked meanwhile goes first again.
     for (let pass = 0; pass < 8; pass++) {
@@ -915,15 +921,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       // parallel draft of the title before the store's change lands over the page, so the person's words live on as a draft.
       if (outcome.kind === "failed") {
         if (!this.drain.owes(title)) throw outcome.error;
-        const standing = wiki.getTiddler(title) ?? null;
-        const source = change.bag ?? this.handBase.get(title)?.bag ?? this.ledger.landedOf(title)?.bag;
-        if (standing !== null && source !== undefined && !same(standing, this._knownOf(title))) {
-          await this._surfaceHand(title, extractFields(this.tw5, standing), source);
-        }
-        // THE REFUSAL OUTLIVES THE PAINT: the alert the refusal raised marks that the store's change landed over the hand, so the
-        // hand's next flush, reading the page equal to what landed, never clears it. The mark rides the alert, in the wiki.
-        this._markUnsavedLandedOver(title);
-        return this._landOne(change, true);
+        return this._landOne(change, { value: await this._standsAside(title, change.bag) });
       }
       const wrote = this.lastFlushWrote.get(title) === true;
       const latest = wiki.getTiddler(title) ?? null;
@@ -934,8 +932,25 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         if (unsent) continue;
         return;
       }
-      return this._landOne(change, true);
+      // A newer hand marked while the flush had nothing to write goes first too.
+      return this._landOne(change, this.drain.owes(title) && !this.drain.parked(title) ? undefined : { value: latest });
     }
+  }
+
+  /**
+   * A HAND THE STORE REFUSED STANDS ASIDE for what lands over it, a wave or an act: its words stand as a draft of the page.
+   * THE REFUSAL OUTLIVES THE PAINT: the alert the refusal raised marks that other words landed over the hand, so the hand's next flush,
+   * reading the page equal to what landed, never clears it. The mark rides the alert, in the wiki. Answers the value it set aside: words
+   * typed while the draft was being written are a newer hand.
+   */
+  private async _standsAside(title: string, bag?: string): Promise<unknown> {
+    const standing = this.tw5.$tw.wiki.getTiddler(title) ?? null;
+    const source = bag ?? this.handBase.get(title)?.bag ?? this.ledger.landedOf(title)?.bag;
+    if (standing !== null && source !== undefined && !same(standing, this._knownOf(title))) {
+      await this._surfaceHand(title, extractFields(this.tw5, standing), source);
+    }
+    this._markUnsavedLandedOver(title);
+    return standing;
   }
 
   /**
@@ -1753,8 +1768,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    */
   async landWhole(act: WholeAct): Promise<void> {
     const wiki = this.tw5.$tw.wiki;
-    const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves];
-    const whole: Whole = { ...act, titles, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
+    const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves], aside = new Set<string>();
+    // WORDS THAT WAIT GO FIRST, as they do ahead of a wave: saved where the store takes them, kept as a draft where it refuses.
+    for (const title of act.own ? [] : titles.filter((title) => this.unsentHand(title))) {
+      await this.awaitWikiDispatch();
+      if (!this.drain.owes(title) || (await this._drainTitle(title)).kind !== "failed") continue;
+      await this._standsAside(title, act.bag);
+      aside.add(title);
+    }
+    const whole: Whole = { ...act, titles, aside, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
     if (titles.length === 0) return this._flushWhole(whole);
     for (const title of titles) {
       this.wholes.set(title, whole);
@@ -1845,7 +1867,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       this.lastWriteBag.set(title, bag);
       this._took(title, bag, state, acknowledged);
       this.failedAtTeardown.delete(title);
-      this._clearUnsaved(title);
+      if (!whole.aside.has(title)) this._clearUnsaved(title);
       if (state === null) this.began.delete(title);
       if (collecting) this._stamp({ kind: state === null ? "delete" : "save", title, face: this._receiptFace(title), before: before.get(title) ?? null, after: after.get(title) ?? null, bag, act: whole.act });
     }

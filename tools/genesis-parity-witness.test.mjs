@@ -204,16 +204,12 @@ await test("FLOOR RED: the manifest's ledger CID differs from its index entry", 
   });
 });
 
-await test("a short floor with its doors' pages reads green; one that lost a door, or kept a page beside them, reads red", async () => {
-  await withTree(floorPlant({ omitEnvelope: ["ledger", "sdm"] }), (run, out) => assert.equal(run.status, 0, out));
-  await withTree(floorPlant({ omitEnvelope: ["ledger", "lararium", "sdm"] }), (run, out) => { assert.equal(run.status, 1, out); assert.match(out, /holds no envelope .* lar:\/\/\/t\/lararium/); });
-  await withTree(floorPlant({ omitEnvelope: ["ledger"] }), (run, out) => { assert.equal(run.status, 1, out); assert.match(out, /holds no envelope .* lar:\/\/\/t\/ledger/); });
-});
-
-await test("FLOOR RED: an envelope an index names stands absent from genesis/cas", async () => {
-  await withTree(floorPlant({ omitEnvelope: "sdm" }), (run, out) => {
+await test("a short floor reads green while every door stands, with or without a page beside them; one that lost a door reads red by name", async () => {
+  for (const omitEnvelope of [["ledger", "sdm"], ["ledger"]]) await withTree(floorPlant({ omitEnvelope }), (run, out) => assert.equal(run.status, 0, out));
+  await withTree(floorPlant({ omitEnvelope: ["ledger", "lararium", "sdm"] }), (run, out) => {
     assert.equal(run.status, 1, out);
-    assert.match(out, /FLOOR\s+genesis\/cas holds no envelope [0-9a-f]{64} that floor-sdm\.index names for lar:\/\/\/t\/sdm/);
+    assert.match(out, /FLOOR\s+genesis\/cas holds no envelope [0-9a-f]{64} that floor-lararium\.index names for lar:\/\/\/t\/lararium/);
+    assert.doesNotMatch(out, /names for lar:\/\/\/t\/sdm/);
   });
 });
 

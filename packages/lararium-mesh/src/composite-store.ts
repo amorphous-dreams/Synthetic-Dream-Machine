@@ -378,29 +378,30 @@ export class CompositeStore implements LarTiddlerStore {
    * wait with it. The base serves as an instrument, never a gate: a copy that names none simply raises no fresher warning.
    */
   private _withOverrideBasesNow(store: LarTiddlerStore, puts: readonly LarTiddlerRecord[]): readonly LarTiddlerRecord[] {
-    type Now = { readNow?: (title: string) => { record: LarTiddlerRecord | null } };
+    type Read = { record: LarTiddlerRecord | null; heads?: readonly string[] };
+    type Now = { readNow?: (title: string) => Read };
     const at = this.layers.findIndex((l) => l.store === store);
     if (at < 0) return puts;
     const stores = this.layers.slice(0, at + 1).map((l) => l.store as unknown as Now);
     /** A layer's record now; undefined where the layer reads nothing synchronously (the base stays unknown). */
-    const read = (i: number, title: string): LarTiddlerRecord | null | undefined => {
+    const read = (i: number, title: string): Read | undefined => {
       const reader = stores[i]!.readNow;
       if (typeof reader !== "function") return undefined;
-      try { return reader.call(stores[i], title).record; } catch { return undefined; }
+      try { return reader.call(stores[i], title); } catch { return undefined; }
     };
     return puts.map((record) => {
       if (record.meta?.deleted === true || overrideBaseOf(record) !== null || floorBaseOf(record) !== undefined) return record;
       const title = record.tiddler.title;
-      const held = read(at, title);
+      const stands = read(at, title), held = stands?.record;
       if (held === undefined) return record;
       let base: string | null = null, marks: Record<string, string> | null = null;
       if (held && !held.meta?.deleted) base = overrideBaseOf(held);
       else {
         for (let i = at - 1; i >= 0; i--) {
-          const lower = read(i, title);
-          if (lower === undefined) break;
-          if (lower === null) continue;
-          if (!lower.meta?.deleted) marks = forkMarks(title, lower);
+          const below = read(i, title);
+          if (below === undefined) break;
+          if (below.record === null) continue;
+          if (!below.record.meta?.deleted) marks = forkMarks(title, below.record, below.heads);
           break;
         }
       }

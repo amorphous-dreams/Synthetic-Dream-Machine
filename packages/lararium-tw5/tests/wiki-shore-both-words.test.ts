@@ -3,7 +3,7 @@
  * while this page has not heard it, or after this page's own write left; whichever way they meet, no hand's words go.
  */
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 import { afterDispatch, remote, shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
 
@@ -232,5 +232,57 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     await s.adaptor.landWhole({ act: "save#1", bag: workingBag, base, puts: [{ title: X, text: "old" }, { title: Y, text: "mended" }], leaves: [] });
     await s.rest();
     expect([s.held("working", X), s.says(X), s.held("working", Y), s.says(Y)]).toEqual(["newer", "newer", "mended", "mended"]);
+  });
+
+  test.each([["still on their way", false], ["refused, and refused again", true]])("an act over a page whose typed words stand unsaved, %s: both stand, and a refusal still says so", async (_why, refused) => {
+    const s = await shore({ working: [{ title: X, text: "base" }] }), base = [...s.working.headsNow()!];
+    // The layer refuses these words alone, and takes the act's.
+    if (refused) Object.assign(s.failures, { in: workingBag }), Object.defineProperty(s.failures, "family", { set: () => {}, get: () => s.says(X) === "waiting words" ? new Error("disk full") : null });
+    s.type(X, "waiting words"); if (refused) await s.rest();
+    await s.adaptor.landWhole({ act: "save#1", bag: workingBag, base, puts: [{ title: X, text: "from the page" }], leaves: [] });
+    await s.rest();
+    expect(await standing(s)).toEqual(["from the page", "waiting words"]);
+    expect(s.alerts()).toEqual(refused ? [`unsaved/${X}`] : []);
+  });
+
+  test("words typed while a wave waits on the draft of a refused hand stand too: a wave takes only the words it settled", async () => {
+    const s = await shore({ working: [{ title: X, text: "old" }] });
+    s.failures.family = new Error("disk full"); s.failures.in = workingBag;
+    s.type(X, "mine"); await s.rest();
+    // The wave sets "mine" aside as a draft, and the draft's write waits.
+    let kept = (): void => {};
+    s.failures.hold = new Promise<void>((resolve) => { kept = resolve; });
+    const theirs = s.peer("working", put("theirs"));
+    await vi.waitFor(() => expect(s.sent().filter((write) => write.startsWith("draft:"))).toHaveLength(1));
+    s.type(X, "newest"); await afterDispatch();
+    s.failures.hold = null; s.failures.family = null; kept();
+    await theirs; await s.rest();
+    expect(await standing(s)).toEqual(["mine", "newest", "theirs"]);
+    expect(s.says(X)).toBe((await s.composite.getLive(X))!.tiddler.text);
+  });
+
+  test("words typed while a wave reads the stores, once an earlier hand had nothing to save, stand too", async () => {
+    const s = await shore({ working: [{ title: X, text: "old" }] });
+    // Another page's draft holds the one write in flight, so this page's hand waits its turn.
+    let free = (): void => {};
+    s.failures.hold = new Promise<void>((resolve) => { free = resolve; });
+    s.lay({ title: "Draft of 'Z'", "draft.of": "Z", "draft.title": "Z", text: "z" });
+    await vi.waitFor(() => expect(s.sent().filter((write) => write.startsWith("draft:"))).toHaveLength(1));
+    s.hold(); await s.peer("working", put("theirs"));
+    s.type(X, "typed"); await afterDispatch(); s.type(X, "old"); await afterDispatch();
+    // The wave reads the stores, lets the hand leave (it holds what the page began with), and reads again: words arrive there.
+    const read = s.composite.resolveLayered.bind(s.composite);
+    let reads = 0, typed = false;
+    vi.spyOn(s.composite, "resolveLayered").mockImplementation(async (title) => {
+      const answer = await read(title);
+      if (title === X && ++reads > 2 && !typed) { typed = true; s.type(X, "newest"); }
+      return answer;
+    });
+    const released = s.release();
+    await vi.waitFor(() => expect(reads).toBeGreaterThan(1));
+    s.failures.hold = null; free();
+    await released; await s.rest();
+    expect(typed).toBe(true);
+    expect(await standing(s)).toEqual(["newest", "theirs"]);
   });
 });

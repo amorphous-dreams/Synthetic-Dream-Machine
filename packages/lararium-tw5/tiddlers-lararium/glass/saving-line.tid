@@ -9,12 +9,16 @@ role: One small line at the page's foot: how many writes travel to the house, ho
      glass-port-adaptor.ts): `saving-title`, `act`, `state` (saving, replaying, refused, here), a refused one's `code`, and `lost` where
      its words left with an earlier page. The wikis-beside door stands `left` for an edit whose wiki stands unopened. Each button sets
      `ask` on that tiddler, and its writer answers the press. A refusal that names a whole batch draws one line per title. A line
-     draws the moment its tiddler stands: no clock holds it back. -->
+     draws the moment its tiddler stands: no clock holds it back.
+
+     ONE SOURCE, TWO SEATS, NEVER BOTH: the corner HUD transcludes this tiddler at arc and theme (`lar-saving-seat` = hud), and
+     the page's foot draws nothing while its lens stands there. -->
 \whitespace trim
 \procedure saving-in(state) [all[tiddlers]prefix[$:/temp/lares/saving/]] :filter[get[state]match<state>]
 \procedure saving-link() <$link to={{{ [<entry>get[saving-title]] }}}><$text text={{{ [<entry>get[saving-title]] }}}/></$link>
 \procedure saving-code() (<$text text={{{ [<entry>get[code]] }}}/>)
 \procedure saving-let-go(label:"Let this edit go" tip:"Drop this change, and show the house's own copy again") <$button class="lar-saving-let-go" tooltip=<<tip>>><$action-setfield $tiddler=<<entry>> ask="let-go"/><$text text=<<label>>/></$button>
+<%if [<lar-saving-seat>match[hud]] [[$:/temp/lares/aperture/hud]!has[text]] [[$:/temp/lares/aperture/hud]get[text]!match[arc]!match[theme]] %>
 <$list filter="[all[tiddlers]prefix[$:/temp/lares/saving/]limit[1]]" variable="-">
 <div class="lar-saving" role="status" aria-label="what this page still owes the house">
 <$let state="refused">
@@ -59,3 +63,4 @@ not saved:&#32;<<saving-link>>&#32;<<saving-code>>
 </$let>
 </div>
 </$list>
+<%endif%>

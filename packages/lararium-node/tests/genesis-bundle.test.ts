@@ -51,7 +51,7 @@ describe("production genesis bundle — seed + CAS", () => {
     expect(seed?.format).toBe("lararium-genesis-seed");
   });
 
-  test("seed-derived inventory closes the retained genesis CAS directory", () => {
+  test("genesis holds what its seed names and nothing else; the only bodies left out rest in canon, by CID", () => {
     const manifest = readGenesisCasManifest(GENESIS_DIR);
     expect(manifest).not.toBeNull();
     const retained = readdirSync(join(GENESIS_DIR, "cas"), { withFileTypes: true })
@@ -62,7 +62,11 @@ describe("production genesis bundle — seed + CAS", () => {
     // its own CID): the protect set reads that whole inventory off the seed.
     const named = genesisProtectSet(GENESIS_DIR);
     expect(named).not.toBe("unreadable");
-    expect(retained).toEqual([...(named as ReadonlySet<string>)].sort());
+    const names = named as ReadonlySet<string>, held = new Set(retained);
+    expect(retained.filter((cid) => !names.has(cid))).toEqual([]);
+    const blobs = new Set(manifest!.blobs.map((b) => b.cid));
+    expect([...blobs].filter((cid) => !held.has(cid))).toEqual([]);
+    expect(names.size).toBeGreaterThan(retained.length);                  // a short seed: pages stand outside it
     expect(retained.length).toBeGreaterThan(manifest!.blobs.length);       // the setup took: envelopes ride beside the blobs
   });
 });

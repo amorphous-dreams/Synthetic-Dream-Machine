@@ -1,0 +1,30 @@
+title: lar:///ha.ka.ba/lararium/templates/hud/glyph
+type: text/vnd.tiddlywiki
+
+<!-- THE CORNER GLYPH, drawn once and seated twice: at the sidebar's head (templates/faces-pane/head) and, where the sidebar
+     folds, beside the core's chevron (templates/hud/corner). It carries the count of what the page still owes the house (the
+     saving line's entries and every draft) in the palette's dirty colour, its words give the reason, and its one mark breathes
+     with the keeper's state. A press opens the HUD at beat, and shuts an open one (templates/hud/panel).
+
+     THE KEEPER'S STATE: the vessel readings say when the vessel ended. No reading says whether the keeper holds the keys, so
+     `$:/config/lares/hud/keeper-stub` (`holds`, `ended` or `unread`) stands in for that word. -->
+\whitespace trim
+\procedure lar-hud-press()
+<$action-setfield $tiddler="$:/temp/lares/aperture/hud" text={{{ [[$:/temp/lares/aperture/hud]get[text]!match[pulse]!is[blank]then[pulse]] ~[[beat]] }}}/>
+\end
+<$let writes={{{ [all[tiddlers]prefix[$:/temp/lares/saving/]count[]] }}}
+	drafts={{{ [all[tiddlers]has[draft.of]count[]] }}}
+	count={{{ [<writes>add<drafts>] }}}
+	keeper={{{ [[$:/temp/lares/vessel/readings]get[text]regexp["k":"status","v":"ended]then[ended]] ~[[$:/config/lares/hud/keeper-stub]get[text]] ~[[unread]] }}}>
+<%if [[$:/temp/lares/faces/reading]is[tiddler]] :else[<count>compare:number:gt[0]] :else[<keeper>match[ended]] %>
+<$let owes={{{ [<writes>!match[0]match[1]then[1 write travels or waits]] ~[<writes>!match[0]addsuffix[ writes travel or wait]] [<drafts>match[1]then[1 draft stands open]] :else[<drafts>!match[0]addsuffix[ drafts stand open]] +[join[, ]] }}}
+	keeps={{{ [<keeper>match[ended]then[the vessel ended, so this tab holds nothing open]] ~[<keeper>match[holds]then[the keeper holds your keys]] ~[[this page does not yet read whether the keeper holds your keys]] }}}>
+<$let says={{{ [<owes>!is[blank]addprefix[Not yet home: ]] [<keeps>] +[join[. ]] }}}>
+<$button class="tc-btn-invisible lar-hud-glyph" actions=<<lar-hud-press>> tooltip=<<says>> aria-label=<<says>> data-lar-hud="glyph" data-lar-keeper=<<keeper>>>
+<span class="lar-hud-mark">{{$:/lares/faces-pane/mark/worn}}</span>
+<%if [<count>compare:number:gt[0]] %><span class="lar-hud-count"><$text text=<<count>>/></span><%endif%>
+</$button>
+</$let>
+</$let>
+<%endif%>
+</$let>
