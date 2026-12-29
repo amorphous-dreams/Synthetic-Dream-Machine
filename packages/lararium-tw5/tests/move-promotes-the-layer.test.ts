@@ -246,4 +246,25 @@ describe("a title-less MOVE promotes the whole working layer", () => {
       expect([(await r.stores.get(canonBag)!.get(X))?.tiddler["text"], (await r.stores.get(workingBag)!.get(X))?.tiddler["text"]]).toEqual(["one theirs\ntwo", "one mine\ntwo"]);
     });
   });
+
+  test.each(["MOVE", "COPY", "ADD"] as const)("%s from a layer that names no beginning lands as asked, and the words it covers stand in a draft", async (verb) => {
+    const X = "lar:///ha.ka.ba/probe/soup", from = "lar:///ha.ka.ba/bags/pantry", r = await rig([], from), canon = r.stores.get(canonBag)!;
+    await canon.put({ tiddler: { title: X, text: "standing words", tags: ["a b", "c"], caption: "kept" } } as never, hand);
+    await r.stores.get(from)!.put({ tiddler: { title: X, tags: ["a b", "c"], text: "copied words" } } as never, hand);
+    const answer = await r.run({ title: X }, verb) as { drafts?: { draft: string; fields: string }[] };
+    expect((await canon.get(X))?.tiddler["text"]).toBe("copied words");
+    expect(answer.drafts![0]!.fields.split(" ").sort()).toEqual(["caption", "text"]);
+    expect((await canon.get(answer.drafts![0]!.draft))?.tiddler).toMatchObject({ "draft.of": X, text: "standing words", caption: "kept" });
+    if (verb !== "MOVE") expect((await r.run({ title: X }, verb) as { drafts?: unknown }).drafts, "the same words again").toBeUndefined();
+  });
+
+  test("a promoted delete keeps canon's newer words beneath its mark, and the answer names the page", async () => {
+    const X = "lar:///ha.ka.ba/probe/soup", r = await rig([]), canon = r.stores.get(canonBag)!;
+    await canon.put({ tiddler: { title: X, text: "one" } } as never, hand);
+    await r.stores.get(workingBag)!.tombstone(X, hand);
+    await canon.put({ tiddler: { title: X, text: "one, and newer words" } } as never, hand);
+    expect(await r.run({ title: X })).toMatchObject({ carried: "tombstone", beneath: [X] });
+    const held = await canon.get(X);
+    expect([held?.meta?.deleted, held?.tiddler["text"]]).toEqual([true, "one, and newer words"]);
+  });
 });

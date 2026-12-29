@@ -9,7 +9,7 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
 import { CANON, DAEMON, rig, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { ManualBoundary, shoreRig, workingBag } from "./wiki-shore-rig.js";
+import { ManualBoundary, remote, shore, shoreRig, turns, workingBag } from "./wiki-shore-rig.js";
 
 /** Each title some hand enters into the wiki, before any landing: what the wiki heard first. */
 const entering = (r: Rig): string[] => {
@@ -38,6 +38,23 @@ describe.skipIf(wikiSkip)(`renders and drafts enter the wiki${skipNote}`, () => 
     await settled(r);
     expect([r.wiki.tiddlerExists("Road.rendered"), await r.layer(DAEMON, "Road.rendered")]).toEqual([false, null]);
     (stop as () => void)();
+  });
+
+  test("a render that leaves uncovers the page canon holds beneath it", async () => {
+    const s = await shore();
+    seatShore(s.engine, s.adaptor);
+    const stop = await hasRenderedTiddlers().onEa!({ tw5: s.engine, composite: s.composite } as unknown as IslandContext);
+    const rested = async () => { for (let i = 0; i < 4; i++) { await turns(4); await s.rest(); } };
+    s.lay({ title: "Src", type: "text/vnd.tiddlywiki", projection: "rendered", "render-title": "Soup", text: "hello" });
+    await rested();
+    await s.peer("canon", async (store) => { await store.put({ tiddler: { title: "Soup", text: "the brother's page" } }, remote); });
+    await rested();
+    expect([s.says("Soup"), s.held("working", "Soup")]).toEqual(["hello", "hello"]);
+    s.lay({ title: "Src", type: "text/vnd.tiddlywiki", text: "hello" });
+    await rested();
+    expect([s.says("Soup"), s.held("working", "Soup"), s.held("canon", "Soup")]).toEqual(["the brother's page", null, "the brother's page"]);
+    (stop as () => void)();
+    await s.stop();
   });
 
   test("a draft over canon enters the wiki", async () => {

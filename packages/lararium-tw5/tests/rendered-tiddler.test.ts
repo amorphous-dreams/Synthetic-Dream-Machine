@@ -196,6 +196,25 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     r.stop();
   });
 
+  test("RED: a render never takes the place of a page somebody wrote, nor removes one; CONTROL: once that page leaves, the render stands", async () => {
+    const source = { title: "Src", type: "text/vnd.tiddlywiki", projection: "rendered", "render-title": "Soup", text: "hello" };
+    const r = await rig([{ title: "Soup", text: "the brother's page" }, source]);
+    const soup = () => r.engine.wiki.getTiddlerText("Soup");
+    expect(soup()).toBe("the brother's page");
+    r.engine.setTiddler({ ...source, text: "hello again" });
+    await settle();
+    expect(soup(), "a source that moves writes over no page either").toBe("the brother's page");
+    r.engine.setTiddler({ title: "Src", type: "text/vnd.tiddlywiki", text: "hello" });
+    await settle();
+    expect([soup(), r.removes], "a source that drops its mark takes no written page along").toEqual(["the brother's page", []]);
+    r.engine.setTiddler(source);
+    await settle();
+    r.engine.wiki.deleteTiddler("Soup");
+    await settle();
+    expect([soup(), r.engine.wiki.getTiddler("Soup")?.fields[RENDERED_FROM_FIELD]]).toEqual(["hello", "Src"]);
+    r.stop();
+  });
+
   test("RED: the agent surface — one tiddler-get answers the whole render, and wiki-filter over the sources answers a slice", async () => {
     const r = await rig();
     const got = await makeTiddlerGetReactor({ composite: r.composite, tw5: r.engine })({ recipe: "default", title: "Road.rendered" }, ctx(r.composite));
