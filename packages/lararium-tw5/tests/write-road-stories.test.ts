@@ -438,4 +438,22 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     expect([h.held(X, "text"), h.held(X, "tags"), p.drafts(), p.unsent(), p.alerts()]).toEqual(["a long body", "a b c", {}, [], []]);
     await h.close();
   });
+
+  test.each([["the page took newer words while the draft stood", true], ["CONTROL: the page held still", false]])("a draft that follows its page to a new name: %s", async (_name, moved) => {
+    const h = await house({ working: [{ title: "Soup", text: "two salts" }] }), p = await h.page("p");
+    const draft = p.open("Soup");
+    p.draftType(draft, { text: "one salt" });
+    await h.idle();
+    if (moved) { await h.s.peer("working", (store) => store.put({ tiddler: { title: "Soup", text: "three salts" } }, { kind: "crdt-remote", edgeIsland: "brother" })); await h.idle(); }
+    // The rename as one tick of the page: the new name written, the draft following it, the former name gone.
+    p.type("Broth", { text: p.text("Soup") });
+    p.draftType(draft, { "draft.of": "Broth", "draft.title": "Broth" });
+    p.wiki.deleteTiddler("Soup");
+    await h.idle();
+    p.save(draft);
+    await h.idle();
+    const stands = [p.text("Broth"), ...Object.values(p.drafts("Broth"))].sort();
+    expect(stands).toEqual(moved ? ["one salt", "three salts"] : ["one salt"]);
+    await h.close();
+  });
 });
