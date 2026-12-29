@@ -35,13 +35,21 @@ export function seatStockPage(options: SeatPageOptions) {
   lares["here"] = options.here;
   // THE CALL DOOR: `$tw.lares.call` plans over this engine's wiki and sends the bound plan. The words as spoken cross, never what
   // the bind filled; a refusal throws the house's own code.
-  lares["callDoor"] = async (plan: CallPlan): Promise<Record<string, unknown>> => {
-    const reply = await options.call(plan.address, plan.said ?? plan.params);
+  const asked = async (word: string, params: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>> => {
+    const reply = await options.call(word, params);
     if (reply.status === "refused") {
       throw Object.assign(new VerbRefusal(reply.reason, reply.detail ?? `the island's door refused the call: ${reply.reason}`), reply.cure === undefined ? {} : { cure: reply.cure });
     }
     return reply.answer;
   };
+  lares["callDoor"] = (plan: CallPlan) => asked(plan.address, plan.said ?? plan.params);
+  // A WORD THIS WIKI SPELLS NOWHERE GOES TO THE HOUSE AS SPOKEN: a face's daemon wiki holds no command card, and the house reads every card
+  // off the herm. The refusal came of the plan alone, so nothing ran before the house hears it.
+  const own = lares["call"] as ((word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>) | undefined;
+  if (own) lares["call"] = (word: string, params: Record<string, unknown> = {}) => own(word, params).catch((fault: unknown) => {
+    if ((fault as { reason?: unknown } | null)?.reason !== "call-unrouted") throw fault;
+    return asked(word, params);
+  });
   // A WRITE THE HOUSE REFUSES KEEPS ITS WORDS: the refused-words keeper holds the person's text where the store let it go.
   const refusedWords = standRefusedWords(tw as never);
   stops.push(() => refusedWords.stop(), options.onRefused(refusedWords.keep), draftsTakeWords(tw.wiki as never, tw.Tiddler as never));

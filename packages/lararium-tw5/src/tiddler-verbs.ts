@@ -481,7 +481,7 @@ function refuseCardWrite(args: Readonly<Record<string, unknown>>, verb: string):
 }
 
 /** Whether a read may look at a card: a card's own title, or words that list the wikis. The other reads take no census. */
-const asksForCards = (args: Readonly<Record<string, unknown>>): boolean =>
+export const asksForCards = (args: Readonly<Record<string, unknown>>): boolean =>
   (typeof args["title"] === "string" && wikiCardOf(args["title"]) !== null)
   || [args["filter"], args["text"]].some(asksTheDirectory);
 

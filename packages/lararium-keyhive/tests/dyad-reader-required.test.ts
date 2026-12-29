@@ -25,22 +25,23 @@ describe("the island's dyad consults take a reader or refuse", () => {
   });
 
   test("R2 both consults pass through the guard and none defaults to clear", () => {
-    const src = readFileSync(join(__dirname, "..", "src", "operator-daemon-behavior.ts"), "utf8");
+    // The island, the bindings it shares with a vessel, the doors each face answers by, and the join its worn face pays.
+    const src = ["operator-daemon-behavior.ts", "face-bindings.ts", "face-votums.ts", "face-join-effect.ts"].map((file) => readFileSync(join(__dirname, "..", "src", file), "utf8")).join("\n");
     const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     expect(code, "the comment strip ate the file").toMatch(/runFaceJoinOperation\(/);
     // No island-side reader stands: the gates read the vessel's alone.
     expect(code).not.toMatch(/readDyadFromBoard|dyadLedger|boardDyadReader\(/);
-    expect((code.match(/requireDyadReader\(dyadReading, "the join gate"\)\(/g) ?? []).length).toBe(1);
+    expect((code.match(/requireDyadReader\(ports\.dyadReading, "the join gate"\)\(/g) ?? []).length).toBe(1);
     // The mounted face's boot and each joined face's boot each pass the guard.
-    expect((code.match(/requireDyadReader\(dyadReading, "the Binding Gate"\)\(/g) ?? []).length).toBe(2);
+    expect((code.match(/requireDyadReader\((?:at\.)?dyadReading, "the Binding Gate"\)\(/g) ?? []).length).toBe(2);
     // The intent door folds its standings over the island's own replicas (`intentDoorStandings`), never through a reader on another shore.
     expect((code.match(/intentDoorStandings\(\{/g) ?? []).length).toBe(1);
     expect(code).not.toMatch(/"the intent door"/);
     // The seat summons (the joinee's half of the intent door) reads its OWN edge's standing through the same guard: never a summons from an edge set aside.
-    expect((code.match(/requireDyadReader\(dyadReading, "the seat summons"\)\(/g) ?? []).length).toBe(1);
+    expect((code.match(/requireDyadReader\(ports\.dyadReading, "the seat summons"\)\(/g) ?? []).length).toBe(1);
     expect(code).not.toMatch(/dyadReading\s*\?(?!:)/);     // no ternary over the reader: no optional consult, no default
     expect(code).toMatch(/dyadReading\?: DyadReader;/);     // control for the line above: the option's own declaration stands
-    expect(code).not.toMatch(/await dyadReading\(/);       // no raw ask around the guard
+    expect(code).not.toMatch(/await (?:at\.|ports\.)?dyadReading\(/);       // no raw ask around the guard
     expect(code).not.toMatch(/:\s*"clear"\s*;/);
   });
 });

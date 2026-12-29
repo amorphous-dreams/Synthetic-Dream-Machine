@@ -8,7 +8,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
  */
-import { resolveSlotDocs, type BindingResolver, type SlotBindings } from "@lararium/tw5";
+import { grantedReads, resolveSlotDocs, type BindingResolver, type GrantedVerbRoad, type SlotBindings } from "@lararium/tw5";
 import { resolveSurfaceRecipe, type SurfaceRecipe, type SurfaceRecipeInput } from "@lararium/mesh/surface-recipe-door";
 import { wikiCanonOf, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { BrowserVesselIslandPool } from "./browser-vessel-island-pool.js";
@@ -33,8 +33,10 @@ export interface PageWikiFace {
 }
 
 export interface PageWikiPorts {
+  /** The vessel's Repo, whose grants and calls each page's wiki asks by. */
+  readonly repo: object;
   readonly binding: BindingResolver;
-  readonly pool: () => Pick<BrowserVesselIslandPool, "mountSurface" | "closeSession" | "placeWikiVerb">;
+  readonly pool: () => Pick<BrowserVesselIslandPool, "mountSurface" | "closeSession" | "placeWikiVerb" | "has">;
   readonly floorDocument: string;
   readonly floorCid: (slug: string) => Promise<string | null | undefined>;
   readonly plugins: (island: string) => SurfaceRecipeInput["plugins"];
@@ -83,7 +85,7 @@ export function standPageWikis(ports: PageWikiPorts) {
   return {
     /** Mount this session's wiki in the page behind `port`; resolves once the page's engine stands, or rejects by name and frees the port. */
     async stand(session: string, face: PageWikiFace, port: MessagePort): Promise<void> {
-      const body = pageIslandBody(port);
+      const body = pageIslandBody(port, ports.repo);
       try {
         if (left.has(session)) throw new PageWikiRefused("session-ended", "the page left before its wiki stood");
         if (standing.has(session)) throw new PageWikiRefused("page-wiki-stands", "this page already runs its wiki");
@@ -98,13 +100,14 @@ export function standPageWikis(ports: PageWikiPorts) {
         throw err;
       }
     },
-    /** Run one verb in the wiki this session's page stands. Rejects where the page left. */
-    place(session: string, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    /** Run one verb in the wiki this session's page stands, under the grant it came with where a face asked. Rejects where the page left. */
+    place(session: string, verb: string, args: Record<string, unknown>, granted?: Omit<Parameters<GrantedVerbRoad>[0], "verb" | "args">, signal?: AbortSignal): Promise<Record<string, unknown>> {
       const at = mounted.get(session);
       return at === undefined ? Promise.reject(new PageWikiRefused("session-ended", "no page wiki stands for this session"))
-        : ports.pool().placeWikiVerb(at.key, { verb, args, requestedBy: "vessel" }, { sessionId: session, generation: at.generation });
+        : ports.pool().placeWikiVerb(at.key, { verb, args, requestedBy: "vessel", ...granted, reads: grantedReads(verb, args) }, { sessionId: session, generation: at.generation }, signal);
     },
-    stands: (session: string): boolean => standing.has(session),
+    /** Whether the pool still holds this session's wiki: one whose island ended stands no more, whoever ended it. */
+    stands: (session: string): boolean => { const at = mounted.get(session); return at !== undefined && ports.pool().has(at.key); },
     /** The session dropped, so its page answers nothing more: its body ends first, and the close waits on nobody. */
     async end(session: string, why: string): Promise<void> {
       left.add(session);

@@ -4,12 +4,13 @@ import { AsideDevices } from "@lararium/mesh/aside-devices";
 import { faceLinkBoards } from "@lararium/mesh/board-link";
 import { planeRegistrar, registerPersonaPlanes, registerProvenPlanes } from "@lararium/mesh/plane-registration";
 import { serveHives } from "@lararium/keyhive/hive-port";
-import { standVesselBindings, type VesselBindings } from "./vessel-bindings.js";
+import { oneEngine } from "./one-engine.js";
+import { standVesselBindings, type VesselBindings, type VesselCalls } from "./vessel-bindings.js";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
-import { holdDaemonVm, placeOrDrop, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHolder } from "@lararium/tw5";
+import { holdDaemonVm, placeOrDrop, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHolder, type GrantedVerbRoad } from "@lararium/tw5";
 /**
  * openBrowserVessel — local-first browser vessel factory.
  *
@@ -34,7 +35,8 @@ import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import { answerPageCall, portAnswerOf, portCallOf, type PageCallAnswer } from "./page-call.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
-import { writeBrowserFaceLabel } from "./browser-face-labels.js";
+import { faceRealmsOfLabels } from "@lararium/mesh/face-label";
+import { readBrowserFaceLabels, writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { deviceDaemonDocs } from "@lararium/mesh/device-daemon-docs";
 import { makeVesselOnlyDocs } from "@lararium/mesh/vessel-only-book";
@@ -564,7 +566,8 @@ export interface FaceSurface {
    *  by name. The session holds one, until `endPageWiki`. */
   standWiki(session: string, surface: string, port: MessagePort): Promise<void>;
   /** Run one call of this face's page as this face, wherever its words lead: the road a terminal takes (`page-call`). */
-  call(surface: string, subject: string, args: Readonly<Record<string, unknown>>): Promise<PageCallAnswer>;
+  /** One call from the wiki `surface` names. `session`: the page that asks, whose own wiki answers it with its newest words. */
+  call(surface: string, subject: string, args: Readonly<Record<string, unknown>>, session?: string): Promise<PageCallAnswer>;
   /** The surface this face shows now: its daemon wiki, or a wiki's slug. */
   activeSurface(): string;
   /** Show another surface to this face alone. No boot pointer keeps the choice; a face's home preference
@@ -574,6 +577,8 @@ export interface FaceSurface {
   openWiki(slug: string): Promise<string | null>;
   /** Which of this vessel's wikis an address names, and the title there; or why none answers. It opens nothing. */
   readAddress(address: string): AddressRead;
+  /** The engines that stand one of this face's wikis: each page by its session, and `worker`. */
+  engines(surface: string): readonly string[];
   /** How a lit sibling's act names it at the daemon: its own key and ordinal. Null for the booted face, whose acts the daemon reads as its own. */
   presenter(): { readonly requestedBy: string; readonly ordinal: number } | null;
 }
@@ -1531,7 +1536,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     });
     promotes.stand(group, face.hearth, wiring);
   };
-  let wikiActivation!: WikiActivationCap & { readonly hats: HatIslands };     // set in makePool — activation-on-reference cap (minimal grant)
+  let wikiActivation!: WikiActivationCap & { readonly hats: HatIslands; readonly runGranted: GrantedVerbRoad };     // set in makePool — activation-on-reference cap (minimal grant)
   let daemonHolder!: DaemonVmHolder;
   let daemon!:     DaemonVmCore;      // set in openDaemon
   let bindings:    VesselBindings | null = null;   // set there too
@@ -1598,17 +1603,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const island = islands.islandOf(face, slug);
     const refused = !wikiActivation ? "this vessel opens no wikis yet"
       : island === null ? "surface-unknown"
-      : await wikiActivation.ensureActive(island).then(activationRefusal, (err: unknown) => err instanceof Error ? err.message : String(err));
+      : await engines.errand(island, undefined, { page: async () => null, worker: () => wikiActivation.ensureActive(island).then(activationRefusal, (err: unknown) => err instanceof Error ? err.message : String(err)) });
     if (refused === null) showSurface(slug, face);
     else console.warn(`[wiki-switch] ${slug} stays shut: ${refused}`);
     pushSwitcherState(refused === null ? "" : `${slug} did not open: ${refused}`, face);
     return refused;
   };
-  // A LIT FACE'S OWN RECORDS cross the daemon island's record doors (`face-record-door`), as the node's do.
-  const faceRecords = faceRecordDoor((verb, args) => daemonHolder.guardAsk(askIslandVerb({
-    answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel" }); },
-    verb, args, requestedBy: `0x${(wornKey() ?? vesselVerifyingKey).replace(/^0x/, "")}`, requestId: crypto.randomUUID(),
-  })).answer, () => daemonStood.then(() => daemon.workerEa));
+  /** The road each page's call and press takes, and each record this vessel reads for a face (`wiki-call-road`). Set in wireVerbs. */
+  let calls!: VesselCalls;
+  // A LIT FACE'S OWN RECORDS read and rest in its own daemon wiki (`face-record-door`), as the node's do.
+  const faceRecords = faceRecordDoor((verb, args) => calls.run(wornKey() ?? null, verb, args), () => daemonStood.then(() => daemon.workerEa));
   // The four wiki verbs and the light's hold seating, over the one mesh body (`wiki-verbs`).
   const faceWikis = wikiVerbs({
     activation: () => wikiActivation,
@@ -1631,6 +1635,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       pageWikis?.place(at, verb, args).catch((err: unknown) => { if (pageFaces.has(at)) console.warn(`[vessel] a page did not take its ${verb}: ${err instanceof Error ? err.message : String(err)}`); });
     }
   };
+  /** The wiki each such page stands, by its session: its face's own daemon wiki, or the herm. */
+  const pageStands = new Map<string, string>();
+  /** The page an ask for an island's wiki runs in: the one that asked, else for a face's daemon wiki the newest that stands it. The herm
+   *  stands in its own worker for everyone else. */
+  const pageOf = (island: string, asked?: string): string | undefined => {
+    const at = [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session);
+    return asked !== undefined && at.includes(asked) ? asked : island === HERM_WIKI_SLUG ? undefined : at.at(-1);
+  };
+  /** ONE ENGINE PER FACE'S DAEMON WIKI: its page's, or a worker's that wakes for an errand. */
+  const engines = oneEngine({
+    page: pageOf, pages: (island) => [...pageStands].filter(([session, wiki]) => wiki === island && pageWikis?.stands(session)).map(([session]) => session),
+    worker: (island) => vmManager.has(island), cool: (island) => residency.cool(island, "reclaimed"),
+  });
   const facesOnPages = (): SessionFace[] => [...new Set(pageFaces.values())];
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
@@ -1700,10 +1717,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     for (const face of only === undefined ? facesOnPages() : [only]) {
       const hat = islands.hatOf(face), key = hat?.atom?.key;
       if (!key) continue;                                  // no face, no follows
-      void daemonHolder.guardAsk(askIslandVerb({
-        answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ordinal: hat.ordinal }); },
-        verb: "circle-list", args: { circle: circleId }, requestedBy: `0x${bareAtom(key)}`, requestId: crypto.randomUUID(),
-      })).answer.then((said) => { paintPanel(face, "circle-state", { circle: circleId, members: said["members"] ?? [] }, session); },
+      void calls.run(key, "circle-list", { circle: circleId }).then((said) => { paintPanel(face, "circle-state", { circle: circleId, members: said["members"] ?? [] }, session); },
         (err: unknown) => { console.warn(`[vessel] the follows of ${face?.slice(0, 12) ?? "no face"}… stay unpainted: ${err instanceof Error ? err.message : String(err)}`); });
     }
   };
@@ -1714,7 +1728,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // best-effort (node parks it durably). getPool reads vmManager lazily (the forward-ref pattern).
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
-    { wikiActivationCap: BROWSER_WIKI_ACTIVATION_CAP, wikiHoldBudget: BROWSER_WIKI_HOLD_BUDGET },
+    { wikiActivationCap: BROWSER_WIKI_ACTIVATION_CAP, wikiHoldBudget: BROWSER_WIKI_HOLD_BUDGET,
+      wornCanon: () => { const bag = hats.worn()?.docs.canonBag; return bag && wornDaemonCanon ? { bag, url: wornDaemonCanon.url } : null; } },
     {
       onUndeliverableAlert: (wikiId, verbOpts, reason) =>
         warnDroppedBrowserAlert(
@@ -2230,7 +2245,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         faces: "manifest" });
       daemon = daemonHolder.vm;
       // A re-opened island hears its bags ahead of every other listener, so no call meets a verifier that lacks them.
-      daemonHolder.onRestarted(() => seats.retell());
+      daemonHolder.onRestarted(() => { seats.retell(); seats.heed(); });
       seats.stand();
       // THE LIT SET (B2a): one actor per sibling face this browser holds custody for, lit through its own proof. The worn face's
       // provider stands in the manifest; each sibling's lights through `faceProviders.lit`, and its drop closes its actor.
@@ -2331,7 +2346,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               const key = hats.of(group)?.atom?.key;
               promotes.leave(group); promotePanels.delete(group); siblingCatalogs.delete(group);
               hats.leave(group);
-              if (key) seats.dark(key);
+              if (key) await seats.dark(key);
               if (key) await homeDials.darken(bareAtom(key));
               if (seat) console.log(`[lift] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
             },
@@ -2371,7 +2386,36 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       for (const name of [...PROMOTE_PANEL_VERBS, "promote-refresh"]) registry.register(name, (args, context) => panelOf(context.invocation.requestedBy).verbs[name]!(args), { summary: name, surfaces: [] });
       registry.register("ward-answer", (args, context) => panelOf(context.invocation.requestedBy).wardAnswer(args as Record<string, unknown>), { summary: "ward-answer", surfaces: [] });
       // THE WIKI, SHARE AND CIRCLE VERBS run here, over the documents this worker holds; the daemon island admits each ask first.
-      bindings?.verbs(registry);
+      bindings!.verbs(registry);
+      let labels: Awaited<ReturnType<typeof readBrowserFaceLabels>> = [];
+      const rereadLabels = (): void => { void readBrowserFaceLabels().then((read) => { labels = read; }, () => {}); };
+      rereadLabels();
+      const wakeIsland = async (island: string, page?: string): Promise<void> => {
+        const why = await engines.errand(island, page, { page: async () => null, worker: async () => activationRefusal(await wikiActivation.ensureActive(island)) });
+        if (why !== null) throw new Error(why);
+      };
+      // A PAGE'S CALL RUNS IN THE WIKI ITS BUTTON STANDS IN: a face's daemon wiki in the page that stands it, every other wiki in its own worker.
+      calls = bindings!.calls({
+        registry, wake: (island, { page }) => wakeIsland(island, page),
+        faceRealms: (faces) => { rereadLabels(); return faceRealmsOfLabels(labels, faces); },
+        place: ({ verb, args, grant: { hat, ...grant }, ...asked }, signal, who) => {
+          return engines.errand(hat === undefined ? grant.wiki : hatWikiId(hat, grant.wiki), who.page, {
+            // The page stands one face's wiki and knows no other's, so the grant that opens it names no hat.
+            page: (session) => pageWikis!.place(session, verb, args, { ...asked, grant }, signal),
+            worker: () => wikiActivation.runGranted({ verb, args, ...asked, grant: { ...grant, ...(hat === undefined ? {} : { hat }) } }, signal),
+          });
+        },
+        // THE DAEMON ISLAND ANSWERS THE REST: a visit to another face, and the cards of every wiki.
+        rest: async (verb, args, who, signal) => {
+          const ask = askIslandVerb({
+            answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(who.worn ? { ordinal: who.worn.ordinal } : {}) }); },
+            verb, args: { ...args }, requestedBy: who.presenter, requestId: crypto.randomUUID(),
+          });
+          const gone = (): void => ask.abandon();
+          signal.addEventListener("abort", gone, { once: true });
+          try { return await daemonHolder.guardAsk(ask).answer as Record<string, unknown>; } finally { signal.removeEventListener("abort", gone); }
+        },
+      });
       // Residency stats, a read.
       registry.register("residency", makeResidencyStatsReactor({ residency }));
 
@@ -2646,6 +2690,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(workerScriptUrl ? { workerScriptUrl } : {}),
       });
       pageWikis = standPageWikis({
+        repo,
         binding: { resolveBinding: (...ask) => bindings!.pageSeat.resolveBinding(...ask) }, pool: () => vmManager,
         floorDocument: assembly.islandHandle.url, floorCid: floorOf,
         plugins: (island) => ({ lookup: offeringLookup(board.doc()), readBytes: readCasBlobFromOpfs, coreHash: serving.coreHash(assembly.coreHash), islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs), promoted: () => promotes.promotedFor(island) }),
@@ -2674,8 +2719,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const facesOf = (island: string): SessionFace[] => { const owner = islands.ownerOf(island); return owner !== undefined ? [owner] : [...new Set<SessionFace>([wornFace(), ...hats.all().map((hat) => hat.group)])]; };
       /**
        * A PRESS ON A PAGE runs under the face that page wears, or as the place itself where it wears none: a hand act asks its person's password first, and
-       * every other verb crosses on the vessel's own channel with that face's key and ordinal, as its page's calls do. The daemon's
-       * fence admits there what a face's own lane runs; what it refuses stands as an alert on the page that pressed.
+       * every other verb takes the road its page's calls take, under that face's key. What the gate there refuses stands as an alert on the
+       * page that pressed.
        */
       const pressedOn = (ask: { readonly verb: string; readonly args: Record<string, unknown> }, hat: LitHat | null, face: SessionFace = hat?.group ?? null, session?: string): void => {
         const act = handActOf(ask.verb, ask.args);
@@ -2684,10 +2729,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           else console.warn(`[daemon] the hand act ${act} placed nothing: this vessel seats no keeper to prove a password`);
           return;
         }
-        void daemonHolder.guardAsk(askIslandVerb({
-          answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(hat?.atom ? { ordinal: hat.ordinal } : {}) }); },
-          verb: ask.verb, args: ask.args, requestedBy: `0x${bareAtom(hat?.atom?.key ?? vesselVerifyingKey)}`, requestId: crypto.randomUUID(),
-        })).answer.catch((err: unknown) => {
+        void calls.run(hat?.atom?.key ?? null, ask.verb, ask.args, { page: session }).catch((err: unknown) => {
           const why = err instanceof Error ? err.message : String(err);
           console.warn(`[vessel] the press ${ask.verb} did not run: ${why}`);
           if (session !== undefined) void pageWikis?.place(session, "system-alert", { kind: "press", cause: ask.verb, message: `${ask.verb} did not run: ${why}` }).catch(() => {});
@@ -2766,16 +2808,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   }, whoExtraCaps);
 
   /** One page's call, run as the face its session wears. `surface` names the wiki the button stands in. */
-  const callAs = (face: SessionFace, surface: string, subject: string, args: Readonly<Record<string, unknown>>): Promise<PageCallAnswer> => {
-    const hat = islands.hatOf(face), key = hat?.atom?.key;
-    return answerPageCall({ subject, args }, surface === DAEMON_SURFACE_ID ? null : surface, {
-      answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(key ? { ordinal: hat.ordinal } : {}) }); },
-      guardAsk: (ask) => daemonHolder.guardAsk(ask), requestedBy: `0x${bareAtom(key ?? vesselVerifyingKey)}`,
-    });
+  const callAs = (face: SessionFace, surface: string, subject: string, args: Readonly<Record<string, unknown>>, session?: string): Promise<PageCallAnswer> => {
+    const key = islands.hatOf(face)?.atom?.key ?? null, island = islands.islandOf(face, surface);
+    // A caller that names no page asks from the newest one of its face that stands this wiki.
+    const page = session ?? [...pageStands].filter(([at, wiki]) => wiki === island && pageFaces.get(at) === face).at(-1)?.[0];
+    return answerPageCall({ subject, args }, surface === DAEMON_SURFACE_ID ? null : surface, (asked) => calls.call(key, surface, asked, { page }));
   };
   const surfaceOf = (face: SessionFace): FaceSurface | null => !islands.stands(face) ? null : {
-    call: (surface, subject, args) => islands.islandOf(face, surface) === null
-      ? Promise.resolve({ status: "refused", reason: "surface-unknown" }) : callAs(face, surface, subject, args),
+    call: (surface, subject, args, session) => islands.islandOf(face, surface) === null
+      ? Promise.resolve({ status: "refused", reason: "surface-unknown" }) : callAs(face, surface, subject, args, session),
     presenter: () => { const hat = face === wornFace() ? null : islands.hatOf(face); return hat?.atom ? { requestedBy: `0x${bareAtom(hat.atom.key)}`, ordinal: hat.ordinal } : null; },
     trailKey: () => { const hat = islands.hatOf(face); const prefix = face === wornFace() ? hat?.proof?.kel.prefix : hat?.mount.personaKelPrefix; return prefix ? trailKeyOf(prefix) : null; },
     place: (surface, binding, msg) => {
@@ -2810,12 +2851,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         throw surface === HERM_WIKI_SLUG || surface === DAEMON_SURFACE_ID ? new PageWikiRefused("face-not-proved", "this face's own plane stands nowhere here yet")
           : new PageWikiRefused("surface-unknown", `a page stands its face's daemon wiki or the herm, and ${surface} runs in its own worker`);
       }
-      await pageWikis.stand(session, wiki, port);
-      if (!pageWikis.stands(session)) return;
-      pageFaces.set(session, face);
+      const mounts = pageWikis, open = async (): Promise<void> => {
+        await mounts.stand(session, wiki, port);
+        if (mounts.stands(session)) { pageFaces.set(session, face); pageStands.set(session, wiki.wiki); }
+      };
+      // The herm stands in its own worker for every other asker, so a page's herm sends no engine away.
+      await (wiki.slug === HERM_WIKI_SLUG ? open() : engines.arrive(wiki.wiki, open));
+      if (!mounts.stands(session)) return;
+      // What a face vowed while no engine of its wiki answered runs now.
+      bindings?.heed();
       paintPage(session, face);
     },
     activeSurface: () => islands.shownBy(face),
+    engines: (surface) => { const island = islands.islandOf(face, surface); return island === null ? [] : engines.engines(island); },
     openWiki: (slug) => openWiki(slug, face),
     readAddress: (address) => { const catalog = catalogOf(face); return addressInVessel(address, wikisNamed(catalog ?? null), handedWikisOf(catalog)); },
     // Flip this face's gate synchronously (its daemon wiki and the home wiki stand mounted, or wake at their first call). An
@@ -2898,7 +2946,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const key = wornKey(); if (face === bootedFace && key) await daemon.dropFace(key);
       },
     },
-    endPageWiki: async (session: string, why: string) => { pageFaces.delete(session); await pageWikis?.end(session, why); },
+    endPageWiki: async (session: string, why: string) => { pageFaces.delete(session); pageStands.delete(session); await pageWikis?.end(session, why); },
     paintPanel,
     restartDaemonIsland: (reason: string) => daemonHolder.restart(reason),
     seatGround: () => seatGround(),   // leaf-fleet (Leaf-Finisher): read by the carried seat's land

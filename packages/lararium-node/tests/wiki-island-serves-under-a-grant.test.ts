@@ -242,7 +242,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     // A blank wiki names the caller's own daemon wiki, which the herm never answers as.
     expect((await refusalOf(ask("HermPage"))).reason).toBe("wiki-not-anchored");
     const put = pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "put", params: { title: "lar://herm/#Unwanted", text: "no" } }, requestedBy: "test", grant: bare });
-    expect((await refusalOf(put)).reason).toBe("call-needs-daemon");
+    expect((await refusalOf(put)).message, "the herm takes no write its grant leaves shut").toMatch(/cap-denied|write-layer|read-only/);
     expect(page.doc()?.tiddlers?.["Unwanted"]).toBeUndefined();
   });
 

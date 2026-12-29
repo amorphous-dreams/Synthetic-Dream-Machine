@@ -33,8 +33,8 @@ export interface PageIslandBody extends VesselWorkerHandle {
   left(why: string): void;
 }
 
-/** THE VESSEL'S HALF: a page's port as the pool's island handle. */
-export function pageIslandBody(port: MessagePort): PageIslandBody {
+/** THE VESSEL'S HALF: a page's port as the pool's island handle. `repo` names the vessel's own, whose grants and calls this half answers for. */
+export function pageIslandBody(port: MessagePort, repo: object | null): PageIslandBody {
   const exits = new Set<(why: string) => void>();
   let ended = false;
   /** The page's own `ready`, kept once it came: a vessel still reading the wiki's recipe listens later than its page wakes. */
@@ -63,9 +63,9 @@ export function pageIslandBody(port: MessagePort): PageIslandBody {
     left: (why) => end(why),
   };
   port.addEventListener("message", (event) => { if (isWord<{ readonly type: "ready" }>(event.data, "ready")) ready = event.data; });
-  // As every session's island: it reads no fleet edge and no face of the vessel.
+  // As every session's island: it reads no fleet edge of the vessel.
   const refuse = refuseBrowserDyadAsks(body);
-  const detach = answerWikiIslandAsks(body, null);
+  const detach = answerWikiIslandAsks(body, repo);
   // Where the browser tells one end of a port that the other left, the page's leaving speaks here too.
   port.addEventListener("close", () => end("the page left"));
   return body;

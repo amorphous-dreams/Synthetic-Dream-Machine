@@ -14,7 +14,7 @@
 
 import { inCallScope } from "@lararium/mesh/call-touches";
 import { WIKI_MOVES } from "./tiddler-verbs.js";
-import { mkWikiVerbResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { mkWikiVerbResult, type DaemonMsg_WithdrawVerb, type WikiMsg_CallAnswer, WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
@@ -168,7 +168,7 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
 
     onSignal(type: string, raw: unknown, ctx: IslandContext): boolean {
       if (type === "wiki:request-drain") { ctx.requestDrain?.(); return true; }
-      if (type === "wiki:grant-answer") { _grants?.answer(raw as WikiMsg_GrantAnswer); return true; }
+      if (type === "wiki:grant-answer" || type === "wiki:call-answer") { _grants?.answer(raw as WikiMsg_GrantAnswer | WikiMsg_CallAnswer); return true; }
       if (type === "daemon:withdraw-verb") { const { requestId, moves } = raw as DaemonMsg_WithdrawVerb; _running.get(requestId)?.abort(moves ? WIKI_MOVES : undefined); return true; }
       if (type === "wiki:stand-again") {
         const { requestId, gained } = raw as WikiMsg_StandAgain;
