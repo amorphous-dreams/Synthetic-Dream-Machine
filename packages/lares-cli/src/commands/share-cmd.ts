@@ -50,7 +50,7 @@ import {
 } from "@lararium/mesh/share-config";
 import { ensureRealmLabel, handCodeOf, handRefusalOf, readOwnHand } from "@lararium/node";
 import type { ParsedArgs } from "../parse-args.js";
-import { LIVE_SHARE_DOORS, demotedLine, formerFace, landShares, layShareEntry, sharedWord, shareWho, type ShareDoors } from "../share-doors.js";
+import { LIVE_SHARE_DOORS, demotedLine, formerFace, landShares, layShareEntry, shareFileText, sharedWord, shareWho, type ShareDoors } from "../share-doors.js";
 
 /** Turn each `hN` and each pet-name a line types into that face's key; a word no face here wears stands as written, and waits. */
 export function faceKeysOf(filter: string, faces: readonly ShareFace[]): string {
@@ -171,7 +171,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         return 1;
       }
       const rest = entries.filter((r) => r !== standing);
-      doors.file.write(serializeShareFile(rest));
+      doors.file.write(shareFileText(doors, rest, faces));
       doors.out(`share: ${kind} ${slug} unshared; its entry leaves config/${SHARE_CONFIG_FILE}`);
       if (taken !== null) doors.out(`  revoked: ${Number(taken["revoked"] ?? 0)} grant(s) the entry had landed`);
       const removed = await doors.verb("share-set", { slug, ...(standing.owner ? { owner: standing.owner } : {}), remove: true });
@@ -203,7 +203,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const retract = prior ? retractedFaces(prior, entry, faces) : [];
     // THE FILE FOLLOWS THE DOOR: the entry rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
     const set = await layShareEntry(doors, entry, prior);
-    doors.file.write(serializeShareFile(next));
+    doors.file.write(shareFileText(doors, next, faces));
     // THE ECHO READS THE RESOLVED ENTRY, each face once (the answer `list=true` gives). A narrowing echoes once its grants left.
     const resolved = resolvedOf(entry, faces);
     const echo = `share: ${kind} ${slug} reads for ${resolved.read}, writes for ${resolved.write}; ${unchanged ? "unchanged in" : "written to"} config/${SHARE_CONFIG_FILE}`;
@@ -273,7 +273,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       }
       const owned = next.map((r) => (r.kind === "wiki" && !r.owner && landedOwners.has(r.slug) && !next.some((o) => o.slug === r.slug && o.owner === landedOwners.get(r.slug)) ? { ...r, owner: landedOwners.get(r.slug)! } : r));
       if (owned.some((r, i) => r !== next[i])) {
-        doors.file.write(serializeShareFile(owned));
+        doors.file.write(shareFileText(doors, owned, faces));
         // ...AND IN THE VESSEL STATE, which share-apply reads: the file reaches it only at the vessel's next boot.
         for (const [i, r] of owned.entries()) if (r !== next[i]) await layShareEntry(doors, r, next[i]);
       }

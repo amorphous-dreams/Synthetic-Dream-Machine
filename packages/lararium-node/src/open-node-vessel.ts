@@ -195,15 +195,13 @@ import { hermLandings } from "./herm-landings.js";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import {
   SHARE_CONFIG_FILE,
-  keyedShareEntry,
   parseShareFile,
+  shareFileNames,
   shareEntryOf,
   shareEntryFields,
   reconcileShareEntries,
-  shareEntryOwnedBy,
   shareEntryTitle,
   type ShareEntry,
-  type ShareFace,
 } from "@lararium/mesh/share-config";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import type { ShareVerdictSink } from "@lararium/mesh/federation-gate";
@@ -243,7 +241,7 @@ import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
-import { leafOwes, leafOwner, leafPourOf, mintsAtPour, ownedElsewhere, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -4890,9 +4888,10 @@ async function prepareNodeBootOn(
     // THE WORKSPACES the share entries name (`$LAR_ROOT/config/share.tid`): each bound dir under `<root>/workspaces`, one inside the
     // checkout included (the cabal's working surface); one inside the hearth, or for a checkout-sourced slug, refuses by name
     // and its working layer projects under its owner root.
+    let shareNames = shareFileNames(null);
     const shareEntries = (() => {
       const path = join(larConfigHome(), SHARE_CONFIG_FILE);
-      try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")) : []; } catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
+      try { const text = existsSync(path) ? readFileSync(path, "utf8") : null; shareNames = shareFileNames(text); return text === null ? [] : parseShareFile(text); } catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
     })();
     const workspaces = (() => {
       const entries: ShareEntry[] = shareEntries;
@@ -4903,7 +4902,7 @@ async function prepareNodeBootOn(
     })();
     // A SHARE ENTRY SPEAKS ITS OWNER'S WORD, so each workspace answers to the slug the worn face runs that owner's wiki under.
     const underWorn = <T>(bySlug: Readonly<Record<string, T>>): Record<string, T> => Object.fromEntries(Object.entries(bySlug).map(([slug, value]) => {
-      const owner = shareEntries.find((r) => r.slug === slug && r.workspace !== undefined)?.owner, maker = owner === undefined ? undefined : readFaceLabel(owner, projectionRoot)?.petname;
+      const owner = shareEntries.find((r) => r.slug === slug && r.workspace !== undefined)?.owner, maker = owner === undefined ? undefined : (readFaceLabel(owner, projectionRoot) ?? shareNames(owner))?.petname;
       return [runsUnder(projectionRoot, slug, maker, wornFolder()), value];
     }));
     // EVERY REALM CARRIES A PET NAME (operator ruling 2026-11-19): a wiki's working layer and its canon bag lay under the realm that
@@ -5324,13 +5323,15 @@ async function prepareNodeBootOn(
           // A word a person typed there reads as the worn face's key where this face wears it (`keyedShareEntry`).
           const handleIndex = poolHat.ordinal;
           const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? poolFolder;
-          const wornFace: ShareFace = { handleIndex, petname, key: poolHat.proof?.relation ?? null };
-          const exceptions = (() => {
+          const wornFace = { handleIndex, petname, key: poolHat.proof?.relation ?? null };
+          const ownHere = (slug: string): boolean => keepsItsOwn(houseRoot, slug, poolFolder);
+          const sharesHere = (text: string | null): ReturnType<typeof pourSharesOf> =>
+            pourSharesOf({ text, worn: wornFace, label: (key) => readFaceLabel(key, houseRoot), founderOf: (slug) => wikiOwnerOf(houseRoot, slug), ownHere });
+          const { entries: exceptions, entryOf, ownerOf } = (() => {
             const path = join(larConfigHome(), SHARE_CONFIG_FILE);
-            try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")).filter((r) => r.kind === "wiki").map((r) => keyedShareEntry(r, [wornFace], (key) => readFaceLabel(key, houseRoot))) : []; }
-            catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
+            try { return sharesHere(existsSync(path) ? readFileSync(path, "utf8") : null); }
+            catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return sharesHere(null); }
           })();
-          const nameOfKey = (key: string): string => key === wornFace.key ? petname : readFaceLabel(key, houseRoot)?.petname ?? key;
           for (const w of catalogued) {
             // A handed wiki names its maker first, so no mint below takes its folder for a wiki nobody made.
             if (typeof w.word === "string" && typeof w.maker === "string") {
@@ -5341,19 +5342,8 @@ async function prepareNodeBootOn(
             try { settleOwnWiki(houseRoot, w.slug, { folder: poolFolder, petname }); }
             catch (e) { console.warn(`[realms] ${w.slug}: its place on disk waits (${e instanceof Error ? e.message : String(e)})`); }
           }
-          const ownHere = (slug: string): boolean => keepsItsOwn(houseRoot, slug, poolFolder);
           // THE SLUG THIS FACE RUNS A LEAF'S WIKI UNDER: a realm folder another face made pours into the wiki that face handed over.
           const runsAs = (leaf: Pick<WikiLeaf, "owner" | "slug">): string => leaf.owner === "realm" ? runsUnder(houseRoot, leaf.slug, wikiOwnerOf(houseRoot, leaf.slug), poolFolder) : leaf.slug;
-          // Where several faces each share a wiki of this word: the worn face's own entry where it keeps one, else the founder's.
-          const entryOf = (slug: string): ShareEntry | undefined => {
-            const named = exceptions.filter((r) => r.slug === slug), founder = wikiOwnerOf(houseRoot, slug);
-            return ownHere(slug) ? shareEntryOwnedBy(named, slug, wornFace.key) : named.find((r) => r.owner !== undefined && nameOfKey(r.owner) === founder) ?? named[0];
-          };
-          const ownerOf = (slug: string): string | undefined => {
-            if (ownHere(slug)) return petname;
-            const entry = entryOf(slug);
-            return leafOwner(entry?.owner ? { ...entry, owner: nameOfKey(entry.owner) } : entry, wikiOwnerOf(houseRoot, slug));
-          };
           for (const leaf of [...leaves, ...bagOnly]) {
             if (downed) return;
             if (isNamed(leaf) || sourcedSlugs.has(leaf.slug) || isPrivateProjectionSlug(leaf.slug)) continue;

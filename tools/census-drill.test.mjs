@@ -433,9 +433,9 @@ test("P2 two real houses: copy the owner trees into a fresh root, found, par; th
     // The share config's file is the person's own hand door (it wins at the next boot): drop the notes entry from it.
     const mesh = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/index.js")).href);
     const shareFile = join(fresh.root, "config", mesh.SHARE_CONFIG_FILE);
-    const entries = mesh.parseShareFile(readFileSync(shareFile, "utf8"));
+    const shareText = readFileSync(shareFile, "utf8"), entries = mesh.parseShareFile(shareText);
     assert.ok(entries.some((r) => r.slug === "notes"), "the copied config carried the notes share entry");
-    writeFileSync(shareFile, mesh.serializeShareFile(entries.filter((r) => r.slug !== "notes")));
+    writeFileSync(shareFile, mesh.serializeShareFile(entries.filter((r) => r.slug !== "notes"), mesh.shareFileNames(shareText)));
 
     const red = witness(snapshot, fresh);
     const redAnswer = red.answer;

@@ -10,8 +10,12 @@
  *
  * A PET-NAME TURNS INTO A KEY AT THE DOOR (`keyedShareEntry`), once: a person types a word at the terminal or in the file, the door
  * writes the key of the face that wears it, and every later reading weighs keys alone. So a face named again keeps its shares, and
- * another face that takes up that word gains none. A word no face wears stands as a word and waits. The file joins no word to a
- * key; the labels beside it do (`face-label`), on this device alone.
+ * another face that takes up that word gains none. A word no face wears stands as a word and waits.
+ *
+ * THE FILE SPEAKS THE WORD BESIDE EACH KEY (`faces`, `shareFileNames`): a founding gives each face a new key and clears the old
+ * labels, so the word a person called a face by carries its shares across. While a key's own face stands, the key decides and the
+ * word beside it says nothing. The file stays on this device, as the labels do (`face-label`); the vessel's records and every
+ * document hold keys alone.
  *
  * ONE RESOLVER answers "who may read or write this bag" (`resolveShare`), as MultiWikiServer keeps one ACL place: no second
  * policy surface. A house canon bag takes no entry: it rests in the Kahu realm, every face reads its floor snapshot, and the Kahu
@@ -89,6 +93,18 @@ export interface ShareFace { readonly handleIndex: number; readonly key: string 
 export interface FormerFace { readonly petname: string; readonly handleIndex: number }
 /** Read the label a key left on this device; null where none stands. */
 export type FormerFaceOf = (key: string) => FormerFace | null;
+
+/** One face as the file's `faces` field spells it: its key, its handle index, its word. */
+const FILE_FACE = /\[\[(\S+) h(\d+) (.+?)\]\]/g;
+
+/** The faces a share file names beside its keys, by key: what a founding that clears the labels still reads (`FormerFaceOf`). */
+export function shareFileNames(text: string | null): FormerFaceOf {
+  const names = new Map<string, FormerFace>();
+  for (const line of (text ?? "").split("\n")) {
+    if (line.startsWith("faces:")) for (const [, key, at, petname] of line.matchAll(FILE_FACE)) if (isFaceLabelRelation(key)) names.set(key, { petname: petname!, handleIndex: Number(at) });
+  }
+  return (key) => names.get(key) ?? null;
+}
 
 /**
  * THE KEY OF THE FACE A WORD NAMES: a key a face here carries stands for itself, and a pet-name names the one face that wears it.
@@ -336,13 +352,18 @@ export function shareEntryOf(fields: Readonly<Record<string, unknown>>): ShareEn
 
 /**
  * THE FILE (`$LAR_ROOT/config/share.tid`): each entry as a TW5 `.tid` record (field lines, a blank line, the note), records
- * apart by a line of three dashes. A person edits it by hand; the boot reads it whole and the file wins.
+ * apart by a line of three dashes. A person edits it by hand; the boot reads it whole and the file wins. `nameOf` says the word
+ * each key goes by here, and the file keeps it beside the key (`shareFileNames`); no entry reads it back as a field of its own.
  */
-export function serializeShareFile(entries: readonly ShareEntry[]): string {
+export function serializeShareFile(entries: readonly ShareEntry[], nameOf: FormerFaceOf = () => null): string {
+  const spelled = (r: ShareEntry): string => [...new Set([...(r.owner ? [r.owner] : []), ...parseShareFilter(r.read).names, ...parseShareFilter(r.write).names])].flatMap((key) => {
+    const face = isFaceLabelRelation(key) ? nameOf(key) : null;
+    return face && !/[\r\n]|\]\]|^\s|\s$|^$/.test(face.petname) ? [`[[${key} h${face.handleIndex} ${face.petname}]]`] : [];
+  }).join(" ");
   const sorted = [...entries].sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : (a.owner ?? "") < (b.owner ?? "") ? -1 : 1));
   return sorted.map((r) => {
-    const f = shareEntryFields(r);
-    const head = ["title", "kind", "read", "write", ...(f["workspace"] ? ["workspace"] : []), ...(f["owner"] ? ["owner"] : []), "type"].map((k) => `${k}: ${f[k] ?? ""}`).join("\n");
+    const f: Record<string, string> = { ...shareEntryFields(r), faces: spelled(r) };
+    const head = ["title", "kind", "read", "write", ...(f["workspace"] ? ["workspace"] : []), ...(f["owner"] ? ["owner"] : []), ...(f["faces"] ? ["faces"] : []), "type"].map((k) => `${k}: ${f[k] ?? ""}`).join("\n");
     return `${head}\n\n${r.note ?? ""}\n`;
   }).join("---\n");
 }
