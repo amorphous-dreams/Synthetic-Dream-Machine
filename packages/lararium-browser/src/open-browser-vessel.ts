@@ -177,7 +177,7 @@ import { islandFaultPhase, type LarOpenPhase } from "@lararium/mesh/lararium-ves
 import { FaceCardMissing, type FaceCardAsk } from "@lararium/mesh/face-card";
 import type { PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
 import { FaceMountRefused, readFaceMount } from "@lararium/mesh/persona-vault";
-import { hatOfMount, litHats } from "@lararium/mesh/lit-hat";
+import { fleetRootOf, hatOfMount, litHats } from "@lararium/mesh/lit-hat";
 import { browserFaceFold, browserWardAnswer, browserWardCosignPort } from "./browser-ward-cosign.js";
 import {
   generateOrLoadBrowserVesselIdentity, loadBrowserSigningSeed,
@@ -746,20 +746,22 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // leaf-fleet (Leaf-Finisher): what a carried seat grant verifies against, set once the face's pins read (none at the floor).
   let seatGround: () => SeatVerifyGround | null = () => null;
   type FleetShadowsRead = { readonly root: string; readonly readings: ReadonlyMap<string, EdgeReading>; readonly rolled: ReadonlySet<string>; readonly frontier: WideningRead; readonly links: ReadonlyMap<string, readonly string[]> };
-  let fleetShadows: FleetShadowsRead | null = null;
   // The leaf's fleet reading guards sibling sync. The daemon island reads its own board for gate asks.
   const bareKey = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
-  // The worn face's fleet as the dyad door follows it, and each lit sibling's by its bare fleet root (F8: a sibling's edge
-  // reads off its own fleet board, so the island's Binding Gate never reads it `aside` while another face stands worn).
-  let wornFleet: BrowserFleetFollow | null = null;
-  const siblingFleets = new Map<string, BrowserFleetFollow>();
+  /** The faces this browser lights, each as one value, and the one pointer that names the worn one (`@lararium/mesh/lit-hat`). */
+  const hats = litHats();
+  // Each lit face's fleet by its bare fleet root, the worn one among them: a face's edge reads off its own fleet board, so the
+  // island's Binding Gate never reads it `aside` while another face stands worn. Whoever asks for the worn face's reads by the pointer.
+  const fleets = new Map<string, Omit<BrowserFleetFollow, "shadows"> & { readonly shadows: () => FleetShadowsRead | null; readonly ledger: () => DocHandle<LarDoc> | null }>();
+  const wornFleet = () => fleets.get(fleetRootOf(hats.worn()) ?? "") ?? null;
   /** FOLLOW ONE FACE'S FLEET BOARD into this vessel's edge ledger (the face's own atom names the ledger). A board move turns the
-   *  reading dark and sets off the read that lands next (`moved`, then `landed`); a read the move overtook lands nothing. */
-  const followFleet = (f: {
+   *  reading dark and sets off the read that lands next; a read the move overtook lands nothing. The answer settles with the first read. */
+  const followFleet = async (f: {
     readonly rootDid: string; readonly vesselKey: string; readonly chain: () => readonly PersonaKelEvent[] | undefined;
-    readonly moved?: () => void; readonly landed?: (ledger: DocHandle<LarDoc>, shadows: FleetShadowsRead) => void;
-  }): { readonly shadows: () => FleetShadowsRead | null; readonly read: () => Promise<void> | null } => {
+  }): Promise<void> => {
     const scope = bareKey(f.rootDid);
+    if (fleets.has(scope)) return;
+    let ledger: DocHandle<LarDoc> | null = null;
     let shadows: FleetShadowsRead | null = null;
     let inFlight: Promise<void> | null = null;
     let moves = 0;
@@ -774,7 +776,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         followed = true;
         read.handle.on("change", () => {
           shadows = null;
-          f.moved?.();
           moves += 1;
           inFlight = readOnce();
         });
@@ -789,10 +790,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (frontier.status === "known") await landFrontierPin(read.ledger, scope, FLEET_HAND, frontier.asOf[FLEET_HAND]!);
       const links = lineage ? fleetFrontierLinks({ fleetRoot: scope, board: read.handle.doc(), lineage }) : new Map<string, readonly string[]>();
       shadows = { root: f.rootDid, readings: read.readings, rolled: raisesSeenThrough(read.ledger.doc(), scope, f.vesselKey), frontier, links };
-      f.landed?.(read.ledger, shadows);
+      ledger = read.ledger;
     };
     inFlight = readOnce();
-    return { shadows: () => shadows, read: () => inFlight };
+    fleets.set(scope, { root: () => f.rootDid, shadows: () => shadows, read: () => inFlight, ledger: () => ledger });
+    await inFlight;
   };
   /** B2b ~ WHAT CLOSES WITH EACH LIT SIBLING, by PersonaGroup, beside its hat: its relation, and the place session its light seated
    *  in the lift's one book (no chain where its place session stood not). */
@@ -860,8 +862,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // file by their owners, and the vessel-only deny set reads them.
   let stateHome: DocHandle<LarDoc> | null = null;
   // THE PLACE'S FLOOR, PER RECIPE (`floor-pin`): the accepts rest in the place's daemon document (the floor record's), and each
-  // recipe reads its slug -> realm -> Nexus off the ledger the fleet read keeps (the home charter where no realm names one).
-  let floorLedger: DocHandle<LarDoc> | null = null;
+  // recipe reads its slug -> realm -> Nexus off the ledger the worn face's fleet read keeps (the home charter where no realm names one).
   /** The place's daemon document as the boot found it: the floor doors read and write its accepts. */
   let placeDaemonHandle: DocHandle<LarDoc> | null = null;
   /** The home charter's Nexus, pin-spelled, once the boot reads it (the sovereign dial, the hearth gate, the walk). */
@@ -875,7 +876,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const readTaken = (): Promise<void> => takenRead ??= placeDaemonDoc().then((handle) => { seedFollow.took(readCanonTaken(handle?.doc(), vesselVerifyingKey)); }, () => { seedFollow.took(null); });
   const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
     let ledger: LarDoc | undefined;
-    try { ledger = floorLedger?.doc(); } catch { ledger = undefined; }
+    try { ledger = wornFleet()?.ledger()?.doc(); } catch { ledger = undefined; }
     // THE KEEPER'S ADMITTED PINS serve each mount (pulama-browser K5): a Nexus accept mounts only where the keeper admits it.
     const admits = (nexus: string, manifest: string): boolean | null => {
       const floors = keeperSeatOf(idbName)?.mirror().floors;
@@ -1441,8 +1442,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let daemon!:     DaemonVmCore;      // set in openDaemon
   let standDaemon: () => void = () => {};
   const daemonStood = new Promise<void>((resolve) => { standDaemon = resolve; });   // the pool stands first; the daemon joins it here
-  /** The faces this browser lights, each as one value, and the one pointer that names the worn one (`@lararium/mesh/lit-hat`). */
-  const hats = litHats();
   /** Stand one face's own dial to the hearth, worn or beside it: its home, its presentation, its circle. */
   const dialHome = (group: string, key: string, presentation: BrowserFacePresentation) => {
     const home = hives.face(key)!;
@@ -1882,7 +1881,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
                 chain: liveKelChain, group: wornGroup, anchor: pinned, deviceKey: wornAtom.key, edge: wornEdge,
                 planes: { persona: wornPlaneUrl, intents: wornIntentsUrl } }),
               lineage: () => { const lineage = readFace(liveKelChain())?.lineage; if (!lineage) throw new Error("[lararium-browser] the worn face's KEL folds no lineage"); return lineage; },
-              fleet: () => fleetShadows });
+              fleet: () => wornFleet()?.shadows() ?? null });
           };
           promoteWiringRef = provenPromoteUrl ? promoteWiring({
             repo, group: wornGroup, boardUrl: provenPromoteUrl,
@@ -2006,16 +2005,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return verdict.pluginCids;
       };
       // The leaf reads its fleet board for sibling sync; the island reads its own copy for binding.
-      const fleetRootOfFace = hat?.edge?.personaRootDid;
-      if (fleetRootOfFace && hat?.atom) {
-        const worn = followFleet({
-          rootDid: fleetRootOfFace, vesselKey: hat.atom.key, chain: () => daemonAuth.personaKel?.chain,
-          moved: () => { fleetShadows = null; },
-          landed: (ledger, shadows) => { floorLedger = ledger; fleetShadows = shadows; },   // the floor pick reads each recipe's realm off this ledger
-        });
-        wornFleet = { root: () => fleetRootOfFace, shadows: () => fleetShadows, read: worn.read };
-        await worn.read();
-      }
+      if (hat?.atom && hat.edge) await followFleet({ rootDid: hat.edge.personaRootDid, vesselKey: hat.atom.key, chain: () => daemonAuth.personaKel?.chain });
       // THE CAPABILITY RECORD this vessel hands its daemon island, composed through the ONE composer the node composes
       // through (slice 5b, @lararium/mesh lar-vessel): the FLOOR stack at construction (cas, the rest readings, and the dyad: this vessel keeps the face's edge ledger in its own Repo and answers the
       // island's `dyad:ask` off the fleet read above, as the node's ring answers its island), and the LIFT
@@ -2027,7 +2017,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // and its island's `session:sign` answers `signer-unavailable`.
       const islandFloor = await composeVessel(islandFloorStack({
         cas: readCasBlobFromOpfs,
-        dyad: browserDyadDoor(() => [...(wornFleet ? [wornFleet] : []), ...siblingFleets.values()]),
+        dyad: browserDyadDoor(() => [...fleets.values()]),
         plugins: (recipe) => recipePlugins(recipe),
       }));
       const islandVessel = larVesselOf(islandFloor);
@@ -2180,13 +2170,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             if (!proved && litHere) await homeDials.darken(litHere);
             // THE SIBLING'S FLEET STANDS FOLLOWED BEFORE IT LIGHTS: the island's Binding Gate asks the dyad door for its edge on its
             // own fleet root at `lightFace`, so its first read lands here, never after.
-            const siblingRoot = proved?.deviceEdge.personaRootDid;
-            if (proved && siblingRoot && !siblingFleets.has(bareKey(siblingRoot))) {
-              const chain = proved.personaKel.chain;
-              const follow = followFleet({ rootDid: siblingRoot, vesselKey: proved.atom.key, chain: () => chain });
-              siblingFleets.set(bareKey(siblingRoot), { root: () => siblingRoot, ...follow });
-              await follow.read();
-            }
+            if (proved) await followFleet({ rootDid: proved.deviceEdge.personaRootDid, vesselKey: proved.atom.key, chain: () => proved.personaKel.chain });
             return proved ?? null;
           },
           island: () => daemon,
