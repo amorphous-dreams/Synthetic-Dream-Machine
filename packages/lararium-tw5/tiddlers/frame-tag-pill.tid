@@ -28,7 +28,7 @@ type: text/vnd.tiddlywiki
 	<$transclude tiddler=<<__icon__>>/>
 	<%if [<far>!is[blank]] %><span class="lar-pill-rests" title=<<far>>>⇄</span><%endif%>
 	<span class={{{ [<__tag__>is[missing]then[tc-tag-missing]else[tc-tag-exists]] }}} title=<<__tag__>>>
-		<$text text={{{ [<__tag__>lar.name[]] }}}/>
+		<$text text={{{ [<__tag__>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/>
 	</span>
 </$element-tag$>
 </$let>

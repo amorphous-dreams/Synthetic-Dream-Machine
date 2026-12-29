@@ -88,7 +88,7 @@ type: text/vnd.tiddlywiki
 <$list filter="[lar.drafts.shown[]]">
 <span class="lar-draft-line">
 <$button tag="a" class="tc-tiddlylink tc-tiddlylink-resolves lar-draft-back" actions=<<lar-draft-back-press>> data-lar-draft=<<currentTiddler>>>
-{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] }}}/>
+{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/><$text text={{{ [[]function[lar.shown.others],<currentTiddler>] }}}/>
 </$button>
 <<lar-draft-where>>
 <<lar-draft-notice-mark>>
