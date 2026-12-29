@@ -19,7 +19,7 @@
  *
  * DAM: pure reads of one store; no clock, no timer.
  */
-import type { StockWiki } from "./beside-store.js";
+import type { StockWiki } from "./wiki-view.js";
 
 export type BundleRank = "pinned" | "loaded" | "beneath";
 /** The core's `plugin-priority` for each rank: the higher shadow wins. */

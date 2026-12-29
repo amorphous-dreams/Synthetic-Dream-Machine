@@ -16,7 +16,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { ISLAND_LABEL_PREFIX, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { DAEMON_WIKI_SLUG, hatOfWikiId, isHermWiki } from "@lararium/mesh/wiki-recipe";
 import type { IslandContext } from "./island-context.js";
-import { makeCallReactor, VerbTable, type LeaveAnswer, type LeaveInput, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
+import { makeCallReactor, VerbTable, type LeaveAnswer, type LeaveInput, type VerbContext, type VerbReactor, speaksFrom } from "./verb-dispatcher.js";
 import { keepPacks } from "./kept-packs.js";
 import type { CallPack, CallSeat } from "./modules/call.js";
 import { OFFER_SHOWS_SEAT } from "./offer-card-seat.js";
@@ -383,7 +383,7 @@ export async function serveGranted(
     // With no face the place writes, under its own actor.
     worn: face ? { ...worn, fence } : { group: null },
     ...(hand ? { asker: hand } : {}),
-    ...(asked?.lineage ? { lineage: asked.lineage } : {}),
+    ...(asked?.signsAs ? { signsAs: async (at: string) => at === speaksFrom(slug) ? asked.signsAs! : null } : {}),
     // The door folds an address once, so a title that itself spells one stays the title.
     ...(asked ? { addressFolded: true, linksAt: asked.linksAt } : {}),
     cap: async (access, bag) => {

@@ -52,7 +52,7 @@ The codec serializes. The operator decides when and whether to write to disk. Au
 
 * Write to a `LarTiddlerStore` directly
 * Accept a `ChangeOrigin` parameter
-* Appear in the sync adaptor's write path (`saveTiddler`, `deleteTiddler`)
+* Appear in the island adaptor's write path (`saveTiddler`, `deleteTiddler`)
 * Reconstruct carrier text as an intermediate step during a tiddler save
 
 <<~/ahu>>
@@ -103,6 +103,6 @@ composeCarrierSlotBody(fields: Record<string, string>, text: string): string
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xGM8H1IoiSYatQlCoDKwYNEvbHJIT-RVAihURsbQINM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gyWm3GYfRgmJUjEEgV30nP7puTYH3QIEezrecVNtFzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

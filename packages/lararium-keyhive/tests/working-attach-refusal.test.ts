@@ -12,7 +12,7 @@ const harness = vi.hoisted(() => ({
 // The identity gate stands proven on its own (`face-identity-gate.test.ts`); here it clears, so the attach alone decides the boot.
 vi.mock("../src/face-identity-gate.js", () => ({ standFaceIdentity: harness.boot, FacelessIdentityRefused: class extends Error {} }));
 vi.mock("../src/slot-doc-resolver.js", () => ({
-  makeSlotDocResolver: (args: never) => (harness.resolverArgs = args, { bindings: (...args: unknown[]) => harness.bindings(...args), slotDoc: (...args: unknown[]) => harness.slotDoc(...args) }),
+  makeSlotDocResolver: (args: never) => (harness.resolverArgs = args, { bindings: (...args: unknown[]) => harness.bindings(...args), slotDoc: (...args: unknown[]) => harness.slotDoc(...args), userId: async () => null }),
 }));
 
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";

@@ -116,7 +116,7 @@ export interface BindingResolver {
 }
 
 /** A wiki's instance slots as the daemon answered them: a null names a layer that stands nowhere for this face. */
-export interface SlotBindings { personalUrl: string | null; workingUrl: string | null; writeSlot?: "personal"; hat?: HatLayers }
+export interface SlotBindings { personalUrl: string | null; workingUrl: string | null; writeSlot?: "personal"; /** Whom the seated face signs as there (`userIdOf`). */ userId?: string; hat?: HatLayers }
 
 export interface PrimaryMountInputs {
   activeWikiId: string;
@@ -188,7 +188,7 @@ export async function buildWikiMountSpec(
   // AN UNSEATED HAT'S WIKI asks under its own id: the daemon names its layers, and for a wiki beside its daemon wiki the record, the canon
   // and the catalog that hat reads it by.
   const ofHat = hatOfWikiId(inputs.activeWikiId) !== null;
-  const { personalUrl, workingUrl, writeSlot, hat } = await resolveSlotDocs(binding, { wikiSlug: ofHat ? inputs.activeWikiId : wikiSlug, wikiUrl: inputs.wikiUrl });
+  const { personalUrl, workingUrl, writeSlot, userId, hat } = await resolveSlotDocs(binding, { wikiSlug: ofHat ? inputs.activeWikiId : wikiSlug, wikiUrl: inputs.wikiUrl });
   if (ofHat && !hat) throw new Error(`hat-not-lit: ${inputs.activeWikiId}: the daemon names no layers for this hat`);
 
   // Typed structural grants — no slot dictionary. Library bags never ride the
@@ -207,6 +207,7 @@ export async function buildWikiMountSpec(
     ...(workingUrl      ? { workingUrl  } : {}),
     // A face that holds no writer's seat in the wiki's working layer writes its own `personal` slot (cabal-realm#/the-working-layer).
     ...(writeSlot       ? { writeSlot   } : {}),
+    ...(userId          ? { userId      } : {}),
     ...(hat?.canonUrl   ? { canonUrl: hat.canonUrl } : inputs.faceCanon ? { canonUrl: inputs.faceCanon.url } : {}),
     ...(inputs.floorJudge ? { floorJudge: true as const } : {}),
   };

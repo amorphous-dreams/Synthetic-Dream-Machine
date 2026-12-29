@@ -211,7 +211,7 @@ describe.skipIf(wikiSkip)(`the palette's house acts${skipNote}`, () => {
     e.wiki.addTiddler({ title: "lar:///ha.ka.ba/lararium/tw5/ui/page-waits", text: `<$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]]"><$text text={{!!waits-on}}/></$list>` });
     expect(tab()).toContain("Nothing waits right now.");
     e.wiki.addTiddler({ title: "$:/temp/lares/saving/Room 4", state: "saving" });
-    expect(tab()).toContain("Changes still wait on the house");
+    expect(tab()).toContain("Some tiddlers rest on this device alone");
     expect(tab()).not.toContain("Nothing waits");
     e.wiki.addTiddler({ title: "$:/temp/lares/waits/store", "waits-on": "the store another tab holds" });
     expect(tab()).toContain("the store another tab holds");

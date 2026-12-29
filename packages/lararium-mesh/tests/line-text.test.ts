@@ -64,6 +64,10 @@ describe("two devices edit apart", () => {
     for (const met of [apart({ text: POEM }, { text: cut }, { text: theirs }), apart({ text: POEM }, { text: theirs }, { text: cut })])
       expect([met.live["text"], ...met.drafts.map((d) => d["text"])].sort()).toEqual([cut, theirs].sort());
   });
+  test("two lines added after one line meet as one line changed twice: one hand's stands, the other's waits as a draft", () => {
+    const met = apart({ text: POEM }, { text: "one\nmine\ntwo\nhouse\nfour\n" }, { text: "one\nyours\ntwo\nhouse\nfour\n" });
+    expect([met.live["text"], ...met.drafts.map((d) => d["text"])].sort()).toEqual(["one\nmine\ntwo\nhouse\nfour\n", "one\nyours\ntwo\nhouse\nfour\n"]);
+  });
   test("one commit both devices read lands once", () => {
     const text = `one\ntwo\n${"new line\n".repeat(400)}house\nfour\n`, met = apart({ text: POEM }, { text }, { text });
     expect(met).toMatchObject({ live: { text }, drafts: [] });
