@@ -145,7 +145,8 @@ import { faceRelationOf } from "@lararium/mesh/face-relation";
 import type { FaceAnchor } from "@lararium/mesh/face-anchor";
 import { hatTurn, type HatTurnAnswer } from "@lararium/mesh/hat-turn";
 import { AsideDevices } from "@lararium/mesh/aside-devices";
-import { faceLinkBoards } from "@lararium/mesh/board-link";
+import { faceLinkBoards, nexusesOnLink } from "@lararium/mesh/board-link";
+import type { GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { fleetRootOf, hatOfMount, litHats, type HatDocs, type HatDress, type LitHat } from "@lararium/mesh/lit-hat";
 import { siblingPlaneMounts } from "@lararium/mesh/sibling-plane-mount";
 import { carriageFloorDutyOf, type PlaceSigner } from "@lararium/mesh/place-signer";
@@ -1569,10 +1570,8 @@ async function prepareNodeBootOn(
   });
   const nexusStanding = nexusIdentity(nexusStandsAt);
   const nexusPubkey   = nexusScopeOrThrow(nexusStanding);
-  // A Nexus this vessel stands alone under reads as its own key, or as a charter it founded. A face that dials another Nexus never names
-  // either (`board-link`): the far end would learn where this device's other faces live.
-  let dialledNexus: string | null = null;
-  boardsOfLink = (_group, end) => faceLinkBoards([...new Set([...(end === "answerer" || (nexusPubkey !== vesselIdentity.verifyingKey && nexusStanding.kind !== "charter") ? [nexusPubkey] : []), ...(end === "caller" && dialledNexus ? [dialledNexus] : [])])]);
+  let dialledPin: GateBundlePin | null = null;
+  boardsOfLink = (_group, end) => faceLinkBoards(nexusesOnLink(end, { scope: nexusPubkey, kind: nexusStanding.kind }, vesselIdentity.verifyingKey, dialledPin));
   console.log(`[nexus] island ${nexusPubkey.slice(0, 18)}… (${nexusStanding.kind}${nexusStanding.shared ? ", shared" : ""}) — ${nexusStanding.reading}`);
 
   const antigenHolder = makeAntigenRingHolder({
@@ -3467,7 +3466,7 @@ async function prepareNodeBootOn(
         const filed = fileHearthPins(gatePins, hd.filings);
         const dialPin = hd.pin;
         const dialNexus = dialPin?.nexus ?? null;
-        dialledNexus = dialNexus;
+        dialledPin = dialPin;
         if (filed > 0) console.log(`[nexus-join] ${filed} gate pin(s) filed (${[...new Set(hd.filings.map((f) => f.hearth))].join(", ")})`);
         // THE PRESENTATION. The face's chain and session, composed from the joined-face proof (or the founder's lazy
         // self-certificate) and the admit this vessel took for the pinned Nexus. Absent a session table, a pin or any piece
@@ -3567,7 +3566,7 @@ async function prepareNodeBootOn(
       const kept = readKeptAdmitsAt(sealHome, nexus), explicitUrl = kept.find((bundle) => bundle.syncUrl)?.syncUrl;
       if (!explicitUrl || !dialLives()) return;
       const { syncUrl, pin, filings } = chooseHearthDial({ explicitUrl, kept });
-      if (syncUrl === null || pin === null || pin.nexus === dialledNexus) return;
+      if (syncUrl === null || pin === null || pin.nexus === dialledPin?.nexus) return;
       const table = new SessionTable(`dial-${globalThis.crypto.randomUUID()}`);
       const composed = await composeDialPresentation({ sealHome, pin, personaGroup: personaGroupId, table, binding: sessionBinding("socket"), profile: "face" });
       if (!("presentation" in composed)) {
