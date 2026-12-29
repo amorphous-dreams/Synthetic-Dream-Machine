@@ -19,6 +19,8 @@ type: text/vnd.tiddlywiki
      its band unfold, the card becomes the page under reading, and the editor takes focus
      (`$:/temp/lares/draft-focus`, which the editor itself answers).
 
+     A KEPT COPY holds words a person has yet to place, so it stands in the list, under its own quiet glyph and name.
+
      A draft whose page moved wears its notice's glyph beside the line (templates/draft/words); a press opens the preview and goes to the draft. -->
 \function lar.draft.folded() [all[current]lar.kind[]match[document]then<currentTiddler>lar.lens[drawn]] :filter[enlist[pulse beat]match<currentTiddler>]
 \function lar.draft.listed() [all[current]] -[list[$:/StoryList]] [lar.draft.folded[]then<currentTiddler>]
@@ -89,7 +91,7 @@ type: text/vnd.tiddlywiki
 <$list filter="[lar.drafts.shown[]]">
 <span class="lar-draft-line">
 <$button tag="a" class="tc-tiddlylink tc-tiddlylink-resolves lar-draft-back" actions=<<lar-draft-back-press>> data-lar-draft=<<currentTiddler>>>
-{{$:/core/images/edit-button}} <$text text={{{ [<currentTiddler>lar.name[]] }}}/>
+<%if [<currentTiddler>has[lar-conflict-words]] %><span class="lar-kept-mark">⋔</span><%else%>{{$:/core/images/edit-button}}<%endif%> <$text text={{{ [<currentTiddler>lar.name[]] }}}/>
 </$button>
 <<lar-draft-where>>
 <<lar-draft-notice-mark>>

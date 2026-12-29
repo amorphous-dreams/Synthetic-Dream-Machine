@@ -32,3 +32,4 @@ tags: $:/tags/Stylesheet
 }
 .lar-draft-others-line { text-align: right; }
 .lar-draft-others { color: <<colour muted-foreground>>; cursor: default; }
+.lar-kept-mark { color: <<colour muted-foreground>>; }
