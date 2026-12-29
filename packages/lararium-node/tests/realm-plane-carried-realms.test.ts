@@ -4,8 +4,8 @@ import { emptyLarDoc, tiddlerText } from "@lararium/mesh/base-doc";
 import { realmDocPointer } from "@lararium/mesh/realm-bag";
 import { type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
-import { makeRealmPlane } from "../src/realm-plane.js";
-import { runRealmBags } from "../src/realm-steward.js";
+import { makeRealmPlane } from "@lararium/mesh/realm-plane";
+import { runRealmBags } from "@lararium/keyhive/realm-steward";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 

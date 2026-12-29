@@ -28,7 +28,7 @@ import { homesOf } from "@lararium/keyhive/repo-homes";
 import { resolveFace } from "../face-selector.js";
 import { loadIdentityAnchors } from "../identity-anchors.js";
 import { loadFaceAtomOfGroup } from "../face-atom-store.js";
-import { closedCirclesOf, faceDevicesRecord, keepClosedCircle } from "../face-devices-record.js";
+import { closedCirclesOf, faceDevicesRecord, keepClosedCircle } from "@lararium/mesh/face-devices-record";
 import { faceWays, passSiblings } from "../nexus-seats.js";
 import { asksWaiting, waitingLine } from "../pass-abroad.js";
 import { spendWardCard, wardCardOf, type WardCredential } from "../ward-credential.js";

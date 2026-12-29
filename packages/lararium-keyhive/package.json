@@ -113,6 +113,22 @@
       "import": "./dist/src/face-abroad-seats.js",
       "types": "./dist/src/face-abroad-seats.d.ts"
     },
+    "./nexus-papers": {
+      "import": "./dist/src/nexus-papers.js",
+      "types": "./dist/src/nexus-papers.d.ts"
+    },
+    "./face-ways": {
+      "import": "./dist/src/face-ways.js",
+      "types": "./dist/src/face-ways.d.ts"
+    },
+    "./realm-steward": {
+      "import": "./dist/src/realm-steward.js",
+      "types": "./dist/src/realm-steward.d.ts"
+    },
+    "./hearth-gate-pins": {
+      "import": "./dist/src/hearth-gate-pins.js",
+      "types": "./dist/src/hearth-gate-pins.d.ts"
+    },
     "./nexus-home": {
       "import": "./dist/src/nexus-home.js",
       "types": "./dist/src/nexus-home.d.ts"

@@ -7,7 +7,7 @@ import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { realmDocPointer, realmStewardPointer, realmStandingPointer } from "@lararium/mesh/realm-bag";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { namedCharter, seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
-import { makeRealmPlane } from "../src/realm-plane.js";
+import { makeRealmPlane } from "@lararium/mesh/realm-plane";
 import { contractedInto, hasContractedInto, importCarriedCharter, readCarriedCharters } from "../src/carried-set.js";
 import { renderNexusDoc } from "../src/nexus-doc.js";
 import { generateOrLoadVesselIdentity } from "../src/node-vessel-identity.js";
