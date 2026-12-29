@@ -499,7 +499,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     // rests in the store first, since that load may end this worker.
     if (stood) {
       const made = (await readBrowserVesselFaces(b.idbName)).filter((face) => !stood.includes(face));
-      if (made.length === 1 && made[0] !== first.face) { turnTo = made[0]!; await result.flush(); statusTo(conn, { wearNext: made[0]! }); }
+      if (made.length === 1 && made[0] !== first.face) { turnTo = made[0]!; await result.flush(); await turnTab(conn, made[0]!); }
     }
     return result;
   };
