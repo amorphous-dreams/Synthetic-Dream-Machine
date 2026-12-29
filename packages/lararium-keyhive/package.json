@@ -129,6 +129,10 @@
       "import": "./dist/src/hearth-gate-pins.js",
       "types": "./dist/src/hearth-gate-pins.d.ts"
     },
+    "./nexus-guest": {
+      "import": "./dist/src/nexus-guest.js",
+      "types": "./dist/src/nexus-guest.d.ts"
+    },
     "./nexus-home": {
       "import": "./dist/src/nexus-home.js",
       "types": "./dist/src/nexus-home.d.ts"

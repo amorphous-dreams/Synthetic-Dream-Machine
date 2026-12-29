@@ -55,6 +55,8 @@ import { handActOf } from "@lararium/mesh/hand-refusal";
 import { personaMultitudeView, renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { type GateDial } from "@lararium/mesh/gate-dial";
 import { homeDials as standHomeDials, circleSeeks } from "@lararium/mesh/home-dials";
+import { standNexusGuest, type NexusGuest } from "@lararium/keyhive/nexus-guest";
+import { browserNexusCustody } from "./browser-nexus-custody.js";
 import { leaseSlotTexts, raiseAnchorFromSlots } from "@lararium/mesh/lease-observation";
 import { vesselDocBags, type VesselDocBooks } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
@@ -1634,7 +1636,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const facesOnPages = (): SessionFace[] => [...new Set(pageFaces.values())];
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
-    pushSwitcherState("", face, session); void pushPersonaState("", session); pushCircleState(undefined, face, session);
+    pushSwitcherState("", face, session); void pushPersonaState("", session); pushCircleState(undefined, face, session); pushNexusState(session);
     if (face !== null) void promotePanels.get(face)?.refresh(true).catch(console.warn);
   };
   const pushSwitcherState = (refused = "", only?: SessionFace, session?: string): void => {
@@ -1689,6 +1691,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       paintPanel(face, "persona-state", { ...personaPanelStateArgs(view, islands.hatOf(face)?.ordinal ?? active), others: held.filter((one) => one !== face).join(" "),
         custody: custody.reading, custodyClears: CLEAR_CUSTODY_CLEARS, refused }, session);
     }
+  };
+  // THE WORN FACE'S WAYS TO OTHER PEOPLE'S NEXUSES (`nexus-guest`), drawn for its own pages alone.
+  let guest: NexusGuest | null = null;
+  const pushNexusState = (session?: string): void => {
+    void guest?.ways().then((ways) => { paintPanel(wornFace(), "nexus-state", { ways }, session); }).catch((err: unknown) => { console.warn(`[nexus-join] the ways to other Nexuses stay undrawn: ${err instanceof Error ? err.message : String(err)}`); });
   };
   // The default circle the daemon follow panel paints — the primary system circle seedCirclesDoc plants.
   const CIRCLE_PANEL_DEFAULT = "following";
@@ -2110,6 +2117,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const lockThenDrop = async (): Promise<void> => {
           if (locked) return;
           locked = true;
+          await guest?.stop();   // its calls end while its homes still stand
           await repo.flush();
           if (hat.atom) await homeDials.darken(hat.atom.key);
           // THE LIT LIFE ENDS AT THE LOCK: the wearer's holds free at the budget and the grains the lit face held cool again.
@@ -2157,6 +2165,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       });
       held.stood.push({ what: "the wikis' bindings", down: () => seats.stop() });
       seats.stand();
+      // THE WORN FACE KEEPS A HOME AT EACH NEXUS IT WENT TO, and calls each gate from there.
+      if (hat?.atom) {
+        const { group, atom } = hat;
+        const standing = guest = await standNexusGuest({
+          repo, hives, keeping, group, device: atom.key, catalog: catalogHandle, vesselKey: vesselVerifyingKey, cardKey: social.circle?.key, pins: gatePins, audience: DAEMON_BAG_ID,
+          custody: browserNexusCustody({ idbName, group, vesselKey: vesselVerifyingKey, rootSigner: async (act) => browserWardSigner(idbName, hat.mount.handleIndex, await wardRouteFor(act)) }),
+          called: (nexus) => Boolean(gateHeld) && nexus === sovereignNexus, moved: () => { pushNexusState(); }, log: (line) => { console.log(line); },
+        });
+        const online = (): void => { standing.wake({ relink: true }); };
+        globalThis.addEventListener?.("online", online);
+        held.stood.push({ what: "the calls to other people's Nexuses", down: async () => { globalThis.removeEventListener?.("online", online); await standing.stop(); } });
+        void standing.refresh();
+      }
       // THE LIT SET (B2a): one actor per sibling face this browser holds custody for, lit through its own proof. The worn face's
       // provider stands in the manifest; each sibling's lights through `faceProviders.lit`, and its drop closes its actor.
       if (hat !== null) {
@@ -2286,6 +2307,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       registry.register("ward-answer", (args, context) => panelOf(context.invocation.requestedBy).wardAnswer(args as Record<string, unknown>), { summary: "ward-answer", surfaces: [] });
       // THE WIKI, SHARE AND CIRCLE VERBS run here, over the documents this worker holds; the call road's gate admits each ask first.
       bindings!.verbs(registry);
+      // ANOTHER PERSON'S NEXUS: the face worn here accepts, takes the keeper's answer, reads its shared books and asks for a pen.
+      const away = (): NexusGuest => { if (!guest) throw new VerbRefusal("face-not-worn", "face-not-worn: nobody wears a face here, so nobody can join a Nexus"); return guest; };
+      registry.register("nexus-accept", async (args) => ({ verb: "nexus-accept", ...await away().accept(String(args["charter"] ?? "")) }));
+      registry.register("nexus-admit-take", async (args) => ({ verb: "nexus-admit-take", ...await away().take(String(args["bundle"] ?? "")) }));
+      registry.register("nexus-ways", async () => ({ verb: "nexus-ways", ways: await away().ways() }));
+      registry.register("realm-bag", (args) => away().book(args));
+      registry.register("realm-bags", (args) => away().books(args));
       let labels: Awaited<ReturnType<typeof readBrowserFaceLabels>> = [];
       const rereadLabels = (): void => { void readBrowserFaceLabels().then((read) => { labels = read; }, () => {}); };
       rereadLabels();
@@ -2651,7 +2679,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       });
       if (opts.pageLife) {
         const stopPageDrains = opts.pageLife((life) => {
-          if (life === "visible") homeDials.wake(); else vmManager.requestWikiDrains();
+          if (life === "visible") { homeDials.wake(); guest?.wake(); } else vmManager.requestWikiDrains();
         });
         held.stood.push({ what: "page drain signals", down: stopPageDrains });
       }
