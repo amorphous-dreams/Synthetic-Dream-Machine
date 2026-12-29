@@ -1,7 +1,5 @@
 /** The gate reads its own signed fleet board and fails closed when that board cannot be read. */
 import { memoryRepo } from "./memory-repo.js";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { deviceEdgeId } from "@lararium/mesh/dyad";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";

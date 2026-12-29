@@ -54,7 +54,7 @@ function serveGenesis(): () => void {
 const halted = (extra: Partial<BrowserVesselOptions>): BrowserVesselOptions =>
   ({ onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); }, ...extra }) as BrowserVesselOptions;
 
-type Asked = { readonly out?: Record<string, unknown>; readonly reason?: string | null; readonly message?: string };
+type Asked = { readonly out?: Record<string, unknown>; readonly reason?: string | null; readonly message?: string | undefined };
 interface Face { readonly key: string; readonly ordinal: number; readonly group: string }
 
 /** One call by the road a page's button takes: the face's own daemon wiki answers it, or hands it on. */

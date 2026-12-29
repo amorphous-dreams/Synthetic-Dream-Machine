@@ -65,9 +65,10 @@ describe("a self-founded browser face lifts at its own place", () => {
     expect(minted.session.chain).toEqual({ place: { atomKey, place: kel!.ok ? kel!.aid : "" } });
 
     // THE RELOCK drops the signer.
-    minted.session.signer.drop();
+    const signer = minted.session.signer as typeof minted.session.signer & { drop(): void };
+    signer.drop();
     minted.close();
-    expect(minted.session.signer.dropped).toBe(true);
+    expect(signer.dropped).toBe(true);
   });
 
   test("P3 — a browser that armed no place KEL mints no place session", async () => {
