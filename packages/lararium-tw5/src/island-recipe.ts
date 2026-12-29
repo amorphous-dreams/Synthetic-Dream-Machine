@@ -24,8 +24,8 @@ import {
   expandRecipe,
   isHermWiki,
   recipeLayerIndex,
+  slotsUnread,
   slotLayerFlags,
-  wikiSlotKindOf,
   wikiSlotUri,
   FLOOR_BAG,
   type WikiRecipe,
@@ -225,11 +225,8 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
       stores.push({ slot, store: layer.store });
       fresh.push(layer.store);
     }
-    // THE SLOTS THE COMPOSER SKIPPED STAND UNREAD. A slot of the recipe the composer handed no binding for (a bag this face does
-    // not reach, a library the island does not hold, the daemon document a sibling's engine leaves out) may hold
-    // any title, and another face's composition of the same recipe reads it: a delete above it raises a kāpae, never a plain
-    // retract (recipe-layer-model#/the-delete). An instance slot with no binding holds no record yet, and temp lives here alone.
-    composite.markUnreached(slots, slots.filter((slot) => slot !== tempSlot && !composite.hasBag(slot) && wikiSlotKindOf(slug, slot) === null));
+    const { order, unread } = slotsUnread(over, (slot) => composite.hasBag(slot));
+    composite.markUnreached(order, unread);
     return Promise.all(landed).then(() => fresh);
   };
   void stand(ready);

@@ -5985,7 +5985,9 @@ async function prepareNodeBootOn(
   };
   const seatMount = async (mount: FaceMount): Promise<WearAnswer> => {
     if (!promoteVerbsStand) return { whole: "this composition stood with no face's verbs" };
-    if (!await canonHolds(mount)) return { whole: "the house canon reads other documents for this face" };
+    // A CANON THAT WILL NOT READ REFUSES THE TURN IN ITS OWN WORDS, and the house stays up on the face that wears.
+    try { if (!await canonHolds(mount)) return { whole: "the house canon reads other documents for this face" }; }
+    catch (error) { return { turned: false, refused: `the house canon did not read for this face, so nothing moved: ${error instanceof Error ? error.message : String(error)}` }; }
     // A SAVE THAT CANNOT SEAL REFUSES THE TURN BEFORE ANYTHING MOVES.
     if (mountFace !== null) {
       try { await repo.flush(); } catch (error) { return { turned: false, refused: error instanceof Error ? error.message : String(error) }; }

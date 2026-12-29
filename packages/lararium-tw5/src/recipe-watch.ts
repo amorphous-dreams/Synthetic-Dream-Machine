@@ -26,8 +26,7 @@
 import {
   structuralSlots,
   wikiSlotUri,
-  wikiSlotKindOf,
-  expandRecipe,
+  slotsUnread,
   recipeFromRecord,
   type SlotUri,
   type WikiRecipe,
@@ -143,12 +142,9 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
       applied = true;
     }
 
-    // THE SLOTS THIS PASS LEFT UNMOUNTED STAND UNREAD: a library the catalog cannot resolve yet, or a slot an oracle move
-    // dropped when its new document would not open, may hold any title, so a delete above it raises a kāpae, never a plain
-    // retract (recipe-layer-model#/the-delete). The order reads the live record's libraries over the island's own recipe, by
-    // the one rule the lay → seed → boot → mount order names: an unbound instance slot holds no record yet, and temp lives here alone.
-    const order = expandRecipe(over);
-    ctx.composite.markUnreached(order, order.filter((slot) => slot !== tempBag && !ctx.composite.hasBag(slot) && wikiSlotKindOf(slug, slot) === null));
+    // What this pass left unmounted stands unread, a slot an oracle move dropped among them, over the live record's libraries.
+    const { order, unread } = slotsUnread(over, (slot) => ctx.composite.hasBag(slot));
+    ctx.composite.markUnreached(order, unread);
 
     // The change just applied live — the reboot-pending notice (if the daemon's
     // alert verb raced ahead of this reconcile) stands void.

@@ -191,6 +191,20 @@ describe("recipe-watch", () => {
     cstop?.();
   });
 
+  test("RED: a slot the mount withholds on purpose never counts as unread, whatever the live record moves; CONTROL: the same slot unwithheld counts", async () => {
+    for (const withheld of [[WIKI_BAG], []]) {
+      const h = harness({ stack: [WIKI_BAG] });
+      (h.ctx as { recipe: WikiRecipe }).recipe = { ...h.ctx.recipe, withheld };
+      const stop = await startRecipeWatch(h.ctx);
+      h.catalog.set(WIKI_BAG, rec(WIKI_BAG, { text: "automerge:wiki-gone" }));
+      await vi.waitFor(() => expect(h.composite.hasBag(WIKI_BAG)).toBe(false));
+      h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${WIKI_BAG} ${LIB_BAG}` }));
+      await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
+      await vi.waitFor(() => expect(h.composite.unreadBeneath(WORKING).map((one) => one.bag)).toEqual(withheld.length > 0 ? [] : [WIKI_BAG]));
+      stop?.();
+    }
+  });
+
   describe("two planes: the vessel's own composition shadows a system wiki's default", () => {
     const FLOOR_RECIPE = recipeUri("floor", SLUG);
     const withFloor = (h: ReturnType<typeof harness>, stack: string[]) => {
