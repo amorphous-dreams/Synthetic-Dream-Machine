@@ -287,4 +287,44 @@ describe.skipIf(wikiSkip)(`a far save from a page${skipNote}`, () => {
     hide.invokeActions(hide, {});
     await expect.poll(() => p.calls.at(-1)).toMatchObject({ word: "delete", params: { title: SOUP, way: "kapae" } });
   });
+
+  /** The corner's mark and the wait board, drawn afresh; `open` lists the waits a press on the mark opens over. */
+  const corner = (p: Awaited<ReturnType<typeof scene>>) => {
+    const paint = (title: string): string => {
+      const box = p.tw.fakeDocument.createElement("div");
+      p.face.makeWidget(p.face.parseText("text/vnd.tiddlywiki", `${GLOBAL_IMPORT}<$transclude $tiddler="${title}" $mode="block"/>`), { document: p.tw.fakeDocument }).render(box, null);
+      return String(box.innerHTML);
+    };
+    const glyph = paint("lar:///ha.ka.ba/lararium/templates/hud/glyph");
+    p.face.addTiddler(new p.tw.Tiddler({ title: "$:/temp/lares/waits-open", list: p.tw.utils.stringifyList(p.face.filterTiddlers("[all[tiddlers]prefix[$:/temp/lares/far-waits/]]")) }));
+    const board = paint("lar:///ha.ka.ba/lararium/tw5/ui/wait-board");
+    return { glyph, board, words: board.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ") };
+  };
+
+  test("a far save on its way counts on the quiet wait mark and names itself on the board, and leaves as it lands", async () => {
+    const p = await scene();
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    p.next.push(async (word, params) => { await held; return p.ask(word, params); });
+    expect(corner(p).glyph).not.toContain("lar-waits-mark");
+    await p.type("Soup", { text: "waiting words" });
+    const on = corner(p);
+    expect(on.glyph).toContain(`aria-label="1 wait stands: saving Soup in camp"`);
+    expect(on.words).toContain("saving Soup in camp");
+    expect(on.board, "nobody ends a save by hand").not.toContain("lar-wait-end");
+    answer();
+    await expect.poll(() => corner(p).glyph).not.toContain("lar-waits-mark");
+  });
+
+  test("a far save whose words turn into a draft leaves the board, refused or unanswered", async () => {
+    for (const door of [async () => ({ status: "refused" as const, reason: "cap-denied" }), async () => { throw new Error("the answer got lost"); }]) {
+      const p = await scene();
+      p.next.push(door);
+      await p.type("Soup", { text: "words that stay here" });
+      await expect.poll(() => p.drafts().length).toBe(1);
+      await turn();
+      expect(corner(p).glyph).not.toContain("lar-waits-mark");
+      await stopShores();
+    }
+  });
 });

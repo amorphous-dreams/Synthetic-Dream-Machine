@@ -27,6 +27,9 @@
  * RANK. `pinned` (the person keeps it beside the face), `loaded` (a link or a passage opened it) and `beneath` (the herm, always
  * there) decide only where a wiki's settings fall through to the face (`shadow-bundle.ts`).
  *
+ * A SAVE ON ITS WAY STANDS AS A QUIET WAIT: one tiddler per page under `$:/temp/lares/far-waits/`, which the corner's wait mark
+ * counts and the wait board names. It leaves when the save lands, or when its words turn into a draft.
+ *
  * WHAT OUTLIVES THE PAGE rests in the face's own wiki under `$:/config/lares/wikis/<word>/`: the pin (`pinTitle`) and the skin
  * switch (`skinTitle`). A page stands its pinned wikis as it opens, and follows a pin another device sets or lets go.
  *
@@ -35,7 +38,7 @@
 import { seatLayerAnswers } from "./bag-of.js";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { viewWiki, type ViewedWiki, type ViewTw } from "./wiki-view.js";
-import { sendFarWrites } from "./far-writes.js";
+import { farAlertTitle, sendFarWrites } from "./far-writes.js";
 import type { CrossingDoor } from "@lararium/mesh/crossing/call";
 import { addressIn, placeOfAddress, wikiStateTitle, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { makeGlassPortAdaptor, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
@@ -55,6 +58,8 @@ type Adaptor = ReturnType<typeof makeGlassPortAdaptor>;
  */
 export const SKIN_PREFIX = "$:/config/lares/wikis/";
 export const skinTitle = (word: string): string => `${SKIN_PREFIX}${word}/skin`;
+/** Where the far saves on their way stand, beside the vessel's waits (`$:/temp/lares/waits/`), which the vessel's board alone writes. */
+const FAR_WAITS = "$:/temp/lares/far-waits/";
 /**
  * THE PIN of one wiki, a tiddler of the face's own wiki beside its skin switch: `yes` stands that wiki beside every page this face
  * opens, on every device that wears it. A let-go deletes it. A wiki a link merely opened leaves none.
@@ -271,13 +276,37 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   };
   face.addEventListener("change", onPin as never);
 
+  /** The addresses a call flies to now, each with its count; and the addresses that stand on the wait board. */
+  const flying = new Map<string, number>();
+  const boarded = new Set<string>();
+  /** A far page's save waits while a call flies to it, or while it waits unsent and no alert says its words stay here. */
+  const board = (): void => {
+    if (closed) return;
+    const standing = new Set(sends.waiting().filter((address) => flying.has(address) || !face.tiddlerExists(farAlertTitle(address))));
+    for (const address of boarded) if (!standing.has(address)) { boarded.delete(address); face.deleteTiddler(FAR_WAITS + address); }
+    for (const address of standing) {
+      const place = placeOfAddress(address);
+      if (boarded.has(address) || place === null) continue;
+      boarded.add(address);
+      const says = `saving ${place.title} in ${place.word}`;
+      face.addTiddler(new tw.Tiddler({ title: FAR_WAITS + address, wait: says, says, "waits-on": `the wiki ${place.word}`, ends: "that wiki's answer" }));
+    }
+  };
+
   /** Iris-Sprite's domain: one call across. Its answer settles first; then each arrival that waited behind a landed save shows. */
   const carry: CrossingDoor = (word, params) => {
     const door = options.door ?? (tw.lares?.["crossingDoor"] as CrossingDoor | undefined);
+    // A rename's road stands under the name it takes.
+    const address = String(params["to"] ?? params["title"]);
+    flying.set(address, (flying.get(address) ?? 0) + 1);
+    queueMicrotask(board);
     const said = door ? door(word, params) : Promise.resolve({ status: "refused", reason: "door-unseated", detail: "this page holds no door to the house" } as const);
     // Queued after the sender's own continuation, which this answer woke first.
     const after = (): void => queueMicrotask(() => {
       if (closed) return;
+      const left = (flying.get(address) ?? 1) - 1;
+      if (left > 0) flying.set(address, left); else flying.delete(address);
+      board();
       for (const entry of beside.values()) entry.adaptor?.settle();
       (tw.lares?.["repaintDirty"] as (() => void) | undefined)?.();
     });
@@ -290,6 +319,8 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     arrived: (address) => { const place = placeOfAddress(address); return place === null ? null : beside.get(place.word)?.adaptor?.arrived(place.title) ?? null; },
     door: carry, mint: options.mint ?? (() => crypto.randomUUID()),
   });
+  // Heard after the sender's own listener, so the board reads what a hand's edit, or a wiki's opening, left waiting.
+  face.addEventListener("change", board as never);
 
   const wikis = {
     here: options.here,
@@ -311,7 +342,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     /** Every far page whose save waits in this page's memory, by address. */
     unkept: (): string[] => sends.waiting(),
     /** Close every wiki beside the face (the page's own close). */
-    close(): void { closed = true; sends.close(); face.removeEventListener("change", onSkin as never); face.removeEventListener("change", onPin as never); for (const word of [...beside.keys()]) close(word); },
+    close(): void { closed = true; sends.close(); face.removeEventListener("change", board as never); face.removeEventListener("change", onSkin as never); face.removeEventListener("change", onPin as never); for (const word of [...beside.keys()]) close(word); },
   };
 
   // THE ROUTE DOOR: `lar-navigate` asks it wherever a link names another wiki.
