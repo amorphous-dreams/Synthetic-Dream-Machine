@@ -31,7 +31,7 @@ import { faceIslands, type SessionFace } from "./face-surfaces.js";
 import { trailKeyOf } from "@lararium/mesh/face-who";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
-import { answerPageCall, pageCallOf } from "./page-call.js";
+import { answerPageCall, portAnswerOf, portCallOf, type PageCallAnswer } from "./page-call.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
@@ -574,6 +574,8 @@ export interface FaceSurface {
   /** STAND THIS PAGE'S WIKI IN THE PAGE behind `port`: this face's daemon wiki, or the herm where `surface` names it (`page-wiki-mount`): resolves once the page's engine stands, else rejects
    *  by name. The session holds one, until `endPageWiki`. */
   standWiki(session: string, surface: string, port: MessagePort): Promise<void>;
+  /** Run one call of this face's page as this face, wherever its words lead: the road a terminal takes (`page-call`). */
+  call(surface: string, subject: string, args: Readonly<Record<string, unknown>>): Promise<PageCallAnswer>;
   /** The core hash and plugin CIDs a surface's island boots from, for the page's own engine; null for an unmounted surface, or
    *  inputs the vessel cannot name. */
   mirrorInputs(surface: string): Promise<{ coreCid: string; pluginCids: readonly string[] } | null>;
@@ -2765,7 +2767,17 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // A refused act answers on the same rail an island's answer rides, so the page hears every act it relayed.
     answer: (surface, result) => onControlResult?.(surface, result, [face]),
   });
+  /** One page's call, run as the face its session wears. `surface` names the wiki the button stands in. */
+  const callAs = (face: SessionFace, surface: string, subject: string, args: Readonly<Record<string, unknown>>): Promise<PageCallAnswer> => {
+    const hat = islands.hatOf(face), key = hat?.atom?.key;
+    return answerPageCall({ subject, args }, surface === DAEMON_SURFACE_ID ? null : surface, {
+      answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(key ? { ordinal: hat.ordinal } : {}) }); },
+      guardAsk: (ask) => daemonHolder.guardAsk(ask), requestedBy: `0x${bareAtom(key ?? vesselVerifyingKey)}`,
+    });
+  };
   const surfaceOf = (face: SessionFace): FaceSurface | null => !islands.stands(face) ? null : {
+    call: (surface, subject, args) => islands.islandOf(face, surface) === null
+      ? Promise.resolve({ status: "refused", reason: "surface-unknown" }) : callAs(face, surface, subject, args),
     presenter: () => { const hat = face === wornFace() ? null : islands.hatOf(face); return hat?.atom ? { requestedBy: `0x${bareAtom(hat.atom.key)}`, ordinal: hat.ordinal } : null; },
     trailKey: () => { const hat = islands.hatOf(face); const prefix = face === wornFace() ? hat?.proof?.kel.prefix : hat?.mount.personaKelPrefix; return prefix ? trailKeyOf(prefix) : null; },
     // The return leg routes each event to the surface that painted its target; what the face shows now plays no
@@ -2776,14 +2788,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const island = islands.islandOf(face, surface);
       if (island === null) return { ok: false, reason: "surface-unknown" };
       islands.bind(binding, face);
-      const call = pageCallOf(msg);
+      const call = portCallOf(msg);
       if (call !== null) {
         if (portPolicy(binding, island) === null) return { ok: false, reason: "port-not-granted" };
-        const hat = islands.hatOf(face), key = hat?.atom?.key;
-        void answerPageCall(call, surface === DAEMON_SURFACE_ID ? null : surface, {
-          answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel", ...(key ? { ordinal: hat.ordinal } : {}) }); },
-          guardAsk: (ask) => daemonHolder.guardAsk(ask), requestedBy: `0x${bareAtom(key ?? vesselVerifyingKey)}`,
-        }).then((answer) => opts.onPortMessage?.(binding, surface, answer));
+        void callAs(face, surface, call.subject ?? "", call.args ?? {}).then((said) => opts.onPortMessage?.(binding, surface, portAnswerOf(call, said)));
         return { ok: true };
       }
       // The booted face's own wiki stands outside the pool, and its island fences what a page reads there (`fenced-port`).

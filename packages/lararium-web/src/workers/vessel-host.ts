@@ -959,6 +959,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               try { await (await ownSurface()).standWiki(conn.session!.sessionId, msg.surface, msg.port); }
               catch (err) { msg.port.close(); throw err; }
             }); return;
+            case "wiki:call": reply(msg.callId, async () => (await ownSurface()).call(msg.surface, msg.subject, msg.args)); return;
             case "read:mirror-inputs": reply(msg.callId, async () => (await ownSurface()).mirrorInputs(msg.surface)); return;
             case "open-wiki": reply(msg.callId, async () => (await ownSurface()).openWiki(msg.surface)); return;
             case "read:address": reply(msg.callId, async () => (await ownSurface()).readAddress(msg.address)); return;

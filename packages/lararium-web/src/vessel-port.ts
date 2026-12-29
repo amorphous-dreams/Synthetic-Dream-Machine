@@ -6,6 +6,7 @@
  * messages read in `vessel-protocol.ts`. Nothing here holds a key, a store or a ceremony.
  */
 import type { AddressRead, BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife, ProjectionSurfaceFrame } from "@lararium/browser/page";
+import type { GlassCallAnswer } from "@lararium/tw5/page";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
 import type { WaitingFleetJoin } from "@lararium/browser";
 import type { StandingWait } from "@lararium/mesh/nalu";
@@ -210,6 +211,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     } satisfies PortTransportDoors,
     /** Stand this tab's own wiki on the page: the vessel takes one end of its island's channel. */
     standWiki: (surface: string, port: MessagePort) => call<void>((callId) => ({ t: "wiki:stand", callId, surface, port }), [port]),
+    /** Run one call as this tab's face, wherever its words lead. */
+    callWiki: (surface: string, subject: string, args: Readonly<Record<string, unknown>>) => call<GlassCallAnswer>((callId) => ({ t: "wiki:call", callId, surface, subject, args })),
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),

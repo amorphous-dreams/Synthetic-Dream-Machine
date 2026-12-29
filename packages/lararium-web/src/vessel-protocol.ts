@@ -160,6 +160,7 @@ export type PageToVessel =
   | { readonly t: "page:life"; readonly life: PageLife }
   /** THE PAGE STANDS ITS OWN WIKI (`page-island`): `port` carries its island's words. Answered once its engine stands, else refused by name. */
   | { readonly t: "wiki:stand"; readonly callId: string; readonly surface: string; readonly port: MessagePort }
+  | { readonly t: "wiki:call"; readonly callId: string; readonly surface: string; readonly subject: string; readonly args: Readonly<Record<string, unknown>> }
   | { readonly t: "read:mirror-inputs"; readonly callId: string; readonly surface: string }
   | { readonly t: "open-wiki"; readonly callId: string; readonly surface: string }
   | { readonly t: "read:address"; readonly callId: string; readonly address: string }
@@ -246,7 +247,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "port:place": { surface: 1, binding: 1, msg: 1 },
     "port:close": { binding: 1 },
     "page:life": { life: 1 },
-    "wiki:stand": { callId: 1, surface: 1, port: 1 },
+    "wiki:stand": { callId: 1, surface: 1, port: 1 }, "wiki:call": { callId: 1, surface: 1, subject: 1, args: 1 },
     "read:mirror-inputs": { callId: 1, surface: 1 },
     "open-wiki": { callId: 1, surface: 1 }, "read:address": { callId: 1, address: 1 },
     "read:floor": { callId: 1, baseUrl: 1 },
@@ -324,7 +325,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-f24c204544d0fb45aab3bd1169608647787597818cc0bda676a05ad22fc4f33f";
+export const VESSEL_PROTOCOL = "sha256-1ba6553c162bf2d504aebc9672a5da7e3f3e5b5fe288f4361a793159b2083d9f";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

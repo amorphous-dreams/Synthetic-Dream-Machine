@@ -764,6 +764,7 @@ export * from "./layer-address.js";
 export * from "./line-text.js";
 export * from "./document-backend.js";
 export * from "./backend-port.js";
+export * from "./moving-port.js";
 export * from "./record-session.js";
 export * from "./rest-read.js";
 export * from "./home-dials.js";
