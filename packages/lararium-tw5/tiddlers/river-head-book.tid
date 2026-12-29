@@ -1,0 +1,25 @@
+title: lar:///ha.ka.ba/lararium/templates/river/head/book
+type: text/vnd.tiddlywiki
+
+<!-- THE BOOK'S HEAD: its title, and its spine, one tick for each chapter in the book's own order (`list`). A tick whose chapter
+     stands open draws filled; a press opens the chapter. The title is the book's caption, else its address's last word. -->
+\whitespace trim
+<$let book={{{ [function[lar.river.book]] }}}>
+<$let called={{{ [<book>get[caption]] ~[<book>lar.uri:name[]] ~[<book>] }}}
+	opened={{{ [<book>get[list]enlist-input[]] :filter[<currentTiddler>function[lar.river.chapter]] +[count[]] }}}
+	chapters={{{ [<book>get[list]enlist-input[]count[]] }}}>
+<div class="lar-river-line lar-river-book">
+<$link to=<<book>> class="lar-river-title"><$text text=<<called>>/></$link>
+<span class="lar-spine" role="group" aria-label="chapters in order">
+<$list filter="[<book>get[list]enlist-input[]]" variable="chapter">
+<$let open={{{ [<chapter>function[lar.river.chapter]] }}}
+	says={{{ [<chapter>get[caption]] ~[<chapter>lar.uri:name[]] ~[<chapter>] }}}>
+<$link to=<<chapter>> class={{{ [<open>!is[blank]then[lar-spine-tick lar-spine-open]] ~[[lar-spine-tick]] }}} tooltip=<<says>> aria-label=<<says>>><span></span></$link>
+</$let>
+</$list>
+</span>
+<span class="lar-river-count"><$text text=`$(opened)$ of $(chapters)$ open`/></span>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/river/dial" $mode="inline"/>
+</div>
+</$let>
+</$let>

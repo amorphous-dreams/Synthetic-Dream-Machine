@@ -1,0 +1,34 @@
+title: lar:///ha.ka.ba/lararium/templates/faces-pane/lines
+type: text/vnd.tiddlywiki
+
+<!-- ONE LINE A FACE, drawn once: the Faces tab lists them all, and the corner HUD asks for them too (templates/hud/panel).
+     `lar-faces-only` set to `yes` draws the line of the face this tab wears alone. -->
+\whitespace trim
+\procedure lar-face-line()
+\whitespace trim
+<$let ordinal={{!!ordinal}} key={{!!key}}
+	kind={{{ [<currentTiddler>get[here]match[yes]then[worn]] ~[<currentTiddler>get[stands]] ~[[unsaid]] }}}
+	mark={{{ [<currentTiddler>] :cascade[all[shadows+tiddlers]tag[$:/tags/lares/FaceMarkFilter]!is[draft]get[text]] }}}>
+<$let book={{{ [<key>!is[blank]addprefix[$:/lares/names/]] }}}
+	says={{{ [<kind>match[worn]then[this tab wears this face]] ~[<kind>match[lit]then[stands lit]] ~[<kind>match[dark]then[stands dark]] ~[[the vessel has not said how it stands]] }}}>
+<div class=`lar-face lar-face-$(kind)$` data-lar-face=`h$(ordinal)$`>
+<span class="lar-face-mark" role="img" title=<<says>> aria-label=<<says>>><$transclude $tiddler=<<mark>> $mode="inline"/></span>
+<span class="lar-face-short"><$text text={{!!short}}/></span>
+<span class="lar-face-name"><$text text={{{ [<book>!is[blank]get[text]!is[blank]] ~[<currentTiddler>get[name]] }}}/></span>
+<%if [<book>!is[blank]] :filter[<book>!has[text]] %>
+<$button class="tc-btn-invisible lar-face-press" tooltip="Name this face, in your own book" aria-label="Name this face">
+<$action-setfield $tiddler=<<book>> text=""/>
+<$action-navigate $to=<<book>>/>
+<$action-sendmessage $message="tm-edit-tiddler" $param=<<book>>/>
+{{$:/core/images/edit-button}}
+</$button>
+<%endif%>
+<%if [<currentTiddler>get[here]!match[yes]] %>
+<$button class="tc-btn-invisible lar-face-press lar-face-switch" message="tm-lares-switch-face" param={{!!ordinal}} tooltip=`Switch this tab to face h$(ordinal)$. The page loads again and that face asks for its unlock.` aria-label=`Switch this tab to face h$(ordinal)$`>{{$:/lares/faces-pane/mark/switch}}</$button>
+<%endif%>
+</div>
+</$let>
+</$let>
+\end
+
+<$list filter="[prefix[$:/temp/lares/faces/face/]nsort[ordinal]] :filter[<lar-faces-only>is[blank]] ~[prefix[$:/temp/lares/faces/face/]field:here<lar-faces-only>]"><<lar-face-line>></$list>

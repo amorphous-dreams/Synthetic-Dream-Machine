@@ -40,3 +40,20 @@ describe("the toolbar rests until asked", () => {
     expect(ruleOf(true, ...WHOLE.map((f) => `${f} ${BUTTONS}`))).toMatch(/opacity:\s*1\b/);
   });
 });
+
+// A card's dial turns that card alone, so a card turned down shows its own way back with no pointer over it.
+describe("a card turned down keeps its way back", () => {
+  const CARDS = ["pulse", "beat"].map((g) => `.tc-tiddler-frame.lar-at-${g}`);
+
+  test("at pulse and beat every other button rests out of sight, and the dial stays out of the rule", () => {
+    expect(ruleOf(false, ...CARDS.map((f) => `${f} ${BUTTONS}`))).toMatch(/opacity:\s*0\s*;/);
+  });
+  test("no rule fades the whole toolbar of a card's view, so nothing fades the dial with it", () => {
+    const whole = all.filter(([list, body]) => list.some((s) => /lar-at-(pulse|beat)[^ ]* \.tc-tiddler-controls$/.test(s) && !s.includes("edit-frame")) && /opacity/.test(body));
+    expect(whole).toEqual([]);
+  });
+  test("a pointer or a key's focus brings the buttons back, and a screen with no pointer keeps them half in sight", () => {
+    expect(ruleOf(false, ...CARDS.flatMap((f) => [":hover", ":focus-within"].map((s) => `${f}${s} ${BUTTONS}`)))).toMatch(/opacity:\s*1\b/);
+    expect(ruleOf(true, ...CARDS.map((f) => `${f} ${BUTTONS}`))).toMatch(/opacity:\s*0\.55/);
+  });
+});

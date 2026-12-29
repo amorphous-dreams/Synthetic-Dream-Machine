@@ -1,0 +1,96 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/river-head
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE RIVER'S HEAD (templates/river/head): one quiet line above the story, in the page's subtitle ink. It wraps on a narrow
+   screen, the title first and the dial at the line's end. */
+.lar-river-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35em 0.9em;
+	margin: 0 0 1em;
+	padding: 0 14px 0.5em;
+	border-bottom: 1px solid <<colour tiddler-border>>;
+	color: <<colour tiddler-subtitle-foreground>>;
+	font-size: 0.9em;
+}
+
+/* On a narrow screen the core's top bar stands over the page's top right corner, so the line stops short of it. */
+@media (max-width: {{$:/themes/tiddlywiki/vanilla/metrics/sidebarbreakpoint}}) {
+	.lar-river-line {
+		padding-right: 3.8em;
+	}
+}
+
+.lar-river-line a.lar-river-title,
+.lar-river-line .lar-river-title {
+	color: <<colour foreground>>;
+	font-weight: bold;
+}
+
+.lar-river-set b {
+	color: <<colour foreground>>;
+	font-weight: normal;
+}
+
+/* The word `all`, the dial and the stop's name end the line, and wrap as one piece. */
+.lar-river-turns {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5em;
+	margin-left: auto;
+}
+
+.lar-river-line .lar-river-dial {
+	margin: 0;
+	height: 1.25em;
+}
+
+.lar-river-line .lar-river-dial button.lar-dial-stop {
+	padding: 0 2px;
+}
+
+.lar-river-line .lar-river-dial .lar-dial-bar {
+	width: 4px;
+}
+
+.lar-river-grain {
+	min-width: 4.6em;
+}
+
+/* Mixed: every bar at full strength and no stop in the primary colour, so the dial reads ready to press. */
+.lar-river-dial[data-lar-grain="mixed"] .lar-dial-bar {
+	opacity: 1;
+}
+
+/* The spine: one tick for each chapter, in the book's order. */
+.lar-spine {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 3px;
+}
+
+.lar-spine a.lar-spine-tick {
+	display: inline-flex;
+	padding: 4px 0;
+}
+
+.lar-spine a.lar-spine-tick span {
+	display: block;
+	width: 14px;
+	height: 6px;
+	border: 1px solid <<colour muted-foreground>>;
+	border-radius: 2px;
+}
+
+.lar-spine a.lar-spine-open span {
+	border-color: <<colour primary>>;
+	background: <<colour primary>>;
+}
+
+.lar-spine a.lar-spine-tick:hover span,
+.lar-spine a.lar-spine-tick:focus-visible span {
+	border-color: <<colour foreground>>;
+}

@@ -1,0 +1,144 @@
+title: lar:///ha.ka.ba/lararium/templates/hud/style
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE CORNER GLYPH (templates/hud/glyph) and its HUD (templates/hud/panel). One mark breathes, slowly, and nothing else on
+   the page moves; a reader who asks for reduced motion sees it still. */
+.lar-hud-glyph {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 32px;
+	min-height: 32px;
+}
+
+.lar-hud-mark svg {
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	fill: <<colour muted-foreground>>;
+}
+
+.lar-hud-glyph:hover .lar-hud-mark svg,
+.lar-hud-glyph:focus-visible .lar-hud-mark svg {
+	fill: <<colour primary>>;
+}
+
+.lar-hud-mark {
+	display: inline-flex;
+	animation: lar-breathe 5s ease-in-out infinite;
+}
+
+@keyframes lar-breathe {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.4; }
+}
+
+.lar-hud-glyph[data-lar-keeper="ended"] .lar-hud-mark {
+	animation: none;
+}
+
+.lar-hud-glyph[data-lar-keeper="ended"] .lar-hud-mark svg {
+	fill: <<colour alert-border>>;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lar-hud-mark {
+		animation: none;
+	}
+}
+
+.lar-hud-count {
+	position: absolute;
+	top: 0;
+	right: -2px;
+	min-width: 15px;
+	padding: 0 3px;
+	border-radius: 8px;
+	background: <<colour dirty-indicator>>;
+	color: <<colour background>>;
+	font-size: 11px;
+	font-weight: bold;
+	line-height: 15px;
+}
+
+@media (min-width: {{$:/themes/tiddlywiki/vanilla/metrics/sidebarbreakpoint}}) {
+	.lar-hud-beside-sidebar {
+		display: none;
+	}
+}
+
+@media (max-width: {{$:/themes/tiddlywiki/vanilla/metrics/sidebarbreakpoint}}) {
+	.lar-faces-head {
+		display: none;
+	}
+}
+
+.lar-hud {
+	position: fixed;
+	top: 3em;
+	right: 0.6em;
+	z-index: 1100;
+	box-sizing: border-box;
+	width: min(24em, calc(100vw - 1.2em));
+	max-height: calc(100vh - 4em);
+	overflow-y: auto;
+	padding: 0.5em 0.7em;
+	border: 1px solid <<colour tiddler-border>>;
+	border-radius: 4px;
+	background: <<colour tiddler-background>>;
+	font-size: 0.9em;
+	line-height: 1.5;
+}
+
+.lar-hud-head {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.lar-hud .lar-dial {
+	height: 20px;
+	margin: 0;
+}
+
+.lar-hud .lar-dial button.lar-dial-stop {
+	padding: 0 5px;
+}
+
+.lar-hud-owes {
+	margin-top: 0.5em;
+	border-top: 1px solid <<colour tiddler-border>>;
+	padding-top: 0.3em;
+}
+
+.lar-hud .lar-saving {
+	position: static;
+	max-width: none;
+	max-height: none;
+	overflow: visible;
+	font-size: 1em;
+	background: transparent;
+}
+
+.lar-hud .lar-saving > div {
+	padding-left: 0.4em;
+	padding-right: 0;
+}
+
+.lar-hud-drafts > div {
+	padding: 0.1em 0.4em;
+	overflow-wrap: anywhere;
+}
+
+.lar-hud-drafts svg {
+	width: 0.9em;
+	height: 0.9em;
+	fill: <<colour dirty-indicator>>;
+}
+
+.lar-hud-keeper {
+	margin: 0.4em 0;
+	color: <<colour muted-foreground>>;
+}

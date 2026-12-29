@@ -138,6 +138,6 @@ describe("the vessel worker answers the console door over the page's own port", 
     expect(JSON.stringify(open), "no reading carries the route").not.toContain("keeps its own fire");
     // help names the lines the vessel holds: the canon take and its way back, the two readings, and the wear of the one face this browser holds (B4).
     const help = (await tab.verb("help") as { value: { entries: readonly { verb: string }[] } }).value;
-    expect(help.entries.map((e) => e.verb)).toEqual(["canon back", "canon take", "vault status", "vessel read", "vessel wear h0", "vessel wear h0 yes=true"]);
+    expect(help.entries.map((e) => e.verb)).toEqual(["canon back", "canon take", "vault status", "vessel choose h0", "vessel faces", "vessel read", "vessel wear h0", "vessel wear h0 yes=true"]);
   });
 });

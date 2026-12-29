@@ -129,6 +129,37 @@ describe("lares library reads the realm", () => {
     expect((await run(["library", "path", "chants/kumulipo"])).out).toBe(join(root, "realms", "library", "shelves", "chants", "kumulipo"));
   });
 
+  test("★ an acquire names every body that lands with no maker, source or licence, and takes it all the same ★", async () => {
+    mkdirSync(join(root, "in"), { recursive: true });
+    const whole = { artist: "lorc", origin: "https://example.org", licence: "CC0" };
+    const bodies = [
+      { name: "whole.txt", ...whole },
+      { name: "no-maker.txt", origin: whole.origin, licence: whole.licence },
+      { name: "no-source.txt", artist: whole.artist, licence: whole.licence },
+      { name: "no-licence.txt", artist: whole.artist, origin: whole.origin },
+      { name: "also-no-licence.txt", artist: whole.artist, origin: whole.origin },
+      { name: "bare.txt" },
+    ];
+    for (const { name } of bodies) writeFileSync(join(root, "in", name), name, "utf8");
+    const manifest = join(root, "manifest.json");
+    writeFileSync(manifest, JSON.stringify(bodies));
+    const acq = await run(["library", "acquire", join(root, "in"), "to=x/c", `manifest=${manifest}`, "keep=true"]);
+    expect(acq.code, acq.err).toBe(0);
+    expect(acq.out).toContain("ACQUIRED 6 bodies");
+    for (const line of [
+      "no maker recorded: no-maker.txt",
+      "no source recorded: no-source.txt",
+      "no licence recorded: also-no-licence.txt, no-licence.txt",
+      "no maker, no source, no licence recorded: bare.txt",
+    ]) expect(acq.out).toContain(line);
+    expect(acq.out).not.toContain("whole.txt");
+    const lone = join(root, "in", "lone.txt");
+    writeFileSync(lone, "lone", "utf8");
+    const one = await run(["library", "acquire", lone, "to=x/c", "origin=Beckwith", "keep=true", "json=true"]);
+    expect(one.code, one.err).toBe(0);
+    expect(JSON.parse(one.out).data.lacking).toEqual([{ lacks: ["maker", "licence"], names: ["lone.txt"] }]);
+  });
+
   test("an acquire keeps its source when the page put refuses", async () => {
     mkdirSync(join(root, "in"));
     const source = join(root, "in", "b.txt");

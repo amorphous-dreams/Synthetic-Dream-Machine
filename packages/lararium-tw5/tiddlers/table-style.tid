@@ -1,0 +1,96 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/table
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE DEALT TABLE (templates/table): cards in a grid, each its section on its own stock. Face down they stand as a hand of
+   backs, each a little turned. */
+.lar-table-dial {
+	display: flex;
+	justify-content: flex-end;
+	gap: 1em;
+	margin: 0 0 0.6em;
+	font-size: 0.85em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-table-cards {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.4em 0.8em;
+}
+
+/* Each list place holds one card; a face-up card takes a column, a back takes its own width. */
+.lar-table-cards > .tc-droppable {
+	flex: 1 1 15em;
+	min-width: 0;
+}
+
+.lar-table-cards > .tc-droppable:has(.lar-card-down) {
+	flex: 0 0 auto;
+}
+
+/* The foot's drop place runs the table's whole width. */
+.lar-table-cards > .tc-droppable:last-child {
+	flex: 1 0 100%;
+}
+
+.lar-card {
+	border: 1px solid <<colour tiddler-border>>;
+	border-radius: 8px;
+	background: <<colour tiddler-background>>;
+	box-shadow: 0 1px 4px <<colour very-muted-foreground>>;
+}
+
+.lar-card-up {
+	padding: 0.5em 0.8em 0.6em;
+}
+
+.lar-card-home {
+	text-align: right;
+	font-size: 0.75em;
+}
+
+.lar-card-up .lar-ahu {
+	margin: 0;
+}
+
+.lar-card-down {
+	width: 7.5em;
+	height: 10.5em;
+}
+
+.lar-card-down > div,
+.lar-card-down button.lar-card-back {
+	display: flex;
+	width: 100%;
+	height: 100%;
+}
+
+.lar-card-down button.lar-card-back {
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6em;
+	margin: 0;
+	padding: 0.6em;
+	border: 4px double <<colour tiddler-border>>;
+	border-radius: 8px;
+	cursor: pointer;
+	color: <<colour foreground>>;
+}
+
+.lar-card-glyph {
+	font-size: 2em;
+	line-height: 1;
+	color: <<colour primary>>;
+}
+
+.lar-card-from {
+	font-size: 0.7em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-table-cards > .tc-droppable:nth-child(odd) .lar-card-down { transform: rotate(-3deg); }
+.lar-table-cards > .tc-droppable:nth-child(even) .lar-card-down { transform: rotate(2.5deg) translateY(0.3em); }

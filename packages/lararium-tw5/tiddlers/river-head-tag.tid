@@ -1,0 +1,5 @@
+title: $:/tags/lares/RiverHeadFilter
+list: $:/config/lares/RiverHeadFilters/book $:/config/lares/RiverHeadFilters/stream $:/config/lares/RiverHeadFilters/quiet
+type: text/vnd.tiddlywiki
+
+The head above a river asks these filters which head to draw, in order, and the first answer wins: the title of a tiddler that draws one. Each filter reads the river's story list as its input, and may read `<cards>` (the open pages, drafts read as their page) and the house's `lar.river.*` functions. Tag a tiddler of your own here to hand your pages a head.

@@ -1,0 +1,31 @@
+title: lar:///ha.ka.ba/lararium/templates/river/head
+tags: $:/tags/AboveStory
+type: text/vnd.tiddlywiki
+
+<!-- THE RIVER'S HEAD: one slot above the story, filled by what the river holds. A cascade in the core's view template body shape
+     (`$:/tags/lares/RiverHeadFilter`) answers the head tiddler's title, and the first answer wins: a book's spine, a stream's
+     name, else a quiet line. An empty river draws nothing.
+
+     THE OPEN PAGES (`<cards>`) read the window's story list, a draft standing as the page it drafts.
+
+     A BOOK stands at an address every open card rests at or under (`lar.uri:trail`), wears the tag `book`, and keeps its
+     chapters' order in its `list` field, TiddlyWiki's own ordering. The deepest such address wins.
+
+     A STREAM is the one `stream` field every open card carries.
+
+     COST. The book asks one trail for each open card and each address on the first card's trail; the stream reads each card's
+     `stream` field. Neither scans the store. -->
+\whitespace trim
+\function lar.river.holding(book) [enlist<cards>] :filter[lar.uri:trail[]match<book>] +[count[]]
+\function lar.river.book() [enlist<cards>first[]lar.uri:trail[]] :filter[tag[book]has[list]] :filter[function[lar.river.holding],<currentTiddler>compare:number:eq<total>] +[last[]]
+\function lar.river.chapter() [all[]] :filter[enlist<cards>lar.uri:trail[]match<currentTiddler>]
+\function lar.river.stream() [enlist<cards>get[stream]unique[]] :filter[enlist<cards>!has[stream]count[]match[0]] :filter[enlist<cards>get[stream]unique[]count[]match[1]]
+<$let tv-story-list={{{ [<tv-story-list>!is[blank]] ~[[$:/StoryList]] }}}
+	cards={{{ [list<tv-story-list>] :map[<currentTiddler>get[draft.of]else<currentTiddler>] +[format:titlelist[]join[ ]] }}}
+	total={{{ [enlist<cards>count[]] }}}>
+<%if [<total>!match[0]] %>
+<$let head={{{ [<tv-story-list>] :cascade[all[shadows+tiddlers]tag[$:/tags/lares/RiverHeadFilter]!is[draft]get[text]] }}}>
+<div class="lar-river-head"><$transclude $tiddler=<<head>> $mode="block"/></div>
+</$let>
+<%endif%>
+</$let>

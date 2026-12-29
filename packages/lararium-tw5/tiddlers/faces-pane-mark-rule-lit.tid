@@ -1,0 +1,5 @@
+title: $:/config/lares/FaceMarkFilters/lit
+tags: $:/tags/lares/FaceMarkFilter
+type: text/vnd.tiddlywiki
+
+[get[stands]match[lit]then[$:/lares/faces-pane/mark/lit]]

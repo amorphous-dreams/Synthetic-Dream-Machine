@@ -1,0 +1,9 @@
+title: lar:///ha.ka.ba/lararium/templates/faces-pane/head
+tags: $:/tags/SideBarSegment
+list-before: $:/core/ui/SideBarSegments/site-title
+type: text/vnd.tiddlywiki
+
+<!-- The sidebar's seat for the corner glyph (templates/hud/glyph): a segment at the sidebar's head. A glyph with nothing to
+     say draws nothing. -->
+\whitespace trim
+<%if [[$:/config/lares/FaceMarkSeat]get[text]!match[trail]] %><div class="lar-faces-head"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/glyph" $mode="inline"/></div><%endif%>

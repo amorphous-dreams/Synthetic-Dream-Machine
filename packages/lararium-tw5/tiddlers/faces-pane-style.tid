@@ -1,0 +1,144 @@
+title: lar:///ha.ka.ba/lararium/tw5/styles/faces-pane
+tags: $:/tags/Stylesheet
+
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline macrocallblock
+
+/* THE FACES PANE (templates/faces-pane): one line a face, in the frame's voice: a mark, a short form, the reader's word, a
+   press at the end. The face this tab wears takes the rubric's stroke and the primary colour, as a card under a hand does. */
+.lar-faces {
+	max-width: 32em;
+}
+
+.lar-face,
+.lar-faces-found {
+	display: flex;
+	align-items: center;
+	gap: 0.7em;
+	min-height: 2.6em;
+	padding: 0 0.4em 0 0.7em;
+	border-left: 3px solid transparent;
+	border-bottom: 1px solid <<colour tiddler-border>>;
+}
+
+.lar-face-worn {
+	border-left-color: <<colour primary>>;
+}
+
+.lar-face-mark {
+	display: inline-flex;
+	flex: none;
+	width: 1.2em;
+	justify-content: center;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-face-mark svg.tc-image-button {
+	width: 1em;
+	height: 1em;
+	margin: 0;
+	fill: currentColor;
+}
+
+.lar-face-worn .lar-face-mark {
+	color: <<colour primary>>;
+}
+
+.lar-face-lit .lar-face-mark {
+	color: <<colour foreground>>;
+}
+
+.lar-face-short {
+	flex: none;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-face-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lar-face-worn .lar-face-name {
+	font-weight: 600;
+}
+
+.lar-face-press {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	min-width: 32px;
+	min-height: 32px;
+}
+
+.lar-face-press svg {
+	width: 1em;
+	height: 1em;
+	fill: <<colour muted-foreground>>;
+}
+
+button.lar-face-press:hover svg,
+button.lar-face-press:focus-visible svg {
+	fill: <<colour primary>>;
+}
+
+.lar-faces-found button.lar-faces-unfold {
+	min-height: 32px;
+}
+
+.lar-faces-found button.lar-faces-unfold:hover,
+.lar-faces-found button.lar-faces-unfold:focus-visible {
+	color: <<colour primary>>;
+}
+
+.lar-faces .lar-faces-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 0.2em 0;
+	border: none;
+	border-bottom: 1px solid <<colour tiddler-border>>;
+	background: transparent;
+	color: <<colour foreground>>;
+	font: inherit;
+}
+
+.lar-faces-note {
+	margin: 0.6em 0 0 0.9em;
+	font-size: 0.9em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-faces-foot {
+	margin: 0.8em 0 0 0.7em;
+}
+
+.lar-faces-foot button.lar-faces-forget {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5em;
+	min-height: 32px;
+	font-size: 0.9em;
+	color: <<colour muted-foreground>>;
+}
+
+.lar-faces-foot button.lar-faces-forget svg {
+	width: 0.8em;
+	height: 0.8em;
+	fill: currentColor;
+}
+
+.lar-faces-foot button.lar-faces-forget:hover {
+	color: <<colour foreground>>;
+}
+
+/* THE GLYPH IN THE TRAIL (`$:/config/lares/FaceMarkSeat` = trail): the line's first mark, no taller than its crumbs. */
+.lar-trail-face .lar-hud-glyph {
+	min-width: 0;
+	min-height: 0;
+	margin: 0 0.5em 0 0;
+	vertical-align: -0.12em;
+}
