@@ -286,6 +286,16 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     if (verb !== "MOVE") expect((await r.run({ title: X }, verb) as { drafts?: unknown }).drafts, "the same words again").toBeUndefined();
   });
 
+  test.each(["MOVE", "COPY", "ADD"] as const)("%s out of one wiki's working layer into another wiki's bag lands each new word, and the words it covers stand in a draft", async (verb) => {
+    const X = "lar:///ha.ka.ba/probe/soup", from = "lar:///ha.ka.ba/wikis/pantry/working", r = await rig([], from), canon = r.stores.get(canonBag)!;
+    for (const [text, covered] of [["count", undefined], ["tally", "count"], ["solo", "tally"]] as const) {
+      await r.stores.get(from)!.put({ tiddler: { title: X, text } } as never, hand);
+      const answer = await r.run({ title: X }, verb) as { drafts?: { draft: string }[] };
+      expect((await canon.get(X))?.tiddler["text"]).toBe(text);
+      expect(answer.drafts && (await canon.get(answer.drafts[0]!.draft))?.tiddler["text"]).toBe(covered);
+    }
+  });
+
   test("a promoted delete keeps canon's newer words beneath its mark, and the answer names the page", async () => {
     const X = "lar:///ha.ka.ba/probe/soup", r = await rig([]), canon = r.stores.get(canonBag)!;
     await canon.put({ tiddler: { title: X, text: "one" } } as never, hand);
