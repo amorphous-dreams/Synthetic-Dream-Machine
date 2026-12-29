@@ -348,11 +348,11 @@ A re-founding onto a new root or a new machine restores the house from its keep,
 
 Three acts stay distinct. A kukulu restand stands the vessel onto a new image and keeps the hearth, clearing nothing; it stays the default way the house changes. A re-found clears the old identity state named in #/fresh-state; done in place, it pours the house's own `faces/` and `realms/` again, with no keep and no clone. Done onto a new root or a new machine, which this walk covers, it reads the trees out of their remotes (or copies them off a disk the operator holds).
 
-''Do'': in this order, each line on the operator's real terminal, PASTED ONE LINE AT A TIME (zsh reads a pasted block as one buffer, so one bad line stops them all). Set the names first, one `NAME=value` line each: `PET0`, `PET1`, `PET2` (each face's pet-name), `CHAIR0` (face 0's chair label); a line that reads a name unset refuses by name (`${PET0:?}`). A line that ends `# each face` runs once per face: set `N` and `PET` to that face, then paste it. The census files rest outside both roots (`~/census-drill`). Where the standing house cannot answer (a lost disk, a torn hearth), skip its census and its keep: the remotes already hold its last pushed trees, and the census of the new house stands as the record.
+''Do'': in this order, each line on the operator's real terminal, PASTED ONE LINE AT A TIME (zsh reads a pasted block as one buffer, so one bad line stops them all). Set the names first, one `NAME=value` line each: `PET0`, `PET1`, `PET2` (each face's pet-name), `CHAIR0` (face 0's chair label); a line that reads a name unset refuses by name (`${PET0:?}`). A line that ends `# each face` runs once per face: set `N` and `PET` to that face, then paste it; the `persona new` line reads that face's own `HANDLE` too. The census files rest outside both roots (`~/census-drill`). Where the standing house cannot answer (a lost disk, a torn hearth), skip its census and its keep: the remotes already hold its last pushed trees, and the census of the new house stands as the record.
 
 ```sh
 # THE STANDING HOUSE (~/.lares)
-tools/lares-container.sh wear 0 && tools/lares-container.sh persona list   # each face's pet-name and chair label: set PET0 PET1 PET2 CHAIR0 from it
+tools/lares-container.sh wear 0 && tools/lares-container.sh persona list   # each face's pet-name, public Handle and chair label: set PET0 PET1 PET2 CHAIR0 from it, and note each Handle
 tools/lares-container.sh wear $N && node tools/census-drill.mjs census --root ~/.lares --label "old $PET" --out ~/census-drill/old-$PET.json --lares tools/lares-container.sh   # each face
 tools/lares-container.sh down                                    # the down's commit seams commit each tree, and its keep pushes them
 lares rite keep workspace=house-backup face=0 sessions=false     # on the host, as the steward: pushes what the seams just committed; an unbacked tree reads by name
@@ -364,6 +364,7 @@ cp -a ~/.lares/config ~/.lares-next/
 tools/lares-container.sh found hearth=true name="${PET0:?}" chair="${CHAIR0:?}" faces="${PET1:?},${PET2:?}"   # the one route lights the new pūlama
 tools/lares-container.sh up                                      # the lit pūlama serves the vessel, no route asked, and every face the founding sealed pours its trees and names itself
 tools/lares-container.sh wear $N pour=true                       # each face: exits non-zero where a leaf did not land
+tools/lares-container.sh persona new $N name="$PET" handle="${HANDLE:?}"   # each face that answered to a Handle: a founding declares none
 tools/lares-container.sh wear $N && node tools/census-drill.mjs census --root ~/.lares-next --label "new $PET" --out ~/census-drill/new-$PET.json --lares tools/lares-container.sh   # each face
 node tools/census-drill.mjs compare --old ~/census-drill/old-*.json --new ~/census-drill/new-*.json --json --out ~/census-drill/parity.json   # par
 tools/lares-container.sh lei kui rite=keep branch=house-backup returns=12 face=0   # the new pūlama signs the keep lei
@@ -571,6 +572,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Jf0xlAO5zAnVZBLjURQSZT33KbGadddoNDTckyg2eeU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Rw6KtoZnHdnWjW4xlpugY8b6wO7ziTd3hfsI8LLHNTM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
