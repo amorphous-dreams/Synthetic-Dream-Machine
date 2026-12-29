@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/editor/name
+tags: $:/tags/EditorToolbar
+list-after: $:/core/ui/EditorToolbar/link
+icon: $:/core/images/tag-button
+caption: a name
+description: Put a face from your book where the caret stands
+condition: [<targetTiddler>!has[type]] [<targetTiddler>get[type]prefix[text/vnd.tiddlywiki]] [<targetTiddler>get[type]prefix[text/memetic-wikitext]]
+dropdown: lar:///ha.ka.ba/lararium/templates/pen/name-list

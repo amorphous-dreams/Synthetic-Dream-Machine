@@ -29,10 +29,10 @@ import type { TW5CoreBootInput } from "./tw5-host-bridge.js";
 
 export type { TW5CoreBootBlob } from "./tw5-host-bridge.js";
 
-/** What a boot carries beside the core and the boot set's preloads. */
 /** The core's page paint: the startup that renders the page template into the document's body and removes the splash. */
 const STOCK_RENDER = "$:/core/modules/startup/render.js";
 
+/** What a boot carries beside the core and the boot set's preloads. */
 export interface TW5BootOptions {
   onInstance?: (instance: TW5Instance) => void;
   /** The canonical digests of the preloads the caller verified by CID: the trusted-module walk promotes a granted library from them. */

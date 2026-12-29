@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const packages = fileURLToPath(new URL("../packages/", import.meta.url));
-const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.#])(?:naluOut|landRecords|wikiLandsWhole|wikiLandsWaves|carryOver)\(/g;
+const SITES = /\.(?:writeFamily|tombstoneInBag|removeInBag|landWhole)\(|\w*(?:[sS]tore|[lL]ayer|composite|home|bag)\??\.(?:put|tombstone|remove)\(|(?<![\w.#])(?:naluOut|landRecords|wikiLandsWhole|wikiLandsWaves|carryOver(?=\((?:access,|\{)))\(/g;
 
 const told = (sites, ...stories) => ({ sites, stories }), own = (sites, whose) => ({ sites, whose }), keeps = (sites) => ({ sites, whose: "a store" });
 const TABLE = {

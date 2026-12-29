@@ -127,6 +127,7 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "filters/breath",
   "filters/meme-pin",
   "modules/place-meme", "modules/meme-face", "modules/lar-root-services",
+  "filters/lar-book", "modules/pen-names",
   "modules/seat-wake", "modules/said-words", "modules/draft-labels", "modules/save-takes-sections", "modules/sections-follow", "modules/relink-asks-its-index", "modules/lararium-writable",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
