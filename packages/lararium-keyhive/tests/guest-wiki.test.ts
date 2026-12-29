@@ -7,6 +7,7 @@
  * W4 what the guest's two devices did apart settles on the guest's own act
  * W5 a layer that would not read leaves everything standing, and the share with it, so the same line runs again
  * W7 a name taken out of a share ends it for that guest, and a writer turned reader keeps the wiki
+ * W9 a bag shared alone leaves its guest's list when its share ends, and no wiki stands in its place
  * W6 a word nobody shared, a wiki of the face's own, a word two makers used and a floor each refuse by name
  */
 import { expect, test } from "vitest";
@@ -50,8 +51,8 @@ async function house(makers: readonly string[] = [ANA]) {
   };
   const faces = [...makers, BEN].map((key, handleIndex) => ({ handleIndex, key, petname: `face-${handleIndex}`, group: key, catalog: async () => (halves.get(key) ?? ben) as never }));
   const flags = new Set<string>(), again: string[] = [];
-  const land = (unshare?: string[], more: { read?: string; retract?: unknown } = {}) => applyShares({
-    entries: async () => makers.map((owner) => ({ slug: "garden", kind: "wiki" as const, read: more.read ?? BEN, write: "", owner })), salt: "salt", faces,
+  const land = (unshare?: string[], more: { read?: string; retract?: unknown; kind?: "bag" } = {}) => applyShares({
+    entries: async () => makers.map((owner) => ({ slug: "garden", kind: more.kind ?? "wiki" as const, read: more.read ?? BEN, write: "", owner })), salt: "salt", faces,
     grant: async () => ({ locks: ["11".repeat(32)], fresh: false }), revoke: async () => {}, ...(unshare ? { unshare } : {}), ...(more.retract ? { retract: more.retract } : {}),
     ended: (_face: number, slug: string, maker: string) => endHandedWiki(ports, slug, maker), standsAgain: (_face: number, slug: string) => { again.push(slug); },
     flag: { set: async (title: string) => { flags.add(title); }, clear: async (title: string) => { flags.delete(title); } },
@@ -161,4 +162,14 @@ test("W7 a writer turned reader keeps the wiki; the same guest's name taken out 
   expect([h.listed(), leftWikiOf(h.ben.doc(), GARDEN)], "the entry still names Ben a reader").toEqual([2, null]);
   expect(await h.land(undefined, { retract, read: "" })).toMatchObject({ retracted: 1 });
   expect([h.listed(), leftWikiOf(h.ben.doc(), GARDEN)?.by]).toEqual([0, "maker"]);
+});
+
+test("W9 a bag shared alone leaves its guest's list when its share ends, and nothing stands in its place; CONTROL: a share that stands again brings it back", async () => {
+  const h = await house();
+  await h.land(undefined, { kind: "bag" });
+  expect([h.at(bagUri(GARDEN)) !== undefined, h.at(recipeUri("catalog", GARDEN)) !== undefined]).toEqual([true, false]);
+  await h.land(UNSHARE, { kind: "bag" });
+  expect(Object.keys(h.ben.doc()!.tiddlers).filter((title) => title.includes(GARDEN))).toEqual([]);
+  await h.land(undefined, { kind: "bag" });
+  expect(tiddlerText(h.at(bagUri(GARDEN)))).toBe(tiddlerText(h.halves.get(ANA)!.doc()!.tiddlers[bagUri("garden")]));
 });

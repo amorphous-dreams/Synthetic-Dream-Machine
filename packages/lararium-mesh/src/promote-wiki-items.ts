@@ -8,6 +8,13 @@ import { promoteDigest } from "./promote.js";
 import { stringifyList } from "./field-form.js";
 import type { PromoteItem } from "./promote-door.js";
 
+/** A standing tiddler as its approval and its set-aside name it: a list field (`tags`) rides as TW5's own title list, so a StartupAction's tag reads in its code class. */
+export function promotableOf(title: string, record: { readonly tiddler: Readonly<Record<string, unknown>> }): { title: string; text: string; fields: Record<string, string> } {
+  const fields = Object.fromEntries(Object.entries(record.tiddler).filter(([key, value]) => key !== "title" && key !== "text" && (typeof value === "string" || Array.isArray(value)))
+    .map(([key, value]) => [key, Array.isArray(value) ? stringifyList(value) : value])) as Record<string, string>;
+  return { title, text: typeof record.tiddler["text"] === "string" ? record.tiddler["text"] : "", fields };
+}
+
 /** A wiki's own layers by bag, each at the address the face's secret computes; none where no secret stands here. */
 async function ownLayers(wiki: string, addressSecret: () => Promise<Uint8Array | null>): Promise<ReadonlyMap<string, string>> {
   const secret = await addressSecret();
@@ -40,10 +47,7 @@ export function promoteWikiItems(opts: { read: (url: string) => Promise<LarDoc |
           if (seen.has(title)) continue;
           seen.add(title);
           if (record.meta?.deleted === true) continue;
-          // A list field (`tags`) rides as TW5's own title list, so a StartupAction's tag reads in its code class.
-          const fields = Object.fromEntries(Object.entries(record.tiddler).filter(([key, value]) => key !== "title" && key !== "text" && (typeof value === "string" || Array.isArray(value)))
-            .map(([key, value]) => [key, Array.isArray(value) ? stringifyList(value) : value])) as Record<string, string>;
-          const item = { title, text: typeof record.tiddler.text === "string" ? record.tiddler.text : "", fields };
+          const item = promotableOf(title, record);
           items.set(title, { ...item, revision: promoteDigest(item), origin: { seat: "", device: "", session: "" } });
         }
       } catch { /* A missing or malformed pointer contributes no items. */ }

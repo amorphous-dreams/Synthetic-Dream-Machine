@@ -187,10 +187,11 @@ describe("the share door", () => {
     expect(f.out.join("\n")).toMatch(/joshua-fontany@daemon owns elyncia-referee; run `lares wear 0`, then this share/);
   });
 
-  test("a landing that meets a face's own wiki of the same word says which face, and that neither wiki changes", async () => {
-    const f = fake({ file: "", applied: { granted: 0, pending: 1, sameWord: [{ slug: "notes", grantee: 2 }] } });
+  test("RED: a wiki that stacks another bag says which bag stays home, for whom, and the line that shares it", async () => {
+    const f = fake({ file: "", applied: { granted: 1, pending: 0, stayHome: [{ slug: "notes", bag: "cooking", grantee: 2 }, { slug: "notes", bag: "tools-0123456789", grantee: 2, lent: true }] } });
     expect(await cmdShare("wiki", f.doors)(args(["notes"], { read: "h2" }))).toBe(0);
-    expect(f.out.join("\n")).toMatch(/waits: .*referee.* made its own "notes", so the shared one waits and neither changes/);
+    expect(f.out.join("\n")).toMatch(/stays home: "notes" also reads from the bag "cooking", which .*referee.* cannot read; to share it too: lares bag share cooking read='h2'/);
+    expect(f.out.join("\n")).toMatch(/another face shared with its owner \(tools-0123456789\)/);
   });
 
   test("SH5 — the entry keeps its owner in the control document as in the file", async () => {

@@ -152,11 +152,9 @@ describe("the S2 structure plane — the parse-router shore", () => {
     expect(existsSync(sensoriumStructurePath(dir))).toBe(false); // swept with the instance dir
   });
 
-  // Opt-in end-to-end: the REAL defaultSensoriumIngest over a code/markdown dir, exercised through the
-  // public openSensorium shore. Skips unless RUN_CORPUS_E2E=1 (it needs the venv python + tree-sitter +
-  // chroma). When it runs, it proves `sensorium run`-shaped ingest produces structure vectors.
-  const e2e = process.env["RUN_CORPUS_E2E"] === "1" ? test : test.skip;
-  e2e("defaultSensoriumIngest's structure leg files vectors over real source", () => {
+  // The REAL defaultSensoriumIngest over a source dir, through the public openSensorium shore: the house venv's own python files
+  // structure vectors (`packages/lararium-sensorium/requirements.txt` names what it imports).
+  test("defaultSensoriumIngest's structure leg files vectors over real source", () => {
     writeFileSync(join(src, "x.js"), "function f(n){ if(n>0){return n*2;} return 0; }\n");
     const out = openSensorium({ sourcePath: src }); // default ingest → real python structure router
     expect(out.manifest.structures ?? 0).toBeGreaterThan(0);

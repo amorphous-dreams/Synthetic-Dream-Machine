@@ -1,4 +1,5 @@
 import { lineWaits } from "./line-waits.js";
+import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { speakFacesFromShelf } from "./face-labels.js";
 import { landHiveWaits } from "./hive-waits.js";
 import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdown.js";
@@ -499,7 +500,9 @@ async function main(): Promise<void> {
   // The fall's flush reaches whichever composition stands when the engine falls (`engine-fall`, armed at the top of `main`).
   flushOnFall = () => composition?.shoreFlush?.() ?? Promise.resolve(null);
   /** A floor that itself refuses ends the process: nothing lower stands to fall back to. */
+  let floorFell = false;
   const floorRefused = async (err: unknown): Promise<never> => {
+    floorFell = true;
     await front.close();
     if (!(err instanceof CompositionShutdownError) || err.storeClosed) await floor.release();
     throw err;
@@ -705,7 +708,8 @@ async function main(): Promise<void> {
   }
   // ONE pair of handlers for the process (armed with the keeper): a signal reaches whichever composition stands when it
   // lands. A signal reaching a fallen engine never arrives here: the keeper reads it as the hand's stop (`handStop`).
-  onStop = (sig) => { if (composition) composition.onSignal(sig); else signalHeld = sig; };
+  // Once the floor itself refused, no composition comes to hear the signal, so it ends the process here.
+  onStop = (sig) => { if (composition) composition.onSignal(sig); else if (floorFell) void sayWhatWaits().finally(() => process.exit(1)); else signalHeld = sig; };
 }
 
 
@@ -1096,7 +1100,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     siblingFaceOf: (presenter) => result.siblingFaceOf(presenter),
     get signers() { return result.sessionSigns; },   // a wear lifts the next face over a fresh book
     // A leaving signer's words rest before its key drops.
-    beforeSignerDrops: async () => { await result.repo.flush(); },
+    beforeSignerDrops: () => restsOrWaits(result.repo.flush()),
     switchActs:   nodeSwitchActLog,
     sessionVerbs: STORE_DOOR_FACE_VERBS,
     handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS,
@@ -1210,7 +1214,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       dispatcher.dispose();
       lanSocket()?.close();
       httpServer.close();
-      await step("main-flush", () => result.repo.flush(), (ms) =>
+      await step("main-flush", () => restsOrWaits(result.repo.flush()), (ms) =>
         console.log(`[lararium] main replica flushed durably (main-flush ${ms}ms)`));
       const closed = await step("composition", () => result.teardown(() => front.close()));
       // THE CLEAN GOODBYE (sealed-store#/the-lit-set): only where every face closed whole through its actor (its saves drained)

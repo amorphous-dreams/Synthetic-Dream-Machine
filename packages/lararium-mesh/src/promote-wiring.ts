@@ -54,6 +54,7 @@ export function promoteWiring(opts: {
       if (opts.boardUrl === null) { opts.onFault?.("board-unpinned"); return Promise.resolve([]); }
       return core.promotedFor(wiki);
     },
+    asideFor: core.asideFor,
     arrive: core.arrive,
   };
   let tail: Promise<void> = Promise.resolve();
@@ -77,10 +78,13 @@ export function promoteWiring(opts: {
           // RECONCILE AT ATTACH: a raise that landed between the boot's preload and this listener changes nothing the listener sees, so one arrive
           // against the board as it stands now restarts what that raise shadowed.
           onChange();
-          for (const wiki of early) tail = tail.then(async () => {
+          const waited = [...early];
+          for (const wiki of waited) tail = tail.then(async () => {
             if (stopped || (await boot.promotedFor(wiki)).length === 0) return;
             try { await opts.restart(wiki); } catch (error) { opts.onRestartFailed?.(wiki, error); }
           });
+          // Those wikis booted before any set-aside read for them; now each stands on the list, so one more arrive holds what they run.
+          if (waited.length > 0) onChange();
           detach = () => { handle.off("change", onChange); };
         }).catch(() => { opts.onFault?.("board-unreadable"); });
       }

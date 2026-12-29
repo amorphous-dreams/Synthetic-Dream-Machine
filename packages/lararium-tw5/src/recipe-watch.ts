@@ -33,11 +33,33 @@ import {
 } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { type ChangeOrigin, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { sha256HexSync } from "@lararium/mesh/crypto";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { makeCatalogAccessor, findOrThrow, libraryDocUrl } from "./catalog-accessor.js";
 import { effectiveRecipe } from "./recipe-planes.js";
-import { REBOOT_ALERT_TITLE } from "./wiki-behavior.js";
+import { faceBagWord, wordUnder } from "@lararium/mesh/handed-wiki";
+import { placeSystemAlert, REBOOT_ALERT_TITLE } from "./wiki-behavior.js";
 import type { IslandContext } from "./island-context.js";
+
+/**
+ * A BAG THE RECIPE STACKS AND NOTHING HERE NAMES GETS SAID, by its maker's word: a shared wiki may stack a bag its maker kept home, and the
+ * reader's own bag of that word never stands in for it. Each call names every bag absent now; an alert leaves once its bag does not.
+ */
+function absentBagsSaid(composite: IslandContext["composite"], slug: string): (absent: readonly string[]) => Promise<void> {
+  const said = new Set<string>(), of = (bag: string) => ({ kind: "bag-absent", key: sha256HexSync(bag).slice(0, 16) });
+  return async (absent) => {
+    if (!composite.hasWritableBag(wikiSlotUri(slug, "temp"))) return;
+    for (const bag of said) if (!absent.includes(bag)) { said.delete(bag); await placeSystemAlert(composite, slug, { ...of(bag), clear: true }); }
+    for (const bag of absent) {
+      const named = faceBagWord(bag);
+      if (named === null || said.has(bag)) continue;
+      said.add(bag);
+      const word = wordUnder(named);
+      await placeSystemAlert(composite, slug, { ...of(bag), cause: "bag-absent", message: `This wiki also reads from a bag named "${word}", and ${word === named ? "no such bag stands here. Its pages stay missing until one does."
+        : `nobody shared that bag with you. Its pages stay missing here until the person who made "${word}" shares it.`}` });
+    }
+  };
+}
 
 /**
  * startRecipeWatch — subscribe to the catalog registry; reconcile this island's mounted
@@ -47,7 +69,10 @@ import type { IslandContext } from "./island-context.js";
 export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void) | undefined> {
   // A mounted island never hot-swaps: a session surface lays the recipe the one resolver returned at its
   // mount, and a recipe written later reaches the next mount. No watch stands over a resolved mount.
-  if (ctx.resolvedMount) return undefined;
+  if (ctx.resolvedMount) {
+    await absentBagsSaid(ctx.composite, ctx.recipe.wikiSlug)((ctx.recipe.libraryBags ?? []).filter((bag) => !ctx.composite.hasBag(bag)));
+    return undefined;
+  }
   if (!ctx.catalogUrl && !ctx.floorUrl) return undefined;
   const slug        = ctx.recipe.wikiSlug;
 
@@ -103,6 +128,8 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
     return true;
   };
 
+  const sayAbsent = absentBagsSaid(ctx.composite, slug);
+
   let busy = false;
   let rerun = false;
 
@@ -122,10 +149,11 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
       ctx.handles.delete(bagId);
       applied = true;
     }
+    const absent: string[] = [];
     for (const bagId of desired) {
       if (ctx.composite.hasBag(bagId)) continue;
       const docUrl = await urlOfBag(bagId);
-      if (!docUrl) continue;   // unregistered — the daemon's alert stays the fallback
+      if (!docUrl) { absent.push(bagId); continue; }
       if (await mountAt(bagId, docUrl, over)) applied = true;
     }
 
@@ -145,6 +173,7 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
     // What this pass left unmounted stands unread, a slot an oracle move dropped among them, over the live record's libraries.
     const { order, unread } = slotsUnread(over, (slot) => ctx.composite.hasBag(slot));
     ctx.composite.markUnreached(order, unread);
+    await sayAbsent(absent);
 
     // The change just applied live — the reboot-pending notice (if the daemon's
     // alert verb raced ahead of this reconcile) stands void.

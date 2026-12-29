@@ -25,6 +25,8 @@ export interface IslandPluginPorts {
   readonly floorCid: (wikiSlug: string) => Promise<string | null | undefined>;
   /** The digests approved for an island, asked by its whole id (`<key-id>@<slug>` for one hat's own). */
   readonly promoted?: (island: string) => Promise<readonly string[]>;
+  /** The digests set aside for an island, by the same id: its boot holds them back wherever they rest. */
+  readonly aside?: (island: string) => Promise<readonly string[]>;
   /** Hears where a mount's set came from: the floor, or the founding record's set and why. */
   readonly onFloorReading?: (wikiSlug: string, reading: FloorMountReading | null) => void;
 }
@@ -57,6 +59,7 @@ export function islandPluginReader(ports: IslandPluginPorts): (recipe: WikiRecip
       ...(floorCid !== undefined ? { floorCid } : {}),
       onFloorFallback: logFloorFallback,
       ...(ports.promoted ? { promoted: () => ports.promoted!(island) } : {}),
+      ...(ports.aside ? { aside: () => ports.aside!(island) } : {}),
       onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
     });
     if (verdict.ok) ports.onFloorReading?.(recipe.wikiSlug, verdict.floor ?? null);

@@ -39,6 +39,7 @@ import type { SlotAnswer } from "@lararium/mesh/island-protocol";
  * Meme: lar:///ha.ka.ba/lararium/tw5/sovereign-kernel
  */
 
+import { onlyWaits } from "@lararium/mesh/document-backend";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { ENGINE_CORE_ID, type LarDoc } from "@lararium/mesh/base-doc";
 import {
@@ -619,7 +620,7 @@ export function runSovereignKernel(
       const waiting = _earlySignals.splice(0);
       for (const early of waiting) if (!behavior.onComposedSignal(early.type, early, composedCtx)) _earlySignals.push(early);
     }
-    const seed = await readIslandSeed(_composite!, pluginTiddlers, { warded: isWardBoundWiki(msg.recipe.wikiSlug) }).catch((err: unknown) => {
+    const seed = await readIslandSeed(_composite!, pluginTiddlers, { warded: isWardBoundWiki(msg.recipe.wikiSlug), ...(msg.aside ? { aside: msg.aside } : {}) }).catch((err: unknown) => {
       _post(mkFault(msg.wikiUri, `island cannot read its seed before boot: ${err instanceof Error ? err.message : String(err)}`));
       return null;
     });
@@ -755,6 +756,7 @@ export function runSovereignKernel(
       await receipt?.idle();
       const refused: string[] = [];
       if (receipt) await Promise.all([..._handles.keys()].map((slot) => receipt.ack([slot]).catch((error: unknown) => {
+        if (onlyWaits(error)) return;   // the vessel keeps them, sealed, past this wiki
         console.warn(`[sovereign-kernel] the last words of ${slot} did not rest: ${String(error)}`);
         // A verb's direct edit rides no owed title, so the Repo names the words it still holds alone.
         const handle = _handles.get(slot), titles = _repo && handle ? owedTitles(_repo, handle.documentId) : [];

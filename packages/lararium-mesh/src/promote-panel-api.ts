@@ -26,8 +26,9 @@ export function promotePanelApi(deps: PromoteCommandDeps & { wikis: () => Promis
 
 /**
  * True when no wiki shows a rite waiting, promoted, shadowed or a read error. A boot with a quiet snapshot pushes nothing to the island:
- * a push is a verb tiddler in the daemon document, and a boot mints no content head (the second-boot law).
+ * a push is a verb tiddler in the daemon document, and a boot mints no content head (the second-boot law). Code a wiki simply runs
+ * (`running`) asks nothing of a hand, so it stays quiet; the panel's refresh reads it.
  */
 export function isQuietSnapshot(snapshot: PromotePanelSnapshot): boolean {
-  return snapshot.wikis.every(entry => !("error" in entry) && Object.values(entry).every(value => !Array.isArray(value) || value.length === 0));
+  return snapshot.wikis.every(entry => !("error" in entry) && Object.entries(entry).every(([name, value]) => name === "running" || !Array.isArray(value) || value.length === 0));
 }

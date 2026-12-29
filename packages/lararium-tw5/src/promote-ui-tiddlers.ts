@@ -9,16 +9,22 @@ const PANEL = `\u005cwhitespace trim
 <$list filter="[[$:/temp/lares/promote/snapshot]!is[tiddler]]" variable="_">no promote state yet</$list>
 <$button><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-refresh" verb="promote-refresh" lares-dispatch="1"/>refresh</$button>
 <$list filter="[[$:/temp/lares/promote/snapshot]is[tiddler]]" variable="_">
-<h2>Rites waiting here</h2>
+<h2>Code in these wikis</h2>
 <$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis]]" variable="wi">
 <$let wiki={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[wiki]] }}} error={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[error]] }}}>
 <section data-wiki=<<wiki>>><h3><$text text=<<wiki>>/></h3>
 <$list filter="[<error>!is[blank]]" variable="_"><p><$text text=<<error>>/></p></$list>
 <$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[waiting]]" variable="ri">
 <$let title={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[waiting],<ri>,[title]] }}} digest={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[waiting],<ri>,[digest]] }}} session={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[waiting],<ri>,[origin],[session]] }}}>
-<div><$text text=<<title>>/> <$text text={{{ [<digest>substring[0],[12]] }}}/> <$text text=<<session>>/>
+<div>waits for your approval: <$text text=<<title>>/> <$text text={{{ [<digest>substring[0],[12]] }}}/> <$text text=<<session>>/>
 <$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[waiting],<ri>,[classes]]" variable="ci"><$text text={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[waiting],<ri>,[classes],<ci>] }}}/> </$list>
 <$button data-act="commit" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/promote-commit" verb="promote-commit" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>commit</$button></div>
+</$let></$list>
+<$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[running]]" variable="ri">
+<$let title={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[running],<ri>,[title]] }}} digest={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[running],<ri>,[digest]] }}} shadowed={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[running],<ri>,[shadowed]] }}}>
+<div><$text text=<<title>>/> <$text text={{{ [<digest>substring[0],[12]] }}}/>
+<$list filter="[<shadowed>match[true]]" variable="_">set aside: it stays still from the next load <$button data-act="lower" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-lower" verb="kapae-lower" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>let it run again</$button></$list>
+<$list filter="[<shadowed>!match[true]]" variable="_">runs here <$button data-act="raise" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-raise" verb="kapae-raise" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>set aside</$button></$list></div>
 </$let></$list>
 <$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[entries]]" variable="ri">
 <$let title={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[entries],<ri>,[title]] }}} digest={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[entries],<ri>,[digest]] }}} state={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[entries],<ri>,[state]] }}} shadowed={{{ [{${PROMOTE_STATE_TITLE}!!data}jsonget[wikis],<wi>,[entries],<ri>,[shadowed]] }}}>
@@ -33,7 +39,7 @@ const PANEL = `\u005cwhitespace trim
 <$list filter="[<shadowed>match[true]]" variable="_">set aside across the fleet <$button data-act="lower" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-lower" verb="kapae-lower" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>lower</$button></$list>
 <$list filter="[<shadowed>!match[true]]" variable="_"><$button data-act="raise" data-digest=<<digest>>><$action-setfield $tiddler="lar:///lararium.local.vm/verb/kapae-raise" verb="kapae-raise" lares-dispatch="1" arg-recipe=<<wiki>> arg-digest=<<digest>>/>raise</$button></$list>
 </div></$let></$list>
-<$list filter="[<error>is[blank]]" variable="_"><$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[waiting]] [{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[entries]]" variable="_" emptyMessage="no rites waiting"/></$list>
+<$list filter="[<error>is[blank]]" variable="_"><$list filter="[{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[waiting]] [{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[running]] [{${PROMOTE_STATE_TITLE}!!data}jsonindexes[wikis],<wi>,[entries]]" variable="_" emptyMessage="no code waits or runs here beside the house's own"/></$list>
 </section></$let></$list></$list>`;
 
 export function seedPromoteUiTiddlers(tw5: TW5Engine): void {

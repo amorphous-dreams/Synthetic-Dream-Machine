@@ -5,40 +5,25 @@
  * WHICH DISK: where the host lets a user mount one (`unshare -rm`), the file runs itself again on a small tmpfs it really fills. Where
  * it does not, the vessel's own sync refuses in the disk's name. Each test's name says which ran.
  */
-import { spawnSync } from "node:child_process";
-import { closeSync, mkdtempSync, openSync, rmSync, statfsSync, writeSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { durableSyncIo } from "../../dist/src/fs-atomic.js";
 import { hiveWaits, landHiveWaits } from "../../dist/src/hive-waits.js";
+import { fillDisk, mounts, REAL_DISK, runOnSmallDisk } from "../support/full-disk.js";
 import { standTwoFaces, type TwoFaces } from "../support/two-faces.js";
 
-const REAL = process.env["LARES_TEST_REAL_DISK"] === "1", MOUNT = `mount -t tmpfs -o size="$2" full "$1"`;
-const mounts = (): boolean => { const at = mkdtempSync(join(tmpdir(), "a-small-disk-")); try { return spawnSync("unshare", ["-rm", "sh", "-c", MOUNT, "sh", at, "1m"]).status === 0; } finally { rmSync(at, { recursive: true, force: true }); } };
-const outside = !REAL && mounts();
+const outside = !REAL_DISK && mounts();
 
-describe.runIf(outside)("on a really full disk", () => {
-  test("every story below holds on a small tmpfs, filled to its last page", () => {
-    const at = mkdtempSync(join(tmpdir(), "a-small-disk-"));
-    try {
-      const ran = spawnSync("unshare", ["-rm", "sh", "-c", `${MOUNT} && TMPDIR="$1" LARES_TEST_REAL_DISK=1 exec npx vitest run --config vitest.e2e.config.ts --maxWorkers=1 --reporter=verbose tests/e2e/a-lock-keeps-the-words.test.ts`, "sh", at, "700m"], { cwd: join(import.meta.dirname, "..", ".."), encoding: "utf8", maxBuffer: 1 << 28 });
-      console.log(`${ran.stdout}\n${ran.stderr}`);
-      expect(ran.status, "the run on the full tmpfs, printed above").toBe(0);
-    } finally { rmSync(at, { recursive: true, force: true }); }
-  });
-});
+test.runIf(outside)("on a really full disk, every story below holds on a small tmpfs filled to its last page", () => { runOnSmallDisk("tests/e2e/a-lock-keeps-the-words.test.ts"); });
 
-describe.skipIf(outside)(REAL ? "a lock on a really full tmpfs" : "a lock on a disk whose sync refuses", () => {
+describe.skipIf(outside)(REAL_DISK ? "a lock on a really full tmpfs" : "a lock on a disk whose sync refuses", () => {
   let two: TwoFaces;
-  const filler = (): string => join(two.root, "filler"), sync = durableSyncIo.sync;
+  const sync = durableSyncIo.sync;
+  let empty = (): void => {};
   const fill = (): void => {
-    if (!REAL) { durableSyncIo.sync = () => Promise.reject(Object.assign(new Error("ENOSPC: no space left on device, fsync"), { code: "ENOSPC" })); return; }
-    const file = openSync(filler(), "w");
-    try { for (const size of [1 << 20, 1 << 16, 4096]) try { for (;;) writeSync(file, Buffer.alloc(size, 1)); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOSPC") throw error; } } finally { closeSync(file); }
-    expect(statfsSync(two.root).bavail, "no page left").toBe(0);
+    if (REAL_DISK) { empty = fillDisk(two.root); return; }
+    durableSyncIo.sync = () => Promise.reject(Object.assign(new Error("ENOSPC: no space left on device, fsync"), { code: "ENOSPC" }));
+    empty = () => { durableSyncIo.sync = sync; };
   };
-  const empty = (): void => { durableSyncIo.sync = sync; if (REAL) rmSync(filler(), { force: true }); };
   const put = async (title: string, text: string): Promise<unknown> => { const said = await two.call({ title, text }, "put"); return (JSON.parse(said) as { results: { summary: { output?: unknown } } }).results.summary.output ?? said; };
   const read = (title: string): Promise<string> => two.call({ title });
 
@@ -91,12 +76,17 @@ describe.skipIf(outside)(REAL ? "a lock on a really full tmpfs" : "a lock on a d
     // As the lock door runs it: the words first, the seat to the worn face, then the close.
     const said = await two.vessel.sealForLock(1);
     expect(said).toContain("ben-writes-late"); expect(said).not.toContain("no home at all");
+    // Ana still wears her face beside this lock. What she saves now waits as Ben's words do, and her save says so.
+    expect(await put("lar://orchard/#Beside", "beside words")).toMatchObject({ rested: false, restCode: "waits", restWhy: expect.stringMatching(/Beside.*wait here, sealed.*once the disk has room/s) });
+    expect(hiveWaits().length).toBeGreaterThan(0);
     expect(JSON.stringify(await two.vessel.seatWorn())).toBe('{"turned":true}');
     expect(await two.vessel.dropFace(1), "the same lock says the same").toBe(said);
     await two.dropKey(1); two.vessel.releaseFace(1);
     empty();
     await two.openKeys();
     expect(await two.vessel.lightFace(1)).toBe("lit");
+    expect(await put("lar://orchard/#Beside", "beside words"), "the same save again, with room: its words stand already, and nothing waits").toMatchObject({ decision: "noop" });
+    expect(await landHiveWaits()).toEqual([]);
     await two.wear(1);
     expect(await read(title)).toContain("ben's words");
   });

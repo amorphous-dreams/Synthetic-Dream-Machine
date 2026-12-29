@@ -118,6 +118,8 @@ export interface HatPromotes {
   leave(group: string): void;
   /** The digests an island boots with, by the hat its id names. An island whose hat stands no wiring yet boots with none, and the watch reads it again. */
   promotedFor(wikiId: string): Promise<readonly string[]>;
+  /** The digests a hat set aside for an island, which its boot holds back among its own tiddlers. */
+  asideFor(wikiId: string): Promise<readonly string[]>;
 }
 
 /** The promote wirings of the lit hats. `seated` names the group whose islands wear bare slugs. */
@@ -153,5 +155,6 @@ export function hatPromotes(seated: () => string | null): HatPromotes {
       if (wiring === null) { early.add(wikiId); return []; }
       return wiring.boot.promotedFor(hatSlugOf(wikiId) ?? wikiId);
     },
+    asideFor: async (wikiId) => await wiringAt(hatOfWikiId(wikiId))?.boot.asideFor(hatSlugOf(wikiId) ?? wikiId) ?? [],
   };
 }

@@ -9,6 +9,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { addressOfDocument, parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
+import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { realmDocUrl } from "@lararium/mesh/realm-bag";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -23,7 +24,7 @@ import { direct } from "../direct-built.js";
 import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceCard, seatFaceRoute, seatWardGatherer,
-  FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadVesselVerifyingKey,
+  FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadIdentityAnchors, loadVesselVerifyingKey,
 } from "../../dist/src/index.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
@@ -144,14 +145,19 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
   test("H1 RED: it answers, writes its own folder, closes whole and wakes again, beside a worn face that sees none of it", async () => {
     const at = await stageFounded();
     const folder = (name: string) => join(at.root, "faces", name, "wikis", "daemon");
+    const founded = new Set(documentsHeld(at).flat());
     const early = await composeLit(at, 1);
     const worn = await askVerb(at, early.vessel, "call", say("put", { title: EARLY, text: "written while worn" }));
     expect(worn["status"], JSON.stringify(worn)).toBe("done");
     await early.down();
     const [, second, third] = documentsHeld(at);
-    // Five planes and the promote board: founding itself begins them in the new face's own home. The first face takes the realm's register too.
-    expect(third, "a face never worn since its founding holds what its founding made, and nothing more").toHaveLength(7);
     const register = addressOfDocument(parseAutomergeUrl(realmDocUrl(at.realm) as never).documentId);
+    const { personaGroupId } = (await withLarRoot(at.root, async () => { await unlockTestCustody(); return loadIdentityAnchors(0); }))!;
+    const selves = addressOfDocument(parseAutomergeUrl(selvesRecordOf(personaGroupId).url as never).documentId);
+    // Founding begins five planes and the promote board in the new face's own home. The first face takes the realm's register at the first
+    // stand, and its first light writes its own pet name into its own selves record, so another device of that face reads the name.
+    expect(third, "a face never worn holds what its founding made, the register and its own name, and nothing more").toHaveLength(8);
+    expect(third!.filter((id) => !founded.has(id)).sort()).toEqual([register, selves].sort());
     expect([third!.includes(register), second!.includes(register)], "one home alone keeps the register: the founding face's").toEqual([true, false]);
     expect(second!.length, "a worn face adds its wiki's layers to its own six").toBeGreaterThan(6);
 
