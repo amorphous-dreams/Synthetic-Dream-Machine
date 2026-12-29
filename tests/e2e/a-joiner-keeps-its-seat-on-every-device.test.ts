@@ -107,6 +107,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
   test("the phone says it waits for a pass, and names the act that gives one", async () => {
     const r = await until(phone, ["edge", "devices"], (it) => it.stdout.includes("pass=true"), 30_000);
     expect(r.stdout, `${said(r)}\n${tail(phone)}`).toContain("run `lares edge devices pass=true` once on the device where you joined that Nexus");
+    expect((await phone.cli(READ)).stderr, "a plain read says it too").toContain("lares edge devices pass=true");
   });
 
   test("★ with a pass of its own the phone reads A's new pages while the laptop sleeps, after a restart too ★", async () => {
@@ -124,6 +125,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a joiner keeps the seat o
     await writes("dusk");
     const later = await until(phone, READ, holds("dusk"));
     expect(holds("dusk")(later), `${said(later).slice(0, 400)}\n${tail(phone)}`).toBe(true);
+    expect(later.stderr, "and falls quiet once the pass stands").not.toContain("pass=true");
     const devices = await phone.cli(["edge", "devices"]);
     expect(devices.stdout).not.toContain("pass=true");
     laptop = stood[1] = await openStaged({ tag: "seat-B-again", root: laptop.root, port: laptop.port, found: async () => {} });
