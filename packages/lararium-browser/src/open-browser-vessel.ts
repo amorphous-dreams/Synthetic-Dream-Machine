@@ -1639,6 +1639,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   };
   const pushSwitcherState = (refused = "", only?: SessionFace, session?: string): void => {
     if (!bindings || !vmManager || !wikiActivation) return;
+    const seats = bindings, holds = wikiActivation;
     const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
     // The recipe surface edits the vessel's HOME wiki (always present) — read its bag-stack through the ONE
     // recipe reader (the vessel's own composition in the catalog shadows a system wiki's default in the
@@ -1656,21 +1657,25 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const inRecipe = new Set(recipe);
     const availableBags = [BAG_IDS.lararium, BAG_IDS.crossroads]
       .filter((b) => !inRecipe.has(b));
-    for (const face of only === undefined ? facesOnPages() : [only]) {
+    for (const face of only === undefined ? facesOnPages() : [only]) void (async () => {
+      const key = islands.hatOf(face)?.atom?.key;
+      // The ids come first and the rest reads after, so a slower push never paints an older switcher over a newer one.
+      const userIds = key ? await seats.userIds(key, [...new Set([...wikisNamed(catalogOf(face)), ...active])]) : {};
       const catalog = catalogOf(face), named = wikisNamed(catalog), handed = handedWikisOf(catalog);
       paintPanel(face, "switcher-state", {
         wikis:         [...new Set([...named, ...active])].join(" "),
         names:         wordsInVessel(named, handed),
+        userIds,
         handed,
         active:        active.join(" "),
-        held:          [...wikiActivation.held(BROWSER_WIKI_HOLDER)].join(" "),
+        held:          [...holds.held(BROWSER_WIKI_HOLDER)].join(" "),
         surface:       islands.shownBy(face),
         refused,
         recipeSlug,
         recipe:        recipe.join(" "),
         availableBags: availableBags.slice(0, 8).join(" "),
       }, session);
-    }
+    })().catch((err: unknown) => console.warn(`[lararium-browser] the switcher of one page stood unpainted: ${(err as Error).message}`));
   };
   // Push the live PERSONA multitude INTO the daemon persona surface (main → local, reactive):
   // main HOLDS the IDB persona vault, so it reads the multitude-view here + writes it through the
