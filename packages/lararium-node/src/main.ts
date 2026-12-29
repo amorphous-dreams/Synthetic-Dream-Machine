@@ -1,5 +1,5 @@
 import { lineWaits } from "./line-waits.js";
-import { restsOrWaits } from "@lararium/mesh/document-backend";
+import { onlyWaits, restsOrWaits } from "@lararium/mesh/document-backend";
 import { speakFacesFromShelf } from "./face-labels.js";
 import { landHiveWaits } from "./hive-waits.js";
 import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdown.js";
@@ -1196,16 +1196,14 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     }
     shuttingDown = true;
     console.log(`[lararium] ${sig} — graceful shutdown (durable flush; each step names itself as it opens; a second ${sig} or \`lares vessel stop cut=true\` cuts a hung one — exit 75)`);
-    const step = async <T>(name: string, run: () => Promise<T>, onDone?: (ms: number) => void): Promise<T> => {
+    const step = async <T>(name: string, run: () => Promise<T>): Promise<T> => {
       const t0 = performance.now();
       currentStep = name;
       running.add(name);
       console.log(`[lararium] shutdown: awaiting ${name}${spans.length > 0 ? ` (done: ${spans.join(" · ")})` : ""}`);
       try { return await run(); } finally {
         running.delete(name);
-        const ms = Math.round(performance.now() - t0);
-        spans.push(`${name} ${ms}ms`);
-        onDone?.(ms);
+        spans.push(`${name} ${Math.round(performance.now() - t0)}ms`);
       }
     };
     try {
@@ -1214,8 +1212,9 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       dispatcher.dispose();
       lanSocket()?.close();
       httpServer.close();
-      await step("main-flush", () => restsOrWaits(result.repo.flush()), (ms) =>
-        console.log(`[lararium] main replica flushed durably (main-flush ${ms}ms)`));
+      // Durable says durable: words a full disk turned down wait sealed, the stop goes on, and the line says they wait.
+      const rests = await step("main-flush", () => result.repo.flush().then(() => true, (error: unknown) => { if (onlyWaits(error)) return false; throw error; }));
+      console.log(rests ? `[lararium] main replica flushed durably (${spans.at(-1)})` : `[lararium] main replica holds words the disk did not take; they wait sealed (${spans.at(-1)})`);
       const closed = await step("composition", () => result.teardown(() => front.close()));
       // THE CLEAN GOODBYE (sealed-store#/the-lit-set): only where every face closed whole through its actor (its saves drained)
       // and the composition closed durably does this life tell its pūlama it leaves, naming itself. A face that did not close
