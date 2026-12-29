@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { seatLayerAnswers } from "../src/bag-of.js";
 import { coversShared } from "../src/own-copy.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { personalBag, shore, stopShores } from "./wiki-shore-rig.js";
@@ -88,6 +89,42 @@ test.skipIf(!!wikiSkip)(`a page's saved draft closes, its words show, and the al
   p.wiki.deleteTiddler(SOUP); await h.idle();
   expect([p.text(SOUP), h.s.held("working", SOUP)]).toEqual(["two salts", "two salts"]);
   await h.close();
+});
+
+describe.skipIf(!!wikiSkip)(`a page nobody lent this face leaves for nobody${skipNote}`, () => {
+  const STANDS = `$:/temp/lares/alert/still-stands/${wikiSlotUri("shore-road", "working")}`;
+  const named = (p: Awaited<ReturnType<Awaited<ReturnType<typeof house>>["page"]>>) => p.wiki.filterTiddlers(`[list[${STANDS}]]`);
+
+  test("a delete moves nothing and says the page still stands; hiding it takes it off this person's view alone, and the line leaves", async () => {
+    const h = await house(layers, undefined, { seatless: true }), p = await h.page("p");
+    p.wiki.deleteTiddler(SOUP); await h.idle();
+    expect([p.text(SOUP), p.alerts(), named(p), p.unsent()]).toEqual(["two salts", [STANDS], [SOUP], []]);
+    seatLayerAnswers(p.wiki, p.adaptor);   // as a page seats them (`wikis-beside.ts`)
+    const drawn = p.wiki.renderText("text/html", "text/vnd.tiddlywiki", `<$tiddler tiddler="${STANDS}"><$transclude/></$tiddler>`);
+    expect(drawn).toContain("they still stand"); expect(drawn).toMatch(/<a[^>]*>Soup<\/a> <button[^>]*>Hide it from my view<\/button>/);
+    void p.adaptor.raiseKapae(SOUP); await h.idle();
+    expect([p.text(SOUP), h.s.held("personal", SOUP), h.s.held("working", SOUP), p.alerts()]).toEqual([undefined, "(kapae)", "two salts", []]);
+    await h.close();
+  });
+
+  test("a rename leaves the shared page at its first name, and says so", async () => {
+    const h = await house(layers, undefined, { seatless: true }), p = await h.page("p"), draft = p.open(SOUP);
+    p.draftType(draft, { "draft.title": "Stew" }); await h.idle(); p.save(draft); await h.idle();
+    expect([p.text("Stew"), h.s.held("working", "Stew"), p.text(SOUP), named(p)]).toEqual(["two salts", null, "two salts", [SOUP]]);
+    await h.close();
+  });
+
+  test("a delete of one's own copy, of a view's own tiddler, and by a face that may write, says nothing", async () => {
+    const h = await house({ ...layers, canon: [...layers.canon, { title: "$:/state/x", text: "show" }] }, undefined, { seatless: true }), p = await h.page("p");
+    p.type(SOUP, { text: "one salt" }); await h.idle(); expect(h.s.held("personal", SOUP)).toBe("one salt");
+    p.wiki.deleteTiddler(SOUP); p.wiki.deleteTiddler("$:/state/x"); await h.idle();
+    expect([p.text(SOUP), p.alerts()]).toEqual(["two salts", []]);
+    await h.close();
+    const seated = await house(layers), q = await seated.page("q");
+    q.wiki.deleteTiddler(SOUP); await seated.idle();
+    expect([q.text(SOUP), q.alerts()]).toEqual([undefined, []]);
+    await seated.close();
+  });
 });
 
 test("a private copy covers in any shared wiki; the daemon wiki and the shared layers get no word", async () => {

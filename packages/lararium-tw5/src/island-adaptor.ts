@@ -56,7 +56,7 @@
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerMeta, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader, RestsBeneath, RestsBeneathReader } from "@lararium/mesh/parallel-drafts";
-import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX } from "./record-port-projection.js";
+import { COVERED_WORDS_ALERT_PREFIX, DRAFT_BESIDE_ALERT_PREFIX, OWN_COPY_ALERT_PREFIX, STILL_STANDS_ALERT_PREFIX } from "./record-port-projection.js";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandSeed } from "./island-seed.js";
 import { headsEqual, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -1643,7 +1643,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const wiki = this.tw5.$tw.wiki, layers = this.store as CompositeStore;
     if (typeof layers.removeInBag !== "function") return;
     for (const line of wiki.getTiddlersWithTag(TW5_ALERT_TAG)) {
-      if (!line.startsWith(OWN_COPY_ALERT_PREFIX) && !line.startsWith(COVERED_WORDS_ALERT_PREFIX)) continue;
+      if (![OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, STILL_STANDS_ALERT_PREFIX].some((kind) => line.startsWith(kind))) continue;
       const listed = () => { const list = wiki.getTiddler(line)?.fields["list"]; return Array.isArray(list) ? list as string[] : []; };
       if (!listed().some((page) => moved.includes(page))) continue;
       this.saying = this.saying.then(async () => {
