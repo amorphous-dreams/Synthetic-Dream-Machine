@@ -9,7 +9,11 @@ type: text/vnd.tiddlywiki
 
      The save gate (`lar-draft-save-gate`) answers a `tm-save-tiddler` a messagecatcher holds (templates/draft/frame, templates/ahu/edit). Under a
      waiting notice it opens the preview, holding the reading that preview draws (`lar.draft.seen`), and writes nothing; else it sends the same
-     message on, which the catcher lets through. The preview's own "save yours as it is" lays a pass flag first, and the gate honours it. -->
+     message on, which the catcher lets through. The preview's own "save yours as it is" lays a pass flag first, and the gate honours it.
+
+     A DRAFT MADE BY HAND NAMES ITS DRAFTER the way TiddlyWiki's own title does: `lar.draft.tail` ends the title with this face's key, so a
+     shared wiki reads whose it is (`lar.draft.mine`). -->
+\function lar.draft.tail() [[$:/temp/lares/face-key]get[text]!is[blank]addprefix[ by ]]
 \function lar.notice.state(draft) [<draft>lar.draft.state[]] :filter[enlist[moved clash page-gone no-fork-point]match<currentTiddler>]
 \function lar.notice.gates(draft) [lar.notice.state<draft>!match[no-fork-point]]
 \function lar.notice.copies(page) [all[tiddlers]has[lar-conflict-words]field:draft.of<page>]

@@ -30,3 +30,5 @@ tags: $:/tags/Stylesheet
 .lar-draft-choices button {
 	margin-right: 8px;
 }
+.lar-draft-others-line { text-align: right; }
+.lar-draft-others { color: <<colour muted-foreground>>; cursor: default; }

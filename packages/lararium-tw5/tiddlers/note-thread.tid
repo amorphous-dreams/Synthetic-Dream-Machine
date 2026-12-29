@@ -22,7 +22,7 @@ type: text/vnd.tiddlywiki
 ~[<code>match[msg-answered]then[An answer stands under this one, so it stays.]]
 \end
 \procedure lar-note-answer()
-<$let name={{{ [<note>sha256[12]addprefix[answer ]] }}} draft={{{ [<name>addprefix[Draft of ']addsuffix[']] }}}>
+<$let name={{{ [<note>sha256[12]addprefix[answer ]] }}} draft={{{ [<name>addprefix[Draft of ']addsuffix[']addsuffix<lar.draft.tail>] }}}>
 <$list filter="[<draft>!is[tiddler]]" variable="-">
 <$action-createtiddler $basetitle=<<draft>> draft.of=<<name>> draft.title=<<name>> lar-note-card="yes" caused-by={{{ [<note>format:titlelist[]] }}} note-of={{{ [<root>get[note-of]] }}} annotate-text={{{ [<root>get[annotate-text]] }}} annotate-prefix={{{ [<root>get[annotate-prefix]] }}} annotate-suffix={{{ [<root>get[annotate-suffix]] }}} text=""/>
 </$list>
@@ -30,7 +30,7 @@ type: text/vnd.tiddlywiki
 </$let>
 \end
 \procedure lar-note-foot(note)
-<$let leave={{{ [<note>addprefix[$:/temp/lares/note/leave/]] }}} draft={{{ [<note>sha256[12]addprefix[Draft of 'answer ]addsuffix[']] }}} card={{{ [<draft>is[tiddler]] }}}>
+<$let leave={{{ [<note>addprefix[$:/temp/lares/note/leave/]] }}} draft={{{ [<note>sha256[12]addprefix[Draft of 'answer ]addsuffix[']addsuffix<lar.draft.tail>] }}} card={{{ [<draft>is[tiddler]] }}}>
 <div class="lar-note-foot">
 <$list filter="[<note>get[stream]!prefix[daemon-]]" variable="by"><span class="lar-note-by"><$text text=<<by>>/></span>&#32;·&#32;</$list>
 <$list filter="[<note>get[created]format:date[YYYY-0MM-0DD]]" variable="day"><span class="lar-note-day" title="The writer's own date"><$text text=<<day>>/></span>&#32;·&#32;</$list>

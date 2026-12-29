@@ -13,7 +13,7 @@ type: text/vnd.tiddlywiki
 <$action-setfield $tiddler="$:/temp/lares/aperture/hud" text={{{ [[$:/temp/lares/aperture/hud]get[text]!match[pulse]!is[blank]then[pulse]] ~[[beat]] }}}/>
 \end
 <$let writes={{{ [all[tiddlers]prefix[$:/temp/lares/saving/]count[]] }}}
-	drafts={{{ [all[tiddlers]has[draft.of]count[]] }}}
+	drafts={{{ [all[tiddlers]has[draft.of]lar.draft.mine[]count[]] }}}
 	count={{{ [<writes>add<drafts>] }}}
 	keeper={{{ [[$:/temp/lares/vessel/readings]get[text]regexp["k":"status","v":"ended]then[ended]] ~[[$:/config/lares/hud/keeper-stub]get[text]] ~[[unread]] }}}>
 <%if [[$:/temp/lares/faces/reading]is[tiddler]] :else[<count>compare:number:gt[0]] :else[<keeper>match[ended]] %>

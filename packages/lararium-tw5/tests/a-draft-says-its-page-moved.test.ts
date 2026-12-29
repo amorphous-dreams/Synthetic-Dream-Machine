@@ -163,7 +163,7 @@ describe.skipIf(!!wikiSkip)(`the notice over a draft whose page moved${skipNote}
   });
 
   test("a draft with no fork point shows one quiet line, and the press sets the page beside the draft with no accept", async () => {
-    const k = await kitchen({ draft: [{ title: D, "draft.of": SOUP, "draft.title": SOUP, text: ANA }] });
+    const k = await kitchen({ working: [{ title: SOUP, text: TEXT }, { title: D, "draft.of": SOUP, "draft.title": SOUP, text: ANA }] });
     const drawn = k.frame();
     expect(plain(notice(drawn.html()).split("</div>")[0]!)).toBe("the page may have changed since");
     await drawn.press(/^the page may have changed since /);
@@ -172,7 +172,7 @@ describe.skipIf(!!wikiSkip)(`the notice over a draft whose page moved${skipNote}
   });
 
   test("a draft with no fork point saves with no gate", async () => {
-    const k = await kitchen({ draft: [{ title: D, "draft.of": SOUP, "draft.title": SOUP, text: ANA }] });
+    const k = await kitchen({ working: [{ title: SOUP, text: TEXT }, { title: D, "draft.of": SOUP, "draft.title": SOUP, text: ANA }] });
     await k.frame().press(SAVE);
     expect([k.page()?.["text"], k.drafts()]).toEqual([ANA, []]);
     expect(k.tw.wiki.filterTiddlers("[prefix[$:/temp/lares/draft-notice/]]")).toEqual([]);
@@ -194,7 +194,7 @@ describe.skipIf(!!wikiSkip)(`the notice over a draft whose page moved${skipNote}
     const k = await kitchen(), a = k.a;
     const b = await shore({}, { docs: a.saved() });
     let crossing = 0;
-    for (const bag of [BAGS.working, BAGS.draft]) for (const [from, to] of [[a, b], [b, a]] as const) {
+    for (const bag of [BAGS.working]) for (const [from, to] of [[a, b], [b, a]] as const) {
       (from.handles[bag] as unknown as { on(event: "change", hear: () => void): void }).on("change", () => {
         crossing++;
         setImmediate(() => { to.handles[bag]!.merge(from.handles[bag]!); crossing--; });
@@ -244,5 +244,82 @@ describe.skipIf(!!wikiSkip)(`the notice over a draft whose page moved${skipNote}
     expect(k.a.says(SECTION)).toBe("one\ntwo\nthree\nFOUR ben\n");
     await editor.press(/^save yours as it is /);
     expect(k.a.says(SECTION)).toBe(ANA);
+  });
+
+  test("a draft of a page in the personal layer: the notice says the page moved, and accept takes the words", async () => {
+    const k = await kitchen({ working: [], personal: [{ title: SOUP, text: TEXT }] });
+    await k.open(); await k.types(ANA);
+    await peerWrite(k.r, BAGS.personal, [{ tiddler: { title: SOUP, text: "one\ntwo\nthree\nFOUR mine\n" } }]); await k.a.rest();
+    const drawn = k.frame();
+    expect(notice(drawn.html())).toContain(`aria-label="the page changed since this draft began: text"`);
+    await drawn.press(/⇅/); await drawn.press(/^accept /);
+    expect([k.a.says(D), k.a.held("working", D)]).toEqual(["one\nTWO ana\nthree\nFOUR mine\n", null]);
+  });
+});
+
+/** A SHARED WIKI STANDS EVERY MEMBER'S DRAFTS IN ONE STORE, and each surface shows a person their own. A draft's title names its drafter. */
+describe.skipIf(!!wikiSkip)(`two drafters, one page${skipNote}`, () => {
+  const ME = "bf7c7adfb525", BEN = "81b0e2c8ae58", CY = "0123456789ab", KEY = "$:/temp/lares/face-key";
+  const MINE = `Draft of 'Soup' by ${ME}`, BENS = `Draft of 'Soup' by ${BEN}`;
+  const VIEW = `<$tiddler tiddler="${SOUP}"><$transclude $tiddler="$:/core/ui/StoryTiddlerTemplate" $mode="block"/></$tiddler>`;
+  const mark = (html: string): string => html.match(/<span[^>]*lar-draft-others[^>]*>[^<]*<\/span>/)?.[0] ?? "";
+  const draftOf = (title: string, of: string, text: string): Record<string, string> => ({ title, "draft.of": of, "draft.title": of, text });
+
+  async function shared(drafts: ReadonlyArray<Record<string, string>>) {
+    const k = await kitchen();
+    k.tw.wiki.addTiddler({ title: KEY, text: ME });
+    for (const draft of drafts) k.tw.wiki.addTiddler(draft);
+    await k.a.rest();
+    return k;
+  }
+  const both = () => shared([draftOf(MINE, SOUP, TEXT), draftOf(BENS, SOUP, ANA)]);
+
+  test("the bottom drafts line, the corner count and the pencil's words show mine alone", async () => {
+    const k = await both();
+    const line = k.draw(`<$transclude $tiddler="$:/core/ui/PageTemplate/drafts" $mode="block"/>`).html();
+    expect([line.includes(BEN), (line.match(/draft of Soup/g) ?? []).length]).toEqual([false, 1]);
+    const glyph = k.draw(`<$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/hud/glyph" $mode="block"/>`).html();
+    expect(glyph).toContain("1 draft stands open");
+    const pencil = k.draw(`<$transclude $variable="lar-mark-pencil" edits="${SOUP}"/>`).html();
+    expect(pencil).toContain("1 draft waits on these words");
+  });
+
+  test("the pencil's press opens mine", async () => {
+    const k = await both(), drawn = k.draw(`<$transclude $variable="lar-mark-pencil" edits="${SOUP}"/>`);
+    await drawn.press(/lar-mark-pencil/);
+    expect([k.tw.wiki.findDraft(SOUP), k.tw.wiki.filterTiddlers("[prefix[Draft of 'Soup']]").sort()]).toEqual([MINE, [BENS, MINE]]);
+  });
+
+  test("another member's draft wears one quiet mark by local name on the page's frame, with nothing to press", async () => {
+    const k = await both(), drawn = k.draw(VIEW);
+    expect(mark(drawn.html())).toContain(`aria-label="81b0e2c8 drafts this page"`);
+    k.tw.wiki.addTiddler({ title: `$:/lares/names/${BEN}`, text: "Benny" }); await k.a.rest();
+    expect(mark(drawn.html())).toContain(`title="Benny drafts this page"`);
+    expect(mark(drawn.html())).not.toContain(BEN);
+    expect(drawn.html().match(/class="lar-draft-others"/g)).toHaveLength(1);
+    k.tw.wiki.addTiddler(draftOf(`Draft of 'Soup' by ${CY}`, `${SOUP}#/entry`, "x")); await k.a.rest();
+    expect(mark(drawn.html())).toContain(`aria-label="01234567, Benny draft this page"`);
+  });
+
+  test("CONTROL: my own draft alone draws no such mark", async () => {
+    const k = await shared([draftOf(MINE, SOUP, TEXT)]);
+    expect(mark(k.draw(VIEW).html())).toBe("");
+  });
+
+  test("another member's section draft opens no editor on my page, and my own starts beside it under my key", async () => {
+    const SECTION = `${SOUP}#/entry`;
+    const k = await shared([draftOf(`Draft of '${SECTION}' by ${BEN}`, SECTION, "Ben's words.")]);
+    k.tw.wiki.addTiddler({ title: SECTION, text: "The entry's words." }); await k.a.rest();
+    const drawn = k.draw(`<$tiddler tiddler="${SECTION}"><$transclude $tiddler="lar:///ha.ka.ba/lararium/templates/ahu/html" $mode="block"/></$tiddler>`);
+    expect([drawn.html().includes("<textarea"), drawn.html().includes("lar-mark-pencil")]).toEqual([false, true]);
+  });
+
+  test("a note card another member writes stays out of my margin's list, and a hand-made draft title carries my key", async () => {
+    const card = (who: string): Record<string, string> => ({ ...draftOf(`Draft of 'note abc' by ${who}`, "note abc", ""), "lar-note-card": "yes", "note-of": SOUP, "annotate-text": "two" });
+    const k = await shared([card(BEN), card(ME)]);
+    expect(k.tw.wiki.filterTiddlers(`[[${SOUP}]lar.notes:writing[]lar.draft.mine[]]`)).toEqual([card(ME).title]);
+    const margin = k.tw.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/templates/note/margin") as string;
+    expect(margin).toContain("lar.notes:writing[]lar.draft.mine[]");
+    expect(k.draw(`<$text text={{{ [[Soup]addprefix[Draft of ']addsuffix[']addsuffix<lar.draft.tail>] }}}/>`).html()).toContain(ME);
   });
 });

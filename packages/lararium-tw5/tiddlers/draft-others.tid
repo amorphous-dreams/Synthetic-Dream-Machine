@@ -1,0 +1,20 @@
+title: lar:///ha.ka.ba/lararium/templates/draft/others
+tags: $:/tags/ViewTemplate
+list-after: lar:///ha.ka.ba/lararium/templates/parallel-drafts/badge
+type: text/vnd.tiddlywiki
+
+<!-- ANOTHER MEMBER DRAFTS THIS PAGE. A shared wiki stands every member's drafts beside its pages, so the page's frame says so once, in a
+     quiet mark: the drafter by this reader's own name for their key (`lar.who`), the words on hover, and nothing to press, since their draft
+     opens for them alone. A section's draft counts for its page. A waiting version belongs to the badge (templates/parallel-drafts/badge). -->
+\whitespace trim
+<$let _sections={{{ [<currentTiddler>addsuffix[#/]] }}}>
+<$let _who={{{ [all[tiddlers]has[draft.of]!has[lar-conflict-actor]!has[lar-conflict-words]] :filter[get[draft.of]addsuffix[#/]prefix<_sections>] -[all[tiddlers]lar.draft.mine[]] +[lar.draft.by[]unique[]] :map[lar.who<currentTiddler>] +[sort[]format:titlelist[]join[ ]] }}}>
+<%if [<_who>!is[blank]] %>
+<$let _verb={{{ [enlist<_who>count[]match[1]then[ drafts this page]] ~[[ draft this page]] }}}>
+<$let _says={{{ [enlist<_who>join[, ]addsuffix<_verb>] }}}>
+<div class="lar-draft-others-line"><span class="lar-draft-others" role="img" title=<<_says>> aria-label=<<_says>>>✎</span></div>
+</$let>
+</$let>
+<%endif%>
+</$let>
+</$let>
