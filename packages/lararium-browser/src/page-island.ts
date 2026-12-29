@@ -1,0 +1,115 @@
+/**
+ * page-island — THE PAGE'S OWN WIKI, whole, on the page's main thread.
+ *
+ * A page runs one TiddlyWiki engine over its document, with TiddlyWiki's browser affordances on, by the very kernel a worker island runs
+ * (`runSovereignKernel`). It holds the wiki's documents over a port as one more peer: no key, no store, no word about the vessel's
+ * other wikis. The vessel's pool speaks to it as to a worker (`VesselIslandPoolCore.mountSurface`, whose mount takes this body), so one
+ * scoped view answers what the page may open and write, and the vessel's one Repo rests what it saves.
+ *
+ * Two halves over one MessagePort: `pageIslandBody` in the vessel, `standPageIsland` on the page.
+ *
+ * Meme: lar:///ha.ka.ba/lararium/browser/page-island
+ */
+import { browserWikiIslandOnBoot, makeWikiBehavior, type IslandCap, type IslandContext } from "@lararium/tw5";
+import { mkReady } from "@lararium/mesh/island-protocol";
+import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
+import type { VesselWorkerHandle } from "@lararium/mesh/vessel-host";
+import { refuseBrowserDyadAsks } from "./browser-dyad-refusal.js";
+import { runBrowserSovereignWorker } from "./browser-sovereign-island-model.js";
+
+/** The page's word that its island failed outside any message the kernel answers. */
+interface PageIslandError { readonly type: "page-island:error"; readonly error: string }
+/** The vessel's word that this page's island ended: its session closed, or its pool did. */
+interface PageIslandEnded { readonly type: "page-island:ended" }
+
+const isWord = <T extends { readonly type: string }>(raw: unknown, type: T["type"]): raw is T =>
+  typeof raw === "object" && raw !== null && (raw as { type?: unknown }).type === type;
+
+/** What the vessel holds of a page that runs its own wiki: the pool's handle, and the word that the page left. */
+export interface PageIslandBody extends VesselWorkerHandle {
+  /** THE PAGE LEFT (its tab closed or reloaded): each wait on it ends by name. A port tells no browser alike that its far end left. */
+  left(why: string): void;
+}
+
+/** THE VESSEL'S HALF: a page's port as the pool's island handle. */
+export function pageIslandBody(port: MessagePort): PageIslandBody {
+  const exits = new Set<(why: string) => void>();
+  let ended = false;
+  const end = (why: string): void => {
+    if (ended) return;
+    ended = true;
+    detach(); refuse(); port.close();
+    const heard = [...exits]; exits.clear();
+    for (const cb of heard) cb(why);
+  };
+  const body: PageIslandBody = {
+    // A page that left hears nothing; its exit already told every wait.
+    post: (msg, transfer) => { if (!ended) port.postMessage(msg, (transfer ?? []) as Transferable[]); },
+    listen: (cb) => {
+      const hear = (event: MessageEvent): void => cb(event.data);
+      port.addEventListener("message", hear);
+      port.start();
+      return () => port.removeEventListener("message", hear);
+    },
+    onError: (cb) => body.listen((raw) => { if (isWord<PageIslandError>(raw, "page-island:error")) cb(new Error(raw.error)); }),
+    // A listener that comes past the end hears it at once, so no wait begins on a page that already left.
+    onExit: (cb) => { if (ended) { cb("the page left"); return () => {}; } exits.add(cb); return () => { exits.delete(cb); }; },
+    terminate: () => { if (!ended) port.postMessage({ type: "page-island:ended" } satisfies PageIslandEnded); end("the island exited (terminated)"); },
+    left: (why) => end(why),
+    grants: () => ({ receipt: true }),
+  };
+  // As every session's island: it reads no fleet edge and no face of the vessel.
+  const refuse = refuseBrowserDyadAsks(body);
+  const detach = answerWikiIslandAsks(body, null);
+  // Where the browser tells one end of a port that the other left, the page's leaving speaks here too.
+  port.addEventListener("close", () => end("the page left"));
+  return body;
+}
+
+export interface PageIslandOptions {
+  /** The far half stands in the vessel (`pageIslandBody`). */
+  readonly port: MessagePort;
+  /** The page's own plugin, preloaded beside the boot set: it rests in no document. */
+  readonly ownPreloads?: readonly Record<string, unknown>[];
+  /** Further caps the page seats on its island. */
+  readonly caps?: readonly IslandCap[];
+  /** The vessel ended this page's island: what the page writes from here on lands nowhere. */
+  readonly ended?: () => void;
+}
+
+/** The page's standing island: its context (the engine, its layers and doors) from the breath that says it stands. */
+export interface PageIsland {
+  readonly context: IslandContext;
+}
+
+/**
+ * THE PAGE'S HALF: run the kernel on this thread and answer once the wiki stands. Rejects by name where the vessel or the engine refuses.
+ * One document takes one engine: a page stands this once, and another wiki or face means a reload.
+ */
+export function standPageIsland(options: PageIslandOptions): Promise<PageIsland> {
+  const { port } = options;
+  return new Promise((resolve, reject) => {
+    let context: IslandContext | null = null;
+    runBrowserSovereignWorker(makeWikiBehavior({
+      onBoot: (ctx) => { context = ctx; return browserWikiIslandOnBoot(ctx); },
+      ...(options.caps ? { caps: options.caps } : {}),
+    }), {
+      post: (msg) => {
+        port.postMessage(msg);
+        if (msg.type === "ea" && context) resolve({ context });
+        if (msg.type === "fault") reject(new Error(msg.error));
+      },
+      listen: (cb) => {
+        port.addEventListener("message", (event) => {
+          if (isWord<PageIslandEnded>(event.data, "page-island:ended")) { port.close(); options.ended?.(); reject(new Error("the vessel ended this page's island")); return; }
+          cb(event.data);
+        });
+        port.start();
+      },
+      ready: () => port.postMessage(mkReady()),
+      // The page shares the vessel's origin, so it reads each body from the origin's own content store.
+      readsContent: true,
+      ...(options.ownPreloads ? { ownPreloads: options.ownPreloads } : {}),
+    });
+  });
+}

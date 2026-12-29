@@ -17,7 +17,6 @@
 import { seatLayerAnswers } from "./bag-of.js";
 import { standRefusedWords } from "./refused-words.js";
 import { TW5Engine } from "./tw5-vm.js";
-import { MIRROR_TOKEN } from "./glass-token.js";
 import { makeGlassPortAdaptor } from "./glass-port-adaptor.js";
 import type { GlassPortOptions } from "./glass-port-adaptor.js";
 import type { GlassBootInputs } from "./glass-handoff.js";
@@ -44,9 +43,6 @@ export interface StockPageOptions {
   pageWiki?: readonly Record<string, unknown>[];
 }
 
-/** The core's page paint: the startup that renders the page template into the document's body and removes the splash. */
-const STOCK_RENDER = "$:/core/modules/startup/render.js";
-
 /** Stand the page: boot the stock engine over the document from the handoff, then seat the port adaptor and the house doors. */
 export async function standStockPage(options: StockPageOptions) {
   const engine = new TW5Engine();
@@ -65,13 +61,10 @@ export async function standStockPage(options: StockPageOptions) {
     const wikiCensus = censusRecords(options.opened.records, bootSetTitles(census.accepted), options.port.localFilter, bootSetModuleTitles(census.accepted), bootSetPlainTitles(census.accepted));
     // THE NALU FORM, as the island's wave zero hands its seed to its own boot: census -> form -> preloads.
     const wikiPreloads: Record<string, unknown>[] = wikiCensus.preloaded.map(record => naluFieldsOf({ title: record.title, record: { tiddler: record.fields } }));
-    // EVERY STOCK STARTUP RUNS: the page boot env disables none (`makePageBootEnv`), and the page takes the core's own `render`.
-    // The house's boot set still carries an empty stand-in over that module (`lararium-boot-shadows`, written for a camera that
-    // mounted the root widget itself); a worker island never runs a browser startup, so the stand-in serves no engine, and the
-    // page leaves it out of its boot store.
-    const bootSet = census.accepted.filter(record => record["title"] !== STOCK_RENDER);
+    // EVERY STOCK STARTUP RUNS: the page boot env disables none (`makePageBootEnv`), and the engine takes the core's own `render`.
+    const bootSet = census.accepted;
     // The wiki's records ride after the boot set: TiddlyWiki adds preloads in order, so a person's plain setting wins over the stock one.
-    await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, [...bootSet, ...(options.pageWiki ?? []), ...wikiPreloads], MIRROR_TOKEN);
+    await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, [...bootSet, ...(options.pageWiki ?? []), ...wikiPreloads]);
     const tw = engine.$tw;
     for (const alert of censusAlerts([...census.refused, ...wikiCensus.refused])) tw.wiki.addTiddler(new tw.Tiddler(alert));
     const runtime = tw as unknown as { syncer?: unknown; syncadaptor?: unknown };

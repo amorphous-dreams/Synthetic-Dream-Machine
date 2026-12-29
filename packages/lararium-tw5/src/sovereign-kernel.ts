@@ -133,6 +133,16 @@ export interface IslandHostShore {
    * when the CID is absent. Omitted → the kernel falls back to reading oracle-doc blobs.
    */
   readonly resolveByCid?: CidReader;
+  /**
+   * This host reads bodies by CID itself, under a view as well: a page of the vessel's own origin shares its content store, so the
+   * view gates its documents and names alone. Absent, a session island asks its view for every body.
+   */
+  readonly readsContent?: boolean;
+  /**
+   * What THIS HOST adds beside the boot set, as preloads (a page's own plugin). They rest in no document and no save carries them; they
+   * join no grant, so the trusted-module walk reads the boot set alone.
+   */
+  readonly ownPreloads?: readonly Record<string, unknown>[];
 }
 
 // ── runSovereignKernel — the OTP gen_island kernel ──────────────────────────
@@ -336,7 +346,7 @@ export function runSovereignKernel(
     // with the bytes or a refusal. The host's own resolver never gets asked. Each caller below re-checks the
     // bytes against the address, as it does for bytes from any store.
     const view = _view;
-    const resolveByCid: IslandHostShore["resolveByCid"] = view ? (cid) => view.content(cid) : host.resolveByCid;
+    const resolveByCid: IslandHostShore["resolveByCid"] = view && !host.readsContent ? (cid) => view.content(cid) : host.resolveByCid;
     _composite = new CompositeStore();
 
     // §6 — bytes travel via the lararium CRDT; manifest carries only integrity gate.
@@ -617,7 +627,7 @@ export function runSovereignKernel(
     try {
       // The core boots under its manifest coreHash and each plugin blob already rehashed to its CID; TiddlyWiki then unpacks the
       // plugins and defines their modules natively.
-      await handler.bootTw5(msg.wikiUri, { bytes: coreBytes, sha256: msg.coreHash }, pluginTiddlers, {
+      await handler.bootTw5(msg.wikiUri, { bytes: coreBytes, sha256: msg.coreHash }, [...pluginTiddlers, ...host.ownPreloads ?? []], {
         grantedDigests: new Set(msg.pluginCids ?? []),
         seedTiddlers: seed.preloads,
         onInstance(instance) {

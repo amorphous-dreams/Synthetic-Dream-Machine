@@ -172,6 +172,11 @@ export interface SurfaceMount {
   readonly generation: number;
   readonly surfaceId:  string;
   readonly recipe:     SurfaceRecipe;
+  /**
+   * THE BODY THIS SURFACE RUNS IN, where the caller holds one: a page runs its own wiki's engine on its main thread, and the pool speaks
+   * to it as it speaks to a worker. Absent, the pool spawns a worker. The pool takes the body whole: every end terminates it.
+   */
+  readonly body?:      VesselWorkerHandle;
   /** Does the document at `documentId` reference the content at `cid`? The owner answers from its own replica. */
   readonly referencesContent?: (documentId: string, cid: string) => boolean;
 }
@@ -1116,7 +1121,7 @@ export class VesselIslandPoolCore {
 
     // A session's island spawns without the vessel's own doors: its view answers what it may ask. A warm body already
     // stands wired as a wiki island (no view, no session).
-    const worker = warm?.worker ?? this._host.spawnWorker(plan.surface ? { session: true, name: "session" } : { name: threadNameOf(wikiId) });
+    const worker = warm?.worker ?? plan.surface?.mount.body ?? this._host.spawnWorker(plan.surface ? { session: true, name: "session" } : { name: threadNameOf(wikiId) });
     this._slotGrants.set(worker, { grants: plan.grants, view });
     if (!warm) this._wireWorkerListeners(wikiId, worker, view, standing, plan.surface?.parts ?? null);
 

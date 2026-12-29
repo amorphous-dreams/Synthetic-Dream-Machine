@@ -182,9 +182,9 @@ describe("TW5Engine grant mapping", () => {
       await new TW5Engine().boot(undefined, [entry, other, { title: title + "-nonstring", text: body, extra: ["value"] }], undefined,
         { grantedDigests: new Set([digest]) });
       expect(spy).toHaveBeenCalledWith(expect.anything(), expect.any(Set), new Map([[title, entry]]));
-      await new TW5Engine().boot(undefined, [entry, { ...entry, text: "replacement" }], undefined, { grantedDigests: new Set([digest]) });
+      await new TW5Engine().boot(undefined, [entry, { ...entry, text: "replacement" }], { grantedDigests: new Set([digest]) });
       expect(spy).toHaveBeenLastCalledWith(expect.anything(), expect.any(Set), new Map());
-      await new TW5Engine().boot(undefined, [entry], undefined, { grantedDigests: new Set(["other-digest"]) });
+      await new TW5Engine().boot(undefined, [entry], { grantedDigests: new Set(["other-digest"]) });
       expect(spy).toHaveBeenLastCalledWith(expect.anything(), expect.any(Set), new Map());
       await new TW5Engine().boot(undefined, [entry]);
       expect(spy).toHaveBeenLastCalledWith(expect.anything(), expect.any(Set), new Map());
