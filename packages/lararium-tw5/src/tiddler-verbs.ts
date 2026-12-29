@@ -2052,6 +2052,10 @@ function patchArg(raw: unknown): Record<string, string> {
   return value as Record<string, string>;
 }
 
+const OWN_STAMPS: ReadonlySet<string> = new Set([...STAMP_FIELDS, "bag", "revision"]);
+const stampsAlone = (fields: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(fields).filter(([name]) => OWN_STAMPS.has(name)));
+const stampless = (fields: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(Object.entries(fields).filter(([name]) => !OWN_STAMPS.has(name)));
+
 /** How many times one put re-reads a record that moved under its admission before it answers `conflict`. */
 const PUT_SETTLE_ROUNDS = 16;
 
@@ -2562,7 +2566,9 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (patch["title"] !== undefined && patch["title"] !== title) throw new VerbRefusal("fields-malformed", "fields-malformed: a put never re-titles; `fields.title` must match args.title or stay absent.");
     // A PAGE'S FIRST COPY IN A LAYER ABOVE BEGINS AS THE PAGE SHOWS, so a patch of one field covers the shared page with all its words.
     const shown = before === null && basis === undefined && !lifts ? await seat.beneath?.(title) ?? null : null;
-    const next: Record<string, string> = { ...(basis ?? before ?? shown ?? {}), ...patch, title };
+    // A WHOLE TIDDLER SAYS EVERY FIELD, as another TiddlyWiki trades one: a field it lacks leaves, and the stamps stay this wiki's own.
+    const whole = flagOn(args["whole"]), stood = basis ?? before ?? shown ?? {};
+    const next: Record<string, string> = whole ? { ...stampsAlone(stood), ...stampless(patch), title } : { ...stood, ...patch, title };
     if (isBenchSlot(title) && patch["state"] === "ready") {
       if (!patch["build"] && !patch["staged"] && next["tree"]) {
         next["build"] = "landing";
@@ -2640,7 +2646,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const writer = { key: writerKey, spoken: leaver };
     // A whole carrier names its own fields. A stamp follows an actual edit, never a no-op.
     const speaksWhole = familyWrite && title === (place.family ?? title) && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
-    if (patch["modifier"] === undefined && !unsetNames(args["unset"]).includes("modifier") && !speaksWhole) {
+    if ((whole || patch["modifier"] === undefined) && !unsetNames(args["unset"]).includes("modifier") && !speaksWhole) {
       if (writerKey === null) delete next["modifier"]; else next["modifier"] = writerKey;
     }
     // The heads before this write: they hold whatever words it may cross.

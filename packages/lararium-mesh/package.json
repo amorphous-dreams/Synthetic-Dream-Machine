@@ -84,17 +84,13 @@
       "import": "./dist/crossing/call.js",
       "types": "./dist/crossing/call.d.ts"
     },
-    "./crossing/msg": {
-      "import": "./dist/crossing/msg.js",
-      "types": "./dist/crossing/msg.d.ts"
+    "./crossing/papalohe": {
+      "import": "./dist/crossing/papalohe.js",
+      "types": "./dist/crossing/papalohe.d.ts"
     },
-    "./crossing/waiting": {
-      "import": "./dist/crossing/waiting.js",
-      "types": "./dist/crossing/waiting.d.ts"
-    },
-    "./crossing/wires": {
-      "import": "./dist/crossing/wires.js",
-      "types": "./dist/crossing/wires.d.ts"
+    "./crossing/papalohe-wires": {
+      "import": "./dist/crossing/papalohe-wires.js",
+      "types": "./dist/crossing/papalohe-wires.d.ts"
     },
     "./record-port": {
       "import": "./dist/record-port.js",

@@ -1,5 +1,5 @@
 /**
- * crossing/msg: THE CROSSING'S PURE SHAPES, read by kilo's `wire` pass (`wires.ts`), the papalohe wire's leg between wikis
+ * crossing/papalohe: THE CROSSING'S PURE SHAPES, read by kilo's `wire` pass (`papalohe-wires.ts`), the papalohe wire's leg between wikis
  * (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery, lar:///ha.ka.ba/lares/api/pono/reaction-graph#/yin-collapse-target
  * "Cross-island boundary (noi)").
  *
@@ -42,7 +42,7 @@ export const ARRIVAL_LISTENABLE = "papalohe-arrived";
 export const FROM_SPACE = "from-space";
 /** The verb the far wiki answers with. */
 export const CROSS_VERB = "tiddler-put";
-/** The segment every papalohe msg title carries (`wires.ts` `PAPALOHE_MSG_SEGMENT`, repeated so this leaf imports nothing). */
+/** The segment every papalohe msg title carries (`papalohe-wires.ts` `PAPALOHE_MSG_SEGMENT`, repeated so this leaf imports nothing). */
 const MSG_SEGMENT = "/msg/";
 /** The suffix an arrival's receipt rests under, beside the origin's msg: `<msg title>/crossed`. */
 export const RECEIPT_SUFFIX = "/crossed";

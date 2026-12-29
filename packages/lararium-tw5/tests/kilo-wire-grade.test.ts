@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { startup as routerStartup, getReactionGraph } from "../src/modules/reaction-router.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
-import { papaloheMsgTitle, sourceHead, type WireGraph } from "@lararium/mesh/crossing/wires";
+import { papaloheMsgTitle, sourceHead, type WireGraph } from "@lararium/mesh/crossing/papalohe-wires";
 import { hasTriad, KILO_WIRE_SEAT, TRIAD_GRANT } from "../src/triad-grant-cap.js";
 import { gradeMsgTitle, gradePass, composedRootOf, GRADE_FROM } from "../src/grade-pass.js";
 import { armGradeHand } from "../src/meme-grade.js";

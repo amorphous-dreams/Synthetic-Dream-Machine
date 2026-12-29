@@ -14,7 +14,7 @@ const SOUP = "lar://camp/#Soup";
 
 describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
   let here: CallRig, camp: Awaited<ReturnType<typeof shore>>;
-  const say = (call: CrossingCall | null) => here.call(call!.word, call!.params, { cap: everywhere });
+  const say = (call: CrossingCall) => here.call(call.word, call.params, { cap: everywhere });
   /** The copy a page shows, and the heads its layer stood at. */
   const fields = (title: string) => camp.fields(title) as Record<string, string>;
   const read = () => { const { title: _name, ...held } = fields("Soup"); return { fields: held, heads: camp.composite.storeForBag(workingBag)!.headsNow!()! }; };
@@ -64,7 +64,7 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
 
   test("a second save stands on the first by its word, over another hand's edit the writer never heard", async () => {
     const began = read(), first = { ...began.fields, text: "one\ntwo\nthree, mine" }, second = { ...first, text: "one\ntwo\nthree, mine\nfour, mine" };
-    const next = saveCall({ address: SOUP, once: "c2", fields: second, began: { fields: first, after: "c1" } });
+    const next = saveCall({ address: SOUP, once: "c2", fields: second, began: { after: "c1" } });
     await expect(say(next), "the first never came").rejects.toMatchObject({ reason: "base-unlanded" });
     await say(saveCall({ address: SOUP, once: "c1", fields: first, began }));
     camp.type("Soup", { text: "one, theirs\ntwo\nthree, mine" }); await camp.rest();
@@ -79,17 +79,17 @@ describe.skipIf(wikiSkip)(`a save that crosses${skipNote}`, () => {
   });
 
   test("a delete sent again takes nothing a later hand made", async () => {
-    const leave = leaveCall(SOUP, read().heads, undefined, "b1");
+    const leave = leaveCall(SOUP, read(), undefined, "b1");
     expect(await say(leave)).toMatchObject({ decision: "removed" });
     camp.type("Soup", { text: "cooked anew" }); await camp.rest();
     expect(await say(leave)).toMatchObject({ already: "once:b1" });
     expect(camp.says("Soup")).toBe("cooked anew");
   });
 
-  test("a hand that moved nothing sends nothing; a delete takes the far page", async () => {
+  test("a whole tiddler that says what stands moves nothing, whatever stamps it bears; a delete takes the far page", async () => {
     const began = read();
-    expect(saveCall({ address: SOUP, fields: began.fields, began })).toBeNull();
-    expect(await say(leaveCall(SOUP, began.heads))).toMatchObject({ decision: "removed" });
+    expect(await say(saveCall({ address: SOUP, fields: { ...began.fields, modified: "20200101000000000", modifier: "somebody" }, began }))).toMatchObject({ decision: "noop" });
+    expect(await say(leaveCall(SOUP, began))).toMatchObject({ decision: "removed" });
     expect(camp.wiki.getTiddler("Soup") !== undefined).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * crossing/wires: KILO'S `wire` PASS, THE PAPALOHE LEG (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo #/passes `wire`). A pure
+ * crossing/papalohe-wires: KILO'S `wire` PASS, THE PAPALOHE LEG (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo #/passes `wire`). A pure
  * pass behind ports: for each changed uri, every papalohe wire whose SOURCE end names that uri lands ONE msg record under its
  * TARGET instance (`<toUri>/msg/<subscribable>/<wire-slug>`), written only where it lacks (a msg already carrying the source's
  * head stands). The pass reads the reaction router's graph through a port (`WireGraph`); the router keeps the graph and its
@@ -15,9 +15,9 @@
  * THE CROSSING RIDES THIS PASS: a wire whose target names an island lands its msg HERE carrying `place`, and the same pass fires
  * the one noi verb through its `cross` port and lays `fired`. The far space's own pass hears the arrival and answers home with
  * a receipt (`<msg>/crossed`); this pass hears the receipt and lays `crossed` on its own msg: the receipt reads arrival, never the
- * fire (`msg.ts`).
+ * fire (`papalohe.ts`).
  */
-import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./msg.js";
+import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe.js";
 import { islandWordOf, qualifiedLarOf, realmOfRecord, titleOfLar } from "../realm-prefix.js";
 
 /** The segment that seats a wire's msgs under its target instance's address. */
@@ -161,7 +161,7 @@ export function answerArrivals(wiki: WireWiki, uris: readonly string[], cross?: 
 /**
  * IRIS-SPRITE'S DOMAIN: lay each receipt on its msg, in this wiki's own engine: a changed receipt (`<msg>/crossed`) or a changed msg whose receipt
  * stands, where the receipt's `crossed` names the head the msg `fired` and the msg does not yet read it. The receipt crossed as its
- * own record, so no far write ever touches the msg (`msg.ts` "why the receipt crosses as its own record"). Answers the
+ * own record, so no far write ever touches the msg (`papalohe.ts` "why the receipt crosses as its own record"). Answers the
  * titles it wrote.
  */
 export function landReceipts(wiki: WireWiki, uris: readonly string[]): string[] {

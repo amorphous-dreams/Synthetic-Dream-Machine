@@ -34,6 +34,7 @@ export interface ViewedWiki {
   tiddlerExists(title: string): boolean;
   addTiddler(tiddler: unknown): void;
   getModificationFields(): Record<string, unknown>;
+  generateDraftTitle(title: string): string;
   deleteTiddler(title: string): void;
   allTitles(): string[];
   each(callback: Each): void;

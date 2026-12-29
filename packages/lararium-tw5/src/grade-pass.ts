@@ -8,10 +8,10 @@
  * `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head (a hash over the root's fields and every
  * slot child's), and `child` the slot that moved. It writes only what lacks: a msg already carrying the head stands, so a
  * rewrite of identical content asks no second grade. The grading hand (`meme-grade.ts`, `armGradeHand`) hears the msg, awaits
- * the grader and raises or clears the one Alert rail (`surfaceMemeAlert`). A leaf beside mesh `crossing/wires.ts`: kilo bundles it
+ * the grader and raises or clears the one Alert rail (`surfaceMemeAlert`). A leaf beside mesh `crossing/papalohe-wires.ts`: kilo bundles it
  * without the grader's placement machinery.
  */
-import { hash53, sourceHead, PAPALOHE_MSG_SEGMENT } from "@lararium/mesh/crossing/wires";
+import { hash53, sourceHead, PAPALOHE_MSG_SEGMENT } from "@lararium/mesh/crossing/papalohe-wires";
 
 /** The pass's name in a kilo pointer's `passes`, and the msg's pins. */
 export const GRADE_PASS = "grade";

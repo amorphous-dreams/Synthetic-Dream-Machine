@@ -5,7 +5,7 @@
  * (`papaloheMsgTitle`), so the same words said again meet the message that stands.
  */
 import { isPlaceAddress, readStream } from "./breath-grammar.js";
-import { crossingOf, papaloheMsgTitle } from "@lararium/mesh/crossing/wires";
+import { crossingOf, papaloheMsgTitle } from "@lararium/mesh/crossing/papalohe-wires";
 
 /** What a msg fires at its source and what its target runs: the one msg shape's `listenable` and `subscribable`. */
 export const MSG_LISTENABLE = "msg";
