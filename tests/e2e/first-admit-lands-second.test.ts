@@ -124,18 +124,17 @@ describe("e2e/first-admit-lands-second", () => {
     expect(beside, JSON.stringify(beside)).toMatchObject({ op: "unlock", wears: 1, faceReadings: [{ face: 0, reading: "opened" }, { face: 1, reading: "opened" }] });
     expect(await awaitRendezvous(B!)).toBe(true);
     // Each face answers to its own fleet's board, whichever one sits. So h0 lights here, with no root of it on this device.
-    expect((await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout).toContain("wears h1");
+    expect((await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout).toContain("wears second-face");
     await expect.poll(() => B!.bootLog(), { timeout: 60_000 }).toMatch(/\[daemon\] face [0-9a-f]+… lit/);
     expect(B!.bootLog()).not.toContain("SET ASIDE");
   });
 
   test("L4 RED: h0 hears its other device from beside the seat, and nobody wore it here", async () => {
-    // The roster reads each lit face's own log. None of h0's stood here as it lit, so whatever shows came over h0's own call.
-    expect(B!.bootLog()).toContain("planes mount nothing: no proof of its pair stands");
+    // The roster reads each lit face's own log, and the join handed over the acts that vouch for h0, so whatever A signed since came over h0's own call.
     const roster = async (): Promise<string> => (await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout;
-    const heard = async (): Promise<string> => /^.*\bh0 +last heard at .*$/m.exec(await roster())?.[0] ?? "";
+    const heard = async (): Promise<string> => /^.* (?:h0|alpha@daemon) +last heard at .*$/m.exec(await roster())?.[0] ?? "";
     await expect.poll(heard, { timeout: 120_000, message: B!.bootLog().slice(-3000) }).toContain("stands");
-    expect(await roster(), "nobody moved the seat").toContain("wears h1");
+    expect(await roster(), "nobody moved the seat").toContain("wears second-face");
     // One link for each home, and one admit for each face: neither names the other.
     const calls = new Set([...B!.bootLog().matchAll(/crossing open → \S+ \(home (\S+)…\)/g)].map((m) => m[1]!));
     expect(calls.size).toBe(2);
@@ -145,13 +144,13 @@ describe("e2e/first-admit-lands-second", () => {
     for (const [i, path] of admits.entries()) expect(readFileSync(join(kept, path), "utf8")).not.toContain(names[1 - i]);
   });
 
-  test("L5 RED: h0 stands whole here once its log comes, and nobody lit it again", async () => {
+  test("L5 RED: h0 stands whole here once its planes and its name come, and nobody lit it again", async () => {
     const said = async (args: readonly string[]): Promise<string> => { const out = await B!.cli([...args, "json=false"]); return `${out.stdout}\n${out.stderr}`; };
     await expect.poll(() => said(["get", `title=lar://alpha@notes/${PAGE}`]), { timeout: 180_000, interval: 3_000 }).toContain("written at the desk");
     const left = await B!.cli(["put", "title=alpha:lar:///ha.ka.ba/probe/left", "text=left for alpha", "create=true", "json=false"]);
     expect(left.code, `${left.stdout.slice(-1200)}\n${left.stderr.slice(-1200)}\n${B!.bootLog().slice(-3000)}`).toBe(0);
     await expect.poll(() => said(["get", "title=alpha:lar:///ha.ka.ba/probe/left"]), { timeout: 60_000, interval: 2_000 }).toContain("left for alpha");
-    expect((await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout, "nobody moved the seat").toContain("wears h1");
+    expect((await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout, "nobody moved the seat").toContain("wears second-face");
   });
 
   test("L6 RED: a fresh unlock --all wears h0 and stands on h0's own planes", async () => {
