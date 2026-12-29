@@ -2119,10 +2119,12 @@ interface PutSeat {
 function writerKeyForPlace(opts: TiddlerVerbOptions, seat: PutSeat, ctx: VerbContext, args: Readonly<Record<string, unknown>>): string | null {
   const slot = wikiSlotOf(seat.landing.bag), signs = slot === null ? !opts.wiki && seat.answered["recipe"] === "default" : !isPlaceWiki(slot.slug);
   const key = speakerOf(ctx)["speaker-key"];
-  // A leave runs under the receiving face, so its sender supplies a separate trail key.
+  // A LEAVE RUNS UNDER THE RECEIVING FACE, so its sender supplies a separate trail key, and a private daemon wiki alone keeps it. Any other
+  // wiki may stand shared: a page the receiving face's hand wrote under the sender's key would join the two faces for whoever reads it
+  // (lar:///ha.ka.ba/memory/rulings/no-roster-joins-one-humans-faces), so a page left there names nobody.
   const leftKey = args["leftKey"];
   if (!signs) return null;
-  if (typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey)) return leftKey;
+  if (typeof leftKey === "string" && /^[0-9a-f]{12}$/.test(leftKey)) return slot === null || slot.slug === DAEMON_WIKI_SLUG ? leftKey : null;
   return !args["leftBy"] && key !== "" ? key : null;
 }
 
