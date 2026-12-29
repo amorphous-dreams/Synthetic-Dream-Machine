@@ -58,6 +58,12 @@ describe("two devices edit apart", () => {
     expect(drafts(put(met.doc, { text: "ONE\ntwo\nhome\nfour\n" }))).toEqual([]);
     expect(drafts(put(met.doc, { text: `${String(met.live["text"])}five\n` }))).toEqual([]);
   });
+  // A line taken away rests as an empty leaf, so the engine keeps it against the other hand's words, whichever wins.
+  test.each([["the line itself", "one\nTWO, WARM\nhouse\nfour\n"], ["a line added beneath it", "one\ntwo\nmilk\nhouse\nfour\n"]])("one hand takes a line away while another edits %s: one version shows and the other waits", (_what, theirs) => {
+    const cut = "one\nhouse\nfour\n";
+    for (const met of [apart({ text: POEM }, { text: cut }, { text: theirs }), apart({ text: POEM }, { text: theirs }, { text: cut })])
+      expect([met.live["text"], ...met.drafts.map((d) => d["text"])].sort()).toEqual([cut, theirs].sort());
+  });
   test("one commit both devices read lands once", () => {
     const text = `one\ntwo\n${"new line\n".repeat(400)}house\nfour\n`, met = apart({ text: POEM }, { text }, { text });
     expect(met).toMatchObject({ live: { text }, drafts: [] });
