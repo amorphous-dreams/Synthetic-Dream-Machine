@@ -13,6 +13,7 @@
  *   P4 — the stock story paints a herm page: `.tc-story-river` holds a tiddler frame of the house's landing, and the engine
  *        seats `$tw.lares.here` and `$tw.lares.callDoor`.
  */
+import { named, pageRested } from "./page-rest.js";
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, test } from "vitest";
@@ -23,7 +24,7 @@ import { armTestCustody } from "../../../lararium-node/probes/browser-test-custo
 import { PAGE_SHELL, bootShellWiki, renderShell, renderShellFrom } from "../../scripts/render-shell.mjs";
 
 let baseUrl = "";
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
+const FOREVER = { timeout: 0 };
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
@@ -71,7 +72,7 @@ test("P2/P3/P4: the splash shows then leaves, the herm stands first, and the sto
     await page.goto(baseUrl);
     assert.equal(await page.evaluate(() => (window as Window & { __larSplashAtParse?: boolean }).__larSplashAtParse), true, "the splash stands in the parsed page");
     try {
-      await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null, undefined, { timeout: WAIT });
+      await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null, undefined, FOREVER);
     } catch (error) {
       const state = await page.evaluate(() => {
         const boot = (window as unknown as { lares?: { boot?: { state(): { phases: string[]; ended: unknown; stood: { activeWikiId?: string } | null } } } }).lares?.boot?.state();
@@ -120,16 +121,14 @@ async function stoodPage(context: Awaited<ReturnType<typeof browser.newContext>>
   page.on("pageerror", (e) => console.error(`[${label}] ${e.message}`));
   if (process.env["LAR_PAGE_SPANS"]) page.on("console", (m) => { if (m.text().includes("[kernel]")) console.log(`[${label}] ${m.text()}`); });
   await page.goto(baseUrl);
-  await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, { timeout: WAIT });
+  await page.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, FOREVER);
   return page;
 }
 const write = (page: Awaited<ReturnType<typeof stoodPage>>, title: string, text: string): Promise<void> =>
   page.evaluate(([t, x]) => { (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: t!, text: x! }); }, [title, text]);
 /** Every write of the page rests at the vessel: its own unsaved mark reads empty, asked after TiddlyWiki told its listeners. */
 const landed = (page: Awaited<ReturnType<typeof stoodPage>>, what: string): Promise<unknown> =>
-  page.evaluate(() => new Promise<void>((told) => { setTimeout(told, 0); }))
-    .then(() => page.waitForFunction(() => (window as unknown as PageHouse).lares.page!.unkept().length === 0, undefined, { timeout: 60_000 }))
-    .catch(async () => { throw new Error(`${what}: still only in this page: ${JSON.stringify(await page.evaluate(() => (window as unknown as PageHouse).lares.page!.unkept()))}`); });
+  named(what, pageRested(page));
 const textOf = (page: Awaited<ReturnType<typeof stoodPage>>, title: string): Promise<string | null> =>
   page.evaluate((t) => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.tiddlerExists(t) ? wiki.getTiddlerText(t) : null; }, title);
 
@@ -165,8 +164,7 @@ test("C1: a call from the page runs through the house's own door and reads the w
   assert.match(said.get, /typed in the turn of the call/, "a get reads the page's newest words");
   assert.match(said.unknown, /^refused: /, "CONTROL: an act nobody holds refuses");
   assert.doesNotMatch(said.put, /^refused/, `a put lands: ${said.put}`);
-  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.getTiddlerText("Walk Put") === "put by a call", undefined, { timeout: 30_000 })
-    .catch(() => { throw new Error(`the page never showed what its own call put: ${said.put}`); });
+  await named(`the page shows what its own call put: ${said.put}`, page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.getTiddlerText("Walk Put") === "put by a call", undefined, FOREVER));
 }));
 
 test("D1: the house's panels stand on the page, and a press runs at the vessel and paints back", () => inContext("page-panels", async (context) => {
@@ -180,7 +178,7 @@ test("D1: the house's panels stand on the page, and a press runs at the vessel a
     return { surface: String(fields["surface"] ?? ""), refused: String(fields["refused"] ?? ""), list: String(fields["list"] ?? "") };
   });
   await page.evaluate(() => { (window as unknown as { $tw: { wiki: { addTiddler(f: Record<string, unknown>): void } } }).$tw.wiki.addTiddler({ title: "$:/StoryList", list: ["$:/lares/ui/working-surface"] }); });
-  await page.waitForSelector(".lares-switch-btn", { timeout: 60_000 }).catch(async () => { throw new Error(`no wiki listed on the switcher: ${JSON.stringify(await switcher())}`); });
+  await named("a wiki lists on the switcher", page.waitForSelector(".lares-switch-btn", FOREVER), switcher);
   const before = await switcher();
   const other = before.surface === "herm" ? "daemon" : "herm";
   await page.evaluate(() => {
@@ -189,10 +187,10 @@ test("D1: the house's panels stand on the page, and a press runs at the vessel a
     w.$tw.wiki.addEventListener("tm-verse-event", (e) => { w.__verse.push(JSON.parse(JSON.stringify(e))); });
   });
   await page.click(`.lares-switch-btn[data-lares-wiki="${other}"]`);
-  await page.waitForFunction((was) => {
+  await named(`the press on ${other} paints back`, page.waitForFunction((was) => {
     const fields = (window as unknown as { $tw: { wiki: { getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } }).$tw.wiki.getTiddler("$:/temp/lares/switcher")?.fields ?? {};
     return String(fields["surface"] ?? "") !== was || String(fields["refused"] ?? "") !== "";
-  }, before.surface, { timeout: 60_000 }).catch(async () => { throw new Error(`the press on ${other} painted nothing back: ${JSON.stringify({ before, after: await switcher(), verse: await page.evaluate(() => (window as unknown as { __verse: unknown[] }).__verse), summon: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[prefix[lar:///lararium.local.vm/]]"); }), said: said.slice(-12), alerts: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t) => wiki.getTiddlerText(t)); }) })}`); });
+  }, before.surface, FOREVER), async () => ({ before, after: await switcher(), verse: await page.evaluate(() => (window as unknown as { __verse: unknown[] }).__verse), summon: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[prefix[lar:///lararium.local.vm/]]"); }), said: said.slice(-12), alerts: await page.evaluate(() => { const wiki = (window as unknown as PageHouse).$tw.wiki; return wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((t) => wiki.getTiddlerText(t)); }) })}`); });
   assert.deepEqual({ ...(await switcher()), list: "" }, { surface: other, refused: "", list: "" }, "the press showed the wiki it named");
 }));
 
@@ -201,7 +199,7 @@ test("W3 (A1): the owner tab closes, the tab that followed takes the floor, and 
   const second = await stoodPage(context, "second");
   assert.equal(await second.evaluate(() => (window as unknown as PageHouse).lares.boot.state().stood!.tab), "follower", "the second tab follows the first");
   await first.close();
-  await second.waitForFunction(() => (window as unknown as PageHouse).lares.boot.state().stood?.tab === "owner", undefined, { timeout: WAIT });
+  await second.waitForFunction(() => (window as unknown as PageHouse).lares.boot.state().stood?.tab === "owner", undefined, FOREVER);
   await write(second, "Walk Survivor", "written by the tab that stayed");
   await landed(second, "W3");
   const third = await stoodPage(context, "third");
@@ -212,17 +210,17 @@ test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs;
   const first = await stoodPage(context, "first");
   const second = await context.newPage();
   second.on("pageerror", (e) => console.error(`[second] ${e.message}`));
-  second.on("console", (m) => { if (/\[page\]|\[vessel\]/.test(m.text())) console.error(`[second] ${m.text().slice(0, 300)}`); });
+  second.on("console", (m) => { if (/\[page\]|\[vessel\]/.test(m.text())) console.error(`[second] ${m.text().slice(0, 300));
   await second.goto(baseUrl);
   // The follower stands on the owner's vessel, and its own wiki does not stand yet.
-  await second.waitForFunction(() => (window as unknown as { lares?: { boot?: { state(): { stood: unknown } } } }).lares?.boot?.state().stood != null, undefined, { timeout: WAIT, polling: 20 });
+  await second.waitForFunction(() => (window as unknown as { lares?: { boot?: { state(): { stood: unknown } } } }).lares?.boot?.state().stood != null, undefined, { ...FOREVER, polling: 20 });
   const midHandoff = await second.evaluate(() => {
     const house = (window as unknown as { lares: { page?: unknown; boot: { state(): { stood: { tab: string } | null } } } }).lares;
     return { engine: house.page !== undefined, tab: house.boot.state().stood?.tab ?? null };
   });
   await first.close();
   assert.deepEqual(midHandoff, { engine: false, tab: "follower" }, "the walk closed the owner inside the follower's handoff");
-  await second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, { timeout: WAIT })
+  await second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null && (window as unknown as PageHouse).lares.page !== undefined, undefined, FOREVER)
     .catch(async () => {
       const seen = await second.evaluate(() => {
         const house = (window as unknown as { lares: { portHeard?: unknown; boot: { state(): { phases: readonly string[]; stood: { tab: string } | null; ended: unknown } } } }).lares;

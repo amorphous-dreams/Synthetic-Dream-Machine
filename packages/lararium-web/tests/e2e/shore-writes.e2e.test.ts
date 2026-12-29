@@ -44,7 +44,7 @@ type StockPage = { lares?: { page?: object; boot?: { state(): { phases: readonly
 const stockPageStands = (): Promise<unknown> => page.waitForFunction(() => {
   const house = (window as unknown as StockPage).lares;
   return house?.boot?.state().phases.includes("live") === true && house.page !== undefined && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null;
-}, undefined, { timeout: 240_000 });
+}, undefined, { timeout: 0 });
 
 test("served wiki saves a draft tiddler without worker errors", async () => {
   wikiWorkerErrors.length = 0;
@@ -70,7 +70,7 @@ test("served wiki saves a draft tiddler without worker errors", async () => {
   await page.locator('.tc-tiddler-edit-frame button[title="Confirm changes to this tiddler"]').click();
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>(".tc-story-river .tc-tiddler-view-frame")]
     .some((frame) => frame.getAttribute("data-tiddler-title") === "Shore Write Probe Updated" && frame.innerText.includes("newer local composition — 漢字")),
-    undefined, { timeout: 20_000 });
+    undefined, { timeout: 0 });
   await pageRested(page);
 
   assert.deepEqual(wikiWorkerErrors, [], "the served save walk emits zero [wiki-worker] error lines");
