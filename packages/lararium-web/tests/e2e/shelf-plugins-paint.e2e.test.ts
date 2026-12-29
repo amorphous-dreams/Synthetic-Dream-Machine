@@ -21,12 +21,12 @@ import { afterAll, beforeAll, test } from "vitest";
 import { chromium } from "playwright";
 import { standPreview } from "./preview.js";
 import { armTestCustody } from "../../../lararium-node/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits, standingWaits } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const pins = JSON.parse(readFileSync(resolve(root, "packages/lararium-node/scripts/shelf-plugin-pins.json"), "utf8")) as ReadonlyArray<{ id: string; sha256: string }>;
 
 let baseUrl = "";
-const WAIT = Number(process.env["LAR_PAGE_WAIT"] ?? 240_000);
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
 
@@ -52,7 +52,7 @@ test("S1-S4: over the baked floor with every shelf plugin, the islands stand in 
     assert.equal(seed.blobs?.[pin.id]?.kind, "recipe-plugin", `${pin.id} rides as a recipe plugin`);
   }
 
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await armTestCustody(context, "shelf-plugins-paint");
   const page = await context.newPage();
   const said: string[] = [];
@@ -60,11 +60,11 @@ test("S1-S4: over the baked floor with every shelf plugin, the islands stand in 
   page.on("pageerror", (e) => { said.push(`pageerror ${e.message}`); });
   try {
     await page.goto(baseUrl);
-    // S2: the page's own word. A fault answers at once with its wiki and line, so a sunk island never waits out the bound.
-    await page.waitForFunction(() => (window as unknown as Partial<PageHouse>).lares?.painted !== undefined, undefined, { timeout: WAIT });
+    // S2: the page's own word. A fault answers at once with its wiki and line, so a sunk island never waits out the limit.
+    await page.waitForFunction(() => (window as unknown as Partial<PageHouse>).lares?.painted !== undefined, undefined, { timeout: LIMIT });
     const outcome = await Promise.race([
       page.evaluate(() => (window as unknown as PageHouse).lares.painted),
-      page.waitForTimeout(WAIT).then((): Outcome => ({ fault: { wiki: "this walk", error: "the page said neither painted nor fault inside the walk's bound; the splash stays" } })),
+      page.waitForTimeout(LIMIT).then(async (): Promise<Outcome> => ({ fault: { wiki: "this walk", error: `still waiting on the page to say painted or fault; the splash stays\n${await standingWaits(page)}` } })),
     ]);
     assert.deepEqual(outcome, { painted: true }, `the page painted${outcome.fault ? `; it said: fault ${outcome.fault.wiki}: ${outcome.fault.error}` : ""}`);
     assert.ok(await page.locator(".tc-story-river .tc-tiddler-frame").count() > 0, "the story river holds a tiddler frame");

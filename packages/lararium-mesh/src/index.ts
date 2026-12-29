@@ -19,8 +19,7 @@
  *     source-file seats under the recipe and floor rulings; `pronaos` and `offering-inspection` carry
  *     their own mesh-namespace memes. Each other move waits on its
  *     own ruling, not this cut.
- *   · PERSONA-SELVES NAMING — `PERSONA_SELVES_PREFIX`, `personaSelfTiddlerUri` and
- *     `handleIndexFromSelfTiddlerUri` (in `lar-uris.ts`) carry the self-tiddler naming scheme tw5's
+ *   · PERSONA-SELVES NAMING — `PERSONA_SELVES_PREFIX` and `PERSONA_SELF_TITLE` (in `lar-uris.ts`) carry the self-tiddler naming scheme tw5's
  *     `persona-selves`/`persona-selves-plane` build on directly, and keyhive's ceremony core reads
  *     the same `lar-uris` namespace constants alongside it.
  */

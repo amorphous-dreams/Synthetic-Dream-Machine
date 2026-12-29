@@ -49,7 +49,7 @@ const halted = (extra: Partial<BrowserVesselOptions>): BrowserVesselOptions =>
 /** One tab of one face: its session, and the wiki its page stands. */
 async function tab(v: BrowserVesselResult, face: string, session: string, surface = "daemon"): Promise<PageIsland> {
   const { port1, port2 } = new MessageChannel();
-  const [, island] = await Promise.all([v.surfaceOf(face)!.standWiki(session, surface, port1), standPageIsland({ port: port2, ownPreloads: [] })]);
+  const [, island] = await Promise.all([v.surfaceOf(face)!.standWiki(session, surface, port1), standPageIsland({ port: port2 })]);
   return island;
 }
 const save = (island: PageIsland, title: string, text: string): void => { const { $tw } = island.context.tw5 as any; $tw.wiki.addTiddler(new $tw.Tiddler({ title, text })); };

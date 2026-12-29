@@ -13,8 +13,7 @@
  *
  * THE PER-FIELD STAMP (no whole-record clobber). Each name carries its own value+stamp pair — `petname` beside
  * `petname@`, `handle` beside `handle@`. A rename on one vessel writes only that field's pair, so a concurrent
- * rename of a DIFFERENT persona, or of the OTHER name on the same persona, touches different keys entirely and
- * the Automerge field-merge keeps both. Where two devices renamed the SAME field concurrently, Automerge's own
+ * rename of the OTHER name touches different keys entirely and the Automerge field-merge keeps both. Where two devices renamed the SAME field concurrently, Automerge's own
  * merge of that field settles the pair, and the human can see and correct the outcome by renaming again.
  *
  * NO CLOCK AUTHORITY. The stamp witnesses a write and decides nothing: two vessels of one human carry no
@@ -24,7 +23,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/persona-policy
  */
 
-import { personaSelfTiddlerUri, handleIndexFromSelfTiddlerUri, PERSONA_SELVES_PREFIX } from "@lararium/mesh/lar-uris";
+import { PERSONA_SELF_TITLE } from "@lararium/mesh/lar-uris";
 
 /** The two fleet-riding names, each beside its own stamp. Absent = this vessel has read no such name. */
 export interface PersonaSelf {
@@ -54,12 +53,11 @@ export function foldPersonaSelf(fields: PersonaSelfFields): PersonaSelf {
 
 /**
  * Write ONE name onto a self tiddler's fields, stamping only that name's pair. Every other field rides through
- * untouched, so a fleet-mate's concurrent edit to the other name — or to another persona — never gets dropped
+ * untouched, so a fleet-mate's concurrent edit to the other name never gets dropped
  * by a whole-record merge. `stamp` rides beside the value as a witness and gates nothing.
  */
 export function withPersonaSelfName(
   fields: PersonaSelfFields,
-  handleIndex: number,
   name: PersonaSelfName,
   value: string,
   stamp: string,
@@ -68,7 +66,7 @@ export function withPersonaSelfName(
   // stamp decides whether the write lands.
   return {
     ...fields,
-    title: personaSelfTiddlerUri(handleIndex),
+    title: PERSONA_SELF_TITLE,
     [name]: value,
     [stampField(name)]: stamp,
   };
@@ -77,35 +75,13 @@ export function withPersonaSelfName(
 /** Drop ONE name from a self tiddler's fields, writing its stamp as a witness; the clear lands like any write. */
 export function withoutPersonaSelfName(
   fields: PersonaSelfFields,
-  handleIndex: number,
   name: PersonaSelfName,
   stamp: string,
 ): PersonaSelfFields {
   return {
     ...fields,
-    title: personaSelfTiddlerUri(handleIndex),
+    title: PERSONA_SELF_TITLE,
     [name]: "",
     [stampField(name)]: stamp,
   };
 }
-
-/**
- * Fold a whole persona bag's tiddlers into the multitude — `[handleIndex, PersonaSelf]` pairs ascending. Only
- * titles under the selves prefix read; every other persona-plane tiddler (the bindings, the sentinels, the hearth
- * true-name) passes by untouched, so the plane carries the identity machinery and these labels side by side.
- */
-export function foldPersonaSelves(
-  tiddlers: ReadonlyArray<{ readonly title: string; readonly fields: PersonaSelfFields }>,
-): ReadonlyArray<readonly [number, PersonaSelf]> {
-  const out: Array<readonly [number, PersonaSelf]> = [];
-  for (const { title, fields } of tiddlers) {
-    const index = handleIndexFromSelfTiddlerUri(title);
-    if (index === null) continue;
-    const self = foldPersonaSelf(fields);
-    if (self.petname === undefined && self.handle === undefined) continue;   // a fully-cleared self reads absent
-    out.push([index, self] as const);
-  }
-  return out.sort((a, b) => a[0] - b[0]);
-}
-
-export { personaSelfTiddlerUri, handleIndexFromSelfTiddlerUri, PERSONA_SELVES_PREFIX };

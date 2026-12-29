@@ -1,5 +1,7 @@
 /**
- * page-rest: when a page holds no word of its own. A walk waits here after a write, then reads what the vessel keeps.
+ * page-rest: how a page walk waits. `pageRested` ends once a page holds no word of its own; `named` says what a wait still wants.
+ *
+ * NO CLOCK ENDS A WAIT. What the walk waits for ends it, or the page's own close; a slow machine only makes the walk longer.
  */
 import type { Page } from "playwright";
 
@@ -8,15 +10,27 @@ interface RestingHouse {
   readonly $tw: { readonly wiki: { filterTiddlers(filter: string): string[] }; readonly lares?: { readonly wikis?: { unkept(): readonly unknown[] } } };
 }
 
+const SAYS_EVERY_MS = 30_000;
+/** Hands a wait back untouched, and says what it still wants, with a fresh reading beside it, for as long as it stands. */
+export async function named<T>(what: string, wait: Promise<T>, reading?: () => Promise<unknown>): Promise<T> {
+  const says = setInterval(() => {
+    void Promise.resolve(reading?.()).then((at) => { console.error(`[walk] still waiting: ${what}${at === undefined ? "" : `: ${JSON.stringify(at)?.slice(0, 600)}`}`); }, () => undefined);
+  }, SAYS_EVERY_MS);
+  try { return await wait; } finally { clearInterval(says); }
+}
+
 /**
  * Every write of this page rests at its vessel, the wikis beside it included; `line` also waits for the saving line to go bare.
  * TiddlyWiki tells its listeners of a change on its own next turn, so the turn of the write ends before the first look.
  */
-export async function pageRested(page: Page, opts: { readonly timeout?: number; readonly line?: true } = {}): Promise<void> {
+export async function pageRested(page: Page, opts: { readonly line?: true } = {}): Promise<void> {
   await page.evaluate(() => new Promise<void>((told) => { setTimeout(told, 0); }));
-  await page.waitForFunction((line) => {
+  await named("the page's words rest at its vessel", page.waitForFunction((line) => {
     const { lares, $tw } = window as unknown as RestingHouse;
     return lares.page?.unkept().length === 0 && ($tw.lares?.wikis?.unkept().length ?? 0) === 0
       && (!line || $tw.wiki.filterTiddlers("[prefix[$:/temp/lares/saving/]]").length === 0);
-  }, opts.line === true, { timeout: opts.timeout ?? 60_000 });
+  }, opts.line === true, { timeout: 0 }), () => page.evaluate(() => {
+    const { lares, $tw } = window as unknown as RestingHouse;
+    return { page: lares.page?.unkept(), beside: $tw.lares?.wikis?.unkept() };
+  }));
 }

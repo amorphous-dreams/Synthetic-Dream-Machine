@@ -6,6 +6,7 @@
  * empty pointer and refuses as unrouted. Driven over a real wiki and the real recipe, with the attach
  * released by hand after the pending attach has been observed.
  */
+import { overDocument } from "./document-root.js";
 import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -24,7 +25,7 @@ import { standIslandOverSeed } from "./island-over-seed.js";
 const POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 
 function fakeHandle(): DocHandle<LarDoc> {
-  const doc = { tiddlers: {} } as unknown as LarDoc;
+  const doc = overDocument();
   return {
     url: "automerge:fake", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }),
     on: () => {}, change: async (fn: (d: LarDoc) => void) => fn(doc),

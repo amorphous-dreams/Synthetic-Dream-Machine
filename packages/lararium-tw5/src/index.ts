@@ -207,8 +207,7 @@ export type { CircleVerbOptions, ResolveCirclesStore } from "./circle-verbs.js";
 // The OWN-PERSONA names on the persona plane — the fleet-riding pet-name + declared Handle (the `seat` claim
 // stays local to whichever node holds it). Store-level moves alone: no verb answers them, and the vessel's main
 // thread calls them from its custody door.
-export { readPersonaSelves, writePersonaSelfName } from "./persona-selves-plane.js";
-export type { PersonaSelfEntry } from "./persona-selves-plane.js";
+export { readPersonaSelf, writePersonaSelfName } from "./persona-selves-plane.js";
 // The CABAL-REALM verbs over daemon-plane — the OFFERING that feeds a realm, and the verdict-free capture-clock.
 export { makeCabalRealmReactors, makeRealmFeedReactor, makeRealmClockReactor } from "./cabal-realm-verbs.js";
 export type { CabalRealmVerbOptions, ResolveDaemonStore } from "./cabal-realm-verbs.js";

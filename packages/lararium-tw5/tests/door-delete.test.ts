@@ -94,6 +94,11 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
       await r.seat(DAEMON, { title: "Solo", text: "mine" });
       expect([r.text("Solo"), await r.layer(DAEMON, "Solo")]).toEqual(["mine", "mine"]);
     }
+    // A page shows from beneath the layer nobody read: the answer names both.
+    r = await rig({ shore: true });
+    await r.seat(CANON, { title: "Solo", text: "canon's" }); await r.seat(DAEMON, { title: "Solo", text: "mine" });
+    r.composite.markUnreached([DAEMON, UNREAD, CANON], [UNREAD]);
+    expect(await r.del({ title: "Solo", dry: "summary" })).toMatchObject({ shows: CANON, note: expect.stringMatching(/unread/) });
     r = await rig({ shore: true });
     r.composite.addLayer({ bagId: UNREAD, store: Object.assign(new MemoryTiddlerStore(UNREAD), { unknown: () => true }), writable: false }, 1);
     await seat();

@@ -355,6 +355,23 @@ describe("a wear turns the hat over a standing vessel", () => {
     expect([watches("tide").length, watches("ebb").length], "worn as two").toEqual([1, 0]);
   });
 
+  test("W9 RED: a canon that will not read refuses the turn in its own words, and the house stays up on the face that wears", async () => {
+    await stands("written by one");
+    const kept = await withLarRoot(ROOT, async () => join(larSealHome(), "nexus", "kahu-realm", nexus, `${encodeURIComponent("lar:///ha.ka.ba/bags/lararium")}.json`));
+    const whole = readFileSync(kept, "utf8");
+    await vessel.dropFace(1);
+    // A folder where the kept registration rests: the house can neither read the file nor write it again.
+    rmSync(kept); mkdirSync(kept);
+    try {
+      expect(await wear(1)).toMatchObject({ turned: false, refused: expect.stringMatching(/^the house canon did not read for this face/) });
+      expect(vessel.mountOrdinal()).toBe(0);
+      setMountedFace(0);
+      expect(await reads()).toContain("written by one");
+    } finally { rmSync(kept, { recursive: true }); writeFileSync(kept, whole); vessel.releaseFace(1); setMountedFace(0); }
+    expect(await wear(1)).toEqual({ turned: true });
+    expect(await wear(0)).toEqual({ turned: true });
+  });
+
   test("W8 RED: a small house restarted while the admitted face stays locked reads the canon, so that face takes the seat in place once it opens", async () => {
     await front.close();
     await vessel.teardown();

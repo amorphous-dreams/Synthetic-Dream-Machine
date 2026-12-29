@@ -54,10 +54,10 @@ import { resolve } from "node:path";
 import { afterAll, beforeAll, test } from "vitest";
 import { chromium, type Page } from "playwright";
 import { armTestCustody, TEST_PASSPHRASE } from "../../../lararium-node/probes/browser-test-custody.js";
+import { LIMIT, reportsWaits, standingWaits } from "./walk-waits.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
 let baseUrl = "";
-const WAIT = 90_000;
 let walkOut = "";
 let preview: ChildProcess | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>>;
@@ -81,7 +81,7 @@ const found = async (page: Page): Promise<void> => {
   await Promise.all([page.waitForEvent("load"), page.locator("#found-face").click()]);
   await live(page);
 };
-const live = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("#phases .phase")].some((p) => p.textContent === "live"), undefined, { timeout: 240_000 });   // a cold boot on a busy host
+const live = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("#phases .phase")].some((p) => p.textContent === "live"), undefined, { timeout: LIMIT });   // a cold boot on a busy host
 
 test("K1 RED — at the floor the ceremony document and its broker answer, the document carries its policy, and a frame of it stands blocked", async () => {
   const doc = await fetch(`${baseUrl}/ceremony.html`);
@@ -98,7 +98,7 @@ test("K1 RED — at the floor the ceremony document and its broker answer, the d
   assert.match(broker.headers.get("content-type") ?? "", /javascript/);
   assert.match(await broker.text(), /ceremony:claim/);
 
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   try {
     const page = await context.newPage();
     await page.goto(`${baseUrl}/manifest.webmanifest`);
@@ -116,7 +116,7 @@ test("K1 RED — at the floor the ceremony document and its broker answer, the d
 });
 
 test.skip("K2 RED — the page's thread holds no route byte while a vessel founds, unlocks and signs a ward act through the ceremony", async () => {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   await armTestCustody(context, "ceremony");
   const needle = TEST_PASSPHRASE;
   const hexNeedle = Buffer.from(TEST_PASSPHRASE, "utf8").toString("hex");
@@ -203,10 +203,10 @@ test.skip("K2 RED — the page's thread holds no route byte while a vessel found
     await live(page);
     // WARD: one ward act, its passphrase asked through the ceremony; the barrier is the act's own signature.
     const bytes = [0x6c, 0x61, 0x72, 0x3a, 0x77, 0x61, 0x72, 0x64];
-    await page.waitForFunction(() => typeof (window as unknown as Record<string, unknown>)["__larWalkWardAct"] === "function", undefined, { timeout: WAIT });
+    await page.waitForFunction(() => typeof (window as unknown as Record<string, unknown>)["__larWalkWardAct"] === "function", undefined, { timeout: LIMIT });
     const signed = await Promise.race([
       page.evaluate((b) => (window as unknown as { __larWalkWardAct: (b: number[]) => Promise<{ key: string; signature: string }> }).__larWalkWardAct(b), bytes),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`the ward act answered nothing within 90 s; the last logs:\n${logs.slice(-40).join("\n")}`)), WAIT)),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`still waiting on the ward act's answer; the last logs:\n${logs.slice(-40).join("\n")}`)), LIMIT)),
     ]);
     reads.push(await readSpy());
     judge(1, reads[1]!);
@@ -234,7 +234,7 @@ async function heapSnapshotOf(send: (method: string) => Promise<unknown>, onChun
 }
 
 test.skip("K2b K2c — after a founding, an unlock and a ward act, no heap of the page or the broker and no store of the origin holds a byte of the route", async () => {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   // NO SPY RIDES THIS PAGE: K2's spy holds the route in the page's own heap, so this walk carries the ceremony door alone.
   await armTestCustody(context, "canary");
   const hexNeedle = Buffer.from(TEST_PASSPHRASE, "utf8").toString("hex");
@@ -244,10 +244,10 @@ test.skip("K2b K2c — after a founding, an unlock and a ward act, no heap of th
     await found(page);
     await page.reload();
     await live(page);
-    await page.waitForFunction(() => typeof (window as unknown as Record<string, unknown>)["__larWalkWardAct"] === "function", undefined, { timeout: WAIT });
+    await page.waitForFunction(() => typeof (window as unknown as Record<string, unknown>)["__larWalkWardAct"] === "function", undefined, { timeout: LIMIT });
     await page.evaluate((b) => (window as unknown as { __larWalkWardAct: (b: number[]) => Promise<unknown> }).__larWalkWardAct(b), [0x6c, 0x61, 0x72]);
     // Every ceremony window closed with its ask; none stands to hold a field.
-    for (let i = 0; i < 80 && context.pages().length > 1; i++) await new Promise((r) => setTimeout(r, 125));
+    for (const end = performance.now() + LIMIT; context.pages().length > 1 && performance.now() < end;) await new Promise((r) => setTimeout(r, 125));
     assert.equal(context.pages().length, 1, "every ceremony window closed with its ask");
 
     // K2b — THE PAGE TARGET.
@@ -344,17 +344,17 @@ type Answer = { ok: boolean; data?: { entries?: { verb: string; holder: string }
 const lares = (page: Page, ...argv: string[]): Promise<Answer> => page.evaluate((words) => (window as unknown as { lares: (...a: string[]) => Promise<Answer> }).lares(...words), argv);
 /** The veil key this tab's vessel reads, once its session stands admitted on the lit vessel. */
 const keyOf = async (page: Page): Promise<string> => {
-  for (let i = 0; i < 360; i++) {
+  for (const end = performance.now() + LIMIT; performance.now() < end;) {
     const read = await lares(page, "vessel", "read").catch(() => null);
     const did = read?.data?.vessel?.vessel?.did;
     if (typeof did === "string") return did;
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error(`the tab's vessel named no key within 90 s: ${JSON.stringify(await lares(page, "vessel", "read").catch((e: unknown) => String(e)))}`);
+  throw new Error(`still waiting on the tab's vessel to name its key: ${JSON.stringify(await lares(page, "vessel", "read").catch((e: unknown) => String(e)))}\n${await standingWaits(page)}`);
 };
 /** Confirm the reset and wait on every tab's own reload; a tab that never reloads names where the ceremony stood (its words, the store it waits on). */
 const burnReloads = async (rite: Page, tabs: readonly Page[]): Promise<void> => {
-  const loads = tabs.map((tab) => tab.waitForEvent("load", { timeout: WAIT }));
+  const loads = tabs.map((tab) => tab.waitForEvent("load", { timeout: LIMIT }));
   try { await Promise.all([...loads, rite.locator("#ceremony-go").click()]); } catch (err) {
     const stood = await rite.evaluate(() => ({ state: document.getElementById("ceremony-state")?.textContent ?? "", waits: document.body.dataset["resetWaits"] ?? null })).catch(() => "the ceremony window closed");
     throw new Error(`${err instanceof Error ? err.message : String(err)} — the ceremony stood at ${JSON.stringify(stood)}`);
@@ -362,7 +362,7 @@ const burnReloads = async (rite: Page, tabs: readonly Page[]): Promise<void> => 
 };
 
 test.skip("K3 RED — the console door reads the vessel, and the reset ceremony's typed words return every tab to a fresh anon floor", async () => {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   try {
     const first = await context.newPage();
     const faults: string[] = [];
@@ -387,7 +387,7 @@ test.skip("K3 RED — the console door reads the vessel, and the reset ceremony'
     const refusedAt = async (askId: string, why: string): Promise<void> => {
       const link = await context.newPage();
       await link.goto(`${baseUrl}/ceremony.html#reset=${askId}`);
-      await link.waitForFunction(() => document.body.dataset["refusal"] !== undefined || document.getElementById("ceremony-form")?.hidden === false, undefined, { timeout: WAIT });
+      await link.waitForFunction(() => document.body.dataset["refusal"] !== undefined || document.getElementById("ceremony-form")?.hidden === false, undefined, { timeout: LIMIT });
       assert.deepEqual(await link.evaluate(() => ({ refusal: document.body.dataset["refusal"], hidden: document.getElementById("ceremony-form")?.hidden })), { refusal: "reset-unasked", hidden: true }, why);
       await link.close();
     };
@@ -407,12 +407,12 @@ test.skip("K3 RED — the console door reads the vessel, and the reset ceremony'
     const rite = await context.newPage();
     await rite.goto(`${baseUrl}/manifest.webmanifest`);
     await rite.goto(`${baseUrl}/ceremony.html#reset=${asked.data?.askId}`);
-    await rite.waitForSelector("#ceremony-form:not([hidden])", { timeout: WAIT });
+    await rite.waitForSelector("#ceremony-form:not([hidden])", { timeout: LIMIT });
     assert.deepEqual(await formOf(rite), { demand: "typed-phrase", type: "text" }, "no custody stands, so the gate asks the typed phrase");
     // WRONG WORDS burn nothing.
     await rite.locator("#ceremony-pass").fill("reset");
     await rite.locator("#ceremony-go").click();
-    await rite.waitForFunction(() => document.getElementById("ceremony-state")?.textContent?.includes("nothing burned"), undefined, { timeout: WAIT });
+    await rite.waitForFunction(() => document.getElementById("ceremony-state")?.textContent?.includes("nothing burned"), undefined, { timeout: LIMIT });
     assert.equal(await keyOf(first), before, "wrong words burned nothing");
     // THE TYPED CONFIRMATION burns the place, and both tabs boot afresh.
     await rite.locator("#ceremony-pass").fill("reset this browser");
@@ -432,7 +432,7 @@ test.skip("K3 RED — the console door reads the vessel, and the reset ceremony'
 type Vault = { data?: { custody?: { place?: { reading?: string }; faces?: unknown[] }; door?: { unlocked?: boolean; standing?: string } } };
 const vault = (page: Page): Promise<Vault> => lares(page, "vault", "status") as Promise<Vault>;
 test.skip("K6 RED — the confirm gate: a locked, founded browser's reset asks its passphrase, a wrong one burns nothing, the right one burns", async () => {
-  const context = await browser.newContext();
+  const context = reportsWaits(await browser.newContext());
   const lines: string[] = [];
   context.on("console", (m) => lines.push(m.text()));
   context.on("page", (p) => p.on("worker", (w) => w.on("console", (m) => lines.push(m.text()))));
@@ -443,7 +443,7 @@ test.skip("K6 RED — the confirm gate: a locked, founded browser's reset asks i
     await rite.evaluate(() => { delete document.body.dataset["gate"]; });
     await rite.locator("#ceremony-pass").fill(typed);
     await rite.locator("#ceremony-go").click();
-    await rite.waitForFunction(() => document.body.dataset["gate"] !== undefined, undefined, { timeout: WAIT });
+    await rite.waitForFunction(() => document.body.dataset["gate"] !== undefined, undefined, { timeout: LIMIT });
     return rite.evaluate(() => document.body.dataset["gate"] ?? "");
   };
   try {
@@ -460,14 +460,14 @@ test.skip("K6 RED — the confirm gate: a locked, founded browser's reset asks i
     const page = await context.newPage();
     page.on("pageerror", (e) => faults.push(`[page] ${e.message}`));
     await page.goto(`${baseUrl}/`);
-    await page.waitForSelector(".ceremony-ask[data-ask=\"unlock\"]", { timeout: WAIT });
+    await page.waitForSelector(".ceremony-ask[data-ask=\"unlock\"]", { timeout: LIMIT });
     const locked = await vault(page);
     // CONTROL: the place rests sealed and this tab's session holds no unlock.
     assert.deepEqual({ place: locked.data?.custody?.place?.reading, unlocked: locked.data?.door?.unlocked, faces: locked.data?.custody?.faces?.length }, { place: "sealed", unlocked: false, faces: 1 });
 
     // ONE ASK, TWO DOORS: the page's own control raises it, and the console door answers the standing ask's id.
     await page.locator("#reset-vessel").click();
-    await page.waitForSelector(".ceremony-ask[data-ask=\"reset\"]", { timeout: WAIT });
+    await page.waitForSelector(".ceremony-ask[data-ask=\"reset\"]", { timeout: LIMIT });
     const askId = await page.locator(".ceremony-ask[data-ask=\"reset\"]").getAttribute("data-ask-id") ?? "";
     const asked = await lares(page, "vessel", "reset");
     assert.equal(asked.data?.askId, askId, "the console door answers the ask the page's control raised");
@@ -481,7 +481,7 @@ test.skip("K6 RED — the confirm gate: a locked, founded browser's reset asks i
     // the opener reads. (The harness types the published test route; no line prints it.)
     for (const hash of [`#reset=${askId}`, "#ask=0f8fad5b-d9cb-469f-a165-70867728950e"]) {
       const [held] = await Promise.all([context.waitForEvent("page"), page.evaluate((h) => { (window as unknown as { __larHeld: Window | null }).__larHeld = window.open(`/ceremony.html${h}`, "_blank"); }, hash)]);
-      await held.waitForFunction(() => document.body.dataset["refusal"] !== undefined || document.getElementById("ceremony-form")?.hidden === false, undefined, { timeout: WAIT });
+      await held.waitForFunction(() => document.body.dataset["refusal"] !== undefined || document.getElementById("ceremony-form")?.hidden === false, undefined, { timeout: LIMIT });
       const stood = await held.evaluate(() => ({ refusal: document.body.dataset["refusal"] ?? null, formHidden: document.getElementById("ceremony-form")?.hidden === true, opener: window.opener !== null }));
       // The person types anyway, wherever a field would take it.
       await held.evaluate((typed) => { const field = document.getElementById("ceremony-pass") as HTMLInputElement | null; const form = document.getElementById("ceremony-form"); if (field && form && !form.hidden) field.value = typed; }, TEST_PASSPHRASE);
@@ -494,7 +494,7 @@ test.skip("K6 RED — the confirm gate: a locked, founded browser's reset asks i
     assert.equal((await vault(page)).data?.custody?.place?.reading, "sealed", "the refused ceremonies burned nothing");
 
     const [rite] = await Promise.all([context.waitForEvent("page"), page.locator(".ceremony-ask[data-ask=\"reset\"] button.ceremony-open").first().click()]);
-    await rite.waitForSelector("#ceremony-form:not([hidden])", { timeout: WAIT });
+    await rite.waitForSelector("#ceremony-form:not([hidden])", { timeout: LIMIT });
     assert.equal(await rite.evaluate(() => window.opener), null, "the reset ceremony's window carries no opener");
     rite.on("pageerror", (e) => faults.push(`[rite] ${e.message}`));
     assert.deepEqual(await formOf(rite), { demand: "passphrase", type: "password" }, "custody stands, so the gate asks a passphrase");
@@ -511,7 +511,7 @@ test.skip("K6 RED — the confirm gate: a locked, founded browser's reset asks i
 
     // THE RIGHT PASSPHRASE burns the place, and the tab boots afresh at an anon floor.
     await rite.locator("#ceremony-pass").fill(TEST_PASSPHRASE);
-    await Promise.all([page.waitForEvent("load", { timeout: WAIT }), rite.locator("#ceremony-go").click()]);
+    await Promise.all([page.waitForEvent("load", { timeout: LIMIT }), rite.locator("#ceremony-go").click()]);
     await live(page);
     const floor = await keyOf(page);
     assert.notEqual(floor, founded, "the burn landed: the vessel stands under a new veil key");
@@ -528,12 +528,11 @@ test.skip("K6 RED — the confirm gate: a locked, founded browser's reset asks i
 
 test.skip("K7 RED — a laptop, a phone and no node: the phone's join outlives a reload, leaves by its notice, and finishes past a declined start and a broken one", async () => {
   const device = async (label: string, width: number): Promise<Page> => {
-    const context = await browser.newContext({ viewport: { width, height: 844 } });
+    const context = reportsWaits(await browser.newContext({ viewport: { width, height: 844 } }));
     await armTestCustody(context, label);
     // A page that loads marked `test:away` leaves its asks standing: the person walks the ceremony by hand.
     await context.addInitScript(() => { if (sessionStorage.getItem("test:away")) (globalThis as unknown as { __larTestCustodyAsked: unknown }).__larTestCustodyAsked = () => Promise.resolve(); });
     const page = await context.newPage();
-    page.setDefaultTimeout(240_000);   // two vessels boot side by side here
     return page;
   };
   const laptop = await device("join-laptop", 1280), phone = await device("join-phone", 390);

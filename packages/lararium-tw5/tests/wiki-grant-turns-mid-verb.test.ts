@@ -19,6 +19,7 @@
  *       cards cross once until they move, and with no road out the verb refuses where it stands
  *   T16 a whole call runs each verb this wiki serves: it lands under the grant, meets the same walls, and refuses once its face turned
  */
+import { overDocument } from "./document-root.js";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -49,7 +50,7 @@ const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const turns = async (n = 32): Promise<void> => { for (let i = 0; i < n; i++) await tick(); };
 
 function fakeHandle(): DocHandle<LarDoc> {
-  const doc = { tiddlers: {} } as unknown as LarDoc;
+  const doc = overDocument();
   return { url: "automerge:fake", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {}, change: async (fn: (d: LarDoc) => void) => { fn(doc); } } as unknown as DocHandle<LarDoc>;
 }
 

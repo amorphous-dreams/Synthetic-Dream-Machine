@@ -9,16 +9,15 @@
  */
 import { createRequire } from "node:module";
 import { expect, test } from "vitest";
-import { packPageWiki } from "../scripts/pack-page-wiki.mjs";
+import { houseTiddlers } from "./house-pack.js";
 import { JOIN_PREFIX, joinRoad, seatJoin, type JoinEngine } from "../src/page/join-panel.js";
 
 const PANE = "lar:///ha.ka.ba/lararium/tw5/ui/page-join";
-const packed = JSON.parse(packPageWiki().plugin.text) as { tiddlers: Record<string, { title?: string; text: string }> };
 
 function page(o: { face?: string; joins?: Array<{ face: string; waitsOn: "answer" | "boot" }>; kept?: Map<string, string>; names?: Record<string, string>; refuses?: string } = {}) {
   const $tw = createRequire(import.meta.url)("tiddlywiki").TiddlyWiki();
   $tw.boot.argv = ["--version"]; $tw.boot.boot();
-  const body = packed.tiddlers[PANE]!.text;
+  const body = houseTiddlers[PANE]!.text;
   $tw.wiki.addTiddler(new $tw.Tiddler({ title: PANE, type: "text/vnd.tiddlywiki", text: body.slice(body.indexOf("\\procedure"), body.lastIndexOf("<<^ code=`&#x0003;")) }));
   const listeners = new Map<string, (event: { param?: string }) => boolean>(), crossed: string[] = [], worn: string[] = [], kept = o.kept ?? new Map<string, string>();
   const refuse = (): void => { if (o.refuses) throw new Error(o.refuses); };

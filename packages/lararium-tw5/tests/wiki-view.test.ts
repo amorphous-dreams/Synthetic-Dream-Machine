@@ -126,6 +126,15 @@ describe.skipIf(wikiSkip)(`a wiki read through the page's one store${skipNote}`,
     } finally { await h.close(); }
   });
 
+  test("a page saved under another wiki's address gets refused by name, and its words stay", async () => {
+    const h = await house(), page = await h.page("page", { person: "ana" });
+    try {
+      page.type("lar://camp/#Soup", { text: "for camp" }); await h.idle();
+      expect([page.text("lar://camp/#Soup"), page.unsent()]).toEqual(["for camp", ["lar://camp/#Soup"]]);
+      await expect(h.s.adaptor.landWhole({ act: "a", bag: "lar:///ha.ka.ba/wikis/shore-road/working", puts: [{ title: "lar://camp/#Tea", text: "x" }], leaves: [] } as never)).rejects.toMatchObject({ reason: "page-of-another-wiki" });
+    } finally { await h.close(); }
+  });
+
   test("RED: no layer of the page's own takes another wiki's page, however many arrive; a page of its own still rests", async () => {
     const s = await shore({ canon: [] });
     const { wiki: camp } = viewWiki(s.engine.$tw as any, "camp") as any, face = s.engine.$tw.wiki as any;

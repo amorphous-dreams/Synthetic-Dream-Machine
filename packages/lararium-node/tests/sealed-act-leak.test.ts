@@ -358,7 +358,7 @@ describe("an act frame and the daemon's document", () => {
     // CONTROL: a clear still runs at a clear rest, since it moves no name onto it. A name an older vessel of the
     // face left on the record answers nobody there (a clear record vouches for nothing), and leaves it once the
     // record's own clear landed.
-    await writePersonaSelfName(v.planeStore(), 0, "petname", "a-name-an-older-vessel-left", "t1");
+    await writePersonaSelfName(v.planeStore(), "petname", "a-name-an-older-vessel-left", "t1");
     expect(await v.plane.read()).toEqual([]);
     expect(v.planeText().includes("a-name-an-older-vessel-left")).toBe(true);
     await act("petname.clear", { handleIndex: 0 });
