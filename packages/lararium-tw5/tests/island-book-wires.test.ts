@@ -12,7 +12,7 @@ import { ISLAND_RING_TITLE, islandLabelTitle } from "@lararium/mesh/spirit-summo
 import { handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
 import { addressBookFor } from "../src/tiddler-verbs.js";
 import { landingOf } from "../src/navigate-landing.js";
-import { ISLAND_BOOK_PLUGIN, hasIslandBook, islandBookShadows, recipeSlugsOf } from "../src/island-book-cap.js";
+import { ISLAND_BOOK_PLUGIN, hasIslandBook, islandBookShadows, nameWikis, recipeSlugsOf } from "../src/island-book-cap.js";
 import { islandBookOfWiki, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { crossingOf } from "@lararium/mesh/crossing/papalohe-wires";
 import type { IslandContext } from "../src/island-context.js";
@@ -52,6 +52,21 @@ function shadowWiki() {
 const tick = () => new Promise((r) => setTimeout(r, 20));
 
 describe("the book wires what stands, in the wiki VM", () => {
+  test("a page opens no catalog: the vessel's list names its wikis, whether it arrives before the book lays or after", async () => {
+    const { wiki, engine, laid } = shadowWiki();
+    const space = (word: string) => islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf(word);
+    nameWikis(engine, { slugs: ["garden"], handed: [] });
+    const down = await hasIslandBook().onEa!({ tw5: engine, repo: openRepo({ backend: new MemoryBackend() }), recipe: { wikiSlug: "daemon" } } as unknown as IslandContext);
+    expect([space("garden"), space("orchard")]).toEqual(["garden", null]);
+    nameWikis(engine, { slugs: ["garden", "orchard"], handed: [] });
+    expect([space("garden"), space("orchard")]).toEqual(["garden", "orchard"]);
+    nameWikis(engine, { slugs: ["orchard"], handed: [] });
+    expect([space("garden"), space("orchard")]).toEqual([null, "orchard"]);
+    if (typeof down === "function") down();
+    expect(laid().size).toBe(0);
+    nameWikis(engine, { slugs: ["garden"], handed: [] });
+    expect(laid().size, "a closed island lays nothing").toBe(0);
+  });
   test("RED WITHOUT: the shipped shadows alone reach default and forge, and carry no key", () => {
     const { wiki } = shadowWiki();
     const book = islandBookOfWiki(wiki as unknown as KiloTw5Wiki);

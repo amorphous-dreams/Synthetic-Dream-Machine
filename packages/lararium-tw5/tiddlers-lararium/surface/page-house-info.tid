@@ -1,17 +1,8 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/page-house-info`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-caption   = "House"
-role      = "The control panel's House tab: what this browser said of its storage and which boot ran, read from the page's own info tiddlers"
-tags      = ["$:/tags/ControlPanel/Info"]
-title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-house-info"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lararium/tw5/ui/page-house-info"
-```
+title: lar:///ha.ka.ba/lararium/tw5/ui/page-house-info
+caption: House
+role: The control panel's House tab: what this browser said of its storage and which boot ran, read from the page's own info tiddlers
+surface-tags: $:/tags/ControlPanel/Info
+type: text/vnd.tiddlywiki
 
 !! Storage in this browser
 
@@ -56,7 +47,3 @@ This browser has not answered yet on how it keeps the house's records.
 : <$text text={{!!text}}/>
 
 </$list>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jEayWTnrNsjBZCSQN75s9HzI96NML8vhcnKq-LZ44eQ`>>
-
-<<^ code=`&#x0004;` to=`?`>>

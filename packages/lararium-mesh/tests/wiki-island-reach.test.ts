@@ -37,3 +37,10 @@ it("two hats each hold a wiki of one name, and each hat's island reaches its own
   const may = wikiIslandReach({ ...mount, own: new Set(["my-pages"]) }, books);
   expect(["my-pages", "their-pages", "library"].filter((id) => may("open", id))).toEqual(["my-pages", "library"]);
 });
+
+it("one shared document stands under two faces' words for it, and each face's island reaches it by the grant that names it", () => {
+  const shared = { vesselOnly: () => false, bagOf: vesselDocBags({ slotDocs: new Map([[slot("notes", "working"), new Set(["shared-pages"])], [slot("notes-by-gecko", "working"), new Set(["shared-pages"])]]) }) };
+  const theirs = { slug: "notes-by-gecko", bags: expandRecipe({ wikiSlug: "notes-by-gecko" } as never) };
+  expect(wikiIslandReach({ ...theirs, granted: new Set(["shared-pages"]) }, shared)("open", "shared-pages")).toBe(true);
+  expect(wikiIslandReach(theirs, shared)("open", "shared-pages"), "a document no grant names stays by its first word").toBe(false);
+});

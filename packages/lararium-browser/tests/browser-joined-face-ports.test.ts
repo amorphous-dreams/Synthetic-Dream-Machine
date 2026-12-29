@@ -104,7 +104,7 @@ describe("the browser's joined-face ports", () => {
     const { hearthIsland: _island, ...asFounded } = overlays["group-j"];
     const control = await joinedFaceAuth(await browserJoinedFacePorts({ ...seat, overlays: { ...overlays, "group-j": asFounded }, log: (l) => logs.push(l) }));
     expect(control).toEqual([]);
-    expect(logs.join(" | ")).toContain(`joined face h${await ordinalOf(idbName, "group-j")} skipped: face anchor, KEL chain, or atom missing`);
+    expect(logs.join(" | ")).toContain(`joined face h${await ordinalOf(idbName, "group-j")} skipped: no board this vessel holds carries its key log`);
   });
 
   test("P3: an overlay whose custody tree left this browser holds no ordinal, and the log names it skipped", async () => {

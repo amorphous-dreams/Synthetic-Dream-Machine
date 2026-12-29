@@ -6,6 +6,7 @@
  * no change count outside the herm. A wave carries flow and no authority: one sent while no herm island listens fades,
  * and a mounting herm asks each shore for its latest once.
  */
+import { leaveTheWalk } from "./leave-the-walk.js";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from "@lararium/mesh/nalu";
 import { WAVE } from "./kilo.js";
@@ -157,7 +158,7 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
   judge();
   ciPass(view);
   side();
-  return () => { wiki.removeEventListener("change", hear); for (const g of seats.values()) g.dispose(); };
+  return () => { leaveTheWalk(wiki, hear); for (const g of seats.values()) g.dispose(); };   // `hearRunsWhileNamed` ends it from inside a change
 }
 
 /**

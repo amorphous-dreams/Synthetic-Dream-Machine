@@ -1,6 +1,0 @@
-title: $:/core/ui/Buttons/save-wiki
-type: text/vnd.tiddlywiki
-
-<!-- NO SAVE BUTTON. Nothing saves on this page: each write crosses to the house by the port, and the line at the page's
-     foot names what rests on this device alone (ui/glass/saving-line). This tiddler stands over the core's save button and carries no
-     `$:/tags/PageControls` tag, so the button and its dirty mark leave the page controls and the "more" list alike. -->

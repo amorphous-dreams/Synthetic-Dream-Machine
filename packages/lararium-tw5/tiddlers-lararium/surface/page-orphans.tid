@@ -1,0 +1,13 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/page-orphans
+caption: Lost sections
+role: A More sidebar tab beside the core's own Orphans and Missing: every page the house flags for sections left behind, read off the flags by one filter
+tags: $:/tags/MoreSideBar
+type: text/vnd.tiddlywiki
+
+Each page below left sections behind: the page itself reads absent here while sections under it still stand. The house flags each such page (`$:/temp/lares/alert/meme-orphan/<page>`) and this tab lists the flags.
+
+<$list filter="[all[tiddlers]prefix[$:/temp/lares/alert/meme-orphan/]has[orphans]sort[root]]" variable="flag" emptyMessage="No section stands without its page.">
+
+<$text text={{{ [<flag>get[root]] }}}/>:<$list filter="[<flag>get[orphans]enlist-input[]]">&#32;<$link to=<<currentTiddler>>><$text text=<<currentTiddler>>/></$link></$list>
+
+</$list>

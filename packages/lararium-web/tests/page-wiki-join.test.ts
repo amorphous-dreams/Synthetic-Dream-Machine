@@ -18,7 +18,7 @@ function page(o: { face?: string; joins?: Array<{ face: string; waitsOn: "answer
   const $tw = createRequire(import.meta.url)("tiddlywiki").TiddlyWiki();
   $tw.boot.argv = ["--version"]; $tw.boot.boot();
   const body = houseTiddlers[PANE]!.text;
-  $tw.wiki.addTiddler(new $tw.Tiddler({ title: PANE, type: "text/vnd.tiddlywiki", text: body.slice(body.indexOf("\\procedure"), body.lastIndexOf("<<^ code=`&#x0003;")) }));
+  $tw.wiki.addTiddler(new $tw.Tiddler({ title: PANE, type: "text/vnd.tiddlywiki", text: body }));
   const listeners = new Map<string, (event: { param?: string }) => boolean>(), crossed: string[] = [], worn: string[] = [], kept = o.kept ?? new Map<string, string>();
   const refuse = (): void => { if (o.refuses) throw new Error(o.refuses); };
   const send = joinRoad(() => ({

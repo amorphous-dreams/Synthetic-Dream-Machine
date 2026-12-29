@@ -26,10 +26,10 @@ const packagesDir = path.resolve(new URL(".", import.meta.url).pathname, "..");
  */
 function exportsFor(scopedName: string, dirName: string, src: string) {
   const pkg = JSON.parse(fs.readFileSync(path.join(packagesDir, dirName, "package.json"), "utf8")) as {
-    exports?: Record<string, string | { import?: string }>;
+    exports?: Record<string, string | { import?: string } | null>;
   };
   return Object.entries(pkg.exports ?? {}).flatMap(([key, target]) => {
-    const dist = typeof target === "string" ? target : target.import;
+    const dist = typeof target === "string" ? target : target?.import;
     const m = key !== "." && dist ? /^\.\/dist\/(.+)\.js$/.exec(dist) : null;
     if (!m || m[1] === key.slice(2)) return [];
     const srcFile = path.join(src, `${m[1]}.ts`);

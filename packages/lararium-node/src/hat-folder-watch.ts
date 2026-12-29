@@ -68,6 +68,7 @@ export interface HatFolderWatch {
   look(): void;
   hush(): Promise<void>;
   down(close: SittingClose): Promise<void>;
+  leave(close: SittingClose): Promise<void>;
 }
 
 export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
@@ -137,6 +138,7 @@ export function armHatFolders(o: HatFolderOptions): HatFolderWatch {
     armed: Promise.all([watch.caughtUp, beside.caughtUp, ...realms.map((r) => r.caughtUp)]),
     look,
     hush: async () => { hushed = true; await Promise.all([watch.hush(), beside.hush(), ...realms.map((r) => r.hush())]); },
+    leave: async (close) => { await Promise.all([watch.leave(close), beside.leave(close), ...realms.map((r) => r.leave(close))]); },
     down: async (close) => { await Promise.all([watch.down(close), beside.down(close), ...realms.map((r) => r.down(close))]); },
   };
 }

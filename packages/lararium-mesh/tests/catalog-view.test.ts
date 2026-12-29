@@ -17,6 +17,7 @@
  *        and the floor holds neither's; the book's union names both, for the vessel's own bridge reading
  *   V7 — two devices write one entry at once, each its own field: both fields stand
  *   V8 — an entry whose class turns leaves its half whole; one parked for a face still opening speaks and keeps its last write
+ *   V9 — a store stands over the joined view, which holds no history of its own
  *   CONTROL — a view with no face lit (the anon floor, a herm) reads and writes the floor as it always did
  *   NONSENSE — every face entry class routes D: an address nothing classes F never lands on the floor once a face stands
  */
@@ -34,6 +35,7 @@ import {
   catalogEntryHalf, faceCatalogDocUrl, openFaceCatalog, FaceCatalogRefusal, FloorWikiRefusal, facelessWikiWaits, FLOOR_WIKI, makeCatalogView, liftFaceCatalogEntries, faceViewBook,
 } from "../src/catalog-view.js";
 import { seatHouseCanon } from "../src/kahu-canon-reach.js";
+import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { openRepo } from "@lararium/mesh/automerge-repo";
 import { MemoryBackend } from "@lararium/mesh/document-backend";
 
@@ -80,6 +82,16 @@ describe("the catalog splits by face (U1)", () => {
     expect(plainRecord(floor.doc()!.tiddlers[bag]!).tiddler).toMatchObject({ caption: "Garden", "cap-tier": "public" });
   });
 
+  test("V9 — a store opens over the joined view, reads both halves, and hears a change on either", async () => {
+    const { floor, faceA } = await stand(), face = await faceA, view = makeCatalogView(floor, face), bag = bagUri("ledger-a"), later = bagUri("ledger-b");
+    await view.change((doc) => { doc.tiddlers[bag] = entry(bag, "automerge:ledgerA"); });
+    const store = new AutomergeDocStore(view, CATALOG_DOC_URI);
+    store.onParallelDrafts?.(() => {});
+    expect(await store.listVisible()).toContain(bag);
+    await floor.change((doc) => { doc.tiddlers[CROSSROADS_DOC_URI] = entry(CROSSROADS_DOC_URI, "automerge:crossroads"); });
+    await face.change((doc) => { doc.tiddlers[later] = entry(later, "automerge:ledgerB"); });
+    expect(await store.listVisible()).toEqual(expect.arrayContaining([bag, later, CROSSROADS_DOC_URI]));
+  });
   test("V1 — face B's view lists none of face A's bags, and the floor names none of them", async () => {
     const { floor, faceA, faceB } = await stand();
     const viewA = makeCatalogView(floor, await faceA);

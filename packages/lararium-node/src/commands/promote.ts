@@ -59,10 +59,6 @@ export async function runPromoteVerb(opts: {
   });
   const value = (key: string) => typeof opts.args[key] === "string" ? opts.args[key] as string : undefined;
   const digest = value("digest"), why = value("why"), decision = value("decision");
-  const result = await promoteCommand({ action: opts.action, recipe: wiki, ...(digest !== undefined && { digest }), ...(why !== undefined && { why }), ...(decision !== undefined && { decision }) }, { who, promotionsFor, boardDoor });
-  if (opts.restartWiki && (opts.action === "commit" || opts.action === "drop" || (opts.action === "orphan" && value("decision") === "drop"))) {
-    try { await opts.restartWiki(wiki, index); }
-    catch (e) { return { ...result, restart: "failed", reason: e instanceof Error ? e.message : String(e) }; }
-  }
+  const result = await promoteCommand({ action: opts.action, recipe: wiki, ...(digest !== undefined && { digest }), ...(why !== undefined && { why }), ...(decision !== undefined && { decision }) }, { who, promotionsFor, boardDoor, ...(opts.restartWiki ? { reload: (at: string) => opts.restartWiki!(at, index) } : {}) });
   return { ...result };
 }

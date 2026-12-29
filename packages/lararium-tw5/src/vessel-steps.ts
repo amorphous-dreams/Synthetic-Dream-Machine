@@ -22,7 +22,7 @@ import {
   wikiSlotUri,
   type WikiRecipe,
   type WikiMountSpec,
-  hatOfWikiId, recipeFromRecord, type HatLayers, type SlotUri,
+  hatOfWikiId, isHermWiki, recipeFromRecord, type HatLayers, type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
@@ -195,9 +195,9 @@ export async function buildWikiMountSpec(
   // mount: the island resolves them from the catalog registry itself (boot = first reconcile),
   // so the live composition path and the boot path can never diverge.
   // The lit face's own catalog rides beside the floor's (sealed-store#/owed, U1): the face this vessel stands lit over its
-  // floor catalog, none at the floor or on a herm.
+  // floor catalog, none at the floor. The herm names none either: it serves every face alike, so no face's turn moves its spec.
   const named = hat?.named ?? null, wikiUrl = named?.wikiUrl ?? inputs.wikiUrl;
-  const faceCatalogUrl = named?.catalogUrl ?? litFaceCatalogOf(inputs.catalogUrl);
+  const faceCatalogUrl = named?.catalogUrl ?? (isHermWiki(wikiSlug) ? null : litFaceCatalogOf(inputs.catalogUrl));
   const grants: IslandGrants = {
     islandUrl:  inputs.islandUrl,
     catalogUrl: inputs.catalogUrl,

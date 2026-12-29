@@ -91,12 +91,15 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
   };
   const leave = async (key: string): Promise<void> => { for (const part of [...parts.get(key) ?? []]) await part(); parts.delete(key); };
   const darkeners = new Set<(key: string) => void>(), closings = new Map<string, Promise<void>>();
+  let ending: Promise<void> | null = null;
   return {
     place: own,
     backend: homesBackend(() => [own.backend, ...[...standing.values()].map((home) => home.backend)], (id) => named(id).map((home) => home.backend), (hear) => { moved = hear; }, fault),
     face: (key) => standing.get(key) ?? null,
     read: async (documentId) => { const at = addressOfDocument(documentId); for (const home of [...named(at), own, ...standing.values()]) if (await home.backend.holds(at)) return await readAtRest(home.backend, at); return null; },
     light: (key, lit) => {
+      // NO HOME LIGHTS AFTER THE CLOSE: nobody would end it, and its files would stay held against the vessel's next stand.
+      if (ending) return Promise.resolve(lit.rests.close()).then(() => { throw new Error("hives-closed: this vessel's homes have gone to rest"); });
       let home = faces.get(key);
       if (!home) {
         home = stand(lit).then(async (stood) => { standing.set(key, stood); if (!lit.alone) await join(key, stood); await moved(); return stood; });
@@ -122,6 +125,14 @@ export async function standVesselHives(place: HomeLit, fault: (where: string, er
     dark: async (key) => { await closings.get(key)?.catch(() => {}); },
     onDark: (hear) => { darkeners.add(hear); return () => { darkeners.delete(hear); }; },
     begins: async (documentId, key) => { const at = addressOfDocument(documentId); begun.set(at, [key, ...(begun.get(at) ?? []).filter((one) => one !== key)]); await moved(at).catch((error: unknown) => { fault(at, error); }); },
-    close: async () => { for (const key of [...parts.keys()]) await leave(key); await Promise.all([...faces.values()].map(async (home) => { await end(await home); })); faces.clear(); standing.clear(); await end(own); },
+    close: () => ending ??= (async () => {
+      const refusals: unknown[] = [], tried = async (act: Promise<void>): Promise<void> => { try { await act; } catch (error) { refusals.push(error); } };
+      for (const key of [...parts.keys()]) await tried(leave(key));
+      // A home that never stood freed its own files as it refused. One that will not end never keeps another's files held.
+      await Promise.all([...faces.values()].map(async (home) => { const stood = await home.catch(() => null); if (stood) await tried(end(stood)); }));
+      faces.clear(); standing.clear();
+      await tried(end(own));
+      if (refusals.length > 0) throw refusals[0];
+    })(),
   };
 }
