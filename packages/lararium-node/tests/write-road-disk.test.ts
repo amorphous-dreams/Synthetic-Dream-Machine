@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { carrierPour, makeTw5Deserializer } from "@lararium/tw5";
-import { captureWikiOf, diskCapture } from "../src/disk-capture.js";
+import { diskCapture } from "../src/disk-capture.js";
 import { executableField, nativeCarrierLanding } from "../src/native-landing.js";
 import { stopShores, turns, workingBag } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { house } from "../../lararium-tw5/tests/write-road-rig.js";
@@ -24,8 +24,8 @@ type House = Awaited<ReturnType<typeof house>>;
 const captureOver = (h: House, notices: string[] = []) => {
   const tw5 = makeTw5Deserializer(h.s.engine);
   return diskCapture({
-    wiki: captureWikiOf(h.s.engine.$tw as never), land: () => ({ why: "no carrier" }), landNative: (uri, ext, body, meta) => nativeCarrierLanding(tw5, uri, ext, body, meta),
-    pours: carrierPour({ composite: h.s.composite, tw5 }), saveBag: (title) => h.s.adaptor.saveBagOf(title), restsIn: (title) => h.s.composite.standsNow(title)?.bagId ?? null,
+    held: (title) => (h.s.engine.$tw as never as { wiki: { getTiddler(t: string): { fields: Record<string, unknown> } | undefined } }).wiki.getTiddler(title)?.fields, land: () => ({ why: "no carrier" }), landNative: (uri, ext, body, meta) => nativeCarrierLanding(tw5, uri, ext, body, meta),
+    pours: carrierPour({ composite: h.s.composite, tw5 }), restsIn: (title) => h.s.composite.standsNow(title)?.bagId ?? null,
     grants: () => true, notice: (line) => notices.push(line),
   });
 };
@@ -83,9 +83,9 @@ describe("a saved file no agreement covers", () => {
     expect(await saved({ canon: [standing] }, { ...standing, text: "a hand's own" })).toMatchObject({ outcome: { kind: "landed" }, own: "a hand's own", drafts: [] });
   });
 
-  test("over a page of this layer shows, and the words it covers stand in a draft", async () => {
+  test("over a page of this layer replaces it, and no draft stands", async () => {
     const { outcome, own, drafts } = await saved({ working: [standing] }, { ...standing, text: "a hand's own" });
-    expect([outcome.kind, own, drafts.length]).toEqual(["drafted", "a hand's own", 1]);
+    expect([outcome.kind, own, drafts.length]).toEqual(["landed", "a hand's own", 0]);
   });
 
   const render = { title: X, type: "text/html", "rendered-from": "lar:///ha.ka.ba/lares/docs/road", text: "<p>as an older house drew it</p>" };

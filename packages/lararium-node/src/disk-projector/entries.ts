@@ -49,8 +49,8 @@ export interface MovedFile {
 }
 
 /** What the capture door did with a moved file: its words landed in the records (`wrote` counts the records that took
- *  words, where the door counts them), stood as parallel drafts, or did not land (and why). */
-export type CaptureOutcome = { readonly kind: "landed"; readonly wrote?: number } | { readonly kind: "drafted"; readonly drafts: readonly string[] } | { readonly kind: "refused"; readonly why: string };
+ *  words, where the door counts them), or did not land (and why). */
+export type CaptureOutcome = { readonly kind: "landed"; readonly wrote?: number } | { readonly kind: "refused"; readonly why: string };
 
 /** Read a file and compare it byte-for-byte against `body`; a missing or
  *  unreadable file reads as unequal (the caller then writes). */

@@ -22,16 +22,9 @@
  * layer holding any record, a tombstone included, with that layer's bag and heads; no layer holding a
  * record lands the title absent. A lower layer's record never lands over a higher layer's.
  *
- * WHERE A DRAFT BEGAN (draft-book.ts). At a draft's first write the shore keeps its target's base: the ledger's bag and heads for a
- * target that stands, else the bag the cascade routes the target to plus that bag's heads, marked `absent`. The base persists on the
- * draft's STORE record as `lar-draft-base-bag` and `lar-draft-base-heads`, so it follows the draft to another device. The wiki's draft
- * NEVER holds the two fields: the shore strips them from what a wave applies and compares, so TiddlyWiki never copies them and
- * `isDraftModified` reads true only for a person's edit. A draft that turns to another page begins there afresh.
- *
  * ONE TICK OF THE WIKI. A `change` dispatch that saves some titles and removes others (a draft saved, a page renamed) lets its removals
  * leave once every save of that tick rests: each waits on the saves' durable receipts, so words that move between titles always rest under
- * one of them, and a refused save holds the removals back. A save whose tick lets a draft of that title go builds where the draft began.
- * Every other write builds on what its hand last read. A refused write leaves its title owed.
+ * one of them, and a refused save holds the removals back. Every write builds on what its hand last read. A refused write leaves its title owed.
  *
  * THE CROSS-BAG CHECK. A write whose destination bag differs from the bag its base names reads the source
  * bag at the base heads and at its current heads, immediately before the destination write is issued. An
@@ -76,7 +69,7 @@ import { WAVE } from "./kilo.js";
 import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant } from "@lararium/mesh/parallel-drafts";
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
-import { closedOver, savesPrivate, sayWaiting, waitingDraft } from "./closed-layer.js";
+import { coversShared, sayPages } from "./own-copy.js";
 import { pointerOrWords } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
@@ -91,10 +84,6 @@ import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { islandTap } from "@lararium/mesh/nalu";
 import { WaveLanding } from "./wave-landing.js";
 import { Drain, macrotask, type DrainOutcome, type DrainSettling } from "./drain.js";
-import {
-  DRAFT_BASE_BAG, DRAFT_BASE_FIELDS, DRAFT_BASE_HEADS, DRAFT_BASE_TITLE, contentKey, draftBaseFields, readDraftBase, withoutDraftBase,
-  type DraftBase,
-} from "./draft-book.js";
 
 /** The wiki's live write layer — where a save the cascade cannot route still lands. */
 const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
@@ -284,7 +273,6 @@ export interface WholeAct {
 interface SettledHand { readonly value: unknown }
 interface Whole extends WholeAct {
   readonly titles: readonly string[];
-  readonly kept: ReadonlyMap<string, Readonly<Record<string, string>>>;
   /** Each title as the wiki held it before the act. */
   readonly stood: ReadonlyMap<string, unknown>;
   /** The titles whose own hand still waited on its save before the act: a refusal gives that hand back its place. */
@@ -299,7 +287,7 @@ interface Whole extends WholeAct {
 /** The act's records and removals, entered into the wiki in one turn. */
 export function enterWhole(tw5: TW5Engine, act: Pick<WholeAct, "puts" | "leaves">): void {
   const { wiki, Tiddler } = tw5.$tw;
-  for (const put of act.puts) wiki.addTiddler(new Tiddler(withoutDraftBase(put) as { title: string }));
+  for (const put of act.puts) wiki.addTiddler(new Tiddler(put as { title: string }));
   for (const title of act.leaves) wiki.deleteTiddler(title);
 }
 
@@ -347,12 +335,22 @@ export interface ShoreCustody {
 let recordHashRuns = 0;
 export function shoreRecordHashRuns(): number { return recordHashRuns; }
 
-/** The record hash a receipt names: the digest of every field the record carries, its residency stamp and draft base left out. */
+/** The record hash a receipt names: the digest of every field the record carries. */
 export function shoreRecordHash(fields: Readonly<Record<string, string>> | null): string | null {
   if (fields === null) return null;
   recordHashRuns++;
-  const { [DRAFT_BASE_BAG]: _baseBag, [DRAFT_BASE_HEADS]: _baseHeads, [DRAFT_BASE_TITLE]: _baseTitle, ...own } = fields;
-  return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
+  return `sha256-${sha256HexBytesSync(canonicalJsonBytes(fields))}`;
+}
+
+/**
+ * The content of a record as the wiki sees it: its tiddler fields and whether it reads live or deleted.
+ * `meta` ceremony keys never take part. Two records with the same key hold the same content.
+ */
+function contentKey(record: { tiddler?: Record<string, unknown>; meta?: { deleted?: unknown } } | null | undefined): string {
+  if (!record) return "absent";
+  if (record.meta?.deleted) return "deleted";
+  const tiddler = record.tiddler ?? {};
+  return JSON.stringify(Object.keys(tiddler).sort().map((key) => [key, tiddler[key]]));
 }
 
 // ---------------------------------------------------------------------------
@@ -386,8 +384,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   /** Titles this shore wrote whose wave has not landed: the store stands ahead of the ledger for them. */
   private readonly unlanded = new Set<string>();
   private readonly handed = new Map<string, unknown | null>();
-  /** Where each draft began, by the draft's title, and the title it stands apart from (see `draft-book.ts`). */
-  private readonly began = new Map<string, DraftBase & { readonly of: string }>();
   /** The rest holds of the acts this change dispatch began; they rest with what the dispatch marked. */
   private readonly actHolds: Array<{ hold: ReceiptHold; members: readonly string[] }> = [];
   /**
@@ -505,7 +501,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   /**
    * WAVE ZERO TEACHES THE BOOKS WHERE EACH SEED TITLE LIVES. Per title the seed read resolved, the ledger entry names the seed's
    * bag and heads beside what the wiki holds NOW (a startup action's write over a preload included, so it reads as landed and
-   * never saves), and a draft among the seed says where it began. Each layer's heads at the read stand as landed (`landedCovers`).
+   * never saves). Each layer's heads at the read stand as landed (`landedCovers`).
    * `start` then stands an entry for every other synced title the wiki holds. No replay re-lands a title the wiki already holds: a
    * change after the read reaches the shore as a wave.
    */
@@ -514,7 +510,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     for (const [bag, heads] of seed.layerHeads) this._noteLanded(bag, heads);
     for (const [title, stand] of seed.stands) {
       this.ledger.set(title, { tiddler: wiki.getTiddler(title) ?? null, bag: stand.bag, ...(stand.heads !== undefined ? { heads: stand.heads } : {}) });
-      this._learnDraft(title, naluLands({ title, record: stand.record }) ? stand.record : null);
     }
   }
 
@@ -589,7 +584,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       const held = (bag: string): boolean => receipt?.holds?.(bag) ?? true;
       for (const { hold, members } of holds) {
         const bags = [...new Set([...members, ...marked])].filter((title) => !this.drain.owes(title)).map((title) => this.lastWriteBag.get(title));
-        // A member the drain still owes was refused: the act's verdict reads false and names it, never `applied`. Once every generation
+        // A member the drain still owes was refused: the act's verdict reads false and names it, never `record`. Once every generation
         // marked by the rest's ask reads acked, a member still owed owes a LATER act's mark (the next draft under the same title, typed
         // while this rest returned): this act's own writes rest, and its verdict reads kept.
         const owed = outcome.kind === "acked" ? [] : members.filter((title) => this.drain.owes(title));
@@ -864,8 +859,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       if (heads === undefined) heads = entry?.heads;
     }
     const live = naluLands({ title, record });
-    // The draft-base fields live in the store record; the wiki's draft never holds them.
-    const applied = live ? { ...record!, tiddler: withoutDraftBase(record!.tiddler as Record<string, unknown>) } as LarTiddlerRecord : record;
     // THE NALU FORM the applier writes (`naluFieldsOf`): the value this landing would leave, compared with what stands. Wave zero
     // preloaded the seed through the same form and stood the books from it (`standFromSeed`), so no landing re-lands a preload.
     const incoming = live ? new this.tw5.$tw.Tiddler(naluFieldsOf({ title, record, ...(bag !== undefined ? { bag } : {}) })) : null;
@@ -884,12 +877,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     if (applies) {
       const write = this.crestHand ?? this.engineApply;
       if (!write) throw new LandingDoorUnavailableError();
-      write({ ...change, record: applied, ...(bag !== undefined ? { bag } : {}) });
+      write({ ...change, record: record, ...(bag !== undefined ? { bag } : {}) });
     }
     this.familyPlaced.delete(title);
     this.ledger.set(title, { tiddler: wiki.getTiddler(title) ?? null, ...(bag !== undefined ? { bag } : {}), ...(heads !== undefined ? { heads } : {}) });
     if (change.bag !== undefined && envelopeHeads !== undefined && envelopeHeads.length > 0) this._noteLanded(change.bag, envelopeHeads);
-    this._learnDraft(title, live ? record : null);
     this.sent.delete(title);
     this.handBase.delete(title);
     this.unlanded.delete(title);
@@ -973,18 +965,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       getTiddlerText: (t: string, fallback?: string) => wiki.getTiddlerText?.(t, fallback),
       filterTiddlers: (filter: string, widget?: unknown, source?: unknown) => wiki.filterTiddlers(filter, widget as never, source as never),
     }, title);
-  }
-
-  /**
-   * Resolve a write's destination, and say so out loud when the cascade cannot.
-   *
-   * A GAP IS A BUG IN THE CASCADE, never a property of the tiddler, so it MUST NOT pass as a quiet
-   * no-op. The write still lands — at the write layer, which is where an unrouted save belongs — and
-   * the console carries the title that had no rule, because the alternative is an operator losing
-   * work and having nothing to read.
-   */
-  private _destination(title: string): SlotUri | null {
-    return this._settle(title, this._routeBag(title));
   }
 
   /**
@@ -1432,7 +1412,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     this.lastWriteBag.clear();
     this.unreceipted.clear();
     this.unlanded.clear();
-    this.began.clear();
     this.actHolds.length = 0;
     // A restarted shore drains through a fresh drain.
     this.drain = this._newDrain();
@@ -1519,11 +1498,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     catch { return true; }
   }
 
-  /** True where the last thing this wiki sent or landed for `title` reads as its absence. */
-  private _knownGone(title: string): boolean {
-    return this.sent.has(title) ? this.sent.get(title) === null : this.ledger.landedOf(title)?.tiddler === null;
-  }
-
   /**
    * The heads a write of `title` to `dest` builds on: where its hand read it, in that layer. A title this hand read elsewhere, or nowhere,
    * builds on what this wiki last saw of the layer, so another hand's copy it has yet to see stands beside this one. AUTOMERGE MERGES;
@@ -1568,9 +1542,28 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * envelope follows: where the bag moved since, the wiki takes the bag's record, so its older words never leave again as a hand's.
    */
   private _took(title: string, bag: string | undefined, state: unknown, acknowledged: boolean): void {
-    if (acknowledged) this.unlanded.add(title);
-    else if (state !== null && bag !== undefined && this._holdsOther(title, bag, state)) this._relandFrom(title, bag);
+    if (acknowledged) {
+      this.unlanded.add(title);
+      if (state !== null && bag !== undefined) void this._sayOwnCopy(title, bag);
+    } else if (state !== null && bag !== undefined && this._holdsOther(title, bag, state)) this._relandFrom(title, bag);
     else this.sent.delete(title);
+  }
+
+  /** The copies the alert has yet to name, by layer, and the one queue that names them: a wave of saves makes one alert, and none writes over another. */
+  private readonly ownCopies = new Map<string, Set<string>>();
+  private saying: Promise<void> = Promise.resolve();
+
+  /** Say on the alert rail that the person's own copy of `title` covers the shared page. */
+  private async _sayOwnCopy(title: string, bag: string): Promise<void> {
+    const layers = this.store as CompositeStore;
+    if (typeof layers.resolveAll !== "function" || typeof layers.layerIndexOf !== "function") return;
+    try { if (!(await coversShared(layers, title, bag))) return; }
+    catch (error) { console.warn(`[island-adaptor] whether the copy of "${title}" covers a shared page stays unread: ${String(error)}`); return; }
+    const waits = this.ownCopies.get(bag);
+    if (waits) { waits.add(title); return; }
+    const pages = new Set([title]);
+    this.ownCopies.set(bag, pages);
+    this.saying = this.saying.then(() => { this.ownCopies.delete(bag); return sayPages(this.tw5, layers, "own-copy", bag, [...pages]); });
   }
 
   /** Re-land the bag's current record for `title` through the landing queue. */
@@ -1590,7 +1583,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
    * the store's record lands in the wiki again, so the wiki never disagrees with the store.
    */
   private async _surfaceHand(title: string, fields: Record<string, string>, sourceBag: string): Promise<void> {
-    const bare = withoutDraftBase(fields);
+    const bare = fields;
     const words = (draft: Record<string, unknown>): string => {
       const { title: _title, "draft.of": _of, "draft.title": _wanted, ...own } = fieldStringsOf(draft as never);
       return JSON.stringify(Object.entries(own).filter(([name]) => !name.startsWith("lar-")).sort());
@@ -1658,53 +1651,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   }
 
   // ---------------------------------------------------------------------------
-  // Where a draft began, and one tick of a wiki
+  // One tick of a wiki
   // ---------------------------------------------------------------------------
 
-  /** The base a draft of `target` carries when it opens: the layer its save lands in, at the heads this wiki last saw there. */
-  private _captureBase(target: string): DraftBase {
-    const entry = this.ledger.landedOf(target);
-    const own = this.unlanded.has(target) ? this.handBase.get(target) : undefined;
-    if (own) return { baseBag: own.bag, baseHeads: own.heads, absent: false };
-    const absent = entry?.tiddler == null, bag = this._saveBag(target);
-    if (bag === null) return { baseHeads: [], absent };
-    return { baseBag: bag, baseHeads: (entry?.bag === bag ? entry.heads : this._seenHeads(bag)) ?? this._headsOfBag(bag) ?? [], absent };
-  }
-
-  /** A hand wrote a draft: where it began gets kept once, at its first write, and again only where it turns to another page. Fields found on a wiki tiddler are never read. */
-  private _teachDraft(title: string, fields: Record<string, string>): void {
-    const of = (fields["draft.of"] ?? "").trim();
-    if (this.began.get(title)?.of === of) return;
-    // The draft's own route settles first: its refusal names the draft pointer. An act names its layer, so its draft asks no route.
-    if (!this.wholes.has(title)) this._destination(title);
-    let base: DraftBase;
-    try { base = this._captureBase(of); }
-    catch (error) {
-      // The target's refusal already stands on the alert rail; the draft persists ordinarily with no base.
-      if (!(error instanceof UnroutedSaveRefusal)) throw error;
-      base = { baseHeads: [], absent: true };
-    }
-    this.began.set(title, { of, ...base });
-  }
-
-  /** A landed draft's own record says where it began; a record that left, or carries no `draft.of`, says nothing. */
-  private _learnDraft(title: string, record: LarTiddlerRecord | null): void {
-    const fields = record && !record.meta?.deleted ? record.tiddler as Record<string, unknown> : null, of = String(fields?.["draft.of"] ?? "").trim();
-    if (!fields || !of) { this.began.delete(title); return; }
-    const known = this.began.get(title), base = readDraftBase(fields);
-    if (base && !(known?.of === of && known.baseBag)) this.began.set(title, { of, ...base });
-  }
-
   /**
-   * ONE TICK OF THE WIKI BEGINS, told before its writes. A save whose tick also lets a draft of that title go builds where the draft began,
-   * so words another hand saved meanwhile stay; a page this hand has seen leave gets written anew, which lifts a kāpae
-   * (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page). A tick that saves and removes answers as one act.
+   * ONE TICK OF THE WIKI BEGINS, told before its writes. A tick that saves and removes answers as one act.
    */
   tickBegins(saves: readonly string[], leaves: readonly string[]): void {
-    for (const leaving of leaves) {
-      const draft = this.began.get(leaving);
-      if (draft?.baseBag && saves.includes(draft.of) && !this._knownGone(draft.of)) this.handBase.set(draft.of, { bag: draft.baseBag, heads: draft.baseHeads });
-    }
     const hold = saves.length > 0 && leaves.length > 0 ? this.caps.receipt?.begin() : undefined;
     if (hold) this.actHolds.push({ hold, members: [...saves, ...leaves].filter((title) => !neverPersists(title)) });
   }
@@ -1776,7 +1729,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       await this._standsAside(title, act.bag);
       aside.add(title);
     }
-    const whole: Whole = { ...act, titles, aside, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
+    const whole: Whole = { ...act, titles, aside, stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
     if (titles.length === 0) return this._flushWhole(whole);
     for (const title of titles) {
       this.wholes.set(title, whole);
@@ -1830,10 +1783,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       for (const [title, state] of states) {
         if (state === null) { after.set(title, null); continue; }
         const fields = extractFields(this.tw5, state);
-        // A draft's base rests in its store record alone, so the act carries it past the wiki.
-        const kept = whole.kept.get(title) ?? {};
-        const draftBase = Object.fromEntries(DRAFT_BASE_FIELDS.flatMap((name) => kept[name] === undefined ? [] : [[name, kept[name]]]));
-        puts.push(toLarTiddlerRecord({ ...fields, ...draftBase, title }, whole.metas?.get(title)));
+        puts.push(toLarTiddlerRecord({ ...fields, title }, whole.metas?.get(title)));
         if (collecting) after.set(title, shoreRecordHash(fields));
       }
       const under = whole.beneath ?? { puts: [], leaves: [] };
@@ -1868,56 +1818,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       this._took(title, bag, state, acknowledged);
       this.failedAtTeardown.delete(title);
       if (!whole.aside.has(title)) this._clearUnsaved(title);
-      if (state === null) this.began.delete(title);
       if (collecting) this._stamp({ kind: state === null ? "delete" : "save", title, face: this._receiptFace(title), before: before.get(title) ?? null, after: after.get(title) ?? null, bag, act: whole.act });
     }
-  }
-
-  /**
-   * A HAND THAT MEANS A SHARED PAGE THIS FACE CANNOT WRITE stands as a draft of it (`closed-layer`), and the page shows the shared words
-   * again. The page's own flight writes the draft, so a shore that closes keeps the words, and a refused draft leaves the hand owed on the
-   * page as typed. False where the save may land.
-   */
-  private async _waitsAsDraft(title: string, fields: Record<string, string>, state: unknown, act: string): Promise<boolean> {
-    const wiki = this.tw5.$tw.wiki, layers = this.store as CompositeStore, closed = await closedOver(layers, wiki, title);
-    if (closed === null) return false;
-    const { waitsFor, rests, shows } = closed, draft = await waitingDraft(layers, this.tw5, title, fields, shows);
-    if (!draft.stood) {
-      const bag = this._settle(draft.title, this._routeBag(draft.title, draft.fields));
-      if (bag === null) return false;
-      const entry = this.ledger.landedOf(title), face = this._receiptFace(title), tiddler = new this.tw5.$tw.Tiddler(draft.fields as { title: string });
-      const stood = wiki.getTiddler(draft.title) ?? null, begun = this.began.get(draft.title);
-      // Newer words in the draft of an earlier save keep where that one began.
-      const base: DraftBase = draft.renews && begun?.of === title && begun.baseBag === waitsFor ? begun : { baseBag: waitsFor, baseHeads: (entry?.bag === waitsFor ? entry.heads : this._seenHeads(waitsFor)) ?? this._headsOfBag(waitsFor) ?? [], absent: false };
-      const kept = { ...draft.fields, ...draftBaseFields(base) };
-      this.began.set(draft.title, { ...base, of: title });
-      this.sent.set(draft.title, tiddler);
-      wiki.addTiddler(tiddler);
-      try {
-        if (!(this.caps.custody && await this._rodeAsVotum(draft.title, bag, kept, face, act))) {
-          await this.store.writeFamily([toLarTiddlerRecord({ ...kept, title: draft.title })], [], { kind: "tw-local", instanceId: this.instanceId, ...this._handFace(title), ...(act !== HAND_ACT ? { act } : {}) }, { bag });
-          if (this._collecting(act)) this._stamp({ kind: "save", title: draft.title, face, before: null, after: shoreRecordHash(draft.fields), bag, act });
-        }
-      } catch (error) {
-        this.sent.delete(draft.title);
-        if (begun) this.began.set(draft.title, begun); else this.began.delete(draft.title);
-        if ((wiki.getTiddler(draft.title) ?? null) === tiddler) { if (stood) wiki.addTiddler(stood); else wiki.deleteTiddler(draft.title); }
-        this._raiseUnsaved(title, bag, error);
-        throw error;
-      }
-      // The page's receipt answers for the layer its words went to.
-      this.lastWriteBag.set(title, bag);
-    }
-    await sayWaiting(layers, draft, waitsFor);
-    if (this.handed.get(title) === state) this.handed.delete(title);
-    for (const book of [this.handFaces, this.handActs, this.handBase, this.failedAtTeardown]) book.delete(title);
-    this._clearUnsaved(title);
-    // A newer hand of the page stands and waits in its own turn.
-    if ((wiki.getTiddler(title) ?? null) === state) {
-      const shared = this._knownOf(title) as Parameters<typeof wiki.addTiddler>[0] | null;
-      if (shared !== null) wiki.addTiddler(shared); else this._relandFrom(title, rests);
-    }
-    return true;
   }
 
   /** The drain's write of one title: its state at flush leaves (an act's standing removal leaves as its tombstone). */
@@ -1971,11 +1873,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     let task: Promise<void>;
     if (state !== null) {
       const fields = extractFields(this.tw5, state);
-      if (savesPrivate(this.store as CompositeStore) && fields["draft.of"] === undefined) {
-        this.lastFlushWrote.set(title, false);
-        try { if (await this._waitsAsDraft(title, fields, state, receiptAct)) return; }
-        catch (error) { this.failedAtTeardown.set(title, error); throw error; }
-      }
       // THE PLACEMENT LAW AT THE SHORE. A framed meme root (the carrier type, a SOH head still in its text) never leaves whole:
       // the engine's own face places it over the wiki, and the records the placement lands drain as any hand's do. A placement
       // the gate refuses leaves the title owed, the refusal on the alert rail. A draft persists whole until it saves back.
@@ -1985,9 +1882,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         await this._placeFramedRoot(title, String(fields["text"] ?? ""));
         return;
       }
-      const draft = fields["draft.of"] !== undefined ? this.began.get(title) : undefined;
-      if (fields["draft.of"] !== undefined) for (const name of DRAFT_BASE_FIELDS) delete fields[name];
-      if (draft?.baseBag) Object.assign(fields, draftBaseFields(draft));
       let dest: SlotUri | null;
       try { dest = this._saveBag(title); }
       catch (error) {
@@ -2060,7 +1954,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       if (this.handed.get(title) === state) this.handed.delete(title);
       this.failedAtTeardown.delete(title);
       this._clearUnsaved(title);
-      if (state === null && writeBag) this.began.delete(title);
     } catch (error) {
       // The title stays owed in the drain, so the next change, wave or teardown tries again;
       // no timer is armed, because a timer would decide when the refusal ends.
@@ -2197,7 +2090,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     const before = this._landedHash(title);
     let bare: Record<string, string> | null = null;
     if (fields !== null) {
-      bare = withoutDraftBase(fields);
+      bare = { ...fields };
     }
     // A put patches over what stands: a field the hand dropped rides as `unset`, so the holder lands the hand's record whole.
     const known = this._knownOf(title);
@@ -2230,12 +2123,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       this.valueTags.set(tiddler, { act: pendingAct, face: this._receiptFace(title) });
       this.handActs.delete(title);
     }
-
-    // A draft's base is captured at its first write; a title that carries no `draft.of` is no draft.
-    if (fields["draft.of"] !== undefined) {
-      try { this._teachDraft(title, fields); }
-      catch (error) { return Promise.reject(error); }
-    } else this.began.delete(title);
 
     if (!this.drain.owes(title) && !this.handBase.has(title)) {
       const entry = this.ledger.landedOf(title);
@@ -2401,7 +2288,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
           beneath ??= new Set(this._beneath(title));
           if (!beneath.has(uri)) continue;
           const persistedSlot = extractFields(this.tw5, standing);
-          puts.push(toLarTiddlerRecord({ ...withoutDraftBase(persistedSlot), title: uri }));
+          puts.push(toLarTiddlerRecord({ ...persistedSlot, title: uri }));
           rode.push({ uri, value: standing, acks: this.writeAcks.get(uri) ?? 0 });
         } else if (entry?.tiddler) {
           // A dropped child is a hand's delete: it rides this family only where the router lands it in this
@@ -2471,11 +2358,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         ? splitBodyTiddler(title, "", bodyText, fields)
         : splitBodyTiddler(title.slice(0, cut), title.slice(cut), bodyText, fields);
     // `bag` is the author's and rides through whole.
-    const persist = <T extends Record<string, unknown>>(record: T, draft: boolean): T => {
-      return (draft ? record : withoutDraftBase(record)) as unknown as T;
-    };
-
-    const puts: LarTiddlerRecord[] = [toLarTiddlerRecord({ ...persist(parent, isDraft), title })];
+    const puts: LarTiddlerRecord[] = [toLarTiddlerRecord({ ...parent, title })];
     const tombstones: string[] = [];
     const strays: Array<{ uri: string; slot: SlotUri }> = [];
     if (isDraft) return { puts, tombstones, strays, split: false };
@@ -2485,7 +2368,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       const childTitle = String(child["title"] ?? "");
       if (!childTitle.startsWith("lar:")) continue;
       newChildren.add(childTitle);
-      puts.push(toLarTiddlerRecord({ ...persist(child, false), title: childTitle }));
+      puts.push(toLarTiddlerRecord({ ...child, title: childTitle }));
     }
 
     // WHAT AN EDIT DROPS: the page as it last landed, less the page as it reads now, at every depth. A section leaves once nothing in the

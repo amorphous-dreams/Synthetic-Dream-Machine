@@ -26,7 +26,6 @@ import { wikiCanonOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { layIslandComposition, mountIslandShore, seedDrained } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
-import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "../src/draft-book.js";
 import { bootTestWiki, houseSkins, skipNote, wikiSkip } from "./test-wiki.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import type { IslandAdaptor } from "../src/island-adaptor.js";
@@ -63,7 +62,7 @@ beforeAll(async () => {
   await canon.put({ tiddler: { title: SHADOWED, text: "the lower live copy" } }, origin);
   await working.put({ tiddler: { title: SHADOWED, text: "about to fall" } }, origin);
   await working.tombstone(SHADOWED, origin);
-  await working.put({ tiddler: { title: DRAFT, "draft.of": "seed/plain/7", "draft.title": "seed/plain/7", text: "drafting", [DRAFT_BASE_BAG]: WORKING, [DRAFT_BASE_HEADS]: "absent h0" } }, origin);
+  await working.put({ tiddler: { title: DRAFT, "draft.of": "seed/plain/7", "draft.title": "seed/plain/7", text: "drafting" } }, origin);
   await working.put({ tiddler: { title: MODULE, type: "application/javascript", "module-type": "library", text: "exports.seeded = 11;" } }, origin);
   await working.put({ tiddler: { title: STARTUP, tags: ["$:/tags/StartupAction"], text: `<$action-setfield $tiddler="${PROBE}" text="ran"/>` } }, origin);
   saved = { canon: automerge.save(canonHandle.doc()!), working: automerge.save(workingHandle.doc()!) };
@@ -134,9 +133,8 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     for (const title of seed.titles) expect(entryOf(zero.adaptor, title), title).toBeDefined();
     expect(entryOf(zero.adaptor, PLAIN[0]!), "the ledger filled").toMatchObject({ bag: CANON });
 
-    // The draft preloaded through the nalu form: the draft base stays on the store record.
+    // The draft preloaded through the nalu form: its fields stand as the record holds them.
     const wiki = zero.engine.$tw.wiki as unknown as WikiReader;
-    expect(wiki.getTiddler(DRAFT)?.fields[DRAFT_BASE_BAG]).toBeUndefined();
     expect((zero.engine.$tw.wiki as unknown as { bagOf(title: string): unknown }).bagOf(DRAFT)).toBe(WORKING);
 
     // (c) the module defined at boot and evaluates; the startup action ran at TW5's boot pass, once.

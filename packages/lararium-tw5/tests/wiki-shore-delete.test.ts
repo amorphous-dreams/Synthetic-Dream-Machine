@@ -48,7 +48,8 @@ describe.skipIf(wikiSkip)(`a delete${skipNote}`, () => {
         s.type(X, words);
       }
       await s.rest();
-      expect([road, s.says(X), s.kept(X), s.alerts()]).toEqual([road, words, [], []]);
+      // A copy written back over a page others share says that it covers it.
+      expect([road, s.says(X), s.kept(X), s.alerts().filter((alert) => !alert.startsWith("own-copy/"))]).toEqual([road, words, [], []]);
       expect((await s.composite.getLive(X))?.tiddler.text, `${road}: the store holds what the page shows`).toBe(words);
       await s.stop();
     }

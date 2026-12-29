@@ -16,9 +16,12 @@ import { webcrypto } from "node:crypto";
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "capability-probe");
 const src = (f) => readFileSync(join(DIR, f), "utf8");
 const turn = () => new Promise((res) => setImmediate(res));
-/** Host turns pass until the reading holds; a count, never a clock, bounds the harness itself. */
-async function until(pred, what, turns = 4000) {
-  for (let i = 0; i < turns; i++) { if (pred()) return; await turn(); }
+const EMPTY_WASM = new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]);
+/** One step of a wait: a trip through the helper threads that carry the probe's digests and compiles, so a loaded host slows the step and the work alike. */
+const step = async () => { await Promise.all([webcrypto.subtle.digest("SHA-256", EMPTY_WASM), WebAssembly.compile(EMPTY_WASM)]); await turn(); };
+/** Steps pass until the reading holds; a count of steps, never a clock, bounds the harness itself. */
+async function until(pred, what, steps = 4000) {
+  for (let i = 0; i < steps; i++) { if (pred()) return; await step(); }
   assert.fail(`never held: ${what}`);
 }
 

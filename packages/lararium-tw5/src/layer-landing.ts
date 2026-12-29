@@ -12,30 +12,13 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerMeta, LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { neverPersists, type WholeAct } from "./island-adaptor.js";
-import { COVERED_WORDS_ALERT_PREFIX } from "./record-port-projection.js";
+import { sayPages } from "./own-copy.js";
 import { wikiHandsLeave, wikiHasShore, wikiHoldsHand, wikiLandsWhole } from "./island-recipe.js";
 
 /** One change of one layer. `leaves` names every title that goes, `retracts` those among them that go to absent; the others raise a kāpae. */
 export interface LayerChange extends Omit<WholeAct, "puts" | "metas" | "retracts" | "own" | "beneath"> {
   readonly puts: readonly LarTiddlerRecord[];
   readonly retracts: readonly string[];
-}
-
-/** The alert's words. A page leaves the list once the copy above it goes, so the list always says what a copy covers now. */
-const COVERED = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]!match<layer>] +[limit[1]]" variable="any" emptyMessage="Every page that took new words here shows them.">` +
-  `New words landed in <$text text=<<layer>>/> under pages this wiki shows from a copy above. Each keeps showing the copy; delete the copy to see the new words.</$list>` +
-  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]!match<layer>] +[limit[12]]"><li><$link/></li></$list></ul></$let>`;
-
-/** Say on the alert rail which pages took new words under a copy above, one alert a layer. It rests in the wiki's temp layer, so an open page hears it too (`islandSays`). */
-async function sayCovered(tw5: object, composite: CompositeStore, bag: string, pages: readonly string[]): Promise<void> {
-  const temp = composite.layerIds.find((id) => id.endsWith("/temp"));
-  if (pages.length === 0 || temp === undefined) return;
-  const title = COVERED_WORDS_ALERT_PREFIX + bag, stood = (await composite.get(title))?.tiddler["list"];
-  const { utils } = (tw5 as { $tw: { utils: { parseStringArray(value: unknown): string[] | null; stringifyList(list: readonly string[]): string } } }).$tw;
-  const list = utils.stringifyList([...new Set([...pages, ...(utils.parseStringArray(stood ?? "") ?? [])])]);
-  await composite.put({ tiddler: { title, tags: "$:/tags/Alert", component: "lararium", "alert-kind": "covered-words", bag, list, text: COVERED } },
-    { kind: "lares-verb", requestId: `covered-words-${bag}` }, { bag: temp },
-  ).catch((error: unknown) => { console.warn(`[layer-landing] ${pages.length} page(s) of ${bag} took words under a copy above, and the alert did not stand: ${String(error)}`); });
 }
 
 /**
@@ -60,7 +43,7 @@ export async function landsInLayer(tw5: object, composite: CompositeStore, chang
     ...change, leaves, puts: shown.map((record) => fieldStringsOf(record.tiddler as Record<string, unknown>)), ...(metas.size > 0 ? { metas } : {}),
     ...(covered.size > 0 ? { beneath: { puts: change.puts.filter((record) => covered.has(titleOf(record))), leaves: change.leaves.filter((title) => covered.has(title)) } } : {}),
   });
-  await sayCovered(tw5, composite, change.bag, unseen);
+  await sayPages(tw5, composite, "covered-words", change.bag, unseen);
   return covered.size;
 }
 
