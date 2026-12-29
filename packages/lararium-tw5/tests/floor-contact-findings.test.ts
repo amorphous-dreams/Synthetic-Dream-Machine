@@ -8,14 +8,12 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { createHash } from "node:crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { floorBagOfTiddlers, floorReadFace } from "@lararium/mesh/floor-bag";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import type { LarTiddlerChange, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { readIslandSeed } from "../src/island-seed.js";
-import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
 const BOOT = { kind: "boot" } as never;
 

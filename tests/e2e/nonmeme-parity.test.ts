@@ -134,7 +134,7 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
     while (Date.now() < deadline) {
       const meta = existsSync(join(islandDir, "note.md.meta")) ? readFileSync(join(islandDir, "note.md.meta"), "utf8") : "";
       const photoMeta = existsSync(join(islandDir, "photo.png.meta")) ? readFileSync(join(islandDir, "photo.png.meta"), "utf8") : "";
-      if (meta && !meta.startsWith("type:") && photoMeta.includes("_is_skinny")) break;
+      if (meta && !meta.startsWith("type:") && photoMeta.includes("textCid")) break;
       await sleep(500);
     }
     await sleep(3_000);
@@ -206,7 +206,7 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
     const island = fieldsOf(readFileSync(join(islandDir, "photo.png.meta"), "utf8"));
     expect(island["title"]).toBe(PHOTO_URI);
     expect(island["type"]).toBe("image/png");
-    expect(island["_is_skinny"]).toBe("yes");
+    expect(island["_is_skinny"]).toBeUndefined();
     expect(island["textCid"], "the CID keys the base64 STRING, not the file — the law retired that").toBe(PNG_CID);
     expect(island["_integrity"]).toBe(PNG_NI);
     expect(island["size"]).toBe(String(PNG_BYTES.length));
@@ -218,11 +218,10 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
 
   /**
    * STOCK-SERVER PARITY FOR BINARIES (clause 6): the island's two files, laid under a stock
-   * `tiddlywiki --listen` with the plugin, load as a base64 TYPED tiddler — the `_is_skinny` /
-   * `textCid` / `_integrity` fields ride through INERT (a stock `_is_skinny` tiddler WITH text reads
-   * its text; only a bodyless one lazy-loads) — and `--savewikifolder` writes them back byte-identical.
+   * `tiddlywiki --listen` with the plugin, load as a base64 TYPED tiddler — the
+   * `textCid` / `_integrity` fields ride through INERT — and `--savewikifolder` writes them back byte-identical.
    */
-  test("★ the island's photo.png + .meta pass through a stock server and come back byte-identical; `_is_skinny` rides inert ★", async () => {
+  test("★ the island's photo.png + .meta pass through a stock server and come back byte-identical; the pointer fields ride inert ★", async () => {
     const forkRoot = mkdtempSync(join(stageDir(), "nonmeme-parity-stock-"));
     const wiki = layWikiFolder(forkRoot, {
       "filesystem-paths.tid": `title: $:/config/FileSystemPaths\n\n${LOCI_PATH_RULE}`,
@@ -239,10 +238,9 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
       expect(r.status).toBe(200);
       const t = JSON.parse(r.body) as Record<string, string> & { fields?: Record<string, string> };
       const fields = { ...t, ...(t.fields ?? {}) };
-      // the stock server read the bytes WHOLE as base64 text — `_is_skinny` did not make it lazy
-      expect(fields["text"], "a stock server with `_is_skinny` + text present dropped the text").toBe(PNG_BYTES.toString("base64"));
+      // the stock server read the bytes WHOLE as base64 text
+      expect(fields["text"], "a stock server dropped the text beside a pointer's fields").toBe(PNG_BYTES.toString("base64"));
       expect(fields["type"]).toBe("image/png");
-      expect(fields["_is_skinny"]).toBe("yes");
       expect(fields["textCid"]).toBe(PNG_CID);
       expect(fields["_integrity"]).toBe(PNG_NI);
     } finally {

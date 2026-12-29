@@ -101,7 +101,7 @@ export function ridesAsPointer(mediaType: string): boolean {
  *   - `textCid`        the CAS key the daemon `resolveByCid` reads (hex sha256).
  *   - `size`           the body's byte length (metadata; the body is elsewhere).
  *   - `type`           TW5's NATIVE content-type field (from the ext via `$tw.config.contentTypeInfo`)
- *                      — the handle self-describes its media dialect, so a rehydrated body renders
+ *                      — the handle self-describes its media dialect, so its body renders
  *                      native (no `_lar_type` shadow field; `type` IS the TW5 slot).
  *   - `_source_ext`    the on-disk extension, so the read path recovers the projection filename.
  */

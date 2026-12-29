@@ -165,7 +165,6 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     while (!p && Date.now() < deadline) { await new Promise((r) => setTimeout(r, 1000)); p = projectedPointer(A!.root); }
     if (p) {
       expect(p.fields["textCid"]).toBe(cid);
-      expect(p.fields["_is_skinny"]).toBeDefined();
       expect(p.fields["_integrity"]).toMatch(/^ni:\/\/\/sha-256;/);
       expect(p.fields["text"]).toBeUndefined();
     }
