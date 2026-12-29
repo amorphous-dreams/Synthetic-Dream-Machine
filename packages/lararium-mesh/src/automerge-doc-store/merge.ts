@@ -10,7 +10,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/automerge-doc-store-merge
  */
 
-import type { LarTiddlerRecord } from "../tiddler-store.js";
+import type { ForkPoint, LarTiddlerMeta, LarTiddlerRecord } from "../tiddler-store.js";
 import { plainValue, hasOwnEntry, isPrototypeKey, type StoredLarRecord } from "../stored-value.js";
 import { storedValue, typeThenText, writeField, PROTOTYPE_KEY_CODE } from "../stored-record.js";
 import { compareValue } from "../field-form.js";
@@ -40,8 +40,26 @@ function _contentValue(record: StoredLarRecord): unknown {
   return { tiddler, deleted: raw.meta?.deleted === true };
 }
 
-/** Whether `rec` moves nothing in `cur`: its fields and liveness compare equal. A merge keeps the meta a writer omits. */
+/** The fork point a record names; a page that drafts nothing names none, whatever its writer copied along. */
+export function forkNamed(record: LarTiddlerRecord): ForkPoint | undefined {
+  const of = record.tiddler["draft.of"];
+  return typeof of === "string" && of !== "" ? record.meta?.fork : undefined;
+}
+
+/** The meta a record rests with: its writer's own, without a fork point where it drafts nothing. */
+export function restingMeta(record: LarTiddlerRecord): LarTiddlerMeta {
+  if (record.meta?.fork === undefined || forkNamed(record) !== undefined) return record.meta ?? {};
+  const { fork: _fork, ...meta } = record.meta;
+  return meta;
+}
+
+/**
+ * Whether `rec` moves nothing in `cur`: its fields and liveness compare equal, and its fork point where it names one. A merge keeps the
+ * meta a writer omits.
+ */
 export function contentEquals(cur: StoredLarRecord, rec: LarTiddlerRecord): boolean {
+  const fork = forkNamed(rec), held = (cur as { meta?: { fork?: unknown } }).meta;
+  if (fork !== undefined && !(held && hasOwnEntry(held, "fork") && sameValue(undefined, held.fork, fork))) return false;
   return canonicalJson(_contentValue(cur)) === canonicalJson(_contentValue(rec));
 }
 
@@ -63,7 +81,7 @@ export function sameValue(name: string | undefined, stored: unknown, next: unkno
  * member, where the writer named a base (`based`), and assigns whole where it named none.
  */
 export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord, based: boolean, lowers = true): void {
-  const nextMeta = record.meta ?? {};
+  const nextMeta = restingMeta(record);
   // A `__proto__` KEY REFUSES BY NAME, before the merge touches the document: a parsed
   // record's own `__proto__` field or meta key would reach the change proxy, where automerge 3.5.0 throws a
   // bare RangeError (blind security read B2). KEEP: a live hostile form.
@@ -91,6 +109,8 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
     if (hasOwnEntry(m, key) && sameValue(undefined, m[key], value)) continue;
     m[key] = storedValue(value);
   }
+  // A page that drafts nothing keeps no fork point, so a draft whose own title became the page sheds it.
+  if (hasOwnEntry(m, "fork") && !record.tiddler["draft.of"]) delete m["fork"];
   // THE MARK BELONGS TO THE HAND THAT RAISES OR LOWERS IT, never to an edit. A raise writes `true`. A write that read the raised mark
   // (or read no page at all) lowers it by taking the key off; a write made before the mark rose leaves it standing, its words beneath.
   if (nextMeta.deleted === true) { if (m.deleted !== true) m.deleted = true; }

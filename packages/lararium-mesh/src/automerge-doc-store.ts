@@ -37,7 +37,7 @@ import { unseenDraftTitle, conflictWords, pageMeant, readParallelDrafts, readsPa
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainRecordOrNull, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
-import { contentEquals, mergeRecord, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
+import { contentEquals, mergeRecord, restingMeta, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { joinsOwed } from "./automerge-doc-store/made-apart.js";
 import { isContainer } from "./field-form.js";
@@ -106,6 +106,8 @@ function _markDeleted(tiddlers: Record<string, MutableLarTiddlerRecord>, title: 
   if (existing && !bare) {
     if (!existing.meta) existing.meta = {};
     existing.meta.deleted = true;
+    // A draft leaves with its fork point: the next draft under this title begins from its own page.
+    if (hasOwnEntry(existing.meta, "fork")) delete existing.meta["fork"];
   } else {
     tiddlers[title] = storedRecord({ tiddler: { title }, meta: { deleted: true } }) as unknown as MutableLarTiddlerRecord;
   }
@@ -667,7 +669,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
           const lowers = requestedBase === undefined || seen === undefined || _standing(current as LarDoc["tiddlers"] | undefined, title)?.meta?.deleted === true;
           if (lowers && record.meta?.deleted !== true) _lowerMarks(tiddlers, title);
           mergeRecord(existing, record, requestedBase !== undefined, lowers);
-        } else tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: record.meta } : {}) }) as unknown as MutableLarTiddlerRecord;
+        } else tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: restingMeta(record) } : {}) }) as unknown as MutableLarTiddlerRecord;
       }
       for (const title of movedTombstones) _markDeleted(tiddlers, title, bare);
       for (const title of movedRetracts) delete tiddlers[title];
