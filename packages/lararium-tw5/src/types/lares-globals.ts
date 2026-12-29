@@ -100,17 +100,16 @@ export interface LaresNaluAPI {
   call: LaresCall;
   /** The host's seat of the reactor registry the call dispatches through; absent, a call answers its bound plan. */
   callDoor: LaresCallDoor;
-  /** The host-door ask a mounted camera installs (tw5-projection) for the root-services startup. */
+  /** The host-door ask a page's host seats, for the root-services startup and `lar-navigate`. */
   serviceDoor: LaresServiceDoor;
 }
 
-/** The arguments a host door carries: primitives only, as `lar:service` reads them. */
+/** The arguments a host door carries: primitives only. */
 export type LaresServiceArgs = Readonly<Record<string, string | number | boolean>>;
 
 /**
  * `$tw.lares.serviceDoor` — the island's door to the surface's host services (dreamdom#/host-services).
- * `ask` posts one `lar:service` and calls `settle` once with `"ok"` or a named refusal: at once when the
- * surface's manifest lacks the kind, else when the surface's `lar:service-result` lands.
+ * `ask` calls `settle` once, with `"ok"` or a named refusal.
  */
 export interface LaresServiceDoor {
   ask(kind: string, args: LaresServiceArgs, settle: (status: string) => void): void;

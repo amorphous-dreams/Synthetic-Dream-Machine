@@ -1,25 +1,21 @@
 /**
- * confirm-road — TiddlyWiki asks its confirm questions through the wiki itself, and the shore and the
- * projection carry that road unchanged.
+ * confirm-road — TiddlyWiki asks its confirm questions through the wiki itself, and the shore
+ * carries that road unchanged.
  *
  * The engine parks a question as `$:/temp/confirm/<n>` (tag `$:/tags/Confirmation`), renders it from its
  * own root template as a modal dialog, and re-dispatches the asking message when a `tm-confirm` answers
- * "yes". These vectors stand the real engine over the shore rig (real stores, recorded store calls) and
- * over a mounted projection (the frames a page paints, the events a page returns), and read:
+ * "yes". These vectors stand the real engine over the shore rig (real stores, recorded store calls)
+ * and read:
  *
  *   - a question writes nothing but itself, and itself never reaches a store;
  *   - "yes" applies against the wiki as it then stands; "no" leaves every tiddler as it stood;
  *   - a subject that changed in content refuses on the alert rail, while a landing that brings the same
- *     words back still applies;
- *   - a projected frame carries the dialog and the `inert` marks, Escape crosses as a `lar:key` with its real
- *     key chord, and a render-id of an answered question answers `stale-target`.
+ *     words back still applies.
  */
-import { afterEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { clearCustodyQuestion, LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
 import { neverPersists } from "../src/island-adaptor.js";
-import { dispatchLarControlEvent } from "../src/tw5-projection.js";
-import { htmlOf, mountSurface, type Surface } from "./projection-surface.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import {
   afterDispatch, draftBag, draftTitleOf, ManualBoundary, peerWrite, remote, shoreRig, storeAbsent, storeText, tempBag,
@@ -407,78 +403,5 @@ describe.skipIf(wikiSkip)(`the confirm road over the shore${skipNote}`, () => {
     expect(r.wiki.getTiddler(out)?.fields["text"]).toBe("unasked");
     await turns(24);
     await r.stop();
-  });
-});
-
-const ROOT = "$:/temp/lararium/confirm-road-root";
-const SUBJECT = "Confirm Road Subject";
-
-function buttonRid(html: string, cls: string): string {
-  const tag = [...html.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]).find((t) => new RegExp(`class="[^"]*\\b${cls}\\b`).test(t));
-  if (!tag) throw new Error(`no projected button of class ${cls}`);
-  const rid = tag.match(/data-lar-rid="([^"]+)"/);
-  if (!rid) throw new Error(`the ${cls} button carries no render-id`);
-  return rid[1]!;
-}
-
-describe.skipIf(wikiSkip)(`the confirm road through a projected frame${skipNote}`, () => {
-  let s: Surface | undefined;
-  afterEach(() => { s?.stop(); s = undefined; });
-
-  test("the frame carries the wiki's own dialog and the inert marks; Escape crosses as a key; yes deletes; an answered button reads stale", async () => {
-    s = await mountSurface(`{{${ROOT}}}`, [
-      { title: SUBJECT, text: "body" },
-      { title: ROOT, type: "text/vnd.tiddlywiki", text: [
-        `<$navigator story="$:/StoryList" history="$:/HistoryList">`,
-        `<div class="page"><$button class="ask-delete" message="tm-delete-tiddler" param="${SUBJECT}">delete</$button></div>`,
-        `</$navigator>`,
-        `{{$:/core/ui/Confirmations}}`,
-      ].join("") },
-    ]);
-    const wiki = s.wiki as unknown as LooseTw["wiki"];
-    const html = (): string => htmlOf(s!.last());
-    const click = (renderId: string) => dispatchLarControlEvent(s!.event("", { kind: "lar:act", action: "lar:click", renderId }));
-    expect(s.frames.length).toBeGreaterThan(0);
-    // CONTROL: no question, no dialog, nothing inert.
-    expect(html()).not.toContain('aria-modal="true"');
-    expect(html()).not.toContain("inert");
-
-    expect(click(buttonRid(html(), "ask-delete"))).toMatchObject({ status: "applied" });
-    await s.flush();
-    const asked = html();
-    expect(asked).toContain('aria-modal="true"');
-    expect(asked).toContain('role="alertdialog"');
-    expect(asked).toMatch(/<div[^>]*class="page"[^>]*inert=""|<div[^>]*inert=""[^>]*class="page"/);
-    expect(asked).toContain(`Do you wish to delete the tiddler &quot;${SUBJECT}&quot;?`.replaceAll("&quot;", '"'));
-    expect(asked.indexOf("tc-confirm-decline"), "the declining button comes first in the frame").toBeLessThan(asked.indexOf("tc-confirm-accept"));
-    expect(wiki.getTiddler(SUBJECT), "the tiddler stands while the question waits").toBeDefined();
-
-    // Escape, as the page relays it from the focused declining button: it bubbles to the keyboard widget.
-    const declineRid = buttonRid(asked, "tc-confirm-decline");
-    const acceptRid = buttonRid(asked, "tc-confirm-accept");
-    expect(dispatchLarControlEvent(s.event("", {
-      kind: "lar:act", action: "lar:key", renderId: declineRid,
-      key: { key: "Escape", code: "Escape", keyCode: 27, repeat: false },
-      modifiers: { ctrl: false, meta: false, alt: false, shift: false },
-    }))).toMatchObject({ status: "applied" });
-    await s.flush();
-    expect(html()).not.toContain('aria-modal="true"');
-    expect(html()).not.toContain("inert");
-    expect(wiki.getTiddler(SUBJECT), "Escape declined").toBeDefined();
-    expect(wiki.getTiddlersWithTag(QUESTION_TAG)).toEqual([]);
-
-    // A late press of the answered question's button names a node no frame holds.
-    expect(click(acceptRid)).toMatchObject({ status: "stale-target" });
-    expect(wiki.getTiddler(SUBJECT)).toBeDefined();
-
-    click(buttonRid(html(), "ask-delete"));
-    await s.flush();
-    expect(html()).toContain('aria-modal="true"');
-    expect(buttonRid(html(), "tc-confirm-accept"), "a new question wears new render-ids").not.toBe(acceptRid);
-    expect(click(buttonRid(html(), "tc-confirm-accept"))).toMatchObject({ status: "applied" });
-    await s.flush();
-    expect(html()).not.toContain('aria-modal="true"');
-    expect(wiki.getTiddler(SUBJECT), "yes deleted").toBeUndefined();
-    expect(html()).not.toContain("inert");
   });
 });

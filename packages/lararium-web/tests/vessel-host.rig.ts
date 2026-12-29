@@ -52,7 +52,6 @@ export function fakeVessel(log: string[] = []) {
         trailKey: () => (face === null ? null : face === v["face"] ? "0123456789ab" : `trail of ${face}`),
         place: (surface: string, binding: string, msg: unknown) => v["ports"].place(surface, binding, msg, face), wake: (surface: string, binding: string) => v["ports"].wake(surface, binding, face),
         mirrorInputs: async (surface: string) => v["mirrorInputs"]?.(surface, face) ?? null, openWiki: async (slug: string) => v["openWiki"]?.(slug, face) ?? null, readAddress: (address: string) => v["readAddress"]?.(address, face),
-        sendControlEvent: (surface: string, ev: unknown) => v["sendControlEvent"]?.(surface, ev, face), resend: (surface: string) => v["resend"]?.(surface, face),
         activeSurface: () => v["activeSurface"]?.(face) ?? "daemon", setActiveSurface: (surface: string) => v["setActiveSurface"]?.(surface, face),
       };
     },

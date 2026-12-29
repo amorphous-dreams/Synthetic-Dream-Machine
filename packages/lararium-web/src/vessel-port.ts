@@ -2,11 +2,10 @@
  * vessel-port — the page's one road to the vessel worker (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-shape).
  *
  * The page builds the vessel worker and talks to it here alone: it hands the boot's public inputs over, feeds its life
- * signals and the person's events in, and takes phases, frames, port traffic, asks and public status readings back. The
+ * signals and the person's events in, and takes phases, port traffic, asks and public status readings back. The
  * messages read in `vessel-protocol.ts`. Nothing here holds a key, a store or a ceremony.
  */
-import type { AddressRead, BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife, ProjectionSurfaceFrame } from "@lararium/browser/page";
-import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
+import type { AddressRead, BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife } from "@lararium/browser/page";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import type { PortTransportDoors } from "./port-transport.js";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
@@ -53,11 +52,8 @@ export interface VesselPortHandlers {
   onPhase?(phase: string): void;
   /** The vessel's wait board as it stands: each wait a person may end with `vessel end <wait>` at the console door. */
   onWaits?(waits: readonly StandingWait[]): void;
-  onFrame?(frame: ProjectionSurfaceFrame): void;
   /** The person picked the daemon from the console's list: the page shows its pages, never the console's panes. */
   onHome?(): void;
-  onControlResult?(surface: string, result: LarMsg_ControlResult): void;
-  onControlPending?(surface: string, eventId: string): void;
   onPortMessage?(binding: string, islandKey: string, msg: unknown): void;
   onStatus?(status: VesselStatus): void;
   /** The vessel asks the person: the page opens the ceremony document, and the answer travels ceremony to vessel, never here. */
@@ -139,10 +135,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       case "ping": post({ t: "pong", n: msg.n }); return;
       case "phase": handlers.onPhase?.(msg.phase); return;
       case "waits": handlers.onWaits?.(msg.waits); return;
-      case "frame": handlers.onFrame?.(msg.frame); return;
       case "home": handlers.onHome?.(); return;
-      case "control-result": handlers.onControlResult?.(msg.surface, msg.result); return;
-      case "control-pending": handlers.onControlPending?.(msg.surface, msg.eventId); return;
       case "coherence": return;
       case "port-msg": handlers.onPortMessage?.(msg.binding, msg.islandKey, msg.msg); return;
       case "port:refused":
@@ -194,7 +187,6 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     ceremonyPort(askId: string, port: MessagePort): void { post({ t: "ceremony:port", askId, port }, [port]); },
     /** The page could not open the ceremony for this ask: the vessel's ask rejects with the name. */
     ceremonyRefused(askId: string, refusal: string): void { post({ t: "ceremony:refused", askId, refusal }); },
-    sendControlEvent(surface: string, ev: LarMsg_ControlEvent): void { post({ t: "control-event", surface, ev }); },
     reconnect(): void { post({ t: "relay-connect" }); },
     setActiveSurface(surface: string): void { post({ t: "set-surface", surface }); },
     /** The mirror's port road: a placement crosses at once, and a refusal returns as the binding's own message. */

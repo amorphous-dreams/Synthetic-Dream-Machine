@@ -83,7 +83,7 @@ beforeAll(async () => {
   // Each page keeps the kinds of word its vessel says to it; a heartbeat and the wait board speak to every tab.
   await context.addInitScript(() => {
     const at = window as unknown as Tw; at.heard = [];
-    const kinds = ["ended", "status", "frame", "home", "phase", "ask", "control-result", "port:refused", "port-msg"];
+    const kinds = ["ended", "status", "home", "phase", "ask", "port:refused", "port-msg"];
     for (const road of [MessagePort, Worker]) {
       const add = road.prototype.addEventListener;
       road.prototype.addEventListener = function (this: MessagePort & Worker, kind: string, hear: any, opts?: any) {

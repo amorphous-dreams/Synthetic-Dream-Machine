@@ -41,7 +41,6 @@ export { mountCamera } from "./tw5-camera.js";
 export { makeGlassPortAdaptor } from "./glass-port-adaptor.js";
 export { preloadsFromCasBlob } from "./cas-preloads.js";
 export { BLOB_PIN_MISMATCH, casBlobPreloads } from "./module-pins.js";
-export { mountProjection, dispatchLarControlEvent, resendLarCamera } from "./tw5-projection.js";
 export { browserWikiIslandOnBoot } from "./browser-island-boot.js";
 export {
   mountCoherenceProjection,
@@ -141,8 +140,6 @@ export {
 } from "./place-meme.js";
 export type { CarrierFile } from "./meme-write.js";
 
-export { tw5ElementToVdom, tw5ElementToHtml } from "./fake-dom.js";
-export type { VDomNode, TW5FakeElement, TW5FakeTextNode, TW5FakeNode } from "./fake-dom.js";
 
 export { TW5_VERSION, TW5_CORE_SCRIPT_FILENAME, TW5_CORE_DIR, TW5_CORE_SHA256 } from "./generated-tw5-version.js";
 

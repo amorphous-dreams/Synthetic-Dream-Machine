@@ -1,6 +1,6 @@
 /**
  * wiki-coherence-projection — the wiki-sensorium's consistency radius made a LIVE coherence
- * indicator. The SECOND projection-nalu over the same wiki island, twin of tw5-projection.
+ * indicator: the one projection-nalu a wiki island posts.
  *
  * The pattern integrity (projection-nalu):
  *   SOURCE (the wiki's own consistency read — the consistency keystone's {@link WikiStoreAdapter} over the live
@@ -11,10 +11,8 @@
  *     → SINK (a DOM coherence indicator — the ONLY platform shore; it lives in @lararium/browser,
  *             swapped per platform, `role = capability ≠ platform`).
  *
- * Where tw5-projection carries the RENDERED story river (HTML+CSS), this carries the sensorium's
- * SELF-READING: does the wiki COHERE (radius 0 → the li-planes glue) or FRACTURE (radius >0 → an
- * obstruction, localized to the offending tiddler(s) — the consistency keystone already names them). Same coalesce family,
- * same post→main-thread shape.
+ * It carries the sensorium's SELF-READING: does the wiki COHERE (radius 0 → the li-planes glue) or FRACTURE (radius >0 → an
+ * obstruction, localized to the offending tiddler(s) — the consistency keystone already names them). It posts to the vessel's thread.
  *
  * THE ORGAN STAYS PLATFORM-BLIND. {@link projectCoherenceIndicator} touches no DOM — it maps a
  * radius reading to an indicator frame. {@link wireCoherenceProjection} owns only the gate and two
@@ -173,8 +171,7 @@ export function wireCoherenceProjection(shores: CoherenceProjectionShores): Cohe
 }
 
 /**
- * Mount the coherence projection on a live wiki island (the browser twin runs alongside
- * `mountProjection`). Reads the island's OWN composite through {@link WikiStoreAdapter}, coalesces on
+ * Mount the coherence projection on a live wiki island. Reads the island's OWN composite through {@link WikiStoreAdapter}, coalesces on
  * the wikistore change beat, and posts each frame as a {@link COHERENCE_FRAME} event to the main
  * thread. `obstructing` serializes to JSON on the wire (the event payload admits only scalars); the
  * main side parses it back for the sink. Returns the `onBoot` teardown.
@@ -203,7 +200,7 @@ export function mountCoherenceProjection(ctx: IslandContext): () => void {
     },
   });
 
-  // Widen the booted $tw for the loose wiki surface (the same loose-access the cameras + tw5-projection
+  // Widen the booted $tw for the loose wiki surface (the same loose-access the cameras
   // take) — the change beat the projector coalesces on.
   const tw = ctx.tw5.$tw as unknown as Record<string, any>;
   const onChange = (): void => projector.mark();

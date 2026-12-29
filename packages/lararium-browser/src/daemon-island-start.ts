@@ -6,7 +6,7 @@ import { faceRealmsOfLabels, type FaceLabel } from "@lararium/mesh/face-label";
 import { readBrowserFaceLabels } from "./browser-face-labels.js";
 
 // The daemon island renders no page, as a pool wiki island renders none (`browserWikiIslandOnBoot`, @lararium/tw5): the page
-// boots its own engine over a real document and reads no `lar:frame`, and a worker's fake document carries no DOM for
+// boots its own engine over a real document, and a worker's fake document carries no DOM for
 // page-chrome widgets. The inherited render cap (hasProjection) stands inert with no onBoot.
 export function startIsland(scope?: BrowserIslandScope): void {
 const port = scope

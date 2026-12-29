@@ -103,9 +103,8 @@ export interface DaemonBehaviorOptions {
   onHooAnu?: (ctx: IslandContext) => void | Promise<void>;
   onHostMessage?: (msg: DaemonMsg_FaceLit | DaemonMsg_FaceDrop | DaemonMsg_FaceBags, ctx: IslandContext) => Promise<void>;
   /**
-   * Projection mount shore — the daemon INHERITS the wiki's render cap (hasProjection). When the worker
-   * entry supplies onBoot (mountProjection), the daemon becomes a surfaceable wiki like any other: the user
-   * pins it to render, the same path any wiki takes (it's the same TW5 VM under the hood). Absent → the cap
+   * Projection mount shore — the daemon INHERITS the wiki's render cap (hasProjection). The worker
+   * entry supplies onBoot, as any wiki's entry does. Absent → the cap
    * stays inert (the daemon runs headless, its historical resting state). role = capability ≠ platform.
    */
   onBoot?: (ctx: IslandContext) => (() => void) | undefined;
@@ -448,8 +447,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     // A person's hand in the daemon surface lands on the same boundary a pool wiki's does; claims nothing, stands first.
     hasHandBoundary(),
     dispatchCap,
-    // Inherit the wiki's render cap — inert until a worker entry wires onBoot (mountProjection), at which
-    // point the daemon surfaces like any pinned wiki (same VM, same path).
+    // Inherit the wiki's render cap — inert until a worker entry wires onBoot.
     hasProjection(opts.onBoot),
     hasEngineWatch(),
     // A page opens this wiki by its port, over the bags it may see alone. A vessel that names none opens no page here.

@@ -8,8 +8,6 @@
  *   · `islandOf(face, word)` names the island a page's word reaches, and null where none answers it. An island id never crosses
  *     from a page: a word spelling another face's island names nothing.
  *   · `wordOf(island)` names it back to the page, so no page reads a face's key.
- *   · `hearersOf(island)` names the faces whose sessions hear an island: a hat's island speaks to that hat alone, and a wiki
- *     every face shares speaks to the faces showing it.
  *
  * Every read asks the lit hats as it runs, so a face that closes answers nothing from then on, and a face that lights answers at once.
  *
@@ -35,7 +33,6 @@ export interface FaceIslands {
   shownBy(face: SessionFace): string;
   /** Show a word to one face; answers whether it moved. No other face's page turns. */
   show(face: SessionFace, word: string): boolean;
-  hearersOf(island: string): SessionFace[];
   /** Bind a port to the face whose page opens it, so its grant reads that face at every message. */
   bind(binding: string, face: SessionFace): void;
   unbind(binding: string): void;
@@ -69,8 +66,6 @@ export function faceIslands(o: { readonly hats: LitHats; readonly daemon: string
     hatOf: (face) => (face === null ? null : o.hats.of(face)),
     wordOf: (island) => (hatOfWikiId(island) === null ? island : o.daemon),
     show: (face, word) => { const moved = shownBy(face) !== word; shown.set(face, word); return moved; },
-    hearersOf: (island) => [...new Set<SessionFace>([wornGroup(), ...o.hats.all().map((hat) => hat.group)])]
-      .filter((face) => islandOf(face, shownBy(face)) === island),
     bind: (binding, face) => { bound.set(binding, face); },
     unbind: (binding) => { bound.delete(binding); },
     boundFace: (binding, island) => {

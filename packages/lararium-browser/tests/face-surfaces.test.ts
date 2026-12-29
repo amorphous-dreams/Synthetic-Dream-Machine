@@ -4,7 +4,7 @@
  *   FS1 the word `daemon` reaches the daemon island for the worn face and the hat's own island for a face lit beside it, and each
  *       island names itself `daemon` back. CONTROL: a shared wiki's word reads the same for every face.
  *   FS2 a page's word never names another face's island, and a face that stands dark reaches nothing, its shared wikis among them.
- *   FS3 one face's switch moves no other face's page, and an island speaks to the faces showing it alone.
+ *   FS3 one face's switch moves no other face's page alone.
  *   FS4 a port's grant reads the face whose page opened it: on another face's island it finds none.
  *   FS5 a vessel that wears no face serves its faceless session alone.
  */
@@ -42,14 +42,10 @@ describe("each lit face's page reaches its own island", () => {
     expect(islands.ownerOf(B_ISLAND), "an island outliving its face belongs to no session").toBe("");
   });
 
-  test("FS3 one face's switch moves no other's page, and an island speaks to the faces showing it", () => {
+  test("FS3 one face's switch moves no other's page", () => {
     const { islands } = two();
-    expect([islands.hearersOf(DAEMON), islands.hearersOf(B_ISLAND)]).toEqual([[A], [B]]);
     expect([islands.show(B, "herm"), islands.show(B, "herm")]).toEqual([true, false]);
     expect([islands.shownBy(A), islands.shownBy(B)]).toEqual([DAEMON, "herm"]);
-    expect([islands.hearersOf("herm"), islands.hearersOf(B_ISLAND)]).toEqual([[B], []]);
-    islands.show(A, "herm");
-    expect(islands.hearersOf("herm")).toEqual([A, B]);
   });
 
   test("FS4 a port's grant reads the face that opened it", () => {

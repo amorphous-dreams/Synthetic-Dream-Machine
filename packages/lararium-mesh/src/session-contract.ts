@@ -31,9 +31,6 @@
  * Canon: lar:///ha.ka.ba/lares/api/pono/session-contract
  */
 import { defaultCryptoProvider } from "./crypto.js";
-import type {
-  LAR_CONTROL_EVENT, LAR_CONTROL_RESULT, LAR_FRAME, LarMsg_ControlEvent, LarMsg_ControlResult, LarMsg_Frame,
-} from "./lar-camera.js";
 
 export type SessionState = "opening" | "live" | "switching" | "revoked" | "closing" | "closed";
 
@@ -203,11 +200,6 @@ export type SessionMessage =
   | (SessionRequestEnvelope & { readonly kind: "session:surface-open"; readonly surfaceKind: string; readonly ref: string })
   | (SessionRequestEnvelope & SessionSurfaceEnvelope & { readonly kind: "session:surface-ready"; readonly mountEpoch: number })
   | (SessionSurfaceEnvelope & { readonly kind: "session:surface-close" })
-  | (SessionSurfaceEnvelope & { readonly kind: typeof LAR_FRAME } & Pick<LarMsg_Frame, "cameraId" | "mountEpoch" | "keys" | "sensedRevision">)
-  // The control event rides WHOLE beside the envelope: its own `kind` names the crossing (act, sense, write,
-  // service answer), and the holder hands `event` to the contract's reader and to the island unchanged.
-  | (SessionSurfaceEnvelope & { readonly kind: typeof LAR_CONTROL_EVENT; readonly event: LarMsg_ControlEvent })
-  | (SessionSurfaceEnvelope & { readonly kind: typeof LAR_CONTROL_RESULT } & Omit<LarMsg_ControlResult, "type">)
   // The switch rides the bound envelope (`faceRef` names the face worn now) and names its target by `target`, a
   // hint the owner's door verifies afresh.
   | (SessionRequestEnvelope & { readonly kind: "session:switch"; readonly faceRef: string; readonly expectedGeneration: number; readonly target: string })

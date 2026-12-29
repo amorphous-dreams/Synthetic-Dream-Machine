@@ -11,17 +11,13 @@
  *   ───────────────────────────────── ─────────────────────────────────────────────
  *   onPhase                           vessel → page  `phase`
  *   the wait board                    vessel → page  `waits{waits}` (every wait a person may end, each time the standing moves)
- *   onFrame                           vessel → page  `frame`
  *   onHome                            vessel → page  `home`
- *   onControlResult                   vessel → page  `control-result`
- *   onControlPending                  vessel → page  `control-pending`
  *   onCoherence                       vessel → page  `coherence`
  *   onPortMessage                     vessel → page  `port-msg` (a placement the vessel refused: `port:refused`)
  *   askCustody / askWardRoute         vessel → page  `ask{askId, kind, act, words}` and `ask:settled{askId}`; page → vessel
  *                                     `ceremony:port{askId, port}` (one end of the ceremony's channel, transferred, never read)
  *                                     or `ceremony:refused{askId, refusal}`
  *   pageLife                          page → vessel  `page:life`
- *   sendControlEvent                  page → vessel  `control-event`
  *   setActiveSurface                  page → vessel  `set-surface`
  *   openWiki                          page → vessel  `open-wiki`, answered by `reply` (null, or why the wiki stays shut)
  *   readAddress                       page → vessel  `read:address`, answered by `reply` (the wiki and title it names, or why none answers)
@@ -54,13 +50,12 @@
  * brokered port (`ceremony-protocol.ts`) straight to this vessel worker; the page mints that port's channel and keeps neither end.
  */
 import type {
-  BootCustodyVerdict, BrowserConnectionSnapshot, CoherenceFrameWithRev, PageLife, ProjectionSurfaceFrame, WaitingFleetJoin,
+  BootCustodyVerdict, BrowserConnectionSnapshot, CoherenceFrameWithRev, PageLife, WaitingFleetJoin,
 } from "@lararium/browser/page";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import type { FloorAnchor } from "@lararium/mesh/hearth-floor-pins";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
-import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
 
 /** What the page hands the vessel worker to boot on: public inputs alone (URLs, the served seed, the arrival's carriage). */
 export interface VesselBoot {
@@ -154,7 +149,6 @@ export type PageToVessel =
   | { readonly t: "pong"; readonly n: number }
   | { readonly t: "ceremony:port"; readonly askId: string; readonly port: MessagePort }
   | { readonly t: "ceremony:refused"; readonly askId: string; readonly refusal: string }
-  | { readonly t: "control-event"; readonly surface: string; readonly ev: LarMsg_ControlEvent }
   | { readonly t: "relay-connect" }
   | { readonly t: "set-surface"; readonly surface: string }
   | { readonly t: "port:want"; readonly wantId: string; readonly tabSession: string }
@@ -197,11 +191,7 @@ export type VesselToPage =
   | { readonly t: "phase"; readonly phase: string }
   /** THE WAIT BOARD AS IT STANDS: each wait a person may end, as public words (never its end); empty once every wait settled. */
   | { readonly t: "waits"; readonly waits: readonly StandingWait[] }
-  | { readonly t: "frame"; readonly frame: ProjectionSurfaceFrame }
   | { readonly t: "home" }
-  | { readonly t: "control-result"; readonly surface: string; readonly result: LarMsg_ControlResult }
-  /** A resend that met its act still waiting at the vessel (`control-event-pending`): the act stands held, its result to come. */
-  | { readonly t: "control-pending"; readonly surface: string; readonly eventId: string }
   | { readonly t: "coherence"; readonly frame: CoherenceFrameWithRev }
   | { readonly t: "port-msg"; readonly binding: string; readonly islandKey: string; readonly msg: unknown }
   | { readonly t: "port:minted"; readonly wantId: string; readonly port?: MessagePort; readonly refused?: string }
@@ -240,7 +230,6 @@ export const VESSEL_PROTOCOL_TABLE = {
     "pong": { n: 1 },
     "ceremony:port": { askId: 1, port: 1 },
     "ceremony:refused": { askId: 1, refusal: 1 },
-    "control-event": { surface: 1, ev: 1 },
     "set-surface": { surface: 1 },
     "relay-connect": {},
     "port:want": { wantId: 1, tabSession: 1 },
@@ -272,10 +261,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "ping": { n: 1 },
     "phase": { phase: 1 },
     "waits": { waits: 1 },
-    "frame": { frame: 1 },
     "home": {},
-    "control-result": { surface: 1, result: 1 },
-    "control-pending": { surface: 1, eventId: 1 },
     "coherence": { frame: 1 },
     "port-msg": { binding: 1, islandKey: 1, msg: 1 },
     "port:minted": { wantId: 1, port: 0, refused: 0 },
