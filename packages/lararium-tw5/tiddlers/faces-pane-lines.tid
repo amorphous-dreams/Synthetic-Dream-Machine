@@ -27,6 +27,11 @@ type: text/vnd.tiddlywiki
 <$button class="tc-btn-invisible lar-face-press lar-face-switch" message="tm-lares-switch-face" param={{!!ordinal}} tooltip=`Switch this tab to face h$(ordinal)$. The page loads again and that face asks for its unlock.` aria-label=`Switch this tab to face h$(ordinal)$`>{{$:/lares/faces-pane/mark/switch}}</$button>
 <%endif%>
 </div>
+<$list filter="[[$:/temp/lares/faces/refused]get[ordinal]match<ordinal>]" variable="told">
+<%if [[$:/temp/lares/faces/refused]get[code]match[face-switch-needs-lone-tab]] %>
+<p class="lar-faces-note" role="alert" data-lar-refusal="face-switch-needs-lone-tab">Another tab of this browser stands open. Close the other tabs first, then switch.</p>
+<%endif%>
+</$list>
 </$let>
 </$let>
 \end

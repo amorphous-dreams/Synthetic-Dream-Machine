@@ -12,6 +12,10 @@
  * ordinal and carries no id. A session with nothing open to read hears no `lit`, and its siblings stand `unsaid`. A switch goes
  * back as `vessel choose h<N>`: the vessel tells this tab alone which face to wear, and the boot reloads under it.
  *
+ * A SWITCH REFUSED FOR ANOTHER OPEN TAB (`face-switch-needs-lone-tab`) rests as `$:/temp/lares/faces/refused` (`ordinal`,
+ * `code`), and the pane's lines draw their words for that code beside the face's arrow; the next press, and the tab's return,
+ * clear it.
+ *
  * A SIBLING'S PET NAME RESTS IN PAGE TEMP STATE ALONE (`$:/temp/`, which no record port carries): no sibling's name, and no
  * joining of faces, lands in a record that syncs or travels.
  *
@@ -23,6 +27,7 @@ import type { VesselBootEvent } from "./vessel-boot.js";
 
 export const FACES_PREFIX = "$:/temp/lares/faces/face/";
 export const FACES_READING = "$:/temp/lares/faces/reading";
+export const FACES_REFUSED = "$:/temp/lares/faces/refused";
 /** The reader's book, one tiddler a writer's key (`lar.who`). */
 const BOOK_PREFIX = "$:/lares/names/";
 
@@ -100,10 +105,17 @@ export function makeFacesReading(env: FacesReadingEnv) {
     /** The engine stands: write the tiddlers, and on every change from here on. */
     seat(tw: FacesEngine): void { engine = tw; write(); },
     read,
+    /** The person came back to this tab: a refusal's line leaves, and the list reads afresh. */
+    async returned(): Promise<void> { engine?.wiki.deleteTiddler(FACES_REFUSED); await read(); },
     /** Ask the vessel to move this tab to `h<ordinal>`; the face the tab wears, and one the answer never listed, ask nothing. */
     async choose(ordinal: number): Promise<void> {
       if (!verb || !held?.some((one) => one.h === ordinal && !one.mine)) return;
-      await verb(["vessel", "choose", `h${ordinal}`], env.readFace());
+      engine?.wiki.deleteTiddler(FACES_REFUSED);
+      try { await verb(["vessel", "choose", `h${ordinal}`], env.readFace()); } catch (error) {
+        const refusal = (error as { refusal?: unknown }).refusal;
+        if (refusal !== "face-switch-needs-lone-tab" || !engine) throw error;
+        engine.wiki.addTiddler(new engine.Tiddler({ title: FACES_REFUSED, ordinal: String(ordinal), code: refusal }));
+      }
     },
   };
 }

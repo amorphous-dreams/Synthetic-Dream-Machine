@@ -5,8 +5,8 @@
  *             worn face and to a sibling's tab alike, with no face id in the answer. An unlocked tab hears each face's pet name
  *             from this browser's own store.
  *   FR2 RED   a session that has not unlocked reads `h` and `mine` alone: no pet name, nothing the vessel holds open (console H5).
- *   FR3 RED   `vessel choose h<N>` answers the asking tab alone with `wearNext` for that face, dark ones too, and turns nothing
- *             else: the vessel composes no other light. CONTROL: an ordinal the index holds no face at refuses by name.
+ *   FR3 RED   `vessel choose h<N>` answers the asking tab with `wearNext` for that face, dark ones too, while another tab stands open:
+ *             that tab hears nothing and the vessel composes no other light. CONTROL: an ordinal that names no face refuses by name.
  *
  * The vessel the host lights stands in, as in vessel-host-faces.
  */
@@ -75,7 +75,7 @@ describe("the vessel answers the faces pane", () => {
     expect(await read(waiting)).toEqual({ faces: [{ h: 0, mine: false }, { h: 1, mine: false }, { h: 2, mine: true }] });
   });
 
-  test("FR3 RED vessel choose answers the asking tab alone with the face to wear, and turns nothing else", async () => {
+  test("FR3 RED vessel choose answers the asking tab alone with the face to wear, beside another open tab, and turns nothing else", async () => {
     const t = await standThree();
     const opened = () => t.log.filter((l) => l.startsWith("open")).length, before = opened();
     const chosen = await verb(t.b, "vessel", "choose", "h2");

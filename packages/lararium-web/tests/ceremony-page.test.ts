@@ -77,13 +77,25 @@ test("CP1 RED a first-load page's broker waits on the page's control, then stand
   expect(stood, "an active worker that has not claimed the page stands no broker yet").toBe("waiting");
   c.claim(sw);
   await new Promise((r) => setTimeout(r, 10));
-  expect(stood, "the claim stands the broker as the page's controller").toEqual({ worker: sw });
+  expect(stood, "the claim stands the broker as the page's controller").toMatchObject({ worker: sw });
 });
 
 test("CONTROL a page already controlled stands its broker at once", async () => {
   const sw = worker("broker");
   const c = containerOf(sw, sw);
-  await expect(standCeremonyBroker({ isSecureContext: true, container: c.container as never })).resolves.toEqual({ worker: sw });
+  await expect(standCeremonyBroker({ isSecureContext: true, container: c.container as never })).resolves.toMatchObject({ worker: sw });
+});
+
+test("CP1c RED a newer broker takes the page over: the page speaks to it, never to the one it loaded with, and each change tells", async () => {
+  const old = worker("old"), next = worker("next"), c = containerOf(old, old);
+  const broker = await standCeremonyBroker({ isSecureContext: true, container: c.container as never }) as Extract<CeremonyBroker, { worker: unknown }>;
+  let told = 0;
+  broker.renewed(() => { told++; });
+  expect(broker.worker).toBe(old);
+  c.claim(next);
+  expect([broker.worker, told]).toEqual([next, 1]);
+  c.container.controller = null;
+  expect(broker.worker, "CONTROL: a page between two controllers keeps the last").toBe(next);
 });
 
 test("CP1b RED a page whose registration stands active and controls it not (revived after a reset, so no activation claims) asks the worker to claim, and stands", async () => {
@@ -98,7 +110,7 @@ test("CP1b RED a page whose registration stands active and controls it not (revi
     standCeremonyBroker({ isSecureContext: true, container: c.container as never }),
     new Promise<string>((r) => setTimeout(() => r("still waiting"), 500)),   // instrument bound: the red reads a stand that never comes
   ]);
-  expect(stood, "the page stands on the worker it asked to claim").toEqual({ worker: sw });
+  expect(stood, "the page stands on the worker it asked to claim").toMatchObject({ worker: sw });
   expect(heard).toEqual([{ t: "broker:claim" }]);
   // CONTROL: a registration still installing (no active worker yet) hears no word; its own activation claims (CP1's wait).
   const installing = containerOf(null as unknown as ServiceWorker, null);
@@ -108,7 +120,7 @@ test("CP1b RED a page whose registration stands active and controls it not (revi
   expect(later).toBe("waiting");
   installing.claim(sw);
   await new Promise((r) => setTimeout(r, 10));
-  expect(later).toEqual({ worker: sw });
+  expect(later).toMatchObject({ worker: sw });
 });
 
 /** A page as the vessel's boot leaves it: the status line inside the vessel panel, mid-boot. */
@@ -119,7 +131,7 @@ function bootPage(): { doc: Document; status: HTMLElement } {
 }
 const KINDS = ["unlock", "bind-first", "clear", "ward", "card"] as const;
 const askOf = (kind: PageAsk["kind"], n = 1): PageAsk => ({ askId: `00000000-0000-4000-8000-00000000000${n}`, kind, act: "boot", words: "" });
-const standing = (): Promise<CeremonyBroker> => Promise.resolve({ worker: worker("broker") });
+const standing = (): Promise<CeremonyBroker> => Promise.resolve({ worker: worker("broker"), renewed() {} });
 const doors = (broker: Promise<CeremonyBroker>, refused: string[] = []) => ({ broker, port: () => {}, refused: (r: string) => { refused.push(r); }, open: () => {} });
 
 test("CP2 RED each ask kind names itself on its button, and no two kinds share a label", async () => {
