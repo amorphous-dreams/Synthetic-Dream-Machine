@@ -4,6 +4,8 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { LARARIUM_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { handedSlugOf } from "@lararium/mesh/handed-wiki";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
+import { REALM_BAG_DOMAIN } from "@lararium/mesh/domains";
+import { realmDocPointer, realmDocUrl, realmStandingDocUrl, realmStandingPointer } from "@lararium/mesh/realm-bag";
 import { type DocHandle, type Repo } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerChange, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -117,6 +119,22 @@ describe("recipe-watch", () => {
     const note = await h.composite.get("lib-note");
     expect(note?.tiddler["text"]).toBe("from lib");
     expect(h.ctx.handles.get(LIB_BAG)).toBeDefined();
+    stop?.();
+  });
+
+  test("a bag nobody here registered mounts from the realm that shares it, once the realm names it; one's own entry of that word wins", async () => {
+    const BOOK = "lar:///ha.ka.ba/bags/ford", REALM = "nexus-ford", bothNamed = "automerge:own-ford";
+    const h = harness({ stack: [WIKI_BAG, BOOK] }), book = fakeHandle("automerge:ford-1", { salt: rec("salt", { text: "two sacks" }) });
+    h.registerDoc("automerge:ford-1", book); h.registerDoc(bothNamed, fakeHandle(bothNamed, { salt: rec("salt", { text: "my own salt" }) }));
+    const stop = await startRecipeWatch(h.ctx);
+    expect(h.composite.hasBag(BOOK)).toBe(false);
+    const pointer = realmDocPointer(REALM), standing = realmStandingPointer(REALM);
+    h.catalog.set(pointer, rec(pointer, { text: realmDocUrl(REALM) }));
+    h.catalog.set(standing, rec(standing, { text: JSON.stringify([{ kind: REALM_BAG_DOMAIN, realmId: REALM, bagUri: BOOK, docUrl: "automerge:ford-1", keptBy: ["aa".repeat(32)], readTier: "contract", signatures: [] }]) }));
+    expect(realmStandingDocUrl(h.catalog.handle.doc(), BOOK), "CONTROL: the realm's standing reads").toBe("automerge:ford-1");
+    await vi.waitFor(async () => expect((await h.composite.get("salt"))?.tiddler["text"]).toBe("two sacks"));
+    h.catalog.set(BOOK, rec(BOOK, { text: bothNamed }));
+    await vi.waitFor(async () => expect((await h.composite.get("salt"))?.tiddler["text"]).toBe("my own salt"));
     stop?.();
   });
 
