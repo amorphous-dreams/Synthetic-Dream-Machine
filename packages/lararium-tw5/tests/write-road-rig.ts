@@ -82,7 +82,7 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
     const say = (type: string, param: string): void => { navigator.dispatchEvent({ type, param, tiddlerTitle: param }); };
     const stamp = () => ({ modified: `202612240000${String(++clock).padStart(5, "0")}`, modifier: more.person ?? id });
     const self = {
-      id, wiki, Tiddler, adaptor, road, writes, stamp, opens: () => count.opens, posts: () => count.posts,
+      id, wiki, Tiddler, document: engine.$tw.fakeDocument as any, adaptor, road, writes, stamp, opens: () => count.opens, posts: () => count.posts,
       post: (msg: any) => { if (road.lose) return; if (road.holdsPosts) waiting.push(msg); else listener(msg); },
       hear: () => { road.holdsPosts = false; for (const msg of waiting.splice(0)) listener(msg); },
       /** Another vessel stands under the page, and the road serves again. */

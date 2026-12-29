@@ -30,8 +30,9 @@ const COVERED = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar
 
 /** The words over a person's own copies. The list drops a page once its copy leaves, and the alert leaves with the last one (`stillSays`). */
 const OWN_COPY = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
-  `You see your own copy of these pages. Everybody else still sees the shared one, and you miss what they change there. Delete your copy to see the shared page again.</$list>` +
-  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/></li></$list></ul></$let>`;
+  `You see your own copy of these pages. Everybody else still sees the shared one, and you miss what they change there. Let your copy go to see the shared page again.</$list>` +
+  `<ul><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[12]]"><li><$link/> <$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [[Your copy leaves, with what you wrote in it, and the shared page shows: ]addsuffix<currentTiddler>] }}}><$action-deletetiddler $tiddler=<<currentTiddler>>/></$action-confirm>Use the shared page</$button></li></$list></ul>` +
+  `<$let copies={{{ [list[!!list]] :filter[lar.bag[]match<layer>] +[count[]] }}}><$list filter="[<copies>compare:number:gt[1]]" variable="any"><$button class="tc-btn-invisible tc-tiddlylink"><$action-confirm $message={{{ [<copies>addsuffix[ copies of yours leave, with what you wrote in them, and the shared pages show.]] }}}><$action-deletetiddler $filter="[list[!!list]] :filter[lar.bag[]match<layer>]"/></$action-confirm>Use the shared page for all <$text text=<<copies>>/></$button></$list></$let></$let>`;
 
 /** The words over pages a person deleted or renamed and may not take from the others. Hiding raises a mark in the person's own layer, so a page leaves the list as it leaves their view. */
 const STILL_STANDS = `<$let layer={{!!bag}}><$list filter="[list[!!list]] :filter[lar.bag[]match<layer>] +[limit[1]]" variable="any">` +
