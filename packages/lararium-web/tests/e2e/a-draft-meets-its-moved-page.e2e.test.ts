@@ -163,6 +163,14 @@ step("b: a draft hears another tab change another line, takes it, and saves both
   await waitText(two, "Stew", "one\nTWO mine\nthree\nFOUR theirs");
   await show(one, "Stew");
   await shot(one, "b4-both-hands-saved");
+  // Tab one loads anew: both hands' words stand in what the vessel holds, and no draft of the page waits.
+  await one.reload();
+  await stood(one);
+  await waitText(one, "Stew", "one\nTWO mine\nthree\nFOUR theirs");
+  assert.equal(await one.evaluate(() => (window as unknown as Tw).$tw.wiki.findDraft("Stew") ?? null), null, "the saved draft left");
+  await show(one, "Stew");
+  await frameOf(one, "Stew").locator(".tc-tiddler-body", { hasText: "FOUR theirs" }).waitFor({ state: "visible", timeout: WAIT });
+  await shot(one, "b5-after-a-reload");
 });
 
 step("c: both change one line, accept keeps the draft's line, a kept copy waits, and Edit opens the person's own draft", async () => {
@@ -190,6 +198,26 @@ step("c: both change one line, accept keeps the draft's line, a kept copy waits,
   assert.ok(copies[0]!.startsWith(`Draft of 'Broth' by ${me} #`), "the kept copy's title names whoever accepted");
   assert.equal(await edit(one, "Broth"), draft, "Edit opens the person's own draft");
   await shot(one, "c3-edit-opens-mine");
+  // The kept copy reads as itself: in words on the frame's glyph, in the drafts line, and in the sidebar's Drafts tab, apart from the draft.
+  const second = notice(one, draft).locator(".lar-draft-second");
+  said.push(`[one] walk: the kept copy's glyph draws ${JSON.stringify(await second.innerText())} and says ${JSON.stringify(await second.getAttribute("title"))}`);
+  assert.equal(await second.getAttribute("title"), "the other words wait in a kept copy");
+  const line = one.locator(".tc-drafts-list .lar-draft-line", { hasText: "kept copy of Broth" });
+  await line.waitFor({ state: "visible", timeout: WAIT });
+  assert.match(await line.innerText(), /⋔\s*kept copy of Broth/);
+  assert.equal((await one.locator(".lar-hud-glyph .lar-hud-count").first().innerText()).trim(), "1", "the corner counts the draft alone");
+  await one.locator(".tc-sidebar-lists button", { hasText: /^More$/ }).first().click({ timeout: WAIT });
+  await one.locator(".tc-sidebar-lists button", { hasText: /^Drafts$/ }).first().click({ timeout: WAIT });
+  const tab = one.locator(".tc-sidebar-lists .tc-menu-list-item", { hasText: "kept copy of Broth" });
+  await tab.waitFor({ state: "visible", timeout: WAIT });
+  assert.match(await tab.innerText(), /⋔\s*kept copy of Broth/);
+  await shot(one, "c4-the-kept-copy-in-the-lists");
+  await one.locator(".lar-hud-glyph").first().click({ timeout: WAIT });
+  await one.evaluate(() => { const { $tw } = window as unknown as Tw; $tw.wiki.addTiddler(new $tw.Tiddler({ title: "$:/temp/lares/aperture/hud", text: "arc" })); });
+  const drafts = one.locator(".lar-hud-drafts");
+  await drafts.waitFor({ state: "visible", timeout: WAIT });
+  assert.match((await drafts.innerText()).replace(/\s+/g, " "), /draft of Broth.*⋔ ?kept copy of Broth/);
+  await shot(one, "c5-the-panel-lists-the-copy-beneath");
 });
 
 step("d: a draft with no known beginning shows the quiet line and saves ungated", async () => {
