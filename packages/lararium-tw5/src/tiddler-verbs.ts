@@ -3837,8 +3837,9 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, restsF
     const unheld = named === "reveal" ? read.acts.find((entry) => entry.act === "retract" && (entry.holds?.length ?? 0) === 0) : undefined;
     if (unheld) return refused("reveal-top-unwritable", `no mounted layer holds a record of "${unheld.title}", so a reveal has nothing to retract; \`mode: "kapae"\` removes it. Nothing moved.`);
     // AN UNREAD LAYER BENEATH HOLDS UP NO PLAIN DELETE (recipe-layer-model#/the-delete): my copy leaves, a copy down there would show once
-    // somebody reads that layer, as any copy beneath does, and the answer says so ahead of it.
-    const unread = named === null && shows === null && read.acts.some((entry) => entry.act === "retract" && opts.composite.unknownBeneath?.(entry.bag ?? anchor.bag) === true);
+    // somebody reads that layer, as any copy beneath does, and the answer says so ahead of it, over a page that shows from lower still too.
+    const unknown = (under: string): boolean => opts.composite.unknownBeneath?.(under) === true;
+    const unread = named === null && (shows === null || !unknown(shows)) && read.acts.some((entry) => entry.act === "retract" && unknown(entry.bag ?? anchor.bag));
     // A DELETE LANDS AT THE HEADS IT READ: heads this wiki's layer holds name the version the shore removes the record from.
     const base = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
     const givenHeads = base !== null ? headsOfBase(base) : null;

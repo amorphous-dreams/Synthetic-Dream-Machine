@@ -64,12 +64,13 @@ import { toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { WAVE } from "./kilo.js";
 import { isFarPage } from "./beside-scope.js";
 import { clashDraftTitle, conflictWords, draftsOffLive, handAt, pageMeant, unseenDraftTitle, untouchedRescue } from "@lararium/mesh/parallel-drafts";
 import { componentsBeneath, fragmentMarkOf, isFragmentTitle, partOwnerOf, type FamilyFields, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, pageDrafted, routeBag, type RouteVerdict } from "./bag-cascade.js";
-import { coversShared, holdsOwnCopies, sayPages, stillSays } from "./own-copy.js";
+import { coversShared, holdsOwnCopies, sayPages, trueLines } from "./own-copy.js";
 import { pointerOrWords } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
@@ -1628,7 +1629,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   /** Say on the alert rail that the person's own copy of `title` covers the shared page. */
   private async _sayOwnCopy(title: string, bag: string): Promise<void> {
     const layers = this.store as CompositeStore;
-    if (typeof layers.resolveAll !== "function" || typeof layers.layerIndexOf !== "function") return;
+    if (typeof layers.storeForBag !== "function") return;
     try { if (!(await coversShared(layers, title, bag))) return; }
     catch (error) { console.warn(`[island-adaptor] whether the copy of "${title}" covers a shared page stays unread: ${String(error)}`); return; }
     const waits = this.ownCopies.get(bag);
@@ -1638,19 +1639,23 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     this.saying = this.saying.then(() => { this.ownCopies.delete(bag); return sayPages(this.tw5, layers, "own-copy", bag, [...pages]); });
   }
 
-  /** AN ALERT OVER COPIES LEAVES WITH THE LAST PAGE IT SPEAKS OF. A page it lists moved, so the line asks the layers, in the one queue that names pages. */
+  /** Pages some alert names that moved since the alerts last heard, by alert. */
+  private readonly movedCopies = new Map<string, Set<string>>();
+
+  /** AN ALERT OVER COPIES LETS A PAGE GO ONCE IT SPEAKS OF IT NO MORE, and leaves with the last one. A run of moves asks the layers once. */
   private _trueCopies(moved: readonly string[]): void {
     const wiki = this.tw5.$tw.wiki, layers = this.store as CompositeStore;
     if (typeof layers.removeInBag !== "function") return;
     for (const line of wiki.getTiddlersWithTag(TW5_ALERT_TAG)) {
       if (![OWN_COPY_ALERT_PREFIX, COVERED_WORDS_ALERT_PREFIX, STILL_STANDS_ALERT_PREFIX].some((kind) => line.startsWith(kind))) continue;
-      const listed = () => { const list = wiki.getTiddler(line)?.fields["list"]; return Array.isArray(list) ? list as string[] : []; };
-      if (!listed().some((page) => moved.includes(page))) continue;
-      this.saying = this.saying.then(async () => {
-        const fields = wiki.getTiddler(line)?.fields, temp = layers.layerIds.find((id) => id.endsWith("/temp"));
-        if (!fields || !temp || await stillSays(layers, String(fields["alert-kind"]), String(fields["bag"]), listed())) return;
-        await naluOut(this.store, { bag: temp, retracts: [line], origin: { kind: "lares-verb", requestId: `leaves-${line}` } });
-      }).catch((error: unknown) => { console.warn(`[island-adaptor] an alert that names no page stays: ${String(error)}`); });
+      const list = wiki.getTiddler(line)?.fields["list"], pages = Array.isArray(list) ? moved.filter((page) => (list as string[]).includes(page)) : [];
+      if (pages.length === 0) continue;
+      const waits = this.movedCopies.get(line);
+      if (waits) { for (const page of pages) waits.add(page); continue; }
+      const asked = new Set(pages);
+      this.movedCopies.set(line, asked);
+      this.saying = this.saying.then(() => { this.movedCopies.delete(line); return trueLines(this.tw5, layers, [line], asked, (gone, temp) =>
+        naluOut(this.store, { bag: temp, retracts: [gone], origin: { kind: "lares-verb", requestId: `leaves-${gone}` } })); });
     }
   }
 
@@ -1813,6 +1818,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   async landWhole(act: WholeAct): Promise<void> {
     const wiki = this.tw5.$tw.wiki;
     const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves], aside = new Set<string>();
+    // ANOTHER WIKI'S PAGE NEVER RESTS HERE, so an act that names one hears so by name, before anything moves.
+    const far = titles.find(isFarPage);
+    if (far !== undefined) throw new VerbRefusal("page-of-another-wiki", `page-of-another-wiki: "${far}" names a page of another wiki, and this one keeps none of its pages. Save it in that wiki.`);
     // WORDS THAT WAIT GO FIRST, as they do ahead of a wave: saved where the store takes them, kept as a draft where it refuses.
     for (const title of act.own ? [] : titles.filter((title) => this.unsentHand(title))) {
       await this.awaitWikiDispatch();
