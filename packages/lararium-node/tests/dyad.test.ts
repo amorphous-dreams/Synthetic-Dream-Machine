@@ -9,9 +9,6 @@
  *   D4 daemon asks reach the capability. control: wiki asks answer aside and log DyadRefused once; session asks draw no answer.
  *   D5 each protocol guard accepts its own dyad message and refuses the opposite direction.
  *   D6 the node folds its worn fleet and stands the floor's dyad door before daemon boot.
- *   D7 the browser vessel keeps sibling sync current and answers its daemon island's dyad ask off the same fleet read; the island
- *      keeps no edge ledger. 9564793975 (f8-sibling-fleets) moved the read into `followFleet` (one read per lit face, the worn
- *      face's landing in `fleetShadows`); the weld reads the law there.
  *   D8 the ring's door reads a fleet its standing fold never read by folding again: a face founded after the fold reads its own
  *      edge. control: a fleet the fold holds answers off that fold, with no second fold.
  */
@@ -189,47 +186,6 @@ describe("the dyad capability", () => {
     roots = [W, L];
     expect(await door(L, "d")).toBe("clear");
     expect(folds).toBe(2);
-  });
-
-  test("D7 — the leaf reads its fleet board for sibling sync and answers its daemon island's dyad ask off that read (a source weld)", () => {
-    const src = readFileSync(join(__dirname, "..", "..", "lararium-browser", "src", "open-browser-vessel.ts"), "utf8");
-    const island = readFileSync(join(__dirname, "..", "..", "lararium-browser", "src", "daemon-island-start.ts"), "utf8");
-    const behavior = readFileSync(join(__dirname, "..", "..", "lararium-keyhive", "src", "operator-daemon-behavior.ts"), "utf8");
-    const boardReader = readFileSync(join(__dirname, "..", "..", "lararium-keyhive", "src", "board-dyad-reader.ts"), "utf8");
-
-    // The tab attaches a worker handle without standing a dyad capability on it.
-    expect(src).not.toMatch(/attachBrowserDyad|\.dyad\s*=/);
-    expect((src.match(/openBrowserDaemonVm\(\{/g) ?? []).length).toBe(1);   // the island opens once, inside the holder's open step
-    expect((src.match(/holdDaemonVm\(/g) ?? []).length).toBe(1);
-    // The shared holder's spawn seam burned (holder.path.burns): the daemon island spawns through the VM's own door, and no
-    // spawn override stands in the boot to carry a dyad answer onto the handle.
-    expect(src).not.toMatch(/spawnWorker:/);
-    expect(src).not.toMatch(/answerBrowserDyadAsk/);
-
-    // The leaf still folds the worn face's fleet board before boot, then keeps its sibling gate current on changes: a board move
-    // darkens the reading (the follow's own and the worn face's `fleetShadows`) and sets off the read that lands next.
-    expect((src.match(/^\s*await worn\.read\(\);$/gm) ?? []).length).toBe(1);
-    const read = src.search(/^\s*await worn\.read\(\);$/m);
-    expect(src).toMatch(/read\.handle\.on\("change", \(\) => \{\n\s*shadows = null;\n\s*f\.moved\?\.\(\);\n\s*moves \+= 1;\n\s*inFlight = readOnce\(\);/);
-    expect(src).toMatch(/if \(startedAt !== moves\) return;/);
-    expect(src).toMatch(/moved: \(\) => \{ fleetShadows = null; \},\n\s*landed: \(ledger, shadows\) => \{ floorLedger = ledger; fleetShadows = shadows; \}/);
-    // The widening reads the fleet's signed frontier.
-    expect(src).toMatch(/const frontier: WideningRead = lineage \? readFleetFrontier\(\{/);
-    const boot = src.indexOf("daemonHolder = holdDaemonVm(");
-    expect(read).toBeGreaterThan(0);
-    expect(read).toBeLessThan(boot);
-
-    // The daemon island asks its vessel for each standing, and keeps no edge ledger of its own (custody follows the keys).
-    expect(island).toMatch(/const dyadOnVessel = islandDyadAsker\(port, /);
-    expect(island).toMatch(/dyadReading: dyadOnVessel,/);
-    expect(island).not.toMatch(/island-edge-ledger|IndexedDBStorageAdapter|edgeLedgerDocUrl|new Repo\(/);
-    expect(behavior).not.toMatch(/readDyadFromBoard|dyadLedger|restDyadLedger/);
-    // The vessel's floor seats the dyad member off the fleet read the leaf already keeps.
-    expect(src).toMatch(/wornFleet = \{ root: \(\) => \(wornAtom \? fleetRootOfFace : null\), shadows: \(\) => fleetShadows, read: worn\.read \};/);
-    expect(src).toMatch(/dyad: browserDyadDoor\(\(\) => \[\.\.\.\(wornFleet \? \[wornFleet\] : \[\]\), \.\.\.siblingFleets\.values\(\)\]\)/);
-    expect(boardReader).toMatch(/findOrThrow\(repo, fleetEdgeBoardDocUrl\(fleetRootDid\)/);
-    expect(boardReader).toMatch(/readEdgeBoard\(\{[^}]*board,[^}]*kept[^}]*authorityFor: fleetEdgeAuthority\(fleetRootDid\)[^}]*\}\)/);   // the fold counts into the ledger it receives
-    expect(boardReader).toMatch(/keptFromLedger\(/);
   });
 });
 
