@@ -10,7 +10,7 @@ import { addressIn, isFarPage, namesPlace, WIKIS_OPEN_TITLE } from "../src/besid
 import { viewWiki } from "../src/wiki-view.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
-type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string };
+type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string; renamedTo?: string };
 const turn = async (): Promise<void> => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
 
 /** A road that records what a port sends and answers every write as applied, as an island that takes the words whole. */
@@ -48,6 +48,10 @@ const CAMP = [
 /** The house's door over the recorded roads: each call rests on the road of the wiki its address names, and lands. */
 const doorOver = (roads: Map<string, Road>) => async (word: string, params: Readonly<Record<string, string>>) => {
   const place = placeOfAddress(params["title"]!)!;
+  if (word === "rename") {
+    roads.get(place.word)!.calls.push({ title: place.title, fields: {}, renamedTo: placeOfAddress(params["to"]!)!.title });
+    return { status: "answered" as const, answer: { decision: "renamed" } };
+  }
   roads.get(place.word)!.calls.push(word === "delete" ? { title: place.title, fields: {}, tombstone: true }
     : { title: place.title, fields: { ...JSON.parse(params["fields"]!), ...(params["text"] === undefined ? {} : { text: params["text"] }) } });
   return { status: "answered" as const, answer: { decision: word === "delete" ? "removed" : "put" } };
@@ -316,7 +320,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(camp.wiki.getTiddler(draft)!.fields["draft.of"]).toBe("Room 5");
     expect(story(camp.wiki)).toEqual(["Room 4", draft]);
     expect(shown.html()).toContain("tc-tiddler-edit-frame");
-    // Save with new words, a tag and a new title: the page lands whole under the new title and the old one leaves.
+    // Save with new words, a tag and a new title: the words cross under the first name, then the wiki renames its own page.
     camp.wiki.addTiddler(new tw.Tiddler(camp.wiki.getTiddler(draft), { text: "the fifth room, rewritten", tags: ["npc", "two words"], "draft.title": "Room Five" }));
     await turn();
     link.dispatchEvent({ type: "tm-save-tiddler", param: draft, tiddlerTitle: draft });
@@ -326,9 +330,10 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(camp.wiki.tiddlerExists(draft)).toBe(false);
     expect(story(camp.wiki)).toEqual(["Room 4", "Room Five"]);
     const wire = roads.get("camp")!.writes();
-    const saved = wire.find((record) => record.title === "Room Five" && !record.tombstone)!;
+    const saved = wire.find((record) => record.title === "Room 5" && record.fields["text"] !== undefined)!;
     expect(saved.fields).toMatchObject({ text: "the fifth room, rewritten", tags: "npc [[two words]]" });
-    expect(wire.filter((record) => record.tombstone).map((record) => `${record.title}:${record.mode}`).sort()).toEqual([`${draft}:undefined`, "Room 5:undefined"]);
+    expect(wire.filter((record) => record.renamedTo !== undefined).map((record) => [record.title, record.renamedTo])).toEqual([["Room 5", "Room Five"]]);
+    expect(wire.filter((record) => record.tombstone).map((record) => `${record.title}:${record.mode}`)).toEqual([`${draft}:undefined`]);
     // New makes a draft in that wiki; delete takes the page away there.
     link.dispatchEvent({ type: "tm-new-tiddler" });
     await turn();

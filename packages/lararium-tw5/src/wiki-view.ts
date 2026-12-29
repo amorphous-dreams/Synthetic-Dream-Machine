@@ -69,6 +69,9 @@ export interface ViewedWiki {
   each(callback: Each): void;
   isShadowTiddler(title: string): boolean;
   isSystemTiddler(title: string): boolean;
+  relinkTiddler?(from: string, to: string, options?: unknown): void;
+  /** Seated by the far writes: whether the wiki that holds the page at this address renames it now, so no link of that wiki turns here. */
+  farRenames?(address: string): boolean;
   /** Seated by the first view: whether a title rests here for another wiki. */
   restsForAnotherWiki?(title: string): boolean;
   renderTiddler(type: string, title: string, options?: RenderOptions): string;
@@ -100,8 +103,9 @@ export const TITLE_FIELDS = ["title", "tags", "list", "list-before", "list-after
 const PLUGIN = "plugin-type", HELD_PLUGIN = "far-plugin-type";
 const FAR = /^lar:\/\/([^/]+)\//;
 
-/** The title a wiki's own page bears under its address; the inverse of `addressIn`. */
+/** The title a wiki's own page bears under its address; the inverse of `addressIn`. A title that names no page of that wiki stays as it reads. */
 const titleAt = (word: string, address: string): string => {
+  if (!address.startsWith(`lar://${word}/`)) return address;
   const rest = address.slice(`lar://${word}/`.length);
   return rest.startsWith("#") ? decodeURIComponent(rest.slice(1)) : `lar:///${rest}`;
 };
@@ -120,7 +124,7 @@ const renamed = (fields: Record<string, unknown>, from: string, to: string): Rec
   return fields;
 };
 /** A far wiki's tiddler as it rests in the page's one store. */
-export const atItsAddress = (word: string, fields: Readonly<Record<string, unknown>>): Record<string, unknown> => renamed(turned(fields, (title) => addressIn(word, title)), PLUGIN, HELD_PLUGIN);
+export const atItsAddress = (word: string, fields: Readonly<Record<string, unknown>>): Record<string, unknown> => renamed(turned(fields, (title) => isFarPage(title) ? title : addressIn(word, title)), PLUGIN, HELD_PLUGIN);
 /** The same tiddler as its own wiki speaks it. */
 export const asItsWikiSays = (word: string, fields: Readonly<Record<string, unknown>>): Record<string, unknown> => renamed(turned(fields, (title) => titleAt(word, title)), HELD_PLUGIN, PLUGIN);
 
@@ -214,6 +218,10 @@ export function viewWiki<W extends ViewedWiki = ViewedWiki>(tw: ViewTw<W>, word:
     getGlobalCache: <T>(name: string, make: () => T) => { settle(); return stock.all(name, make); },
     getCacheForTiddler: <T>(title: string, name: string, make: () => T) => { settle(); return stock.one(title, name, make); },
   });
+
+  // A WIKI TURNS ITS OWN LINKS: where it renames the page itself, its Relink runs there, and the turned pages arrive.
+  const relinks = view.relinkTiddler?.bind(view);
+  if (relinks) view.relinkTiddler = (from, to, options) => { if (face.farRenames?.(at(from)) !== true) relinks(from, to, options); };
 
   // THE FACE SAYS WHAT MOVED BY ADDRESS; the view tells its own widgets by title, in the write's own turn, so its change count rises there as a
   // plain store's does: a port reads that count to tell what it landed from what a hand wrote. A shadow or a reader's title crosses as a shadow change.
