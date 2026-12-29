@@ -94,6 +94,11 @@ export function labelledFaceName(handleIndex: number, projections: string = larH
 /** Seat this thread's reader of pet names (`face-who`). It reads the shelf at each ask, so a renaming speaks at once. */
 export const speakFacesFromShelf = (): void => { speakFacesBy((handleIndex) => labelledFaceName(handleIndex)); };
 
+/** Every face label this house holds: each face's relation and the pet name it wears here. */
+export function readFaceLabelsHere(projections: string): FaceLabel[] {
+  return labelledRelations(projections).flatMap((relation) => readFaceLabel(relation, projections) ?? []).filter((label) => label.petname !== "" && faceSegmentRefusal(label.petname) === null);
+}
+
 /** Every relation a label stands for. */
 export function labelledRelations(projections: string): string[] {
   try { return readdirSync(faceLabelsDir(projections)).flatMap((n) => faceLabelRelationOfFile(n) ?? []).sort(); }

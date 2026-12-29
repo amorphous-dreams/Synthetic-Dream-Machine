@@ -13,6 +13,7 @@ import { PLACE_WIKIS, recipeRecordStands, type RecipePlane } from "@lararium/mes
 import { ownEntry, plainRecordOrNull, type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { ISLAND_LABELS_FILTER, derivedIslandLabels, islandRingRecord } from "@lararium/mesh/spirit-summons";
 import type { IslandGroup } from "@lararium/mesh/island";
+import { handedWikisOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
 import { makeCatalogAccessor } from "./catalog-accessor.js";
 import { CATALOG_SLUG } from "./catalog-wiki.js";
 /**
@@ -47,11 +48,32 @@ interface BookWiki {
   tiddlerExists?(title: string): boolean;
 }
 
-/** The records one laying lays: a label per slug no standing label claims, and the ring record where a group stands. */
-export function islandBookShadows(wiki: BookWiki, slugs: Iterable<string>, group: IslandGroup | null): Record<string, string>[] {
+/** The label records a hand or a canon laid, this cap's own left out. */
+function standingLabels(wiki: BookWiki): Record<string, unknown>[] {
   const ours = (title: string): boolean => wiki.getShadowSource?.(title) === ISLAND_BOOK_PLUGIN && wiki.tiddlerExists?.(title) !== true;
-  const standing = wiki.filterTiddlers(ISLAND_LABELS_FILTER).filter((t) => !ours(t)).map((t) => wiki.getTiddler(t)?.fields ?? { title: t });
-  return [...derivedIslandLabels(slugs, standing), ...(group ? [islandRingRecord(group)] : [])];
+  return wiki.filterTiddlers(ISLAND_LABELS_FILTER).filter((t) => !ours(t)).map((t) => wiki.getTiddler(t)?.fields ?? { title: t });
+}
+
+/** The wikis one face's catalog names: every slug, and those another face handed over. */
+export interface FaceWikis { readonly slugs: readonly string[]; readonly handed: readonly HandedWiki[] }
+
+/**
+ * THE LABEL RECORDS ONE ASKER'S BOOK READS. The records laid in this engine speak for the face it wears; a lit sibling that asks
+ * brings its own catalog's wikis (`theirs`), since its `notes` and the worn face's name two wikis.
+ */
+export const bookRecordsFor = (wiki: BookWiki | undefined, theirs: FaceWikis | null): Record<string, unknown>[] => {
+  if (typeof wiki?.filterTiddlers !== "function") return [];   // an engine still booting holds no label
+  if (theirs === null) return wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {});
+  const standing = standingLabels(wiki);
+  return [...standing, ...derivedIslandLabels(theirs.slugs, standing, theirs.handed)];
+};
+
+/**
+ * The records one laying lays: a label per slug no standing label claims, and the ring record where a group stands. In a wiki another
+ * face handed over (`here`), the words read as its maker wrote them.
+ */
+export function islandBookShadows(wiki: BookWiki, slugs: Iterable<string>, group: IslandGroup | null, handed: readonly HandedWiki[] = [], here?: string): Record<string, string>[] {
+  return [...derivedIslandLabels(slugs, standingLabels(wiki), handed, handed.find((h) => h.slug === here)?.maker ?? null), ...(group ? [islandRingRecord(group)] : [])];
 }
 
 /** Lay the island book's derived labels and ring into this island; withdraw them at teardown. */
@@ -75,7 +97,7 @@ export function hasIslandBook(): IslandCap {
         ];
         const face = ctx.wornFace?.() ?? null;
         const group: IslandGroup | null = face && /^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$/.test(face.group) ? { kind: "persona-group", id: face.group } : null;
-        const records = islandBookShadows(wiki, slugs, group);
+        const records = islandBookShadows(wiki, slugs, group, handedWikisOf(catHandle?.doc()), ctx.recipe?.wikiSlug);
         const said = JSON.stringify(records);
         if (said === laid) return;
         laid = said;

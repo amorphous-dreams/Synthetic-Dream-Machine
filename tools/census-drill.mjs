@@ -318,10 +318,12 @@ async function shareEntries(root) {
   const file = join(root, "config", mesh.SHARE_CONFIG_FILE);
   const out = {};
   if (!existsSync(file)) return out;
-  const names = (s) => mesh.parseShareFilter(s ?? "");
-  const list = (s) => { const p = names(s); return [...(p.all ? ["*"] : []), ...[...p.names].sort()].join(","); };
-  for (const entry of mesh.parseShareFile(readFileSync(file, "utf8"))) {
-    out[`${entry.kind} ${entry.slug}`] = `owner=${entry.owner ?? ""} read=${list(entry.read)} write=${list(entry.write)}${entry.workspace ? ` workspace=${entry.workspace}` : ""}`;
+  // Two houses give one face two keys, so the reading speaks each face's word: its label's, else the one the file keeps beside the key.
+  const text = readFileSync(file, "utf8"), kept = mesh.shareFileNames(text), labels = faceLabels(root);
+  const word = (key) => labels.find((l) => l.relation === key)?.petname ?? kept(key)?.petname ?? key;
+  const list = (s) => { const p = mesh.parseShareFilter(s ?? ""); return [...(p.all ? ["*"] : []), ...p.names.map(word).sort()].join(","); };
+  for (const entry of mesh.parseShareFile(text)) {
+    out[`${entry.kind} ${entry.slug}`] = `owner=${entry.owner ? word(entry.owner) : ""} read=${list(entry.read)} write=${list(entry.write)}${entry.workspace ? ` workspace=${entry.workspace}` : ""}`;
   }
   return out;
 }

@@ -34,5 +34,9 @@ export function landingOf(wiki: NavWiki, title: string, here: string = DOOR_SPAC
   // The fold spells the worn face's own wiki as the door's blank, so that word stays only for a link that sits in the face's wiki.
   const inFace = here === DOOR_SPACE || here === DAEMON_WORD;
   const stays = recipe === undefined || recipe === "" || recipe === here || (recipe === DOOR_SPACE && inFace);
-  return stays ? { to: String(folded.params["title"]) } : { elsewhere: title.trim() };
+  if (stays) return { to: String(folded.params["title"]) };
+  // INSIDE A WIKI ANOTHER FACE HANDED OVER a word means what its maker wrote, which the vessel's own book may read otherwise, so the
+  // address leaves under the slug this wiki's book settled.
+  const settled = book.islandOf(recipe as string)?.group?.kind === "face" || labels.some((l) => l["space"] === here && typeof l["maker"] === "string");
+  return { elsewhere: settled ? title.trim().replace(/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]*\//, `lar://${recipe as string}/`) : title.trim() };
 }

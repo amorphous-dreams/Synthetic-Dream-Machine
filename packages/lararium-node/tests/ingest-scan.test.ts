@@ -368,7 +368,7 @@ describe("I8 — no cycle, and the vessel wires the port", () => {
     const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
     expect(afterLive).toMatch(/poolIngestPorts\(\{[^}]*\bpersonal\b/);
     expect(afterLive).toMatch(/bagLeavesOf\(houseRoot\)/);
-    expect(afterLive).toMatch(/bag: wikiBagUri\(leaf\.slug\)/);
+    expect(afterLive).toMatch(/bag: wikiBagUri\(runs\)/);
   });
 });
 

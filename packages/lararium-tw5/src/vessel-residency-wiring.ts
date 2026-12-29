@@ -27,6 +27,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/vessel-residency-wiring
  */
 
+import { handedWikiOf, type HandedWiki } from "@lararium/mesh/handed-wiki";
 import {
   BagStowage,
   DEFAULT_HOT_CAP,
@@ -111,6 +112,8 @@ export interface VesselResidencyConfig {
    * teaches the pool nothing. A consult that throws refuses too. Absent, no document reads as private here.
    */
   wikiDocRefused?: (wikiUrl: string) => string | null;
+  /** Hear of a wiki another face handed over before it mounts, so the host gives its folders their place. */
+  wikiHanded?: (wiki: HandedWiki) => void;
   /**
    * THE WORK FLOOR'S JUDGE (`IslandGrants.floorJudge`): the wiki slugs whose island this vessel grants the floor's judgment.
    * The node vessel names its herm; a browser vessel names none, so a browser view open on herm never judges. Absent: none.
@@ -259,6 +262,8 @@ export function makeVesselResidency(
       // The libraries AND the plugin offerings the wiki's recipe record names lay at boot
       // (`recipeFromRecord`) — R3: this grain's OWN recipe, never the vessel-wide floor.
       const rec = plainRecordOrNull(ownEntry(catalogHandle.doc()?.tiddlers, recipeUri("catalog", slug)));
+      const handed = handedWikiOf(slug, rec);
+      if (handed !== null) config.wikiHanded?.(handed);
       return { wikiUrl, derived: deriveWikiRecipe({ slug, record: rec, canonUrl: wikiUrl }) };
     };
     /** The unworn hats lit beside the worn one: an id outside this set mounts nothing, whatever still asks for it. */

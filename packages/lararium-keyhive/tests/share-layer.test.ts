@@ -53,7 +53,7 @@ async function face(seed: number) {
 type Face = Awaited<ReturnType<typeof face>>;
 const guest = (who: Face, access: "read" | "write"): SharedLayerGuest => ({ circle: who.circle, access, door: who.door, catalog: who.catalog });
 const share = (owner: Face, guests: readonly SharedLayerGuest[], more: Partial<SharedLayerLanding> = {}) =>
-  landSharedLayer({ slug: "recipes", url: owner.own("recipes"), owner: { circle: owner.circle, door: owner.door }, guests, ...more });
+  landSharedLayer({ slug: "recipes", handedAs: "recipes", url: owner.own("recipes"), owner: { circle: owner.circle, door: owner.door }, guests, ...more });
 
 test("a share before the first word seats the guest on the lock that word then rests under; the guest stands in the layer and opens it", async () => {
   const owner = await face(0x21), reader = await face(0x31);
@@ -94,7 +94,7 @@ test("with no hand behind it, a new seat on a layer that holds words refuses and
   await expect(share(owner, [guest(reader, "read")], { handless: "`lares wiki share recipes`" })).rejects.toThrow(/^seat-needs-a-hand: .*lares wiki share recipes/);
   expect(JSON.stringify(reader.catalog.doc()), "a refused landing names nothing").toBe(names);
   expect((await reader.stands("recipes")).stands.owner).toBeNull();
-  const fresh = await landSharedLayer({ slug: "garden", url: owner.own("garden"), owner: { circle: owner.circle, door: owner.door }, guests: [guest(reader, "read")], handless: "`lares wiki share garden`" });
+  const fresh = await landSharedLayer({ slug: "garden", handedAs: "garden", url: owner.own("garden"), owner: { circle: owner.circle, door: owner.door }, guests: [guest(reader, "read")], handless: "`lares wiki share garden`" });
   expect(fresh.seated).toEqual([reader.circle]);
   // A person's hand gives the seat on the standing layer.
   expect((await share(owner, [guest(reader, "read")])).seated).toEqual([reader.circle]);
@@ -111,7 +111,7 @@ test("two faces share one name with each other and neither answers for the other
 
 test("a circle named with its 0x prefix reads as the same circle: the share seats the guest and leaves the owner's own seat alone", async () => {
   const owner = await face(0x61), reader = await face(0x71);
-  const landed = await landSharedLayer({ slug: "recipes", url: owner.own("recipes"), owner: { circle: `0x${owner.circle}`, door: owner.door }, guests: [{ ...guest(reader, "read"), circle: `0x${reader.circle}` }] });
+  const landed = await landSharedLayer({ slug: "recipes", handedAs: "recipes", url: owner.own("recipes"), owner: { circle: `0x${owner.circle}`, door: owner.door }, guests: [{ ...guest(reader, "read"), circle: `0x${reader.circle}` }] });
   expect(landed).toMatchObject({ seated: [reader.circle], removed: [], demoted: [] });
   expect((await share(owner, [guest(reader, "read")])).seated).toEqual([]);
 });

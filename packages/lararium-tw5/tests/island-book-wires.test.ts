@@ -9,6 +9,9 @@ import { describe, expect, test } from "vitest";
 import { islandKeyOf, type IslandGroup } from "@lararium/mesh/island";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { ISLAND_RING_TITLE, islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { handedSlugOf, handedWikisOf } from "@lararium/mesh/handed-wiki";
+import { addressBookFor } from "../src/tiddler-verbs.js";
+import { landingOf } from "../src/navigate-landing.js";
 import { ISLAND_BOOK_PLUGIN, hasIslandBook, islandBookShadows, recipeSlugsOf } from "../src/island-book-cap.js";
 import { islandBookOfWiki, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { crossingOf } from "../src/wire-pass.js";
@@ -107,5 +110,32 @@ describe("the book wires what stands, in the wiki VM", () => {
     expect(crossingOf("lar://kaimana@kwln/ha.ka.ba/shrine/spirit/iris-sprite-awakens")).toEqual({ place: "kaimana@kwln", local: "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens" });
     expect(crossingOf("kahu:lar://kaimana@kwln/ha.ka.ba/shrine/spirit/x")?.place).toBe("kahu:kaimana@kwln");
     expect(crossingOf("lar://mara:operator@crossroads/operator.weighs.deps")).toBeNull();
+  });
+});
+
+describe("two wikis of one word in the VM's book", () => {
+  const MARA = "1b1b1b1b-0000-4000-8000-000000000001", at = (word: string) => handedSlugOf(MARA, word);
+  const handed = (word: string) => [recipeUri("catalog", at(word)), { tiddler: { title: recipeUri("catalog", at(word)), text: "" }, meta: { shareHanded: "sha256:x", shareWord: word, shareMaker: MARA } }] as const;
+  const catalog = Object.fromEntries([recipe("catalog", "notes"), recipe("catalog", "garden"), handed("notes"), handed("garden")]);
+  const lay = (here?: string) => {
+    const f = shadowWiki(), given = handedWikisOf({ tiddlers: catalog } as never);
+    f.engine.setShadowTiddlers(ISLAND_BOOK_PLUGIN, islandBookShadows(f.wiki, recipeSlugsOf(catalog as never, "catalog"), null, given, here));
+    return f;
+  };
+
+  test("RED: my own word reads my wiki and the maker's word reads theirs; inside the handed wiki the same link reads as its maker wrote it", () => {
+    const mine = islandBookOfWiki(lay().wiki as unknown as KiloTw5Wiki), theirs = lay(at("notes")).wiki;
+    expect(["notes", "garden", "by-1b1b1b1b-notes"].map((w) => mine.spaceOf(w))).toEqual(["notes", "garden", at("notes")]);
+    expect(landingOf(theirs as never, "lar://notes/ha.ka.ba/page", at("notes")), "its own word stays home").toEqual({ to: "lar:///ha.ka.ba/page" });
+    expect(landingOf(theirs as never, "lar://garden/ha.ka.ba/page", at("notes")), "a sibling page leaves under the slug that settles it").toEqual({ elsewhere: `lar://${at("garden")}/ha.ka.ba/page` });
+    expect(landingOf(lay().wiki as never, "lar://garden/ha.ka.ba/page", "notes"), "CONTROL: my own page leaves as written").toEqual({ elsewhere: "lar://garden/ha.ka.ba/page" });
+  });
+
+  test("RED: a lit sibling that asks reads its words over its own catalog, never the worn face's", async () => {
+    const opts = { tw5: lay().engine as never };
+    expect((await addressBookFor(opts, {} as never)).spaceOf("notes")).toBe("notes");
+    const sibling = { ...opts, wikisOf: async () => ({ slugs: [at("notes")], handed: [{ slug: at("notes"), word: "notes", maker: MARA }] }) };
+    const book = await addressBookFor(sibling, {} as never);
+    expect([book.spaceOf("notes"), book.spaceOf("garden")]).toEqual([at("notes"), null]);
   });
 });

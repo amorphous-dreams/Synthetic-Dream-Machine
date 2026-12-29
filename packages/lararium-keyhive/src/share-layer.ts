@@ -27,6 +27,8 @@ export interface SharedLayerGuest { readonly circle: string; readonly access: "r
 
 export interface SharedLayerLanding {
   readonly slug: string;
+  /** The slug each guest's catalog names the wiki under (`handed-wiki`). */
+  readonly handedAs: string;
   /** The address of the owner's own layer of the wiki. */
   readonly url: string;
   readonly owner: { readonly circle: string; readonly door: Pick<HiveDoor, "id" | "card" | "meet" | "eventsFor" | "hear" | "seat" | "unseat" | "seats" | "locks" | "holds" | "begins"> };
@@ -42,7 +44,7 @@ export interface SharedLayerLanding {
 
 export interface SharedLayerLanded extends LayerLanded { readonly locks: readonly string[] }
 
-export async function landSharedLayer({ slug, url, owner, guests, unheard, catalogOf, handless }: SharedLayerLanding): Promise<SharedLayerLanded> {
+export async function landSharedLayer({ slug, handedAs, url, owner, guests, unheard, catalogOf, handless }: SharedLayerLanding): Promise<SharedLayerLanded> {
   const documentId = documentIdOfUrl(url);
   if (!documentId) throw new Error(`wiki-store-malformed: "${url}" names no document`);
   const fresh = !(await owner.door.holds(documentId));
@@ -61,7 +63,7 @@ export async function landSharedLayer({ slug, url, owner, guests, unheard, catal
     });
   } catch (error) { await tell().catch(() => {}); throw error; }
   await tell();
-  for (const guest of guests) await nameWikiStore(guest.catalog, slug, url, "share-apply", { owner: owner.circle, locks });
-  for (const circle of landed.removed) { const catalog = await catalogOf?.(circle) ?? null; if (catalog) await unnameWikiStore(catalog, slug, url); }
+  for (const guest of guests) await nameWikiStore(guest.catalog, handedAs, url, "share-apply", { owner: owner.circle, locks });
+  for (const circle of landed.removed) { const catalog = await catalogOf?.(circle) ?? null; if (catalog) await unnameWikiStore(catalog, handedAs, url); }
   return { ...landed, locks };
 }

@@ -10,6 +10,8 @@
  * `realmWikiOwner` answers the one question the wiki cards ask: which realm holds this wiki.
  */
 import { readRealmLabels } from "./realm-labels.js";
+import type { RealmWord } from "@lararium/mesh/island";
+import { handedWords } from "./wiki-home.js";
 import { larHouseRoot } from "./vessel-paths.js";
 
 /** One wiki a realm label names: the realm's pet name and the wiki's slug. */
@@ -25,5 +27,6 @@ export function realmWikiOwner(projections: string, slug: string): string | null
   return realmWikiLabels(projections).find((w) => w.slug === slug)?.owner ?? null;
 }
 
-/** The island's own reader: the house root names the shelf, read at each call. */
-export const houseRealmLabels = (): readonly RealmWiki[] => realmWikiLabels(larHouseRoot());
+/** The island's own reader: each word a realm label or a face's own shelf names, with the slug another face runs it under. The house
+ *  root names the shelves, read at each call, and the pet names they carry stay on this device. */
+export const houseRealmLabels = (): readonly RealmWord[] => { const root = larHouseRoot(); return [...handedWords(root), ...realmWikiLabels(root)]; };

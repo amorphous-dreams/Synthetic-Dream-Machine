@@ -6,7 +6,11 @@ import { basename, dirname, join, resolve } from "node:path";
 import { leafOwner, mintsAtPour, ownedElsewhere } from "../src/founding-pour.js";
 import { faceRealmOf } from "../src/face-realm-folders.js";
 import { ensureRealmLabel, markWikiFounded, readRealmLabels, wikiOwnerOf } from "../src/realm-labels.js";
-import { keepsItsOwn, setAsideRetiredWiki, settleOwnWiki, wikiHomeOf } from "../src/wiki-home.js";
+import { handedSlugOf } from "@lararium/mesh/handed-wiki";
+import { derivedIslandLabels, islandBookOfRecords } from "@lararium/mesh/island";
+import { writeFaceLabel } from "../src/face-labels.js";
+import { realmWikiLabels } from "../src/realm-wiki-labels.js";
+import { handedWords, keepsItsOwn, runsUnder, setAsideRetiredWiki, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "../src/wiki-home.js";
 
 let house: string;
 beforeEach(() => { house = mkdtempSync(join(tmpdir(), "wiki-home-")); });
@@ -51,6 +55,42 @@ describe("two faces of one house each make a `notes`", () => {
     expect(basename(setAsideRetiredWiki(house, "notes", "Heron", "bb")!.to)).toBe("notes.retired-bb");
     expect(wikiOwnerOf(house, "notes")).toBeUndefined();
     expect(settleOwnWiki(house, "notes", EGRET), "the next maker founds the word").toBe("founder");
+  });
+});
+
+describe("a handed wiki rests where its maker keeps it", () => {
+  const RELATION = { Heron: "1b1b1b1b-0000-4000-8000-000000000001", Egret: "2c2c2c2c-0000-4000-8000-000000000002" } as const, FAR = "3d3d3d3d-0000-4000-8000-000000000003";
+  const slugOf = (face: keyof typeof RELATION) => handedSlugOf(RELATION[face], "notes");
+  const folder = (slug: string, worn: string) => { const home = wikiHomeOf(house, slug, worn); return home === null ? null : join(home.shelf("wikis")!, home.word); };
+  beforeEach(() => { for (const [petname, relation] of Object.entries(RELATION)) expect(writeFaceLabel({ relation, petname, handleIndex: petname === "Heron" ? 0 : 1 }, house)).toBe(true); });
+
+  test("RED WH5 — two faces that made and shared a `notes` each lead to one folder a wiki, from either reader, in either order", () => {
+    for (const order of [[HERON, EGRET], [EGRET, HERON]]) {
+      rmSync(join(house, "config", "realm-labels"), { recursive: true, force: true }); rmSync(join(house, "faces"), { recursive: true, force: true });
+      for (const face of order) settleOwnWiki(house, "notes", face);
+      const [herons, egrets] = [folder("notes", "Heron"), folder("notes", "Egret")];
+      expect(new Set([herons, egrets]).size).toBe(2);
+      expect([folder(slugOf("Heron"), "Egret"), folder(slugOf("Egret"), "Heron")]).toEqual([herons, egrets]);
+      expect([runsUnder(house, "notes", "Heron", "Egret"), runsUnder(house, "notes", "Heron", "Heron")]).toEqual([slugOf("Heron"), "notes"]);
+      expect(keepsItsOwn(house, slugOf("Heron"), "Egret"), "a handed wiki never reads as the reader's own").toBe(false);
+    }
+  });
+
+  test("RED WH6 — the hand-over alone names a maker's folder where its own wear has yet to; a maker of another house takes a realm of its own", () => {
+    settleHandedWiki(house, { slug: slugOf("Heron"), word: "notes", maker: RELATION.Heron });
+    expect([folder(slugOf("Heron"), "Egret"), wikiOwnerOf(house, "notes")]).toEqual([join(REALM(), "notes"), "Heron"]);
+    const far = { slug: handedSlugOf(FAR, "notes"), word: "notes", maker: FAR };
+    settleHandedWiki(house, far); settleHandedWiki(house, far);
+    expect(folder(far.slug, "Egret")).toBe(join(house, "realms", "by-3d3d3d3d-notes", "wikis", far.slug));
+    expect(readRealmLabels(house).find((l) => l.petName === "by-3d3d3d3d-notes")?.realms).toEqual([{ slug: far.slug, word: "notes", maker: FAR }]);
+    expect([settleOwnWiki(house, "notes", EGRET), at("Egret")]).toEqual(["own-folder", OWN()]);
+  });
+
+  test("RED WH7 — the words this house hands its readers: a sibling types the realm's wiki by its word, its maker or its realm", () => {
+    settleOwnWiki(house, "notes", { folder: "Heron", petname: "Heron" });
+    const words = [...handedWords(house), ...realmWikiLabels(house)];
+    const book = islandBookOfRecords(derivedIslandLabels([], [], [{ slug: slugOf("Heron"), word: "notes", maker: RELATION.Heron }]), { realms: words });
+    expect(["notes", "heron-notes", "heron:notes", "notes:notes"].map((word) => book.spaceOf(word))).toEqual(Array(4).fill(slugOf("Heron")));
   });
 });
 
