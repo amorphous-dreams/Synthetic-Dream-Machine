@@ -17,6 +17,9 @@
  *   V4  RED: an admit whose supplied contract-in does not verify refuses before any seat signs.
  *   V5  The store door's records carry the same act (the path `lares nexus contract out=true` and `--partial` take), and
  *       a refusal answers under the record's own name.
+ *   V7  THE JOINER'S SEAT: the card behind a contract-in crosses with the partial, and the vault whose gate the admit names
+ *       seats it. The other vault lands the same act and seats nobody, since the joiner never dials its gate. The register's
+ *       own seat stands stubbed here: `nexus-home.test.ts` proves it.
  * A 2-of-3 control and the whole-quorum and no-seat open refusals wait on a fixture that seats such a roster beside
  * a joint Nexus (train N step 5's add-a-chair roll); the cofound door founds two of two.
  */
@@ -40,6 +43,11 @@ vi.mock("../src/seat-key-store.js", async (importOriginal) => {
     },
   };
 });
+const seated = vi.hoisted(() => ({ asks: [] as string[][] }));
+vi.mock("../src/nexus-seats.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../src/nexus-seats.js")>(),
+  seatJoiner: async (_repo: unknown, ...ask: string[]): Promise<string> => { seated.asks.push(ask); return "the keeper's answer"; },
+}));
 import { hex, cidV1Sha256 } from "@lararium/mesh/crypto";
 import { admitCarriageCommit, foldCarriageDetails, holdsCarriage } from "@lararium/mesh/carriage-registry";
 import { mintColdKey } from "@lararium/mesh/cold-key-card";
@@ -52,6 +60,8 @@ import { nexusActPartial } from "@lararium/mesh/nexus-partial";
 import { type CofoundOffer } from "@lararium/mesh/cofound";
 import { charterHomeFor } from "../src/carried-set.js";
 import { NexusContractError, runNexusContractOpen, runNexusContractPartial } from "../src/commands/nexus-contract.js";
+import { runNexusAcceptCarriage } from "../src/commands/nexus-contract.js";
+import { contractInText } from "../src/nexus-seats.js";
 import { takeAdmitBundle } from "../src/admit-bundle.js";
 import { hearthSovereignPin } from "../src/hearth-sovereign-pin.js";
 import { readNexusDoc } from "../src/nexus-doc.js";
@@ -265,6 +275,23 @@ describe("a two-founder Nexus contracts across its two vaults", () => {
     const opened = await runNexusContractOpen({ action: "admit", nym: leaf.verifyingKey, sealHome: larSealHome(), repo: A.repo, aid });
     expect(opened.verdict).toBe("ready");
     expect(signing.calls).toBe(before + 1);
+  });
+
+  test("V7 — the card behind the contract-in crosses, and the vault the joiner dials seats it", async () => {
+    const A = await vault("seat-a"), B = await vault("seat-b");
+    const { aid } = await jointNexus(A, B);
+    at(A);
+    const { nym, contractSig } = await runNexusAcceptCarriage({ handleIndex: 0, sealHome: larSealHome(), aid });
+    seated.asks.length = 0;
+    const opened = await runNexusContractOpen({ action: "admit", nym, contractSig: contractInText(contractSig, "the-card"), sealHome: larSealHome(), repo: A.repo, aid });
+    at(B);
+    const cosigned = await runNexusContractPartial({ partial: courier(opened.partial), sealHome: larSealHome(), repo: B.repo });
+    expect(cosigned.landed?.memberHeld).toBe(true);
+    expect([seated.asks, cosigned.landed?.bundle?.seat]).toEqual([[], undefined]);
+    at(A);
+    const landed = await runNexusContractPartial({ partial: courier(cosigned.partial), sealHome: larSealHome(), repo: A.repo, syncUrl: "ws://ford.example/ws" });
+    expect(seated.asks).toEqual([[aid, nym, "the-card"]]);
+    expect(landed.landed?.bundle).toMatchObject({ seat: "the keeper's answer", syncUrl: "ws://ford.example/ws" });
   });
 
   test("V5 — the store door's records open, cosign and land the act, and a refusal answers by the record's name", async () => {

@@ -538,7 +538,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
       })),
     })),
     "nexus-contract-partial": (args) => answer("nexus-contract-partial", async () => {
-      const r = await runNexusContractPartial({ partial: args["partial"], sealHome, repo });
+      const r = await runNexusContractPartial({ partial: args["partial"], sealHome, repo, ...opt("syncUrl", str(args["syncUrl"])) });
       if (r.landed) await awaitOnRolled(deps.onRolled?.());
       return { ...r };
     }),
