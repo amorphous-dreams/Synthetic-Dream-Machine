@@ -27,7 +27,7 @@ describe("daemon VM host composite working binding", () => {
     const opts = operatorDaemonOptions({ daemonAuth: st.daemonAuth } as never, { dyadReading: () => "clear", hivePort: await foundedHivePort() });
     const kh = await opts.verifierFactory!(st.ctx);
     teardown.push(() => { void (kh as { dispose?: () => Promise<void> }).dispose?.(); });
-    const working = wikiSlotUri("daemon", "personal");
+    const working = wikiSlotUri("daemon", "working");
     const workerHandle = (st.ctx as unknown as { handles: Map<string, { url: string }> }).handles.get(working)!;
     expect(workerHandle, "the worker attached no working layer").toBeDefined();
 

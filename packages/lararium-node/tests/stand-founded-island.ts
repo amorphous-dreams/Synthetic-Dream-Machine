@@ -84,7 +84,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
   const standLayers = opts.composite ? undefined
     : standLayersOf(layIslandComposition({ composite, recipe: { wikiSlug: "daemon" }, ready: [] }), handles as never);
   // No engine boots here: its wiki reads the working layer as the one that takes the saves, as the marker finds it.
-  const readsWorking = { $tw: { wiki: { getTiddlerText: () => wikiSlotUri("daemon", "personal") } } };
+  const readsWorking = { $tw: { wiki: { getTiddlerText: () => wikiSlotUri("daemon", "working") } } };
   const ctx = {
     wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: (opts.tw5 ?? readsWorking) as never,
     handles, ...(standLayers ? { standLayers } : {}), post: () => {},

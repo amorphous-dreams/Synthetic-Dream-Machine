@@ -40,7 +40,7 @@ describe("the real attach points a real wiki's saves at the working document", (
     expect(wiki.getTiddlerText(POINTER, ""), "the pointer named a layer before the attach").toBe("");
     expect(composite.defaultWritableBagId()).toBeNull();
 
-    const working = wikiSlotUri("daemon", "personal");
+    const working = wikiSlotUri("daemon", "working");
     const pointerLands = new Promise<void>((resolve) => {
       const onChange = (changes: Record<string, unknown>): void => {
         if (POINTER in changes && wiki.getTiddlerText(POINTER, "") === working) { wiki.removeEventListener("change", onChange); resolve(); }
