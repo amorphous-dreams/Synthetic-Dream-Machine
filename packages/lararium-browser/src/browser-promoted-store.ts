@@ -6,6 +6,7 @@ import type { PromotionLedger } from "@lararium/mesh/promote";
 import type { KapaeLocal } from "@lararium/mesh/promote-kapae";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 import { OPFS_CAS_DIR } from "./browser-genesis.js";
+import { sayCasArrived } from "./browser-cas-arrivals.js";
 import { holdOpfs } from "./opfs-hold.js";
 
 export function promotedRecord(group: string): string {
@@ -57,6 +58,7 @@ export function browserPromoteCas(): { put(digest: string, bytes: Uint8Array): P
         const writer = await file.createWritable();
         try { await writer.write(bytes.slice()); } finally { await writer.close(); }
       });
+      sayCasArrived([digest]);
     },
     pin(_digest) {},
   };

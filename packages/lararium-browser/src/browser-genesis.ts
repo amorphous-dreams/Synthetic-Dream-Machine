@@ -19,6 +19,7 @@ import { casPackHeader, casPackIndex, gatherCasPack } from "@lararium/mesh/cas-p
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
+import { sayCasArrived } from "./browser-cas-arrivals.js";
 import { holdOpfs } from "./opfs-hold.js";
 
 // ── OPFS content-addressed store (CAS) — engine + plugin bytes by CID ──────────
@@ -260,6 +261,7 @@ export async function gatherCasToOpfs(cids: readonly string[], origin: string, d
       const header = casPackHeader(members), name = `${PACK_PREFIX}${sha256HexBytesSync(header)}`;
       await writeCasFile(await cas.getFileHandle(name, { create: true }), new Uint8Array(await new Blob([header, ...members.map(([, bytes]) => bytes)] as BlobPart[]).arrayBuffer()));
       await namePack(cas, name);
+      sayCasArrived(members.map(([cid]) => cid));
     }, doFetch) ?? new Set<string>();
   });
 }
@@ -268,6 +270,7 @@ export async function gatherCasToOpfs(cids: readonly string[], origin: string, d
 export async function landCasBlobInOpfs(cid: string, bytes: Uint8Array): Promise<void> {
   const cas = await (await navigator.storage.getDirectory()).getDirectoryHandle(OPFS_CAS_DIR, { create: true });
   await writeCasFile(await cas.getFileHandle(cid, { create: true }), bytes);
+  sayCasArrived([cid]);
 }
 
 /** Read content-addressed bytes by CID from the OPFS CAS. Null if absent/unavailable.

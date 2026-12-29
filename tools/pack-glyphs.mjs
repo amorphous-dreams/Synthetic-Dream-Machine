@@ -22,7 +22,7 @@
  *                  moves one part, and a small vessel may take one artist whole.
  *
  * `loads.json` names each plugin with its digest and size, and which plugins each load takes beside the catalogue. A vessel holding no
- * drawings draws a glyph's name until its body arrives by content address (`installLazyResolver`). A plugin carries no version: its
+ * drawings draws a glyph's name until its body arrives by content address (`bodies-by-cid.ts`). A plugin carries no version: its
  * digest names it.
  *
  * A TAG'S `list` KEEPS A STABLE ORDER: the icon named as the tag first, then the artists in `FIRST_ARTISTS` order, then the rest by

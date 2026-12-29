@@ -21,12 +21,16 @@ module-type: widget-subclass
  * A wiki whose records do not stand here yet says so in one line, and the page takes that line's place once they land. A record
  * already in that wiki's store draws whatever its port says.
  *
+ * A PAGE THAT NAMES ITS BODY BY HASH draws here too (`bodies-by-cid.ts`): a picture through the image widget, and a sound, a video, a
+ * document or a long text through the core's own parser for its type, handed the body this engine holds. The page keeps its fields as
+ * written. A body that has not come says so in one line, and draws once it lands.
+ *
  * Only a title the author gives reads so. A transclusion with no title (`{{!!caption}}`) reads the current tiddler the core's way,
  * so a list of addresses opens no wiki by being drawn.
  *
  * DAM: no clock, no listener; `<$lar-wiki>` hears the wiki's store, and the page's refresh cycle carries where each wiki stands.
  */
-import { pictureCid } from "../bodies-by-cid.js";
+import { BODY_PREFIX, bodyCid, bodyLine, standingBody, type BodyWiki } from "../bodies-by-cid.js";
 import { namesPlace, placeOfAddress, scopeOf, wikiStateTitle, WIKIS_OPEN_TITLE } from "../beside-scope.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
@@ -37,10 +41,11 @@ interface Beside { readonly status: string; readonly why: string; readonly wiki:
 interface Door { open(word: string): Beside | null; get(word: string): Beside | null }
 type Attribute = { name: string; type: "string"; value: string };
 type ParseNode = Record<string, unknown>;
-type Target = { parser?: { tree: ParseNode[] }; parseTreeNodes: ParseNode[]; parseAsInline: boolean; text?: string; type?: string };
+type Parser = { tree: ParseNode[]; source?: string; type?: string };
+type Target = { parser?: Parser; parseTreeNodes: ParseNode[]; parseAsInline: boolean; text?: string; type?: string };
 interface Far { readonly word: string; readonly title: string; readonly store: unknown; readonly line: string | null }
 interface Transclude {
-  wiki: { tiddlerExists(title: string): boolean; isImageTiddler(title: string): boolean; getTiddler(title: string): { readonly fields: Readonly<Record<string, unknown>> } | undefined };
+  wiki: BodyWiki & { tiddlerExists(title: string): boolean; parseText(type: string, text: string, options: Record<string, unknown>): Parser };
   parentWidget?: unknown;
   parseTreeNode: { children?: ParseNode[]; isBlock?: boolean };
   attributes: Record<string, string>;
@@ -50,7 +55,10 @@ interface Transclude {
   transcludeIndex?: string;
   transcludeSubTiddler?: string;
   transcludeOutput?: string;
+  transcludeType?: string;
   far?: Far | undefined;
+  /** The body the page under this title names, as this widget last drew it: its CID and its type. */
+  body?: { readonly cid: string; readonly type: string } | null;
   initialise(parseTreeNode: unknown, options: unknown): void;
   hasAttribute(name: string): boolean;
   getVariable(name: string): string | undefined;
@@ -61,6 +69,7 @@ interface Transclude {
   collectAttributes(): void;
   parseTransclusionTarget(parseAsInline: boolean): Target;
   hasVisibleSlots(): boolean;
+  parserNeedsRefresh(): boolean;
   refresh(changedTiddlers: Record<string, unknown>): boolean;
 }
 
@@ -88,6 +97,14 @@ function farOf(widget: Transclude, address: string): Far | { readonly local: str
   const beside = door.open(place.word);
   return beside ? { ...place, store: beside.wiki, line: waits(place.word, place.title, beside) } : say(`The wiki ${place.word} did not open.`);
 }
+
+/** The body a widget draws by hash: its page's words alone, never another field, an index or a variable. */
+function bodyOf(widget: Transclude): { readonly cid: string; readonly type: string } | null {
+  if (widget.far || widget.hasAttribute("$variable") || (widget.transcludeField && widget.transcludeField !== "text") || widget.transcludeIndex || widget.transcludeSubTiddler) return null;
+  const fields = widget.wiki.getTiddler(widget.transcludeTitle)?.fields, cid = fields ? bodyCid(fields) : null;
+  return cid === null ? null : { cid, type: String(fields!["type"] ?? "") };
+}
+const isPicture = (type: string): boolean => type.startsWith("image/");
 
 /** What the widget draws for a far page: the one line, or the same transclusion inside that wiki's scope. */
 function drawn(widget: Transclude, far: Far): ParseNode[] {
@@ -123,19 +140,31 @@ const methods: Partial<Transclude> & ThisType<Transclude> = {
   },
   parseTransclusionTarget(parseAsInline) {
     if (this.far) return { parseTreeNodes: drawn(this, this.far), parseAsInline };
-    // A picture its page names by hash draws through the image widget, which knows the page; the core's parser learns no title.
-    const named = this.hasAttribute("$variable") || this.transcludeField || this.transcludeIndex || this.transcludeSubTiddler ? undefined : this.wiki.getTiddler(this.transcludeTitle);
-    if (named && this.wiki.isImageTiddler(this.transcludeTitle) && pictureCid(named.fields) !== null) {
-      const tree: ParseNode[] = [{ type: "image", attributes: { source: text("source", this.transcludeTitle) } }];
-      return { parser: { tree }, parseTreeNodes: tree, parseAsInline };
-    }
-    return core.parseTransclusionTarget.call(this, parseAsInline);
+    const body = this.body = bodyOf(this), { wiki, transcludeTitle: title } = this;
+    if (body === null) return core.parseTransclusionTarget.call(this, parseAsInline);
+    const drawing = (tree: ParseNode[]): Target => ({ parser: { tree }, parseTreeNodes: tree, parseAsInline });
+    // The image widget knows the page; the core's own parser for a picture learns no title.
+    if (isPicture(body.type)) return drawing([{ type: "image", attributes: { source: text("source", title) } }]);
+    const here = standingBody(wiki, title, body.cid, body.type);
+    if (here === null) return drawing([{ type: "element", tag: "span", attributes: { class: text("class", "lar-body-waits") },
+      children: [{ type: "text", text: bodyLine(title, body.type, wiki.getTiddler(BODY_PREFIX + body.cid)?.fields["state"]) }] }]);
+    const parser = wiki.parseText(body.type, String(here["text"] ?? ""), { parseAsInline, defaultType: this.transcludeType, _canonical_uri: here["_canonical_uri"] });
+    return { parser, parseTreeNodes: parser.tree, parseAsInline };
+  },
+  // A tag on the page leaves its body drawn: a sound plays on. Another body, or words of the page's own, draw anew.
+  parserNeedsRefresh() {
+    const now = bodyOf(this), drew = this.body ?? null;
+    return now === null || drew === null ? now !== drew || core.parserNeedsRefresh.call(this) : now.cid !== drew.cid || now.type !== drew.type;
   },
   // A slot counts the transclusion inside, never this one around it.
   hasVisibleSlots() { return !this.far && core.hasVisibleSlots.call(this); },
   refresh(changedTiddlers) {
     const far = this.far;
-    if (!far) return core.refresh.call(this, changedTiddlers);
+    if (!far) {
+      const { body } = this;
+      if (body && !isPicture(body.type) && (BODY_PREFIX + body.cid) in changedTiddlers) return this.refreshSelf();
+      return core.refresh.call(this, changedTiddlers);
+    }
     if (Object.keys(this.computeAttributes()).length > 0) return this.refreshSelf();
     if (far.line === NO_DOOR && WIKIS_OPEN_TITLE in changedTiddlers) return this.refreshSelf();
     if (far.word !== "" && wikiStateTitle(far.word) in changedTiddlers) {

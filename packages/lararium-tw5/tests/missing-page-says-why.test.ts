@@ -2,6 +2,7 @@
  * A page whose bag still travels says so: the reader at the page and the asker at a door hear the same, and it draws once it lands.
  */
 import { describe, expect, test } from "vitest";
+import { PAGE_AWAITED } from "../src/floor-arriving.js";
 import { ARRIVING_PREFIX } from "@lararium/mesh/floor-bag";
 import { rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
@@ -29,7 +30,7 @@ describe.skipIf(wikiSkip)(`a page still on its way${skipNote}`, () => {
     expect(absent()).toContain("look for it there");
 
     const asked: string[] = [];
-    tw.addEventListener("lazyLoad", (title: string) => asked.push(title));
+    tw.addEventListener(PAGE_AWAITED, (title: string) => asked.push(title));
     expect((await r.get({ title: PAGE }))["miss"]).toMatchObject({ arriving: BAG });
     expect((await r.get({ title: PAGE, meme: true }))["miss"]).toMatchObject({ arriving: BAG });
     expect((await r.get({ title: ELSEWHERE }))["miss"]).not.toHaveProperty("arriving");

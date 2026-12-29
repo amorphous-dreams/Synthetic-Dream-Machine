@@ -1,0 +1,11 @@
+title: lar:///ha.ka.ba/lararium/templates/draft/body-waits
+type: text/vnd.tiddlywiki
+
+<!-- A DRAFT THAT NAMES ITS BODY BY HASH AND HOLDS NO WORDS YET. It draws where the text box stands: the body itself where this page can
+     show it (a picture, a sound), else the one line that says why it cannot. Nobody types over a body they cannot see. A text's
+     words enter the draft as they arrive, and the box takes this one's place (`draft-takes-words.ts`). -->
+\whitespace trim
+<div class="lar-draft-body-waits">
+<$transclude $tiddler=<<currentTiddler>> $mode="block"/>
+<p>The name, the tags and the fields edit as ever; the body stays as it stands.</p>
+</div>

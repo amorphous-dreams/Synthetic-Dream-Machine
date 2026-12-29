@@ -10,6 +10,9 @@ import { ARRIVING_PREFIX, type FloorHold } from "@lararium/mesh/floor-bag";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 
+/** The wiki event a reader raises, with the title, when it meets a page still on its way: the island asks for its bytes once more. */
+export const PAGE_AWAITED = "lares-page-awaited";
+
 const ORIGIN: ChangeOrigin = { kind: "canon-hydrate", receipt: "floor-arriving" };
 
 /** Keep `temp` saying what `hold` still waits for, from now on. */

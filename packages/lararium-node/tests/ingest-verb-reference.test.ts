@@ -200,7 +200,7 @@ describe("oversized carrier → SKINNY HANDLE (body leaves the CRDT)", () => {
     // carries NO `text` — so the 16MB body never entered the CRDT.
     const landed = (await composite.resolveAll(URI)).find((e) => e.bagId === BAG)!.record.tiddler;
     expect(landed["text"]).toBeUndefined();
-    expect(landed["_is_skinny"]).toBe("yes");
+    expect(landed["_is_skinny"]).toBeUndefined();
     expect(landed["textCid"]).toBe(cid);
     expect(String(landed["_canonical_uri"])).toContain(`/cid/${cid}`);
     expect(String(landed["_integrity"])).toMatch(/^ni:\/\/\/sha-256;/);
