@@ -257,20 +257,20 @@ async function pourEveryLitFace(args: ParsedArgs): Promise<number> {
 }
 
 /** What a share landing moved, as the wear names it: nothing where it moved nothing. */
-function sharesLines(landed: { granted: number; pending: number } | null): string[] {
+function sharesLines(landed: { granted: number; moved: number; pending: number } | null): string[] {
   if (!landed) return [];
   return [
-    ...(landed.granted > 0 ? [`shares: ${landed.granted} grant(s) landed for the faces this vessel holds lit`] : []),
+    ...(landed.moved > 0 ? [`shares: ${landed.moved} grant(s) landed for the faces this vessel holds lit`] : []),
     ...(landed.pending > 0 ? [`shares: ${landed.pending} grant(s) wait for a dark face (\`lares pulama light N\`)`] : []),
   ];
 }
 
-async function replayShares(seated?: number): Promise<{ landed: { granted: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string }> {
+async function replayShares(seated?: number): Promise<{ landed: { granted: number; moved: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string }> {
   try {
     const faces = await LIVE_SHARE_DOORS.faces();
     const landed = await landShares(seated === undefined ? LIVE_SHARE_DOORS : shareDoorsAt(seated), faces);
     const unhanded = unhandedLine(landed, faces), demoted = demotedLine(landed, faces);
-    return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}), ...(demoted !== null ? { demoted } : {}) };
+    return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), moved: Number(landed["moved"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}), ...(demoted !== null ? { demoted } : {}) };
   } catch (e) {
     return { landed: null, waits: e instanceof Error ? e.message : String(e) };
   }
