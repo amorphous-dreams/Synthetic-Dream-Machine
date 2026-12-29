@@ -56,12 +56,12 @@ test("A1 · A2 · A3 an approved startup module waits for the person's reload, a
   await rested();
   await page.waitForSelector(`[data-tiddler-title="${PANEL}"]`, FOREVER);
   await page.locator(`[data-tiddler-title="${PANEL}"] button`, { hasText: "refresh" }).click(FOREVER);
-  const row = page.locator(`[data-tiddler-title="${PANEL}"] section[data-wiki] div`, { hasText: APPROVED });
-  await row.locator(`button[data-act="commit"]`).waitFor(FOREVER);
+  const waiting = page.locator(`[data-tiddler-title="${PANEL}"] section[data-wiki] div`, { hasText: APPROVED });
+  await waiting.locator(`button[data-act="commit"]`).waitFor(FOREVER);
   assert.deepEqual([await ran(APPROVED), await ran(LEFT), await page.locator(BAR).count()], ["", "", 0], "words nobody approved run nothing and raise no bar");
 
   await page.evaluate(() => { const w = window as unknown as Tw & { __same?: boolean }; w.__same = true; w.$tw.wiki.addTiddler({ title: "Draft of 'Soup'", "draft.of": "Soup", "draft.title": "Soup", text: "half a line" }); });
-  await row.locator(`button[data-act="commit"]`).click(FOREVER);
+  await waiting.locator(`button[data-act="commit"]`).click(FOREVER);
   await page.locator(BAR).waitFor(FOREVER);
   assert.deepEqual(await page.evaluate(() => { const w = window as unknown as Tw & { __same?: boolean }; return [w.__same, w.$tw.wiki.getTiddlerText("Draft of 'Soup'")]; }), [true, "half a line"], "the page kept its engine and the unfinished line");
   assert.equal(await ran(APPROVED), "", "an approval runs nothing in the engine that stands");
