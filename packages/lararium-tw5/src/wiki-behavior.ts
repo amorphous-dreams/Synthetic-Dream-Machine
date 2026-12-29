@@ -14,7 +14,7 @@
 
 import { inCallScope } from "@lararium/mesh/call-touches";
 import { WIKI_MOVES } from "./tiddler-verbs.js";
-import { mkWikiVerbResult, type DaemonMsg_WithdrawVerb, type WikiMsg_CallAnswer, WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { mkWikiVerbResult, type DaemonMsg_WithdrawVerb, type WikiMsg_CallAnswer, type WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
