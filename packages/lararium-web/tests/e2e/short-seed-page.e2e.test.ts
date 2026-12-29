@@ -3,19 +3,21 @@
  * every title and only the doors' pages (`floorDoorCids`); a real Chromium opens the page that house serves.
  *
  *   P1  the seed lacks the page's bytes, the browser starts, the person opens the title, and its words draw; the house, which cut them
- *       out of the git history its code runs from, refuses the browser no page it asks for
+ *       out of the git history its code runs from, hands every page over in one pack and refuses none
  *   P2  CONTROL: the same page where nobody hands its bytes says it has not arrived, and never reads as an empty page
  */
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { CAS_PACK_ROUTE, casPackAsk, readCasPackAsk } from "@lararium/mesh/cas-pack";
 import { floorDoorCids, readFloorIndex } from "@lararium/mesh/floor-manifest";
 import { openStaged, stageDir, type LarInstance } from "../../../../tests/harness/instance.js";
 import { armTestCustody } from "../../../lararium-node/dist/probes/browser-test-custody.js";
 
 const REPO = resolve(import.meta.dirname, "../../../..");
-const GENESIS = join(REPO, "genesis");
+/** The seed under test: the tracked one, or a bake `SEED_UNDER_TEST` names. */
+const GENESIS = process.env["SEED_UNDER_TEST"] ?? join(REPO, "genesis");
 const WAIT = Number(process.env["PAGE_WAIT"] ?? 120_000);
 const PAGE = "lar:///ha.ka.ba/lares/ref/RFC-2119", WORDS = "never invented";
 
@@ -43,14 +45,23 @@ function leftOut(): Set<string> {
 
 interface Opened { readonly page: Page; readonly asked: string[]; readonly lines: string[] }
 const counts = new Map<string, number>();
+/** The bytes the house sent for pages and packs, by the length each body reads. */
+let carried = 0;
+const weigh = (u: URL, length: string | undefined): void => {
+  const file = join(GENESIS, "cas", basename(u.pathname));
+  carried += length ? Number(length) : existsSync(file) ? statSync(file).size : 0;
+};
 async function open(handed: boolean): Promise<Opened> {
   const context = await browser!.newContext();
   await armTestCustody(context, "short-seed-page");
   contexts.push(context);
   const asked: string[] = [], lines: string[] = [];
   context.on("request", (r) => { if (/\/cas\/[0-9a-f]{64}$/.test(r.url())) asked.push(new URL(r.url()).pathname); });
-  context.on("response", (r) => { const u = new URL(r.url()); if (!/\/cas\/|\/pack$/.test(u.pathname)) return; const k = `${pageCids.has(basename(u.pathname)) ? "PAGE " : ""}${u.pathname.replace(/[0-9a-f]{64}$/, "*")} ${r.status()}`; counts.set(k, (counts.get(k) ?? 0) + 1); });
-  if (!handed) await context.route((url) => pageCids.has(basename(url.pathname)), (route) => route.fulfill({ status: 404, body: "" }));
+  context.on("response", (r) => { const u = new URL(r.url()); if (!/\/cas\/|\/pack$/.test(u.pathname)) return; const k = `${pageCids.has(basename(u.pathname)) ? "PAGE " : ""}${u.pathname.replace(/[0-9a-f]{64}$/, "*")} ${r.status()}`; counts.set(k, (counts.get(k) ?? 0) + 1); if (r.ok()) weigh(u, r.headers()["content-length"]); });
+  if (!handed) {
+    await context.route((url) => pageCids.has(basename(url.pathname)), (route) => route.fulfill({ status: 404, body: "" }));
+    await context.route((url) => url.pathname === CAS_PACK_ROUTE, (route) => route.continue({ postData: casPackAsk(readCasPackAsk(route.request().postData() ?? "").filter((cid) => !pageCids.has(cid))) }));
+  }
   const page = await context.newPage();
   page.on("console", (m) => { lines.push(m.text()); });
   page.on("pageerror", (e) => { lines.push(`[pageerror] ${e.message}`); });
@@ -85,13 +96,16 @@ afterAll(async () => {
 });
 
 test("P1 a canon page the seed left out arrives when a person opens it", async () => {
+  const began = Date.now();
   const { page, asked, lines } = await open(true);
   await frame(page).getByText(WORDS).first().waitFor({ state: "visible", timeout: WAIT }).catch(() => undefined);
   const drawn = await frame(page).innerText().catch(() => "no frame");
-  process.stderr.write(`[short-seed-page] ${JSON.stringify([...counts])}\n`);
+  process.stderr.write(`[short-seed-page] ${JSON.stringify([...counts])}; ${carried} bytes; the words drew after ${Date.now() - began} ms\n`);
   process.stderr.write(`[short-seed-page] P1 asked ${asked.length} page(s) by CID; ${lines.filter((l) => l.includes("browser-genesis")).join(" | ")}\n`);
   expect(drawn, lines.slice(-40).join("\n")).toContain(WORDS);
   expect([...counts].filter(([what]) => what.endsWith(" 404")), JSON.stringify([...counts])).toEqual([]);
+  expect(counts.get(`${CAS_PACK_ROUTE} 200`), "every island of the page shares one ask").toBe(1);
+  expect(asked.filter((path) => path.startsWith("/cas/")), "no page travels alone").toEqual([]);
 });
 
 test("P2 CONTROL: a page nobody hands over says it has not arrived", async () => {

@@ -4,9 +4,9 @@
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { casPackHeader } from "@lararium/mesh/cas-pack";
+import { CAS_PACK_ROUTE, casPackHeader, readCasPackAsk } from "@lararium/mesh/cas-pack";
 import { cutFloor, floorCutMembers, FLOOR_INDEX_MIME, FLOOR_MANIFEST_MIME } from "@lararium/mesh/floor-manifest";
-import { fetchGenesisCasToOpfs, readCasBlobFromOpfs } from "../src/browser-genesis.js";
+import { fetchGenesisCasToOpfs, gatherCasToOpfs, readCasBlobFromOpfs } from "../src/browser-genesis.js";
 
 /** A house that serves one floor of its own, `records` long, and every member in one `pack`; a case changes what it `serves` and reads what the page `asked` and `opened`. */
 function house(records = 40) {
@@ -119,5 +119,54 @@ describe("the browser's store fills from its house", () => {
     void h.visit();
     await vi.waitFor(async () => { for (const cid of h.envelopes.slice(1)) expect(await readCasBlobFromOpfs(cid)).not.toBeNull(); });
     expect(await readCasBlobFromOpfs(h.envelopes[0]!)).toBeNull();
+  });
+});
+
+describe("one ask brings the pages the store lacks", () => {
+  const pageOf = (n: number, tag: string): [string, Uint8Array] => { const bytes = new TextEncoder().encode(`page ${n} of ${tag}`); return [sha256HexBytesSync(bytes), bytes]; };
+  /** A house that holds `pages`; `answer` may cut or spoil the pack the nth ask draws. */
+  function packing(pages: ReadonlyMap<string, Uint8Array>, answer: (pack: Uint8Array, nth: number) => Response = (pack) => new Response(pack.slice())) {
+    const asks: string[][] = [];
+    const doFetch = (async (url: string, init: { readonly body: string }) => {
+      expect(url).toBe(`https://house.invalid${CAS_PACK_ROUTE}`);
+      const cids = readCasPackAsk(init.body);
+      asks.push(cids);
+      const held = cids.flatMap((cid) => { const bytes = pages.get(cid); return bytes ? [[cid, bytes] as const] : []; });
+      return answer(new Uint8Array(await new Blob([casPackHeader(held), ...held.map(([, bytes]) => bytes)] as BlobPart[]).arrayBuffer()), asks.length);
+    }) as unknown as typeof fetch;
+    return { asks, gather: (cids: readonly string[]) => gatherCasToOpfs(cids, "https://house.invalid", doFetch) };
+  }
+  const made = (count: number): Map<string, Uint8Array> => { const tag = crypto.randomUUID(); return new Map(Array.from({ length: count }, (_, n) => pageOf(n, tag))); };
+  const rests = async (cid: string): Promise<boolean> => (await readCasBlobFromOpfs(cid)) !== null;
+
+  test("two islands and a return visit ask once between them, and every page reads by its CID", async () => {
+    const pages = made(300), h = packing(pages), all = [...pages.keys()];
+    await Promise.all([h.gather(all), h.gather(all)]);
+    expect((await h.gather(all)).size).toBe(0);
+    expect(h.asks).toHaveLength(1);
+    for (const cid of all) expect(sha256HexBytesSync((await readCasBlobFromOpfs(cid))!)).toBe(cid);
+  });
+
+  test("a connection cut midway keeps the pages that came whole and asks for the rest", async () => {
+    const pages = made(40), all = [...pages.keys()];
+    const h = packing(pages, (pack, nth) => nth > 1 ? new Response(pack.slice()) : new Response(new ReadableStream({
+      start(body) { body.enqueue(pack.slice(0, pack.length - 100)); }, pull(body) { body.error(new TypeError("the house restarts")); } })));
+    expect((await h.gather(all)).size).toBe(0);
+    expect(h.asks).toHaveLength(2);
+    expect(h.asks[1]!.length).toBeLessThan(10);
+    for (const cid of all) expect(await rests(cid), cid).toBe(true);
+  });
+
+  test("a spoiled member lands nowhere, a page the house lacks gets named, and the rest land", async () => {
+    const pages = made(5), all = [...pages.keys()], [lacks] = pageOf(9, "nobody");
+    const h = packing(pages, (pack) => new Response(pack.map((byte, at) => at === pack.length - 1 ? byte ^ 1 : byte)));
+    expect(await h.gather([lacks, ...all])).toEqual(new Set([lacks, all.at(-1)!]));
+    expect(await Promise.all(all.map(rests))).toEqual([true, true, true, true, false]);
+  });
+
+  test("a house gone dark brings nothing and names all; a house that answers no pack leaves each page to its own ask", async () => {
+    const [cid] = pageOf(1, "dark");
+    expect(await gatherCasToOpfs([cid], "https://house.invalid", (() => Promise.reject(new TypeError("Failed to fetch"))) as typeof fetch)).toEqual(new Set([cid]));
+    expect(await gatherCasToOpfs([cid], "https://house.invalid", (async () => new Response("route unavailable", { status: 404 })) as typeof fetch)).toEqual(new Set());
   });
 });

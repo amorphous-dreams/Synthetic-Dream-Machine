@@ -97,3 +97,18 @@ describe("floor manifest and record indexes", () => {
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-index-cid-mismatch" });
   });
 });
+
+describe("a reader that gathers", () => {
+  test("one ask names every page of every bag, ahead of the first read, and what nobody held gets asked by no read", async () => {
+    const other = { "lar:///ha.ka.ba/lares/api/third": { tiddler: { title: "lar:///ha.ka.ba/lares/api/third", text: "third" } } };
+    const cas = new Map<string, Uint8Array>(), cut = restFloor(cas, { bags: { lararium: entries, ledger: other }, engine: "engine", plugins: "f".repeat(64) });
+    const pages = [...cut.bags["lararium"]!.envelopes, ...cut.bags["ledger"]!.envelopes].map(({ cid }) => cid), lacks = cut.bags["ledger"]!.envelopes[0]!.cid;
+    const asks: (readonly string[])[] = [], reads: string[] = [];
+    const reader = Object.assign(async (cid: string) => { if (pages.includes(cid)) reads.push(cid); return cas.get(cid) ?? null; },
+      { gather: async (cids: readonly string[]) => { expect(reads).toEqual([]); asks.push(cids); return new Set([lacks]); } });
+    const floor = await resolveFloor(cut.manifestCid, reader, { partial: true });
+    expect(asks.map((cids) => [...cids].sort())).toEqual([[...pages].sort()]);
+    expect(reads.sort()).toEqual(pages.filter((cid) => cid !== lacks).sort());
+    expect("bags" in floor && floor.bags["ledger"]!.arriving?.titles).toEqual(Object.keys(other));
+  });
+});

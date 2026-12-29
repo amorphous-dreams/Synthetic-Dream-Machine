@@ -63,7 +63,7 @@ import {
 } from "@lararium/mesh/island-protocol";
 import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
+import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader, type CidReader } from "@lararium/mesh/floor-manifest";
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
 import { floorHold, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
@@ -131,7 +131,7 @@ export interface IslandHostShore {
    * tiddlers by CID, never CRDT-syncing a 2.3 MB blob doc over the port. Returns null
    * when the CID is absent. Omitted → the kernel falls back to reading oracle-doc blobs.
    */
-  resolveByCid?(cid: string): Promise<Uint8Array | null>;
+  readonly resolveByCid?: CidReader;
 }
 
 // ── runSovereignKernel — the OTP gen_island kernel ──────────────────────────

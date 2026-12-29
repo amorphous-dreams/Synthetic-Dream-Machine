@@ -3,18 +3,22 @@
  *
  * The seed's record indexes name every canon title with its fields and the CID of its page; the engine, the
  * plugins and the pages of each affordance card ride whole, since a door's words live in its card.
- * With no checkout beside it, the house stands on what arrived and names what still travels.
+ * With no checkout beside it and no history of the canon to read (`canonCheckouts`), the house stands on what arrived and names what still travels.
  *
  *   T1  RED: founding, lighting and mounting over such a seed stand; a write lands in the face's own wiki; a canon title reads as
  *       "not arrived yet", never as a page with no words and never as a title nobody holds.
- *   T2  a page whose bytes reach the house's CAS reads whole at the next start.
+ *   T2  a peer the house names (`LAR_HERM_SHORE`) fills it at the next start: one ask brings every lacking page, the page reads
+ *       whole, and the bytes stay in the house after the peer leaves.
  *   T3  CONTROL: a seed that lacks a plugin's bytes refuses to stand.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { createConnection } from "node:net";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { createConnection, type AddressInfo } from "node:net";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { text } from "node:stream/consumers";
+import { CAS_PACK_ROUTE, casPackHeader, readCasPackAsk } from "@lararium/mesh/cas-pack";
 import { readFloorIndex } from "@lararium/mesh/floor-manifest";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-built.js";
@@ -96,7 +100,7 @@ async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVes
   let vessel: NodeVesselResult;
   try {
     vessel = await openNodeVessel({
-      hostId: "short-seed", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, 
+      hostId: "short-seed", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, canonCheckouts: [],
     });
   } catch (err) { release(); throw err; }
   let gone = false;
@@ -141,7 +145,7 @@ async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args:
 const PAGE = "lar:///ha.ka.ba/lares/api/pono/lar-uri";
 
 describe("a house over a seed with canon's titles, its doors and no other page", () => {
-  test("T1 RED + T2: it stands, takes a write, names a page that has not arrived, and reads it whole once its bytes come", async () => {
+  test("T1 RED + T2: it stands, takes a write, names a page that has not arrived, and reads it whole once a peer hands its bytes over", async () => {
     const pages = pagesOf(), keptByADoor = new Set(pages.filter((p) => p.door).map((p) => p.cid));
     expect(keptByADoor.size).toBeGreaterThan(200);
     const at = await stageFounded(pages.filter((p) => !p.door && !keptByADoor.has(p.cid)).map((p) => p.cid));
@@ -156,12 +160,29 @@ describe("a house over a seed with canon's titles, its doors and no other page",
 
     const family = pages.filter((p) => p.title === PAGE || p.title.startsWith(`${PAGE}#`)).map((p) => p.cid);
     expect(family.length).toBeGreaterThan(0);
-    for (const cid of family) copyFileSync(join(GENESIS, "cas", cid), join(at.genesisDir, "cas", cid));
-    const again = await composeLit(at, "lararium");
-    const whole = await read(again.vessel);
-    expect(whole).not.toContain(`"arriving"`);
-    expect(whole).toContain(`"text":"`);
-    await again.down();
+    const singly: string[] = [], packs: string[][] = [];
+    const peer = createServer((req, res) => {
+      if (req.url !== CAS_PACK_ROUTE) { singly.push(req.url ?? ""); res.statusCode = 404; res.end(); return; }
+      void text(req).then((ask) => {
+        packs.push(readCasPackAsk(ask));
+        const members = packs.at(-1)!.map((cid) => [cid, new Uint8Array(readFileSync(join(GENESIS, "cas", cid)))] as const);
+        res.write(casPackHeader(members));
+        for (const [, bytes] of members) res.write(bytes);
+        res.end();
+      });
+    });
+    await new Promise<void>((r) => { peer.listen(0, "127.0.0.1", r); });
+    const readsWhole = async (): Promise<void> => {
+      const again = await composeLit(at, "lararium"), whole = await read(again.vessel);
+      expect(whole).not.toContain(`"arriving"`);
+      expect(whole).toContain(`"text":"`);
+      await again.down();
+    };
+    process.env["LAR_HERM_SHORE"] = `http://127.0.0.1:${(peer.address() as AddressInfo).port}`;
+    try { await readsWhole(); } finally { delete process.env["LAR_HERM_SHORE"]; peer.closeAllConnections(); await new Promise((r) => { peer.close(r); }); }
+    expect([packs.length, singly], "one ask brings every page").toEqual([1, []]);
+    for (const cid of family) expect(packs[0]).toContain(cid);
+    await readsWhole();
   });
 
   test("T3 CONTROL: a seed that lacks a plugin's bytes refuses to stand", async () => {

@@ -15,7 +15,7 @@
 // The narrow subpaths, never the mesh barrel: the page's mirror reads the OPFS store through this module (`@lararium/browser/page`).
 import { cidV1Sha256, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casBlobEntries, type CasBlobLike, type GenesisCasManifest } from "@lararium/mesh/cas";
-import { casPackIndex } from "@lararium/mesh/cas-pack";
+import { casPackHeader, casPackIndex, gatherCasPack } from "@lararium/mesh/cas-pack";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
@@ -244,6 +244,30 @@ async function readStored(cas: FileSystemDirectoryHandle, cid: string): Promise<
   };
   return await packed()
     ?? await cas.getFileHandle(cid).then(readCasFileBytes, async (absent) => { await packsHeld(cas); const late = await packed(); if (late) return late; throw absent; });
+}
+
+/**
+ * EVERY PAGE A FLOOR NAMES AND THE STORE LACKS, IN ONE ASK (`CidReader.gather`): the house's pack lands as one file of the members that
+ * hash to their names, and any island of the origin reads them there. The islands take turns, so the next one finds what the first
+ * one brought. Answers the ones that never came. A house that answers no pack leaves every one to its own ask.
+ */
+export async function gatherCasToOpfs(cids: readonly string[], origin: string, doFetch?: typeof fetch): Promise<ReadonlySet<string>> {
+  return navigator.locks.request("lares:cas-gather", async () => {
+    const cas = await (await navigator.storage.getDirectory()).getDirectoryHandle(OPFS_CAS_DIR, { create: true });
+    const packed = await packsHeld(cas), files = new Set<string>();
+    for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) files.add(name);
+    return await gatherCasPack(cids.filter((cid) => !packed.has(cid) && !files.has(cid)), origin, async (members) => {
+      const header = casPackHeader(members), name = `${PACK_PREFIX}${sha256HexBytesSync(header)}`;
+      await writeCasFile(await cas.getFileHandle(name, { create: true }), new Uint8Array(await new Blob([header, ...members.map(([, bytes]) => bytes)] as BlobPart[]).arrayBuffer()));
+      await namePack(cas, name);
+    }, doFetch) ?? new Set<string>();
+  });
+}
+
+/** Rest one verified body in the store under its own CID. */
+export async function landCasBlobInOpfs(cid: string, bytes: Uint8Array): Promise<void> {
+  const cas = await (await navigator.storage.getDirectory()).getDirectoryHandle(OPFS_CAS_DIR, { create: true });
+  await writeCasFile(await cas.getFileHandle(cid, { create: true }), bytes);
 }
 
 /** Read content-addressed bytes by CID from the OPFS CAS. Null if absent/unavailable.
