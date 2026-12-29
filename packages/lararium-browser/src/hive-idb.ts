@@ -8,9 +8,9 @@
  * keys the other just earned. Opening takes the browser's own lock on the database's name and keeps it for the holder's life. A
  * second one waits its turn, however long; the browser hands the turn on when the first closes, ends or crashes.
  *
- * A FULL STORAGE KEEPS THE SEALED WORD IN THIS WORKER (`hive-waits`), from the first refusal on. A page may sit frozen in the background
- * when a lock comes, so no lock asks a page for its words: each one it sent waits here already, sealed. Such words leave with the
- * worker, once the last tab of this house closes.
+ * A FULL STORAGE KEEPS THE SEALED WORD IN THIS WORKER (`hive-waits`), from the first refusal on, and in the page's `localStorage` beside it
+ * (`sealed-overflow`). A page may sit frozen in the background when a lock comes, so no lock asks a page for its words: each one it
+ * sent waits here already, sealed. The worker ends with the tab that built it; what `localStorage` refused as well ends there too.
  */
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { Fold } from "@lararium/keyhive/hive-backend";

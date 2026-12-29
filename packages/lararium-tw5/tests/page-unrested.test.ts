@@ -5,15 +5,20 @@ import { unrestedFields } from "../src/page-unrested.js";
 const listed = (titles: readonly string[]): string => titles.map((title) => `[[${title}]]`).join(" ");
 const hand = (title: string, why: string, waits = true) => ({ title, why, waits });
 
-test("a page whose changes rest says nothing", () => { expect(unrestedFields([], 0, listed)).toBeNull(); });
-test("full storage names each title and its cause, and tells the person what closing the page costs", () => {
-  const said = unrestedFields([hand("Tide", "QuotaExceededError: no room"), hand("Moon", "QuotaExceededError: no room", false)], 3, listed)!;
-  expect(said).toMatchObject({ title: "$:/temp/lares/unrested", list: "[[Tide]] [[Moon]]", waits: "[[Tide]]", files: "3", cause: "no-room" });
-  expect(said["text"]).toMatch(/no room left.*2 changes wait.*Tide.*Moon.*Keep this page open.*closing it can lose them/s);
+const none = { files: 0, rest: "kept" } as const;
+
+test("a page whose changes rest says nothing", () => { expect(unrestedFields([], none, listed)).toBeNull(); });
+test("a full database names each title; files kept beside it promise the person their words again", () => {
+  const said = unrestedFields([hand("Tide", "QuotaExceededError: no room"), hand("Moon", "QuotaExceededError: no room")], { files: 3, rest: "kept" }, listed)!;
+  expect(said).toMatchObject({ title: "$:/temp/lares/unrested", list: "[[Tide]] [[Moon]]", waits: "[[Tide]] [[Moon]]", files: "3", cause: "no-room" });
+  expect(said["text"]).toMatch(/no room left.*2 changes wait.*Tide.*Moon.*find them here again/s);
 });
-test("another refusal reads as refused; a later page hears a number and no title", () => {
-  expect(unrestedFields([hand("Tide", "the vessel answered no", false)], 0, listed)).toMatchObject({ cause: "refused", waits: "" });
-  const later = unrestedFields([], 2, listed)!;
-  expect(later).toMatchObject({ list: "", files: "2", cause: "no-room" });
-  expect(later["text"]).toMatch(/sealed.*closing the last one loses them/s);
+test("no promise stands while a title waits nowhere, or before the place beside answered", () => {
+  for (const said of [unrestedFields([hand("Tide", "QuotaExceededError"), hand("Moon", "QuotaExceededError", false)], { files: 3, rest: "kept" }, listed)!, unrestedFields([hand("Tide", "QuotaExceededError")], { files: 1, rest: "asking" }, listed)!])
+    expect(said).toMatchObject({ cause: "no-room", text: expect.stringMatching(/closing it can lose them/) });
 });
+test("where nothing took the files, closing the page loses them, and the tiddler says so, to a later page as well", () => {
+  for (const hands of [[hand("Tide", "QuotaExceededError")], []])
+    expect(unrestedFields(hands, { files: 1, rest: "memory" }, listed)).toMatchObject({ cause: "memory-only", text: expect.stringMatching(/only while the house stays open here: closing its page loses them/) });
+});
+test("another refusal reads as refused", () => { expect(unrestedFields([hand("Tide", "the vessel answered no", false)], none, listed)).toMatchObject({ cause: "refused", waits: "" }); });

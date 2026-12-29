@@ -35,6 +35,10 @@
       "import": "./dist/browser-keeper-host.js",
       "types": "./dist/browser-keeper-host.d.ts"
     },
+    "./sealed-overflow": {
+      "import": "./dist/sealed-overflow.js",
+      "types": "./dist/sealed-overflow.d.ts"
+    },
     "./page-ward": {
       "import": "./dist/page-ward.js",
       "types": "./dist/page-ward.d.ts"

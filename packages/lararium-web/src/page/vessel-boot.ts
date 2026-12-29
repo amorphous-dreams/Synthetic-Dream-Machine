@@ -39,6 +39,7 @@
  * KEPT, as an act with no paint: "boot local" under a relay probe that never answers (`bootLocal()` ends the probe by the
  * person's word, and the boot goes on with no house dialled).
  */
+import { serveOverflow } from "@lararium/browser/sealed-overflow";
 import { requestDurableStorage, storageFloorReport, vesselLeaderLockName } from "@lararium/browser/page";
 import { OPFS_HOLD_LOCK } from "../ceremony-protocol.js";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
@@ -239,6 +240,10 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     const { port1, port2 } = new MessageChannel();
     keeper.postMessage({ t: "vessel", mounted: readMountedFloor(marks) }, [port1]);
     worker.postMessage({ t: "keeper:port" }, [port2]);
+    // A FULL DATABASE'S SEALED FILES rest in this page's own storage, over a port the worker holds ahead of every hello.
+    const overflow = new MessageChannel();
+    serveOverflow(overflow.port1, () => env.window.localStorage);
+    worker.postMessage({ t: "overflow:port" }, [overflow.port2]);
     return worker;
   };
 

@@ -8,7 +8,7 @@ import { unseatedPages } from "./unseated-pages.js";
 import { standVesselBindings, type VesselBindings, type VesselCalls } from "./vessel-bindings.js";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
 import { UNRESTED_VERB } from "@lararium/tw5";
-import { hiveWaits, onHiveWaits } from "@lararium/keyhive/hive-waits";
+import { hiveWaits, hiveWaitsRest, landHiveWaits, onHiveWaits } from "@lararium/keyhive/hive-waits";
 import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
@@ -832,6 +832,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     acts: keeping.acts, fault: (where, error) => console.error(`[hive] ${where}`, error),
   });
   held.stood.push({ what: "hives", down: () => hives.close() });
+  /** What still writes under the worn face, each with the act that stills it. A lock runs every one ahead of its flush, so nothing writes
+   *  between the flush and the key. AN ACT HERE WAITS ON NO FAR SIDE: the key drops only once each settled. */
+  const stillAtLock = new Set<() => Promise<void>>();
   /** A lock's own flush. NO REFUSAL KEEPS A KEY OPEN: what the storage refused waits here sealed (`hive-idb`), and any other fault gets said. */
   const flushAtLock = async (): Promise<void> => {
     try { await restsOrWaits(repo.flush()); }
@@ -1640,19 +1643,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     },
   });
   const facesOnPages = (): SessionFace[] => [...new Set(pageFaces.values())];
-  /** How many sealed files this browser's storage refused and this worker keeps; each page hears the number move (`page-unrested`). */
-  const sealedFiles = (): number => hiveWaits().reduce((sum, { files }) => sum + files, 0);
-  let filesSaid = 0;
+  /** How many sealed files this browser's storage refused, and where they rest meanwhile; each page hears it move (`page-unrested`). */
+  const unrested = (): { files: number; rest: string } => ({ files: hiveWaits().reduce((sum, { files }) => sum + files, 0), rest: hiveWaitsRest() });
+  let unrestedSaid = JSON.stringify(unrested());
   held.stood.push({ what: "the word of what waits", down: onHiveWaits(() => {
-    const files = sealedFiles();
-    if (files === filesSaid) return;
-    filesSaid = files;
-    for (const face of facesOnPages()) paintPanel(face, UNRESTED_VERB, { files });
+    const now = JSON.stringify(unrested());
+    if (now === unrestedSaid) return;
+    unrestedSaid = now;
+    for (const face of facesOnPages()) paintPanel(face, UNRESTED_VERB, unrested());
   }) });
   /** Paint every panel of one page afresh, as its wiki stands. */
   const paintPage = (session: string, face: SessionFace): void => {
     pushSwitcherState("", face, session); void pushPersonaState("", session); pushCircleState(undefined, face, session);
-    if (sealedFiles() > 0) paintPanel(face, UNRESTED_VERB, { files: sealedFiles() }, session);
+    if (unrested().files > 0) paintPanel(face, UNRESTED_VERB, unrested(), session);
     if (face !== null) void promotePanels.get(face)?.refresh(true).catch(console.warn);
   };
   const pushSwitcherState = (refused = "", only?: SessionFace, session?: string): void => {
@@ -2128,8 +2131,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const lockThenDrop = async (): Promise<void> => {
           if (locked) return;
           locked = true;
+          for (const one of await Promise.allSettled([...stillAtLock].map((still) => still()))) if (one.status === "rejected") console.warn(`[lift] the key drops while a writer failed to still: ${String(one.reason)}`);
           await flushAtLock();
-          if (hat.atom) await homeDials.darken(hat.atom.key);
+          if (hat.atom) await homeDials.darken(hat.atom.key).catch((error: unknown) => { console.warn(`[lift] the key drops while its home failed to close: ${String(error)}`); });
           // THE LIT LIFE ENDS AT THE LOCK: the wearer's holds free at the budget and the grains the lit face held cool again.
           if (wikiActivation) wikiActivation.releaseAll(BROWSER_WIKI_HOLDER);
           residency.dropLit(BROWSER_WIKI_HOLDER);
@@ -2670,7 +2674,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       });
       if (opts.pageLife) {
         const stopPageDrains = opts.pageLife((life) => {
-          if (life === "visible") homeDials.wake(); else vmManager.requestWikiDrains();
+          // A person who freed some room comes back to the page: what waits tries again.
+          if (life === "visible") { homeDials.wake(); void landHiveWaits(); } else vmManager.requestWikiDrains();
         });
         held.stood.push({ what: "page drain signals", down: stopPageDrains });
       }
