@@ -543,7 +543,7 @@ export class VesselIslandPoolCore {
   /** Each island still waking: a closing pool ends these waits, since a waking island may wait on a document only a standing vessel serves. */
   private readonly _wakes = new Set<AbortController>();
   // OTP intensity bookkeeping — per-wiki consecutive failure COUNT (no clock window); a clean mount or the operator's remount clears it.
-  private readonly _mountFailures = new Map<string, number>();
+  private readonly _mountFailures = new Map<string, { readonly n: number; readonly why: string }>();
   private readonly _maxMountFailures:     number;
 
   constructor(opts: VesselIslandPoolCoreOptions) {
@@ -761,7 +761,7 @@ export class VesselIslandPoolCore {
    * down and spends none of its mount tries: the seat moved, and no reference failed.
    */
   private async _standAgain(wikiId: string, pinned: boolean, by: MoveBy): Promise<void> {
-    const failures = this._failuresOf(wikiId);
+    const failures = this._mountFailures.get(wikiId);
     let why: unknown;
     for (let mount = 0; mount < (pinned || by.held?.() ? 2 : 1) && !this._disposing; mount++) {
       try {
@@ -769,7 +769,7 @@ export class VesselIslandPoolCore {
         return;
       } catch (err) { why = err; }
     }
-    if (failures > 0) this._mountFailures.set(wikiId, failures); else this._mountFailures.delete(wikiId);
+    if (failures) this._mountFailures.set(wikiId, failures); else this._mountFailures.delete(wikiId);
     const words = why instanceof Error ? why.message : "the pool closes";
     throw new Error(`${pinned ? "this pinned wiki stands down" : "the wiki stands down"}: its old island left for a moved seat and no new one mounted (${words}); the next reference mounts it on the moved seat`);
   }
@@ -1027,8 +1027,9 @@ export class VesselIslandPoolCore {
     return this._shadowChain;
   }
 
-  private _failuresOf(wikiId: string): number { return this._mountFailures.get(wikiId) ?? 0; }
-  private _countMountFailure(wikiId: string): void { this._mountFailures.set(wikiId, this._failuresOf(wikiId) + 1); }
+  private _failuresOf(wikiId: string): number { return this._mountFailures.get(wikiId)?.n ?? 0; }
+  /** One more failed mount, and why: the cap's own refusal names the last one, or nobody could tell what to mend. */
+  private _countMountFailure(wikiId: string, why: unknown): void { this._mountFailures.set(wikiId, { n: this._failuresOf(wikiId) + 1, why: why instanceof Error ? why.message : String(why) }); }
 
   /** The operator's remount: forget one grain's failure count so its next mount tries afresh. The cap clears on this
    *  or on a clean mount, never on elapsed time. */
@@ -1046,7 +1047,7 @@ export class VesselIslandPoolCore {
       throw new Error(
         `[vessel-pool] mount intensity cap for ${wikiId} — ` +
         `${this._failuresOf(wikiId)} failures in a tiddler; ` +
-        `the operator's remount clears it (forgetMountFailures)`,
+        `the last: ${this._mountFailures.get(wikiId)?.why}; the operator's remount clears it (forgetMountFailures)`,
       );
     }
 
@@ -1066,7 +1067,7 @@ export class VesselIslandPoolCore {
     const resolved = await plan.pluginCids().catch((err: unknown) => { warm?.worker.terminate(); throw err; });
     if (!resolved.ok) {
       warm?.worker.terminate();
-      this._countMountFailure(wikiId);
+      this._countMountFailure(wikiId, resolved.error);
       throw new Error(`[vessel-pool] ${wikiId} plugin resolution refused: ${resolved.error}`);
     }
     const pluginCids = resolved.pluginCids;
@@ -1098,7 +1099,7 @@ export class VesselIslandPoolCore {
           ...(plan.surface.mount.referencesContent ? { referencesContent: plan.surface.mount.referencesContent } : {}),
         });
       } catch (err) {
-        this._countMountFailure(wikiId);
+        this._countMountFailure(wikiId, err);
         throw err;
       }
       // The fence reaches this view from here on, though no slot holds it yet.
@@ -1197,7 +1198,7 @@ export class VesselIslandPoolCore {
       worker.terminate();
       view?.close();
       endService(); mainPort.close();
-      this._countMountFailure(wikiId);
+      this._countMountFailure(wikiId, err);
       // The island never breathed: the vessel hears why on the ready word's road. A listener's own throw never masks the fault.
       if (!plan.surface && !this._disposing) { try { this._onIslandFault?.(wikiId, err instanceof Error ? err.message : String(err)); } catch (heard) { console.error(`[vessel-pool] ${wikiId}: the fault's listener threw`, heard); } }
       throw err;
