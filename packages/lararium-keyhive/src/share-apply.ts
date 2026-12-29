@@ -53,6 +53,7 @@ import {
 import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { handedSlugOf, wasHanded, wikiEntryTitle, wikiEntryUnder } from "@lararium/mesh/handed-wiki";
+import { hasLeftWiki, isEndedShare } from "@lararium/mesh/left-wiki";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { landRecords, movedFields, storedRecord, storedSides, type MovedFields } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
@@ -88,6 +89,13 @@ export interface ShareApplyDeps {
    */
   readonly retract?: ReadonlyArray<{ readonly slug: string; readonly grantee: number }>;
   /** `has` (optional) reads whether a grant's flag stood before this landing: a grant that waited counts as a move when it lands. */
+  /**
+   * A share ended for one face, its seat already gone: what the share handed leaves that face's catalog (`guest-wiki`). `slug` names
+   * the wiki as that catalog does, `maker` whose share it was. A fault leaves the share standing, so the same line runs again.
+   */
+  readonly ended?: (grantee: number, slug: string, maker: string) => Promise<unknown>;
+  /** A landing took the place of what an ended share left: an island standing over the guest's own canon composes afresh. */
+  readonly standsAgain?: (grantee: number, slug: string) => void;
   readonly flag: { set(title: string): Promise<void>; clear(title: string): Promise<void>; has?(title: string): Promise<boolean> };
   /** A vessel-own salt, so the opaque flag reads alike on no other vessel. */
   readonly salt: string;
@@ -203,12 +211,12 @@ export function handedLocks(held: StoredLarRecord | undefined): readonly string[
 
 /** Whether a held copy names the same fields and the same locks as the entry a hand-over would hand now. */
 const sameHandOver = (held: StoredLarRecord | undefined, handing: StoredLarRecord): boolean =>
-  sameEntry(held, handing) && (metaOf(held)?.shareLocks ?? null) === (metaOf(handing)?.shareLocks ?? null);
+  !isEndedShare(held) && sameEntry(held, handing) && (metaOf(held)?.shareLocks ?? null) === (metaOf(handing)?.shareLocks ?? null);
 
 /** A grantee's edited copy keeps its words and takes the locks the hand-over names now. */
 const relocked = (held: StoredLarRecord, handing: StoredLarRecord): LarTiddlerRecord => {
   const plain = plainRecordOrNull(held)!, locks = metaOf(handing)?.shareLocks;
-  const { shareLocks: _old, ...meta } = (plain.meta ?? {}) as Record<string, unknown>;
+  const { shareLocks: _old, shareEnded: _ended, ...meta } = (plain.meta ?? {}) as Record<string, unknown>;
   return { tiddler: plain.tiddler, meta: { ...meta, ...(typeof locks === "string" ? { shareLocks: locks } : {}) } } as LarTiddlerRecord;
 };
 
@@ -219,7 +227,8 @@ const relocked = (held: StoredLarRecord, handing: StoredLarRecord): LarTiddlerRe
  * stands, and the landing names it.
  */
 export function copyStandsAsHanded(held: StoredLarRecord | undefined): boolean {
-  if (held === undefined) return true;
+  // The canon an ended share left a guest is the guest's own empty one, so the maker's takes its place when the share stands again.
+  if (held === undefined || (isEndedShare(held) && !wasHanded(held))) return true;
   const sides = storedSides((held as { meta?: object }).meta, "shareHanded");
   const stamps = (sides.length > 0 ? sides : [metaOf(held)?.shareHanded]).map(stampOf).filter((stamp) => stamp !== null);
   if (stamps.length === 0) return false;
@@ -234,7 +243,7 @@ export function copyStandsAsHanded(held: StoredLarRecord | undefined): boolean {
  */
 export function madeItsOwn(half: LarDoc | undefined, slug: string, handedUrl?: string | null): boolean {
   const held = ownEntry(half?.tiddlers, bagUri(slug)) as StoredLarRecord | undefined;
-  if (held === undefined || storedDeleted(held) || wasHanded(held)) return false;
+  if (held === undefined || storedDeleted(held) || wasHanded(held) || isEndedShare(held)) return false;
   return handedUrl == null || tiddlerText(held) !== handedUrl;
 }
 
@@ -335,27 +344,38 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
   const entryOf = (g: OwedGrant): ShareEntry => entries.find((r) => shareEntryKey(r) === g.share)!;
   const unshared = new Set((deps.unshare ?? []).flatMap((key) => byKey(key) ?? []));
   const grants = [...owed, ...handOvers].filter((g) => !unshared.has(entryOf(g)));
+  /** A wiki's share ended for one lit face: what it handed leaves that face's catalog, under the slug it was handed as. */
+  const endFor = async (entry: ShareEntry, owner: number, grantee: number): Promise<void> => {
+    const maker = deps.faces.find((f) => f.handleIndex === owner)?.key ?? null;
+    if (entry.kind === "wiki" && maker !== null && deps.faces.find((f) => f.handleIndex === grantee)?.group) await deps.ended?.(grantee, handedAs(entry, maker), maker);
+  };
   let revoked = 0;
   const standingShares = new Set<ShareEntry>();
   for (const entry of unshared) {
     const bag = shareEntryBag(entry);
     if (isHouseCanonBag(bag)) {
-      // Nothing delegated, so the unshare always completes: the flags leave, a recipe entry a grantee holds names a wiki whose canon
-      // every face reads anyway, and the working layer's seat (the write) leaves with the entry.
-      for (const h of handOvers.filter((o) => o.bag === bag)) await deps.flag.clear(sharePendingTitle(h, deps.salt));
+      // Nothing delegated, so nothing gets revoked: the flags leave, each lit grantee's recipe entry goes as any handed entry
+      // does, and the working layer's seat (the write) leaves with the entry.
+      for (const h of handOvers.filter((o) => o.bag === bag)) {
+        await deps.flag.clear(sharePendingTitle(h, deps.salt));
+        try { await endFor(entry, h.owner, h.grantee); }
+        catch (e) { standingShares.add(entry); deps.log?.(`[share-apply] ${faceWho(h.grantee)} keeps ${bag} for now: ${e instanceof Error ? e.message : String(e)}`); }
+      }
       continue;
     }
     if (ownerOf(entry) === null) { standingShares.add(entry); continue; }
     for (const g of owed.filter((o) => entryOf(o) === entry)) {
       const owner = deps.faces.find((f) => f.handleIndex === g.owner), grantee = deps.faces.find((f) => f.handleIndex === g.grantee);
       if (!owner?.group || !grantee?.group || !halves.get(g.owner) || !deps.revoke) { standingShares.add(entry); continue; }
-      try { await deps.revoke({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group }); revoked++; await deps.flag.clear(sharePendingTitle(g, deps.salt)); }
+      try { await deps.revoke({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group }); await endFor(entry, g.owner, g.grantee); revoked++; await deps.flag.clear(sharePendingTitle(g, deps.salt)); }
       catch (e) { standingShares.add(entry); deps.log?.(`[share-apply] revoke ${g.bag} ${faceWho(g.owner)} -> ${faceWho(g.grantee)} refused: ${e instanceof Error ? e.message : String(e)}`); }
     }
   }
   // A NAME TAKEN OUT TAKES ITS GRANT BACK: the owner's hive revokes the pair; a face of the pair that stands shut keeps it, named.
   let retracted = 0;
   const stillGranted: Array<{ slug: string; grantee: number }> = [];
+  /** Whether the narrowed entry still names the face: a writer turned reader keeps the wiki. */
+  const stillNamed = (entry: ShareEntry, owner: number, grantee: number): boolean => resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces: deps.faces, owner }).read.includes(grantee);
   for (const r of deps.retract ?? []) {
     const entry = byKey(r.slug);
     if (!entry) continue;
@@ -365,6 +385,10 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const recipe = houseRecipe(entry);
       const holder = recipe === null ? null : holderOf(entry, recipe);
       if (holder !== null) for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: holder, grantee: r.grantee, access }, deps.salt));
+      if (holder !== null && !stillNamed(entry, holder, r.grantee)) {
+        try { await endFor(entry, holder, r.grantee); }
+        catch (e) { stillGranted.push({ slug: r.slug, grantee: r.grantee }); deps.log?.(`[share-apply] ${faceWho(r.grantee)} keeps ${bag} for now: ${e instanceof Error ? e.message : String(e)}`); }
+      }
       continue;
     }
     const ownerIndex = ownerOf(entry);
@@ -374,6 +398,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     if (ownerIndex === null || !owner?.group || !grantee?.group || !halves.get(ownerIndex) || !deps.revoke) { stillGranted.push({ slug: r.slug, grantee: r.grantee }); continue; }
     try {
       await deps.revoke({ bag, owner: ownerIndex, grantee: r.grantee, access: "read", ownerGroup: owner.group, granteeGroup: grantee.group });
+      if (!stillNamed(entry, ownerIndex, r.grantee)) await endFor(entry, ownerIndex, r.grantee);
       retracted++;
       for (const access of ["read", "edit"] as const) await deps.flag.clear(sharePendingTitle({ bag, owner: ownerIndex, grantee: r.grantee, access }, deps.salt));
     } catch (e) {
@@ -418,7 +443,8 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const handing = owned.map((t) => ({ title: wikiEntryTitle(t.title, shared.slug, word), entry: storedRecord(handedEntry(
         wikiEntryUnder(t.entry!, shared.slug, word), t.title === g.bag ? locks : undefined, maker, word === shared.slug ? undefined : shared.slug)) as unknown as StoredLarRecord }));
       // An entry the grantee lacks, or holds stale and untouched since its hand-over, takes the owner's entry now; an edited copy keeps its words.
-      const differs = handing.filter((t) => !sameHandOver(entryIn(granteeHalf.doc(), t.title), t.entry));
+      // A guest that left the wiki takes nothing of it, and no line or count of this landing says so.
+      const differs = hasLeftWiki(granteeHalf.doc(), word) ? [] : handing.filter((t) => !sameHandOver(entryIn(granteeHalf.doc(), t.title), t.entry));
       const landing: Array<readonly [string, LarTiddlerRecord]> = [];
       for (const t of differs) {
         const held = entryIn(granteeHalf.doc(), t.title);
@@ -426,7 +452,9 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
         if (!sameEntry(held, t.entry)) kept.add(t.title);
         if (wasHanded(held)) landing.push([t.title, relocked(held!, t.entry)]);
       }
+      const again = differs.some((t) => isEndedShare(entryIn(granteeHalf.doc(), t.title)));
       if (landing.length > 0) { await landEntries(granteeHalf, landing); wrote = true; }
+      if (again) deps.standsAgain?.(g.grantee, word);
       await deps.flag.clear(flag);
       granted++;
       // WHAT MOVED: a delegation the roster did not hold, an entry this landing wrote, or a grant that had waited behind its flag.
