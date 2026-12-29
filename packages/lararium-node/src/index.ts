@@ -320,6 +320,7 @@ export type { CabalVouchOptions, CabalVouchResult } from "./commands/cabal-vouch
 export type { CabalJoinOptions, CabalJoinResult } from "./commands/cabal-join.js";
 export { runRaiseSign, readRaiseChallenge, RaiseSignError } from "./commands/raise-sign.js";
 export type { RaiseSignResult } from "./commands/raise-sign.js";
+export type { BookReaders } from "./nexus-seats.js";
 export { runNexusContract, runNexusAcceptCarriage, runNexusCarryFor, runNexusMembersList, NexusContractError,
   runNexusContractOpen, runNexusContractPartial, type NexusContractPartialResult,
   runNexusRollAnchor, runNexusRollAnchorOpen, runNexusRollAnchorPartial, runNexusRollPriorAnchorCheck, runEdgeRollAnchorOpen, runEdgeRollAnchorPartial, runEdgeRollAnchorStanding, type NexusRollPriorAnchor, type NexusEdgeRollAnchorPartialResult, type NexusEdgeRollAnchorStanding, type NexusRollAnchorPartialResult, hasContractedInto, type CarriageConsent, type NexusRollAnchorResult } from "./commands/nexus-contract.js";

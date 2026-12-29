@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: the home a face keeps at another person's Nexus, and the seats two people give each other there"
 source-file   = "packages/lararium-keyhive/src/nexus-home.ts"
-source-sha256 = "sha256:36836b5971a2692cad3c78c066dfc0cc8e589450d7e6485d6504c835a6b8fa99"
+source-sha256 = "sha256:23a218bd4cb165dd198266ebe5aabd3405315ca1e23be2d3dc8d44c6187ac857"
 title         = "lar:///ha.ka.ba/lararium/keyhive/nexus-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
@@ -23,16 +23,18 @@ uri-path      = "ha.ka.ba/lararium/keyhive/nexus-home"
 
 ''The register seats whoever reads here.'' Every circle seated on it vouches for the locks of that Nexus's books, and the guest's dial seeks the devices of those circles.
 
-''Seats true themselves.'' `seatMembers` reads what stands and moves only what differs: `read` for a member, `edit` for a book's own keepers, no seat for somebody who left. Any run may follow any other, so no clock orders them. A book this keeper's circle holds no `admin` on stays untouched.
+''Several hearths may keep one register.'' Each founder lays a lock of its own on it (`keepsRegister`) and seats whoever joins there. A hearth trusts another founder's lock through that founder's admission, never by finding it.
+
+''Seats true themselves.'' `seatMembers` reads what stands and moves only what differs: `edit` for a member on the register, `read` on a book, `edit` for a book's own keepers, no seat for somebody who left. Any run may follow any other, so no clock orders them. A lock this keeper's circle holds no `admin` on stays untouched, so each hearth seats people on its own books alone. `bookSeats` reads those seats back.
 
 ''Every device of one guest sits in one circle.'' A device already there seats the next (<<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/face-abroad-seats`>>).
 
-''A seat and a lock given apart leave a gap,'' in a face's first home and at another Nexus alike. One device seats a newcomer in the circle while another begins a wiki, or seats the circle on a book. Neither knew of the other's act, so the newcomer sits there and holds no key. Any device that holds the key sees the gap once both words reach it, and closes it with one fresh key, which opens the earlier words too. The backend under every home does it (`HiveBackend.news`), so no home keeps a cure of its own. A device opens the register only after its own key came (`opens`), since its first write would refuse before that.
+''A seat and a lock given apart leave a gap,'' in a face's first home and at another Nexus alike. One device seats a newcomer in the circle while another begins a wiki, or seats the circle on a book. Neither knew of the other's act, so the newcomer sits there and holds no key. Any device that holds the key sees the gap once both words reach it, and closes it with one fresh key, which opens the earlier words too. A write may also pick a fresh key while a sibling seats somebody; the newcomer then stands in the tree without that key, and the same act answers it. The backend under every home does it (`HiveBackend.news`), so no home keeps a cure of its own. A device opens the register only after its own key came (`opens`), since its first write would refuse before that.
 
 The vessel's side: <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/nexus-seats`>>. Proof: `packages/lararium-node/tests/nexus-home.test.ts`; the gap in the first home: `packages/lararium-keyhive/tests/hive-backend.test.ts`, and between vessels `tests/e2e/a-newcomer-opens-what-a-sibling-began.test.ts`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yZ4sNU6ceOMqBv4fKQhfVwBOISIqWiFwmrqDzvQMskA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7qN5KuFci59IT85eX0ozd8Ayb9Q5yFf9LRBJ4MdyyD8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

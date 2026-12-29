@@ -4,7 +4,7 @@ import { GLOBAL_IMPORT, skipNote, wikiSkip } from "./test-wiki.js";
 import { BAGS, remote, shore, stopShores, storeText, type Shore } from "./wiki-shore-rig.js";
 import { stand } from "../src/modules/draft-accept.js";
 import { fresherOfLayers } from "../src/override-bases.js";
-import { CompositeStore } from "@lararium/mesh";
+import { CompositeStore } from "@lararium/mesh/composite-store";
 import { FLOOR_BAG, HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 

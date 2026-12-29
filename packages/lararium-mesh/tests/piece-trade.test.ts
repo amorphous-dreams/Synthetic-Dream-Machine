@@ -51,6 +51,31 @@ describe("piece-trade", () => {
     }
   });
 
+  it("two vessels that each call the other hear every word, whichever link each end took up last, and go on over the one that stays", async () => {
+    const [a, b] = [vessel("a"), vessel("b")];
+    const line: Array<() => Promise<void>> = [], down = new Set<string>();
+    const call = (name: string): [PieceLink, PieceLink] => {
+      const ends: [PieceLink, PieceLink] = [
+        { peer: "b", send: (m) => { if (!down.has(name)) line.push(() => b.trade.hear(ends[1], m)); } },
+        { peer: "a", send: (m) => { if (!down.has(name)) line.push(() => a.trade.hear(ends[0], m)); } },
+      ];
+      return ends;
+    };
+    const settle = async (): Promise<void> => { do { while (line.length > 0) await line.shift()!(); await new Promise((r) => setImmediate(r)); } while (line.length > 0); };
+    await a.trade.add(STORE, utf8Bytes("a1")); await b.trade.add(STORE, utf8Bytes("b1"));
+    const [mine, theirs] = [call("a calls"), call("b calls")];
+    // Each end takes up its own call first, so the two speak over different links.
+    await a.trade.open(mine[0]); await b.trade.open(theirs[1]); await a.trade.open(theirs[0]); await b.trade.open(mine[1]);
+    await settle();
+    expect(same(a, b)).toBe(true);
+    await a.trade.add(STORE, utf8Bytes("a2")); await b.trade.add(STORE, utf8Bytes("b2")); await settle();
+    expect([same(a, b), a.held.size]).toEqual([true, 4]);
+    // One of the two calls ends, at each end in its own time.
+    down.add("b calls"); a.trade.shut(theirs[0]); await a.trade.add(STORE, utf8Bytes("a3")); b.trade.shut(theirs[1]); await b.trade.add(STORE, utf8Bytes("b3")); await settle();
+    expect([same(a, b), a.held.size]).toEqual([true, 6]);
+    expect([...a.faults, ...b.faults]).toEqual([]);
+  });
+
   it("a piece larger than one message crosses in parts, whole after a cut at any of them", async () => {
     const large = new Uint8Array(2 * PART_BYTES + 7).map((_, i) => i * 31 % 251), name = pieceName(large);
     for (let cutAt = 0; cutAt < 9; cutAt += 1) {

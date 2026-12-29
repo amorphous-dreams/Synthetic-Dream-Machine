@@ -40,7 +40,7 @@
 import { readFileSync } from "node:fs";
 import {
   runNexusCarryFor, NexusContractError, SealedActRefused,
-  AdmitBundleError, CarryBundleError, type NexusContractResult, type NexusContractPartialResult,
+  AdmitBundleError, CarryBundleError, type BookReaders, type NexusContractResult, type NexusContractPartialResult,
 } from "@lararium/node";
 import { presentationFindingLine } from "@lararium/mesh/carriage-registry";
 import { larSealHome, vesselDid } from "../env.js";
@@ -106,6 +106,19 @@ const NEXUS_RITES: Readonly<Record<string, { readonly composes: string; readonly
   quorum: { composes: "seal seat · seal show", run: runQuorumRite },
   kahuli: { composes: "kahuli engine — held", run: runKahuliRite },
 };
+
+const short = (name: unknown): string => `${String(name).slice(0, 16)}…`;
+/** Who opens a shared book now and who still waits, one sentence each; nothing where no Nexus stands behind the realm. */
+export function readerLines(readers: BookReaders | null | undefined): string[] {
+  if (!readers) return [];
+  const { reads, waits } = readers, card = waits.filter((one) => one.for === "card"), seat = waits.filter((one) => one.for === "seat"), names = (some: readonly { readonly name: string }[]): string => some.map(({ name }) => short(name)).join(", ");
+  return [
+    reads.length > 0 ? `Besides you, ${reads.length} can read it now: ${reads.map(({ name, writes }) => `${short(name)}${writes ? " (writes too)" : ""}`).join(", ")}`
+      : waits.length > 0 ? "Nobody besides you can read it yet." : "Nobody besides you belongs to this Nexus yet, so nobody else reads it.",
+    ...seat.length > 0 ? [`Still waiting for a seat: ${names(seat)}. The hearth that made the book gives it by itself, once it runs and hears of them.`] : [],
+    ...card.length > 0 ? [`Still waiting, and no hearth can seat them yet: ${names(card)}. Each accepts again with \`lares nexus accept-carriage nexus=<nexus>\` and hands over the whole line it prints; then admit that line.`] : [],
+  ];
+}
 
 /**
  * `lares nexus realm-bag <bag-uri>` — register a bag this vessel's steward keeps on the realm's shared CRDT
@@ -173,6 +186,7 @@ async function cmdRealmBag(args: ParsedArgs): Promise<number> {
           console.log(`             the record is n-of-n — it counts nothing until each named hand runs`);
           console.log(`             \`lares nexus realm-bag ${bag} cosign=true\` on her own vessel`);
         }
+        for (const line of readerLines(out["readers"] as BookReaders | null | undefined)) console.log(`  ${line}`);
       },
     });
     return 0;
@@ -206,6 +220,7 @@ async function cmdRealmBags(args: ParsedArgs): Promise<number> {
         for (const b of bags) {
           const kept = Array.isArray(b["keptBy"]) ? (b["keptBy"] as string[]).map((n) => `${n.slice(0, 16)}…`).join(", ") : "?";
           console.log(`  ${String(b["bag"])}  kept by ${kept}  (${String(b["readTier"])})`);
+          for (const line of readerLines(b["readers"] as BookReaders | null | undefined)) console.log(`    ${line}`);
         }
         for (const root of roots) {
           console.log(`  roots ${String(root["name"]).slice(0, 16)}…  ${Array.isArray(root["bags"]) ? (root["bags"] as string[]).join(", ") : "?"}`);
