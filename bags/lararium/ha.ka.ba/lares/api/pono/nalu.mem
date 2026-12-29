@@ -110,11 +110,16 @@ carries the foreign cadence and lands each foreign tick as a counted edge
 CARRIES the cap (tending the operator's session-capture is a daemon duty); its sink (the
 `mine --source ndjson` flush) and feed (the producers) may be unwired, and that inert state is a
 valid resting point — `role = capability ≠ platform`, the cap distinct so the FLOW capture never
-gates the daemon's AUTHORITY dispatch (the master cut holds at the cap shore). The main thread
-carries no data-plane. And every gate ''breathes'': the threshold self-regulates per family —
+gates the daemon's AUTHORITY dispatch (the master cut holds at the cap shore). A page carries
+the data-plane of the one wiki its face wears (lar:///ha.ka.ba/memory/rulings/the-page-stands-as-the-daemon-wiki); every other wiki's
+engine runs in a worker. And every gate ''breathes'': the threshold self-regulates per family —
 accumulate shrinks its batch depth under load, a timed coalesce GROWS its
 window, the disk reconcile gate holds no window at all, the display coalesce stays frame-pinned (the projection-nalu #servo + #cells law: role =
 physics ≠ uniformity).
+
+''Two gates stand at a wiki's shore.'' The gate in lands a document's wave through the applier. The gate out (`nalu-out.ts`) sends what a
+hand changed: one wave, one layer, one change of the document, at the reading the hand built on. The shore owns both queues; neither gate
+holds one. A residency act changes a page's layer and none of its words, and takes its own road.
 
 ''The home split:'' the ''federated in-wiki nalu'' (paced by host task, CRDT waves → the widget
 shore) and the ''CRDT⟷TW5 projection-nalu'' stay ''sovereign TS'' — a first-class TS home, where much of
@@ -379,6 +384,6 @@ The wave's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] noti
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wWmnSwXTjmZ0KOUD5TgQ9iYArUARRoC1B65dPGdDo8M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3gIm6nRHLxTw_14SK3wpgNLiq0nGAH8RBI7aAeY9mVk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

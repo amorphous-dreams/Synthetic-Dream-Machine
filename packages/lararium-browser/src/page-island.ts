@@ -11,7 +11,8 @@
  * Meme: lar:///ha.ka.ba/lararium/browser/page-island
  */
 import { browserWikiIslandOnBoot, makeWikiBehavior, type IslandCap, type IslandContext } from "@lararium/tw5";
-import { mkReady } from "@lararium/mesh/island-protocol";
+import { mkReady, type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
 import type { VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import { refuseBrowserDyadAsks } from "./browser-dyad-refusal.js";
@@ -69,6 +70,27 @@ export function pageIslandBody(port: MessagePort): PageIslandBody {
   return body;
 }
 
+/**
+ * THE ONE HAND OVER A FACE'S WIKI, by the document its saves rest in: every tab of that face reads one address, and no pet name or
+ * key stands in the lock's name.
+ */
+export const pageHandLockName = (manifest: IslandMsg_Manifest): string =>
+  `lares:page-hand/${manifest.resolved?.[wikiSlotUri(manifest.recipe.wikiSlug, "working")] ?? manifest.wikiUri}`;
+
+/**
+ * Wait for the hand and hold it until the answer gives it back; the browser gives it on when a tab goes. A browser with no locks lets
+ * each tab hold its own.
+ */
+function holdHand(name: string, take: () => void): () => void {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) { take(); return () => {}; }
+  const waiting = new AbortController();
+  let release = (): void => waiting.abort();
+  void locks.request(name, { signal: waiting.signal }, () => new Promise<void>((done) => { release = done; take(); }))
+    .catch((err: unknown) => { if (!waiting.signal.aborted) console.warn(`[page-island] this tab holds no hand over its wiki: ${String(err)}`); });
+  return () => release();
+}
+
 export interface PageIslandOptions {
   /** The far half stands in the vessel (`pageIslandBody`). */
   readonly port: MessagePort;
@@ -93,6 +115,7 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
   const { port } = options;
   return new Promise((resolve, reject) => {
     let context: IslandContext | null = null;
+    let hand = "";
     runBrowserSovereignWorker(makeWikiBehavior({
       onBoot: (ctx) => { context = ctx; return browserWikiIslandOnBoot(ctx); },
       ...(options.caps ? { caps: options.caps } : {}),
@@ -105,10 +128,12 @@ export function standPageIsland(options: PageIslandOptions): Promise<PageIsland>
       listen: (cb) => {
         port.addEventListener("message", (event) => {
           if (isWord<PageIslandEnded>(event.data, "page-island:ended")) { port.close(); options.ended?.(); reject(new Error("the vessel ended this page's island")); return; }
+          if (isWord<IslandMsg_Manifest>(event.data, "manifest")) hand = pageHandLockName(event.data);
           cb(event.data);
         });
         port.start();
       },
+      soleHand: (take) => holdHand(hand, take),
       ready: () => port.postMessage(mkReady()),
       // The page shares the vessel's origin, so it reads each body from the origin's own content store.
       readsContent: true,

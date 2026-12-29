@@ -78,6 +78,7 @@ import { familyRefsOf, framedRootOf, wikiFamilyView } from "./place-meme.js";
 import { bagOfLayers, seatLayerAnswers, type BagOf } from "./bag-of.js";
 import { canonOfLayers } from "./canon-standing.js";
 import { seatFresher } from "./override-bases.js";
+import { naluOut } from "./nalu-out.js";
 import { DraftForks, seatDraftAnswers } from "./draft-fork.js";
 import { LandedLedger, same } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
@@ -1248,7 +1249,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       text: "<$link to={{!!page}}/> was set aside by somebody who had not seen its newest words. The words rest beneath the mark, and writing to the page again lifts it." };
     // An earlier line for this page speaks of older words.
     const older = this._beneathLines(page).filter((held) => held.fields["bag"] === bag && held.fields["title"] !== title).map((held) => String(held.fields["title"]));
-    void this._track(this.surfacings, this.store.writeFamily([{ tiddler: line } as LarTiddlerRecord], [], { kind: "crdt-remote", edgeIsland: bag }, { bag: layer, born: true, ...(older.length > 0 ? { retracts: older } : {}) }).then(() => undefined), true);
+    void this._track(this.surfacings, naluOut(this.store, { bag: layer, puts: [{ tiddler: line } as LarTiddlerRecord], retracts: older, origin: { kind: "crdt-remote", edgeIsland: bag }, born: true }).then(() => undefined), true);
   }
 
   /** The lines standing, for one page or for all. */
@@ -1263,7 +1264,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     for (const { fields } of this._beneathLines(page)) {
       const held = this._storeFor(String(fields["bag"])) as { readNow?: (title: string) => { record: LarTiddlerRecord | null } } | null;
       if (held?.readNow && held.readNow(String(fields["page"])).record?.meta?.deleted !== true)
-        void this._track(this.surfacings, this.store.writeFamily([], [], { kind: "crdt-remote", edgeIsland: String(fields["bag"]) }, { bag: wikiSlotUri(this.instanceId, "draft"), retracts: [String(fields["title"])] }).then(() => undefined));
+        void this._track(this.surfacings, naluOut(this.store, { bag: wikiSlotUri(this.instanceId, "draft"), retracts: [String(fields["title"])], origin: { kind: "crdt-remote", edgeIsland: String(fields["bag"]) } }).then(() => undefined));
     }
   }
 
@@ -1302,7 +1303,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       try {
         // CUSTODY HOLDS FOR A SURFACED DRAFT TOO: a draft bag another face holds takes it as a votum there, never as the worn face.
         if (this.caps.custody && await this._rodeAsVotum(draft.tiddler.title, bag, fieldStringsOf(draft.tiddler as never), draftFace, draftAct)) continue;
-        await this.store.writeFamily([draft], [], origin, { bag, born: true });
+        await naluOut(this.store, { bag, puts: [draft], origin, born: true });
         if (bag === change.bag) this._sayBeside(of);
         // A PARALLEL DRAFT THE SHORE PERSISTS STAMPS ITS RECEIPT: the hand it keeps, under the act that hand crossed with.
         if (this._collecting(draftAct)) this._stamp({ kind: "save", title: draft.tiddler.title, face: draftFace, before: null, after: shoreRecordHash(fieldStringsOf(draft.tiddler as never)), bag, act: draftAct });
@@ -1587,7 +1588,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       this.saying = this.saying.then(async () => {
         const fields = wiki.getTiddler(line)?.fields, temp = layers.layerIds.find((id) => id.endsWith("/temp"));
         if (!fields || !temp || await stillSays(layers, String(fields["alert-kind"]), String(fields["bag"]), listed())) return;
-        await layers.removeInBag(temp, line, { kind: "lares-verb", requestId: `leaves-${line}` });
+        await naluOut(this.store, { bag: temp, retracts: [line], origin: { kind: "lares-verb", requestId: `leaves-${line}` } });
       }).catch((error: unknown) => { console.warn(`[island-adaptor] an alert that names no page stays: ${String(error)}`); });
     }
   }
@@ -1697,16 +1698,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
   tickBegins(saves: readonly string[], leaves: readonly string[]): void {
     const hold = saves.length > 0 && leaves.length > 0 ? this.caps.receipt?.begin() : undefined;
     if (hold) this.actHolds.push({ hold, members: [...saves, ...leaves].filter((title) => !neverPersists(title)) });
-  }
-
-  /** One `writeFamily` call for one (bag, base); a base outside the document's history retries without it. */
-  private _issueGroup(bag: string, base: readonly string[] | undefined, puts: LarTiddlerRecord[], deletes: string[], origin: ChangeOrigin, retracts: readonly string[] = [], message?: string): Promise<void> {
-    const named = { ...(retracts.length > 0 ? { retracts } : {}), ...(message !== undefined ? { message } : {}) };
-    return this.store.writeFamily(puts, deletes, origin, { bag: bag as SlotUri, ...(base ? { base } : {}), ...named }).catch(async (error: unknown) => {
-      if (!base || !(error instanceof Error) || !error.message.includes("requested base contains heads outside this document history")) throw error;
-      console.warn(`[island-adaptor] retrying a write to ${bag} without unavailable base`);
-      await this.store.writeFamily(puts, deletes, origin, { bag: bag as SlotUri, ...named });
-    });
   }
 
   /**
@@ -1830,7 +1821,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
         : { retracts: gone.filter((title) => whole.retracts!.includes(title)), tombstones: gone.filter((title) => !whole.retracts!.includes(title)) };
       for (const [title, state] of states) this.sent.set(title, state);
       this.beneath.set(whole.act, new Set([...under.puts.map((record) => String(record.tiddler.title)), ...under.leaves]));
-      try { await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message); }
+      try { await naluOut(this.store, { bag, base, puts, ...leaves, origin, message: whole.message }); }
       finally { this.beneath.delete(whole.act); }
       whole.landed = true;
     } catch (error) {
@@ -1938,11 +1929,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       if (collecting) receiptAfter = shoreRecordHash(fields);
       const base = this._baseFor(title, dest);
       this.sent.set(title, state);
-      task = this._writeMeme(title, fields, origin, dest, base).catch(async (error: unknown) => {
-        if (!(error instanceof Error) || !error.message.includes("requested base contains heads outside this document history")) throw error;
-        console.warn(`[island-adaptor] retrying "${title}" without unavailable base`);
-        await this._writeMeme(title, fields, origin, dest);
-      });
+      task = this._writeMeme(title, fields, origin, dest, base);
     } else {
       const entry = this.ledger.landedOf(title);
       const landedBag = this.lastWriteBag.get(title) ?? entry?.bag ?? this.handBase.get(title)?.bag ?? this._routeAtOrAboveWorking(title) ?? this.store.defaultWritableBagId();
@@ -1961,14 +1948,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       // no component leaves as the single tombstone it always was.
       const leaving = this._leavingWith(title, bag);
       for (const rider of leaving.riders) this.sent.set(rider.uri, null);
-      const issued = this._leavesAs(bag, [title, ...leaving.riders.map((rider) => rider.uri)], base).then((leaves) => leaving.riders.length > 0 || leaves.retracts.length > 0
-        ? this._issueGroup(bag, base, [], leaves.tombstones, origin, leaves.retracts)
-        : this.store.tombstoneInBag(bag, title, origin, base ? { base } : undefined)
-          .catch(async (error: unknown) => {
-            if (!(error instanceof Error) || !error.message.includes("requested base contains heads outside this document history")) throw error;
-            console.warn(`[island-adaptor] retrying "${title}" without unavailable base`);
-            await this.store.tombstoneInBag(bag, title, origin);
-          }));
+      const issued = this._leavesAs(bag, [title, ...leaving.riders.map((rider) => rider.uri)], base).then((leaves) => naluOut(this.store, { bag, base, ...leaves, origin }));
       task = issued.then(
         () => { this._settleLeaving(leaving, bag); },
         (error: unknown) => { this._returnLeaving(leaving, bag, error); throw error; },
@@ -2343,11 +2323,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     }
 
     try {
-      await this.store.writeFamily(puts, tombstones, origin, { bag: targetBag, ...(base ? { base } : {}) });
+      await naluOut(this.store, { bag: targetBag, base, puts, tombstones, origin });
       for (const { uri, slot } of strays) {
         // A refused stray already has its own absent hand; that hand owns its retry.
         if (this.drain.owes(uri) && this.handed.has(uri) && this.handed.get(uri) === null) continue;
-        try { await this.store.tombstoneInBag(slot, uri, origin); }
+        try { await naluOut(this.store, { bag: slot, tombstones: [uri], origin }); }
         catch (strayError) {
           // Owed as absent: its own hand retries the tombstone though the wiki still holds the orphan at its landed value.
           this.handed.set(uri, null);

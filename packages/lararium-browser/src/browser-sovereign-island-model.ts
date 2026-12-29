@@ -40,6 +40,8 @@ export interface BrowserIslandScope {
   onStop?(cb: () => void): void;
   /** This body reads the origin's content store itself, under a view as well (`IslandHostShore.readsContent`). */
   readonly readsContent?: boolean;
+  /** The one hand over this wiki, where several bodies of one browser run it (`IslandHostShore.soleHand`). */
+  readonly soleHand?: IslandHostShore["soleHand"];
   /** What this body adds beside the boot set (`IslandHostShore.ownPreloads`). */
   readonly ownPreloads?: readonly Record<string, unknown>[];
 }
@@ -62,6 +64,7 @@ export function runBrowserSovereignWorker(
       if (scope) scope.listen(onMessage); else self.addEventListener("message", (e: MessageEvent) => onMessage(e.data));
     },
     ...(scope?.readsContent ? { readsContent: true } : {}),
+    ...(scope?.soleHand ? { soleHand: scope.soleHand } : {}),
     ...(scope?.ownPreloads ? { ownPreloads: scope.ownPreloads } : {}),
     ready:   () => scope ? scope.ready() : self.postMessage(mkReady()),
     // The breath path: pull engine + plugin bytes by CID from the OPFS CAS the vessel populated on genesis-load, then from

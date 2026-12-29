@@ -2645,7 +2645,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(workerScriptUrl ? { workerScriptUrl } : {}),
       });
       pageWikis = standPageWikis({
-        binding: { resolveBinding: (...ask) => daemon.resolveBinding(...ask) }, pool: () => vmManager,
+        binding: bindings.pageSeat, pool: () => vmManager,
         floorDocument: assembly.islandHandle.url, floorCid: floorOf,
         plugins: (island) => ({ lookup: offeringLookup(board.doc()), readBytes: readCasBlobFromOpfs, coreHash: serving.coreHash(assembly.coreHash), islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs), promoted: () => promotes.promotedFor(island) }),
       });

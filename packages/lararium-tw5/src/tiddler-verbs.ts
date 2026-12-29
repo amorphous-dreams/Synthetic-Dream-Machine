@@ -101,6 +101,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { naluOut } from "./nalu-out.js";
 import { forwarderAt, forwarderText, namedByAny, relinkCaught } from "./relink-caught.js";
 import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
@@ -3911,7 +3912,7 @@ async function retractBareKapae(
   const perBag = new Map<string, string[]>();
   for (const entry of acts) perBag.set(entry.bag, [...(perBag.get(entry.bag) ?? []), entry.title]);
   for (const [landing, retracts] of perBag) {
-    await opts.composite.writeFamily([], [], origin, { bag: landing as never, retracts });
+    await naluOut(opts.composite, { bag: landing, retracts, origin });
     // A kāpae retracted holds no record before or after; where an act asked for its receipts, the retract joins them (landing 13).
     for (const member of retracts) wikiStampsReceipt(opts.tw5, { kind: "delete", title: member, face: wornOrigin(ctx.worn).face, before: null, after: null, bag: landing, act: actOf(ctx) });
   }

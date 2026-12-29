@@ -84,7 +84,7 @@ import { liveFace, type WornFace } from "./live-face.js";
 import { PAGE_AWAITED } from "./floor-arriving.js";
 import { seatBodies, type BodyDoor } from "./bodies-by-cid.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
-import { readStanding } from "./standing-readers.js";
+import { leaveHand, readStanding, takeHand } from "./standing-readers.js";
 import { makeViewChannel, type ViewChannel } from "./view-channel.js";
 import { makeReceiptCapability, type ReceiptCapability } from "./receipt.js";
 import type { ComposedIslandContext, IslandContext, IslandBehavior } from "./island-context.js";
@@ -143,6 +143,11 @@ export interface IslandHostShore {
    * join no grant, so the trusted-module walk reads the boot set alone.
    */
   readonly ownPreloads?: readonly Record<string, unknown>[];
+  /**
+   * Ask for the one hand over this wiki, where several engines of one browser stand over its documents. The host calls `take` when the
+   * hand comes here, and the answer gives it back. Omitted: this engine stands alone and holds it always.
+   */
+  soleHand?(take: () => void): () => void;
 }
 
 // ── runSovereignKernel — the OTP gen_island kernel ──────────────────────────
@@ -182,6 +187,8 @@ export function runSovereignKernel(
   const _earlySignals: Array<{ type: string } & Record<string, unknown>> = [];
   /** This engine's door to the bodies its pages name by hash. */
   let _bodies: BodyDoor | null = null;
+  /** Gives this wiki's one hand back (`IslandHostShore.soleHand`). */
+  let _giveHandBack: (() => void) | null = null;
   let _bridgeUnsub: (() => void) | null = null;   // the outbound bridge (Road B) — one listener, cancelled at teardown
   let _adaptor: import("./island-adaptor.js").IslandAdaptor | null = null;
   let _activeWikiUri                    = "";
@@ -632,6 +639,7 @@ export function runSovereignKernel(
         seedTiddlers: seed.preloads,
         onInstance(instance) {
           bootInstance = instance as unknown as Record<string, unknown>;
+          if (host.soleHand) leaveHand(instance);
           Object.defineProperty(instance, "larariumWritableStand", {
             configurable: true, enumerable: false,
             value: async () => {
@@ -711,7 +719,12 @@ export function runSovereignKernel(
       return;
     }
     tick("behavior");
-    readStanding(_ctx.tw5.$tw);
+    const $tw = _ctx.tw5.$tw;
+    if (host.soleHand) {
+      let here = true;
+      const giveBack = host.soleHand(() => { if (here) takeHand($tw); });
+      _giveHandBack = () => { here = false; leaveHand($tw); giveBack(); };
+    } else readStanding($tw);
     let eaSent = (): void => {};
     _ctx.eaSent = new Promise<void>((resolve) => { eaSent = resolve; });
     await behavior.onEa(_ctx);
@@ -750,6 +763,9 @@ export function runSovereignKernel(
       if (receipt) unsaved = [...new Set([...unsaved, ...receipt.unrested(), ...refused])];
     } finally {
       receipt?.close();
+      // The next hand reads what stands, so this one leaves once its own words rest.
+      _giveHandBack?.();
+      _giveHandBack = null;
     }
     _adaptor = null;
     _bodies?.stop();
