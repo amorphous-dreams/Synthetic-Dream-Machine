@@ -3,9 +3,9 @@
  *
  * A pointer page names its body by hash. Once the bytes arrive the wiki shows them as the page's `text`, and the hash stays beside
  * them. A hand that saves such a page hands over both. Where the text still reads as this vessel's shelf gave it, the pointer leaves
- * alone: no store takes a copy of the body, and no peer hears a `blob:` address one browser tab holds. Any other text stays as the
- * hand's own words, and every field that names other bytes goes. Words a person pastes back by hand count as words even where they
- * match the hash: the shelf may lack those bytes, and the paste may hold the only copy.
+ * alone, and no store takes a copy of the body. Any other text stays as the hand's own words, and every field that names other bytes
+ * goes. Words a person pastes back by hand count as words even where they match the hash: the shelf may lack those bytes, and the
+ * paste may hold the only copy.
  *
  * The shore reads every leaving page through this, and the put door reads its answer the same way.
  */
@@ -28,7 +28,6 @@ export function shelfRead($tw: object, cid: string, text: string): void {
 export function pointerOrWords($tw: object, fields: Record<string, string>): Record<string, string> {
   const { text, ...named } = fields;
   if (text === undefined || (named["textCid"] === undefined && named["_canonical_uri"] === undefined)) return fields;
-  if (named["_canonical_uri"]?.startsWith("blob:")) delete named["_canonical_uri"];
   const address = readPointerAddress(named);
   if (address.kind === "inline" || address.kind === "source") return fields;
   // Names that disagree, as two devices may merge them, name no bytes: the words stand unless this vessel read them under the key itself.

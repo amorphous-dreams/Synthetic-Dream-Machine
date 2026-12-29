@@ -81,7 +81,7 @@ describe.skipIf(wikiSkip)(`glyphs${skipNote}`, () => {
     /** What the wiki asks its vessel for, nobody answering. */
     const asks = (): string[] => {
       const asked: string[] = [];
-      Object.assign(e.$tw as object, { lares: { bodies: { ask: (cid: string) => asked.push(cid) } } });
+      Object.assign(e.wiki, { askBody: (cid: string) => { asked.push(cid); } });
       return asked;
     };
 
@@ -104,13 +104,13 @@ describe.skipIf(wikiSkip)(`glyphs${skipNote}`, () => {
       // The wiki's shore queue, stood in by its one effect here: the record lands.
       Object.assign(e.$tw as object, { lares: { enqueueNalu: ({ record }: { record: { tiddler: Record<string, string> } }) => e.setTiddler(record.tiddler) } });
       const fetched: string[] = [];
-      const rest = seatBodies(e, async (cid) => { fetched.push(cid); return new TextEncoder().encode(FILE); });
+      const door = seatBodies(e, async (cid) => { fetched.push(cid); return new TextEncoder().encode(FILE); });
       expect(flame()).toContain(">Flame<");
       await vi.waitFor(() => expect(flame()).toContain(INK));
       expect(flame()).toContain('title="Flame ~ by lorc, CC-BY-3.0"');
       expect(fetched).toEqual([CID]);
       expect(ask(`[[${FLAME}]has[text]]`)).toEqual([]);
-      rest();
+      door.stop();
     });
 
     test("a full load's body, named by its content address, draws the pointer and asks for nothing", () => {

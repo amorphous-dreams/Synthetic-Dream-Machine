@@ -22,13 +22,8 @@
  * is the base64 of those bytes — TW5's own expectation, the form its image widget emits as a
  * `data:` URI — so the resolver re-encodes; a utf8 type splices the bytes decoded as utf8.
  *
- * THE BROWSER MAY MINT A `blob:` URL. On a browser island the resolver hands a base64-family body
- * to `URL.createObjectURL` and sets the per-session `blob:` URL as the VM copy's `_canonical_uri`
- * — MWS's own move (mint outbound, strip inbound): the URL lives in the VM alone, under the echo
- * guard, never in the CRDT or on disk (it dies with the session). On node the base64 `text`
- * suffices (no DOM fetches anything). The persisted pointer for a base64 family carries NO
- * `lar:` `_canonical_uri` at all — TW5's image widget would emit it as a dead `src` before the
- * lazy branch ever fired (image.js:61-90).
+ * A PICTURE NEVER LANDS HERE: its bytes reach the engine as an address the engine draws from (`bodies-by-cid.ts`), so no copy of
+ * them stands as text. This resolver serves the bodies that still land as text: a text pointer, a sound, a video, a font, a PDF.
  *
  * Source discrimination (`skinnyCid`): a `textCid` names the CAS key directly; a media
  * `_canonical_uri` scheme-discriminates — a `lar:///…/cid/<hash>` resolves by CID, a web2
@@ -37,7 +32,7 @@
  * a later render re-fires and re-tries; the body is never faked.
  *
  * CANON STANDS WHOLE: a floor record arrives with its text at the mount and never asks here. This resolver serves pointers
- * alone, a record that names raw bytes by `textCid` or `_canonical_uri` (an image, a shelf, a blob).
+ * alone, a record that names raw bytes by `textCid` or `_canonical_uri` (a shelf, a blob).
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/content-resolution#/tw5-shore
  */
@@ -45,6 +40,7 @@
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casKeyOfCanonicalUri } from "@lararium/mesh/pointer-address";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
+import { base64Of } from "./bodies-by-cid.js";
 import { shelfRead } from "./pointer-or-words.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
@@ -55,33 +51,6 @@ export type CarrierResolver = (cid: string) => Promise<Uint8Array | null>;
 
 /** How many lazy bodies one wiki resolves at once; further asks wait their turn (see `installLazyResolver`). */
 export const LAZY_RESOLVES_IN_FLIGHT = 16;
-
-export interface LazyResolverOptions {
-  /** Mint a per-session object URL for a base64-family body — the browser's `URL.createObjectURL`
-   *  over a `Blob` of the raw bytes. Defaults to the browser's own where a DOM (or a browser
-   *  worker) stands; absent on node, where no `blob:` URL is minted. Returns null to mint nothing. */
-  readonly objectUrl?: (bytes: Uint8Array, type: string) => string | null;
-}
-
-/** A browser holds a DOM (`document`) or a worker scope (`importScripts`); node holds neither. */
-function inBrowser(): boolean {
-  const g = globalThis as { document?: unknown; importScripts?: unknown };
-  return typeof g.document !== "undefined" || typeof g.importScripts === "function";
-}
-
-/** The browser's own object-URL minter; null where `URL.createObjectURL` or `Blob` is absent. */
-function browserObjectUrl(bytes: Uint8Array, type: string): string | null {
-  const U = globalThis.URL as unknown as { createObjectURL?: (b: Blob) => string } | undefined;
-  if (typeof Blob !== "function" || typeof U?.createObjectURL !== "function") return null;
-  return U.createObjectURL(new Blob([bytes as BlobPart], { type }));
-}
-
-/** Base64 of raw bytes — pure, engine-agnostic (no Buffer on a browser island). */
-function base64Of(bytes: Uint8Array): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
 
 /** Does the VM's registry register this type `base64`? Reads `$tw.config.contentTypeInfo`. */
 function registersBase64(tw5: TW5Engine, type: unknown): boolean {
@@ -107,8 +76,7 @@ export function skinnyCid(fields: Record<string, unknown>): string | null {
  * Install the read-side `lazyLoad` resolver on a booted island's wiki. Returns an unsubscribe fn.
  * A no-op (returns a no-op unsubscribe) when the wiki exposes no event surface.
  */
-export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolver, opts: LazyResolverOptions = {}): () => void {
-  const objectUrl = opts.objectUrl ?? (inBrowser() ? browserObjectUrl : undefined);
+export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolver): () => void {
   const wiki = tw5.$tw.wiki as {
     getTiddler?: (t: string) => { fields?: Record<string, unknown> } | undefined;
     addEventListener?: (name: string, fn: (t: string) => void) => void;
@@ -141,6 +109,7 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
     const standing = wiki.getTiddler?.(title)?.fields;
     if (!standing) return;
     if (typeof standing["text"] === "string") return;   // already hydrated — nothing to pull
+    if (String(standing["type"] ?? "").startsWith("image/")) return;   // the picture shore draws it
     const cid = skinnyCid(standing);
     if (!cid) return;                                   // web2 media src or a non-skinny miss — native path owns it
     if (enqueued.has(title) || inflight.has(title)) return;
@@ -159,13 +128,11 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
       // bytes for a base64 type (the image widget emits it as a `data:` URI), else the utf8 decode.
       const base64 = registersBase64(tw5, fields["type"]);
       const text = base64 ? base64Of(bytes) : new TextDecoder().decode(bytes);
-      // A base64-family body on a browser island also gains a per-session `blob:` URL — VM only.
-      const blobUrl = base64 && objectUrl ? objectUrl(bytes, fields["type"] as string) : null;
       // THE MARKER LEAVES WITH THE LANDING: TW5's `getTiddlerText` tests `_is_skinny` and never the text (wiki.js:1491),
       // so a body landed beside the marker would read "loading" forever. `textCid` stays: the projector reads the handle by it.
       const { _is_skinny: _landed, ...handle } = fields as Record<string, string>;
       shelfRead(tw5.$tw, cid, text);
-      land(title, { ...handle, text, ...(blobUrl ? { _canonical_uri: blobUrl } : {}) });
+      land(title, { ...handle, text });
     } finally {
       inflight.delete(title);
     }

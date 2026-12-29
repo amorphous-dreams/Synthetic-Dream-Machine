@@ -10,14 +10,14 @@ module-type: widget-subclass
  *
  * DAM: no clock, no listener; the body's own tiddler changes and the refresh cycle carries it.
  */
-import { BODY_PREFIX, pictureCid, type Bodies } from "../bodies-by-cid.js";
+import { askBody, BODY_PREFIX, pictureCid, type BodyWiki } from "../bodies-by-cid.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, { prototype: Image }>;
-declare const $tw: { lares?: { bodies?: Bodies }; Tiddler: new (...from: unknown[]) => Tiddler };
+declare const $tw: { Tiddler: new (...from: unknown[]) => Tiddler };
 
 interface Tiddler { readonly fields: Readonly<Record<string, unknown>> }
-interface Wiki { getTiddler(title: string): Tiddler | undefined; isImageTiddler(title: string): boolean }
+interface Wiki extends BodyWiki { getTiddler(title: string): Tiddler | undefined; isImageTiddler(title: string): boolean }
 interface Image {
   wiki: Wiki;
   document: { createElement(tag: string): Element; createTextNode(text: string): Node };
@@ -36,6 +36,13 @@ interface Image {
 const hostRequire = (globalThis as { require?: typeof require }).require ?? require;
 const core = hostRequire("$:/core/modules/widgets/image.js")["image"]!.prototype;
 
+/** Each state a picture may rest in, as a person reads it after the picture's name. */
+const SAYS: Readonly<Record<string, string>> = {
+  waiting: "this picture waits for its bytes.",
+  private: "this picture rests private; this page may not show it.",
+  broken: "the bytes that came do not match this picture's name.",
+};
+
 const ImageByCid = function (this: Image, parseTreeNode: unknown, options: unknown): void { this.initialise(parseTreeNode, options); };
 
 const methods: Partial<Image> & ThisType<Image> = {
@@ -48,10 +55,10 @@ const methods: Partial<Image> & ThisType<Image> = {
     if (cid === null) return core.render.call(this, parent, nextSibling);
     const body = wiki.getTiddler(BODY_PREFIX + cid)?.fields;
     if (body?.["state"] !== "here") {
-      $tw.lares?.bodies?.ask(cid, String(page!.fields["type"] ?? ""));
+      askBody(wiki, cid, String(page!.fields["type"] ?? ""), imageSource);
       const line = this.document.createElement("span");
       line.setAttribute("class", "lar-picture-waits");
-      line.appendChild(this.document.createTextNode(body?.["state"] === "broken" ? `${imageSource}: the bytes that came do not match this picture's name.` : `${imageSource}: this picture waits for its bytes.`));
+      line.appendChild(this.document.createTextNode(`${imageSource}: ${SAYS[String(body?.["state"])] ?? SAYS["waiting"]!}`));
       this.parentDomNode = parent;
       parent.insertBefore(line, nextSibling);
       this.domNodes.push(line);
