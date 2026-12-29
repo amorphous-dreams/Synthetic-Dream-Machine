@@ -80,8 +80,10 @@ describe.skipIf(wikiSkip)(`a page written at an address${skipNote}`, () => {
 
   test("a refusal: the page shows what stands over there, the words rest in a draft, and saving that draft sends them anew", async () => {
     const { calls, answers, write, arrives, turns, drafts, says, face, writes } = await page();
+    const began: unknown[] = []; face.draftAnswers = { began: (title: string, copy: Fields) => { began.push([title, copy]); } };
     await arrives(SOUP, { text: "one" }, ["h1"]); answers.push(REFUSED);
     await write(SOUP, { text: "two" });
+    expect(began, "the draft begins at the page the hand saw").toEqual([[expect.stringContaining(SOUP), { title: SOUP, text: "one" }]]);
     expect([face.getTiddlerText(SOUP), drafts(), says(SOUP), writes.waiting()]).toEqual(["one", [draftOf("two")], expect.stringContaining("this face only reads there"), []]);
     await turns("camp", "open");
     expect(calls).toHaveLength(1);

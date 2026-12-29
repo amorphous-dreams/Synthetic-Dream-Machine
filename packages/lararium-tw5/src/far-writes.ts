@@ -21,6 +21,7 @@
 import { landed, leaveCall, saveCall, type Began, type CrossingAnswer, type CrossingCall, type CrossingDoor } from "@lararium/mesh/crossing/call";
 import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
+import type { DraftAnswers } from "./draft-fork.js";
 import { localFilter } from "./record-port-projection.js";
 import { asItsWikiSays, atItsAddress, type ViewedWiki, type ViewTw } from "./wiki-view.js";
 
@@ -77,6 +78,7 @@ export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarW
     undraft(road);
     if (road.hand !== null) {
       const title = face.generateDraftTitle(address);
+      if (road.seen) (face as { draftAnswers?: DraftAnswers }).draftAnswers?.began(title, { ...atItsAddress(road.word, road.seen.fields), title: address });
       put({ ...road.hand.page, title, "draft.of": address, "draft.title": address });
       road.draft = { title, says: JSON.stringify(strings(face.getTiddler(title)!.fields)) };
     }
