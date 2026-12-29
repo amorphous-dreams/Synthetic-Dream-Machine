@@ -32,7 +32,7 @@ type: text/vnd.tiddlywiki
 \end
 
 \function lar.section.beneath() [<currentTiddler>addsuffix[/]]
-\function lar.section.rooted(slot) [<currentTiddler>split[#/]first[]addsuffix<slot>prefix<lar.section.beneath>]
+\function lar.section.rooted(slot) [<currentTiddler>lar.uri:bare[]addsuffix<slot>prefix<lar.section.beneath>]
 
 \function lar.section(slot to)
 [<to>!match[]!regexp[^lar:///unknown]] ~[<slot>regexp[^lar:]] ~[lar.section.rooted<slot>] ~[lar.section.under<slot>]
