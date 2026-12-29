@@ -7,6 +7,7 @@ import { oneEngine } from "./one-engine.js";
 import { unseatedPages } from "./unseated-pages.js";
 import { standVesselBindings, type VesselBindings, type VesselCalls } from "./vessel-bindings.js";
 import { browserHiveName, openHiveIdb } from "./hive-idb.js";
+import { restsOrWaits } from "@lararium/mesh/document-backend";
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
@@ -829,6 +830,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     acts: keeping.acts, fault: (where, error) => console.error(`[hive] ${where}`, error),
   });
   held.stood.push({ what: "hives", down: () => hives.close() });
+  /** A lock's own flush. NO REFUSAL KEEPS A KEY OPEN: what the storage refused waits here sealed (`hive-idb`), and any other fault gets said. */
+  const flushAtLock = async (): Promise<void> => {
+    try { await restsOrWaits(repo.flush()); }
+    catch (error) { console.warn(`[lift] the key drops while a save still fails: ${error instanceof Error ? error.message : String(error)}`); }
+  };
 
   // THE SECRET HOME STANDS IN THE PLACE'S HIVE, named there before its first word, and no wiki island reaches it.
   bindBrowserPlace(repo, (documentId) => { secretHomes.add(documentId); hives.begins(documentId, null); });
@@ -2105,12 +2111,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (unlocked !== null && hat !== null) {
         const { session, close: closeSession } = unlocked;
         liftStands = true;
-        // THE LOCK FLUSHES FIRST: every pending save lands, the face's hive darkens, and the lift drops its signer.
+        // THE LOCK TRIES EVERY PENDING SAVE FIRST, then the face's hive darkens and the lift drops its signer, whatever the storage said.
         let locked = false;
         const lockThenDrop = async (): Promise<void> => {
           if (locked) return;
           locked = true;
-          await repo.flush();
+          await flushAtLock();
           if (hat.atom) await homeDials.darken(hat.atom.key);
           // THE LIT LIFE ENDS AT THE LOCK: the wearer's holds free at the budget and the grains the lit face held cool again.
           if (wikiActivation) wikiActivation.releaseAll(BROWSER_WIKI_HOLDER);
@@ -2246,7 +2252,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               if (!live()) { minted.close(); return; }
               siblingSeats.set(group, { relation: entry.faceRelation ?? null, chain: minted.session.chain, signer: minted.session.signer as { drop?: () => void }, close: minted.close });
             },
-            drain: async () => { await repo.flush(); },
+            drain: flushAtLock,
             unseat: async (group, why) => {
               const seat = siblingSeats.get(group);
               siblingSeats.delete(group);
