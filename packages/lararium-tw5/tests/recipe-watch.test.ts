@@ -1,3 +1,5 @@
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { LARARIUM_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
@@ -20,12 +22,15 @@ const TEMP_BAG = wikiSlotUri(SLUG, "temp");
 
 type Tiddlers = Record<string, LarTiddlerRecord>;
 
+/** A real document root beneath each fake one: a store reads its document's heads as it opens. */
+const ROOT = (await openRepo({ backend: new MemoryBackend() }).create({ tiddlers: {} })).doc()!;
+
 /** Fake DocHandle: mutable tiddlers + manual change firing. */
 function fakeHandle(url: string, tiddlers: Tiddlers = {}) {
   const listeners = new Set<(p: { patches: unknown[] }) => void>();
   const handle = {
     url,
-    doc: () => ({ tiddlers }),
+    doc: () => Object.create(ROOT, { tiddlers: { value: tiddlers, enumerable: true } }) as LarDoc,
     whenReady: async () => {},
     isUnavailable: () => false,
     on:  (_ev: string, fn: (p: { patches: unknown[] }) => void) => { listeners.add(fn); },
@@ -188,6 +193,20 @@ describe("recipe-watch", () => {
     expect(c.composite.unknownBeneath(WORKING)).toBe(false);
     stop?.();
     cstop?.();
+  });
+
+  test("RED: a slot the mount withholds on purpose never counts as unread, whatever the live record moves; CONTROL: the same slot unwithheld counts", async () => {
+    for (const withheld of [[WIKI_BAG], []]) {
+      const h = harness({ stack: [WIKI_BAG] });
+      (h.ctx as { recipe: WikiRecipe }).recipe = { ...h.ctx.recipe, withheld };
+      const stop = await startRecipeWatch(h.ctx);
+      h.catalog.set(WIKI_BAG, rec(WIKI_BAG, { text: "automerge:wiki-gone" }));
+      await vi.waitFor(() => expect(h.composite.hasBag(WIKI_BAG)).toBe(false));
+      h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${WIKI_BAG} ${LIB_BAG}` }));
+      await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
+      await vi.waitFor(() => expect(h.composite.unreadBeneath(WORKING).map((one) => one.bag)).toEqual(withheld.length > 0 ? [] : [WIKI_BAG]));
+      stop?.();
+    }
   });
 
   describe("two planes: the vessel's own composition shadows a system wiki's default", () => {

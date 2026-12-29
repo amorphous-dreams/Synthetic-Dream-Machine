@@ -176,6 +176,11 @@ export interface WikiRecipe {
    */
   readonly canonBag?: SlotUri;
   /**
+   * SLOTS WHOEVER COMPOSED THIS MOUNT LEAVES OUT ON PURPOSE: the vessel's own daemon document, beneath the daemon wiki of a face beside
+   * the seat or of a page. No reader of this mount ever reads one, so none counts as unread (`slotsUnread`).
+   */
+  readonly withheld?: readonly SlotUri[];
+  /**
    * Canon bag URIs this wiki DESIGNATES for local disk projection (write-back).
    * A synced, platform-neutral *wish* (the shape half of disk-mirroring). The
    * island materializes a mirror for a designated bag IFF it also holds the
@@ -285,6 +290,17 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // (`placedFloorOf`, `floorBagsFor`): `lararium` and TiddlyWiki5's own docs beneath it, under the herm alone.
     FLOOR_BAG,
   ])];
+}
+
+/**
+ * THE SLOTS A MOUNT NAMES AND HAS NOT READ (`CompositeStore.markUnreached`): a library no catalog resolves yet, a document still on its
+ * way, a bag this face does not reach. Each may hold any title, so a delete above one counts it as holding a copy
+ * (recipe-layer-model#/the-delete). An instance slot with no document holds no record yet, temp lives in the island alone, and a slot the
+ * mount withholds on purpose (`withheld`) comes to no reader of it.
+ */
+export function slotsUnread(recipe: WikiRecipe, holds: (slot: SlotUri) => boolean): { readonly order: readonly SlotUri[]; readonly unread: readonly SlotUri[] } {
+  const order = expandRecipe(recipe);
+  return { order, unread: order.filter((slot) => wikiSlotKindOf(recipe.wikiSlug, slot) === null && !recipe.withheld?.includes(slot) && !holds(slot)) };
 }
 
 // ── THE CANON FLOOR BY PLACE ────────────────────────────────────────────────

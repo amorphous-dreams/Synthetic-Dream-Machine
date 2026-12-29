@@ -8,6 +8,8 @@
  * The second test composes the TREE's genesis floor (seed.json's floor witness, resolved from genesis/cas) under the lares
  * recipe: the one seam node and browser islands both run (`layIslandComposition` over `resolveFloor`).
  */
+import { openRepo } from "@lararium/mesh/automerge-repo";
+import { MemoryBackend } from "@lararium/mesh/document-backend";
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -22,8 +24,11 @@ import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 
+/** A real document root beneath each fake one: a store reads its document's heads as it opens. */
+const ROOT = (await openRepo({ backend: new MemoryBackend() }).create({ tiddlers: {} })).doc()!;
+
 function fakeHandle(tiddlers: Record<string, LarTiddlerRecord> = {}): DocHandle<LarDoc> {
-  const doc = { tiddlers } as unknown as LarDoc;
+  const doc = Object.create(ROOT, { tiddlers: { value: tiddlers, enumerable: true } }) as LarDoc;
   return { url: "automerge:floor-replay-test", doc: () => doc, heads: () => [], view: () => ({ doc: () => doc }), on: () => {},
     change: async (fn: (d: LarDoc) => void) => fn(doc) } as unknown as DocHandle<LarDoc>;
 }

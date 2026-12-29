@@ -218,6 +218,8 @@ export async function buildWikiMountSpec(
   const recipe: WikiRecipe = {
     ...(named ? recipeFromRecord(named.record, wikiSlug) : inputs.recipe),
     ...(hat?.canonBag ? { canonBag: hat.canonBag as SlotUri } : inputs.faceCanon ? { canonBag: inputs.faceCanon.bag as SlotUri } : {}),
+    // THE DAEMON DOCUMENT STAYS THE VESSEL'S OWN: a daemon wiki that mounts beside the daemon island gets no grant on it, for good.
+    ...(!named && (hat?.canonBag || inputs.faceCanon) && isFloorCanonAddress(wikiUrl) ? { withheld: [wikiBagUri(wikiSlug)] } : {}),
     // The personal slot rides the designation too: it holds the face's own overlay over the working layer, and its grant roots
     // per face (`faceFolder`); plaintext survives for it as for every other layer that holds content.
     // ONE FOLDER ANSWERS A WORKING LAYER, and a seated writer's wear writes it: a face that holds no writer's seat (seated `read`,

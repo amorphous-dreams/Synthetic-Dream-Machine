@@ -10,7 +10,7 @@
  */
 import { grantedReads, resolveSlotDocs, type BindingResolver, type GrantedVerbRoad, type SlotBindings } from "@lararium/tw5";
 import { resolveSurfaceRecipe, type SurfaceRecipe, type SurfaceRecipeInput } from "@lararium/mesh/surface-recipe-door";
-import { wikiCanonOf, type SlotUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiCanonOf, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import type { BrowserVesselIslandPool } from "./browser-vessel-island-pool.js";
 import { pageIslandBody, type PageIslandBody } from "./page-island.js";
 
@@ -59,7 +59,7 @@ export async function pageWikiRecipe(ports: PageWikiPorts, face: PageWikiFace): 
   const floorCid = await ports.floorCid(face.slug);
   const verdict = await resolveSurfaceRecipe({
     wikiSlug: face.slug, profile: "face",
-    recipe: { wikiSlug: face.slug, ...(canon.bag === wikiCanonOf({ wikiSlug: face.slug }) ? {} : { canonBag: canon.bag as SlotUri }) },
+    recipe: { wikiSlug: face.slug, ...(canon.bag === wikiCanonOf({ wikiSlug: face.slug }) ? {} : { canonBag: canon.bag as SlotUri, withheld: [wikiBagUri(face.slug)] }) },
     planes: {
       floorDocument: ports.floorDocument,
       read: (plane, title) => plane === "catalog" && title === canon.bag ? { tiddler: { title, text: canon.url } } as unknown as ReturnType<PageWikiFace["read"]> : face.read(plane, title),
