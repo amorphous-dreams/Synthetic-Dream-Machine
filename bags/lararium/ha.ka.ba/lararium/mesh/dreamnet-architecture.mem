@@ -455,7 +455,7 @@ Two tiers cross the read/sealed cut:
 
 //(design-north, NOT built — the #51 16MB-Twain overflow birthed it)//
 
-A byte-blob that dwarfs the doc ''must not ride the Automerge CRDT'' — a 16MB library file, an image, an audio body bloats every replica and every sync. So the large body ''leaves the doc and rides the blob floor'': the tiddler shrinks to a ''skinny handle'' (a stable logical name + a provider-locality hint), and the bytes resolve ''on demand'' off the content-addressed tier `@cad` — its bytes in the `cid/<hash>` KIND-plane (`genesis/cas`; `cid = BLAKE3(ciphertext)`, so an untrusted holder verifies, pins, and repairs blind, never the key), its handles riding the publicity-tiered bags (public `crossroads` plaintext · private `@catalog` ciphertext · system `@floor`). TW5's own lazy engine fires the fetch (`_is_skinny → lazyLoad`); the syncer answers with `resolveByCid`. ''Only bytes leave; the small logical-name→cid indirection map stays in the doc.''
+A byte-blob that dwarfs the doc ''must not ride the Automerge CRDT'' — a 16MB library file, an image, an audio body bloats every replica and every sync. So the large body ''leaves the doc and rides the blob floor'': the tiddler shrinks to a ''skinny handle'' (a stable logical name + a provider-locality hint), and the bytes resolve ''on demand'' off the content-addressed tier `@cad` — its bytes in the `cid/<hash>` KIND-plane (`genesis/cas`; `cid = BLAKE3(ciphertext)`, so an untrusted holder verifies, pins, and repairs blind, never the key), its handles riding the publicity-tiered bags (public `crossroads` plaintext · private `@catalog` ciphertext · system `@floor`). A widget that meets the handle asks its wiki's door, which answers through `resolveByCid`; the engine draws from its own copy, and the handle stays as written. ''Only bytes leave; the small logical-name→cid indirection map stays in the doc.''
 
 ''This rides the INFRA/FLOW axis whole.'' A resolved body travels as ''blind carriage of content-addressed ciphertext'' — the relay carries the sealed blob without reading it, exactly the relay-floor cut (#/the-relay-floor): `#has {forward}` · `#has-NOT {read, decrypt}`. Content-resolution adds no new plane; it ''extends the sealed tier'' above with a fetch-on-demand shore.
 
@@ -731,6 +731,6 @@ The carriage-client fetch item stays OWED (measured 2026-10-22). The vessel-side
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7cMqJQkOGFTaMFP-B8oFWM766FMxLYMuyLkGxAyzIhs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UzzpxBatDf42BfoWmPeADAepXeE7AJ4ODoJYkiNEhGI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

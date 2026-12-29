@@ -10,7 +10,7 @@ module-type: widget-subclass
  *
  * DAM: no clock, no listener; the body's own tiddler changes and the refresh cycle carries it.
  */
-import { askBody, BODY_PREFIX, pictureCid, type BodyWiki } from "../bodies-by-cid.js";
+import { BODY_PREFIX, bodyCid, bodyLine, standingBody, type BodyWiki } from "../bodies-by-cid.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, { prototype: Image }>;
@@ -36,13 +36,6 @@ interface Image {
 const hostRequire = (globalThis as { require?: typeof require }).require ?? require;
 const core = hostRequire("$:/core/modules/widgets/image.js")["image"]!.prototype;
 
-/** Each state a picture may rest in, as a person reads it after the picture's name. */
-const SAYS: Readonly<Record<string, string>> = {
-  waiting: "this picture waits for its bytes.",
-  private: "this picture rests private; this page may not show it.",
-  broken: "the bytes that came do not match this picture's name.",
-};
-
 const ImageByCid = function (this: Image, parseTreeNode: unknown, options: unknown): void { this.initialise(parseTreeNode, options); };
 
 const methods: Partial<Image> & ThisType<Image> = {
@@ -50,15 +43,14 @@ const methods: Partial<Image> & ThisType<Image> = {
     this.computeAttributes();
     this.execute();
     const { wiki, imageSource } = this, page = wiki.getTiddler(imageSource);
-    const cid = page && wiki.isImageTiddler(imageSource) ? pictureCid(page.fields) : null;
+    const cid = page && wiki.isImageTiddler(imageSource) ? bodyCid(page.fields) : null;
     this.bodyAsked = cid ?? undefined;
     if (cid === null) return core.render.call(this, parent, nextSibling);
-    const body = wiki.getTiddler(BODY_PREFIX + cid)?.fields;
-    if (body?.["state"] !== "here") {
-      askBody(wiki, cid, String(page!.fields["type"] ?? ""), imageSource);
+    const type = String(page!.fields["type"] ?? ""), body = standingBody(wiki, imageSource, cid, type);
+    if (body === null) {
       const line = this.document.createElement("span");
-      line.setAttribute("class", "lar-picture-waits");
-      line.appendChild(this.document.createTextNode(`${imageSource}: ${SAYS[String(body?.["state"])] ?? SAYS["waiting"]!}`));
+      line.setAttribute("class", "lar-body-waits");
+      line.appendChild(this.document.createTextNode(bodyLine(imageSource, type, wiki.getTiddler(BODY_PREFIX + cid)?.fields["state"])));
       this.parentDomNode = parent;
       parent.insertBefore(line, nextSibling);
       this.domNodes.push(line);

@@ -14,6 +14,7 @@
  * realm's wiki and names the worn face nowhere, or the island refused the wave by its cap: the leaf belongs to another
  * face's pour).
  */
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import { keyedShareEntry, parseShareFile, resolveShare, shareEntryBag, shareEntryOwnedBy, shareFileNames, type FormerFaceOf, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { isFaceLabelRelation } from "@lararium/mesh/face-label";
 import { joinRoads, NO_WIKI_STANDS, roadLine, type PourReading } from "./ingest-scan.js";
@@ -134,6 +135,33 @@ export function mintsAtPour(leaf: DeclaredLeaf): boolean {
   if (leaf.owner === "face") return true;
   if (leaf.ownedElsewhere === true) return false;
   return leaf.label === null || leaf.label.petName === leaf.pet;
+}
+
+/** A catalog as the vessel's own thread reads it: its document, and word of each change. */
+export interface CatalogHearing {
+  doc(): Pick<LarDoc, "tiddlers"> | undefined;
+  on(event: "change", listener: () => void): unknown;
+  off(event: "change", listener: () => void): unknown;
+}
+
+/**
+ * THE POUR ASKS WHAT ITS OWN CATALOG ALREADY NAMES. The island lists a face's wikis from its copy of the catalog, and the vessel's
+ * thread looks each one up in its own copy, which a change reaches a moment later. This answers once that copy names every title,
+ * and `false` where the composition ends first. The two copies hold one document, so a title the island named arrives; a wait that
+ * begins says each title it waits for (`say`), so a pour that stands still names its reason.
+ */
+export function catalogNames(catalog: CatalogHearing, titles: readonly string[], ended: Promise<unknown>, say: (waits: readonly string[]) => void = () => {}): Promise<boolean> {
+  const owed = (): string[] => { const held = catalog.doc()?.tiddlers ?? {}; return titles.filter((title) => !Object.hasOwn(held, title)); };
+  const first = owed();
+  if (first.length === 0) return Promise.resolve(true);
+  say(first);
+  return new Promise((resolve) => {
+    const answer = (named: boolean): void => { catalog.off("change", look); resolve(named); };
+    const look = (): void => { if (owed().length === 0) answer(true); };
+    catalog.on("change", look);
+    void ended.then(() => answer(false));
+    look();
+  });
 }
 
 /** Whether a leaf still owes files a wiki or a seat holds back: a seat the cap refused, no wiki for its slug, or a folder of it

@@ -2200,10 +2200,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         void (async () => { await followHandedBags(await findOrThrow(ctx.repo, catalogUrl, "the worn face's catalog half") as DocHandle<LarDoc>, () => doorOf(key), fault); })().catch(fault);
       }
       // THE WEAR LIFTS WHAT CARRIED: this island stands for the worn face, whose own catalog half opens here, so each entry a
-      // sibling's share carried for it lands now, by the stand itself and by no later hand.
+      // sibling's share carried for it lands now, by the stand itself and by no later hand. Every fenced verb waits for it
+      // (`ready`), so the first list a pour asks for names each wiki handed here.
+      let carriedLanded: Promise<void> = Promise.resolve();
       if (daemonAuth.personaGroupId && ctx.faceCatalogUrl) {
         const group = daemonAuth.personaGroupId, catalogUrl = ctx.faceCatalogUrl;
-        void (async () => {
+        carriedLanded = (async () => {
           const carry = shareCarryOver(vesselStateOf(ctx));
           if ((await carry.list(group)).length === 0) return;
           const half = await findOrThrow(ctx.repo, catalogUrl, "the worn face's catalog half") as never;
@@ -2324,6 +2326,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // THE FENCE READS A SETTLED HOUSE: an ask from a face still lighting, or one naming such a face as its target, waits on
         // that face's light; the check then reads it lit, or refuses it by what its light said.
         ready: async (_verb, context) => {
+          await carriedLanded;
           if (context.presenter !== undefined) await lighting.get(bareKey(context.presenter));
           const target = (context.invocation.args as Record<string, unknown> | undefined)?.["target"];
           const face = typeof target === "number" ? target : typeof target === "string" && /^h?(0|[1-9]\d*)$/.test(target) ? Number(target.replace(/^h/, "")) : null;

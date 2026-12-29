@@ -1,10 +1,11 @@
 /**
- * bodies-by-cid: A PICTURE DRAWS FROM THE HASH ITS PAGE NAMES. A page names a picture by the CID of its raw bytes, and stays as its writer left it.
+ * bodies-by-cid: A PAGE DRAWS FROM THE HASH IT NAMES. A page names a picture, a sound, a video, a font, a document or a long text by the CID of
+ * its raw bytes, and stays as its writer left it.
  * What one engine can draw (a `blob:` address in a browser, a `data:` one on node) belongs to that engine alone, so it rests in
  * a tiddler of its own at `$:/temp/lares/body/<cid>`. No field enters or leaves the page, and nothing has to strip one on the way out.
- * A picture the engine keeps as words (an SVG) stands there as `text`; every other picture stands as an address.
+ * A body the engine reads as words (a text, an SVG) stands there as `text`; every other body stands as an address.
  *
- * A widget that meets a picture without words asks its own wiki's door, `askBody(wiki, cid, type, title)`; the bytes hash to their CID before
+ * A widget that meets such a page asks its own wiki's door, `askBody(wiki, cid, type, title)`; the bytes hash to their CID before
  * anything stands, and the answer reaches the page as any changed tiddler does. Bytes that have not come yet stand as `state: waiting`,
  * bytes this vessel holds and may not show as `private`, and bytes that hash to another name as `broken`. A later ask tries each again, never while one ask still runs, and
  * `again` asks once more for each one that waits: the vessel's word that bytes came calls it.
@@ -18,6 +19,7 @@
  */
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
+import { ridesAsPointer } from "@lararium/mesh/content-handle";
 import { casKeyOfCanonicalUri } from "@lararium/mesh/pointer-address";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -26,7 +28,7 @@ export const BODY_PREFIX = "$:/temp/lares/body/";
 export const BODIES_IN_FLIGHT = 16;
 
 type Fields = Readonly<Record<string, unknown>>;
-/** Where one body stands in this engine; the image widget draws each as a line of its own. */
+/** Where one body stands in this engine; a page draws each as a line of its own (`bodyLine`). */
 export type BodyState = "here" | "waiting" | "private" | "broken";
 interface Asked { readonly type: string; readonly title: string }
 /** The part of a wiki a body's door rests on. */
@@ -59,13 +61,47 @@ export function askBody(wiki: BodyWiki, cid: string, type: string, title: string
   wiki.bodiesAsked!.set(cid, { type, title });
 }
 
-/** The CID a picture page names where it carries no words and no address of its own; null where the page draws as it stands. */
-export function pictureCid(fields: Fields): string | null {
+/** The CID a page names for its body where it carries no words and no address of its own; null where the page draws as it stands. */
+export function bodyCid(fields: Fields): string | null {
   if (typeof fields["text"] === "string" && fields["text"] !== "") return null;
   const said = fields["_canonical_uri"], named = typeof said === "string" && said !== "" ? casKeyOfCanonicalUri(said) : null;
   if (typeof said === "string" && said !== "" && named === null) return null;
   const cid = named ?? fields["textCid"];
   return typeof cid === "string" && cid !== "" ? cid.toLowerCase() : null;
+}
+
+/** Does the engine hold a body of this type as words? A type nobody names reads as wikitext. */
+export const readsAsWords = (type: string): boolean => type === "image/svg+xml" || !ridesAsPointer(type);
+
+/** What a person calls a body of each type. */
+function kindOf(type: string): string {
+  const family = type.slice(0, type.indexOf("/"));
+  if (family === "image") return "picture";
+  if (family === "audio") return "sound";
+  if (family === "video" || family === "font") return family;
+  return readsAsWords(type) ? "text" : type === "application/pdf" ? "document" : "file";
+}
+
+/** The one line a page shows in its body's place: the page's name, and where the bytes stand. */
+export function bodyLine(title: string, type: string, state: unknown): string {
+  const kind = kindOf(type);
+  if (state === "private") return `${title}: this ${kind} rests private; this page may not show it.`;
+  if (state === "broken") return `${title}: the bytes that came do not match this ${kind}'s name.`;
+  return `${title}: this ${kind} waits for its bytes.`;
+}
+
+/** The title whose record the vessel already gave this page beside the hash: a draft asks through the page it began from, while that page names the same body. */
+function askedThrough(wiki: BodyWiki, title: string, cid: string): string {
+  const of = wiki.getTiddler(title)?.fields["draft.of"], page = typeof of === "string" ? wiki.getTiddler(of)?.fields : undefined;
+  return page && bodyCid(page) === cid ? of as string : title;
+}
+
+/** The fields of the body `page` names in this engine: its own tiddler's where the bytes stand, else null, and the wiki asks for them. */
+export function standingBody(wiki: BodyWiki, title: string, cid: string, type: string): Fields | null {
+  const fields = wiki.getTiddler(BODY_PREFIX + cid)?.fields;
+  if (fields?.["state"] === "here") return fields;
+  askBody(wiki, cid, type, askedThrough(wiki, title, cid));
+  return null;
 }
 
 /** Seat one wiki's door to its bodies. */
@@ -85,7 +121,7 @@ export function standBodies(wiki: BodyWiki, road: BodyRoad): BodyDoor {
       if (typeof came === "string") { waiting.add(cid); return say(cid, { state: came }); }
       if (sha256HexBytesSync(came) !== cid) { waiting.add(cid); return say(cid, { state: "broken" }); }
       waiting.delete(cid);
-      if (type === "image/svg+xml") return say(cid, { state: "here", type, text: new TextDecoder().decode(came) });
+      if (readsAsWords(type)) return say(cid, { state: "here", type, text: new TextDecoder().decode(came) });
       const address = addressOf(came, type || "application/octet-stream");
       drawn.push(address);
       say(cid, { state: "here", type, _canonical_uri: address });
@@ -114,7 +150,7 @@ export function standBodies(wiki: BodyWiki, road: BodyRoad): BodyDoor {
 export function seatBodies(tw5: TW5Engine, bytesOf: (cid: string) => Promise<Uint8Array | null>): BodyDoor {
   return standBodies(tw5.$tw.wiki as unknown as BodyWiki, { bytesOf, land: (tiddler) => {
     const { lares } = tw5.$tw as unknown as { lares?: { enqueueNalu?(change: LarTiddlerChange): void } };
-    // Beside a shore the answer comes in by the arriving queue, whose words no layer's document takes: a picture's bytes stay out of the temp layer too.
+    // Beside a shore the answer comes in by the arriving queue, whose words no layer's document takes: a body stays out of the temp layer too.
     if (lares?.enqueueNalu) lares.enqueueNalu({ title: tiddler.title, record: { tiddler }, origin: { kind: "crdt-remote", edgeIsland: "bodies-by-cid" } } as LarTiddlerChange);
     else tw5.setTiddler(tiddler);
   } });

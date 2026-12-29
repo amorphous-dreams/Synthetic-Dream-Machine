@@ -243,7 +243,7 @@ import { ensureRealmLabel, healOwnWikis, markWikiFounded, nameRealm, wikiOwnerOf
 import { faceRealmOf, settleFaceFolders } from "./face-realm-folders.js";
 import { bagLeavesOf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { keepsItsOwn, runsUnder, settleHandedWiki, settleOwnWiki, wikiHomeOf } from "./wiki-home.js";
-import { leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { catalogNames, leafOwes, leafPourOf, mintsAtPour, ownedElsewhere, pourSharesOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
@@ -4923,6 +4923,8 @@ async function prepareNodeBootOn(
   let folderLaid: () => void = () => {};
   /** A wiki stands that an earlier reference found nowhere: the worn face's pour lands the files that waited for it. */
   let wikiStood: (slug: string) => void = () => {};
+  /** The catalog each wiki lookup reads on this thread, from the moment the pool stands. */
+  let lookupCatalog: DocHandle<LarDoc> | null = null;
   const subscribeWorkerEventsToDaemon = (): void => {
     eventBus.subscribe<{ wikiId: string; listenable: string; payload: Record<string, string | number | boolean> }>(
       "worker.event",
@@ -5144,6 +5146,7 @@ async function prepareNodeBootOn(
     // SLUG (`slotActiveWikiId = sel.slug`; `onEa(wikiId) → mailbox.drain`), and the shared wiring
     // keys the alert on that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the
     // keyspace and silently lose every alert.
+    lookupCatalog = assembly.catalogHandle;
     wikiActivation = residencyWiring.wireToPool({
       daemon:        daemonVmStood.then(() => daemonVm),
       hermLayers:    async () => standHermLayers(repo, await readDaemonDoc(), vesselIdentity.verifyingKey),
@@ -5390,7 +5393,9 @@ async function prepareNodeBootOn(
       // THE DOWN AWAITS THE MINTS IT CUTS: the producer runs beside the boot, and the teardown flags it and waits its answer, so no
       // mint outlives the composition that asked it.
       let minting: Promise<void> = Promise.resolve();
-      standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; folderLaid = () => {}; wikiStood = () => {}; await minting; } });
+      let endPour = (): void => {};
+      const pourEnds = new Promise<void>((resolve) => { endPour = resolve; });
+      standForHat({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; endPour(); folderLaid = () => {}; wikiStood = () => {}; await minting; } });
       minting = (async () => {
         try {
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
@@ -5454,6 +5459,11 @@ async function prepareNodeBootOn(
             for (const line of healed.lines) console.log(`[realms] ${line}`);
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
           if (downed) return;
+          // EACH WIKI THE ISLAND LISTS STANDS IN THIS THREAD'S CATALOG before any folder pours into it (`catalogNames`).
+          const standing = await askDaemon("list-wikis", {}).then((a) => ((a as { wikis?: unknown } | null)?.wikis ?? []) as Array<{ uri?: unknown; kind?: unknown; automergeUrl?: unknown }>, () => []);
+          const listedBags = standing.flatMap((w) => w.kind === "user" && typeof w.automergeUrl === "string" && typeof w.uri === "string" ? [w.uri] : []);
+          if (lookupCatalog && catalogViewOf(lookupCatalog)?.faceHandle() && !await catalogNames(lookupCatalog as never, listedBags, pourEnds,
+            (waits) => console.log(`[faces] the folders wait for this vessel's catalog to name ${waits.join(" · ")}`))) return;
           const folders = readWorkspaces();
           const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
           const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isPlaceWiki(leaf.slug) ? null

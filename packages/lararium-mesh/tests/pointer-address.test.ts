@@ -14,7 +14,7 @@ import { sha256HexBytesSync, niUriSha256FromHex } from "../src/crypto.js";
 import { cidUri } from "../src/lar-uris.js";
 import { casCidOfRecord, casReferences } from "../src/cas.js";
 import {
-  casKeyOfCanonicalUri, isContentAddress, readPointerAddress, sha256HexOfAddress,
+  casKeyOfCanonicalUri, pointerCid, isContentAddress, readPointerAddress, sha256HexOfAddress,
   POINTER_ADDRESS_CODE, POINTER_INTEGRITY_CODE,
 } from "../src/pointer-address.js";
 
@@ -49,12 +49,20 @@ describe("sha256HexOfAddress — one digest under every spelling", () => {
   });
 });
 
+describe("pointerCid — which bytes a record names", () => {
+  test("`textCid` holds the key and wins; else a content address yields one; a web source or no name yields none", () => {
+    expect(pointerCid({ textCid: "abc123", _canonical_uri: cidUri("def456") })).toBe("abc123");
+    expect(pointerCid({ _canonical_uri: cidUri("deadbeef") })).toBe("deadbeef");
+    for (const fields of [{ _canonical_uri: "https://example.org/pic.png" }, { _canonical_uri: "data:image/png;base64,AAAA" }, { title: "x" }, { textCid: "" }]) expect(pointerCid(fields)).toBeNull();
+  });
+});
+
 describe("readPointerAddress — one pointer names one digest", () => {
   test("RED: a `_canonical_uri` with `_integrity` reads as an address; each field alone reads as one too", () => {
     expect(readPointerAddress({ title: "P", type: "image/png", _canonical_uri: NI, _integrity: NI })).toEqual({ kind: "address", cid: HEX, integrity: NI });
     expect(readPointerAddress({ _canonical_uri: `cid:${HEX}` })).toEqual({ kind: "address", cid: HEX, integrity: NI });
-    expect(readPointerAddress({ _is_skinny: "yes", textCid: `sha256:${HEX.toUpperCase()}` })).toEqual({ kind: "address", cid: HEX, integrity: NI });
-    expect(readPointerAddress({ _is_skinny: "yes", textCid: HEX, _canonical_uri: cidUri(HEX), _integrity: NI })).toEqual({ kind: "address", cid: HEX, integrity: NI });
+    expect(readPointerAddress({ textCid: `sha256:${HEX.toUpperCase()}` })).toEqual({ kind: "address", cid: HEX, integrity: NI });
+    expect(readPointerAddress({ textCid: HEX, _canonical_uri: cidUri(HEX), _integrity: NI })).toEqual({ kind: "address", cid: HEX, integrity: NI });
   });
 
   test("RED: names that disagree refuse `pointer-integrity-mismatch` and name both fields", () => {
@@ -63,8 +71,8 @@ describe("readPointerAddress — one pointer names one digest", () => {
     expect(readPointerAddress({ textCid: HEX, _canonical_uri: `cid:${OTHER}` })).toMatchObject({ kind: "refused", code: POINTER_INTEGRITY_CODE });
   });
 
-  test("RED: an address under no spelling the house reads, and a pointer mark naming no bytes, refuse `pointer-address-malformed` with the spellings", () => {
-    for (const fields of [{ _canonical_uri: "ni:///md5;AAAA" }, { _canonical_uri: `cid:${HEX}@v2` }, { textCid: "abad1dea" }, { _canonical_uri: NI, _integrity: "ni:///sha-256;x" }, { _is_skinny: "yes" }]) {
+  test("RED: an address under no spelling the house reads refuses `pointer-address-malformed` with the spellings", () => {
+    for (const fields of [{ _canonical_uri: "ni:///md5;AAAA" }, { _canonical_uri: `cid:${HEX}@v2` }, { textCid: "abad1dea" }, { _canonical_uri: NI, _integrity: "ni:///sha-256;x" }]) {
       expect(readPointerAddress(fields)).toMatchObject({ kind: "refused", code: POINTER_ADDRESS_CODE, why: expect.stringContaining("ni:///sha-256;<base64url>") });
     }
   });

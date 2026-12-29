@@ -23,8 +23,8 @@
  * BEFORE it hashes and stores, so the blob under `cid/<hex>` IS the file on disk, `_integrity`
  * verifies `photo.png`, and a foreign verifier agrees. Every other carrier stages its `text`
  * string as utf8 (a utf8 file's bytes ARE its text), and the worker utf8-decodes the resolved
- * bytes back to the same string. The read side (`lazy-resolver.ts`) re-encodes base64 for the
- * VM's `text` when the tiddler's type registers base64 — TW5's own expectation.
+ * bytes back to the same string. The read side (`bodies-by-cid.ts`) draws each
+ * body from those raw bytes.
  *
  * Meme: lar:///ha.ka.ba/lares/api/cas-stage
  */

@@ -244,7 +244,7 @@ interface LeavingRider { readonly uri: string; readonly acks: number; readonly s
 interface Leaving { readonly riders: LeavingRider[]; readonly apart: string[] }
 
 function extractFields(tw5: TW5Engine, tiddler: unknown): Record<string, string> {
-  return pointerOrWords(tw5.$tw, toTW5FieldStrings(tw5, tiddler));
+  return pointerOrWords(toTW5FieldStrings(tw5, tiddler));
 }
 
 /** The act a receipt names where no door or act tagged the write: a hand in the wiki (a person's edit, a startup action). */
@@ -1548,6 +1548,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
     return !same(new this.tw5.$tw.Tiddler(naluFieldsOf({ title, record, bag })), state);
   }
 
+  /**
+   * A WRITE ANSWERED. One the store acknowledged stands ahead of the ledger. One it took nothing of equals what stood at its base, and no
+   * envelope follows: where the bag moved since, the wiki takes the bag's record, so its older words never leave again as a hand's.
+   */
+  private _took(title: string, bag: string | undefined, state: unknown, acknowledged: boolean): void {
+    if (acknowledged) this.unlanded.add(title);
+    else if (state !== null && bag !== undefined && this._holdsOther(title, bag, state)) this._relandFrom(title, bag);
+    else this.sent.delete(title);
+  }
+
   /** Re-land the bag's current record for `title` through the landing queue. */
   private _relandFrom(title: string, bag: string): void {
     const source = this._storeFor(bag) as {
@@ -1833,7 +1843,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       const acknowledged = (this.writeAcks.get(title) ?? 0) > acks.get(title)!;
       this.lastFlushWrote.set(title, acknowledged);
       this.lastWriteBag.set(title, bag);
-      if (acknowledged) this.unlanded.add(title); else this.sent.delete(title);
+      this._took(title, bag, state, acknowledged);
       this.failedAtTeardown.delete(title);
       this._clearUnsaved(title);
       if (state === null) this.began.delete(title);
@@ -2024,12 +2034,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader, Rest
       if (writeBag && collecting) this._stamp({ kind: state === null ? "delete" : "save", title, face: receiptFace, before: receiptBefore, after: receiptAfter, bag: writeBag, act: receiptAct });
       this.lastFlushWrote.set(title, acknowledged);
       if (writeBag) this.lastWriteBag.set(title, writeBag);
-      if (acknowledged) this.unlanded.add(title);
-      else {
-        // THE STORE TOOK NOTHING: the state equals what stood at its base. Where the bag moved since, the wiki takes the bag's record.
-        const taken = state !== null && writeBag !== undefined && this._holdsOther(title, writeBag, state);
-        if (taken) this._relandFrom(title, writeBag!); else this.sent.delete(title);
-      }
+      this._took(title, writeBag, state, acknowledged);
       if (this.handed.get(title) === state) this.handed.delete(title);
       this.failedAtTeardown.delete(title);
       this._clearUnsaved(title);

@@ -1678,7 +1678,6 @@
   "tests/lar-sigil-block-parity.test.ts": 0.1,
   "tests/lar-uri-filter.test.ts": 0,
   "tests/house-filters.test.ts": 9,
-  "tests/lazy-resolver.test.ts": 0,
   "tests/load-forks-override-base.test.ts": 0.2,
   "tests/load-lands-on-working.test.ts": 0,
   "tests/load-slice-one-change.test.ts": 0.6,

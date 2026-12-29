@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/config/EditTemplateBodyFilters/body-waits
+tags: $:/tags/EditTemplateBodyFilter
+list-before: $:/config/EditTemplateBodyFilters/canonical-uri
+type: text/vnd.tiddlywiki
+
+[<currentTiddler>] -[<currentTiddler>lar.body[]] +[then[lar:///ha.ka.ba/lararium/templates/draft/body-waits]]

@@ -471,7 +471,7 @@ export async function holdsUnreadPointer(uri: string, sink: Pick<MemeSink, "read
   const root = await sink.read(uri);
   // An authored pointer names its bytes in `_canonical_uri` alone (`ni:///sha-256;…`, `cid:…`); it reads unread too.
   return root !== undefined && typeof root.text !== "string"
-    && (root["_is_skinny"] === "yes" || typeof root["textCid"] === "string"
+    && (typeof root["textCid"] === "string"
       || (typeof root["_canonical_uri"] === "string" && isContentAddress(root["_canonical_uri"])));
 }
 

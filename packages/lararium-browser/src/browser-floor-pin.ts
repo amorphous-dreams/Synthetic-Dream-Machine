@@ -30,6 +30,7 @@ import { floorAnswerEntries } from "@lararium/mesh/floor-answer";
 import { FloorUnavailable, type FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { OPFS_CAS_DIR, readCasBlobFromOpfs } from "./browser-genesis.js";
+import { sayCasArrived } from "./browser-cas-arrivals.js";
 import { holdOpfs } from "./opfs-hold.js";
 import { floorNexusOf, porchOriginOf } from "./browser-floor-read.js";
 
@@ -71,6 +72,7 @@ async function writeBlobsOpfs(blobs: ReadonlyArray<{ readonly cid: string; reado
       try { await w.write(bytes.slice()); } finally { await w.close(); }
     });
   }
+  sayCasArrived(blobs.map(({ cid }) => cid));
 }
 
 /** Bind the browser's substrate to the floor pin ports, or say why it cannot. */

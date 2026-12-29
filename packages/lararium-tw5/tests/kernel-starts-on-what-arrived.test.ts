@@ -22,7 +22,6 @@ vi.mock("../src/island-recipe.js", () => ({
 }));
 vi.mock("../src/island-seed.js", () => ({ readIslandSeed: async () => ({ preloads: [], titles: new Set(), release: () => [] }) }));
 vi.mock("../src/outbound-bridge.js", () => ({ bridgeWikiToAdaptor: () => () => {} }));
-vi.mock("../src/lazy-resolver.js", () => ({ installLazyResolver: () => () => {} }));
 vi.mock("../src/island-kernel.js", () => ({ IslandKernel: class {
   constructor(private post: (m: unknown) => void) {}
   async bootTw5(_uri: unknown, _bytes: unknown, _plugins: unknown, opts: { onInstance(instance: Record<string, unknown>): void }) {
@@ -75,7 +74,7 @@ test("a lacking page keeps no wiki dark: the island starts, an ask brings the pa
   expect([reads(HERE), reads(LACKS), lacks()]).toEqual(["one", undefined, [LACKS]]);
 
   land(first);
-  fake.asks.get("lazyLoad")!(LACKS);
+  fake.asks.get("lares-page-awaited")!(LACKS);
   await vi.waitFor(() => expect([reads(LACKS), lacks()]).toEqual(["two", []]));
 
   // The next floor moves one page whose bytes lack: the standing floor answers on, no refusal sounds, and the vessel's word brings it.
