@@ -26,6 +26,7 @@
  * Schema: lar:///ha.ka.ba/lares/api/lararium/schema/meme-write
  */
 
+import { pointerOrWords } from "./pointer-or-words.js";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { expandMemeRefs, type TiddlerFields } from "./deserializer.js";
@@ -172,8 +173,11 @@ export async function composedCarrierFile(
 }
 
 /** The shore both renders share: the root's fields decide type, extension and siting; `memeText` composes a carrier. */
-function carrierFileOfFields(tw5: TW5Engine, memeUri: string, fields: TiddlerFields, memeText: () => string): CarrierFile {
+function carrierFileOfFields(tw5: TW5Engine, memeUri: string, record: TiddlerFields, memeText: () => string): CarrierFile {
   const $tw = tw5.$tw as unknown as TW5Instance;
+  // Words beside a hash, as two devices may merge them, write as words, so the file never loses what the page shows (`pointer-or-words`).
+  const text = (record as Record<string, unknown>)["text"];
+  const fields = typeof text === "string" && text !== "" ? pointerOrWords($tw, record as Record<string, string>) as TiddlerFields : record;
   // The siting cascades, read as the stock filesystem adaptor reads them — a real
   // `$:/config/FileSystemPaths` / `FileSystemExtensions` tiddler in this wiki, and nothing else.
   const cascades = readSitingCascades($tw);
