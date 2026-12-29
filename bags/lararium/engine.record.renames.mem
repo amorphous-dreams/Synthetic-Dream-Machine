@@ -94,7 +94,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ renamed · absent · refused · conflict · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder relinked moved skipped withheld hash already]] ~ the record moved, its referrers relinked and the forwarder stands; already says this rename stood before the ask and nothing wrote`>>
+<<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder relinked moved skipped withheld hash already rested restWhy restCode]] ~ the record moved and rests (rested stands, false, only where the store refused it, exit 6), its referrers relinked and the forwarder stands; already says this rename stood before the ask and nothing wrote`>>
 <<has entity=`band` name=`absent` params=`exit/3 ~ no record stands at the old title`>>
 <<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence unreachable]] ~ a fence refused by name; nothing moved`>>
 <<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the record kept moving under the rename; nothing moved`>>
@@ -148,6 +148,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZqQyL2GSr9YdvIoWwg_mLEMdQ-YZIg3NJ6XrYfPwras`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EAyreWXCXvkBzFYQGkepMGl8zEWieDPF6svqQjwLcB8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
