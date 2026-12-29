@@ -122,9 +122,10 @@ describe("e2e/first-admit-lands-second", () => {
     // The visit names h0's own catalog: this device begins it as h0 lights, and A's words merge into it.
     let said = "";
     for (const until = performance.now() + 90_000; !said.includes(WORDS) && performance.now() < until; await new Promise((r) => setTimeout(r, 500))) {
-      const read = await B!.cli(["get", `title=lar://h0@notes/${PAGE.slice("lar:///".length)}`, "json=false"]);
+      const read = await B!.cli(["get", `title=lar://alpha@notes/${PAGE.slice("lar:///".length)}`, "json=false"]);
       said = `${read.stdout}\n${read.stderr}`;
     }
+    if (!said.includes(WORDS)) said += `\n${(await B!.cli(["persona", "list"])).stdout}\n${(await B!.cli(["vessel", "roster", "skip-build=true", "json=false"])).stdout}`;
     expect(said, B!.bootLog().slice(-3000)).toContain(WORDS);
   });
 

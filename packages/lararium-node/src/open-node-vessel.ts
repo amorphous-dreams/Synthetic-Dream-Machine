@@ -1803,6 +1803,8 @@ async function prepareNodeBootOn(
       const roots = new Set<string>();
       const wornFleetRoot = fleetRootOf(hats.worn());
       if (wornFleetRoot) roots.add(wornFleetRoot);
+      // A FACE THAT JOINED BRINGS ITS FLEET: no root of it rests here, so its own edge names the board its light answers to.
+      for (const { deviceEdge } of faceEntries.values()) roots.add(deviceEdge.personaRootDid.trim().toLowerCase().replace(/^0x/, ""));
       for (const index of sovereign ? await sovereign.personaRoots() : []) {
         const key = await loadPersonaGroupRootVerifyingKey(index);
         if (key) roots.add(key.trim().toLowerCase().replace(/^0x/, ""));
@@ -3929,10 +3931,11 @@ async function prepareNodeBootOn(
         classDeviceLedgers(vesselPrivate, [entry.atom.key]);
         // A RECARD RIDES THIS LIGHT ALONE (its arm taken as the light started): the entry the face keeps (`faceEntries`) never
         // carries it, so no reopen recards again.
+        // The entry stands before the island asks: the edge board ring reads this face's fleet off it.
+        faceEntries.set(ordinal, entry);
         markHat(entry);
         await daemonVm.lightFace(recard ? { ...entry, recard: true } : entry);
-      } catch (error) { void restHat(ordinal).catch(() => {}); dropSiblingPlanes(entry.personaGroupId); throw error; }
-      faceEntries.set(ordinal, entry);
+      } catch (error) { if (faceEntries.get(ordinal) === entry) faceEntries.delete(ordinal); void restHat(ordinal).catch(() => {}); dropSiblingPlanes(entry.personaGroupId); throw error; }
       const lit: FaceLit = { atomKey: entry.atom.key, custody };
       if (!live()) return lit;
       // The mint refused, or the island left: release the face's provider too, so nothing of it stands in the island. An island that
