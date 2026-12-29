@@ -80,6 +80,18 @@
       "import": "./dist/wire-names.js",
       "types": "./dist/wire-names.d.ts"
     },
+    "./crossing/call": {
+      "import": "./dist/crossing/call.js",
+      "types": "./dist/crossing/call.d.ts"
+    },
+    "./crossing/papalohe": {
+      "import": "./dist/crossing/papalohe.js",
+      "types": "./dist/crossing/papalohe.d.ts"
+    },
+    "./crossing/papalohe-wires": {
+      "import": "./dist/crossing/papalohe-wires.js",
+      "types": "./dist/crossing/papalohe-wires.d.ts"
+    },
     "./record-port": {
       "import": "./dist/record-port.js",
       "types": "./dist/record-port.d.ts"

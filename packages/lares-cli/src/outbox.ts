@@ -44,8 +44,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readRefusal } from "./house-reading.js";
-import { owedLine } from "./verb-result.js";
+import { owedLine, readRefusal } from "./house-reading.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =

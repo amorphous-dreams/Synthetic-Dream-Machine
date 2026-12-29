@@ -515,6 +515,12 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return standing !== undefined && getChangesMetaSince(standing, []).some((meta) => meta.message === message);
   }
 
+  /** The heads its writer saw as the change carrying `message` landed: its own words over what it had read; null where no change says so. */
+  headsSaying(message: string): readonly string[] | null {
+    const standing = this.handle.doc(), said = standing && getChangesMetaSince(standing, []).find((meta) => meta.message === message);
+    return said ? [said.hash] : null;
+  }
+
   /**
    * Synchronous current heads, in the raw hexadecimal form returned by getHeads(). THE HEADS READ ONCE PER DOCUMENT STATE:
    * the handle's heads cross through bs58check both ways, and the wiki shore asks every layer's heads per landed title, so

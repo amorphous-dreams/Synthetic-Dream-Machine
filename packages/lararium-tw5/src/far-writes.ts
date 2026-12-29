@@ -1,17 +1,33 @@
 /**
  * far-writes — A PAGE WRITTEN AT AN ADDRESS GOES TO THE WIKI THE ADDRESS NAMES.
  *
- * Such a page rests in the page's memory (`wiki-view.ts`), which leaves with the tab, and the face's own save road passes it by (`neverPersists`). While its wiki stands beside the face, that wiki's
- * own port carries the write. This listener holds the other three cases: a wiki not yet opened opens and takes the page along; the face's own
- * wiki, spelled out, takes it under its plain title; an address no wiki answers says so, and the words wait in the page.
+ * Such a page rests in the page's memory (`wiki-view.ts`), which leaves with the tab, and the face's own save road passes it by (`neverPersists`).
+ * This listener sends the whole tiddler by the put or delete card (`@lararium/mesh/crossing/call`), the call any terminal speaks. The far
+ * wiki lands it at the reading the hand began from and merges there. The face's own wiki, spelled out, takes the page under its plain title.
  *
- * DAM: no clock, no road of its own; one listener on the face's store, removed by `close`.
+ * IRIS-SPRITE'S DOMAIN (lar:///ha.ka.ba/shrine/sprite/iris): messages passed between causal islands, or to and from the whole causal
+ * island of the Lararium.
+ *
+ * ONE SAVE OF A PAGE FLIES AT A TIME. What the hand types meanwhile leaves as the next one, standing on the save before it by that save's
+ * own word. A copy that arrives from the far wiki reads as no hand's edit: it says what `arrived` says.
+ *
+ * WORDS THAT DO NOT LAND REST AS A DRAFT, TiddlyWiki's own, in the face's own wiki beside an alert that says why. A refusal ends the
+ * save: the page shows what stands over there, and the person's words stay in the draft until they save or drop it. An answer gone
+ * astray, or a wiki that shut, leaves the save waiting in this page's memory: it goes again under its own word as its wiki opens or at the
+ * hand's next edit, and the draft leaves once the words landed, where nobody touched it since. The channel itself rests in no document.
+ *
+ * DAM: no clock; one listener on the face's store, removed by `close`.
  */
+import { landed, leaveCall, saveCall, type Began, type CrossingAnswer, type CrossingCall, type CrossingDoor } from "@lararium/mesh/crossing/call";
+import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { isFarPage, placeOfAddress, wikiStateTitle } from "./beside-scope.js";
+import type { DraftAnswers } from "./draft-fork.js";
 import { localFilter } from "./record-port-projection.js";
-import { asItsWikiSays, type ViewedWiki, type ViewTw } from "./wiki-view.js";
+import { asItsWikiSays, atItsAddress, type ViewedWiki, type ViewTw } from "./wiki-view.js";
 
-interface Opened { readonly wiki: { enqueueTiddlerEvent(title: string): void }; readonly status: "opening" | "open" | "shut"; readonly why: string }
+type Fields = Readonly<Record<string, string>>;
+interface Opened { readonly status: "opening" | "open" | "shut"; readonly why: string }
+interface Arrived { readonly fields: Fields; readonly heads: readonly string[] }
 export interface FarWritesOptions {
   /** The word the face's own wiki answers to. */
   readonly here: string;
@@ -19,52 +35,154 @@ export interface FarWritesOptions {
   standing(word: string): Opened | null;
   /** Open one beside the face; null where the page cannot. */
   open(word: string): Opened | null;
+  /** The far wiki's copy as it last arrived here, in that wiki's own words, and the heads it stood at; null where none arrived or none stands.
+   *  Each arrival answers a value of its own, and the same value until the next. */
+  arrived(address: string): Arrived | null;
+  /** The house's own door for a call. */
+  readonly door: CrossingDoor;
+  /** A word no other save bears. */
+  readonly mint: () => string;
 }
 
-/** The alert that says why a page written at an address waits. */
+/** The alert that says why a page written at an address did not land. */
 export const farAlertTitle = (address: string): string => `$:/temp/lares/alert/far/${address}`;
 
-export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarWritesOptions): { waiting(): string[]; close(): void } {
-  const face = tw.wiki, waits = new Map<string, string>();
-  const say = (address: string, why: string): void => {
-    face.addTiddler(new tw.Tiddler({ title: farAlertTitle(address), tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(),
-      text: `<$text text="${address.replace(/"/g, "&quot;")}"/> waits in this page alone: ${why} Give it another name to keep it here.` }));
+/** A page as a hand left it: `page` as this wiki holds it, `words` as its own wiki says it; null where the hand took it away. */
+interface Hand { readonly page: Record<string, unknown>; readonly words: Fields }
+/** One far page's save. `flight`: the call sent and not yet answered. `began`: the save that landed last and has not come back yet, null for a delete. `seen`: the arrived copy the last edit stood over. */
+interface Road { readonly word: string; hand: Hand | null; moved: boolean; flies: boolean; flight?: { readonly call: CrossingCall; readonly hand: Hand | null }; began?: Began | null; seen?: Arrived | null; draft?: { readonly title: string; readonly says: string } }
+
+const same = (a: Fields, b: Fields): boolean => {
+  const names = (of: Fields): string[] => Object.keys(of).filter((name) => name !== "title" && name !== "bag" && name !== "revision" && !STAMP_FIELDS.has(name));
+  return names(a).length === names(b).length && names(a).every((name) => a[name] === b[name]);
+};
+
+export function sendFarWrites<W extends ViewedWiki>(tw: ViewTw<W>, options: FarWritesOptions) {
+  const face = tw.wiki, roads = new Map<string, Road>();
+  let closed = false;
+  const put = (fields: Record<string, unknown>): void => face.addTiddler(new tw.Tiddler(fields));
+  const drop = (title: string): void => { if (face.tiddlerExists(title)) face.deleteTiddler(title); };
+  const strings = (fields: Record<string, unknown>): Record<string, string> => (new tw.Tiddler(fields) as unknown as { getFieldStrings(): Record<string, string> }).getFieldStrings();
+  const say = (address: string, why: string): void => put({ title: farAlertTitle(address), tags: ["$:/tags/Alert"], component: "lararium", ...face.getModificationFields(),
+    text: `<$text text="${address.replace(/"/g, "&quot;")}"/> did not land: ${why}` });
+  const handAt = (address: string, word: string): Hand | null => {
+    const held = face.getTiddler(address);
+    return held === undefined ? null : { page: held.fields, words: strings(asItsWikiSays(word, held.fields)) };
   };
-  const settled = (address: string): void => { waits.delete(address); if (face.tiddlerExists(farAlertTitle(address))) face.deleteTiddler(farAlertTitle(address)); };
-  const follow = (address: string, word: string, { status, why }: Opened): void => {
-    if (status === "open") settled(address);
-    else { waits.set(address, word); if (status === "shut") say(address, `the wiki ''${word}'' did not open (${why}).`); }
+
+  const untouched = ({ title, says }: { title: string; says: string }): boolean => { const held = face.getTiddler(title); return held !== undefined && JSON.stringify(strings(held.fields)) === says; };
+  /** The draft leaves where nobody touched it since it opened. */
+  const undraft = (road: Road): void => { if (road.draft && untouched(road.draft)) face.deleteTiddler(road.draft.title); delete road.draft; };
+  /** The hand's words stand as a draft of the far page, and the alert says why. */
+  const draft = (address: string, road: Road, why: string): void => {
+    undraft(road);
+    if (road.hand !== null) {
+      const title = face.generateDraftTitle(address);
+      if (road.seen) (face as { draftAnswers?: DraftAnswers }).draftAnswers?.began(title, { ...atItsAddress(road.word, road.seen.fields), title: address });
+      put({ ...road.hand.page, title, "draft.of": address, "draft.title": address });
+      road.draft = { title, says: JSON.stringify(strings(face.getTiddler(title)!.fields)) };
+    }
+    say(address, `${why}${road.hand === null ? "" : " Your words rest in a draft."}`);
+  };
+  /** A save that ended without landing: the draft holds the words, and the page shows what stands over there. */
+  const ends = (address: string, road: Road, why: string): void => {
+    draft(address, road, why);
+    roads.delete(address);
+    const stands = options.arrived(address);
+    if (stands !== null) put({ ...atItsAddress(road.word, stands.fields), title: address }); else drop(address);
+  };
+
+  /** The call the hand's page asks for now; null where it says what the last one said. */
+  const next = (address: string, road: Road, before: Hand | null | undefined): CrossingCall | null => {
+    const began: Began | null = road.began !== undefined ? road.began : options.arrived(address);
+    if (road.hand === null) return began === null ? null : leaveCall(address, began, undefined, options.mint());
+    if (before && same(before.words, road.hand.words)) return null;
+    return saveCall({ address, once: options.mint(), fields: road.hand.words, ...(began === null ? {} : { began }) });
+  };
+  /** Iris-Sprite's domain: send this page's saves, one after the other, until none waits or one does not land. */
+  const send = async (address: string, road: Road): Promise<void> => {
+    if (road.flies || closed) return;
+    road.flies = true;
+    let last: Hand | null | undefined;
+    try {
+      while (!closed) {
+        if (road.flight === undefined) {
+          const call = road.moved ? next(address, road, last) : null;
+          road.moved = false;
+          if (call === null) break;
+          road.flight = { call, hand: road.hand };
+        }
+        const { call, hand } = road.flight;
+        let answer: CrossingAnswer;
+        try { answer = await options.door(call.word, call.params); }
+        catch (fault) { if (!closed) draft(address, road, `no answer came from its wiki ''${road.word}'' (${fault instanceof Error ? fault.message : String(fault)}). It goes again as that wiki opens.`); return; }
+        if (closed) return;
+        delete road.flight;
+        if (!landed(answer)) { ends(address, road, turned(road.word, answer)); return; }
+        last = hand;
+        road.began = hand === null ? null : { after: call.params["once"]! };
+      }
+      undraft(road);
+      drop(farAlertTitle(address));
+      if (road.began === undefined) roads.delete(address);
+    } finally { road.flies = false; }
+  };
+
+  /** A hand moved the page at `address`. */
+  const moves = (address: string, word: string): void => {
+    let road = roads.get(address);
+    if (road === undefined) roads.set(address, road = { word, hand: null, moved: false, flies: false });
+    const opened = options.standing(word) ?? options.open(word);
+    Object.assign(road, { hand: handAt(address, word), moved: true, seen: options.arrived(address) });
+    if (road.draft) undraft(road);
+    if (opened === null) ends(address, road, `no wiki ''${word}'' opens from here.`);
+    else if (opened.status === "open") void send(address, road);
+    else if (opened.status === "shut") draft(address, road, shut(word, opened));
   };
 
   const onChange = (changes: Record<string, unknown>): void => {
     for (const address of Object.keys(changes)) {
       if (!isFarPage(address)) continue;
-      const written = face.getTiddler(address);
-      if (written === undefined) { settled(address); continue; }
-      const place = placeOfAddress(address);
-      if (place === null || place.title === "") { waits.set(address, ""); say(address, "it names no page this page can reach."); continue; }
+      const place = placeOfAddress(address), written = face.getTiddler(address);
+      if (place === null || place.title === "") { if (written === undefined) drop(farAlertTitle(address)); else say(address, "it names no page this page can reach. Give it another name to keep it here."); continue; }
       if (place.word === options.here) {
-        if (face.tiddlerExists(place.title)) { waits.set(address, ""); say(address, "a page of that name already stands here."); continue; }
-        face.addTiddler(new tw.Tiddler(asItsWikiSays(place.word, written.fields)));
+        if (written === undefined) { drop(farAlertTitle(address)); continue; }
+        if (face.tiddlerExists(place.title)) { say(address, "a page of that name already stands here. Give it another name to keep it here."); continue; }
+        put(asItsWikiSays(place.word, written.fields));
         face.deleteTiddler(address);
         continue;
       }
       // A story list, a question or an alert of that wiki belongs to this page and waits for nobody.
       if (localFilter(place.title)) continue;
-      const beside = options.standing(place.word);
-      if (beside !== null) { if (beside.status === "shut") follow(address, place.word, beside); continue; }
-      const opened = options.open(place.word);
-      if (opened === null) { waits.set(address, ""); say(address, `no wiki ''${place.word}'' opens from here.`); continue; }
-      // The page landed before that wiki's store had a listener: its store says the change once more.
-      opened.wiki.enqueueTiddlerEvent(place.title);
-      follow(address, place.word, opened);
+      const arrived = options.arrived(address), road = roads.get(address), hand = handAt(address, place.word);
+      // The far wiki's own copy, come in: whatever this hand landed before stands in it.
+      if (arrived !== road?.seen && (arrived === null ? hand === null : hand !== null && same(hand.words, arrived.fields))) {
+        if (road !== undefined && !road.flies && !road.moved && road.flight === undefined) roads.delete(address);
+        continue;
+      }
+      moves(address, place.word);
     }
-    for (const [address, word] of [...waits]) {
-      if (word === "" || !Object.hasOwn(changes, wikiStateTitle(word))) continue;
-      const beside = options.standing(word);
-      if (beside !== null) follow(address, word, beside);
+    // A wiki that opened, or shut, speaks for every page that waits on it.
+    for (const [address, road] of [...roads]) {
+      if (!Object.hasOwn(changes, wikiStateTitle(road.word)) || road.flies || !(road.moved || road.flight)) continue;
+      const opened = options.standing(road.word);
+      if (opened?.status === "shut") draft(address, road, shut(road.word, opened));
+      // A person who dropped the draft let the words go.
+      else if (opened?.status === "open") { if (road.draft && !face.tiddlerExists(road.draft.title)) { road.hand = null; delete road.draft; ends(address, road, "its draft left."); drop(farAlertTitle(address)); } else void send(address, road); }
     }
   };
   face.addEventListener("change", onChange);
-  return { waiting: () => [...waits.keys()], close: () => face.removeEventListener("change", onChange) };
+
+  return {
+    /** The far pages whose words have not landed. */
+    waiting: (): string[] => [...roads].filter(([, road]) => road.flies || road.moved || road.flight !== undefined).map(([address]) => address),
+    close: (): void => { closed = true; face.removeEventListener("change", onChange); },
+  };
 }
+const shut = (word: string, { why }: Opened): string => `the wiki ''${word}'' did not open (${why}). It goes again as that wiki opens.`;
+/** Why a wiki turned a save down, in its own words where it gave some. */
+const turned = (word: string, said: CrossingAnswer): string => {
+  if (said.status === "refused") return `the wiki ''${word}'' turned it down (${said.detail ?? said.reason}).`;
+  const { decision, restWhy, restCode } = said.answer;
+  return decision === "exists" ? `a page of that name already stands in ''${word}''.` : `the wiki ''${word}'' turned it down (${String(restWhy ?? restCode ?? decision)}).`;
+};
