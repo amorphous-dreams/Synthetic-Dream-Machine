@@ -16,14 +16,14 @@ import { carrierHashOf } from "./carrier-form.js";
 import { FLOOR_ADOPT_ORIGIN, FLOOR_BASE_META, floorBaseOf, floorDraftOf, floorMerge } from "./floor-overlay.js";
 import { floorEntryOf } from "./floor-manifest.js";
 import { canonText, floorEnvelopeCid, floorPlainForm } from "./floor-envelope.js";
-import { OVERRIDE_BASE_META, basesEqual, overrideBaseOf } from "./override-base.js";
+import { OVERRIDE_BASE_META, basesEqual, headsMark, overrideBaseOf } from "./override-base.js";
 import type { FloorBag } from "./floor-bag.js";
 import type { LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
 import { headsEqual } from "./wiki-recipe.js";
 
-/** The marks a fork of `canon` carries: the version it began from by CID, and its carrier hash. Every save road writes them in the edit's own change. */
-export const forkMarks = (title: string, canon: LarTiddlerRecord): Record<string, string> =>
-  ({ [OVERRIDE_BASE_META]: carrierHashOf(canon.tiddler), [FLOOR_BASE_META]: floorEnvelopeCid(floorEntryOf(title, canon)!) });
+/** The marks a fork of `canon` carries: the version it began from by CID, its carrier hash, and the `heads` its document stood at. Every save road writes them in the edit's own change. */
+export const forkMarks = (title: string, canon: LarTiddlerRecord, heads?: readonly string[] | null): Record<string, string> =>
+  ({ ...headsMark(heads), [OVERRIDE_BASE_META]: carrierHashOf(canon.tiddler), [FLOOR_BASE_META]: floorEnvelopeCid(floorEntryOf(title, canon)!) });
 
 /** The words of `record`, as one text. */
 const wordsOf = (title: string, record: LarTiddlerRecord): string => canonText((floorPlainForm(floorEntryOf(title, record)!) as { tiddler: unknown }).tiddler);
