@@ -42,15 +42,38 @@ describe.skipIf(wikiSkip)(`the pen writes the bare key${skipNote}`, () => {
     expect(save("[[Tita|Tita]]")).toBe(`[[${TITA}]]`);
   });
 
-  test("prose, code and a filter's operand stand as typed; so does a name the book lacks", () => {
-    const words = "Tita said so. `[[Tita]]` {{{ [modifier[Tita]] }}} [[Nobody]]\n\n```\n[[Tita]]\n```";
+  test("prose, code and a filter outside a filter attribute stand as typed; so does a name the book lacks", () => {
+    const words = "Tita said so. `[[Tita]]` [modifier[Tita]] [[Nobody]]\n\n```\n[[Tita]]\n```";
     expect(save(words)).toBe(words);
   });
 
-  test("a page of that very title keeps its link", () => {
+  test("a page named like a friend keeps its link; with no such page the name turns; neither says a word", () => {
     tw.wiki.addTiddler(new tw.Tiddler({ title: "Tita", text: "her page" }));
-    expect(save("[[Tita]]")).toBe("[[Tita]]");
+    expect(save("[[Tita]] {{Tita}}")).toBe("[[Tita]] {{Tita}}");
+    expect(alerts()).toEqual([]);
     tw.wiki.deleteTiddler("Tita");
+    expect(save("[[Tita]] {{Tita}}")).toBe(`[[${TITA}]] {{${TITA}}}`);
+    expect(alerts()).toEqual([]);
+  });
+
+  test("a filter attribute asks a hand by its key: a widget's, a list's and a braced filter's", () => {
+    expect(save(`<$list filter="[modifier[Tita]]"/> <$list filter="[all[tiddlers]field:modifier[Tita]!creator[Tita]]">x</$list>`))
+      .toBe(`<$list filter="[modifier[${TITA}]]"/> <$list filter="[all[tiddlers]field:modifier[${TITA}]!creator[${TITA}]]">x</$list>`);
+    expect(save("{{{ [creator[Tita]] }}}")).toBe(`{{{ [creator[${TITA}]] }}}`);
+    expect(save("{{{ [modifier[Tita]] ||Card}}}\n\nafter")).toBe(`{{{ [modifier[${TITA}]] ||Card}}}\n\nafter`);
+    expect(save(`<$text text={{{ [modifier[Tita]] }}}/>`)).toBe(`<$text text={{{ [modifier[${TITA}]] }}}/>`);
+    expect(save(`<%if [creator[Tita]] %>hers<%endif%>`)).toBe(`<%if [creator[${TITA}]] %>hers<%endif%>`);
+  });
+
+  test("a page of the name leaves the filter's hand a hand, and tags and titles stay as typed", () => {
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "Tita", text: "her page" }));
+    expect(save("{{{ [modifier[Tita]] [tag[Tita]] [[Tita]] [title[Tita]] +[modifier<x>] }}}")).toBe(`{{{ [modifier[${TITA}]] [tag[Tita]] [[Tita]] [title[Tita]] +[modifier<x>] }}}`);
+    tw.wiki.deleteTiddler("Tita");
+  });
+
+  test("a shared name in a filter stays as typed and raises the alert a link raises", () => {
+    expect(save("{{{ [modifier[Sam]] }}}")).toBe("{{{ [modifier[Sam]] }}}");
+    expect(alerts().join(" ")).toMatch(/Sam \(81b0\).*Sam \(c44f\)/);
   });
 
   test("a system page and a page of another type stand as typed", () => {

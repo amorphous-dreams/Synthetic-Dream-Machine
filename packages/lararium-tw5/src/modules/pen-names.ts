@@ -8,11 +8,13 @@ module-type: startup
  * `<$link to="Tita">`), and the page rests with that face's key; each reader's chrome draws its own name for it
  * (lar:///ha.ka.ba/course/names-at-the-shore).
  *
- * WHAT IT READS. Only the targets the wikitext parser itself marks: a link's, a transclusion's, and the `tiddler` a widget
- * names. Prose, code and a filter's operands stand as typed (the parser marks no operand's place).
+ * WHAT IT READS. Only what the wikitext parser itself marks: a link's target, a transclusion's, the `tiddler` a widget names,
+ * and a FILTER ATTRIBUTE (`filter=`, `{{{ }}}`, `<%if %>`). In a filter a hand step alone turns (`modifier[Tita]`,
+ * `creator[Tita]`, `field:modifier[Tita]`), by the doors' own rule (`typed-names.ts`); it asks a hand, so a page of that title
+ * changes nothing there. Prose, code, a tag and a plain title stand as typed.
  *
- * WHAT STANDS AS TYPED. A name the book lacks; a title the draft's own wiki holds a page or a shadow at; a `$:/` page; a page
- * of another type. A name two keys wear stays too, and an alert shows each as `name (abcd)`; the editor's name list puts one.
+ * WHAT STANDS AS TYPED. A name the book lacks; a target the draft's own wiki holds a page or a shadow at; a `$:/` page; a page of
+ * another type. A name two keys wear stays too, and an alert shows each as `name (abcd)`; the editor's name list puts one.
  * A label a person typed stays beside the key as theirs (`[[the cook|<key>]]`); where the label says the name itself, the key
  * stands alone, so the pen writes no name beside a key.
  *
@@ -23,9 +25,10 @@ module-type: startup
  * DAM: no clock, no state beyond the one save.
  */
 import { bookOf, type BookWiki } from "../filters/lar-book.js";
+import { namesTurned } from "../typed-names.js";
 
 interface Saved { readonly fields: Readonly<Record<string, unknown>> }
-interface Attribute { type?: string; value?: string; start?: number; end?: number }
+interface Attribute { type?: string; value?: string; rawValue?: string; filter?: string; start?: number; end?: number }
 interface Node { type?: string; start?: number; end?: number; text?: string; attributes?: Record<string, Attribute>; children?: Node[] }
 interface PenWiki extends BookWiki {
   getTiddler(title: string): { fields: Record<string, unknown> } | undefined;
@@ -55,10 +58,29 @@ const keysOf = (name: string): string[] =>
 
 interface Edit { start: number; end: number; text: string }
 
-/** The edits that turn each marked target naming one key into that key; `two` gathers the names several keys wear. */
+/** A filter with each hand step's name turned; a name several keys wear stands, and `two` gathers it. */
+function filterTurned(filter: string, names: ReadonlySet<string>, two: Map<string, string[]>): string {
+  return String(namesTurned({ filter }, (word) => {
+    const keys = names.has(word) ? keysOf(word) : [];
+    if (keys.length > 1) two.set(word, [...keys]);
+    return keys.length === 1 ? keys : [];
+  })["filter"]);
+}
+
+/** The edits that turn each marked target and hand step naming one key into that key; `two` gathers the names several keys wear. */
 function editsOf(wiki: PenWiki, source: string, tree: Node[], names: ReadonlySet<string>, two: Map<string, string[]>): Edit[] {
   const edits = new Map<number, Edit>();
   const walk = (node: Node): void => {
+    for (const [attribute, held] of Object.entries(node.attributes ?? {})) {
+      if (held.type !== "filtered" && attribute !== "filter" && attribute !== "$filter") continue;
+      if (!["string", "substituted", "filtered"].includes(held.type ?? "")) continue;
+      const filter = held.filter ?? held.value ?? held.rawValue ?? "", turned = filterTurned(filter, names, two);
+      // An attribute with no place of its own (a `<%if %>`) stands within its node's.
+      const from = held.start ?? node.start, to = held.end ?? node.end;
+      if (turned === filter || from === undefined || to === undefined) continue;
+      const at = source.slice(from, to).indexOf(filter);
+      if (at >= 0) edits.set(from + at, { start: from + at, end: from + at + filter.length, text: turned });
+    }
     for (const attribute of NAMES[node.type ?? ""] ?? []) {
       const held = node.attributes?.[attribute], name = held?.type === "string" ? held.value ?? "" : "";
       if (!names.has(name) || wiki.tiddlerExists(name) || wiki.isShadowTiddler(name)) continue;

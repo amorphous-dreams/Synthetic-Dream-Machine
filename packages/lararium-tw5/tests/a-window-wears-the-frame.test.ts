@@ -24,8 +24,8 @@ const house = file.slice(file.indexOf("-->\n") + 4);
 
 /** The three places the house changes, each found exactly once in the shelved body. */
 const EDITS: ReadonlyArray<readonly [string, string]> = [
-  ["<$text text=<<tabTitle>>/>\n\n</$button>", "<$text text={{{ [<tabTitle>lar.name[]] }}}/>\n\n</$button>"],
-  ["<strong><$text text=<<selectedTab>>/></strong>", "<strong><$text text={{{ [<selectedTab>lar.name[]] }}}/></strong>"],
+  ["<$text text=<<tabTitle>>/>\n\n</$button>", "<$text text={{{ [<tabTitle>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/>\n\n</$button>"],
+  ["<strong><$text text=<<selectedTab>>/></strong>", "<strong><$text text={{{ [<selectedTab>lar.name[]] :map[function[lar.shown],<currentTiddler>] }}}/></strong>"],
   ['<$transclude\n  $tiddler=<<contentTitle>>\n  $mode="block"/>', '<$transclude\n  $tiddler="$:/core/ui/ViewTemplate"\n  $mode="block"/>'],
 ];
 
@@ -70,6 +70,15 @@ describe.skipIf(wikiSkip)(`a Mentat window in a wiki${skipNote}`, () => {
     const tabs = [...draws().matchAll(/<button[^>]*class="[^"]*mentat-tab-select[^"]*"[^>]*>([\s\S]*?)<\/button>/g)];
     expect(tabs.map((tab) => plain(tab[1]!))).toEqual(["first-seed", "First Frost"]);
     expect(tabs[0]![0]).toContain(`title="${NOTE} — drag to reorder`);
+  });
+
+  test("a tab whose title carries a key reads by the reader's name for it", () => {
+    const hand = "123456789abc", draft = `Draft of 'Soup' by ${hand}`;
+    e.setTiddler({ title: `$:/lares/names/${hand}`, text: "Tita" });
+    e.setTiddler({ title: WINDOW, tags: "$:/MentatWindow", list: `${hand} [[${draft}]]`, "current-tab": NOTE, text: "" });
+    const tabs = [...draws().matchAll(/<button[^>]*class="[^"]*mentat-tab-select[^"]*"[^>]*>([\s\S]*?)<\/button>/g)];
+    e.setTiddler({ title: WINDOW, tags: "$:/MentatWindow", list: `${NOTE} ${FROST}`, "current-tab": NOTE, text: "" });
+    expect(tabs.map((tab) => plain(tab[1]!).replace(/&#39;/g, "'"))).toEqual(["Tita", "Draft of 'Soup' by Tita"]);
   });
 
   test("the selected page draws through the view frame: name, trail and words", () => {
