@@ -29,7 +29,6 @@ import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
-import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
@@ -46,7 +45,6 @@ import { watchWikiSeats } from "../src/wiki-seat-watch.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
 const VERIFYING_KEY = "cd".repeat(32);
-const DID = didFromVerifyingKey(VERIFYING_KEY);
 /** The herm wiki's slug, the work floor's judge (`HERM_WIKI_SLUG`). */
 const HERM = "herm";
 
@@ -69,7 +67,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; writes?: boolean
   const order: string[] = [];
   const base = {
     repo, daemonStore: daemon, floor,
-    catalog: makeCatalogAccessor(repo, catalogHandle.url), vesselDid: () => DID, mintedByHex: () => VERIFYING_KEY,
+    catalog: makeCatalogAccessor(repo, catalogHandle.url), mintedByHex: () => VERIFYING_KEY,
     announceFloor: (slug: string, kind: string, documentId: string) => { order.push(`floor:${slug}:${kind}:${documentId}`); },
   };
   const facedArgs = {
@@ -120,15 +118,15 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     await h.done();
   });
 
-  test("H9 — the draft and the personal layer stand at the place too: one of each under every face, at the documents the vessel stood, and no lift carries them", async () => {
+  test("H9 — the personal layer stands at the place too: one under every face, at the document the vessel stood, and no lift carries them", async () => {
     const h = await house();
     const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
-    expect(at).toEqual({ workingUrl: h.stood.workingUrl, draftUrl: h.stood.draftUrl, personalUrl: h.stood.personalUrl });
+    expect(at).toEqual({ workingUrl: h.stood.workingUrl, personalUrl: h.stood.personalUrl });
     expect((await h.faced.liftFloor()).moved).toEqual([]);
     expect(await h.faced.bindings(h.fingerprint, h.trace, HERM)).toEqual(at);
-    expect((await h.faced.draft(HERM)).url).toBe(at.draftUrl);
-    // CONTROL: any other wiki's draft belongs to the face.
-    expect((await h.faced.bindings(h.fingerprint, h.trace, "garden").catch(() => null))?.draftUrl).not.toBe(at.draftUrl);
+    expect((await h.faced.slotDoc(HERM, "personal"))?.url).toBe(at.personalUrl);
+    // CONTROL: any other wiki's personal layer belongs to the face.
+    expect((await h.faced.bindings(h.fingerprint, h.trace, "garden").catch(() => null))?.personalUrl).not.toBe(at.personalUrl);
     await h.done();
   });
 
@@ -189,7 +187,7 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
       const h = await house({ floorKey });
       const entries = async () => (await h.daemon.storeForBag(DAEMON_BAG_ID)!.listVisible()).sort();
       const before = await entries();
-      expect(await h.faceless.bindings(h.fingerprint, h.trace, HERM, { mint: false })).toEqual({ personalUrl: h.stood.personalUrl, draftUrl: h.stood.draftUrl, workingUrl: h.stood.workingUrl });
+      expect(await h.faceless.bindings(h.fingerprint, h.trace, HERM, { mint: false })).toEqual({ personalUrl: h.stood.personalUrl, workingUrl: h.stood.workingUrl });
       expect(await entries()).toEqual(before);
       const posts: string[] = [];
       const watch = watchWikiSeats({ read: (slug) => h.faceless.bindings(h.fingerprint, h.trace, slug, { mint: false }), post: (slugs) => { posts.push(...slugs); } });

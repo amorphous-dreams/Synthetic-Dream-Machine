@@ -32,10 +32,10 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 describe("one island stands for a wiki", () => {
   test("a wiki that woke before a face lit takes the face's catalog where it stands, beside the layers it gained", async () => {
-    const v = stand(), lit = mountSpec({ workingUrl: "automerge:old", draftUrl: "automerge:draft", faceCatalogUrl: "automerge:face" });
+    const v = stand(), lit = mountSpec({ workingUrl: "automerge:old", personalUrl: "automerge:personal", faceCatalogUrl: "automerge:face" });
     await v.pool.mountWiki(WIKI, OLD);
     expect([await v.pool.replaceSpec(WIKI, lit), v.islands.length]).toEqual(["joined", 1]);
-    expect(v.islands[0]!.heard("wiki:stand-again").map((m) => m["gained"])).toEqual([{ draftUrl: "automerge:draft", faceCatalogUrl: "automerge:face" }]);
+    expect(v.islands[0]!.heard("wiki:stand-again").map((m) => m["gained"])).toEqual([{ personalUrl: "automerge:personal", faceCatalogUrl: "automerge:face" }]);
   });
 
   test.each<[string, (v: ReturnType<typeof stand>) => Promise<unknown>, number]>([
@@ -210,14 +210,14 @@ describe("a spec that moves reaches the wiki", () => {
   });
 
   test("a wiki that only gains layers keeps its island: it takes them, its page opens again and its listener hears; one that takes none mounts again", async () => {
-    const GAINED = mountSpec({ workingUrl: "automerge:old", draftUrl: "automerge:draft" });
+    const GAINED = mountSpec({ workingUrl: "automerge:old", personalUrl: "automerge:personal" });
     const v = stand();
     await v.pool.mountWiki(WIKI, OLD);
     v.open("tab", "p");
     v.held.add("wiki:place-verb"); v.held.add("wiki:stand-again");
     const listening = words(v.pool.placeWikiVerb(WIKI, { ...VERB, verb: "watch", held: true })), moving = v.pool.replaceSpec(WIKI, GAINED);
     await turns();
-    expect(v.islands[0]!.heard("wiki:stand-again").map((m) => m["gained"]), "a message of the vessel's own, and no verb").toEqual([{ draftUrl: "automerge:draft" }]);
+    expect(v.islands[0]!.heard("wiki:stand-again").map((m) => m["gained"]), "a message of the vessel's own, and no verb").toEqual([{ personalUrl: "automerge:personal" }]);
     expect(v.islands[0]!.heard("wiki:place-verb").map((m) => m["verb"])).toEqual(["watch"]);
     expect([v.told, v.islands[0]!.heard("daemon:withdraw-verb")], "nobody hears before the layer stands").toEqual([[], []]);
     v.islands[0]!.answer("wiki:stand-again");
@@ -234,7 +234,7 @@ describe("a spec that moves reaches the wiki", () => {
     const again = w.pool.replaceSpec(WIKI, GAINED);
     await turns();
     w.islands[0]!.say({ type: "wiki:verb-result", requestId: w.islands[0]!.heard("wiki:stand-again")[0]!["requestId"], error: "never arrived" });
-    expect([await again, w.islands[1]!.grants["draftUrl"]]).toEqual(["remounted", "automerge:draft"]);
+    expect([await again, w.islands[1]!.grants["personalUrl"]]).toEqual(["remounted", "automerge:personal"]);
   });
 
   test("a call lost with its island says whether anything may stand changed, a write unless it named itself a read, and the next one wakes a new island", async () => {

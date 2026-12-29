@@ -112,8 +112,8 @@ async function vessel() {
   const floor = await doc("floor"), catalog = await doc("catalog");
   const canon = await doc("canon"), shared = await doc("shared"), referee = await doc("referee"), lararium = await doc("lararium"), later = await doc("later");
   const faces = {
-    player:  { plane: await doc("player-plane"),  working: await doc("player-working"),  draft: await doc("player-draft"),  personal: await doc("player-personal") },
-    referee: { plane: await doc("referee-plane"), working: await doc("referee-working"), draft: await doc("referee-draft"), personal: await doc("referee-personal") },
+    player:  { plane: await doc("player-plane"),  working: await doc("player-working"),  personal: await doc("player-personal") },
+    referee: { plane: await doc("referee-plane"), working: await doc("referee-working"),personal: await doc("referee-personal") },
   };
   const point = async (handle: DocHandle<LarDoc>, title: string, url: string): Promise<void> => {
     await handle.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: url }, "test"); });
@@ -176,7 +176,6 @@ describe("one function resolves a session's effective recipe at surface mount", 
     const recipe = await resolved(inputOf(v, "player"));
     expect(recipe.slots).toEqual([
       { slot: wikiSlotUri(SLUG, "temp"),     layer: "temp",     document: null },
-      { slot: wikiSlotUri(SLUG, "draft"),    layer: "draft",    document: v.faces.player.draft.url },
       { slot: wikiSlotUri(SLUG, "personal"), layer: "personal", document: v.faces.player.personal.url },
       { slot: wikiSlotUri(SLUG, "working"),  layer: "working",  document: v.faces.player.working.url },
       { slot: wikiBagUri(SLUG),              layer: "canon",    document: v.canon.url },
@@ -193,7 +192,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
     const facets = facetsOfSurfaceRecipe(recipe);
     expect(facets.content).toEqual([CORE_CID, GRAMMAR_CID]);
     expect(facets.documents.map((f) => f.document).sort()).toEqual(
-      [v.faces.player.draft, v.faces.player.personal, v.faces.player.working, v.canon, v.shared, v.lararium, v.floor, v.faces.player.plane].map((h) => h.url).sort());
+      [v.faces.player.personal, v.faces.player.working, v.canon, v.shared, v.lararium, v.floor, v.faces.player.plane].map((h) => h.url).sort());
     // The catalog document itself never joins the facets, and neither does the other face's anything.
     for (const beyond of [v.catalog, v.referee, v.faces.referee.plane, v.faces.referee.working]) {
       expect(facets.documents.map((f) => f.document)).not.toContain(beyond.url);

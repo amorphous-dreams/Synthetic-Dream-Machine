@@ -25,8 +25,8 @@ test("another face, another wiki and another layer each stand at an address of t
 
 test("a guest who holds one wiki's key and guesses with it reaches no other wiki", async () => {
   const name = await nameOf(7, 0), handed = wikiAddressKey(name, "garden");
-  const others = ["personal", "working", "draft"].map((layer) => layerDocUrl(wikiAddressKey(name, "forge"), layer));
-  for (const guess of [handed, wikiAddressKey(handed, "forge")]) for (const layer of ["personal", "working", "draft"]) expect(others).not.toContain(layerDocUrl(guess, layer));
+  const others = ["personal", "working"].map((layer) => layerDocUrl(wikiAddressKey(name, "forge"), layer));
+  for (const guess of [handed, wikiAddressKey(handed, "forge")]) for (const layer of ["personal", "working"]) expect(others).not.toContain(layerDocUrl(guess, layer));
 });
 
 test("a short key and a blank name refuse", () => {
@@ -39,6 +39,6 @@ test("a wiki's canon stands apart from its layers, and a later canon stands wher
   const first = canonDocUrl(laptop), second = canonDocUrl(laptop, first), third = canonDocUrl(laptop, second);
   expect([canonDocUrl(phone), canonDocUrl(phone, first), canonDocUrl(phone, second)]).toEqual([first, second, third]);
   expect(canonDocUrl(phone, `${first}#heads`), "the heads a url carries name no other document").toBe(second);
-  expect(new Set([first, second, third, ...["working", "personal", "draft"].map((layer) => layerDocUrl(laptop, layer))]).size).toBe(6);
+  expect(new Set([first, second, third, ...["working", "personal"].map((layer) => layerDocUrl(laptop, layer))]).size).toBe(5);
   expect(() => canonDocUrl(laptop, "a wiki's name")).toThrow(LayerAddressRefused);
 });

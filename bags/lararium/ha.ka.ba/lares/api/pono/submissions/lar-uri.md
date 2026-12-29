@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;rFh0bA_nuO1sENj0bvpoJgA78Ld6QXGckszuqlCTwgs"
+source-check: "ni:///sha-256;zNHa3XBsNlusm-8TAWXfCofDjqz_Nbn4zYJA6aPD8Fk"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -468,7 +468,7 @@ shared space) keys by that group. A prefixed word (`<owner>:lar://<wiki>/…`) r
 resting at that (owner, slug) key; a perspective word (`lar://<who>@<wiki>/…`) reads
 as `<who>@<wiki>`, the label naming that handle petname. A word the book binds no space to refuses by name
 (`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
-**The prefix names the realm, who@ names the seat.** A daemon face reads as a realm inside the house, so its pet name MAY stand in the prefix; the prefix never names an asker. A `who` names the face whose seat and names the ask uses, and a blank who means the worn face; naming a seat never grants it, since the house checks that seat at its door. The worn face's own who folds away; another lit face's seat with its `default` wiki folds to a visit; a dark face refuses `face-not-open`. A named wiki of another lit face (`lar://B@notes/x`) visits too: the wiki composes read-only under B's own catalog half and B's own seat, B's personal and draft layers refuse `cross-face-private`, a B that holds no seat in that wiki refuses `cross-face-wiki-unseated` (a fact about B), and a wiki this house cannot compose refuses `cross-face-wiki-unreached` (a gap in the house).
+**The prefix names the realm, who@ names the seat.** A daemon face reads as a realm inside the house, so its pet name MAY stand in the prefix; the prefix never names an asker. A `who` names the face whose seat and names the ask uses, and a blank who means the worn face; naming a seat never grants it, since the house checks that seat at its door. The worn face's own who folds away; another lit face's seat with its `default` wiki folds to a visit; a dark face refuses `face-not-open`. A named wiki of another lit face (`lar://B@notes/x`) visits too: the wiki composes read-only under B's own catalog half and B's own seat, B's personal layer refuses `cross-face-private`, a B that holds no seat in that wiki refuses `cross-face-wiki-unseated` (a fact about B), and a wiki this house cannot compose refuses `cross-face-wiki-unreached` (a gap in the house).
 
 <<has entity=`lar` name=`<realm:?>lar://<who@?><wiki?>/t1.t2.t3</path...?>` params=`reads/the-seat ~ the prefix says which realm, who@ whose seat and names, a blank who the worn face; a who this house holds no face for refuses address-who-unknown`>>
 <<has entity=`refusal` name=`cross-face-wiki-unseated · cross-face-wiki-unreached` params=`reads/a-fact-and-a-gap ~ a face that holds no seat in a wiki gets no record there (a fact about the face); a wiki this house cannot compose or open for the visit stands unreached (a gap in the house, saying nothing of any seat)`>>
@@ -546,7 +546,7 @@ lar:///ha.ka.ba/bags/lararium                  ← the house-canon bag
 lar:///ha.ka.ba/wikis/synthetic-dream-machine   ← a wiki IDENTITY (its #has-stack)
 lar:///ha.ka.ba/bags/synthetic-dream-machine    ← that wiki's CANON content bag
 lar:///ha.ka.ba/wikis/synthetic-dream-machine/personal  ← that wiki's personal slot
-lar:///ha.ka.ba/wikis/synthetic-dream-machine/draft     ← that wiki's draft slot
+lar:///ha.ka.ba/wikis/synthetic-dream-machine/personal  ← that wiki's personal slot
 lar:///ha.ka.ba/cid/bafy…                        ← an immutable artifact
 ```
 
@@ -566,7 +566,7 @@ Registry pattern. A bag MAY hold tiddlers whose titles read as *paths inside it*
 The schema carries five independent planes; conflating them trips residency, projection, and federation work. This reading runs ahead of settled field vocabulary and stays open to better words.
 
 1. **NAME** — the URI identifies, from a standpoint. A bare `child[1]` segment names the **minting segment** (the authority that named the unit), never a residency claim. The name survives COPY, MOVE, multi-bag presence, deletion, and federation unchanged (coordinate ⊥ change-identity).
-2. **RESIDENCY** — which surfaces hold a manifestation NOW = a queried relation (`listBagsHolding`, catalog holdings, recipe stacks), never derived from the path. The same URI lawfully exists in a draft layer AND a canon bag AND a personal layer at once, shadowed by layer order. Name and holding surface coincide only by convention.
+2. **RESIDENCY** — which surfaces hold a manifestation NOW = a queried relation (`listBagsHolding`, catalog holdings, recipe stacks), never derived from the path. The same URI lawfully exists in a working layer AND a canon bag AND a personal layer at once, shadowed by layer order. Name and holding surface coincide only by convention.
 3. **SITING** — where a projection of a manifestation lands on disk: a per-bag mirror convention, gated by the disk-mirror GRANT, never implied by the name.
 4. **STANDPOINT** — the authority (`lar://who@wiki/...`, `lar://alias:grant@wiki/...`): whose naming reads the path, and with a grant, who speaks. #/security bars a userinfo-bearing address from the title slot; #/reach opens it to a bare `lar://wiki/path`, which speaks for nobody.
 5. **BEARING** — every root names a bearing: literal `ha.ka.ba` names the home bearing by convention; any other triple names a navigational or action bearing. Neither promises permanence.

@@ -27,19 +27,19 @@ afterEach(() => { for (const port of ports.splice(0)) port.close(); });
 async function vessel() {
   const owner = openRepo({ backend: new MemoryBackend() });
   const make = (title: string): Promise<DocHandle<Doc>> => owner.create<Doc>({ tiddlers: { [title]: `${title} body` } });
-  const planeA = await make("plane-a"), planeB = await make("plane-b"), workingA = await make("working-a"), draftA = await make("draft-a");
+  const planeA = await make("plane-a"), planeB = await make("plane-b"), workingA = await make("working-a");
   const personalA = await make("personal-a"), canonA = await make("canon-a"), library = await make("library"), floor = await make("floor");
   const facet = (name: string, handle: DocHandle<Doc>, layer: FacetLayer): DocumentFacet => ({ name, document: handle.url, layer });
   const facetsA: SessionDocumentFacets = {
     documents: [
       facet("lar:///persona/a", planeA, "plane"), facet("lar:///wikis/a/working", workingA, "working"),
-      facet("lar:///wikis/a/draft", draftA, "draft"), facet("lar:///wikis/a/personal", personalA, "personal"),
+      facet("lar:///wikis/a/personal", personalA, "personal"),
       facet("lar:///bags/a", canonA, "canon"), facet("lar:///bags/library", library, "library"),
       facet("lar:///bags/floor", floor, "floor"),
     ],
     content: [CID_CORE, CID_PLUGIN],
   };
-  return { owner, planeA, planeB, workingA, draftA, personalA, canonA, library, floor, facetsA };
+  return { owner, planeA, planeB, workingA, personalA, canonA, library, floor, facetsA };
 }
 
 /** Serve one island under a view, as the pool does, and keep every message that crosses toward it. */
@@ -99,15 +99,15 @@ describe("writes land by the one table of profile against layer", () => {
   test("the table, read whole", async () => {
     const v = await vessel();
     const layers: Record<FacetLayer, DocHandle<Doc>> = {
-      floor: v.floor, library: v.library, canon: v.canonA, working: v.workingA, personal: v.personalA, draft: v.draftA, plane: v.planeA,
+      floor: v.floor, library: v.library, canon: v.canonA, working: v.workingA, personal: v.personalA, plane: v.planeA,
     };
     const may = (profile: CapabilityProfile): FacetLayer[] => {
       const view = new SessionDocumentView({ profile, facets: v.facetsA });
       return (Object.keys(layers) as FacetLayer[]).filter((layer) => view.write(layers[layer].url).ok).sort();
     };
-    expect(may("face")).toEqual(["draft", "personal", "plane", "working"]);
-    expect(may("verb")).toEqual(["draft", "personal", "plane", "working"]);
-    expect(may("ingest")).toEqual(["draft", "working"]);
+    expect(may("face")).toEqual(["personal", "plane", "working"]);
+    expect(may("verb")).toEqual(["personal", "plane", "working"]);
+    expect(may("ingest")).toEqual(["working"]);
     expect(may("seat")).toEqual(["working"]);
     // A document beyond the facets refuses as beyond the facets, whatever the profile.
     const view = new SessionDocumentView({ profile: "face", facets: v.facetsA });

@@ -330,11 +330,8 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
 }
 
 /**
- * Mount the wiki-slot composite layers (every vessel carries wiki + working + draft +
- * temp; the island still owns live VM state). Returns the handles for the mount.
- * The draft doc resolves through the daemon's slot-doc resolver (`resolveSlotDoc` —
- * the face binding when a seat stands, the device floor when none does), so the host
- * and the island mount ONE draft doc for one slug.
+ * Mount the wiki-slot composite layers (every vessel carries wiki + working + temp; the island
+ * still owns live VM state). Returns the handles for the mount.
  *
  * HOUSE CANON TAKES NO STAND-IN. A wiki that stands on a house canon bag (`isHouseCanonBag`) mounts the Kahu realm's
  * standing document where the vessel holds it (`presetWikiHandle`). Where it holds none, the mount mints no document, lays
@@ -347,11 +344,8 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
 export async function mountWikiSlot(
   keel: VesselKeel,
   composite: CompositeStore,
-  slot: { wikiSlug: string; wikiKey: string; wikiBagId: string; draftBagId: string },
-  /** The draft doc url for this wiki, given its canon address (its document url, or a house canon bag's floor address) — the daemon's resolver.
-   *  Null where the herm wakes ahead of any face: its island gains the draft layer when a face stands. */
-  resolveDraft: (canonAddress: string) => Promise<string | null>,
-  /** The working doc url for this wiki, given its canon address; null where the vessel wears no face (`no-face`): the faceless
+  slot: { wikiSlug: string; wikiKey: string; wikiBagId: string },
+  /** The working doc url for this wiki, given its canon address (its document url, or a house canon bag's floor address); null where the vessel wears no face (`no-face`): the faceless
    *  floor lays no working layer, so the wiki stands with no default writable and its writes refuse by name. */
   resolveWorking: (canonAddress: string) => Promise<string | null>,
   /** Pre-resolved wiki doc — the lares-as-wiki quine seats the Kahu realm's live canon document as the canon layer
@@ -360,15 +354,15 @@ export async function mountWikiSlot(
   /** `personal` where the worn face holds no writer's seat in the wiki's working layer: the host mounts the working layer it may read
    *  as a layer that takes no write (the island's `personal` slot takes the face's saves; the host composite lays none). */
   resolveWriteSlot?: (canonAddress: string) => Promise<"personal" | undefined>,
-): Promise<{ wikiHandle: DocHandle<LarDoc> | null; canonAddress: string; draftHandle: DocHandle<LarDoc> | null }> {
+): Promise<{ wikiHandle: DocHandle<LarDoc> | null; canonAddress: string }> {
   const { repo, catalogHandle, waitHandle } = keel;
   // Resolve the CANON doc by its content key (bags/{slug}) — where the mint
   // writer keys it. The wiki IDENTITY (wikis/{slug}, slot.wikiKey) is a separate
   // registry entry, not the canon-doc lookup.
   const wikiHandle = presetWikiHandle ?? (isHouseCanonBag(slot.wikiBagId) ? null
     : await waitHandle<LarDoc>(foundedCanonUrl(catalogHandle.doc(), slot) as AutomergeUrl));
-  // A wiki the place holds reads the house's canon as its own (`canonBagOf`) and holds none under its slug, so its draft and personal layers key on
-  // its own floor address, as every unmounted read keys them (`wikiCanonAddress`). Keyed on the bag it reads, it takes that wiki's pair.
+  // A wiki the place holds reads the house's canon as its own (`canonBagOf`) and holds none under its slug, so its personal layer keys on
+  // its own floor address, as every unmounted read keys them (`wikiCanonAddress`). Keyed on the bag it reads, it takes that wiki's layer.
   const canonAddress = isPlaceWiki(slot.wikiSlug) ? floorCanonAddress(wikiBagUri(slot.wikiSlug)) : wikiHandle?.url ?? floorCanonAddress(slot.wikiBagId);
   // When the wiki's own bag coincides with an already-mounted substrate layer
   // (the quine), the read-only substrate layer yields to the writable one.
@@ -381,12 +375,8 @@ export async function mountWikiSlot(
   if (wikiHandle) composite.addLayer({ bagId: slot.wikiBagId, store: new AutomergeDocStore(wikiHandle, slot.wikiBagId), ...flags(slot.wikiBagId) });
   if (workingHandle) composite.addLayer({ bagId: workingSlot, store: new AutomergeDocStore(workingHandle, workingSlot), ...flags(workingSlot) });
 
-  const draftUrl = await resolveDraft(canonAddress);
-  const draftHandle = draftUrl === null ? null : await waitHandle<LarDoc>(draftUrl as AutomergeUrl);
-  if (draftHandle) composite.addLayer({ bagId: slot.draftBagId, store: new AutomergeDocStore(draftHandle, slot.draftBagId), ...flags(slot.draftBagId) });
-
   const tempSlot = wikiSlotUri(slot.wikiSlug, "temp");
   composite.addLayer({ bagId: tempSlot, store: keel.tempStore(), ...flags(tempSlot) });
 
-  return { wikiHandle, canonAddress, draftHandle };
+  return { wikiHandle, canonAddress };
 }

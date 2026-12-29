@@ -10,10 +10,9 @@
  * an old URL under a face, here or at the next reuse.
  *
  * ── THE SET IS DERIVED, NEVER LISTED ────────────────────────────────────────────────────────────
- * Every record this vessel minted at the floor and has not yet moved: daemon-bag binding records reading `vessel-only` (personal
- * and draft kinds alike) the catalog's floor draft records keyed by this vessel's DID, and the floor registry's
- * slots (`floor/slot/<slug>/working`, `…/draft` and `…/personal` in the place's daemon document, the veil floor's own wiki content;
- * the draft and personal entries carry into the face's own binding of that kind, the working entries into its realm working layer). Another vessel's records never match (`minted-by`),
+ * Every record this vessel minted at the floor and has not yet moved: daemon-bag binding records reading `vessel-only`,
+ * and the floor registry's slots (`floor/slot/<slug>/working` and `…/personal` in the place's daemon document, the veil floor's own
+ * wiki content; the personal entries carry into the face's own personal layer, the working entries into its realm working layer). Another vessel's records never match (`minted-by`),
  * and a record that already reads `face` never matches.
  *
  * ── THE WORKING FLOOR GOES TO THE FACE'S REALM WORKING LAYER ────────────────────────────────────────
@@ -27,7 +26,7 @@
  *
  * ── A WIKI'S CANON STAYS WHERE IT STANDS ────────────────────────────────────────────────────────
  * The one exception to the move, by ruling (the-veil-ladder#/the-base-model, in-house Ruling 2): a wiki the veil minted keeps
- * its canon document and its URL, so the recipe fingerprint its draft and personal bindings hang on stays. That document
+ * its canon document and its URL, so the recipe fingerprint its personal binding hangs on stays. That document
  * never left this vessel (it rested under the vessel's key and reached no peer), so no copy stands elsewhere. The Lift
  * registers the canon bag's cap under the face, clears the catalog entry's `vessel-only` mark (the entry then classes to the
  * face's half and `liftFaceCatalogEntries` carries it with the same URL), removes the floor entry that filed the document as
@@ -54,11 +53,10 @@
  */
 import { FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { floorLiftedTitle, FLOOR_SLOT_ROOT, floorSlotOf } from "@lararium/mesh/device-daemon-docs";
-import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { canonicalJson, sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { wikiBagUri, wikiDraftDocKey } from "@lararium/mesh/wiki-recipe";
-import { requireLarDid } from "@lararium/mesh/lar-did";
+import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { plainEntries, plainRecord, storedDeleted, ownEntry } from "@lararium/mesh/stored-value";
 import { automergeView, getHeads, hasHeads, type AutomergeDoc, type Heads } from "@lararium/mesh/automerge";
 import { type MovedFields, landRecords, movedFields, storedRecord } from "@lararium/mesh/stored-record";
@@ -99,15 +97,14 @@ export interface LiftArgs {
   readonly daemonStore: CompositeStore;
   readonly catalog: CatalogAccessor | null;
   /** The face's own layer of a wiki, at the address its private name computes (stood on ask); null where the face holds no name. */
-  readonly faceLayer: (slug: string, kind: "draft" | "personal") => Promise<string | null>;
+  readonly faceLayer: (slug: string, kind: "personal") => Promise<string | null>;
   /** The wiki a canon document belongs to, or null where neither a mount nor the catalog names it. */
   readonly slugOfCanon: (wikiDocId: string) => Promise<string | null>;
   /** The face the lift moves the floor under: its binding entries ride under this group (`slotBindingKey`). */
   readonly personaGroupId: string;
   readonly mintedByHex: string;
-  readonly vesselDid: string;
-  /** The labels a faceless floor gave its documents (the public place key and its DID): a lit face lifts those too. */
-  readonly floor?: { readonly mintedByHex: string; readonly vesselDid: string };
+  /** The label a faceless floor gave its documents (the public place key): a lit face lifts those too. */
+  readonly floor?: { readonly mintedByHex: string };
   /**
    * THE WORKING FLOOR: the floor registry that names the floor's working slots, and the face's realm working layer for a wiki
    * (stood on ask). Absent, no working floor lifts. A registry whose floor key does not stand holds no floor to lift.
@@ -119,14 +116,14 @@ export interface LiftArgs {
     readonly keeps?: (slug: string) => boolean;
   };
   /**
-   * THE FLOOR'S DRAFT AND PERSONAL LAYER (`floor/slot/<slug>/draft`, `…/personal`): the floor registry that names them, and
-   * the face's own binding document of that kind for the wiki (stood on ask; null where the wiki registers no canon).
+   * THE FLOOR'S PERSONAL LAYER (`floor/slot/<slug>/personal`): the floor registry that names it, and
+   * the face's own personal document for the wiki (stood on ask; null where the wiki registers no canon).
    */
   readonly faceLayers?: {
     readonly floor: FloorRegistry;
-    /** The wikis whose draft and personal layers the place keeps (the herm): no seat's lift carries them off. */
+    /** The wikis whose personal layer the place keeps (the herm): no seat's lift carries it off. */
     readonly keeps?: (slug: string) => boolean;
-    readonly faceSlot: (slug: string, kind: "draft" | "personal") => Promise<string | null>;
+    readonly faceSlot: (slug: string, kind: "personal") => Promise<string | null>;
   };
   /**
    * THE CANON OF A WIKI THE VEIL MINTED (in-house Ruling 2): the floor registry that names it (`floor/slot/<slug>/canon`) and
@@ -141,8 +138,6 @@ export interface LiftArgs {
   readonly stand?: string;
   /** Heard once every entry of the face stands, before the pass turns to the lifted documents. */
   readonly landed?: () => void;
-  /** The binding slot a wiki's draft floor belongs to: its fingerprint and trace, or null where the wiki is unregistered. */
-  readonly traceOf: (slug: string) => Promise<{ readonly fingerprint: string; readonly recipeTrace: { readonly wikiDocId: string; readonly libraryBagDocIds: readonly string[] } } | null>;
 }
 
 /**
@@ -163,7 +158,6 @@ export interface LiftResult {
 
 const PREFIXES = [
   { prefix: PERSONAL_BINDINGS_PREFIX, kind: "personal" },
-  { prefix: DRAFT_BINDINGS_PREFIX, kind: "draft" },
 ] as const;
 
 /** Whether this vessel minted the record: under the lit face's label, or under the floor's public place label. */
@@ -378,43 +372,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
   }
 
-  // 2 — the catalog's floor drafts, keyed by this vessel's DID.
-  const catalog = args.catalog;
-  if (catalog) {
-    const handle = await catalog.handle();
-    const marks = [args.vesselDid, ...(args.floor ? [args.floor.vesselDid] : [])]
-      .map((did) => `/drafts/${encodeURIComponent(requireLarDid(did, "anon-lift"))}`);
-    for (const [floorKey, rec] of plainEntries(handle.doc()?.tiddlers)) {
-      const mark = marks.find((m) => floorKey.endsWith(m));
-      if (!mark) continue;
-      const fields = textFieldsOf(rec.tiddler as Record<string, unknown>);
-      const oldUrl = fields["text"] ?? null;
-      if (!oldUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
-      const slug = floorKey.slice(0, -mark.length).replace(/^.*\/wikis\//, "");
-      const trace = await args.traceOf(slug);
-      if (!trace) continue;
-      const intoUrl = await args.faceLayer(slug, "draft");
-      if (intoUrl === null) { console.warn(`[anon-lift] ${slug}: the floor draft ${oldUrl} stays at the floor, since this face holds no private name to compute its layer from`); skipped.push(floorKey); continue; }
-      try {
-        const old = await openDoc(args, oldUrl);
-        await bindingFlight(args.daemonStore, DRAFT_BINDINGS_PREFIX, trace.fingerprint, async () => {
-          const earlier = await liftedOf(args, oldUrl);
-          const next = earlier ? { url: earlier["lifted-into"]!, heads: headsIn(earlier["heads"]), stays: [] } : await rehome(args, old, intoUrl);
-          if (next.stays.length > 0) {
-            kept.push({ slug, titles: next.stays });
-            console.warn(`[anon-lift] ${slug}: ${next.stays.length} floor draft entries stay at the floor; the face's draft holds each title otherwise (${next.stays.slice(0, 5).join(", ")}${next.stays.length > 5 ? ", …" : ""})`);
-            skipped.push(floorKey);
-            return;
-          }
-          await nameLifted(args, oldUrl, { into: next.url }, next.heads);
-          await landRecords(handle, {}, [floorKey]);
-          moved.push(floorKey);
-        });
-      } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, floorKey); continue; } throw error; }
-    }
-  }
-
-  // 3 — the veil floor's own documents the floor registry names: each wiki's working entries go to the working layer the face
+  // 2 — the veil floor's own documents the floor registry names: each wiki's working entries go to the working layer the face
   // stands in, the daemon wiki's among them.
   const working = args.working;
   /** Carry one floor document's entries into `intoUrl` additively; where every entry rests there, the lifted entry names the document and the floor's leaves. */
@@ -448,15 +406,15 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
     }
   }
-  // THE FLOOR'S DRAFT AND PERSONAL LAYER: each entry this vessel minted carries into the face's own binding document of that
-  // kind, additively, as the working entries carry into the working layer. An entry another face's pinned label minted stays.
+  // THE FLOOR'S PERSONAL LAYER: each entry this vessel minted carries into the face's own personal
+  // document, additively, as the working entries carry into the working layer. An entry another face's pinned label minted stays.
   const faceLayers = args.faceLayers;
   if (faceLayers) {
     for (const { title, record } of await floorEntries(faceLayers.floor)) {
       const named = title.startsWith(FLOOR_SLOT_ROOT) ? floorSlotOf(title) : null;
       const fields = fieldsOf(record);
       const floorUrl = tiddlerText(record);
-      if (!named || faceLayers.keeps?.(named.slug) || (named.kind !== "draft" && named.kind !== "personal") || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
+      if (!named || faceLayers.keeps?.(named.slug) || named.kind !== "personal" || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
       try {
         const into = await faceLayers.faceSlot(named.slug, named.kind);
         if (into === null || into === floorUrl) continue;
@@ -464,7 +422,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
     }
   }
-  // 4 — THE CANON OF EACH WIKI THE VEIL MINTED stays where it stands: the cap, the entry's mark, the floor entry, then the word.
+  // 3 — THE CANON OF EACH WIKI THE VEIL MINTED stays where it stands: the cap, the entry's mark, the floor entry, then the word.
   const canon = args.canon;
   if (canon) {
     for (const { title, record } of await floorEntries(canon.floor)) {
@@ -488,7 +446,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
   }
   args.landed?.();
 
-  // 5 — THE DOCUMENTS this face lifted: each carries its late words, and burns where an earlier stand carried it.
+  // 4 — THE DOCUMENTS this face lifted: each carries its late words, and burns where an earlier stand carried it.
   const mine = floorLiftedTitle(args.personaGroupId, "");
   for (const { title, bagId } of await args.daemonStore.entries()) {
     if (bagId !== DAEMON_BAG_ID || !title.startsWith(mine)) continue;
@@ -527,5 +485,3 @@ async function dropFloorBinding(args: LiftArgs, title: string | undefined): Prom
   if (!title || !(await args.daemonStore.get(title))) return;
   await args.daemonStore.removeInBag(DAEMON_BAG_ID, title, originFor(`drop-${title.slice(-8)}`));
 }
-
-export { wikiDraftDocKey };

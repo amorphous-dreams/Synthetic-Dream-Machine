@@ -17,9 +17,9 @@ vi.mock("@lararium/mesh/open-vessel-core", async (original) => ({
     islandHandle:  { url: "automerge:island",  doc: () => ({ tiddlers: {} }) },
     catalogHandle: { url: "automerge:catalog", doc: () => ({ tiddlers: {} }) },
   }),
-  mountWikiSlot: async (_keel: unknown, _composite: unknown, _slot: unknown, resolveDraft: (canon: string) => Promise<string>) => {
-    await resolveDraft("automerge:wiki");
-    return { wikiHandle: null, canonAddress: "automerge:wiki", draftHandle: {} };
+  mountWikiSlot: async (_keel: unknown, _composite: unknown, _slot: unknown, resolveWorking: (canon: string) => Promise<string>) => {
+    await resolveWorking("automerge:wiki");
+    return { wikiHandle: null, canonAddress: "automerge:wiki" };
   },
 }));
 
@@ -28,7 +28,7 @@ import type { PrimaryMountPool } from "../src/vessel-steps.js";
 
 const SLOT: VesselWikiSlot = {
   activeWikiId: "lar:///ha.ka.ba/wikis/test", wikiSlug: "test", wikiKey: "wikis/test",
-  wikiBagId: "lar:///ha.ka.ba/bags/test", draftBagId: "lar:///ha.ka.ba/bags/test/draft", workingBagId: "lar:///ha.ka.ba/bags/test/working",
+  wikiBagId: "lar:///ha.ka.ba/bags/test", workingBagId: "lar:///ha.ka.ba/bags/test/working",
 };
 
 describe("the keel boots the wiki island's body beside the daemon", () => {
@@ -43,7 +43,7 @@ describe("the keel boots the wiki island's body beside the daemon", () => {
       // The daemon's ea never arrives in this witness: nothing on the wiki's road may wait on it.
       workerEa: new Promise<void>(() => {}), answers: {} as never, mountMainVerbs: () => {},
       // The island answers a binding once the face's seat stands (`operatorDaemonOptions`, the seat reading).
-      resolveBinding: { resolveBinding: async () => { await seatReading; return { personalUrl: "automerge:p", draftUrl: "automerge:d", workingUrl: null }; } },
+      resolveBinding: { resolveBinding: async () => { await seatReading; return { personalUrl: "automerge:p", workingUrl: null }; } },
     };
     const pool: PrimaryMountPool = {
       prewarmWiki: (id) => { seen.push(`prewarm ${id}`); prewarmed(); },

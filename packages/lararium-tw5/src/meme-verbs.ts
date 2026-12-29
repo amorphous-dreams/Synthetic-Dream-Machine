@@ -31,8 +31,8 @@
  *     edit would — the daemon's own working layer once its late-attach lands, its own bag until then.
  *   · `recipe: <slug>` — a read AS THAT WIKI. THE READ WALKS THE STACK: the wiki's whole cascade top-down — the instance
  *     slots above, the canon and libraries beneath, the oracle floor — exactly as the wiki's own face reads it, answering
- *     from the first bag holding a record under the meme's root. The draft shadows canon when both hold it; a meme living
- *     in canon reads through `recipe` when the draft holds nothing; a TOMBSTONE in a bag above shadows canon too, so the
+ *     from the first bag holding a record under the meme's root. The working layer shadows canon when both hold it; a meme living
+ *     in canon reads through `recipe` when the working layer holds nothing; a TOMBSTONE in a bag above shadows canon too, so the
  *     read answers no meme.
  *   · `bag: <slug>` — that one bag's own store: a layer the island mounts (writable, for a write), an instance slot's doc
  *     through THE ONE slot-doc resolver, a registered bag by access. A bag the island cannot write fails a write loud,
@@ -118,7 +118,7 @@ export interface MemeVerbOptions {
    *  nym stands in the standing registration's `keptBy`. Null for every other hand and every other bag, so
    *  the put falls through to the path it walked before the realm carried anything. */
   readonly realmWritable?: (bag: string) => Promise<LarTiddlerStore | null>;
-  /** A wiki's INSTANCE slot (draft · working · personal) as a store over the doc THE ONE slot-doc
+  /** A wiki's INSTANCE slot (working · personal) as a store over the doc THE ONE slot-doc
    *  resolver names — the doc the wiki island mounts. `mint` false reads what stands (a get), true
    *  mints on absent (a put). Absent = instance slots resolve by their bare key only. */
   readonly slotStore?: (slug: string, kind: WikiSlotKind, bag: string, opts: { mint: boolean }) => Promise<LarTiddlerStore | null>;
@@ -312,7 +312,7 @@ function unmarked(slug: string | null): string | null {
 const slugOfRecipe = (recipe: string | null): string => recipe === null || recipe === "default" ? DAEMON_WIKI_SLUG : recipe;
 
 /** The layers of a wiki a hand may write by their own word. `temp` lives in one engine and no door reaches it. */
-export const OWN_LAYER_WORDS = ["personal", "draft", "working"] as const satisfies readonly WikiSlotKind[];
+export const OWN_LAYER_WORDS = ["personal", "working"] as const satisfies readonly WikiSlotKind[];
 const isOwnLayerWord = (word: string): word is typeof OWN_LAYER_WORDS[number] => (OWN_LAYER_WORDS as readonly string[]).includes(word);
 
 /** Which layer of its own wiki a container's bag names, or null where it names a layer beneath them. */
@@ -324,7 +324,7 @@ export function ownLayerOf(target: { readonly recipe: string | null; readonly ba
  * THE ADDRESS CONTRACT, for every record call at this door: the call names a wiki (`args.recipe`), and naming none reads the
  * worn face's daemon wiki, `recipe: "default"`; the answer names it. A bag alone names a layer of that default wiki, never a
  * store of its own: `args.bag` picks one layer inside the recipe's stack (`refuseUnstackedLayer` proves the membership).
- * `personal`, `draft` and `working` name that wiki's own layer of the word; a full address passes as written.
+ * `personal` and `working` name that wiki's own layer of the word; a full address passes as written.
  */
 export function readContainer(args: Readonly<Record<string, unknown>>, _verb: string): Omit<MemeArgs, "uri"> {
   const recipe = unmarked(optionalStringArg(args, "recipe")) ?? "default";
@@ -458,8 +458,8 @@ function capOf(realmGrant: boolean | undefined, cap: VerbContext["cap"]): VerbCo
   return realmGrant ? async () => ({ ok: true }) : cap;
 }
 
-/** A wiki's instance slot addressed as a bag — `lar:///ha.ka.ba/wikis/<slug>/<draft|working|personal|temp>`. */
-const WIKI_SLOT_BAG_RE = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/(temp|draft|working|personal)$/;
+/** A wiki's instance slot addressed as a bag — `lar:///ha.ka.ba/wikis/<slug>/<working|personal|temp>`. */
+const WIKI_SLOT_BAG_RE = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/(temp|working|personal)$/;
 
 /** The cascade's config tiddler naming where a `lar:` save lands in this wiki (island-adaptor reads it). */
 const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";

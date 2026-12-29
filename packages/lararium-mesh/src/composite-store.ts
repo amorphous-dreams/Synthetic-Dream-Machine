@@ -464,7 +464,7 @@ export class CompositeStore implements LarTiddlerStore {
    * The layer store a write lands in — the overlayfs decision tree (wiki-layer-ontology#write-law),
    * read by `put` and `writeFamily` alike. With an explicit target bag:
    *  a) a matching WRITABLE layer → that layer (the upper). Serves only genuinely-mounted writable
-   *     layers the wiki owns — the projection layer, the daemon bag, draft routing. Residency-target
+   *     layers the wiki owns — the projection layer, the daemon bag. Residency-target
    *     writes into a DEEP bag reach the bag's own doc by access (catalog-accessor.storeOf) +
    *     write-then-sync, mounting nothing (action-handler resolveBagStores).
    *  b) a READ-ONLY layer for that bag IS mounted → shadow-up (copy-up): an edit seen through a

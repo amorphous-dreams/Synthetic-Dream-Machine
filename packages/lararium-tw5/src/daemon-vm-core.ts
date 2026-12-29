@@ -281,7 +281,7 @@ export interface DaemonVmCore {
    */
   worldlineTrajectory: (input: DaemonWorldlineTrajectoryInput) => Promise<DaemonWorldlineTrajectoryResult>;
   /**
-   * Resolve (or mint+delegate) the operator's personal/draft binding pair for
+   * Resolve (or mint+delegate) the operator's personal/working binding pair for
    * a recipe fingerprint — runs island-side where keyhive lives. Common surface.
    */
   resolveBinding: (
@@ -627,11 +627,11 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       const msg = raw as DaemonMsg_ResolveBindingResult;
       if (msg.error) settleAsk(msg.requestId, undefined, msg.error);
       // An absent working url reads as the faceless floor's answer: it stands no wiki working layer (`no-face`).
-      else if (msg.standing || (msg.personalUrl && msg.draftUrl)) {
+      else if (msg.standing || msg.personalUrl) {
         // THE STOOD DOCUMENT LANDS BEFORE ITS NAME SETTLES: a working document the island stood at a derived address rides this
         // answer, and lands in the vessel's repo here, so the mount that reads `workingUrl` meets the document, never the
         // `unavailable` the vessel gave the island's earlier ask (`stood-document`).
-        void landBindingDocuments(repo, msg).then(() => settleAsk(msg.requestId, { personalUrl: msg.personalUrl ?? null, draftUrl: msg.draftUrl ?? null, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}), ...(msg.hat ? { hat: msg.hat } : {}) }),
+        void landBindingDocuments(repo, msg).then(() => settleAsk(msg.requestId, { personalUrl: msg.personalUrl ?? null, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}), ...(msg.hat ? { hat: msg.hat } : {}) }),
           (error: unknown) => settleAsk(msg.requestId, undefined, `the wiki's working document never landed here: ${(error as Error).message}`));
       }
       else settleAsk(msg.requestId, undefined, "resolve-binding-result missing urls");

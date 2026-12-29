@@ -9,7 +9,7 @@ import { DAEMON, MEME, SECRET, everywhere, houseRig, memeText, stranger, type An
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 const SHELF = bagUri("shelf"), GARDEN = bagUri("garden");
-const layerOf = (kind: "draft" | "personal" | "working"): string => wikiSlotUri("garden", kind);
+const layerOf = (kind: "personal" | "working"): string => wikiSlotUri("garden", kind);
 type House = Awaited<ReturnType<typeof houseRig>>;
 const house = (): Promise<House> => houseRig({ stacks: { daemon: [SHELF], garden: [GARDEN, bagUri("away")] }, registers: [SHELF, GARDEN] });
 const at = (n: number): string => `lar:///t/many/${String(n).padStart(4, "0")}`;
@@ -73,10 +73,10 @@ describe.skipIf(wikiSkip)(`a named wiki answers from its topmost layer that hold
   const setAside = async (h: House, bag: string, how: "tombstone" | "remove"): Promise<void> => { const store = await h.store(bag); for (const title of [MEME, `${MEME}#/a`, `${MEME}#/b`]) await store[how](title, h.ORIGIN); };
   test.each<[string, (h: House) => Promise<void>, string | null, string]>([
     ["canon, where no layer above holds it", async (h) => { await h.lay(GARDEN, ["a"]); }, GARDEN, "a"],
-    ["the draft over canon", async (h) => { await h.lay(GARDEN, ["a"]); await h.lay(layerOf("draft"), ["b"]); }, layerOf("draft"), "b"],
+    ["the personal layer over canon", async (h) => { await h.lay(GARDEN, ["a"]); await h.lay(layerOf("personal"), ["b"]); }, layerOf("personal"), "b"],
     ["the personal layer over the working one", async (h) => { await h.lay(layerOf("working"), ["a"]); await h.lay(layerOf("personal"), ["b"]); }, layerOf("personal"), "b"],
     ["nothing, where the working layer set it aside", async (h) => { await h.lay(GARDEN, ["a"]); await setAside(h, layerOf("working"), "tombstone"); }, null, ""],
-    ["the draft, over a mark in canon", async (h) => { await h.lay(layerOf("draft"), ["b"]); await setAside(h, GARDEN, "tombstone"); }, layerOf("draft"), "b"],
+    ["the personal layer, over a mark in canon", async (h) => { await h.lay(layerOf("personal"), ["b"]); await setAside(h, GARDEN, "tombstone"); }, layerOf("personal"), "b"],
     ["canon again, once the working copy left whole", async (h) => { await h.lay(GARDEN, ["a"]); await h.lay(layerOf("working"), ["b"]); await setAside(h, layerOf("working"), "remove"); }, GARDEN, "a"],
     ["nothing, where no layer holds it", async () => {}, null, ""],
   ])("%s", async (_what, lay, bag, slot) => {

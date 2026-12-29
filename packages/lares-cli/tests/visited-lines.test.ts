@@ -6,8 +6,8 @@ import { expect, test } from "vitest";
 import { foundLine, visitedLines } from "../src/commands/call.js";
 
 test("an ask of many wikis says whom it asked, what failed, who stands locked and what went unsearched", () => {
-  expect(visitedLines({ asked: 3, failed: [{ wiki: "lar://yard/", reason: "wiki-unreached: none of its layers stands for mara" }], locked: ["quiet"], unsearched: ["personal", "draft", "temp"] })).toEqual([
-    "asked 3 wikis · unsearched: the personal, draft, temp layers",
+  expect(visitedLines({ asked: 3, failed: [{ wiki: "lar://yard/", reason: "wiki-unreached: none of its layers stands for mara" }], locked: ["quiet"], unsearched: ["personal", "temp"] })).toEqual([
+    "asked 3 wikis · unsearched: the personal, temp layers",
     "failed lar://yard/ · wiki-unreached: none of its layers stands for mara",
     "locked, so unread: quiet",
   ]);

@@ -2,7 +2,7 @@
  * worn-face-wiki-bags — every bag the sealed rest seals under a lit face stands among the bags that face registers, so a
  * record its session seals there reads its writer capable (sealed-store#/owed, U1's D half).
  *
- * THE HOLE: the daemon wiki's working and draft slots (the D half of the daemon bag) carry the verb outcome ledger and
+ * THE HOLE: the daemon wiki's working and personal slots (the D half of the daemon bag) carry the verb outcome ledger and
  * the receipt facts. Sealed under the face while the register set names only the user wiki's slots, each record there
  * reads `writer-not-capable` under the production standing (`ownChainStanding` over the island's `registerBags`), its
  * seal refuses, and the anon-veil lift's flush waits on it.
@@ -19,20 +19,21 @@ import { FACE_CATALOG_BAG_ID } from "@lararium/mesh/catalog-view";
 import { deriveRegisterBags, wornFaceWikiBags } from "@lararium/mesh/register-bags";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 
-const USER_SLOT = { wikiBagId: "wikis/lararium", workingBagId: wikiSlotUri("lararium", "working"), draftBagId: wikiSlotUri("lararium", "draft") };
-const DAEMON_SLOTS = [wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "draft")];
+const USER_SLOT = { wikiBagId: "wikis/lararium", workingBagId: wikiSlotUri("lararium", "working") };
+const USER_PERSONAL = wikiSlotUri("lararium", "personal");
+const DAEMON_SLOTS = [wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "personal")];
 const GROUP = "4e1f0c2a9b7d43e8a6c5b1d2e3f4a5b6";
 
 describe("the worn face's wiki bags", () => {
   test("W1-W2 — a lit face seals the daemon wiki's slots, and registers every bag it seals", () => {
     const bags = wornFaceWikiBags({ slot: USER_SLOT, lit: true });
-    expect(bags.sealed).toEqual(expect.arrayContaining([...DAEMON_SLOTS, USER_SLOT.wikiBagId, USER_SLOT.workingBagId, USER_SLOT.draftBagId]));
+    expect(bags.sealed).toEqual(expect.arrayContaining([...DAEMON_SLOTS, USER_SLOT.wikiBagId, USER_SLOT.workingBagId, USER_PERSONAL]));
     const registered = deriveRegisterBags({ fleets: [{ personaGroupId: GROUP }], wikiBags: bags.registered });
     expect(registered).toEqual(expect.arrayContaining([...bags.sealed]));
   });
 
   test("W3 — CONTROL: the user wiki's slots register at the floor and lit alike, and seal only lit", () => {
-    const user = [USER_SLOT.wikiBagId, USER_SLOT.workingBagId, USER_SLOT.draftBagId];
+    const user = [USER_SLOT.wikiBagId, USER_SLOT.workingBagId, USER_PERSONAL];
     expect(wornFaceWikiBags({ slot: USER_SLOT, lit: false }).registered).toEqual(user);
     expect(wornFaceWikiBags({ slot: USER_SLOT, lit: true }).registered).toEqual(expect.arrayContaining(user));
     expect(wornFaceWikiBags({ slot: USER_SLOT, lit: true }).sealed).toEqual(expect.arrayContaining(user));

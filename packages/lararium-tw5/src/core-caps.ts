@@ -49,7 +49,6 @@ export interface VesselWikiSlot {
   wikiSlug:     string;
   wikiKey:      string;
   wikiBagId:    string;
-  draftBagId:   string;
   workingBagId: string;
 }
 
@@ -64,7 +63,7 @@ export interface VesselOrchestration<TPool extends PrimaryMountPool> {
    *  daemon-doc marker (post-genesis), so it cannot precede assembleVessel. */
   wikiSlot:     (assembly: VesselCoreAssembly) => VesselWikiSlot | Promise<VesselWikiSlot>;
   /** Open the platform daemon VM once the keel + slot resolved (daemonAuth registers the
-   *  slot's wiki/draft bags; sentinels read from the assembled daemon doc). */
+   *  slot's wiki bags; sentinels read from the assembled daemon doc). */
   openDaemon:    (a: { assembly: VesselCoreAssembly; slot: VesselWikiSlot }) => Promise<VesselDaemonVm>;
   /** Wire the vessel's verb plane (capability piece; relay holds more). */
   wireVerbs?:   (registry: VerbTable, assembly: VesselCoreAssembly) => void;
@@ -156,9 +155,8 @@ export function wikiSlotCap<TPool extends PrimaryMountPool>(o: VesselOrchestrati
 }
 
 /** wiki — mount the wiki-slot layers. The lares-as-wiki quine: when the active slug opens the
- *  invariant bag itself, seat the operator-minted doc as the write layer. The draft doc resolves
- *  through the daemon's slot-doc resolver (the ONE draft resolver — a face binding when seated, the
- *  device floor when not). The daemon island answers a binding only once its keyhive and the face's
+ *  invariant bag itself, seat the operator-minted doc as the write layer. The working doc
+ *  resolves through the daemon's slot-doc resolver. The daemon island answers a binding only once its keyhive and the face's
  *  seat stand (`operatorDaemonOptions`, the seat reading): the ask waits on that event inside the
  *  island, so this cap asks at once and waits on nothing else of the daemon. Requires substrate +
  *  wikislot + daemon. Emits wiki-ready/vessel-ready. */
@@ -175,12 +173,11 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
       const presetWiki = (slot.wikiBagId === LARARIUM_DOC_URI ? assembly.larariumHandle : null) ?? undefined;
       let slotDocs: ReturnType<typeof resolveSlotDocs> | undefined;
       const resolveSlots = (canonAddress: string) => slotDocs ??= resolveSlotDocs(daemon.resolveBinding, { wikiSlug: slot.wikiSlug, wikiUrl: canonAddress });
-      const resolveDraft = async (canonAddress: string): Promise<string | null> => (await resolveSlots(canonAddress)).draftUrl;
       const resolveWorking = async (canonAddress: string): Promise<string | null> =>
         (await resolveSlots(canonAddress)).workingUrl;
       const resolveWriteSlot = async (canonAddress: string): Promise<"personal" | undefined> =>
         (await resolveSlots(canonAddress)).writeSlot;
-      const { wikiHandle, canonAddress } = await mountWikiSlot(o.keel, assembly.composite, slot, resolveDraft, resolveWorking, presetWiki, resolveWriteSlot);
+      const { wikiHandle, canonAddress } = await mountWikiSlot(o.keel, assembly.composite, slot, resolveWorking, presetWiki, resolveWriteSlot);
       emit("wiki-ready");
       emit("vessel-ready");
       return { wikiHandle, canonAddress };

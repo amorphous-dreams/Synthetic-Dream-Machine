@@ -165,7 +165,7 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     const late = await ask();
     expect(answered).toEqual(late);                      // one answer, early or late: never the floor's by default
     // The answer names the FACE's own layers, at the addresses its private name computes; the vessel state names none.
-    expect([answered.personalUrl, answered.workingUrl, answered.draftUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a), ownFaceLayerUrl("daemon", "draft", 0x7a)]);
+    expect([answered.personalUrl, answered.workingUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a)]);
   });
 
   test("custody stands over the composition: the keyhive, its holder and the seat answer the binding before any engine boots", async () => {
@@ -175,13 +175,13 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     // Only the composition laid: no writable marker, no ea, no engine. The binding settles on custody alone.
     composed();
     const answered = await early;
-    expect([answered.personalUrl, answered.workingUrl, answered.draftUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a), ownFaceLayerUrl("daemon", "draft", 0x7a)]);
+    expect([answered.personalUrl, answered.workingUrl]).toEqual([ownFaceLayerUrl("daemon", "personal", 0x7a), ownLayerUrl("daemon", 0x7a)]);
   });
 
-  test("the herm answers all three layers while its vessel stays locked and its face never stands, and a seat that lands moves none", async () => {
+  test("the herm answers both its layers while its vessel stays locked and its face never stands, and a seat that lands moves none", async () => {
     const { bind, stand, posts } = await island();
     const early = await bind("herm");
-    expect([early.workingUrl, early.draftUrl, early.personalUrl].every(Boolean), "the place holds all three").toBe(true);
+    expect([early.workingUrl, early.personalUrl].every(Boolean), "the place holds both").toBe(true);
     expect(await Promise.race([bind("garden").then(() => "answered" as const), hostTask()]), "a face's wiki still waits").toBe("waits");
 
     await stand();
@@ -243,7 +243,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await stand();
     const stands = () => JSON.stringify([Object.keys(daemonDoc().tiddlers).sort(), Object.keys(repo.handles).sort()]);
     const first = await bind("garden");
-    expect(first.personalUrl && first.draftUrl && first.workingUrl).toBeTruthy();
+    expect(first.personalUrl && first.workingUrl).toBeTruthy();
     const before = stands();
     expect(await bind("garden")).toEqual(first);
     expect(stands(), "a second ask lays nothing").toBe(before);
@@ -278,15 +278,15 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
   test("a wiki that wakes before the seat's lift stands on the face's own layers already, so the lift moves no island", async () => {
     // The place stood the wiki at its floor, before any face.
     const floor = await (await island({ floor: true, floorKey: "stands" })).bind("meadow");
-    expect(floor.draftUrl && floor.personalUrl).toBeTruthy();
+    expect(floor.personalUrl).toBeTruthy();
     const { bind, composed, stand, hear } = await island({ floorKey: "stands", catalogs: true });
     // Each layer the lift mints raises a membership act of its own; this test leaves those unheard, so the lift's own word carries it.
     const unheard = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
     composed();   // custody and the seat stand; the lift still waits on the working layer's attach
     const { pool, cap, grants } = vesselOver("meadow", bind, hear);
     expect((await cap.ensureActive("meadow")).ok).toBe(true);
-    // The face's own three layers stand from the first moment, never the floor's, so the lift pours into documents the island reads.
-    const layers = ["personalUrl", "draftUrl", "workingUrl"] as const, own = { ...grants[0]! };
+    // The face's own layers stand from the first moment, never the floor's, so the lift pours into documents the island reads.
+    const layers = ["personalUrl", "workingUrl"] as const, own = { ...grants[0]! };
     for (const layer of layers) expect(own[layer], layer).toEqual(expect.not.stringMatching(floor[layer]!));
     await stand();
     expect(await bind("meadow")).toMatchObject(Object.fromEntries(layers.map((layer) => [layer, own[layer]])));
@@ -299,10 +299,10 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const rig = await wornHive(), at = await vesselAndIsland(rig), presenter = `0x${ceremony.founderEdge.deviceVerifyingKey}`;
     at.vessel.stand();
     const bound = await at.bind("garden");
-    expect([bound.personalUrl, bound.draftUrl, bound.workingUrl]).toEqual([ownFaceLayerUrl("garden", "personal", 0x7a), ownFaceLayerUrl("garden", "draft", 0x7a), ownLayerUrl("garden", 0x7a)]);
+    expect([bound.personalUrl, bound.workingUrl]).toEqual([ownFaceLayerUrl("garden", "personal", 0x7a), ownLayerUrl("garden", 0x7a)]);
     const verifier = await at.stand() as { verify(ask: unknown): Promise<{ ok: boolean; kind?: string; reason?: string }> };
     const edits = async (bagUrl: string) => { const { ok, kind, reason } = await verifier.verify({ presenter, bagUrl, access: "edit", action: "test" }); return [ok, ok ? null : kind ?? reason]; };
-    for (const kind of ["working", "draft", "personal"] as const) expect(await edits(wikiSlotUri("garden", kind)), kind).toEqual([true, null]);
+    for (const kind of ["working", "personal"] as const) expect(await edits(wikiSlotUri("garden", kind)), kind).toEqual([true, null]);
     expect(await edits(wikiSlotUri("unbound", "working")), "a wiki nobody bound asks for its mount").toEqual([false, "layers-unlaid"]);
     at.vessel.stop(); rig.shut();
   });
@@ -313,20 +313,20 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     let seated = false;
     const hiveBeside = other.hives.get(beside.atom.key)!, know = vi.spyOn(hiveBeside, "knows").mockImplementation(async () => seated);
     const homes = { ...rig.homes, face: (key: string) => rig.homes.face(key) ?? other.homes.face(key) };
-    const { vessel, bind } = await vesselAndIsland({ port: rig.port, homes }, 0x5b), layers = [ownFaceLayerUrl("daemon", "personal", 0x5b), ownFaceLayerUrl("daemon", "draft", 0x5b), ownLayerUrl("daemon", 0x5b)];
+    const { vessel, bind } = await vesselAndIsland({ port: rig.port, homes }, 0x5b), layers = [ownFaceLayerUrl("daemon", "personal", 0x5b), ownLayerUrl("daemon", 0x5b)];
     const held = () => layers.map((url) => Object.hasOwn(repo.handles, url.replace("automerge:", "")));
-    expect(held(), "no layer of this face stood here").toEqual([false, false, false]);
+    expect(held(), "no layer of this face stood here").toEqual([false, false]);
     vessel.stand();
     const bound = await bind("daemon");
-    expect([bound.personalUrl, bound.draftUrl, bound.workingUrl]).toEqual(layers);
-    expect(held()).toEqual([true, true, true]);
+    expect([bound.personalUrl, bound.workingUrl]).toEqual(layers);
+    expect(held()).toEqual([true, true]);
 
     const wiki = hatWikiId(hearthName(beside.atom.key));
     await expect(bind(wiki), "a face that stands shut").rejects.toThrow(/face-not-open/);
     vessel.lit(beside as never);
     expect((await bind(wiki)).hat).toMatchObject({ hearth: hearthName(beside.atom.key), canonBag: daemonFaceCanonBag(beside.faceRelation) });
     const seen = await bind(wiki);
-    expect([seen.personalUrl, seen.draftUrl, seen.workingUrl], "a look begins nothing").toEqual([null, null, null]);
+    expect([seen.personalUrl, seen.workingUrl], "a look begins nothing").toEqual([null, null]);
     const opens = () => vessel.pageSeat.resolveBinding("fingerprint", { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] }, wiki);
     await expect(opens(), "a face its circle never seated here").rejects.toThrow(/face-unseated/);
     seated = true;

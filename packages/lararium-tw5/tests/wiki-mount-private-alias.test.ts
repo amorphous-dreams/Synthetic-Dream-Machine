@@ -38,7 +38,7 @@ function rig(refused: ((wikiUrl: string) => string | null) | undefined, privateS
     ensureWiki: async () => {}, unmountWiki: async () => {}, placeWikiVerb: async () => ({}),
   };
   const daemon = {
-    resolveBinding: async () => ({ personalUrl: generateAutomergeUrl(), draftUrl: generateAutomergeUrl(), workingUrl: generateAutomergeUrl() }),
+    resolveBinding: async () => ({ personalUrl: generateAutomergeUrl(), workingUrl: generateAutomergeUrl() }),
     onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {},
   };
   const { wireToPool } = makeVesselResidency(
@@ -68,16 +68,16 @@ describe("a catalog pointer never resolves a wiki onto a vessel-private document
   });
 });
 
-test("a wiki designates its draft for a held recovery grant alongside its working, personal and canon bags", async () => {
+test("a wiki designates its working, personal and canon bags, and no layer for its drafts", async () => {
   const { spec } = await buildWikiMountSpec(
-    { resolveBinding: async () => ({ personalUrl: "personal", draftUrl: "draft", workingUrl: "working" }) },
+    { resolveBinding: async () => ({ personalUrl: "personal", workingUrl: "working" }) },
     { activeWikiId: "wiki", recipe: { wikiSlug: "notes" }, coreHash: null, islandUrl: "island", wikiUrl: "wiki", catalogUrl: "catalog" },
   );
   expect(spec.recipe.mirrorBags).toContain(wikiSlotUri("notes", "working"));
   expect(spec.recipe.mirrorBags).toContain(wikiBagUri("notes"));
   // The personal slot holds the face's own overlay over the working layer and projects per face (cabal-realm#/the-working-layer).
   expect(spec.recipe.mirrorBags).toContain(wikiSlotUri("notes", "personal"));
-  expect(spec.recipe.mirrorBags).toContain(wikiSlotUri("notes", "draft"));
+  expect(spec.recipe.mirrorBags!.filter((bag) => bag.includes("draft"))).toEqual([]);
 });
 
 test("private-synced catalog placement refuses a cold wiki mount", async () => {

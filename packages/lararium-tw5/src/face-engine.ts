@@ -2,7 +2,7 @@
  * face-engine — EACH HAT REACHED BY NAME: a lit sibling face's OWN TiddlyWiki engine on the daemon island. The tiddler door
  * (`tiddler-verbs`) answers through a live `$tw.wiki` over one composition; the mount's engine composes the worn face's daemon
  * wiki alone, so a sibling face reached by name stands its own engine over the anchor composition of ITS OWN documents (its
- * daemon canon by its relation, and the working, draft and personal slots its own wear named), laid by the one recipe model
+ * daemon canon by its relation, and the working and personal slots its own wear named), laid by the one recipe model
  * (`layIslandComposition`, wave zero, `mountIslandShore`) with the one adaptor and bridge every island runs. The engine boots from the bytes the island's own
  * engine booted from, so the sibling reads through the same grammar and module gate.
  *
@@ -131,7 +131,7 @@ export type CrossFaceViewSource = Pick<FaceEngineSource, "boot" | "recipe" | "re
 
 /**
  * The target face's cross-face view source for `recipe`: each layer `crossFaceViewSlots` names, as `bind` resolves it for that
- * face (null where the face holds none). `bind` never hears a private slot, a draft, the temp layer or the
+ * face (null where the face holds none). `bind` never hears a private slot, the temp layer or the
  * vessel's own daemon document.
  */
 export async function crossFaceViewSource(deps: {
@@ -188,7 +188,7 @@ export async function composeCrossFaceView(source: CrossFaceViewSource, guard: C
     if (refusal !== null) throw new VerbRefusal(CROSS_FACE_PRIVATE, refusal);
     const doc = documentIdOf(binding);
     if (doc === null) throw new VerbRefusal("cross-face-view-unidentified", `cross-face-view-unidentified: ${binding.slot} binds a store no document id names, so a view cannot check it against the private layers, and nothing composed`);
-    if (guard.privateDocs.has(doc)) throw new VerbRefusal(CROSS_FACE_PRIVATE, `${CROSS_FACE_PRIVATE}: ${binding.slot} binds a document a face's personal or draft layer names, and no cross-face view composes it`);
+    if (guard.privateDocs.has(doc)) throw new VerbRefusal(CROSS_FACE_PRIVATE, `${CROSS_FACE_PRIVATE}: ${binding.slot} binds a document a face's personal layer names, and no cross-face view composes it`);
   }
   const viewed = new Set<string>(crossFaceViewSlots(source.recipe));
   for (const { slot } of source.ready) {

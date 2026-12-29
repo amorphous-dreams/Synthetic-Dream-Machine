@@ -54,12 +54,12 @@ describe("resolveDiskMirrors — authority ∩ designation + per-wiki slug expan
     expect(out.find((m) => m.bagId === CANON)?.mirrorRoot).toBe("/root/bags/lararium");
   });
 
-  test("a draft lands under the face that wrote it; the herm's lands under its own realm, whichever face wears and under none", () => {
+  test("a personal layer lands under the face that wrote it; the herm's lands under its own realm, whichever face wears and under none", () => {
     for (const wears of ["mara", null]) {
-      const hand: DiskMirrorGrant = [{ bagId: "draft", mirrorRoot: "/root/faces", scope: "draft", wikiSlot: "draft", faceFolder: () => wears, faceRealm: () => "garden-realm", placeRoot: (slug) => slug === "herm" ? "/root/realms/herm" : null }];
-      const rootOf = (slug: string) => resolveDiskMirrors(hand, [wikiSlotUri(slug, "draft")], slug).map((m) => m.mirrorRoot);
-      expect(rootOf("herm")).toEqual(["/root/realms/herm/recovery/herm"]);
-      expect(rootOf("garden")).toEqual(wears === null ? [] : ["/root/faces/mara/garden-realm/wikis/garden/draft"]);
+      const hand: DiskMirrorGrant = [{ bagId: "personal", mirrorRoot: "/root/faces", scope: "personal", wikiSlot: "personal", faceFolder: () => wears, faceRealm: () => "garden-realm", placeRoot: (slug) => slug === "herm" ? "/root/realms/herm" : null }];
+      const rootOf = (slug: string) => resolveDiskMirrors(hand, [wikiSlotUri(slug, "personal")], slug).map((m) => m.mirrorRoot);
+      expect(rootOf("herm")).toEqual(["/root/realms/herm/personal/herm"]);
+      expect(rootOf("garden")).toEqual(wears === null ? [] : ["/root/faces/mara/garden-realm/wikis/garden/personal"]);
     }
   });
 
@@ -150,16 +150,15 @@ describe("resolveDiskMirrors — a per-wiki grant's root splits by the slug's or
 describe("resolveDiskMirrors — one folder answers a working layer, and nothing face-private rests beside a canon source", () => {
   /** Two faces' roots, by pet name (`faces/<pet name>`). */
   const A = "Heron", B = "Egret";
-  /** The node's own grant shape for a wiki's four instance slots, under one worn face: the working layer in its realm pool, the
-   *  face-private three in the wearing face's root. */
+  /** The node's own grant shape for a wiki's three instance slots, under one worn face: the working layer in its realm pool, the
+   *  face-private two in the wearing face's root. */
   const grant = (face: string | null, workspaces: Record<string, string> = {}): DiskMirrorGrant => [
     { bagId: "working", mirrorRoot: "/state/wikis", scope: "working", wikiSlot: "working", sourcedRoots: { lararium: "/checkout/wikis" }, workspaceRoots: workspaces },
     { bagId: "personal", mirrorRoot: "/state/faces", scope: "personal", wikiSlot: "personal", faceFolder: () => face, faceRealm: () => "garden-realm" },
-    { bagId: "draft", mirrorRoot: "/state/faces", scope: "draft", wikiSlot: "draft", faceFolder: () => face, faceRealm: () => "garden-realm" },
     { bagId: "temp", mirrorRoot: "/state/faces", scope: "temp", wikiSlot: "temp", consentSlugs: ["lararium", "notes"], faceFolder: () => face, faceRealm: () => "garden-realm" },
   ];
-  const slots = (slug: string): string[] => (["working", "personal", "draft", "temp"] as const).map((k) => wikiSlotUri(slug, k));
-  const rootOf = (g: DiskMirrorGrant, slug: string, kind: "working" | "personal" | "draft" | "temp" = "working"): string | undefined =>
+  const slots = (slug: string): string[] => (["working", "personal", "temp"] as const).map((k) => wikiSlotUri(slug, k));
+  const rootOf = (g: DiskMirrorGrant, slug: string, kind: "working" | "personal" | "temp" = "working"): string | undefined =>
     resolveDiskMirrors(g, slots(slug), slug).find((m) => m.bagId === wikiSlotUri(slug, kind))?.mirrorRoot;
   test("two faces of one vessel resolve ONE folder for one wiki, and it names no face", () => {
     expect(rootOf(grant(A), "notes")).toBe("/state/wikis/notes");
@@ -170,11 +169,10 @@ describe("resolveDiskMirrors — one folder answers a working layer, and nothing
     expect(rootOf(grant(A), "lararium")).toBe("/checkout/wikis/lararium");
     expect(rootOf(grant(B), "lararium")).toBe("/checkout/wikis/lararium");
   });
-  test("nothing face-private lands beside the canon source: personal, draft and temp of a sourced wiki rest in the wearing face's root, and no checkout path names a face", () => {
+  test("nothing face-private lands beside the canon source: personal and temp of a sourced wiki rest in the wearing face's root, and no checkout path names a face", () => {
     for (const face of [A, B]) {
       const resolved = resolveDiskMirrors(grant(face), slots("lararium"), "lararium");
       expect(rootOf(grant(face), "lararium", "personal")).toBe(`/state/faces/${face}/garden-realm/wikis/lararium/personal`);
-      expect(rootOf(grant(face), "lararium", "draft")).toBe(`/state/faces/${face}/garden-realm/wikis/lararium/draft`);
       expect(rootOf(grant(face), "lararium", "temp")).toBe(`/state/faces/${face}/garden-realm/wikis/lararium/temp`);
       const inCheckout = resolved.filter((m) => m.mirrorRoot.startsWith("/checkout/"));
       expect(inCheckout.map((m) => m.bagId), "the working layer alone rests in the checkout").toEqual([wikiSlotUri("lararium", "working")]);
@@ -220,17 +218,4 @@ describe("resolveDiskMirrors — a realm's pet name roots its wikis and bags", (
     expect(resolveDiskMirrors(grant({ notes: "/lar/workspaces/notes" }), [wikiSlotUri("notes", "working")], "notes")[0]!.mirrorRoot).toBe("/lar/workspaces/notes");
     expect(resolveDiskMirrors(grant(), designation("elyncia"), "elyncia").map((m) => m.mirrorRoot)).toEqual(["/checkout/wikis/elyncia", "/checkout/bags/elyncia"]);
   });
-});
-
-test("a draft grant sites designated drafts in the wiki's recovery folder, apart from working", () => {
-  const draft = wikiSlotUri("garden", "draft");
-  const working = wikiSlotUri("garden", "working");
-  const draftGrant = [
-    { bagId: "working", mirrorRoot: "/state/wikis", scope: "working", wikiSlot: "working" as const },
-    { bagId: "draft", mirrorRoot: "/state/wikis", scope: "draft", wikiSlot: "draft" as const },
-  ];
-  const mirrors = resolveDiskMirrors(draftGrant, [draft, working], "garden");
-  expect(mirrors.find((m) => m.bagId === draft)?.mirrorRoot).toBe("/state/wikis/garden/recovery");
-  expect(mirrors.find((m) => m.bagId === working)?.mirrorRoot).toBe("/state/wikis/garden");
-  expect(resolveDiskMirrors(draftGrant.slice(0, 1), [draft], "garden")).toEqual([]);
 });

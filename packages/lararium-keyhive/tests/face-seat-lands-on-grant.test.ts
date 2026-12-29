@@ -284,7 +284,7 @@ test("R6 the resolver's lift never waits on the seat act", async () => {
   const { makeSlotDocResolver } = await import("../src/slot-doc-resolver.js");
   let settledCalls = 0;
   const resolver = makeSlotDocResolver({
-    repo: {} as never, daemonStore: {} as never, catalog: null, vesselDid: () => "did", mintedByHex: () => "vessel",
+    repo: {} as never, daemonStore: {} as never, catalog: null, mintedByHex: () => "vessel",
     personaGroupId: group, faceSeated: async () => false, faceLayer: async () => { throw new Error("an unseated face asks no layer"); },
     seatSettled: async () => { settledCalls++; await new Promise(() => {}); },
   });

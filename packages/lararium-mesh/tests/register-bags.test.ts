@@ -21,7 +21,7 @@ import { personaBagIdFor } from "../src/persona-scope.js";
 import { BAG_IDS, DAEMON_BAG_ID, PERSONA_NAMESPACE, recipeUri } from "../src/lar-uris.js";
 import { personaScopedBagIds, personaTagFromBagId, personaSiblingBagIds, isFaceScopedBag, faceTagOfBag } from "../src/persona-scope.js";
 
-const WIKI = ["lar:///ha.ka.ba/bags/my-wiki", "lar:///ha.ka.ba/bags/my-wiki/draft"];
+const WIKI = ["lar:///ha.ka.ba/bags/my-wiki", "lar:///ha.ka.ba/wikis/my-wiki/working"];
 const WORK = ["lar:///ha.ka.ba/bags/elyncia", "lar:///ha.ka.ba/bags/notes"];
 const PLAY = ["lar:///ha.ka.ba/bags/discordia"];
 
@@ -51,7 +51,7 @@ describe("the ground every vessel stands on", () => {
     // The active wiki's own canon bag rides `wikiBags` (`wornFaceWikiBags`). Where that wiki composes house canon (`lararium`), the
     // bag's live document rests in the Kahu realm: a face the cabal never admitted that registered the bag id held a read cap
     // by name over a document it holds no seat in, so `meme get --bag lararium` read the live document where the floor answers.
-    const slots = ["lar:///ha.ka.ba/wikis/lararium/working", "lar:///ha.ka.ba/wikis/lararium/draft"];
+    const slots = ["lar:///ha.ka.ba/wikis/lararium/working", "lar:///ha.ka.ba/wikis/lararium/personal"];
     const outside = deriveRegisterBags({ fleets: [standingIn("g1")], wikiBags: [BAG_IDS.lararium, ...slots] });
     expect(outside).not.toContain(BAG_IDS.lararium);
     for (const slot of slots) expect(outside).toContain(slot);
@@ -179,8 +179,8 @@ describe("★ the registry admits only its OWN kind ★", () => {
   const catalog = {
     tiddlers: {
       "lar:///ha.ka.ba/bags/notes":                       rec("lar:///ha.ka.ba/bags/notes", "automerge:aaa"),
-      // A wiki slot's per-device draft pointer: same title prefix, same automerge text, NOT a bag.
-      "lar:///ha.ka.ba/wikis/notes/drafts/did:key:z6Mk":   rec("lar:///ha.ka.ba/wikis/notes/drafts/did:key:z6Mk", "automerge:bbb"),
+      // A pointer beneath a wiki: same title prefix, same automerge text, NOT a bag.
+      "lar:///ha.ka.ba/wikis/notes/pointer/did:key:z6Mk":   rec("lar:///ha.ka.ba/wikis/notes/pointer/did:key:z6Mk", "automerge:bbb"),
       "lar:///ha.ka.ba/wikis/notes":                       rec("lar:///ha.ka.ba/wikis/notes", "automerge:ccc"),
       "lar:///ha.ka.ba/bags/notes/recipes/default":        rec("lar:///ha.ka.ba/bags/notes/recipes/default", "automerge:ddd"),
       "lar:///ha.ka.ba/bags/never-minted":                 rec("lar:///ha.ka.ba/bags/never-minted", ""),
@@ -192,7 +192,7 @@ describe("★ the registry admits only its OWN kind ★", () => {
     // Registering it mints a Keyhive Document for a thing that is not a bag, and nothing throws.
     const named = catalogNamedBags(catalog);
     expect(named).toContain("lar:///ha.ka.ba/bags/notes");
-    expect(named).not.toContain("lar:///ha.ka.ba/wikis/notes/drafts/did:key:z6Mk");
+    expect(named).not.toContain("lar:///ha.ka.ba/wikis/notes/pointer/did:key:z6Mk");
     expect(named).not.toContain("lar:///ha.ka.ba/wikis/notes");
   });
 
@@ -231,10 +231,10 @@ describe("a group registers its own four planes and never another face's, by the
 describe("the boot's register set carries every layer the worn face's catalog announces", () => {
   const entry = (title: string, meta: Record<string, unknown> = {}) => ({ tiddler: { title, text: "" }, meta: { authority: "t", ...meta } });
   const catalogOf = (...slugs: string[]) => ({ tiddlers: Object.fromEntries(slugs.map((slug) => [recipeUri("catalog", slug), entry(recipeUri("catalog", slug))])) }) as unknown as Parameters<typeof catalogFaceSlotBags>[0];
-  const SLOT = { wikiBagId: wikiBagUri("lararium"), workingBagId: wikiSlotUri("lararium", "working"), draftBagId: wikiSlotUri("lararium", "draft") };
-  const layers = (slug: string) => [wikiSlotUri(slug, "personal"), wikiSlotUri(slug, "draft")];
+  const SLOT = { wikiBagId: wikiBagUri("lararium"), workingBagId: wikiSlotUri("lararium", "working") };
+  const layers = (slug: string) => [wikiSlotUri(slug, "personal")];
 
-  test("each wiki the catalog names by its recipe entry announces its personal layer and its draft; a working layer and a tombstoned entry announce none", () => {
+  test("each wiki the catalog names by its recipe entry announces its personal layer; a working layer and a tombstoned entry announce none", () => {
     const catalog = { tiddlers: {
       [recipeUri("catalog", "notes")]: entry(recipeUri("catalog", "notes")),
       [recipeUri("catalog", "daemon")]: entry(recipeUri("catalog", "daemon")),
@@ -246,11 +246,11 @@ describe("the boot's register set carries every layer the worn face's catalog an
     expect(catalogFaceSlotBags(null)).toEqual([]);
   });
 
-  test("the mount's own personal layer rides the lit face's set with no catalog entry and no naming; the floor registers none", () => {
+  test("RED: the mount's own personal layer rides beside its working layer with no catalog entry and no naming, at the floor too, where no other wiki's does", () => {
     expect(wornFaceWikiBags({ slot: SLOT, lit: true }).registered).toContain(wikiSlotUri("lararium", "personal"));
     expect(wornFaceWikiBags({ slot: SLOT, lit: true }).sealed).toContain(wikiSlotUri("lararium", "personal"));
-    expect(wornFaceWikiBags({ slot: SLOT, lit: false }).registered).not.toContain(wikiSlotUri("lararium", "personal"));
-    expect(wornFaceWikiBags({ slot: SLOT, lit: false, announced: catalogFaceSlotBags(catalogOf("notes")) }).registered).toEqual([SLOT.wikiBagId, SLOT.workingBagId, SLOT.draftBagId]);
+    expect(wornFaceWikiBags({ slot: SLOT, lit: false }).registered).toContain(wikiSlotUri("lararium", "personal"));
+    expect(wornFaceWikiBags({ slot: SLOT, lit: false, announced: catalogFaceSlotBags(catalogOf("notes")) }).registered).toEqual([SLOT.wikiBagId, SLOT.workingBagId, wikiSlotUri("lararium", "personal")]);
   });
 
   test("TWO FACES LIT: the worn face's set carries the layers its own catalog announces and none a sibling's catalog names; the sibling's own set carries no wiki's layer", () => {
