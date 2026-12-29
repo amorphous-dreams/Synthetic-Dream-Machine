@@ -153,7 +153,7 @@ export const BROWSER_DIM = Object.freeze({
       "glass-tabs.e2e.test.ts and mirror-boot-makes-no-request.e2e.test.ts: initial setup failed on missing CLI found.js; after building, both founding setups refused FoundingResumeRefused, leaving 1 and 2 cases skipped respectively",
     ]),
   }),
-  lit: "BROWSER_LIT as a step of the cli-mesh cell; packages/lararium-web/tests/vessel-host-face-fence.test.ts and vessel-host-which-tab.test.ts, on Chromium, as a step of the web-tw5 cell; packages/lararium-web/tests/e2e/page-stands.e2e.test.ts, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens",
+  lit: "BROWSER_LIT as a step of the cli-mesh cell; packages/lararium-web/tests/vessel-host-face-fence.test.ts and vessel-host-which-tab.test.ts, on Chromium, as a step of the web-tw5 cell; packages/lararium-web/tests/e2e/page-stands.e2e.test.ts, on Chromium, as a step of the web-tw5 cell, inside the pinned Playwright image: the built page opens; packages/lararium-web/tests/e2e/shared-keeper.e2e.test.ts and a-tab-keeps-its-name.e2e.test.ts, as a step of the same cell: a reloaded tab opens its face again unasked, and each tab keeps its own name",
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its four e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files, and the one Chromium describe of meme-routes.e2e (skips loudly on the bare runner)",

@@ -497,6 +497,20 @@ jobs:
         run: |
           mkdir -p "$LAR_ROOT"
           ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project shore-writes-e2e tests/e2e/page-stands.e2e.test.ts
+      # TWO TABS, ONE KEEPER: a tab reloads and its face opens again with no password asked, and a tab keeps one name of its own
+      # (operator, 2026-12-28: lar:///ha.ka.ba/memory/rulings/a-reloaded-tab-keeps-its-open-face).
+      - name: Walk two tabs through a reload
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'web-tw5' }}
+        timeout-minutes: 20
+        working-directory: packages/lararium-web
+        env:
+          LAR_BROWSER: '1'
+          LAR_ROOT: ${{ runner.temp }}/tabs-house
+          PW_ENV: LAR_BROWSER LAR_ROOT
+          PW_MOUNTS: ${{ runner.temp }}/tabs-house
+        run: |
+          mkdir -p "$LAR_ROOT"
+          ../../tools/pw-container.sh node node_modules/vitest/vitest.mjs run --project shore-writes-e2e --project a-tab-keeps-its-name-e2e --maxWorkers=1 tests/e2e/shared-keeper.e2e.test.ts tests/e2e/a-tab-keeps-its-name.e2e.test.ts
       - name: Upload this cell's JSON reports (always, even on a red cell)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
