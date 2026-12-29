@@ -77,7 +77,7 @@ export const MSG_ADDRESS = "lar:///engine.msg.lands";
 /**
  * THE MSG A COVERING SENDS (a-covered-edit-tells-its-face): the vower's stream tells the face whose newer words a delete set aside, or a
  * late save turned into a draft, naming the title and the read that brings them back. Null where nobody lost a word from view: the page's
- * words still read live, or the words that stepped down came from the saver.
+ * words still read live, or the words that stepped down came from the hand that saved.
  */
 export function coveredMsgOf(by: string, face: string, title: string, covered: CoveredWords): Record<string, unknown> | null {
   const { stepped, draft, at, named, words } = covered, record = named[0]?.title ?? title;
