@@ -21,7 +21,7 @@ uri-path      = "ha.ka.ba/lararium/node/pass-abroad"
 
 ''An answer needs a person.'' The root signs it, so it runs under a passphrase typed for that act: `lares edge devices pass=true`, or an unlock that carries its own route into the start it stands. A keeper that holds the face open passes on no such route, so the typed act serves every house. Nothing answers by itself.
 
-''A waiting phone says so.'' `lares edge devices` on it names the Nexus and the act, and its log says it once.
+''A waiting phone says so.'' `lares edge devices` on it names the Nexus and the act, its log says it once, and every `lares get` says it on stderr beside the answer or the refusal, until the keeper's own yes reaches the phone.
 
 ''What the gate learns.'' It meets one more device of a face it already admitted. The key serves that Nexus alone, and no other face stands beside it.
 
@@ -31,6 +31,6 @@ Proof: `packages/lararium-node/tests/pass-abroad.test.ts`; between vessels `test
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WDm_Rkohxq-B1wyflzl9-TGNKspLYoLUt1WZl0PaUbQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yJjcKnmf2ZOVkdHOvy7CezJjp2SVqn1AIuI73Vi71A8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

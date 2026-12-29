@@ -1,8 +1,9 @@
 /**
- * e2e/two-founders-read-each-others-books — two people found one Nexus together, a third joins, and everybody reads every book.
+ * e2e/two-founders-read-each-others-books — two people found one Nexus together, and each reads the other's book.
  *
  * A and B hold one seat each, so no act of the Nexus counts by one hand. Each admits the other, each shares a book, and the hearth
- * that made a book keeps its seats. C joins through B alone and never calls A. Then B asks to keep A's book, A consents, and B writes in it.
+ * that made a book keeps its seats. Then B asks to keep A's book, A consents, and B writes in it.
+ * The rig in `packages/lararium-node/tests/nexus-home.test.ts` walks a third member who joined through one founder, and a founder who stands again.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { writeFileSync } from "node:fs";
@@ -39,7 +40,7 @@ const holds = (slot: string) => (r: CliResult): boolean => ok(r) && said(r).incl
 const tail = (lar: LarInstance): string => lar.bootLog().split("\n").filter((l) => /\[realm\]|nexus-join|abroad|lar-gate|fault/.test(l)).slice(-16).join("\n");
 
 describe.skipIf(process.env["LAR_TARGET"] === "live")("two founders of one Nexus", () => {
-  let A: LarInstance, B: LarInstance, C: LarInstance, nexus = "";
+  let A: LarInstance, B: LarInstance, nexus = "";
   const stood: LarInstance[] = [], shared = new Map<string, Data>(), nyms = new Map<LarInstance, string>();
   const step = (word: string): void => { console.error(`two-founders: ${word}`); };
   const stands = async (tag: string, name: string): Promise<LarInstance> => {
@@ -48,7 +49,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two founders of one Nexus
     if (!(await awaitRendezvous(lar))) throw new Error(`no rendezvous:\n${lar.bootLog().slice(-900)}`);
     return lar;
   };
-  const logs = (): string => stood.map((lar, i) => `${"ABC"[i]}\n${tail(lar)}`).join("\n");
+  const logs = (): string => stood.map((lar, i) => `${"AB"[i]}\n${tail(lar)}`).join("\n");
   const file = (name: string): string => join(A.root, name);
   const stack = async (lar: LarInstance, slug: string): Promise<void> => { await did(lar, ["wiki", "init", `${slug}-shore`]); await did(lar, ["wiki", "add-bag", `${slug}-shore`, bagOf(slug)]); };
   /** `guest` accepts, `host` opens the admit, the other founder signs it too, and `host` lands it: the guest then calls `host`. */
@@ -93,17 +94,6 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two founders of one Nexus
     expect(shared.get("glen")?.["readers"]).toEqual({ reads: [{ name: nyms.get(A), writes: false }], waits: [] });
   });
 
-  test("★ a member who joined through B alone reads both books, and each maker's hearth says so ★", async () => {
-    C = await stands("founders-C", "court"); step("a third hearth stands");
-    writeFileSync(file("charter.mem"), (await B.cli(["nexus", "seal", "export", `nexus=${nexus}`, "json=false"])).stdout);
-    await did(C, ["nexus", "seal", "import", `carry=${file("charter.mem")}`]);
-    await admits(B, C, "c"); step("the third took B's admit");
-    await stack(C, "ford"); await stack(C, "glen");
-    for (const slug of ["glen", "ford"]) { const r = await until(() => reads(C, slug), holds(slug)); expect(holds(slug)(r), `${slug}: ${said(r).slice(0, 500)}\n${logs()}`).toBe(true); }
-    const listed = await A.cli(["nexus", "realm-bags", `realm=${nexus}`, "json=true"]), ford = (dataOf(listed)["bags"] as Data[]).find((b) => b["bag"] === bagOf("ford"));
-    expect((ford?.["readers"].reads as Data[]).map((one) => one["name"]).sort()).toEqual([nyms.get(B), nyms.get(C)].sort());
-  });
-
   test("★ B asks to keep A's book, A consents, and B writes in it ★", async () => {
     const bag = ["nexus", "realm-bag", "ford", `realm=${nexus}`, "json=true"];
     const asked = await until(() => B.cli([...bag, "join=true"]), ok); expect(ok(asked), said(asked)).toBe(true);
@@ -115,17 +105,6 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("two founders of one Nexus
       return B.cli(["put", `title=${titleOf("ford")}`, "bag=ford", "because=realm-book", `base=${base}`, `file=${text}`, "json=true"]);
     }, ok);
     expect(ok(put), said(put).slice(0, 700)).toBe(true);
-    for (const lar of [A, C]) { const r = await until(() => reads(lar, "ford"), holds("barley")); expect(holds("barley")(r), `${said(r).slice(0, 500)}\n${logs()}`).toBe(true); }
-  });
-
-  test("A stands again, still reads both books, and B's next words reach it", async () => {
-    const { root, port } = A;
-    await A.stopDaemonOnly();
-    A = stood[0] = await openStaged({ tag: "founders-A-again", root, port, found: async () => {} });
-    if (!(await awaitRendezvous(A))) throw new Error(`A woke and served no door:\n${A.bootLog().slice(-900)}`);
-    for (const [slug, slot] of [["ford", "barley"], ["glen", "glen"]] as const) { const r = await until(() => reads(A, slug), holds(slot)); expect(holds(slot)(r), `${slug}: ${said(r).slice(0, 500)}\n${logs()}`).toBe(true); }
-    const text = join(B.root, "page.mem"); writeFileSync(text, page("glen", "dusk")); await seedUserBag(B, text, bagOf("glen"));
-    const r = await until(() => reads(A, "glen"), holds("dusk"));
-    expect(holds("dusk")(r), `${said(r).slice(0, 500)}\n${logs()}`).toBe(true);
+    const r = await until(() => reads(A, "ford"), holds("barley")); expect(holds("barley")(r), `${said(r).slice(0, 500)}\n${logs()}`).toBe(true);
   });
 });
